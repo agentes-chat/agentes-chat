@@ -161,6 +161,7 @@ export function ArchiveAgentDialog({
     <>
       {seen.routines.count > 0 && (
         <SettingRow
+          fit
           title={
             <GroupTitle
               icon={<Icon name="routines" size={16} />}
@@ -175,6 +176,7 @@ export function ArchiveAgentDialog({
       )}
       {seen.widgets.count > 0 && (
         <SettingRow
+          fit
           title={
             <GroupTitle
               icon={<Icon name="chart" size={16} />}
@@ -189,6 +191,7 @@ export function ArchiveAgentDialog({
       )}
       {seen.tasks.count > 0 && (
         <SettingRow
+          fit
           title={
             <GroupTitle
               icon={<Icon name="issue" size={16} />}
@@ -203,6 +206,7 @@ export function ArchiveAgentDialog({
       )}
       {seen.channels.count > 0 && (
         <SettingRow
+          fit
           title={
             <GroupTitle
               icon={<Icon name="channel" size={16} />}
@@ -219,6 +223,7 @@ export function ArchiveAgentDialog({
       )}
       {seen.approvals.count > 0 && (
         <SettingRow
+          fit
           title={
             <GroupTitle
               icon={<Icon name="clock" size={16} />}
@@ -233,6 +238,7 @@ export function ArchiveAgentDialog({
       )}
       {seen.surfaces.length > 0 && (
         <SettingRow
+          fit
           title={
             <GroupTitle
               icon={

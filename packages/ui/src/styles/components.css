@@ -14647,6 +14647,16 @@ label.ac-setrow__title {
 .ac-setrow__end > .ac-select:only-child {
   flex: 1 1 auto;
 }
+/* `fit` (`SettingRow`): the end beside the words only while the title and each line under it fit on one line there;
+   else it takes its own line under them, from their start edge (a lone select across the row). Decided by the
+   content at any width, never a breakpoint: a phone's group never has its choice fight its title for one line. */
+.ac-setrow--fit > .ac-setrow__text {
+  flex: 9999 1 content;
+}
+.ac-setrow--fit > .ac-setrow__end {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
 /* A value before its control (the plan a row uses: its logo and name). */
 .ac-setrow__value {
   display: inline-flex;

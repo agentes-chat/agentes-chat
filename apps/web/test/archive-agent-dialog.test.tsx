@@ -86,6 +86,7 @@ describe("the archive dialog", () => {
       const row = c.closest(".ac-setrow") as HTMLElement;
       expect(row.lastElementChild?.classList.contains("ac-setrow__end")).toBe(true);
       expect(row.firstElementChild?.classList.contains("ac-setrow__text")).toBe(true);
+      expect(row.classList.contains("ac-setrow--fit")).toBe(true);
     }
 
     await confirm(dialog);
@@ -131,10 +132,9 @@ describe("the archive dialog", () => {
 
   test("the choice takes its own full-width line under the words when they don't fit beside it", () => {
     const kit = readFileSync(join(import.meta.dir, "../../../packages/ui/src/styles/components.css"), "utf8");
-    const app = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
     expect(kit).toMatch(
       /\.ac-setrow:has\(> \.ac-setrow__end > \.ac-select:only-child\) > \.ac-setrow__text \{\s*flex-grow: 9999;/,
     );
-    expect(app).toMatch(/\.agp-archive \.ac-setrow > \.ac-setrow__text \{\s*flex: 9999 1 content;/);
+    expect(kit).toMatch(/\.ac-setrow--fit > \.ac-setrow__text \{\s*flex: 9999 1 content;/);
   });
 });
