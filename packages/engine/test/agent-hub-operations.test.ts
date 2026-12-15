@@ -1,8 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
-import { and, eq, schema } from "@agenteschat/db";
+import { readFileSync } from "node:fs";
+import { createMemoryRateLimiter } from "@agenteschat/adapters";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   authenticateExternalAgent,
+  authenticateIntegrationApp,
   createExternalAgent,
+  createIntegrationApp,
   decideExternalApproval,
   postPersonMessage,
   recordWakes,
@@ -10,13 +14,15 @@ import {
 import { APPROVAL_DECISION } from "../src/agent-hub/operation-store";
 import { expireOperation, handleOperation } from "../src/agent-hub/operations";
 import { claimApproval, finishApproval } from "../src/external-agents/approvals";
+import { importForum } from "../src/integrations/forum";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
   await f?.close();
 });
-async function fixture(decision: "approve" | "allow" = "approve") {
+/** `thread` makes the root the request replies in, once the channel is private and the agent a member. */
+async function fixture(decision: "approve" | "allow" = "approve", thread?: () => Promise<string>) {
   f = await setup({ chatTools: true });
   const { db, pubsub, tools } = f;
   if (!tools) throw new Error("Missing gateway");
@@ -35,13 +41,15 @@ async function fixture(decision: "approve" | "allow" = "approve") {
   await db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, channelId));
   const p = await authenticateExternalAgent(db, `Bearer ${made.token}`);
   if (!p) throw new Error("Missing principal");
+  const threadId = thread ? await thread() : null;
   const { id: messageId } = await postPersonMessage({ db, pubsub }, userId, orgId, channelId, {
     body: "@cases prepare a reply",
+    ...(threadId ? { threadId } : {}),
   });
   const [wakeId] = await db.transaction((tx) =>
     recordWakes(tx, {
       ...scope,
-      wakes: [{ messageId, channelId, threadRootId: null, reason: "mention" }],
+      wakes: [{ messageId, channelId, threadRootId: threadId, reason: "mention" }],
       hop: 1,
       stretchId: null,
     }),
@@ -228,4 +236,85 @@ test("a newer policy invalidates the pending decision itself", async () => {
   await db.update(schema.agentHubInstallations).set({ policyVersion: 2 });
   await expect(decide()).rejects.toThrow();
   expect(await db.select().from(schema.outbox).where(eq(schema.outbox.kind, APPROVAL_DECISION))).toHaveLength(0);
+});
+
+/** A case an integration mirrors into the forum (ADR 0295), re-imported once the source changed it. */
+async function mirroredCase() {
+  const { db, pubsub } = f;
+  await db.update(schema.channels).set({ layout: "forum" }).where(eq(schema.channels.id, f.general.id));
+  const made = await createIntegrationApp(
+    { db, keyWrappers: [f.keyWrapper], resolveHost: async () => ["93.184.215.14"] },
+    f.owner.id,
+    f.org.id,
+    { name: "Case mirror", color: "teal", channels: [{ channelId: f.general.id, canPost: true }] },
+  );
+  const app = await authenticateIntegrationApp(db, `Bearer ${made.token}`);
+  if (!app) throw new Error("Missing app");
+  const deps = { db, pubsub, rateLimiter: createMemoryRateLimiter() };
+  const source = {
+    title: "Case 1",
+    content: "The customer cannot sign in",
+    tags: ["support"],
+    priority: "normal" as const,
+    status: "open" as const,
+    external_url: "https://cases.example.com/1",
+  };
+  const { post_id } = await importForum(deps, app, f.general.id, "case-1", source);
+  await importForum(deps, app, f.general.id, "case-1", { ...source, content: "The customer still cannot sign in" });
+  const [root] = await db.select().from(schema.messages).where(eq(schema.messages.id, post_id));
+  expect(root).toMatchObject({ body: "The customer still cannot sign in", editedAt: null });
+  return post_id;
+}
+const editedAt = (id: string) =>
+  f.db.update(schema.messages).set({ editedAt: new Date() }).where(eq(schema.messages.id, id));
+
+test("a mirrored case re-imported by its integration still runs managed operations in its thread", async () => {
+  let root = "";
+  const { create, input } = await fixture("allow", async () => (root = await mirroredCase()));
+  expect((await create()).body.state).toBe("ready");
+  // A root an older build marked edited on re-import: the source's record, not words a person changed.
+  await editedAt(root);
+  expect((await create({ ...input, operation_id: crypto.randomUUID() })).body.state).toBe("ready");
+});
+test("an edited request is refused even in a mirrored case", async () => {
+  const { create, input } = await fixture("allow", mirroredCase);
+  await editedAt(input.message_id);
+  await expect(create()).rejects.toThrow();
+});
+test("an edited root a person wrote is still refused", async () => {
+  let root = "";
+  const { create } = await fixture("allow", async () => {
+    const posted = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "The customer cannot sign in",
+    });
+    root = posted.id;
+    return root;
+  });
+  await editedAt(root);
+  await expect(create()).rejects.toThrow();
+});
+test("migration 0472 clears re-import edits on integration forum roots only", async () => {
+  let root = "";
+  const { db, input } = await fixture("allow", async () => (root = await mirroredCase()));
+  const [reply] = await db
+    .insert(schema.messages)
+    .values({
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: root,
+      authorType: "app",
+      origin: "integration",
+      body: "Reply",
+    })
+    .returning();
+  if (!reply) throw new Error("Missing reply");
+  for (const id of [root, input.message_id, reply.id]) await editedAt(id);
+  const migration = new URL("../../db/migrations/0472_integration_reimports_not_edits.sql", import.meta.url);
+  await db.execute(sql.raw(readFileSync(migration, "utf8")));
+  const rows = await db.select().from(schema.messages);
+  const edited = (id: string) => rows.find((r) => r.id === id)?.editedAt ?? null;
+  expect(edited(root)).toBeNull();
+  expect(edited(input.message_id)).not.toBeNull();
+  expect(edited(reply.id)).not.toBeNull();
+  expect(rows.find((r) => r.id === root)?.body).toBe("The customer still cannot sign in");
 });

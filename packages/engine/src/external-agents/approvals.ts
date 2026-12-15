@@ -92,7 +92,13 @@ export async function approvalRequest(db: Database, p: Scope, id: string, roles?
   if (roles && (!privateChannel || !roles.some((id) => membership.roleIds.includes(id)) || source.editedAt))
     throw new ForbiddenError();
   const root = source.threadId ? await readable(db, p, source.threadId) : source;
-  if ((managed && root.editedAt) || root.threadId || root.channelId !== source.channelId) throw new ForbiddenError();
+  // A managed operation must not run on words that changed under the person: their request (above) and a root a
+  // person or an agent wrote. An integration's root mirrors the source system's record and is re-synced by design
+  // (ADR 0295), so its edits are not checked: the person approves the operation's exact target and arguments, bound by
+  // its digest, never the root's text.
+  const mirrored = root.authorType === "app" && root.origin === "integration";
+  if ((managed && root.editedAt && !mirrored) || root.threadId || root.channelId !== source.channelId)
+    throw new ForbiddenError();
   return {
     access: { actor_id: actor, role_ids: membership.roleIds, channel_id: channel.id, private: privateChannel },
     postId: root.id,

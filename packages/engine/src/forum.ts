@@ -210,12 +210,17 @@ export async function lockForumPost(db: Database, s: ForumScope, id: string) {
     throw new NotFoundError("Forum post not found");
   return { root, post: structuredClone(root.meta.forum) as ForumPost };
 }
+/**
+ * `body` is only an integration's new source snapshot: the root mirrors the source system's record, re-synced by
+ * design, so it never sets `editedAt`. That column means a person changed their words, and the external agents' managed
+ * operations refuse a request or a person's root that was edited (ADR 0295, "Re-imports are not edits").
+ */
 export async function saveForumPost(db: Database, s: ForumScope, id: string, post: ForumPost, body?: string) {
   const [row] = await db
     .update(messages)
     .set({
       meta: sql`jsonb_set(${messages.meta},'{forum}',${JSON.stringify(post)}::jsonb)`,
-      ...(body !== undefined ? { body, editedAt: new Date() } : {}),
+      ...(body !== undefined ? { body } : {}),
     })
     .where(
       and(

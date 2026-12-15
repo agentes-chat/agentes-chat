@@ -1,5 +1,5 @@
 {
-  "id": "3773cacd-11e5-4f40-8d92-502c8ad59172",
+  "id": "31be2d3a-0043-4a28-a90b-cfd33147a512",
   "prevId": "13435a68-f74d-4e17-9efd-5c3458cbb7a3",
   "version": "7",
   "dialect": "postgresql",
@@ -1766,13 +1766,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
-        },
-        "member_creation_steps": {
-          "name": "member_creation_steps",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "right_hand_learns": {
           "name": "right_hand_learns",
