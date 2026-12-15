@@ -134,7 +134,16 @@ describe("Atividade", () => {
   });
 
   test("the filters are the bar's menu, with what acts on the whole list; decided requests are their own list", async () => {
-    expect([...ACTIVITY_FILTERS]).toEqual(["all", "waiting", "mentions", "unread", "requests", "proposals", "done"]);
+    expect([...ACTIVITY_FILTERS]).toEqual([
+      "all",
+      "waiting",
+      "mentions",
+      "updates",
+      "unread",
+      "requests",
+      "proposals",
+      "done",
+    ]);
     const screen = readFileSync(join(import.meta.dir, "../../src/features/activity/ActivityScreen.tsx"), "utf8");
     // One action in the bar: the system's menu on iOS, the app's sheet of the same items on Android. No pills.
     expect(screen).toContain("...ACTIVITY_FILTERS.map((f) => ({");

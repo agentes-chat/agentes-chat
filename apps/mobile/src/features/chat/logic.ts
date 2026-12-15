@@ -704,12 +704,14 @@ export function workingEntries(
 
 /**
  * Still working (thinking, queued, running a tool or writing): what "Parar" stops, right away, also while
- * the words arrive. A guessed "pensando…" has no run to stop yet, nor an external agent's "is answering" (ADR 0281 §6).
+ * the words arrive. A guessed "pensando…" has no run to stop yet, nor an external event without a requester (ADR 0281 §6).
  */
 export const stoppableInLine = (runs: LiveRun[]) =>
   runs.filter(
     (r) =>
-      !r.provisional && !r.external && (r.status === "thinking" || r.status === "queued" || r.status === "running"),
+      !r.provisional &&
+      (!r.external || !!r.requesterUserId) &&
+      (r.status === "thinking" || r.status === "queued" || r.status === "running"),
   );
 
 /**
@@ -739,7 +741,7 @@ export function awayRun(entries: ActivityEntry[], runs: LiveRun[]): LiveRun | un
  * again.
  */
 export function mayStopRun(
-  run: Pick<LiveRun, "agentId" | "threadId" | "triggerMessageId">,
+  run: Pick<LiveRun, "agentId" | "threadId" | "triggerMessageId" | "external" | "requesterUserId">,
   who: {
     meId: string | null;
     manageAgents: boolean;
@@ -748,6 +750,7 @@ export function mayStopRun(
     messages: Message[];
   },
 ): boolean {
+  if (run.external) return !!who.meId && run.requesterUserId === who.meId;
   if (who.manageAgents) return true;
   if (!who.meId) return false;
   if (who.owns || who.agentOwnerId === who.meId) return true;

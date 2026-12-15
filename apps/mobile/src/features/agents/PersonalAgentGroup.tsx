@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { GroupedFooter, GroupedList, GroupedRow, useToast } from "@/ui";
+import { router } from "@/ui/navigation";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { openAgentDelete } from "./DeleteAgentScreen";
 
@@ -53,6 +54,13 @@ export function PersonalAgentGroup({ agent }: { agent: Agent }) {
           icon="lock"
           label={own || !owner ? t("personalAgents.chip") : t("personalAgents.chipOf", { owner: firstName(owner) })}
         />
+        {own || admin ? (
+          <GroupedRow
+            label={t("dataSharing.title")}
+            icon="lock"
+            onPress={() => router.push({ pathname: "/agent-sharing/[id]", params: { id: agent.id } })}
+          />
+        ) : null}
         {restricted && lastActive ? (
           <GroupedRow icon="clock" label={personalLastActiveText(t, i18n.language, lastActive)} />
         ) : null}

@@ -12,6 +12,12 @@ Otherwise change both. -->
 
 Screens and states changed:
 
+<!-- For web changes choose one category on its own line and remove the other options. -->
+Mobile: Core / Adaptive / Desktop-first
+
+<!-- For Desktop-first or web-only changes replace this comment with Phone: followed by a concrete reason. -->
+Android and iOS checks:
+
 ## Checklist
 
 - [ ] Linked to an issue or discussion (for non-trivial changes)

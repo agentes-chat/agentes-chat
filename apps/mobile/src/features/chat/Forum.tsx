@@ -235,7 +235,7 @@ function Settings({
             <Button
               variant="secondary"
               size="sm"
-              label={t("common.add")}
+              label={t("mobile.mention.add")}
               disabled={!next}
               onPress={() => {
                 if (next) config.setRaw(next.join(", "));

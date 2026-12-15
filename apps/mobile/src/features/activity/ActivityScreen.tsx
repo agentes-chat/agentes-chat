@@ -62,6 +62,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SharingInbox } from "../agents/Sharing";
 import { ApproveAllByAgent } from "../approvals/parts";
 import { TalkRequestActions } from "../chat/TalkAsks";
 import { latestFirst } from "../chats/logic";
@@ -227,6 +228,7 @@ export function ActivityScreen() {
         }))}
         onChange={(key) => setFilter(activityFilter(key))}
       />
+      {filter === "all" || filter === "waiting" ? <SharingInbox /> : null}
       {/* Which filter the list is on, when it isn't everything: the menu's own word, once, over the list. */}
       {filter !== "all" && filter !== "waiting" ? <SectionHeader title={t(`notifications.filter.${filter}`)} /> : null}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>

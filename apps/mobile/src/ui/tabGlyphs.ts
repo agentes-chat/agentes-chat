@@ -115,7 +115,13 @@ export function tabGlyphSvg(glyph: TabGlyph, selected: boolean, color = "#000000
       body = (selected ? solid : line)("M3 10L12 3L21 10V21H15V14H9V21H3Z", color);
       break;
     case "more":
-      body = [5, 12, 19].map((x) => `<circle cx="${x}" cy="12" r="${selected ? 2.4 : 1.7}" fill="${color}"/>`).join("");
+      body = [5, 12, 19]
+        .map((x) =>
+          selected
+            ? `<circle cx="${x}" cy="12" r="2.4" fill="${color}"/>`
+            : `<circle cx="${x}" cy="12" r="1.7" stroke="${color}" stroke-width="1.5" fill="none"/>`,
+        )
+        .join("");
       break;
     case "chats":
       body = selected ? solid(pathD("chat"), color) : line(pathD("chat"), color);

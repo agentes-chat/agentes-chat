@@ -15,7 +15,6 @@ import type { FetchLike } from "./api/http";
 import { createHttpApi } from "./api/http-client";
 
 export * from "./api/agent-hub";
-export * from "./api/data-sharing";
 export * from "./api/agent-profile-reads";
 export * from "./api/agent-proxies";
 export * from "./api/ai-hub";

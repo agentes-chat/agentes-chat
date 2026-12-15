@@ -192,10 +192,10 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
     expect(isSheetSection(undefined)).toBe(false);
   });
 
-  test("it stands in the tab bar's place only on an iPhone with Liquid Glass; elsewhere the system's tab bar stays", () => {
+  test("the customizable native tab bar stays on all phones", () => {
     const here = read("src/features/dock/here.ts");
-    expect(here).toContain("export const DOCK_HERE = liquidHere;");
-    expect(here).toContain("return DOCK_HERE && !wide;");
+    expect(here).toContain("export const DOCK_HERE = false;");
+    expect(here).toContain("return DOCK_HERE;");
     const layout = read(`${SHARED}/(tabs)/_layout.tsx`);
     expect(layout).toContain("const docked = DOCK_HERE && !wide;");
     expect(layout).toContain(
@@ -215,7 +215,9 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
       ["activity", "activity"],
       ["search", "search"],
     ])
-      expect(read(`${SHARED}/(tabs)/${dir}/index.tsx`)).toContain(`<SectionRoot section="${section}">`);
+      expect(read(`${SHARED}/${dir === "drive" || dir === "search" ? dir : "(tabs)/" + dir}/index.tsx`)).toContain(
+        `<SectionRoot section="${section}">`,
+      );
     const root = read("src/features/dock/SectionBar.tsx");
     expect(root.indexOf("{children}")).toBeLessThan(root.indexOf("<Stack.SearchBar"));
   });
@@ -774,11 +776,19 @@ describe("the router follows a link where it lives on this phone", () => {
     expect(placeOf("/chat/c1", up)).toEqual({ kind: "base", path: "/(main)/chat/c1" });
     // A tab's root leaves the sheet: it closes, and the link is followed from the screens under it once it is gone.
     expect(placeOf("/", up)).toEqual({ kind: "leave", path: "/(main)" });
-    expect(placeOf("/search", up)).toEqual({ kind: "leave", path: "/(main)/search" });
+    expect(placeOf("/more", up)).toEqual({ kind: "leave", path: "/(main)/more" });
     // Unfolded with a sheet up (not docked), a section's root is its tab again, under the sheet.
     expect(placeOf("/agents", { docked: false, sheetUp: true })).toEqual({ kind: "leave", path: "/(main)/agents" });
     // Everything else stays in the sheet: expo-router ranks the sheet's copy of the route first there.
-    for (const path of ["/agent/a1", "/file/f1", "/approval/p1", "/mission/m1", "/conversations/threads", "/me"])
+    for (const path of [
+      "/search",
+      "/agent/a1",
+      "/file/f1",
+      "/approval/p1",
+      "/mission/m1",
+      "/conversations/threads",
+      "/me",
+    ])
       expect(placeOf(path, up)).toEqual({ kind: "as-is" });
     // With no sheet up, nothing moves; a group named in the link is where it goes.
     expect(placeOf("/chat/c1", { docked: true, sheetUp: false })).toEqual({ kind: "as-is" });

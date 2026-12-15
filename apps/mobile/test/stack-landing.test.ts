@@ -39,19 +39,22 @@ describe("leaving for a tab never stacks a second copy of the tabs", () => {
   test("a tab's root or the sign-in is gone back down to; any other screen takes this one's place", () => {
     for (const href of [
       "/",
-      "/drive",
+      "/home",
       "/agents",
       "/activity",
-      "/search",
+      "/more",
       "/sign-in",
       "/activity?x=1",
-      "/drive?artifact=a1",
+      "/more?section=a1",
       { pathname: "/" },
     ])
       expect({ href, root: landsOnRoot(href) }).toEqual({ href, root: true });
     // Threads is a list pushed over the tabs since the Drive took its tab; a folder is pushed too.
     for (const href of [
       "/chat/c1",
+      "/drive",
+      "/search",
+      "/drive?artifact=a1",
       "/conversations/threads",
       "/threads",
       "/folder/f1",
@@ -100,7 +103,7 @@ describe("the start screen at launch", () => {
     expect(isStill({ still: undefined })).toBe(false);
     expect(isStill(undefined)).toBe(false);
     expect(mainLayout()).toContain('if (isStill(route.params)) return { ...options, animation: "none" };');
-    expect(read("src/features/me/useStart.ts")).toContain("router.push(stillHref(href) as never)");
+    expect(read("src/features/me/useStart.ts")).toContain("router.push(stillHref(route) as never)");
     expect(read("app/(app)/(main,sheet)/chat/[channelId].tsx")).toContain("useSettleStill(params);");
     expect(read("src/ui/navigation.tsx")).toContain("router.setParams({ [STILL_PARAM]: undefined })");
   });
