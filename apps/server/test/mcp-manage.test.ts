@@ -387,6 +387,10 @@ describe("skills", () => {
     expect(on.map((r) => r.agentId).sort()).toEqual([agentId, String(made.id)].sort());
     const unknown = await callTool(t, app.access, "update_agent", { agent: "@dev", skills_on: ["nope"] });
     expect(unknown.isError).toBe(true);
+    const refused = await callTool(t, app.access, "create_agent", { name: "Ghostwriter", skills_on: ["nope"] });
+    expect(refused.isError).toBe(true);
+    const ghosts = await t.db.select().from(schema.agents).where(eq(schema.agents.name, "Ghostwriter"));
+    expect(ghosts).toHaveLength(0);
   }, 10_000);
 
   test("a member without manage_agents can't install one", async () => {
