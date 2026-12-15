@@ -5,8 +5,9 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import type { CustomHandlers } from "@agenteschat/ui";
 import { askHandle, type CustomAction, parseGoTarget, safeOpenUrl } from "@agenteschat/ui/widgets/custom";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { createElement, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
@@ -15,7 +16,8 @@ import { useToast } from "@/lib/toast";
  * What a custom widget's buttons and ticks do on the web (ADR 0310 §5): a change goes to the server as a press (shown
  * at once, put back when refused), an address opens in a new tab, a place of the app opens here, and Ask opens the
  * agent's conversation with its words in the composer, ready to send. A button this person can't carry out (an agent
- * they don't talk to, a channel they don't see) isn't drawn (`can`). Undefined for a widget of another kind.
+ * they don't talk to, a channel they don't see) isn't drawn (`can`); one that asks or opens an agent wears its face.
+ * Undefined for a widget of another kind.
  */
 export function useCustomHandlers(widget: Widget): CustomHandlers | undefined {
   const { t, i18n } = useTranslation();
@@ -38,6 +40,11 @@ export function useCustomHandlers(widget: Widget): CustomHandlers | undefined {
     const channelNamed = (name: string) => channels?.find((c) => c.name.toLowerCase() === name);
     const toDm = (agentId: string) =>
       void navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId } });
+    const agentOf = (action: CustomAction): Agent | null => {
+      if ("ask" in action) return talksTo(askHandle(action.ask));
+      const place = "go" in action ? parseGoTarget(action.go) : null;
+      return place?.kind === "agent" ? talksTo(place.handle) : null;
+    };
     const can = (action: CustomAction): boolean => {
       if ("open" in action) return safeOpenUrl(action.open) !== null;
       if ("ask" in action) return talksTo(askHandle(action.ask)) !== null;
@@ -51,6 +58,12 @@ export function useCustomHandlers(widget: Widget): CustomHandlers | undefined {
     return {
       pending,
       can,
+      face: (action) => {
+        const agent = agentOf(action);
+        return agent
+          ? createElement(AgentAvatar, { agentId: agent.id, name: agent.name, size: "xs", framed: true })
+          : null;
+      },
       press: (p) =>
         press.mutate(
           { widgetId: id, press: p },
