@@ -1716,10 +1716,16 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
     background: var(--bg);
     box-shadow: var(--e3);
     transform: translateX(-105%);
-    transition: transform 0.3s var(--out);
+    /* Closed, it is out of reach too (no Tab into a drawer off the screen); it hides once it has slid out. */
+    visibility: hidden;
+    transition:
+      transform 0.3s var(--out),
+      visibility 0s 0.3s;
   }
   .wiki-nav[data-open] {
     transform: none;
+    visibility: visible;
+    transition: transform 0.3s var(--out);
   }
   .wiki__scrim {
     display: block;

@@ -38,9 +38,20 @@ beforeEach(() => {
   const ctx = spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() =>
     fakeContext(drawn)) as unknown as HTMLCanvasElement["getContext"]);
   const g = globalThis as unknown as Record<string, unknown>;
-  const raf = g.requestAnimationFrame;
   const path = g.Path2D;
-  // A few frames at once, then none: enough to draw, travel and fade.
+  g.Path2D = class {
+    rect() {}
+  };
+  restore.push(() => {
+    ctx.mockRestore();
+    g.Path2D = path;
+  });
+});
+
+/** A few frames at once, then none: enough to draw, travel and fade, with nothing left running after the test. */
+function stepFrames() {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const raf = g.requestAnimationFrame;
   g.requestAnimationFrame = (cb: (t: number) => void) => {
     if (frames > 0) {
       frames--;
@@ -48,15 +59,10 @@ beforeEach(() => {
     }
     return 1;
   };
-  g.Path2D = class {
-    rect() {}
-  };
   restore.push(() => {
-    ctx.mockRestore();
     g.requestAnimationFrame = raf;
-    g.Path2D = path;
   });
-});
+}
 afterEach(() => {
   for (const f of restore.splice(0)) f();
   cleanup();
@@ -87,6 +93,7 @@ const agents = [
 ];
 
 describe("the wiki's map views", () => {
+  beforeEach(stepFrames);
   for (const kind of ["brain", "town", "lines", "shelves"] as SceneKind[]) {
     test(`${kind}: draws a wiki, lights a page and its links, and sends an agent to the page it just opened`, () => {
       const canvas = document.createElement("canvas");
@@ -136,7 +143,6 @@ describe("the map's view toggle", () => {
   test("Grafo opens on the brain; the person's choice is kept and comes back next time", async () => {
     const state = seedState();
     const api = createFakeApi(state);
-    frames = 0;
     const first = await renderApp(`/org/${ORG_ID}/wiki`, { api });
     await settle(8);
     await act(async () => fireEvent.click(screen().getByRole("button", { name: /^Grafo/ })));
