@@ -1648,6 +1648,7 @@ let signInKind: MachineAccountKind = "claude_code";
 
 /** Served by the in-memory fakes in `test/fakes` (same shapes as the server). */
 type FakedParts =
+  | "messageHistory"
   | "apps"
   | "integrationApps"
   | "externalAgents"
@@ -5734,6 +5735,14 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     integrationApps: integrationApps.client,
     externalAgents: externalAgents.client,
     agentHub: fakeHub(),
+    messageHistory: {
+      get: async () => ({ enabled: true, versions: [] }),
+      edit: async () => {
+        throw new Error("Not implemented");
+      },
+      preference: async (_, enabled = true) => ({ enabled }),
+      acknowledge: async () => {},
+    },
     dataSharing: {
       get: async () => ({
         revision: 0,

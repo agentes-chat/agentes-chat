@@ -1,4 +1,5 @@
 "use no memo";
+
 // Not compiled by React Compiler: views here read the live store and refs while rendering (the rows'
 // memoization is written by hand).
 
@@ -395,6 +396,7 @@ import { AwayPill, WaitingCard } from "@/components/MachineOutages";
 import { useMediaTabs } from "@/components/MediaPicker";
 import { MemberPickerRows, memberOf, type PickKey, useMemberRows } from "@/components/MemberPicker";
 import { MessageFeedback } from "@/components/MessageFeedback";
+import { MessageExposure } from "@/components/MessageHistory";
 import { MessageMoreMenu, PersonMessageActions, ReplyButton, useMessageMenu } from "@/components/MessageMore";
 import { MessageReceipts, SeenMark } from "@/components/MessageReceipts";
 import { MembersColumn, MembersSheet } from "@/components/members/MembersColumn";
@@ -3674,6 +3676,13 @@ function ChannelView({
                                 />
                               )}
                               <DraftComposer
+                                onEditLast={() => {
+                                  const marker = scroller.current?.querySelectorAll("[data-edit-own]");
+                                  const last = marker?.[marker.length - 1];
+                                  if (!last) return false;
+                                  last.dispatchEvent(new Event("edit-last-message"));
+                                  return true;
+                                }}
                                 draft={draft}
                                 handed={handed}
                                 uploading={uploading}
@@ -5235,7 +5244,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   seenLive,
   lastOfRun = false,
   dmPersonId,
-  seen = false,
+  seen: _seen,
   helping,
   readOnly = false,
   run = "solo",
@@ -5604,6 +5613,14 @@ export const TimelineMessage = memo(function TimelineMessage({
   const usage = m.author.type === "agent" && !mediaAfter ? messageUsage(m) : null;
   const details = [
     formatFullDate(i18n.language, m.createdAt),
+    m.editedAt && `${t("messageHistory.edited")} · ${formatFullDate(i18n.language, m.editedAt)}`,
+    seenSlot && !m.local && `${t("messageHistory.sent")} · ${formatFullDate(i18n.language, m.createdAt)}`,
+    seenSlot &&
+      m.delivery?.deliveredAt &&
+      `${t("messageHistory.delivered")} · ${formatFullDate(i18n.language, m.delivery.deliveredAt)}`,
+    seenSlot &&
+      m.delivery?.readAt &&
+      `${t("messageHistory.read")} · ${formatFullDate(i18n.language, m.delivery.readAt)}`,
     usage ? usageLine(t, i18n.language, usage, { modelLabel: modelLabels.get(usage.model) }) : null,
   ]
     .filter(Boolean)
@@ -5786,10 +5803,25 @@ export const TimelineMessage = memo(function TimelineMessage({
                   : undefined
         }
         aside={
-          receipted || seenSlot ? (
+          receipted || seenSlot || m.editedAt || m.delivery?.readCount ? (
             <>
               {receipted && <MessageReceipts message={m} part="check" />}
-              {seenSlot && <SeenMark personId={seen ? dmPersonId : undefined} />}
+              {m.editedAt && <span className="small muted">{t("messageHistory.edited")}</span>}
+              {seenSlot && !m.local && !m.delivery?.readAt && (
+                <span
+                  className="small muted"
+                  role="img"
+                  aria-label={t(m.delivery?.deliveredAt ? "messageHistory.delivered" : "messageHistory.sent")}
+                >
+                  {m.delivery?.deliveredAt ? "✓✓" : "✓"}
+                </span>
+              )}
+              {!seenSlot && !!m.delivery?.readCount && (
+                <span className="small muted" role="img" aria-label={t("messageHistory.read")}>
+                  ✓ {m.delivery.readCount}
+                </span>
+              )}
+              {seenSlot && <SeenMark personId={m.delivery?.readAt ? dmPersonId : undefined} />}
             </>
           ) : undefined
         }
@@ -6097,6 +6129,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                   <MessageMoreMenu entries={menu.more} />
                 </div>
               )}
+              {!m.local && !m.deletedAt && <MessageExposure message={m} edit={menu.editMessage} />}
               {menu.dialog}
             </Parts>
           </RequestHeadContext.Provider>

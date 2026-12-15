@@ -1093,6 +1093,10 @@ export const WorkView = z
   .openapi("WorkView");
 
 const MessageBase = z.object({
+  delivery: z
+    .object({ readCount: z.number(), readAt: z.string().nullable(), deliveredAt: z.string().nullable() })
+    .optional(),
+  editedAt: z.string().optional(),
   id: z.uuid(),
   channelId: z.uuid(),
   threadId: z.uuid().nullable(),

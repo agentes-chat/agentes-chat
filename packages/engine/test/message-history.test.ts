@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { and, eq, schema } from "@agenteschat/db";
+import {
+  acknowledgeMessages,
+  addReceiptSummaries,
+  deleteMessage,
+  insertMessage,
+  messageHistory,
+  messageReceiptSetting,
+  messageView,
+  reviseMessage,
+} from "../src";
+import { addMember, type Fixture, setup } from "./fixtures";
+
+let f: Fixture;
+beforeEach(async () => {
+  f = await setup();
+});
+afterEach(() => f.close());
+async function seed() {
+  const orgId = f.org.id;
+  const channelId = f.general.id;
+  const reader = await addMember(f.db, orgId, "member", "Mara");
+  await f.db.insert(schema.channelMembers).values({ orgId, channelId, userId: reader.id });
+  const m = await insertMessage(f.db, {
+    orgId,
+    channelId,
+    author: { type: "person", userId: f.owner.id },
+    body: "First",
+  });
+  const ack = { id: m.id, version: m.createdAt.toISOString(), read: true };
+  const edit = { body: "Second", version: ack.version, attachments: [], notify: false };
+  return { orgId, channelId, reader, m, ack, edit };
+}
+
+test("delivery, first read, repeat and revision stay independent", async () => {
+  const { orgId, channelId, reader, m, ack, edit } = await seed();
+  const info = () => messageHistory(f.db, f.owner.id, orgId, m.id);
+  await acknowledgeMessages(f, reader.id, orgId, channelId, [{ ...ack, read: false }]);
+  expect((await info()).versions[0]?.readers[0]?.readAt).toBeNull();
+  await acknowledgeMessages(f, reader.id, orgId, channelId, [ack, ack]);
+  const first = (await info()).versions[0]?.readers[0]?.readAt;
+  expect(first).toBeTruthy();
+  const row = messageView(m);
+  await addReceiptSummaries(f.db, f.owner.id, orgId, [row]);
+  expect(row.delivery?.readCount).toBe(1);
+  await acknowledgeMessages(f, reader.id, orgId, channelId, [ack]);
+  expect((await info()).versions[0]?.readers[0]?.readAt).toBe(first);
+  const changed = await reviseMessage(f, f.owner.id, orgId, m.id, edit);
+  expect(changed.editedAt).toBeTruthy();
+  await acknowledgeMessages(f, reader.id, orgId, channelId, [ack]);
+  const versions = (await info()).versions;
+  expect(versions.map((v) => v.body)).toEqual(["First", null]);
+  expect(versions[1]?.readers[0]?.readAt).toBeNull();
+  await expect(reviseMessage(f, f.owner.id, orgId, m.id, edit)).rejects.toThrow("Message changed");
+  await deleteMessage(f, f.owner.id, orgId, m.id);
+  expect(
+    await f.db.select().from(schema.messageVersions).where(eq(schema.messageVersions.messageId, m.id)),
+  ).toHaveLength(0);
+  expect(
+    await f.db.select().from(schema.messageReceipts).where(eq(schema.messageReceipts.messageId, m.id)),
+  ).toHaveLength(0);
+});
+test("only author edits, administrator controls receipts and revoked readers disappear", async () => {
+  const { orgId, channelId, reader, m, ack, edit } = await seed();
+  await expect(reviseMessage(f, reader.id, orgId, m.id, edit)).rejects.toThrow();
+  await expect(messageReceiptSetting(f.db, reader.id, orgId, false)).rejects.toThrow();
+  await messageReceiptSetting(f.db, f.owner.id, orgId, false);
+  await acknowledgeMessages(f, reader.id, orgId, channelId, [ack]);
+  await messageReceiptSetting(f.db, f.owner.id, orgId, true);
+  expect((await messageHistory(f.db, f.owner.id, orgId, m.id)).versions[0]?.readers[0]?.readAt).toBeNull();
+  await f.db
+    .delete(schema.channelMembers)
+    .where(and(eq(schema.channelMembers.channelId, channelId), eq(schema.channelMembers.userId, reader.id)));
+  await expect(messageHistory(f.db, reader.id, orgId, m.id)).rejects.toThrow();
+  expect((await messageHistory(f.db, f.owner.id, orgId, m.id)).versions[0]?.readers).toHaveLength(0);
+});
+
+test("two clients revising one version cannot overwrite one another", async () => {
+  const { orgId, m, edit } = await seed();
+  const results = await Promise.allSettled(
+    ["One", "Two"].map((body) => reviseMessage(f, f.owner.id, orgId, m.id, { ...edit, body })),
+  );
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  expect((await messageHistory(f.db, f.owner.id, orgId, m.id)).versions).toHaveLength(2);
+});
+
+test("a later member cannot access or acknowledge an earlier revision", async () => {
+  const { orgId, channelId, m, ack, edit } = await seed();
+  const later = await addMember(f.db, orgId, "member", "After");
+  await f.db.insert(schema.channelMembers).values({ orgId, channelId, userId: later.id });
+  await acknowledgeMessages(f, later.id, orgId, channelId, [ack]);
+  expect((await messageHistory(f.db, later.id, orgId, m.id)).versions).toHaveLength(0);
+  await reviseMessage(f, f.owner.id, orgId, m.id, edit);
+  const history = await messageHistory(f.db, later.id, orgId, m.id);
+  expect(history.versions).toHaveLength(1);
+  expect(history.versions[0]?.body).toBeNull();
+  expect(
+    (await messageHistory(f.db, f.owner.id, orgId, m.id)).versions[0]?.readers.some((r) => r.userId === later.id),
+  ).toBe(false);
+});
+
+test("a running native turn gets the correction once, no fresh invocations or replay", async () => {
+  const { orgId, m, channelId, edit } = await seed();
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId,
+      agentId: f.agent.id,
+      channelId,
+      threadRootId: m.id,
+      triggerMessageId: m.id,
+      trigger: "mention",
+      hop: 1,
+      status: "running",
+    })
+    .returning();
+  if (!run) throw new Error("missing run");
+  const saved = await reviseMessage(f, f.owner.id, orgId, m.id, edit);
+  const [updated] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+  expect(updated?.pendingMessageIds).toEqual([m.id]);
+  const { renderSteered } = await import("../src/live-steer");
+  const lines = await renderSteered(f.db, orgId, [m.id], { runId: run.id });
+  expect(lines[0]?.text).toContain("Correction from");
+  expect(lines[0]?.text).toContain(edit.body);
+  await f.db
+    .update(schema.agentRuns)
+    .set({ status: "done", pendingMessageIds: [] })
+    .where(eq(schema.agentRuns.id, run.id));
+  await reviseMessage(f, f.owner.id, orgId, m.id, { ...edit, body: "Third", version: saved.editedAt ?? "" });
+  const runs = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, m.id));
+  expect(runs).toHaveLength(1);
+  expect(runs[0]?.pendingMessageIds).toEqual([]);
+});

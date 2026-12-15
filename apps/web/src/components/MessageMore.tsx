@@ -1,4 +1,4 @@
-import { type Message, mayDeleteMessage, useDeleteMessage, usePinMessage } from "@agenteschat/client";
+import { type Message, mayDeleteMessage, mayReviseMessage, useDeleteMessage, usePinMessage } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -24,6 +24,7 @@ import {
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { CorrectionDialog } from "./MessageFeedback";
+import { MessageHistoryDialog } from "./MessageHistory";
 import { DOWN, type MessageReactionState, ReactButton, reactionOf } from "./Reactions";
 import { SaveToWikiDialog } from "./SaveToWiki";
 
@@ -139,6 +140,11 @@ export function useMessageMenu(
   const [saving, setSaving] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [revision, setRevision] = useState<{ message: Message; editing: boolean } | null>(null);
+  const editMessage =
+    !options.readOnly && mayReviseMessage(message, me.user.id)
+      ? () => setRevision({ message, editing: true })
+      : undefined;
   const [deleting, setDeleting] = useState(false);
   const deletable = !options.readOnly && mayDeleteMessage(qc, org, me.user.id, message);
   const pin = usePinMessage(org.id);
@@ -240,6 +246,28 @@ export function useMessageMenu(
         more: { label: t("reactions.add"), run: () => setPicking(true) },
       },
       ...reply,
+      ...(!message.local && !message.deletedAt
+        ? [
+            {
+              kind: "item" as const,
+              id: "info",
+              icon: "info" as const,
+              label: t("messageHistory.info"),
+              run: () => setRevision({ message, editing: false }),
+            },
+          ]
+        : []),
+      ...(editMessage
+        ? [
+            {
+              kind: "item" as const,
+              id: "edit",
+              icon: "edit" as const,
+              label: t("messageHistory.edit"),
+              run: editMessage,
+            },
+          ]
+        : []),
       ...(touch && options.feedback
         ? ([
             {
@@ -289,6 +317,7 @@ export function useMessageMenu(
   const touch = options.feedback ? tidy(entries("", true)) : more;
   const dialog = (
     <>
+      {revision && <MessageHistoryDialog {...revision} close={() => setRevision(null)} />}
       {deleting && <DeleteMessageDialog orgId={org.id} messageId={message.id} close={() => setDeleting(false)} />}
       {saving !== null && (
         <SaveToWikiDialog
@@ -330,5 +359,5 @@ export function useMessageMenu(
       )}
     </>
   );
-  return { onContextMenu, touch, more, dialog, deletable };
+  return { onContextMenu, touch, more, dialog, deletable, editMessage };
 }

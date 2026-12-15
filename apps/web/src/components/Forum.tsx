@@ -1,4 +1,5 @@
 import type { Channel, Message } from "@agenteschat/client";
+import { mayReviseMessage } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   actionLinks,
@@ -48,6 +49,8 @@ import {
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "./Loading";
+import { MessageHistoryDialog } from "./MessageHistory";
+import { useOrg } from "./org-context";
 import "./forum.css";
 
 export type Layout = "chat" | "forum" | "alerts";
@@ -466,6 +469,8 @@ export function ForumView({
 }) {
   const { t, i18n } = useTranslation();
   const f = useForum(org, channel);
+  const { me } = useOrg();
+  const [revision, setRevision] = useState<{ message: Message; editing: boolean } | null>(null);
   const [editor, setEditor] = useState<"new" | "settings" | null>(null);
   const [confirm, setConfirm] = useState<{ post: Post; data: ForumPatch } | null>(null);
   const [drag, setDrag] = useState<Post | null>(null);
@@ -492,6 +497,7 @@ export function ForumView({
   const { fields, chips, clear, search, sort, sorts } = filterControls(t, f);
   return (
     <div className="forum-stack forum-view">
+      {revision && <MessageHistoryDialog {...revision} close={() => setRevision(null)} />}
       <Toolbar
         label={t("forum.filters")}
         search={
@@ -632,6 +638,7 @@ export function ForumView({
                   <article
                     key={m.id}
                     className="forum-stack forum-card"
+                    data-message-id={m.id}
                     data-selected={selected === m.id}
                     data-unread={unread}
                     draggable={f.board && !p.resolvePending && !(p.externalId && p.status === "resolved")}
@@ -643,6 +650,12 @@ export function ForumView({
                   >
                     <div className="forum-card-head">
                       <div className="forum-row">
+                        {m.editedAt && <span>{t("messageHistory.edited")}</span>}
+                        {!!m.delivery?.readCount && (
+                          <span role="img" aria-label={t("messageHistory.read")}>
+                            ✓ {m.delivery.readCount}
+                          </span>
+                        )}
                         {unread && <strong>{t("forum.unread")}</strong>}
                         {p.pinned && <Icon name="pin" size={14} label={t("forum.pinned")} />}
                         {!f.board && (
@@ -657,7 +670,26 @@ export function ForumView({
                           </span>
                         ))}
                       </div>
+                      {m.editedAt && <span className="small muted">{t("messageHistory.edited")}</span>}
                       <MoreMenu label={t("forum.manage")}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon="info"
+                          onClick={() => setRevision({ message: m, editing: false })}
+                        >
+                          {t("messageHistory.info")}
+                        </Button>
+                        {mayReviseMessage(m, me.user.id) && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon="edit"
+                            onClick={() => setRevision({ message: m, editing: true })}
+                          >
+                            {t("messageHistory.edit")}
+                          </Button>
+                        )}
                         <Details org={org} post={post} f={f} update={(data) => change(post, data)} />
                       </MoreMenu>
                     </div>

@@ -89,6 +89,7 @@ import {
   refreshMission,
   refreshProposals,
   refreshRepliedThread,
+  reloadReceipts,
   repliedThread,
   retargetProvisional,
   runsInChannel,
@@ -991,6 +992,8 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
         if (event.actions.some((a) => a.kind === "channel.created"))
           void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
       }
+      if (event.type === "message.receipts" || event.type === "message.revised")
+        reloadReceipts(qc, orgId, event.channelId, event.type === "message.revised");
       if (event.type === "message.deleted") cacheDeletedMessage(qc, orgId, event.message);
       if (event.type === "message.created") {
         if (event.message) {

@@ -8,6 +8,7 @@ import {
   useJoinRequests,
   usePersonalKeyOverview,
   usePlatformKey,
+  useReceiptPreference,
   useRemoveCredential,
   useRemoveCredentialCopies,
   useRemovePersonalKey,
@@ -479,6 +480,7 @@ function GeneralSection() {
   const settings = useSettings(org.id);
   const update = useUpdateSettings(org.id);
   const editable = can(org, "configure");
+  const { preference, change } = useReceiptPreference(org.id);
   const personal = isPersonal(org);
   const [name, setName] = useState("");
   const [context, setContext] = useState("");
@@ -636,6 +638,17 @@ function GeneralSection() {
         {checkRow}
         {memberStepsRow}
         <WorkspaceApprovalsRow />
+        {can(org, "administrator") && (
+          <SettingRow title={t("messageHistory.setting")} hint={t("messageHistory.hint")}>
+            <Switch
+              aria-label={t("messageHistory.setting")}
+              checked={preference.data?.enabled ?? true}
+              onCheckedChange={(value) => change.mutate(value)}
+              disabled={change.isPending || !preference.data}
+            />
+            {change.isError && <span role="alert">{t("messageHistory.error")}</span>}
+          </SettingRow>
+        )}
         {modeRow}
       </SettingRows>
     </Card>

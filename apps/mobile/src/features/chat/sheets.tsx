@@ -12,6 +12,7 @@ import {
   type Message,
   type Mission,
   mayDeleteMessage,
+  mayReviseMessage,
   messageLiveRef,
   type ReactionCount,
   resolvedOf,
@@ -75,6 +76,7 @@ import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic, 
 import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";
 import { QUICK_REACTIONS, reactionName, reactionPills } from "./logic";
+import { HistorySheet } from "./MessageHistory";
 import { useRowDirectory, useRowMeId } from "./row-data";
 import { wallpaperHrefs } from "./wallpaper-logic";
 
@@ -116,6 +118,7 @@ export interface MessageActionHands {
   pin: ReturnType<typeof usePinMessage>["mutate"];
   /** Resolves a comment on a picture, a video or a PDF, or opens it again (`useResolveComment`, ADR 0208). */
   resolve: ReturnType<typeof useResolveComment>["mutate"];
+  history?: (editing: boolean) => void;
   confirmDelete?: (message: Message) => void;
 }
 
@@ -159,7 +162,9 @@ export function useMessageActions(context: MessageActionsContext, close: (then?:
   const toggle = useToggleReaction(orgId, context.message.id).mutate;
   const pin = usePinMessage(orgId).mutate;
   const resolve = useResolveComment(orgId).mutate;
+  const host = useSheet();
   return messageActionsOf(context, close, {
+    history: (editing) => close(() => host.open(<HistorySheet message={context.message} editing={editing} />)),
     t,
     orgId,
     meId,
@@ -272,6 +277,19 @@ export function messageActionsOf(
       : []),
   ];
   const keep: MessageAction[] = [
+    ...(!m.local && !m.deletedAt && hands.history
+      ? [{ key: "info", icon: "info" as const, label: t("messageHistory.info"), onPress: () => hands.history?.(false) }]
+      : []),
+    ...(hands.history && mayReviseMessage(m, meId)
+      ? [
+          {
+            key: "edit",
+            icon: "pen" as const,
+            label: t("messageHistory.edit"),
+            onPress: () => hands.history?.(true),
+          },
+        ]
+      : []),
     ...(text
       ? [
           {

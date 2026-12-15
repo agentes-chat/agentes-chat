@@ -1865,6 +1865,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       updateSettings: (orgId, patch) =>
         request<PersonalAgentsSettings>(`${org(orgId)}/personal-agents/settings`, { method: "PATCH", json: patch }),
     },
+    messageHistory: {
+      get: (o, id) => request(`${org(o)}/messages/${enc(id)}/history`),
+      edit: (o, id, json) => request(`${org(o)}/messages/${enc(id)}`, { method: "PATCH", json }),
+      preference: (o, enabled) =>
+        request(`${org(o)}/message-receipts`, enabled === undefined ? {} : { method: "PUT", json: { enabled } }),
+      acknowledge: (o, c, acks, userId) =>
+        request<void>(`${org(o)}/channels/${enc(c)}/receipts`, { json: { acks, userId } }),
+    },
     dataSharing: {
       get: (o, a) => request(`${org(o)}/data-sharing/agents/${enc(a)}`),
       save: (o, a, json) => request(`${org(o)}/data-sharing/agents/${enc(a)}/policy`, { json }),

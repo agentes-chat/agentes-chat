@@ -196,7 +196,7 @@ export function useChatData({
     () => (reads.data && meId ? seenMessageId(top.data ?? [], meId, reads.data) : null),
     [reads.data, top.data, meId],
   );
-  const seenBy = seenId ? dm?.with.id : undefined;
+  const seenBy = dm?.with.type === "person" && !isThread ? dm.with.id : undefined;
 
   // ── Live ──
   // Under a screen pushed over it, it keeps listening and draws nothing until it is back (`useChatLive`'s `inView`).

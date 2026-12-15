@@ -1,0 +1,206 @@
+import {
+  type Message,
+  mayReviseMessage,
+  messageEditFiles,
+  queueMessageAck,
+  useApi,
+  useMessageHistory,
+  useUploadFile,
+} from "@agenteschat/client";
+import { Button, Checkbox, Dialog, DialogFooter, Textarea } from "@agenteschat/ui";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { UploadButton } from "./artifacts/Upload";
+import { useOrg } from "./org-context";
+
+export function MessageExposure({ message, edit }: { message: Message; edit?: () => void }) {
+  const { org, me } = useOrg();
+  const api = useApi();
+  const ref = useRef<HTMLSpanElement>(null);
+  const editRef = useRef(edit);
+  editRef.current = edit;
+  useEffect(() => {
+    const marker = ref.current;
+    if (!marker) return;
+    const trigger = () => editRef.current?.();
+    marker.addEventListener("edit-last-message", trigger);
+    return () => marker.removeEventListener("edit-last-message", trigger);
+  }, []);
+  useEffect(() => {
+    const row = ref.current?.closest("[data-message-id]");
+    if (!row || message.local || message.deletedAt || message.author.id === me.user.id) return;
+    queueMessageAck(api, org.id, me.user.id, message, false);
+    if (typeof IntersectionObserver === "undefined") return;
+    let timer: number | undefined;
+    const clear = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        clear();
+        if (
+          !entry?.isIntersecting ||
+          document.hidden ||
+          !document.hasFocus() ||
+          entry.intersectionRect.height <
+            Math.min(entry.boundingClientRect.height / 2, (entry.rootBounds?.height ?? window.innerHeight) / 2) ||
+          entry.intersectionRect.bottom + 1 < entry.boundingClientRect.bottom
+        )
+          return;
+        timer = window.setTimeout(() => {
+          if (!document.hidden && document.hasFocus() && row.isConnected)
+            queueMessageAck(api, org.id, me.user.id, message, true);
+          observer.disconnect();
+        }, 800);
+      },
+      { threshold: [0, 1] },
+    );
+    const refresh = () => {
+      clear();
+      observer.disconnect();
+      observer.observe(row);
+    };
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("blur", clear);
+    document.addEventListener("scroll", refresh, true);
+    return () => {
+      observer.disconnect();
+      clear();
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("scroll", refresh, true);
+    };
+  }, [api, org.id, me.user.id, message]);
+  return (
+    <span
+      hidden
+      ref={ref}
+      data-edit-own={
+        edit && mayReviseMessage(message, me.user.id) ? (message.threadId ?? message.channelId) : undefined
+      }
+    />
+  );
+}
+
+export function MessageHistoryDialog({
+  message,
+  editing,
+  close,
+}: {
+  message: Message;
+  editing: boolean;
+  close: () => void;
+}) {
+  const { org } = useOrg();
+  const { t, i18n } = useTranslation();
+  const [body, setBody] = useState(message.body);
+  const [notify, setNotify] = useState(false);
+  const [files, setFiles] = useState(() => messageEditFiles(message));
+  const { history, edit } = useMessageHistory(org.id, message, !editing);
+  const upload = useUploadFile(org.id);
+  const busy = edit.isPending || upload.isPending;
+  const time = (at: string) => new Date(at).toLocaleString(i18n.language);
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) close();
+      }}
+      title={t(editing ? "messageHistory.edit" : "messageHistory.info")}
+      closeLabel={t("common.close")}
+    >
+      {editing ? (
+        <>
+          <Textarea
+            aria-label={t("messageHistory.edit")}
+            rows={5}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          {files.map((file) => (
+            <div key={file.id}>
+              {file.title}{" "}
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() => setFiles((items) => items.filter((f) => f.id !== file.id))}
+              >
+                {t("messageHistory.remove")}
+              </Button>
+            </div>
+          ))}
+          {files.length < 10 && (
+            <UploadButton
+              label={t("messageHistory.attach")}
+              busy={busy}
+              multiple={false}
+              onFiles={([file]) => {
+                if (file)
+                  upload.mutate(
+                    { file, channelId: message.channelId },
+                    { onSuccess: (saved) => setFiles((items) => [...items, { id: saved.id, title: saved.title }]) },
+                  );
+              }}
+            />
+          )}
+          <p>
+            <label htmlFor="notify-edit">
+              <Checkbox id="notify-edit" checked={notify} onCheckedChange={setNotify} /> {t("messageHistory.notify")}
+            </label>
+          </p>
+          <DialogFooter note={edit.isError || upload.isError ? t("messageHistory.error") : undefined}>
+            <Button disabled={busy} onClick={close}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="primary"
+              loading={edit.isPending}
+              disabled={busy || (!body.trim() && !files.length)}
+              onClick={() => edit.mutate({ body, notify, attachments: files.map((f) => f.id) }, { onSuccess: close })}
+            >
+              {t("common.save")}
+            </Button>
+          </DialogFooter>
+        </>
+      ) : history.isError ? (
+        <p>{t("messageHistory.load")}</p>
+      ) : history.data?.versions.length ? (
+        history.data.versions.map((v) => (
+          <section key={v.version}>
+            <strong>
+              {t("messageHistory.version")} · {time(v.version)}
+            </strong>
+            {v.body !== null && <p dir="auto">{v.body}</p>}
+            {v.attachments.length > 0 && (
+              <p>
+                {t("messageHistory.files")} · {v.attachments.length}
+              </p>
+            )}
+            {v.readers.length === 0 ? (
+              <p className="small muted">{t("messageHistory.unknown")}</p>
+            ) : (
+              v.readers.map((r) => (
+                <p key={r.userId}>
+                  {r.name}{" "}
+                  <span className="small muted">
+                    {r.readAt
+                      ? `${t("messageHistory.read")} · ${time(r.readAt)}`
+                      : r.deliveredAt
+                        ? `${t("messageHistory.delivered")} · ${time(r.deliveredAt)}`
+                        : t("messageHistory.pending")}
+                  </span>
+                </p>
+              ))
+            )}
+          </section>
+        ))
+      ) : history.isPending ? null : (
+        <p>{t("messageHistory.unknown")}</p>
+      )}
+    </Dialog>
+  );
+}

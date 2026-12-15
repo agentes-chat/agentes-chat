@@ -1,4 +1,4 @@
-import { type MessagePin, PAGE_AHEAD_SCREENS } from "@agenteschat/client";
+import { type MessagePin, PAGE_AHEAD_SCREENS, queueMessageAck, useApi } from "@agenteschat/client";
 import { screenAboveEnd } from "@agenteschat/client/lib/chat";
 import { unreadThreadRootId } from "@agenteschat/client/lib/chat-look";
 import { issueTakenOf } from "@agenteschat/client/lib/issues";
@@ -6,6 +6,7 @@ import { isEventLine } from "@agenteschat/client/lib/notices";
 import { ConversationSeat } from "@agenteschat/client/lib/seat-context";
 import { KeyboardAwareLegendList } from "@legendapp/list/keyboard";
 import type { LegendListRef, OnViewableItemsChanged } from "@legendapp/list/react-native";
+import { useIsFocused } from "expo-router";
 import {
   type ComponentProps,
   type ComponentRef,
@@ -17,7 +18,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { ActivityIndicator, Platform, type ScrollEvent, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  ActivityIndicator,
+  AppState,
+  Platform,
+  type ScrollEvent,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { KeyboardEvents, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   type SharedValue,
@@ -39,8 +48,9 @@ import { ImageMaking } from "../../files/ImageMaking";
 import { FileOrigin } from "../../live-files/talk/AboutLine";
 import { QueueWaitRow } from "../../queue/parts";
 import { RightHandIntro } from "../../right-hand/Intro";
-import { type Directory, useColors, type useWhen } from "../../shared/hooks";
+import { type Directory, useColors, useOrgId, type useWhen } from "../../shared/hooks";
 import { agentLook } from "../../shared/logic";
+import { useSheet } from "../../shared/SheetHost";
 import { RetryLine } from "../../shared/TeamSkyEmpty";
 import type { AskStore } from "../ask-store";
 import { useAskWatch } from "../asks";
@@ -313,6 +323,49 @@ export function useListPlacement({
   const revealDuration = useLatest(() => listRevealMs(movement, Platform.OS === "ios" && !settled));
   // Until then the conversation's skeleton stands where the messages will (`ChatSkeleton`), and leaves as they fade in.
   const placed = useValueOf(cachedSlide ? WAITING_FOR_SLIDE : listPlaced);
+  const receiptApi = useApi();
+  const receiptOrg = useOrgId();
+  const currentScreen = useIsFocused();
+  const sheet = useSheet();
+  const [covered, setCovered] = useState(false);
+  useEffect(() => sheet.subscribe(setCovered), [sheet]);
+  useEffect(() => {
+    if (!placed || !showList || !settled || !currentScreen || covered || !meId) return;
+    const started = new Map<string, number>();
+    const inspect = () => {
+      const room = roomNow();
+      if (!room || AppState.currentState !== "active" || dragging.current) {
+        started.clear();
+        return;
+      }
+      const { state, top, height } = room;
+      const visible = new Set<string>();
+      for (let i = Math.max(0, state.start); i <= state.end && i < shownRows.length; i++) {
+        const row = shownRows[i];
+        if (row?.kind !== "message" || row.standIn || row.message.author.id === meId) continue;
+        const message = row.message;
+        const size = state.sizeAtIndex(i);
+        const bottom = state.positionAtIndex(i) - state.scroll + size;
+        if (!(size > 0 && bottom > top && bottom - size < top + height)) continue;
+        queueMessageAck(receiptApi, receiptOrg, meId, message, false);
+        if (bottom > top + height + 1 || bottom - top < Math.min(0.5 * size, 0.5 * height)) continue;
+        const key = message.id + (message.editedAt ?? message.createdAt);
+        visible.add(key);
+        const now = Date.now();
+        const at = started.get(key) ?? now;
+        started.set(key, at);
+        if (now - at >= 800) queueMessageAck(receiptApi, receiptOrg, meId, message, true);
+      }
+      for (const id of started.keys()) if (!visible.has(id)) started.delete(id);
+    };
+    inspect();
+    const sub = AppState.addEventListener("change", () => started.clear());
+    const timer = setInterval(inspect, 200);
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [placed, showList, settled, currentScreen, covered, meId, roomNow, shownRows, dragging, receiptApi, receiptOrg]);
   // Opening at the latest message (no "Novas" line to open at, no message asked for): set once the lists say so.
   const opensAtEnd = useRef(false);
   const revealing = useRef(false);
@@ -683,7 +736,7 @@ export function ChatList({
   quiet,
   rhythm,
   seenBy,
-  seenId,
+  seenId: _seenId,
   walled,
   markAt,
   receipt,
@@ -1011,7 +1064,7 @@ export function ChatList({
                 item.above && !isThread ? linkThreads.has(item.above.id) || replying.has(item.above.id) : false
               }
               markReceipt={item.message.id === markAt ? receipt : undefined}
-              seenBy={item.message.id === seenId ? seenBy : undefined}
+              seenBy={item.message.author.id === meId ? seenBy : undefined}
               fanReceipt={receipts[item.message.id]}
               line={item.message.id === receiptId}
               lineReceipt={item.message.id === receiptId ? receipt : undefined}
@@ -1034,7 +1087,6 @@ export function ChatList({
       receiptId,
       receipt,
       markAt,
-      seenId,
       seenBy,
       connectInline,
       consultFolds,

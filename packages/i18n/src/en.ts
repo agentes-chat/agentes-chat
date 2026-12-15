@@ -7,6 +7,25 @@ import type { Widen } from "./widen";
  * no exclamation marks, buttons start with a verb, "agentes" in lower case.
  */
 export const en = {
+  messageHistory: {
+    info: "Message info",
+    edit: "Edit message",
+    edited: "Edited",
+    notify: "Notify about this edit",
+    read: "Read",
+    delivered: "Delivered",
+    sent: "Sent",
+    pending: "Not read yet",
+    unknown: "No receipts available for this version",
+    attach: "Attach file",
+    remove: "Remove",
+    setting: "Read receipts",
+    hint: "Show who received and read each message version.",
+    error: "Could not save changes. Reopen the message and try again.",
+    load: "Could not load message info",
+    version: "Version",
+    files: "Attachments",
+  },
   dataSharing: {
     title: "Data sharing",
     description: "Choose where replies using your private data can go. Tool permissions stay the same.",

@@ -479,3 +479,50 @@ export const alertSettings = pgTable(
     foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
   ],
 );
+
+export const receiptPreferences = pgTable("receipt_preferences", {
+  orgId: uuid()
+    .primaryKey()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  enabled: boolean().notNull(),
+});
+
+export const messageVersions = pgTable(
+  "message_versions",
+  {
+    orgId: uuid().notNull(),
+    channelId: uuid().notNull(),
+    messageId: uuid().notNull(),
+    version: timestamp({ withTimezone: true, precision: 3 }).notNull(),
+    readers: text().array().notNull(),
+    body: text(),
+    attachments: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.messageId, t.version] }),
+    foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
+    index().on(t.orgId, t.channelId),
+  ],
+);
+
+export const messageReceipts = pgTable(
+  "message_receipts",
+  {
+    orgId: uuid().notNull(),
+    messageId: uuid().notNull(),
+    version: timestamp({ withTimezone: true, precision: 3 }).notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deliveredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.messageId, t.version, t.userId] }),
+    foreignKey({
+      columns: [t.orgId, t.messageId, t.version],
+      foreignColumns: [messageVersions.orgId, messageVersions.messageId, messageVersions.version],
+    }).onDelete("cascade"),
+    index().on(t.userId, t.orgId),
+  ],
+);

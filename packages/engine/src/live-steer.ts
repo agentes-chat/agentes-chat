@@ -171,6 +171,7 @@ export async function renderSteered(
       meta: messages.meta,
       audience: messages.audience,
       agentRunId: messages.agentRunId,
+      editedAt: messages.editedAt,
       name: sql<string | null>`coalesce(${users.name}, ${agents.name})`,
       createdAt: messages.createdAt,
     })
@@ -220,11 +221,14 @@ export async function renderSteered(
     const name = m.name ?? "someone";
     const works = m.meta.steeredWorkIds;
     const passedOn = Boolean(options.workId) && Array.isArray(works) && works.includes(options.workId);
-    const line = passedOn
-      ? `${NEW_MESSAGE_LEAD}${name}, passed on to your background work, while you were working]: ${m.body}`
-      : options.beforeStart
-        ? `[${name}]: ${m.body}`
-        : `${NEW_MESSAGE_LEAD}${name}, while you were working]: ${m.body}`;
+    const line =
+      m.editedAt && !options.beforeStart && !passedOn
+        ? `[Correction from ${name} to message ${m.id}. Replace the earlier request. Do not repeat completed actions. Request new approvals for changed actions]: ${m.body}`
+        : passedOn
+          ? `${NEW_MESSAGE_LEAD}${name}, passed on to your background work, while you were working]: ${m.body}`
+          : options.beforeStart
+            ? `[${name}]: ${m.body}`
+            : `${NEW_MESSAGE_LEAD}${name}, while you were working]: ${m.body}`;
     return {
       id: m.id,
       // A background task that ended while it worked: the notice with its result, as news for a run already at work.
