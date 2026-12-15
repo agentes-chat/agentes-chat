@@ -431,16 +431,11 @@ function useWho(item: ConnectedItem) {
     }
   };
   // A check on gives the connection's top level (an agent already on part of it keeps that); off takes it away.
-  const check = (id: string, on: boolean) => {
-    const to = on ? checkedLevel(levels, level(id)) : "none";
-    if (to !== "custom") void save([{ id, to }]);
-  };
-  /** "Selecionar todos" on gives each of `ids` without it the top level; off takes it from each. */
-  const checkAll = (ids: readonly string[], on: boolean) =>
+  const check = (ids: readonly string[], on: boolean) =>
     void save(
       ids
-        .filter((id) => (level(id) === "none") === on)
-        .map((id) => ({ id, to: on ? topLevel(levels) : ("none" as const) })),
+        .map((id) => ({ id, to: on ? checkedLevel(levels, level(id)) : "none" }))
+        .filter((c): c is { id: string; to: Level } => c.to !== "custom"),
     );
   // The level at the end of an agent's row, where there is one to pick.
   const tail = (a: Agent) =>
@@ -473,7 +468,6 @@ function useWho(item: ConnectedItem) {
     busy,
     save,
     check,
-    checkAll,
     tail,
     line,
   };
@@ -519,7 +513,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
                 line={line(a)}
                 checked={level(a.id) !== "none"}
                 busy={busy}
-                onChange={(on) => check(a.id, on)}
+                onChange={(on) => check([a.id], on)}
                 tail={tail(a)}
               />
             ))}
@@ -720,8 +714,8 @@ function AgentCheck({
 
 /**
  * A check per agent the person may give the connection to, a search once the list is long, each check saved at once,
- * and a "Selecionar todos" row over them, as the app's other pick lists have. "Escolher agentes" and connecting's last
- * step show it.
+ * and a "Selecionar todos" row over them that turns every agent shown (the search's, while one is typed) on or off at
+ * once. "Escolher agentes" and connecting's last step show it.
  */
 function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
   const { t } = useTranslation();
@@ -729,7 +723,7 @@ function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
   const q = query.trim().toLocaleLowerCase();
   const { list, level, busy } = who;
   const shown = q ? list.filter((a) => `${a.name} ${a.role}`.toLocaleLowerCase().includes(q)) : list;
-  const on = list.filter((a) => level(a.id) !== "none").length;
+  const on = shown.filter((a) => level(a.id) !== "none").length;
   return (
     <DialogSearchList
       search={list.length >= PICK_SEARCH_FROM}
@@ -742,16 +736,16 @@ function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
       emptyText={t("agentPicker.empty", { q: query.trim() })}
     >
       <div className="conn-who">
-        {list.length > 1 && !q ? (
+        {shown.length > 1 ? (
           <div className="scope-row conn-who__row conn-who__row--check">
             <span className="conn-who__check">
               <Checkbox
                 id="conn-who-all"
-                checked={on === list.length ? true : on > 0 ? "indeterminate" : false}
+                checked={on === shown.length ? true : on > 0 ? "indeterminate" : false}
                 disabled={busy}
                 onCheckedChange={(all) =>
-                  who.checkAll(
-                    list.map((a) => a.id),
+                  who.check(
+                    shown.map((a) => a.id),
                     all,
                   )
                 }
@@ -760,7 +754,7 @@ function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
             <label htmlFor="conn-who-all" className="conn-who__pick ac-mediarow ac-mediarow--row ac-mediarow--control">
               {/* An empty face: the words start where the agents' names do. */}
               <span className="ac-mediarow__face" aria-hidden="true" />
-              <span className="ac-mediarow__head">{t("connectorUse.who.selectAll")}</span>
+              <span className="ac-mediarow__head">{t("connectorUse.who.all")}</span>
             </label>
           </div>
         ) : null}
@@ -771,7 +765,7 @@ function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
             line={who.line(a)}
             checked={level(a.id) !== "none"}
             busy={busy}
-            onChange={(checked) => who.check(a.id, checked)}
+            onChange={(checked) => who.check([a.id], checked)}
             tail={who.tail(a)}
           />
         ))}
