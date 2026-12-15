@@ -1,4 +1,3 @@
-import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { Canvas, Path, Rect, RoundedRect, Skia } from "@shopify/react-native-skia";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,7 +23,8 @@ import {
   tickOf,
   weeksThatFit,
 } from "./kinds";
-import { formatWidgetNumber, roundRectPath, widgetTones } from "./logic";
+import { dotsFigure, formatWidgetNumber, roundRectPath, type WidgetTone, widgetTones } from "./logic";
+import { useCardLook, voiceStyle } from "./WidgetLook";
 
 /**
  * The newer widget kinds on the phone (ADR 0135), as the web draws them: numbers side by side, a ranking, a calendar of
@@ -92,9 +92,13 @@ function Delta({ delta, style }: { delta?: { text: string; up: boolean } | undef
 // ── Numbers side by side ─────────────────────────────────────────────────────
 
 /** Two to four numbers of one story, each with its name, how it moved and a short line; a hairline between them. */
-export function Stats({ spec, color, wide }: { spec: StatsSpec; color: AgentColorName; wide: boolean }) {
+export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTone; wide: boolean }) {
   const { i18n } = useTranslation();
   const { colors: c } = useTheme();
+  // On a card with a look its numbers speak in its voice (ADR 0310 §1).
+  const look = useCardLook();
+  const voice = look ? voiceStyle(look.voice) : null;
+  const figure = (text: string) => (look?.voice === "dots" ? dotsFigure(text) : text);
   const items = spec.items.slice(0, 4);
   const columns = statColumns(items.length, wide);
   const size = statSize(columns);
@@ -123,9 +127,9 @@ export function Stats({ spec, color, wide }: { spec: StatsSpec; color: AgentColo
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}
-                  style={[styles.statValue, { fontSize: size, lineHeight: size + 4, color: c.ink }]}
+                  style={[styles.statValue, voice, { fontSize: size, lineHeight: size + 4, color: c.ink }]}
                 >
-                  {formatWidgetNumber(it.value, i18n.language)}
+                  {figure(formatWidgetNumber(it.value, i18n.language))}
                   {it.suffix ? <Text style={[styles.statAffix, { color: c.muted }]}>{` ${it.suffix}`}</Text> : null}
                 </Text>
               </View>
@@ -162,7 +166,7 @@ export function Stats({ spec, color, wide }: { spec: StatsSpec; color: AgentColo
 // ── A ranking ────────────────────────────────────────────────────────────────
 
 /** A name per row, its bar lying down and its number at the right edge; the unit once, over the numbers. */
-export function Rank({ spec, color }: { spec: RankSpec; color: AgentColorName }) {
+export function Rank({ spec, color }: { spec: RankSpec; color: WidgetTone }) {
   const { i18n } = useTranslation();
   const { colors: c, scheme } = useTheme();
   const tones = widgetTones(color, scheme === "dark");
@@ -267,7 +271,7 @@ function Bar({
  * Steps that lose people on the way: a row each, its name with how many of the step before went on, its number at the
  * right edge, and under them a track the first step wide (full: got here; light: lost at this step).
  */
-export function Funnel({ spec, color }: { spec: FunnelSpec; color: AgentColorName }) {
+export function Funnel({ spec, color }: { spec: FunnelSpec; color: WidgetTone }) {
   const { t, i18n } = useTranslation();
   const { colors: c, scheme } = useTheme();
   const tones = widgetTones(color, scheme === "dark");
@@ -321,7 +325,7 @@ const VALUE_MAX = 118;
  * attention one) and its state in words. Every row's ticks start and end on the same columns: the names and the words
  * take the widest one's room.
  */
-export function Status({ spec, color }: { spec: StatusSpec; color: AgentColorName }) {
+export function Status({ spec, color }: { spec: StatusSpec; color: WidgetTone }) {
   const { colors: c, scheme } = useTheme();
   const tones = widgetTones(color, scheme === "dark");
   const rows = spec.rows.slice(0, 6);
@@ -405,7 +409,7 @@ export function Status({ spec, color }: { spec: StatusSpec; color: AgentColorNam
 // ── Parts of a whole ─────────────────────────────────────────────────────────
 
 /** One bar cut in the agent's dither (the largest part densest), and the legend two by two with each part's percent. */
-export function Share({ spec, color }: { spec: ShareSpec; color: AgentColorName }) {
+export function Share({ spec, color }: { spec: ShareSpec; color: WidgetTone }) {
   const { colors: c, scheme } = useTheme();
   const tones = widgetTones(color, scheme === "dark");
   const parts = shareParts(spec.parts.slice(0, 5));
@@ -488,7 +492,7 @@ const WEEKDAY_COL = 14;
  * the last day marked; the months over their first week, the weekdays down the side, and the key under it. As many
  * of the latest weeks as fit cells of at least 9 points.
  */
-export function Days({ spec, color }: { spec: DaysSpec; color: AgentColorName }) {
+export function Days({ spec, color }: { spec: DaysSpec; color: WidgetTone }) {
   const { t, i18n } = useTranslation();
   const { colors: c, scheme } = useTheme();
   const tones = widgetTones(color, scheme === "dark");

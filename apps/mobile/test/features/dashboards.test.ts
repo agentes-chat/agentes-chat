@@ -251,7 +251,8 @@ describe("dashboards on the phone (ADR 0135)", () => {
     // As the first, smaller part of the number's own text, the line took its height and cut the digits' tops.
     expect(view).not.toMatch(/\$\{spec\.prefix\}/);
     expect(view).toContain(
-      "{spec.prefix ? <Text style={[styles.affix, { color: c.muted }]}>{spec.prefix}</Text> : null}",
+      // Its style is the look's when the widget has one (ADR 0310), the card's own affix otherwise.
+      "{spec.prefix ? <Text style={[affixStyle(look), { color: c.muted }]}>{spec.prefix}</Text> : null}",
     );
     expect(view).toContain('figure: { flexDirection: "row", alignItems: "baseline", gap: 4 },');
   });
