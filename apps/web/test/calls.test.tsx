@@ -141,6 +141,8 @@ describe("calls in a conversation", () => {
     const atlas = within(dialog).getByRole("button", { name: /Atlas/ });
     const ada = within(dialog).getByRole("button", { name: /Ada/ });
     const slot = atlas.querySelector(".ac-mediarow__busy");
+    // The row's own end column, not an item in the wrapping head, so a long role can't push it onto a line of its own.
+    expect(slot?.parentElement).toBe(atlas);
     expect(slot?.childElementCount).toBe(0);
     await click(atlas);
     // The same row, off, its loader in the room it kept; the other rows off with it.

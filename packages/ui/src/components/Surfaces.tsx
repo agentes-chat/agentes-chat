@@ -134,14 +134,14 @@ export interface MediaRowButtonProps extends Omit<ButtonHTMLAttributes<HTMLButto
   name: ReactNode;
   /** Quiet words on the name's line (a role). */
   meta?: ReactNode;
-  /** Its action runs: off, with the kit's loader after its words. */
+  /** Its action runs: off, with the kit's loader at the end of the name's line. */
   busy?: boolean;
 }
 
 /**
  * A list row that is one action (invite this agent): MediaRow's face, then the name and its line, the whole row a
- * button with the soft plate under the pointer. Every row keeps room for the loader at the end of its words, so a row
- * that turns busy never moves a word; it stays, off, as the rows around it are while its action runs (`Locked`).
+ * button with the soft plate under the pointer. Every row keeps room for the loader at the end of the name's line, so a
+ * row that turns busy never moves a word; it stays, off, as the rows around it are while its action runs (`Locked`).
  */
 export function MediaRowButton({
   face,
@@ -165,9 +165,9 @@ export function MediaRowButton({
       <span className="ac-mediarow__head">
         <b>{name}</b>
         {meta && <span className="ac-mediarow__meta">{meta}</span>}
-        <span className="ac-mediarow__busy" aria-hidden="true">
-          {busy && <Spinner size={14} />}
-        </span>
+      </span>
+      <span className="ac-mediarow__end ac-mediarow__busy" aria-hidden="true">
+        {busy && <Spinner size={14} />}
       </span>
     </button>
   );

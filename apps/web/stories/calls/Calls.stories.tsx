@@ -135,7 +135,8 @@ export const InviteAgentSearch: StoryObj = screen(ENG, {
   },
 });
 
-/** While Ada is being invited: her row stays, off with the others, the loader after her words. */
+/** While Maximiliano is being invited: his row stays, off with the others, the loader at the end of his name's line
+ * however far his long role wraps. */
 export const InviteAgentInviting: StoryObj = screen(ENG, {
   state: toInvite,
   prepare: (api) => {
@@ -144,7 +145,7 @@ export const InviteAgentInviting: StoryObj = screen(ENG, {
   writes: 1,
   play: async () => {
     const dialog = await openInvite();
-    await userEvent.click(within(dialog).getByRole("button", { name: /^Ada/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Maximiliano/ }));
   },
 });
 

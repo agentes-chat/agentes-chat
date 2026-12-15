@@ -97,20 +97,21 @@ export const LongText: Story = {
 };
 
 /**
- * `MediaRowButton`: a row that is one action (invite this agent). While Ada's runs, every row is off and hers shows the
- * loader after her words, in room every row keeps; a long name and role wrap whole.
+ * `MediaRowButton`: a row that is one action (invite this agent). While Maximiliano's runs, every row is off and his
+ * shows the loader at the end of his name's line, in room every row keeps, however far his long role wraps.
  */
 export const ActionRows: Story = {
   name: "Action rows",
   render: () => (
     <Locked when>
       <div style={{ display: "grid", gap: 2 }}>
-        <MediaRowButton face={<Avatar kind="agent" name="Ada" size="sm" />} name="Ada" meta="Support" busy />
+        <MediaRowButton face={<Avatar kind="agent" name="Ada" size="sm" />} name="Ada" meta="Support" />
         <MediaRowButton face={<Avatar kind="agent" name="Bea" size="sm" />} name="Bea" meta="Sales" />
         <MediaRowButton
           face={<Avatar kind="agent" name="Maximiliano Bartholomew Fitzgerald" size="sm" />}
           name="Maximiliano Bartholomew Fitzgerald"
           meta="Customer support for the enterprise accounts in Europe and Asia"
+          busy
         />
       </div>
     </Locked>
