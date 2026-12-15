@@ -48,7 +48,7 @@ const firstOfMonth = (time: string): TemplateRule => ({ freq: "monthly", interva
 export const CRM = ["hubspot", "salesforce", "attio", "close"];
 export const HELP_DESK = ["zendesk", "intercom", "intercom-eu"];
 export const PAYMENTS = ["stripe", "mercadopago", "paypal", "square", "abacatepay", "paddle"];
-export const TASKS = ["linear", "atlassian", "asana", "clickup", "monday", "todoist"];
+export const TASKS = ["linear", "atlassian", "asana", "clickup", "monday", "todoist", "shortcut"];
 export const ANALYTICS = ["posthog", "mixpanel", "amplitude", "himetrica"];
 const SHEETS = ["google-sheets", "airtable"];
 
