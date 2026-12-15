@@ -12,7 +12,7 @@ import {
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
 import { isHttpsUrl } from "@agenteschat/client/lib/custom-tools";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
-import { rightHandName } from "@agenteschat/client/lib/right-hand";
+import { rightHandName, rightHandSays } from "@agenteschat/client/lib/right-hand";
 import {
   CODE_TTL_MS,
   codeDeadline,
@@ -55,10 +55,17 @@ import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
 
 /**
- * Refusals a fresh code gets past: the link ran out, was canceled (wrong digits cancel one asked for from the
- * surface), or its sender belongs to someone else.
+ * Refusals a fresh code gets past: the link ran out, was canceled (typed digits that confirm none of the
+ * requests asked for from the surface cancel them), or its sender is linked to as many accounts as it can be and one
+ * was unlinked meanwhile.
  */
-const NEW_CODE_FIXES = new Set(["surface.link_gone", "surface.code_gone", "surface.taken", "surface.digits_wrong"]);
+const NEW_CODE_FIXES = new Set([
+  "surface.link_gone",
+  "surface.code_gone",
+  "surface.accounts_full",
+  "surface.digits_wrong",
+  "surface.digits_shared",
+]);
 /** Refusals to make a code that a retry can't get past: the way out is elsewhere, so the dialog offers Close. */
 const MINT_FINAL = new Set(["surface.off", "surface.not_allowed", "surface.no_assistant", "surface.no_workspace"]);
 
@@ -89,13 +96,12 @@ export function SurfaceMark({ name, size = 16 }: { name: string; size?: 14 | 16 
 }
 
 /**
- * The built-in assistant of workspace `orgId` by name, the generic words only once its agents loaded without one, null
- * while they load: the consent line records this name, so it never shows a stand-in that may change.
+ * The built-in assistant of workspace `orgId` by name, null (the generic words) only once its agents loaded without
+ * one, undefined while they load: the consent line records this name, so it never shows a stand-in that may change.
  */
-function useAssistantName(orgId: string): string | null {
-  const { t } = useTranslation();
+function useAssistantName(orgId: string): string | null | undefined {
   const agents = useAgents(orgId).data;
-  return agents ? (rightHandName(agents) ?? t("rightHand.labelCapitalized")) : null;
+  return agents ? rightHandName(agents) : undefined;
 }
 
 /**
@@ -109,7 +115,7 @@ export function SurfacePrefRow() {
   const links = useSurfaceLinks();
   const remove = useRemoveSurfaceLink();
   const { org } = useOrg();
-  const assistant = useAssistantName(org.id) ?? t("rightHand.labelCapitalized");
+  const assistant = useAssistantName(org.id) ?? null;
   const [open, setOpen] = useOpenParam("link");
   const [unlinking, setUnlinking] = useState<SurfaceLink | null>(null);
   const row = surfaceRowOf(links.data);
@@ -128,9 +134,9 @@ export function SurfacePrefRow() {
         title={surface}
         hint={
           row.kind === "active"
-            ? t("surface.row.hint", { assistant, surface })
+            ? rightHandSays(t, "surface.row.hint", assistant, { surface })
             : row.kind === "none"
-              ? t("surface.row.none", { assistant })
+              ? rightHandSays(t, "surface.row.none", assistant)
               : undefined
         }
         status={
@@ -161,12 +167,21 @@ export function SurfacePrefRow() {
       </SettingRow>
       {row.kind === "active" && <SurfaceWorkspaceRow link={row.link} surface={surface} data={links.data} />}
       {row.kind === "active" && <SurfaceNudgeRows link={row.link} surface={surface} assistant={assistant} />}
-      <SurfaceLinkDialog open={open !== null} onClose={() => setOpen(null)} />
+      <SurfaceLinkDialog
+        open={open !== null}
+        asked={open === "asked"}
+        onStartAgain={() => setOpen(1)}
+        onClose={() => setOpen(null)}
+      />
       <Dialog
         open={unlinking !== null}
         onOpenChange={(o) => !o && !remove.isPending && setUnlinking(null)}
         title={t("surface.row.unlinkTitle", { surface })}
-        description={t("surface.row.unlinkText", { assistant })}
+        description={rightHandSays(
+          t,
+          unlinking?.shared ? "surface.row.unlinkTextShared" : "surface.row.unlinkText",
+          assistant,
+        )}
         closeLabel={t("common.close")}
         size="sm"
       >
@@ -241,7 +256,15 @@ function SurfaceWorkspaceRow({
  * The unread nudge under a linked surface (ADR 0234): on or off, after how long, and the quiet hours, each saved at
  * once. When and whether one goes is the server's call.
  */
-function SurfaceNudgeRows({ link, surface, assistant }: { link: SurfaceLink; surface: string; assistant: string }) {
+function SurfaceNudgeRows({
+  link,
+  surface,
+  assistant,
+}: {
+  link: SurfaceLink;
+  surface: string;
+  assistant: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const save = useSetSurfaceNudge();
@@ -254,7 +277,7 @@ function SurfaceNudgeRows({ link, surface, assistant }: { link: SurfaceLink; sur
       <SettingRow
         id="notice-surface-nudge"
         title={t("surface.nudge.title")}
-        hint={t("surface.nudge.hint", { assistant, surface })}
+        hint={rightHandSays(t, "surface.nudge.hint", assistant, { surface })}
       >
         <Switch
           checked={nudge.on}
@@ -310,10 +333,22 @@ function SurfaceNudgeRows({ link, surface, assistant }: { link: SurfaceLink; sur
  * Linking the surface, in three steps like the desktop hand-over: a code to send from it (a QR of the surface's own
  * link with the code typed in), the wait for it to arrive, then the person checks the sender that sent it and
  * confirms. The code answers in the workspace these settings are in. A sender who asked from the surface instead
- * (`asked`, where the request's email opens this with `?link=1`) lands on the confirm step, which then takes the two
- * digits the chat there shows.
+ * (`asked`, where the request's email opens this with `?link=asked`) lands on the confirm step, which then takes the
+ * two digits the chat there shows. Opened from that email after the request ran out, the code step says so first;
+ * once the person starts again (Não sou eu, or a new code after a refused confirm) it is no longer that request, and
+ * `onStartAgain` drops `asked`.
  */
-export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SurfaceLinkDialog({
+  open,
+  asked = false,
+  onStartAgain,
+  onClose,
+}: {
+  open: boolean;
+  asked?: boolean;
+  onStartAgain?: () => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const api = useApi();
   const qc = useQueryClient();
@@ -351,7 +386,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
   const step = done ? "done" : failure ? "failed" : pending ? "confirm" : sent ? "wait" : "code";
   // The link answers in its own workspace, which may not be the one these settings are in (a code made elsewhere).
   const assistant = useAssistantName((done ?? pending)?.orgId ?? org.id);
-  const named = assistant ?? t("rightHand.labelCapitalized");
+  const named = assistant ?? null;
 
   const code = useQuery({
     queryKey: ["surfaceLinkCode", org.id],
@@ -381,6 +416,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
         );
       setFailure(null);
       setSent(false);
+      onStartAgain?.();
       void code.refetch();
     };
     if (!pending) return fresh();
@@ -395,7 +431,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
       ? t("surface.link.doneTitle", { surface })
       : step === "confirm"
         ? t("surface.link.confirmTitle", { surface })
-        : t("surface.link.title", { assistant: named, surface });
+        : rightHandSays(t, "surface.link.title", named, { surface });
   const steps = (
     <ol className="dv-steps">
       <Step state={step === "code" ? "current" : "done"} live={false} title={t("surface.link.stepScan")} />
@@ -420,7 +456,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
       {step === "done" ? (
         <>
           <DialogBody>
-            <p className="surface-link__text">{t("surface.link.doneText", { assistant: named })}</p>
+            <p className="surface-link__text">{rightHandSays(t, "surface.link.doneText", named)}</p>
           </DialogBody>
           <DialogFooter>
             <Button variant="primary" onClick={onClose}>
@@ -469,6 +505,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
             <p className="small surface-link__text">
               {pending.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")}
             </p>
+            {pending.shared && <p className="small surface-link__text">{t("surface.link.shared", { surface })}</p>}
             {pending.asked ? (
               <>
                 <CodeInput
@@ -485,8 +522,10 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
             ) : (
               steps
             )}
-            {assistant && (
-              <p className="small muted surface-link__text">{t("surface.link.consent", { assistant, surface })}</p>
+            {assistant !== undefined && (
+              <p className="small muted surface-link__text">
+                {rightHandSays(t, "surface.link.consent", assistant, { surface })}
+              </p>
             )}
           </DialogBody>
           <DialogFooter>
@@ -496,7 +535,7 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
             <Button
               variant="primary"
               loading={confirm.isPending}
-              disabled={busy || !assistant || !linkConfirmReady(pending, digits)}
+              disabled={busy || assistant === undefined || !linkConfirmReady(pending, digits)}
               onClick={() =>
                 confirm.mutate(pending.asked ? { linkId: pending.id, digits } : { linkId: pending.id }, {
                   onSuccess: setLinked,
@@ -521,6 +560,9 @@ export function SurfaceLinkDialog({ open, onClose }: { open: boolean; onClose: (
         </DialogBody>
       ) : (
         <DialogBody className="surface-link">
+          {asked && links.data && step === "code" && (
+            <Alert tone="neutral">{t("surface.link.askExpired", { surface })}</Alert>
+          )}
           {step === "code" && (
             <div className="phone-code">
               <div className="phone-code__qr" data-loading={!openUrl || undefined}>

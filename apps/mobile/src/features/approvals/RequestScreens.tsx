@@ -1,8 +1,9 @@
 import { ApiError, type Approval, useApproval, useChannels } from "@agenteschat/client";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
-import { approvalDetail } from "@agenteschat/client/lib/approval-review";
+import { approvalCommand, approvalDetail, approvalSaidKeys } from "@agenteschat/client/lib/approval-review";
 import { approvalWaitsFor, requesterDecidesLine } from "@agenteschat/client/lib/approval-words";
 import { upcomingAt, whenAt } from "@agenteschat/client/lib/format";
+import { sentLine } from "@agenteschat/client/lib/text";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -82,10 +83,15 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
   const name = agent?.name ?? t("channel.unknownAgent");
   const channel = channels.data?.find((x) => x.id === a.channelId);
   const pending = a.status === "pending" && new Date(a.expiresAt).getTime() > now;
-  // Through which service, then the values it runs with, whole; a built-in tool's action in words.
-  const facts = approvalTable(a, Number.POSITIVE_INFINITY, nameOf, true);
-  const detail = !a.connector && !a.email ? approvalDetail(a) : null;
-  const call = `${a.tool}(${Object.keys(a.params ?? {}).join(", ")})`;
+  // Through which service, then the values it runs with, whole; a built-in tool's action in words. A command reads as
+  // one block of code under them, and the agent's why is already the request's own words.
+  const command = approvalCommand(a);
+  const said = new Set([...(command?.keys ?? []), ...approvalSaidKeys(a)]);
+  const params = Object.fromEntries(Object.entries(a.params ?? {}).filter(([key]) => !said.has(key)));
+  const facts = approvalTable({ ...a, params }, Number.POSITIVE_INFINITY, nameOf, true);
+  const detail = !a.connector && !a.email && !command ? approvalDetail(a, { t }) : null;
+
+  const call = sentLine(`${a.tool}(${Object.keys(a.params ?? {}).join(", ")})`);
   // Who may decide: the people it names, else the owner it was asked under or its agent's (a person, or a role: ADR
   // 0085, addendum of 2026-11-21), and who administers.
   const ownerOf = approvalOwnerOf(a, agent);
@@ -113,16 +119,29 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
           <GroupedHeader>{t("mobile.approval.details.does", { name })}</GroupedHeader>
           <GroupedList>
             {detail ? <GroupedRow key="detail" label={detail} labelLines={4} /> : null}
-            {facts.map((f) => {
+            {facts.map((f, i) => {
               const label = f.label ?? t("mobile.approval.sheet.service");
-              return f.value.length > SHORT_VALUE ? (
-                <GroupedRow key={label} label={label} sub={f.value} subLines={8} />
+              // Two values may share a label ("to", "To"); one with a line break takes the room of a long one, and
+              // both show whole (0: every line).
+              const key = `${i}-${label}`;
+              return f.value.length > SHORT_VALUE || f.value.includes("\n") ? (
+                <GroupedRow key={key} label={label} labelLines={2} sub={f.value} subLines={0} />
               ) : (
-                <GroupedRow key={label} label={label} value={f.value} />
+                <GroupedRow key={key} label={label} labelLines={2} value={f.value || t("agentPage.empty")} />
               );
             })}
           </GroupedList>
           {/* The exact call between backticks: drawn as code. */}
+          {command ? null : <GroupedFooter>{t("mobile.approval.details.exact", { call })}</GroupedFooter>}
+        </View>
+      ) : null}
+      {command ? (
+        <View>
+          <GroupedHeader>
+            {command.language ? t("approval.commandIn", { language: command.language }) : t("approval.command")}
+          </GroupedHeader>
+          {/* As the conversation draws code: one block in the code font, its lines as written. */}
+          <MessageText body={`\`\`\`${command.language}\n${command.code}\n\`\`\``} card />
           <GroupedFooter>{t("mobile.approval.details.exact", { call })}</GroupedFooter>
         </View>
       ) : null}

@@ -12,7 +12,7 @@ import {
   useSurfaceLinks,
 } from "@agenteschat/client";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
-import { rightHandName } from "@agenteschat/client/lib/right-hand";
+import { rightHandName, rightHandSays } from "@agenteschat/client/lib/right-hand";
 import {
   codeDeadline,
   DAY_HOURS,
@@ -29,6 +29,7 @@ import {
   surfaceWorkspacesOf,
 } from "@agenteschat/client/lib/surface-links";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from "react-native";
@@ -42,6 +43,7 @@ import { useColors, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { MONO } from "../shared/parts";
 import {
+  askExpiredShown,
   codeIsStale,
   codeLeftText,
   linkAssistant,
@@ -56,7 +58,8 @@ import {
 /**
  * The outside chat surface's row in Notificações (ADR 0187), only where this account may link it: none opens the
  * sheet, pending opens it at the confirm, active shows the sender with Unlink, then the workspace that answers there
- * (for someone in several).
+ * (for someone in several). Opened from a link with `?link` (the request's email has `asked`), the sheet starts open.
+ * `asked` lasts only until the person closes the sheet, opens it from the row, or starts again inside it.
  */
 export function SurfaceLinkRow() {
   const { t } = useTranslation();
@@ -65,7 +68,9 @@ export function SurfaceLinkRow() {
   const links = useSurfaceLinks();
   const agents = useAgents(orgId);
   const remove = useRemoveSurfaceLink();
-  const [open, setOpen] = useState(false);
+  const { link } = useLocalSearchParams<{ link?: string }>();
+  const [open, setOpen] = useState(link !== undefined);
+  const [asked, setAsked] = useState(link === "asked");
   // The server sends no event when a pending link runs out, so the clock drops it, quickly while the sheet is open.
   const now = useNow(open ? 5_000 : 60_000);
   const row = surfaceRowOf(links.data, now);
@@ -76,7 +81,7 @@ export function SurfaceLinkRow() {
   const unlink = (link: SurfaceLink) =>
     confirmAction({
       title: t("surface.row.unlinkTitle", { surface: row.surface }),
-      text: t("surface.row.unlinkText", { assistant: assistant ?? t("rightHand.labelCapitalized") }),
+      text: rightHandSays(t, link.shared ? "surface.row.unlinkTextShared" : "surface.row.unlinkText", assistant),
       action: t("surface.row.unlink"),
       cancel: t("mobile.common.cancel"),
       onConfirm: () =>
@@ -101,16 +106,29 @@ export function SurfaceLinkRow() {
           disabled={remove.isPending}
           {...(row.kind === "active"
             ? { remove: { label: t("surface.row.unlink"), onPress: () => unlink(row.link) } }
-            : { chevron: true, onPress: () => setOpen(true) })}
+            : {
+                chevron: true,
+                onPress: () => {
+                  setAsked(false);
+                  setOpen(true);
+                },
+              })}
         />
         {row.kind === "active" && surfaceWorkspaceChoice(row.link, workspaces) ? (
           <WorkspaceRow link={row.link} surface={row.surface} workspaces={workspaces} />
         ) : null}
-        {row.kind === "active" && (
-          <NudgeRows link={row.link} surface={row.surface} assistant={assistant ?? t("rightHand.labelCapitalized")} />
-        )}
+        {row.kind === "active" && <NudgeRows link={row.link} surface={row.surface} assistant={assistant} />}
       </GroupedList>
-      <SurfaceLinkSheet open={open} onClose={() => setOpen(false)} row={row} />
+      <SurfaceLinkSheet
+        open={open}
+        asked={asked}
+        onStartAgain={() => setAsked(false)}
+        onClose={() => {
+          setOpen(false);
+          setAsked(false);
+        }}
+        row={row}
+      />
     </>
   );
 }
@@ -158,7 +176,7 @@ function WorkspaceRow({
  * The unread nudge under the linked surface, as on the web (ADR 0234): its switch, then its delay and quiet hours,
  * each picked in the app's sheet and saved at once.
  */
-function NudgeRows({ link, surface, assistant }: { link: SurfaceLink; surface: string; assistant: string }) {
+function NudgeRows({ link, surface, assistant }: { link: SurfaceLink; surface: string; assistant: string | null }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const save = useSetSurfaceNudge();
@@ -188,7 +206,10 @@ function NudgeRows({ link, surface, assistant }: { link: SurfaceLink; surface: s
         icon="bell"
         label={title}
         labelLines={0}
-        hint={{ name: t("common.about", { label: title }), text: t("surface.nudge.hint", { assistant, surface }) }}
+        hint={{
+          name: t("common.about", { label: title }),
+          text: rightHandSays(t, "surface.nudge.hint", assistant, { surface }),
+        }}
         toggle={nudge.on}
         disabled={save.isPending}
         onPress={() => change({ on: !nudge.on })}
@@ -223,14 +244,19 @@ function NudgeRows({ link, surface, assistant }: { link: SurfaceLink; surface: s
  * the surface to bring it back; then the sender to confirm, with the consent line right over Confirm. The live event
  * moves it on, and so do a read every few seconds while it waits and one when the app comes back to the front. A
  * sender who asked from the surface instead opens straight on the confirm, which then takes the two digits the chat
- * there shows.
+ * there shows. `asked`: opened from that request's email, so a code step says the request ran out, until
+ * `onStartAgain` (Not me, or a refused confirm) drops it.
  */
 function SurfaceLinkSheet({
   open,
+  asked,
+  onStartAgain,
   onClose,
   row,
 }: {
   open: boolean;
+  asked: boolean;
+  onStartAgain: () => void;
   onClose: () => void;
   row: Exclude<SurfaceRow, { kind: "hidden" }>;
 }) {
@@ -252,18 +278,29 @@ function SurfaceLinkSheet({
         setBefore(null);
       }}
     >
-      <LinkSteps row={row} linked={done} onLinked={setLinked} onClose={onClose} />
+      <LinkSteps
+        row={row}
+        linked={done}
+        asked={asked}
+        onStartAgain={onStartAgain}
+        onLinked={setLinked}
+        onClose={onClose}
+      />
     </Sheet>
   );
 }
 
 function LinkSteps({
   row,
+  asked,
+  onStartAgain,
   linked,
   onLinked,
   onClose,
 }: {
   row: Exclude<SurfaceRow, { kind: "hidden" }>;
+  asked: boolean;
+  onStartAgain: () => void;
   linked: SurfaceLink | null;
   onLinked: (link: SurfaceLink) => void;
   onClose: () => void;
@@ -274,7 +311,7 @@ function LinkSteps({
   const step = linkStep(row, Boolean(linked));
   // The link answers in its own workspace, which may not be the one the phone is in (a code made elsewhere).
   const linkOrg = (linked ?? (row.kind === "pending" ? row.link : null))?.orgId ?? orgId;
-  const assistant = linkAssistant(useAgents(linkOrg), t("rightHand.labelCapitalized"));
+  const assistant = linkAssistant(useAgents(linkOrg));
   // The failure of the last action, said in whichever step follows it (a refused confirm lands back on the code).
   const [error, setError] = useState<string | null>(null);
   // A confirm step that ran out falls back to a fresh code, saying why.
@@ -300,7 +337,7 @@ function LinkSteps({
       <View style={styles.col}>
         <Text variant="title">{t("surface.link.doneTitle", { surface: row.surface })}</Text>
         <Text variant="body" tone="muted">
-          {t("surface.link.doneText", { assistant: assistant ?? t("rightHand.labelCapitalized") })}
+          {rightHandSays(t, "surface.link.doneText", assistant ?? null)}
         </Text>
         <Button variant="primary" wide label={t("mobile.common.done")} onPress={onClose} />
       </View>
@@ -313,20 +350,23 @@ function LinkSteps({
         assistant={assistant}
         error={error}
         setError={setError}
+        onStartAgain={onStartAgain}
         onLinked={onLinked}
       />
     );
-  return <CodeStep surface={row.surface} assistant={assistant} error={error} setError={setError} />;
+  return <CodeStep surface={row.surface} asked={asked} assistant={assistant} error={error} setError={setError} />;
 }
 
 function CodeStep({
   surface,
+  asked,
   assistant,
   error,
   setError,
 }: {
   surface: string;
-  assistant: string | null;
+  asked: boolean;
+  assistant: string | null | undefined;
   error: string | null;
   setError: (error: string | null) => void;
 }) {
@@ -357,9 +397,8 @@ function CodeStep({
 
   return (
     <View style={styles.col}>
-      <Text variant="title">
-        {t("surface.link.title", { assistant: assistant ?? t("rightHand.labelCapitalized"), surface })}
-      </Text>
+      <Text variant="title">{rightHandSays(t, "surface.link.title", assistant ?? null, { surface })}</Text>
+      {askExpiredShown(asked, error) ? <Text variant="body">{t("surface.link.askExpired", { surface })}</Text> : null}
       <Text variant="body" tone="muted">
         {t("mobile.surface.codeText")}
       </Text>
@@ -423,13 +462,15 @@ function ConfirmStep({
   assistant,
   error,
   setError,
+  onStartAgain,
   onLinked,
 }: {
   surface: string;
   link: SurfaceLink;
-  assistant: string | null;
+  assistant: string | null | undefined;
   error: string | null;
   setError: (error: string | null) => void;
+  onStartAgain: () => void;
   onLinked: (link: SurfaceLink) => void;
 }) {
   const { t } = useTranslation();
@@ -446,6 +487,7 @@ function ConfirmStep({
       },
       onError: (e) => {
         haptics.warning();
+        onStartAgain();
         setError(errorText(t, e));
       },
     });
@@ -460,6 +502,7 @@ function ConfirmStep({
         (d) => d && { ...d, links: d.links.filter((l) => l.id !== link.id) },
       );
       setError(null);
+      onStartAgain();
     };
     remove.mutate(link.id, {
       onSuccess: fresh,
@@ -488,6 +531,11 @@ function ConfirmStep({
       <Text variant="body" tone="muted">
         {link.asked ? t("surface.link.onlyIfAsked", { surface }) : t("surface.link.onlyYou")}
       </Text>
+      {link.shared ? (
+        <Text variant="body" tone="muted">
+          {t("surface.link.shared", { surface })}
+        </Text>
+      ) : null}
       {link.asked ? (
         <>
           <View style={[styles.digits, { backgroundColor: c.sunken, borderColor: c.line }]}>
@@ -515,9 +563,9 @@ function ConfirmStep({
           {error}
         </Text>
       ) : null}
-      {assistant ? (
+      {assistant !== undefined ? (
         <Text variant="small" tone="muted">
-          {t("surface.link.consent", { assistant, surface })}
+          {rightHandSays(t, "surface.link.consent", assistant, { surface })}
         </Text>
       ) : (
         <ActivityIndicator color={c.muted} />
@@ -527,7 +575,7 @@ function ConfirmStep({
         wide
         label={t("surface.link.confirm")}
         loading={confirm.isPending}
-        disabled={!assistant || remove.isPending || !linkConfirmReady(link, digits)}
+        disabled={assistant === undefined || remove.isPending || !linkConfirmReady(link, digits)}
         onPress={yes}
       />
       <Button
