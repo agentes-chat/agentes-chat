@@ -6,14 +6,68 @@ import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Paint
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.util.Base64
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.max
 import kotlin.math.roundToInt
+
+internal const val DAY_MS = 86_400_000L
+
+/** A ground's colours in one theme (ADR 0310 §7), as the app wrote them for the card (features/home-widgets/card.ts). */
+internal class Tones(
+  val ground: Int,
+  val ink: Int,
+  val muted: Int,
+  val accent: Int,
+  val go: Int,
+  val goInk: Int,
+  val line: Int,
+  val good: Int,
+  val bad: Int,
+) {
+  companion object {
+    fun of(json: JSONObject?): Tones? = json?.let { t ->
+      runCatching {
+        fun c(name: String) = Color.parseColor(t.getString(name))
+        Tones(c("ground"), c("ink"), c("muted"), c("accent"), c("go"), c("goInk"), c("line"), c("good"), c("bad"))
+      }.getOrNull()
+    }
+  }
+}
+
+/** A widget's look (ADR 0310 §7): its ground's colours in each theme, the voice of its reading and its texture. */
+internal class Look(val voice: String, val dots: Boolean, val light: Tones, val dark: Tones) {
+  fun tones(night: Boolean) = if (night) dark else light
+
+  companion object {
+    fun of(card: JSONObject?): Look? {
+      val look = card?.optJSONObject("look") ?: return null
+      val light = Tones.of(look.optJSONObject("light")) ?: return null
+      val dark = Tones.of(look.optJSONObject("dark")) ?: return null
+      return Look(look.optString("voice"), look.optString("texture") == "dots", light, dark)
+    }
+  }
+}
+
+/** When a custom widget's countdown comes (ADR 0310 §7), as the app writes it: `toISOString()`. */
+internal fun countdownAt(card: JSONObject?): Long? {
+  val to = card?.optJSONObject("countdown")?.optString("to").orEmpty()
+  if (to.isEmpty()) return null
+  val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+  return runCatching { format.parse(to)?.time }.getOrNull()
+}
 
 /** One full RemoteViews update, including the empty state after sign-out or removal (ADR 0307). */
 internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): RemoteViews {
@@ -39,10 +93,58 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   }
 
   fun visible(id: Int, show: Boolean) = views.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
-  fun text(id: Int, label: String) {
+  fun text(id: Int, label: CharSequence) {
     views.setTextViewText(id, label)
     visible(id, label.isNotEmpty())
   }
+
+  // A look (ADR 0310 §7) paints each theme's colour where the launcher picks it as it draws (Android 12 and later).
+  // Before, one theme: the one now, on its ground and in its charts alike, until the next update.
+  val look = Look.of(card)
+  val nightNow = config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+  val perTheme = Build.VERSION.SDK_INT >= 31
+  fun paint(id: Int, method: String, pick: (Tones) -> Int) {
+    val shown = look ?: return
+    if (perTheme) views.setColorInt(id, method, pick(shown.light), pick(shown.dark))
+    else views.setInt(id, method, pick(shown.tones(nightNow)))
+  }
+  if (look != null) {
+    if (perTheme) {
+      // Its ground in place of the surface, the system's corners kept for the clip.
+      views.setColorInt(android.R.id.background, "setBackgroundColor", look.light.ground, look.dark.ground)
+      views.setViewOutlinePreferredRadiusDimen(android.R.id.background, R.dimen.home_widget_radius)
+    } else {
+      views.setInt(android.R.id.background, "setBackgroundResource", 0)
+      visible(R.id.home_widget_ground, true)
+      paint(R.id.home_widget_ground, "setColorFilter") { it.ground }
+    }
+    // The texture's cells need the clip to the corners, which comes with Android 12.
+    val dots = look.dots && perTheme
+    visible(R.id.home_widget_dots, dots)
+    visible(R.id.home_widget_fade, dots)
+    if (dots) {
+      paint(R.id.home_widget_dots, "setColorFilter") { it.line }
+      paint(R.id.home_widget_fade, "setColorFilter") { it.ground }
+    }
+    for (id in intArrayOf(R.id.home_widget_title, R.id.home_widget_stamp, R.id.home_widget_small_stamp, R.id.home_widget_lines)) {
+      paint(id, "setTextColor") { it.muted }
+    }
+    for (id in intArrayOf(R.id.home_widget_value, R.id.home_widget_clock, R.id.home_widget_mono_clock)) {
+      paint(id, "setTextColor") { it.accent }
+    }
+    paint(R.id.home_widget_status, "setTextColor") { it.ink }
+    paint(R.id.home_widget_agent, "setTextColor") { it.ink }
+    paint(R.id.home_widget_increase, "setTextColor") { it.good }
+    paint(R.id.home_widget_decrease, "setTextColor") { it.bad }
+  }
+  // Its voice in the system's nearest family: Android has no rounded one, so a display voice is the heaviest sans.
+  val family = when (look?.voice) {
+    "display" -> "sans-serif-black"
+    "mono", "dots" -> "monospace"
+    else -> null
+  }
+  fun voiced(words: String): CharSequence = if (family == null || words.isEmpty()) words else
+    SpannableString(words).apply { setSpan(TypefaceSpan(family), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
 
   text(R.id.home_widget_title, card?.optString("title") ?: context.getString(R.string.home_widget_brand))
   text(R.id.home_widget_stamp, if (compact) "" else stamp)
@@ -54,9 +156,35 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   if (compact && stamp.isNotEmpty()) room -= 4 + 14 * scale
   if (status.isNotEmpty()) room -= 4 + 15 * scale
   val labeled = chart != null && room >= 64 * scale + 24 && canLabelBars(chart, width - 32, scale)
-  val value = if (labeled) "" else card?.optString("value").orEmpty()
-  text(R.id.home_widget_value, value)
-  if (value.isNotEmpty()) room -= 8 + 36 * scale
+  // A countdown's last day runs on the system's clock, which counts down with the app asleep. Its words once there.
+  val left = countdownAt(card)?.let { it - System.currentTimeMillis() }
+  val clock = !labeled && left != null && left > 0 && left < DAY_MS && Build.VERSION.SDK_INT >= 24
+  val value = when {
+    labeled || clock -> ""
+    left != null && left <= 0 -> card?.optJSONObject("countdown")?.optString("done").orEmpty()
+    else -> card?.optString("value").orEmpty()
+  }
+  text(R.id.home_widget_value, voiced(value))
+  if (clock && left != null) {
+    val id = if (family == "monospace") R.id.home_widget_mono_clock else R.id.home_widget_clock
+    views.setChronometer(id, SystemClock.elapsedRealtime() + left, null, true)
+    views.setChronometerCountDown(id, true)
+    visible(id, true)
+  }
+  val reading = value.isNotEmpty() || clock
+  if (reading) room -= 8 + 36 * scale
+  // A custom widget's main button, at its foot, when a line of its words still fits above it.
+  val label = card?.optJSONObject("button")?.optString("label").orEmpty()
+  val press = max(36f, 14 * scale + 16)
+  val withButton = label.isNotEmpty() && chart == null && room >= 24 + press + 17 * scale
+  visible(R.id.home_widget_push, withButton)
+  visible(R.id.home_widget_button, withButton)
+  if (withButton) {
+    views.setTextViewText(R.id.home_widget_button_label, label)
+    paint(R.id.home_widget_button_plate, "setColorFilter") { it.go }
+    paint(R.id.home_widget_button_label, "setTextColor") { it.goInk }
+    room -= 24 + press
+  }
   val change = if (room >= 4 + 17 * scale) delta?.optString("text").orEmpty() else ""
   // Resolve both text colors in the launcher's theme, including after a switch with the app closed.
   val up = delta?.optBoolean("up") == true
@@ -73,7 +201,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val count = ((room - 12) / (17 * scale)).toInt().coerceIn(0, 4)
   val showDetail = detail.isNotEmpty() && count > 0
   // In a two-column tile the avatar and the comparison compete for the same line. Keep the note readable.
-  val note = showDetail && value.isNotEmpty()
+  val note = showDetail && reading
   val size = if (note && width < 160 * scale) 12f else 13f
   val textWidth = if (note) Paint().apply { textSize = size * scale }.measureText(detail) else 0f
   val withFace = note && face != null && (textWidth <= width - 56 || textWidth > width - 32)
@@ -90,7 +218,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val byline = when {
     labeled -> listOf(chart?.optString("unit").orEmpty(), chart?.optString("note").orEmpty().ifEmpty { agent })
       .filter { it.isNotEmpty() }.joinToString(" · ")
-    chart == null && room > 24 + 17 * scale && !withFace -> agent
+    chart == null && room > 24 + 17 * scale && !withFace && !withButton -> agent
     else -> ""
   }
   val footer = byline.isNotEmpty() && room >= 40 + 76 * scale
@@ -115,10 +243,13 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
       context.createConfigurationContext(Configuration(config).apply {
         uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or mode
       })
+    // A look's chart is its accent on its ground, both shades of it alike, as the app draws a lit card's.
+    val tones = look?.tones(if (perTheme) night else nightNow)
     val accent = card.optString(if (night) "dark" else "light")
-    val color = runCatching { Color.parseColor(accent) }.getOrDefault(themed.getColor(R.color.home_widget_ink))
-    val shade = runCatching { Color.parseColor(card.optString(if (night) "light" else "dark")) }.getOrDefault(color)
-    return drawChart(themed, chart, color, shade, width - 2 * inset, plotHeight, labeled)
+    val color = tones?.accent ?: runCatching { Color.parseColor(accent) }.getOrDefault(themed.getColor(R.color.home_widget_ink))
+    val shade = tones?.accent
+      ?: runCatching { Color.parseColor(card.optString(if (night) "light" else "dark")) }.getOrDefault(color)
+    return drawChart(themed, chart, color, shade, width - 2 * inset, plotHeight, labeled, tones)
   }
   val light = plot(false)
   views.setImageViewBitmap(R.id.home_widget_light_chart, light)
