@@ -10884,9 +10884,6 @@
   "teamChecks.teammate": {
     "value": "Didn't repeat: <b>{{who}}</b> already did this with {{target}} {{when}}"
   },
-  "teamChecks.self": {
-    "value": "Didn't repeat: I already did this with {{target}} {{when}}"
-  },
   "teamChecks.someone": {
     "value": "Didn't repeat: someone on the team already did this with {{target}} {{when}}"
   },
@@ -11932,6 +11929,15 @@
   },
   "presence.idle": {
     "value": "Idle"
+  },
+  "presence.inCall": {
+    "value": "In a call"
+  },
+  "presence.inCallAt": {
+    "value": "In a call in #{{channel}}"
+  },
+  "presence.inThisCall": {
+    "value": "In the call"
   },
   "presence.lower.online": {
     "value": "online"
@@ -13763,6 +13769,9 @@
   "ask.kind.code": {
     "value": "Suggests a code session"
   },
+  "ask.kind.event": {
+    "value": "Proposes an event"
+  },
   "ask.kindDone.approval": {
     "value": "Asked for your approval"
   },
@@ -13793,6 +13802,9 @@
   "ask.kindDone.code": {
     "value": "Suggested a code session"
   },
+  "ask.kindDone.event": {
+    "value": "Proposed an event"
+  },
   "ask.kindDoneOther.approval": {
     "value": "Asked for approval"
   },
@@ -13804,6 +13816,42 @@
   },
   "ask.kindDoneOther.desktop": {
     "value": "Needed someone on the computer"
+  },
+  "ask.card.approval": {
+    "value": "Approval request"
+  },
+  "ask.card.secret": {
+    "value": "Secret request"
+  },
+  "ask.card.question": {
+    "value": "Question"
+  },
+  "ask.card.location": {
+    "value": "Location request"
+  },
+  "ask.card.browser": {
+    "value": "Help in the browser"
+  },
+  "ask.card.desktop": {
+    "value": "Help on the computer"
+  },
+  "ask.card.proposal": {
+    "value": "Change proposal"
+  },
+  "ask.card.agent": {
+    "value": "New agent"
+  },
+  "ask.card.team": {
+    "value": "New team"
+  },
+  "ask.card.firstTask": {
+    "value": "First task"
+  },
+  "ask.card.code": {
+    "value": "Code session"
+  },
+  "ask.card.event": {
+    "value": "Event proposal"
   },
   "ask.waitingYou": {
     "value": "waiting for you"
@@ -13852,6 +13900,9 @@
   },
   "ask.bar.code": {
     "value": "<b>{{name}}</b> suggests a code session"
+  },
+  "ask.bar.event": {
+    "value": "<b>{{name}}</b> proposes an event"
   },
   "ask.bar.more": {
     "value": "+{{count}}"
@@ -13924,6 +13975,15 @@
   },
   "approval.seeDetails": {
     "value": "See details"
+  },
+  "approval.hideDetails": {
+    "value": "Hide details"
+  },
+  "approval.command": {
+    "value": "Command"
+  },
+  "approval.commandIn": {
+    "value": "Command in {{language}}"
   },
   "approval.notNow": {
     "value": "Not now"
@@ -14228,6 +14288,9 @@
   "approval.warning.unsent": {
     "value": "Stays in drafts: nothing is sent"
   },
+  "approval.warning.computer": {
+    "value": "Can change files on the computer it works on"
+  },
   "approval.seeWholeText": {
     "value": "See the whole text"
   },
@@ -14274,13 +14337,13 @@
     "value": "Nobody approved it before its time, so nothing was done."
   },
   "approval.titles.run_code": {
-    "value": "Run {{language}} code"
+    "value": "Run a command"
   },
   "approval.titles.upload_file": {
     "value": "Send {{path}} to the Drive"
   },
   "approval.titles.run_skill_script": {
-    "value": "Run script {{path}} of the skill {{skill}}"
+    "value": "Use the {{skill}} skill"
   },
   "approval.titles.post_message": {
     "value": "Post in #{{channel}}"
@@ -14464,6 +14527,9 @@
   },
   "home.waiting.title": {
     "value": "Waiting on you"
+  },
+  "home.waiting.hint": {
+    "value": "Approval requests, questions and mentions appear here."
   },
   "home.working.title": {
     "value": "Working now"
@@ -26887,6 +26953,27 @@
   },
   "calendar.title": {
     "value": "Calendar"
+  },
+  "calendar.create": {
+    "value": "Create"
+  },
+  "calendar.dayRoutines": {
+    "value": "Routines for the day"
+  },
+  "calendar.todayRoutines": {
+    "value": "Today’s routines"
+  },
+  "calendar.allRoutines": {
+    "value": "View all routines"
+  },
+  "calendar.seeDayRoutines": {
+    "value": "View all {{total}} for the day"
+  },
+  "calendar.next30": {
+    "value": "Next 30 days"
+  },
+  "calendar.emptyDay": {
+    "value": "Nothing scheduled for this day."
   },
   "calendar.prev.day": {
     "value": "Previous day"
@@ -40586,6 +40673,18 @@
   },
   "connectFlow.done.everyone": {
     "value": "Every agent can use it."
+  },
+  "connectFlow.done.some": {
+    "value": {
+      "one": "{{names}} can use it.",
+      "other": "{{names}} can use it."
+    }
+  },
+  "connectFlow.done.someMore": {
+    "value": "{{names}} and {{count}} more can use it."
+  },
+  "connectFlow.done.nobody": {
+    "value": "No agent can use it yet."
   },
   "connectFlow.done.asks": {
     "value": {
@@ -56493,6 +56592,27 @@
   "dashboards.onHomeDone": {
     "value": "Home now shows this dashboard"
   },
+  "dashboards.switch": {
+    "value": "Switch dashboard"
+  },
+  "dashboards.seeAllBoards": {
+    "value": "View all dashboards"
+  },
+  "dashboards.workspaceDefault": {
+    "value": "Workspace default"
+  },
+  "dashboards.makeDefault": {
+    "value": "Set as default for everyone"
+  },
+  "dashboards.clearDefault": {
+    "value": "Remove as default for everyone"
+  },
+  "dashboards.defaultHint": {
+    "value": "Current and new members see this dashboard on Home unless they choose another one."
+  },
+  "dashboards.clearDefaultHint": {
+    "value": "Members who follow the workspace default will see My Home again."
+  },
   "dashboards.groups.workspace": {
     "value": "Workspace"
   },
@@ -63315,6 +63435,9 @@
   },
   "call.inProgress": {
     "value": "Call in progress"
+  },
+  "call.nobody": {
+    "value": "No one is in the call"
   },
   "call.withName": {
     "value": "Call with {{name}}"

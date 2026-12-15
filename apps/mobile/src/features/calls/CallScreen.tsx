@@ -1,9 +1,10 @@
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
+import { nearBottom } from "@agenteschat/client/lib/chat";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { playSound } from "@agenteschat/client/lib/sounds";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -32,17 +33,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { useCallPlace, useJoinCall } from "./entry";
-import {
-  agentsIn,
-  callClock,
-  callerOf,
-  captionsAt,
-  columnsFor,
-  identityOf,
-  ringsHere,
-  tilesOf,
-  voiceBackOn,
-} from "./logic";
+import { agentsIn, callClock, callerOf, columnsFor, identityOf, ringsHere, tilesOf, voiceBackOn } from "./logic";
 import { CallTile, RoundControl } from "./parts";
 import { useCall, useCalls } from "./queries";
 import {
@@ -57,6 +48,9 @@ import {
   useCallSession,
 } from "./session";
 import type { CallView } from "./types";
+
+/** A caption line's face: the height of its first line, so the words start level with it. */
+const CAPTION_FACE = 20;
 
 /**
  * A call, over everything (ADR 0297): it rings here (Answer, Message, Decline), it is on and this phone may join it, this
@@ -238,7 +232,7 @@ function Ended({ session }: { session: CallSession | null }) {
 /** The call this phone is in: who is there, captions, "Still here?", and the controls. */
 function Stage({ session, call }: { session: CallSession; call: CallView | undefined }) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const dir = useDirectory();
@@ -253,8 +247,15 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const columns = columnsFor(tiles.length);
   const tileWidth = width > 0 ? Math.floor((width - SPACE[2] * (columns - 1)) / columns) : 0;
   const hasAgent = tiles.some((x) => x.kind === "agent");
-  const captions = session.captions ? captionsAt(session.captionLines, Date.now()) : [];
-  // The clock in the bar, and captions fading on time.
+  const captions = session.captions ? session.captionLines : [];
+  const captionBox = useRef<ScrollViewInstance>(null);
+  const captionsPinned = useRef(true);
+  const captionsShown = captions.length > 0;
+  // A caption box that just appeared (captions turned back on) opens on the newest line, whatever was scrolled before.
+  useLayoutEffect(() => {
+    if (captionsShown) captionsPinned.current = true;
+  }, [captionsShown]);
+  // The clock in the bar.
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), 1000);
@@ -270,8 +271,18 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     const inCall = agentsIn(call);
     const options = dir.agents
       .filter((a) => !a.former && !inCall.has(a.id))
-      .map((a) => ({ key: a.id, label: a.name, leading: { kind: "agent" as const, agentId: a.id } }));
-    const agentId = await pickOne({ title: t("mobile.phoneCall.inviteTitle"), options });
+      .map((a) => ({
+        key: a.id,
+        label: a.name,
+        ...(a.role.trim() ? { sub: a.role.trim() } : {}),
+        leading: { kind: "agent" as const, agentId: a.id },
+      }));
+    // As the web's dialog: a search over every list of agents, and no empty sheet when they are all here.
+    if (options.length === 0) {
+      toast({ title: t("call.inviteNone") });
+      return;
+    }
+    const agentId = await pickOne({ title: t("mobile.phoneCall.inviteTitle"), options, search: true });
     if (!agentId) return;
     try {
       await calls.addAgent(orgId, session.callId, agentId);
@@ -360,23 +371,47 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             : null}
         </ScrollView>
         {captions.length > 0 ? (
-          <View style={[styles.captions, { backgroundColor: colors.raised }]} accessibilityLiveRegion="polite">
+          // About four lines, the newest at the bottom; it follows the newest unless the person scrolled up to read.
+          <ScrollView
+            ref={captionBox}
+            style={[styles.captions, { backgroundColor: colors.raised }]}
+            contentContainerStyle={styles.captionsInner}
+            accessibilityLiveRegion="polite"
+            scrollEventThrottle={100}
+            onScroll={({ nativeEvent: e }) => {
+              captionsPinned.current = nearBottom({
+                scrollHeight: e.contentSize.height,
+                scrollTop: e.contentOffset.y,
+                clientHeight: e.layoutMeasurement.height,
+              });
+            }}
+            onContentSizeChange={() => {
+              if (captionsPinned.current) captionBox.current?.scrollToEnd({ animated: !reduced });
+            }}
+          >
             {captions.map((c) => {
               const who = identityOf(c.speaker);
-              const name = who ? dir.nameOf({ type: who.kind, id: who.id }) : "";
+              const name = !who
+                ? ""
+                : who.kind === "person" && who.id === meId
+                  ? t("mobile.phoneCall.you")
+                  : dir.nameOf({ type: who.kind, id: who.id });
               return (
-                <Text key={c.id} variant="subhead" numberOfLines={2}>
-                  <Text variant="subhead" style={styles.captionName}>
-                    {name ? `${name}  ` : ""}
+                <View key={c.id} style={styles.captionLine}>
+                  <Face who={who ? { type: who.kind, id: who.id } : null} size={CAPTION_FACE} live={false} />
+                  <Text variant="subhead" style={styles.captionWords}>
+                    <Text variant="subhead" style={styles.captionName}>
+                      {name ? `${name}  ` : ""}
+                    </Text>
+                    {c.text}
                   </Text>
-                  {c.text}
-                </Text>
+                </View>
               );
             })}
-          </View>
+          </ScrollView>
         ) : null}
         {tipFor ? (
-          <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
+          <View style={[styles.card, { backgroundColor: colors.raised, boxShadow: shadows.e2 }]}>
             <Text variant="title">{t("mobile.phoneCall.capTitle", { name: tipName })}</Text>
             <Text variant="subhead" tone="muted">
               {t("mobile.phoneCall.capTip", { name: tipName, date: backOn })}
@@ -387,7 +422,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             </View>
           </View>
         ) : session.idle === "prompt" ? (
-          <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
+          <View style={[styles.card, { backgroundColor: colors.raised, boxShadow: shadows.e2 }]}>
             <Text variant="title">{t("mobile.phoneCall.stillHereTitle")}</Text>
             <Text variant="subhead" tone="muted">
               {t("mobile.phoneCall.stillHereText")}
@@ -443,9 +478,13 @@ const styles = StyleSheet.create({
   title: { flex: 1, minWidth: 0 },
   grid: { flex: 1 },
   gridInner: { flexDirection: "row", flexWrap: "wrap", gap: SPACE[2] },
-  captions: { borderRadius: SPACE[3], padding: SPACE[3], gap: SPACE[1] },
+  captions: { flexGrow: 0, maxHeight: SPACE[8] * 4, borderRadius: SPACE[3] },
+  captionsInner: { padding: SPACE[3], gap: SPACE[2] },
+  captionLine: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
+  captionWords: { flex: 1, minWidth: 0 },
   captionName: { fontWeight: weights.semibold },
-  card: { borderRadius: SPACE[4], borderWidth: StyleSheet.hairlineWidth, padding: SPACE[4], gap: SPACE[2] },
+  // Over the stage: the floating elevation, whose ring is its edge.
+  card: { borderRadius: SPACE[4], padding: SPACE[4], gap: SPACE[2] },
   cardActions: { flexDirection: "row", justifyContent: "flex-end", gap: SPACE[2] },
   controls: { flexDirection: "row", justifyContent: "space-between" },
 });
