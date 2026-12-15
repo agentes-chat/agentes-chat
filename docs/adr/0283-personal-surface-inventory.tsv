@@ -44,7 +44,7 @@ background-delivery	join_request.file	not-personal-reachable	source:307265a13841
 background-delivery	live-activity.refresh	personal-safe	guard:readableChannelIds	readableChannelIds is called on this path.
 background-delivery	live.checkpoint	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 background-delivery	live.compact	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
-background-delivery	live.image	personal-safe	guard:heldFileWriteRefusal	Image asset writes must stay within the run audience under the audience lock.
+background-delivery	live.image	personal-safe	guard:assetGate	Image asset writes must stay within the run audience under the audience lock.
 background-delivery	lodi.weekly_check_stopped	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 background-delivery	machine.access_decided	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 background-delivery	machine.back_notice	personal-safe	test:computer-notices	The recovery notice keeps personal work with its owner and omits the private counts from diagnostics.
@@ -1480,7 +1480,7 @@ model	packages/engine/src/limits.ts#ask/ask:1	personal-safe	guard:platformCapRea
 model	packages/engine/src/live/assets.ts#stream/stream:1	not-personal-reachable	source:7d21e6a8b3da	Reads a stored file stream for a file viewer.
 model	packages/engine/src/live/comment-tools.ts#answers/ask:1	personal-safe	guard:standingJudge	standingJudge requires agent and run provenance for the image payload
 model	packages/engine/src/live/images.ts#generateInChat/generateImages:1	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
-model	packages/engine/src/live/images.ts#runImageRequest/generateImages:1	personal-safe	guard:heldFileWriteRefusal	Image asset writes must stay within the run audience under the audience lock.
+model	packages/engine/src/live/images.ts#runImageRequest/generateImages:1	personal-safe	guard:assetGate	Image asset writes must stay within the run audience under the audience lock.
 model	packages/engine/src/live/tools.ts#tools/generateImage:1	not-personal-reachable	source:05a31e105df3	Constructs a tool definition; its runtime model dispatch is inventoried separately.
 model	packages/engine/src/messages.ts#judged/everyoneShape:1	personal-safe	guard:refuseSealedThread	refuseSealedThread is called on this path.
 model	packages/engine/src/messages.ts#judged/personMentionAddressees:1	personal-safe	guard:refuseSealedThread	refuseSealedThread is called on this path.
