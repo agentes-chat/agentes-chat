@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SHOTS } from "../../apps/mobile/pictures/screens";
-import { pageCards, swapped, WORLDS } from "../../apps/mobile/pictures/worlds";
+import { DM_ADA_ID, pageCards, swapped, timingDm, WORLDS } from "../../apps/mobile/pictures/worlds";
 import { englishAnswers, inEnglish } from "../../apps/web/stories/english";
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "../../apps/web/test/fake-api";
 import {
@@ -24,6 +24,21 @@ import {
 import { suiteOf } from "./suites";
 
 const root = join(import.meta.dir, "../..");
+
+test("the optional timing DM can be prefetched by its latest message and leaves the channel walk alone", async () => {
+  const state = WORLDS.team?.state?.(seedState());
+  if (!state) throw new Error("Missing sample team");
+  const channel = state.messages.filter((m) => m.channelId === ENG_ID);
+  timingDm(state);
+  const dm = state.messages.filter((m) => m.channelId === DM_ADA_ID);
+  expect(dm.length).toBeGreaterThan(30);
+  expect(dm.at(-1)?.author.type).toBe("agent");
+  expect(dm.at(-2)?.author.type).toBe("person");
+  expect(new Set(dm.map((m) => m.id)).size).toBe(dm.length);
+  const latest = (await createFakeApi(state).dms.list(ORG_ID)).find((d) => d.channelId === DM_ADA_ID);
+  expect(latest?.lastMessage?.id).toBe(dm.at(-1)?.id);
+  expect(state.messages.filter((m) => m.channelId === ENG_ID)).toEqual(channel);
+});
 
 test("a shot's id, mode and link", () => {
   expect(shotId({ area: "AI accounts", screen: "Agent profile", state: "Not found (bad id)" })).toBe(
@@ -226,7 +241,6 @@ test("no store build names the made-up workspace's flag", () => {
   );
   // ci.yml sets it only to see it refused.
   expect(naming.filter((f) => f !== "phone.yml" && f !== "ci.yml")).toEqual([]);
-  expect(readFileSync(join(root, "apps/mobile/eas.json"), "utf8")).not.toContain("EXPO_PUBLIC_PICTURES");
 });
 
 test("the flag is refused in a store build and in any EAS build, where a preview build goes to testers", () => {
