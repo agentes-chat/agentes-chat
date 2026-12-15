@@ -115,11 +115,11 @@ describe("the key, saved and read", () => {
     const ts = typesafe(200);
     const key = jevKey(ts.fetch);
     await key.ready();
-    expect(await key.view()).toEqual({ source: null, via: null, hint: null, state: "off" });
+    expect(await key.view()).toMatchObject({ source: null, via: null, hint: null, state: "off" });
     expect(key.usable()).toBe(false);
 
     const view = await key.save("  ts_live_secret_9f2c  ", f.owner.id);
-    expect(view).toEqual({ source: "settings", via: "typesafe", hint: "9f2c", state: "ok" });
+    expect(view).toMatchObject({ source: "settings", via: "typesafe", hint: "9f2c", state: "ok" });
     expect(JSON.stringify(view)).not.toContain("secret");
     expect(ts.keys).toEqual(["ts_live_secret_9f2c"]);
     const [row] = await f.db.select().from(schema.instanceSecrets);
@@ -132,7 +132,7 @@ describe("the key, saved and read", () => {
     expect(audit[0]).toMatchObject({ actorType: "person", actorId: f.owner.id, details: { hint: "9f2c" } });
     expect(JSON.stringify(audit)).not.toContain("ts_live_secret");
 
-    expect(await key.remove(f.owner.id)).toEqual({ source: null, via: null, hint: null, state: "off" });
+    expect(await key.remove(f.owner.id)).toMatchObject({ source: null, via: null, hint: null, state: "off" });
     expect(await f.db.select().from(schema.instanceSecrets)).toEqual([]);
     expect(await key.key()).toBeNull();
     const removed = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "jev.key_removed"));
@@ -180,7 +180,7 @@ describe("the key, saved and read", () => {
     f = await setup();
     const key = jevKey(typesafe(200).fetch, "ts_from_env_abcd");
     await key.ready();
-    expect(await key.view()).toEqual({ source: "env", via: "typesafe", hint: "abcd", state: "ok" });
+    expect(await key.view()).toMatchObject({ source: "env", via: "typesafe", hint: "abcd", state: "ok" });
     expect(key.usable()).toBe(true);
     await expect(key.save("ts_other_key_1", f.owner.id)).rejects.toMatchObject({ code: "jev_key_env" });
     await expect(key.remove(f.owner.id)).rejects.toMatchObject({ code: "jev_key_env" });
@@ -195,7 +195,7 @@ describe("the key, saved and read", () => {
     const ts = typesafe(200);
     const key = jevKey(ts.fetch);
     await key.ready();
-    expect(await key.view()).toEqual({ source: "settings", via: null, hint: "ey_1", state: "invalid" });
+    expect(await key.view()).toMatchObject({ source: "settings", via: null, hint: "ey_1", state: "invalid" });
     expect(key.usable()).toBe(false);
     expect(await live(key, ts.fetch)).toBe("off");
     expect(ts.keys).toEqual([]);
@@ -215,7 +215,7 @@ describe("the key, saved and read", () => {
     const after = jevKey(restarted.fetch);
     await after.ready();
     expect(after.usable()).toBe(true);
-    expect(await after.view()).toEqual({ source: "settings", via: "typesafe", hint: "ey_1", state: "ok" });
+    expect(await after.view()).toMatchObject({ source: "settings", via: "typesafe", hint: "ey_1", state: "ok" });
     expect(restarted.keys).toEqual([]);
   });
 
@@ -313,7 +313,7 @@ describe("a broken key is skipped for a while", () => {
     await key.save("ts_new_key_1111", f.owner.id);
     release();
     expect(await call).toBe("failed");
-    expect(await key.view()).toEqual({ source: "settings", via: "typesafe", hint: "1111", state: "ok" });
+    expect(await key.view()).toMatchObject({ source: "settings", via: "typesafe", hint: "1111", state: "ok" });
     expect(await key.key()).toBe("ts_new_key_1111");
   });
 
@@ -421,7 +421,7 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     const or = recorder();
     const key = jevKey(or.fetch);
     await key.ready();
-    expect(await key.save("sk-or-v1-secret_7a1e", f.owner.id)).toEqual({
+    expect(await key.save("sk-or-v1-secret_7a1e", f.owner.id)).toMatchObject({
       source: "settings",
       via: "openrouter",
       hint: "7a1e",
@@ -443,7 +443,7 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     const or = recorder();
     const key = jevKey(or.fetch, "sk-or-v1-from_env_beef");
     await key.ready();
-    expect(await key.view()).toEqual({ source: "env", via: "openrouter", hint: "beef", state: "ok" });
+    expect(await key.view()).toMatchObject({ source: "env", via: "openrouter", hint: "beef", state: "ok" });
     expect(await live(key, or.fetch)).toBe("answered");
     expect(or.calls[0]?.url).toBe("https://openrouter.ai/api/alpha/decisions");
   });
@@ -497,7 +497,7 @@ describe("Clef behind Jev's questions (ADR 0310)", () => {
     expect(usage).toEqual([
       expect.objectContaining({ provider: "cloudflare", model: "clef-flash", costNanoUsd: 240_000 }),
     ]);
-    expect(await key.view()).toEqual({ source: "env", via: null, hint: "abcd", state: "ok" });
+    expect(await key.view()).toMatchObject({ source: "env", via: null, hint: "abcd", state: "ok" });
   });
 
   test("a local server: no key sent, free, images on the same model without TypeSafe's header", async () => {
@@ -510,7 +510,7 @@ describe("Clef behind Jev's questions (ADR 0310)", () => {
     const key = createJevKey({ db: f.db, keyWrapper: f.keyWrapper, keyWrappers: [f.keyWrapper], endpoint });
     await key.ready();
     expect(key.usable()).toBe(true);
-    expect(await key.view()).toEqual({ source: "env", via: null, hint: null, state: "ok" });
+    expect(await key.view()).toMatchObject({ source: "env", via: null, hint: null, state: "ok" });
     const judge = createJevJudge({ key, gateway, endpoint, fetch: local.fetch });
     await judge.ask({ orgId: f.org.id, kind: "test", state: { x: 1 }, questions: { ok: noul } });
     await judge.ask({
@@ -531,5 +531,106 @@ describe("Clef behind Jev's questions (ADR 0310)", () => {
     ]);
     // Nothing to save: the server's settings say who answers.
     await expect(key.save("ts_live_secret_9f2c", f.owner.id)).rejects.toThrow("server's settings");
+  });
+});
+
+describe("another server chosen in Settings (ADR 0310)", () => {
+  /** A server that answers every call with `status`, recording where each went and with what. */
+  function decisions(status = 200) {
+    const seen: { url: string; auth: string | null; model: unknown }[] = [];
+    const fetch = (async (url: string, init: RequestInit) => {
+      seen.push({
+        url,
+        auth: new Headers(init.headers).get("authorization"),
+        model: JSON.parse(String(init.body)).model,
+      });
+      const body = status < 300 ? { answers: { ok: { noul: 1 } } } : { errors: [{ message: "no" }] };
+      return Response.json(url.includes("cloudflare") ? { result: body, success: status < 300 } : body, { status });
+    }) as unknown as typeof globalThis.fetch;
+    return { fetch, seen };
+  }
+
+  test("a server of one's own: checked, sealed, called with no key, and a key saved after replaces it", async () => {
+    f = await setup();
+    const local = decisions();
+    const key = jevKey(local.fetch);
+    await key.ready();
+    const view = await key.saveServer(
+      { provider: "local", baseURL: " http://ollama.example.com:11434/ ", model: "qwen-decide" },
+      f.owner.id,
+    );
+    expect(view).toEqual({
+      source: "settings",
+      provider: "local",
+      via: null,
+      hint: null,
+      server: "http://ollama.example.com:11434",
+      model: "qwen-decide",
+      state: "ok",
+    });
+    expect(local.seen[0]).toEqual({
+      url: "http://ollama.example.com:11434/v1/systemone",
+      auth: null,
+      model: "qwen-decide",
+    });
+    expect((await key.endpoint()).provider).toBe("local");
+    expect(await key.key()).toBe("");
+    const audit = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "jev.key_saved"));
+    expect(audit[0]?.details).toMatchObject({ provider: "local", server: "http://ollama.example.com:11434" });
+
+    // Another process reads the same row: the same choice.
+    const other = jevKey(local.fetch);
+    await other.ready();
+    expect((await other.endpoint()).server).toBe("http://ollama.example.com:11434");
+
+    await key.save("ts_live_secret_9f2c", f.owner.id);
+    expect((await key.endpoint()).provider).toBe("typesafe");
+    expect(await key.view()).toMatchObject({ provider: "typesafe", via: "typesafe", hint: "9f2c", server: null });
+  });
+
+  test("a server that doesn't answer isn't kept, nor an address that isn't one", async () => {
+    f = await setup();
+    const key = jevKey(decisions(500).fetch);
+    await key.ready();
+    await expect(
+      key.saveServer({ provider: "local", baseURL: "http://nobody.example.com" }, f.owner.id),
+    ).rejects.toThrow("didn't answer");
+    await expect(key.saveServer({ provider: "local", baseURL: "file:///etc/passwd" }, f.owner.id)).rejects.toThrow(
+      "http",
+    );
+    expect(await f.db.select().from(schema.instanceSecrets)).toEqual([]);
+  });
+
+  test("Cloudflare: its account in the address, the token sent, a refused token not kept", async () => {
+    f = await setup();
+    const account = "0123456789abcdef0123456789abcdef";
+    const refused = jevKey(decisions(401).fetch);
+    await refused.ready();
+    await expect(
+      refused.saveServer({ provider: "cloudflare", accountId: account, apiToken: "cf_token_wxyz" }, f.owner.id),
+    ).rejects.toThrow("Cloudflare didn't accept");
+    const cf = decisions();
+    const key = jevKey(cf.fetch);
+    await key.ready();
+    expect(
+      await key.saveServer(
+        { provider: "cloudflare", accountId: account.toUpperCase(), apiToken: "cf_token_wxyz" },
+        f.owner.id,
+      ),
+    ).toMatchObject({ provider: "cloudflare", hint: "wxyz", server: account, model: "clef-flash", state: "ok" });
+    expect(cf.seen[0]).toEqual({
+      url: `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/cloudflare/clef-flash`,
+      auth: "Bearer cf_token_wxyz",
+      model: "clef-flash",
+    });
+    expect(JSON.stringify(await key.view())).not.toContain("cf_token");
+  });
+
+  test("with TYPESAFE_API_KEY set, the choice is the server's: 409", async () => {
+    f = await setup();
+    const key = jevKey(decisions().fetch, "ts_env_key_abcd");
+    await expect(key.saveServer({ provider: "local", baseURL: "http://localhost:11434" }, f.owner.id)).rejects.toThrow(
+      "server's settings",
+    );
   });
 });

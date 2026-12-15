@@ -4,7 +4,7 @@ import { isConfidentialRun } from "./confidential";
 import { sha256 } from "./crypto";
 import { cutText } from "./format";
 import type { ModelGateway } from "./gateway";
-import { callJev, type JevEndpoint, type JevKeySource, TYPESAFE_JEV } from "./jev-key";
+import { callJev, type JevEndpoint, type JevKeySource, jevEndpointOf } from "./jev-key";
 import { firstWord, fold, namesIn } from "./names-in";
 import { jevCostOf } from "./router-jev";
 
@@ -143,7 +143,7 @@ export function createJevJudge(options: {
   /** Read on every call (`jev-key.ts`): without one it throws `JevOffError`. */
   key: JevKeySource;
   gateway: Pick<ModelGateway, "recordExternalUsage">;
-  /** Who answers (TypeSafe's Jev by default, ADR 0310), and its models. */
+  /** Who answers when the key doesn't say (TypeSafe's Jev by default, ADR 0310), and its models. */
   endpoint?: JevEndpoint;
   model?: string;
   timeoutMs?: number;
@@ -154,7 +154,7 @@ export function createJevJudge(options: {
   fetch?: typeof fetch;
 }): Judge {
   const call = async (request: JudgeRequest, vision: boolean): Promise<Record<string, JudgeAnswer>> => {
-    const endpoint = options.endpoint ?? TYPESAFE_JEV;
+    const endpoint = await jevEndpointOf(options.key, options.endpoint);
     const model = vision ? (options.visionModel ?? endpoint.visionModel) : (options.model ?? endpoint.model);
     const assets = Object.fromEntries(
       Object.entries(request.images ?? {}).map(([key, image]) => [
@@ -223,7 +223,7 @@ export function createJevJudge(options: {
   };
   const textCall = (request: JudgeRequest) =>
     caches.jevAnswers.getOrLoad(
-      `${request.orgId}:${sha256(JSON.stringify([options.model ?? options.endpoint?.model ?? "", request.state, request.questions]))}`,
+      `${request.orgId}:${sha256(JSON.stringify([options.model ?? "", request.state, request.questions]))}`,
       () => call(request, false),
     ) as Promise<Record<string, JudgeAnswer>>;
   return {

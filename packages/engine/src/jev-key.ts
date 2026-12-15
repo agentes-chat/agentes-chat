@@ -39,12 +39,26 @@ const OPENROUTER_HEADERS = { "HTTP-Referer": "https://agentes.chat", "X-OpenRout
 
 export interface JevKeyView {
   source: "env" | "settings" | null;
-  /** Who the key is from. Null: no key, or a saved one this server can't open. */
+  /** Who answers Jev's questions now (ADR 0310): TypeSafe's Jev (directly or through OpenRouter), or another server. */
+  provider: JevProvider;
+  /** Who the key is from, on TypeSafe's Jev. Null: no key, a saved one this server can't open, or another provider. */
   via: JevVia | null;
-  /** The key's last 4 characters. The key itself never leaves the server. */
+  /** The key's last 4 characters. The key itself never leaves the server. Null: none (a server of one's own). */
   hint: string | null;
+  /** Where another provider answers: the Cloudflare account, or the server's address. Null on TypeSafe's Jev. */
+  server: string | null;
+  /** The decision model it asks for. */
+  model: string;
   state: JevShownState;
 }
+
+/**
+ * Another server for Jev's questions, chosen in Settings (ADR 0310): Cloudflare's Clef on Workers AI, or a server of
+ * one's own that speaks Jev's API (Clef on Ollama, or any other decision model). Sealed in the key's own row.
+ */
+export type JevServerChoice =
+  | { provider: "cloudflare"; accountId: string; apiToken: string; model?: string }
+  | { provider: "local"; baseURL: string; model?: string };
 
 export interface JevKey {
   /** Resolves once the saved key was read (no TypeSafe call), so `usable()` is right from the first call. */
@@ -59,13 +73,24 @@ export interface JevKey {
   /** Checked with TypeSafe or OpenRouter first: a refused key is never stored (`jev_key_invalid`). */
   /** `from`: a workspace's own key it was copied from (§9), named in the audit rows. */
   save(apiKey: string, userId: string, from?: { orgId: string; credentialId: string }): Promise<JevKeyView>;
+  /**
+   * Another server in place of TypeSafe's Jev, checked with one tiny call first: a token Cloudflare refuses is
+   * `jev_key_invalid`, a server of one's own that doesn't answer is `jev_server_unreachable`. Replaces the key.
+   */
+  saveServer(choice: JevServerChoice, userId: string): Promise<JevKeyView>;
+  /** Who answers a call now: the saved choice, else the server's settings. */
+  endpoint(): Promise<JevEndpoint>;
   remove(userId: string): Promise<JevKeyView>;
   /** Asks again. An answer that says nothing about the key leaves its state as it was. */
   check(): Promise<JevKeyView>;
 }
 
-/** A fixed key (evals, tests), or the installation's. */
-export type JevKeySource = string | Pick<JevKey, "key" | "report" | "usable">;
+/** A fixed key (evals, tests), or the installation's, which also says who answers. */
+export type JevKeySource = string | (Pick<JevKey, "key" | "report" | "usable"> & Partial<Pick<JevKey, "endpoint">>);
+
+/** Who answers a call with `source`: the installation's choice, else `fallback` (TypeSafe's Jev). */
+export const jevEndpointOf = async (source: JevKeySource, fallback: JevEndpoint = TYPESAFE_JEV) =>
+  typeof source !== "string" && source.endpoint ? source.endpoint() : fallback;
 
 /** No Jev key to call with now: the next step decides. */
 export class JevOffError extends Error {
@@ -139,6 +164,8 @@ export interface JevEndpoint {
   keyless: boolean;
   /** Nano-USD per input token when the answer reports no cost (output is free on both services; a server of one's own is free). */
   nanoUsdPerInputToken: number;
+  /** What the screens show of where it answers: the Cloudflare account, or the server's address. */
+  server: string | null;
 }
 
 /**
@@ -173,6 +200,7 @@ export function jevEndpoint(o: {
       model,
       visionModel,
       keyless: false,
+      server: account,
       nanoUsdPerInputToken: CLEF_NANO_USD_PER_INPUT_TOKEN,
       url: (m) => `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/cloudflare/${m}`,
     };
@@ -182,6 +210,7 @@ export function jevEndpoint(o: {
     model,
     visionModel,
     keyless: provider === "local",
+    server: provider === "local" ? base : null,
     nanoUsdPerInputToken: provider === "local" ? 0 : JEV_NANO_USD_PER_INPUT_TOKEN,
     url: () => `${base}/v1/systemone`,
   };
@@ -304,6 +333,44 @@ export async function deleteJevKey(tx: Executor, actor: AuditEntry["actor"]) {
 }
 
 const envError = () => new ConflictError("The Jev key is set in this server's settings.", "jev_key_env");
+const unreachableError = () =>
+  new ValidationError("The server didn't answer Jev's questions at this address.", "jev_server_unreachable");
+const ACCOUNT_ID = /^[0-9a-f]{32}$/;
+const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+
+/** A saved row's plaintext: a key (TypeSafe or OpenRouter), or another server's choice as JSON (ADR 0310). */
+function savedChoice(plain: string): JevServerChoice | null {
+  if (!plain.startsWith("{")) return null;
+  const c = JSON.parse(plain) as JevServerChoice;
+  return c.provider === "cloudflare" || c.provider === "local" ? c : null;
+}
+
+const endpointOfChoice = (c: JevServerChoice) =>
+  c.provider === "cloudflare"
+    ? jevEndpoint({ provider: "cloudflare", accountId: c.accountId, model: c.model })
+    : jevEndpoint({ provider: "local", baseURL: c.baseURL, model: c.model });
+
+/** A choice as typed, checked: its shape refused as the key's would be (`jev_key_invalid`). */
+function cleanChoice(c: JevServerChoice): JevServerChoice {
+  const model = c.model?.trim() || undefined;
+  const bad = (why: string) => new ValidationError(why, "jev_server_invalid");
+  if (model && !MODEL_NAME.test(model)) throw bad("That isn't a model's name.");
+  if (c.provider === "cloudflare") {
+    const accountId = c.accountId.trim().toLowerCase();
+    const apiToken = c.apiToken.trim();
+    if (!ACCOUNT_ID.test(accountId)) throw bad("A Cloudflare account ID is 32 letters and numbers.");
+    if (!KEY_SHAPE.test(apiToken)) throw bad("Cloudflare didn't accept this token.");
+    return { provider: "cloudflare", accountId, apiToken, ...(model ? { model } : {}) };
+  }
+  let url: URL;
+  try {
+    url = new URL(c.baseURL.trim());
+  } catch {
+    throw bad("That isn't an address.");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") throw bad("The address starts with http:// or https://.");
+  return { provider: "local", baseURL: url.href.replace(/\/+$/, ""), ...(model ? { model } : {}) };
+}
 const invalidError = (key: string) =>
   new ValidationError(
     `${jevViaOf(key) === "openrouter" ? "OpenRouter" : "TypeSafe"} didn't accept this key.`,
@@ -331,8 +398,13 @@ export function createJevKey(deps: {
   // An env key that can't be sent reads as not accepted, and nothing calls with it.
   const envKey = env !== null && (deps.endpoint?.keyless || KEY_SHAPE.test(env)) ? env : null;
   const tsa = { fetch: deps.fetch, endpoint: deps.endpoint };
-  /** The saved row as last read. `key` is null when it doesn't open (another `AGENTES_SECRET`). */
-  let saved: { key: string | null; hint: string; at: number } | null = null;
+  /** The server's own endpoint: TypeSafe's Jev unless `JEV_PROVIDER` names another. */
+  const base = deps.endpoint ?? TYPESAFE_JEV;
+  /**
+   * The saved row as last read. `key` is null when it doesn't open (another `AGENTES_SECRET`); `endpoint` is another
+   * server's, chosen in Settings, else the server's own.
+   */
+  let saved: { key: string | null; hint: string; at: number; endpoint: JevEndpoint } | null = null;
   let readAt = Number.NEGATIVE_INFINITY;
   let reading: Promise<void> | null = null;
   let state: JevState = env !== null ? (envKey !== null ? "unchecked" : "invalid") : "off";
@@ -356,9 +428,11 @@ export function createJevKey(deps: {
     }
     const at = row.updatedAt.getTime();
     if (saved?.at === at) return;
-    const key = await openSecret(deps.keyWrappers, row, AAD).catch(() => null);
-    saved = { key, hint: row.keyHint, at };
-    restart(key ? "unchecked" : "invalid");
+    const plain = await openSecret(deps.keyWrappers, row, AAD).catch(() => null);
+    const choice = plain === null ? null : savedChoice(plain);
+    const key = choice ? (choice.provider === "cloudflare" ? choice.apiToken : "") : plain;
+    saved = { key, hint: row.keyHint, at, endpoint: choice ? endpointOfChoice(choice) : base };
+    restart(key !== null ? "unchecked" : "invalid");
   }
   const refresh = () => {
     if (env !== null || now() - readAt < REREAD_MS) return Promise.resolve();
@@ -371,12 +445,20 @@ export function createJevKey(deps: {
   // Awaited by `ready()`; nobody else has to.
   initial.catch(() => {});
 
-  const snapshot = (): JevKeyView => ({
-    source: env !== null ? "env" : saved ? "settings" : null,
-    via: fixed ? null : env ? jevViaOf(env) : saved?.key ? jevViaOf(saved.key) : null,
-    hint: env === null ? (saved?.hint ?? null) : env.slice(-4) || null,
-    state: env === null && !saved ? "off" : state === "invalid" || state === "no_credit" ? state : "ok",
-  });
+  const endpointNow = () => (env === null && saved ? saved.endpoint : base);
+  const snapshot = (): JevKeyView => {
+    const endpoint = endpointNow();
+    const typesafe = endpoint.provider === "typesafe";
+    return {
+      source: env !== null ? "env" : saved ? "settings" : null,
+      provider: endpoint.provider,
+      via: !typesafe ? null : env ? jevViaOf(env) : saved?.key ? jevViaOf(saved.key) : null,
+      hint: env === null ? saved?.hint || null : env.slice(-4) || null,
+      server: endpoint.server,
+      model: endpoint.model,
+      state: env === null && !saved ? "off" : state === "invalid" || state === "no_credit" ? state : "ok",
+    };
+  };
 
   function report(s: JevState, retryAfterMs?: number, key?: string) {
     if (key !== undefined && key !== current()) return;
@@ -398,6 +480,10 @@ export function createJevKey(deps: {
     },
     usable: () => current() !== null && now() >= skipUntil,
     report,
+    async endpoint() {
+      await refresh();
+      return endpointNow();
+    },
     async view() {
       await refresh();
       return snapshot();
@@ -425,7 +511,38 @@ export function createJevKey(deps: {
           ...(from ? { fromOrgId: from.orgId, fromCredentialId: from.credentialId } : {}),
         });
       });
-      saved = { key, hint: values.keyHint, at: values.updatedAt.getTime() };
+      saved = { key, hint: values.keyHint, at: values.updatedAt.getTime(), endpoint: base };
+      readAt = now();
+      restart("unchecked");
+      if (checked === "ok" || checked === "no_credit") report(checked);
+      return snapshot();
+    },
+    async saveServer(input, userId) {
+      if (env !== null) throw envError();
+      const choice = cleanChoice(input);
+      const endpoint = endpointOfChoice(choice);
+      const key = choice.provider === "cloudflare" ? choice.apiToken : "";
+      const checked = await checkJevKey(key, { fetch: deps.fetch, endpoint });
+      if (choice.provider === "local" && checked !== "ok") throw unreachableError();
+      if (checked === "invalid") throw new ValidationError("Cloudflare didn't accept this token.", "jev_key_invalid");
+      const values = {
+        ...(await sealSecret(deps.keyWrapper, JSON.stringify(choice), AAD)),
+        keyHint: key.slice(-4),
+        updatedBy: userId,
+        updatedAt: new Date(),
+      };
+      await deps.db.transaction(async (tx) => {
+        await tx
+          .insert(instanceSecrets)
+          .values({ name: NAME, ...values })
+          .onConflictDoUpdate({ target: instanceSecrets.name, set: values });
+        await auditEveryOrg(tx, NAME, { type: "person", id: userId }, "jev.key_saved", {
+          hint: values.keyHint,
+          provider: choice.provider,
+          server: endpoint.server,
+        });
+      });
+      saved = { key, hint: values.keyHint, at: values.updatedAt.getTime(), endpoint };
       readAt = now();
       restart("unchecked");
       if (checked === "ok" || checked === "no_credit") report(checked);
@@ -443,7 +560,7 @@ export function createJevKey(deps: {
       await refresh();
       const key = current();
       if (key !== null) {
-        const checked = await checkJevKey(key, tsa);
+        const checked = await checkJevKey(key, { fetch: deps.fetch, endpoint: endpointNow() });
         if (checked === "ok" || checked === "invalid" || checked === "no_credit") report(checked, undefined, key);
       }
       return snapshot();

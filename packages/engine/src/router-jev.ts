@@ -6,6 +6,8 @@ import {
   type JevEndpoint,
   type JevKeySource,
   JevOffError,
+  type JevProvider,
+  jevEndpointOf,
   TYPESAFE_JEV,
 } from "./jev-key";
 import {
@@ -40,6 +42,8 @@ import {
  */
 export interface JevUsage {
   orgId: string;
+  /** Who answered (ADR 0310). */
+  provider: JevProvider;
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -87,7 +91,7 @@ export function createJevRouterStrategy(options: {
   key: JevKeySource;
   /** Records the call's usage (kind `router`, the endpoint's provider). */
   recordUsage(usage: JevUsage): Promise<void>;
-  /** Who answers (TypeSafe's Jev by default): Clef speaks the same API. */
+  /** Who answers when the key doesn't say (TypeSafe's Jev by default): Clef speaks the same API. */
   endpoint?: JevEndpoint;
   timeoutMs?: number;
   fetch?: typeof fetch;
@@ -96,7 +100,7 @@ export function createJevRouterStrategy(options: {
     name: "jev",
     on: () => typeof options.key === "string" || options.key.usable(),
     async decide(input: RoutingInput): Promise<RoutingResult> {
-      const endpoint = options.endpoint ?? TYPESAFE_JEV;
+      const endpoint = await jevEndpointOf(options.key, options.endpoint);
       const handles = input.candidates.map((c) => c.handle);
       const state = {
         channel: { name: input.channel.name, topic: input.channel.topic || null, direct_message: false },
@@ -208,6 +212,7 @@ export function createJevRouterStrategy(options: {
       await options
         .recordUsage({
           orgId: input.orgId,
+          provider: endpoint.provider,
           model: body.model ?? endpoint.model,
           inputTokens: body.usage?.input_tokens ?? 0,
           outputTokens: body.usage?.output_tokens ?? 0,
