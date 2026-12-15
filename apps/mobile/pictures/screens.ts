@@ -15,6 +15,7 @@ import {
   FAILED_SESSION_ID,
   FIRST_FILE_ID,
   FIXED,
+  GALLERY,
   INVITATION_ID,
   INVITE_FLOWS,
   INVITE_LINK_ID,
@@ -856,6 +857,7 @@ const DAY_GREETING: Shot[] = [
 /** Calls (ADR 0297): a recap in #eng, a call on in Ada's DM, Atlas calling, joining one, an agent's voice. */
 const CALLS: Shot[] = [
   inWorld("grouped")("Chat", "Conversation", "Grouped messages", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("events")("Chat", "Conversation", "Channel events", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("stopped")("Chat", "Conversation", "Stopped replies", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("bubble-requests")(
     "Chat",
@@ -1407,6 +1409,16 @@ export const SHOTS: Shot[] = [
   ...CALLS,
   ...STATUS,
   ...DAY_GREETING,
+  inWorld("gallery")("Chat", "Conversation", "Image mosaic", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),
+  inWorld("gallery")(
+    "Files",
+    "Image viewer",
+    "Long filename in a gallery",
+    main("images.tsx"),
+    `/images?files=${Object.keys(GALLERY)
+      .map((id) => `${id}@1~i`)
+      .join(",")}&at=0`,
+  ),
   inWorld("notice")("Shell", "Notice island", "Mention", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("notice-question")("Shell", "Notice island", "Question", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
 ];
@@ -1437,8 +1449,6 @@ export const NOT_PICTURED: Record<string, string> = {
   "(app)/(main,sheet)/me/support-chat.tsx": "the support service's own page, where the server has one",
   "(app)/(main,sheet)/coding/[sessionId]/terminal.tsx":
     "streams over the computer's socket, which the made-up workspace does not serve",
-  "(app)/(main,sheet)/images.tsx":
-    "a picture file: the web fake makes no file with an image's bytes, and the viewer draws them natively from the server",
   "(app)/(main,sheet)/slide-text/[id].tsx":
     "a text box of a live slide or canvas, named by ids the live file makes up anew each time it starts",
   "(app)/(main,sheet)/team-adjust.tsx":

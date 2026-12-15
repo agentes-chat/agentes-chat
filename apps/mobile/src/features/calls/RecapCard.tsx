@@ -3,7 +3,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { Button, MESSAGE_CARD_X, Text, textLineOf, useTheme, useToast } from "@/ui";
+import { Button, Text, textLineOf, useTheme, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { AskButtons } from "../chat/asks";
@@ -197,7 +197,6 @@ export function RecapCard({ message, time }: { message: Message; time?: string }
 
 const styles = StyleSheet.create({
   card: {
-    marginRight: MESSAGE_CARD_X,
     borderRadius: SPACE[3],
     borderWidth: StyleSheet.hairlineWidth,
     padding: SPACE[4],
