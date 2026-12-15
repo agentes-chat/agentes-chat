@@ -58,6 +58,7 @@ import {
   SHELLS_KEPT,
   STEER_CAPABILITY,
   STEER_NOW_CAPABILITY,
+  SUBAGENT_TOOLS,
   steerSupport,
   TOKEN_REFUSED,
   tokenShapeTail,
@@ -827,7 +828,8 @@ test("profiles (ADR 0053 §3): plan has our tools only, no settings files, no ed
   // No settings file of the checkout either (ADR 0117): the agent can edit them.
   expect(brainProfileLaunch("work", false).settingSources).toBe("");
   expect(at(work, "--setting-sources")).toBe("");
-  expect(at(work, "--tools")).toBe(BRAIN_BUILTIN_TOOLS.join(","));
+  // Its subagents too, to read and explore (ADR 0215 §6, addendum 2026-12-12).
+  expect(at(work, "--tools")).toBe([...BRAIN_BUILTIN_TOOLS, ...SUBAGENT_TOOLS].join(","));
   expect(work).toContain("--permission-prompt-tool");
   // With the owner's servers (work): their settings and every tool, as before.
   const personal = claudeBrainArgs({ ...base, ...brainProfileLaunch("work", true) });
@@ -843,17 +845,20 @@ test("profiles (ADR 0053 §3): plan has our tools only, no settings files, no ed
   expect(asks).toContain("--permission-prompt-tool");
   expect(brainProfileLaunch("work", false, true, true).permissionMode).toBe("default");
   expect(brainProfileLaunch("work", false, true).permissionMode).toBe("acceptEdits");
-  // A code session's turn (ADR 0215): Claude Code's subagents and skills too, still no settings of the checkout.
+  // A code session's turn (ADR 0215): Claude Code's skills and workflows too, still no settings of the checkout.
   const code = claudeBrainArgs({
     ...base,
     ...brainProfileLaunch("work", false, false, false, true),
     pluginDirs: ["/b/repo"],
   });
-  expect(at(code, "--tools")).toBe([...BRAIN_BUILTIN_TOOLS, ...CODE_SESSION_TOOLS].join(","));
+  expect(at(code, "--tools")).toBe([...BRAIN_BUILTIN_TOOLS, ...SUBAGENT_TOOLS, ...CODE_SESSION_TOOLS].join(","));
   expect(at(code, "--setting-sources")).toBe("");
   expect(at(code, "--plugin-dir")).toBe("/b/repo");
-  // Nowhere else: a chat turn or a shared sign-in never get them.
+  // Nowhere else: a chat, files or plan turn or a shared sign-in never get them, nor skills outside a session.
+  expect(brainProfileLaunch("work", false).builtinTools).not.toContain("Skill");
   expect(brainProfileLaunch("chat", false, false, false, true).builtinTools).toEqual([]);
+  expect(brainProfileLaunch("files", false).builtinTools).not.toContain("Agent");
+  expect(brainProfileLaunch("plan", false).builtinTools).not.toContain("Agent");
   expect(brainProfileLaunch("work", false, true, false, true).builtinTools).not.toContain("Agent");
 });
 

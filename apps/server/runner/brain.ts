@@ -1155,11 +1155,16 @@ export interface ClaudeLaunch {
  */
 export const BRAIN_BUILTIN_TOOLS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep", "ToolSearch"] as const;
 /**
- * A code session's turn (ADR 0215) also starts Claude Code's own subagents (`Agent`, `Task` before 2.1.63), which get
- * the turn's tools and permission mode, uses skills (`Skill`: the worktree's own, loaded as a plugin) and runs
+ * A `work` turn on the agent's own Claude Code also starts its subagents (`Agent`, `Task` before 2.1.63), which get the
+ * turn's tools and permission mode: help to read and explore a codebase, not only in a code session (ADR 0215 §6,
+ * addendum 2026-12-12). Never on a shared sign-in, whose files the agent's worker serves.
+ */
+export const SUBAGENT_TOOLS = ["Agent", "Task"] as const;
+/**
+ * A code session's turn (ADR 0215) also uses skills (`Skill`: the worktree's own, loaded as a plugin) and runs
  * workflows of subagents (`Workflow`) where the account's plan has them.
  */
-export const CODE_SESSION_TOOLS = ["Agent", "Task", "Skill", "Workflow"] as const;
+export const CODE_SESSION_TOOLS = ["Skill", "Workflow"] as const;
 /** Of those, what the CLI would ask our prompt tool about: nothing in a workflow's call for our rules to check. */
 export const CODE_SESSION_ALLOWED = ["Workflow"] as const;
 /** A plan turn's own tools (ADR 0053 §3, 0109): reading, a shell our prompt tool keeps read-only, ToolSearch; no edits. */
@@ -1218,7 +1223,7 @@ export function brainProfileLaunch(
   personalMcp: boolean,
   delegated = false,
   asksFirst = false,
-  /** A code session's turn (ADR 0215): Claude Code's subagents and skills too. */
+  /** A code session's turn (ADR 0215): Claude Code's skills and workflows too. */
   code = false,
   /**
    * A locked turn loads the owner's servers the agent picked (`localMcp`): their tools reach our prompt tool, which
@@ -1287,7 +1292,7 @@ export function brainProfileLaunch(
       ? { settingSources: "user", disallowedTools: WEB_BUILTIN_TOOLS }
       : {
           settingSources: "",
-          builtinTools: code ? [...BRAIN_BUILTIN_TOOLS, ...CODE_SESSION_TOOLS] : BRAIN_BUILTIN_TOOLS,
+          builtinTools: [...BRAIN_BUILTIN_TOOLS, ...SUBAGENT_TOOLS, ...(code ? CODE_SESSION_TOOLS : [])],
           ...(code ? { allowedTools: CODE_SESSION_ALLOWED } : {}),
         }),
   };

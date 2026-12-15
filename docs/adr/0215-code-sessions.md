@@ -780,3 +780,12 @@ Code: engine `code-suggestions.ts` (only the person's answer), `context.ts`, `ex
   preview opened by its address, views detached into windows of their own, the sessions list for people who aren't in
   them, reopening a closed session, closing a conversation, and the session's phones, conversations and captures on the
   phone app. A language server and a debugger are out.
+
+## Addendum 2026-12-12: subagents in every work turn
+
+Claude Code's subagents (`Agent`, `Task` before 2.1.63) are no longer a code session's alone: every `work` turn on the
+agent's own Claude Code gets them (`SUBAGENT_TOOLS` in `apps/server/runner/brain.ts`), as reading and exploring a
+codebase in a conversation is where they help most. They get the turn's tools and permission mode, so nothing they do
+escapes the checks the turn's own calls go through, and the runner already shows them and waits for them (§6) in any
+turn. A `chat`, `files` or `plan` turn and a shared sign-in, whose files the agent's worker serves, still never get
+them. `Skill` and `Workflow` stay a code session's.
