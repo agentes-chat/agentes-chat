@@ -4,6 +4,7 @@ import { PHONE_QUERY } from "@/components/NavDrawer";
 import { type FakeState, seedDm } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { plateGone } from "../plays";
+import { externalAnswering } from "./external-working";
 import { said } from "./said";
 import { listStill } from "./still";
 
@@ -108,6 +109,25 @@ export const ThreadPanel: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}?thread=m
   play: async () => {
     await expect(
       await within(document.body).findByRole("complementary", { name: "Thread" }, { timeout: 5000 }),
+    ).toBeVisible();
+  },
+});
+
+/** An external agent answering in that thread (`set_working`, ADR 0281 §6): its row in the panel, "is answering…". */
+export const ExternalAnsweringInThread: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}?thread=m-1`, {
+  state: (s) => externalAnswering(replied(s), "m-1"),
+  play: async () => {
+    const thread = await within(document.body).findByRole("complementary", { name: "Thread" }, { timeout: 5000 });
+    await expect(await within(thread).findByText(/is answering/, {}, { timeout: 5000 })).toBeVisible();
+  },
+});
+
+/** An external agent asked in #eng's timeline: "is replying in the thread" under the message, until it replies. */
+export const ExternalAnsweringUnderMessage: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  state: (s) => externalAnswering(s, "m-1", false),
+  play: async () => {
+    await expect(
+      await page().findByRole("button", { name: /Atlas is replying in the thread/ }, { timeout: 5000 }),
     ).toBeVisible();
   },
 });

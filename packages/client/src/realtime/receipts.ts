@@ -82,9 +82,12 @@ export interface MessageReceipt {
 
 const MENTION_NEEDED = "mention_needed";
 
-/** An external agent's message on the way to its answer (`meta.external.interim`, ADR 0281 §6). */
-export const isInterimPost = (meta: Record<string, unknown> | undefined) =>
-  (meta?.external as { interim?: unknown } | undefined)?.interim === true;
+/**
+ * An external agent's post (`meta.external`, ADR 0281 §6): an interim one or its answer. Neither settles a receipt by
+ * itself: the server's `message.handled` names the messages an answer answers.
+ */
+export const isExternalPost = (meta: Record<string, unknown> | undefined) =>
+  typeof meta?.external === "object" && meta.external !== null;
 
 export type ReceiptsState = Record<string, MessageReceipt>;
 
@@ -452,13 +455,14 @@ export function applyReceiptEvent(
       const m = event.message;
       // An agent's sticker after its reply (ADR 0091) answers nobody: a newer message's receipt stays. Neither does its
       // note that it still waits for its computer, or for its plan or budget, or why it didn't answer, nor the line it
-      // says before slow work (`meta.sayNow`, ADR 0207): its reply comes after it. Nor an external agent's interim post
-      // (`interim`, ADR 0281 §6): its answer comes after it too.
+      // says before slow work (`meta.sayNow`, ADR 0207): its reply comes after it. Nor an external agent's post
+      // (`meta.external`, ADR 0281 §6): an interim one answers nothing, and its answer has no run of ours to say which
+      // message it answers, so the thread's root would read answered; the server's `message.handled` names each one.
       if (
         m?.author?.type === "agent" &&
         m.author.id &&
         m.threadId &&
-        !isInterimPost(m.meta) &&
+        !isExternalPost(m.meta) &&
         !m.meta?.approvalId &&
         !m.meta?.brainUnavailable &&
         !m.meta?.usageWait &&
