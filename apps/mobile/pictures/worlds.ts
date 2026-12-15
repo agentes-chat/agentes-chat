@@ -1,7 +1,9 @@
 import {
+  type AgentStatusLine,
   type AiAccounts,
   type ApiClient,
   ApiError,
+  type AppNotification,
   type Approval,
   type BrowserProfile,
   type CodeSession,
@@ -9,16 +11,26 @@ import {
   type EndedTask,
   type MachineOutages,
   type ManagedTask,
+  type PersonUsage,
   type PluginInstall,
   type PluginRecipe,
   type VaultItem,
   type VaultItemDetail,
   type VaultOverview,
 } from "@agenteschat/client";
+import type { AppLocale } from "@agenteschat/i18n/locale";
 import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } from "@agenteschat/live";
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
+import { bundle, installedStudio, largerStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import { views as landscapes, report } from "../../web/stories/chat/album";
+import { dailySummary } from "../../web/stories/chat/daily-summary";
+import { channelEvents } from "../../web/stories/chat/events";
+import { groupFaces } from "../../web/stories/chat/group-faces";
+import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
+import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
+import { stoppedReplies } from "../../web/stories/chat/stopped";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import { codeSession, codeTerminals } from "../../web/test/code-session-fixture";
 import {
@@ -30,6 +42,7 @@ import {
   fakeDashboardsOf,
   fakeLiveOf,
   fakeMachinesOf,
+  fakeUsageOverview,
   GENERAL_ID,
   LODI_ID,
   meWithRole,
@@ -40,6 +53,7 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
+import { bubbleAlbum, bubbleFiles, bubbleRequests, bubbleTallPhoto, bubbleWork } from "./bubbles";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's
@@ -48,6 +62,8 @@ import { notification } from "../../web/test/fakes/notifications";
  */
 export type World = {
   signedIn: boolean;
+  /** Offline gallery images for this screenshot, keyed by fixed attachment id. */
+  gallery?: { pictures: Record<string, string>; channelId?: string; note?: { id: string; name: string; text: string } };
   /** The fake's own sample files, wiki pages, skills and routines; off: none. */
   samples?: boolean;
   /** Changes the seeded (English) state; its return value replaces it. */
@@ -56,6 +72,8 @@ export type World = {
   prepare?: (api: ApiClient) => void;
   /** Frames pushed on the first socket once it is open (an agent at work: `agent.run`). */
   live?: (socket: FakeSocket) => void;
+  /** A notice that arrives while reading a different conversation. */
+  notice?: AppNotification;
   /**
    * What the world adds through the fake's own api before any screen reads it, and fixed ids for what the fake names
    * as it seeds (`mockId`: a name that changes with the order screens first read things): each key stands for the id
@@ -66,6 +84,10 @@ export type World = {
   forms?: true;
   /** The computers that went offline (`GET …/machines/outages`, read outside the api: host.tsx answers it). */
   outages?: MachineOutages;
+  /** The language the person picked (`/me`'s locale); English when unset. */
+  locale?: AppLocale;
+  /** When Walter last opened the workspace (ms): the day before the fake's now, and the first channel opened greets. */
+  lastVisit?: number;
 };
 
 const plain = (value: unknown): value is Record<string, unknown> =>
@@ -100,6 +122,54 @@ export const OFFER_THREADS = {
 
 const DAY = 24 * 3_600_000;
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+
+/** The timing walk's other destination. A recent DM has a last message to prefetch, a live agent in the
+ * header and a full viewport of text to lay out. The ordinary pictures and channel walk keep their fixtures. */
+export function timingDm(state: FakeState) {
+  const me = state.me?.user.id;
+  if (!me) return;
+  for (let i = 0; i < 32; i++) {
+    const issue = Math.floor(i / 2) + 1;
+    const ask = i % 2 === 0;
+    state.messages.push({
+      id: `report-${i}`,
+      channelId: DM_ADA_ID,
+      threadId: null,
+      author: ask ? { type: "person", id: me } : { type: "agent", id: ADA_ID },
+      body: ask
+        ? `What changed in report ${issue}? Please include the feedback from the team.`
+        : `**Weekly report ${issue}**\n\nThe team sent the new cover and the updated table of contents. I moved the summary to the first page and kept the detailed notes next to each chart.\n\nThe final page now lists the remaining questions for the next meeting.`,
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago((32 - i) / 3),
+    });
+  }
+}
+
+/** The first picture has a generated filename. The last, a tall screenshot, is past the mosaic's visible tiles. */
+const { sunrise, ...otherViews } = landscapes;
+export const GALLERY = { "image-20261204172356-847206": sunrise, ...otherViews, ...report };
+
+function galleryConversation(state: FakeState) {
+  const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "Pode mandar as capas e o relatório?" });
+  const artifacts = Object.keys(GALLERY).map((id) => ({ id, title: `${id}.png`, version: 1 }));
+  state.messages.push(
+    lineOf("gallery", channelId, { type: "person", id: "u-walter" }, "Qual capa você prefere?", 1, {
+      meta: { artifacts },
+    }),
+  );
+  return state;
+}
+
+/** A file whose bytes are local, so holding, exporting and cancelling work with no real server or account. */
+export async function demoAttachment(api: ApiClient) {
+  const doc = await api.artifacts.create(ORG_ID, {
+    title: "Meeting notes",
+    channelId: ENG_ID,
+    content: { kind: "document", markdown: "# Meeting notes\n\nReview the weekly report and update the cover." },
+  });
+  await api.chat.post(ORG_ID, ENG_ID, { body: "Notes from our last meeting.", attachments: [doc.id] });
+}
 
 function team(state: FakeState) {
   state.channels.push({
@@ -354,6 +424,40 @@ export const NOT_FOUND_PATH = "/not-a-screen";
 function work(state: FakeState) {
   team(state);
   withRightHand(state);
+  const person = usageMonth(true);
+  state.personUsage = { [person.userId]: person };
+  state.peopleUsage = {
+    month: person.since.slice(0, 7),
+    since: person.since,
+    until: person.until,
+    totalUsd: person.total,
+    plansOnly: true,
+    limitsOn: true,
+    live: [],
+    people: [
+      {
+        userId: person.userId,
+        name: person.name,
+        image: null,
+        owner: false,
+        roleIds: [],
+        runs: 24,
+        costUsd: person.total,
+        monthUsd: person.total,
+        estimated: true,
+        agents: person.agents.map((a) => ({ agentId: a.agentId, share: (a.amount / person.total) * 100 })),
+        limitUsd: 50,
+        limitFrom: "default",
+        limitRoleId: null,
+        raiseToUsd: null,
+        ...person.limit,
+        caresFor: [],
+        created: 0,
+        lastActiveAt: ago(12),
+        now: null,
+      },
+    ],
+  };
   // Atlas is new: its setup checklist waits, the apps step done.
   const atlas = state.agents.find((a) => a.id === ATLAS_ID);
   if (atlas) atlas.setup = { role: null, done: ["apps"], apps: { github: "read" } };
@@ -384,7 +488,6 @@ function work(state: FakeState) {
       email: "bento@example.com",
       note: "I run support at Acme.",
       verified: true,
-      confirmed: true,
       createdAt: ago(90),
     } as NonNullable<FakeState["joinRequests"]>[number],
   ];
@@ -809,6 +912,7 @@ function workApi(api: ApiClient, phone = true) {
     ],
   } as unknown as NonNullable<ApiClient["browserProfiles"]>;
   const boards = fakeDashboardsOf.get(api);
+  if (boards) boards.defaultDashboardId = BOARD_ID;
   boards?.addBoard({
     id: BOARD_ID,
     title: "Acme today",
@@ -859,7 +963,6 @@ function code(api: ApiClient) {
   ];
   api.code.list = async () => [session];
   api.code.get = async () => session;
-  api.code.git = async () => ({ uncommitted: 2, ahead: 1, upstream: true, local: false, pr: null, next: "commit" });
   api.code.gitLog = async () => ({
     branch: session.branch,
     base: { branch: "main", sha: "4f2a9c1e7b3d" },
@@ -1166,10 +1269,53 @@ async function liveMade(api: ApiClient): Promise<Record<string, string | undefin
   return { [LIVE.document]: doc.id, [LIVE.spreadsheet]: sheet.id, [LIVE.slides]: slides.id, [LIVE.canvas]: canvas.id };
 }
 
+/** The same sparse month against a $50 limit, as dollars for a viewer and percentages for a member. */
+function usageMonth(money: boolean): PersonUsage {
+  const month = NOW.toISOString().slice(0, 7);
+  const amount = (usd: number) => (money ? usd : usd * 2);
+  const days = [
+    [1, 3, 1],
+    [2, 2, 0],
+    [5, 1, 1],
+    [6, 4, 2],
+    [8, 2, 1],
+    [9, 1, 0],
+    [12, 2, 1],
+    [14, 1, 2],
+  ] as const;
+  return {
+    userId: money ? "u-joao" : "u-walter",
+    name: money ? "João" : "Walter",
+    image: null,
+    roleIds: [],
+    owner: false,
+    money,
+    estimated: true,
+    since: `${month}-01T00:00:00.000Z`,
+    until: NOW.toISOString(),
+    renewsAt: new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() + 1, 1)).toISOString(),
+    limit: { percent: 48, state: "ok", requested: false, reachedAt: null },
+    total: amount(24),
+    days: days.map(([day, ada, atlas]) => ({
+      date: `${month}-${String(day).padStart(2, "0")}`,
+      agents: { [ADA_ID]: amount(ada), [ATLAS_ID]: amount(atlas) },
+    })),
+    agents: [
+      { agentId: ADA_ID, runs: 16, amount: amount(16) },
+      { agentId: ATLAS_ID, runs: 8, amount: amount(8) },
+    ],
+    recent: [],
+    created: [],
+  };
+}
+
 /** Walter as a member of the work world: no role that administers, so the admins' screens say what he may do. */
 function member(state: FakeState) {
   work(state);
   meWithRole(state, []);
+  const mine = usageMonth(false);
+  state.personUsage = { [mine.userId]: mine };
+  delete state.peopleUsage;
   return state;
 }
 
@@ -1205,6 +1351,11 @@ async function memberMade(api: ApiClient) {
  */
 function worst(state: FakeState) {
   work(state);
+  return longNames(state);
+}
+
+/** The longest names and an unbreakable email in whatever world `state` holds. */
+function longNames(state: FakeState) {
   const long = {
     ada: "Ada Lovelace, research and quarterly planning assistant",
     atlas: "Atlas Operations and Infrastructure on-call",
@@ -1213,6 +1364,20 @@ function worst(state: FakeState) {
   };
   for (const agent of state.agents) agent.name = agent.id === ADA_ID ? long.ada : long.atlas;
   const joao = state.members.find((m) => m.userId === "u-joao");
+  if (state.personUsage?.["u-joao"]) state.personUsage["u-joao"].name = long.joao;
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
+    if (view.models[0]) view.models[0].label = "Claude Opus 5.5 (extended context and thinking)";
+    if (view.agents[0]) view.agents[0].name = long.ada;
+    if (view.outlook) {
+      view.outlook.short = true;
+      view.outlook.used = 82;
+      view.outlook.ends = 144;
+      view.outlook.full = ago(-24 * 60);
+      for (const point of view.outlook.points) point.percent *= 2;
+    }
+    return view;
+  };
   if (joao) {
     joao.name = long.joao;
     joao.email = "joao.pedro.de.albuquerque.cavalcanti.ferreira@example.com";
@@ -1288,8 +1453,362 @@ const limits = (ownFirst: boolean): World => {
   };
 };
 
+/** The calls' made-up ids: one ringing for Walter (Atlas calls), one on in Ada's DM that Walter hasn't joined. */
+export const CALL_RINGING_ID = "call-ringing";
+export const CALL_LIVE_ID = "call-live";
+/** A call Walter is in, in #eng: Ada speaking, Atlas thinking, Lodi listening, João beside him. */
+export const CALL_STAGE_ID = "call-stage";
+
+/**
+ * Calls on (ADR 0297): Atlas calling Walter, a call on in Ada's DM with João in it, the voice time used up and a recap
+ * in #eng after a long-named standup with its action items (both posted with no sender), and the voices an agent may
+ * take. The made-up workspace's server has no calls, so
+ * the world hands the app the calls' answers itself.
+ */
+const callsWorld: World = {
+  signedIn: true,
+  state: (state) => {
+    team(state);
+    state.messages.push({
+      id: "m-capped",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: LODI_ID },
+      body: "Voice time for this month is used up.",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago(9),
+      meta: { bodyCode: "call_voice_capped", bodyParams: { date: "2027-01-01" } },
+    });
+    state.messages.push({
+      id: "m-recap",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: LODI_ID },
+      body: "Standup is over. Here's the recap.",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago(3),
+      meta: {
+        bodyCode: "call_recap",
+        bodyParams: { name: "Standup" },
+        callRecap: {
+          v: 1,
+          callId: "call-standup",
+          title: "Standup with the infrastructure and mobile teams",
+          startedAt: ago(17),
+          endedAt: ago(3),
+          durationMs: 14 * 60_000,
+          participants: [
+            { kind: "person", id: "u-walter", name: "Walter" },
+            { kind: "agent", id: ADA_ID, name: "Ada" },
+            { kind: "agent", id: ATLAS_ID, name: "Atlas" },
+            { kind: "person", id: "u-joao", name: "João" },
+          ],
+          actionItems: [
+            {
+              id: "i1",
+              text: "Watch login errors for an hour",
+              owner: { kind: "agent", id: ADA_ID },
+              due: null,
+              taskNumber: null,
+            },
+            {
+              id: "i2",
+              text: "Retry the deploy after the fix and post what the migration step logged",
+              owner: { kind: "agent", id: ATLAS_ID },
+              due: "Friday",
+              taskNumber: 129,
+            },
+            {
+              id: "i3",
+              text: "Pair on the empty cart bug",
+              owner: { kind: "person", id: "u-walter" },
+              due: null,
+              taskNumber: null,
+            },
+            { id: "i4", text: "Write the release note", owner: null, due: null, taskNumber: null },
+          ],
+          decisions: ["Release on Friday"],
+          sections: [
+            { title: "Deploy", text: "Build 2291 failed at step 3. Atlas retries after the login fix.", atMs: 60_000 },
+          ],
+          words: 820,
+          state: "posted",
+        },
+      },
+    });
+    return state;
+  },
+  prepare: (api) => {
+    teamApi(api);
+    const view = (id: string, channelId: string, participants: unknown[]) => ({
+      id,
+      channelId,
+      kind: "dm",
+      state: "live",
+      startedAt: ago(2),
+      endedAt: null,
+      endReason: null,
+      participants,
+    });
+    const ringing = view(CALL_RINGING_ID, `dm-${ATLAS_ID}`, [
+      { kind: "agent", id: ATLAS_ID, state: "in", voice: "on" },
+      { kind: "person", id: "u-walter", state: "ringing", voice: null },
+    ]);
+    const live = view(CALL_LIVE_ID, DM_ADA_ID, [
+      { kind: "person", id: "u-joao", state: "in", voice: null },
+      { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
+    ]);
+    const voices = [
+      { id: "v1", word: "warm" },
+      { id: "v2", word: "clear" },
+      { id: "v3", word: "calm" },
+      { id: "v4", word: "warm" },
+      { id: "v5", word: "lively" },
+    ];
+    const nothing = async () => undefined;
+    Object.assign(api, {
+      calls: {
+        available: async () => ({ available: true }),
+        live: async () => [live],
+        // Ada and João in her DM's call: a DM is never named, so their lines say "In a call".
+        presence: async () => [
+          { kind: "person", id: "u-joao", channelId: null },
+          { kind: "agent", id: ADA_ID, channelId: null },
+        ],
+        get: async (_orgId: string, callId: string) => (callId === CALL_RINGING_ID ? ringing : live),
+        start: async () => ({ call: live, join: { url: "", token: "", expiresAt: ago(-10) } }),
+        token: async () => ({ url: "", token: "", expiresAt: ago(-10) }),
+        leave: nothing,
+        decline: nothing,
+        activity: nothing,
+        addAgent: async () => live,
+        removeAgent: nothing,
+        transcript: async () => ({ items: [] }),
+        makeTasks: nothing,
+        voices: async () => voices,
+        previewUrl: () => "",
+        setAgentVoice: nothing,
+      },
+    });
+  },
+};
+
+/**
+ * The calls' world with its recap card in another state, the items not written yet. A card writing ends now (the
+ * clock's): one writing long after its call reads as failed.
+ */
+const recapAs = (state: "writing" | "failed"): World => ({
+  ...callsWorld,
+  state: (st) => {
+    const s = callsWorld.state?.(st) ?? st;
+    const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as Record<string, unknown> | undefined;
+    const endedAt = state === "writing" ? new Date().toISOString() : ago(3);
+    if (card) Object.assign(card, { state, endedAt, actionItems: [], decisions: [], sections: [] });
+    return s;
+  },
+});
+
+const publishedFile = (expiresAt: string | null): World => ({
+  signedIn: true,
+  state: team,
+  prepare: (api) => {
+    teamApi(api);
+    api.artifacts.inspectLink = async () => ({
+      title: "Meeting notes",
+      count: 1,
+      snapshot: "reviewed",
+      link: {
+        id: "review",
+        url: "https://example.com/s/JDPd72S0FEKc24oiE9Rf4w",
+        viewUrl: "https://example.com/api/public-drive/JDPd72S0FEKc24oiE9Rf4w/view",
+        expiresAt,
+      },
+    });
+  },
+  made: firstFile,
+});
+
+/**
+ * Agents at work with a line each (ADR 0084, addendum of 2026-12-13): Ada's own words with the icon she picked, the
+ * rest a line picked for their run. Every line leads with our icon, never an emoji: DM pill, members and profile.
+ */
+const statusWorld: World = {
+  signedIn: true,
+  state: (state) => {
+    team(state);
+    const until = new Date(NOW.getTime() + 60 * 60_000).toISOString();
+    const lines: Record<string, AgentStatusLine> = {
+      [ADA_ID]: {
+        by: "self",
+        text: "Revisando o PR #12",
+        kind: null,
+        subject: null,
+        emoji: null,
+        icon: "gitPull",
+        until,
+      },
+      [ATLAS_ID]: { by: "auto", text: null, kind: "coding", subject: null, emoji: null, until },
+      [LODI_ID]: { by: "auto", text: null, kind: "mail", subject: null, emoji: null, until },
+    };
+    state.agentStatuses = state.agents.map((a) => ({
+      agentId: a.id,
+      presence: "online" as const,
+      working: Boolean(lines[a.id]),
+      status: lines[a.id] ?? { by: "auto", text: null, kind: "browsing", subject: null, emoji: null, until },
+      activeAt: ago(2),
+    }));
+  },
+  prepare: teamApi,
+  made: firstFile,
+};
+
+/**
+ * Walter's first channel of a new day (`ChannelWelcome` on the composer): his last visit was yesterday morning, and Ada
+ * and Atlas wrote in #eng overnight, as the web's day greeting stories have it.
+ */
+const dayGreetingWorld: World = {
+  signedIn: true,
+  lastVisit: VISITED_YESTERDAY,
+  state: (state) => {
+    state.messages.unshift(...OVERNIGHT);
+    return state;
+  },
+};
+
 export const WORLDS: Record<string, World> = {
+  "bubble-requests": bubbleRequests,
+  "bubble-work": bubbleWork,
+  "bubble-files": bubbleFiles,
+  "bubble-album": bubbleAlbum,
+  "bubble-tall-photo": bubbleTallPhoto,
+  notice: {
+    signedIn: true,
+    notice: notification({
+      id: "n-mention",
+      kind: "mention",
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-1" },
+      latest: { text: "The report is ready. Can you check the numbers before I share it with the team?" },
+      updatedAt: ago(1),
+    }),
+  },
+  "notice-question": {
+    signedIn: true,
+    locale: "pt-BR",
+    notice: notification({
+      id: QUESTION_ID,
+      kind: "agent_question",
+      waiting: true,
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-report", questionId: "q-report" },
+      latest: {
+        text: "Quando devo enviar o relatório?",
+        suggestions: ["Enviar agora", "Esperar a equipe conferir os números amanhã de manhã"],
+      },
+      updatedAt: ago(1),
+    }),
+  },
+  "day-greeting": dayGreetingWorld,
+  calls: callsWorld,
+  // On the stage, held while it reconnects: the room's members stay, and the header shows no clock that ticks.
+  "call-stage": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      if (!s.agents.some((a) => a.id === LODI_ID)) withRightHand(s);
+      return s;
+    },
+    prepare: (api) => {
+      callsWorld.prepare?.(api);
+      const participants = [
+        { kind: "person", id: "u-walter", state: "in", voice: null },
+        { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
+        { kind: "agent", id: ATLAS_ID, state: "in", voice: "on" },
+        { kind: "agent", id: LODI_ID, state: "in", voice: "on" },
+        { kind: "person", id: "u-joao", state: "in", voice: null },
+      ] as const;
+      const stage = {
+        id: CALL_STAGE_ID,
+        channelId: ENG_ID,
+        kind: "channel" as const,
+        state: "live" as const,
+        startedAt: ago(6),
+        endedAt: null,
+        endReason: null,
+        participants: [...participants],
+      };
+      api.calls.get = async () => stage;
+      const agent = (id: string, state: string, speaking = false) => ({
+        identity: `a:${id}`,
+        speaking,
+        mic: true,
+        camera: false,
+        attributes: { state, voice: "on" },
+      });
+      const now = Date.now();
+      // Required here, in the app: the catalog's scripts read these worlds outside React Native.
+      const { showCallForPictures } =
+        require("../src/features/calls/session") as typeof import("../src/features/calls/session");
+      showCallForPictures({
+        orgId: ORG_ID,
+        callId: CALL_STAGE_ID,
+        channelId: ENG_ID,
+        me: "u:u-walter",
+        startedAt: now - 6 * 60_000,
+        status: "reconnecting",
+        end: null,
+        members: [
+          { identity: "u:u-walter", speaking: false, mic: true, camera: false, attributes: {} },
+          agent(ADA_ID, "speaking", true),
+          agent(ATLAS_ID, "thinking"),
+          agent(LODI_ID, "listening"),
+          { identity: "u:u-joao", speaking: false, mic: false, camera: false, attributes: {} },
+        ],
+        mic: true,
+        camera: false,
+        speaker: true,
+        captions: false,
+        captionLines: [],
+        faces: {},
+        lastActiveAt: now,
+        idle: "awake",
+        micBlocked: false,
+      });
+    },
+  },
+  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
+  "calls-free": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+      return s;
+    },
+  },
+  // The recap's card the moment its call ended (writing), and one its job gave up on: the transcript a tap away.
+  "calls-recap-writing": recapAs("writing"),
+  "calls-recap-failed": recapAs("failed"),
+  "agent-status": statusWorld,
+  "group-faces": { signedIn: true, state: (state) => groupFaces(state) },
+  grouped: { signedIn: true, state: groupedMessages },
+  events: { signedIn: true, state: channelEvents },
+  gallery: {
+    signedIn: true,
+    state: galleryConversation,
+    locale: "pt-BR",
+    gallery: { pictures: GALLERY, channelId: DM_ADA_ID },
+  },
+  stopped: { signedIn: true, state: stoppedReplies },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
+  "daily-summary": { signedIn: true, state: dailySummary },
+  "package-review": { signedIn: true, ...packageStory(bundle) },
+  "package-large": { signedIn: true, ...packageStory(largerStudio) },
+  "package-apps": { signedIn: true, ...packageStory(studioApps) },
+  "package-installed": { signedIn: true, ...packageStory(installedStudio) },
+  "published-file": publishedFile("2027-04-05T15:00:00.000Z"),
+  "published-until-revoked": publishedFile(null),
   /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */
   "drive-access": {
     signedIn: true,
@@ -1334,11 +1853,57 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   work: workWorld,
+  /**
+   * #eng with three requests waiting for Walter (Ada's merge, Atlas's deploy, Ada's email): the dock above the composer
+   * stacks them, each message keeping a stub that brings its request forward.
+   */
+  dock: {
+    ...workWorld,
+    state: (state) => {
+      const s = work(state);
+      const at = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+      const post = (id: string, approvalId: string, title: string, agentId: string, minutes: number) => {
+        const a = s.approvals.find((x) => x.id === approvalId);
+        if (!a) return;
+        Object.assign(a, { messageId: id, threadId: null, status: "pending", canDecide: true, createdAt: at(minutes) });
+        s.messages.push({
+          id,
+          channelId: ENG_ID,
+          threadId: null,
+          author: { type: "agent", id: agentId },
+          body: `Approval request: ${title}`,
+          mentionedAgentIds: [],
+          agentRunId: a.runId,
+          meta: { approvalId, bodyCode: "approval_request", bodyParams: { title } },
+          createdAt: at(minutes),
+        } as (typeof s.messages)[number]);
+      };
+      post("msg-deploy", "ap-deploy", "Run deploy workflow", ATLAS_ID, 40);
+      post("msg-email", EMAIL_APPROVAL_ID, "Send the weekly report to Bento", ADA_ID, 30);
+      // On a running clock (a build to film it in), #eng and its requests are as recent as on the frozen one: an
+      // approval over a day old no longer waits. Frozen, the shift is nothing.
+      const shift = Date.now() - NOW.getTime();
+      const moved = (t: string) => new Date(Date.parse(t) + shift).toISOString();
+      for (const m of s.messages) if (m.channelId === ENG_ID) m.createdAt = moved(m.createdAt);
+      for (const a of s.approvals)
+        if (a.channelId === ENG_ID) Object.assign(a, { createdAt: moved(a.createdAt), expiresAt: moved(a.expiresAt) });
+      return s;
+    },
+  },
   member: { ...workWorld, state: member, prepare: memberApi, made: memberMade },
   worst: { ...workWorld, state: worst },
+  "worst-de": { ...workWorld, state: worst, locale: "de" },
   forms: { ...workWorld, forms: true },
   "signed-out-steps": { signedIn: false, forms: true },
   live: { signedIn: true, state: team, prepare: teamApi, made: liveMade },
+  "live-worst": { signedIn: true, state: (s) => longNames(team(s)), prepare: teamApi, made: liveMade },
+  "live-worst-de": {
+    signedIn: true,
+    state: (s) => longNames(team(s)),
+    prepare: teamApi,
+    made: liveMade,
+    locale: "de",
+  },
   /** The team's, its own computer being prepared: installing, about three minutes left. */
   preparing: {
     signedIn: true,
@@ -1386,6 +1951,9 @@ export const WORLDS: Record<string, World> = {
       api.orgs.audit = refused;
       api.joinRequests.list = refused;
       api.orgs.planUsage = refused;
+      // Usage's Summary reads the overview: without it the "Could not load" shot was the loaded Summary.
+      api.orgs.usageOverview = refused;
+      api.orgs.personUsage = refused;
       api.notifications.list = refused;
       api.artifacts.page = refused;
       api.code.list = refused;
@@ -1407,6 +1975,19 @@ export const WORLDS: Record<string, World> = {
     samples: false,
     state: (state) => {
       noAgents(state);
+      state.usageOverview = (money, period) => ({
+        ...fakeUsageOverview(money, period),
+        outlook: null,
+        tokens: 0,
+        kinds: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        ...(money ? { usd: 0, billedUsd: 0 } : {}),
+        responses: 0,
+        days: [],
+        agents: [],
+        models: [],
+        // No account yet, so nothing to pick or list by account.
+        sources: [],
+      });
       state.messages = [];
       state.approvals = [];
       state.runs = [];

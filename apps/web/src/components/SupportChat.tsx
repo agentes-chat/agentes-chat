@@ -21,6 +21,7 @@ import { useOpenParam } from "@/lib/open-param";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { useTheme } from "@/lib/theme";
 import { useOrg } from "./org-context";
+import { RowLabel } from "./SidebarLines";
 import { SidePanel } from "./SidePanel";
 import { SupportLine } from "./Standing";
 
@@ -52,7 +53,7 @@ export function SupportChatRow() {
         className="sidebar__item"
       >
         <Icon name="comment" />
-        <span className="sidebar__item-label">{t("supportChat.open")}</span>
+        <RowLabel>{t("supportChat.open")}</RowLabel>
       </Link>
     </div>
   );

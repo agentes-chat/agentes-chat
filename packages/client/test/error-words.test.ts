@@ -94,6 +94,30 @@ function offline<T>(run: () => T): T {
   }
 }
 
+describe("a computer that couldn't start an AI account's sign-in", () => {
+  const t = ((key: string, o?: Record<string, unknown>) => `${key} ${JSON.stringify(o ?? {})}`) as unknown as TFunction;
+  test("Claude's login it can't run yet says to wait; one off says how to connect again; the computer's words stay out", () => {
+    const params = { computer: "MacBook" };
+    expect(errorText(t, new ApiError(409, "account.claude_login_starting", "x", params))).toMatch(
+      /^agentPage\.work\.brain\.add\.notReady .*"computer":"MacBook"/,
+    );
+    expect(errorText(t, new ApiError(409, "account.claude_login_off", "x", params))).toMatch(
+      /^agentPage\.work\.brain\.add\.loginOff .*"computer":"MacBook"/,
+    );
+    expect(errorText(t, new ApiError(503, "machine.internal", "spawn /usr/bin/claude ENOENT"))).toBe(
+      "common.ourSide {}",
+    );
+  });
+  test("every language has both lines", () => {
+    for (const lng of Object.keys(resources)) {
+      const instance = i18next.createInstance();
+      void instance.init({ lng, fallbackLng: false, resources, initAsync: false });
+      for (const key of ["agentPage.work.brain.add.notReady", "agentPage.work.brain.add.loginOff"])
+        expect(instance.exists(key)).toBe(true);
+    }
+  });
+});
+
 describe("a failed request in the person's words (errorText)", () => {
   test("no answer: offline, else the server out of reach; never fetch's or the proxy's own words", () => {
     const network = new NetworkError(new TypeError("Failed to fetch"));
@@ -111,6 +135,20 @@ describe("a failed request in the person's words (errorText)", () => {
     const error = new ApiError(500, "internal_error", "Something went wrong on our side");
     expect(errorText(pt, error)).toBe("common.ourSide");
     expect(errorText(en, error)).toBe("common.ourSide");
+  });
+
+  test("package conflicts name the resource and Drive links explain the next step in the person's language", () => {
+    const instance = i18next.createInstance();
+    void instance.init({ lng: "pt-BR", resources, initAsync: false, interpolation: { escapeValue: false } });
+    const say = (status: number, code: string, params?: Record<string, unknown>) =>
+      errorText(instance.t, new ApiError(status, code, "Server fallback", params), "pt-BR");
+    for (const code of ["agent_package.column", "agent_package.skill"]) {
+      expect(say(409, code, { name: "roteiro" })).toBe(ptBR.agentPackage.conflict.replace("{{name}}", "roteiro"));
+    }
+    expect(say(409, "agent_package.changed")).toBe(ptBR.agentPackage.changed);
+    expect(say(409, "agent_package.closed")).toBe(ptBR.agentPackage.closed);
+    expect(say(409, "drive.link_changed")).toBe(ptBR.publicLink.review);
+    expect(say(404, "drive.link_unavailable")).toBe(ptBR.publicLink.unavailable);
   });
 
   test("the only owner whose others are all outside collaborators hears the way out that works", () => {
@@ -470,6 +508,12 @@ const PLAIN_LINE = new Set([
   "machine.own_mcp_invalid",
   "machine.own_mcp_no_computer",
   "machine.own_mcp_vault_off",
+  // Calls (ADR 0298): the apps offer a call only in a channel or a DM; the rest only the voice service meets, on its
+  // own bridge routes.
+  "call.not_here",
+  "call.agent_not_in",
+  "call.no_model",
+  "call.speaker",
   // A proxy card saved twice (ADR 0262): once saved, the card shows it and has no Save left.
   "proxy.card_saved",
   // A person's open on a computer whose Google Chrome is too old: the address bar words it (`openRefusalKey`), with
@@ -592,7 +636,6 @@ const PLAIN_LINE = new Set([
   "connector.key_too_short",
   // A one-click connection is never offered "Passar para a equipe" (`connectionActs`), so only an API client meets this.
   "connector.move_one_click",
-  "connector.oauth_only",
   "connector.sensitive_tool",
   "context.changes_permissions",
   "database.action",
@@ -706,6 +749,7 @@ const PLAIN_LINE = new Set([
   "widget.already_updated",
   "widget.failed_why",
   "widget.not_this_run",
+  "widget.read_changed",
   "wiki.no_free_slug",
   // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
   "videos.frame",

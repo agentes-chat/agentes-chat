@@ -86,7 +86,15 @@ export function JoinRequestsScreen({ focus }: { focus?: string | undefined }) {
         // The shape of what is coming, never a bare spinner.
         <SkeletonList rows={2} />
       );
-  else if (list.data.length === 0) body = <EmptyState size="inline" title={t("members.requests.empty")} />;
+  else if (list.data.length === 0)
+    body = (
+      <EmptyState
+        size={handOffs.length || full ? "inline" : "page"}
+        agent
+        mood="deal"
+        title={t("members.requests.empty")}
+      />
+    );
   else
     body = focusedFirst(list.data, focus).map((r) => (
       <RequestCard
@@ -281,6 +289,7 @@ function RequestCard({
             <View style={styles.grow}>
               <Button
                 variant="primary"
+                size="card"
                 wide
                 label={t("members.requests.deny")}
                 loading={deny.isPending}
@@ -292,6 +301,7 @@ function RequestCard({
               {/* Not denying after all: the card's answer comes back (a word for what it does, never a "Back"). */}
               <Button
                 variant="ghost"
+                size="card"
                 wide
                 label={t("mobile.common.cancel")}
                 disabled={busy}
@@ -327,8 +337,10 @@ function RequestCard({
           {r.outsideOf ? <Note icon="info">{t("members.requests.outsideSeat")}</Note> : null}
           <View style={styles.acts}>
             <View style={styles.grow}>
+              {/* A card's answer: the in-card size, as a request's in the conversation. */}
               <Button
                 variant="primary"
+                size="card"
                 wide
                 icon="check"
                 label={t("members.requests.approve")}
@@ -340,6 +352,7 @@ function RequestCard({
             <View style={styles.grow}>
               <Button
                 variant="secondary"
+                size="card"
                 wide
                 label={t("members.requests.deny")}
                 disabled={busy}
