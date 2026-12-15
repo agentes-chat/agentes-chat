@@ -181,6 +181,18 @@ describe("with no plan to wait for", () => {
     expect(await hellos()).toHaveLength(3);
   });
 
+  test("a personal template's agents say their own line in a business workspace, never a key", async () => {
+    f = await setup({ rightHand: true });
+    await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, f.owner.id));
+    await useTeamTemplate({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, "life", "en");
+    await drainInTime();
+    expect(await hellos()).toEqual([
+      { name: "Lodi", body: "The team is here. Let's get to work." },
+      { name: "Clara", body: "I'll look after your calendar and remind you of what matters before it's too late." },
+      { name: "Duda", body: "I'll keep track of your bills and spending and warn you before anything is due." },
+    ]);
+  });
+
   test("an agent made by hand says nothing", async () => {
     f = await setup({ rightHand: true });
     await sayTeamHello({ db: f.db }, f.org.id, { agentId: f.agent.id, userId: f.owner.id, how: "created" });
