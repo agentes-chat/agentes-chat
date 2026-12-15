@@ -1564,9 +1564,6 @@ p.wiki-rich__raw {
   margin-left: auto;
   padding: 0 var(--ghost-plate);
 }
-.wiki-graph__zoom .ac-btn:disabled {
-  opacity: 0.35;
-}
 .wiki-graph__edges line {
   stroke: var(--line2);
   stroke-width: 1.2;
