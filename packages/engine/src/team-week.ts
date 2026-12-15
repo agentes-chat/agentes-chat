@@ -1371,7 +1371,11 @@ export async function postTeamWeek(
     if (week && deps.writeLead) week.lead = (await weekLead(deps, w, week)) ?? undefined;
     built = week && { card: week, push: true };
   }
-  if (!built) return null;
+  if (!built) {
+    // A week that posts no card (work only got done) still asks which numbers matter: they are what replaces counts.
+    if (period === "week") await askKpisOnce(deps, orgId, userId, admin, lodi);
+    return null;
+  }
   const card: TeamWeekCard = { ...built.card, period, slot: slot.toISOString(), done: {}, dismissedAt: null };
   if (!card.lead) delete card.lead;
   const [settings] = await db
@@ -1400,9 +1404,9 @@ export async function postTeamWeek(
 export const KPI_ASK_BODY = "kpi_ask";
 
 /**
- * Asks, once ever, which two or three numbers tell this person their week went well, right after their first weekly
- * card while they have named none and the workspace has something a number could come from. Never asked again, answered
- * or not. Its reply chip sends "Help me pick" as their own message, and the right hand takes it from there (`track_kpi`).
+ * Asks, once ever, which two or three numbers tell this person their week went well, at their first weekly card (or
+ * the week's slot when no card posts) while they have named none and the workspace has something a number could come
+ * from. Never asked again, answered or not. Its reply chip sends "Help me pick" as their own message, and the right hand takes it from there (`track_kpi`).
  */
 async function askKpisOnce(
   deps: { db: Database; pubsub?: PubSub },

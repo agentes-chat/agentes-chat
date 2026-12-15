@@ -218,14 +218,14 @@ export async function teamStatus(
 
   const section = (title: string, lines: string[]) => (lines.length ? `${title}\n${lines.join("\n")}` : "");
   return [
-    "Tell it in one short message, in the person's language: first what needs them, then what is stuck or failed and why, then what changed that matters (a finished task by its title and what it gave). Never counts of runs or tasks done: they ask nothing of the person. Each line starts with the agent's name and links to the work. Leave out what has nothing.",
+    "Tell it in one short message, in the person's language: first what needs them, then what is stuck or failed (why only when the lines below say it: never guess one), then what changed that matters (a finished task by its title and what it gave). Never counts of runs or tasks done: they ask nothing of the person. Each line starts with the agent's name and links to the work. Leave out what has nothing.",
     section("Working now:", working),
     quiet.length ? `Quiet: ${quiet.join(", ")}.` : "",
     section(
       "Departments:",
       [...departments].map(([name, handles]) => `- ${name}: ${handles.join(", ")}`),
     ),
-    section(`Open tasks (${open.length}):`, open.slice(0, TASKS_LISTED).map(task)),
+    section("Open tasks:", open.slice(0, TASKS_LISTED).map(task)),
     section("Stuck for hours:", stuck.slice(0, TASKS_LISTED).map(task)),
     section("Tasks done today:", done.slice(0, TASKS_LISTED).map(task)),
     section("Runs that failed today:", failed()),
