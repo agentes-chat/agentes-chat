@@ -54707,9 +54707,6 @@
   "billing.shareUsed": {
     "value": "{{share}} used"
   },
-  "billing.files": {
-    "value": "Files"
-  },
   "referrals.open": {
     "value": "Affiliates"
   },
@@ -63624,6 +63621,18 @@
   },
   "call.reconnecting": {
     "value": "Reconnecting"
+  },
+  "call.drop.title": {
+    "value": "Reconnecting…"
+  },
+  "call.drop.body": {
+    "value": "You'll rejoin where you left off."
+  },
+  "call.drop.lost": {
+    "value": "Couldn't reconnect"
+  },
+  "call.drop.lostBody": {
+    "value": "The connection didn't come back in 2 minutes."
   },
   "call.chip.thinking": {
     "value": "Thinking"
