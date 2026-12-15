@@ -11228,21 +11228,55 @@
       "off": "オフ",
       "on": "オン",
       "invalid": "キーが受け付けられませんでした",
-      "no_credit": "クレジット切れ"
+      "no_credit": "クレジット切れ",
+      "unreachable": "応答なし"
     },
     "line": {
       "no_credit": "TypeSafeでクレジットを追加してください。Jevは自動で再開します。",
       "env": "このサーバーの設定（`TYPESAFE_API_KEY`）で設定されています。",
-      "envInvalid": "TypeSafeがこのキーを受け付けませんでした。このサーバーの設定（`TYPESAFE_API_KEY`）で変更してください。"
+      "envInvalid": "TypeSafeがこのキーを受け付けませんでした。このサーバーの設定（`TYPESAFE_API_KEY`）で変更してください。",
+      "envServer": "このサーバーの設定で指定されています（`JEV_PROVIDER`）。"
     },
     "checkAgain": "もう一度確認",
+    "change": "変更",
+    "model": "モデル {{model}}",
     "via": {
       "label": "Jevの支払い先",
       "typesafe": "TypeSafe",
       "typesafeText": "前払いクレジット。",
       "openrouter": "OpenRouter",
       "openrouterText": "同じ料金。",
-      "connected": "キーは接続済み"
+      "connected": "キーは接続済み",
+      "cloudflare": "Cloudflare の Clef",
+      "cloudflareText": "Cloudflare のモデル。あなたのアカウントに請求されます。",
+      "local": "自分のサーバー",
+      "localText": "Ollama など、Jev の API に対応したサーバー。"
+    },
+    "cloudflare": {
+      "token": "Cloudflare で API トークンを作成",
+      "tokenHint": "**Workers AI** の権限付きで。Clef の料金は Cloudflare からあなたのアカウントに請求されます。",
+      "open": "Cloudflare を開く",
+      "paste": "アカウント ID とトークンを貼り付け",
+      "account": "アカウント ID",
+      "apiToken": "API トークン",
+      "accountShape": "アカウント ID は 32 文字の英数字です。Cloudflare のダッシュボードからコピーしてください。",
+      "refused": "Cloudflare がこのトークンを受け付けませんでした。Workers AI を使えるか確認してください。",
+      "invalid": "Cloudflare がこのトークンを受け付けませんでした。変更すると Clef が再びオンになります。",
+      "envInvalid": "Cloudflare がこのトークンを受け付けませんでした。このサーバーの設定で変更してください（`CLOUDFLARE_API_TOKEN`）。"
+    },
+    "local": {
+      "run": "Jev の API に対応したサーバーを起動",
+      "runHint": "Ollama なら、このサーバーから届くコンピューターで `ollama pull clef`。",
+      "point": "応答する場所を指定",
+      "address": "アドレス",
+      "model": "モデル",
+      "addressShape": "アドレスは http:// または https:// で始まります。",
+      "invalid": "サーバーが応答していません。起動しているか確認してください。",
+      "envInvalid": "サーバーが応答していません。このサーバーの設定の `JEV_BASE_URL` を確認してください。"
+    },
+    "server": {
+      "invalid": "入力内容を確認して、もう一度お試しください。",
+      "unreachable": "このアドレスでサーバーが応答しませんでした。起動しているか、このサーバーから届くか確認してください。"
     },
     "openRouter": {
       "create": "OpenRouterでキーを作成",

@@ -2255,6 +2255,8 @@
       "settings.sounds.volume"
     ],
     "nl": [
+      "jev.model",
+      "jev.local.model",
       "agentPage.archive.groups.routines",
       "call.voiceWords.warm",
       "callRecap.transcript",
@@ -3554,6 +3556,8 @@
       "format.tokensBillions"
     ],
     "id": [
+      "jev.model",
+      "jev.local.model",
       "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
@@ -3920,6 +3924,8 @@
       "settings.sounds.volumeNormal"
     ],
     "tr": [
+      "jev.model",
+      "jev.local.model",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "live.canvas.inspector.model",
@@ -4156,6 +4162,8 @@
       "settings.sounds.volumeNormal"
     ],
     "pl": [
+      "jev.model",
+      "jev.local.model",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "rightHand.place.online",

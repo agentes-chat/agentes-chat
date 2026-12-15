@@ -11645,21 +11645,55 @@
       "off": "Kapalı",
       "on": "Açık",
       "invalid": "Anahtar kabul edilmedi",
-      "no_credit": "Kredi bitti"
+      "no_credit": "Kredi bitti",
+      "unreachable": "Yanıt vermiyor"
     },
     "line": {
       "no_credit": "TypeSafe'te kredi ekleyin. Jev kendiliğinden devam eder.",
       "env": "Bu sunucunun ayarlarında tanımlı (`TYPESAFE_API_KEY`).",
-      "envInvalid": "TypeSafe bu anahtarı kabul etmedi. Bu sunucunun ayarlarından değiştirin (`TYPESAFE_API_KEY`)."
+      "envInvalid": "TypeSafe bu anahtarı kabul etmedi. Bu sunucunun ayarlarından değiştirin (`TYPESAFE_API_KEY`).",
+      "envServer": "Bu sunucunun ayarlarında belirlendi (`JEV_PROVIDER`)."
     },
     "checkAgain": "Tekrar kontrol et",
+    "change": "Değiştir",
+    "model": "Model {{model}}",
     "via": {
       "label": "Jev için nereden ödersiniz",
       "typesafe": "TypeSafe",
       "typesafeText": "Ön ödemeli kredi.",
       "openrouter": "OpenRouter",
       "openrouterText": "Aynı fiyat.",
-      "connected": "Anahtar zaten bağlı"
+      "connected": "Anahtar zaten bağlı",
+      "cloudflare": "Cloudflare'de Clef",
+      "cloudflareText": "Cloudflare'in modeli, hesabınıza faturalanır.",
+      "local": "Kendi sunucunuz",
+      "localText": "Ollama veya Jev'in API'sini konuşan herhangi bir sunucu."
+    },
+    "cloudflare": {
+      "token": "Cloudflare'de bir API belirteci oluşturun",
+      "tokenHint": "**Workers AI** izniyle. Clef ücretini Cloudflare hesabınıza yansıtır.",
+      "open": "Cloudflare'i aç",
+      "paste": "Hesap kimliğini ve belirteci yapıştırın",
+      "account": "Hesap kimliği",
+      "apiToken": "API belirteci",
+      "accountShape": "Hesap kimliği 32 harf ve rakamdan oluşur. Cloudflare panosundan kopyalayın.",
+      "refused": "Cloudflare bu belirteci kabul etmedi. Workers AI'yi kullanabildiğini kontrol edin.",
+      "invalid": "Cloudflare bu belirteci kabul etmedi. Clef'i yeniden açmak için değiştirin.",
+      "envInvalid": "Cloudflare bu belirteci kabul etmedi. Bu sunucunun ayarlarında değiştirin (`CLOUDFLARE_API_TOKEN`)."
+    },
+    "local": {
+      "run": "Jev'in API'sini konuşan bir sunucu çalıştırın",
+      "runHint": "Ollama ile, bu sunucunun erişebildiği bir bilgisayarda `ollama pull clef`.",
+      "point": "Nerede yanıt verdiğini belirtin",
+      "address": "Adres",
+      "model": "Model",
+      "addressShape": "Adres http:// veya https:// ile başlar.",
+      "invalid": "Sunucu yanıt vermiyor. Çalıştığını kontrol edin.",
+      "envInvalid": "Sunucu yanıt vermiyor. Bu sunucunun ayarlarında `JEV_BASE_URL` değerini kontrol edin."
+    },
+    "server": {
+      "invalid": "Alanları kontrol edip yeniden deneyin.",
+      "unreachable": "Sunucu bu adreste yanıt vermedi. Çalıştığını ve bu sunucunun ona erişebildiğini kontrol edin."
     },
     "openRouter": {
       "create": "OpenRouter'da bir anahtar oluşturun",

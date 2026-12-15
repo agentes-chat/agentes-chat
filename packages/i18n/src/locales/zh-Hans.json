@@ -11270,21 +11270,55 @@
       "off": "关闭",
       "on": "开启",
       "invalid": "密钥未被接受",
-      "no_credit": "余额不足"
+      "no_credit": "余额不足",
+      "unreachable": "无响应"
     },
     "line": {
       "no_credit": "在 TypeSafe 充值后，Jev 会自动恢复。",
       "env": "已在此服务器的设置中配置（`TYPESAFE_API_KEY`）。",
-      "envInvalid": "TypeSafe 不接受这个密钥。请在此服务器的设置中更改（`TYPESAFE_API_KEY`）。"
+      "envInvalid": "TypeSafe 不接受这个密钥。请在此服务器的设置中更改（`TYPESAFE_API_KEY`）。",
+      "envServer": "在此服务器的设置中指定（`JEV_PROVIDER`）。"
     },
     "checkAgain": "重新检查",
+    "change": "更改",
+    "model": "模型 {{model}}",
     "via": {
       "label": "Jev 的付费方式",
       "typesafe": "TypeSafe",
       "typesafeText": "预付费额度。",
       "openrouter": "OpenRouter",
       "openrouterText": "价格相同。",
-      "connected": "密钥已连接"
+      "connected": "密钥已连接",
+      "cloudflare": "Cloudflare 上的 Clef",
+      "cloudflareText": "Cloudflare 的模型，费用记到你的账户。",
+      "local": "你自己的服务器",
+      "localText": "Ollama 或任何支持 Jev API 的服务器。"
+    },
+    "cloudflare": {
+      "token": "在 Cloudflare 创建 API 令牌",
+      "tokenHint": "需要 **Workers AI** 权限。Clef 的费用由 Cloudflare 记到你的账户。",
+      "open": "打开 Cloudflare",
+      "paste": "粘贴账户 ID 和令牌",
+      "account": "账户 ID",
+      "apiToken": "API 令牌",
+      "accountShape": "账户 ID 是 32 个字母和数字。请从 Cloudflare 控制台复制。",
+      "refused": "Cloudflare 未接受此令牌。请确认它可以使用 Workers AI。",
+      "invalid": "Cloudflare 未接受此令牌。更换后 Clef 会重新开启。",
+      "envInvalid": "Cloudflare 未接受此令牌。请在此服务器的设置中更换（`CLOUDFLARE_API_TOKEN`）。"
+    },
+    "local": {
+      "run": "运行支持 Jev API 的服务器",
+      "runHint": "使用 Ollama 时，在此服务器能访问的电脑上运行 `ollama pull clef`。",
+      "point": "填写它的地址",
+      "address": "地址",
+      "model": "模型",
+      "addressShape": "地址以 http:// 或 https:// 开头。",
+      "invalid": "服务器没有响应。请确认它正在运行。",
+      "envInvalid": "服务器没有响应。请检查此服务器设置中的 `JEV_BASE_URL`。"
+    },
+    "server": {
+      "invalid": "请检查各项后重试。",
+      "unreachable": "服务器在此地址没有响应。请确认它正在运行，且此服务器能访问到它。"
     },
     "openRouter": {
       "create": "在 OpenRouter 创建密钥",

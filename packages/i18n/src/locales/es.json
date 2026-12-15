@@ -12092,21 +12092,55 @@
       "off": "Apagado",
       "on": "Encendido",
       "invalid": "Clave no aceptada",
-      "no_credit": "Sin crédito"
+      "no_credit": "Sin crédito",
+      "unreachable": "Sin respuesta"
     },
     "line": {
       "no_credit": "Añade crédito en TypeSafe. Jev vuelve a funcionar solo.",
       "env": "Definida en la configuración de este servidor (`TYPESAFE_API_KEY`).",
-      "envInvalid": "TypeSafe no aceptó esta clave. Cámbiala en la configuración de este servidor (`TYPESAFE_API_KEY`)."
+      "envInvalid": "TypeSafe no aceptó esta clave. Cámbiala en la configuración de este servidor (`TYPESAFE_API_KEY`).",
+      "envServer": "Definido en la configuración de este servidor (`JEV_PROVIDER`)."
     },
     "checkAgain": "Volver a comprobar",
+    "change": "Cambiar",
+    "model": "Modelo {{model}}",
     "via": {
       "label": "Dónde pagas Jev",
       "typesafe": "TypeSafe",
       "typesafeText": "Crédito prepago.",
       "openrouter": "OpenRouter",
       "openrouterText": "Mismo precio.",
-      "connected": "Clave ya conectada"
+      "connected": "Clave ya conectada",
+      "cloudflare": "Clef en Cloudflare",
+      "cloudflareText": "El modelo de Cloudflare, cobrado en tu cuenta.",
+      "local": "Tu propio servidor",
+      "localText": "Ollama o cualquier servidor que hable la API de Jev."
+    },
+    "cloudflare": {
+      "token": "Crea un token de API en Cloudflare",
+      "tokenHint": "Con el permiso **Workers AI**. Cloudflare cobra Clef en tu cuenta.",
+      "open": "Abrir Cloudflare",
+      "paste": "Pega el ID de la cuenta y el token",
+      "account": "ID de la cuenta",
+      "apiToken": "Token de API",
+      "accountShape": "Un ID de cuenta tiene 32 letras y números. Cópialo del panel de Cloudflare.",
+      "refused": "Cloudflare no aceptó este token. Comprueba que pueda usar Workers AI.",
+      "invalid": "Cloudflare no aceptó este token. Cámbialo para volver a activar Clef.",
+      "envInvalid": "Cloudflare no aceptó este token. Cámbialo en la configuración de este servidor (`CLOUDFLARE_API_TOKEN`)."
+    },
+    "local": {
+      "run": "Ejecuta un servidor que hable la API de Jev",
+      "runHint": "Con Ollama, `ollama pull clef` en un equipo al que este servidor llegue.",
+      "point": "Indica dónde responde",
+      "address": "Dirección",
+      "model": "Modelo",
+      "addressShape": "La dirección empieza con http:// o https://.",
+      "invalid": "El servidor no responde. Comprueba que esté en marcha.",
+      "envInvalid": "El servidor no responde. Revisa `JEV_BASE_URL` en la configuración de este servidor."
+    },
+    "server": {
+      "invalid": "Revisa los campos e inténtalo de nuevo.",
+      "unreachable": "El servidor no respondió en esta dirección. Comprueba que esté en marcha y que este servidor llegue a él."
     },
     "openRouter": {
       "create": "Crea una clave en OpenRouter",
