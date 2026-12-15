@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
-import { connect, createServer, type Server, type Socket } from "node:net";
+import { connect, createServer, type Server, Socket } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -116,6 +116,47 @@ test("a lent connection reaches only public addresses, never port 25, and carrie
     await until(() => data.sent.length > sent, "the echo");
     expect(new TextDecoder().decode(data.sent[sent])).toBe("HELLO");
   }
+  data.socket.close();
+});
+
+test("a lent connection tries every address the name has: one refused or silent never fails a site that answers", async () => {
+  const { port } = await echo();
+  const closed = createServer();
+  await new Promise<void>((resolve) => closed.listen(0, "127.0.0.1", resolve));
+  const refusedPort = (closed.address() as { port: number }).port;
+  await new Promise<void>((resolve) => closed.close(() => resolve()));
+  const tried: string[] = [];
+  const silent: Socket[] = [];
+  const share = new EgressShare({
+    resolve: async (host) =>
+      host === "silent.example"
+        ? ["2001:db8::9", "203.0.113.7"]
+        : ["2001:db8::1", "2001:db8::2", "203.0.113.7", "203.0.113.8"],
+    interfaces: () => ({}),
+    connect: (address) => {
+      tried.push(address);
+      if (address === "2001:db8::9") {
+        const socket = new Socket();
+        silent.push(socket);
+        return socket;
+      }
+      return connect({ host: "127.0.0.1", port: address === "203.0.113.7" ? port : refusedPort });
+    },
+  });
+  const data = fakeData();
+  const dial = (host: string) =>
+    share.dial({ op: "egress.dial", streamId: STREAM, host, port: 443 }, async () => data.socket);
+
+  expect(await dial("dual.example")).toEqual({ connected: true });
+  expect(tried).toEqual(["2001:db8::1", "203.0.113.7"]);
+  data.peer(new TextEncoder().encode("hello"));
+  await until(() => data.sent.length > 0, "the echo");
+  expect(new TextDecoder().decode(data.sent[0])).toBe("HELLO");
+
+  tried.length = 0;
+  expect(await dial("silent.example")).toEqual({ connected: true });
+  expect(tried).toEqual(["2001:db8::9", "203.0.113.7"]);
+  expect(silent[0]?.destroyed).toBe(true);
   data.socket.close();
 });
 
