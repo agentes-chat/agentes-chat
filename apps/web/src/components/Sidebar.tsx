@@ -31,6 +31,7 @@ import {
   useOverview,
   usePersonalAgentsServed,
   usePrefetchRecent,
+  useSetChatPrefs,
   useSetSidebarView,
   useSidebarItems,
   useSidebarView,
@@ -50,6 +51,7 @@ import {
   managesAgent,
   startsDm,
 } from "@agenteschat/client/lib/audience";
+import { hidesAdminChannels } from "@agenteschat/client/lib/channel-access";
 import { agentListOf, type ChatListStyle, listStyleOf } from "@agenteschat/client/lib/chat-look";
 import { waitingComputerText } from "@agenteschat/client/lib/computer-outage";
 import { workspaceNotes } from "@agenteschat/client/lib/deletion";
@@ -1038,9 +1040,9 @@ export const Sidebar = memo(function Sidebar() {
       </>
     ),
     // Outros canais (ADR 0151 §5): one row, its menu lists them.
-    others: channelRows.others.length > 0 && (
+    others: (channelRows.others.length > 0 || channelRows.hidden > 0) && (
       <div className="sidebar__block" data-section="others">
-        <OtherChannels channels={channelRows.others} />
+        <OtherChannels channels={channelRows.others} hidden={channelRows.hidden} />
       </div>
     ),
   };
@@ -1568,7 +1570,9 @@ function useChannelSections({
   const openAdminChannelId = useRouterState({
     select: (s) => all.find((c) => c.seenAsAdmin && s.location.pathname.endsWith(`/c/${c.id}`))?.id ?? null,
   });
-  const channels = all.filter((c) => !c.seenAsAdmin || c.id === openAdminChannelId);
+  // "Hide private channels I'm not in" (ADR 0151 addendum of 2026-12-14): not even the open one shows, its banner says.
+  const hideAdmin = hidesAdminChannels(org.chatPrefs);
+  const channels = all.filter((c) => !c.seenAsAdmin || (!hideAdmin && c.id === openAdminChannelId));
   // New since the list loaded (a team's, someone else's): their rows open their room as they land.
   const arrived = useArrived(
     channels.map((c) => c.id),
@@ -1826,7 +1830,8 @@ function useChannelSections({
 
   return {
     channels,
-    others: all.filter((c) => !channels.includes(c)),
+    others: hideAdmin ? [] : all.filter((c) => !channels.includes(c)),
+    hidden: hideAdmin ? all.filter((c) => c.seenAsAdmin).length : 0,
     looseRows,
     row,
     loose: zone(null),
@@ -1938,7 +1943,7 @@ function SidebarChannels({
             <RowLabel>{t("shell.sidebarMenu.newChannelPersonal")}</RowLabel>
           </button>
         )}
-        {withOthers && rows.others.length > 0 && <OtherChannels channels={rows.others} />}
+        {withOthers && <OtherChannels channels={rows.others} hidden={rows.hidden} />}
       </SidebarSection>
       {rows.sections.map((s) => {
         const id = `section:${s.id}` as const;
@@ -1970,33 +1975,54 @@ function SidebarChannels({
 
 /**
  * Outros canais (ADR 0151 §5): the channels an administrator reads but isn't in, off the list, one row with their count
- * whose menu opens each.
+ * whose menu opens each and hides them all; hidden, a row in its place shows them again.
  */
-function OtherChannels({ channels }: { channels: Channel[] }) {
+function OtherChannels({ channels, hidden }: { channels: Channel[]; hidden: number }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
+  const setPrefs = useSetChatPrefs(org.id);
+  const hideOthers = (on: boolean) => setPrefs.mutate({ hideAdminChannels: on });
   return (
-    <Menu
-      label={t(modeKey(org, "shell.otherChannels"))}
-      trigger={
-        <button type="button" className="sidebar__item" data-kind="channel">
-          <Icon name="lock" />
-          <RowLabel>{t(modeKey(org, "shell.otherChannels"))}</RowLabel>
-          <CountChip className="sidebar__count">{channels.length}</CountChip>
-        </button>
-      }
-    >
-      {channels.map((c) => (
-        <MenuItem
-          key={c.id}
-          icon="lock"
-          onSelect={() => void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: c.id } })}
+    <>
+      {channels.length > 0 && (
+        <Menu
+          label={t(modeKey(org, "shell.otherChannels"))}
+          trigger={
+            <button type="button" className="sidebar__item" data-kind="channel">
+              <Icon name="lock" />
+              <RowLabel>{t(modeKey(org, "shell.otherChannels"))}</RowLabel>
+              <CountChip className="sidebar__count">{channels.length}</CountChip>
+            </button>
+          }
         >
-          {c.name}
-        </MenuItem>
-      ))}
-    </Menu>
+          {channels.map((c) => (
+            <MenuItem
+              key={c.id}
+              icon="lock"
+              onSelect={() =>
+                void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: c.id } })
+              }
+            >
+              {c.name}
+            </MenuItem>
+          ))}
+          <MenuSeparator />
+          <MenuItem icon="eyeOff" onSelect={() => hideOthers(true)}>
+            {t("shell.hideAdminChannels")}
+          </MenuItem>
+        </Menu>
+      )}
+      {/* Where the row was, so the filter is never forgotten: one click shows them again (ADR 0151 addendum of
+          2026-12-14). */}
+      {hidden > 0 && (
+        <Button variant="bare" className="sidebar__item sidebar__hidden-hint" onClick={() => hideOthers(false)}>
+          <Icon name="eyeOff" />
+          <RowLabel>{t("shell.hiddenChannels", { count: hidden })}</RowLabel>
+          <span className="sidebar__hidden-show">{t("shell.showHiddenChannels")}</span>
+        </Button>
+      )}
+    </>
   );
 }
 
