@@ -108,6 +108,11 @@
   min-width: 0;
   cursor: pointer;
 }
+/* "Selecionar todos" has no face: its words take the face's column too, so they start where each agent's face does,
+   one row gap after the check, never on the empty column's gap. */
+.conn-who__pick:not(:has(> .ac-mediarow__face)) > .ac-mediarow__head {
+  grid-column: 1 / 3;
+}
 /* The level: its words and the mark that opens its menu, a small ghost button that reaches out by its padding, so its
    chevron ends on the row's edge as a row's chevron does. */
 .conn-level {
