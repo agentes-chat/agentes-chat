@@ -26,12 +26,12 @@ import {
   WidgetCard,
 } from "@agenteschat/ui";
 import { layoutToSize, sizeText, sizeToLayout, WIDGET_SIZES, type WidgetSize } from "@agenteschat/ui/widgets/spec";
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNow } from "@/hooks/useNow";
 import { type GridMove, useGridDrag } from "@/lib/grid-drag";
 import { useToast } from "@/lib/toast";
-import { useWidgetCardParts, widgetTitle } from "./parts";
+import { useBoardLabels, useWidgetCardParts, widgetTitle } from "./parts";
 import { RemoveWidgetDialog } from "./RemoveWidgetDialog";
 import "./widgets.css";
 
@@ -382,14 +382,6 @@ function BoardWidget({
 const SIZE_CHOICES = WIDGET_SIZES.map((value) => ({ value, label: sizeText(value), ...sizeToLayout(value) }));
 
 /** "See more" on a board's cards, and what a cut hides for screen readers. */
-function useBoardLabels() {
-  const { t } = useTranslation();
-  return useMemo(
-    () => ({ seeMore: t("widgets.seeMore"), hidden: (count: number) => t("widgets.seeMoreHidden", { count }) }),
-    [t],
-  );
-}
-
 /**
  * A fixed tile of a board (Home's "Waiting on you", "Working now"): a card like a widget's, its title and count, an
  * action at the head's end; in Organize, "Fixed" and the grip (the board's drag) in their place. Like a widget, its

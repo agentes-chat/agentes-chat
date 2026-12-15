@@ -55,6 +55,15 @@ export function useWidgetWords(): WidgetWords {
   );
 }
 
+/** A capped card's words (ADR 0135 §23): "See more", and what it says of the rows past the card's foot. */
+export function useBoardLabels() {
+  const { t } = useTranslation();
+  return useMemo(
+    () => ({ seeMore: t("widgets.seeMore"), hidden: (count: number) => t("widgets.seeMoreHidden", { count }) }),
+    [t],
+  );
+}
+
 /**
  * What a widget's card shows of its agent and its state, on a board and in its panel alike (ADR 0135): the status it
  * draws (an update asked now counts as updating), the agent's face and name for the foot, when its data was
