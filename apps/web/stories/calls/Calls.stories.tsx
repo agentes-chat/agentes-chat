@@ -5,6 +5,7 @@ import { type FakeState, seedDm } from "../../test/fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "../../test/fakes/calls";
 import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, goTo, NOW, ORG_ID, screen, serverSays } from "../app";
 import { dialogOpen, onPage, press } from "../plays";
+import { openNav } from "../shell/shell";
 
 const meta = {
   title: "Web/Calls/Calls",
@@ -162,23 +163,36 @@ const openInvite = async () => {
 
 const joao: CallView["participants"] = [{ kind: "person", id: "u-joao", state: "in", voice: null }];
 
+/** In the call, and on a phone the sidebar's drawer open: the tree under #eng hangs from the taller row's icon there too. */
+const joinWithDrawer = async () => {
+  await press("Join");
+  await openNav();
+};
+
 /**
  * In the call, the sidebar's tree under #eng: Ada speaking (her branch in full colour, the ring on her face), my
- * microphone off while I share my screen, João's camera on.
+ * microphone off while I share my screen, João's camera on. On a phone, with the drawer open.
  */
 export const VoiceRosterMarks: StoryObj = screen(ENG, {
   state: standup({ ...speaking, micOff: ["u:u-walter"], screen: ["u:u-walter"], camera: ["u:u-joao"] }, joao),
-  play: async () => press("Join"),
+  play: joinWithDrawer,
 });
 
-/** Not in the call: the tree still shows what João's device told the server (microphone off, screen shared, camera on). */
+/**
+ * Not in the call: the tree still shows what João's device told the server (microphone off, screen shared, camera on).
+ * On a phone, with the drawer open.
+ */
 export const VoiceRosterOutside: StoryObj = screen(ENG, {
   state: standup({}, [
     { kind: "person", id: "u-joao", state: "in", voice: null, micOn: false, cameraOn: true, screenOn: true },
   ]),
+  play: openNav,
 });
 
-/** Twelve in the call: the tree runs down every row, a long name wraps with its branch on its first line. */
+/**
+ * Twelve in the call: the tree runs down every row, a long name wraps with its branch on its first line. On a phone,
+ * with the drawer open.
+ */
 export const VoiceRosterCrowded: StoryObj = screen(ENG, {
   state: (s) => {
     moreAgents(s);
@@ -193,7 +207,7 @@ export const VoiceRosterCrowded: StoryObj = screen(ENG, {
     const agents = s.agents.filter((a) => a.id !== ADA_ID && a.id !== ATLAS_ID).map((a) => a.id);
     return standup({ speaking: [`a:${ATLAS_ID}`], micOff: ["u:u-joao"] }, joao, [ADA_ID, ATLAS_ID, ...agents])(s);
   },
-  play: async () => press("Join"),
+  play: joinWithDrawer,
 });
 
 /** Invite an agent: the agents not in the call yet, each the kit's list row, a search over them. */
