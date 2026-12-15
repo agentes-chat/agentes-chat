@@ -4,7 +4,7 @@
  * the colours from this one table, so a ground stays legible in both themes and no agent picks colours of its own.
  */
 
-import { bayerAt } from "../sky/math";
+import { bayerAt } from "../sky/bayer";
 
 /** The card's colour: each one with a light and a dark version. */
 export const WIDGET_GROUNDS = [
