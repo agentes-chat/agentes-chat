@@ -1562,7 +1562,8 @@ p.wiki-rich__raw {
    as tall as the legend beside it. */
 .wiki-graph__zoom {
   margin-left: auto;
-  padding: 0 var(--ghost-plate);
+  /* A hovered plate stands 8 in from the bar's sides; the glyphs then sit 16 in, as the legend's words do. */
+  padding: 0 calc(var(--ghost-plate) + var(--space-2));
 }
 .wiki-graph__edges line {
   stroke: var(--line2);
@@ -1658,7 +1659,7 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
 }
 .wiki-graph__legend {
   gap: var(--space-3);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   color: var(--muted);
   font-size: 12px;
 }
