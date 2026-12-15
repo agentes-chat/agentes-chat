@@ -181,10 +181,13 @@ describe("a widget's look and a custom widget on the Home Screen (ADR 0310 §7)"
       const tones = groundTones("night", dark);
       const shown = card.look?.[dark ? "dark" : "light"];
       expect(shown).toMatchObject({ ground: tones.ground, ink: tones.ink, muted: tones.muted, go: tones.go });
-      // Only what the native views draw with goes to the system.
+      // Only what the native views draw with goes to the system, each colour one they read.
       expect(Object.keys(shown ?? {}).sort()).toEqual(
-        ["accent", "bad", "go", "goInk", "good", "ground", "ink", "line", "muted", "ring"].sort(),
+        ["accent", "bad", "go", "goInk", "good", "ground", "ink", "line", "muted"].sort(),
       );
+      for (const color of Object.values(shown ?? {})) expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+      // The texture's cells, see-through on the web and the phone, are laid over the ground.
+      expect(shown?.line).not.toBe(tones.ground);
     }
     // A background read keeps the agent's ink and redraws the same card.
     expect(homeCard("pick", w, card, "en", name)).toEqual(card);

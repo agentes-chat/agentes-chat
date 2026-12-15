@@ -57,10 +57,13 @@ export interface HomeCard {
   button?: { label: string; url?: string };
 }
 
-/** A ground's colours in one theme (ADR 0310 §7): what the native views paint and write with. */
+/**
+ * A ground's colours in one theme (ADR 0310 §7): what the native views paint and write with, each `#rrggbb` (the
+ * texture's cells laid over the ground). The Home Screen draws no edge: the wallpaper is around it.
+ */
 export type HomeTones = Pick<
   GroundTones,
-  "ground" | "ink" | "muted" | "accent" | "ring" | "go" | "goInk" | "line" | "good" | "bad"
+  "ground" | "ink" | "muted" | "accent" | "go" | "goInk" | "line" | "good" | "bad"
 >;
 
 export type CardLook = Pick<HomeCard, "agent" | "face" | "light" | "dark">;
@@ -249,22 +252,20 @@ function mainButton(spec: CustomWidgetSpec, number: (v: number) => string): Home
   return url ? { label, url } : { label };
 }
 
+/** A colour as the native views read it: `#rrggbb`, an `rgba()` one laid over the ground it is drawn on. */
+function opaque(color: string, ground: string): string {
+  const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(color);
+  if (!m) return color;
+  const hex = `#${[m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("")}`;
+  return mixHex(ground, hex, Number(m[4]));
+}
+
 /** A look's colours in each theme, as the native views read them (no more than they draw with). */
 function lookOf(look: WidgetLook): NonNullable<HomeCard["look"]> {
   const tones = (dark: boolean): HomeTones => {
     const t = groundTones(look.ground, dark);
-    return {
-      ground: t.ground,
-      ink: t.ink,
-      muted: t.muted,
-      accent: t.accent,
-      ring: t.ring,
-      go: t.go,
-      goInk: t.goInk,
-      line: t.line,
-      good: t.good,
-      bad: t.bad,
-    };
+    const keep = ["ground", "ink", "muted", "accent", "go", "goInk", "line", "good", "bad"] as const;
+    return Object.fromEntries(keep.map((k) => [k, opaque(t[k], t.ground)])) as HomeTones;
   };
   return { voice: look.voice, texture: look.texture, light: tones(false), dark: tones(true) };
 }
