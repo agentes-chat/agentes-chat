@@ -334,10 +334,9 @@
   transition: background-color 0.15s;
 }
 
+/* Square at its top: a rounded `::before` on a row reads as its hover plate to the geometry check (`platein`). */
 .voice-roster__row:first-child::before {
   top: var(--tree-from);
-  border-start-start-radius: calc(var(--tree-w) / 2);
-  border-start-end-radius: calc(var(--tree-w) / 2);
 }
 
 .voice-roster__row:last-child::before {
