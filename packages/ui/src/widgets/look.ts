@@ -33,6 +33,17 @@ export interface WidgetLook {
   texture: WidgetTexture;
 }
 
+/** A look's names as a picker says them, from the app (`KitWords`): Standard, the three choices and each option. */
+export interface WidgetLookWords {
+  standard: string;
+  ground: string;
+  voice: string;
+  texture: string;
+  grounds: Record<WidgetGround, string>;
+  voices: Record<WidgetVoice, string>;
+  textures: Record<WidgetTexture, string>;
+}
+
 /** A look as a person or an agent gives it: the voice and the texture may be left to their defaults. */
 export type WidgetLookInput = Pick<WidgetLook, "ground"> & Partial<Pick<WidgetLook, "voice" | "texture">>;
 

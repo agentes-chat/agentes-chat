@@ -645,6 +645,7 @@ export {
 export { CustomBody, type CustomHandlers } from "./widgets/CustomBody";
 export { formatWidgetNumber, formatWithUnit, seriesTip, useCountUp, widgetDigits } from "./widgets/format";
 export { GROUND_STEP_MS, GROUND_STEPS, groundMask, useGroundDither } from "./widgets/ground";
+export { WidgetLookPicker } from "./widgets/LookPicker";
 export { ditherTile, WIDGET_CELL, type WidgetColor, widgetTileVars, widgetTones } from "./widgets/tiles";
 export { BuildingDither, WidgetBody, type WidgetBodyProps, type WidgetWords } from "./widgets/WidgetBody";
 export {

@@ -1761,6 +1761,86 @@ html:not([data-pointer]) .wc-btn:focus-visible {
   flex: none;
 }
 
+/*
+ * A widget's look, picked (ADR 0310 §1): Standard and the grounds as small cards in the agent's shape, each with its
+ * accent in the corner, in one row (two under 641), then the type and the texture.
+ */
+.wlp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+}
+.wlp__grounds {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, var(--control-h-sm)));
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.wlp__ground {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-agent);
+  background: var(--wlp-ground);
+  box-shadow: inset 0 0 0 1px var(--wlp-ring);
+  cursor: pointer;
+  transition: transform 0.2s var(--spring);
+}
+.wlp__ground[data-standard] {
+  --wlp-ground: var(--surface-raised);
+  --wlp-ring: var(--line-strong);
+}
+.wlp__ground::after {
+  content: "";
+  position: absolute;
+  right: 18%;
+  bottom: 18%;
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-cut);
+  background: var(--wlp-accent);
+}
+.wlp__ground:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+.wlp__ground[aria-checked="true"] {
+  /* The gap is the face it sits on (`--stack-ring` on a card or dialog), as the agents' colours' swatches. */
+  box-shadow:
+    inset 0 0 0 1px var(--wlp-ring),
+    0 0 0 2px var(--stack-ring, var(--raised)),
+    0 0 0 4px var(--ink);
+}
+html:not([data-pointer]) .wlp__ground:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--wlp-ring),
+    var(--focus-ring);
+}
+.wlp__ground:disabled {
+  cursor: default;
+}
+.wlp__voice[data-voice="display"] {
+  font-family: var(--font-brand, var(--font-sans));
+  font-size-adjust: none;
+}
+.wlp__voice[data-voice="mono"] {
+  font-family: var(--font-mono);
+  font-size-adjust: none;
+}
+.wlp__voice[data-voice="dots"] {
+  font-family: var(--font-dot, var(--font-mono));
+  font-size-adjust: none;
+  font-weight: 800;
+  font-variation-settings: "ROND" 100;
+}
+@media (max-width: 640px) {
+  .wlp__grounds {
+    grid-template-columns: repeat(6, minmax(0, var(--control-h-md)));
+    justify-content: start;
+  }
+}
+
 /* The format's small drawing, in chips and lists. */
 .ac-wglyph {
   flex: none;
@@ -1791,7 +1871,8 @@ html:not([data-pointer]) .wc-btn:focus-visible {
   .wk-bar__b,
   .wk-goal__fill,
   .chart-tip,
-  .wc-btn {
+  .wc-btn,
+  .wlp__ground {
     transition: none;
   }
 }
