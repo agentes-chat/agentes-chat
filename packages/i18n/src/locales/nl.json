@@ -5727,6 +5727,11 @@
     "askPlainOther": "Ik heb een akkoord nodig om door te gaan:",
     "seeDetails": "Details bekijken",
     "hideDetails": "Details verbergen",
+    "trigger": {
+      "from": "Antwoord op {{name}}",
+      "plain": "Antwoord op een bericht",
+      "open": "Openen in het gesprek"
+    },
     "command": "Opdracht",
     "commandIn": "Opdracht in {{language}}",
     "notNow": "Niet nu",
@@ -11241,7 +11246,10 @@
     "confirmed": "Afspraak gemaakt en uitnodigingen verstuurd.",
     "proposalDismissed": "Voorstel afgewezen",
     "proposalWaits": "{{name}} bevestigt deze afspraak.",
+    "organizer": "Georganiseerd door {{name}}",
+    "deleteAsk": "Deze afspraak verwijderen?",
     "rsvp": {
+      "going": "Ga je?",
       "accept": "Ik kom",
       "decline": "Ik kom niet",
       "accepted": "komt",
@@ -11293,7 +11301,13 @@
       "endTime": "Einde",
       "timeInvalid": "Het einde moet na het begin liggen.",
       "repeat": "Herhalen",
+      "noRepeat": "Herhaalt niet",
+      "customRepeat": "Aangepaste herhaling",
+      "applyRepeat": "Herhaling toepassen",
       "participants": "Deelnemers",
+      "addGuest": "Toevoegen",
+      "addLocation": "Locatie of link toevoegen",
+      "addDescription": "Beschrijving toevoegen",
       "participantsSearch": "Mensen en agents zoeken",
       "participantsEmpty": "Niemand met die naam.",
       "location": "Locatie of link",
@@ -14325,9 +14339,14 @@
     "s3": "Je eigen opslag",
     "s3Text": "Cloudflare R2, Amazon S3, Backblaze B2 of een andere S3-compatibele dienst.",
     "current": "In gebruik",
+    "split": {
+      "files": "Bestanden",
+      "computer": "Computer van de werkruimte"
+    },
     "computer": {
       "title": "Computer van de werkruimte",
       "used": "{{used}} van {{size}} in gebruik",
+      "inUse": "{{used}} in gebruik",
       "bar": "Schijf van de computer van de werkruimte",
       "measuring": "Meten wat de ruimte inneemt.",
       "part": {
@@ -14341,7 +14360,7 @@
       },
       "full": "Bijna vol, nog {{free}} over. Een agent kan caches en tijdelijke bestanden legen en verwijderen wat niemand meer gebruikt.",
       "ask": "Maak ruimte vrij op de computer van de werkruimte: leeg caches en tijdelijke bestanden (pakketbeheerders, browsers, buildtools), node_modules-mappen en container-images die niemand gebruikt, en vertel me daarna wat verder de meeste ruimte inneemt.",
-      "bigger": "Een ander abonnement heeft een schijf van {{gb}} GB."
+      "bigger": "Een ander abonnement heeft {{gb}} GB opslag."
     },
     "usage": {
       "files": "{{size}} aan bestanden",
@@ -22493,7 +22512,7 @@
     "planMonth": "{{plan}}, maandelijks",
     "planYear": "{{plan}}, jaarlijks",
     "people": "Mensen",
-    "files": "Bestanden",
+    "storage": "Opslag",
     "usedOf": "{{used}} van {{limit}}",
     "seatsPaid_one": "{{count}} betaalde plek",
     "seatsPaid_other": "{{count}} betaalde plekken",
@@ -24170,12 +24189,12 @@
     "onMonth": "Je zit op {{plan}}, maandelijks",
     "onYear": "Je zit op {{plan}}, jaarlijks",
     "room": {
-      "both_one": "Ruimte voor {{people}} persoon en {{files}} aan bestanden.",
-      "both_other": "Ruimte voor {{people}} mensen en {{files}} aan bestanden.",
-      "people_one": "Ruimte voor {{people}} persoon, zonder limiet op bestanden.",
-      "people_other": "Ruimte voor {{people}} mensen, zonder limiet op bestanden.",
-      "files": "Ruimte voor {{files}} aan bestanden, zonder limiet op mensen.",
-      "none": "Geen limiet op mensen of bestanden."
+      "both_one": "Ruimte voor {{people}} persoon en {{files}} opslag.",
+      "both_other": "Ruimte voor {{people}} mensen en {{files}} opslag.",
+      "people_one": "Ruimte voor {{people}} persoon, zonder limiet op opslag.",
+      "people_other": "Ruimte voor {{people}} mensen, zonder limiet op opslag.",
+      "files": "Ruimte voor {{files}} opslag, zonder limiet op mensen.",
+      "none": "Geen limiet op mensen of opslag."
     },
     "computer": {
       "on": "Je computer staat aan.",

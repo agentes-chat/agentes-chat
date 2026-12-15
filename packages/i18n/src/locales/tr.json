@@ -5703,6 +5703,11 @@
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
     "seeDetails": "Ayrıntıları gör",
     "hideDetails": "Ayrıntıları gizle",
+    "trigger": {
+      "from": "{{name}} adlı kişiye yanıt",
+      "plain": "Bir mesaja yanıt",
+      "open": "Konuşmada aç"
+    },
     "command": "Komut",
     "commandIn": "{{language}} komutu",
     "notNow": "Şimdi değil",
@@ -11137,7 +11142,10 @@
     "confirmed": "Etkinlik oluşturuldu ve davetler gönderildi.",
     "proposalDismissed": "Öneri reddedildi",
     "proposalWaits": "Bu etkinliği {{name}} onaylıyor.",
+    "organizer": "Düzenleyen {{name}}",
+    "deleteAsk": "Bu etkinlik silinsin mi?",
     "rsvp": {
+      "going": "Katılıyor musun?",
       "accept": "Katılacağım",
       "decline": "Katılmayacağım",
       "accepted": "katılacak",
@@ -11189,7 +11197,13 @@
       "endTime": "Bitiş",
       "timeInvalid": "Bitiş, başlangıçtan sonra olmalı.",
       "repeat": "Yinelenme",
+      "noRepeat": "Tekrarlanmaz",
+      "customRepeat": "Özel tekrar",
+      "applyRepeat": "Tekrarı uygula",
       "participants": "Katılımcılar",
+      "addGuest": "Ekle",
+      "addLocation": "Konum veya bağlantı ekle",
+      "addDescription": "Açıklama ekle",
       "participantsSearch": "Kişi ve ajan ara",
       "participantsEmpty": "Bu adda kimse yok.",
       "location": "Konum veya bağlantı",
@@ -14188,9 +14202,14 @@
     "s3": "Kendi depolama alanınız",
     "s3Text": "Cloudflare R2, Amazon S3, Backblaze B2 veya S3 uyumlu başka bir hizmet.",
     "current": "Kullanımda",
+    "split": {
+      "files": "Dosyalar",
+      "computer": "Çalışma alanının bilgisayarı"
+    },
     "computer": {
       "title": "Çalışma alanının bilgisayarı",
       "used": "{{size}} alanın {{used}} kadarı kullanımda",
+      "inUse": "{{used}} kullanımda",
       "bar": "Çalışma alanı bilgisayarının diski",
       "measuring": "Alanı neyin kapladığı ölçülüyor.",
       "part": {
@@ -14204,7 +14223,7 @@
       },
       "full": "Neredeyse dolu, {{free}} kaldı. Bir ajan önbellekleri ve geçici dosyaları temizleyebilir, kimsenin artık kullanmadığını silebilir.",
       "ask": "Çalışma alanının bilgisayarında yer aç: önbellekleri ve geçici dosyaları (paket yöneticileri, tarayıcılar, derleme araçları), kimsenin kullanmadığı node_modules klasörlerini ve kapsayıcı imajlarını temizle, sonra başka neyin en çok yer kapladığını söyle.",
-      "bigger": "Başka bir plan {{gb}} GB disk ile gelir."
+      "bigger": "Başka bir plan {{gb}} GB depolama ile gelir."
     },
     "usage": {
       "files": "{{size}} dosya",
@@ -22295,7 +22314,7 @@
     "planMonth": "{{plan}}, aylık",
     "planYear": "{{plan}}, yıllık",
     "people": "Kişiler",
-    "files": "Dosyalar",
+    "storage": "Depolama",
     "usedOf": "{{used}} / {{limit}}",
     "seatsPaid_one": "{{count}} ücreti ödenmiş yer",
     "seatsPaid_other": "{{count}} ücreti ödenmiş yer",
@@ -23912,12 +23931,12 @@
     "onMonth": "{{plan}} planındasınız, aylık",
     "onYear": "{{plan}} planındasınız, yıllık",
     "room": {
-      "both_one": "{{people}} kişi ve {{files}} dosya için yer var.",
-      "both_other": "{{people}} kişi ve {{files}} dosya için yer var.",
-      "people_one": "{{people}} kişi için yer var, dosyalarda sınır yok.",
-      "people_other": "{{people}} kişi için yer var, dosyalarda sınır yok.",
-      "files": "{{files}} dosya için yer var, kişi sayısında sınır yok.",
-      "none": "Kişi ve dosya sınırı yok."
+      "both_one": "{{people}} kişi ve {{files}} depolama için yer var.",
+      "both_other": "{{people}} kişi ve {{files}} depolama için yer var.",
+      "people_one": "{{people}} kişi için yer var, depolamada sınır yok.",
+      "people_other": "{{people}} kişi için yer var, depolamada sınır yok.",
+      "files": "{{files}} depolama için yer var, kişi sayısında sınır yok.",
+      "none": "Kişi ve depolama sınırı yok."
     },
     "computer": {
       "on": "Bilgisayarınız açık.",
