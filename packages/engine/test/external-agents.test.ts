@@ -30,6 +30,7 @@ import {
   readExternalThread,
   readInbox,
   recordWakes,
+  reviseMessage,
   rotateExternalToken,
   sendTestWake,
   setAgentHold,
@@ -477,6 +478,66 @@ describe("who may read a wake", () => {
 });
 
 describe("before each delivery", () => {
+  test.each([true, false])(
+    "a queued mention must still address the agent at delivery (retained: %s)",
+    async (retained) => {
+      const { agentId, principal } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
+      const out = endpoint(() => new Response("ok"));
+      const sub = await subscribe(principal, out.fetch);
+      const message = await say("@grok original");
+      const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, message.id));
+      if (!run) throw Error("Missing invocation");
+      await handOffExternalRun(f, run.id);
+      const inbox = async () => (await readInbox(f.db, f.org.id, agentId, {})).items;
+      const [wake] = await inbox();
+      if (!wake) throw Error("Missing wake");
+      const saved = await reviseMessage(f, f.owner.id, f.org.id, message.id, {
+        body: retained ? "@grok corrected" : "withdrawn",
+        version: message.createdAt,
+        attachments: [],
+        notify: true,
+      });
+      // Adding the handle back must not restore the original invitation.
+      if (!retained)
+        await reviseMessage(f, f.owner.id, f.org.id, message.id, {
+          body: "@grok added back",
+          version: saved.editedAt ?? "",
+          attachments: [],
+          notify: true,
+        });
+      const before = out.hits.length;
+      await deliverWakeEvent(eventDeps(out.fetch), sub.id, wake.wake_id);
+      await deliverExternalWebhook(
+        { ...eventDeps(out.fetch), publicUrl: "https://chat.example.com" },
+        agentId,
+        wake.wake_id,
+      );
+      const sent = out.hits.slice(before);
+      expect(sent).toHaveLength(retained ? 2 : 0);
+      for (const hit of sent) expect(hit.body).toContain("@grok corrected");
+      expect((await inbox()).map((item) => item.message_id)).toEqual(retained ? [message.id] : []);
+      const fresh = await wakeOn(agentId, "@grok new request");
+      expect((await inbox()).filter((item) => item.message_id === fresh.messageId)).toHaveLength(1);
+    },
+  );
+
+  test("withdrawing an absorbed mention leaves the original request alone", async () => {
+    const { agentId } = await made();
+    const first = await say("@grok first");
+    const second = await say("@grok follow-up", first.id);
+    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, first.id));
+    expect(run?.pendingMessageIds).toContain(second.id);
+    await reviseMessage(f, f.owner.id, f.org.id, second.id, {
+      body: "withdrawn",
+      version: second.createdAt,
+      attachments: [],
+      notify: true,
+    });
+    await drainOutbox(f.db, f.handlers);
+    const { items } = await readInbox(f.db, f.org.id, agentId, {});
+    expect(items.map((item) => item.message_id)).toEqual([first.id]);
+  });
+
   test("a held agent's wakes wait: neither its events nor its webhook are sent", async () => {
     const { agentId, principal } = await made({ webhookUrl: "https://bot.example.com/r/1", webhookKey: "k-123456" });
     const out = endpoint(() => new Response("ok"));

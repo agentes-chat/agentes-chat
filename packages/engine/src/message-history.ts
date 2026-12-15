@@ -261,6 +261,25 @@ export async function reviseMessage(
     // No fresh dispatch on edit. Signal a correction to the same live turn only if the
     // invocation still holds. A paused turn must never resume a superseded approval.
     const runs = schema.agentRuns;
+    // A follow-up can be folded into a different trigger's run. Remove it from that run's
+    // queues before hand-off can mistake a withdrawn mention for an ordinary thread reply.
+    const withdrawnAgents = m.mentionedAgentIds.filter((id) => !agents.some((a) => a.id === id));
+    if (withdrawnAgents.length)
+      await tx
+        .update(runs)
+        .set({
+          pendingMessageIds: sql`array_remove(${runs.pendingMessageIds}, ${id}::uuid)`,
+          afterMessageIds: sql`array_remove(${runs.afterMessageIds}, ${id}::uuid)`,
+        })
+        .where(
+          and(
+            eq(runs.orgId, orgId),
+            eq(runs.channelId, m.channelId),
+            inArray(runs.agentId, withdrawnAgents),
+            inArray(runs.status, ["queued", "running", "waiting_approval", "waiting_input"]),
+            sql`(${id}::uuid = any(${runs.pendingMessageIds}) or ${id}::uuid = any(${runs.afterMessageIds}))`,
+          ),
+        );
     const affected = await tx
       .select({ id: runs.id, agent: runs.agentId, status: runs.status })
       .from(runs)
@@ -274,7 +293,7 @@ export async function reviseMessage(
       )
       .for("update");
     for (const run of affected) {
-      const withdrawn = m.mentionedAgentIds.includes(run.agent) && !agents.some((a) => a.id === run.agent);
+      const withdrawn = withdrawnAgents.includes(run.agent);
       if (withdrawn || run.status === "waiting_approval" || run.status === "waiting_input") stop.push(run.id);
       else if (run.status === "running") {
         if (await queueOnRun(tx, run.id, id)) steer.push(run.id);

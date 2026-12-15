@@ -322,6 +322,11 @@ export async function handOffExternalRun(deps: { db: Database; pubsub?: PubSub }
         and(
           eq(messages.orgId, run.orgId),
           inArray(messages.id, ids),
+          // The edit commits before cancellation finishes. Never turn a withdrawn trigger into a thread wake.
+          run.trigger === "mention"
+            ? sql`(${messages.id} <> ${run.triggerMessageId}::uuid or ${messages.editedAt} is null
+                or ${messages.authorType} <> 'person' or ${run.agentId}::uuid = any(${messages.mentionedAgentIds}))`
+            : undefined,
           isNull(messages.deletedAt),
           visibleMessageSql(null),
         ),
@@ -497,6 +502,10 @@ async function readableWakes(db: Executor, where: SQL) {
       and(
         where,
         visibleMessageSql(null),
+        // Channel membership alone does not keep a withdrawn invitation alive. An edit can retain
+        // an original mention but cannot grant a new one (reviseMessage).
+        sql`(${externalAgentWakes.reason} <> 'mention' or ${messages.editedAt} is null
+          or ${messages.authorType} <> 'person' or ${externalAgentWakes.agentId} = any(${messages.mentionedAgentIds}))`,
         sql`(${externalReadsSql(sql`${externalAgentWakes.agentId}`, sql`${externalAgentWakes.channelId}`)} or ${personalInvocationSql(sql`${externalAgentWakes.agentId}`)})`,
         // Another agent's question or note: only while the conversation it came from still allows it (ADR 0283 §13).
         consultationMessageReadableSql(sql`${externalAgentWakes.agentId}`, {
