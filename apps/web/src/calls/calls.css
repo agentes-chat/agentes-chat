@@ -332,6 +332,7 @@
 
 .call-recap__due {
   margin-inline-start: var(--space-2);
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--text-sm);
 }

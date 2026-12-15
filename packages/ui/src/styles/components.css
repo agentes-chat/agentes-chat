@@ -7789,7 +7789,8 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
 }
 /* Who took part (a face pile) goes under the words on a phone, where the title's words start, whatever room it has. */
 @media (max-width: 760px) {
-  .ac-card__action:has(> .ac-avatar-stack) {
+  /* The head's own child: heavier than the action line's "flex: none" for its later items. */
+  .ac-card__head > .ac-card__action:has(> .ac-avatar-stack) {
     flex: 1 1 100%;
   }
 }
