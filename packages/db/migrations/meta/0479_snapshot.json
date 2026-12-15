@@ -13014,7 +13014,7 @@
         },
         "requester_user_id": {
           "name": "requester_user_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
