@@ -467,6 +467,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         let app = app.clone();
         let _ = built.with_webview(move |view| {
             use webkit2gtk::{SettingsExt, WebViewExt};
+            preserve_view_visibility(&view.inner());
             // WebKitGTK keeps getUserMedia and WebRTC off unless asked: a call's microphone, camera and media
             // (allowed per origin by `media_permission`). A system without the WebRTC plugins still has no
             // RTCPeerConnection, and the site offers the browser instead.
@@ -1029,6 +1030,18 @@ fn quarantine(path: &Path) {
 
 #[cfg(not(target_os = "macos"))]
 fn quarantine(_path: &Path) {}
+
+/// Tao brings a Linux window forward with GTK show_all(), which recursively restores the hidden
+/// loading cover, site and settings. Tauri packs them into one GtkFixed. Keep that container
+/// visible but let each webview's own show/hide calls decide which page takes input.
+#[cfg(target_os = "linux")]
+fn preserve_view_visibility(site: &impl gtk::prelude::IsA<gtk::Widget>) {
+    use gtk::prelude::*;
+    if let Some(container) = site.parent().and_then(|parent| parent.downcast::<gtk::Fixed>().ok()) {
+        container.show();
+        container.set_no_show_all(true);
+    }
+}
 
 /// The window in front, typing in what shows on top (`focus_top`).
 pub fn front(app: &AppHandle) -> Result<(), String> {
@@ -1839,6 +1852,38 @@ pub fn this_mac_reply(app: AppHandle, window: tauri::Window, id: u64, ok: bool, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn presenting_settings_and_restoring_the_window_keep_hidden_views_hidden() {
+        use gtk::prelude::*;
+        if gtk::init().is_err() {
+            eprintln!("Run under xvfb-run to test GTK window visibility");
+            return;
+        }
+        let window = gtk::Window::new(gtk::WindowType::Toplevel);
+        let views = gtk::Fixed::new();
+        window.add(&views);
+        let [site, cover, settings] = [(); 3].map(|_| gtk::DrawingArea::new());
+        for view in [&site, &cover, &settings] {
+            views.put(view, 0, 0);
+        }
+        window.show_all();
+        preserve_view_visibility(&site);
+        cover.hide();
+        for _ in 0..3 {
+            settings.show_all();
+            site.hide();
+            window.show_all();
+            assert!(settings.is_mapped() && !site.is_visible() && !cover.is_visible());
+            settings.hide();
+            site.show_all();
+            window.hide();
+            window.show_all();
+            assert!(site.is_mapped() && !settings.is_visible() && !cover.is_visible());
+        }
+        window.close();
+    }
 
     #[test]
     fn a_view_more_than_a_point_off_the_window_is_off() {
