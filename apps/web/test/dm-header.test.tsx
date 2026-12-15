@@ -296,7 +296,7 @@ describe("the profile in the panel is part of the address", () => {
 });
 
 for (const [provider, status, label] of [
-  ["T3 Code", "offline", "T3 Code · Offline"],
+  ["T3 Code", "offline", "T3 Code · Sem conexão"],
   ["webhook", "delivered", "Webhook · Última entrega concluída"],
 ] as const) {
   test(`external DM shows ${provider} delivery without native controls`, async () => {
