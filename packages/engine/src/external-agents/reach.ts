@@ -92,7 +92,10 @@ export const personalInvocationSql = (agentId: SQL) => sql<boolean>`exists (
   where iw.org_id = ${messages.orgId} and iw.agent_id = ${agentId}
     and iw.message_id = ${messages.id} and iw.channel_id = ${messages.channelId}
     and iw.thread_root_id is not distinct from ${messages.threadId}
-    and iw.reason = 'mention' and ic.kind = 'channel' and ic.archived_at is null
+    and ic.archived_at is null
+    -- A DM wake is classified by conversation even when its owner's explicit mention invited the agent.
+    and ((iw.reason = 'mention' and ic.kind = 'channel')
+      or (iw.reason = 'dm' and ic.kind = 'dm' and ic.dm_key like 'u:%|u:%'))
     and ia.external and ia.deleted_at is null and ia.admin_hold_at is null and ia.operator_hold_at is null
     and ${messages.authorType} = 'person' and ${messages.authorUserId} = ia.owner_user_id
     and ia.id = any(${messages.mentionedAgentIds}) and ${messages.editedAt} is null
