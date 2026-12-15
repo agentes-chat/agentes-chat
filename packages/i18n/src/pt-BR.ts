@@ -7,6 +7,25 @@ import type { LocaleStrings } from "./plurals";
  * no exclamation marks, buttons start with a verb, "agentes" in lower case.
  */
 export const ptBR = {
+  messageHistory: {
+    info: "Dados da mensagem",
+    edit: "Editar mensagem",
+    edited: "Editada",
+    notify: "Notificar esta edição",
+    read: "Lida",
+    delivered: "Entregue",
+    sent: "Enviada",
+    pending: "Ainda não lida",
+    unknown: "Sem confirmações para esta versão",
+    attach: "Anexar arquivo",
+    remove: "Remover",
+    setting: "Confirmações de leitura",
+    hint: "Mostre quem recebeu e leu cada versão da mensagem.",
+    error: "Não foi possível salvar. Reabra a mensagem e tente de novo.",
+    load: "Não foi possível carregar os dados da mensagem",
+    version: "Versão",
+    files: "Anexos",
+  },
   dataSharing: {
     title: "Compartilhamento de dados",
     description:

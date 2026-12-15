@@ -1,4 +1,5 @@
 import type { Channel, Message } from "@agenteschat/client";
+import { mayReviseMessage } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   actionLinks,
@@ -41,10 +42,12 @@ import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { chooseAction, confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useErrorToast, useOrgId } from "../shared/hooks";
+import { useColors, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { roleIdsOf } from "../shared/owner";
+import { useSheet } from "../shared/SheetHost";
 import { Choices, ForumControls } from "./ForumChoices";
 import { addTags } from "./forum-options";
+import { HistorySheet } from "./MessageHistory";
 import { useRowDirectory, useRowRoles } from "./row-data";
 
 export function LayoutChoice({ value, change }: { value: string; change: (v: "chat" | "forum" | "alerts") => void }) {
@@ -332,6 +335,12 @@ export function PostOptions({ post, f, close }: { post: Post; f: Forum; close: (
   const [page, setPage] = useState("");
   const { t } = useTranslation();
   const { p, m } = post;
+  const meId = useMeId();
+  const host = useSheet();
+  const revision = (editing: boolean) => {
+    close();
+    host.open(<HistorySheet message={m} editing={editing} />);
+  };
   const change = (data: ForumPatch) => {
     const submit = () => f.patch.mutate({ id: m.id, data });
     if (needsConfirmation(p, data))
@@ -392,6 +401,10 @@ export function PostOptions({ post, f, close }: { post: Post; f: Forum; close: (
           <>
             {p.resolvePending && <Text tone="muted">{t("forum.pending")}</Text>}
             <GroupedList>
+              <GroupedRow label={t("messageHistory.info")} icon="info" onPress={() => revision(false)} />
+              {mayReviseMessage(m, meId) && (
+                <GroupedRow label={t("messageHistory.edit")} icon="pen" onPress={() => revision(true)} />
+              )}
               {selectors.map((item) => (
                 <GroupedRow
                   key={item.id}
@@ -475,6 +488,12 @@ export function ForumView({ channel }: { channel: string }) {
             <View key={m.id} style={[styles.card, { backgroundColor: c.sunken }]}>
               <View style={styles.head}>
                 <View style={[styles.row, styles.indicators]}>
+                  {m.editedAt && <Text variant="label">{t("messageHistory.edited")}</Text>}
+                  {!!m.delivery?.readCount && (
+                    <Text variant="label" accessibilityLabel={t("messageHistory.read")}>
+                      ✓ {m.delivery.readCount}
+                    </Text>
+                  )}
                   {unread && <Text variant="label">{t("forum.unread")}</Text>}
                   {p.pinned && <Text variant="label">{t("forum.pinned")}</Text>}
                   <Text variant="label">{t(`forum.${p.status}`)}</Text>

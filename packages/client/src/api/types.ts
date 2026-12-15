@@ -2111,6 +2111,8 @@ export interface ChannelMember {
 }
 
 export interface Message {
+  delivery?: { readCount: number; readAt: string | null; deliveredAt: string | null };
+  editedAt?: string;
   id: string;
   deletedAt?: string;
   channelId: string;
@@ -2456,6 +2458,7 @@ export type ChannelEvent =
       /** With `message` left out: the person who wrote it (null for an agent), so their typing line ends with it. */
       authorUserId?: string | null;
     }
+  | { type: "message.revised" | "message.receipts"; channelId: string }
   | { type: "message.deleted"; channelId: string; message: Message }
   /** Someone joined or left, or an agent's way of replying changed (agents carry `autoReply`). */
   | {

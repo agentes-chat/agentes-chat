@@ -1,6 +1,8 @@
 import {
+  acknowledgeMessages,
   activeRunsIn,
   addChannelMember,
+  addReceiptSummaries,
   answerNow,
   ConflictError,
   callsAvailable,
@@ -24,11 +26,14 @@ import {
   type MessageView,
   messageCard,
   messageCards,
+  messageHistory,
+  messageReceiptSetting,
   openConsultationsIn,
   pendingReturns,
   postPersonMessage,
   QUOTE_TEXT_CHARS,
   requireChannelAccess,
+  reviseMessage,
   STICKER_MOODS,
   ValidationError,
   withPersonFacts,
@@ -736,6 +741,7 @@ export function chatRoutes(deps: AppDeps) {
         limit: q.limit,
         includeReplies: include.includes("replies"),
       });
+      await addReceiptSummaries(db, userId, orgId, messages);
       const artifacts = deps.extras?.artifacts;
       if (!include.includes("cards") || !artifacts) return c.json({ messages }, 200);
       const cards = await messageCards(artifacts, userId, orgId, messages);
@@ -867,6 +873,137 @@ export function chatRoutes(deps: AppDeps) {
     },
   );
 
+  const messageParams = OrgParams.extend({ messageId: z.uuid() });
+  const history = z.object({
+    enabled: z.boolean(),
+    versions: z.array(
+      z.object({
+        version: z.string(),
+        body: z.string().nullable(),
+        attachments: z.array(z.uuid()),
+        readers: z.array(
+          z.object({
+            userId: z.string(),
+            name: z.string(),
+            deliveredAt: z.string().nullable(),
+            readAt: z.string().nullable(),
+          }),
+        ),
+      }),
+    ),
+  });
+  const preference = z.object({ enabled: z.boolean() });
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/message-receipts",
+      tags,
+      security,
+      summary: "Read the workspace receipt preference",
+      request: { params: OrgParams },
+      responses: { 200: json(preference), ...errors },
+    }),
+    async (c) => c.json(await messageReceiptSetting(db, c.get("user").id, c.req.valid("param").orgId), 200),
+  );
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/message-receipts",
+      tags,
+      security,
+      summary: "Configure message receipts",
+      request: { params: OrgParams, body: body(preference) },
+      responses: { 200: json(preference), ...errors },
+    }),
+    async (c) =>
+      c.json(
+        await messageReceiptSetting(db, c.get("user").id, c.req.valid("param").orgId, c.req.valid("json").enabled),
+        200,
+      ),
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/messages/{messageId}/history",
+      tags,
+      security,
+      summary: "Read message versions and receipts visible to this member",
+      request: { params: messageParams },
+      responses: { 200: json(history), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      return c.json(await messageHistory(db, c.get("user").id, orgId, messageId), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/channels/{channelId}/receipts",
+      tags,
+      security,
+      summary: "Acknowledge delivered or visible message versions",
+      request: {
+        params: ChannelParams,
+        body: body(
+          z.object({
+            userId: z.string(),
+            acks: z
+              .array(z.object({ id: z.uuid(), version: z.iso.datetime(), read: z.boolean() }))
+              .min(1)
+              .max(100),
+          }),
+        ),
+      },
+      responses: { 204: noContent[204], ...errors },
+    }),
+    async (c) => {
+      const { orgId, channelId } = c.req.valid("param");
+      // A deferred client batch can outlive its signed-in account.
+      if (c.req.valid("json").userId !== c.get("user").id) return c.body(null, 204);
+      await acknowledgeMessages(
+        { db, pubsub: adapters.pubsub },
+        c.get("user").id,
+        orgId,
+        channelId,
+        c.req.valid("json").acks,
+      );
+      return c.body(null, 204);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "patch",
+      path: "/organizations/{orgId}/messages/{messageId}",
+      tags,
+      security,
+      summary: "Revise a human message without rerunning agents",
+      request: {
+        params: messageParams,
+        body: body(
+          z.object({
+            version: z.iso.datetime(),
+            body: z.string().max(MAX_MESSAGE_LENGTH),
+            attachments: z.array(z.uuid()).max(10),
+            notify: z.boolean(),
+          }),
+        ),
+      },
+      responses: { 200: json(Message), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const revised = await reviseMessage(
+        { db, pubsub: adapters.pubsub },
+        c.get("user").id,
+        orgId,
+        messageId,
+        c.req.valid("json"),
+      );
+      deps.wakeWorkers?.();
+      return c.json(revised, 200);
+    },
+  );
   app.openapi(
     createRoute({
       method: "delete",

@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
+import { Text } from "@/ui";
 import { PushOfferLine } from "../../push/PushOfferLine";
 import { FanStrip } from "../../queue/parts";
 import { useColors } from "../../shared/hooks";
@@ -12,6 +13,7 @@ import { ActionLinks, AgentDecision } from "../Forum";
 import { MessageMenuFor } from "../MessageMenu";
 import { MessageRow } from "../MessageRow";
 import { useRowDirectory } from "../row-data";
+import { useRowEnv } from "../row-env";
 import { SwipeReply } from "../SwipeReply";
 import { useSelectingThis } from "../selecting";
 import type { MessageActionsContext } from "../sheets";
@@ -92,6 +94,7 @@ export const ChatMessage = memo(function ChatMessage({
   hands: RowHands;
 }) {
   const m = item.message;
+  const { t } = useRowEnv();
   // Measuring builds only: when the opening's first message row drew (`perf-bench`).
   if (PERF_BENCH) markChatOpening("firstRow");
   const c = useColors();
@@ -133,7 +136,7 @@ export const ChatMessage = memo(function ChatMessage({
       onDiscard={hands.onDiscard}
       onQuote={hands.onQuote}
       receipt={markReceipt}
-      seenBy={seenBy}
+      seenBy={m.delivery?.readAt ? seenBy : undefined}
     />
   );
   const parts = (
@@ -145,6 +148,26 @@ export const ChatMessage = memo(function ChatMessage({
       <SwipeReply enabled={canReply && !m.local && !m.deletedAt && !selecting} onReply={reply}>
         {NATIVE_MENU && !m.deletedAt && !selecting ? <MessageMenuFor context={menu}>{row}</MessageMenuFor> : row}
       </SwipeReply>
+      {m.editedAt || m.delivery?.readCount || (seenBy && !m.local) ? (
+        <Text tone="muted" variant="footnote" style={{ alignSelf: m.author.id === meId ? "flex-end" : "flex-start" }}>
+          {[
+            m.editedAt && t("messageHistory.edited"),
+            seenBy
+              ? t(
+                  m.delivery?.readAt
+                    ? "messageHistory.read"
+                    : m.delivery?.deliveredAt
+                      ? "messageHistory.delivered"
+                      : "messageHistory.sent",
+                )
+              : m.delivery?.readCount
+                ? `✓ ${m.delivery.readCount}`
+                : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      ) : null}
       {m.meta?.approval !== undefined ? (
         <AgentDecision key={m.id} message={m} viewer={meId} />
       ) : m.meta?.actions ? (

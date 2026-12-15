@@ -141,6 +141,8 @@ export type PostedMessage = Message & { before?: Message[] };
 export const MAX_MESSAGE_LENGTH = 100_000;
 
 export interface MessageView {
+  delivery?: { readCount: number; readAt: string | null; deliveredAt: string | null };
+  editedAt?: string;
   id: string;
   channelId: string;
   threadId: string | null;
@@ -315,6 +317,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
     threadId: m.threadId,
     author: { type: m.authorType, id: authorIdOf(m) },
     body: publicUsageBody(body, meta),
+    ...(m.editedAt ? { editedAt: m.editedAt.toISOString() } : {}),
     mentionedAgentIds: m.mentionedAgentIds,
     mentionedUserIds: m.mentionedUserIds,
     agentRunId: m.agentRunId,

@@ -53,6 +53,7 @@ import {
   reconcileConsults,
   reconcileRuns,
   refreshRepliedThread,
+  reloadReceipts,
   repliedThread,
   retargetProvisional,
   runsInChannel,
@@ -313,6 +314,10 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     case "agent.consultation":
       void qc.invalidateQueries({ queryKey: keys.consultations(orgId, channelId) });
       void qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all") });
+      break;
+    case "message.receipts":
+    case "message.revised":
+      reloadReceipts(qc, orgId, channelId, event.type === "message.revised");
       break;
     case "message.deleted":
       cacheDeletedMessage(qc, orgId, event.message);

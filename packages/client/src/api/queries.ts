@@ -2705,6 +2705,9 @@ export function cacheDeletedMessage(qc: QueryClient, orgId: string, deleted: Mes
 function cacheDeletedMessages(qc: QueryClient, orgId: string, channelId: string, deleted: readonly Message[]) {
   if (!deleted.length) return;
   const ids = new Set(deleted.map((m) => m.id));
+  for (const id of ids) {
+    void qc.resetQueries({ queryKey: ["org", orgId, "message-history", channelId, id] });
+  }
   const tombstones = qc.setQueryData<Record<string, Message>>(deletionsKey(orgId, channelId), (previous) => ({
     ...previous,
     ...Object.fromEntries(deleted.map((m) => [m.id, m])),

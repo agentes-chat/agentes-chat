@@ -5,6 +5,7 @@ import {
   useJoinRequests,
   useMachines,
   useOverview,
+  useReceiptPreference,
   useSkills,
   useStorage,
   useWorkspaceUsesApi,
@@ -54,11 +55,24 @@ export function WorkspaceScreen() {
 
 /** A team's workspace settings: every section this person opens, in the phone's groups, then deleting it. */
 function TeamSettingsList() {
+  const { preference, change } = useReceiptPreference(useOrg().orgId);
   const { t } = useTranslation();
   const { org } = useOrg();
   return (
     <SettingsPage title={t("settings.title")} largeTitle>
       <SectionGroups areas={visibleSections(org)} />
+      {can(org, "administrator") && preference.data ? (
+        <GroupedList>
+          <GroupedRow
+            label={t("messageHistory.setting")}
+            toggle={preference.data.enabled}
+            onPress={() => {
+              if (!change.isPending) change.mutate(!preference.data.enabled);
+            }}
+          />
+        </GroupedList>
+      ) : null}
+      {change.isError ? <GroupedFooter>{t("messageHistory.error")}</GroupedFooter> : null}
       <DeleteWorkspaceRow />
     </SettingsPage>
   );

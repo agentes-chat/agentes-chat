@@ -24,6 +24,7 @@ export * from "./api/data-sharing";
 export * from "./api/http";
 export * from "./api/http-client";
 export * from "./api/keys";
+export * from "./api/message-history";
 export * from "./api/missions";
 export * from "./api/outbox";
 export * from "./api/queries";

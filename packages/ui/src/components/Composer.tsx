@@ -221,6 +221,7 @@ export interface ComposerProps {
   /** Something is attached: the message may go without text. */
   canSendEmpty?: boolean;
   /** Not yet (e.g. uploads still running): Enter and the send button wait. */
+  onEditLast?: () => boolean;
   sendBlocked?: boolean;
   /**
    * Inside the card, above the text's row: why this text can't go and the way out (a draft past the length limit,
@@ -701,6 +702,7 @@ export function Composer({
   attachments,
   notice,
   canSendEmpty,
+  onEditLast,
   sendBlocked,
   working,
   agentBusy,
@@ -1042,6 +1044,20 @@ export function Composer({
       return;
     }
     // On-screen keyboards: Enter is a new line; the send button sends.
+    if (
+      e.key === "ArrowUp" &&
+      !value &&
+      !canSendEmpty &&
+      !disabled &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      onEditLast?.()
+    ) {
+      e.preventDefault();
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey && !onScreenKeyboard()) {
       e.preventDefault();
       send(e.metaKey || e.ctrlKey);

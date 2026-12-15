@@ -109,7 +109,8 @@ export async function approvalRequest(db: Database, p: Scope, id: string, roles?
   if ((managed && root.editedAt && !mirrored) || root.threadId || root.channelId !== source.channelId)
     throw new ForbiddenError();
   // An automatic forum assignment or participation in a thread is not a direct request.
-  let addressed = channel.kind === "dm";
+  // A revision never renews the invocation behind an existing wake, even in a direct conversation.
+  let addressed = channel.kind === "dm" && !source.editedAt;
   if (channel.kind === "channel" && !source.editedAt && source.mentionedAgentIds.includes(p.agentId)) {
     const handles = parseMentionHandles(source.body);
     addressed = handles.includes(agent.handle.toLowerCase());

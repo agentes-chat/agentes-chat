@@ -17,8 +17,10 @@ import { Text, useTheme, useToast } from "@/ui";
 import { type MenuItem, SystemMenu, SystemMenuActions, SystemMenuPreview, useMenuClose } from "@/ui/SystemMenu";
 import { useColors, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
+import { useSheet } from "../shared/SheetHost";
 import { CHAT_TEXT_MAX_SCALE, nameInk, QUICK_REACTIONS } from "./logic";
 import { useRowLook } from "./look";
+import { HistorySheet } from "./MessageHistory";
 import { useRowDirectory, useRowMeId } from "./row-data";
 import { useRowEnv } from "./row-env";
 import {
@@ -114,7 +116,9 @@ function BuiltMenu({ context, afterMenu }: { context: MessageActionsContext; aft
   const api = useApi();
   const { org } = useOrg();
   const writes = useRef<Writes | null>(null);
+  const host = useSheet();
   const actions = messageActionsOf(context, runNow, {
+    history: (editing) => afterMenu(() => host.open(<HistorySheet message={context.message} editing={editing} />)),
     t,
     orgId,
     meId,

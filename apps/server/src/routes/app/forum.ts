@@ -1,5 +1,6 @@
 import {
   AlertSettingsSchema,
+  addReceiptSummaries,
   createForumPost,
   decideExternalApproval,
   ForumCreateSchema,
@@ -98,6 +99,7 @@ export function forumRoutes(deps: AppDeps) {
         before: before ? new Date(before) : undefined,
         limit: limit ?? 100,
       });
+      await addReceiptSummaries(deps.db, c.get("user").id, orgId, messages);
       return c.json({ messages }, 200);
     },
   );

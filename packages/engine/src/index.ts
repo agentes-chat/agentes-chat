@@ -299,6 +299,7 @@ export * from "./media";
 export * from "./media-tools";
 export * from "./member-status";
 export * from "./message-deletion";
+export * from "./message-history";
 export * from "./message-links";
 export * from "./message-memories";
 export * from "./message-place";

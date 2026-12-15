@@ -77,7 +77,7 @@ async function setup(webhook?: { webhookUrl: string; webhookKey: string }) {
       json: { body, ...(threadId ? { threadId } : {}) },
     });
     expect(r.status).toBe(201);
-    return (await r.json()) as { id: string };
+    return (await r.json()) as { id: string; createdAt: string };
   };
   return { b, ...seeded, made, agentId, post };
 }
@@ -689,7 +689,7 @@ describe("set_working and interim posts (ADR 0281 §6)", () => {
             json: { body, ...(threadId ? { threadId } : {}) },
           });
           expect(r.status).toBe(201);
-          return (await r.json()) as { id: string };
+          return (await r.json()) as { id: string; createdAt: string };
         };
       }
       // A forum's post; an alert, from the integration app that watches (ADR 0308); else a person's message.
@@ -1186,6 +1186,27 @@ async function approvalFixture() {
   };
 }
 
+test("editing the source never renews addressed for channel mentions or agent DMs", async () => {
+  const { b, orgId, made, agentId, post } = await setup();
+  const { channelId } = (await (await b(`/api/app/organizations/${orgId}/dms`, { json: { agentId } })).json()) as {
+    channelId: string;
+  };
+  const dm = (await (
+    await b(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, { json: { body: "original" } })
+  ).json()) as { id: string; createdAt: string };
+  const root = await post("@grok original");
+  await t.drain();
+  for (const source of [root, dm]) {
+    const access = async () => (await call(made.token, "get_request_access", { message_id: source.id })).data;
+    expect((await access()).addressed).toBe(true);
+    const response = await b(`/api/app/organizations/${orgId}/messages/${source.id}`, {
+      method: "PATCH",
+      json: { body: "@grok revised", attachments: [], notify: false, version: source.createdAt },
+    });
+    expect(response.status).toBe(200);
+    expect((await access()).addressed).toBe(false);
+  }
+});
 test("request context rechecks direct reply opt-in and ignores passive thread messages", async () => {
   const { b, orgId, channelId, agentId, made, post } = await setup();
   const root = await post("@grok check");

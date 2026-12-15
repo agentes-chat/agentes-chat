@@ -1,4 +1,23 @@
 {
+  "messageHistory": {
+    "info": "Datos del mensaje",
+    "edit": "Editar mensaje",
+    "edited": "Editado",
+    "notify": "Notificar este cambio",
+    "read": "Leído",
+    "delivered": "Entregado",
+    "sent": "Enviado",
+    "pending": "Sin leer",
+    "unknown": "Sin confirmaciones para esta versión",
+    "attach": "Adjuntar archivo",
+    "remove": "Quitar",
+    "setting": "Confirmaciones de lectura",
+    "hint": "Muestra quién recibió y leyó cada versión del mensaje.",
+    "error": "No se pudo guardar. Vuelve a abrir el mensaje e inténtalo de nuevo.",
+    "load": "No se pudieron cargar los datos del mensaje",
+    "version": "Versión",
+    "files": "Adjuntos"
+  },
   "dataSharing": {
     "title": "Uso compartido de datos",
     "description": "Elige dónde se pueden enviar respuestas que usen tus datos privados. Los permisos de las herramientas se mantienen.",

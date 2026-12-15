@@ -52,6 +52,7 @@ import {
   recordWakes,
   replyThreadOf,
   restartAfterStopAndSend,
+  reviseMessage,
   revokeGrant,
   rotateExternalToken,
   sendNote,
@@ -342,7 +343,14 @@ describe("who wakes a personal external agent (ADR 0283 §4, §10)", () => {
       await post(bruno.id, "not addressed", dm.id, threadId);
       await drainOutbox(f.db, f.handlers);
       expect((await inbox()).map((w) => w.message_id)).toEqual([ask.id]);
-      await f.db.update(schema.messages).set({ editedAt: new Date() }).where(eq(schema.messages.id, ask.id));
+      await reviseMessage(f, bruno.id, f.org.id, ask.id, {
+        version: ask.createdAt,
+        body: "@dot revised but not a new request",
+        attachments: [],
+        notify: true,
+      });
+      await drainOutbox(f.db, f.handlers);
+      expect(await codeOf(readExternalThread(f.db, principal, { messageId: ask.id }))).toBe("external_agent.channel");
       expect(await inbox()).toHaveLength(0);
       expect(await codeOf(postAsExternalAgent(traffic(), principal, { replyTo: ask.id, text: "late" }))).toBe(
         "external_agent.channel",

@@ -157,6 +157,11 @@ export async function deleteMessage(deps: { db: Database; pubsub: PubSub }, user
       .for("update");
     const revisedSnippets = new Map<string, string>();
     for (const reply of citations) {
+      // A past revision may still quote the removed source. Retain timestamps, erase copied words.
+      await tx
+        .update(schema.messageVersions)
+        .set({ body: null })
+        .where(and(eq(schema.messageVersions.orgId, orgId), eq(schema.messageVersions.messageId, reply.id)));
       const { quotes, replyTo, ...meta } = reply.meta;
       const fromDeleted = (q: QuoteRef) => q?.source?.kind === "message" && q.source.messageId === id;
       const list = Array.isArray(quotes) ? (quotes as QuoteRef[]) : [];

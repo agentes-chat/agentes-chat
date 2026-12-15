@@ -49,6 +49,7 @@ const KEPT_COLUMNS = { ...STANDING_COLUMNS, deletionHoldAt: organizations.deleti
  */
 export const RESET_KEEPS = [
   "organization_settings",
+  "receipt_preferences",
   "org_sandbox_settings",
   "organization_members",
   "presence_connections",
@@ -258,6 +259,8 @@ export const RESET_ERASES = [
   "message_held_text",
   "message_pins",
   "message_reactions",
+  "message_receipts",
+  "message_versions",
   "mission_decisions",
   "mission_deliveries",
   "mission_events",
