@@ -134,7 +134,7 @@ describe("Conversas with the strip and one list", () => {
     const loaded = home.slice(home.indexOf("<HomeWidgets"));
     const order = ["<HomeWidgets", "<PinnedStrip", 'title={t("mobile.chats.recent")}'].map((p) => loaded.indexOf(p));
     expect(order.every((pos, i) => pos >= 0 && (i === 0 || pos > (order[i - 1] ?? 0)))).toBe(true);
-    expect(home).toContain("pinnedRows(pinned.rows, starters, pins.favorites)");
+    expect(home).toContain("pinnedRows([...pinned.rows, ...alertRows], starters, pins.favorites)");
     expect(home).toContain('holdLabel={t("sidebarFavorites.remove")}');
     expect(strip).toContain('title={t("mobile.chats.favorites")}');
   });

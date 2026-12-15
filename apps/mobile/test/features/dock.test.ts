@@ -215,7 +215,7 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
       ["activity", "activity"],
       ["search", "search"],
     ])
-      expect(read(`${SHARED}/${dir === "drive" || dir === "search" ? dir : "(tabs)/" + dir}/index.tsx`)).toContain(
+      expect(read(`${SHARED}/${dir === "drive" || dir === "search" ? dir : `(tabs)/${dir}`}/index.tsx`)).toContain(
         `<SectionRoot section="${section}">`,
       );
     const root = read("src/features/dock/SectionBar.tsx");
@@ -802,8 +802,10 @@ describe("the router follows a link where it lives on this phone", () => {
     });
     // A tab's root named with its group is still one: a screen leaving for it goes down to it.
     expect(landsOnRoot("/(main)")).toBe(true);
-    expect(landsOnRoot("/(main)/drive")).toBe(true);
-    expect(landsOnRoot({ pathname: "/(main)/search" })).toBe(true);
+    expect(landsOnRoot("/(main)/home")).toBe(true);
+    expect(landsOnRoot({ pathname: "/(main)/more" })).toBe(true);
+    expect(landsOnRoot("/(main)/drive")).toBe(false);
+    expect(landsOnRoot("/(main)/search")).toBe(false);
     expect(landsOnRoot("/(sheet)/section/drive")).toBe(false);
   });
 

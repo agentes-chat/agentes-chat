@@ -92,30 +92,28 @@ describe("the phone's Drive folders", () => {
   });
 });
 
-describe("the Drive is a tab (ADR 0035, addendum of 2026-11-29)", () => {
-  test("the bar: Conversas, Drive, Agentes, Caixa and Buscar, the system's folder on iOS, the same in both modes", () => {
+describe("Drive is reached from More", () => {
+  test("the primary bar and secondary Drive route", () => {
     const tabs = read("src/features/tabs/SystemTabBar.tsx");
     const list = tabs.slice(tabs.indexOf("}[] = ["), tabs.indexOf("];", tabs.indexOf("}[] = [")));
     expect([...list.matchAll(/name: "([^"]+)"/g)].map((m) => m[1])).toEqual([
       "(chats)",
-      "drive",
+      "home",
       "agents",
       "activity",
-      "search",
+      "more",
     ]);
     expect(tabs).toContain(
-      '{ name: "drive", glyph: "drive", label: "mobile.drive.title", sf: { default: "folder", selected: "folder.fill" } },',
+      '{ name: "home", glyph: "home", label: "mobile.workspace.home", sf: { default: "house", selected: "house.fill" } },',
     );
     expect(featureKeysEn.drive.title).toBe("Drive");
     expect(featureKeysPtBR.drive.title).toBe("Drive");
     // Its stack under the Drive's own large title; its root drawn once shown, with "Ver no Drive"'s file outlined.
-    expect(read("app/(app)/(main,sheet)/(tabs)/drive/_layout.tsx")).toContain(
-      '<TabStack title={t("mobile.drive.title")} />',
-    );
-    expect(read("app/(app)/(main,sheet)/(tabs)/drive/index.tsx")).toContain(
+    expect(read("app/(app)/(main,sheet)/drive/_layout.tsx")).toContain('<TabStack title={t("mobile.drive.title")} />');
+    expect(read("app/(app)/(main,sheet)/drive/index.tsx")).toContain(
       "const { artifact } = useLocalSearchParams<{ artifact?: string }>();",
     );
-    expect(TAB_ROOTS).toContain("/drive");
+    expect(TAB_ROOTS).not.toContain("/drive");
   });
 
   test("no badge for threads in the bar: their count is on their row in You › Work", () => {
@@ -127,7 +125,7 @@ describe("the Drive is a tab (ADR 0035, addendum of 2026-11-29)", () => {
     expect(me).toContain("{...(threadMarks.waiting > 0");
   });
 
-  test("the top level is the tab's root; a folder is pushed over the tabs, and /drive is only ever the tab", () => {
+  test("the top level and folders each have one pushed route", () => {
     const screen = read("src/features/drive/DriveScreen.tsx");
     expect(screen).toMatch(/if \(folderId\)\s*return \(\s*<PushedLargeTitle/);
     const folders = read("src/features/drive/folders.tsx");
@@ -141,7 +139,7 @@ describe("the Drive is a tab (ADR 0035, addendum of 2026-11-29)", () => {
     // Pushed as every screen is: its bar, the back button, the list scrolling under the bar.
     expect(pushedByDefault("folder/[id]")).toBe(true);
     const paths = routePaths();
-    expect(paths.get("/drive")).toEqual([join("(app)", "(main,sheet)", "(tabs)", "drive", "index.tsx")]);
+    expect(paths.get("/drive")).toEqual([join("(app)", "(main,sheet)", "drive", "index.tsx")]);
     expect(paths.get("/folder/[x]")).toEqual([join("(app)", "(main,sheet)", "folder", "[id].tsx")]);
     expect([...paths].filter(([, files]) => files.length > 1)).toEqual([]);
   });
