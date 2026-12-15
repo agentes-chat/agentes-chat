@@ -14,7 +14,7 @@ import { barStep } from "@agenteschat/client/lib/work";
 import { resources } from "@agenteschat/i18n";
 import i18next from "i18next";
 import { stoppableInLine, workingEntries } from "../../src/features/chat/logic";
-import { chatScreenSource } from "./chat-screen-source";
+import { chatHref } from "../../src/features/links/logic";
 
 /**
  * The phone's thread screen (a channel's thread, a forum post's, an alert's: all the same screen, `chatHref(channel,
@@ -22,7 +22,6 @@ import { chatScreenSource } from "./chat-screen-source";
  * shared one (`applyChannelEvent`, `applyReceiptEvent`): the row is the thread's, and its answer never marks the root.
  */
 
-const source = (path: string) => Bun.file(new URL(`../../src/${path}`, import.meta.url).pathname).text();
 const wake = { channelId: "c1", agentId: "nicole", runId: "wake-1" };
 const thinking = (threadId: string) => ({ type: "agent.thinking", ...wake, threadId, external: true }) as ChannelEvent;
 /** Which runs a screen shows, as `useChatData` filters them. */
@@ -46,10 +45,16 @@ test("the thread screen shows its row and the channel's doesn't; asked in the ch
   expect(stoppableInLine([row])).toEqual([]);
 });
 
-test("the screen filters by thread, and the forum and alerts open the post's thread on that same screen", async () => {
-  expect(chatScreenSource()).toContain("r.threadId === threadId : inMainTimeline(r, topIds)");
-  expect(await source("features/chat/Forum.tsx")).toContain("router.push(chatHref(channel, id))");
-  expect(await source("features/chat/Alerts.tsx")).toContain("router.push(chatHref(channel, row.m.id))");
+test("a forum post's or an alert's thread opens the thread screen, which shows the row; other threads don't", () => {
+  // The forum and the alerts list open a post's thread with `chatHref(channel, id)`: the thread screen of that root.
+  const href = chatHref("c1", "root");
+  expect(href).toBe("/chat/c1?thread=root");
+  const threadId = new URL(href, "https://app.example.com").searchParams.get("thread");
+  const runs = Object.values(applyChannelEvent(emptyStreams, thinking("root")).runs);
+  expect(shown(runs, threadId, new Set()).map((r) => r.runId)).toEqual(["wake-1"]);
+  expect(
+    shown(runs, new URL(chatHref("c1", "elsewhere"), "https://app.example.com").searchParams.get("thread"), new Set()),
+  ).toEqual([]);
 });
 
 test("receipts in a thread: the reply that woke it reads answering, then answered; the root never reads it", () => {
