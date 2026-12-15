@@ -70,9 +70,10 @@ export interface VoiceService {
   hasCall(orgId: string, callId: string): Promise<boolean>;
   /** Ends the call for everyone. `gone`: the service had no such room. */
   endCall(orgId: string, callId: string): Promise<"ended" | "gone">;
-  voices(): Promise<VoiceWord[]>;
-  /** A short sample of a voice (`audio/mpeg`); null when the service has no such voice. */
-  preview(voiceId: string, lang: string): Promise<{ body: ArrayBuffer; contentType: string } | null>;
+  /** The voices a workspace's agents can have: the service may give each workspace its own engine and list. */
+  voices(orgId: string): Promise<VoiceWord[]>;
+  /** A short sample of a voice as that workspace's agents would sound (`audio/mpeg`); null when there is no such voice. */
+  preview(orgId: string, voiceId: string, lang: string): Promise<{ body: ArrayBuffer; contentType: string } | null>;
 }
 
 const TIMEOUT_MS = 5000;
@@ -149,11 +150,12 @@ export function createVoiceService(options: {
       if (!res.ok) throw new VoiceServiceError(`voice service end call: ${res.status}`, res.status);
       return "ended";
     },
-    voices: () => json("GET", "/v1/voices"),
-    async preview(voiceId, lang) {
+    voices: (orgId) => json("GET", "/v1/voices", { orgId }),
+    async preview(orgId, voiceId, lang) {
       const res = await send(
         "GET",
         `/v1/voices/${encodeURIComponent(voiceId)}/preview?lang=${encodeURIComponent(lang)}`,
+        { orgId },
       );
       if (res.status === 404) return null;
       if (!res.ok) throw new VoiceServiceError(`voice service preview: ${res.status}`, res.status);
@@ -231,7 +233,7 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
       return had ? "ended" : "gone";
     },
     voices: async () => words,
-    preview: async (voiceId) =>
+    preview: async (_orgId, voiceId) =>
       words.some((w) => w.id === voiceId)
         ? { body: new Uint8Array([0xff, 0xfb]).buffer, contentType: "audio/mpeg" }
         : null,
