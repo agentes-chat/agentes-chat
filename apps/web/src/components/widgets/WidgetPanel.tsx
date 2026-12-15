@@ -6,6 +6,8 @@ import {
   useUpdateWidget,
   useWidget,
   widgetCardStatus,
+  widgetLookWords,
+  widgetPressText,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { upcomingAt, whenAt } from "@agenteschat/client/lib/format";
@@ -17,6 +19,7 @@ import {
   DialogBody,
   DialogFooter,
   Icon,
+  InfoHint,
   InlineName,
   Input,
   Locked,
@@ -24,10 +27,12 @@ import {
   Spinner,
   Switch,
   WidgetCard,
+  type WidgetColor,
+  WidgetLookPicker,
 } from "@agenteschat/ui";
 import { WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
 import type { TFunction } from "i18next";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useSent } from "@/components/EditInPlace";
@@ -213,6 +218,7 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
         locale={i18n.language}
         {...parts}
       />
+      {widget.canEdit && <LookSection orgId={orgId} widget={widget} color={color} />}
       <HowItUpdates orgId={orgId} widget={widget} name={name} now={now} />
       <section className="wd__sec" aria-label={t("widgets.panel.history")}>
         <h3>{t("widgets.panel.history")}</h3>
@@ -228,6 +234,38 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
       </section>
       {widget.canEdit && <AskChange orgId={orgId} widget={widget} name={name} />}
     </>
+  );
+}
+
+/**
+ * Its look (ADR 0310 §1), for whoever edits it: Standard or a ground, then its type and texture, each saved as it is
+ * picked and shown at once on the card above (a refusal puts the last one back and says why). Once a person picks
+ * it, its agent keeps it (§2). What a look does on a board is behind the ⓘ.
+ */
+function LookSection({ orgId, widget, color }: { orgId: string; widget: WidgetDetail; color: WidgetColor }) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const update = useUpdateWidget(orgId);
+  const words = useMemo(() => widgetLookWords(t), [t]);
+  const label = t("widgets.look.label");
+  return (
+    <section className="wd__sec" aria-label={label}>
+      <h3 className="ac-hintline">
+        <span>{label}</span>
+        <InfoHint name={t("common.about", { label })}>{t("widgets.look.hint")}</InfoHint>
+      </h3>
+      <WidgetLookPicker
+        look={widget.look ?? null}
+        color={color}
+        words={words}
+        onChange={(look) =>
+          update.mutate(
+            { widgetId: widget.id, look },
+            { onError: (e) => toast.show(errorText(t, e, i18n.language), "error") },
+          )
+        }
+      />
+    </section>
   );
 }
 
@@ -399,7 +437,10 @@ function AlertEdit({
   );
 }
 
-/** One update in the history: when, and what it showed, alerted, changed, or why it failed. */
+/**
+ * One update in the history: when, and what it showed, alerted, changed, or why it failed; a person's press on a
+ * custom widget says who pressed what (ADR 0310 §5).
+ */
 function HistoryRow({ update, name, now }: { update: WidgetUpdate; name: string; now: number }) {
   const { t, i18n } = useTranslation();
   const failed = update.status === "failed";
@@ -408,7 +449,11 @@ function HistoryRow({ update, name, now }: { update: WidgetUpdate; name: string;
       <div className="wd__row">
         <time dateTime={update.at}>{whenAt(t, i18n.language, update.at, new Date(now))}</time>
         <span className="wd__grow" data-tone={failed ? "warn" : undefined}>
-          {failed ? historyFailure(t, update, name) : plainInline(update.summary ?? "") || t("widgets.panel.updated")}
+          {failed
+            ? historyFailure(t, update, name)
+            : update.press
+              ? widgetPressText(t, update.press)
+              : plainInline(update.summary ?? "") || t("widgets.panel.updated")}
           {update.alert && <small>{t("widgets.panel.alerted", { text: update.alert })}</small>}
           {update.change && <small>{t("widgets.panel.changed", { text: update.change })}</small>}
         </span>
