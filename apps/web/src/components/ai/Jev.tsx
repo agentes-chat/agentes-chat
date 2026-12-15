@@ -47,7 +47,7 @@ import { OpenPage, Step, StepTitle } from "./AddAccountFlow";
 /*
  * Who picks the agents for a message nobody mentioned (ADR 0074), and Jev on a self-hosted server (ADR 0073):
  * Settings › AI accounts says who picks now, and the installation's owner sets up Jev's key under it, paid at
- * TypeSafe or through OpenRouter (§9), or in its place Clef on Cloudflare or a server of the owner's own (ADR 0310).
+ * TypeSafe or through OpenRouter (§9), or in its place Clef on Cloudflare or a server of the owner's own (ADR 0314).
  * The setup asks for the same key once, with the same steps.
  */
 
@@ -65,7 +65,7 @@ const LOCAL_MODEL = "clef";
 
 /** Where Jev is called and paid: TypeSafe itself, or OpenRouter with an OpenRouter key. */
 type JevVia = NonNullable<JevKey["via"]>;
-/** Every row of the chooser: Jev where it is paid, or another server that answers its questions (ADR 0310). */
+/** Every row of the chooser: Jev where it is paid, or another server that answers its questions (ADR 0314). */
 type JevChoice = JevVia | "cloudflare" | "local";
 /** What Jev costs (US$): per million tokens it reads, and about one pick of who answers. */
 const JEV_PRICE = 0.042;
@@ -232,7 +232,7 @@ export function JevSteps({
 }
 
 /**
- * Another server in Jev's place (ADR 0310): Clef on a Cloudflare account (its account ID and a token), or a server of
+ * Another server in Jev's place (ADR 0314): Clef on a Cloudflare account (its account ID and a token), or a server of
  * the owner's own that speaks Jev's API (its address and model). The shapes are checked here, the server checks the
  * rest with one tiny call before it keeps anything.
  */

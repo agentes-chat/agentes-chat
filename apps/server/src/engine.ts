@@ -303,7 +303,7 @@ export function buildEngine(o: EngineOptions) {
       skillAfter: config.LEARN_SKILL_AFTER,
     },
   };
-  // Who answers Jev's questions (ADR 0310): TypeSafe's Jev, or Cloudflare's Clef on Workers AI or a local server.
+  // Who answers Jev's questions (ADR 0314): TypeSafe's Jev, or Cloudflare's Clef on Workers AI or a local server.
   const jev = jevEndpoint({
     provider: config.JEV_PROVIDER ?? "typesafe",
     baseURL: config.JEV_BASE_URL,
@@ -312,7 +312,7 @@ export function buildEngine(o: EngineOptions) {
     visionModel: config.JEV_VISION_MODEL,
   });
   // The installation's Jev key (ADR 0073): `TYPESAFE_API_KEY`, else the one its owner adds in Settings, where the owner
-  // may choose Clef or a server of their own instead (ADR 0310). Cloudflare's token from the environment, and a local
+  // may choose Clef or a server of their own instead (ADR 0314). Cloudflare's token from the environment, and a local
   // server needs none. Every call asks the key who answers.
   const jevKey = createJevKey({
     db,

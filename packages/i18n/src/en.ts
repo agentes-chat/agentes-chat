@@ -12658,7 +12658,7 @@ export const en = {
       local: "Your own server",
       localText: "Ollama or any server that speaks Jev's API.",
     },
-    /** Clef on Workers AI in Jev's place (ADR 0310): its steps and its lines once saved. */
+    /** Clef on Workers AI in Jev's place (ADR 0314): its steps and its lines once saved. */
     cloudflare: {
       token: "Create a Cloudflare API token",
       tokenHint: "With the **Workers AI** permission. Clef is billed by Cloudflare, on your account.",
@@ -12671,7 +12671,7 @@ export const en = {
       invalid: "Cloudflare didn't accept this token. Change it to turn Clef back on.",
       envInvalid: "Cloudflare didn't accept this token. Change it in this server's settings (`CLOUDFLARE_API_TOKEN`).",
     },
-    /** A server of the owner's own in Jev's place (ADR 0310): any that speaks Jev's API, Ollama with Clef for one. */
+    /** A server of the owner's own in Jev's place (ADR 0314): any that speaks Jev's API, Ollama with Clef for one. */
     local: {
       run: "Run a server that speaks Jev's API",
       runHint: "With Ollama, `ollama pull clef` on a computer this server can reach.",

@@ -143,7 +143,7 @@ export function createJevJudge(options: {
   /** Read on every call (`jev-key.ts`): without one it throws `JevOffError`. */
   key: JevKeySource;
   gateway: Pick<ModelGateway, "recordExternalUsage">;
-  /** Who answers when the key doesn't say (TypeSafe's Jev by default, ADR 0310), and its models. */
+  /** Who answers when the key doesn't say (TypeSafe's Jev by default, ADR 0314), and its models. */
   endpoint?: JevEndpoint;
   model?: string;
   timeoutMs?: number;

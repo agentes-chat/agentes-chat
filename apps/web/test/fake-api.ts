@@ -2067,7 +2067,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       saveJev: async (input) => {
         log("system.saveJev", input);
         if (!state.jev) throw new ApiError(404, "not_found", "Not found");
-        // Another server in Jev's place (ADR 0310): a Cloudflare token's verdict by the token, a server of one's own
+        // Another server in Jev's place (ADR 0314): a Cloudflare token's verdict by the token, a server of one's own
         // that answers unless its address is in the verdicts.
         if (typeof input !== "string" && "provider" in input) {
           const cloudflare = input.provider === "cloudflare";

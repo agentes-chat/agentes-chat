@@ -292,7 +292,7 @@ export interface JobDeps extends RunExecutorDeps {
     mentionThreshold?: number;
     /** Replaces the core small-model step (e.g. an optional external classifier). */
     strategy?: RouterStrategy;
-    /** Jev (or Clef, ADR 0310) as the chain's first step (the installation's, never per org). TypeSafe's by default. */
+    /** Jev (or Clef, ADR 0314) as the chain's first step (the installation's, never per org). TypeSafe's by default. */
     jev?: { key: JevKeySource; timeoutMs?: number; fetch?: typeof fetch; endpoint?: JevEndpoint };
     /**
      * The author's own plan as a step (ADR 0074 §3): the computers it picks on, and this server's address. Off

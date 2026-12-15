@@ -496,7 +496,7 @@ export const envVars = {
   JEV_PROVIDER: {
     schema: z.enum(["typesafe", "cloudflare", "local"]).optional(),
     description:
-      "Who answers Jev's questions (ADR 0310): `typesafe` (TypeSafe's Jev, with `TYPESAFE_API_KEY` or the key in Settings), `cloudflare` (Cloudflare's Clef on Workers AI, which speaks Jev's API: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`) or `local` (a server of your own that answers `POST /v1/systemone`, such as Clef on Ollama: `JEV_BASE_URL`, no key, nothing leaves your network). Unset: the installation's owner chooses in Settings › AI accounts, TypeSafe's Jev until then. Set to `cloudflare` or `local`, Settings shows it read-only.",
+      "Who answers Jev's questions (ADR 0314): `typesafe` (TypeSafe's Jev, with `TYPESAFE_API_KEY` or the key in Settings), `cloudflare` (Cloudflare's Clef on Workers AI, which speaks Jev's API: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`) or `local` (a server of your own that answers `POST /v1/systemone`, such as Clef on Ollama: `JEV_BASE_URL`, no key, nothing leaves your network). Unset: the installation's owner chooses in Settings › AI accounts, TypeSafe's Jev until then. Set to `cloudflare` or `local`, Settings shows it read-only.",
     section: "Agents",
   },
   JEV_BASE_URL: {

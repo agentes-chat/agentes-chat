@@ -2005,7 +2005,7 @@ tokens read, about US$ 0.0001 per routed message. An OpenRouter key (`sk-or-…`
 Jev, called and billed through OpenRouter at the same price, and the open workspace's OpenRouter key
 can turn it on with one press. Without it, see https://agentes.chat/docs/jev#without.
 
-**Clef instead of Jev.** Cloudflare's Clef answers the same questions (ADR 0310). The owner can pick it
+**Clef instead of Jev.** Cloudflare's Clef answers the same questions (ADR 0314). The owner can pick it
 in **Settings → AI and usage**, under Jev: **Clef on Cloudflare** asks for the account ID and an API token,
 **Your own server** for an address and a model, each checked with one call before it is kept. Or set it
 in the environment, which then wins and leaves the card read-only. To keep them on your

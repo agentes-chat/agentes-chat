@@ -84,10 +84,10 @@ const chosen = (row: string) => async () => {
   await userEvent.click(await box.findByRole("radio", { name: new RegExp(`^${row}`) }, { timeout: 5000 }));
 };
 
-/** Clef on Cloudflare chosen: a token's steps, then the account ID and the token (ADR 0310). */
+/** Clef on Cloudflare chosen: a token's steps, then the account ID and the token (ADR 0314). */
 export const SetUpCloudflare: StoryObj = screen(PATH, { state: jev(off), play: chosen("Clef on Cloudflare") });
 
-/** A server of one's own chosen: its address and model, Ollama's filled in (ADR 0310). */
+/** A server of one's own chosen: its address and model, Ollama's filled in (ADR 0314). */
 export const SetUpOwnServer: StoryObj = screen(PATH, { state: jev(off), play: chosen("Your own server") });
 
 /** Clef on a Cloudflare account: the token's last 4, the model and this month's use. */

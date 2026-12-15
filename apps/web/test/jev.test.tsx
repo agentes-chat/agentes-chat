@@ -513,7 +513,7 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
   });
 });
 
-describe("another server in Jev's place (ADR 0310)", () => {
+describe("another server in Jev's place (ADR 0314)", () => {
   const ACCOUNT = "0123456789abcdef0123456789abcdef";
   const radio = (name: string) => within(card()).getByRole("radio", { name: new RegExp(`^${name}`) });
   const input = (label: string) => within(card()).getByLabelText(label) as HTMLInputElement;

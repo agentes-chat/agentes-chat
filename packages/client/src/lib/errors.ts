@@ -428,7 +428,7 @@ const KNOWN = {
   human_check_blocked: "errors.humanCheckBlocked",
   // TypeSafe refused the key pasted for Jev: said under its field, nothing kept.
   jev_key_invalid: "jev.steps.invalid",
-  // Another server in Jev's place (ADR 0310): a field that can't be what it names, or a server that didn't answer.
+  // Another server in Jev's place (ADR 0314): a field that can't be what it names, or a server that didn't answer.
   jev_server_invalid: "jev.server.invalid",
   jev_server_unreachable: "jev.server.unreachable",
   // GIPHY refused the key pasted for GIFs (ADR 0091): said under its field, nothing kept.

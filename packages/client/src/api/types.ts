@@ -114,7 +114,7 @@ export interface ProblemReportSendInput {
 export interface JevKey {
   /** `env`: `TYPESAFE_API_KEY` or `JEV_PROVIDER`, read-only here. `settings`: chosen in Settings. Null: none. */
   source: "env" | "settings" | null;
-  /** Who answers Jev's questions (ADR 0310): TypeSafe's Jev, Cloudflare's Clef, or a server of the installation's own. */
+  /** Who answers Jev's questions (ADR 0314): TypeSafe's Jev, Cloudflare's Clef, or a server of the installation's own. */
   provider: JevProvider;
   /** Who the key is from on TypeSafe's Jev: called and paid through TypeSafe, or through OpenRouter. Null: no key. */
   via: "typesafe" | "openrouter" | null;
@@ -134,7 +134,7 @@ export type JevProvider = "typesafe" | "cloudflare" | "local";
 
 /**
  * Who answers Jev's questions: a key pasted (TypeSafe's or OpenRouter's), the workspace's own OpenRouter key,
- * Cloudflare's Clef, or a server of the installation's own (ADR 0310).
+ * Cloudflare's Clef, or a server of the installation's own (ADR 0314).
  */
 export type JevKeyInput =
   | string

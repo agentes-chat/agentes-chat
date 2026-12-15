@@ -39,7 +39,7 @@ const OPENROUTER_HEADERS = { "HTTP-Referer": "https://agentes.chat", "X-OpenRout
 
 export interface JevKeyView {
   source: "env" | "settings" | null;
-  /** Who answers Jev's questions now (ADR 0310): TypeSafe's Jev (directly or through OpenRouter), or another server. */
+  /** Who answers Jev's questions now (ADR 0314): TypeSafe's Jev (directly or through OpenRouter), or another server. */
   provider: JevProvider;
   /** Who the key is from, on TypeSafe's Jev. Null: no key, a saved one this server can't open, or another provider. */
   via: JevVia | null;
@@ -53,7 +53,7 @@ export interface JevKeyView {
 }
 
 /**
- * Another server for Jev's questions, chosen in Settings (ADR 0310): Cloudflare's Clef on Workers AI, or a server of
+ * Another server for Jev's questions, chosen in Settings (ADR 0314): Cloudflare's Clef on Workers AI, or a server of
  * one's own that speaks Jev's API (Clef on Ollama, or any other decision model). Sealed in the key's own row.
  */
 export type JevServerChoice =
@@ -146,7 +146,7 @@ export function jevStateOf(status: number, body?: unknown, via: JevVia = "typesa
 }
 
 /**
- * Who answers Jev's questions (`JEV_PROVIDER`, ADR 0310): TypeSafe's Jev (directly or through OpenRouter, by the
+ * Who answers Jev's questions (`JEV_PROVIDER`, ADR 0314): TypeSafe's Jev (directly or through OpenRouter, by the
  * key), or Cloudflare's Clef, which speaks the same API (state, typed questions, calibrated answers), on Workers AI or
  * on a server of the installation's own (Ollama, or any server with `POST /v1/systemone`).
  */
@@ -338,7 +338,7 @@ const unreachableError = () =>
 const ACCOUNT_ID = /^[0-9a-f]{32}$/;
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 
-/** A saved row's plaintext: a key (TypeSafe or OpenRouter), or another server's choice as JSON (ADR 0310). */
+/** A saved row's plaintext: a key (TypeSafe or OpenRouter), or another server's choice as JSON (ADR 0314). */
 function savedChoice(plain: string): JevServerChoice | null {
   if (!plain.startsWith("{")) return null;
   const c = JSON.parse(plain) as JevServerChoice;

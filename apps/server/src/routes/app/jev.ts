@@ -24,7 +24,7 @@ const Jev = z
     }),
     provider: z.enum(["typesafe", "cloudflare", "local"]).openapi({
       description:
-        "Who answers Jev's questions (ADR 0310): TypeSafe's Jev, Cloudflare's Clef on Workers AI, or a server of the installation's own.",
+        "Who answers Jev's questions (ADR 0314): TypeSafe's Jev, Cloudflare's Clef on Workers AI, or a server of the installation's own.",
     }),
     via: z.enum(["typesafe", "openrouter"]).nullable().openapi({
       description:
@@ -122,7 +122,7 @@ export function jevRoutes(deps: AppDeps) {
       path: "/jev",
       tags,
       summary: "Choose who answers Jev's questions: a key, or another server",
-      description: `${notFound} A TypeSafe key, an OpenRouter key (pasted, or the workspace's own) that calls the same Jev through OpenRouter, Cloudflare's Clef on Workers AI, or a server of the installation's own (ADR 0310). Each replaces the others. Checked first: a refused key or token is not stored (422 \`jev_key_invalid\`), nor a server that doesn't answer (422 \`jev_server_unreachable\`), nor an account ID, address or model that can't be one (422 \`jev_server_invalid\`). 409 \`jev_key_env\` while \`TYPESAFE_API_KEY\` or \`JEV_PROVIDER\` decides. Recorded in every workspace's audit log, with the key's last 4 characters.`,
+      description: `${notFound} A TypeSafe key, an OpenRouter key (pasted, or the workspace's own) that calls the same Jev through OpenRouter, Cloudflare's Clef on Workers AI, or a server of the installation's own (ADR 0314). Each replaces the others. Checked first: a refused key or token is not stored (422 \`jev_key_invalid\`), nor a server that doesn't answer (422 \`jev_server_unreachable\`), nor an account ID, address or model that can't be one (422 \`jev_server_invalid\`). 409 \`jev_key_env\` while \`TYPESAFE_API_KEY\` or \`JEV_PROVIDER\` decides. Recorded in every workspace's audit log, with the key's last 4 characters.`,
       security,
       request: { body: body(ApiKey) },
       responses: {

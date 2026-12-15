@@ -449,7 +449,7 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
   });
 });
 
-describe("Clef behind Jev's questions (ADR 0310)", () => {
+describe("Clef behind Jev's questions (ADR 0314)", () => {
   const noul = {
     type: "noul" as const,
     instructions: "Is it ok?",
@@ -534,7 +534,7 @@ describe("Clef behind Jev's questions (ADR 0310)", () => {
   });
 });
 
-describe("another server chosen in Settings (ADR 0310)", () => {
+describe("another server chosen in Settings (ADR 0314)", () => {
   /** A server that answers every call with `status`, recording where each went and with what. */
   function decisions(status = 200) {
     const seen: { url: string; auth: string | null; model: unknown }[] = [];

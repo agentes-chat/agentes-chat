@@ -26,7 +26,7 @@ import {
 
 /**
  * TypeSafe Jev (System One) as a router strategy (docs/adr/0013-router.md), or Cloudflare's Clef, which speaks the
- * same API (`JEV_PROVIDER`, ADR 0310): one decision request (`POST https://api.typesafe.ai/v1/systemone`) with the
+ * same API (`JEV_PROVIDER`, ADR 0314): one decision request (`POST https://api.typesafe.ai/v1/systemone`) with the
  * conversation as `state` and, in parallel, one Noul per candidate ("should
  * <agent> answer?"), a Noul for "does this need any agent?", and, with two or
  * more candidates, a Noul for "is it for every agent?", a Choice over the
@@ -42,7 +42,7 @@ import {
  */
 export interface JevUsage {
   orgId: string;
-  /** Who answered (ADR 0310). */
+  /** Who answered (ADR 0314). */
   provider: JevProvider;
   model: string;
   inputTokens: number;
