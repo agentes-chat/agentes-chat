@@ -10,6 +10,7 @@ import {
   decideExternalApproval,
   postPersonMessage,
   recordWakes,
+  reviseMessage,
 } from "../src";
 import { APPROVAL_DECISION } from "../src/agent-hub/operation-store";
 import { expireOperation, handleOperation } from "../src/agent-hub/operations";
@@ -42,7 +43,7 @@ async function fixture(decision: "approve" | "allow" = "approve", thread?: () =>
   const p = await authenticateExternalAgent(db, `Bearer ${made.token}`);
   if (!p) throw new Error("Missing principal");
   const threadId = thread ? await thread() : null;
-  const { id: messageId } = await postPersonMessage({ db, pubsub }, userId, orgId, channelId, {
+  const { id: messageId, createdAt } = await postPersonMessage({ db, pubsub }, userId, orgId, channelId, {
     body: "@cases prepare a reply",
     ...(threadId ? { threadId } : {}),
   });
@@ -110,7 +111,7 @@ async function fixture(decision: "approve" | "allow" = "approve", thread?: () =>
       operation_id: key.operationId,
       decision,
     });
-  return { db, p, run, create, card, decide, input, key, deps, roleId, channelId };
+  return { db, p, run, create, card, decide, input, key, deps, roleId, channelId, createdAt };
 }
 
 test("private approval binds the requester, exact text and destination, with one claim and an idempotent receipt", async () => {
@@ -156,6 +157,70 @@ test("private approval binds the requester, exact text and destination, with one
   expect(record?.payload).toBeNull();
   expect(JSON.stringify(await db.select().from(schema.auditLog))).not.toContain("Exact **reply**");
 });
+
+test.each([false, true])(
+  "editing expires the preview and only a fresh request can be approved (approved: %s)",
+  async (approved) => {
+    const { db, p, run, create, card, decide, input, key, deps, channelId, createdAt } = await fixture();
+    await create();
+    if (approved) await decide();
+    const { orgId, agentId } = key;
+    const body = "@cases amend the reply";
+    await reviseMessage(f, f.owner.id, orgId, input.message_id, {
+      body,
+      version: createdAt,
+      attachments: [],
+      notify: true,
+    });
+    expect((await card()).status).toBe("expired");
+    expect((await run("get")).body.state).toBe("expired");
+    await expect(run("claim")).rejects.toThrow();
+    await expect(decide()).rejects.toThrow();
+
+    const operationId = crypto.randomUUID();
+    const propose = (args: unknown) => handleOperation(deps, p, "create", operationId, args);
+    await expect(propose({ ...input, operation_id: operationId })).rejects.toThrow();
+    const { id: messageId } = await postPersonMessage(deps, f.owner.id, orgId, channelId, { body });
+    const [wakeId] = await db.transaction((tx) =>
+      recordWakes(tx, {
+        orgId,
+        agentId,
+        wakes: [{ messageId, channelId, threadRootId: null, reason: "mention" }],
+        hop: 1,
+        stretchId: null,
+      }),
+    );
+    const updated = {
+      ...input,
+      operation_id: operationId,
+      message_id: messageId,
+      wake_id: wakeId,
+      arguments: { ...input.arguments, text: "revised action" },
+    };
+    for (const response of await Promise.all([propose(updated), propose(updated)]))
+      expect(response.body.state).toBe("pending_approval");
+    const cards = await db
+      .select()
+      .from(schema.externalApprovals)
+      .where(eq(schema.externalApprovals.operationId, operationId));
+    expect(cards).toHaveLength(1);
+    if (!cards[0]) throw new Error("Missing revised preview");
+    const [preview] = await db.select().from(schema.messages).where(eq(schema.messages.id, cards[0].messageId));
+    if (!preview) throw new Error("Missing preview message");
+    expect(JSON.parse((preview.meta.approval as { preview: string }).preview).arguments).toEqual(updated.arguments);
+    await decideExternalApproval(deps, {
+      orgId,
+      channelId,
+      userId: f.owner.id,
+      messageId: cards[0].messageId,
+      operation_id: operationId,
+      decision: "approve",
+    });
+    const claim = () => handleOperation(deps, p, "claim", operationId, {});
+    const claims = await Promise.allSettled([claim(), claim()]);
+    expect(claims.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+  },
+);
 
 test("a role revoked after approval cannot execute", async () => {
   const { db, run, create, decide, roleId } = await fixture();
