@@ -423,8 +423,11 @@ const RARE_GROUP = "more";
  */
 export const DASHBOARD_TOOLS: ReadonlySet<string> = new Set([
   "list_dashboards",
+  "read_widget",
   "create_dashboard",
   "create_widget",
+  "edit_widget",
+  "refresh_widget",
   "share_dashboard",
 ]);
 const DASHBOARD_GROUP = "dashboards";
@@ -675,7 +678,7 @@ export function compactSchema(schema: JsonSchema) {
 /** How a person gets a connector the agent lacks, with the place in the app. */
 export const HOW_TO_GET: Record<MissingConnector["state"], (label: string) => string> = {
   not_connected: (label) =>
-    `Not connected in this workspace: an admin connects it in ${place("connectors_browse")}, under ${label}.`,
+    `Not connected in this workspace: an admin connects it in ${place("app_store")}, under ${label}.`,
   not_given: () =>
     `Connected in this workspace but not given to you: an admin gives you access on your page, in ${place("agent_access")}.`,
   unavailable: () => "Not available on this installation: whoever runs the installation has to turn it on first.",

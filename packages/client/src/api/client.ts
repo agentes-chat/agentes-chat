@@ -114,7 +114,10 @@ import type {
   ApprovalRule,
   ApprovalsLevel,
   AppsList,
+  ArchiveChoices,
   ArchivedChannel,
+  ArchiveHandover,
+  ArchiveImpact,
   Artifact,
   ArtifactAccess,
   ArtifactContent,
@@ -909,8 +912,11 @@ export interface ApiClient {
     usageReport(orgId: string, since?: string): Promise<UsageReport>;
     /** Every plan account by computer and the API per agent, this month (ADR 0063). */
     planUsage(orgId: string): Promise<OrgPlanUsage>;
-    /** Configurações › IA e uso › Uso (ADR 0296): will the AI last until it renews, and a period's use. */
-    usageOverview(orgId: string, period?: UsageOverviewPeriod): Promise<UsageOverview>;
+    /**
+     * Configurações › IA e uso › Uso (ADR 0296): will the AI last until it renews, and a period's use; `account` (a
+     * `sources` key) narrows it to one account, null or absent is every one.
+     */
+    usageOverview(orgId: string, period?: UsageOverviewPeriod, account?: string | null): Promise<UsageOverview>;
     /** Uso › Pessoas (ADR 0141): each person's use, their limit and what they do now (`view_usage`). */
     peopleUsage(orgId: string, period?: { since?: string; until?: string }): Promise<PeopleUsage>;
     /** Where the CSV of `peopleUsage` downloads from, one row per person per day. */
@@ -1043,7 +1049,10 @@ export interface ApiClient {
     closeSetup(orgId: string, agentId: string): Promise<Agent>;
     /** The mailboxes saving `audience` would take from it (others gave them), taking nothing: ask before widening. */
     mailLoss(orgId: string, agentId: string, audience: AgentAudience): Promise<ForeignMailbox[]>;
-    archive(orgId: string, agentId: string): Promise<void>;
+    /** With `choices` (the archive dialog), other agents take over what depends on it; without, an older server's way. */
+    archive(orgId: string, agentId: string, choices?: ArchiveChoices): Promise<ArchiveHandover | null>;
+    /** What depends on it, for the archive dialog (who manages it). */
+    archiveImpact(orgId: string, agentId: string): Promise<ArchiveImpact>;
     /** An archived agent back in the team (who manages agents); never a deleted one. */
     unarchive(orgId: string, agentId: string): Promise<void>;
     /** Deletes it for good (ADR 0082): owners and admins, archived or not. */

@@ -8,7 +8,7 @@ import { activityText, toolActivity } from "@agenteschat/client/lib/activity";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createI18n } from "@/i18n";
 import { setNavigateAway } from "@/lib/navigate";
-import { connectorDialog, toastAction, toasts } from "./catalog";
+import { connectorDialog, finishWho, toastAction, toasts } from "./catalog";
 import { ADA_ID, ATLAS_ID, createFakeApi, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { SEVERAL_SKILLS } from "./fakes/skills";
 import { proceed, startAs } from "./new-agent-flow";
@@ -860,7 +860,7 @@ describe("installing from GitHub: private repositories", () => {
     const { dialog } = await openInstall(none);
     await install(dialog(), CONTOSO);
     expect(dialog().textContent).toContain(
-      "contoso/skills parece privado ou não existe. Peça a quem administra os conectores para conectar o GitHub.",
+      "contoso/skills parece privado ou não existe. Peça a quem administra os aplicativos para conectar o GitHub.",
     );
     expect(within(dialog()).queryByRole("button", { name: "Conectar o GitHub" })).toBeNull();
     cleanup();
@@ -869,7 +869,7 @@ describe("installing from GitHub: private repositories", () => {
     const { dialog: again } = await openInstall(asMember());
     await install(again(), "https://github.com/acme/secret");
     expect(again().textContent).toContain(
-      "acme/secret parece privado ou não existe. O GitHub conectado também não chega a ele. Peça a quem administra os conectores para liberar o acesso.",
+      "acme/secret parece privado ou não existe. O GitHub conectado também não chega a ele. Peça a quem administra os aplicativos para liberar o acesso.",
     );
     expect(within(again()).queryByRole("button", { name: "Conectar o GitHub" })).toBeNull();
   });
@@ -951,7 +951,8 @@ describe("installing from GitHub: private repositories", () => {
     });
     await settle(8);
     expect(calls(state, "skills.import").map((c) => c[0])).toEqual([{ url: folder, list: true }]);
-    // Signing in ends as anywhere else: one notice, its Adjust there for what GitHub does and who uses it.
+    // Signing in ends as anywhere else: who uses it, then one notice, its Adjust there for what GitHub does.
+    await finishWho();
     expect(toasts().some((t) => t.startsWith("GitHub conectado."))).toBe(true);
     await finishConnecting();
     const dialog = screen().getByRole("dialog", { name: "Trazer de um link do GitHub" });

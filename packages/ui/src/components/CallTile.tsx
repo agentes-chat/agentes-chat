@@ -3,6 +3,7 @@ import { workAuraColors } from "../agent/aura";
 import type { AgentColorName } from "../agent/engine.js";
 import { cx } from "../cx";
 import { Icon } from "../icons/Icon";
+import { PixelSpinner } from "./PixelSpinner";
 
 /** What an agent in a call is doing, for its chip: people get none. */
 export type CallTileState = "listening" | "thinking" | "speaking" | "joining";
@@ -18,7 +19,7 @@ export interface CallTileProps extends HTMLAttributes<HTMLDivElement> {
   video?: ReactNode;
   /** An agent's state, for its chip's mark and the joining look (the face waits, dimmed). */
   state?: CallTileState;
-  /** The chip's words ("Listening", "Ada will join in a moment"). */
+  /** The chip's words ("Ada will join in a moment"). */
   chip?: string;
   /** Speaking now: a ring round the tile in `color`'s tones. */
   speaking?: boolean;
@@ -73,7 +74,12 @@ export function CallTile({
           )}
           <span className="ac-call-tile__who">{name}</span>
         </span>
-        {chip && <span className="ac-call-tile__chip">{chip}</span>}
+        {chip && (
+          <span className="ac-call-tile__chip">
+            {state === "thinking" && <PixelSpinner size={14} />}
+            {chip}
+          </span>
+        )}
       </div>
     </div>
   );

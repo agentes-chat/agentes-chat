@@ -599,6 +599,7 @@ export function createFakeHost(
       return () => layerListeners.delete(cb);
     },
     layerPainted: async () => {},
+    windowButton: async (button) => console.info("[fake] the window's button", button),
     siteGo: async (path) => {
       sitePaths.push(path);
       console.info("[fake] the site moves to", path);
@@ -679,6 +680,7 @@ export function createFakeHost(
       os: platform === "mac" ? "macos" : platform,
       arch: platform === "mac" ? "aarch64" : "x86_64",
       system: platform === "mac" ? "15.5" : null,
+      renderer: platform === "linux" ? "cpu" : "gpu",
       details:
         platform === "linux"
           ? `agentes.chat ${version} · Linux · Ubuntu 26.04 LTS · wayland (GNOME) · WebKitGTK 2.50.4 · Intel (i915) · CPU (chosen) · AppImage`

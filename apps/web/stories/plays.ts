@@ -1,7 +1,10 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /** Clicks the first button (or link) named `name` on the page, portals included. */
-export async function press(name: string | RegExp, role: "button" | "link" | "menuitem" | "tab" | "radio" = "button") {
+export async function press(
+  name: string | RegExp,
+  role: "button" | "link" | "menuitem" | "tab" | "radio" | "switch" = "button",
+) {
   const [target] = await within(document.body).findAllByRole(role, { name }, { timeout: 5000 });
   await userEvent.click(target as HTMLElement);
 }
@@ -18,7 +21,7 @@ export async function openMenu(name: string | RegExp) {
  * one taken on a slower machine did not.
  */
 export async function plateGone() {
-  await waitFor(() => expect(document.querySelector(".ac-msg--focus")).toBeNull(), { timeout: 5000 });
+  await waitFor(() => expect(document.querySelector("[data-message-focus]")).toBeNull(), { timeout: 5000 });
 }
 
 /**
