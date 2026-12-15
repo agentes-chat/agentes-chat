@@ -54,7 +54,7 @@ describe("a conversation's bar on iOS: back · pill · '…'", () => {
       moreBadge: 0,
       sides: ONE_A_SIDE,
       extraActions: 0,
-      orbit: false,
+      aura: false,
     });
     // Turns waiting for a computer the person may not open: its line still leads the menu (the line's sheet).
     expect(barLayout("menu", { ...REST, tasks: 0, computer: false, queue: 3 }).menu).toEqual(["tasks", "computer"]);
@@ -83,11 +83,11 @@ describe("a conversation's bar on iOS: back · pill · '…'", () => {
     expect(barLayout("menu", { ...channel, queue: 1 }).menu).toEqual(["search", "computer"]);
   });
 
-  test("only what waits on the reader rides on '…' (in amber); work shows as the rings on the face", () => {
+  test("only what waits on the reader rides on '…' (in amber); work shows as the ring on the face", () => {
     expect(barLayout("menu", { ...REST, you: 1 }).moreBadge).toBe(1);
-    expect(barLayout("menu", { ...REST, working: 1 })).toMatchObject({ moreBadge: 0, orbit: true });
+    expect(barLayout("menu", { ...REST, working: 1 })).toMatchObject({ moreBadge: 0, aura: true });
     // Turns waiting for the computer wait on no person: said in the menu, not on "…".
-    expect(barLayout("menu", { ...REST, queue: 3 })).toMatchObject({ moreBadge: 0, orbit: false });
+    expect(barLayout("menu", { ...REST, queue: 3 })).toMatchObject({ moreBadge: 0, aura: false });
   });
 });
 
@@ -101,7 +101,7 @@ describe("the bar before it, kept for the preview to compare", () => {
       moreBadge: 0,
       sides: null,
       extraActions: 1,
-      orbit: false,
+      aura: false,
     });
     // Turns waiting for the computer: its line takes the computer's place.
     expect(barLayout("today", { ...REST, tasks: 0, queue: 3 })).toMatchObject({
@@ -111,6 +111,8 @@ describe("the bar before it, kept for the preview to compare", () => {
     });
     // Tasks and turns waiting at once: both drawn counts side by side.
     expect(barLayout("today", { ...REST, queue: 3 }).lead).toEqual(["tasks", "queue"]);
+    // A task at work: the face wears its aura on this bar too, the tasks' count beside it with no orbit of its own.
+    expect(barLayout("today", { ...REST, working: 1 }).aura).toBe(true);
   });
 
   test("a link's layout is one of the two, the bar's own by default in the preview", () => {
@@ -127,7 +129,7 @@ describe("'…''s menu", () => {
     const rows = workRows(t, ["search", "tasks", "computer"], words, PRESSES);
     expect(rows.map((r) => [r.label, r.sub ?? null, r.sf, r.section])).toEqual([
       ["Search in this conversation", null, "magnifyingglass", "work"],
-      ["Tasks of Atlas", "1 waits for you", "checklist", "work"],
+      ["Atlas's tasks", "1 waits for you", "checklist", "work"],
       ["Computer", "You're using it", "laptopcomputer", "work"],
     ]);
     // While turns wait for the computer its row is the line, which opens the line's sheet (the way on to it inside),
@@ -146,7 +148,7 @@ describe("'…''s menu", () => {
     // (`STANDING` gives it no line) and the tasks only what waits on the reader.
     const calm = workRows(t, ["tasks", "computer"], { agent: "Atlas", you: 0, computer: null, queue: 0 }, PRESSES);
     expect(calm.map((r) => [r.label, r.sub ?? null])).toEqual([
-      ["Tasks of Atlas", null],
+      ["Atlas's tasks", null],
       ["Computer", null],
     ]);
     const pt = await translator("pt-BR");
@@ -166,7 +168,7 @@ describe("'…''s menu", () => {
       badge: { count: 1, tone: "amber" },
       accessibilityLabel: "Options, 1 waits for you",
     });
-    expect(more.menu?.map((m) => m.label)).toEqual(["Tasks of Atlas"]);
+    expect(more.menu?.map((m) => m.label)).toEqual(["Atlas's tasks"]);
     // Nothing waits: no badge, its own name.
     const calm = moreMenu({ t, label: "Options", work, options: [], waiting: 0, onPress: noop });
     expect(calm.badge).toBeUndefined();

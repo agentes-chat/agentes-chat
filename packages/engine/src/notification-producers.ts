@@ -32,7 +32,7 @@ import {
 import { maySql, type RolePermission } from "./permissions";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
-import { stretchCardOf } from "./stretch";
+import { stretchCardOf, stretchPausedGroup } from "./stretch";
 import { adminChannelSql, fileConversationReaderSql, taskReadersAmong } from "./task-access";
 
 /**
@@ -152,6 +152,13 @@ export const quietForPeople = (meta: Record<string, unknown>) =>
   isQuietNotice(meta) || Boolean(meta.workUpdate) || Boolean(meta.sayNow);
 
 /**
+ * A card of one of the agent's own flows that waits on a person (a question, an approval, a secret request): told by
+ * that flow, never as a message.
+ */
+export const waitsOnPerson = (meta: Record<string, unknown>) =>
+  Boolean(meta.questionId || meta.approvalId || meta.secretRequestId);
+
+/**
  * Job `notifications.message` (enqueued in the message's own statement):
  * people mentioned (`mention`), the other person of a DM (`dm`), the person
  * an agent answers (`agent_reply`, merged per conversation, ADR 0071), and
@@ -167,7 +174,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     .where(and(eq(messages.orgId, orgId), eq(messages.id, messageId)));
   if (!message || message.deletedAt) return;
   const meta = message.meta;
-  if (meta.questionId || meta.approvalId || meta.secretRequestId) return;
+  if (waitsOnPerson(meta)) return;
   // An agent's sticker or GIF after its own reply (ADR 0091) is silent: the reply already told whoever it was for.
   if (isMediaAfterReply(meta)) return;
   if (quietForPeople(meta)) return;
@@ -251,8 +258,12 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       orgId,
       userIds: [asker],
       kind: "agent_reply",
-      groupKey:
-        typeof workEnd === "string" ? `work_end:${workEnd}` : agentReplyGroup(message.channelId, message.threadId),
+      // A pause card is a row of its own, so it pushes even while the conversation's earlier answers sit unread.
+      groupKey: card
+        ? stretchPausedGroup(card.stretchId)
+        : typeof workEnd === "string"
+          ? `work_end:${workEnd}`
+          : agentReplyGroup(message.channelId, message.threadId),
       actor,
       source: { ...where, ...(label ? { label } : {}) },
       latest,
@@ -270,6 +281,12 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       .from(channelMembers)
       .where(and(eq(channelMembers.channelId, message.channelId), isNotNull(channelMembers.userId)));
     const to = others.flatMap((o) => (o.userId && o.userId !== authorUser ? [o.userId] : []));
+    // Sent for someone else: the inbox and the push name them, as the chat does, so it never reads as the agent's own.
+    const byUserId = (meta.agentDm as { byUserId?: unknown } | undefined)?.byUserId;
+    const [by] =
+      message.authorType === "agent" && typeof byUserId === "string" && byUserId
+        ? await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, byUserId))
+        : [];
     await notify(deps, {
       orgId,
       userIds: to,
@@ -277,7 +294,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       groupKey: unasked ? `${unaskedGroup(message.channelId)}${message.id}` : `dm:${message.id}`,
       actor,
       source: where,
-      latest,
+      latest: by?.name ? { ...latest, onBehalfOf: by.name } : latest,
     });
     return;
   }
@@ -1299,7 +1316,8 @@ export const dashboardProposalGroup = (dashboardId: string, at?: string) =>
 
 /**
  * A widget's alert condition was met (ADR 0135 §6): `userIds` (whoever set the alert, while they see the board) hear
- * the agent's words in "Waiting on you", one row per widget merging while open. Never in the chat.
+ * the agent's words as an unread notice (pushed with routines), one row per widget merging while unread. Nothing is
+ * asked of them, so never in "Waiting on you", and never in the chat.
  */
 export async function notifyWidgetAlert(
   deps: NotificationDeps,
@@ -1318,7 +1336,6 @@ export async function notifyWidgetAlert(
     userIds: input.userIds,
     kind: "widget_alert",
     groupKey: widgetAlertGroup(input.widgetId),
-    waiting: true,
     actor: agent(input.agentId),
     source: { dashboardId: input.dashboardId, widgetId: input.widgetId, agentId: input.agentId, label: input.title },
     latest: { title: input.title, text: notificationSnippet(input.text) },
@@ -1489,22 +1506,41 @@ export const resolveDeviceJoinRequest = (deps: NotificationDeps, orgId: string, 
 
 /** The share of a computer's workspace disk in use past which its admins hear it (ADR 0115). */
 export const DISK_WARN_USE = 0.85;
+/** The second line: almost nothing left before agents can't save anything. */
+export const DISK_LAST_USE = 0.95;
 /** Under this share the warning is armed again, so a disk hovering at the line doesn't notify on every report. */
 export const DISK_REARM_USE = 0.8;
 
 /**
- * A computer's disk passed `DISK_WARN_USE` (ADR 0115): who configures the workspace hears it, once each time it
- * crosses (the caller compares with the last report), since agents filling the shared folder fail together.
+ * The highest line (`DISK_WARN_USE`, `DISK_LAST_USE`) a disk crossed since it was last under `DISK_REARM_USE`, else 0,
+ * from the stored mark and the share in use now (none: the mark stays). A mark stored as `true` is the first line.
+ */
+export function diskWarnLevel(stored: boolean | number | undefined, use: number | undefined): number {
+  const was = stored === true ? DISK_WARN_USE : typeof stored === "number" ? stored : 0;
+  if (use === undefined) return was;
+  if (use < DISK_REARM_USE) return 0;
+  return Math.max(was, use >= DISK_LAST_USE ? DISK_LAST_USE : use >= DISK_WARN_USE ? DISK_WARN_USE : 0);
+}
+
+/**
+ * A computer's disk passed `DISK_WARN_USE` or `DISK_LAST_USE` (ADR 0115), once each time it crosses a line (the caller
+ * compares with the last report), since agents filling the shared folder fail together. Who connected a paired
+ * computer hears it, since it is theirs to clear, else who configures the workspace. The workspace's own Cloud computer
+ * (`managed`) opens Settings › Storage, where its disk shows.
  */
 export async function notifyComputerDiskFull(
   deps: NotificationDeps,
-  machine: { id: string; orgId: string; name: string },
+  machine: { id: string; orgId: string; name: string; kind: string; pairedByUserId: string | null },
   disk: { diskUse: number; diskFreeGb?: number },
   at: Date,
 ) {
+  const userIds =
+    machine.kind !== "managed" && machine.pairedByUserId
+      ? [machine.pairedByUserId]
+      : await adminsOf(deps, machine.orgId, "configure");
   await notify(deps, {
     orgId: machine.orgId,
-    userIds: await adminsOf(deps, machine.orgId, "configure"),
+    userIds,
     kind: "computer_disk_full",
     groupKey: `computer_disk_full:${machine.id}:${at.getTime()}`,
     source: { machineId: machine.id, label: machine.name },
@@ -1512,25 +1548,29 @@ export async function notifyComputerDiskFull(
       title: machine.name,
       diskUse: disk.diskUse,
       ...(disk.diskFreeGb === undefined ? {} : { diskFreeGb: disk.diskFreeGb }),
+      ...(machine.kind === "managed" ? { storage: true } : {}),
     },
   });
+  return userIds;
 }
 
 /**
  * A computer said it has no Google Chrome for its agents' browsers (ADR 0133: a runner that updated itself drives the
  * computer's own Chrome): who connected it hears it, since it is theirs to install, else who configures the workspace.
- * Once each time it goes missing (the caller compares with the last `hello`).
+ * Once each time it goes missing (the caller compares with the last `hello`), and once a day while an agent's browser
+ * fails on it for that (`daily`): a routine that needs the browser would otherwise fail unseen day after day.
  */
 export async function notifyComputerNoChrome(
   deps: NotificationDeps,
   machine: { id: string; orgId: string; name: string; pairedByUserId: string | null },
   at: Date,
+  daily = false,
 ) {
   await notify(deps, {
     orgId: machine.orgId,
     userIds: machine.pairedByUserId ? [machine.pairedByUserId] : await adminsOf(deps, machine.orgId, "configure"),
     kind: "computer_no_chrome",
-    groupKey: `computer_no_chrome:${machine.id}:${at.getTime()}`,
+    groupKey: `computer_no_chrome:${machine.id}:${daily ? at.toISOString().slice(0, 10) : at.getTime()}`,
     source: { machineId: machine.id, label: machine.name },
     latest: { title: machine.name },
   });
@@ -1558,30 +1598,6 @@ export async function notifyDesktopTaken(
 
 /** The inbox note of one plan lent to one agent (`plan_lent`), done when it is taken back; no agent: all of them. */
 export const planLentGroup = (accountId: string, agentId = "") => `plan_lent:${accountId}:${agentId}`;
-
-/** Someone gave an agent this person's plan (`plan_lent`): the plan's owner, in the inbox, with "Tirar de volta". */
-export async function notifyPlanLent(
-  deps: NotificationDeps,
-  input: {
-    orgId: string;
-    agentId: string;
-    agentName: string;
-    accountId: string;
-    ownerUserId: string;
-    actorId: string;
-    plan: string;
-  },
-) {
-  await notify(deps, {
-    orgId: input.orgId,
-    userIds: [input.ownerUserId],
-    kind: "plan_lent",
-    groupKey: planLentGroup(input.accountId, input.agentId),
-    actor: { type: "user", id: input.actorId },
-    source: { agentId: input.agentId, accountId: input.accountId, label: input.agentName },
-    latest: { plan: input.plan },
-  });
-}
 
 /**
  * The workspace's own computer is ready (ADR 0056 §10): its owners hear it, since preparing it may take
@@ -1894,5 +1910,31 @@ export async function recordNewSignIn(
       os: input.os ?? undefined,
       ip: input.ip ?? undefined,
     },
+  });
+}
+
+/**
+ * A GitHub account linked to the person (`linkGitHubAccount`) on a server that sends no email: the `new_sign_in` row
+ * (`latest.reason` `github`, the login in `latest.title`) in their first workspace, where Sua conta unlinks it.
+ * Nothing for an account in no workspace.
+ */
+export async function recordGitHubLinked(
+  deps: NotificationDeps,
+  input: { userId: string; accountId: string; login: string },
+) {
+  const [first] = await deps.db
+    .select({ orgId: schema.organizationMembers.orgId })
+    .from(schema.organizationMembers)
+    .where(eq(schema.organizationMembers.userId, input.userId))
+    .orderBy(asc(schema.organizationMembers.createdAt))
+    .limit(1);
+  if (!first) return;
+  await notify(deps, {
+    orgId: first.orgId,
+    userIds: [input.userId],
+    kind: "new_sign_in",
+    groupKey: `github_linked:${input.accountId}:${Date.now()}`,
+    source: {},
+    latest: { reason: "github", title: input.login },
   });
 }

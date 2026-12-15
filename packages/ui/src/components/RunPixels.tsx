@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import { AGENT_GRADIENTS, bodyTones, gradientOf, mixHex, spriteGrid } from "../agent/engine.js";
 import { cx } from "../cx";
+import { outOfSight } from "../sight";
 import { PAINT_ATTRS } from "../theme";
 import type { AgentColor, AgentEyes } from "./AgentLook";
 import { Tip } from "./Tip";
@@ -26,6 +27,9 @@ export const CELL = 2;
 
 export const reduced = () =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+
+/** The pixel art's clock in seconds: 0 with reduced motion, so a still art shows its first frame on every load. */
+export const artTime = (still = reduced()) => (still ? 0 : performance.now() / 1000);
 
 /** A color token as "#rrggbb" (the mixer reads six digits: "#fff" would come out blue). */
 export function token(el: Element, name: string, fallback: string) {
@@ -117,11 +121,12 @@ export function useCanvas(
     const canvas = ref.current;
     const ctx = canvas?.getContext?.("2d");
     if (!canvas || !ctx) return;
-    const paint = () => fn.current(ctx, canvas, performance.now() / 1000);
+    const still = reduced();
+    const paint = () => fn.current(ctx, canvas, artTime(still));
     paint();
-    if (!moving || reduced()) return;
+    if (!moving || still) return;
     const timer = setInterval(() => {
-      if (!document.hidden && canvas.isConnected) paint();
+      if (!outOfSight() && canvas.isConnected) paint();
     }, 80);
     return () => clearInterval(timer);
   });
@@ -129,7 +134,7 @@ export function useCanvas(
     const canvas = ref.current;
     const ctx = canvas?.getContext?.("2d");
     if (!canvas || !ctx || typeof MutationObserver === "undefined") return;
-    const theme = new MutationObserver(() => fn.current(ctx, canvas, performance.now() / 1000));
+    const theme = new MutationObserver(() => fn.current(ctx, canvas, artTime()));
     theme.observe(document.documentElement, { attributes: true, attributeFilter: PAINT_ATTRS });
     return () => theme.disconnect();
   }, []);
@@ -579,48 +584,6 @@ export function CriteriaPixels({
   );
 }
 
-/**
- * An agent at work: a thin dithered sweep along the bottom of whatever holds
- * it (give the holder `position: relative`), in the agent's light tones.
- * `waiting` holds still and dim (it waits on a person).
- */
-export function WorkSweep({
-  color = "sky",
-  waiting = false,
-  className,
-}: {
-  color?: AgentColor;
-  waiting?: boolean;
-  className?: string;
-}) {
-  const ref = useCanvas((ctx, canvas, t) => {
-    const w = Math.max(8, Math.round(canvas.clientWidth / CELL) || 120);
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== 2) canvas.height = 2;
-    const surface = token(canvas, "--raised", "#ffffff");
-    const [top, bottom] = gradientOf(color);
-    const pal = [
-      surface,
-      mixHex(surface, top, 0.2),
-      mixHex(surface, top, 0.45),
-      mixHex(surface, bottom, 0.55),
-      mixHex(top, bottom, 0.5),
-    ];
-    const last = pal.length - 1;
-    const c = ((t * 0.45) % 1.6) - 0.3;
-    for (let y = 0; y < 2; y++)
-      for (let x = 0; x < w; x++) {
-        const u = x / w;
-        const f = waiting ? 0.2 + 0.08 * Math.sin(u * 30) : 0.1 + 0.85 * Math.exp(-((u - c) * (u - c)) / 0.02);
-        const s = Math.max(0, Math.min(1, f)) * last;
-        const b = Math.floor(s);
-        ctx.fillStyle = pal[Math.min(last, s - b > (BAYER[((y & 3) << 2) | (x & 3)] ?? 0.5) ? b + 1 : b)] ?? surface;
-        ctx.fillRect(x, y, 1, 1);
-      }
-  }, !waiting);
-  return <canvas ref={ref} className={cx("ac-work-sweep", className)} />;
-}
-
 /** A plan cell's side in canvas pixels (square), and the gap between cells. */
 export const STRIP_CELL = 7;
 export const STRIP_GAP = 2;
@@ -781,50 +744,4 @@ export function SkyStrip({
       }
   }, moving);
   return <canvas ref={ref} className={cx("ac-sky-strip", muted && "is-muted", className)} />;
-}
-
-/** The blocks of a generic page, as fractions of the picture (a bar, a search field, cards, lines). */
-const PAGE_BLOCKS: [number, number, number, number][] = [
-  [0.05, 0.08, 0.22, 0.16],
-  [0.7, 0.08, 0.95, 0.16],
-  [0.25, 0.26, 0.75, 0.38],
-  [0.05, 0.5, 0.3, 0.7],
-  [0.36, 0.5, 0.64, 0.7],
-  [0.7, 0.5, 0.95, 0.7],
-  [0.05, 0.76, 0.3, 0.82],
-  [0.36, 0.76, 0.6, 0.82],
-  [0.7, 0.76, 0.9, 0.82],
-];
-
-/**
- * The agent's browser after it closed: the
- * shape of a page, never the real one, fading into the agent's tone toward the bottom. Still.
- */
-export function PageSilhouette({ color = "sky", className }: { color?: AgentColor; className?: string }) {
-  const ref = useCanvas((ctx, canvas) => {
-    const w = Math.max(16, Math.round(canvas.clientWidth / CELL) || 66);
-    const h = Math.max(10, Math.round(canvas.clientHeight / CELL) || 34);
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
-    const dark = document.documentElement.dataset.theme === "dark";
-    const [top, bottom] = gradientOf(color);
-    const paper = dark ? "#26252b" : "#e9e8ef";
-    const ink = dark ? "#3b3946" : "#cfcdd9";
-    const tint = dark ? mixHex(bottom, "#0d0d10", 0.6) : mixHex(top, "#ffffff", 0.35);
-    const fade = [paper, mixHex(paper, tint, 0.5), tint];
-    const inBlock = (x: number, y: number) =>
-      PAGE_BLOCKS.some(([x0, y0, x1, y1]) => x >= x0 * w && x < x1 * w && y >= y0 * h && y < y1 * h);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        const b = BAYER[((y & 3) << 2) | (x & 3)] ?? 0.5;
-        const f = (y / h) * 0.9 + 0.1;
-        const s = f * (fade.length - 1);
-        const i = Math.floor(s);
-        ctx.fillStyle =
-          f > b * 1.2 ? (fade[Math.min(fade.length - 1, s - i > b ? i + 1 : i)] ?? paper) : inBlock(x, y) ? ink : paper;
-        ctx.fillRect(x, y, 1, 1);
-      }
-  }, false);
-  // Decorative (a canvas has nothing to read; the text beside it says what the page is).
-  return <canvas ref={ref} className={cx("ac-page-silhouette", className)} />;
 }

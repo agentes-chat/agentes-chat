@@ -100,7 +100,7 @@ export function PinToDashboard({
       title={t("widgets.pin.label")}
       description={t("widgets.pin.subtitle")}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
       className="wpin"
     >
       <Locked when={pin.isPending}>
@@ -115,7 +115,7 @@ export function PinToDashboard({
                 color={color}
                 size={sizeToLayout(size)}
                 locale={i18n.language}
-                agent={{ face: <AgentAvatar agentId={agentId} name={name} size="sm" />, name }}
+                agent={{ face: <AgentAvatar agentId={agentId} name={name} size="xs" framed />, name }}
                 words={words}
               />
             </div>

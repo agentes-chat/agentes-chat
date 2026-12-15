@@ -1,6 +1,5 @@
 import { useChannelsPick } from "@agenteschat/client";
 import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
-import { markTerms } from "@agenteschat/client/lib/search-filters";
 import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { memo, type ReactNode, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -36,7 +35,6 @@ import {
   useTheme,
 } from "@/ui";
 import { BAR_SUBTITLE, BAR_TITLE } from "@/ui/cover";
-import { withAlpha } from "@/ui/palette";
 import { usePane, usePaneHeader, useReadableSide } from "@/ui/pane";
 import { usePaneBack } from "@/ui/pane-back";
 import { useToastAnchor } from "@/ui/Toast";
@@ -130,8 +128,6 @@ export interface ActionItem {
    */
   avatar?: boolean;
   label: string;
-  /** Search words lit in the label, as the web's results mark them. */
-  marks?: readonly string[];
   hint?: string;
   /** The label and the hint each on one line, cut with an ellipsis (a pick list of names and roles). */
   oneLine?: boolean;
@@ -198,9 +194,10 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
   // How many lines the label took as laid out, where it may wrap (iOS): beside more than one line nothing is centred.
   const [labelLines, setLabelLines] = useState(1);
   const countsLines = !ANDROID && !it.oneLine;
-  // iOS, more than one line that keeps the row's room (a label and its one-line hint, a label that wraps): the icon
-  // and what is on the right on the label's first line too, a face's top with that line's.
-  const firstLine = !ANDROID && !tall && (Boolean(it.hint) || labelLines > 1);
+  // iOS, past two lines that keep the row's room (a label that wraps twice, or wraps over its one-line hint): the icon
+  // and what is on the right on the label's first line too, a face's top with that line's. Two lines stay centred, as
+  // a two-line row is on both systems.
+  const firstLine = !ANDROID && !tall && labelLines + (it.hint ? 1 : 0) > 2;
   const onLine = (size: number) => (tall || firstLine ? leadBox(line, size) : null);
   const press = it.onPress;
   return (
@@ -251,18 +248,7 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
               }
             : {})}
         >
-          {it.marks
-            ? markTerms(it.label, it.marks).map((part, k) =>
-                part.mark ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
-                  <Text key={k} variant="body" style={{ backgroundColor: withAlpha(c.info, 0.22) }}>
-                    {part.text}
-                  </Text>
-                ) : (
-                  part.text
-                ),
-              )
-            : it.label}
+          {it.label}
         </Text>
         {it.hint ? (
           <Text variant={ACTION_HINT.variant} tone={ACTION_HINT.tone} {...(it.oneLine ? { numberOfLines: 1 } : {})}>
@@ -429,19 +415,6 @@ function NativeHeader({
   const wordOff = action?.disabled ?? false;
   const wordOpens = action?.opens ?? false;
   const wordBusy = action?.busy ?? false;
-  const { width } = useWindowDimensions();
-  const fontScale = useFontScale();
-  // iOS: words too long to centre between a wide right side (a word beside a button, several buttons) and the back
-  // button start by the back button, as the system lays out a title that can't be centred. Centred on the screen they
-  // sat against that side's buttons, far from the back button. A short one ("Você" beside "Editar") stays the system's
-  // own, centred. Not a large title (the system draws it), not on Android (the bar's start already).
-  const leading =
-    IOS &&
-    !custom &&
-    !largeTitle &&
-    text !== "" &&
-    titleSide(word, rightCount) > LEADING_FROM &&
-    !titleFitsCentred(text, titleSide(word, rightCount), width, fontScale);
   const actionOptions = useHeaderActionOptions({ right: actions, lead });
   // A sheet's first screen has its close on the bar's leading side (`SheetClose`), set with the buttons' options.
   const closes = useContext(SheetClose) !== null;
@@ -459,19 +432,19 @@ function NativeHeader({
         ? { headerLargeTitleShadowVisible: false, headerLargeTitleStyle: { color: colors.ink } }
         : null),
       title: text,
-      headerTitle: leading
-        ? () => <LeadingTitle text={text} side={titleSide(word, rightCount)} />
-        : custom
-          ? () => (
-              <HeaderTitle
-                text={line !== undefined ? text : ""}
-                node={titleNode}
-                line={line}
-                lineColor={subtitleColor}
-                side={line !== undefined ? titleSide(word, rightCount) : word !== null ? 100 : 75}
-              />
-            )
-          : text,
+      // Words alone are the system's own title, however long: it centres them when they fit and lays them out and
+      // cuts them itself when they don't, as on every other pushed screen.
+      headerTitle: custom
+        ? () => (
+            <HeaderTitle
+              text={line !== undefined ? text : ""}
+              node={titleNode}
+              line={line}
+              lineColor={subtitleColor}
+              side={line !== undefined ? titleSide(word, rightCount) : word !== null ? 100 : 75}
+            />
+          )
+        : text,
       ...(word !== null && IOS
         ? {
             unstable_headerRightItems: () => [
@@ -479,7 +452,7 @@ function NativeHeader({
                 type: "button" as const,
                 label: word,
                 accessibilityLabel: word,
-                variant: wordVariant(wordOpens),
+                variant: wordVariant(wordOpens, wordOff),
                 disabled: wordOff,
                 onPress: () => press.current?.(),
               },
@@ -527,7 +500,6 @@ function NativeHeader({
       colors.ink,
       text,
       custom,
-      leading,
       line,
       subtitleColor,
       rightCount,
@@ -556,37 +528,10 @@ const titleSide = (word: string | null, buttons: number) => {
   return 16 + Math.max(44, right) + 8;
 };
 
-/**
- * Whether the bar's title fits centred between its two sides (`side`, the wider one's), at the bar's 17 points
- * (about 9 a letter) scaled with the person's text size.
- */
-export const titleFitsCentred = (text: string, side: number, width: number, fontScale = 1) =>
-  text.length * 9 * fontScale <= width - 2 * side;
-
 /** The system's bar button for a word: plain when it opens a screen, filled (prominent on iOS 26) when it saves. */
-const wordVariant = (opens: boolean) =>
-  opens ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
-
-/** The back button's side (`titleSide` with nothing on the right). */
-const BACK_SIDE = titleSide(null, 0);
-/** Past this the right side outweighs the back button: more than one button, or a word with one. */
-const LEADING_FROM = BACK_SIDE + 40;
-
-/**
- * A title in words where the right side is wide (`leading`): nearly as wide as the room between the back button and
- * that side (8 points short, so the bar never squeezes it), too wide to centre, so the bar lays it by the back
- * button, the words at its start.
- */
-function LeadingTitle({ text, side }: { text: string; side: number }) {
-  const { width } = useWindowDimensions();
-  return (
-    <View style={{ width: Math.max(0, width - BACK_SIDE - side - 8) }}>
-      <Text variant="body" numberOfLines={1} accessibilityRole="header" style={styles.titleText}>
-        {text}
-      </Text>
-    </View>
-  );
-}
+// A disabled prominent button darkens the word and its background together on glass.
+const wordVariant = (opens: boolean, disabled: boolean) =>
+  opens || (disabled && liquidGlass) ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
 
 /**
  * A word and buttons together on a bar (a task's "Mark done" beside its "…"): on iOS the word at the bar's end, the
@@ -612,7 +557,7 @@ function withWord(
           type: "button" as const,
           label: word,
           accessibilityLabel: word,
-          variant: wordVariant(opens),
+          variant: wordVariant(opens, disabled),
           disabled,
           onPress,
         },
@@ -801,7 +746,10 @@ export function BottomBar({
       onLayout={IOS ? undefined : (e) => setHeight(Math.round(e.nativeEvent.layout.height))}
       style={[
         styles.bar,
-        IOS ? { backgroundColor: c.grouped, borderTopColor: c.line2 } : { backgroundColor: c.chrome },
+        // The page's own gray in both themes: the bars' tone (Android) stood out as a band in dark only, being the
+        // page's own in light.
+        { backgroundColor: c.grouped },
+        IOS ? { borderTopColor: c.line2 } : null,
         { paddingHorizontal: 16 + side, paddingBottom: bottom + BAR_ROOM },
       ]}
     >
@@ -837,7 +785,6 @@ const styles = StyleSheet.create({
   headerTitle: { alignItems: Platform.OS === "ios" ? "center" : "flex-start", minWidth: 0 },
   // Android: Material 3's 4 after a drawn title (TopAppBarHorizontalPadding), inside the bar's own 4 at its end.
   titleEnd: { marginRight: 4 },
-  titleText: { fontWeight: "600" },
   headerRight: { flexDirection: "row", alignItems: "center" },
   // Android: the bar ends 4 from the edge, so a word or a view of ours ends 16 in, where a last icon's glyph does.
   barEnd: { marginRight: 12 },
@@ -845,9 +792,11 @@ const styles = StyleSheet.create({
 });
 
 /**
- * A raised, neutral surface (the cards inside messages): raised background, the e1 shadow (e2 for what
- * asks for you: an approval) and lit top edge. Under someone else's words in a conversation of bubbles, the bubble's
- * own fill and no shadow (`BubblePartContext`): the card is a bubble of that message.
+ * A raised, neutral surface (the cards inside messages): raised background, its edge's line, the e1 shadow (e2 for
+ * what asks for you: an approval) and lit top edge. The line keeps a white card's edge on the white page, where the
+ * shadow alone left it to faint gray (a 1dp outline on Android, as its containers'). Under a message's words in a
+ * conversation of bubbles, the bubbles' own gray with no hairline and no shadow (`BubblePartContext`): the card is a
+ * bubble of that message (ADR 0259, addendum of 2026-12-14).
  */
 export function useSurface(elevation: "e1" | "e2" = "e1") {
   const { colors, shadows } = useTheme();
@@ -856,8 +805,13 @@ export function useSurface(elevation: "e1" | "e2" = "e1") {
     () =>
       part
         ? { backgroundColor: part.fill, ...part.edge }
-        : { backgroundColor: colors.raised, boxShadow: `${shadows[elevation]}, ${shadows.top}` },
-    [part, colors.raised, shadows, elevation],
+        : {
+            backgroundColor: colors.raised,
+            borderWidth: Platform.OS === "android" ? 1 : StyleSheet.hairlineWidth,
+            borderColor: colors.line,
+            boxShadow: `${shadows[elevation]}, ${shadows.top}`,
+          },
+    [part, colors.raised, colors.line, shadows, elevation],
   );
 }
 
@@ -865,4 +819,10 @@ export function useSurface(elevation: "e1" | "e2" = "e1") {
 export function FocusLive({ children }: { children: ReactNode }) {
   const focused = useIsFocused();
   return <LivePause paused={!focused}>{children}</LivePause>;
+}
+
+/** A row's mark while picking: the system's empty circle, the accent's filled check once picked. */
+export function PickMark({ on }: { on: boolean }) {
+  const c = useColors();
+  return <Icon name={on ? "checkc" : "circle"} filled={on} size={24} color={on ? c.agent : c.label3} />;
 }

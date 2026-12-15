@@ -163,10 +163,10 @@ describe("the working row at the conversation's end (the bar above the composer 
     const { socket } = await open();
     await sendText("@atlas olha o deploy");
     expect(bar().textContent).toBe("Atlas pensando…");
-    // An agent at work: its face leads the row with its rings, no pixel orbit and no dots (those are for people typing).
+    // An agent at work: its face leads the row in its aura, no pixel orbit and no dots (those are for people typing).
     expect(typingBar().querySelector(".ac-pixspin")).toBeNull();
     expect(document.querySelector(".working-tail .ac-typing__dots")).toBeNull();
-    expect(tailFace()?.querySelector(".ac-orbit .ac-avatar--agent")).not.toBeNull();
+    expect(tailFace()?.querySelector(".ac-avatar--agent > .ac-aura")).not.toBeNull();
     // The words are the bar's.
     expect(rowsWith("Atlas está")).toHaveLength(0);
     await settle(4);
@@ -180,7 +180,7 @@ describe("the working row at the conversation's end (the bar above the composer 
     expect(document.querySelector(".ac-msg--streaming")).toBeNull();
     expect(rowsWith("Deploy ok")).toHaveLength(0);
     expect(bar().textContent).toBe("Atlas escrevendo…");
-    expect(tailFace()?.querySelector(".ac-orbit .ac-avatar--agent")).not.toBeNull();
+    expect(tailFace()?.querySelector(".ac-avatar--agent > .ac-aura")).not.toBeNull();
     await push(socket, { type: "agent.idle", ...run });
     await settle();
     expect(bar().textContent).toBe("");
@@ -311,8 +311,8 @@ describe("the working row at the conversation's end (the bar above the composer 
     const people = typers().querySelector(".ac-typing__people");
     expect(people?.textContent).toBe("João está digitando…");
     expect(people?.querySelector(".ac-typing__typers")?.textContent).toBe("João");
-    // Two agents, two faces: the first's with its rings leading the row, the other small on the line; never a person's.
-    expect(tailFace()?.querySelector(".ac-orbit")).not.toBeNull();
+    // Two agents, two faces: the first's in its aura leading the row, the other small on the line; never a person's.
+    expect(tailFace()?.querySelector(".ac-aura")).not.toBeNull();
     expect(typingBar().querySelectorAll(".ac-typing__tok")).toHaveLength(1);
     expect(typingBar().querySelector(".ac-avatar--person")).toBeNull();
     expect(typingBar().querySelector(".ac-pixspin")).toBeNull();
@@ -402,10 +402,13 @@ describe("bottom anchoring", () => {
     const button = latest() as HTMLElement;
     expect(button.getAttribute("aria-label")).toBe("Ir para as mensagens mais recentes");
     expect(button.tabIndex).toBe(0);
-    // At the list's bottom edge: right after the messages, right before the composer and its working bar.
+    // At the list's bottom edge: in the floor over the composer's top edge (which takes no room), the composer right
+    // after the messages.
     const dock = button.closest(".channel__latest") as HTMLElement;
-    expect(dock.previousElementSibling).toBe(log);
-    expect(dock.nextElementSibling?.className).toBe("channel__composer");
+    const floor = dock.parentElement as HTMLElement;
+    expect(floor.className).toBe("channel__floor");
+    expect(floor.parentElement?.className).toBe("channel__composer");
+    expect(floor.parentElement?.previousElementSibling === log).toBe(true);
     const at = button.parentElement as HTMLElement;
     expect(at.querySelector(".channel__latest-count")).toBeNull();
     await push(socket, {
@@ -676,7 +679,7 @@ describe("receipts: a check with a popover", () => {
     expect(screen().queryByRole("dialog", { name: "Agentes" })).toBeNull();
   });
 
-  test("failure: alert icon + 'Não conseguiu responder · Tentar de novo'; nobody: two checks, its popover says it with 'Chamar um agente', each by its face", async () => {
+  test("failure: who couldn't answer, in the failure's color with no mark, then Try again; nobody: two checks, its popover says it with Call an agent, each by its face", async () => {
     const seeded = seedState();
     const [ada, atlas] = seeded.agents;
     if (ada) ada.appearance = { color: "green", eyes: "happy", accessory: "headphones" };
@@ -721,8 +724,10 @@ describe("receipts: a check with a popover", () => {
 
     await push(socket, { type: "message.claimed", messageId: root?.id, agentId: ATLAS_ID });
     await push(socket, { type: "message.handled", messageId: root?.id, agentId: ATLAS_ID, status: "failed" });
-    expect(icon(checkOf("alguém viu o erro?"))).toBe("M10 6.5v4M10 13.5v.01");
-    expect(receipt().textContent).toContain("Não conseguiu responder·Tentar de novo");
+    // The line says it in words alone: no alert mark before them, none by the time either.
+    expect(checkOf("alguém viu o erro?")).toBeNull();
+    expect(receipt().querySelector(".ac-receipt__failed")?.textContent).toBe("Atlas não conseguiu responder");
+    expect(receipt().textContent).toBe("Atlas não conseguiu responder·Tentar de novo");
     await act(async () => fireEvent.click(within(receipt()).getByRole("button", { name: "Tentar de novo" })));
     await settle(4);
     expect(
@@ -948,8 +953,6 @@ describe("receipts: who picked the agents for a message nobody mentioned", () =>
       [{ step: "rule", rule: "follow_up" }, "Segue a conversa com a Ada"],
       // Alone with the team: no line, the decision stays stored.
       [{ step: "rule", rule: "alone" }, null],
-      // Stored before the team's coordinator was retired (ADR 0137): the default rule's line.
-      [{ step: "rule", rule: "coordinator" }, "Ninguém foi chamado, então a Ada respondeu"],
     ];
     for (const [i, [decidedBy, words]] of cases.entries()) {
       const text = `pergunta ${i + 1}`;
@@ -1263,10 +1266,10 @@ describe("memory changes and proposals in the chat", () => {
       },
     });
     await settle();
-    expect(screen().getByRole("group", { name: "Proposta de mudança de Ada" })).toBeTruthy();
+    expect(screen().getByRole("group", { name: "Propus mudar as instruções de Ada" })).toBeTruthy();
   });
 
-  test("a proposal in the chat: Ver a mudança opens the diff, nothing to edit or decide; its review's end lands live", async () => {
+  test("a proposal in the chat: See the change opens the diff, nothing to edit or decide; its review's end lands live in the same bubble", async () => {
     const state = seedState();
     state.messages.push({
       id: "msg-prop",
@@ -1280,10 +1283,9 @@ describe("memory changes and proposals in the chat", () => {
       createdAt: new Date().toISOString(),
     });
     const { socket } = await open(state);
-    const card = screen().getByRole("group", { name: "Proposta de mudança de Ada" });
-    expect(card.getAttribute("data-ask-kind")).toBe("proposal");
-    // While the agent's review weighs it (ADR 0219), its head says so.
-    expect(card.querySelector(".rq__state--other")?.textContent).toBe("Avaliando…");
+    const card = screen().getByRole("group", { name: "Propus mudar as instruções de Ada" });
+    // While the agent's review weighs it (ADR 0219), its quiet line says so.
+    expect(card.querySelector(".ag-chg__state")?.textContent).toBe("Avaliando…");
     // The change is behind "See the change", drawn as its Markdown in green and red blocks.
     expect(card.querySelector(".ac-diff__block--add")).toBeNull();
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver a mudança" })));
@@ -1291,7 +1293,7 @@ describe("memory changes and proposals in the chat", () => {
     for (const name of ["Editar", /^Aceitar/, /^Recusar/])
       expect(within(card).queryByRole("button", { name })).toBeNull();
     expect(within(card).queryByRole("textbox")).toBeNull();
-    // Its review applied it: the server says so to whoever looks after Ada, and the same card ends.
+    // Its review applied it: the server says so to whoever looks after Ada, and the bubble says it was made.
     const prop = state.proposals.find((p) => p.id === "prop-1");
     if (!prop) throw new Error("no prop-1");
     Object.assign(prop, {
@@ -1311,12 +1313,11 @@ describe("memory changes and proposals in the chat", () => {
       }),
     );
     await settle(4);
-    const done = screen().getByRole("group", { name: "Proposta de mudança de Ada" });
-    expect(done.classList.contains("rq--ended")).toBe(true);
-    expect(done.querySelector(".rq-done__mark[data-done]")).not.toBeNull();
-    expect(done.querySelector(".rq__answer-text")?.firstChild?.textContent).toBe("Aplicado pela Ada");
-    expect(done.querySelector(".rq__answer-note")?.textContent).toBe("O João pediu isso três vezes.");
-    expect(within(done).getByRole("button", { name: "Desfazer" })).toBeTruthy();
+    // Made: the agent's sentence, with the change behind a button and Undo.
+    expect(screen().queryByRole("group", { name: "Propus mudar as instruções de Ada" })).toBeNull();
+    const line = screen().getByRole("group", { name: "Mudei as instruções de Ada" });
+    expect(within(line).getByRole("button", { name: "Ver a mudança" })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Desfazer" })).toBeTruthy();
     expect(state.calls.some((c) => c.method === "proposals.accept")).toBe(false);
   });
 });

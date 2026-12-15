@@ -15,11 +15,13 @@ import {
   Dialog,
   DialogBody,
   gradientOf,
+  lineAreaClip,
   paintCells,
   paintLineArea,
   useElementWidth,
 } from "@agenteschat/ui";
 import {
+  axisOffsets,
   barCells,
   CHART_CELL,
   chartInk,
@@ -35,6 +37,7 @@ import { chartBlockToWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import {
   type CSSProperties,
   createContext,
+  memo,
   type PointerEvent,
   useContext,
   useEffect,
@@ -146,7 +149,7 @@ export function ChartBlock({
         title={spec.title}
         description={spec.subtitle}
         closeLabel={t("common.close")}
-        width={880}
+        size="lg"
         className="chart-viewer"
       >
         <DialogBody className="chart-viewer__body">
@@ -435,6 +438,46 @@ function SeriesBars({ spec, big }: { spec: ChartSpec; big: boolean }) {
 
 /* ---------- line ---------- */
 
+/** Keep each tick under its point. Hidden labels still measure at the reader's font size as it changes. */
+const LineAxis = memo(function LineAxis({
+  points,
+  labels,
+  width,
+}: {
+  points: [number, number][];
+  labels: string[];
+  width: number;
+}) {
+  const axis = useRef<HTMLDivElement>(null);
+  const [sizes, setSizes] = useState<Record<string, number>>({});
+  useLayoutEffect(() => {
+    const spans = axis.current?.querySelectorAll("span");
+    if (!spans) return;
+    const measure = () => setSizes(Object.fromEntries(labels.map((label, i) => [label, spans[i]?.clientWidth ?? 0])));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    for (const span of spans) observer.observe(span);
+    return () => observer.disconnect();
+  }, [labels]);
+  const ticks = points.map(([x], i) => ({ x, label: labels[i] ?? "" }));
+  const offsets = axisOffsets(ticks, sizes, width);
+  return (
+    <div className="chart-line__x" ref={axis} role="img" aria-label={labels.join(", ")}>
+      {labels.map((label, i) => {
+        const tick = ticks[i];
+        const left = tick && offsets.get(tick);
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the labels of one chart, in order
+          <span key={i} style={left === undefined ? { visibility: "hidden" } : { left }}>
+            {label}
+          </span>
+        );
+      })}
+    </div>
+  );
+});
+
 function LineChart({
   spec,
   big,
@@ -517,7 +560,12 @@ function LineChart({
           setCursor(null);
         }}
       >
-        <canvas ref={area} className="chart-cells chart-line__area" data-shown={shown} />
+        <canvas
+          ref={area}
+          className="chart-cells chart-line__area"
+          data-shown={shown}
+          style={lineAreaClip(first, width, h)}
+        />
         {width > 10 && (
           <svg viewBox={`0 0 ${width} ${h}`} width={width} height={h} aria-hidden="true">
             {!spark &&
@@ -541,7 +589,7 @@ function LineChart({
               d={smoothPath(first)}
               fill="none"
               stroke={ink}
-              strokeWidth={big ? 3 : 2.4}
+              strokeWidth={big ? 2.25 : 1.8}
               strokeLinecap="round"
               className="chart-line__stroke"
               style={length ? { strokeDasharray: length, strokeDashoffset: shown ? 0 : length } : undefined}
@@ -563,16 +611,9 @@ function LineChart({
               ))}
           </svg>
         )}
-        <ChartTip tip={tip} />
+        <ChartTip tip={tip} width={width} />
       </div>
-      {!spark && (
-        <div className="chart-line__x">
-          {spec.labels.map((l, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the labels, in order
-            <span key={i}>{l}</span>
-          ))}
-        </div>
-      )}
+      {!spark && <LineAxis points={first} labels={spec.labels} width={width} />}
       {!spark && spec.series.length > 1 && (
         <div className="chart-legend">
           {spec.series.map((s, k) => (
@@ -584,36 +625,6 @@ function LineChart({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * A line with no axes, points or tips, in an agent's tones, edge to edge (the task manager's cards: an agent's last
- * half hour). Drawn at once, no grow-in: it is redrawn as the numbers come.
- */
-export function Sparkline({
-  values,
-  color,
-  height = 36,
-  label,
-}: {
-  values: number[];
-  color: AgentColor;
-  height?: number;
-  label: string;
-}) {
-  const spec = useMemo<ChartSpec>(
-    () => ({ type: "line", title: label, labels: values.map(() => ""), series: [{ name: label, values }] }),
-    [values, label],
-  );
-  return (
-    <div className="chart-spark" role="img" aria-label={label}>
-      <ChartAccent.Provider value={color}>
-        <ChartStill.Provider value={true}>
-          <LineChart spec={spec} big={false} spark bleed height={height} />
-        </ChartStill.Provider>
-      </ChartAccent.Provider>
     </div>
   );
 }

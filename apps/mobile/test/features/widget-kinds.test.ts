@@ -17,6 +17,7 @@ import {
   tickOf,
   weeksThatFit,
 } from "../../src/features/dashboards/kinds";
+import { cellPixels, WIDGET_CELL } from "../../src/features/dashboards/logic";
 import { featureKeysEn } from "../../src/features/i18n/keys.en";
 import { featureKeysPtBR } from "../../src/features/i18n/keys.pt-BR";
 
@@ -140,22 +141,24 @@ describe("the newer widget kinds on the phone (ADR 0135)", () => {
 
   test("the mosaic: half widgets in two columns in order, a wide one closing the run and taking its row", () => {
     const runs = mosaicRuns([
-      { id: "a", w: 1 },
-      { id: "b", w: 1 },
-      { id: "c", w: 1 },
-      { id: "d", w: 2 },
-      { id: "e", w: 1 },
+      { id: "a", w: 2 },
+      { id: "b", w: 2 },
+      { id: "c", w: 2 },
+      { id: "d", w: 4 },
+      { id: "e", w: 2 },
+      { id: "f", w: 8 },
     ]);
     expect(runs).toEqual([
       {
         left: [
-          { id: "a", w: 1 },
-          { id: "c", w: 1 },
+          { id: "a", w: 2 },
+          { id: "c", w: 2 },
         ],
-        right: [{ id: "b", w: 1 }],
+        right: [{ id: "b", w: 2 }],
       },
-      { wide: { id: "d", w: 2 } },
-      { left: [{ id: "e", w: 1 }], right: [] },
+      { wide: { id: "d", w: 4 } },
+      { left: [{ id: "e", w: 2 }], right: [] },
+      { wide: { id: "f", w: 8 } },
     ]);
   });
 });
@@ -183,18 +186,129 @@ describe("the card's new parts", () => {
     expect(edge).toContain("{reduced ? null : (");
   });
 
-  test("the card: the agent's foot one height on a board, one on the strip; the trend over it; the note not twice", () => {
+  test("the card: the agent's word in a balloon after the data, the trend after it, at rest with nothing to say (ADR 0135 §22)", () => {
     const view = src("WidgetView.tsx");
-    expect(view).toContain("const FOOT_HEIGHT = 48;");
-    expect(view).toContain("const FOOT_HEIGHT_COMPACT = 40;");
-    // The trend comes first, then the foot, both out to the card's edges.
-    expect(view.indexOf("{trend}\n          {foot}")).toBeGreaterThan(0);
-    // With the foot the body leaves the note to it.
+    const fn = (name: string) => {
+      const at = view.indexOf(`function ${name}(`);
+      return view.slice(at, view.indexOf("\n}\n", at));
+    };
+    const style = (name: string) => {
+      const at = view.indexOf(`\n  ${name}: {`);
+      return view.slice(at, view.indexOf("},", at) + 2);
+    };
+    const balloon = fn("SayBalloon");
+    const rest = fn("RestFoot");
+    expect(style("rest")).not.toContain("borderTop");
+    expect(style("balloon")).not.toContain("borderTop");
+    // What it says, the note or the call it is in while it works, in the balloon; after a failure only that it
+    // couldn't update (or needs an AI), never the reason's paragraph: its screen's history says why. Nothing while it
+    // waits.
+    expect(view).toContain('const couldnt = t(w.needsAi ? "widgets.failure.saidNoAi" : "widgets.failure.said");');
+    expect(view).toContain('!agentFoot || waits\n      ? ""\n      : status === "failed"\n        ? couldnt\n');
+    expect(view).not.toContain("words.failure(");
+    expect(view).toContain(": noteOf(w.spec);");
+    // The balloon: the framed 16 face inside (its aura while it works) on the words' first line, the words with no
+    // name, on one line ("…" past it; whole on its own screen).
+    expect(balloon).toContain("<AgentFace agentId={agentId} size={16} live={false} framed aura={working} />");
+    expect(balloon).toContain("<LineIcon variant={variant} size={16}>");
+    expect(balloon).toContain('const variant = compact ? "caption" : "footnote";');
+    expect(balloon).toContain('<Text variant={variant} tone="muted" numberOfLines={whole ? undefined : 1}');
+    expect(balloon).not.toContain("look.name");
+    // A quiet line, no fill, padding or corner of its own (a gray balloon was the heaviest thing on the card).
+    expect(balloon).not.toContain("backgroundColor");
+    for (const part of ["gap: 7,", "marginTop: BALLOON_TOP,"])
+      expect({ part, in: style("balloon").includes(part) }).toEqual({ part, in: true });
+    expect(style("balloon")).not.toMatch(/padding|borderRadius/);
+    expect(view).toContain("const BALLOON_TOP = 6;");
+    // A number's word right under it (the data keeps its height); any other's closes the card (the data grows).
+    expect(view).toContain('const number = drawn && (kind === "kpi" || kind === "goal");');
+    expect(view).toContain("const kept = agentFoot && (grows || number);");
+    expect(view).toContain(
+      "compact ? (kept ? styles.bodyCompactKept : styles.bodyCompact) : kept ? styles.bodyKept : styles.body",
+    );
+    // The balloon, then the trend edge to edge, 12 under the balloon and into the card's bottom edge when it closes the
+    // card (6 over the agent at rest, only when the agent has nothing to say); the card's gap cancelled, each spaced by
+    // its own margins.
+    const balloonAt = view.indexOf("<SayBalloon");
+    const trendAt = view.indexOf("{trend}", balloonAt);
+    expect(balloonAt).toBeGreaterThan(0);
+    expect(trendAt).toBeGreaterThan(balloonAt);
+    expect(view.indexOf("{said ? null : (\n            <RestFoot", trendAt)).toBeGreaterThan(trendAt);
+    expect(view).toContain("{ marginHorizontal: -padX, marginTop: -gap }");
+    expect(view).toContain("trendGrows: { flexGrow: 1, marginTop: TREND_TOP },");
+    expect(view).toContain("trendOverRest: { marginBottom: TREND_BOTTOM },");
+    expect(view).toContain("const trendLast = !agentFoot || Boolean(said);");
+    expect(view).toContain("height={grows && trendLast ? bleedHeight + TREND_BOTTOM : bleedHeight}");
+    expect(view).toContain("edge={trendLast}");
+    expect(view).toContain("const TREND_TOP = 12;");
+    expect(view).toContain("const TREND_BOTTOM = 6;");
+    // The trend takes the free height on a board and fits the strip's fixed height.
+    expect(view).toContain("const grows = agentFoot && Boolean(bleed);");
+    expect(view).toContain("grows && compact\n      ? COMPACT_TREND_LEAST");
+    // At rest: the framed 16 face and the name on a board, when the data was read on the strip; at the card's foot,
+    // 6 under what is over it, the card's padding under it.
+    expect(rest).toContain("<AgentFace agentId={w.agentId} size={16} live={false} framed />");
+    expect(rest).toContain("{look.name}");
+    expect(rest).toContain("{time}");
+    expect(style("rest")).toContain('marginTop: "auto",');
+    expect(style("rest")).toContain("paddingTop: REST_TOP,");
+    expect(style("rest")).toContain("paddingBottom: PAD_Y,");
+    expect(view).toContain("const REST_TOP = 6;");
+    // What it waits for in the same place, on one line ("…" past it; whole on its screen); a failure is never the
+    // foot's: the balloon says it.
+    expect(view).not.toContain("numberOfLines={whole ? undefined : 2}");
+    expect(rest).toContain('<Text variant="caption" tone="muted" numberOfLines={lines} style={styles.grow}>');
+    expect(rest).not.toContain("c.warn");
+    expect(rest).not.toContain("failed");
+    // On the strip, with nothing to say, the foot says when the data was read, and the title line leaves it out.
+    expect(view).toContain(
+      'agentFoot && compact && !working && !waits && status === "ok" && w.refreshedAt && !noteOf(w.spec)',
+    );
+    expect(view).toContain("&& !unitEnd && !footTime");
+    // With the word the body leaves the note to it.
     expect(view).toContain("showNote={!agentFoot}");
     // While it updates the data stays legible: only a failure dims it.
     expect(view).toContain('const dim = compact ? 1 : status === "failed" ? 0.5 : 1;');
     // The light round the edge only while the agent works and nothing waits.
     expect(view).toContain('const working = agentFoot && !waits && (status === "building" || status === "updating");');
+    // Its dither cut on the curve, as the chat's line's.
+    expect(view).toContain("areaClip(points, width, height)");
+    expect(src("../chat/ChartCard.tsx")).toContain("areaClip(points, width, h)");
+  });
+
+  test("light charts: every dither one image of 1-point cells, sampled nearest and still clipped; thinner lines (ADR 0135 §22)", () => {
+    // A pixel per cell in its value's tone; no tone (or below 0, the ring's empty cells) stays clear.
+    const px = cellPixels(Uint8Array.from([0, 1, 2, 1]), 2, 2, [null, "#ff0000", "#00ff00"]);
+    expect([...px]).toEqual([0, 0, 0, 0, 255, 0, 0, 255, 0, 255, 0, 255, 255, 0, 0, 255]);
+    expect([...cellPixels(Int8Array.from([-1, 3]), 2, 1, ["#ffffff"])]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(cellPixels([], 0, 0, []).length).toBe(0);
+    expect(WIDGET_CELL).toBe(1);
+    const image = src("cell-image.tsx");
+    expect(image).toContain("Skia.Image.MakeImage(");
+    expect(image).toContain("Skia.Data.fromBytes(cellPixels(cells, cols, rows, tones))");
+    expect(image).toContain("{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }");
+    expect(image).toContain('width={cols * cell} height={rows * cell} fit="fill" sampling={NEAREST}');
+    // Every field of cells through it: the trend, the dither shapes, the chat's bar rail, line and ring.
+    for (const [path, uses] of [
+      ["WidgetView.tsx", 1],
+      ["Dither.tsx", 1],
+      ["../chat/ChartCard.tsx", 4],
+    ] as const) {
+      const text = src(path);
+      expect({ path, paths: text.includes("cellPaths(") }).toEqual({ path, paths: false });
+      expect({ path, uses: text.match(/<CellImage\b/g)?.length }).toEqual({ path, uses });
+    }
+    // Still cut by the shape, at half density as the web's tile.
+    const dither = src("Dither.tsx");
+    expect(dither).toContain("<Group clip={clip}>\n          <CellImage");
+    expect(dither).toContain("density = 0.5,");
+    // The lines a hair thinner, and the columns' outline (only theirs).
+    const view = src("WidgetView.tsx");
+    expect(view).toContain('strokeWidth={1.8} strokeCap="round" strokeJoin="round"');
+    expect(src("../chat/ChartCard.tsx")).toContain("strokeWidth={big ? 2.4 : 1.8}");
+    expect(view).toContain("const COLUMN_EDGE = 1;");
+    expect(view.match(/strokeWidth=\{COLUMN_EDGE\}/g)?.length).toBe(2);
+    expect(dither).toContain("strokeWidth = 1.5,");
   });
 
   test("the funnel's, the calendar's and the working foot's words are the web's own, in both languages", () => {

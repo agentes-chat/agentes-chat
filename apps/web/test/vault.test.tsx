@@ -235,7 +235,9 @@ const rows = () => [...document.querySelectorAll<HTMLElement>(".vlt-row")];
 describe("Settings › Vault (ADR 0144)", () => {
   test("lists the team's items and mine, each view with its count, and the connections", async () => {
     const { t } = await openVault();
+    // An entry of its own in the list, no longer a tab of Connectors.
     expect(document.querySelector(".settings__body h2")?.textContent).toBe(t("settings.section.vault"));
+    expect(screen().queryByRole("tab", { name: t("settings.section.vault") })).toBeNull();
     const views = screen().getByRole("radiogroup", { name: t("vault.tab.label") });
     const tab = (key: string) => within(views).getByRole("radio", { name: new RegExp(`^${t(key)}`) });
     expect(tab("vault.tab.team").textContent).toContain("2");
@@ -262,7 +264,8 @@ describe("Settings › Vault (ADR 0144)", () => {
     // A contact's row: its title and description, never its fields (the list has none).
     expect(rows()[0]?.textContent).toContain("Invoices for the Recife office");
     expect(rows()[0]?.textContent).not.toContain("Ana Souza");
-    expect(document.body.textContent).toContain(t("vault.list.personalNote"));
+    // Who sees the personal list: a lock beside the tabs, the words its name and hover text.
+    expect(screen().getByRole("img", { name: t("vault.list.personalNote") })).toBeTruthy();
 
     await click(tab("vault.tab.connections"));
     expect(rows()).toHaveLength(0);
@@ -465,7 +468,6 @@ describe("Settings › Vault (ADR 0144)", () => {
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual([t("vault.item.change")]);
-    expect(dialog.textContent).toContain(t("vault.item.sealedHelp"));
     // Nothing on the page asks for it: the client has no way to.
     expect(state.calls.some((c) => /reveal/i.test(c.method))).toBe(false);
   });
@@ -483,7 +485,7 @@ describe("many items at once (ADR 0144)", () => {
     await click(rows()[1] as HTMLElement);
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(bar.textContent).toContain(t("vault.bulk.selected", { count: 1 }));
-    await click(within(bar).getByRole("button", { name: t("vault.bulk.selectAll", { count: 2 }) }));
+    await click(within(bar).getByRole("checkbox", { name: t("vault.bulk.selectAll", { count: 2 }) }));
     expect(bar.textContent).toContain(t("vault.bulk.selected", { count: 2 }));
 
     await click(access);
@@ -502,7 +504,7 @@ describe("many items at once (ADR 0144)", () => {
     const { state, t } = await openVault();
     await click(screen().getByRole("button", { name: t("vault.bulk.select") }));
     const bar = screen().getByRole("toolbar", { name: t("vault.bulk.selection") });
-    await click(within(bar).getByRole("button", { name: t("vault.bulk.selectAll", { count: 2 }) }));
+    await click(within(bar).getByRole("checkbox", { name: t("vault.bulk.selectAll", { count: 2 }) }));
     await click(within(bar).getByRole("button", { name: t("vault.bulk.delete") }));
     const dialog = screen().getByRole("dialog", { name: t("vault.bulk.deleteTitle", { count: 2 }) });
     expect(dialog.textContent).toContain(t("vault.bulk.deleteText"));
@@ -540,7 +542,7 @@ describe("many items at once (ADR 0144)", () => {
 });
 
 async function openImport(t: (key: string) => string, item: string) {
-  const button = screen().getByRole("button", { name: t("vault.import.open") });
+  const button = screen().getByRole("button", { name: t("common.more") });
   button.focus();
   await act(async () => {
     fireEvent.keyDown(button, { key: "Enter" });

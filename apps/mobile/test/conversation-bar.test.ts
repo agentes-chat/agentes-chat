@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ORBIT_LIGHT, ORBIT_RINGS } from "@agenteschat/ui/agent/orbit";
+import { workAuraWidth } from "@agenteschat/ui/agent/aura";
 
 /*
- * The conversation's bar on iOS (ADR 0128 addendum of 2026-12-02): the system's back button, the pill in the middle of
- * the screen and "…" alone, in every conversation; "…" the system's menu with what had a button of its own first, or,
- * with nothing but options (a person's DM, a thread), the app's sheet as before. On Android and in a pane's bar (ADR
- * 0212) the buttons stay as they were.
+ * The conversation's bar (ADR 0128 addenda of 2026-12-02 and 2026-12-05): "…" alone outside a pane, a menu with what
+ * had a button of its own first, or, with nothing but options (a person's DM, a thread), the app's sheet as before. On
+ * iOS the system's back button and the pill in the middle of the screen; on Android Material's title at the bar's
+ * start and "⋮" with Material's menu. In a pane's bar (ADR 0212) the buttons stay as they were.
  */
 const src = (file: string) => readFileSync(join(import.meta.dir, "../src", file), "utf8");
 const body = (source: string, start: string, end: string) => {
@@ -19,14 +19,15 @@ const body = (source: string, start: string, end: string) => {
 describe("iOS's conversation bar: back · pill · '…', whatever the conversation", () => {
   const header = src("features/chat/screen/ChatHeader.tsx");
 
-  test("outside a pane every conversation's pill gets the centred room; Android and a pane keep their buttons", () => {
-    expect(header).toContain("const menuBar = IOS && pane === null;");
-    expect(header).toContain("const sides = menuBar ? (layout.sides ?? undefined) : undefined;");
+  test("outside a pane '…' alone on both platforms, iOS's pill in the centred room; a pane keeps its buttons", () => {
+    expect(header).toContain("const menuBar = pane === null;");
+    expect(header).toContain("const centred = IOS && menuBar;");
+    expect(header).toContain("const sides = centred ? (layout.sides ?? undefined) : undefined;");
     // A DM's, a channel's (and a personal group conversation's) and a thread's pill alike.
     expect(header.match(/ {10}sides=\{sides\}/g)).toHaveLength(3);
     // One bar component whatever it lists, so the pill isn't made anew as a thread or a code session loads.
     expect(header).toMatch(/\{menuBar \? \(\s*<MenuBar\s/);
-    // The drawn counts stay on Android's bar and a pane's, never on iOS's own.
+    // The drawn counts stay on a pane's bar only: outside one they are rows of "…"'s menu, on Android too.
     expect(header).toContain("hasBar && !menuBar && (tasksButton || queueButton) ? (");
     const pills = src("features/chat/screen/pills.tsx");
     // Every pill hands the bar's sides on (`PillHands`), the room `HeaderPill` takes from them.
@@ -124,38 +125,51 @@ describe("a bar button's count and its menu's rows", () => {
 });
 
 describe("the agent's face on the pill", () => {
-  test("its rings stay inside the pill's curve, and the face keeps one frame as they and its badge come and go", () => {
-    // How far the rings reach from the face's centre, in the sides they are drawn for: the wider ring and its dot.
-    const reach = Math.max(...ORBIT_RINGS.map((r) => r.r)) / 2 + ORBIT_LIGHT.dot / 100;
-    const rings = Math.floor((44 / 2 - 1) / reach);
-    expect(rings).toBe(28);
-    // A point inside the pill's 22-point curve (the face's middle is the curve's), where a 32-point face's own rings
-    // reached past it.
-    expect(rings * reach).toBeLessThanOrEqual(21);
-    expect(32 * reach).toBeGreaterThan(22);
-    expect(src("features/chat/HeaderPill.tsx")).toContain("export const LEAD_RINGS = ringsWithin(HEIGHT / 2 - 1);");
-    expect(src("agent/OrbitFace.tsx")).toContain(
-      "export const ringsWithin = (radius: number) => Math.floor(radius / ORBIT_REACH);",
-    );
+  test("a round face in the pill's curve, its aura round too, and one frame as it and its badge come and go", () => {
+    // The face's tile is a circle at the pill's end (its corner half its 32 points), its middle the curve's middle; its
+    // aura a circle right outside it (`round`): 16 + 2 from the middle, 4 inside the pill's 22-point curve all along.
+    const pill = src("features/chat/HeaderPill.tsx");
+    expect(pill).toContain("const PAD_LEFT = (HEIGHT - LEAD) / 2 - BORDER;");
+    expect(pill).toContain("export const LEAD_RADIUS = LEAD / 2;");
+    expect(pill).toContain("export const LEAD_AURA = LEAD;");
+    expect(32 / 2 + workAuraWidth(32)).toBe(44 / 2 - 4);
+    const aura = src("agent/AuraFace.tsx");
+    expect(aura).toContain("const r = (round ? side / 2 : side * 0.3) + by;");
+    expect(aura).not.toContain("auraWithin");
     const pills = src("features/chat/screen/pills.tsx");
-    // Sized for the pill only on iOS's own bar, where the rings come and go with each reply.
-    expect(pills).toContain("orbitSize={rings ? LEAD_RINGS : undefined}");
+    // A person's face and an agent's framed face (the sky in a circle) take the same round corner in the glass pill;
+    // on Android's bar both are the app's tile, as tall as the name and its line.
+    expect(pills).toContain("const DM_CORNER = ANDROID ? undefined : LEAD_RADIUS;");
+    expect(pills.match(/radius=\{DM_CORNER\}/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(pills).not.toContain("framed={false}");
+    // Sized for the pill on every bar, where the aura comes and goes with each reply and its tasks' work.
+    expect(pills).toContain("const DM_AURA = ANDROID ? BAR_FACE : LEAD_AURA;");
+    expect(pills).toContain("auraSize={DM_AURA}");
+    expect(pills).toContain("const glowing = Boolean(agentId) && (aura || busy);");
+    expect(src("features/chat/screen/ChatHeader.tsx")).toContain("const aura = layout.aura;");
     expect(pills).toContain("return <LivePause paused={!inView}>{face}</LivePause>;");
-    // A face sized for its rings always stands in their frame, which draws them only while it works (`on`), in both
-    // of an agent's faces: no swap of the face for the face in its rings.
+    // A face sized for its aura always stands in its frame, which draws it only while it works (`on`), in both of an
+    // agent's faces: no swap of the face for the face in its aura.
     const face = src("features/shared/Face.tsx");
-    expect(face.match(/<OrbitFace /g)).toHaveLength(1);
-    expect(face).toContain("return orbit || orbitSize !== undefined ? (");
-    expect(face).toContain("<OrbitFace color={color} size={size} rings={orbitSize} on={orbit}>");
-    expect(face.match(/inRings\(face, look\.color, size, orbit, orbitSize\)/g)).toHaveLength(2);
-    expect(face).not.toMatch(/orbit \? \(\s*<OrbitFace/);
-    // Its "working" badge gives way to the rings in the same frame.
-    expect(face).toContain("keep={orbitSize !== undefined}");
+    const frame = face.slice(face.indexOf("function inAura("), face.indexOf("export function AgentFace("));
+    expect(frame.match(/<AuraFace /g)).toHaveLength(1);
+    expect(face).toContain("return aura || auraSize !== undefined ? (");
+    expect(face).toContain("<AuraFace color={color} size={size} side={auraSize} round={round} on={aura}>");
+    expect(face.match(/inAura\(face, look\.color, size, aura, auraSize, isRound\(/g)).toHaveLength(2);
+    // A round tile is a corner of half its side or more: its aura and its presence badge follow the curve.
+    expect(face).toContain(
+      "const isRound = (size: number, radius: number | undefined) => radius !== undefined && radius * 2 >= size;",
+    );
+    expect(src("ui/PresenceBadge.tsx")).toContain("const curve = round ? size * (0.5 - 0.3) * (1 - Math.SQRT1_2) : 0;");
+    expect(face).not.toMatch(/aura \? \(\s*<AuraFace/);
+    // At work by default: a face in "run" or "think" wears its aura wherever it is drawn.
+    expect(face).toContain('aura = mode === "run" || mode === "think",');
+    // Its "working" badge gives way to the aura in the same frame.
+    expect(face).toContain("keep={auraSize !== undefined}");
     const badge = src("ui/PresenceBadge.tsx");
     expect(badge).toContain("if (!presence && !keep) return <>{children}</>;");
-    // Off, the frame draws no rings and runs no clock; each layer keeps its place among the children.
-    const orbit = src("agent/OrbitFace.tsx");
-    expect(orbit).toContain("const clock = useOrbitClock(on && !reduced && !paused);");
-    expect(orbit.match(/\{on \? \(\s*<Layer/g)).toHaveLength(2);
+    // Off, the frame draws no aura and runs no clock; the aura keeps its place among the children.
+    expect(aura).toContain("const clock = useAuraClock(on && !reduced && !paused);");
+    expect(aura.match(/\{on \? \(\s*<Canvas/g)).toHaveLength(1);
   });
 });
