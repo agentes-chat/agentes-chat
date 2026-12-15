@@ -38,6 +38,7 @@ export default defineConfig({
   },
   // `screen.html`: the agent's screen for the phone app (ADR 0098), a small page of its own, not the web app.
   // `terminal.html`: a code session's terminal for the phone app (ADR 0215), the same way.
+  // `wiki-map.html`: the wiki's map views for the phone app, drawn from the scene the app sends it.
   build: {
     outDir: "dist",
     sourcemap: true,
@@ -49,6 +50,7 @@ export default defineConfig({
         publicDrive: fileURLToPath(new URL("./public-drive.html", import.meta.url)),
         screen: fileURLToPath(new URL("./screen.html", import.meta.url)),
         terminal: fileURLToPath(new URL("./terminal.html", import.meta.url)),
+        wikiMap: fileURLToPath(new URL("./wiki-map.html", import.meta.url)),
       },
       output: {
         codeSplitting: {
