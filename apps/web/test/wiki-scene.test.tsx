@@ -69,6 +69,7 @@ afterEach(() => {
 });
 
 const FOLDERS = ["Company", "Product", "Support", "Engineering"];
+const NOW = Date.parse("2026-12-15T12:00:00.000Z");
 const graph = (at: string): WikiGraph => {
   const nodes = Array.from({ length: 60 }, (_, i) => ({
     slug: `p${i}`,
@@ -100,7 +101,7 @@ describe("the wiki's map views", () => {
       document.body.append(canvas);
       const focused: (string | null)[] = [];
       frames = 20;
-      const scene = buildWikiScene(graph("2026-12-15T11:00:00.000Z"), agents, { otherLabel: "Other" });
+      const scene = buildWikiScene(graph("2026-12-15T11:00:00.000Z"), agents, { otherLabel: "Other", now: NOW });
       const view = mountWikiScene(kind, canvas, scene, {
         reduced: false,
         phone: false,
@@ -114,7 +115,7 @@ describe("the wiki's map views", () => {
       view.setPaused(false);
       // Atlas opens another page a minute later: it travels there.
       frames = 40;
-      view.setScene(buildWikiScene(graph("2026-12-15T11:01:00.000Z"), agents, { otherLabel: "Other" }));
+      view.setScene(buildWikiScene(graph("2026-12-15T11:01:00.000Z"), agents, { otherLabel: "Other", now: NOW }));
       view.resize();
       // A tap on the canvas focuses what is under it (or nothing) and says so.
       const before = focused.length;
@@ -132,7 +133,7 @@ describe("the wiki's map views", () => {
     const canvas = document.createElement("canvas");
     for (const kind of ["brain", "town", "lines", "shelves"] as SceneKind[]) {
       frames = 5;
-      const scene = buildWikiScene({ nodes: [], edges: [] }, [], { otherLabel: "Other" });
+      const scene = buildWikiScene({ nodes: [], edges: [] }, [], { otherLabel: "Other", now: NOW });
       mountWikiScene(kind, canvas, scene, { reduced: true, phone: true }).destroy();
     }
     expect(drawn.get("fillRect")).toBeGreaterThan(0);

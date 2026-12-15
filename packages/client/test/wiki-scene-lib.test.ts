@@ -55,8 +55,10 @@ describe("buildWikiScene", () => {
     expect(s.hidden).toBe(0);
   });
 
-  test("agents stand at their newest read or edit; the feed is newest first", () => {
-    const s = buildWikiScene(graph, agents, { otherLabel: "Other" });
+  test("agents stand at their newest read or edit; the feed is newest first; an old edit is not live", () => {
+    const now = Date.parse("2026-12-15T12:00:00.000Z");
+    expect(buildWikiScene(graph, agents, { otherLabel: "Other", now: now + 8 * 86_400_000 }).events).toEqual([]);
+    const s = buildWikiScene(graph, agents, { otherLabel: "Other", now });
     expect(s.events.map((e) => [e.agentId, s.pages[e.page]?.slug, e.kind])).toEqual([
       ["a2", "values", "read"],
       ["a1", "handbook", "edited"],

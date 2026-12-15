@@ -8,7 +8,17 @@ import type { WikiScene, WikiView } from "@agenteschat/client/lib/wiki-scene";
  * Mirrored in apps/web/src/wiki-map/main.ts.
  */
 export type WikiMapCall =
-  | { type: "scene"; kind: Exclude<WikiView, "graph">; scene: WikiScene; reduced: boolean; top: number; bottom: number }
+  | {
+      type: "scene";
+      kind: Exclude<WikiView, "graph">;
+      scene: WikiScene;
+      reduced: boolean;
+      top: number;
+      bottom: number;
+      /** The folder filter and the picked page, laid on a stage drawn afresh (another view). */
+      isolate: number;
+      focus: string | null;
+    }
   | { type: "focus"; slug: string | null }
   | { type: "isolate"; folder: number };
 export type WikiMapEvent = { type: "ready" } | { type: "focus"; slug: string | null };

@@ -9,7 +9,16 @@ import { mountWikiScene, type SceneHandle, type SceneKind } from "../wiki-scene"
  * Its calls and events are mirrored in apps/mobile/src/features/wiki/wiki-map-page.ts.
  */
 export type WikiMapCall =
-  | { type: "scene"; kind: SceneKind; scene: WikiScene; reduced: boolean; top: number; bottom: number }
+  | {
+      type: "scene";
+      kind: SceneKind;
+      scene: WikiScene;
+      reduced: boolean;
+      top: number;
+      bottom: number;
+      isolate: number;
+      focus: string | null;
+    }
   | { type: "focus"; slug: string | null }
   | { type: "isolate"; folder: number };
 export type WikiMapEvent = { type: "ready" } | { type: "focus"; slug: string | null };
@@ -37,6 +46,8 @@ window.wikiMap = (call) => {
     room: { top: call.top, bottom: call.bottom, side: 12, panel: 0 },
     onFocus: (slug) => post({ type: "focus", slug }),
   });
+  handle.setIsolate(call.isolate);
+  if (call.focus) handle.setFocus(call.focus);
   shown = { kind: call.kind, reduced: call.reduced, handle };
 };
 window.addEventListener("resize", () => shown?.handle.resize());

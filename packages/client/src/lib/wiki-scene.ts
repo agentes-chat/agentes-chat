@@ -29,6 +29,8 @@ export const SCENE_FOLDERS = FOLDER_COLORS.length;
 export const SCENE_PAGES = { web: 1200, phone: 500 } as const;
 /** Lines of the live feed kept. */
 const SCENE_EVENTS = 40;
+/** How far back the feed and the agents' places look: the server's window for reads, edits held to the same. */
+const RECENT_MS = 7 * 86_400_000;
 
 export interface SceneFolder {
   name: string;
@@ -100,8 +102,9 @@ function colorSlots(names: string[]): number[] {
 export function buildWikiScene(
   graph: WikiGraph,
   agents: SceneAgent[],
-  opts: { otherLabel: string; maxPages?: number },
+  opts: { otherLabel: string; maxPages?: number; now?: number },
 ): WikiScene {
+  const since = (opts.now ?? Date.now()) - RECENT_MS;
   const degree = new Map<string, number>();
   for (const e of graph.edges) {
     degree.set(e.from, (degree.get(e.from) ?? 0) + 1);
@@ -175,11 +178,12 @@ export function buildWikiScene(
   const events: SceneEvent[] = [];
   for (const r of graph.reads ?? []) {
     const page = index.get(r.slug);
-    if (page !== undefined && byId.has(r.agentId))
-      events.push({ agentId: r.agentId, page, kind: "read", at: Date.parse(r.at) || 0 });
+    const at = Date.parse(r.at) || 0;
+    if (page !== undefined && at >= since && byId.has(r.agentId))
+      events.push({ agentId: r.agentId, page, kind: "read", at });
   }
   pages.forEach((p, page) => {
-    if (p.editorAgentId && p.editedAt && byId.has(p.editorAgentId))
+    if (p.editorAgentId && p.editedAt >= since && byId.has(p.editorAgentId))
       events.push({ agentId: p.editorAgentId, page, kind: "edited", at: p.editedAt });
   });
   events.sort((a, b) => b.at - a.at);

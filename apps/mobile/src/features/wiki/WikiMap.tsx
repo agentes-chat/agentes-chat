@@ -119,8 +119,10 @@ function NightMap() {
     [graph.data, dir.agents, t],
   );
   const [scenePick, setScenePick] = useState<string | null>(null);
-  const [isolate, setIsolate] = useState(-1);
+  const [folderPick, setIsolate] = useState(-1);
   const drawn = view !== "graph" && scene;
+  // A filter on a folder the wiki no longer draws apart lifts by itself.
+  const isolate = drawn && folderPick < scene.folders.length ? folderPick : -1;
   const page = drawn ? scene.pages.find((p) => p.slug === scenePick) : undefined;
   const latest = drawn ? scene.events[0] : undefined;
   const items = drawn
@@ -247,7 +249,11 @@ function NightMap() {
               page: scene.pages[latest.page]?.title ?? "",
             }),
             [t("wiki.scene.live"), relativeTime(t, i18n.language, new Date(latest.at).toISOString())].join(" · "),
-            () => setScenePick(scene.pages[latest.page]?.slug ?? null),
+            () => {
+              const p = scene.pages[latest.page];
+              if (p && isolate >= 0 && p.folder !== isolate) setIsolate(-1);
+              setScenePick(p?.slug ?? null);
+            },
           )
         : null}
       {!drawn && star && map ? (
@@ -312,9 +318,12 @@ function SceneMap({
     const late = setTimeout(() => missing.current(), WIKI_MAP_READY_MS);
     return () => clearTimeout(late);
   }, [ready]);
+  // The filter and the picked page go with it: another view is a stage drawn afresh.
+  const now = useRef({ isolate, focus });
+  now.current = { isolate, focus };
   // biome-ignore lint/correctness/useExhaustiveDependencies: the scene is sent whole when any of it changes.
   useEffect(() => {
-    if (ready) call({ type: "scene", kind, scene, reduced: reducedMotion, top, bottom });
+    if (ready) call({ type: "scene", kind, scene, reduced: reducedMotion, top, bottom, ...now.current });
   }, [ready, kind, scene, reducedMotion, top, bottom]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: sent as it changes.
   useEffect(() => {
@@ -339,6 +348,8 @@ function SceneMap({
       contentInsetAdjustmentBehavior="never"
       androidLayerType="hardware"
       style={[StyleSheet.absoluteFill, styles.fill]}
+      // A page loading again (its process was ended) says `ready` again and is sent everything anew.
+      onLoadStart={() => setReady(false)}
       onHttpError={onMissing}
       onError={onMissing}
       onMessage={(e) => {

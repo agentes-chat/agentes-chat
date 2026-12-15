@@ -91,6 +91,7 @@ export function WikiSceneView({
   }, [kind, reduced, phone]);
   useEffect(() => {
     handle.current?.setScene(scene);
+    if (live.current.isolate >= scene.folders.length) setIsolate(-1);
   }, [scene]);
   useEffect(() => {
     if (!focus) return;
@@ -106,7 +107,10 @@ export function WikiSceneView({
   const pages = scene.pages;
   const page = focus ? pages.find((p) => p.slug === focus) : undefined;
   const folderOf = (i: number) => scene.folders[i];
+  /** A page picked from the feed or the panel: a folder filter that would hide it goes (the canvas lifts it too). */
   const choose = (slug: string | null) => {
+    const folder = slug ? pages.find((p) => p.slug === slug)?.folder : undefined;
+    if (folder !== undefined && isolate >= 0 && folder !== isolate) setIsolate(-1);
     setFocus(slug);
     handle.current?.setFocus(slug);
   };

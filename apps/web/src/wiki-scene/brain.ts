@@ -110,6 +110,8 @@ export function brain(stage: Stage): View {
   const homeR = () => 5.2 * Math.max(1, 0.85 / (stage.vw / Math.max(1, stage.vh)));
 
   function layout() {
+    // Pulses run on the old pages' links: a new scene starts without them.
+    pulses.length = 0;
     const F = stage.folders;
     centres = F.map((_, fi) => {
       const g = REGIONS[fi % REGIONS.length] as (typeof REGIONS)[number];
