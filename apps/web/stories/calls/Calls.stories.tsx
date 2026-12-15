@@ -154,6 +154,7 @@ const toInvite = (s: FakeState) => {
 };
 
 const openInvite = async () => {
+  await onPage(".ac-msg");
   await press("Join");
   await press("Invite an agent");
   return dialogOpen("Invite an agent");
@@ -352,14 +353,20 @@ const withRecap = (state: CallRecapCard["state"]) => (s: FakeState) => {
   return s;
 };
 
+/** Pictured once the card is on the page: a slow machine draws the conversation late. */
+const recapShown = async () => void (await onPage(".call-recap"));
+
 /**
  * The recap card, posted with no sender (no face, name or time header over it, its time in its facts): action items
  * with owners first, decisions, Make tasks. Pictured on the narrowest and the widest phones too.
  */
-export const Recap: StoryObj = { ...screen(ENG, { state: withRecap("posted") }), tags: ["phone-widths"] };
+export const Recap: StoryObj = {
+  ...screen(ENG, { state: withRecap("posted"), play: recapShown }),
+  tags: ["phone-widths"],
+};
 
 /** Tasks made: each item names its task. */
-export const RecapTasksMade: StoryObj = screen(ENG, { state: withRecap("tasks_made") });
+export const RecapTasksMade: StoryObj = screen(ENG, { state: withRecap("tasks_made"), play: recapShown });
 
 /**
  * The worst case: a long call name, nine people (six faces then "+3"), a long owner name and long items. The faces go
@@ -394,6 +401,7 @@ export const RecapCrowded: StoryObj = {
       }
       return s;
     },
+    play: recapShown,
   }),
   tags: ["long-text", "phone-widths"],
 };
@@ -414,6 +422,7 @@ export const VoiceTimeLine: StoryObj = screen(ENG, {
     } as Message);
     return s;
   },
+  play: async () => void (await onPage('[data-message-id="m-capped"]')),
 });
 
 /** The recap opened whole, on its Transcript tab. */
