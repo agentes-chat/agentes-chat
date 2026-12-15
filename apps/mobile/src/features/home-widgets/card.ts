@@ -2,6 +2,7 @@ import { type Widget, type WidgetSpec, widgetWaiting } from "@agenteschat/client
 import { dark, light, type ThemeColors } from "@agenteschat/tokens";
 import { contrastOf, mixHex } from "@agenteschat/ui/agent/engine";
 import { curvePieces } from "@agenteschat/ui/sky/chart";
+import { type CustomWidgetSpec, fillText, numberOf, textOf } from "@agenteschat/ui/widgets/custom";
 import { clipText, kpiText } from "@agenteschat/ui/widgets/spec";
 import { parseDay, shareParts } from "../dashboards/kinds";
 import { formatWidgetNumber, formatWithUnit, goalShare, shownWidgetTitle, widgetTones } from "../dashboards/logic";
@@ -148,7 +149,29 @@ function content(spec: WidgetSpec, locale: string): Content {
         chart: { style: "share", points: parts.map((p) => p.share) },
       };
     }
+    case "custom":
+      return customContent(spec, number);
   }
+}
+
+/** A custom widget (ADR 0310 §7): its first number or word, with its captions, or else its first list's rows. */
+function customContent(spec: CustomWidgetSpec, number: (v: number) => string): Content {
+  let value = "";
+  const lines: string[] = [];
+  for (const part of spec.parts) {
+    if (part.type === "number" && !value) {
+      const n = numberOf(part, spec.data);
+      if (n !== null) value = [part.prefix, number(n), part.unit].filter(Boolean).join(" ");
+    } else if (part.type === "word" && !value) {
+      const t = textOf(part, spec.data);
+      if (t) value = fillText(t, spec.data, number);
+    } else if (part.type === "caption") {
+      lines.push(fillText(part.text, spec.data, number));
+    } else if (part.type === "list" && !value && lines.length === 0) {
+      return { value: "", lines: part.rows.slice(0, 4).map((r) => pair(r.text, r.meta)) };
+    }
+  }
+  return { value, lines: lines.slice(0, 2) };
 }
 
 export type CardSource = Pick<Widget, "kind" | "title" | "spec" | "refreshedAt" | "status" | "wait">;
