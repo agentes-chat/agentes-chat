@@ -38,6 +38,11 @@ const OWNER_PRIVATE =
 const QUOTA_RESET = "lifts an agent's or app's rate limits: a person resets them in Settings, audited";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  "POST /data-sharing/agents/:agentId": PLUMBING, // GET only, POST without an action returns 404.
+  "POST /data-sharing/agents/:agentId/:action":
+    "owners set their own sharing policy and administrators set workspace limits directly",
+  "POST /data-sharing/pending": PLUMBING, // GET only, POST without a decision id returns 404.
+  "POST /data-sharing/pending/:id": "only the owner may decide where to send a private answer after previewing it",
   "POST /agent-hub/:agentId": PLUMBING, // Shared route registration rejects POST without an action.
   "POST /agent-hub/:agentId/:action":
     "people manage agent enrollment, webhook verification and tool permissions directly",
