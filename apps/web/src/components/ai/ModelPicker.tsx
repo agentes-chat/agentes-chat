@@ -51,7 +51,7 @@ export function ModelPickerButton(
   const thinks = useAgentThinks(agent);
   const status = useAiStatus(org.id).data;
   const held = usePlanHold() !== null;
-  if (!thinks?.text) return null;
+  if (agent.external || !thinks?.text) return null;
   const none = saysNoAi && !held && aiStateOf(status, agent.id) === "no_ai";
   const mark = none ? (
     <Icon name="plug" size={14} className="mp-trigger__none" />

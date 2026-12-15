@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/client/lib/audience";
 import { greetingSuggestions } from "@agenteschat/client/lib/chat";
 import { errorCode, isGone } from "@agenteschat/client/lib/errors";
+import { deliveryLabel } from "@agenteschat/client/lib/external-agents";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { Avatar, Button, EmptyState } from "@agenteschat/ui";
@@ -109,7 +110,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
     agent && othersPrivateAgent(agent) && !agent.ownerRoleId && agent.ownerUserId
       ? dir.memberById.get(agent.ownerUserId)
       : undefined;
-  const role = agent ? agent.role || `@${agent.handle}` : "";
+  const role = deliveryLabel(t, agent) ?? (agent ? agent.role || `@${agent.handle}` : "");
   // My roles don't write to agents in DMs (ADR 0085 addendum of 2026-12-02): the history stays, the composer gives way.
   const noDm = Boolean(agent) && !writesDm(org, agent);
   // The right hand (ADR 0137) says what it is and whose permissions it acts with in place of an owner.
@@ -166,6 +167,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
           {/* Its tasks (ADR 0128), while it has any: they open in the side panel. */}
           {agent && <AgentTasksPill />}
           {agent &&
+            !agent.external &&
             (rightHand ? (
               <RightHandMinePicker agent={agent} header />
             ) : (
@@ -173,7 +175,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
             ))}
           {/* The sidebar has the computer: only a line of turns waiting for it still shows here. A viewer of its public
               card gets the sidebar's head alone, so the way in stays for one who may still watch the computer. */}
-          {agent && <ComputerButton agent={agent} queueOnly={side?.docked && seesDetails(agent)} />}
+          {agent && !agent.external && <ComputerButton agent={agent} queueOnly={side?.docked && seesDetails(agent)} />}
           {!noDm && <CallButton channelId={dm.data.channelId} name={name} />}
           {/* The same field as a channel's, held to this DM. */}
           <HeaderSearch channelId={dm.data.channelId} onOpen={onSearch} searching={searching} dm />

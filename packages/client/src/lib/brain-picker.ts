@@ -779,9 +779,9 @@ export function modelPickerUndo(
 
 /** Whether the viewer changes this agent's AI and model in place: an admin or its owner, never for the team's right hand. */
 export function mayPickModel(
-  agent: (Pick<Agent, "builtin" | "ownerUserId"> & { owns?: boolean }) | undefined,
+  agent: (Pick<Agent, "builtin" | "ownerUserId" | "external"> & { owns?: boolean }) | undefined,
   meId: string | null | undefined,
   admin: boolean,
 ): boolean {
-  return Boolean(agent && !isRightHand(agent) && (admin || ownsAgentMe(agent, meId)));
+  return Boolean(agent && !agent.external && !isRightHand(agent) && (admin || ownsAgentMe(agent, meId)));
 }

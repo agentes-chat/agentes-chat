@@ -117,7 +117,13 @@ export function MentionPicker({
         const heading = ownHeading || (members && !o.own && (!prev || prev.inChannel !== o.inChannel));
         const [nb, nm, na] = splitMatch(o.name, o.match?.in === "name" ? o.match : null);
         const [hb, hm, ha] = splitMatch(o.handle, o.match?.in === "handle" ? o.match : null);
-        const kind = o.type === "agent" ? o.role || t("mobile.mention.agent") : t("mobile.mention.person");
+        const invited =
+          o.own && members && !members.has(`agent:${o.id}`) && dir.ownAgents.some((a) => a.id === o.id && a.external);
+        const kind = invited
+          ? t("agentHubWeb.mentionOnly")
+          : o.type === "agent"
+            ? o.role || t("mobile.mention.agent")
+            : t("mobile.mention.person");
         const outside = Boolean(members) && !o.inChannel && o.type === "agent" && !o.own;
         return (
           <Fragment key={o.key}>

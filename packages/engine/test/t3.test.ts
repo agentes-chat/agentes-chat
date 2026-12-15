@@ -13,6 +13,7 @@ import {
   t3Origin,
 } from "../src";
 import type { McpSession } from "../src/connectors/mcp";
+import { externalDelivery } from "../src/external-agents/manage";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -186,12 +187,15 @@ test("T3 requires a secure MCP endpoint", () => {
 });
 test("personal DM recovers from offline and lost acknowledgement, waits for approval and returns only the final run", async () => {
   const x = await fixture("personal");
+  const delivery = async () => (await externalDelivery(f.db, f.org.id, [x.agentId])).get(x.agentId);
+  expect(await delivery()).toEqual({ provider: "T3 Code", status: "linked" });
   await expect(x.config({ action: "status" }, x.other.id)).rejects.toThrow();
   await x.wake("Just this message");
   expect((await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, T3_JOB))).length).toBe(1);
   x.flags.offline = true;
   await x.tick();
   expect((await x.binding())?.state).toBe("offline");
+  expect((await delivery())?.status).toBe("offline");
   x.flags.offline = false;
   x.flags.lost = true;
   await x.tick();

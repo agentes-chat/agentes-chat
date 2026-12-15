@@ -75,21 +75,25 @@ export function AgentSidebar({
   | { floating: true; onClose: () => void }
 )) {
   const { t } = useTranslation();
-  const details = seesDetails(agent);
+  const details = !agent.external && seesDetails(agent);
   const files = useRecentFiles(channelId);
   const body = (
     <ErrorBoundary resetKey={agent} fallback={() => null}>
       <AgentHead agent={agent} />
-      <Sections agent={agent} filesPending={files.pending}>
-        {details && (
-          <>
-            <ComputerSection agent={agent} />
-            <RoutinesSection agent={agent} />
-          </>
-        )}
-        <RecentFiles channelId={channelId} files={files} alone={!details} />
-        {details && !isRightHand(agent) && <UsageSection agent={agent} />}
-      </Sections>
+      {agent.external ? (
+        <RecentFiles channelId={channelId} files={files} alone />
+      ) : (
+        <Sections agent={agent} filesPending={files.pending}>
+          {details && (
+            <>
+              <ComputerSection agent={agent} />
+              <RoutinesSection agent={agent} />
+            </>
+          )}
+          <RecentFiles channelId={channelId} files={files} alone={!details} />
+          {details && !isRightHand(agent) && <UsageSection agent={agent} />}
+        </Sections>
+      )}
     </ErrorBoundary>
   );
   if (!floating || !onClose) {

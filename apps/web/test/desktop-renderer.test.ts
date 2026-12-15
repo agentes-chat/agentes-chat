@@ -105,3 +105,15 @@ test("out of sight, endless loops end their round; behind another window or mere
   expect(css).not.toContain('html[data-sight="idle"]');
   expect(css).not.toContain("html[data-sight] *");
 });
+
+test("desktop keeps the hand for See all and link actions without overriding interaction cursors", () => {
+  const source = (file: string) => readFileSync(path.join(import.meta.dir, "../src", file), "utf8");
+  const css = source("desktop.css");
+  expect(source("pages/HomePage.tsx")).toMatch(/<button[^>]*data-link-action[^>]*home-sec__more/);
+  expect(source("pages/home.css")).toMatch(/\.home-sec__more\s*\{[^}]*cursor: pointer/);
+  expect(css).toMatch(
+    /html\[data-desktop\]\s+:is\(button,[^)]*summary\):not\(\s*:where\(\[data-link-action\], \[draggable="true"\], \[contenteditable\]/,
+  );
+  expect(css).toContain('[aria-disabled="true"]');
+  expect(css).toMatch(/\[data-link-action\]:disabled\s*\{\s*cursor: default/);
+});

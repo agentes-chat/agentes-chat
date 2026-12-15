@@ -14,7 +14,7 @@ import { mayCreate } from "../../src/features/new/logic";
 
 const team = { id: "w1", name: "Dot do time", handle: "dot", scope: "workspace" as const };
 const anas = { id: "p1", name: "Dot", handle: "dot", scope: "personal" as const };
-const brunos = { id: "p2", name: "Lia", handle: "lia", scope: "personal" as const };
+const brunos = { external: true, id: "p2", name: "Lia", handle: "lia", scope: "personal" as const };
 const people = [{ userId: "ana", name: "Ana", handle: "ana" }];
 
 describe("the @ picker", () => {

@@ -294,3 +294,19 @@ describe("the profile in the panel is part of the address", () => {
     expect(panel()).toBeTruthy();
   });
 });
+
+for (const [provider, status, label] of [
+  ["T3 Code", "offline", "T3 Code · Sem conexão"],
+  ["webhook", "delivered", "Webhook · Última entrega concluída"],
+] as const) {
+  test(`external DM shows ${provider} delivery without native controls`, async () => {
+    const state = seedState();
+    const agent = state.agents.find((a) => a.id === ADA_ID);
+    if (!agent) throw Error("fixture");
+    Object.assign(agent, { external: true, externalDelivery: { provider, status } });
+    const header = await go(state, `dm/agent/${ADA_ID}`);
+    expect(header.textContent).toContain(label);
+    expect(header.querySelector(".channel__brain")).toBeNull();
+    expect(document.querySelector(".dm-side__frame")).toBeNull();
+  });
+}

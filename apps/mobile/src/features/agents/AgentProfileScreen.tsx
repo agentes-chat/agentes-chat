@@ -40,6 +40,7 @@ import { effortLevel } from "@agenteschat/client/lib/brain-advanced";
 import { computerNameOf, ownMcpSummary } from "@agenteschat/client/lib/computer";
 import { personalOfText } from "@agenteschat/client/lib/connected";
 import { modelUnpriced } from "@agenteschat/client/lib/endpoints";
+import { deliveryLabel } from "@agenteschat/client/lib/external-agents";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { formatPercent } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -347,7 +348,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const ownerRole = ownerRoleOf(agent, ownerRoles);
   const owner = ownerNameIn(agent, dir.memberById, ownerRoles);
   const myRoleIds = useMyRoleIds();
-  const memoryOff = !parts.memory;
+  const memoryOff = agent?.external || !parts.memory;
   const roleName = (agent?.role || detail.data?.role || "").trim();
   const plain = plainRole(agent?.instructions || detail.data?.instructions);
   const busy = work.length > 0;
@@ -530,7 +531,8 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
     : [
         // Its @ and role, as the web's card; what it does only where it has no role.
         agent?.handle ? `@${agent.handle}` : null,
-        roleName || plain || null,
+        roleName || (!agent?.external && plain) || null,
+        deliveryLabel(t, agent),
         facts ? t("agentPage.facts.private") : null,
       ]
         .filter(Boolean)
@@ -740,7 +742,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   // The right hand's AI is each person's, on its settings ("Sua IA"): its access shows only what it may use.
   const accessView = (
     <TabPage loading={access.isLoading} bones={2}>
-      {thinks && !rightHand ? (
+      {thinks && !agent?.external && !rightHand ? (
         <>
           <GroupedHeader>{t("mobile.intentAgents.thinks")}</GroupedHeader>
           <GroupedList>

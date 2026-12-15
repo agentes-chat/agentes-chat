@@ -29,6 +29,7 @@ import {
   seesDetails,
 } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { deliveryLabel } from "@agenteschat/client/lib/external-agents";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -942,7 +943,7 @@ function AgentProfile({
                     (agent.external ? (
                       <div className="hub-stack">
                         <Card className="hub-stack">
-                          <strong>{t("agentHubWeb.external")}</strong>
+                          <strong>{deliveryLabel(t, agent)}</strong>
                           {agent.role}
                           <span className="small muted">{ownerLabel ?? t("newAgent.noOwnerOption")}</span>
                           <SettingNote icon="info">{t("agentHubWeb.boundary")}</SettingNote>

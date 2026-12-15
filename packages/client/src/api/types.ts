@@ -1283,6 +1283,7 @@ export interface Agent {
    * it is woken by its MCP event subscriptions or its outgoing webhook. Absent from older servers: false.
    */
   external?: boolean;
+  externalDelivery?: { provider: string; status: string };
   /** Responde a (ADR 0148 addendum): the agent it reports to; null or absent = its owner, else its setor's lead. */
   reportsToAgentId?: string | null;
   /** No longer in the team (ADR 0082): only its name, role and look, from `FormerAgent`. */

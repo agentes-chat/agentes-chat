@@ -151,8 +151,13 @@ describe("Settings › External agents", () => {
     });
     const directory = async () => {
       const data = (await (await b(`${base}/agents`)).json()) as {
-        agents: { id: string; appearance?: { mark?: string; image?: string } }[];
+        agents: {
+          id: string;
+          externalDelivery?: { provider: string; status: string };
+          appearance?: { mark?: string; image?: string };
+        }[];
       };
+      expect(data.agents.find((a) => a.id === t3)?.externalDelivery).toEqual({ provider: "T3 Code", status: "setup" });
       return new Map(data.agents.map((a) => [a.id, a.appearance]));
     };
     const looks = await directory();
@@ -181,6 +186,9 @@ describe("Settings › External agents", () => {
       agents: { id: string; external?: boolean }[];
     };
     expect(agents.agents.find((a) => a.id === agentId)?.external).toBe(true);
+    expect(agents.agents.find((a) => a.id === agentId)).toMatchObject({
+      externalDelivery: { provider: "MCP", status: "configured" },
+    });
   });
 
   test("a member who doesn't manage agents can't make or see one", async () => {

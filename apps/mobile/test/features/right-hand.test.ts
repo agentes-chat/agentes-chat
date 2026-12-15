@@ -267,8 +267,11 @@ test("its DM, cards and profile treat it apart through the one shared helper", (
   const chat = chatScreenSource();
   expect(chat).toContain("isRightHand(dmAgent)");
   expect(chat).not.toContain('t("rightHand.composerHint")');
-  expect(chat).toContain("const dmComputer = dmAgentId && !isThread ? { agentId: dmAgentId, onOpen: leavePlace }");
-  expect(chat).toContain("const computerInBar = Boolean(dmAgentId && !isThread && computerWords && !queueInBar);");
+  expect(chat).toContain("const nativeDm = dmAgentId && !directory.agentById.get(dmAgentId)?.external;");
+  expect(chat).toContain(
+    "const dmComputer = nativeDm && dmAgentId && !isThread ? { agentId: dmAgentId, onOpen: leavePlace }",
+  );
+  expect(chat).toContain("const computerInBar = Boolean(nativeDm && !isThread && computerWords && !queueInBar);");
   // Never archived or deleted from the phone.
   expect(src("agents/AgentEditScreen.tsx")).toContain("admin && !rightHand");
   // Its profile shows what it may use like any agent's (apps, built-in areas, mailboxes), without the AI row: its AI
@@ -282,7 +285,7 @@ test("its DM, cards and profile treat it apart through the one shared helper", (
   expect(profileReads(personalProfileParts({ scope: "workspace", ownerUserId: null }, "u-me"), true).mailboxes).toBe(
     true,
   );
-  expect(profile).toContain("{thinks && !rightHand ? (");
+  expect(profile).toContain("{thinks && !agent?.external && !rightHand ? (");
   // No coordinator anywhere on the phone (retired by ADR 0137).
   for (const f of [
     "agents/AgentEditScreen.tsx",

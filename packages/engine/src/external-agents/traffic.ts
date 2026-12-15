@@ -13,7 +13,7 @@ import { admitHeld } from "../personal-agents/admit";
 import { standingRefusal } from "../standing";
 import { approvalSchema, type Proposal, prepareApproval } from "./approvals";
 import type { ExternalAgentPrincipal } from "./principal";
-import { externalReadable, externalReadsSql } from "./reach";
+import { externalReadable, externalReadsSql, personalInvocationSql } from "./reach";
 import { afterExternalPost } from "./working";
 
 const { agents, channelMembers, channels, externalAgentPosts, externalAgentWakes, messages, users } = schema;
@@ -53,18 +53,23 @@ export interface AgentReadMessage {
   reply_count?: number;
 }
 
-/** A conversation it reads (`externalReadsSql`: today, one it is a member of), not archived; 404 otherwise. */
-async function memberChannel(db: Database, p: ExternalAgentPrincipal, channelId: string) {
+/** A current membership or, for an exact message only, an owner invitation. Never use an invitation to read history. */
+async function authorizedChannel(db: Database, p: ExternalAgentPrincipal, channelId: string, invitation?: string) {
   if (!UUID.test(channelId)) throw new NotFoundError("Conversation not found", "external_agent.channel");
+  const member = externalReadsSql(sql`${p.agentId}::uuid`, sql`${channels.id}`);
   const [row] = await db
-    .select({ id: channels.id, kind: channels.kind, name: channels.name })
+    .select({ id: channels.id, kind: channels.kind, name: channels.name, member })
     .from(channels)
     .where(
       and(
         eq(channels.orgId, p.orgId),
         eq(channels.id, channelId),
         isNull(channels.archivedAt),
-        externalReadsSql(sql`${p.agentId}::uuid`, sql`${channels.id}`),
+        invitation
+          ? sql`(${member} or exists (select 1 from ${messages}
+            where ${messages.orgId} = ${p.orgId}::uuid and ${messages.id} = ${invitation}::uuid
+              and ${messages.channelId} = ${channels.id} and ${personalInvocationSql(sql`${p.agentId}::uuid`)}))`
+          : member,
       ),
     );
   if (!row) throw new NotFoundError("Conversation not found", "external_agent.channel");
@@ -83,9 +88,10 @@ export async function replyTargetOf(db: Database, p: ExternalAgentPrincipal, mes
     .from(messages)
     .where(and(eq(messages.orgId, p.orgId), eq(messages.id, messageId), externalReadable(p.agentId)));
   if (!target) throw new NotFoundError("Message not found", "external_agent.message");
-  const channel = await memberChannel(db, p, target.channelId);
+  const channel = await authorizedChannel(db, p, target.channelId, target.id);
   // In a DM a top-level message is answered in the conversation itself, in a channel under it.
   return {
+    invited: !channel.member,
     id: target.id,
     channelId: target.channelId,
     threadId: target.threadId ?? (channel.kind === "dm" ? null : target.id),
@@ -196,7 +202,17 @@ export async function readExternalThread(
     .from(messages)
     .where(and(eq(messages.orgId, p.orgId), eq(messages.id, input.messageId), externalReadable(p.agentId)));
   if (!message) throw new NotFoundError("Message not found", "external_agent.message");
-  const channel = await memberChannel(db, p, message.channelId);
+  const channel = await authorizedChannel(db, p, message.channelId, message.id);
+  if (!channel.member) {
+    const [read] = await toRead(db, p, [message]);
+    return {
+      conversation: { id: channel.id, kind: channel.kind, name: channel.name },
+      message: read,
+      thread_root: null,
+      replies: [],
+      earlier_in_conversation: [],
+    };
+  }
   const limit = Math.min(Math.max(input.limit ?? 30, 1), 100);
   const rootId = message.threadId ?? message.id;
   const [root] = await db
@@ -277,7 +293,7 @@ export async function readExternalConversation(
   p: ExternalAgentPrincipal,
   input: { channelId: string; before?: string | null; limit?: number },
 ) {
-  const channel = await memberChannel(db, p, input.channelId);
+  const channel = await authorizedChannel(db, p, input.channelId);
   if (input.before && !UUID.test(input.before)) throw new ValidationError("before must be a message id", "cursor");
   const limit = Math.min(Math.max(input.limit ?? 30, 1), 100);
   const rows = (
@@ -367,8 +383,13 @@ export async function postAsExternalAgent(
   let channelId = input.channelId ?? null;
   let threadId = input.threadId ?? null;
   let wake: { hop: number; stretchId: string | null } | null = null;
+  let invitation: string | undefined;
   if (input.replyTo) {
     const target = await replyTargetOf(deps.db, p, input.replyTo);
+    if (target.invited) {
+      invitation = target.id;
+      if (input.approval || input.actions?.length) throw new ForbiddenError();
+    }
     channelId = target.channelId;
     threadId = target.threadId;
     const [woke] = await deps.db
@@ -378,7 +399,7 @@ export async function postAsExternalAgent(
     wake = woke ?? null;
   }
   if (!channelId) throw new ValidationError("Name the conversation or the message you answer", "external_agent.where");
-  await memberChannel(deps.db, p, channelId);
+  if (!input.replyTo) await authorizedChannel(deps.db, p, channelId);
   if (threadId && !input.replyTo) {
     const [root] = UUID.test(threadId)
       ? await deps.db
@@ -417,7 +438,7 @@ export async function postAsExternalAgent(
   // Asked again with a key already used: its message, without spending a post (`duplicateOf` checks it).
   if (key && !input.approval) {
     const already = await claimOf(deps.db, p, key);
-    if (already) return duplicateOf(deps.db, p, already, { channelId, threadId });
+    if (already) return duplicateOf(deps.db, p, already, { channelId, threadId, invitation });
   }
   await consumePost(deps.rateLimiter, p.agentId);
   const conversationId = channelId;
@@ -425,8 +446,13 @@ export async function postAsExternalAgent(
     // The question it answers is held from here to the commit, as the expiry sweep holds it (ADR 0283 §13): a post that
     // is being written is never expired under it, and one written after an expiry is late. The workspace's audience
     // lock comes first (ADR 0283 §5), the order the sweep and every close keep: never a row, then the audience.
-    if (answering) await lockAudience(tx, p.orgId);
+    if (answering || invitation) await lockAudience(tx, p.orgId);
     if (beforePost) await beforePost(tx as Database);
+    if (invitation) {
+      const current = await replyTargetOf(tx as Database, p, invitation);
+      if (current.channelId !== conversationId || current.threadId !== threadId || !current.invited)
+        throw new ForbiddenError();
+    }
     if (answering)
       await tx
         .select({ id: schema.agentConsultations.id })
@@ -477,7 +503,11 @@ export async function postAsExternalAgent(
         body: text,
         meta: {
           ...(proposal ? { approval: proposal.meta } : {}),
-          external: { ...(key ? { key } : {}), ...(input.interim ? { interim: true } : {}) },
+          external: {
+            ...(invitation ? { invocation: invitation } : {}),
+            ...(key ? { key } : {}),
+            ...(input.interim ? { interim: true } : {}),
+          },
           ...(input.replyTo && input.actions?.length ? { actions: input.actions } : {}),
           // An answer to a question names the run here that handed it over (ADR 0283 §13, R19): a personal external
           // agent's answer that goes on marks that run reached (`takeExternalReach`), and whoever reads this post
@@ -485,7 +515,7 @@ export async function postAsExternalAgent(
           ...(answering?.targetRunId ? { producerRunIds: [answering.targetRunId] } : {}),
         },
       },
-      { startRuns: true },
+      { startRuns: !invitation },
     );
     if (proposal?.save) await proposal.save(out.message.id);
     if (key)
@@ -506,7 +536,7 @@ export async function postAsExternalAgent(
   if (!posted) {
     const winner = key ? await claimOf(deps.db, p, key) : null;
     if (!winner) throw new ConflictError("This idempotency_key is being used", "external_agent.idempotency");
-    return duplicateOf(deps.db, p, winner, { channelId, threadId });
+    return duplicateOf(deps.db, p, winner, { channelId, threadId, invitation });
   }
   if ("priorMessageId" in posted)
     return duplicateOf(
@@ -566,7 +596,7 @@ async function duplicateOf(
   db: Database,
   p: ExternalAgentPrincipal,
   claim: { messageId: string; target: string; requester?: string },
-  where: { channelId: string; threadId: string | null },
+  where: { channelId: string; threadId: string | null; invitation?: string },
 ) {
   if (claim.target !== targetOf(where))
     throw new ConflictError(
@@ -585,7 +615,12 @@ async function duplicateOf(
         externalReadable(p.agentId, claim.requester),
         sql`exists (select 1 from ${channels} c where c.id = ${messages.channelId}
             and c.org_id = ${p.orgId}::uuid and c.archived_at is null)`,
-        externalReadsSql(sql`${p.agentId}::uuid`, sql`${messages.channelId}`),
+        where.invitation
+          ? and(
+              eq(messages.authorAgentId, p.agentId),
+              sql`${messages.meta}->'external'->>'invocation' = ${where.invitation}`,
+            )
+          : externalReadsSql(sql`${p.agentId}::uuid`, sql`${messages.channelId}`),
       ),
     );
   if (!message) throw new NotFoundError("Message not found", "external_agent.message");

@@ -586,6 +586,10 @@ html:not([data-pointer]) .ac-btn:focus-visible {
   display: contents;
 }
 /* Text link: an action in a sentence; `--muted` for a help line's link. */
+html[data-desktop]
+.ac-link:not(:disabled, [aria-disabled="true"], [draggable="true"], [contenteditable]:not([contenteditable="false"])) {
+  cursor: pointer;
+}
 .ac-link {
   color: var(--ink);
   font-weight: 600;

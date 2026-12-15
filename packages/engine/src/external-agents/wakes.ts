@@ -22,7 +22,7 @@ import { enqueue } from "../outbox";
 import { visibleMessageSql } from "../personal-agents/activity";
 import { heldMessageSql } from "../personal-agents/admit";
 import { replyThreadOf, transitionRun } from "../runs";
-import { consultationMessageReadableSql, externalReadsSql } from "./reach";
+import { consultationMessageReadableSql, externalReadsSql, personalInvocationSql } from "./reach";
 import { T3_JOB } from "./t3-job";
 
 /** The agent `agentId` is a personal one (ADR 0283). */
@@ -428,10 +428,9 @@ export async function wakeExternalInThread(
 
 /**
  * Wakes as the agent reads them, with who they belong to: one query that joins each wake to its message, its
- * conversation (not archived, the message in it) and the agent's membership there, so a wake shows only while the agent
- * may read its conversation, as `read_thread` checks, and access and content are read at the same moment. The one
- * access check every reader of a wake goes through (its inbox, an MCP event, its webhook): a wake in a conversation it
- * has left since is never shown or sent.
+ * conversation (not archived, the message in it) and current membership or an exact owner mention, so a wake shows only while the agent
+ * may read that message, as `read_thread` checks, and access and content are read at the same moment. The one
+ * access check every reader of a wake goes through (its inbox, an MCP event, its webhook): a revoked invitation is never shown or sent.
  */
 async function readableWakes(db: Executor, where: SQL) {
   const found = await db
@@ -498,7 +497,7 @@ async function readableWakes(db: Executor, where: SQL) {
       and(
         where,
         visibleMessageSql(null),
-        externalReadsSql(sql`${externalAgentWakes.agentId}`, sql`${externalAgentWakes.channelId}`),
+        sql`(${externalReadsSql(sql`${externalAgentWakes.agentId}`, sql`${externalAgentWakes.channelId}`)} or ${personalInvocationSql(sql`${externalAgentWakes.agentId}`)})`,
         // Another agent's question or note: only while the conversation it came from still allows it (ADR 0283 §13).
         consultationMessageReadableSql(sql`${externalAgentWakes.agentId}`, {
           orgId: sql`${messages.orgId}`,

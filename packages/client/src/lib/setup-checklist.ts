@@ -33,10 +33,10 @@ export const setupRole = (setup: AgentSetupChecklist | null | undefined): RoleId
  * page). An agent made before the checklist, one in use (it finished work once), or the right hand: none.
  */
 export function setupSteps(
-  agent: Pick<Agent, "setup" | "ownerUserId" | "builtin">,
+  agent: Pick<Agent, "setup" | "ownerUserId" | "builtin" | "external">,
   viewer: { meId: string; admin: boolean; edits?: boolean },
 ): AgentSetupStep[] {
-  if (!agent.setup || agent.setup.used || agent.builtin) return [];
+  if (agent.external || !agent.setup || agent.setup.used || agent.builtin) return [];
   if (viewer.admin) return [...SETUP_STEPS];
   if (agent.ownerUserId !== viewer.meId) return [];
   return SETUP_STEPS.filter((s) => !ADMIN_STEPS.has(s) && (s !== "how" || viewer.edits === true));

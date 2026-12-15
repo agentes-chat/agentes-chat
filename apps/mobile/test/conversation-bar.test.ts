@@ -52,7 +52,7 @@ describe("iOS's conversation bar: back · pill · '…', whatever the conversati
     // channel's search, a session's computer.
     expect(header).toContain("agentDm: Boolean(dmAgentId && member && !isThread),");
     expect(header).toContain("search: Boolean(searchPlace && !dm),");
-    expect(header).toContain("computer: Boolean((dmAgentId && !isThread && computerWords) || codeComputer),");
+    expect(header).toContain("computer: Boolean((nativeDm && !isThread && computerWords) || codeComputer),");
     expect(header).toContain("if (queueMachineId) openQueue(queueMachineId, dmComputer);");
     // "…" carries what waits on the reader; the menu's computer row says how it stands for people, asked for only
     // there.

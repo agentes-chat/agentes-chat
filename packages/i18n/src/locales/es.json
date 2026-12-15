@@ -1,5 +1,19 @@
 {
   "agentHubWeb": {
+    "mentionOnly": "Solo este mensaje",
+    "connection": {
+      "linked": "Hilo vinculado",
+      "setup": "Configuración pendiente",
+      "expired": "Conexión caducada",
+      "offline": "Sin conexión",
+      "waiting": "Esperando respuesta",
+      "uncertain": "Entrega sin confirmar",
+      "unresolved": "Respuesta no disponible",
+      "configured": "Configurado",
+      "delivered": "Última entrega correcta",
+      "failed": "Falló la última entrega",
+      "seen": "Buzón consultado"
+    },
     "approveByRole": "Aprobación por {{role}}",
     "roleReviewHint": "La aprobación por rol requiere a otra persona con el rol seleccionado en el mismo canal privado. No está disponible en mensajes directos.",
     "browse": "Ver agentes",

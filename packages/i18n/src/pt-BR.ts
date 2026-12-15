@@ -8,6 +8,20 @@ import type { LocaleStrings } from "./plurals";
  */
 export const ptBR = {
   agentHubWeb: {
+    mentionOnly: "Só esta mensagem",
+    connection: {
+      linked: "Conversa vinculada",
+      setup: "Configuração pendente",
+      expired: "Conexão expirada",
+      offline: "Sem conexão",
+      waiting: "Aguardando resposta",
+      uncertain: "Entrega incerta",
+      unresolved: "Resposta indisponível",
+      configured: "Configurado",
+      delivered: "Última entrega concluída",
+      failed: "Última entrega falhou",
+      seen: "Caixa de entrada acessada",
+    },
     approveByRole: "Aprovação por {{role}}",
     roleReviewHint:
       "A aprovação por função exige outra pessoa com a função selecionada no mesmo canal privado. Não está disponível em mensagens diretas.",
