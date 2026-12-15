@@ -39,14 +39,6 @@ describe("the phone's Drive folders", () => {
     expect(screen).toContain("useDriveUpload(list.refetch, folderId)");
   });
 
-  test("sharing stays beside the create menu at the root and in a loaded folder", () => {
-    const screen = read("src/features/drive/DriveScreen.tsx");
-    expect(screen).toContain('can(org, "administrator") && (!folderId || here)');
-    expect(screen).toContain("<ShareDriveSheet folder={here} onClose={sheet.close} />");
-    expect(screen).toContain("actions={add ? [...share, add] : share}");
-    expect(screen).toContain("actions={add ? [...share, add] : [...share, ...header.actions]}");
-  });
-
   test("a long press on a file or a folder opens its actions, as the web's right click", () => {
     const screen = read("src/features/drive/DriveScreen.tsx");
     expect(screen).toContain("onPress: () => arrange.newFolder(folderId)");
@@ -65,12 +57,15 @@ describe("the phone's Drive folders", () => {
     }
     // Compartilhar opens who sees it, as the web's right click does.
     expect(folders).toContain('onPress: () => router.push({ pathname: "/file-share", params: { id: a.id } })');
-    // A private card says who sees it after a lock, on lines of its own under who made it and when, never cut.
+    // A private card: a lock beside who made it; its tap says who sees it, never a line of its own.
     const card = read("src/features/drive/DriveCard.tsx");
     expect(card).toContain('const who = whoSees(t, a, dir.nameOf, useMeId() ?? "");');
-    expect(card).toContain('<LineIcon name="lock" size={12} color={c.faint} variant="footnote" />');
+    expect(card).toContain(
+      'useInfoHint({ name: who ?? "", text: who ?? "", icon: "lock", size: 12, variant: "footnote" })',
+    );
+    expect(card).toContain("{who ? lock.button : null}");
     expect(card).toContain('t("mobile.drive.by", { name: author, when: when.short(a.updatedAt) })');
-    expect(card).not.toMatch(/numberOfLines=\{\d\}[^>]*>\s*\{who\}/);
+    expect(card).not.toMatch(/>\s*\{who\}\s*</);
     expect(folders).toContain('label: t("artifacts.delete")');
     expect(folders).toContain('label: t("drive.openFolder")');
     expect(folders).toContain("folderAndInside(all, movingFolder)");

@@ -209,7 +209,7 @@ describe("opening a screen", () => {
     expect(screen().getByRole("navigation", { name: "Melhorias" })).toBeTruthy();
   });
 
-  test("with no reason it still reads as Lodi's offer, never a bare name", async () => {
+  test("with no reason the button says it alone", async () => {
     const state = withLodiCard(seedState(), {
       kind: "open_page",
       forUserId: "u-walter",
@@ -221,7 +221,7 @@ describe("opening a screen", () => {
     card.meta = { ...card.meta, bodyCode: "action_open_page" };
     await go(state);
     const offer = offerIn("m-card");
-    expect(offer.textContent).toContain("Lodi sugere que você abra esta tela.");
+    expect(offer.querySelector(".rq__lead")).toBeNull();
     expect(within(offer).getByRole("button", { name: "Abrir “Cofre”" })).toBeTruthy();
   });
 
@@ -347,7 +347,7 @@ describe("a change in the workspace that names all it does", () => {
     );
     // Its role is said in words, and the card says it proposes a change while it still does.
     expect(c.querySelector(".rq__wt small")?.textContent).toBe("Com o cargo Vendas.");
-    expect(c.querySelector(".rq__kind")?.textContent).toBe("Propõe uma mudança");
+    expect(c.querySelector(".rq__top-words")?.textContent).toBe("Proposta de mudança");
     // Nothing is sent before the tap, and the tap says which action this app showed.
     expect(state.calls.some((x) => x.method === "actionCards.decide")).toBe(false);
     await click(within(c).getByRole("button", { name: "Aplicar" }));
@@ -366,7 +366,7 @@ describe("a change in the workspace that names all it does", () => {
     );
     expect(within(over).queryByRole("button", { name: "Aplicar" })).toBeNull();
     // Its sentence says what was done: nothing over it still says it proposes a change.
-    expect(over.querySelector(".rq__kind")).toBeNull();
+    expect(over.querySelector(".rq__top")).toBeNull();
   });
 
   test("who was already invited is read from the answer to their own tap, and stays when the card everyone reads arrives", async () => {

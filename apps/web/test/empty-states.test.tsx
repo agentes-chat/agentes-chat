@@ -80,10 +80,10 @@ describe("who can't act gets an honest line and no button that fails", () => {
     expect(screen().queryByRole("button", { name: "Enviar arquivo" })).toBeNull();
   });
 
-  test("Conectores without manage_connectors: their own to add on Pessoal, the team's to look at", async () => {
+  test("Aplicativos without manage_connectors: their own to add on Pessoal, the team's to look at", async () => {
     await go(fresh(["read"]), "settings/connectors");
     expect(title()).toBe("Conecte suas próprias contas");
-    expect(buttons().map((b) => b.textContent)).toEqual(["Ver conectores"]);
+    expect(buttons().map((b) => b.textContent)).toEqual(["Abrir a loja de apps"]);
     await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Equipe/ })));
     await settle(2);
     expect(title()).toBe("Veja o que os agentes podem usar");
@@ -254,17 +254,16 @@ describe("a head button and a shortcut follow the empty state's gate", () => {
 });
 
 describe("the right words for the right empty", () => {
-  test("a filter that hides the agenda says so and clears", async () => {
-    await go(fresh(), "calendar");
-    await click(screen().getByRole("radio", { name: "Agenda" }));
+  test("a filter that hides the next 30 days says so and clears", async () => {
+    await go(fresh(), "calendar?view=agenda");
     expect(title()).toBe("Agenda livre nos próximos 30 dias");
     expect(screen().getAllByRole("button", { name: /Novo evento/ })).toHaveLength(1);
-    // Under 1440 the side panel starts closed, so the sources are in the Filtros popover.
     await click(screen().getByRole("button", { name: "Filtros" }));
     await click(screen().getByRole("button", { name: /^Pessoas/ }));
     await act(async () => fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" }));
     await settle(2);
     expect(empty().querySelector(".ac-empty__agent")).toBeNull();
+    expect(empty().textContent).toContain("Nada com esse filtro.");
     await click(within(empty()).getByRole("button", { name: "Limpar filtros" }));
     expect(title()).toBe("Agenda livre nos próximos 30 dias");
   });
@@ -283,8 +282,7 @@ describe("the right words for the right empty", () => {
     expect(empty().textContent).toContain("Nada aqui por enquanto.");
   });
 
-  test("the task's own Ask line kept its words, the first ask has its own", () => {
-    expect(ptBR.issues.askText).toContain("comenta o plano aqui");
+  test("the first ask has its own words", () => {
     expect(ptBR.issues.askFirst).toBe("Me ajuda a criar as primeiras tarefas do time.");
   });
 

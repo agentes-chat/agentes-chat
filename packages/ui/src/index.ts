@@ -121,6 +121,7 @@ export {
   type CallControlsWords,
 } from "./components/CallControls";
 export { CallTile, type CallTileProps, type CallTileState } from "./components/CallTile";
+export { CallTileSky } from "./components/CallTileSky";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
 export { Carousel, type CarouselProps } from "./components/Carousel";
@@ -273,12 +274,15 @@ export {
 export {
   DayDivider,
   Message,
+  MessageBubbleEnd,
   type MessageLook,
   MessageLookContext,
   type MessageProps,
   MessageText,
+  MessageVia,
 } from "./components/Message";
 export { stopPlayback } from "./components/media-playback";
+export { NightGround } from "./components/NightGround";
 export {
   type OptionLinkItem,
   OptionLinks,
@@ -405,6 +409,8 @@ export {
   List,
   ListRow,
   type ListRowProps,
+  MediaRowButton,
+  type MediaRowButtonProps,
   Meter,
   Notice,
   OptionCard,
@@ -453,6 +459,7 @@ export {
   type VoiceTake,
   voiceRecordingSupported,
 } from "./components/voice-recorder";
+export { WindowButtons, type WindowButtonsProps, type WindowButtonsWords } from "./components/WindowButtons";
 export { Reaction, Reactions } from "./components/Work";
 export { WorkLine, WorkLineAction, type WorkLineTone, WorkPlan } from "./components/WorkLine";
 export { COMPUTER_GRID, COMPUTER_KINDS, COMPUTER_STATES, drawComputer, PHONE_KINDS } from "./computer/portrait.js";
@@ -574,6 +581,7 @@ export {
   startSky,
 } from "./sky/engine";
 export { FORMING_LOOP_S, formingField } from "./sky/forming";
+export { agentNight, type NightMode, type NightState, nightTones } from "./sky/night";
 export { teamGround, teamSky } from "./sky/team";
 export {
   agentTones,
@@ -592,6 +600,7 @@ export {
   HEADER_AREA,
   headerField,
   isDarkSurface,
+  type SkyArea,
   type SkyHour,
   skyHourOf,
   starAt,
@@ -645,3 +654,4 @@ export {
   type WidgetOrganize,
 } from "./widgets/WidgetCard";
 export { WidgetGlyph, WidgetSizeGlyph } from "./widgets/WidgetGlyph";
+export { useWindowLook, type WindowLook } from "./window-look";

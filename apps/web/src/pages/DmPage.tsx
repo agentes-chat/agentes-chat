@@ -37,6 +37,7 @@ import { HeaderSearch } from "@/components/search/HeaderSearch";
 import { AgentTasksPill } from "@/components/tasks/AgentTasksPanel";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useAgentPresence } from "@/hooks/usePresence";
+import { usePageTitle } from "@/lib/page-title";
 import { ChannelPage, ChannelSkeleton, type DmSideControl } from "./ChannelPage";
 
 /** A direct message with an agent or a person: the channel layout with its own header and empty state. */
@@ -62,6 +63,8 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
   const agent = "agentId" in target ? dir.agentById.get(target.agentId) : undefined;
   const person = "userId" in target ? dir.memberById.get(target.userId) : undefined;
   const name = agent?.name ?? person?.name ?? "";
+  // "Lodi · Acme": who it is with names the tab.
+  usePageTitle([name]);
   const rightHand = isRightHand(agent);
   // At work anywhere, its face here wears its aura (ADR 0084 §26).
   const working = useAgentPresence(agent?.id)?.presence === "working";
@@ -112,10 +115,10 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
   const role = agent ? agent.role || `@${agent.handle}` : "";
   // My roles don't write to agents in DMs (ADR 0085 addendum of 2026-12-02): the history stays, the composer gives way.
   const noDm = Boolean(agent) && !writesDm(org, agent);
-  // The right hand (ADR 0137) says what it is and whose permissions it acts with in place of an owner.
+  // The right hand (ADR 0137) says what it is in place of an owner.
   const agentLine = agent
     ? rightHand
-      ? `${t("rightHand.label")} · ${t("rightHand.actsAsYou")}`
+      ? t("rightHand.label")
       : owner
         ? t("dm.subtitle", { role, owner })
         : t("dm.subtitleNoOwner", { role })
@@ -123,7 +126,8 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
   // A phone's line says only what it is, as the phone app's bar does (`.channel__topic-tail` goes there): whose stays
   // in the tip and on its page. Every language starts the line with what it is; one that doesn't shows it whole.
   const lineHead = rightHand ? t("rightHand.label") : role;
-  const lineTail = agentLine?.startsWith(lineHead) ? agentLine.slice(lineHead.length) : undefined;
+  const lineTail =
+    agentLine?.startsWith(lineHead) && agentLine !== lineHead ? agentLine.slice(lineHead.length) : undefined;
   const header = ({
     onSearch,
     side,

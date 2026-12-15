@@ -443,9 +443,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
       {
         id: "permissions",
         heading: "Pamięć nie daje uprawnień",
-        blocks: [
-          "Nic w pamięci nie pozwala agentowi zrobić więcej. To, co może robić, określają jego **Narzędzia i dostęp**.",
-        ],
+        blocks: ["Nic w pamięci nie pozwala agentowi zrobić więcej. To, co może robić, określają jego **Aplikacje**."],
       },
       {
         id: "proposals",
@@ -472,14 +470,14 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Raz albo zawsze",
         blocks: [
           "Zatwierdzenie obejmuje jedno konkretne działanie, z jego wartościami. Jeśli agent cokolwiek zmieni, pyta ponownie.",
-          "**Zawsze zatwierdzaj** pozwala agentowi od teraz robić ten rodzaj działań z dowolnymi wartościami, bez pytania. Przy prośbie z rutyny **Zawsze w tej rutynie** robi to samo tylko dla tej rutyny. **Zawsze zatwierdzaj** jest w menu **⋯** prośby, a nie na samej karcie. Pojawia się tylko, dopóki agent jest na poziomie **Tylko to, co ryzykowne**, także przy scalaniu i wdrażaniu, ale nigdy przy wysyłkach ze skrzynki pocztowej (decyduje jej właściciel), przy prośbach, które agent sam postanowił do kogoś skierować, ani gdy uruchomienie rozpoczęło coś z zewnątrz, na przykład webhook rutyny. **Zawsze w tej rutynie** nie pojawia się przy scalaniu, wdrażaniu, wycofywaniu i podobnych. Aby to cofnąć, przejdź do **Narzędzia i dostęp** na stronie agenta albo do ustawień rutyny.",
+          "**Zawsze zatwierdzaj** pozwala agentowi od teraz robić ten rodzaj działań z dowolnymi wartościami, bez pytania. Przy prośbie z rutyny **Zawsze w tej rutynie** robi to samo tylko dla tej rutyny. **Zawsze zatwierdzaj** jest w menu **⋯** prośby, a nie na samej karcie. Pojawia się tylko, dopóki agent jest na poziomie **Tylko to, co ryzykowne**, także przy scalaniu i wdrażaniu, ale nigdy przy wysyłkach ze skrzynki pocztowej (decyduje jej właściciel), przy prośbach, które agent sam postanowił do kogoś skierować, ani gdy uruchomienie rozpoczęło coś z zewnątrz, na przykład webhook rutyny. **Zawsze w tej rutynie** nie pojawia się przy scalaniu, wdrażaniu, wycofywaniu i podobnych. Aby to cofnąć, przejdź do **Aplikacje** na stronie agenta albo do ustawień rutyny.",
         ],
       },
       {
         id: "tool-levels",
         heading: "Każde narzędzie podłączonej aplikacji",
         blocks: [
-          "Każde narzędzie aplikacji podłączonej przez adres ma własny poziom, który wybierasz w **Ustawienia\u00a0›\u00a0Konektory i MCP**, przy narzędziach tego połączenia. Na stronie agenta **Narzędzia i dostęp** pokazuje, z jakich aplikacji i narzędzi może korzystać.",
+          "Każde narzędzie aplikacji podłączonej przez adres ma własny poziom, który wybierasz w **Ustawienia\u00a0›\u00a0Aplikacje**, przy narzędziach tego połączenia. Na stronie agenta **Aplikacje** pokazuje, z jakich aplikacji i narzędzi może korzystać.",
           {
             list: [
               "**Tylko patrzy**: czyta i niczego nie zmienia. Nigdy nie pyta.",
@@ -948,7 +946,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "W **Ustawienia › Konektory i MCP › Integracje** kliknij **Połącz aplikację**, nadaj jej nazwę i wybierz kanały.",
+              "W **Ustawienia › Aplikacje › Integracje** kliknij **Połącz aplikację**, nadaj jej nazwę i wybierz kanały.",
               "Opcjonalnie dodaj adres webhooka: każda odpowiedź agenta w jej kanałach trafia tam, podpisana przez [Standard Webhooks](https://www.standardwebhooks.com).",
               "Skopiuj token i sekret webhooka. Są pokazywane tylko raz.",
               "Pierwszą wiadomość każdej rozmowy z zewnątrz publikuj bez `thread_id`, a resztę z jej `id` jako `thread_id`. Odpowiedzi w tym wątku odsyłaj do tej osoby.",
@@ -1087,7 +1085,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ustawienia\u00a0›\u00a0Role**: Każda rola dodaje uprawnienia, kanały i agentów.",
               "**Ustawienia\u00a0›\u00a0Vault**: Hasła, klucze i kontakty twoich agentów. Haseł nigdy nie widzą.",
               "**Ustawienia\u00a0›\u00a0Agenci i dostęp**: Z czego może korzystać każdy agent: jeden poziom na konektor.",
-              "**Ustawienia\u00a0›\u00a0Konektory i MCP**: Usługi i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
+              "**Ustawienia\u00a0›\u00a0Aplikacje**: Usługi i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
               "**Ustawienia\u00a0›\u00a0Umiejętności**: Instrukcje w Markdown, które agenci otwierają, gdy ich potrzebują.",
               "**Ustawienia\u00a0›\u00a0Miejsce na dane**: Gdzie są przechowywane pliki przestrzeni roboczej.",
               "**Ustawienia\u00a0›\u00a0Urządzenia**: Komputery, serwery i telefony, na których pracują agenci.",
@@ -1112,7 +1110,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "Zaprosić kogoś: **Zaproś osoby** w menu przestrzeni roboczej albo **Ustawienia\u00a0›\u00a0Zaproszenia**.",
               "Dać agentom AI: **Ustawienia\u00a0›\u00a0AI i zużycie**, z planem, za który już płacisz, albo kluczem API ([plany i konta AI](/help/ai-plans)).",
-              "Połączyć aplikację, np. pocztę, kalendarz lub GitHub: **Ustawienia\u00a0›\u00a0Konektory i MCP**, a potem w **Ustawienia\u00a0›\u00a0Agenci i dostęp** wybierz, którzy agenci z niej korzystają.",
+              "Połączyć aplikację, np. pocztę, kalendarz lub GitHub: **Ustawienia\u00a0›\u00a0Aplikacje**, a potem w **Ustawienia\u00a0›\u00a0Agenci i dostęp** wybierz, którzy agenci z niej korzystają.",
               "Zlecić coś o stałej porze: poproś agenta („w każdy poniedziałek o 9, …”), a utworzy rutynę. **Rutyny** pokazuje wszystkie.",
               "Dać agentowi komputer do pracy: **Ustawienia\u00a0›\u00a0Urządzenia** ([twoje komputery i telefony](/help/computers)).",
               "Korzystać z przestrzeni roboczej na komputerze lub telefonie: **Ustawienia\u00a0›\u00a0Aplikacje agentes.chat**.",

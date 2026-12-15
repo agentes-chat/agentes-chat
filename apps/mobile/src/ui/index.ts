@@ -31,6 +31,7 @@ export {
   type SendHow,
 } from "./Composer";
 export { Count, type CountProps } from "./Count";
+export { DECISION_CLEAR, DecisionEdges, DecisionKeys, DecisionRow } from "./Decision";
 export { DiffView } from "./DiffView";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {
@@ -40,9 +41,10 @@ export {
   type EventPillProps,
   EventPillStart,
   EventPillText,
+  EventPillUnderName,
 } from "./EventPill";
 export { CLICK_IN, FADE_IN, FADE_OUT, RISE_IN } from "./entrances";
-export { type Fact, FactStrip } from "./FactStrip";
+export { FacePile } from "./FacePile";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export {
   besideFold,
@@ -76,14 +78,22 @@ export {
 export { Icon, type IconName, type IconProps, type IconWeight } from "./Icon";
 export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps } from "./IconButton";
 export { IconTile, ROW_TILE, rowFace } from "./IconTile";
-export { InfoHint, type InfoHintOptions } from "./InfoHint";
+export { InfoHint, type InfoHintOptions, useInfoHint } from "./InfoHint";
 export { InlineIcon } from "./InlineIcon";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 export { LargeTitleScreen, type LargeTitleScreenProps, TabFoot } from "./LargeTitleScreen";
 export { LineIcon, type LineIconProps } from "./LineIcon";
-export { LIST_AVATAR, LIST_INSET, LIST_PREVIEW, LIST_TIME, ListRow, type ListRowProps } from "./ListRow";
+export {
+  LIST_AVATAR,
+  LIST_INSET,
+  LIST_PREVIEW,
+  LIST_TIME,
+  ListRow,
+  type ListRowProps,
+  TITLE_VARIANT as LIST_TITLE_VARIANT,
+} from "./ListRow";
 export { Locked } from "./Locked";
 export { LogoMark } from "./LogoMark";
 export { MarkIcon } from "./MarkIcon";
