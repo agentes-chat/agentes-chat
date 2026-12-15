@@ -529,10 +529,10 @@ describe("calls", () => {
       store: false,
       stream: true,
     });
-    // The Chat Completions parameters some models refuse there are never sent; an endpoint's model has no catalog
-    // entry, so no `reasoning.effort` is made up for it.
+    // The Chat Completions parameters some models refuse there are never sent; OpenAI's model under Amazon Bedrock's
+    // id (`openai.gpt-6.1-sol`) reasons as its catalog row does.
     expect(req?.body.max_tokens).toBeUndefined();
-    expect(req?.body.reasoning).toBeUndefined();
+    expect(req?.body.reasoning).toEqual({ effort: "high", summary: "auto" });
     expect(((req?.body.tools ?? []) as { name: string }[]).map((t) => t.name)).toEqual(["get_time"]);
     expect(deltas.join("")).toBe("Looking.");
     expect(result.text).toBe("Looking.");
