@@ -12,6 +12,7 @@ import {
   type WidgetUpdate,
   type WidgetWait,
   widgetCardStatus,
+  widgetPressText,
   widgetWaitFix,
   widgetWaiting,
 } from "@agenteschat/client";
@@ -53,7 +54,9 @@ import { boardHref, routineHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { useDirectory, useOrgId, useOwnsAgent, usePullRefresh } from "../shared/hooks";
 import { FocusLive, goBack, PushedHeader, successHaptic } from "../shared/parts";
+import { useCustomHandlers } from "./custom-actions";
 import { useAgentLook, useWidgetAiWay, useWidgetWords } from "./hooks";
+import { LookPicker } from "./LookPicker";
 import { HOME, shownWidgetTitle } from "./logic";
 import { usePickMenu } from "./menu";
 import { MissingScreen } from "./parts";
@@ -109,6 +112,8 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
   const needsAi = useWidgetLacksAi(orgId, w);
   const aiWay = useWidgetAiWay(needsAi ? w.agentId : null, w.failure?.detail);
   const pick = usePickMenu();
+  // A custom widget's buttons and ticks work here (ADR 0310 §5).
+  const custom = useCustomHandlers(w);
   const home = w.dashboard.kind === "home";
   const screen = w.draft ? null : homeWidgets;
   // A refresh that waits stands still: Update now on it goes on now, or says why it can't.
@@ -183,7 +188,9 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
   // balloon says only that it couldn't update (ADR 0135 §22).
   const historyLabel = (u: WidgetUpdate) =>
     u.status === "ok"
-      ? plainInline(u.summary ?? "") || t("widgets.panel.updated")
+      ? u.press
+        ? widgetPressText(t, u.press)
+        : plainInline(u.summary ?? "") || t("widgets.panel.updated")
       : u.failureCode === "agent_reported" && u.summary
         ? plainInline(u.summary)
         : words.failure({ failure: { code: u.failureCode ?? "error", detail: u.summary || null }, agentId: w.agentId });
@@ -241,7 +248,9 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
                 needsAi,
                 wait: w.wait,
                 step: w.step ?? null,
+                look: w.look ?? null,
               }}
+              custom={custom}
             />
             {waiting?.code === "usage_pause" && w.canEdit ? (
               <View style={styles.failure}>
@@ -293,6 +302,15 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
                   />
                 </View>
               ) : null
+            ) : null}
+
+            {/* Its look, under the card that shows it (ADR 0310 §1): each choice saved as it is made. */}
+            {w.canEdit ? (
+              <LookPicker
+                look={w.look ?? null}
+                color={look.color}
+                onChange={(next) => update.mutate({ widgetId: w.id, look: next }, { onError: failed })}
+              />
             ) : null}
 
             {screen || w.canEdit ? (
