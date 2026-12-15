@@ -7,7 +7,7 @@ import {
   useMessageHistory,
   useUploadFile,
 } from "@agenteschat/client";
-import { Button, Checkbox, Dialog, DialogFooter, Textarea } from "@agenteschat/ui";
+import { Button, Checkbox, Dialog, DialogBody, DialogFooter, Textarea } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { UploadButton } from "./artifacts/Upload";
@@ -113,93 +113,97 @@ export function MessageHistoryDialog({
       title={t(editing ? "messageHistory.edit" : "messageHistory.info")}
       closeLabel={t("common.close")}
     >
-      {editing ? (
-        <>
-          <Textarea
-            aria-label={t("messageHistory.edit")}
-            rows={5}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
-          {files.map((file) => (
-            <div key={file.id}>
-              {file.title}{" "}
-              <Button
-                size="sm"
-                disabled={busy}
-                onClick={() => setFiles((items) => items.filter((f) => f.id !== file.id))}
-              >
-                {t("messageHistory.remove")}
-              </Button>
-            </div>
-          ))}
-          {files.length < 10 && (
-            <UploadButton
-              label={t("messageHistory.attach")}
-              busy={busy}
-              multiple={false}
-              onFiles={([file]) => {
-                if (file)
-                  upload.mutate(
-                    { file, channelId: message.channelId },
-                    { onSuccess: (saved) => setFiles((items) => [...items, { id: saved.id, title: saved.title }]) },
-                  );
-              }}
+      <DialogBody>
+        {editing ? (
+          <>
+            <Textarea
+              aria-label={t("messageHistory.edit")}
+              rows={5}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
             />
-          )}
-          <p>
-            <label htmlFor="notify-edit">
-              <Checkbox id="notify-edit" checked={notify} onCheckedChange={setNotify} /> {t("messageHistory.notify")}
-            </label>
-          </p>
-          <DialogFooter note={edit.isError || upload.isError ? t("messageHistory.error") : undefined}>
-            <Button disabled={busy} onClick={close}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              loading={edit.isPending}
-              disabled={busy || (!body.trim() && !files.length)}
-              onClick={() => edit.mutate({ body, notify, attachments: files.map((f) => f.id) }, { onSuccess: close })}
-            >
-              {t("common.save")}
-            </Button>
-          </DialogFooter>
-        </>
-      ) : history.isError ? (
-        <p>{t("messageHistory.load")}</p>
-      ) : history.data?.versions.length ? (
-        history.data.versions.map((v) => (
-          <section key={v.version}>
-            <strong>
-              {t("messageHistory.version")} · {time(v.version)}
-            </strong>
-            {v.body !== null && <p dir="auto">{v.body}</p>}
-            {v.attachments.length > 0 && (
-              <p>
-                {t("messageHistory.files")} · {v.attachments.length}
-              </p>
+            {files.map((file) => (
+              <div key={file.id}>
+                {file.title}{" "}
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setFiles((items) => items.filter((f) => f.id !== file.id))}
+                >
+                  {t("messageHistory.remove")}
+                </Button>
+              </div>
+            ))}
+            {files.length < 10 && (
+              <UploadButton
+                label={t("messageHistory.attach")}
+                busy={busy}
+                multiple={false}
+                onFiles={([file]) => {
+                  if (file)
+                    upload.mutate(
+                      { file, channelId: message.channelId },
+                      { onSuccess: (saved) => setFiles((items) => [...items, { id: saved.id, title: saved.title }]) },
+                    );
+                }}
+              />
             )}
-            {v.readers.length === 0 ? (
-              <p className="small muted">{t("messageHistory.unknown")}</p>
-            ) : (
-              v.readers.map((r) => (
-                <p key={r.userId}>
-                  {r.name}{" "}
-                  <span className="small muted">
-                    {r.readAt
-                      ? `${t("messageHistory.read")} · ${time(r.readAt)}`
-                      : r.deliveredAt
-                        ? `${t("messageHistory.delivered")} · ${time(r.deliveredAt)}`
-                        : t("messageHistory.pending")}
-                  </span>
+            <p>
+              <label htmlFor="notify-edit">
+                <Checkbox id="notify-edit" checked={notify} onCheckedChange={setNotify} /> {t("messageHistory.notify")}
+              </label>
+            </p>
+          </>
+        ) : history.isError ? (
+          <p>{t("messageHistory.load")}</p>
+        ) : history.data?.versions.length ? (
+          history.data.versions.map((v) => (
+            <section key={v.version}>
+              <strong>
+                {t("messageHistory.version")} · {time(v.version)}
+              </strong>
+              {v.body !== null && <p dir="auto">{v.body}</p>}
+              {v.attachments.length > 0 && (
+                <p>
+                  {t("messageHistory.files")} · {v.attachments.length}
                 </p>
-              ))
-            )}
-          </section>
-        ))
-      ) : history.isPending ? null : (
-        <p>{t("messageHistory.unknown")}</p>
+              )}
+              {v.readers.length === 0 ? (
+                <p className="small muted">{t("messageHistory.unknown")}</p>
+              ) : (
+                v.readers.map((r) => (
+                  <p key={r.userId}>
+                    {r.name}{" "}
+                    <span className="small muted">
+                      {r.readAt
+                        ? `${t("messageHistory.read")} · ${time(r.readAt)}`
+                        : r.deliveredAt
+                          ? `${t("messageHistory.delivered")} · ${time(r.deliveredAt)}`
+                          : t("messageHistory.pending")}
+                    </span>
+                  </p>
+                ))
+              )}
+            </section>
+          ))
+        ) : history.isPending ? null : (
+          <p>{t("messageHistory.unknown")}</p>
+        )}
+      </DialogBody>
+      {editing && (
+        <DialogFooter note={edit.isError || upload.isError ? t("messageHistory.error") : undefined}>
+          <Button disabled={busy} onClick={close}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            loading={edit.isPending}
+            disabled={busy || (!body.trim() && !files.length)}
+            onClick={() => edit.mutate({ body, notify, attachments: files.map((f) => f.id) }, { onSuccess: close })}
+          >
+            {t("common.save")}
+          </Button>
+        </DialogFooter>
       )}
     </Dialog>
   );
