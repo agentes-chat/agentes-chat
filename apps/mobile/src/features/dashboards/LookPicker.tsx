@@ -11,7 +11,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { GROUPED_ROW, GroupedField, GroupedHeader, GroupedList, PressScale, Segmented, useTheme } from "@/ui";
-import { type LookChoice, lookChoices, type WidgetTone, widgetTones } from "./logic";
+import { type LookChoice, lookChoices, voiceNameInFullInk, type WidgetTone, widgetTones } from "./logic";
 import { voiceFace } from "./WidgetLook";
 
 /** The grounds on a phone's row: six to a line, Standard first. */
@@ -45,6 +45,7 @@ export function LookPicker({
   onChange: (look: WidgetLook | null) => void;
 }) {
   const { t } = useTranslation();
+  const { colors: c } = useTheme();
   const words = useMemo(() => widgetLookWords(t), [t]);
   const label = t("widgets.look.label");
   const current: LookChoice = look?.ground ?? "standard";
@@ -69,8 +70,12 @@ export function LookPicker({
               onChange={(voice) => onChange({ ...look, voice: voice as WidgetVoice })}
               items={WIDGET_VOICES.map((v) => ({
                 key: v,
-                // Each type's name in its own type.
-                label: <RNText style={voiceFace(v)}>{words.voices[v]}</RNText>,
+                // Each type's name in its own type, the dots one in full ink while it isn't taken.
+                label: (
+                  <RNText style={[voiceFace(v), voiceNameInFullInk(v, look.voice, disabled) ? { color: c.ink } : null]}>
+                    {words.voices[v]}
+                  </RNText>
+                ),
                 accessibilityLabel: words.voices[v],
                 disabled,
               }))}

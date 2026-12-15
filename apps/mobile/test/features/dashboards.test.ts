@@ -6,7 +6,14 @@ import { type OpenTarget, targetPath } from "@agenteschat/client/lib/notificatio
 import { LOCALES } from "@agenteschat/i18n/locale";
 import { chartAreaTones, chartInk } from "@agenteschat/ui/sky/chart";
 import type { CustomWidgetSpec } from "@agenteschat/ui/widgets/custom";
-import { groundTones, isDarkGround, restTone, WIDGET_GROUNDS, type WidgetLook } from "@agenteschat/ui/widgets/look";
+import {
+  groundTones,
+  isDarkGround,
+  restTone,
+  WIDGET_GROUNDS,
+  WIDGET_VOICES,
+  type WidgetLook,
+} from "@agenteschat/ui/widgets/look";
 import { exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { agentPickNow, chooseAgent, closeAgentPick, openAgentPick } from "../../src/features/dashboards/agent-pick";
 import {
@@ -65,6 +72,7 @@ import {
   thumbRects,
   toggledEditRoles,
   topRoundedPath,
+  voiceNameInFullInk,
   widgetPlace,
   widgetPreview,
   widgetsInOrder,
@@ -909,6 +917,13 @@ describe("a widget's look (ADR 0310)", () => {
     expect(rows.every((row) => row.length === 6)).toBe(true);
     expect(rows.flat().filter(Boolean)).toEqual(["standard", ...WIDGET_GROUNDS]);
     expect(rows.at(-1)?.at(-1)).toBeNull();
+  });
+
+  test("the picker's dots name stays in full ink while it isn't taken, and steps back only when the row is off", () => {
+    expect(voiceNameInFullInk("dots", "sans", false)).toBe(true);
+    expect(voiceNameInFullInk("dots", "dots", false)).toBe(false);
+    expect(voiceNameInFullInk("dots", "sans", true)).toBe(false);
+    expect(WIDGET_VOICES.filter((v) => v !== "dots").some((v) => voiceNameInFullInk(v, "dots", false))).toBe(false);
   });
 
   test("the tape is the custom kind's own, drawn along the card's foot", () => {

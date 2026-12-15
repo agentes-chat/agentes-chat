@@ -29,6 +29,7 @@ import {
   WIDGET_GROUNDS,
   type WidgetGround,
   type WidgetLook,
+  type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
 import {
   defaultSize,
@@ -822,6 +823,14 @@ export function lookChoices(columns: number): (LookChoice | null)[][] {
   }
   return rows;
 }
+
+/**
+ * The picker's names of the types not taken step back to a quieter ink, but Doto's dots are sparse at a label's size:
+ * the dots name not taken stays in full ink, so its dots weigh what the other names' solid strokes do. The chosen one
+ * and a turned-off row keep the row's own colours.
+ */
+export const voiceNameInFullInk = (voice: WidgetVoice, chosen: WidgetVoice, disabled: boolean): boolean =>
+  voice === "dots" && voice !== chosen && !disabled;
 
 /** Whether a custom widget draws its warning tape along its card's foot (ADR 0310 §4). */
 export const hasTape = (spec: WidgetSpec | null | undefined): boolean =>
