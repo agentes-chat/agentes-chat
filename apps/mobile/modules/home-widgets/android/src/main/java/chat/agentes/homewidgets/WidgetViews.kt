@@ -165,7 +165,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
     else -> card?.optString("value").orEmpty()
   }
   text(R.id.home_widget_value, voiced(value))
-  if (clock && left != null) {
+  if (clock) {
     val id = if (family == "monospace") R.id.home_widget_mono_clock else R.id.home_widget_clock
     views.setChronometer(id, SystemClock.elapsedRealtime() + left, null, true)
     views.setChronometerCountDown(id, true)
