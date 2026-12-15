@@ -593,6 +593,112 @@ describe("set_working and interim posts (ADR 0281 §6)", () => {
     expect(res.status).toBe(429);
     expect((await wakeOf(agentId, asked.id)).workingUntil).toBeNull();
   });
+
+  /**
+   * Every place it answers in a thread (ADR 0281 §6): a channel's thread, a forum post's and an alert's, the last two
+   * in a private channel. The row's events name the thread's root (where the panel shows it), the receipt is on the
+   * message that woke it, and the root itself is never said to be answered by it.
+   */
+  for (const layout of ["chat", "forum", "alerts"] as const) {
+    test(`a mention in a thread of ${layout === "alerts" ? "an" : "a"} ${layout} channel: the row in that thread, the receipt on the reply, never the root`, async () => {
+      const { b, orgId, channelId: general, agentId, made, post: postInGeneral } = await setup();
+      let channelId = general;
+      let post = postInGeneral;
+      if (layout !== "chat") {
+        const created = (await (
+          await b(`/api/app/organizations/${orgId}/channels`, {
+            json: { name: `support-${layout}`, layout, visibility: "private" },
+          })
+        ).json()) as { id: string };
+        channelId = created.id;
+        expect(
+          (await b(`/api/app/organizations/${orgId}/channels/${channelId}/members`, { json: { agentId } })).status,
+        ).toBeLessThan(300);
+        post = async (body: string, threadId?: string) => {
+          const r = await b(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+            json: { body, ...(threadId ? { threadId } : {}) },
+          });
+          expect(r.status).toBe(201);
+          return (await r.json()) as { id: string };
+        };
+      }
+      // A forum's post; an alert, from the integration app that watches (ADR 0308); else a person's message.
+      const alert = async () => {
+        const app = (await (
+          await b(`/api/app/organizations/${orgId}/integration-apps`, {
+            json: { name: "Monitor", color: "teal", channels: [{ channelId, canPost: true }] },
+          })
+        ).json()) as { token: string };
+        const sent = await t.app.request(`/api/v1/channels/${channelId}/alerts/login-500`, {
+          method: "PUT",
+          headers: { authorization: `Bearer ${app.token}`, "content-type": "application/json" },
+          body: JSON.stringify({ title: "Login 500", content: "The login page returns 500", severity: "critical" }),
+        });
+        expect(sent.status).toBeLessThan(300);
+        const rows = (await (await b(`/api/app/organizations/${orgId}/channels/${channelId}/forum/posts`)).json()) as {
+          messages: { id: string }[];
+        };
+        return rows.messages[0] as { id: string };
+      };
+      const root =
+        layout === "forum"
+          ? ((await (
+              await b(`/api/app/organizations/${orgId}/channels/${channelId}/forum/posts`, {
+                json: { title: "Login fails", content: "A customer can't sign in" },
+              })
+            ).json()) as { id: string })
+          : layout === "alerts"
+            ? await alert()
+            : await post("The login page returns 500 since this morning");
+      await t.drain();
+      const heard = listen(channelId);
+      const asked = await post("@grok can you look at this one?", root.id);
+      await t.drain();
+      const wake = await wakeOf(agentId, asked.id);
+      expect(wake.threadRootId).toBe(root.id);
+
+      heard.length = 0;
+      expect((await call(made.token, "set_working", { message_id: asked.id, working: true })).isError).toBe(false);
+      expect(heard).toContainEqual(
+        expect.objectContaining({ type: "message.claimed", messageId: asked.id, runId: wake.id }),
+      );
+      // Its row is the thread's: the panel open on the root shows it, the channel's own timeline doesn't.
+      expect(heard).toContainEqual(
+        expect.objectContaining({ type: "agent.thinking", runId: wake.id, external: true, threadId: root.id }),
+      );
+      expect(await activeRuns(b, orgId, channelId)).toContainEqual(
+        expect.objectContaining({ runId: wake.id, external: true, threadId: root.id, triggerMessageId: asked.id }),
+      );
+      expect((await receiptOf(orgId, asked.id))?.handled).toContainEqual({
+        agentId,
+        runId: wake.id,
+        status: "running",
+      });
+
+      // An interim post in the thread: still answering, nothing answered.
+      heard.length = 0;
+      await call(made.token, "reply_to_message", { message_id: asked.id, text: "Reading the logs…", interim: true });
+      expect(heard.map((e) => e.type)).not.toContain("message.handled");
+      expect(heard.map((e) => e.type)).not.toContain("agent.idle");
+      expect((await receiptOf(orgId, asked.id))?.handled).toContainEqual({
+        agentId,
+        runId: wake.id,
+        status: "running",
+      });
+
+      // The answer: the thread's row goes, the reply's receipt reads answered, the root's says nothing of it.
+      heard.length = 0;
+      await call(made.token, "reply_to_message", { message_id: asked.id, text: "Fixed: the session key had expired." });
+      expect(heard).toContainEqual(expect.objectContaining({ type: "agent.idle", runId: wake.id, threadId: root.id }));
+      expect(heard).toContainEqual(
+        expect.objectContaining({ type: "message.handled", messageId: asked.id, runId: wake.id, status: "done" }),
+      );
+      expect(heard.filter((e) => e.messageId === root.id && e.type !== "message.created")).toEqual([]);
+      expect((await receiptOf(orgId, asked.id))?.handled).toContainEqual({ agentId, runId: wake.id, status: "done" });
+      expect((await receiptOf(orgId, root.id))?.handled?.filter((h) => h.agentId === agentId) ?? []).toEqual([]);
+      expect((await activeRuns(b, orgId, channelId)).filter((r) => r.external)).toEqual([]);
+    });
+  }
 });
 
 describe("MCP events (SEP-3415), as ChatGPT uses them", () => {

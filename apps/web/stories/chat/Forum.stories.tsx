@@ -3,6 +3,7 @@ import { userEvent, within } from "storybook/test";
 import { seedState } from "../../test/fake-api";
 import { forumFixture, seedDecision, seedForum } from "../../test/forum-fixture";
 import { ENG_ID, ORG_ID, screen } from "../app";
+import { externalAnswering } from "./external-working";
 
 const meta = {
   title: "Web/Chat/Forum",
@@ -11,10 +12,11 @@ const meta = {
   },
 } satisfies Meta;
 export default meta;
-function forum(button?: string, next?: string) {
+function forum(button?: string, next?: string, external = false) {
   const state = seedState();
   seedForum(state);
-  if (button === "Planning the next release") seedDecision(state);
+  if (button === "Planning the next release" && !external) seedDecision(state);
+  if (external) externalAnswering(state, "m-1");
   return screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state,
     prepare: (api) => forumFixture(api, state),
@@ -38,3 +40,5 @@ export const Approval: StoryObj = forum("Planning the next release");
 export const PostOptions: StoryObj = forum("Post options");
 export const Filters: StoryObj = forum("Filters");
 export const Automation: StoryObj = forum("Forum settings", "Add automation");
+/** An external agent answering in a post's thread, in the panel over the board (ADR 0281 §6). */
+export const ExternalAnswering: StoryObj = forum("Planning the next release", undefined, true);
