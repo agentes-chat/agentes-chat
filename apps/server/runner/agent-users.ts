@@ -712,6 +712,10 @@ export function systemLauncher(
   const socket = podmanSocket(u.uid);
   const env = {
     ...agentEnv(u, containers),
+    // Its plugins' launchers ahead of their programs (its own home's too), so a plugin runs by its name. Here and not
+    // in `agentEnv`: the containers service's command is hashed (`ensureContainers`), and a new one restarts every
+    // agent's containers.
+    PATH: `${AGENT_PATH}:${home}/.local/bin:${home}/${PLUGIN_RUN}:${home}/${PLUGIN_BIN}`,
     ...(containers ? { CONTAINER_HOST: socket, DOCKER_HOST: docker ? dockerSocket(u.uid) : socket } : {}),
   };
   if (!systemd) return { prefix: command, env, home };
@@ -757,9 +761,8 @@ function agentEnv(u: AgentUser, containers: boolean): Record<string, string> {
     SHELL: AGENT_SHELL,
     // The shared `bin/` is never on it: every agent can write there, and a tool found by name would run as
     // whichever agent called it, with that agent's files and sign-ins. Agents reach it by full path. Its own
-    // ~/.local/bin is (only it writes there): what it installs for itself its subagents find by name too. Then its
-    // plugins' launchers ahead of their programs (its own home's too), so a plugin runs by its name as well.
-    PATH: `${AGENT_PATH}:${home}/.local/bin:${home}/${PLUGIN_RUN}:${home}/${PLUGIN_BIN}`,
+    // ~/.local/bin is (only it writes there), last: what it installs for itself its subagents find by name too.
+    PATH: `${AGENT_PATH}:${home}/.local/bin`,
     [SHARED_BIN_ENV]: `${home}/${SHARED_LINK}/bin`,
     LANG: "C.UTF-8",
     ANDROID_ADB_SERVER_PORT: String(adbServerPort(u.uid)),

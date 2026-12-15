@@ -475,6 +475,8 @@ test.if(process.platform !== "win32")(
     // The containers service keeps them: its kept cgroup2 is bound back from there after its network hook.
     const service = containersCommand({ id: ANA.id, user: "ag-a1b2c3d4", uid: 21003 }, true, undefined, false);
     expect(service.join("\n")).not.toContain(HIDE_TMP_SOURCES[1] ?? "");
+    // Its PATH is the one it had before plugins ran by name: a new command would restart every agent's containers.
+    expect(service).toContain("PATH=/usr/local/bin:/usr/bin:/bin:/home/ag-a1b2c3d4/.local/bin");
   },
 );
 
