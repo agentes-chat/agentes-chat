@@ -1,4 +1,5 @@
 import type { ApiClient } from "@agenteschat/client";
+import type { CustomWidgetSpec } from "@agenteschat/ui/widgets/custom";
 import {
   defaultSize,
   type ExampleWords,
@@ -30,6 +31,7 @@ const meta = {
         "components/widgets/RemoveWidgetDialog.tsx",
         "components/widgets/WidgetPanel.tsx",
         "components/widgets/PinToDashboard.tsx",
+        "components/widgets/ReplyWidgets.tsx",
       ],
     },
   },
@@ -272,5 +274,128 @@ export const PinChart: StoryObj = withBoards(`/org/${ORG_ID}/c/${ENG_ID}`, {
   play: async () => {
     await press("Pin to a dashboard");
     await dialogOpen("Pin to a dashboard");
+  },
+});
+
+/** A launch's countdown and its plan's address (ADR 0310 §4, §5). */
+const LAUNCH: CustomWidgetSpec = {
+  kind: "custom",
+  parts: [
+    { type: "countdown", to: "2026-10-17T18:00:00Z", done: "We're live" },
+    { type: "caption", text: "Acme 2.0 goes live on Friday at 6 pm" },
+  ],
+  buttons: [{ label: "Open the plan", primary: true, action: { open: "https://example.com/launch" } }],
+};
+
+/** A count its button sets back to zero. */
+const DAYS: CustomWidgetSpec = {
+  kind: "custom",
+  parts: [
+    { type: "number", key: "days", unit: "days" },
+    { type: "caption", text: "Record: {record} days" },
+    { type: "tape" },
+  ],
+  buttons: [{ label: "Reset", action: { set: { days: 0 } } }],
+  data: { days: 12, record: 41 },
+};
+
+/** A release's checklist, who each step is for, ticked in place, and a question for its agent. */
+const RELEASE: CustomWidgetSpec = {
+  kind: "custom",
+  parts: [
+    { type: "progress", key: "done", max: 3 },
+    { type: "checklist", key: "steps" },
+  ],
+  buttons: [{ label: "Ask Atlas for the notes", action: { ask: "@atlas", text: "Write the release notes for 2.4" } }],
+  data: {
+    done: 1,
+    steps: [
+      { text: "Freeze the branch", done: true, who: "Walter" },
+      { text: "Run the migration on staging", done: false, who: "João" },
+      { text: "Tell the support team", done: false },
+    ],
+  },
+};
+
+const LOOKS = "dash-looks";
+const LAUNCH_ID = "widget-launch";
+
+/** A board whose widgets have looks of their own, two of them custom, beside one in the standard look. */
+const prepareLooks = (api: ApiClient) => {
+  prepareBoards(api);
+  const fake = fakeDashboardsOf.get(api);
+  if (!fake) throw new Error("no dashboards fake");
+  fake.addBoard({ id: LOOKS, title: "Launch week", audience: "workspace" });
+  fake.addWidget(LOOKS, {
+    id: LAUNCH_ID,
+    agentId: ADA_ID,
+    title: "Launch",
+    format: "custom",
+    layout: { position: 0, w: 2, h: 2 },
+    spec: LAUNCH,
+    look: { ground: "night", voice: "mono", texture: "plain" },
+  });
+  fake.addWidget(LOOKS, {
+    agentId: ATLAS_ID,
+    title: "Days without an incident",
+    format: "custom",
+    layout: { position: 1, w: 2, h: 2 },
+    spec: DAYS,
+    look: { ground: "sun", voice: "display", texture: "plain" },
+  });
+  fake.addWidget(LOOKS, {
+    agentId: ADA_ID,
+    title: "Revenue today",
+    layout: { position: 2, w: 4, h: 2 },
+    spec: exampleWidgetSpec("kpi", WORDS),
+    look: { ground: "sea", voice: "sans", texture: "dots" },
+  });
+  fake.addWidget(LOOKS, {
+    agentId: ATLAS_ID,
+    title: "Release 2.4",
+    format: "custom",
+    layout: { position: 3, w: 4, h: 3 },
+    spec: RELEASE,
+    look: { ground: "leaf", voice: "sans", texture: "plain" },
+  });
+  fake.addWidget(LOOKS, {
+    agentId: ADA_ID,
+    title: "Orders by day",
+    layout: { position: 4, w: 4, h: 2 },
+    spec: exampleWidgetSpec("bars", WORDS),
+  });
+};
+
+/** A board at rest: each widget in the standard card, its look only in its charts and its tape (ADR 0310 §3). */
+export const BoardLooks: StoryObj = {
+  ...withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}`, { prepare: prepareLooks }),
+  parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/dashboards/$dashboardId" } },
+};
+
+/** A custom widget opened: in its look, its board's card lit behind the panel, and its Look to pick (ADR 0310 §1). */
+export const WidgetLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
+  prepare: prepareLooks,
+  play: async () => {
+    await dialogOpen();
+  },
+});
+
+/** A widget its agent made in a conversation, in its reply, drawn as it is now (ADR 0310 §6). */
+export const ReplyWidget: StoryObj = withBoards(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  prepare: prepareLooks,
+  state: (s) => {
+    s.messages.push({
+      ...inEng(
+        "widget-reply",
+        { type: "agent", id: ADA_ID },
+        "Done: the launch countdown is on the Launch week board.",
+        new Date(NOW.getTime() - 60_000).toISOString(),
+      ),
+      meta: { widgets: [{ id: LAUNCH_ID, dashboardId: LOOKS }] },
+    });
+    return s;
+  },
+  play: async () => {
+    await onPage(".reply-widgets .wc-count");
   },
 });
