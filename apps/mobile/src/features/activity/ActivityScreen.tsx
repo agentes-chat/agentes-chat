@@ -62,7 +62,6 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { StretchContinueNotice } from "../ai/StretchCard";
 import { ApproveAllByAgent } from "../approvals/parts";
 import { TalkRequestActions } from "../chat/TalkAsks";
 import { latestFirst } from "../chats/logic";
@@ -102,6 +101,7 @@ import {
   waitingCardOf,
 } from "./logic";
 import { useNoticeTitle } from "./noticeTitle";
+import { StretchContinueNotice } from "./StretchContinue";
 
 /**
  * The inbox: what waits on you on top as rows of the list (who asks, how long is left, what it is about; a request
