@@ -417,6 +417,10 @@ export async function markReached(db: Executor, orgId: string, runId: string | n
   if (!reader?.personal) return;
   const elsewhere = places.filter((p) => !ownPlace(reader, { channelId: p.c, threadRootId: p.t }));
   if (!unknown && refs.length === 0 && questions.length === 0 && elsewhere.length === 0) return;
+  if (unknown)
+    await db.execute(
+      sql`update sharing_sources set readers=ARRAY[]::text[] where org_id=${orgId}::uuid and run_id=${runId}::uuid`,
+    );
   const readPlaces = [...elsewhere, ...questions.map((q) => ({ q }))];
   await db.execute(sql`select run_reach(${runId}::uuid, ${JSON.stringify(readPlaces)}::jsonb,
     ${`{${refs.join(",")}}`}::uuid[], ${unknown})`);
@@ -529,6 +533,14 @@ export interface PersonalScope {
   alone: boolean;
 }
 
+/** Private tool use must not expand the rest of the conversation context to the owner's private history. */
+export async function readAudience(db: Executor, orgId: string, runId: string) {
+  const [row] = rowsOf<{ readers: string[] }>(
+    await db.execute(sql`select readers from sharing_sources where org_id=${orgId}::uuid and run_id=${runId}::uuid`),
+  );
+  return row?.readers ?? storedAudience(db, orgId, runId);
+}
+
 /**
  * What a personal agent reads in a run in `channelId` (ADR 0283 §5, §13), or null for any other agent:
  * - where its answer is read: the run's conversation, or for a run in the agents' DM (a consultation or a note from
@@ -562,7 +574,7 @@ export async function personalScopeOf(
     const { soleReader } = await import("../right-hand");
     const alone = (await soleReader(db, routine, agent.id)) === owner;
     const readers =
-      (run.runId ? await storedAudience(db, run.orgId, run.runId) : null) ??
+      (run.runId ? await readAudience(db, run.orgId, run.runId) : null) ??
       (await audienceOfAnchors(db, run.orgId, [routine]));
     return { owner, channels: alone ? reach : await readByEvery(db, run.orgId, reach, readers), alone };
   }
@@ -583,7 +595,7 @@ export async function personalScopeOf(
   const alone = anchors.length === 1 && (await soleReader(db, anchors[0] as string, agent.id)) === owner;
   // Narrowed for the people taken before its context was read, when the run has them; else for who reads now.
   const readers =
-    (run.runId ? await storedAudience(db, run.orgId, run.runId) : null) ??
+    (run.runId ? await readAudience(db, run.orgId, run.runId) : null) ??
     (await audienceOfAnchors(db, run.orgId, anchors));
   const readable = alone ? reach : await readByEvery(db, run.orgId, reach, readers);
   return { owner, channels: [...new Set([...(agentsDm ? [here.id] : []), ...readable])], alone: alone && !agentsDm };

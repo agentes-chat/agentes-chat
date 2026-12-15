@@ -850,6 +850,8 @@ export type MessageAuthor =
     };
 
 export interface NewMessage {
+  /** Server-approved text whose exact preview must survive delivery. */
+  exactText?: boolean;
   forumAgents?: string[];
   /**
    * An unreached personal run's question or note to a workspace agent (ADR 0283 §13, fifteenth round): written
@@ -1113,7 +1115,7 @@ export async function insertMessageWithRuns(
         audience: input.audience,
       })
     : null;
-  const body = await withNamedMentions(tx, input, input.body.trim());
+  const body = input.exactText ? input.body.trim() : await withNamedMentions(tx, input, input.body.trim());
   // Files alone are a message (`meta.artifacts`), and so is a GIF or a sticker (`meta.media`, ADR 0091): the
   // text may be empty then.
   const attached = input.meta?.artifacts;

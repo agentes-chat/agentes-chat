@@ -2258,7 +2258,23 @@ async function executeRunInner(
     ...(channelRow ? { agentsDm: isAgentOnlyDm(channelRow) } : {}),
   });
   if (personalRun) await ensurePersonalAudience(db, run);
-  const postRefusal = personalRun ? await personalPostRefusal(db, run) : null;
+  // A resumed private read has a narrower execution bound. Its final text still goes through
+  // deliverSharing, and every other delivery keeps personalDeliveryRefusal.
+  const routedRun =
+    personalRun &&
+    (
+      await db
+        .select({ id: schema.sharingSources.runId })
+        .from(schema.sharingSources)
+        .where(and(eq(schema.sharingSources.orgId, run.orgId), eq(schema.sharingSources.runId, run.id)))
+        .limit(1)
+    ).length > 0;
+  const postRefusal = personalRun
+    ? await personalPostRefusal(
+        db,
+        routedRun ? { orgId: run.orgId, agentId: run.agentId, channelId: run.channelId } : run,
+      )
+    : null;
   if (postRefusal) {
     return fail(postRefusal instanceof PersonalAudienceChangedError ? PERSONAL_AUDIENCE_CHANGED : postRefusal.message);
   }
@@ -2950,11 +2966,17 @@ async function executeRunInner(
    * personal agent's, or one that took in its words), the audience lock is its first statement, before any row lock,
    * the one order every delivery and relay keeps.
    */
-  const deliveryTx: typeof db.transaction = (fn, config) =>
-    db.transaction(async (tx) => {
+  const sharingNotifications = new WeakMap<Executor, import("./messages").PostedMessage[]>();
+  const deliveryTx: typeof db.transaction = async (fn, config) => {
+    const notices: import("./messages").PostedMessage[] = [];
+    const result = await db.transaction(async (tx) => {
+      if (personalRun) sharingNotifications.set(tx, notices);
       if (await deliveryHeld(tx, run)) await lockAudience(tx, run.orgId);
       return fn(tx);
     }, config);
+    if (notices.length) await (await import("./personal-agents/sharing-delivery")).publishSharing(deps.pubsub, notices);
+    return result;
+  };
   const post = async (
     tx: Executor,
     threadId: string | null,
@@ -2981,6 +3003,20 @@ async function executeRunInner(
     }
     const tagged = report && !note ? { routine: report } : {};
     const said = note ? body : await publishable(tx, threadId, body);
+    if (stored?.scope === "personal" && !note && said.trim()) {
+      const { deliverSharing } = await import("./personal-agents/sharing-delivery");
+      const routed = await deliverSharing(tx, run, threadId, said, sharingNotifications.get(tx));
+      if (routed) {
+        postedAt = new Date();
+        if (transcript) {
+          transcript.lastPosted = body.trim();
+          delete transcript.held;
+          delete transcript.heldWording;
+          delete transcript.addsTo;
+        }
+        return routed;
+      }
+    }
     // Team actions (ADR 0064): what the run didn't repeat because the team already did it rides on its reply.
     const teamChecks = note ? [] : await runChecksForReply(tx, run.orgId, run.id);
     // A run that answered on the way (ADR 0112) counts from its reply before: each reply lists the work that led to

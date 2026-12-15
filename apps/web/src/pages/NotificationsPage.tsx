@@ -120,6 +120,7 @@ import {
 } from "@/pages/ApprovalsPage";
 import { ImprovementRead, ImprovementRows } from "@/pages/InboxImprovements";
 import { useLiveStore } from "@/realtime/context";
+import { SharingInbox } from "./agent/DataSharing";
 import "./notifications.css";
 
 /** Where the screen shows the list or the open item, one at a time (notifications.css). */
@@ -1830,6 +1831,7 @@ export function NotificationsPage({
             </Button>
           ))}
         </nav>
+        {(filter === "all" || filter === "waiting") && <SharingInbox />}
         {nothing ? (
           <EmptyState size="page" agent={calmLook} mood="deal" title={t("notifications.calmTitle")}>
             {t("notifications.calmText")}

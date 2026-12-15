@@ -6,6 +6,7 @@ import {
   availableForWake,
   ConflictError,
   checkPrincipal,
+  decideSharing,
   ForbiddenError,
   grantAgentPrincipal,
   handleOperation,
@@ -13,7 +14,9 @@ import {
   INTEGRATION_RATE,
   isExternalAgentBearer,
   manageHub,
+  manageSharing,
   NotFoundError,
+  pendingSharing,
   ValidationError,
 } from "@agenteschat/engine";
 import { type OpenAPIHono, z } from "@hono/zod-openapi";
@@ -68,6 +71,58 @@ export function registerAgentHub(api: OpenAPIHono, deps: AppDeps) {
       throw e;
     }
   });
+  const sharing = "/organizations/:orgId/data-sharing";
+  app.on(
+    ["POST", "GET"],
+    [
+      `${sharing}/agents/:agentId`,
+      `${sharing}/agents/:agentId/:action`,
+      `${sharing}/pending`,
+      `${sharing}/pending/:id`,
+    ],
+    async (c) => {
+      c.header("cache-control", "no-store");
+      try {
+        const { orgId, agentId, action, id } = z
+          .object({
+            orgId: z.uuid(),
+            agentId: z.uuid().optional(),
+            action: z.enum(["policy", "limit"]).optional(),
+            id: z.uuid().optional(),
+          })
+          .parse(c.req.param());
+        if (!!(action || id) !== (c.req.method === "POST")) throw new NotFoundError();
+        const user = c.get("user").id;
+        if (agentId)
+          return c.json(
+            await manageSharing(
+              deps.db,
+              deps.extras?.tools,
+              user,
+              { orgId, agentId },
+              action ?? "get",
+              action ? await c.req.json() : {},
+            ),
+          );
+        if (id)
+          return c.json(
+            await decideSharing(
+              deps.db,
+              orgId,
+              user,
+              id,
+              z.strictObject({ action: z.enum(["share", "dm", "cancel"]) }).parse(await c.req.json()).action,
+              deps.adapters.pubsub,
+            ),
+          );
+        return c.json(await pendingSharing(deps.db, orgId, user));
+      } catch (e) {
+        if (e instanceof z.ZodError || e instanceof SyntaxError)
+          throw new ValidationError("Invalid data sharing request");
+        throw e;
+      }
+    },
+  );
   api.route("/app", app);
   const base = "/external-agents/v1/me";
   api.on(
