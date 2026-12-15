@@ -9,18 +9,22 @@ import {
   removePlugin,
   restartPluginSignIn,
   TooManyError,
+  xAppReturnUrl,
   xCallbackUrl,
+  xSignInFromApp,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
 import { apiError, errorResponse } from "../../http/errors";
 import {
+  APP_CLIENT_HEADER,
   type AppDeps,
   body,
   createAppRouter,
   errors,
   hookConfig,
   json,
+  MOBILE_CLIENT,
   noContent,
   OrgParams,
   requireSession,
@@ -32,11 +36,15 @@ import { vaultDepsOf } from "./vault";
 
 const tags = ["Plugins"];
 
+/** The phone app asked (`X-Agentes-Client: mobile`, which no web page can send): a sign-in page comes back to it. */
+const fromApp = (c: { req: { header: (name: string) => string | undefined } }) =>
+  c.req.header(APP_CLIENT_HEADER) === MOBILE_CLIENT;
+
 /** Per person: installs reach a computer and a service's sign-in, a handful at a time is plenty. */
 const INSTALLS = { limit: 20, windowMs: 10 * 60_000 };
 
 const PluginId = z.enum(PLUGIN_IDS);
-const Step = z.enum(["keys", "file", "token", "program", "configure", "scan", "signIn", "ask", "check"]);
+const Step = z.enum(["keys", "file", "token", "program", "configure", "scan", "signIn", "device", "ask", "check"]);
 
 const Field = z
   .object({
@@ -50,7 +58,7 @@ const Field = z
 const Recipe = z
   .object({
     id: PluginId,
-    category: z.enum(["messaging", "social", "appStores"]),
+    category: z.enum(["messaging", "social", "appStores", "marketing"]),
     brand: z.string(),
     brandColor: z.string().nullable(),
     program: z.object({ name: z.string(), version: z.string(), source: z.string(), license: z.string() }).nullable(),
@@ -80,7 +88,7 @@ const Install = z
     machine: z.object({ id: z.uuid(), name: z.string() }).nullable(),
     detail: z.record(z.string(), z.unknown()).openapi({
       description:
-        "What its step shows: `qr` (a code to scan), `code` (one to type on the phone), `url` (the sign-in page), `callbackUrl` (the address the person's X app allows), `linked`, `phase`, `email` (the address to invite), `need` (`invite` or `api`), `apiLink`, `said` (the program's last words on a failure), `expired`, `link` (the bot's), `phone`.",
+        "What its step shows: `qr` (a code to scan), `code` (one to type on the phone, or at `device` on the service's page), `url` (the sign-in page, or at `device` the page to type the code on), `callbackUrl` (the address the person's X app allows), `linked`, `phase`, `email` (the address to invite), `need` (`invite` or `api`), `apiLink`, `said` (the program's last words on a failure), `expired`, `link` (the bot's), `phone`.",
     }),
     installedByUserId: z.string().nullable(),
     readyAt: z.string().nullable(),
@@ -120,9 +128,16 @@ export function pluginDepsOf(deps: AppDeps): PluginDeps {
 export function pluginRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
-  // X sends the browser back here: a navigation, so a sign-in page first when it has no session, never JSON.
-  app.use("/plugins/x-api/callback", signInFirst(deps.auth));
   const plugins = pluginDepsOf(deps);
+  // X sends the browser back here: a navigation, so a sign-in page first when it has no session, never JSON. A sign-in
+  // the phone app opened goes on to the app's link instead, whose own session finishes it (`…/plugins/x-api/return`).
+  const sessionFirst = signInFirst(deps.auth);
+  app.use("/plugins/x-api/callback", async (c, next) => {
+    if (await xSignInFromApp(plugins, c.req.query("state"))) {
+      return c.redirect(xAppReturnUrl(new URL(c.req.url).search), 302);
+    }
+    return sessionFirst(c, next);
+  });
 
   app.openapi(
     createRoute({
@@ -235,7 +250,7 @@ export function pluginRoutes(deps: AppDeps) {
       if (!(await deps.adapters.rateLimiter.consume(`plugin-install:${actor}`, INSTALLS)).allowed) {
         throw new TooManyError("Too many installs. Try again in a few minutes.");
       }
-      return c.json({ plugin: await installPlugin(plugins, actor, orgId, input) }, 201);
+      return c.json({ plugin: await installPlugin(plugins, actor, orgId, input, { app: fromApp(c) }) }, 201);
     },
   );
 
@@ -252,7 +267,42 @@ export function pluginRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, pluginId } = c.req.valid("param");
       const input = c.req.valid("json");
-      return c.json({ plugin: await restartPluginSignIn(plugins, c.get("user").id, orgId, pluginId, input) }, 200);
+      const actor = c.get("user").id;
+      const plugin = await restartPluginSignIn(plugins, actor, orgId, pluginId, input, { app: fromApp(c) });
+      return c.json({ plugin }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/plugins/x-api/return",
+      tags,
+      security,
+      summary: "The phone app finishes an X sign-in it opened, with what X sent back",
+      description:
+        "The phone app opened the X sign-in page; X's return went on to the app's link (`agenteschat://connectors/plugin-return`), and the app sends that query here as it came (`search`: `?state=…&code=…`, or `?error=…`) with its own session. Only for who started the install, while it waits on the sign-in. `plugin.not_waiting` (409): none waits on that state here.",
+      request: { params: OrgParams, body: body(z.object({ search: z.string().max(4000) })) },
+      responses: { 200: json(z.object({ plugin: Install })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const { search } = c.req.valid("json");
+      const actor = c.get("user").id;
+      const query = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+      const state = query.get("state") ?? undefined;
+      const code = query.get("code") ?? undefined;
+      const error = query.get("error") ?? undefined;
+      const done = await finishXSignIn(plugins, actor, {
+        ...(state ? { state } : {}),
+        ...(code ? { code } : {}),
+        ...(error ? { error } : {}),
+        search: `?${query.toString()}`,
+      });
+      if (!done || done.orgId !== orgId) {
+        return apiError(c, 409, "plugin.not_waiting", "No sign-in waits on that state here");
+      }
+      return c.json({ plugin: await getPlugin(plugins, actor, orgId, done.id) }, 200);
     },
   );
 

@@ -171,11 +171,19 @@ const Proposal = z
         .openapi({ description: "A fix to a skill a person made, from the agent `agentId` that used it." }),
     ]),
     access: z
-      .array(z.object({ id: z.string(), label: z.string(), on: z.boolean() }))
+      .array(
+        z.object({
+          id: z.string(),
+          label: z.string(),
+          on: z.boolean(),
+          level: z.enum(["read", "write"]).optional(),
+          tools: z.array(z.object({ name: z.string(), on: z.boolean() })).optional(),
+        }),
+      )
       .nullable()
       .openapi({
         description:
-          "`agent_access`: each app turned on or off, as `request_permission` names it (a built-in scope or `connector:<connectionId>`, `label` in English).",
+          "`agent_access`: each app turned on or off, as `request_permission` names it (a built-in scope, `connector:<connectionId>` or a built-in area `area:<area>`, `label` in English); a connection or area turned on says its `level` (`read` or `write`) when the proposal named one, and `tools` the tools it turns on or off one by one.",
       }),
     settings: z
       .array(

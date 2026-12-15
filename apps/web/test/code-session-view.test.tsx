@@ -72,8 +72,22 @@ const writing = (n: number): NonNullable<CodeSession["writer"]> => ({
 
 describe("the line under a conversation's composer", () => {
   test("while another conversation changes the files, it says which and that this one only reads", async () => {
-    const { container, t } = await sessionPage({ writer: writing(2) });
-    expect(container.textContent).toContain(t("codeSessions.writer.other", { n: 2, agent: "Ada" }));
+    const { container, t } = await sessionPage({
+      writer: writing(2),
+      conversations: [
+        { rootId: ROOT, n: 1, createdBy: null, createdAt: "2026-12-01T09:00:00Z", work: "idle" },
+        {
+          rootId: "m-thread-2",
+          n: 2,
+          createdBy: null,
+          createdAt: "2026-12-01T10:00:00Z",
+          work: "working",
+          title: "Tests",
+        },
+      ],
+    });
+    // By its name, as its tab says it.
+    expect(container.textContent).toContain(t("codeSessions.writer.other", { name: "Tests", agent: "Ada" }));
   });
 
   test("while a task changes the files, it names the task", async () => {
@@ -120,5 +134,18 @@ describe("closing the session", () => {
     const items = menu.getAllByRole("menuitem").map((i) => i.textContent ?? "");
     expect(items).toHaveLength(2);
     expect(items[0]).toContain(t("codeSessions.view.openPr", { number: 42 }));
+  });
+});
+
+describe("a worktree that couldn't be made", () => {
+  test("its panes say so in the banner's words, never that it is still being prepared", async () => {
+    const { t } = await sessionPage({
+      work: "failed",
+      worktree: { state: "failed", error: "The repository could not be cloned.", errorCode: "github_access" },
+    });
+    const overview = document.querySelector<HTMLElement>(".code-ov");
+    if (!overview) throw new Error("no overview");
+    expect(within(overview).queryByText(t("codeSessions.panel.notReady"))).toBeNull();
+    expect(within(overview).getAllByText(t("codeSessions.view.failed")).length).toBeGreaterThan(0);
   });
 });

@@ -5,11 +5,13 @@
 - Code: `packages/engine/src/plugins/*` (`catalog.ts` recipes, `scripts.ts` the computer's scripts, `installs.ts` the
   driver, `context.ts` what the agent is taught), `packages/db/src/schema/plugins.ts` (`agent_plugins`, migration
   0411), `apps/server/src/routes/app/plugins.ts` (`/api/app/organizations/{orgId}/plugins*`,
-  `/api/app/plugins/x-api/callback`), `apps/server/src/routes/plugin-tokens.ts` (`/api/plugins/token`,
+  `/api/app/plugins/x-api/callback`, `…/plugins/x-api/return`), `apps/server/src/routes/plugin-tokens.ts` (`/api/plugins/token`,
   `plugins/tokens.ts`), the `plugins` sweep in `apps/server/src/workers.ts`, the plugin rules in
-  `packages/adapters/src/command-policy.ts`; apps: `packages/client/src/plugins/*`,
-  `apps/web/src/components/plugins/*` (`PluginFlow`, `PluginsSection`, `plugin-store`), the store's entries in
-  `apps/web/src/components/ConnectorCatalog.tsx`
+  `packages/adapters/src/command-policy.ts`; apps: `packages/client/src/plugins/*` and
+  `packages/client/src/lib/plugins.ts` (the words and steps both apps share), `apps/web/src/components/plugins/*`
+  (`PluginFlow`, `PluginsSection`, `plugin-store`), the store's entries in `apps/web/src/components/ConnectorCatalog.tsx`;
+  the phone: `apps/mobile/src/features/connectors/` (`plugins.ts`, `PluginPage.tsx`, `PluginFlow.tsx`,
+  `PluginRows.tsx`, `PluginReturn.tsx`, `KindTag.tsx`)
 
 ## Context
 
@@ -61,7 +63,11 @@ goes on one agent, runs on that agent's computer, and asks only for what the per
 6. **The person's part.** `scan`: the code the program prints becomes a QR to scan, or, by the phone's number, a code
    to type on the phone; it runs out after 5 minutes and a new one is a click. `signIn`: the program's sign-in page
    comes back to `/api/app/plugins/x-api/callback`, which finds the install by the page's `state`, only for who
-   started it, hands the address to the program and sends the browser back to the store. `ask`: Google Play reaches
+   started it, hands the address to the program and sends the browser back to the store. A sign-in the phone app
+   opened (its install or restart carried the app's header, kept as `detail.app`) goes on from the callback to the
+   app's link, `agenteschat://connectors/plugin-return`, with X's query: the system's sign-in browser has no session
+   of ours, so the app sends that query to `POST …/plugins/x-api/return` with its own, and the same rule applies (only
+   who started it, only while it waits), as a connector's sign-in comes back to the app (ADR 0035). `ask`: Google Play reaches
    no app until the service account is invited in Play Console; the flow shows the address to invite and checks every
    20 s for 15 minutes, the sweep every 10 minutes after that, and says when the reporting API must be turned on.
 7. **Telegram is the native connector.** Its token makes a Telegram connection (ADR 0170) granted to that agent alone,
@@ -82,6 +88,12 @@ goes on one agent, runs on that agent's computer, and asks only for what the per
     the person will need, and installs on the agent its footer picks.
     The flow shows the agent at work with the service's mark and the steps as bars until the person's part comes.
     Settings › Connectors lists the workspace's plugins with their account, state and agent.
+11. **On the phone.** Conectores has the same store for who manages connectors, on the team's side: plugins on the
+    shelves of their categories and among the featured (X API first while no agent has it), each row with its kind
+    beside its name; a plugin's page over its brand's art (the agent picked on the agents' own screen, then "Install on
+    <agent>"); the install in a sheet with the same steps, where WhatsApp asks for the number first (the phone that would
+    scan a code is this one, so it gets a code to type in WhatsApp) and a key file is read as text on the phone; the
+    installed ones a group of Conectores, each opening its install where it is, or its own screen with Remove.
 
 ## Consequences
 
@@ -93,5 +105,38 @@ goes on one agent, runs on that agent's computer, and asks only for what the per
 ## Not in this version
 
 - WhatsApp messages starting an agent's run (they are read when the agent looks).
-- Windows computers, and the plugins in the phone app.
+- Windows computers.
 - A routine offered when an install is done, other than Telegram's.
+
+## Addendum of 2026-12-14: HeyGen, signed in with a code typed on its page
+
+HeyGen makes AI avatar videos. Its MCP server signs in only with OAuth, for the clients HeyGen lists, and this server
+isn't one of them. Composio connects HeyGen only with a key the person pastes, which ADR 0107 keeps out of the store.
+So HeyGen is a plugin around HeyGen's own program, `heygen` (heygen-com/heygen-cli, Apache-2.0, 0.13.0 pinned), signed
+in to the person's own account.
+
+1. **A new step, `device`.** HeyGen's program signs in with OAuth's device flow (`heygen auth login --device`): it asks
+   HeyGen for a code, prints HeyGen's page and the code, and waits for a person to type the code there. The server runs
+   it as a background sign-in (§5) and shows the page and the code in the store's flow, as WhatsApp's code to type
+   (§6). The person opens HeyGen's page from there (which also copies the code), signs in to the account the agent
+   will use and types the code. Nobody sees a terminal. The program asks for a terminal before it signs in, so the
+   script gives it one: `script` (util-linux's `script -qfc "exec …"` on Linux, `script -q /dev/null …` on macOS), with
+   `TERM=dumb` so it asks the terminal nothing. Stopping the sign-in ends the program too (`STOP_LOGIN`).
+2. **What the server reads.** The page only when it's a `heygen.com` address, the code (4 to 24 letters, digits and
+   dashes) upper-cased (`heygenDevicePrompt`), and how the program ended (`heygenDeviceEnd`): signed in goes on to
+   `check`, a code that ran out (`expired_token`) waits for the person to ask for another, a refusal (`access_denied`)
+   is `signin_refused`, anything else `signin_failed` with the program's last words. The step lasts 10 minutes, as
+   HeyGen's code does. `check` reads the account's email from `heygen user me get`.
+3. **Its launcher.** `heygen` runs with its settings and session in the plugin's folder (`HEYGEN_CONFIG_DIR`), no
+   update check, no analytics and JSON output. The variables that would point it at another address or another sign-in,
+   and so send the account's token there, are cleared (`HEYGEN_CLEARED`), and the agent may not set any of them
+   (`command-policy.ts`). 0.13.0 names the API's address as its sign-in's `resource`, which HeyGen refuses for the
+   program's client ("Requested resource does not match this client's registered resource"). HeyGen registered that
+   client for `https://api2.heygen.com`, so the launcher names it (`HEYGEN_OAUTH_RESOURCE`, `HEYGEN_SIGN_IN_RESOURCE`).
+   The program sends it only in that one request, and the line goes when a build fixes it.
+4. **What asks.** Every `heygen` command that makes, changes or deletes something in HeyGen (`create`, `update`,
+   `delete`, `generate`, `send`, `stop`, `rotate-secret`, `feedback`) asks a person, and so does signing in or out.
+   The agent is told never to sign it in or out itself.
+5. **In the store.** HeyGen sits in Marketing, with no notice. Done says in one line who the agent makes videos as.
+
+Not in this version: HeyGen's MCP server, until HeyGen lists this server's sign-in. An API key. Windows computers.

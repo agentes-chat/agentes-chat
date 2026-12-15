@@ -402,10 +402,13 @@ describe("bottom anchoring", () => {
     const button = latest() as HTMLElement;
     expect(button.getAttribute("aria-label")).toBe("Ir para as mensagens mais recentes");
     expect(button.tabIndex).toBe(0);
-    // At the list's bottom edge: right after the messages, right before the composer and its working bar.
+    // At the list's bottom edge: in the floor over the composer's top edge (which takes no room), the composer right
+    // after the messages.
     const dock = button.closest(".channel__latest") as HTMLElement;
-    expect(dock.previousElementSibling).toBe(log);
-    expect(dock.nextElementSibling?.className).toBe("channel__composer");
+    const floor = dock.parentElement as HTMLElement;
+    expect(floor.className).toBe("channel__floor");
+    expect(floor.parentElement?.className).toBe("channel__composer");
+    expect(floor.parentElement?.previousElementSibling === log).toBe(true);
     const at = button.parentElement as HTMLElement;
     expect(at.querySelector(".channel__latest-count")).toBeNull();
     await push(socket, {
@@ -676,7 +679,7 @@ describe("receipts: a check with a popover", () => {
     expect(screen().queryByRole("dialog", { name: "Agentes" })).toBeNull();
   });
 
-  test("failure: alert icon + 'Não conseguiu responder · Tentar de novo'; nobody: two checks, its popover says it with 'Chamar um agente', each by its face", async () => {
+  test("failure: who couldn't answer, in the failure's color with no mark, then Try again; nobody: two checks, its popover says it with Call an agent, each by its face", async () => {
     const seeded = seedState();
     const [ada, atlas] = seeded.agents;
     if (ada) ada.appearance = { color: "green", eyes: "happy", accessory: "headphones" };
@@ -721,8 +724,10 @@ describe("receipts: a check with a popover", () => {
 
     await push(socket, { type: "message.claimed", messageId: root?.id, agentId: ATLAS_ID });
     await push(socket, { type: "message.handled", messageId: root?.id, agentId: ATLAS_ID, status: "failed" });
-    expect(icon(checkOf("alguém viu o erro?"))).toBe("M10 6.5v4M10 13.5v.01");
-    expect(receipt().textContent).toContain("Não conseguiu responder·Tentar de novo");
+    // The line says it in words alone: no alert mark before them, none by the time either.
+    expect(checkOf("alguém viu o erro?")).toBeNull();
+    expect(receipt().querySelector(".ac-receipt__failed")?.textContent).toBe("Atlas não conseguiu responder");
+    expect(receipt().textContent).toBe("Atlas não conseguiu responder·Tentar de novo");
     await act(async () => fireEvent.click(within(receipt()).getByRole("button", { name: "Tentar de novo" })));
     await settle(4);
     expect(
@@ -948,8 +953,6 @@ describe("receipts: who picked the agents for a message nobody mentioned", () =>
       [{ step: "rule", rule: "follow_up" }, "Segue a conversa com a Ada"],
       // Alone with the team: no line, the decision stays stored.
       [{ step: "rule", rule: "alone" }, null],
-      // Stored before the team's coordinator was retired (ADR 0137): the default rule's line.
-      [{ step: "rule", rule: "coordinator" }, "Ninguém foi chamado, então a Ada respondeu"],
     ];
     for (const [i, [decidedBy, words]] of cases.entries()) {
       const text = `pergunta ${i + 1}`;

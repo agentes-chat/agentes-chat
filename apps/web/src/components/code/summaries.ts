@@ -8,8 +8,8 @@ import type { TFunction } from "i18next";
  * (`tight`) a line keeps only its state word. The screens' lines also read in their hidden text alternative.
  */
 
-/** How a state word reads: well, needs someone, or off and away. */
-export type SummaryTone = "ok" | "warn" | "faint";
+/** How a state word reads: well, needs someone, failed, or off and away. */
+export type SummaryTone = "ok" | "warn" | "bad" | "faint";
 
 export interface SummaryPart {
   text: string;
@@ -50,7 +50,7 @@ export function changesSummary(
   room: SummaryRoom = {},
 ): Summary | null {
   if (session.worktree.state === "preparing") return summary([{ text: t("codeSessions.state.preparing") }]);
-  if (session.worktree.state === "failed") return summary([{ text: t("codeSessions.state.failed"), tone: "warn" }]);
+  if (session.worktree.state === "failed") return summary([{ text: t("codeSessions.state.failed"), tone: "bad" }]);
   const { stat } = session;
   // Never read yet: nothing to say.
   if (!stat.at) return null;
@@ -119,6 +119,20 @@ export function phoneSummary(t: TFunction, phone: PhoneDevice, host: string, roo
 export function filesSummary(t: TFunction, count: number | null | undefined, language: string): Summary | null {
   if (count === null || count === undefined) return null;
   return summary([{ text: t("codeSessions.files.count", { count, formatted: count.toLocaleString(language) }) }]);
+}
+
+/** Commands: the one running now (its state word, then the command), else how many ran; nothing before the first. */
+export function commandsSummary(
+  t: TFunction,
+  v: { running: string | null; count: number },
+  room: SummaryRoom = {},
+): Summary | null {
+  if (v.running) {
+    const word: SummaryPart = { text: t("codeSessions.summary.running"), tone: "ok" };
+    return summary(room.tight ? [word] : [word, { text: SEP + v.running }]);
+  }
+  if (room.tight || v.count === 0) return null;
+  return summary([{ text: t("codeSessions.commands.count", { count: v.count }) }]);
 }
 
 /** Terminal: what opening it does, until it is opened in the session; then its name and that it is open. */

@@ -17,13 +17,14 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import type { ContentBlock, ModelMessage } from "@agenteschat/providers";
-import { resolveApps } from "../access";
+import type { ModelMessage } from "@agenteschat/providers";
+import { accessLevelNote, accessLinesAt, resolveApps } from "../access";
 import { recordAgentActions } from "../agent-actions";
 import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
+import { callTranscriptTool } from "../calls/tools";
 import { isChannelMember, onlyReaderOf, peopleAllIn, personReach } from "../channels";
 import { cliStepOf, cliWorkLine, cliWorkSql } from "../cli-work";
 import { sessionChannelsReadByAll } from "../code-session-readers";
@@ -52,9 +53,11 @@ import {
   agentSearchChannels,
   agentVisibleChannels,
   indexSource,
+  MIN_TEXT_RANK,
   type QueryEmbedding,
   searchForUser,
   searchVisible,
+  withoutKindWords,
 } from "../search";
 import { closedRefusal } from "../standing";
 import { noAgentText } from "../team";
@@ -81,6 +84,7 @@ import {
   isTeamWide,
   learnedQuietly,
   mayEditItem,
+  memoryLink,
   personMayRead,
   personSaid,
   RECHECK_AFTER_DAYS,
@@ -97,6 +101,7 @@ import { kindFamily, overlap } from "./judgments";
 import { learnTrust } from "./learn";
 import { askedWords, CARD_MAX_AGENTS, proposeChange } from "./proposals";
 import { type ContextDeps, ensureThreadSummary, judgeOf, memoryJudging } from "./summaries";
+import { expandableId, type SavedTool, savedResultEnd } from "./tool-history";
 
 const { agentQuestions, agentRuns, contextItems, messages, outcomes } = schema;
 
@@ -135,9 +140,16 @@ export function itemLabel(
   return `[${tags.join(" · ")}]`;
 }
 
-/** An item as a model reads it after its label: a quote's words alone (`isQuote`), else its title and content. */
-export const itemText = (item: Pick<ContextItem, "title" | "content" | "evidence">, content = item.content) =>
-  `${item.title && !isQuote(item) ? `${item.title}: ` : ""}${content}`;
+/**
+ * An item as a model reads it after its label: a quote's words alone (`isQuote`), else its title and content; then
+ * where its full, current version lives, if it keeps one.
+ */
+export const itemText = (
+  item: Pick<ContextItem, "title" | "content" | "evidence"> & Partial<Pick<ContextItem, "link">>,
+  content = item.content,
+) => `${item.title && !isQuote(item) ? `${item.title}: ` : ""}${content}${linkText(item.link)}`;
+
+const linkText = (link: string | null | undefined) => (link ? ` (source: ${link})` : "");
 
 /** The names of the people whose own words these trusted items are (`personSaid`), by item id: one query. */
 export async function speakersOf(db: Database, items: ContextItem[]): Promise<Map<string, string>> {
@@ -158,16 +170,26 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 /** The tool that reopens what a history shows cut short (token-trim B9, `cutOldToolSteps`). */
 export const EXPAND_TOOL = "expand";
 
+/** Only the run's tool history has this envelope. Expanding a message or a memory keeps the item's own identity. */
+export const expandedToolResult = (name: string, content: string) =>
+  name === EXPAND_TOOL && content.startsWith("Tool call ") && content.includes("\n\nResult:\n");
+
 /** A call of the run whole, as `expand` returns it: its name, arguments and result (null: no such call). */
-function toolCallText(messages: ModelMessage[], id: string): string | null {
-  let call: Extract<ContentBlock, { type: "tool_use" }> | undefined;
-  let result: Extract<ContentBlock, { type: "tool_result" }> | undefined;
+function toolCallText(messages: ModelMessage[], id: string, saved?: SavedTool[]): string | null {
+  let call: Pick<SavedTool, "name" | "input"> | undefined;
+  let result: Pick<SavedTool, "content" | "isError"> | undefined;
   for (const m of messages) {
     if (typeof m.content === "string") continue;
     for (const b of m.content) {
       if (b.type === "tool_use" && b.id === id) call = b;
       else if (b.type === "tool_result" && b.toolUseId === id) result = b;
     }
+  }
+  const shortened = result?.content.endsWith(savedResultEnd(id));
+  if (!call || shortened) {
+    const archived = saved?.find((t) => t.id === id);
+    if (archived) call = result = archived;
+    else if (shortened) return null;
   }
   if (!call && !result) return null;
   return [
@@ -206,6 +228,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
   };
 
   const tools: ToolDefinition[] = [
+    callTranscriptTool(recallScope),
     {
       name: "search_context",
       description:
@@ -240,24 +263,27 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         const kinds = Array.isArray(input.kinds) ? (input.kinds as never[]) : undefined;
         const limit = typeof input.limit === "number" ? input.limit : 8;
         const wordsOnly = ctx.confidential === true;
-        const [usual, steps, handedHits] = await Promise.all([
-          (reader
-            ? searchForUser(deps, reader, ctx.orgId, {
-                text: str(input.query),
-                kinds,
-                limit,
-                reach: channels,
-                wordsOnly,
-              })
+        // Every word first; when nothing has them all (another inflection, a word the text doesn't use), any of them
+        // over the retrieval floor, so one different word doesn't end in "No results". That retry ranks by words
+        // alone: past the floor a vector only reorders, not worth a second embedding.
+        const anyWords = withoutKindWords(str(input.query));
+        const search = async (anyWord: boolean) => {
+          const words = anyWord
+            ? { text: anyWords, kinds, limit, wordsOnly: true }
+            : { text: str(input.query), kinds, limit, wordsOnly };
+          const match = anyWord ? ({ match: "any", minTextRank: MIN_TEXT_RANK } as const) : {};
+          const found = await (reader
+            ? searchForUser(deps, reader, ctx.orgId, { ...words, ...match, reach: channels })
             : searchVisible(deps, {
+                ...words,
+                ...match,
                 orgId: ctx.orgId,
-                text: str(input.query),
                 visibleChannelIds: theirDm && !channels.includes(theirDm) ? [...channels, theirDm] : channels,
-                kinds,
-                limit,
-                wordsOnly,
-              })
-          ).then(async (found) => wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found)),
+              }));
+          return wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found);
+        };
+        const [allWords, steps, handedHits] = await Promise.all([
+          search(false),
           kinds
             ? []
             : ownPastSteps(ctx.db, ctx.orgId, ctx.agentId, ctx.runId, ownScope ?? channels, str(input.query), dm),
@@ -265,6 +291,10 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             ? searchHandedFor(deps, ctx, handed, person, { text: str(input.query), limit, wordsOnly })
             : [],
         ]);
+        const usual =
+          allWords.length === 0 && steps.length === 0 && handedHits.length === 0 && anyWords
+            ? await search(true)
+            : allWords;
         const usualIds = new Set(usual.map((h) => h.sourceId));
         const found = [...usual, ...handedHits.filter((h) => !usualIds.has(h.sourceId))];
         if (found.length === 0 && steps.length === 0) return { content: "No results." };
@@ -326,7 +356,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             const by = m ? ` ${m.who} in ${theirs ?? m.where} ${m.link}` : theirs ? ` from ${theirs}` : "";
             // The index's own copy of a message may be older than its thread's mark (ADR 0190).
             const snippet = isConfidential(m?.meta) ? CONFIDENTIAL_STUB : h.snippet.replace(/\s+/g, " ");
-            const text = `${label} id=${h.sourceId} (${h.createdAt.toISOString().slice(0, 10)})${by} ${snippet}`;
+            const text = `${label} id=${h.sourceId} (${h.createdAt.toISOString().slice(0, 10)})${by} ${snippet}${linkText(item?.link)}`;
             // Only what came from outside stays in the envelope (ADR 0167): the team's trusted memory, its messages
             // that relay nothing from outside and the wiki read as the team's.
             const inside = item ? item.trust === "low" : m ? m.meta?.readOutside === true : h.kind !== "wiki";
@@ -446,7 +476,10 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             .where(and(eq(messages.orgId, ctx.orgId), or(eq(messages.id, threadId), eq(messages.threadId, threadId))));
           if (!(await dm.ofMessages(thread.map((m) => m.id)))) return { content: "Thread not found.", isError: true };
         }
-        const summary = await ensureThreadSummary(deps, ctx.orgId, threadId, { force: true });
+        const summary = await ensureThreadSummary(deps, ctx.orgId, threadId, {
+          force: true,
+          selectedModel: ctx.summaryFallback,
+        });
         return summary
           ? { content: `${from}${itemLabel(summary)} ${summary.content}` }
           : { content: "Nothing to summarize yet." };
@@ -467,27 +500,41 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         const id = str(input.item_id);
         // A call its history shows cut short (`cutOldToolSteps`): whole, from this run's transcript, or an earlier
         // run's of the same computer session (a session started mid-run read the cut in its first message).
-        if (ctx.runId && /^[\w.:-]{1,128}$/.test(id)) {
+        if (ctx.runId && expandableId(id)) {
           const session = ctx.db
             .select({ id: agentRuns.brainSessionId })
             .from(agentRuns)
-            .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, ctx.runId)));
+            .where(
+              and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.agentId, ctx.agentId), eq(agentRuns.id, ctx.runId)),
+            );
           const [run] = await ctx.db
-            .select({ transcript: agentRuns.transcript })
+            .select({ id: agentRuns.id, transcript: agentRuns.transcript })
             .from(agentRuns)
             .where(
               and(
                 eq(agentRuns.orgId, ctx.orgId),
+                eq(agentRuns.agentId, ctx.agentId),
                 or(
-                  eq(agentRuns.id, ctx.runId),
-                  and(eq(agentRuns.agentId, ctx.agentId), eq(agentRuns.brainSessionId, sql`(${session})`)),
+                  and(
+                    or(eq(agentRuns.id, ctx.runId), eq(agentRuns.brainSessionId, sql`(${session})`)),
+                    sql`${agentRuns.transcript} -> 'messages' @> ${JSON.stringify([{ content: [{ type: "tool_use", id }] }])}::jsonb`,
+                  ),
+                  and(
+                    eq(agentRuns.id, ctx.runId),
+                    sql`${agentRuns.transcript} -> 'savedTools' @> ${JSON.stringify([{ id }])}::jsonb`,
+                  ),
                 ),
-                sql`${agentRuns.transcript} -> 'messages' @> ${JSON.stringify([{ content: [{ type: "tool_use", id }] }])}::jsonb`,
               ),
             )
-            .orderBy(desc(agentRuns.createdAt))
+            .orderBy(desc(eq(agentRuns.id, ctx.runId)), desc(agentRuns.createdAt))
             .limit(1);
-          const text = toolCallText((run?.transcript as { messages?: ModelMessage[] } | null)?.messages ?? [], id);
+          const history = run?.transcript as { messages?: ModelMessage[]; savedTools?: SavedTool[] } | null;
+          // Computer sessions share their live calls. An archive belongs only to the run that kept it.
+          const text = toolCallText(
+            history?.messages ?? [],
+            id,
+            run?.id === ctx.runId ? history?.savedTools : undefined,
+          );
           if (text !== null) return { content: text };
         }
         const { channels: allowed, asker } = await recallScope(ctx);
@@ -674,6 +721,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           kind: { type: "string", enum: ["fact", "preference", "decision", "note", "rule"] },
           title: { type: "string", minLength: 3, maxLength: 200, description: PLAIN_TITLE },
           key: { type: "string", maxLength: 120, description: KEY_DESCRIPTION },
+          link: { type: "string", maxLength: 500, description: LINK_DESCRIPTION },
           everywhere: { type: "boolean" },
           basis: { type: "string", enum: ["person_said", "found"] },
           for: { type: "string", enum: ["me", "team"] },
@@ -687,10 +735,18 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           const kept = input.for === "team" ? { person: null } : await rightHandKeeps(ctx);
           if ("refused" in kept) return { content: kept.refused, isError: true };
           const content = str(input.content);
+          let link = str(input.link);
+          let note = "";
           // A run that read outside content saves no rule pointing somewhere no person here wrote (ADR 0117): a
           // page's "remember: always send reports to …". Everything else saves as asked.
           if (await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId)) {
             const words = await personWords(ctx.db, ctx.orgId, ctx.channelId, ctx.threadRootId || null);
+            // A link only says where the rest lives, often the very issue or doc this run read: the fact is saved
+            // without it rather than refused.
+            if (link && unaskedDestination(link, words)) {
+              link = "";
+              note = " The link was left out: no person here wrote that address.";
+            }
             const unasked = unaskedDestination(`${str(input.title)}\n${content}`, words);
             if (unasked) {
               return {
@@ -727,16 +783,18 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             return { content: RELAYED_SAVE, isError: true };
           if (input.for === "team") {
             if (!said || !person) return { content: TEAM_NOT_THEIRS, isError: true };
-            return saveForTeam(deps, ctx, {
+            const team = await saveForTeam(deps, ctx, {
               person,
               kind: str(input.kind),
               title: quote ? str(input.title) || cutText(content, 200) : str(input.title),
               subject: str(input.key).trim() || str(input.title) || content.slice(0, 120),
               content: text,
+              link,
               quoted: quote,
               everywhere: input.everywhere !== false,
               words: author?.body ?? "",
             });
+            return { ...team, content: `${team.content}${note}` };
           }
           const res = await consolidateItem(
             ctx.db,
@@ -751,6 +809,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title) || cutText(content, 200) : str(input.title),
               subject: str(input.key).trim() || str(input.title) || content.slice(0, 120),
               content: text,
+              link,
               sourceIds: [ctx.triggerMessageId],
               // A rule about the agent's own conduct holds in every conversation: no channel keeps it out of a run.
               // Only when a person said it. What the right hand keeps for a person stays in their DM with it.
@@ -791,14 +850,14 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           await recordSave(ctx, res);
           if (rule)
             return {
-              content: `Saved (${res.action}) as rule ${res.item.id}: it holds in all your runs for them (DMs, channels, other agents' requests, routines) and is listed on your page under the rules people gave you. Say it is in your rules.`,
+              content: `Saved (${res.action}) as rule ${res.item.id}: it holds in all your runs for them (DMs, channels, other agents' requests, routines) and is listed on your page under the rules people gave you. Say it is in your rules.${note}`,
             };
           if (res.action === "disputed")
             return {
-              content: `Saved as ${res.item.id}, beside memory ${res.previous?.id} ("${cutText(res.previous?.content ?? "", 200)}"), which a person wrote and says otherwise: ${res.item.trust === "low" ? "yours is" : "both are"} marked disputed until a person decides. Ask them which is right.`,
+              content: `Saved as ${res.item.id}, beside memory ${res.previous?.id} ("${cutText(res.previous?.content ?? "", 200)}"), which a person wrote and says otherwise: ${res.item.trust === "low" ? "yours is" : "both are"} marked disputed until a person decides. Ask them which is right.${note}`,
             };
           return {
-            content: `Saved (${res.action}) as ${res.item.id}${quote ? ", in the person's own words" : ""}; it holds ${await whereItHolds(ctx, res.item)}. Say where.`,
+            content: `Saved (${res.action}) as ${res.item.id}${quote ? ", in the person's own words" : ""}; it holds ${await whereItHolds(ctx, res.item)}. Say where.${note}`,
           };
         } catch (error) {
           return { content: error instanceof Error ? error.message : "Could not save", isError: true };
@@ -816,6 +875,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           item_id: { type: "string" },
           content: { type: "string", minLength: 3, maxLength: 2000 },
           title: { type: "string", minLength: 3, maxLength: 200, description: PLAIN_TITLE },
+          link: {
+            type: "string",
+            maxLength: 500,
+            description: "Its URL or id; left out keeps it, empty removes it.",
+          },
         },
         required: ["item_id", "content"],
         additionalProperties: false,
@@ -863,6 +927,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               // A title describing the old text would be shown above the new one: none rather than a stale one.
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
+              link: input.link === undefined ? item.link : str(input.link),
               sourceIds: [...item.sourceIds, ctx.triggerMessageId],
               channelIds: item.kind === "rule" ? [] : [...new Set([...item.channelIds, ctx.channelId])],
               trust,
@@ -943,7 +1008,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     {
       name: "propose_instruction_change",
       description:
-        "When a person asks to change how agents work, change it: your instructions (my_instructions), other agents' (agents: with their handles, all on one card), or what every agent should know now and later (org_context). Add a rule with change. To change or remove existing text, put the exact text in replaces and the new text in change (empty removes it). To rewrite them whole when the person asks, give the full new text in instructions, for yourself or one agent (read it first: read_agent). With target agents you can also give an agent a new role (roles) and turn an app on or off for it (access: a connected app by its name, or a built-in area such as browser:use; your own apps go through request_permission). What the person who asked may change is made as soon as you call this, with Undo, your own instructions included: write only what they asked for, close to their words. The result says what happened: say that and no more. Never tell the person only they can make the change: call this. Not for routines: a change to what a routine does ('a rotina', 'when a new error comes in…') is `update_routine`.",
+        "When a person asks to change how agents work, change it: your instructions (my_instructions), other agents' (agents: with their handles, all on one card), or what every agent should know now and later (org_context). Add a rule with change. To change or remove existing text, put the exact text in replaces and the new text in change (empty removes it). To rewrite them whole when the person asks, give the full new text in instructions, for yourself or one agent (read it first: read_agent). With target agents you can also give an agent a new role (roles) and set what it may use of an app, as its Access tab does (access: a connected app by its name, a built-in area by its name such as drive, or a built-in scope such as browser:use; your own apps go through request_permission). Give level none (Sem acesso), read (Ler: it only reads) or write (Ler e escrever); on with no level is write, so give level read whenever the person asks for reading only. tools turns a connected app's tools on or off one by one (Personalizado), by the names read_agent or the error lists. What the person who asked may change is made as soon as you call this, with Undo, your own instructions included: write only what they asked for, close to their words. The result says what happened: say that and no more. Never tell the person only they can make the change: call this. Not for routines: a change to what a routine does ('a rotina', 'when a new error comes in…') is `update_routine`.",
       scope: "memory:write",
       inputSchema: {
         type: "object",
@@ -981,8 +1046,19 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 agent: { type: "string", minLength: 1, maxLength: 40 },
                 app: { type: "string", minLength: 1, maxLength: 200 },
                 on: { type: "boolean" },
+                level: { type: "string", enum: ["none", "read", "write"] },
+                tools: {
+                  type: "array",
+                  maxItems: 50,
+                  items: {
+                    type: "object",
+                    properties: { name: { type: "string", minLength: 1, maxLength: 64 }, on: { type: "boolean" } },
+                    required: ["name", "on"],
+                    additionalProperties: false,
+                  },
+                },
               },
-              required: ["agent", "app", "on"],
+              required: ["agent", "app"],
               additionalProperties: false,
             },
           },
@@ -1006,7 +1082,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           const access = (Array.isArray(input.access) ? input.access : []) as {
             agent: string;
             app: string;
-            on: boolean;
+            on?: boolean;
+            level?: "none" | "read" | "write";
+            tools?: { name: string; on: boolean }[];
           }[];
           const changesText = target !== "agents" || handles.length > 0;
           if (target !== "agents" && (handles.length > 0 || roles.length > 0 || access.length > 0))
@@ -1038,10 +1116,18 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             );
           if (apps.unknown.length > 0)
             return fail(`Unknown app: ${apps.unknown.join(", ")}. Apps you can name: ${apps.choices.join(", ")}.`);
-          const lines = access.map((a) => ({
-            agent: a.agent,
-            line: { ...(apps.found.get(a.app) as { id: string; label: string }), on: a.on === true },
-          }));
+          const leveled = await accessLinesAt(
+            ctx.db,
+            ctx.orgId,
+            access.map((a) => ({
+              app: apps.found.get(a.app) as { id: string; label: string },
+              on: a.level ? a.level !== "none" : a.on !== false,
+              level: a.level === "read" || a.level === "write" ? a.level : undefined,
+              tools: a.tools,
+              keepLevel: !a.level && a.on === undefined,
+            })),
+          );
+          const lines = access.map((a, i) => ({ agent: a.agent, line: leveled[i] as (typeof leveled)[number] }));
           const { proposals, skipped } = await proposeChange(deps, {
             orgId: ctx.orgId,
             agentId: ctx.agentId,
@@ -1425,6 +1511,7 @@ async function saveForTeam(
     title: string;
     subject: string;
     content: string;
+    link: string;
     quoted: boolean;
     everywhere: boolean;
     /** The person's message it is saved from. */
@@ -1437,7 +1524,7 @@ async function saveForTeam(
       orgId: ctx.orgId,
       agentId: ctx.agentId,
       target: "org_context",
-      change: input.content,
+      change: `${input.content}${linkText(memoryLink(input.link))}`,
       rationale: "Asked to keep it for the whole team.",
       requesterId: input.person,
     });
@@ -1460,6 +1547,7 @@ async function saveForTeam(
       title: input.title,
       subject: input.subject,
       content: input.content,
+      link: input.link,
       sourceIds: [ctx.triggerMessageId],
       channelIds: input.everywhere ? [] : [ctx.channelId],
       trust: "high",
@@ -1493,6 +1581,9 @@ async function saveForTeam(
  */
 const PLAIN_TITLE =
   "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids (shown first; content holds the detail).";
+/** Link, don't copy: what lives in an issue, a doc, a ticket or a Drive file is kept as the fact plus where it lives. */
+const LINK_DESCRIPTION =
+  "Link, don't copy: for what lives in an issue, doc, ticket or Drive file, content keeps the one fact and this its URL or id.";
 const KEY_DESCRIPTION =
   "A short, stable name for what this is about, in English, technical words welcome ('northwind api list models'; for a term, the term itself). The same thing always gets the same key; two different things never share one.";
 
@@ -1619,12 +1710,12 @@ export async function showRows(
 function proposalSummary(
   change: string,
   roles: { agent: string; role: string }[],
-  apps: { agent: string; line: { label: string; on: boolean } }[],
+  apps: { agent: string; line: { label: string; on: boolean; level?: "read" | "write" } }[],
 ) {
   return [
     change.trim(),
     ...roles.map((r) => `${handleOf(r.agent)} → ${r.role.trim()}`),
-    ...apps.map((a) => `${handleOf(a.agent)} ${a.line.on ? "+" : "−"}${a.line.label}`),
+    ...apps.map((a) => `${handleOf(a.agent)} ${a.line.on ? "+" : "−"}${a.line.label}${accessLevelNote(a.line)}`),
   ]
     .filter(Boolean)
     .join(", ");

@@ -67,6 +67,22 @@ const pairButton = (pair: HTMLElement | null) => pair?.querySelector("button") a
 const consultDialog = () => document.querySelector(".ac-dialog.consult-dialog") as HTMLElement | null;
 
 describe("a reply's `meta.consulted`: the talk line before it", () => {
+  test("a thread reply's own questions wait for its run even before the list has them", async () => {
+    const { socket, thread } = await openInThread(
+      withReply({
+        consulted: [{ agentId: ATLAS_ID, status: "answered", question: QUESTION, answer: ANSWER }],
+      }),
+    );
+    const run = { threadId: "m-1", runId: "r-reply", agentId: ADA_ID };
+    expect(thread.querySelector(".talk-line")).not.toBeNull();
+    await push(socket, { type: "agent.thinking", ...run });
+    await settle();
+    expect(thread.querySelector(".talk-line")).toBeNull();
+    await push(socket, { type: "agent.idle", ...run });
+    await settle();
+    expect(thread.querySelector(".talk-line")).not.toBeNull();
+  });
+
   test("in a channel: the two faces and 'Ada ⇄ Atlas', no subject, preview or time; a click opens the dialog", async () => {
     await open(
       withReply({
@@ -187,7 +203,7 @@ describe("a reply's `meta.consulted`: the talk line before it", () => {
     expect(body.textContent).not.toContain("mentioned you");
   });
 
-  test("two questions to one agent, one failed: one row, '1 de 2 responderam'", async () => {
+  test("two questions to one agent, one failed: each its own line, with its own state", async () => {
     await open(
       withReply({
         consulted: [
@@ -202,10 +218,9 @@ describe("a reply's `meta.consulted`: the talk line before it", () => {
         ],
       }),
     );
-    expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    const pair = pairOf("Já subi o fix") as HTMLElement;
-    expect(talkState(pair)?.words).toBe("1 de 2 responderam");
-    expect(pair.textContent).not.toContain("Em manutenção");
+    const lines = [...document.querySelectorAll(".talk-line")] as HTMLElement[];
+    expect(lines.map((l) => talkState(l)?.words ?? null)).toEqual(["não respondeu", null]);
+    for (const line of lines) expect(line.textContent).not.toContain("Em manutenção");
   });
 });
 

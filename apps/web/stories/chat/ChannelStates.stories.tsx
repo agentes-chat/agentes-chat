@@ -1,9 +1,11 @@
 import type { Message } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { ADA_ID, ENG_ID, GENERAL_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, ORG_ID, screen } from "../app";
+import { onPage } from "../plays";
 import { said } from "./said";
 import { listStill } from "./still";
+import { stoppedReplies } from "./stopped";
 
 const meta = {
   title: "Web/Chat/Channel states",
@@ -197,5 +199,70 @@ export const MessageLongPress: StoryObj = screen(ENG, {
     await new Promise((resolve) => setTimeout(resolve, 700));
     await userEvent.pointer({ keys: "[/TouchA]", target });
     await expect(await page().findByRole("menu", {}, { timeout: 5000 })).toBeVisible();
+  },
+});
+
+/** The workspace has no AI yet: the notice above the box, its Connect under the words on a phone. */
+export const NoAi: StoryObj = screen(ENG, {
+  state: (s) => {
+    s.aiStatus = {
+      any: false,
+      agents: s.agents.map((a) => ({ agentId: a.id, state: "no_ai" as const, reason: "no_key" as const })),
+    };
+    return s;
+  },
+  play: async () => {
+    await expect(await onPage(".noai-banner .ac-btn")).toBeVisible();
+  },
+});
+
+/** Ada and Atlas wait on their monthly budget: #general's line over the box, Raise budget under it on a phone. */
+export const TeamStalled: StoryObj = screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, {
+  state: (s) => {
+    s.agentStatuses = s.agents.map((a) => ({
+      agentId: a.id,
+      presence: "online" as const,
+      status: null,
+      activeAt: null,
+      ...(a.id === ADA_ID || a.id === ATLAS_ID ? { budgetPaused: true as const } : {}),
+    }));
+    return s;
+  },
+  play: async () => {
+    await expect(await onPage(".noai-banner .ac-btn")).toBeVisible();
+  },
+});
+
+/**
+ * Ada waits for her plan: in the members column her line leads with the pause mark, on her words' capitals. A phone has
+ * no column: its Details opens the members' sheet, with the same rows.
+ */
+export const MemberWaitingForPlan: StoryObj = screen(ENG, {
+  state: (s) => {
+    s.agentStatuses = [
+      {
+        agentId: ADA_ID,
+        presence: "online",
+        status: { by: "auto", text: null, kind: "waiting_plan", subject: null, emoji: null, until: null },
+        activeAt: null,
+      },
+    ];
+    return s;
+  },
+  play: async () => {
+    if (matchMedia("(max-width: 760px)").matches) {
+      const [details] = await page().findAllByRole("button", { name: "Details" }, { timeout: 5000 });
+      await userEvent.click(details as HTMLElement);
+    }
+    await expect(await onPage(".members-side__line .status-line__icon")).toBeVisible();
+  },
+});
+
+/** Stopped replies: each one's line sits where its words would start, under the name and time or under its words. */
+export const StoppedReplies: StoryObj = screen(ENG, {
+  state: stoppedReplies,
+  play: async () => {
+    await expect((await page().findAllByText("You stopped Ada", {}, { timeout: 5000 }))[0]).toBeVisible();
+    await listStill();
   },
 });

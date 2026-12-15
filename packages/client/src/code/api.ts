@@ -1,10 +1,10 @@
 import { enc, type Requester } from "../api/http";
 import type {
+  CodeCommand,
   CodeDiff,
   CodeDiffScope,
   CodeFile,
   CodeFiles,
-  CodeGit,
   CodeGitLog,
   CodeSession,
   CodeSessionLink,
@@ -25,7 +25,6 @@ export interface CodeApi {
   /** Opens a session: its conversation now, its worktree right after. */
   create(orgId: string, input: CreateCodeSessionInput): Promise<CodeSession>;
   get(orgId: string, sessionId: string): Promise<CodeSession>;
-  rename(orgId: string, sessionId: string, title: string): Promise<CodeSession>;
   /** "Tentar de novo" on a failed worktree. */
   retry(orgId: string, sessionId: string): Promise<CodeSession>;
   /**
@@ -35,8 +34,6 @@ export interface CodeApi {
   close(orgId: string, sessionId: string): Promise<void>;
   /** The change, read with git in the worktree (`sha`: the commit, with `scope` "commit"). */
   diff(orgId: string, sessionId: string, scope: CodeDiffScope, sha?: string): Promise<CodeDiff>;
-  /** Where its git stands and the next step. */
-  git(orgId: string, sessionId: string): Promise<CodeGit>;
   /** The Git tab: what isn't committed and the branch's commits. */
   gitLog(orgId: string, sessionId: string): Promise<CodeGitLog>;
   /** The Files tab's list. */
@@ -64,8 +61,18 @@ export interface CodeApi {
   terminals(orgId: string, sessionId: string): Promise<CodeTerminals>;
   /** Closes one of its terminals: one I opened, or any of them for who opened the session and admins (ADR 0215 §4). */
   endTerminal(orgId: string, sessionId: string, terminalId: string): Promise<void>;
+  /** The commands its agent ran lately, oldest first (ADR 0215 §4); the running ones come as live events. */
+  commands(orgId: string, sessionId: string): Promise<{ commands: CodeCommand[] }>;
   /** New tab › Conversation (ADR 0215 §16): another conversation in the same worktree and branch, by its root. */
   newConversation(orgId: string, sessionId: string): Promise<{ rootId: string; n: number }>;
+  /** Names one of its conversations (ADR 0215 §16); empty gives the name back to the thread's assessment. */
+  renameConversation(orgId: string, sessionId: string, rootId: string, title: string): Promise<void>;
+  /**
+   * Closes one of its added conversations for everyone (ADR 0215 §16), or opens it again. `stop`: its agent at work
+   * there stops first (without it, 409 `code_session.conversation_working`).
+   */
+  closeConversation(orgId: string, sessionId: string, rootId: string, stop?: boolean): Promise<void>;
+  reopenConversation(orgId: string, sessionId: string, rootId: string): Promise<void>;
   /** A session's card in the conversation it was opened from, by its milestone notice there (ADR 0215 §19). */
   link(orgId: string, messageId: string): Promise<CodeSessionLink>;
 }
@@ -77,13 +84,10 @@ export function createCodeApi(request: Requester): CodeApi {
     start: (orgId) => request<CodeStartOptions>(`${org(orgId)}/code-sessions/start`),
     create: (orgId, input) => request<CodeSession>(`${org(orgId)}/code-sessions`, { json: input }),
     get: (orgId, sessionId) => request<CodeSession>(one(orgId, sessionId)),
-    rename: (orgId, sessionId, title) =>
-      request<CodeSession>(one(orgId, sessionId), { method: "PATCH", json: { title } }),
     retry: (orgId, sessionId) => request<CodeSession>(`${one(orgId, sessionId)}/retry`, { json: {} }),
     close: (orgId, sessionId) => request<void>(one(orgId, sessionId), { method: "DELETE" }),
     diff: (orgId, sessionId, scope, sha) =>
       request<CodeDiff>(`${one(orgId, sessionId)}/diff`, { query: sha ? { scope, sha } : { scope } }),
-    git: (orgId, sessionId) => request<CodeGit>(`${one(orgId, sessionId)}/git`),
     gitLog: (orgId, sessionId) => request<CodeGitLog>(`${one(orgId, sessionId)}/git/log`),
     files: (orgId, sessionId) => request<CodeFiles>(`${one(orgId, sessionId)}/files`),
     file: (orgId, sessionId, path) => request<CodeFile>(`${one(orgId, sessionId)}/file`, { query: { path } }),
@@ -102,8 +106,15 @@ export function createCodeApi(request: Requester): CodeApi {
     terminals: (orgId, sessionId) => request<CodeTerminals>(`${one(orgId, sessionId)}/terminals`),
     endTerminal: (orgId, sessionId, terminalId) =>
       request<void>(`${one(orgId, sessionId)}/terminals/${enc(terminalId)}`, { method: "DELETE" }),
+    commands: (orgId, sessionId) => request<{ commands: CodeCommand[] }>(`${one(orgId, sessionId)}/commands`),
     newConversation: (orgId, sessionId) =>
       request<{ rootId: string; n: number }>(`${one(orgId, sessionId)}/conversations`, { json: {} }),
+    renameConversation: (orgId, sessionId, rootId, title) =>
+      request<void>(`${one(orgId, sessionId)}/conversations/${enc(rootId)}`, { method: "PATCH", json: { title } }),
+    closeConversation: (orgId, sessionId, rootId, stop) =>
+      request<void>(`${one(orgId, sessionId)}/conversations/${enc(rootId)}/close`, { json: stop ? { stop } : {} }),
+    reopenConversation: (orgId, sessionId, rootId) =>
+      request<void>(`${one(orgId, sessionId)}/conversations/${enc(rootId)}/open`, { json: {} }),
     link: (orgId, messageId) => request<CodeSessionLink>(`${org(orgId)}/code-sessions/links/${enc(messageId)}`),
   };
 }

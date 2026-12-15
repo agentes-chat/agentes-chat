@@ -12,6 +12,14 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
+  drivenSteps,
+  keyOnComputer,
+  pairingCode,
+  pluginErrorText,
+  pluginFieldLabel,
+  serviceAccountEmail,
+} from "@agenteschat/client/lib/plugins";
+import {
   AffixInput,
   Alert,
   Button,
@@ -27,7 +35,6 @@ import {
   Steps,
   SwapLabel,
 } from "@agenteschat/ui";
-import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -43,7 +50,8 @@ import { navigateAway } from "@/lib/navigate";
  * A plugin's install (ADR 0280), from "Install on <agent>" to done: what the person gives first (keys, a key file, a
  * bot's token) as a form; then the server's steps on the agent's computer as the agent at work with the service's mark
  * and the steps as bars; and the person's own part where it comes (a code to scan or type, the service's sign-in page,
- * an invitation in Play Console). Closing it leaves the install going: Settings › Connectors shows it.
+ * an invitation in Play Console, a code to type on the service's own page). Closing it leaves the install going:
+ * Settings › Connectors shows it.
  */
 export interface PluginFlowState {
   plugin: PluginId;
@@ -54,30 +62,11 @@ export interface PluginFlowState {
   sent?: boolean;
 }
 
-/** What the person gives before the server starts: not the server's steps. */
-const INPUT_STEPS: readonly PluginStep[] = ["keys", "file", "token"];
-
-/** The steps the bars count: the server's and the person's part on the way (a code, a sign-in, an invitation). */
-const driven = (recipe: PluginRecipe) => recipe.steps.filter((s) => !INPUT_STEPS.includes(s));
-
 /** A key file as the form holds it: its text goes to the server as it is. */
 interface KeyFile {
   name: string;
   size: number;
   text: string;
-}
-
-/** The words of an install that stopped or broke, by its code; the computer by name where the line says it. */
-export function pluginErrorText(
-  t: TFunction,
-  exists: (key: string) => boolean,
-  install: Pick<PluginInstall, "error" | "machine">,
-) {
-  const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
-  const key = `plugins.error.${install.error ?? "failed"}`;
-  return tt(exists(key) ? key : "plugins.error.failed", {
-    computer: install.machine?.name ?? t("plugins.flow.theComputer"),
-  });
 }
 
 export function PluginFlow({
@@ -186,7 +175,7 @@ function FlowDialog({
               recipe={recipe}
               agentId={flow.agentId}
               agentName={agentName}
-              step={driven(recipe)[0] ?? "program"}
+              step={drivenSteps(recipe)[0] ?? "program"}
             />
           )}
         </DialogBody>
@@ -284,7 +273,7 @@ function WorkingFace({ recipe, agentId, agentName }: { recipe: PluginRecipe; age
 /** The steps as bars, "Step 2 of 3 · Installing on the computer". */
 function StepBars({ recipe, step }: { recipe: PluginRecipe; step: PluginStep }) {
   const { t } = useTranslation();
-  const steps = driven(recipe);
+  const steps = drivenSteps(recipe);
   const at = Math.max(0, steps.indexOf(step));
   const words = t(`plugins.flow.step.${steps[at] ?? "program"}` as "plugins.flow.step.program");
   return (
@@ -378,6 +367,8 @@ function Underway({
     );
   if (waiting && step === "ask")
     return <Invite recipe={recipe} row={row} agentId={agentId} agentName={agentName} onCancel={onCancel} />;
+  if (waiting && step === "device")
+    return <DeviceSignIn recipe={recipe} row={row} agentId={agentId} agentName={agentName} onCancel={onCancel} />;
   // A code to scan comes after the program: the phone's steps show already, to open WhatsApp meanwhile.
   const beforeCode = recipe.steps.includes("scan") && step === "program";
   const linked = step === "scan" && row.detail.linked === true;
@@ -440,20 +431,14 @@ function Scan({
     );
   }
   if (byPhone) {
-    const code = row.detail.code?.replace(/[^A-Za-z0-9]/g, "").toUpperCase() ?? "";
+    const code = pairingCode(row.detail.code);
     return (
       <>
         <DialogBody className="cflow__body plugin-stack">
           <p className="muted cflow__text">{t("plugins.whatsappFlow.phoneText")}</p>
           {code ? (
             <>
-              <div className="plugin-pair" role="img" aria-label={`${t("plugins.whatsappFlow.codeLabel")}: ${code}`}>
-                <span>{code.slice(0, 4)}</span>
-                <span className="plugin-pair__dash" aria-hidden="true">
-                  –
-                </span>
-                <span>{code.slice(4)}</span>
-              </div>
+              <PairCode code={code} label={t("plugins.whatsappFlow.codeLabel")} />
               <ol className="machine-pair__steps small">
                 {(["codeStep1", "codeStep2"] as const).map((k) => (
                   <li key={k}>
@@ -655,6 +640,106 @@ function Invite({
   );
 }
 
+/**
+ * A sign-in with a code typed on the service's own page (HeyGen's): its program on the agent's computer asks for the
+ * code and waits, and the person opens the page, signs in to the account the agent will use and types the code there.
+ * The page takes the tab, so opening it copies the code too, to paste there. Until the code comes, the agent at work;
+ * once it runs out, a new one.
+ */
+function DeviceSignIn({
+  recipe,
+  row,
+  agentId,
+  agentName,
+  onCancel,
+}: {
+  recipe: PluginRecipe;
+  row: PluginInstall;
+  agentId: string;
+  agentName: string;
+  onCancel: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const restart = useRestartPlugin(org.id);
+  const [copied, copy] = useCopied();
+  const plugin = pluginName(t, recipe.id);
+  const error = restart.error ? errorText(t, restart.error, i18n.language) : null;
+  if (row.detail.expired) {
+    return (
+      <>
+        <DialogBody className="cflow__body plugin-stack">
+          <p className="cflow__text">{t("plugins.deviceFlow.expired")}</p>
+          {error && <Alert>{error}</Alert>}
+        </DialogBody>
+        <DialogFooter bar>
+          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button variant="primary" loading={restart.isPending} onClick={() => restart.mutate({ id: row.id })}>
+            {t("plugins.deviceFlow.newCode")}
+          </Button>
+        </DialogFooter>
+      </>
+    );
+  }
+  const code = row.detail.code;
+  if (!code) {
+    return (
+      <>
+        <DialogBody className="cflow__body">
+          <Waiting recipe={recipe} agentId={agentId} agentName={agentName} step="device" />
+        </DialogBody>
+        <DialogFooter bar note={t("plugins.flow.codeSoon")}>
+          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+        </DialogFooter>
+      </>
+    );
+  }
+  const url = row.detail.url;
+  return (
+    <>
+      <DialogBody className="cflow__body plugin-stack">
+        <p className="muted cflow__text">{t("plugins.deviceFlow.text", { ...agentGrammar(agentName), plugin })}</p>
+        <div className="plugin-device">
+          <PairCode code={pairingCode(code)} label={t("plugins.deviceFlow.code", { plugin })} />
+          <Button size="sm" onClick={() => copy("code", code)}>
+            <SwapLabel
+              icon="copy"
+              altIcon="check"
+              label={t("common.copy")}
+              alt={t("common.copied")}
+              showAlt={copied === "code"}
+            />
+          </Button>
+        </div>
+      </DialogBody>
+      <DialogFooter bar note={t("plugins.flow.whenTyped")}>
+        <Button onClick={onCancel}>{t("common.cancel")}</Button>
+        {url && (
+          <Button asChild variant="primary">
+            <a href={url} target="_blank" rel="noreferrer" onClick={() => copy("code", code)}>
+              {t("plugins.deviceFlow.open", { plugin })}
+              <Icon name="external" size={14} />
+            </a>
+          </Button>
+        )}
+      </DialogFooter>
+    </>
+  );
+}
+
+/** A code to type, large, in the two halves it's read in (WhatsApp's on the phone, HeyGen's on its page). */
+function PairCode({ code, label }: { code: string; label: string }) {
+  return (
+    <div className="plugin-pair" role="img" aria-label={`${label}: ${code}`}>
+      <span>{code.slice(0, 4)}</span>
+      <span className="plugin-pair__dash" aria-hidden="true">
+        –
+      </span>
+      <span>{code.slice(4)}</span>
+    </div>
+  );
+}
+
 /** The address to invite, to copy, and where Play Console takes it. */
 function InviteLine({ email, agentName }: { email: string; agentName: string }) {
   const { t } = useTranslation();
@@ -707,7 +792,7 @@ function CopyLine({ value }: { value: string }) {
 function LockLine({ recipe, agentName }: { recipe: PluginRecipe; agentName: string }) {
   const { t } = useTranslation();
   // A key the server signs with (App Store Connect's) stays there, as a bot's token does.
-  const onComputer = recipe.steps.includes("configure") && !recipe.keyOnServer;
+  const onComputer = keyOnComputer(recipe);
   return (
     <p className="small muted ac-iconline plugin-lock">
       <Icon name="lock" size={16} />
@@ -761,7 +846,7 @@ function PluginForm({
     if (!ready || busy) return;
     onSend(Object.fromEntries(recipe.fields.map((f) => [f.id, fieldValue(f)])));
   };
-  const label = (f: PluginField) => fieldLabel(t, recipe.id, f);
+  const label = (f: PluginField) => pluginFieldLabel(t, recipe.id, f);
   return (
     <form
       style={{ display: "contents" }}
@@ -842,29 +927,6 @@ function PluginForm({
       </DialogFooter>
     </form>
   );
-}
-
-/** A field's label in the person's words. */
-function fieldLabel(t: TFunction, plugin: PluginId, field: PluginField): string {
-  const words = pluginWords(plugin);
-  if (words === "xApi") return field.id === "clientId" ? t("plugins.xFlow.clientId") : t("plugins.xFlow.clientSecret");
-  if (words === "telegram") return t("plugins.telegramFlow.token");
-  if (words === "appStoreConnect") {
-    if (field.id === "issuerId") return t("plugins.ascFlow.issuerId");
-    if (field.id === "keyId") return t("plugins.ascFlow.keyId");
-    return t("plugins.flow.fileLabel", { label: t("plugins.ascFlow.file"), ext: field.accept ?? "" });
-  }
-  return t("plugins.flow.fileLabel", { label: t("plugins.playFlow.file"), ext: field.accept ?? "" });
-}
-
-/** A Google service account's address, from its key's JSON; null for anything else. */
-function serviceAccountEmail(text: string): string | null {
-  try {
-    const parsed = JSON.parse(text) as { type?: unknown; client_email?: unknown };
-    return parsed.type === "service_account" && typeof parsed.client_email === "string" ? parsed.client_email : null;
-  } catch {
-    return null;
-  }
 }
 
 /** A key file in the input's frame: Choose file, then its name, its size and Change. Read as text, never uploaded. */

@@ -1,4 +1,4 @@
-import { type SQL, sql } from "@agenteschat/db";
+import { type SQL, schema, sql } from "@agenteschat/db";
 import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untrusted";
 
 /**
@@ -18,7 +18,9 @@ import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untruste
  * something for the person of the DM it lands in (`hand_off`: the trace of that exchange there, `consultations.ts`), people or
  * agents joining or leaving a channel (`joined`, `left`: the conversation's line, written as the first of them,
  * `channel-joins.ts`), the one welcome an agent there may give a newcomer (`member_joined`) and the first delivery a
- * person waits for from the agent they set up on the onboarding (`first_delivery`, `first-delivery.ts`). Stored on the notice
+ * person waits for from the agent they set up on the onboarding (`first_delivery`, `first-delivery.ts`), and a clip it
+ * started that ended (`video_result`, `videos.ts`: why it failed, or the video posted when it said what it would do with
+ * it). Stored on the notice
  * message as `meta.notice`; the agent's context reads it as an event, never
  * as a person's words.
  *
@@ -48,7 +50,8 @@ export type NoticeKind =
   | "joined"
   | "left"
   | "member_joined"
-  | "first_delivery";
+  | "first_delivery"
+  | "video_result";
 
 /**
  * Notices only for the agent they are for: another agent's note, the late result of a wait it stopped waiting on, what
@@ -67,6 +70,8 @@ export const AGENT_ONLY_NOTICES: readonly NoticeKind[] = [
   "member_joined",
   // The brief of a person's first delivery (ADR 0264 addendum): the agent's reply is what they wait for.
   "first_delivery",
+  // A clip it started ended (ADR 0293): the clip is posted by itself, a failure the agent tells in its own words.
+  "video_result",
 ];
 
 /** Whether a message is a notice only its agent reads (`AGENT_ONLY_NOTICES`). */
@@ -119,12 +124,56 @@ export const SELF_REPORT_NOTICES: readonly NoticeKind[] = [
   "talker_reply",
 ];
 
+/**
+ * Notices that wake an agent on a timer it set itself (its follow-up). No other agent is in that loop: the run one
+ * starts goes on at the depth of the run that set it, hop 2 at least (`wakeHop`) and is no run agents started on their own in
+ * its stretch (`stretchStop`), whose run limit is there to stop agents waking each other. Its spend still counts,
+ * and so do its timer runs, against `STRETCH.selfWakes`.
+ */
+export const SELF_WAKE_NOTICES: readonly NoticeKind[] = ["follow_up"];
+
+/** Whether `message` is a timer `agentId` set for itself (`SELF_WAKE_NOTICES`), written as that agent. */
+export const isSelfWake = (
+  message: { authorAgentId: string | null; meta?: Record<string, unknown> | null },
+  agentId: string,
+) =>
+  message.authorAgentId === agentId &&
+  SELF_WAKE_NOTICES.includes((message.meta?.notice as { kind?: unknown } | undefined)?.kind as NoticeKind);
+
+/** The same, in SQL, on a message row `m` for the agent `agentId` (`sql\`r.agent_id\``). */
+export const selfWakeSql = (m: SQL, agentId: SQL): SQL =>
+  sql`(${m}.author_agent_id = ${agentId} and coalesce(${m}.meta->'notice'->>'kind', '') in (${sql.join(
+    SELF_WAKE_NOTICES.map((k) => sql`${k}`),
+    sql`, `,
+  )}))`;
+
 /** Agent-only or quiet, in SQL, on a message's `meta`: left out of previews, unread counts and thread activity. */
 export const quietNoticeSql = (meta: SQL): SQL =>
   sql`(${agentOnlyNoticeSql(meta)} or coalesce(${meta}->'notice'->>'kind', '') in (${sql.join(
     QUIET_NOTICES.map((k) => sql`${k}`),
     sql`, `,
   )}))`;
+
+/** What a helper posts for the person: its own row in the apps (mirrors `FOR_PEOPLE` in the client's consult-group.ts). */
+const FOR_PEOPLE = ["approvalId", "question", "secretRequest", "files", "artifacts", "media", "actionCard"];
+
+/**
+ * How many replies a thread's messages are to people: the updates, the report and the answer's notice of one question
+ * or hand-off draw as its one row (`placeConsults` in the client), so they count once together.
+ */
+export const repliesCountSql = (meta: SQL): SQL<number> => {
+  const work = sql`coalesce(${meta}->'workUpdate'->>'id', ${meta}->'workEnd'->>'id')`;
+  const talk = sql`(case
+    when ${meta}->'notice'->>'kind' = 'consult_reply' then ${meta}->'notice'->'refs'->>'consultationId'
+    when ${work} ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+      and not jsonb_exists_any(${meta}, array[${sql.join(
+        FOR_PEOPLE.map((k) => sql`${k}`),
+        sql`, `,
+      )}]::text[])
+      then (select hw.consultation_id::text from ${schema.agentWorks} hw where hw.id = (${work})::uuid)
+    end)`;
+  return sql<number>`(count(*) filter (where ${talk} is null) + count(distinct ${talk}))::int`;
+};
 
 /** What the agent picked to welcome a newcomer reads with it: a light turn that may say nothing (ADR 0090). */
 export const WELCOME_GUIDANCE =
@@ -182,7 +231,7 @@ export function handoffGuidance(report: string | undefined, personal = false) {
  * to do first about a part that couldn't be finished.
  */
 export const HANDED_BACK_GUIDANCE =
-  "Everything you handed off in that turn is back (each reply is above). Tell the people here once what came of it: what each one did, where it is, what is left and who has it. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.";
+  "Everything you handed off in that turn is back (each reply is above). Tell the people here once what came of it: what each one did, where it is, what is left and who has it. If one needs a person's answer to go on, ask it yourself, with its choices and the one it recommends, and hand their answer back to it. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.";
 
 /**
  * When every colleague already posted its own result to the people here (`refs.home`): the agent wakes to go on with
@@ -222,7 +271,7 @@ function handedGuidance(refs: Record<string, string>, atWork: boolean) {
 
 /** The same, when colleagues of that turn still wait on a person or their computer (`pending`: their handles). */
 export const handedBackPartly = (pending: string) =>
-  `Part of what you handed off in that turn is back (each reply is above). Still out, waiting on a person or a computer: ${pending}. Tell the people here once what came of the parts that are back, and who still has the rest: what comes of it reaches you here by itself. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.`;
+  `Part of what you handed off in that turn is back (each reply is above). Still out, waiting on a person or a computer: ${pending}. Tell the people here once what came of the parts that are back, and who still has the rest: what comes of it reaches you here by itself. If one needs a person's answer to go on, ask it yourself, with its choices and the one it recommends, and hand their answer back to it. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.`;
 
 /**
  * How the right hand's turn woken by news of a task it handed over tells the person it was for (`right-hand-follow.ts`):
@@ -318,7 +367,7 @@ export function noticeText(
       if (n.refs?.wake)
         return `[Your follow-up for ${at} is due: you set it earlier in this conversation to come back now]: ${n.text}${
           current
-            ? "\nDo what you came back for now with your tools, then tell the people here what you found, briefly. Not ready: say so in a line, and set another follow_up only if it makes sense. Nothing left to do or tell: pass."
+            ? "\nDo what you came back for now with your tools, then tell the people here what you found, briefly. Not ready yet: set another follow_up only while what you wait on is still under way. Nothing left to do or tell: pass."
             : ""
         }`;
       const state = n.refs?.state === "canceled" ? "canceled" : n.refs?.state === "done" ? "came" : "still to come";
@@ -344,6 +393,15 @@ export function noticeText(
       return current
         ? `[${from ?? "Your first delivery"}]:\n${n.text}`
         : "[When this person set you up, they asked here for your first delivery; your reply after this was it]";
+    // A clip it started ended (ADR 0293, `videos.ts`): the clip is posted by itself; the agent says the rest.
+    case "video_result":
+      return `[A video you started]: ${n.text}${
+        current
+          ? n.refs?.failure
+            ? "\nOnly you see this: tell the people here, in your own words, what happened and what can be done."
+            : "\nOnly you see this: people already see the video in the conversation; don't post it again. Do what you said."
+          : ""
+      }`;
     default:
       return `[${from ?? "Notice"}]: ${n.text}`;
   }

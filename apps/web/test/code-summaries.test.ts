@@ -4,6 +4,7 @@ import { resources } from "@agenteschat/i18n";
 import i18next from "i18next";
 import {
   changesSummary,
+  commandsSummary,
   computerSummary,
   filesSummary,
   phoneSummary,
@@ -65,13 +66,13 @@ const phone = (statusOf: PhoneDevice["status"]): PhoneDevice => ({
 });
 
 describe("Changes", () => {
-  test("the worktree being made, or that failed, says so (the failure as a warning)", () => {
+  test("the worktree being made, or that failed, says so (the failure in the list's red)", () => {
     expect(
       changesSummary(t, { worktree: { ...ready, state: "preparing" }, stat: stat(0, 0, 0, null), pr: null }),
     ).toEqual({ text: "preparing the worktree", parts: [{ text: "preparing the worktree" }] });
     expect(
       changesSummary(t, { worktree: { ...ready, state: "failed" }, stat: stat(0, 0, 0, null), pr: null })?.parts,
-    ).toEqual([{ text: "couldn't prepare", tone: "warn" }]);
+    ).toEqual([{ text: "couldn't prepare", tone: "bad" }]);
   });
 
   test("never read: nothing; read with no files: says nothing changed yet", () => {
@@ -167,6 +168,17 @@ describe("Files and Terminal", () => {
     expect(terminalSummary(t, { open: true, name: "Terminal 2" })?.text).toBe("Terminal 2 · open");
     expect(terminalSummary(t, { open: true, name: null })?.text).toBe("open");
     expect(terminalSummary(t, { open: true, name: "Terminal 2" }, { tight: true })?.text).toBe("open");
+  });
+
+  test("Commands: the one running now, its state word in color; else how many ran; nothing before the first", () => {
+    const running = commandsSummary(t, { running: "bun test", count: 4 });
+    expect(running?.text).toBe("running · bun test");
+    expect(running?.parts[0]).toEqual({ text: "running", tone: "ok" });
+    expect(commandsSummary(t, { running: "bun test", count: 4 }, { tight: true })?.text).toBe("running");
+    expect(commandsSummary(t, { running: null, count: 4 })?.text).toBe("4 commands");
+    expect(commandsSummary(t, { running: null, count: 1 })?.text).toBe("1 command");
+    expect(commandsSummary(t, { running: null, count: 4 }, { tight: true })).toBeNull();
+    expect(commandsSummary(t, { running: null, count: 0 })).toBeNull();
   });
 });
 
