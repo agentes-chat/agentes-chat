@@ -752,7 +752,7 @@ describe("the app icon's number", () => {
   });
 });
 
-describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
+describe("Conversas by my own sections (Seções, ADR 0260)", () => {
   const dm = (id: string, type: "agent" | "person", at: string, over: { unread?: number; working?: boolean } = {}) =>
     ({
       kind: "dm",
@@ -813,9 +813,12 @@ describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
     expect(closedUnread([channel("muted", "1", { mentions: 1 })])).toBe(1);
   });
 
-  test("the view is a bar button with the system's menu, only in a team; an agent's row says its role", () => {
+  test("the view is a bar button with the system's menu, in either mode; an agent's row says its role", () => {
     const home = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
-    expect(home).toContain('return [personal ? "recent" : view, choose];');
+    // A personal workspace picks Recentes or Seções too: the mode picks no look.
+    expect(home).toContain("const [view, setView] = useHomeView();");
+    expect(home).toContain("return [view, choose];");
+    expect(home).not.toContain("if (personal) return tabHeader;");
     expect(home).toContain("return { ...tabHeader, actions: [viewAction, ...tabHeader.actions] };");
     expect(home).toContain('checked: view === "recent"');
     const row = readFileSync(join(import.meta.dir, "../../src/features/chats/ConversationRowView.tsx"), "utf8");
