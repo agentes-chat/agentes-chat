@@ -468,6 +468,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         let _ = built.with_webview(move |view| {
             use webkit2gtk::{SettingsExt, WebViewExt};
             preserve_view_visibility(&view.inner());
+            crate::paste::install(&view.inner(), app.clone());
             // WebKitGTK keeps getUserMedia and WebRTC off unless asked: a call's microphone, camera and media
             // (allowed per origin by `media_permission`). A system without the WebRTC plugins still has no
             // RTCPeerConnection, and the site offers the browser instead.
