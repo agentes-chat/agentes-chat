@@ -8832,11 +8832,15 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
   container: ac-bubble / inline-size;
 }
 /* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
-   a decision or a title beside its disclosure, short of the clock in the opposite margin when the row has one. Keep
-   the ordinary gutter on text bubbles. */
+   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. That room is the clock's: a
+   row opening with a card shows none in the opposite margin, where the card would cover all but its last digits (the
+   hidden head still reads the time). */
 @container ac-bubble (max-width: 359px) {
   .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
-    --bubble-w: calc(100% - var(--bubble-clear));
+    --bubble-w: calc(100% - var(--space-2));
+  }
+  .ac-msg:has(> .ac-msg__body > .ac-msgcard:is(:first-child, .ac-visually-hidden + *)) > .ac-msg__bubble-time {
+    display: none;
   }
 }
 /* Someone else's cards end where their widest bubble does, so none reaches under the clock in the opposite margin:
