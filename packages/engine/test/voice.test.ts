@@ -8,10 +8,11 @@ import {
   type SpeechProviderId,
   typingTopic,
 } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   acceptVoiceClip,
   attachedLine,
+  CONFIDENTIAL_KEEP_DAYS,
   createFileArtifact,
   createLiveFile,
   createLocalKeyWrapper,
@@ -22,6 +23,7 @@ import {
   openFileConversation,
   previewMediaKind,
   previewMeta,
+  pruneConfidential,
   publishTyping,
   readableBody,
   renderPush,
@@ -162,6 +164,38 @@ describe("sending", () => {
     const message = await messageOf(clipId);
     expect(message?.body).toBe("oi");
     expect(voiceOf(message?.meta)?.fileId).toBeUndefined();
+  });
+
+  test("a run again after the message went keeps the first recording file, and leaves no second one", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("oi", "oi")]);
+    const { clipId } = await accept(deps);
+    await transcribeVoiceClip(deps, clipId, { finalAttempt: false });
+    // The message went, but marking the clip sent did not: the job runs again.
+    await f.db.update(voiceClips).set({ status: "pending" }).where(eq(voiceClips.id, clipId));
+    await transcribeVoiceClip(deps, clipId, { finalAttempt: false });
+    const fileId = voiceOf((await messageOf(clipId))?.meta)?.fileId;
+    const live = await f.db.select().from(schema.artifacts).where(isNull(schema.artifacts.deletedAt));
+    expect(live.map((a) => a.id)).toEqual([fileId ?? "none"]);
+  });
+
+  test("a confidential thread's prune takes the recording file of the voice message at its root", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("o plano secreto")]);
+    const { clipId } = await accept(deps);
+    await transcribeVoiceClip(deps, clipId, { finalAttempt: false });
+    const message = await messageOf(clipId);
+    const fileId = voiceOf(message?.meta)?.fileId ?? "";
+    await f.db.insert(schema.confidentialThreads).values({
+      orgId: f.org.id,
+      channelId: f.general.id,
+      rootMessageId: message?.id ?? "",
+      markedAt: new Date(Date.now() - (CONFIDENTIAL_KEEP_DAYS + 1) * DAY),
+    });
+    await pruneConfidential({ db: f.db, pubsub: f.pubsub, blobs: f.artifactDeps.blobs });
+    const [file] = await f.db.select().from(schema.artifacts).where(eq(schema.artifacts.id, fileId));
+    expect(file?.deletedAt).not.toBeNull();
+    expect(file?.title).toBe("");
   });
 
   test("a resend finds what the first send stored, and a second run posts nothing new", async () => {

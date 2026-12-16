@@ -26,8 +26,8 @@ import { publishTyping, publishUserEvent } from "./events";
 import type { Judge } from "./judge";
 import { type LiveAskSelection, liveRefFor } from "./live/conversation";
 import { surfaceWordsMeta } from "./message-origin";
-import type { MessageVoice } from "./message-preview";
-import { attachmentRefsFor, MAX_MESSAGE_LENGTH, postPersonMessage } from "./messages";
+import { type MessageVoice, voiceOf } from "./message-preview";
+import { attachmentRefsFor, MAX_MESSAGE_LENGTH, postPersonMessage, sentWithClientId } from "./messages";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
 import { billingHold } from "./standing";
@@ -390,6 +390,19 @@ async function recordingFile(deps: VoiceDeps, clip: Clip, userId: string, audio:
   }
 }
 
+/** This try's file, unless the message that went shows it: a resend keeps the first try's, a failed post shows none. */
+async function dropUnshownFile(
+  deps: VoiceDeps,
+  clip: Clip,
+  userId: string,
+  fileId: string | null,
+  shown: Record<string, unknown> | undefined,
+) {
+  if (fileId && voiceOf(shown)?.fileId !== fileId) {
+    await deleteArtifact(deps, userId, clip.orgId, fileId).catch(() => undefined);
+  }
+}
+
 const costOf = (engine: SpeechEngine, durationMs: number) =>
   Math.round((Math.max(durationMs / 1000, engine.minBilledSeconds) / 3600) * engine.nanoUsdPerHour);
 
@@ -437,7 +450,6 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
   const said = typed ? spoken.slice(0, Math.max(0, MAX_MESSAGE_LENGTH - typed.length - 2)) : spoken;
   const { keyHidden, ...via } = clip.via ?? {};
   let message: Awaited<ReturnType<typeof postPersonMessage>>;
-  let posted = false;
   try {
     message = await postPersonMessage(
       { db: deps.db, pubsub: deps.pubsub, judge: deps.judge ?? undefined },
@@ -460,7 +472,7 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
         },
       },
     );
-    posted = true;
+    await dropUnshownFile(deps, clip, clip.userId, fileId, message.meta);
     await deps.db
       .update(voiceClips)
       .set({
@@ -471,8 +483,9 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
       })
       .where(eq(voiceClips.id, clip.id));
   } catch (error) {
-    // No message shows the file, and a retry stores its own.
-    if (fileId && !posted) await deleteArtifact(deps, clip.userId, clip.orgId, fileId).catch(() => undefined);
+    // A message may have gone before the failure (it then shows this file); a retry finds it by its clientId.
+    const sent = await sentWithClientId(deps.db, clip.orgId, clip.userId, clip.clientId).catch(() => null);
+    await dropUnshownFile(deps, clip, clip.userId, fileId, sent?.meta);
     if (error instanceof ForbiddenError || error instanceof NotFoundError || error instanceof ValidationError) {
       return dropClip(deps, clip, "refused");
     }

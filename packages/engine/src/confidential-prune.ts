@@ -4,7 +4,8 @@ import { ARTIFACT_TRASH_DAYS } from "./artifacts";
 import { UUID } from "./authority";
 import { CONFIDENTIAL_KEEP_DAYS, CONFIDENTIAL_STUB, sealStragglers } from "./confidential";
 import { publishMessageCreated } from "./events";
-import { type Message, messageView } from "./messages";
+import { voiceOf } from "./message-preview";
+import { fileIdsOf, type Message, messageView } from "./messages";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { dropThreadVoice } from "./voice";
 
@@ -82,11 +83,9 @@ export async function pruneConfidential(
         ),
       );
       const kept = and(inThread, sql`coalesce(${messages.meta}->>'pruned', '') <> 'true'`);
-      // Read before the words go: what its messages carried as files.
+      // Read before the words go: what its messages carried as files, a voice message's recording included.
       const attached = (await tx.select({ meta: messages.meta }).from(messages).where(kept)).flatMap((m) =>
-        (Array.isArray(m.meta.artifacts) ? (m.meta.artifacts as { id?: unknown }[]) : []).flatMap((a) =>
-          typeof a?.id === "string" && UUID.test(a.id) ? [a.id] : [],
-        ),
+        [...fileIdsOf(m.meta), voiceOf(m.meta)?.fileId].filter((id): id is string => !!id && UUID.test(id)),
       );
       const rows: Message[] = await tx
         .update(messages)
