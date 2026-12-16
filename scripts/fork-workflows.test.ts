@@ -169,16 +169,31 @@ test("Play submits one signed bundle only to internal and EducUp Team after appr
   expect(uploads[0]).not.toHaveProperty("with.track");
 });
 
-test("Wear is opt-in for a reviewed SHA after phone testing and only uploads a separate closed bundle", async () => {
+test("Wear follows successful phone testing on the two dedicated test tracks", async () => {
   const { wear } = (await workflow("fork-app-release.yml")).jobs;
-  expect(wear.needs).toEqual(["verify", "android", "play", "recover_wear"]);
-  expect(wear.if).toContain("vars.EDUCUP_WEAR_RELEASE_SHA == needs.verify.outputs.sha");
+  expect(wear.needs).toEqual(["verify", "android", "play"]);
+  expect(wear.if).not.toContain("EDUCUP_WEAR_RELEASE_SHA");
+  expect(wear.if).toContain("needs.verify.outputs.desktop_only != 'true'");
+  expect(wear.if).toContain("needs.android.outputs.package_name == 'io.educup.os'");
   expect(wear.if).toContain("needs.play.result == 'success'");
   expect(wear).toMatchObject({ environment: "release", concurrency: "educup-play-testing" });
   const steps = wear.steps ?? [];
   expect(steps.filter((s) => s.uses?.startsWith("r0adkll/upload-google-play@"))).toMatchObject([
-    { with: { packageName: "io.educup.os", tracks: "wear:EducUp Team", releaseFiles: "wear.aab" } },
+    {
+      with: {
+        packageName: "io.educup.os",
+        tracks: "wear:qa,wear:EducUp Team",
+        releaseFiles: "wear.aab",
+        status: "completed",
+        changesNotSentForReview: "false",
+      },
+    },
   ]);
+  expect(steps[0]).toMatchObject({ with: { ref: "${{ needs.verify.outputs.sha }}" } });
+  const build = steps.find((step) => step.env?.WEAR_RUN);
+  expect(build?.env?.WEAR_RUN).toBe("${{ github.run_number }}");
+  expect(build?.run).toContain("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager");
+  expect(build?.run).toContain("1500000000 + WEAR_RUN");
   const gate = steps.find((s) => s.env?.PHONE_CODE)?.run;
   if (!gate) throw new Error("Missing Wear release guard");
   const check = (version: string, code: string, track = "wear:EducUp Team", run = "20") =>
@@ -198,44 +213,4 @@ test("Wear is opt-in for a reviewed SHA after phone testing and only uploads a s
   expect(check("0.9.24", "1500000000")).not.toBe(0);
   expect(check("0.9.24", "20", "production")).not.toBe(0);
   expect(check("0.9.24", "20", undefined, "600000001")).not.toBe(0);
-});
-
-test("manual recovery runs only the failed watch build at the original source and code", async () => {
-  const { verify, wear, recover_wear: retry } = (await workflow("fork-app-release.yml")).jobs;
-  expect(verify.if).toContain("github.event_name == 'workflow_run'");
-  expect(retry.if).toContain("github.ref == 'refs/heads/next'");
-  expect(retry.if).toContain("vars.EDUCUP_WEAR_RELEASE_SHA == '82243b738b01b18c08f987f3f2051a9b6532f61b'");
-  expect(wear.if).toContain("needs.recover_wear.result == 'success'");
-  expect(wear.steps?.[0]).toMatchObject({
-    with: { ref: expect.stringContaining("needs.recover_wear.outputs.sha || needs.verify.outputs.sha") },
-  });
-  const build = wear.steps?.find((s) => s.env?.WEAR_RUN);
-  expect(build?.env?.WEAR_RUN).toContain("needs.recover_wear.outputs.sha && '20'");
-  expect(build?.run).toContain("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager");
-  expect(build?.run).toContain("1500000000 + WEAR_RUN");
-  const script = retry.steps?.[0]?.run;
-  if (!script) throw new Error("Missing recovery check");
-  const guard = script.slice(script.indexOf('gh api "$run/jobs"'));
-  const steps = [
-    { name: "Check and bundle the companion", conclusion: "failure" },
-    { name: "Submit only to the dedicated closed Wear track", conclusion: "skipped" },
-  ];
-  const check = (play: string) =>
-    Bun.spawnSync(["bash", "-ec", `gh() { echo "$JOBS"; }\n${guard}`], {
-      env: {
-        ...process.env,
-        SHA: "test",
-        GITHUB_OUTPUT: "/dev/null",
-        JOBS: JSON.stringify({
-          jobs: [
-            { name: "play", conclusion: play },
-            { name: "wear", conclusion: "failure", steps },
-          ],
-        }),
-      },
-    }).exitCode;
-  expect(check("success")).toBe(0);
-  expect(check("failure")).not.toBe(0);
-  steps[1].conclusion = "success";
-  expect(check("success")).not.toBe(0);
 });
