@@ -895,9 +895,13 @@ pub fn next_after(on_purpose: bool, code: Option<i32>, answered: bool, failed: u
     if on_purpose {
         return Next::Nothing;
     }
-    // Before going back: an earlier version would refuse that database the same way.
+    // Mid-update the previous version ran on this database (its copy before the update comes back), and an app put
+    // back to an older version than the database's goes forward again that way; else the person chooses.
     if !answered && code == Some(exit::MISMATCH) {
-        return Next::Foreign;
+        return match update_from {
+            Some(to) => Next::GoBack { to: to.to_string() },
+            None => Next::Foreign,
+        };
     }
     if !answered && code == Some(exit::UPGRADE) {
         return Next::Upgrade { from: update_from.map(str::to_string) };
@@ -2349,6 +2353,13 @@ fn install(app: &AppHandle, choice: &Choice) -> Result<(), String> {
             // "cancelled" when Cancel came meanwhile, as every step's failure.
             let failed = fail("database", why);
             return Err(if failed == "cancelled" { failed } else { "foreign".into() });
+        }
+        // Another app's server runs on this folder now: its settings aren't rewritten and it isn't stopped (the
+        // start's `stop_leftover` would). The app's own server, or one it left running, goes on as before.
+        if ran.code == Some(exit::LOCKED) {
+            if let Some((pid, _)) = live_server(&folder.lock()).filter(|(_, line)| !line.contains(&*bun.to_string_lossy())) {
+                return Err(fail("database", format!("another app's agentes-server (pid {pid}) uses {}", folder.0.display())));
+            }
         }
     }
     let first = prepare(&folder, choice.usage, free_port)
@@ -4115,9 +4126,11 @@ mod tests {
         assert_eq!(next_after(false, Some(5), false, MAX_FAILED_STARTS, None), Next::GiveUp);
         assert_eq!(next_after(false, Some(5), false, MAX_FAILED_STARTS, Some("0.6.0")), Next::GiveUp);
         assert_eq!(next_after(false, Some(3), false, MAX_FAILED_STARTS, Some("0.6.0")), Next::GiveUp);
-        // Another app's or build's database: the person chooses, at the first exit, and never by going back a version.
+        // Another app's or build's database: the person chooses, at the first exit. Mid-update (an app put back to an
+        // older version included) the previous version comes back at once instead.
         assert_eq!(next_after(false, Some(6), false, 1, None), Next::Foreign);
-        assert_eq!(next_after(false, Some(6), false, MAX_FAILED_STARTS, Some("0.6.0")), Next::Foreign);
+        assert_eq!(next_after(false, Some(6), false, MAX_FAILED_STARTS, None), Next::Foreign);
+        assert_eq!(next_after(false, Some(6), false, 1, Some("0.6.0")), Next::GoBack { to: "0.6.0".into() });
         assert_eq!(next_after(true, Some(6), false, 1, None), Next::Nothing);
     }
 
