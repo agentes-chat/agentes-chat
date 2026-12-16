@@ -83,3 +83,65 @@ test("managers can save automatic resolution without adding a rule", async () =>
   await click(dialog.getByRole("button", { name: "Salvar" }));
   expect(saved[0]).toMatchObject({ autoResolveInfo: true });
 });
+
+test("a direct status change uses the post endpoint without expanding the alert", async () => {
+  const state = seedState();
+  const api = createFakeApi(state);
+  alertsFixture(api, state);
+  if (!api.forum) throw new Error("Missing forum");
+  const endpoint = api.forum(ORG_ID, ENG_ID);
+  const calls: unknown[] = [];
+  api.forum = () => ({
+    ...endpoint,
+    patch: async (id, data) => {
+      calls.push({ id, data });
+      return endpoint.patch(id, data);
+    },
+  });
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(10);
+  const button = screen().getByRole("button", { name: "Situação · Aberto" });
+  await act(async () => {
+    button.focus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+  });
+  await settle(3);
+  await click(screen().getByRole("menuitemradio", { name: "Em andamento" }));
+  expect(calls).toEqual([{ id: "m-1", data: { status: "in_progress" } }]);
+  expect(screen().queryByText("Histórico")).toBeNull();
+});
+
+test("select all assigns both visible alerts to a person, and clears the selection", async () => {
+  const state = seedState();
+  const api = createFakeApi(state);
+  alertsFixture(api, state);
+  if (!api.forum) throw new Error("Missing forum");
+  const endpoint = api.forum(ORG_ID, ENG_ID);
+  const calls: unknown[] = [];
+  api.forum = () => ({
+    ...endpoint,
+    patch: async (id, data) => {
+      calls.push({ id, data });
+      return endpoint.patch(id, data);
+    },
+  });
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(10);
+  await click(screen().getByRole("radio", { name: /Todos/ }));
+  await click(screen().getByRole("checkbox", { name: "Selecionar Payment failed" }));
+  await click(screen().getByRole("checkbox", { name: "Selecionar os 2" }));
+  const button = screen().getByRole("button", { name: "Responsável" });
+  await act(async () => {
+    button.focus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+  });
+  await settle(3);
+  const choices = within(screen().getByRole("menu"));
+  expect(choices.getAllByRole("menuitemradio")).toHaveLength(3);
+  await click(choices.getByRole("menuitemradio", { name: /João/ }));
+  expect(calls).toHaveLength(2);
+  for (const id of ["m-1", "m-alert-2"]) expect(calls).toContainEqual({ id, data: { assigneeId: "u-joao" } });
+  expect(screen().queryByRole("button", { name: "Responsável" })).toBeNull();
+});

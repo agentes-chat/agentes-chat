@@ -181,6 +181,7 @@ import { isTalkerReply, noticeOf, routineReportText, talkerWaited } from "@agent
 import { brainUnavailableOf, isOfflineNotice } from "@agenteschat/client/lib/outages";
 import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@agenteschat/client/lib/permissions";
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
+import { postDisplay } from "@agenteschat/client/lib/post-display";
 import { draftQuotes, forgetQuotes, insertRememberedQuote, MAX_QUOTES } from "@agenteschat/client/lib/quotes";
 import { reachOf } from "@agenteschat/client/lib/reach";
 import { localMeta, replyOf } from "@agenteschat/client/lib/reply";
@@ -5910,7 +5911,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                     {(clip, lead) => (
                       <MessageBody
                         className={clip}
-                        body={lead ?? shownBody}
+                        body={lead ?? postDisplay(m, shownBody)}
                         resolveMention={mentions.name}
                         mentionTone={mentions.tone}
                         renderMention={renderMention}
