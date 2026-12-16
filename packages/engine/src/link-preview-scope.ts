@@ -48,6 +48,7 @@ export async function mayPreviewLink(
   const m = await getMessage(db, orgId, messageId);
   const includes = (body: string) => writtenUrls(body).some((href) => linkPreviewKey(href) === key);
   if (!m || m.deletedAt || !includes(m.body)) return false;
+  if (Array.isArray(m.meta.suppressedPreviews) && m.meta.suppressedPreviews.includes(url)) return false;
   try {
     await requireChannelAccess(db, userId, orgId, m.channelId);
     await requirePersonalCardRead(db, orgId, m, userId);

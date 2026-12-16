@@ -1394,6 +1394,7 @@ export interface ApiClient {
         /** Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`. */
         openThread?: boolean;
         /** "Parar e mandar": an agent working here stops its current step and reads this now. */
+        suppressedPreviews?: string[];
         steer?: "now";
         /**
          * A GIF or a sticker (ADR 0091): `body` may then be empty. The server stores `meta.media`. 422

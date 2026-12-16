@@ -3296,6 +3296,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(replyTo ? { replyTo } : {}),
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
+    ...(Array.isArray(meta?.suppressedPreviews) ? { suppressedPreviews: meta.suppressedPreviews } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
