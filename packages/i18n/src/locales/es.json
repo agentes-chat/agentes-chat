@@ -10436,7 +10436,11 @@
       "undo": "Volver al agente",
       "undoTitle": "¿Devolver “{{name}}” a su agente?",
       "undoBody": "{{agent}} vuelve a hacer cada ejecución, con IA, y no escribe ningún script durante 30 días.",
-      "undone": "La rutina volvió a su agente."
+      "undone": "La rutina volvió a su agente.",
+      "stopTest": "Detener la prueba",
+      "stopTestTitle": "¿Detener la prueba del script de “{{name}}”?",
+      "stopTestBody": "{{agent}} sigue haciendo cada ejecución, con IA, y no escribe ningún script durante 30 días.",
+      "testStopped": "Prueba del script detenida."
     }
   },
   "missions": {

@@ -10484,7 +10484,11 @@
       "undo": "Rendre à l'agent",
       "undoTitle": "Rendre « {{name}} » à son agent ?",
       "undoBody": "{{agent}} refait chaque exécution, avec l'IA, et n'écrit aucun script pendant 30 jours.",
-      "undone": "La routine est revenue à son agent."
+      "undone": "La routine est revenue à son agent.",
+      "stopTest": "Arrêter l'essai",
+      "stopTestTitle": "Arrêter l'essai du script de « {{name}} » ?",
+      "stopTestBody": "{{agent}} continue de faire chaque exécution, avec l'IA, et n'écrit aucun script pendant 30 jours.",
+      "testStopped": "Essai du script arrêté."
     }
   },
   "missions": {

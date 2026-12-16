@@ -212,15 +212,19 @@ const defaultColumns = (): IssueColumn[] =>
 const boardOrder = (cols: IssueColumn[]) =>
   [...cols].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage) || a.position - b.position);
 
-/** A routine's script as the fake keeps it (ADR 0311): the code its agent wrote, for every routine that has one. */
+/**
+ * A routine's script as the fake keeps it (ADR 0311): the code its agent wrote, for every routine that has one, and
+ * the reads it names. Code, so its words are English in the pictures too.
+ */
 export const FAKE_ROUTINE_SCRIPT = `export default async function ({ tools, state, report, silent }) {
-  const page = await tools.web_fetch({ url: "https://loja.example.com/pro" });
-  const price = /R\\$ ([\\d.,]+)/.exec(page.text)?.[1];
-  const before = state.price;
-  state.price = price;
-  if (price === before) return silent("Ainda R$ " + price);
-  return report("O plano Pro agora custa R$ " + price + ".");
+  const { issues } = (await tools.sentry_list_issues({ query: "is:unresolved age:-24h" })).json();
+  const seen = new Set(state.seen ?? []);
+  const fresh = issues.filter((issue) => !seen.has(issue.id));
+  state.seen = issues.map((issue) => issue.id);
+  if (fresh.length === 0) return silent(issues.length + " open, none new");
+  return report("New errors today:\\n" + fresh.map((issue) => "- " + issue.title).join("\\n"));
 }`;
+export const FAKE_ROUTINE_SCRIPT_TOOLS = ["sentry_list_issues"];
 
 interface Store {
   issues: Issue[];
@@ -1033,7 +1037,7 @@ export function createMockPlanning(
       },
       script: async (orgId, id) => {
         const r = await findRoutine(orgId, id);
-        return r.script ? clone({ ...r.script, code: FAKE_ROUTINE_SCRIPT, tools: ["web_fetch"] }) : null;
+        return r.script ? clone({ ...r.script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS }) : null;
       },
       undoScript: async (orgId, id) => {
         record("routines.undoScript", id);

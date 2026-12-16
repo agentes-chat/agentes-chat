@@ -11157,6 +11157,12 @@ export const en = {
       undoTitle: "Send “{{name}}” back to its agent?",
       undoBody: "{{agent}} does every run again, with AI, and writes no script for 30 days.",
       undone: "The routine is back with its agent.",
+      /** While it is tested beside the agent, who manages the routine may stop the test instead. */
+      stopTest: "Stop the test",
+      /** `name`: the routine. */
+      stopTestTitle: "Stop testing the script of “{{name}}”?",
+      stopTestBody: "{{agent}} keeps doing every run, with AI, and writes no script for 30 days.",
+      testStopped: "Script test stopped.",
     },
   },
   missions: {

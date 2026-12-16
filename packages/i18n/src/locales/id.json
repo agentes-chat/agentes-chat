@@ -9814,7 +9814,11 @@
       "undo": "Kembalikan ke agen",
       "undoTitle": "Kembalikan “{{name}}” ke agennya?",
       "undoBody": "{{agent}} kembali mengerjakan setiap jalannya, dengan AI, dan tidak menulis skrip selama 30 hari.",
-      "undone": "Rutinitas sudah kembali ke agennya."
+      "undone": "Rutinitas sudah kembali ke agennya.",
+      "stopTest": "Hentikan pengujian",
+      "stopTestTitle": "Hentikan pengujian skrip “{{name}}”?",
+      "stopTestBody": "{{agent}} tetap mengerjakan setiap jalannya, dengan AI, dan tidak menulis skrip selama 30 hari.",
+      "testStopped": "Pengujian skrip dihentikan."
     }
   },
   "missions": {

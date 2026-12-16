@@ -24515,6 +24515,18 @@
   "routines.script.undone": {
     "value": "The routine is back with its agent."
   },
+  "routines.script.stopTest": {
+    "value": "Stop the test"
+  },
+  "routines.script.stopTestTitle": {
+    "value": "Stop testing the script of “{{name}}”?"
+  },
+  "routines.script.stopTestBody": {
+    "value": "{{agent}} keeps doing every run, with AI, and writes no script for 30 days."
+  },
+  "routines.script.testStopped": {
+    "value": "Script test stopped."
+  },
   "missions.chip": {
     "value": "Mission · {{done}} of {{count}}"
   },

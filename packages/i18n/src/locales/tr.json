@@ -10089,7 +10089,11 @@
       "undo": "Ajana geri ver",
       "undoTitle": "“{{name}}” ajanına geri verilsin mi?",
       "undoBody": "{{agent}} her çalıştırmayı yeniden yapay zekayla yapar ve 30 gün boyunca betik yazmaz.",
-      "undone": "Rutin ajanına geri döndü."
+      "undone": "Rutin ajanına geri döndü.",
+      "stopTest": "Denemeyi durdur",
+      "stopTestTitle": "“{{name}}” betiğinin denemesi durdurulsun mu?",
+      "stopTestBody": "{{agent}} her çalıştırmayı yapay zekayla yapmaya devam eder ve 30 gün boyunca betik yazmaz.",
+      "testStopped": "Betik denemesi durduruldu."
     }
   },
   "missions": {

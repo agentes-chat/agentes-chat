@@ -10183,7 +10183,11 @@
       "undo": "Terug naar de agent",
       "undoTitle": "“{{name}}” teruggeven aan de agent?",
       "undoBody": "{{agent}} doet elke run weer zelf, met AI, en schrijft 30 dagen geen script.",
-      "undone": "De routine is terug bij de agent."
+      "undone": "De routine is terug bij de agent.",
+      "stopTest": "Test stoppen",
+      "stopTestTitle": "De test van het script van “{{name}}” stoppen?",
+      "stopTestBody": "{{agent}} blijft elke run zelf doen, met AI, en schrijft 30 dagen geen script.",
+      "testStopped": "Scripttest gestopt."
     }
   },
   "missions": {

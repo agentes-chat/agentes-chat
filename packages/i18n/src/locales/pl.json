@@ -10817,7 +10817,11 @@
       "undo": "Oddaj agentowi",
       "undoTitle": "Oddać „{{name}}” jej agentowi?",
       "undoBody": "Agent {{agent}} znów wykonuje każde uruchomienie, z AI, i przez 30 dni nie pisze skryptu.",
-      "undone": "Rutyna wróciła do agenta."
+      "undone": "Rutyna wróciła do agenta.",
+      "stopTest": "Zatrzymaj test",
+      "stopTestTitle": "Zatrzymać test skryptu rutyny „{{name}}”?",
+      "stopTestBody": "Agent {{agent}} dalej wykonuje każde uruchomienie, z AI, i przez 30 dni nie pisze skryptu.",
+      "testStopped": "Test skryptu zatrzymany."
     }
   },
   "missions": {

@@ -10896,6 +10896,10 @@ export const ptBR = {
       undoTitle: "Devolver “{{name}}” ao agente?",
       undoBody: "{{agent}} volta a fazer todas as execuções, com IA, e não escreve script por 30 dias.",
       undone: "A rotina voltou para o agente.",
+      stopTest: "Parar o teste",
+      stopTestTitle: "Parar o teste do script de “{{name}}”?",
+      stopTestBody: "{{agent}} continua fazendo todas as execuções, com IA, e não escreve script por 30 dias.",
+      testStopped: "Teste do script parado.",
     },
   },
   missions: {

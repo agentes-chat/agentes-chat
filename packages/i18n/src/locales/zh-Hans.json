@@ -9815,7 +9815,11 @@
       "undo": "交回智能体",
       "undoTitle": "把“{{name}}”交回给它的智能体？",
       "undoBody": "{{agent}} 会重新用 AI 完成每次运行，并在 30 天内不再写脚本。",
-      "undone": "例行工作已交回给智能体。"
+      "undone": "例行工作已交回给智能体。",
+      "stopTest": "停止测试",
+      "stopTestTitle": "停止测试“{{name}}”的脚本？",
+      "stopTestBody": "{{agent}} 会继续用 AI 完成每次运行，并在 30 天内不再写脚本。",
+      "testStopped": "已停止测试脚本。"
     }
   },
   "missions": {

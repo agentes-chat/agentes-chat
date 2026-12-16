@@ -10143,7 +10143,11 @@
       "undo": "Zurück an den Agenten",
       "undoTitle": "„{{name}}“ an ihren Agenten zurückgeben?",
       "undoBody": "{{agent}} erledigt wieder jede Ausführung, mit KI, und schreibt 30 Tage lang kein Skript.",
-      "undone": "Die Routine ist wieder bei ihrem Agenten."
+      "undone": "Die Routine ist wieder bei ihrem Agenten.",
+      "stopTest": "Test beenden",
+      "stopTestTitle": "Den Test des Skripts von „{{name}}“ beenden?",
+      "stopTestBody": "{{agent}} erledigt weiter jede Ausführung, mit KI, und schreibt 30 Tage lang kein Skript.",
+      "testStopped": "Test des Skripts beendet."
     }
   },
   "missions": {
