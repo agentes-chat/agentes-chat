@@ -228,7 +228,10 @@ the recording on demand, through one function, `voiceRecording` in `voice.ts`:
 - **Who.** An agent reaches a clip where its run reads the conversation: the run's own conversation, or a public
   channel the agent is in. Bringing it elsewhere (`share_artifact`, a message's `artifact_ids`) also takes a
   conversation the agent shares with the person behind the run, as a file does. A clip in a confidential thread
-  (ADR 0190) is used only from a run of that same thread. A person's own paths never take a clip id.
+  (ADR 0190) is used only from a run of that same thread that thinks through the Model Gateway: a program on a
+  computer reads that thread's words as the stub, so it gets no audio of them either. A person's own paths never
+  take a clip id. The context line names the tools that take it (`import_file`, `review_media`, `send_file_to_url`,
+  an app's file upload); `read_artifact` does not.
 - **How long.** The clip's own retention: once past `meta.voice.expiresAt` (`VOICE_RETENTION_DAYS`), or once its
   recording left storage (the daily sweep, a confidential thread's prune, a deleted channel), the reference answers
   plainly that only the words remain, and the context line says the recording is no longer kept.

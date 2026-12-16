@@ -3041,6 +3041,7 @@ export async function shareArtifact(
         toChannelId: actor.channelId,
         copyId: file.id,
         requesterUserId: input.requesterUserId,
+        note: input.note?.slice(0, 500) ?? null,
       },
     });
     return { artifact: file, copied: true, from: { channelId: voice.channelId, kind: "voice" } };

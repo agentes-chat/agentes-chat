@@ -497,7 +497,7 @@ export async function voiceClipAudio(
  * when an agent hands one the id its context names (`attachedLine`). Null when `id` names no posted voice message, so
  * the caller goes on to the Drive. An agent reaches a clip where its run reads the conversation: this conversation, a
  * public channel it is in, or one it shares with the person behind the run when `requester` says so (`shareArtifact`).
- * A confidential thread's clip only from a run of that thread. `agent` null: a link this server signed after that check
+ * A confidential thread's clip only from a model-brain run of that thread. `agent` null: a link this server signed after that check
  * (`storedFileById`). A recording past its retention, or taken out with its thread, answers that only the words remain.
  */
 export async function voiceRecording(
@@ -539,11 +539,12 @@ export async function voiceRecording(
     if (await threadIsConfidential(deps.db, orgId, root)) {
       const [run] = agent.runId
         ? await deps.db
-            .select({ root: agentRuns.threadRootId })
+            .select({ root: agentRuns.threadRootId, brain: agentRuns.brain })
             .from(agentRuns)
             .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, agent.runId)))
         : [];
-      if (run?.root !== root) {
+      // A program on a computer reads that thread's words as the stub (ADR 0190): the audio would hand them over.
+      if (run?.root !== root || run.brain !== "model") {
         throw new ForbiddenError(
           `Voice clip ${id} is in a confidential thread: its recording is used only from that thread.`,
         );

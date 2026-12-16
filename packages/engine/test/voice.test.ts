@@ -193,10 +193,17 @@ describe("agents use the recording itself", () => {
         triggerMessageId: root,
         trigger: "mention",
         hop: 1,
+        brain: "claude_code",
       })
       .returning();
     await expect(fileBytesOf(f.artifactDeps, agentIn(f.general.id), f.org.id, clipId)).rejects.toThrow("confidential");
     const inThread = agentIn(f.general.id, run?.id ?? null);
+    // A program on a computer reads the thread's words as the stub: not their audio either.
+    await expect(fileBytesOf(f.artifactDeps, inThread, f.org.id, clipId)).rejects.toThrow("confidential");
+    await f.db
+      .update(schema.agentRuns)
+      .set({ brain: "model" })
+      .where(eq(schema.agentRuns.id, run?.id ?? ""));
     expect((await fileBytesOf(f.artifactDeps, inThread, f.org.id, clipId)).bytes).toEqual(new Uint8Array([1, 2, 3, 4]));
     await f.db.update(voiceClips).set({ audioDeletedAt: new Date() }).where(eq(voiceClips.id, clipId));
     await expect(fileBytesOf(f.artifactDeps, inThread, f.org.id, clipId)).rejects.toThrow("no longer kept");

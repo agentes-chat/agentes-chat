@@ -2688,7 +2688,7 @@ function recordingLine(meta: Message["meta"] | undefined): string {
   if (voice.expiresAt && Date.parse(voice.expiresAt) <= Date.now()) {
     return "\n(sent as a voice message, its words written above; its recording is no longer kept)";
   }
-  return `\n(sent as a voice message, its words written above; the recording itself is voice clip ${voice.clipId}: any tool that takes a file id takes it when the voice is needed (share_artifact saves it as a file, only when someone wants it kept))`;
+  return `\n(sent as a voice message, its words written above; the recording itself is voice clip ${voice.clipId}: when the voice is needed, give that id as the file to import_file, review_media, send_file_to_url or an app's file upload (read_artifact doesn't open it); share_artifact saves it as a file, only when someone wants it kept)`;
 }
 
 /** The files colleagues saved for a result that came back (`meta.handOffFiles`), and that they go with the reply. */
