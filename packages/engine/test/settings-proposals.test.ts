@@ -271,6 +271,27 @@ describe("a change the person asked for and may make (ADR 0092 §5)", () => {
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainModel).toBeNull();
   });
 
+  test("on Claude Code the agent's computer says what a name runs: a moved alias's old model stays pinned, an unlisted word is refused", async () => {
+    f = await setup({ rightHand: true });
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "MacBook",
+      exec: true,
+    });
+    await f.db.update(schema.agents).set({ brain: "claude_code", machineId }).where(eq(schema.agents.id, f.agent.id));
+    const models = [{ id: "opus", label: "Opus 9", resolved: "claude-opus-9" }];
+    await f.db
+      .update(schema.machines)
+      .set({ executors: { claude: { version: "2.1.500", models }, detectedAt: new Date().toISOString() } })
+      .where(eq(schema.machines.id, machineId));
+    const ctx = await lodiRun(f, f.owner.id, "coloca o dev no Opus 5.5", true);
+    const typo = await call(f, ctx, { changes: [{ agent: "@dev", model: "opuss" }], reason: "pediu" });
+    expect(typo).toMatchObject({ isError: true });
+    expect(typo.content).toContain("Choose Fable");
+    const out = await call(f, ctx, { changes: [{ agent: "@dev", model: "claude-opus-5-5" }], reason: "pediu" });
+    expect(out.content).toContain("Done: it is in effect");
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.brainModel).toBe("claude-opus-5-5");
+  });
+
   test("the right hand's model for a person with their own AI changes theirs, never the workspace's: made at once, theirs to undo", async () => {
     f = await setup({ rightHand: true });
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
@@ -445,8 +466,9 @@ describe("a change of department", () => {
     const [row] = (await cardRows(f, bia.id)).rows;
     expect(row?.settings).toEqual([{ field: "group", from: "Vendas", to: "Suporte" }]);
     await askProposal(deps, bia.id, f.org.id, row?.id ?? "");
-    // A second "Suporte" made while the card waits: accepting it can't tell which one was meant.
-    await createAgentGroup(deps, f.owner.id, f.org.id, { name: "Suporte" });
+    // A second "Suporte" (as workspaces made before names were unique have) while the card waits: accepting it can't
+    // tell which one was meant.
+    await f.db.insert(schema.agentGroups).values({ orgId: f.org.id, name: "Suporte", position: 2 });
     await expect(decideProposal(f.db, f.owner.id, f.org.id, row?.id ?? "", "accept", deps)).rejects.toMatchObject({
       code: "agent_group.ambiguous",
     });

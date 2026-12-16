@@ -51,6 +51,25 @@ export const plainWords = (s: string) =>
     .trim();
 
 /**
+ * `text` without the lines that only say again what a card shows: a line that is one of `shown` (a question, its
+ * choices) as `plainWords` compares them, or that holds the first of them (the question) whole, as whole words (a
+ * question "Ok?" never takes a line saying "look").
+ */
+export function withoutShown(text: string, shown: readonly string[]): string {
+  const said = shown.map(plainWords).filter(Boolean);
+  const question = said[0] ? ` ${said[0]} ` : "";
+  return text
+    .split("\n")
+    .filter((line) => {
+      const words = plainWords(line);
+      return !words || !(said.includes(words) || (question && ` ${words} `.includes(question)));
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
  * A name as its spellings compare, for a first name said or typed another way: `plainWords`, a word's final "h"
  * dropped and doubled letters as one ("Deborah" and "Débora", "Anna" and "Ana" read the same).
  */
@@ -75,6 +94,9 @@ export function fromNow(at: Date, now = Date.now()) {
   const hours = Math.round(minutes / 60);
   return hours < 48 ? `in ${hours} h` : `in ${Math.round(hours / 24)} days`;
 }
+
+/** "1 file", "3 files", for the English the agents read. */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "Ana, Bia and Caio", for the English the agents read. */
 export const andList = (xs: string[]) =>
@@ -227,14 +249,16 @@ export function formatBytes(n: number) {
 
 /**
  * A moment as a person reads it in their time zone and language: the day ("November 6, 2026", "6 de novembro de
- * 2026") and the time with its zone ("3:42 PM GMT-3", "15:42 BRT").
+ * 2026") and the time with its zone ("3:42 PM GMT-3", "15:42 BRT"), each with no-break spaces, so a line never
+ * splits a date ("21. / Oktober") or a time from its zone.
  */
 export function dayAndTime(at: Date, timeZone: string, locale: AppLocale) {
   const tag = localeInfo(locale).intl;
+  const kept = (s: string) => s.replaceAll(" ", "\u00a0");
   return {
-    day: new Intl.DateTimeFormat(tag, { timeZone, dateStyle: "long" }).format(at),
-    time: new Intl.DateTimeFormat(tag, { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(
-      at,
+    day: kept(new Intl.DateTimeFormat(tag, { timeZone, dateStyle: "long" }).format(at)),
+    time: kept(
+      new Intl.DateTimeFormat(tag, { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(at),
     ),
   };
 }

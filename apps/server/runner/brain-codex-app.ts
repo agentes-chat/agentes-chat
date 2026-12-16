@@ -17,6 +17,7 @@ import { accountEnv, withoutContainers, yieldRoute } from "./accounts";
 import { awakeClock } from "./awake";
 import {
   CODEX_DIRECT_MCP_CONFIG,
+  CODEX_LIVE_SEARCH,
   CODEX_NO_NETWORK,
   type CodexAppRunner,
   type CodexBrainEvent,
@@ -30,6 +31,7 @@ import {
   codexProblem,
   codexSandbox,
   codexThreadKey,
+  codexWebSearchCall,
   reasoningNotes,
   shellScript,
   unwrapShell,
@@ -205,6 +207,8 @@ export function codexAppServerArgs(input: {
     "features.fast_mode=true",
     "-c",
     CODEX_NO_NETWORK,
+    "-c",
+    CODEX_LIVE_SEARCH,
     "-c",
     codexWritableRoots(input.writableRoots ?? []),
     ...(input.windows ? codexWindowsConfig(input.windows).flatMap((c) => ["-c", c]) : []),
@@ -627,6 +631,8 @@ export class CodexAppMapper {
       }
       case "imageGeneration":
         return { events: codexImageEvents(item, id, this.opts.folder, (t) => this.clean(t)) };
+      case "webSearch":
+        return { events: [codexWebSearchCall(id, this.clean(str(item.query)))] };
       default:
         // Our bridge's calls (`mcpToolCall`) aren't repeated (the engine ran them); the rest isn't a tool call.
         return { events: [] };
@@ -804,6 +810,8 @@ interface AppLive {
   client: CodexAppClient;
   sig: string;
   threadId: string | null;
+  /** Its thread was started new (`thread/start`): its first turn reads `promptFresh` when the request has one. */
+  fresh?: boolean;
   /** The tool names its thread opened with (`mcp.tools`): what its Codex listed, once. */
   tools: Set<string> | null;
   busy: boolean;
@@ -1223,6 +1231,7 @@ export class CodexAppServers implements CodexAppRunner {
       const id = str(r?.thread?.id);
       if (!id) throw new CodexRpcError(0, "Codex started a thread without an id");
       live.threadId = id;
+      live.fresh = true;
       opts.threads.set(live.threadKey, id);
       return true;
     } catch (err) {
@@ -1574,7 +1583,11 @@ export class CodexAppServers implements CodexAppRunner {
       }
       if (opts.signal.aborted) return onAbort();
       opts.signal.addEventListener("abort", onAbort, { once: true });
-      startTurn(input.runId, [input.prompt]);
+      // A thread it had to start new reads the conversation so far, not only what's new.
+      const fresh = live.fresh ? input.promptFresh : undefined;
+      live.fresh = false;
+      if (fresh) emit({ type: "session_fresh" });
+      startTurn(input.runId, [fresh ?? input.prompt]);
     });
   }
 

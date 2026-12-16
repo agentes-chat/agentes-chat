@@ -5,6 +5,7 @@ import { ASK_IN_CHAT, approvalMessage, PLAN_MESSAGE } from "@agenteschat/adapter
 import { type MachineRequest, parseBrainEvent } from "@agenteschat/adapters/machine-protocol";
 import { sealSecret, secretAad } from "@agenteschat/adapters/secret-box";
 import {
+  CODEX_LIVE_SEARCH,
   type CodexBrainEvent,
   CodexEventMapper,
   CodexThreads,
@@ -595,6 +596,27 @@ test.skipIf(!posix)(
 );
 
 test.skipIf(!posix)(
+  "a thread Codex lost on a resume: the new thread reads the whole conversation (promptFresh), said with session_fresh",
+  async () => {
+    const t = await setup();
+    new CodexThreads(codexThreadsFile(t.home)).set(SESSION, "01a1463b-0000-7000-8000-00000000dead");
+    const whole = "The conversation so far:\n\nUser: build it\n\nYou: built\n\nNow answer this:\n\nand now?";
+    const first = start(t.ctx, request(2, "and now?", { promptFresh: whole }));
+    await first.done;
+    expect(t.rpcs("thread/resume")).toHaveLength(1);
+    expect(t.rpcs("turn/start").at(-1)?.input).toEqual([expect.objectContaining({ text: whole })]);
+    expect(first.events[0]).toEqual({ type: "session_fresh" });
+    expect(first.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+    // The same process's thread holds the conversation now: the next turn sends only what is new.
+    const next = start(t.ctx, request(3, "and then?", { promptFresh: whole }));
+    await next.done;
+    expect(t.rpcs("turn/start").at(-1)?.input).toEqual([expect.objectContaining({ text: "and then?" })]);
+    expect(next.events.some((e) => e.type === "session_fresh")).toBe(false);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
   "rate limits Codex reports during a turn go to the process's account (or its own sign-in); account turns see no stray key",
   async () => {
     process.env.OPENAI_API_KEY = "sk-stray";
@@ -920,6 +942,15 @@ test.skipIf(!posix)(
   },
   20_000,
 );
+
+test("the app-server searches the web live, and each search is a WebSearch call on the trail", () => {
+  const args = codexAppServerArgs({ processId: "proc-0001" });
+  expect(args[args.indexOf(CODEX_LIVE_SEARCH) - 1]).toBe("-c");
+  const m = new CodexAppMapper({ cwd: "" });
+  expect(m.completed({ id: "w1", type: "webSearch", query: "preço do voo" }).events).toEqual([
+    { type: "tool_call", id: "w1", name: "WebSearch", input: { query: "preço do voo" }, executed: { content: "" } },
+  ]);
+});
 
 test("reasoning summaries: their deltas or the item's parts become notes when the item completes", () => {
   const m = new CodexAppMapper({ cwd: "", redact: (s) => s.replaceAll("sk-fake-123", "[key]") });

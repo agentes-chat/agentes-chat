@@ -1,4 +1,12 @@
-import { channelTopic, chatActivityTopic, orgTopic, type PubSub, typingTopic, userTopic } from "@agenteschat/adapters";
+import {
+  channelTopic,
+  chatActivityTopic,
+  orgTopic,
+  type PubSub,
+  personTopic,
+  typingTopic,
+  userTopic,
+} from "@agenteschat/adapters";
 import { modelProvider } from "@agenteschat/providers";
 import { plainLines } from "@agenteschat/ui/markdown";
 import type { AgentActionView } from "./agent-actions";
@@ -10,6 +18,7 @@ import type { ChoicesView, PollView } from "./blocks";
 import type { BrainPhase } from "./brains/types";
 import type { BrowserHandoffView } from "./browser/handoff";
 import type { CalendarEventView, CalendarProposalView } from "./calendar";
+import type { CallRecapCard, CallView } from "./calls/types";
 import type { CliProgress, CliToolSummary } from "./cli-tools";
 import type { CodeSuggestion } from "./code-suggestions";
 import { isConfidential, wordsOf } from "./confidential";
@@ -66,11 +75,11 @@ export type DecidedBy =
   /**
    * `default`: nobody was picked, so the agent the person talks with, or the best placed one, answered (ADR 0074,
    * R5). `alone`: nobody was picked and the person is alone here with two or more agents, so the best placed one
-   * answered (ADR 0137 §5). `coordinator` is only read: decisions stored before ADR 0137 retired the team's coordinator (ADR 0093).
+   * answered (ADR 0137 §5).
    */
   | { step: "rule"; rule: RouterRule };
 
-type RouterRule = "reply" | "only_agent" | "follow_up" | "coordinator" | "default" | "alone";
+type RouterRule = "reply" | "only_agent" | "follow_up" | "default" | "alone";
 
 /** Why a routed message reached no agent: no step could read it, and no rule fit (`strategy` `none`). */
 export const MENTION_NEEDED = "mention_needed";
@@ -104,7 +113,7 @@ export function takeStepWords(runId: string): string | undefined {
   return oneLine(sentence.replace(/[.:]$/, ""), STEP_WORDS_MAX) || undefined;
 }
 
-const RULES = new Set(["reply", "only_agent", "follow_up", "coordinator", "default", "alone"]);
+const RULES = new Set(["reply", "only_agent", "follow_up", "default", "alone"]);
 
 /**
  * `DecidedBy` from a stored decision's `strategy` (`jev`, `llm:<model>`, `plan:<kind>`, `rule:<name>`). Undefined
@@ -117,6 +126,8 @@ export function decidedByOf(strategy: string, authorUserId: string | null): Deci
   if (step === "plan" && authorUserId && (rest === "claude_code" || rest === "codex")) {
     return { step: "plan", brand: rest === "codex" ? "chatgpt" : "claude", ownerId: authorUserId };
   }
+  // Decisions stored before ADR 0137 retired the team's coordinator read as the default they were.
+  if (step === "rule" && rest === "coordinator") return { step: "rule", rule: "default" };
   if (step === "rule" && RULES.has(rest)) return { step: "rule", rule: rest as RouterRule };
   return undefined;
 }
@@ -141,6 +152,16 @@ export type ChannelEvent =
       agentRunId?: string | null;
       /** With `message` left out: the person who wrote it (null for an agent), so their typing line ends with it. */
       authorUserId?: string | null;
+      /**
+       * Its run posted it and goes on working (ADR 0112): not that run's end, so the apps keep its working row. Only on
+       * a run the conversation shows working, never a routine's in the background.
+       */
+      goesOn?: true;
+      /**
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back).
+       * No answer and no end of its run: the apps only redraw it.
+       */
+      changed?: true;
     }
   /** An agent run changed state (`running` = typing indicator). */
   | {
@@ -785,7 +806,14 @@ export type ChannelEvent =
       threadId: string | null;
       messageId: string;
       delegate: Record<string, unknown> | null;
-    };
+    }
+  /**
+   * A call in the channel (ADR 0298) started, changed (someone came, went, was asked in, an agent's voice ran out) or
+   * ended: the whole call now. Its roster goes only here, where every subscriber passed the channel's access check.
+   */
+  | { type: "call.started" | "call.updated" | "call.ended"; channelId: string; call: CallView }
+  /** The recap card on a message changed (its action items became tasks): the message's whole `meta.callRecap` now. */
+  | { type: "call_recap.updated"; channelId: string; threadId: string | null; messageId: string; recap: CallRecapCard };
 
 const INLINE_LIMIT = 6000;
 
@@ -869,11 +897,19 @@ export function activityLine(message: MessageView): ActivityLine | null {
   return Buffer.byteLength(JSON.stringify(line)) <= ACTIVITY_LINE_LIMIT ? line : null;
 }
 
-/** `activity: false`: a message changed in place, which the conversation lists don't hear (nothing new to count). */
-export async function publishMessageCreated(pubsub: PubSub, posted: MessageView, options: { activity?: boolean } = {}) {
+/**
+ * `activity: false`: a message changed in place, which the conversation lists don't hear (nothing new to count).
+ * `goesOn`: its run posted it and works on (ADR 0112), said on every part of it. `changed`: a run's message changed in
+ * place while that run works, which the apps take for no answer of it and no end.
+ */
+export async function publishMessageCreated(
+  pubsub: PubSub,
+  posted: MessageView,
+  options: { activity?: boolean; goesOn?: boolean; changed?: boolean } = {},
+) {
   // The parts of a long agent text written ahead of this one go out first, each as the message it is.
   const { before, ...message } = posted;
-  for (const part of before ?? []) await publishMessageCreated(pubsub, part);
+  for (const part of before ?? []) await publishMessageCreated(pubsub, part, { goesOn: options.goesOn });
   const inline = Buffer.byteLength(JSON.stringify(message)) <= INLINE_LIMIT;
   const authorUserId = message.author.type === "person" ? message.author.id : null;
   await publishChannelEvent(pubsub, {
@@ -881,6 +917,8 @@ export async function publishMessageCreated(pubsub: PubSub, posted: MessageView,
     channelId: message.channelId,
     messageId: message.id,
     ...(inline ? { message } : { threadId: message.threadId, agentRunId: message.agentRunId, authorUserId }),
+    ...(options.goesOn ? { goesOn: true as const } : {}),
+    ...(options.changed ? { changed: true as const } : {}),
   });
   if (options.activity === false) return;
   try {
@@ -1010,13 +1048,14 @@ export const publishChannelsChanged = (pubsub: PubSub | undefined, orgId: string
 
 /**
  * A list any member may have open changed: the Drive's files (saved, changed, moved, deleted, restored), the calendar,
- * the routines, or agents' memories learned in the background. Same contract as the agents': no ids, each app reads
+ * the routines, agents' memories learned in the background, or the live calls (ADR 0298: one started, ended, or
+ * someone came or went). Same contract as the agents': no ids, each app reads
  * again what its person may see.
  */
 export const publishListChanged = (
   pubsub: PubSub | undefined,
   orgId: string,
-  list: "artifacts" | "calendar" | "routines" | "memory",
+  list: "artifacts" | "calendar" | "routines" | "memory" | "calls",
 ) => publishOrgEvent(pubsub, { type: "org.broadcast", orgId, event: { type: `${list}.changed` } });
 
 /** An event for one person (forwarded to every connection they have open in that organization). */
@@ -1026,6 +1065,14 @@ export async function publishUserEvent(pubsub: PubSub | undefined, orgId: string
   if (!pubsub) return;
   try {
     await pubsub.publish(userTopic(orgId, userId), event);
+  } catch {}
+}
+
+/** An event for one person in every organization they have open (`personTopic`). */
+export async function publishPersonEvent(pubsub: PubSub | undefined, userId: string, event: UserEvent) {
+  if (!pubsub) return;
+  try {
+    await pubsub.publish(personTopic(userId), event);
   } catch {}
 }
 
@@ -1045,3 +1092,21 @@ export const publishPlaceVisited = (
     threadId: place.threadId,
     at: place.at.toISOString(),
   });
+
+/**
+ * Someone is calling me (ADR 0298): on my own topic only, so a DM's call rings nowhere else. `from` is who started it.
+ */
+export type CallRingingEvent = {
+  type: "call.ringing";
+  callId: string;
+  channelId: string;
+  from: { kind: "person" | "agent"; id: string };
+};
+
+/** The ring stopped on every one of my devices: answered or declined on one of them, missed, or the call ended. */
+export type CallRingEndedEvent = {
+  type: "call.ring_ended";
+  callId: string;
+  channelId: string;
+  reason: "answered" | "declined" | "missed" | "ended";
+};

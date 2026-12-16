@@ -17,6 +17,7 @@ import {
   WALLPAPER_HUES,
   WALLPAPER_NEUTRALS,
   WALLPAPER_PHOTO_PATH,
+  WIKI_VIEWS,
   WORKSPACE_MODES,
 } from "@agenteschat/engine";
 import { CONTEXT_LIMITS, ENDPOINT_STYLES, MODEL_TIERS, PROVIDER_IDS } from "@agenteschat/providers";
@@ -255,6 +256,10 @@ export const ChatPrefs = z
     fullMessages: z.boolean().optional().openapi({
       description: "Show messages in full without See more; absent: long messages are folded.",
     }),
+    dockRequests: z.boolean().optional().openapi({
+      description:
+        "Requests waiting for the person sit over the composer, a line in their message; absent: they do. `false`: the cards stay in the messages.",
+    }),
     feedbackAuto: z.boolean().optional().openapi({
       description:
         "Always send: a report an agent offers about the app goes with its reply, without asking; absent: it asks.",
@@ -263,6 +268,9 @@ export const ChatPrefs = z
     wallpapers: z.record(z.uuid(), Wallpaper).optional().openapi({
       description:
         "A conversation's own background, by channel id (`PUT`/`DELETE …/channels/{channelId}/wallpaper`); ignored in `PUT …/me/chat`.",
+    }),
+    wikiView: z.enum(WIKI_VIEWS).optional().openapi({
+      description: "The wiki map's last view, restored next time on every device; absent: `brain`.",
     }),
   })
   .openapi("ChatPrefs");
@@ -715,6 +723,12 @@ export const Agent = z
       description:
         "Responde a (ADR 0148 addendum): the agent it reports to. It says where news goes by default and grants nothing; null = its owner, else its setor's lead.",
     }),
+    voiceId: z.string().nullable().optional().openapi({
+      description: "Its voice in calls (ADR 0298), an id of `GET /voices`; null: picked when it first joins a call.",
+    }),
+    callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
+      description: "How lively its face is in calls: how often it nods and glances.",
+    }),
     brakes: AgentBrakes,
     setup: AgentSetupChecklist.nullable().openapi({
       description:
@@ -794,6 +808,9 @@ export const Channel = z
     leadAgentId: z.uuid().nullable().optional().openapi({
       description:
         "The agent responsible for the channel, one of its member agents; null or absent: none. Regular channels only.",
+    }),
+    voice: z.boolean().optional().openapi({
+      description: "A voice channel (ADR 0298): its page is a call people and agents drop into.",
     }),
     unreadCount: z.number().int().optional().openapi({
       description:
@@ -1038,13 +1055,13 @@ const MessageBase = z.object({
           z.object({ step: z.literal("plan"), brand: z.enum(["claude", "chatgpt"]), ownerId: z.string() }),
           z.object({
             step: z.literal("rule"),
-            rule: z.enum(["reply", "only_agent", "follow_up", "coordinator", "default", "alone"]),
+            rule: z.enum(["reply", "only_agent", "follow_up", "default", "alone"]),
           }),
         ])
         .optional()
         .openapi({
           description:
-            "Who picked the agents for a message nobody mentioned (ADR 0074): Jev, a small model, the author's own plan (`ownerId`), or a rule (`coordinator` only on decisions from before ADR 0137 retired the team's coordinator). Absent before the chain.",
+            "Who picked the agents for a message nobody mentioned (ADR 0074): Jev, a small model, the author's own plan (`ownerId`), or a rule. Absent before the chain.",
         }),
       reason: z
         .literal("mention_needed")
@@ -1143,6 +1160,9 @@ export const PlanModelOut = z
   .object({
     id: z.string(),
     label: z.string(),
+    contextWindow: z.number().int().optional(),
+    maxOutputTokens: z.number().int().optional(),
+    efforts: z.array(z.enum(BRAIN_EFFORTS)).optional(),
     alias: z.enum(["opus", "sonnet", "haiku"]).optional(),
     tag: z.enum(["cheap", "fast", "smart"]).optional(),
     needs: z.enum(["globalRegion", "paidTraining", "freeTraining"]).optional(),
@@ -1157,6 +1177,9 @@ export const Model = z
     label: z.string(),
     provider: z.string(),
     contextWindow: z.number().int().openapi({ description: "Its context window in tokens." }),
+    efforts: z.array(z.enum(BRAIN_EFFORTS)).optional().openapi({
+      description: "Efforts the workspace endpoint lists, lowest first. An empty list means it takes no effort.",
+    }),
     inputUsdPerMTok: z.number(),
     outputUsdPerMTok: z.number(),
     pick: z.boolean().optional().openapi({
@@ -1173,6 +1196,14 @@ export const Model = z
       .boolean()
       .optional()
       .openapi({ description: "No prices known: its calls cost 0, so a budget can't count money for it." }),
+    estimated: z.boolean().optional().openapi({
+      description:
+        "Listed by the workspace's own key before the catalog has its prices: priced at its family's dearest known rates (else its provider's), so budgets err high. Runs only on that key; Automático never picks it.",
+    }),
+    listedBy: z.array(z.string()).optional().openapi({
+      description:
+        "With `estimated`, on the list of every workspace: the ids of the keys that list it, so a workspace's picker offers it only where it has one.",
+    }),
   })
   .openapi("Model");
 
@@ -1464,8 +1495,8 @@ export const AgentBrain = z
     }),
     effort: BrainEffortSetting.nullable().openapi({ description: "`auto` = per run; null = the CLI's default." }),
     speed: BrainSpeed,
-    contextTokens: ContextLimit.nullable().openapi({
-      description: "The most context it reads, any brain; null = its model's window (the smaller one wins).",
+    contextTokens: z.number().int().nullable().openapi({
+      description: "Its saved token limit, including older values outside the current presets. Null uses the default.",
     }),
     accounts: z.array(MachineAccount).openapi({
       description:
@@ -1505,6 +1536,10 @@ export const AgentBrain = z
     keyId: z.string().nullable().optional().openapi({
       description:
         "On the API: the workspace's key its calls take now (its own, else its provider's), shown chosen in the picker; null with none or on a plan.",
+    }),
+    apiModel: z.string().nullable().optional().openapi({
+      description:
+        "On the API: the agent's stored model (`auto`, a catalog id, or `custom:<credentialId>:<model>`), shown chosen in the picker; null on a plan or for the right hand's personal view.",
     }),
   })
   .openapi("AgentBrain");

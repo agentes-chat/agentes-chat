@@ -94,6 +94,34 @@ describe("what a member's sidebar lists", () => {
     expect(agentRows()).toEqual(["Atlas"]);
   });
 
+  test("owned agents appear as defaults only after preferences load, never over a saved empty list", async () => {
+    for (const empty of [true, false]) {
+      const state = acme("owner");
+      const atlas = state.agents.find((a) => a.id === ATLAS_ID);
+      if (!atlas || !state.me) throw new Error("Missing agent fixture");
+      atlas.ownerUserId = state.me.user.id;
+      const api = createFakeApi(state);
+      let resume = () => {};
+      const delay = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      api.orgs.sidebarView = async () => {
+        await delay;
+        return { agentSort: "workspace", pins: null, favorites: empty ? [] : null };
+      };
+      await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+      await settle(8);
+      const scroll = nav().querySelector(".sidebar__scroll");
+      expect(scroll?.getAttribute("data-pending")).toBe("true");
+      expect(nav().querySelector('[data-section="favorites"]')).toBeNull();
+      resume();
+      await settle(8);
+      expect(scroll?.hasAttribute("data-pending")).toBe(false);
+      expect(!!nav().querySelector('[data-section="favorites"]')).toBe(!empty);
+      cleanup();
+    }
+  });
+
   test("a private agent that wrote them can be a favorite: its row moves to Favoritos and stays there", async () => {
     const state = acme("member");
     state.sidebarView = { agentSort: "workspace", pins: null, favorites: [`agent:${ADA_ID}`] };
@@ -187,7 +215,7 @@ describe("what a member's sidebar lists", () => {
     const ada = within(nav()).getByRole("link", { name: /^Ada/ });
     expect(ada.querySelector(".ac-icon")).toBeNull();
     expect(ada.querySelector(".sidebar__kind")?.textContent).toBe("de João");
-    expect(ada.getAttribute("title")).toStartWith("Ada · de João");
+    expect(ada.querySelector(".sidebar__who")?.getAttribute("data-tip-whole")).toBe("Ada · de João");
   });
 });
 
@@ -261,7 +289,7 @@ describe("bringing agents from another app, where agents are made", () => {
 });
 
 describe("an agent's row", () => {
-  test("compact, one line: its name and its role after it, the role in its title, nothing at the row's end", async () => {
+  test("compact, one line: its name and its role after it, the two said in its tip when cut, nothing at the row's end", async () => {
     const state = withChatPrefs(acme("owner"), { listStyle: "compact" });
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) Object.assign(ada, { role: "Assistente de e-mails e agenda da diretoria", ownerUserId: "u-walter" });
@@ -278,7 +306,9 @@ describe("an agent's row", () => {
       "Assistente de e-mails e agenda da diretoria",
     );
     expect(row?.querySelector(".sidebar__item-role")).toBeNull();
-    expect(row?.getAttribute("title")).toContain("Assistente de e-mails e agenda da diretoria");
+    expect(row?.querySelector(".sidebar__who")?.getAttribute("data-tip-whole")).toBe(
+      "Ada · Assistente de e-mails e agenda da diretoria",
+    );
     // Nothing at the row's end shares the name's line with the role: no lock.
     expect(row?.lastElementChild?.classList.contains("sidebar__who")).toBe(true);
     expect(row?.querySelector(".ac-icon")).toBeNull();

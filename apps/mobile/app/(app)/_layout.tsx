@@ -2,16 +2,19 @@ import { RECENT_PREFETCH, useBoot, usePrefetchRecent, useSendWaiting } from "@ag
 import { errorText } from "@agenteschat/client/lib/errors";
 import { Sheet } from "@lodev09/react-native-true-sheet/navigation/expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { type ComponentRef, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
+import { useCallRings } from "@/features/calls/entry";
+import { HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
 import { AfterLaunch } from "@/features/launch/after-launch";
 import { Lightbox } from "@/features/lightbox/Lightbox";
 import { noteWorkspaceOnScreen } from "@/features/links/on-screen";
 import { LiveActivityWork } from "@/features/live-activity/LiveActivityWork";
+import { NEW_SHEET_DETENTS } from "@/features/new/sheet";
 import { PushFacesWork } from "@/features/push-faces/PushFacesWork";
 import { ShareInbox } from "@/features/share/ShareInbox";
 import { useConnection, useRememberAgentLooks } from "@/features/shared/hooks";
@@ -47,13 +50,19 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 export default function AppLayout() {
   const { colors } = useTheme();
   const org = useOrgGate();
+  // The app's screens, which a held message's menu blurs under it on Android (a picture of them).
+  const screens = useRef<ComponentRef<typeof View>>(null);
   // Signed in, the organization not known yet (the splash or `Entering` covers this) or none (the first run's steps, pushed over this, cover it):
   // the screens need one, so they mount once it's chosen, at the URL the app opened with.
   if (!org.state) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   return (
     <>
-      <AppSheets />
+      <View ref={screens} collapsable={false} style={styles.screens}>
+        <AppSheets />
+      </View>
       <AppWork />
+      {/* A message held still, lifted over the conversation with its reactions and its actions (ADR 0310). */}
+      <HoldMenu behind={screens} />
       {/* A message's pictures and videos, grown out of their tiles over every screen (a sheet that shows messages has
           its own, as it presents over this). Mounted at once (it draws nothing while closed): mounted later, it would
           register after a sheet's own and open pictures behind that sheet. */}
@@ -84,6 +93,8 @@ function AppWork() {
   // The Vault's screens follow changes made anywhere (ADR 0144).
   useVaultEvents();
   useVoiceOutbox();
+  // A call ringing for me while the app is open comes up over whatever is on screen (ADR 0297).
+  useCallRings();
   useAppIconBadge();
   // The app's sounds (ADR 0070): the player and its audio session.
   useSounds();
@@ -149,12 +160,11 @@ function AppSheets() {
     () => ({
       auto: sheet(["auto"]),
       full: sheet([1]),
-      newMessage: sheet([0.66, 1]),
+      newMessage: sheet(NEW_SHEET_DETENTS),
       shareTo: sheet([0.72, 1]),
       switchComputer: sheet([0.8, 1]),
       computerSetup: sheet([0.7, 1]),
       workspaces: sheet([0.76, 1]),
-      wikiNew: sheet([0.55, 1]),
       newChannel: sheet([0.45, 1]),
       fileShare: sheet([0.7, 1]),
     }),
@@ -187,15 +197,20 @@ function AppSheets() {
       <Sheet.Screen name="arrival-photo" options={auto} />
       <Sheet.Screen name="arrival-permissions" options={auto} />
       <Sheet.Screen name="arrival-tour" options={auto} />
-      <Sheet.Screen name="wiki-new" options={o.wikiNew} />
+      {/* Sized to its form, its button in sight: at half the screen its last choice and its button were under the edge. */}
+      <Sheet.Screen name="wiki-new" options={auto} />
       <Sheet.Screen name="new-channel" options={o.newChannel} />
       <Sheet.Screen name="new-chat" options={full} />
       <Sheet.Screen name="file-share" options={o.fileShare} />
       <Sheet.Screen name="code" options={full} />
       <Sheet.Screen name="chart" options={full} />
+      {/* A call (ADR 0297): the whole screen; pulled down, it goes on in the line over the tabs. */}
+      <Sheet.Screen name="call/[callId]" options={full} />
       {/* A section from the iPhone's toolbar (Drive, Agents, Inbox, Connectors): the app's screens again, inside a
           sheet with a stack of its own, the section's first (`(main,sheet)/_layout`: the `(sheet)` copy). */}
       <Sheet.Screen name="(sheet)" options={full} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({ screens: { flex: 1 } });

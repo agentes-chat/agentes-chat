@@ -156,6 +156,10 @@ function unknownTool(
   all: ReadonlyMap<string, ToolDefinition>,
   within: DirectoryRole | null,
 ) {
+  const find = within?.prefix ? directoryName(within.prefix, "find") : ON_DEMAND_FIND;
+  // A use_tool call that named no tool by any key it is read by (`useToolInput`): how to name one.
+  if (within && !name)
+    return `Name the tool in "tool" and give its input in "arguments". Find the exact name with ${find}.`;
   const head = within ? `No ${within.label} tool named "${name}".` : `Unknown tool ${name}`;
   const near = nearNames(name, [...all.keys(), ...shown.filter((t) => roles.has(t)).map((t) => t.name)]);
   const via = (exact: string) => {
@@ -166,9 +170,38 @@ function unknownTool(
   const end = within ? "" : ".";
   if (near.length === 1) return `${head}${end} The exact name is ${near[0]}${via(near[0] as string)}.`;
   if (near.length > 1) return `${head}${end} Exact names close to it: ${near.join(", ")}.`;
-  return within
-    ? `${head} Find the exact name with ${within.prefix ? directoryName(within.prefix, "find") : ON_DEMAND_FIND}.`
-    : head;
+  return within ? `${head} Find the exact name with ${find}.` : head;
+}
+
+/** The keys a `use_tool` call names its tool by: ours first, then how models spell it when they guess. */
+const TOOL_KEYS = ["tool", "ToolName", "toolName", "tool_name", "name"] as const;
+/** The keys a `use_tool` call gives the tool's input by, the same way. */
+const ARGUMENT_KEYS = ["arguments", "Arguments", "args", "input", "parameters"] as const;
+
+const objectOf = (value: unknown): Record<string, unknown> | null => {
+  if (typeof value === "string" && value.trim().startsWith("{")) {
+    try {
+      return objectOf(JSON.parse(value));
+    } catch {
+      return null;
+    }
+  }
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+};
+
+/**
+ * The tool a `use_tool` call names and its input. Models don't all spell the schema's keys (`{"ToolName": …,
+ * "Arguments": {…}}`), nor give the input as an object (a JSON string of one): read as the call meant it, never as a
+ * tool named "".
+ */
+export function useToolInput(input: Record<string, unknown>): { named: string; args: Record<string, unknown> } {
+  const key = TOOL_KEYS.find((k) => typeof input[k] === "string" && (input[k] as string).trim());
+  const named = key ? (input[key] as string).trim() : "";
+  for (const k of ARGUMENT_KEYS) {
+    const args = objectOf(input[k]);
+    if (args) return { named, args };
+  }
+  return { named, args: {} };
 }
 
 /**
@@ -197,14 +230,13 @@ export function resolveCall<C extends { name: string; input: Record<string, unkn
       return { call: listed.name === current.name ? current : { ...current, name: listed.name }, find: listed };
     }
     if (hop === 3) break;
-    const named = typeof current.input.tool === "string" ? current.input.tool : "";
+    const { named, args } = useToolInput(current.input);
     const spelled = spellings(role, named);
-    const args = current.input.arguments;
     current = {
       ...current,
       // The directory's own first, then any tool by those names: one the agent may not use is refused as itself.
       name: resolveDirectoryTool(role, named)?.name ?? spelled.find((n) => all.has(n)) ?? (spelled[0] as string),
-      input: args && typeof args === "object" && !Array.isArray(args) ? (args as Record<string, unknown>) : {},
+      input: args,
     };
     within = role;
   }
@@ -238,7 +270,7 @@ function directoryTools(
   const owner = tools[0]?.ownerUserId ? { ownerUserId: tools[0].ownerUserId } : {};
   const find: ToolDefinition = {
     name: `${prefix}_find_tools`,
-    description: `Find ${label} tools (${tools.length} in all${areas.length ? `, about: ${areas.join(", ")}` : ""}) by what you need to do. Returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then call one with \`${prefix}_use_tool\`.`,
+    description: `Find ${label} tools (${tools.length} in all${areas.length ? `, about: ${areas.join(", ")}` : ""}) by what you need to do. Returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then run one with \`${prefix}_use_tool\` ({"tool": its name, "arguments": its input}).`,
     inputSchema: {
       type: "object",
       properties: {
@@ -376,8 +408,8 @@ export function toolGroupKey(tool: Pick<ToolDefinition, "scope" | "connectionId"
 
 /**
  * Groups every run gets as they are: the conversation, memory and skills
- * (the prompt points at them), and reading the wiki (its index is in the
- * prompt). Everything else is loaded when the run needs it.
+ * (the prompt points at them), and reading and searching wiki pages. The
+ * prompt carries the visible index, so browsing more titles loads on demand.
  */
 export const CORE_GROUPS: ReadonlySet<string> = new Set(["", "context", "memory", "skills"]);
 /** `vault_list` too (ADR 0144): an agent looks in the Vault before it asks a person for a password, a key or an address. */
@@ -411,6 +443,7 @@ export const RARE_TOOLS: ReadonlySet<string> = new Set([
   "update_skill_from_source",
   "create_skill",
   "read_conversation",
+  "read_call_transcript",
   "send_feedback",
   "offer_feedback",
 ]);
@@ -422,8 +455,11 @@ const RARE_GROUP = "more";
  */
 export const DASHBOARD_TOOLS: ReadonlySet<string> = new Set([
   "list_dashboards",
+  "read_widget",
   "create_dashboard",
   "create_widget",
+  "edit_widget",
+  "refresh_widget",
   "share_dashboard",
 ]);
 const DASHBOARD_GROUP = "dashboards";
@@ -476,7 +512,7 @@ const GROUP_LABELS: Record<string, string> = {
   issues: "Issues",
   calendar: "Calendar",
   schedule: "Schedule, reminders and routines",
-  wiki: "Organization wiki (writing)",
+  wiki: "Organization wiki",
   sandbox: "Computer and code",
   browser: "Browser",
   setup:
@@ -550,7 +586,7 @@ function onDemandTools(
     name: ON_DEMAND_FIND,
     description: every
       ? `Search all your tools${every.length ? ` (the conversation's and ${every.join(", ")})` : ""} by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Call one directly, or with \`${ON_DEMAND_USE}\`. It also tells which tools you aren't allowed to use yet and how to ask for them. Search before saying you can't do something.`
-      : `More tools you have, loaded when you need them: ${areas.join(", ")}. Find them by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then call one with \`${ON_DEMAND_USE}\`. It also tells which tools you aren't allowed to use yet and how to ask for them. Search before saying you can't do something.`,
+      : `More tools you have, loaded when you need them: ${areas.join(", ")}. Find them by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then run one with \`${ON_DEMAND_USE}\` ({"tool": its name, "arguments": its input}). It also tells which tools you aren't allowed to use yet and how to ask for them. Search before saying you can't do something.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -674,7 +710,7 @@ export function compactSchema(schema: JsonSchema) {
 /** How a person gets a connector the agent lacks, with the place in the app. */
 export const HOW_TO_GET: Record<MissingConnector["state"], (label: string) => string> = {
   not_connected: (label) =>
-    `Not connected in this workspace: an admin connects it in ${place("connectors_browse")}, under ${label}.`,
+    `Not connected in this workspace: an admin connects it in ${place("app_store")}, under ${label}.`,
   not_given: () =>
     `Connected in this workspace but not given to you: an admin gives you access on your page, in ${place("agent_access")}.`,
   unavailable: () => "Not available on this installation: whoever runs the installation has to turn it on first.",
@@ -756,7 +792,10 @@ function findTools(
         ? `- ${t.name} (already in your tool list: call it directly): ${cutText(t.description, 300)}${listedInput(t)}`
         : `- ${t.name}${t.alwaysApproved ? " (always approved: runs without asking)" : sensitive(t) ? " (asks a person's approval; its input includes why)" : ""}: ${cutText(t.description, 300)}\n  input: ${compactSchema(t.inputSchema)}`,
     );
-    parts.push(`${label} tools for "${query}" (call one with ${useName}):\n${lines.join("\n")}`);
+    // The exact call: a CLI with a `use_tool` of its own (Grok Build) takes a bare "use_tool" for its own.
+    parts.push(
+      `${label} tools for "${query}" (run one with ${useName}: {"tool": "<its name>", "arguments": {…}}):\n${lines.join("\n")}`,
+    );
   }
   // What it does in one sentence, never its input: nothing here is a way to call it.
   const named = (t: ToolDefinition) => `- ${t.name}: ${oneLine(t.description.split(/(?<=[.!?])\s/)[0] ?? "", 200)}`;
@@ -847,6 +886,10 @@ export const HAND_OVER_STEP = handOverStep();
 export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], personal = false): string[] {
   const out: string[] = [];
   if (names.has("web_search")) out.push("the web: `web_search` to search it, `web_fetch` to read any public page");
+  if (names.has("personal_browser"))
+    out.push(
+      "the person's own signed-in browser (personal_browser), only when they ask to use it or a tab they shared",
+    );
   if (names.has("browser_open") || names.has("browser_do"))
     out.push(
       "your browser (`browser_*`): any website or web app, search engines included, used as a person would, signed in to their account with their help (a service with no connector but a web version)",

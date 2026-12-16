@@ -162,7 +162,7 @@ export function DocToolbar(props: DocToolbarProps) {
   return (
     <div
       ref={bar}
-      className="sheet-tools lf-doc__tools"
+      className="sheet-tools lf-doc__tools ac-rings-inside"
       data-sides={sides}
       role="toolbar"
       aria-label={t("live.doc.toolbar")}
