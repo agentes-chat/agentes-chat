@@ -666,6 +666,7 @@ const STUB_ICONS: Partial<Record<RequestKind, IconName>> = {
   proposal: "bulb",
   agent: "agent",
   code: "code",
+  event: "calendar",
 };
 
 function RequestStub({

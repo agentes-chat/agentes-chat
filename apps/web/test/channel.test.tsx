@@ -3,8 +3,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import type { Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState, withChatPrefs } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedDm, seedState, withChatPrefs } from "./fake-api";
 import { moreItems, openChannelSettings, pickMore, renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -772,6 +773,44 @@ describe("Canal: requests over the composer", () => {
     } finally {
       undo();
     }
+  });
+
+  test("on: an agent's event proposal waiting for me docks too, its message keeping a stub", async () => {
+    const state = docking();
+    const day = NOW.getTime() + 86_400_000;
+    const proposal: Message = {
+      id: "m-cal",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: ADA_ID },
+      body: "Event proposal: Revisão do PR",
+      mentionedAgentIds: [],
+      agentRunId: "r-cal",
+      meta: {
+        bodyCode: "calendar_proposal",
+        bodyParams: { title: "Revisão do PR" },
+        calendarProposalId: "p-cal",
+        calendarProposal: {
+          id: "p-cal",
+          agentId: ADA_ID,
+          requesterUserId: "u-walter",
+          title: "Revisão do PR",
+          start: new Date(day).toISOString(),
+          end: new Date(day + 1_800_000).toISOString(),
+          participants: [],
+          note: null,
+          status: "pending",
+        },
+      },
+      createdAt: NOW.toISOString(),
+    };
+    state.messages.push(proposal);
+    await open(state);
+    await settle(2);
+    const card = document.querySelector('.rq[data-ask-kind="event"]') as HTMLElement;
+    expect(card.closest(".rq-dock")).not.toBeNull();
+    const stub = [...document.querySelectorAll(".rq-stub")].find((s) => s.textContent?.includes("Revisão do PR"));
+    expect(stub?.closest("article")).not.toBeNull();
   });
 
   test("on: the stub says what waits, the request's own words as text (no markup of theirs reaches it)", async () => {
