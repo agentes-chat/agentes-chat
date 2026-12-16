@@ -48,7 +48,6 @@ import { sectionName, useSectionOrder } from "./SidebarOrder";
 export const SIDEBAR_TOOLS = {
   // The inbox: what waits on me, what is new and what I decided, in one place.
   waiting: { to: "/org/$orgId/notifications", icon: "inbox" },
-  proposals: { to: "/org/$orgId/proposals", icon: "bulb" },
   threads: { to: "/org/$orgId/threads", icon: "thread" },
   issues: { to: "/org/$orgId/issues", icon: "issues" },
   projects: { to: "/org/$orgId/projects", icon: "layers" },
@@ -188,7 +187,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
   }, [open, refetch]);
   const options = (id: SidebarItem): SegmentedOption<SidebarPlace>[] => [
     { value: "always", label: t("shell.sidebarSetup.always") },
-    { value: "more", label: t("shell.sidebarSetup.more") },
+    { value: "more", label: id === "routines" ? t("calendar.title") : t("shell.sidebarSetup.more") },
     ...(SIDEBAR_COUNTED.includes(id)
       ? [{ value: "auto" as const, label: t("shell.sidebarSetup.auto"), title: t("shell.sidebarSetup.autoHint") }]
       : []),
@@ -198,7 +197,6 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={t("shell.customizeSidebar")}
-      description={t("shell.sidebarSetup.description")}
       closeLabel={t("common.close")}
     >
       <DialogBody>
@@ -249,7 +247,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
               <h3 className="sidebar-setup__heading">{t("shell.sidebarSetup.order")}</h3>
               <button
                 type="button"
-                className="ac-link ac-link--muted small"
+                className="ac-link ac-link--muted"
                 disabled={sameOrder(sections.order, sidebarSections(personal))}
                 onClick={() => sections.put([...sidebarSections(personal)])}
               >

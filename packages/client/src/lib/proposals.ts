@@ -1,5 +1,7 @@
+import { listParts } from "@agenteschat/i18n/format";
 import type { TFunction } from "i18next";
 import type { Memory, MemoryUpdate, OrgSummary, Proposal, ProposalAccessLine, ProposalSettingLine } from "../api/types";
+import { levelWord } from "./access-levels";
 import { effortLevel } from "./brain-advanced";
 import { formatTime, formatUsd, joinNames } from "./format";
 import { agentGrammar } from "./grammar";
@@ -109,11 +111,26 @@ export function proposalSections(rows: Proposal[]): ProposalSection[] {
   ];
 }
 
-/** An app on an access row in the person's language: a built-in scope translated, a connection by its name. */
-export const appLabel = (t: TFunction, line: ProposalAccessLine) =>
-  line.id.startsWith("connector:")
-    ? line.label
-    : scopeText(t, { id: line.id, label: line.label, description: "", sensitive: false }).label;
+/**
+ * An app on an access row in the person's language: a built-in scope translated, a connection by its name and, turned
+ * on at a level, that level ("Stripe · Ler").
+ */
+const AREA_LINE = "area:";
+
+export const appLabel = (t: TFunction, line: ProposalAccessLine) => {
+  const level = line.tools?.length
+    ? ` · ${t("access.level.custom")}`
+    : line.on && line.level
+      ? ` · ${t(`access.level.${levelWord(line.id.slice(AREA_LINE.length), line.level)}`)}`
+      : "";
+  if (line.id.startsWith("connector:")) return `${line.label}${level}`;
+  // A built-in area at a level ("Drive · Ler"), named as its Access tab names it.
+  if (line.id.startsWith(AREA_LINE)) {
+    const area = line.id.slice(AREA_LINE.length);
+    return `${(t as unknown as (k: string, o: { defaultValue: string }) => string)(`access.area.${area}`, { defaultValue: line.label })}${level}`;
+  }
+  return scopeText(t, { id: line.id, label: line.label, description: "", sensitive: false }).label;
+};
 
 /** What one proposal changes, after "propõe ·": "instruções da Ada", "função do Theo", "contexto da Acme". */
 export function proposalTarget(
@@ -270,13 +287,82 @@ const CHANGED_KEY = {
   skill: "agentActions.skill.updated",
 } as const;
 
-/** "Changed the instructions of <b>Ada</b>": a made change in the words of the agent's other receipts. */
-export function changedSentence(t: TFunction, p: Pick<Proposal, "target">, agentName: (id: string) => string): string {
-  const name = p.target.type === "skill" ? p.target.name : "";
-  return (t as unknown as (key: string, values: Record<string, string>) => string)(CHANGED_KEY[p.target.type], {
-    agentName: p.target.type === "org_context" ? "" : agentName(p.target.agentId),
-    name,
-  });
+/**
+ * Where one change in a conversation stands (ADR 0219): made or put back; still weighed by the agent's review, or
+ * waiting for an admin; left out; waiting for the viewer's click (`applicable`); or overtaken by a newer text.
+ */
+export type ChangeState = "made" | "undone" | "waiting" | "leftOut" | "ask" | "stale";
+
+export function changeState(p: Pick<Proposal, "status" | "stale" | "applicable">): ChangeState {
+  if (p.applicable) return "ask";
+  if (p.stale) return "stale";
+  if (p.status === "undone") return "undone";
+  if (p.status === "accepted") return "made";
+  if (p.status === "refused") return "leftOut";
+  return "waiting";
+}
+
+/** How a change's sentence reads: made, as the agent's receipt says it; proposed; or asked of the viewer. */
+export type ChangeMode = "made" | "proposed" | "ask";
+
+const KIND_WORD = {
+  agent_instructions: "Instructions",
+  agent_role: "Role",
+  agent_access: "Apps",
+  agent_settings: "Settings",
+  org_context: "Context",
+  skill: "Skill",
+} as const;
+
+/**
+ * Names in a sentence whose key bolds one (`<b>{{agentName}}</b>`), each bold on its own: the words between them close
+ * and open the key's `<b>` ("<b>Ada</b> and <b>Atlas</b>").
+ */
+const boldList = (locale: string, names: readonly string[]) =>
+  listParts(locale, names)
+    .map((part) => (part.type === "element" ? part.value : `</b>${part.value}<b>`))
+    .join("");
+
+/**
+ * A change's sentence in a conversation, in the agent's words (ADR 0092 §5), `<b>` marking each name: made, as its
+ * receipt says it ("Changed the instructions of <b>Ada</b> and <b>Atlas</b>"); not made, "Proposed changing the role of
+ * <b>Ada</b>"; for the viewer to make, "Should I fix the skill <b>reports</b>?" (deleting agents: "Should I delete
+ * <b>Ada</b> for good?"). Rows of different kinds say "changes for <b>Ada</b>".
+ */
+export function changeSentence(
+  t: TFunction,
+  locale: string,
+  rows: readonly Pick<Proposal, "target" | "settings">[],
+  agentName: (id: string) => string,
+  mode: ChangeMode,
+): string {
+  const tt = t as unknown as (key: string, values: Record<string, string>) => string;
+  const kinds = new Set(rows.map((p) => p.target.type));
+  const [first] = rows;
+  if (!first) return "";
+  const agents = [...new Set(rows.flatMap((p) => (p.target.type === "org_context" ? [] : [p.target.agentId])))];
+  const skills = [...new Set(rows.flatMap((p) => (p.target.type === "skill" ? [p.target.name] : [])))];
+  const values = { agentName: boldList(locale, agents.map(agentName)), name: boldList(locale, skills) };
+  if (kinds.size > 1) return tt(`proposals.line.${mode}Changes`, values);
+  if (mode === "ask" && removalOf([...rows]) === "delete") return tt("proposals.line.askDelete", values);
+  if (mode === "made") return tt(CHANGED_KEY[first.target.type], values);
+  return tt(`proposals.line.${mode}${KIND_WORD[first.target.type]}`, values);
+}
+
+/**
+ * What a text change says now, for its sentence's short form: the lines it adds, past any heading and without their
+ * list marks, as one paragraph; when it only takes lines out, those (`gone`). Null when nothing changed.
+ */
+export function addedWords(lines: readonly ChangedLine[] | undefined): { text: string; gone: boolean } | null {
+  const words = (kind: ChangedLine["kind"]) =>
+    (lines ?? [])
+      .filter((l) => l.kind === kind && !l.text.trim().startsWith("#"))
+      .map((l) => l.text.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, ""))
+      .join(" ");
+  const added = words("add");
+  if (added) return { text: added, gone: false };
+  const removed = words("del");
+  return removed ? { text: removed, gone: true } : null;
 }
 
 const TITLE_KEY = {
@@ -368,6 +454,22 @@ export function settingLineText(
       // The server stores its department's name: the card shows it as it is.
       case "group":
         return typeof v === "string" ? v : t("rightHand.value.none");
+      case "handle":
+        return typeof v === "string" && v ? `@${v}` : t("rightHand.value.none");
+      case "owner_role": {
+        const o = (v ?? {}) as { userId?: string | null; roleId?: string | null };
+        if (o.roleId) return names.role(o.roleId) ?? label ?? t("rightHand.value.none");
+        return (o.userId ? names.person(o.userId) : undefined) ?? t("rightHand.value.none");
+      }
+      case "editors": {
+        const e = (v ?? {}) as { userIds?: string[]; roleIds?: string[] };
+        const roles = (e.roleIds ?? []).map((id) => names.role(id)).filter((r): r is string => Boolean(r));
+        const people = (e.userIds ?? []).map((id) => names.person(id)).filter((p): p is string => Boolean(p));
+        return [...roles, ...people].join(", ") || t("rightHand.value.ownerOnly");
+      }
+      case "media_replies":
+      case "learns_skills":
+        return v === true ? t("rightHand.value.skillOn") : t("rightHand.value.skillOff");
       case "archive":
         return v === true ? t("rightHand.value.archived") : t("rightHand.value.active");
       case "delete":

@@ -18,12 +18,16 @@ import {
 import {
   type AccessLine,
   accessInputOf,
+  accessLevelNote,
   appHeldBy,
   grantsHash,
-  hasApp,
+  lineHolds,
+  lineNarrows,
   replaceableGrants,
   setAgentAccess,
+  undoneLine,
   withAccessLines,
+  withBefore,
 } from "../access";
 import { noteOnMessage, publishMessageActions, UNDO_WINDOW_MS } from "../agent-actions";
 import { type AgentDeletionDeps, deleteAgent } from "../agent-deletion";
@@ -436,9 +440,13 @@ export async function proposalsWaitingFor(db: Database, actorId: string, orgId: 
 const isAgentSetting = (p: Pick<Proposal, "target">) =>
   p.target === "agent_role" || p.target === "agent_access" || p.target === "skill" || p.target === "agent_settings";
 
+/** A row that brings its archived agent back (`archive` to false). */
+const unarchives = (p: Pick<Proposal, "settings">) =>
+  (p.settings ?? []).some((l) => l.field === "archive" && l.to === false);
+
 /** The agent's owner decides it too: its instructions, or access that only goes away. */
 export const ownerDecides = (p: Pick<Proposal, "target" | "access">) =>
-  p.target === "agent_instructions" || (p.target === "agent_access" && !p.access?.some((l) => l.on));
+  p.target === "agent_instructions" || (p.target === "agent_access" && (p.access ?? []).every(lineNarrows));
 
 /**
  * Who edits the agent decides it (`editsAgent`, ADR 0085 addendum of 2026-11-17): its role, and a settings row of the
@@ -762,7 +770,7 @@ export async function decideProposal(
             .where(
               and(
                 eq(agents.id, p.agentId),
-                deletes(p) ? undefined : isNull(agents.archivedAt),
+                deletes(p) || unarchives(p) ? undefined : isNull(agents.archivedAt),
                 isNull(agents.deletedAt),
               ),
             )
@@ -1132,7 +1140,7 @@ function changeLine(p: ProposedChange) {
       .join(", ")}`;
   if (p.target === "skill") return `skill ${p.access?.[0]?.label ?? ""}: ${lines("+")}`.trim();
   if (p.target === "agent_access")
-    return `access: ${(p.access ?? []).map((l) => `${l.label} ${l.on ? "on" : "off"}`).join(", ")}`;
+    return `access: ${(p.access ?? []).map((l) => `${l.label} ${l.on ? "on" : "off"}${accessLevelNote(l)}`).join(", ")}`;
   return lines("+") || (lines("-") ? `removing "${lines("-")}"` : "");
 }
 
@@ -1512,13 +1520,14 @@ export async function proposeChange(
       }
       const grants = await replaceableGrants(db, orgId, id);
       const changing = lines.filter((l) => {
-        const same = hasApp(grants, l.id, !l.on) === l.on;
-        if (same) skipped.push(`${who} already has ${l.label} ${l.on ? "on" : "off"}.`);
+        const same = lineHolds(grants, l);
+        if (same) skipped.push(`${who} already has ${l.label} ${l.on ? "on" : "off"}${accessLevelNote(l)}.`);
         return !same;
       });
       const after = withAccessLines(grants, changing);
       const kept = changing.filter((l) => {
-        const via = l.on ? null : appHeldBy(after, l.id);
+        // While every tool is on, read only changes nothing, as off does nothing; a tool turned off still is.
+        const via = (l.on && !l.scopes) || l.tools?.some((t) => !t.on) ? null : appHeldBy(after, l.id);
         if (via)
           skipped.push(
             `${who} would keep ${l.label} through ${via === ALL_TOOLS ? "every tool being on" : via}: that is changed on its Access tab.`,
@@ -1533,7 +1542,7 @@ export async function proposeChange(
           baseHash: grantsHash(grants),
           proposedText: "",
           diff: "",
-          access: kept,
+          access: kept.map((l) => withBefore(grants, l)),
         });
     }
   }
@@ -1591,7 +1600,8 @@ export async function proposeSettings(
     [...new Set(input.targets.map((t) => t.agentId))],
     input.agentId,
     input.requesterId,
-    input.targets.every((t) => t.lines.every((l) => l.field === "delete")),
+    // Deleting for good, or bringing back from the archive, names an archived agent.
+    input.targets.every((t) => t.lines.every((l) => l.field === "delete" || (l.field === "archive" && l.to === false))),
   );
   const rows: (typeof contextProposals.$inferInsert)[] = [];
   const skipped: string[] = [];
@@ -1777,11 +1787,8 @@ export async function undoProposal(
       } else if (p.target === "agent_access") {
         const grants = await replaceableGrants(as, orgId, agent.id);
         const lines = p.access ?? [];
-        if (lines.some((l) => hasApp(grants, l.id, !l.on) !== l.on)) throw changed();
-        const back = withAccessLines(
-          grants,
-          lines.map((l) => ({ ...l, on: !l.on })),
-        );
+        if (lines.some((l) => !lineHolds(grants, l))) throw changed();
+        const back = withAccessLines(grants, lines.map(undoneLine));
         await setAgentAccess(as, actorId, orgId, agent.id, accessInputOf(back));
       } else {
         // A settings row: each line back to its `from`, as its receipt's Desfazer does.

@@ -80,7 +80,8 @@ async function conversationScope(db: Executor, run: Pick<OutsideRun, "orgId" | "
 
 /**
  * Whether the run's conversation holds words neither `person` typed (`ownTyped`) nor `agentId` wrote: a colleague's,
- * another agent's, an app's or a relayed message. They are in the agent's context, so a change made in that turn may
+ * another agent's, an app's or a relayed message. The agent's own `send_dm` posts (`meta.agentDm`, `meta.surfaceRelay`)
+ * carry what someone else asked it to pass on, so they count as others' words. They are in the agent's context, so a change made in that turn may
  * be theirs rather than the person's (ADR 0092 §5).
  */
 export async function conversationHasOthers(
@@ -98,7 +99,8 @@ export async function conversationHasOthers(
       and(
         scope.where,
         sql`not coalesce((${messages.authorUserId} = ${person} and ${ownTypedSql()})
-          or (${messages.authorType} = 'agent' and ${messages.authorAgentId} = ${agentId}), false)`,
+          or (${messages.authorType} = 'agent' and ${messages.authorAgentId} = ${agentId}
+            and not ${messages.meta} ? 'agentDm' and not ${messages.meta} ? 'surfaceRelay'), false)`,
       ),
     )
     .limit(1);
@@ -112,9 +114,9 @@ export interface OutsideMemo {
 
 /**
  * Whether a run read content from outside the org (ADR 0117): its computer brain fetched the web itself, one of its
- * tool results came from outside (the gateway's `outside` mark), its prompt holds connected servers' own instructions
- * (`Transcript.readServerNotes`), or its conversation already relays outside content
- * (`conversationReadOutside`). What such a run posts carries `meta.readOutside`, so the next agent reads it as
+ * tool results came from outside (the gateway's `outside` mark), or its conversation already relays outside content
+ * (`conversationReadOutside`). A connected server's own instructions in its prompt don't count: like its tools'
+ * descriptions, they come with a connection the team chose, and every run of an agent with one would count. What such a run posts carries `meta.readOutside`, so the next agent reads it as
  * relayed and memory built from it stays low trust. It never stops, asks or refuses anything by itself. Once true it
  * stays true, so it is remembered per run (`caches.readOutsideRuns`); `memo` keeps the conversation's answer for the
  * rest of a run.
@@ -136,11 +138,10 @@ export async function runReadOutside(
   return read;
 }
 
-/** What the run read itself, its conversation aside: its own calls, and servers' instructions in its prompt. */
+/** What the run read itself, its conversation aside: its own calls. */
 async function readOutsideItself(db: Executor, run: OutsideRun): Promise<boolean> {
   const tried = run.transcript?.harnessTried;
   return (
-    run.transcript?.readServerNotes === true ||
     (Array.isArray(tried) && tried.some((l) => typeof l === "string" && HARNESS_OUTSIDE.test(l))) ||
     stepReadOutside(db, run)
   );
@@ -192,7 +193,7 @@ async function outsideRun(db: Executor, orgId: string, runId: string) {
       orgId: agentRuns.orgId,
       triggerMessageId: agentRuns.triggerMessageId,
       background: agentRuns.background,
-      transcript: transcriptKeys("steeredBy", "harnessTried", "readServerNotes"),
+      transcript: transcriptKeys("steeredBy", "harnessTried"),
     })
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
