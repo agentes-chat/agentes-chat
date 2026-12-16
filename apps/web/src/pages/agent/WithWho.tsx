@@ -137,7 +137,7 @@ export function WithWho() {
         open={open === "audience"}
         onClose={() => setOpen(null)}
         title={t("audience.title", g)}
-        fields={["audience"]}
+        fields={["audience", "dmAudience"]}
       >
         <AudienceEditor layout="rows" />
       </EditDialog>

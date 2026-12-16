@@ -1705,6 +1705,7 @@ function agentPatchOf(input: Partial<AgentInput>, agent: Agent): Partial<Agent> 
   if (input.model !== undefined) patch.model = input.model;
   if (input.ownerUserId !== undefined) patch.ownerUserId = input.ownerUserId;
   if (input.audience !== undefined) patch.audience = input.audience;
+  if (input.dmAudience !== undefined) patch.dmAudience = input.dmAudience;
   if (input.editors !== undefined) patch.editors = input.editors;
   if (input.appearance !== undefined) patch.appearance = { ...agent.appearance, ...input.appearance };
   if (input.mediaReplies !== undefined) patch.mediaReplies = input.mediaReplies;
@@ -1734,6 +1735,7 @@ export function useUpdateAgent(orgId: string, agentId: string) {
         ...d,
         ...(input.model !== undefined ? { model: input.model } : {}),
         ...(input.ownerUserId !== undefined ? { ownerUserId: input.ownerUserId } : {}),
+        ...(input.dmAudience !== undefined ? { dmAudience: input.dmAudience } : {}),
       })),
     ]),
     onSuccess: (saved) => {
@@ -1741,9 +1743,21 @@ export function useUpdateAgent(orgId: string, agentId: string) {
       qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
         list?.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)),
       );
-      const { name, handle, role, instructions, model, ownerUserId } = saved;
+      const { name, handle, role, instructions, model, ownerUserId, dmAudience, dmAudienceAllows } = saved;
       qc.setQueryData<AgentDetail>(keys.agentDetail(orgId, agentId), (d) =>
-        d ? { ...d, name, handle, role, instructions, model, ownerUserId } : d,
+        d
+          ? {
+              ...d,
+              name,
+              handle,
+              role,
+              instructions,
+              model,
+              ownerUserId,
+              ...(dmAudience !== undefined ? { dmAudience } : {}),
+              ...(dmAudienceAllows !== undefined ? { dmAudienceAllows } : {}),
+            }
+          : d,
       );
       agentChanged(qc, orgId, agentId);
     },
