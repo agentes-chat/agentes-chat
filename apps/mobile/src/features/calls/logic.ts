@@ -281,6 +281,17 @@ export function captionsAfter(lines: readonly CaptionLine[], caption: Caption, n
 /** A call's running time as a clock: "4:07", "1:02:09". */
 export const callClock = (ms: number) => videoClock(ms / 1000);
 
+/** A dropped call's look on its tiles: the loader while it reconnects, a mark once it gave up, nothing otherwise. */
+export const callDropOf = (status: string): "trying" | "lost" | undefined =>
+  status === "reconnecting" ? "trying" : status === "lost" ? "lost" : undefined;
+
+/**
+ * What the line over the tabs and the stage's title say instead of the clock: a dropped call never reads as one going
+ * on as usual. The words' key, or null for the clock.
+ */
+export const callDropWords = (status: string): "call.drop.title" | "call.drop.lost" | null =>
+  status === "reconnecting" ? "call.drop.title" : status === "lost" ? "call.drop.lost" : null;
+
 /** Minutes a call lasted, at least one. */
 export const callMinutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));
 
@@ -336,7 +347,7 @@ export function callRecapOf(meta: unknown): CallRecapCard | null {
       return text ? [{ title: str(o.title, 200) ?? "", text, atMs: typeof o.atMs === "number" ? o.atMs : null }] : [];
     }),
     words: typeof c.words === "number" ? c.words : 0,
-    state: c.state === "tasks_made" ? "tasks_made" : "posted",
+    state: c.state === "writing" || c.state === "tasks_made" || c.state === "failed" ? c.state : "posted",
   };
 }
 

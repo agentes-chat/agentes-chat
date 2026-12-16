@@ -24,6 +24,7 @@ export { Chip, type ChipProps } from "./Chip";
 export { CodeInput, type CodeInputProps } from "./CodeInput";
 export { CodeWords } from "./CodeWords";
 export {
+  COMPOSER_FILE_RADIUS,
   Composer,
   type ComposerMentionState,
   type ComposerProps,
@@ -44,6 +45,7 @@ export {
   EventPillUnderName,
 } from "./EventPill";
 export { CLICK_IN, FADE_IN, FADE_OUT, RISE_IN } from "./entrances";
+export { FacePile } from "./FacePile";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export {
   besideFold,

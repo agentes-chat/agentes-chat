@@ -22,7 +22,15 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } from "@agenteschat/live";
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
-import { bundle, installedStudio, largerStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import {
+  bundle,
+  installedStudio,
+  installedVideo,
+  largerStudio,
+  packageStory,
+  studioApps,
+  studioVideo,
+} from "../../web/stories/chat/agent-package";
 import { views as landscapes, report } from "../../web/stories/chat/album";
 import { dailySummary } from "../../web/stories/chat/daily-summary";
 import { channelEvents } from "../../web/stories/chat/events";
@@ -1595,6 +1603,21 @@ const callsWorld: World = {
   },
 };
 
+/**
+ * The calls' world with its recap card in another state, the items not written yet. A card writing ends now (the
+ * clock's): one writing long after its call reads as failed.
+ */
+const recapAs = (state: "writing" | "failed"): World => ({
+  ...callsWorld,
+  state: (st) => {
+    const s = callsWorld.state?.(st) ?? st;
+    const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as Record<string, unknown> | undefined;
+    const endedAt = state === "writing" ? new Date().toISOString() : ago(3);
+    if (card) Object.assign(card, { state, endedAt, actionItems: [], decisions: [], sections: [] });
+    return s;
+  },
+});
+
 const publishedFile = (expiresAt: string | null): World => ({
   signedIn: true,
   state: team,
@@ -1697,7 +1720,7 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
-  // On the stage, held while it reconnects: the room's members stay, and the header shows no clock that ticks.
+  // On the stage, connected: the clock reads six minutes from the start, drawn once for the picture.
   "call-stage": {
     ...callsWorld,
     state: (state) => {
@@ -1742,7 +1765,8 @@ export const WORLDS: Record<string, World> = {
         channelId: ENG_ID,
         me: "u:u-walter",
         startedAt: now - 6 * 60_000,
-        status: "reconnecting",
+        status: "connected",
+        droppedAt: null,
         end: null,
         members: [
           { identity: "u:u-walter", speaking: false, mic: true, camera: false, attributes: {} },
@@ -1772,6 +1796,9 @@ export const WORLDS: Record<string, World> = {
       return s;
     },
   },
+  // The recap's card the moment its call ended (writing), and one its job gave up on: the transcript a tap away.
+  "calls-recap-writing": recapAs("writing"),
+  "calls-recap-failed": recapAs("failed"),
   "agent-status": statusWorld,
   "group-faces": { signedIn: true, state: (state) => groupFaces(state) },
   grouped: { signedIn: true, state: groupedMessages },
@@ -1789,6 +1816,8 @@ export const WORLDS: Record<string, World> = {
   "package-large": { signedIn: true, ...packageStory(largerStudio) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },
   "package-installed": { signedIn: true, ...packageStory(installedStudio) },
+  "package-plugin": { signedIn: true, ...packageStory(studioVideo) },
+  "package-plugin-installed": { signedIn: true, ...packageStory(installedVideo) },
   "published-file": publishedFile("2027-04-05T15:00:00.000Z"),
   "published-until-revoked": publishedFile(null),
   /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */
