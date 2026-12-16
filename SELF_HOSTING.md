@@ -1559,9 +1559,9 @@ with its browser, files and a terminal, that you watch live and take control of 
   curl -fsSL https://chat.example.com/api/machines/install.sh | sudo sh -s -- --requirements desktop
   ```
 
-  A runner that finds them missing installs them itself where it can (system mode's runner is root, or
-  `sudo` asks no password): the computer's page in **Settings › Devices** says **Installing** meanwhile,
-  and otherwise shows that command to copy. Within a minute of their install the computer tells your
+  A runner in system mode (`--system`, which runs as root) that finds them missing installs them itself:
+  the computer's page in **Settings › Devices** says **Installing** meanwhile. Any other runner never
+  installs system packages by itself; its page shows that command to copy. Within a minute of their install the computer tells your
   server, and the agent's page shows its screen. `--no-desktop` installs none and turns the desktop tool
   off, which also keeps the runner from installing them (`agentes-runner tools enable desktop` turns it
   on later).

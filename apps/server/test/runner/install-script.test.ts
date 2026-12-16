@@ -708,16 +708,25 @@ test.skipIf(process.platform === "win32")(
 test.skipIf(process.platform === "win32")(
   "install.sh --system: the agents' screens by default, none with --no-desktop",
   () => {
+    const isolation = "apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends nftables iproute2 acl";
+    // By default the screens go in a call of their own, after the isolation's, whose failure only warns.
     const pc = rootX64();
     const r = pc.run();
     expect(r.status).toBe(0);
-    expect(r.log).toContain(
-      `apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends nftables iproute2 acl ${[
-        ...DESKTOP_APT_PACKAGES,
-        ...DESKTOP_USE_APT_PACKAGES,
-      ].join(" ")}\n`,
-    );
+    expect(r.log).toContain(`${isolation}\n`);
+    expect(r.log).toContain(SCREENS_APT);
     expect(read(pc.at("applications/google-chrome.desktop"))).toContain("NoDisplay=true\n");
+    const failing = rootX64({ aptFails: "tigervnc-standalone-server" }).run(undefined, ["--no-start"]);
+    expect(failing.status).toBe(0);
+    expect(failing.out).toContain("Installing the packages for the agents' screens failed");
+    // Asked for (--desktop, as the fleet's and the setup's installs do): one call, and its failure fails the install.
+    const asked = rootX64().run(undefined, ["--desktop", "--no-start"]);
+    expect(asked.log).toContain(`${isolation} ${[...DESKTOP_APT_PACKAGES, ...DESKTOP_USE_APT_PACKAGES].join(" ")}\n`);
+    const askedFailing = rootX64({ aptFails: "tigervnc-standalone-server" }).run(undefined, [
+      "--desktop",
+      "--no-start",
+    ]);
+    expect(askedFailing.status).not.toBe(0);
     const off = rootX64().run(undefined, ["--no-desktop", "--no-start"]);
     expect(off.status).toBe(0);
     expect(off.log).toContain("install -y --no-install-recommends nftables iproute2 acl\n");

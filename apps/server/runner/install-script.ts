@@ -198,9 +198,10 @@ export const CODEX_EXE = "/usr/local/bin/codex";
  * `DESKTOP_CJK_APT_PACKAGES` and `DESKTOP_DOCK_APT_PACKAGES`, each in an apt call of its own, where apt has them),
  * installed with apt as root, or in a person's install with `sudo` where it asks no password; a person without either
  * is given the one command that installs them (`--requirements desktop` as root). Without apt (a distribution other
- * than Debian or Ubuntu) it names the packages, by Debian's names, for that computer's package manager. The runner
- * itself installs them when they are missing and it can (`DesktopSessions.installMissing`). `--no-desktop` installs
- * none and turns the desktop tool off, which keeps the runner from installing them; `--desktop` is the default.
+ * than Debian or Ubuntu) it names the packages, by Debian's names, for that computer's package manager. A system-mode
+ * runner itself installs them when they are missing (`DesktopSessions.installMissing`). `--no-desktop` installs none
+ * and turns the desktop tool off, which keeps the runner from installing them. `--desktop` makes them required: with
+ * `--system` their failure fails the install, which by default only warns.
  *
  * `--runner-sha256 HEX` (any mode) installs the bundle only when it has that
  * SHA-256: whoever runs the installer for a fleet pins the runner it vouches
@@ -285,6 +286,7 @@ NO_EXEC=0
 NO_SERVICE=0
 SYSTEM=0
 DESKTOP=1
+DESKTOP_ASKED=0
 NO_PAIR=0
 NO_START=0
 UID_RANGE=""
@@ -429,26 +431,36 @@ apt_packages() {
   fi
 }
 
-# What keeps the agents apart, and (but with --no-desktop) the packages for their screens.
+# What apt_packages left out of the screens' extras, said.
+extras_missing() {
+  case $NOT_INSTALLED in *look*) t_warn "The agents' screens keep the stock theme: apt has no $LOOK_PACKAGES here" ;; esac
+  case $NOT_INSTALLED in
+    *cjk*) t_warn "The agents' screens show Chinese, Japanese and Korean text as boxes: apt has no $CJK_PACKAGES here" ;;
+  esac
+  case $NOT_INSTALLED in *dock*) t_warn "The agents' screens keep the panel's own dock: apt has no $DOCK_PACKAGES here" ;; esac
+}
+
+# What keeps the agents apart, and (but with --no-desktop) the packages for their screens. Asked for with --desktop
+# (the fleet's and the setup's installs), a failure of the screens' packages fails the install; by default it only
+# warns, as in a person's install, so a release without them still gets its runner.
 system_packages() {
-  PACKAGES="$ISOLATION_PACKAGES" WHAT="the agents' isolation"
-  if [ "$DESKTOP" -eq 1 ]; then
-    PACKAGES="$PACKAGES $DESKTOP_PACKAGES" WHAT="the agents' isolation and screens"
+  PACKAGES="$ISOLATION_PACKAGES" WHAT="the agents' isolation" SCREENS_APART="$DESKTOP"
+  if [ "$DESKTOP_ASKED" -eq 1 ]; then
+    PACKAGES="$PACKAGES $DESKTOP_PACKAGES" WHAT="the agents' isolation and screens" SCREENS_APART=0
   fi
   if command -v apt-get >/dev/null 2>&1; then
+    WANTED=$DESKTOP DESKTOP=$DESKTOP_ASKED
     t_run "Installing the packages for $WHAT" apt_packages || {
       t_tail "$T_LOG"
       die "installing the packages for $WHAT failed"
     }
+    DESKTOP=$WANTED
     t_step "The packages for $WHAT"
-    case $NOT_INSTALLED in *look*) t_warn "The agents' screens keep the stock theme: apt has no $LOOK_PACKAGES here" ;; esac
-    case $NOT_INSTALLED in
-      *cjk*) t_warn "The agents' screens show Chinese, Japanese and Korean text as boxes: apt has no $CJK_PACKAGES here" ;;
-    esac
-    case $NOT_INSTALLED in *dock*) t_warn "The agents' screens keep the panel's own dock: apt has no $DOCK_PACKAGES here" ;; esac
+    extras_missing
   else
     t_warn "For $WHAT, install these packages (Debian names) with this computer's package manager: $PACKAGES"
   fi
+  if [ "$SCREENS_APART" -eq 1 ]; then desktop_packages; fi
 }
 
 unpack() {
@@ -743,6 +755,7 @@ desktop_packages() {
     return 0
   }
   t_step "The packages for the agents' screens"
+  extras_missing
 }
 
 # A person's install on Linux: the agents' screens out of the box (but with --no-desktop), as root, or with sudo where
@@ -1068,8 +1081,8 @@ main() {
       --no-exec) NO_EXEC=1; shift ;;
       --no-service) NO_SERVICE=1; shift ;;
       --system) SYSTEM=1; shift ;;
-      --desktop) DESKTOP=1; shift ;;
-      --no-desktop) DESKTOP=0; shift ;;
+      --desktop) DESKTOP=1 DESKTOP_ASKED=1; shift ;;
+      --no-desktop) DESKTOP=0 DESKTOP_ASKED=0; shift ;;
       --no-pair) NO_PAIR=1; shift ;;
       --no-start) NO_START=1; shift ;;
       --agent-uid-range) need_value "$1" $#; UID_RANGE="$2"; shift 2 ;;

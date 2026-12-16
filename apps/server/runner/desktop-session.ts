@@ -906,31 +906,22 @@ export class DesktopSessions {
   }
 
   /**
-   * The desktops' missing packages, installed by the runner itself where it can become root without a password: system
-   * mode's runner is root, any other uses `sudo -n`. Once per runner, with apt only (Debian, Ubuntu; elsewhere `info`
-   * keeps naming the packages); `changed` hears when it starts and ends, `info` saying meanwhile that it installs.
-   * The theme, the CJK fonts and the dock each go in an apt call of their own, as in the installer: some releases lack
-   * them.
+   * The desktops' missing packages, installed by the runner itself in system mode alone (its runner is root, set up by
+   * an install run as root). A person's runner never escalates (no `sudo -n`), even where sudo asks no password: an
+   * update would otherwise put system packages on their computer that nobody asked for. Once per runner, with apt only
+   * (Debian, Ubuntu; elsewhere `info` keeps naming the packages); `changed` hears when it starts and ends, `info`
+   * saying meanwhile that it installs. The theme, the CJK fonts and the dock each go in an apt call of their own, as in
+   * the installer: some releases lack them.
    */
   async installMissing(changed: () => void): Promise<void> {
-    if (this.installTried || this.info().code !== "desktop_install" || !this.sys.which("apt-get")) return;
+    if (this.installTried || this.sys.uid !== 0 || this.info().code !== "desktop_install") return;
+    if (!this.sys.which("apt-get")) return;
     this.installTried = true;
-    const sudo = this.sys.uid === 0 ? [] : ["sudo", "-n"];
     const run = async (argv: string[]) =>
       (await this.sys.spawn(argv, { cwd: "/", env: { PATH: process.env.PATH || "/usr/sbin:/usr/bin:/sbin:/bin" } })
         .exited) === 0;
-    if (sudo.length > 0 && !(this.sys.which("sudo") && (await run([...sudo, "true"])))) return;
     const apt = (...args: string[]) =>
-      run([
-        ...sudo,
-        "env",
-        "DEBIAN_FRONTEND=noninteractive",
-        "apt-get",
-        "-qq",
-        "-o",
-        "DPkg::Lock::Timeout=600",
-        ...args,
-      ]);
+      run(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-qq", "-o", "DPkg::Lock::Timeout=600", ...args]);
     const install = (packages: readonly string[]) => apt("install", "-y", "--no-install-recommends", ...packages);
     this.installing = true;
     this.opts.log("installing the agents' desktops on this computer");

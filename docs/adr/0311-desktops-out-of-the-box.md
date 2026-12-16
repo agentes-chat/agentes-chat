@@ -18,9 +18,13 @@ saw an agent's screen.
   `--system`, and in a person's install when it runs as root or the person's `sudo` asks no password
   (`sudo -n`). Run as any other user, it prints the one command that installs them as root
   (`… | sudo sh -s -- --requirements desktop`). `--no-desktop` installs none and turns the desktop switch off.
-  `--desktop` stays accepted and changes nothing. On a Mac nothing changes.
-- **Runner.** A runner whose desktops lack packages installs them itself, once per start, where it can become
-  root without a password: system mode's runner is root, any other tries `sudo -n`. Meanwhile `hello.desktop`
+  `--desktop` makes them required, as before: with `--system` a failure of the screens' packages fails the
+  install (the fleet and the setup pass it). Without it they go in an apt call after the isolation's, whose
+  failure only warns, so a release that lacks them still gets its runner. On a Mac nothing changes.
+- **Runner.** A runner in system mode (root, set up by an install run as root) whose desktops lack packages
+  installs them itself, once per start. A person's runner never escalates, not even through a `sudo` that asks
+  no password: an update would otherwise put system packages on a person's computer nobody asked for there, so
+  its page shows the command instead. Meanwhile `hello.desktop`
   says `desktop_installing`, which the computer's page (web and phone) shows as **Installing**; when it ends,
   the runner connects again so the server hears the result. A failed install leaves the usual
   `desktop_install` reason with the command to copy. Only the service's runner (`agentes-runner start`) does

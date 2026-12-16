@@ -275,7 +275,7 @@ test("info: Linux, the runner on Bun 1.3.5 or newer, and the packages (installed
 
 /**
  * A computer without the desktops' packages for `installMissing`: `apt-get` installs them (unless `aptFails`), `sudo -n`
- * runs only where `sudo` says so, and every command it was asked to run is in `calls`.
+ * would succeed where `sudo` says so, and every command it was asked to run is in `calls`.
  */
 function bareComputer(
   t: ReturnType<typeof setup>,
@@ -304,7 +304,7 @@ function bareComputer(
   return { calls, system };
 }
 
-test("installMissing: the runner installs the desktops itself as root, or with sudo asking no password, once", async () => {
+test("installMissing: the runner installs the desktops itself as root (system mode) alone, once", async () => {
   const t = setup();
   const apt = "env DEBIAN_FRONTEND=noninteractive apt-get -qq -o DPkg::Lock::Timeout=600";
   const packages =
@@ -328,19 +328,14 @@ test("installMissing: the runner installs the desktops itself as root, or with s
   expect(seen).toEqual(["desktop_installing", undefined]);
   expect(desktops.info().available).toBe(true);
 
-  // A person's runner: through `sudo -n`.
-  const sudo = bareComputer(t, { sudo: true });
-  await new DesktopSessions({ ...t.opts, system: sudo.system }).installMissing(() => undefined);
-  expect(sudo.calls[0]).toBe("sudo -n true");
-  expect(sudo.calls[2]).toBe(`sudo -n ${apt} install -y --no-install-recommends ${packages}`);
-
-  // sudo asks a password, or there's no sudo, or no apt (not Debian or Ubuntu): nothing runs, the command stays.
-  for (const over of [{ sudo: false }, { apt: false, uid: 0 }]) {
+  // A person's runner never escalates, even where sudo asks no password; nor without apt (not Debian or Ubuntu):
+  // nothing runs, the command stays.
+  for (const over of [{ sudo: true }, { sudo: false }, { apt: false, uid: 0 }]) {
     const none = bareComputer(t, over);
-    const d = new DesktopSessions({ ...t.opts, system: none.system, agentUsers: true });
+    const d = new DesktopSessions({ ...t.opts, system: none.system, agentUsers: over.uid === 0 });
     let heard = 0;
     await d.installMissing(() => heard++);
-    expect(none.calls.filter((c) => c.includes("apt-get"))).toEqual([]);
+    expect(none.calls).toEqual([]);
     expect(heard).toBe(0);
     expect(d.info().code).toBe("desktop_install");
   }
