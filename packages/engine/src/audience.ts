@@ -488,11 +488,14 @@ export async function agentIdsSeen(db: Database, userId: string, orgId: string) 
  * with no owner compares to null: `coalesce` makes that a no, so `not allowed` holds for it too (the blocked person's
  * notice).
  * In a channel (`channelId`), `talk_to_agents` is the person's in that channel, with its exceptions (ADR 0134).
+ * `plan: false`: its plan's "Atender todos" left to the run's start, where the person's own plan thinks instead or the
+ * plan's owner is asked (`insertPlanAsk`): for an agent the person addresses.
  */
-export function audienceSql(alias: string, userId: SQL, options: { channelId?: SQL } = {}): SQL {
+export function audienceSql(alias: string, userId: SQL, options: { channelId?: SQL; plan?: boolean } = {}): SQL {
+  const plan = options.plan === false ? sql`true` : replyAllowsSql(alias, userId);
   return sql`coalesce((${userId} is not null and ${ownsAgentSql(alias, userId)})
     or (${audienceTakesSql(alias, userId)}
-      and (${userId} is null or (${talksSql(alias, userId, options.channelId)} and ${replyAllowsSql(alias, userId)}))), false)`;
+      and (${userId} is null or (${talksSql(alias, userId, options.channelId)} and ${plan}))), false)`;
 }
 
 /** `audienceSql`'s audience alone: everyone, or the person by name or by one of their roles. */

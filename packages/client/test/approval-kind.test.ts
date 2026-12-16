@@ -12,6 +12,8 @@ import {
   approvalTraits,
   approveAlwaysOffered,
   emailTitleWords,
+  PLAN_ANSWER_TOOL,
+  planAskOf,
 } from "../src/lib/approval-kind";
 import { approvalOriginShort } from "../src/lib/approval-origin";
 import {
@@ -239,6 +241,24 @@ describe("an approval's title", () => {
   const pt = lang("pt-BR");
   const en = lang("en");
   const comment = { tool: "add_issue_comment", params: {}, email: null, connector: "github" };
+
+  test("a plan ask names whom it would answer and whose plan, in the reader's language", () => {
+    const ask = {
+      tool: PLAN_ANSWER_TOOL,
+      title: "Answer Bia Example with Nora Example's plan",
+      email: null,
+      params: { accountId: "a1", personId: "u1", personName: "Bia Example", ownerName: "Nora Example", plan: "Claude" },
+    };
+    expect(planAskOf(ask)).toEqual({
+      personId: "u1",
+      personName: "Bia Example",
+      ownerName: "Nora Example",
+      plan: "Claude",
+    });
+    expect(planAskOf(comment as never)).toBeNull();
+    expect(approvalTitle(en, ask)).toBe("Answer Bia Example with Nora Example's plan");
+    expect(approvalTitle(pt, ask)).toBe("Responder Bia Example com o plano de Nora Example");
+  });
 
   test("a server title that is only the tool's name reads as the tool in words, bare or after the connector", () => {
     // A tool the catalog knows, by its words (`tool-labels.ts`).

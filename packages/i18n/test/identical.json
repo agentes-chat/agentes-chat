@@ -378,6 +378,7 @@
       "usageOverview.bar.daysHours"
     ],
     "es": [
+      "approval.planAsk.no",
       "agentPage.voice.looks.natural",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
@@ -1830,6 +1831,7 @@
       "usageOverview.bar.budget"
     ],
     "it": [
+      "approval.planAsk.no",
       "artifacts.versionShort",
       "artifacts.sentIn",
       "surface.approval.branch",
