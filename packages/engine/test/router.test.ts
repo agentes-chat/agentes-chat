@@ -257,7 +257,7 @@ describe("who a message speaks to, for the small model", () => {
     // Theo only named: nothing. Ada spoken to: as far as an agent is needed, and addressed.
     expect(toAda.decision?.candidates).toContainEqual({ agentId: theo.id, score: 0 });
     expect(toAda.decision?.candidates).toContainEqual({ agentId: ada.id, score: 0.8 });
-    expect(toAda.decision?.reason).toBe("follow-up; named first; model: email");
+    expect(toAda.decision?.reason).toBe("follow-up; model: email");
     addressee = "none";
     expect((await route("alguém sabe qual meu email mais recente?")).routed.selected).toEqual([theo.id]);
   });
@@ -1640,12 +1640,11 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     expect((await route(none, room.id)).selected).toEqual([ada.id]);
     expect(await reasonOf(room.id)).toBe("lead; default");
     await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
-    // An ok still needs an @. What names another agent first goes to that one, as an @mention would, never the lead.
+    // An ok, or what names another agent, still needs an @.
     const thanks = await say("valeu", 30);
     expect(await route(none, thanks.id)).toMatchObject({ selected: [], reason: "mention_needed" });
     const toDev = await say("dev, quando foi o último deploy?", 20);
-    expect((await route(none, toDev.id)).selected).toEqual([f.agent.id]);
-    expect(await reasonOf(toDev.id)).toBe("follow-up; named first");
+    expect(await route(none, toDev.id)).toMatchObject({ selected: [], reason: "mention_needed" });
   });
 
   test("with no step to read it, a person answering an agent keeps talking with it, not in another person's thread", async () => {

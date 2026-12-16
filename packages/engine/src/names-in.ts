@@ -18,9 +18,6 @@ export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "
 /** A name's first word, folded ("Ana Clara" → "ana"). */
 export const firstWord = (text: string) => fold(text).match(/[\p{L}\p{N}]+/u)?.[0] ?? "";
 
-/** A message's first word, a handle's `-` and `_` included ("Ada, libera…" → "Ada"). */
-export const firstToken = (body: string) => body.trim().match(/^[\p{L}\p{N}_-]+/u)?.[0] ?? "";
-
 /**
  * Who `body` names besides `authorId`, by @ or by name: a whole first name or handle, any case and accent
  * ("boa noite BRÚNA" names Bruna).

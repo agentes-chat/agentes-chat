@@ -48,7 +48,7 @@ import {
 import { jobsOfRun } from "./outbox";
 import { LEAD } from "./reply-policy";
 import { rightHandReaches } from "./right-hand";
-import { DEFAULT_CAP, NAMED_FIRST, UNDER_NEED_GATE } from "./router";
+import { DEFAULT_CAP, UNDER_NEED_GATE } from "./router";
 import { RELEASE_REASONS } from "./run-inbox";
 import { runState } from "./run-state";
 import { runClaims, runWaterfall } from "./run-timings";
@@ -956,7 +956,6 @@ const messageColumns = {
  */
 const ROUTING_MARKERS: ReadonlySet<string> = new Set([
   "follow-up",
-  NAMED_FIRST,
   "alone",
   "default",
   LEAD,
