@@ -393,6 +393,7 @@ import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingFor
 import { closeRoutineRun, type RoutineRunEnd, recordRoutineReportMessage, routineFailureEnd } from "./routine-ledger";
 import { scriptAsk } from "./routine-scripts/context";
 import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
+import { PROPOSE_SCRIPT_TOOL } from "./routine-scripts/tool";
 import {
   ACTIVE_RUN_STATUSES,
   personAmong,
@@ -7626,10 +7627,14 @@ async function executeRunInner(
         // Its firing's work done, a routine a script could do asks it once whether to write one (ADR 0317 §1), in the
         // same session: the work is fresh and the question is the only thing left. Never past its step cap.
         const ask =
-          decision.rule !== "turn_cap" && run.turns + SCRIPT_ASK_TURNS < maxTurns && !ctx.confidential
+          decision.rule !== "turn_cap" &&
+          run.turns + SCRIPT_ASK_TURNS < maxTurns &&
+          !ctx.confidential &&
+          granted.some((t) => t.name === PROPOSE_SCRIPT_TOOL)
             ? await scriptAsk(db, {
                 orgId: run.orgId,
                 agentId: run.agentId,
+                runId: run.id,
                 brief: routineBriefOf(triggerMessage?.meta),
               }).catch(() => null)
             : null;

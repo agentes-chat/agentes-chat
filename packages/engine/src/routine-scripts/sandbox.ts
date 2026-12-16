@@ -421,6 +421,8 @@ export async function runScript(
   const started = Date.now();
   const { host } = input;
   const calls: string[] = [];
+  /** The tools whose call failed (the script may have caught it). */
+  const refused = new Set<string>();
   const logs: string[] = [];
   const failed = (error: ScriptError) => {
     error.calls = [...calls];
@@ -570,7 +572,9 @@ export async function runScript(
                 await slot();
                 try {
                   if (broke) throw broke;
-                  return handedAnswer(await host.call(name, args), ANSWER_CHARS);
+                  const answer = await host.call(name, args);
+                  if (answer.isError) refused.add(name);
+                  return handedAnswer(answer, ANSWER_CHARS);
                 } finally {
                   release();
                 }
@@ -653,7 +657,16 @@ export async function runScript(
     const settled = await Promise.race([finished, ended]);
     if (broke) throw broke;
     if ("thrown" in settled) throw new ScriptError(failureCode(settled.thrown), settled.thrown);
-    return { ...endingOf(settled.raw), calls: [...calls], logs: [...logs], ms: Date.now() - started };
+    const { ending, state } = endingOf(settled.raw);
+    const hid = ending.kind === "silent" && refused.size > 0;
+    return {
+      // Its state stays as it came in: what it kept after a failed read may be what it never read.
+      ending: hid ? silentAfterFailure(ending.note, refused) : ending,
+      state: hid ? input.state : state,
+      calls: [...calls],
+      logs: [...logs],
+      ms: Date.now() - started,
+    };
   } catch (error) {
     if (error instanceof ScriptError) throw failed(error);
     if (broke) throw failed(broke);
@@ -673,6 +686,15 @@ export async function runScript(
       sandboxHealth.disposeFailures++;
     }
   }
+}
+
+/**
+ * Silence says nothing is new, which a read that failed can't tell (ADR 0317 §1): that firing goes to the agent, and
+ * a script that hides its failures never agrees its way into a routine.
+ */
+function silentAfterFailure(note: string, refused: ReadonlySet<string>): ScriptEnding {
+  const why = `A read failed (${[...refused].join(", ")}) and the script stayed silent${note ? `: ${note}` : ""}`;
+  return { kind: "escalate", reason: cut(why, SCRIPT_LIMITS.reasonChars), facts: null };
 }
 
 /** The script's ending, read and checked against its limits. */

@@ -122,6 +122,24 @@ test("a tool's error, an answer that isn't JSON and an unknown tool all fail the
   expect(unknown.message).toContain("There is no tool send_email here");
 });
 
+test("silence after a read that failed goes to the agent, its state as it came in", async () => {
+  const { host } = hostOf({ list_issues: () => ({ text: "Service unavailable", isError: true }) });
+  const ran = await runScript(
+    `export default async function ({ tools, state, silent }) {
+      state.checked = true;
+      try { await tools.list_issues({}); } catch { return silent("nada novo"); }
+      return silent("ok");
+    }`,
+    { state: { seen: [1] }, times, host },
+  );
+  expect(ran.ending).toEqual({
+    kind: "escalate",
+    reason: "A read failed (list_issues) and the script stayed silent: nada novo",
+    facts: null,
+  });
+  expect(ran.state).toEqual({ seen: [1] });
+});
+
 test("structured data stands in when the text isn't JSON", async () => {
   const { host } = hostOf({ count_orders: () => ({ text: "12 orders today.", data: { count: 12 }, isError: false }) });
   const run = await runScript(

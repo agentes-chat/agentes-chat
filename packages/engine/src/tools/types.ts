@@ -19,6 +19,12 @@ export interface AheadRequest {
 /** `scheduled`: the agent never asks (ADR 0173), so nobody approves it: what the agent reads instead of waiting. */
 export type AheadOutcome = { ok: true; approval: ApprovalRow; scheduled?: string } | { ok: false; message: string };
 
+/**
+ * The most of a read's output a routine's script gets (`ToolContext.byScript`, ADR 0317): code reads a whole JSON
+ * answer where a model reads an excerpt. The sandbox's own `ANSWER_CHARS`, which it holds to again.
+ */
+export const SCRIPT_RESULT_CHARS = 256_000;
+
 /** Who is calling a tool: always an agent inside a run. */
 export interface ToolContext {
   db: Database;
@@ -69,6 +75,11 @@ export interface ToolContext {
    * `hand_off` posts it without its resourcefulness hold, which judges a model's turn, not code.
    */
   scriptReport?: true;
+  /**
+   * Only a routine's script host sets this (ADR 0317), never a call's input: code reads the answer, not a model. A
+   * read may answer whole, up to `SCRIPT_RESULT_CHARS` (`web_fetch`: the page's whole text, without its `Page:` line).
+   */
+  byScript?: true;
   /**
    * The call runs because a person approved it (`executeApproved`): the computer runs its command even
    * when its command policy would hold it. Never set from a call's input.

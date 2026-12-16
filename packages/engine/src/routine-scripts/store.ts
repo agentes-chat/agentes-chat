@@ -211,11 +211,20 @@ export async function recordFiring(
           ? { escalated: sql`${routineScripts.escalated} + 1`, failuresInRow: 0 }
           : {}),
         ...(failed && mode !== "shadow" ? { failuresInRow: sql`${routineScripts.failuresInRow} + 1` } : {}),
+        // In shadow nothing hands its escalations to the agent, so one that escalates every firing would never agree
+        // nor go: escalations in a row there count as failures.
+        ...(mode === "shadow" && outcome === "escalate"
+          ? { failuresInRow: sql`${routineScripts.failuresInRow} + 1` }
+          : mode === "shadow" && !failed
+            ? { failuresInRow: 0 }
+            : {}),
       })
       .where(and(eq(routineScripts.id, script.id), ne(routineScripts.status, "retired")))
       .returning();
-    if (!row || !failed) return null;
-    if (mode !== "shadow" && row.failuresInRow < RETIRE_AFTER_FAILURES) return null;
+    if (!row) return null;
+    const stuck = mode === "shadow" && outcome === "escalate" && row.failuresInRow >= RETIRE_AFTER_FAILURES;
+    if (!failed && !stuck) return null;
+    if (!stuck && mode !== "shadow" && row.failuresInRow < RETIRE_AFTER_FAILURES) return null;
     return retireScript(
       tx,
       { orgId: script.orgId, routineId: script.routineId, reason: "failing", scriptId: script.id },

@@ -42,8 +42,10 @@ object it changes in place and keeps between firings (seen ids, a cursor), saved
 workspace's judge (`judge.ts`, billed to the run, never granting anything; without a judge it throws and the firing
 goes to the agent); `console.log`, whose lines come back to the agent while it tries the script; and the firing's
 times. A tool's answer is `{ text, data, json() }`; `json()` reads its JSON text, or its structured data, and throws
-otherwise. A failed call throws. Any throw, a broken limit or a wrong ending hands the firing to the agent: a failure
-is never "nothing new".
+otherwise. A script's call reads the answer whole where a model reads an excerpt (`ToolContext.byScript`, up to
+256,000 characters): `web_fetch` gives it the page's whole text, an API's JSON whole. A failed call throws. Any throw,
+a broken limit or a wrong ending hands the firing to the agent: a failure is never "nothing new". Nor is a silence
+after a call that failed, even one the script caught: that firing escalates, its state as it came in.
 
 It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
 network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,
@@ -69,9 +71,16 @@ Only a routine that fires on a schedule (no event, no webhook, no Drive document
 is still its agent may get one, and only from its own run: `propose_routine_script { code, summary }`, offered in a
 routine's background run while the routine has no live script, or in a firing its active script handed over or
 failed (to write a better one). The agent writes it at the end of a good firing, when it has just done the work by
-hand. The routine block invites it on a routine that fires at least five times a week and that this agent ran before,
-saying why the last script went; never within 7 days of a retirement for disagreeing or failing. A routine a person
-sent back stays its agent's for 30 days: no invitation and no tool, so their click holds.
+hand. On a routine that fires at least five times a week, once a firing's work is done (its record kept, before the
+run ends), the run is asked in a turn of its own, in the same session, whether a script can do these firings: it
+writes one or says why not, and what it says is no part of the firing's record. Asked inside the firing's prompt
+instead, an agent on a computer did the work and ended without deciding, with every wording tried: the firing was its
+turn. The question says why the last script went; it is not asked again for 14 days (`routines.script_asked_at`,
+claimed in one statement so two firings never both ask, cleared by an edit of the routine's work), nor within 7 days
+of a retirement for disagreeing or failing, nor in a firing that already proposed one, nor in a confidential thread.
+Whatever ends that turn early (a provider's failure, its plan's limit, an outage, the step cap) ends the firing with
+its record, never as a failure or a wait. A routine a person sent back stays its agent's for 30 days: no question and
+no tool, so their click holds.
 
 1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
    the error, so the agent fixes it in the same run (three tries a run). The trial's state is the script's start: what
@@ -80,7 +89,8 @@ sent back stays its agent's for 30 days: no invitation and no tool, so their cli
    the firing as always and nothing of the script reaches it (nor the tool to write another). When the firing closes,
    code compares them: a report against a report and silence against silence agree; the script staying silent where
    the agent reported, speaking where it stayed silent, or failing, retires it. An escalation, and a firing the agent
-   didn't finish, prove nothing either way.
+   didn't finish, prove nothing either way; three escalations in a row retire it, since nothing in shadow tells the
+   agent of them.
 3. **Active.** Three agreements in a row promote it. The routine's creator is told once, and the routine's page says
    it with Undo ("Voltar ao agente"), as an applied improvement (ADR 0219).
 
@@ -97,7 +107,7 @@ and the recheck finds later.
   daily) or 28 days (rarer): an agreement confirms it until the next, a disagreement retires it.
 - A person retires it from the routine's page; a new proposal replaces the live one.
 - A retired script runs no more. The agent's next good firing may write another (30 days on, when a person sent it
-  back); the routine block says why the last one went, so it can do better.
+  back); the question after it says why the last one went, so it can do better.
 
 ### 5. People
 
@@ -113,4 +123,5 @@ firing that needs judgment still costs a model run, with the reads done. The mec
 outside text as data only: it cannot be talked into anything. A script can be wrong about what is news; the shadow
 and the recheck bound how long. Routines whose work needs a computer's own tools (a browser, a local repository, a
 local MCP server) or a write keep the agent. Each server carries a 0.5 MB WebAssembly module more, loaded on first
-use.
+use. A routine that could have a script and has none pays one short turn every 14 days for the question, in a warm
+session.

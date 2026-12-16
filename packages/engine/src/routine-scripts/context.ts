@@ -1,4 +1,4 @@
-import { and, type Executor, eq, isNull, lt, or, schema } from "@agenteschat/db";
+import { and, count, type Executor, eq, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import type { RoutineBrief } from "../routine-brief";
 import { untrustedBlock } from "../untrusted";
 import { handedOver, scriptableBrief, scriptableRoutine } from "./run";
@@ -12,7 +12,7 @@ import { PROPOSE_SCRIPT_TOOL } from "./tool";
  * the agent's firing is the measure.
  */
 
-const { routines } = schema;
+const { routines, agentRunSteps } = schema;
 const DAY = 86_400_000;
 
 /** A routine is asked for a script when it fires at least this often in a week (weekday mornings and up). */
@@ -81,10 +81,23 @@ export async function scriptContext(
  */
 export async function scriptAsk(
   db: Executor,
-  input: { orgId: string; agentId: string; brief: RoutineBrief | null; now?: Date },
+  input: { orgId: string; agentId: string; runId: string; brief: RoutineBrief | null; now?: Date },
 ): Promise<string | null> {
   const now = input.now ?? new Date();
   if (!input.brief || !scriptableBrief(input.brief, ["schedule", "manual"])) return null;
+  // It wrote one in this firing already (saved or refused): that was its answer.
+  const [tried] = await db
+    .select({ n: count() })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.orgId, input.orgId),
+        eq(agentRunSteps.runId, input.runId),
+        eq(agentRunSteps.kind, "tool_call"),
+        sql`${agentRunSteps.data}->>'name' = ${PROPOSE_SCRIPT_TOOL}`,
+      ),
+    );
+  if (Number(tried?.n ?? 0) > 0) return null;
   const [routine] = await db
     .select()
     .from(routines)

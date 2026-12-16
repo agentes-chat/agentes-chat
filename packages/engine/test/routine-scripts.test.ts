@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
-import { type ModelRequest, systemText } from "@agenteschat/providers";
+import { eq, schema } from "@agenteschat/db";
+import { type ModelRequest, ProviderError, systemText } from "@agenteschat/providers";
 import {
   addChannelMember,
   createWebToolSource,
@@ -50,10 +50,23 @@ const SCRIPT = `export default async function ({ tools, state, report, silent, e
   return report("O plano Pro agora custa R$ " + found[1] + (before ? " (antes R$ " + before + ")" : "") + ".");
 }`;
 
+/** The JSON answer's script: it reads the whole answer, whatever its length. */
+const JSON_SCRIPT = `export default async function ({ tools, report }) {
+  const { price } = (await tools.web_fetch({ url: "${url}" })).json();
+  return report("O plano Pro custa R$ " + price + ".");
+}`;
+
+/** The question a firing's run reads once its work is done (ADR 0317 §1). */
+const ASKED = "# A script for this routine";
+
 /** What the agent does in the next firing. */
 interface Plan {
   /** The scripts it proposes, one per call, in order. */
   propose?: string[];
+  /** The scripts it proposes when asked after the firing's work; none: it says why not. */
+  answer?: string[];
+  /** The question's turn fails at its provider. */
+  answerFails?: boolean;
   /** Its own report; none: it finds nothing new. */
   news?: string;
 }
@@ -81,7 +94,7 @@ const lastTools = () =>
     ?.request.tools?.map((t) => t.name) ?? [];
 
 async function scripted(input: Partial<RoutineInput> = {}) {
-  const page = { body: priced("100,00"), fail: false };
+  const page = { body: priced("100,00"), fail: false, type: "text/html" };
   f = await setup({
     handOff: true,
     routineScripts: true,
@@ -91,21 +104,25 @@ async function scripted(input: Partial<RoutineInput> = {}) {
         fetch: async (address) => {
           if (String(address) !== url) throw new Error("unexpected URL");
           if (page.fail) throw new Error("connection reset");
-          return new Response(page.body, { headers: { "Content-Type": "text/html" } });
+          return new Response(page.body, { headers: { "Content-Type": page.type } });
         },
       }),
     ],
     reply(req) {
       if (!isRoutine(req)) return { chunks: ["OK"] };
+      const propose = (code: string) => ({
+        chunks: [],
+        toolUses: [{ name: PROPOSE_SCRIPT_TOOL, input: { code, summary: "Avisa quando o preço do plano Pro muda." } }],
+      });
+      if (JSON.stringify(req.messages).includes(ASKED)) {
+        if (plan.answerFails) return new ProviderError("the model refused the request", false, 400);
+        const code = plan.answer?.[proposalsIn(req)];
+        if (code !== undefined) return propose(code);
+        return { chunks: [proposalsIn(req) > 0 ? "Escrevi o script." : "Sem script: cada disparo pede julgamento."] };
+      }
       if (JSON.stringify(req.messages).includes("Posted.")) return { chunks: ["Feito."] };
       const code = plan.propose?.[proposalsIn(req)];
-      if (code !== undefined)
-        return {
-          chunks: [],
-          toolUses: [
-            { name: PROPOSE_SCRIPT_TOOL, input: { code, summary: "Avisa quando o preço do plano Pro muda." } },
-          ],
-        };
+      if (code !== undefined) return propose(code);
       if (plan.news) return { chunks: [], toolUses: [{ name: "hand_off", input: { message: plan.news } }] };
       return { chunks: ["Nada novo."] };
     },
@@ -215,6 +232,76 @@ test("a script is tried with its message held back, proves itself in shadow, the
     ...Array.from({ length: PROMOTE_AFTER }, () => ({ mode: "shadow", outcome: "silent", verdict: "agreed" }) as const),
     null,
   ]);
+});
+
+test("once a firing's work is done its agent is asked, in a turn of its own, whether a script can do it", async () => {
+  const s = await scripted();
+  const first = await s.fire();
+  // The firing's record is its own work: what it answered about a script is no part of it.
+  expect(first).toMatchObject({ status: "silent", summary: "Nada novo." });
+  const [work, asked] = routineCalls();
+  expect(routineCalls()).toHaveLength(2);
+  expect(JSON.stringify(work?.request.messages)).not.toContain(ASKED);
+  expect(systemText(work?.request.system ?? "")).not.toContain(ASKED);
+  // The same conversation goes on: what it just did, then the question.
+  const followed = JSON.stringify(asked?.request.messages);
+  expect(followed).toContain("Nada novo.");
+  expect(followed).toContain(ASKED);
+  expect(followed).toContain("kept as its trial leaves it");
+  expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeInstanceOf(Date);
+
+  // A no stands for two weeks: the firings meanwhile ask nothing.
+  await s.fire();
+  expect(routineCalls()).toHaveLength(3);
+  await f.db.update(schema.routines).set({ scriptAskedAt: new Date(Date.now() - 15 * DAY) });
+  await s.fire();
+  expect(routineCalls()).toHaveLength(5);
+  // New work asks again at its next firing.
+  await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { prompt: "Veja o preço do plano Pro." });
+  expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeNull();
+
+  // Asked again, it writes the script: tried with its message held back, then in shadow.
+  plan = { answer: [SCRIPT] };
+  const wrote = await s.fire();
+  expect(wrote).toMatchObject({ status: "silent", summary: "Nada novo." });
+  expect(lastRead()).toContain("Trial: It would have posted:");
+  expect(await s.script()).toMatchObject({ status: "shadow", sourceRunId: wrote.agentRunId });
+  expect(await messagesIn(f, f.general.id)).toEqual([]);
+});
+
+test("the question's turn failing still ends the firing well, with its record", async () => {
+  const s = await scripted();
+  plan = { answerFails: true };
+  const run = await s.fire();
+  expect(run).toMatchObject({ status: "silent", summary: "Nada novo." });
+  expect(routineCalls()).toHaveLength(2);
+  const [agentRun] = await f.db
+    .select()
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.id, run.agentRunId ?? ""));
+  expect(agentRun).toMatchObject({ status: "done", error: null });
+  expect(await s.script()).toBeUndefined();
+});
+
+test("a script reads a JSON answer whole, past what a model reads of a page", async () => {
+  const s = await scripted();
+  s.page.type = "application/json";
+  s.page.body = JSON.stringify({ plan: "Pro", notes: "Notas longas. ".repeat(3000), price: "100,00" });
+  expect(s.page.body.length).toBeGreaterThan(40_000);
+  plan = { propose: [JSON_SCRIPT] };
+  await s.fire();
+  expect(lastRead()).toContain("O plano Pro custa R$ 100,00.");
+  expect(await s.script()).toMatchObject({ status: "shadow" });
+});
+
+test("in shadow a script that escalates every firing is retired", async () => {
+  const s = await scripted();
+  await s.write();
+  s.page.body = "<p>Página em manutenção</p>";
+  for (let i = 1; i < RETIRE_AFTER_FAILURES; i++) await s.fire();
+  expect(await s.script()).toMatchObject({ status: "shadow", failuresInRow: RETIRE_AFTER_FAILURES - 1 });
+  await s.fire();
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "failing" });
 });
 
 test("its readers read the script's code, and who may change the routine sends it back to its agent", async () => {

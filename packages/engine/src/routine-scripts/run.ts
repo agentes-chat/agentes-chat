@@ -81,7 +81,10 @@ export async function scriptHost(
     tools: usable,
     signal: ctx.signal ? AbortSignal.any([ctx.signal, stop.signal]) : stop.signal,
     async call(name, input) {
-      const result = await deps.tools.invoke(ctx, { toolUseId: Bun.randomUUIDv7(), name, input });
+      // Its own context, so the run's calls never read the flag; a confidential mark still reaches the run.
+      const called: ToolContext = { ...ctx, byScript: true };
+      const result = await deps.tools.invoke(called, { toolUseId: Bun.randomUUIDv7(), name, input });
+      if (called.confidential) ctx.confidential = true;
       if (ctx.confidential) {
         sealed = true;
         stop.abort();
