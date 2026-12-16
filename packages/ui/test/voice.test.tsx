@@ -103,6 +103,27 @@ describe("VoicePlayer", () => {
     }
   });
 
+  test("words that grow past their fold after the first show get Ver mais", () => {
+    const proto = HTMLElement.prototype;
+    const was = ["scrollHeight", "clientHeight"].map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)] as const);
+    let scroll = 66;
+    Object.defineProperty(proto, "scrollHeight", { configurable: true, get: () => scroll });
+    Object.defineProperty(proto, "clientHeight", { configurable: true, get: () => 66 });
+    try {
+      const props = { src: "/a", peaks: [0.2, 0.8], durationMs: 12_000, labels };
+      const { rerender } = render(<VoicePlayer {...props} words="curto" />);
+      expect(screen.queryByRole("button", { name: "Ver mais" })).toBeNull();
+      scroll = 132;
+      rerender(<VoicePlayer {...props} words="curto, e agora bem mais comprido" />);
+      expect(screen.getByRole("button", { name: "Ver mais" })).toBeTruthy();
+    } finally {
+      for (const [k, d] of was) {
+        if (d) Object.defineProperty(proto, k, d);
+        else Reflect.deleteProperty(proto, k);
+      }
+    }
+  });
+
   test("no words, no line for them", () => {
     player({ words: null });
     expect(document.querySelector(".ac-voice__words")).toBeNull();

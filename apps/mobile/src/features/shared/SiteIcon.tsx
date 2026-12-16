@@ -16,21 +16,33 @@ const SITE_INK = "#111111";
  * the site. While it loads, the empty tile; with none, the site's first letter, or `fallback` (a globe where one stood),
  * asking again a little later in case the server was still fetching it. One `size`-point box whatever it shows, so the
  * line never shifts: the picture alone, with no paper or ring (a white plate under a favicon read as a box), the letter
- * on the site's paper. Decorative: the words beside name it.
+ * on the site's paper. `tile`: it leads a list row among other rows' tiles, so the picture keeps its paper too (the
+ * web's vault sets it on its own tile). Decorative: the words beside name it.
  */
-export function SiteIcon({ host, size = 18, fallback }: { host: string; size?: number; fallback?: ReactNode }) {
+export function SiteIcon({
+  host,
+  size = 18,
+  fallback,
+  tile = false,
+}: {
+  host: string;
+  size?: number;
+  fallback?: ReactNode;
+  tile?: boolean;
+}) {
   const c = useColors();
   const domain = siteDomain(host.replace(/:\d+$/, ""));
   const { waiting, missed } = useSiteIconRetry(domain);
   if (fallback && (!domain || waiting)) return fallback;
   const uri = domain && !waiting ? `${serverUrl()}${siteIconPath(domain)}` : null;
-  const inner = Math.round(size * 0.9);
+  const paper = tile || !uri;
+  const inner = Math.round(size * (paper ? 0.78 : 0.9));
   return (
     <View
       style={[
         styles.siteIcon,
         { width: size, height: size },
-        uri ? null : [styles.paper, { borderRadius: Math.round(size * 0.28), borderColor: c.line2 }],
+        paper ? [styles.paper, { borderRadius: Math.round(size * 0.28), borderColor: c.line2 }] : null,
       ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -39,7 +51,7 @@ export function SiteIcon({ host, size = 18, fallback }: { host: string; size?: n
         <SiteImage
           source={{ uri }}
           cachePolicy="memory-disk"
-          style={{ width: inner, height: inner, borderRadius: 2 }}
+          style={{ width: inner, height: inner, borderRadius: paper ? 0 : 2 }}
           contentFit="contain"
           onError={missed}
         />

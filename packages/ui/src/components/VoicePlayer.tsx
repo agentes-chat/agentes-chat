@@ -114,17 +114,17 @@ export function VoicePlayer({
   const wordsBox = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
-  // Whether the fold hides any of them at this width; kept while open, so "Mostrar menos" stays.
+  // Whether the fold hides any of them at this width, again when they change; kept while open, so "Mostrar menos" stays.
   useLayoutEffect(() => {
     const el = wordsBox.current;
-    if (!el || !hasWords || open) return;
+    if (!el || !words?.trim() || open) return;
     const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const size = new ResizeObserver(measure);
     size.observe(el);
     return () => size.disconnect();
-  }, [open, hasWords]);
+  }, [open, words]);
 
   const paint = useCallback(
     () => drawVoiceWave(canvas.current, peaks, { progress: pos.current, handle: !dead }),
