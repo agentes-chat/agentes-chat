@@ -38,7 +38,7 @@ jobs:
       - name: Build the unsigned watch bundle
         working-directory: apps/mobile
         run: |
-          sdkmanager 'platforms;android-37.2'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2'
           curl -fsSL https://services.gradle.org/distributions/gradle-9.9.3-bin.zip -o "$RUNNER_TEMP/wear.zip"
           curl -fsSL https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256 -o "$RUNNER_TEMP/wear.sha"
           echo "$(cat "$RUNNER_TEMP/wear.sha")  $RUNNER_TEMP/wear.zip" | sha256sum -c -
@@ -50,8 +50,8 @@ jobs:
         run: |
           sudo chmod a+rw /dev/kvm
           image='system-images;android-37.0;android-wear-signed;x86_64'
-          sdkmanager emulator "$image"
-          echo no | avdmanager create avd -n watch -k "$image" -d wearos_small_round
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator "$image"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n watch -k "$image" -d wearos_small_round
           "$ANDROID_HOME/emulator/emulator" -avd watch -no-window -no-audio -no-snapshot -gpu swiftshader &
           trap 'adb emu kill' EXIT
           adb wait-for-device
