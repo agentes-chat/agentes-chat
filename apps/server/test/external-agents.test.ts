@@ -356,21 +356,19 @@ describe("/mcp as the agent", () => {
     const [first] = await t.db.select().from(w).where(eq(w.messageId, ask.id));
     const [second] = await t.db.select().from(w).where(eq(w.messageId, other.id));
     if (!first || !second) throw new Error("Missing requests");
-    await t.db
-      .insert(schema.t3Bindings)
-      .values({
-        orgId,
-        agentId,
-        owner,
-        origin: "https://t3.example.com",
-        projectId: "project",
-        threadId: "target",
-        allowedUsers: [owner],
-        state: "running",
-        activeWake: first.id,
-        expires: new Date(Date.now() + 60000),
-        credential: { ciphertext: "fixture", wrappedDataKey: "fixture", kekId: "fixture" },
-      });
+    await t.db.insert(schema.t3Bindings).values({
+      orgId,
+      agentId,
+      owner,
+      origin: "https://t3.example.com",
+      projectId: "project",
+      threadId: "target",
+      allowedUsers: [owner],
+      state: "running",
+      activeWake: first.id,
+      expires: new Date(Date.now() + 60000),
+      credential: { ciphertext: "fixture", wrappedDataKey: "fixture", kekId: "fixture" },
+    });
     const invoke = (name: string, args: Record<string, unknown> = {}) => call(made.token, name, args);
     expect((await invoke("get_identity")).data.capabilities.follow_up_replies).toBe(true);
     const ref = { request_message_id: ask.id };
