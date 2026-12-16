@@ -21465,6 +21465,7 @@
       "talk": "Parla con {{name}}",
       "talk_female": "Parla con {{name}}",
       "missing": "Questa conversazione non c'è più.",
+      "missingWhy": "È stata eliminata, oppure non vedi più dove è stata chiesta.",
       "helping": "aiuta {{name}}",
       "helping_female": "aiuta {{name}}",
       "see": "Vedi conversazione",
