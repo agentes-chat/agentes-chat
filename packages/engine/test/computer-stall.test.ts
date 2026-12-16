@@ -9,6 +9,7 @@ import {
   operatorRunTrace,
   postPersonMessage,
 } from "../src";
+import { stepLine } from "../src/talker-snapshot";
 import { type Fixture, SECRET, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -186,4 +187,8 @@ test("what the brain's CLI refused on its own is a `brain_refused` error step; t
     { reason: "brain_refused", code: "codex", tool: "post_file" },
   ]);
   expect(JSON.stringify(trail)).not.toContain("Deletes files");
+  // The fast reply tells it in words, without the reason either.
+  expect(
+    steps.filter((s) => s.kind === "error").map((s) => stepLine(s.kind, s.data as Record<string, unknown>)),
+  ).toEqual(["its AI on its computer refused to run shell", "its AI on its computer refused to run post_file"]);
 });

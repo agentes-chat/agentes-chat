@@ -611,7 +611,11 @@ export class CodexAppMapper {
     // An MCP call Codex declined (its own approval, its review) never reached the server that would have recorded it.
     const error = isObj(item.error) ? str(item.error.message) : "";
     const declined =
-      item.type === "mcpToolCall" && item.status === "failed" && !item.result && CODEX_DECLINED.test(error);
+      item.type === "mcpToolCall" &&
+      item.status === "failed" &&
+      !item.result &&
+      !error.startsWith(MCP_SERVER_ERROR) &&
+      CODEX_DECLINED.test(error);
     if (declined) {
       if (this.refused.delete(id)) return { events: [] };
       return { events: [this.refusal("codex", str(item.tool) || "mcp", str(item.server), error)] };
@@ -741,8 +745,9 @@ function reviewedCall(a: Record<string, unknown>, rel: (file: string) => string)
       return ["shell", unwrapShell(str(a.command))];
     case "execve":
       return ["shell", strs(a.argv).join(" ") || str(a.program)];
+    // What is typed into a running command may be a password: never kept.
     case "writeStdin":
-      return ["shell", str(a.stdin)];
+      return ["shell", ""];
     case "applyPatch":
       return ["file_change", strs(a.files).map(rel).join(", ")];
     case "networkAccess":
@@ -758,6 +763,8 @@ function reviewedCall(a: Record<string, unknown>, rel: (file: string) => string)
 
 /** How Codex says it declined an MCP call before sending it ("user rejected MCP tool call", its review's refusal). */
 const CODEX_DECLINED = /\b(rejected|declined|denied)\b/i;
+/** How Codex starts the error an MCP server itself answered with (it reached that server, which may say "denied"). */
+const MCP_SERVER_ERROR = "tool call error:";
 
 // ── Approvals (ADR 0053 §3) ──────────────────────────────────────────────────
 

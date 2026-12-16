@@ -400,6 +400,8 @@ function appServer() {
           mcp("t-d", "post_file", "failed", "user rejected MCP tool call", null);
           // Reached our bridge and failed there: the server recorded it.
           mcp("t-f", "search", "failed", "permission denied", { content: [], structuredContent: null });
+          // Another MCP server's own error (Codex prefixes it): it reached that server, so not Codex's refusal.
+          mcp("t-s", "query", "failed", 'tool call error: McpError(ErrorData { message: "access denied" })', null);
           message("m-r", "The automatic review refused that.", true);
           usage(100, 0, 10);
           return complete("completed");
