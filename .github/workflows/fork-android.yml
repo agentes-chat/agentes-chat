@@ -18,6 +18,8 @@ on:
       EDUCUP_GOOGLE_SERVICES_JSON_BASE64:
         required: false
     outputs:
+      phone_code:
+        value: ${{ jobs.build.outputs.phone_code }}
       store_signed:
         description: Whether the APK and AAB were signed with the stable key
         value: ${{ jobs.build.outputs.store_signed }}
@@ -40,6 +42,7 @@ jobs:
         (inputs.release_ref && github.event_name == 'workflow_run' && github.ref == 'refs/heads/next'))
     environment: ${{ inputs.release_ref && 'release' || 'app-test' }}
     outputs:
+      phone_code: ${{ steps.version.outputs.code }}
       store_signed: ${{ steps.package.outputs.store_signed || 'false' }}
       package_name: ${{ steps.app_config.outputs.package_name }}
     runs-on: ${{ vars.EDUCUP_ANDROID_RUNNER || 'ubuntu-latest' }}
@@ -102,6 +105,7 @@ jobs:
           app=$(bun scripts/android-package.ts)
           echo "package_name=$app" >> "$GITHUB_OUTPUT"
       - name: Set version code and prepare Firebase
+        id: version
         if: ${{ !inputs.release_ref || steps.signing.outputs.ready == 'true' }}
         env:
           ANDROID_PACKAGE: ${{ steps.app_config.outputs.package_name }}
@@ -110,6 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$BASE" =~ ^(0|[1-9][0-9]{0,8})$ ]]
+          echo "code=$(( BASE + GITHUB_RUN_NUMBER ))" >> "$GITHUB_OUTPUT"
           echo "ANDROID_VERSION_CODE=$(( BASE + GITHUB_RUN_NUMBER ))" >> "$GITHUB_ENV"
           if [[ -n "$GOOGLE_SERVICES" ]]; then
             file="$RUNNER_TEMP/educup-google-services.json"

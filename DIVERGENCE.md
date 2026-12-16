@@ -8,6 +8,7 @@ Keep this file current: a pull request into `next` that adds, changes or removes
 
 | What | Upstream by default | On `next` | Upstream status |
 | --- | --- | --- | --- |
+| **Wear OS** ([ADR 0318](docs/adr/0318-wear-os.md)) | Apple Watch and Android phone notifications. | An Android phone links a Wear OS 4+ client with restricted, revocable access. Its unsigned bundle builds independently. | EducUp closed testing preparation |
 | **Explicit channel addressing** ([ADR 0311](docs/adr/0311-direct-agent-replies.md)) | The router and thread participation can trigger answers. | EducUp images require a current individual mention or a direct reply to the agent. Migration 0484 enables direct replies once and keeps later opt-outs. | Fork only |
 | **Notification context** | Desktop banners show a generic event title. | Banners include the sender and origin when available. Message pushes carry the channel separately from the thread title. Confidential snippets stay hidden. | Fork only |
 | **Realtime reconnects** | Queued events from a replaced WebSocket can reach the live client. | Queued callbacks only affect the current, active socket. The web reconnect test waits for the replacement before confirming its subscription, since the retries can take longer than the test's former 650 ms wait. | [#350](https://github.com/agentes-chat/agentes-chat/pull/350), open |

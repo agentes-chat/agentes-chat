@@ -108,6 +108,7 @@ import { viewRoutes } from "./routes/app/views";
 import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
 import { watchRoutes } from "./routes/app/watch";
+import { wearRoutes } from "./routes/app/wear";
 import { wikiRoutes } from "./routes/app/wiki";
 import { browserDeviceRoutes, browserDeviceSettings } from "./routes/browser-devices";
 import {
@@ -241,6 +242,7 @@ export function createApp(options: AppOptions) {
     registerInstance(api, deps, version);
     registerFeedbackFiles(api, deps);
     registerFeedbackInbox(api, deps);
+    api.route("/app", wearRoutes(deps));
     api.use("/app/organizations/:orgId/agents/:agentId/:part", agentDetailsGate(deps));
     api.use("/app/organizations/:orgId/*", readOnlyWhileDeleting(deps));
     api.route("/app", accountRoutes(deps));
