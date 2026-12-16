@@ -15,7 +15,7 @@ import { useFailed } from "../routines/hooks";
 import { useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { useMeId, useOrgId } from "../shared/hooks";
-import { BarNote, goBack, PushedHeader, successHaptic } from "../shared/parts";
+import { goBack, PushedHeader, successHaptic } from "../shared/parts";
 import {
   type AudienceDraft,
   accessPerson,
@@ -116,6 +116,7 @@ function Form({ board }: { board: Dashboard }) {
     <View style={[styles.screen, { backgroundColor: c.grouped }]}>
       <PushedHeader
         title={t("dashboards.share.action")}
+        subtitle={board.title}
         solid={false}
         grouped
         action={{ label: t("dashboards.share.save"), disabled: !ready, onPress: save }}
@@ -125,7 +126,6 @@ function Form({ board }: { board: Dashboard }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.in, { paddingBottom: 24 + insets.bottom }]}
       >
-        <BarNote>{board.title}</BarNote>
         {board.kind === "home" ? (
           <Text variant="footnote" tone="muted" style={styles.note}>
             {t("dashboards.errors.homeFixed")}
@@ -133,7 +133,7 @@ function Form({ board }: { board: Dashboard }) {
         ) : (
           <>
             <Locked when={share.isPending}>
-              <AudienceFields draft={draft} onChange={setDraft} members={members.data?.length ?? 0} />
+              <AudienceFields draft={draft} onChange={setDraft} />
             </Locked>
             <GroupedHeader>{t("dashboards.share.access")}</GroupedHeader>
             <GroupedList>
@@ -142,8 +142,9 @@ function Form({ board }: { board: Dashboard }) {
                   key={m.userId}
                   leading={<Face who={{ type: "person", id: m.userId }} size={28} live={false} />}
                   label={m.userId === meId ? t("dashboards.share.you", { name: m.name }) : m.name}
-                  {...(m.role === "owner" ? { sub: t("dashboards.share.owner") } : {})}
                   value={accessWord(access)}
+                  // On the access's line ("Edits · Workspace owner"): a line of its own made the face stand by three.
+                  {...(m.role === "owner" ? { valueNote: t("dashboards.share.owner") } : {})}
                   faint={access === "none"}
                 />
               ))}

@@ -2,7 +2,6 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, schema, sql } from "@agenteschat/db";
 import { type Agent, getAgentCached } from "./agents";
 import { runBrainOf } from "./brains/select";
-import { endsAsking } from "./brakes";
 import { threadIsConfidential } from "./confidential";
 import { publishMessageCreated } from "./events";
 import type { ModelGateway } from "./gateway";
@@ -11,7 +10,7 @@ import { landedAfterSql } from "./message-place";
 import { insertMessage, type Message, messageView } from "./messages";
 import type { Notice } from "./notices";
 import { holdsMessages } from "./run-hold";
-import { type AgentRun, addRunStep, computerWaitOf, isTerminal, replyThreadOf, usageWaitOf } from "./runs";
+import { type AgentRun, addRunStep, computerWaitOf, isTerminal, replyThreadOf } from "./runs";
 import { runStretchOf } from "./stretch";
 import { loadTalkerSnapshot, type TalkerSnapshot } from "./talker-snapshot";
 import type { WaitMessageOutcome } from "./waits";
@@ -33,6 +32,11 @@ export interface TalkerInput {
    * read answers only at the task's end.
    */
   handling?: SteerHandling | null;
+  /**
+   * The message is the agent's own to answer as it takes it in, with a line on the way (`say_now`, ADR 0207 addendum
+   * of 2026-11-24): nothing speaks for it.
+   */
+  ownLine?: boolean;
 }
 
 /**
@@ -61,7 +65,8 @@ export type TalkerSkip =
   | "held"
   | "answered"
   | "no_agent"
-  | "confidential";
+  | "confidential"
+  | "own_line";
 
 /**
  * Whether the conversation layer is worth a model call at all (code decides;
@@ -74,7 +79,8 @@ export type TalkerSkip =
  * message that ended the wait, a model-brain run moving along (it reads the
  * message within seconds at its next step), and a second reply within
  * `TALKER_MIN_GAP_MS` or with no new person message since the last one. A message the triage said is a quick question
- * or a separate request for after the task (`handling`) is considered from a run moving along too.
+ * or a separate request for after the task (`handling`) is considered from a run moving along too. A correction or an
+ * addition the agent answers itself as it takes it in (`ownLine`) is skipped: two voices would answer one message.
  */
 export function talkerPolicy(input: {
   run: Pick<AgentRun, "status" | "background"> & Partial<Pick<AgentRun, "startedAt" | "createdAt">>;
@@ -83,6 +89,8 @@ export function talkerPolicy(input: {
   waited: WaitMessageOutcome | null;
   /** How the triage said the agent takes the message (`TalkerInput.handling`). */
   handling?: SteerHandling | null;
+  /** The agent says its own line as it takes the message in (`TalkerInput.ownLine`). */
+  ownLine?: boolean;
   /** The run's latest sign of life (its last step, else its start). */
   lastActivityAt: Date;
   /** Its last fast reply on this run. */
@@ -94,8 +102,9 @@ export function talkerPolicy(input: {
   if (input.waited?.outcome === "resolved") return "resolved";
   // The message woke the run from its wait: the task itself reads it and answers now.
   if (input.waited?.outcome === "woke") return "reads_soon";
+  if (input.ownLine) return "own_line";
   const waiting = run.status === "waiting_input" || run.status === "waiting_approval" || input.waited !== null;
-  // A computer brain that only just started takes it with its first turn (the rest of a burst, `waitForBurst`) or
+  // A computer brain that only just started takes it with its first turn (the rest of a burst, ADR 0112) or
   // live in it: "noted, after this step" would answer a request it is about to read.
   const start = run.startedAt ?? run.createdAt;
   const busy =
@@ -191,7 +200,10 @@ async function lastActivityAt(db: Database, run: AgentRun): Promise<Date> {
   const [step] = await db
     .select({ createdAt: agentRunSteps.createdAt })
     .from(agentRunSteps)
-    .where(eq(agentRunSteps.runId, run.id))
+    // What was decided about a message (the triage, this layer's own decision) is no sign the task moves.
+    .where(
+      and(eq(agentRunSteps.runId, run.id), sql`not (${agentRunSteps.data} ?| array['steerTriage', 'talkerDecision'])`),
+    )
     .orderBy(desc(agentRunSteps.seq))
     .limit(1);
   const start = run.startedAt ?? run.createdAt;
@@ -219,6 +231,26 @@ async function heldOrHandedOn(db: Executor, run: AgentRun, messageId: string): P
   return handed !== undefined;
 }
 
+/**
+ * The agent says its own line for this message as it takes it in (`steerTriage.line`: its triage's, or a tool boundary
+ * that handed it to the turn, `readAtToolBoundary`), or a boundary took it with one a fast reply already answered: a
+ * fast reply would be a second answer.
+ */
+async function answersItself(db: Executor, runId: string, messageId: string): Promise<boolean> {
+  const [own] = await db
+    .select({ id: agentRunSteps.id })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.runId, runId),
+        sql`${agentRunSteps.data}->'steerTriage'->>'messageId' = ${messageId}`,
+        sql`(${agentRunSteps.data}->'steerTriage'->'line' = 'true'::jsonb or ${agentRunSteps.data}->>'reason' = 'boundary')`,
+      ),
+    )
+    .limit(1);
+  return own !== undefined;
+}
+
 /** The snapshot as the model reads it. */
 const promptOf = (s: TalkerSnapshot) => JSON.stringify({ snapshot: s }, null, 1);
 
@@ -228,14 +260,20 @@ const promptOf = (s: TalkerSnapshot) => JSON.stringify({ snapshot: s }, null, 1)
  * A reply is posted as the agent in the run's conversation (`meta.talker`,
  * `meta.notice` `talker_reply`) and queued on the run, so the task reads
  * "[You already told them, while you worked]: …" with the person's message
- * and doesn't say it twice. Any failure or timeout is a pass.
+ * and doesn't say it twice. Any failure or timeout is a pass. Each decision is kept on the run's trail (a `context`
+ * step with `talkerDecision`, its outcome as `reason`), so a message nobody answered fast can be told why.
  */
 export function createTalker(deps: TalkerDeps): Talker {
   const now = deps.now ?? (() => new Date());
   return {
-    async consider({ run: landed, message, live, waited, handling = null }) {
-      const decide = (outcome: TalkerSkip | "pass" | "reply" | "error") =>
+    async consider({ run: landed, message, live, waited, handling = null, ownLine = false }) {
+      const decide = async (outcome: TalkerSkip | "pass" | "reply" | "error") => {
         deps.onDecision?.({ runId: landed.id, messageId: message.id, outcome });
+        await addRunStep(deps.db, landed, "context", {
+          talkerDecision: { messageId: message.id },
+          reason: outcome,
+        }).catch(() => {});
+      };
       // Cheap checks first: most messages to a working run need no model call.
       if (landed.background) return decide("background");
       const agent = await getAgentCached(deps.db, landed.orgId, landed.agentId);
@@ -252,6 +290,7 @@ export function createTalker(deps: TalkerDeps): Talker {
         message,
         waited,
         handling,
+        ownLine,
         lastActivityAt: activity,
         lastReplyAt: replied,
         now: at,
@@ -265,6 +304,7 @@ export function createTalker(deps: TalkerDeps): Talker {
       if (await threadIsConfidential(deps.db, run.orgId, run.threadRootId)) return decide("confidential");
       // No model call for a reply that can't be posted (checked again before posting: it may pause meanwhile).
       if (await heldOrHandedOn(deps.db, run, message.id)) return decide("held");
+      if (await answersItself(deps.db, run.id, message.id)) return decide("own_line");
       try {
         const snapshot = await loadTalkerSnapshot(deps.db, {
           run: waited
@@ -280,19 +320,16 @@ export function createTalker(deps: TalkerDeps): Talker {
           now: at,
         });
         const answer = await ask(deps, run, agent, snapshot);
-        // A question the cheap model let pass ("??", "what are you doing?") still hears where the work is (ADR 0131 §2).
-        if (answer === null && !endsAsking(message.body)) return decide("pass");
-        // The cheap model couldn't answer (no API key, an outage, too slow): the server's own status line, so a
-        // person asking a working agent always hears what it does (ADR 0131 §2).
-        // A computer brain's turn that didn't take the message live reads it only when that turn ends.
-        const turn = run.status === "running" && !live && runBrainOf(run, agent) !== "model";
-        const reply =
-          typeof answer === "string" ? { text: answer, meta: {} } : await statusReply(deps.db, run, at, { turn });
+        // Only words the model wrote go out as the agent (ADR 0131 addendum of 2026-11-19): a pass, or a model that
+        // couldn't answer (no API key, an outage, too slow), posts nothing in its place. The message's receipt says
+        // where it stands (read, in its computer's line, waiting for it or for the plan), and the task answers it
+        // when it reads it.
+        if (typeof answer !== "string") return decide(answer === null ? "pass" : "error");
         const waits = run.status !== "running" || computerWaitOf(run) !== null;
-        const posted = await postReply(deps, run, agent, message, reply.text, at, reply.meta, waits);
-        decide(posted ?? "reply");
+        const posted = await postReply(deps, run, agent, message, answer, at, {}, waits);
+        await decide(posted ?? "reply");
       } catch {
-        decide("error");
+        await decide("error");
       }
     },
   };
@@ -300,65 +337,6 @@ export function createTalker(deps: TalkerDeps): Talker {
 
 /** `ask`'s answer when the model gave none (an error or the timeout), as opposed to a pass. */
 const FAILED = Symbol("failed");
-
-/**
- * The server's status line for a working run (ADR 0131 §2): that it can't answer yet, how long it has worked, how many
- * steps, when it reads the message (its next step, or `turn`: when its computer's turn ends) and what it does now (its
- * automatic status line), worded by the apps (`talker_status`); the English is the fallback.
- */
-export async function statusReply(db: Executor, run: AgentRun, now: Date, options: { turn?: boolean } = {}) {
-  // Parked on its plan or budget it isn't working: the wait is the plan's, and it is back at the reset (`until`).
-  const usage = usageWaitOf(run);
-  if (usage) {
-    const until = (run.transcript as { waitingForBrain?: { resetsAt?: string } } | null)?.waitingForBrain?.resetsAt;
-    return {
-      text:
-        usage === "budget"
-          ? "I'm waiting for my monthly budget to renew. I'll read your message then, or sooner if an admin raises the limit."
-          : "I'm waiting for my plan to come back. I'll read your message when it's back.",
-      meta: {
-        bodyCode: "talker_status",
-        bodyParams: { minutes: "0", steps: "0", wait: usage, ...(until ? { until } : {}) },
-      },
-    };
-  }
-  const wait = computerWaitOf(run);
-  if (wait === "away") {
-    return {
-      text: "Waiting for my computer to come back. I'll read your message as soon as it's back.",
-      meta: { bodyCode: "talker_status", bodyParams: { minutes: "0", steps: "0", wait } },
-    };
-  }
-  if (wait === "queued") {
-    const since = (run.transcript as { roomWaitSince?: number } | null)?.roomWaitSince ?? run.updatedAt.getTime();
-    const minutes = Math.max(1, Math.round((now.getTime() - since) / 60_000));
-    return {
-      text: `In line (${minutes} min). I'll read your message when my turn comes.`,
-      meta: { bodyCode: "talker_status", bodyParams: { minutes: String(minutes), steps: "0", wait } },
-    };
-  }
-  const [a] = await db
-    .select({ runId: schema.agents.statusRunId, kind: schema.agents.statusKind, subject: schema.agents.statusSubject })
-    .from(schema.agents)
-    .where(eq(schema.agents.id, run.agentId));
-  const line = a?.runId === run.id && a.kind ? { kind: a.kind, subject: a.subject ?? "" } : null;
-  const start = run.startedAt ?? run.createdAt;
-  const minutes = Math.max(1, Math.round((now.getTime() - start.getTime()) / 60_000));
-  const steps = (run.transcript as { executedCalls?: unknown } | null)?.executedCalls;
-  const count = typeof steps === "number" && steps > 0 ? steps : 0;
-  return {
-    text: `I'm in the middle of a task (${minutes} min${count ? `, ${count} steps` : ""}) and can't answer yet. Your message is queued and I'll read it ${options.turn ? "when this round of work ends" : "at my next step"}.`,
-    meta: {
-      bodyCode: "talker_status",
-      bodyParams: {
-        minutes: String(minutes),
-        steps: String(count),
-        ...(options.turn ? { reads: "turn" } : {}),
-        ...(line ? { kind: line.kind, subject: line.subject } : {}),
-      },
-    },
-  };
-}
 
 /** The cheap model's decision: the reply's text, null to pass, or `FAILED` (timeout, error). */
 async function ask(deps: TalkerDeps, run: AgentRun, agent: Agent, snapshot: TalkerSnapshot) {
@@ -416,6 +394,8 @@ async function postReply(
     const [locked] = await tx.select().from(agentRuns).where(eq(agentRuns.id, run.id)).for("update");
     if (!locked || isTerminal(locked.status)) return "ended" as const;
     if (await heldOrHandedOn(tx, locked, message.id)) return "held" as const;
+    // Under the same lock as a tool boundary that hands the message to the turn with a line of its own.
+    if (await answersItself(tx, run.id, message.id)) return "own_line" as const;
     // Under the run's lock: two messages considered at once get one reply.
     const last = await lastReplyAt(tx, run, at);
     if (last && (at.getTime() - last.getTime() < TALKER_MIN_GAP_MS || last >= message.createdAt)) {

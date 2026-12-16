@@ -5,6 +5,7 @@ import {
   useAuthConfig,
   useDeleteWorkspace,
   useMe,
+  usePlanMove,
   useResetWorkspace,
 } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
@@ -32,6 +33,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AddPasswordDialog } from "@/components/AddPassword";
+import { PlanMoveLine } from "@/components/PlanMove";
 import { useLocalServerHere } from "@/components/ThisMac";
 import { useNow } from "@/hooks/useNow";
 import { thisMac } from "@/lib/desktop";
@@ -64,6 +66,7 @@ export function DeleteWorkspaceDialog({
   const api = useApi();
   const config = useAuthConfig().data;
   const del = useDeleteWorkspace(org.id);
+  const plan = usePlanMove(org.id);
   const proof = useDeletionProof(open, org.id, del.error);
   const pending = del.isPending || proof.thisMac.pending;
   const [name, setName] = useState("");
@@ -88,7 +91,6 @@ export function DeleteWorkspaceDialog({
         time: formatTime(i18n.language, due),
       })}
       closeLabel={t("common.close")}
-      width={520}
     >
       <form
         style={{ display: "contents" }}
@@ -117,7 +119,12 @@ export function DeleteWorkspaceDialog({
                   </InfoHint>
                 </span>
               </DeletionLine>
-              {config?.billingUrl && <DeletionLine icon="coin">{t("deleteOrg.plan")}</DeletionLine>}
+              {config?.billingUrl &&
+                (plan.targets.length > 0 ? (
+                  <PlanMoveLine plan={plan} />
+                ) : (
+                  <DeletionLine icon="coin">{t("deleteOrg.plan")}</DeletionLine>
+                ))}
             </ul>
             <p className="small muted deletion-export">
               <Trans
@@ -184,7 +191,6 @@ export function ResetWorkspaceDialog({
       title={t("resetOrg.title", { name: org.name })}
       description={t("resetOrg.now")}
       closeLabel={t("common.close")}
-      width={520}
     >
       <form
         style={{ display: "contents" }}
@@ -327,8 +333,8 @@ type DeletionProofState = ReturnType<typeof useDeletionProof>;
 
 /**
  * The proof's field: before a code goes out, where it will go; then the code, with another to ask for after its wait;
- * the password; or why a password is needed first, with its dialog; on this Mac, nothing while its sign-in is fresh,
- * else why it signs in again.
+ * the password; or why a password is needed first, with its dialog; on this Mac nothing, as its button says it signs
+ * in again, but why when the server turned a press away, or that the app's sign-in failed.
  */
 export function DeletionProofField({ proof }: { proof: DeletionProofState }) {
   const { t } = useTranslation();
@@ -347,15 +353,14 @@ export function DeletionProofField({ proof }: { proof: DeletionProofState }) {
       </>
     );
   if (proof.kind === "thisMac")
-    return proof.ready ? null : (
-      <>
-        <p className="ac-iconline deletion-note">
-          <Icon name="lock" size={16} />
-          <span>{t("errors.reauth.signIn")}</span>
-        </p>
-        {proof.thisMac.failed && <Alert>{t("common.unknownError")}</Alert>}
-      </>
-    );
+    return proof.ready ? null : proof.thisMac.failed ? (
+      <Alert>{t("common.unknownError")}</Alert>
+    ) : said ? (
+      <p className="ac-iconline deletion-note">
+        <Icon name="lock" size={16} />
+        <span>{said}</span>
+      </p>
+    ) : null;
   if (proof.kind === "password")
     return (
       <Field label={t("proof.password")} error={said}>
@@ -385,7 +390,7 @@ export function DeletionProofField({ proof }: { proof: DeletionProofState }) {
       labelAside={
         <button
           type="button"
-          className="ac-link ac-link--muted small"
+          className="ac-link ac-link--muted"
           disabled={left > 0 || proof.send.isPending}
           onClick={() => proof.send.mutate()}
         >

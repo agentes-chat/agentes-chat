@@ -44,12 +44,14 @@ export interface ConnectedItem {
   reconnectAdds: string[];
   /** A server by address whose tools couldn't be read last time (its words): agents have none from it now. */
   toolsError: string | null;
+  /** Signed in with an API key: Reconectar asks for one again instead of opening the service's page. */
+  withKey: boolean;
   createdAt: string;
   /** Tools agents can be given. */
   tools: number;
-  /** Tools waiting for a decision. */
+  /** Tools stored with no level (`toolsToReview`): none once the server is listed again. */
   pending: number;
-  /** Never reviewed, or new tools to review. */
+  /** Tools with no level (`pending`), until the server's next listing gives them one. */
   needsReview: boolean;
   server: CustomServer | null;
   /** A personal connection's person; null: the team's (older servers say nothing: the team's). */
@@ -84,6 +86,7 @@ export function fromConnection(c: Connection, catalog: ConnectorDef[]): Connecte
     needsReconnect: c.status === "needs_reconnect",
     reconnectAdds: c.reconnectAdds ?? [],
     toolsError: null,
+    withKey: c.authType === "api_key",
     createdAt: c.createdAt,
     tools: def?.tools.length ?? 0,
     pending: 0,
@@ -108,10 +111,11 @@ export function fromServer(s: CustomServer, catalog: ConnectorDef[]): ConnectedI
     needsReconnect: s.status === "needs_reconnect",
     reconnectAdds: [],
     toolsError: s.toolsError ?? null,
+    withKey: s.authType === "api_key",
     createdAt: s.createdAt,
     tools: exposedTools(s).length,
     pending,
-    needsReview: !s.reviewedAt || pending > 0,
+    needsReview: pending > 0,
     server: s,
     ownerUserId: s.ownerUserId ?? null,
     agentIds: s.agentIds ?? [],
@@ -207,13 +211,16 @@ export function asksCount(t: TFunction, item: Pick<ConnectedItem, "server" | "de
 }
 
 /**
- * What a connection just made is, in a sentence or two: every agent has it and how many actions ask ("Todos os
- * agentes podem usar. 4 ações pedem aprovação no chat."). A server whose tools no one gave a level yet says
- * that instead: agents get none of them until someone does (`pending`). Nothing asking adds no second sentence.
+ * What a connection just made is, in a sentence or two: who has it and how many actions ask ("Todos os agentes podem
+ * usar. 4 ações pedem aprovação no chat."). A server's tools work as they come in (ADR 0016 addendum
+ * of 2026-12-09). Nothing asking adds no second sentence.
  */
-export function connectedSummary(t: TFunction, item: Pick<ConnectedItem, "server" | "def" | "pending">) {
-  const lead =
-    item.pending > 0 ? t("connectFlow.done.waiting", { count: item.pending }) : t("connectFlow.done.everyone");
+export function connectedSummary(
+  t: TFunction,
+  item: Pick<ConnectedItem, "server" | "def">,
+  /** Who can use it, when its connect asked (`whoCanUseText`). */
+  lead: string = t("connectFlow.done.everyone"),
+) {
   const asks = asksCount(t, item);
   return asks > 0 ? t("common.joinSentences", { a: lead, b: t("connectFlow.done.asks", { count: asks }) }) : lead;
 }
@@ -240,15 +247,26 @@ export function accountUnchecked(accounts: readonly (Pick<CustomServer, "account
   return !accounts.some((a) => a?.accountLabel);
 }
 
+/** The connectors that are git hosts (engine `git/hosts/refs.ts`): a person's own is their account in code sessions. */
+const GIT_HOST_CONNECTORS = new Set(["github", "gitlab", "bitbucket", "git"]);
+export const isGitHostConnector = (id: string | undefined) => Boolean(id && GIT_HOST_CONNECTORS.has(id));
+
 /**
- * Connectors that connect for the team only: GitHub's git proxy, repository lists and webhooks read the workspace's
- * one GitHub connection (mirror of `requireConnect` in the engine).
+ * Connectors that connect for the team only (mirror of `requireConnect` in the engine): none now. GitHub as a
+ * person's own is their account in code sessions (ADR 0215), never the workspace's GitHub.
  */
-export const TEAM_ONLY_CONNECTORS: ReadonlySet<string> = new Set(["github"]);
+export const TEAM_ONLY_CONNECTORS: ReadonlySet<string> = new Set();
 
 /** Whether "Para quem: Pessoal" is offered for a catalog entry (any server by address may be personal). */
 export const personalAllowed = (connectorId: string | null | undefined) =>
   !connectorId || !TEAM_ONLY_CONNECTORS.has(connectorId);
+
+/**
+ * Whether a member may connect, as their own, an app an agent asked for: a git host of one's own gives agents no
+ * tools (it is the person's account in code sessions), so what an agent asks of one is the team's to connect.
+ */
+export const personalServesAgents = (connectorId: string | null | undefined) =>
+  personalAllowed(connectorId) && !isGitHostConnector(connectorId ?? undefined);
 
 /**
  * What a viewer may do with a connection's row (mirror of `mayConnection` in the engine). Their own: everything, and

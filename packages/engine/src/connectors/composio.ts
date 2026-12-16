@@ -16,6 +16,7 @@ import { ConflictError, ValidationError } from "../errors";
 import { composioUserId, orgOfComposioUser } from "../mail/accounts";
 import { notifyComposioLimit } from "../notification-producers";
 import { requirePermission } from "../organizations";
+import { place } from "../places";
 import { actionLevel, POSTING_ACTIONS } from "./classify";
 import {
   type ConnectOutcome,
@@ -81,6 +82,35 @@ function toolsOf(client: ComposioClient, way: ComposioWay): Promise<ComposioTool
   return pending;
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The arguments of an action that take a file (Composio marks them `file_uploadable`), by name. */
+export function composioFileArgs(schema: unknown): string[] {
+  const properties = isRecord(schema) && isRecord(schema.properties) ? schema.properties : {};
+  return Object.entries(properties)
+    .filter(([, p]) => isRecord(p) && p.file_uploadable === true)
+    .map(([name]) => name);
+}
+
+/**
+ * An action's schema as agents see it: each argument that takes a file takes a Drive file's id instead (Composio's
+ * own shape names a key in its storage, which no agent has). The call puts the file there (`uploadComposioFiles`).
+ */
+export function withDriveFileArgs(schema: Record<string, unknown>): Record<string, unknown> {
+  const args = composioFileArgs(schema);
+  if (args.length === 0 || !isRecord(schema.properties)) return schema;
+  const properties = { ...schema.properties };
+  for (const name of args) {
+    properties[name] = {
+      type: "string",
+      file_uploadable: true,
+      description:
+        'A file of the workspace\'s Drive, by its id ("file <id>" works too): an .xlsx, a .docx, a PDF, any file as it is. A file on your computer goes to the Drive first with upload_file, which answers with its id.',
+    };
+  }
+  return { ...schema, properties };
+}
+
 /**
  * An action as an MCP tool: our name for it, and Composio's hints read by our rules. It reads only when Composio says
  * so and nothing in it sends, deletes, pays or shares; it asks whenever Composio says it destroys (a post aside,
@@ -94,7 +124,7 @@ export function composioMcpTool(way: ComposioWay, tool: ComposioTool): McpTool {
   return {
     name: composioToolName(way, tool.slug),
     description: tool.description,
-    inputSchema: tool.inputSchema,
+    inputSchema: withDriveFileArgs(tool.inputSchema),
     readOnlyHint: !asks && tool.tags.includes("readOnlyHint") ? true : null,
     destructiveHint: asks ? true : null,
   };
@@ -160,7 +190,14 @@ export async function beginComposioConnect(
   deps: ConnectorDeps,
   actorId: string,
   orgId: string,
-  input: { serverUrl: string; label?: string; returnTo?: string; connectionId?: string; personal?: boolean },
+  input: {
+    serverUrl: string;
+    label?: string;
+    returnTo?: string;
+    connectionId?: string;
+    personal?: boolean;
+    initialAgentIds?: string[];
+  },
 ): Promise<{ status: "oauth"; authorizeUrl: string }> {
   const owner = input.personal ? actorId : null;
   const service = composioServiceOf(input.serverUrl);
@@ -190,6 +227,7 @@ export async function beginComposioConnect(
     connectionId: input.connectionId ?? null,
     composioAccountId: link.connectedAccountId,
     personal: owner !== null,
+    initialAgentIds: input.initialAgentIds,
     expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
   });
   // The phone app recognizes its return by the state on the link it opened.
@@ -245,6 +283,7 @@ export async function completeComposioOAuth(
       authType: "oauth",
       secret: null,
       connectionId: row.connectionId,
+      initialAgentIds: row.initialAgentIds,
       composio: { accountId: code, name: remote.displayName ?? null },
       owner,
     });
@@ -343,7 +382,7 @@ export async function composioFailure(
     await markToReconnect(deps.db, connection, error.message);
     return fail(
       "connector.needs_reconnect",
-      `The ${connection.label} account stopped working (its sign-in expired or was removed). Someone who manages connectors must reconnect it in Settings › Connectors and MCPs.`,
+      `The ${connection.label} account stopped working (its sign-in expired or was removed). Someone who manages connectors must reconnect it in ${place("connectors")}.`,
     );
   }
   if (error instanceof ComposioKeyError) {

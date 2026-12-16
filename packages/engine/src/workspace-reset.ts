@@ -1,5 +1,17 @@
 import type { BlobStoreResolver } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, isNull, lte, notInArray, rowsOf, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  eq,
+  isNotNull,
+  isNull,
+  lte,
+  notInArray,
+  rowsOf,
+  schema,
+  sql,
+  untimedTransaction,
+} from "@agenteschat/db";
 import { type AgentDeletionDeps, eraseAgent } from "./agent-deletion";
 import { recordAudit } from "./audit";
 import { invalidateOrg } from "./cache";
@@ -29,15 +41,17 @@ export const ORG_RESET_JOB = "org.reset";
 const KEPT_COLUMNS = { ...STANDING_COLUMNS, deletionHoldAt: organizations.deletionHoldAt };
 
 /**
- * Tenant tables a reset leaves as they are: the workspace's settings, its people and how they join, their own
- * settings there, AI accounts, computers, connectors, the Vault (people's own logins among them) and storage, usage
- * and the audit. `blobs` is a storage: the
- * erased files' bytes leave it through their store. `outbox` keeps only the jobs of `RESET_KEEPS_JOBS`.
+ * Tenant tables a reset leaves as they are: the workspace's settings, its people and how they join (and the apps they
+ * have open), their own settings there, AI accounts and what their keys' models may write, computers, connectors, the
+ * Vault (people's own logins among them) and storage, usage and the audit. `blobs` is a storage: the
+ * erased files' bytes leave it through their store. `outbox` keeps only the jobs of `RESET_KEEPS_JOBS`, and
+ * `outbox_dedupe` every key, as the outbox's finished rows do.
  */
 export const RESET_KEEPS = [
   "organization_settings",
   "org_sandbox_settings",
   "organization_members",
+  "presence_connections",
   "organization_member_roles",
   "org_roles",
   "organization_invitations",
@@ -53,15 +67,21 @@ export const RESET_KEEPS = [
   "support_requests",
   "feedback_files",
   "provider_credentials",
+  "model_output_limits",
   "machines",
   "machine_accounts",
   "machine_provisioning",
   "machine_phones",
+  "agent_proxies",
   "machine_connect_links",
   "machine_device_codes",
   "machine_rpc",
+  // A personal browser stays paired to its owner. Access and pending actions go with the agents.
+  "browser_devices",
   "connector_connections",
   "connector_tool_pins",
+  // Kept connectors' tool names in a language: words, never anything made in the workspace.
+  "tool_label_words",
   "custom_tools",
   "oauth_clients",
   "oauth_states",
@@ -76,6 +96,8 @@ export const RESET_KEEPS = [
   "storage_migrations",
   "app_grants",
   "app_tokens",
+  // An integration app (ADR 0251) is the workspace's connection, like a connector: its channels go with the channels.
+  "integration_apps",
   "oauth_app_requests",
   "blobs",
   "usage_records",
@@ -86,6 +108,7 @@ export const RESET_KEEPS = [
   "operator_events",
   "surface_calls",
   "outbox",
+  "outbox_dedupe",
 ] as const;
 
 /**
@@ -101,6 +124,7 @@ export const RESET_KEEPS_JOBS = [
   "connector.forget_accounts",
   "vault.sync",
   "machine.tasks_offline",
+  "machine.down_notice",
   "machine.wake_overdue",
   "storage.migrate",
   "feedback.send",
@@ -117,17 +141,24 @@ export const RESET_TOMBSTONES = ["agents", "right_hand_seats"] as const;
  * `MESSAGE_BATCH` at a time and then whatever came meanwhile.
  */
 export const RESET_ERASES = [
+  "integration_app_channels",
   "agent_actions",
   "agent_budget_periods",
+  "agent_checkouts",
   "agent_consultations",
   "agent_groups",
   "agent_learning_days",
+  "agent_notebook_versions",
+  "agent_pictures",
+  "agent_plugins",
+  "agent_quality_weeks",
   "agent_questions",
   "agent_repositories",
   "agent_run_steps",
   "agent_runs",
   "agent_scopes",
   "agent_skills",
+  "agent_talk_asks",
   "agent_works",
   "app_sends",
   "approval_rules",
@@ -135,8 +166,11 @@ export const RESET_ERASES = [
   "artifact_uploads",
   "artifact_versions",
   "artifacts",
+  "ask_kinds",
   "autonomy_signals",
   "block_states",
+  "browser_device_calls",
+  "browser_device_grants",
   "browser_handoffs",
   "browser_profile_grants",
   "browser_profiles",
@@ -144,10 +178,13 @@ export const RESET_ERASES = [
   "calendar_attendees",
   "calendar_events",
   "calendar_proposals",
-  "channel_categories",
+  "call_participants",
+  "call_utterances",
+  "calls",
   "channel_members",
   "channel_permission_overrides",
   "channel_reads",
+  "code_sessions",
   "messages",
   "channels",
   "choice_answers",
@@ -155,17 +192,21 @@ export const RESET_ERASES = [
   "context_items",
   "context_proposals",
   "context_usage",
+  "dashboard_widget_samples",
+  "dashboard_widget_recipes",
   "dashboard_widget_updates",
   "dashboard_widgets",
   "dashboards",
   "db_agent_policies",
   "db_queries",
   "device_access_requests",
+  "drive_public_items",
+  "drive_public_links",
   "drive_folders",
-  "forum_participants",
-  "forum_topics",
-  "forum_turns",
+  "first_agent_proposals",
+  "first_deliveries",
   "github_items",
+  "github_poll_cursors",
   "import_items",
   "issue_activity",
   "issue_assignees",
@@ -212,20 +253,24 @@ export const RESET_ERASES = [
   "search_documents",
   "secret_requests",
   "skill_files",
+  "skill_uses",
   "skills",
   "surface_deliveries",
   "team_action_checks",
   "team_actions",
+  "telegram_updates",
   "thread_follows",
   "thread_reads",
   "thread_reflections",
   "threads",
+  "video_requests",
   "voice_clips",
   "wiki_folder_audiences",
   "wiki_links",
   "wiki_page_reads",
   "wiki_page_versions",
   "wiki_pages",
+  "workspace_kpis",
 ] as const;
 
 /**
@@ -325,7 +370,8 @@ export async function resetWorkspace(deps: ResetDeps, orgId: string, { messageBa
   // Ahead of the transaction, each batch its own: a crash leaves the reset asked for, and the next run deletes the rest.
   if (!(await eraseMessages(db, orgId, org.at, messageBatch))) return false;
 
-  const done = await db.transaction(async (tx) => {
+  // Untimed: it empties every table the workspace has rows in, its runs' steps included.
+  const done = await untimedTransaction(db, async (tx) => {
     await lockOrgMembers(tx, orgId);
     const [still] = await tx
       .select({ at: organizations.resetRequestedAt, ...KEPT_COLUMNS })

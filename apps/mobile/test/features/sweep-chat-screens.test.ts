@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { addTargets, channelMembersHrefs } from "../../src/features/chat/members";
 import { newMissionHref } from "../../src/features/chat/new-mission";
 import { pushedByDefault } from "../main-stack";
+import { chatScreenSource } from "./chat-screen-source";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
-const route = (file: string) => readFileSync(join(import.meta.dir, "../../app/(app)/(main)", file), "utf8");
+const route = (file: string) => readFileSync(join(import.meta.dir, "../../app/(app)/(main,sheet)", file), "utf8");
 
 describe("managing a channel's members is screens, not sheet steps", () => {
   test("the list, adding and one agent each have their address, by the channel's id", () => {
@@ -24,7 +25,7 @@ describe("managing a channel's members is screens, not sheet steps", () => {
   });
 
   test("the conversation pushes the list, keeping its place for the way back; its options' sheet goes first", () => {
-    const chat = src("features/chat/ChatScreen.tsx");
+    const chat = chatScreenSource();
     expect(chat).toMatch(
       /const openMembers = \(\) => \{\s*if \(!channel\) return;\s*leavePlace\(\);\s*router\.push\(channelMembersHrefs\.list\(channelId\)\);/,
     );
@@ -59,7 +60,7 @@ describe("a new mission is a form on its own screen", () => {
   });
 
   test("the conversation pushes it from every way in, closing whatever sheet asked", () => {
-    const chat = src("features/chat/ChatScreen.tsx");
+    const chat = chatScreenSource();
     expect(chat).toMatch(/const openNewMission = [^{]*\{\s*sheet\.close\(\);\s*leavePlace\(\);\s*router\.push\(/);
     expect(chat).not.toContain("NewMissionForm");
     expect(src("features/chat/sheets.tsx")).not.toContain("NewMissionForm");
@@ -108,13 +109,16 @@ describe("the conversation's sheets", () => {
     expect(sheets).not.toContain("ActivityIndicator");
   });
 
-  test("the reactions in a message's sheet and the ×s in the field press as every control does", () => {
-    const sheets = src("features/chat/sheets.tsx");
-    expect(sheets).not.toContain("emoPressed");
-    expect(sheets).toMatch(/<PressScale\s+key=\{e\}/);
+  test("the reactions of a held message and the ×s in the field press as every control does", () => {
+    for (const file of ["features/chat/hold/HoldView.tsx", "features/chat/hold/ReactionPicker.tsx"]) {
+      const reactions = src(file);
+      expect(reactions).not.toMatch(/<Pressable\b/);
+      expect(reactions).toContain("<PressScale");
+    }
+    // A waiting file's ×: the kit's small icon button, its press and target the kit's.
     const strip = src("features/chat/AttachmentStrip.tsx");
     expect(strip).not.toContain("<Pressable");
-    expect(strip).toContain("<PressScale");
+    expect(strip).toMatch(/<IconButton\s+icon="x"\s+small/);
   });
 });
 

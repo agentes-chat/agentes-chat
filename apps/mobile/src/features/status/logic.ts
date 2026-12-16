@@ -1,6 +1,6 @@
-import type { Availability, MemberPresence, MemberStatus, StatusInput } from "@agenteschat/client";
+import type { AiStatus, Availability, MemberPresence, MemberStatus, StatusInput } from "@agenteschat/client";
 import { lowerFirst } from "@agenteschat/client/lib/format";
-import { clearsText, type UntilChoice, untilFor } from "@agenteschat/client/lib/presence";
+import { type AgentStatusIcon, clearsText, type UntilChoice, untilFor } from "@agenteschat/client/lib/presence";
 import type { TFunction } from "i18next";
 
 /**
@@ -53,7 +53,7 @@ export const isSuggestion = (draft: StatusDraft, text: string, emoji: string) =>
   draft.text.trim() === text && draft.emoji === emoji;
 
 /** The emojis offered for a line (the field's key): the suggestions' first, then common ones. */
-export const STATUS_EMOJIS: readonly string[] = "💬 📅 🎧 🍽️ 🤒 🏖️ ☕ 🚗 ✈️ 🏠 💻 🛠️ 📚 🧘 🏃 🎉 👶 💤".split(" ");
+export const STATUS_EMOJIS: readonly string[] = "💬 📅 🎧 🥪 🤒 🏖️ ☕ 🚗 ✈️ 🏠 💻 🛠️ 📚 🧘 🏃 🎉 👶 💤".split(" ");
 
 /** A person's line in one string: "📅 Em reunião" (the emoji first, when there is one). */
 export const lineText = (s: { emoji: string | null; text: string }) => (s.emoji ? `${s.emoji} ${s.text}` : s.text);
@@ -63,22 +63,33 @@ export function personLine(t: TFunction, language: string, s: MemberStatus, now 
   return s.until ? `${lineText(s)} · ${lowerFirst(clearsText(t, language, s.until, now), language)}` : lineText(s);
 }
 
-const NONE: ReadonlyMap<string, never> = new Map<string, never>();
-
 /**
- * A list as a map by `key`, made once per list: every face on screen asks who is how, and the people's and agents'
- * lists change identity only when the server's answer does, so each face reads its row in O(1) instead of indexing
- * the whole list again.
+ * A line with an agent's status in it: the words before it (`lead`, "Trabalhando · "), our icon, then its words (ADR
+ * 0084, addendum of 2026-12-13: an agent's line never leads with an emoji). A person's line stays one string.
  */
-export function indexedBy<T>(key: (item: T) => string): (list: readonly T[] | undefined) => ReadonlyMap<string, T> {
-  const made = new WeakMap<readonly T[], ReadonlyMap<string, T>>();
-  return (list) => {
-    if (!list) return NONE;
-    let index = made.get(list);
-    if (!index) {
-      index = new Map(list.map((item) => [key(item), item]));
-      made.set(list, index);
-    }
-    return index;
-  };
+export interface IconWords {
+  lead: string;
+  icon: AgentStatusIcon | null;
+  text: string;
+}
+export type StatusWords = string | IconWords;
+
+/** The line as words alone: what a screen reader says and what a changed line is told apart by. */
+export const wordsOf = (w: StatusWords): string => (typeof w === "string" ? w : `${w.lead}${w.text}`);
+
+type AgentAiRow = Pick<AiStatus["agents"][number], "agentId" | "state">;
+const emptyAiStates: ReadonlyMap<string, AgentAiRow["state"]> = new Map();
+const agentAiMaps = new WeakMap<readonly AgentAiRow[], ReadonlyMap<string, AgentAiRow["state"]>>();
+
+/** The query cache shares its list across rows; index it once when that list changes. */
+export function aiStatesByAgent(rows: readonly AgentAiRow[] | undefined): ReadonlyMap<string, AgentAiRow["state"]> {
+  if (!rows) return emptyAiStates;
+  const kept = agentAiMaps.get(rows);
+  if (kept) return kept;
+  const states = new Map<string, AgentAiRow["state"]>();
+  for (const row of rows) {
+    if (!states.has(row.agentId)) states.set(row.agentId, row.state);
+  }
+  agentAiMaps.set(rows, states);
+  return states;
 }

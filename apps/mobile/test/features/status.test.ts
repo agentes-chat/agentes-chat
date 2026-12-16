@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import type { AgentPresence, AgentStatus } from "@agenteschat/client";
 import { agentPresenceShown, agentWhyKey, STATUS_SUGGESTIONS, statusEndNote } from "@agenteschat/client/lib/presence";
 import {
+  aiStatesByAgent,
   availabilityOf,
   draftOf,
-  indexedBy,
   inputOf,
   isSuggestion,
   lineText,
@@ -109,7 +109,7 @@ describe("how a status reads in a row, a pill and a profile", () => {
     expect(agentWhyKey("online", true)).toBe("noAi");
   });
 
-  test("an agent's face: at work whatever its AI reads for this person, waiting on you, free; never busy or away", () => {
+  test("an agent's face: at work whatever its AI reads for this person, waiting on you, idle, free; never busy", () => {
     const row = (presence: AgentPresence, working?: boolean, work?: AgentStatus["work"]) => ({
       agentId: "lodi",
       presence,
@@ -118,9 +118,9 @@ describe("how a status reads in a row, a pill and a profile", () => {
       ...(working === undefined ? {} : { working }),
       ...(work === undefined ? {} : { work }),
     });
-    // Idle with no AI here (the right hand's is each person's own): offline; with one, free (never amber "Ausente").
+    // Idle with no AI here (the right hand's is each person's own): offline; with one, idle ("Inativo", never "Ausente").
     expect(agentPresenceShown(row("away"), false)).toBe("offline");
-    expect(agentPresenceShown(row("away"), true)).toBe("online");
+    expect(agentPresenceShown(row("away"), true)).toBe("away");
     // The list says it works: blue, never red "Ocupado".
     expect(agentPresenceShown(row("online", true), false)).toBe("working");
     expect(agentPresenceShown(row("busy", true), false)).toBe("working");
@@ -139,28 +139,22 @@ describe("how a status reads in a row, a pill and a profile", () => {
   });
 });
 
-describe("who is how, read by id (each face in O(1))", () => {
-  const byId = indexedBy((r: { id: string; n: number }) => r.id);
-
-  test("a list is indexed once: the same list hands back the same map", () => {
-    const list = [
-      { id: "a", n: 1 },
-      { id: "b", n: 2 },
-    ];
-    const index = byId(list);
-    expect(index.get("b")?.n).toBe(2);
-    expect(index.get("c")).toBeUndefined();
-    expect(byId(list)).toBe(index);
+describe("AI presence indexed by agent", () => {
+  test("reuses the map for an unchanged list and replaces it for a new response", () => {
+    const rows = [{ agentId: "a", state: "waiting" }] as const;
+    const index = aiStatesByAgent(rows);
+    expect(index.get("a")).toBe("waiting");
+    expect(index.get("missing")).toBeUndefined();
+    expect(aiStatesByAgent(rows)).toBe(index);
+    expect(aiStatesByAgent([{ agentId: "a", state: "ready" }]).get("a")).toBe("ready");
+    expect(aiStatesByAgent(undefined).size).toBe(0);
   });
 
-  test("a new answer is a new list: indexed again, never read stale", () => {
-    const first = byId([{ id: "a", n: 1 }]);
-    const next = byId([{ id: "a", n: 5 }]);
-    expect(next).not.toBe(first);
-    expect(next.get("a")?.n).toBe(5);
-  });
-
-  test("no list yet reads as nobody", () => {
-    expect(byId(undefined).size).toBe(0);
+  test("keeps the first match, as the previous lookup did", () => {
+    const rows = [
+      { agentId: "a", state: "waiting" },
+      { agentId: "a", state: "ready" },
+    ] as const;
+    expect(aiStatesByAgent(rows).get("a")).toBe("waiting");
   });
 });

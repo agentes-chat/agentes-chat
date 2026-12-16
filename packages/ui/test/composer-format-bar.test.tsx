@@ -58,6 +58,7 @@ function Box({ start = "deploy amanhã", ...rest }: { start?: string } & Partial
       onFiles={() => {}}
       format={FORMAT}
       emoji={EMOJI}
+      add={{ button: "Adicionar" }}
       {...rest}
     />
   );
@@ -72,12 +73,12 @@ const select = (start: number, end: number) =>
   });
 
 describe("the composer's row", () => {
-  test("attach and emoji, the text, send, in that order, and no formatting button without a selection", () => {
+  test("the + button, the text, send, in that order, and no formatting button without a selection", () => {
     render(<Box />);
     const card = box().closest(".ac-composer") as HTMLElement;
     const row = card.querySelector(".ac-composer__row") as HTMLElement;
     const names = Array.from(row.querySelectorAll("button, textarea")).map((el) => el.getAttribute("aria-label"));
-    expect(names).toEqual(["Anexar arquivo", "Emoji", "Mensagem para #eng", "Enviar"]);
+    expect(names).toEqual(["Adicionar", "Mensagem para #eng", "Enviar"]);
     expect(bar()).toBeNull();
     for (const kind of FORMAT_KINDS) expect(body().queryByRole("button", { name: FORMAT[kind] })).toBeNull();
   });
@@ -114,7 +115,7 @@ describe("the composer's row", () => {
       render(<Box voice={{ scope: "c", onTake: () => {}, onNotice: () => {}, labels }} />);
       const row = document.querySelector(".ac-composer__row") as HTMLElement;
       const names = Array.from(row.querySelectorAll("button, textarea")).map((el) => el.getAttribute("aria-label"));
-      expect(names).toEqual(["Anexar arquivo", "Emoji", "Mensagem para #eng", "Gravar áudio", "Enviar"]);
+      expect(names).toEqual(["Adicionar", "Mensagem para #eng", "Gravar áudio", "Enviar"]);
     } finally {
       const back = (on: object, name: string, was?: PropertyDescriptor) =>
         was ? Object.defineProperty(on, name, was) : Reflect.deleteProperty(on, name);
@@ -297,7 +298,8 @@ describe("the bar's CSS", () => {
     expect(sheet).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{\s*\.ac-formatbar,\s*\.ac-formatbar\[data-open\] \{\s*transition: none;/,
     );
-    expect(rule(".ac-formatbar__btn")).toContain("height: var(--control-h-sm)");
+    expect(rule(".ac-formatbar__btn")).toContain("height: var(--fmt-btn)");
+    expect(rule(".ac-formatbar")).toContain("--fmt-btn: 28px");
     // Long unbroken text stays in its column: the text's cell may shrink, the buttons never do.
     expect(rule(".ac-composer__text")).toContain("min-width: 0");
     expect(rule(".ac-composer__tools")).toContain("flex: none");
