@@ -36,6 +36,7 @@ export function QuickActions({ triage, row }: Props) {
             <Button
               size="sm"
               variant="quiet"
+              wrap
               disabled={c.disabled}
               aria-label={row ? `${c.label} · ${c.current}` : c.label}
               title={c.current}

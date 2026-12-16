@@ -239,10 +239,8 @@
 }
 
 .triage-value {
-  max-width: 14ch;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 18ch;
+  overflow-wrap: anywhere;
 }
 .triage-review {
   white-space: pre-line;
