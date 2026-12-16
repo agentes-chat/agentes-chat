@@ -9,7 +9,7 @@ import { atRule, builtCss, declarations, topLevel } from "./built-css";
 
 afterEach(() => cleanup());
 
-const shipped = await builtCss("src/styles.css", "src/components/request-card.css");
+const shipped = await builtCss("src/styles.css", "src/components/request-card.css", "src/components/proposals.css");
 const top = topLevel(shipped);
 const last = (sheet: string, selector: string, property: string) =>
   declarations(sheet, selector)
@@ -82,6 +82,24 @@ describe("a request card on the compact rhythm", () => {
     expect(last(narrow, request, "--bubble-w")).toBe(last(narrow, `${look} .ac-msg__text`, "--bubble-w"));
     // No request is as wide as its own words: an ask and a note under it ended on two edges.
     expect(declarations(top, ".ac-msg__body > :is(.rq--ask, .rq--note:has(> .rq__lead))")).toEqual([]);
+  });
+
+  test("in Bolhas the clock in the opposite margin stays clear of someone else's cards and centres on their first line", () => {
+    const look = '.ac-msg[data-look="bubbles"]:not(.ac-msg--own)';
+    // Straight in the message, and one step down in a stack (the right hand's approvals): never past the widest bubble,
+    // whose width keeps the clock's room (`--bubble-clear`).
+    expect(last(top, `${look} > .ac-msg__body > :is(.ac-msgcard, .ac-card)`, "max-width")).toBe("var(--bubble-w)");
+    expect(last(top, `${look} > .ac-msg__body > :not(.ac-msgcard) > .ac-msgcard`, "max-width")).toBe("var(--bubble-w)");
+    expect(last(top, `${look} .rh-cards > p`, "max-width")).toBe("var(--bubble-w)");
+    expect(last(top, 'article.ac-msg[data-look="bubbles"]', "--bubble-w")).toContain("--bubble-clear");
+    // A narrow conversation's cards give back only what the row's clock leaves them.
+    const narrow = atRule(shipped, "@container ac-bubble (max-width: 359px)");
+    expect(
+      last(narrow, ".ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions))", "--bubble-w"),
+    ).toBe("calc(100% - var(--bubble-clear))");
+    // One line for everyone's clock: half a line down and its 16 tall, the middle of a bubble's or a card's first line.
+    expect(last(top, ".ac-msg__bubble-time", "top")).toBe("calc(var(--msg-block) + var(--msg-line) / 2)");
+    expect(last(top, ".ac-msg--own .ac-msg__bubble-time", "top")).toBeUndefined();
   });
 
   test("a grouped request is an action line: its decision beside its words while they fit on one line, else under them", () => {

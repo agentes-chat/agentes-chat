@@ -8832,11 +8832,18 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
   container: ac-bubble / inline-size;
 }
 /* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
-   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. */
+   a decision or a title beside its disclosure, short of the clock in the opposite margin when the row has one. Keep
+   the ordinary gutter on text bubbles. */
 @container ac-bubble (max-width: 359px) {
   .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
-    --bubble-w: calc(100% - var(--space-2));
+    --bubble-w: calc(100% - var(--bubble-clear));
   }
+}
+/* Someone else's cards end where their widest bubble does, so none reaches under the clock in the opposite margin:
+   straight in the message, or one step down in a stack of them (the right hand's approvals). */
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > :is(.ac-msgcard, .ac-card),
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > :not(.ac-msgcard) > .ac-msgcard {
+  max-width: var(--bubble-w);
 }
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text {
   width: fit-content;
@@ -9087,10 +9094,12 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
 .ac-msg__bubble-head .ac-avatar {
   font-size: var(--text-xs);
 }
-/* The clock in the opposite margin never takes room from a word. A touch menu reveals it too. */
+/* The clock in the opposite margin never takes room from a word. A touch menu reveals it too. Its 16px line centres
+   on the first line beside it, half a line plus 8 down: a bubble's words start 8 in, a card's title 10 in on a line
+   about 4 shorter. */
 .ac-msg__bubble-time {
   position: absolute;
-  top: calc(var(--msg-block) + var(--space-4));
+  top: calc(var(--msg-block) + var(--msg-line) / 2);
   inset-inline-end: var(--msg-inline);
   line-height: var(--space-4);
   font-variant-numeric: tabular-nums;
@@ -9098,7 +9107,6 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
   user-select: none;
 }
 .ac-msg--own .ac-msg__bubble-time {
-  top: calc(var(--msg-block) + var(--msg-line) / 2);
   inset-inline: var(--msg-inline) auto;
 }
 .ac-msg__bubble-time .ac-msg__time {
