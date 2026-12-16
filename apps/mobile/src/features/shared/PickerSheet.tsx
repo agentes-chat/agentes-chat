@@ -37,7 +37,7 @@ export interface PickOption {
   label: string;
   /** A quieter line under it: a person's or an agent's role, a computer's state ("Desligado"). */
   sub?: string | undefined;
-  /** Lines `sub` may take when it is a sentence that must be read whole; one when left out. */
+  /** Lines `sub` may take when it is a sentence that must be read whole (0: as many as it takes); one when left out. */
   subLines?: number | undefined;
   leading?: PickLeading | undefined;
   /** Red, for the action menus that come here ("Apagar conta"). */
@@ -126,6 +126,10 @@ export function showActionSheet(
   title: string,
   actions: readonly {
     label: string;
+    /** What it does, under its name, read whole. */
+    sub?: string | undefined;
+    /** The choice it changes, as it is now, faint on the right. */
+    value?: string | undefined;
     icon?: IconName | undefined;
     destructive?: boolean | undefined;
     checked?: boolean | undefined;
@@ -136,6 +140,8 @@ export function showActionSheet(
   const options = actions.map((a, i) => ({
     key: String(i),
     label: a.label,
+    sub: a.sub,
+    value: a.value,
     destructive: a.destructive,
     ...(a.icon ? { leading: { kind: "icon" as const, name: a.icon } } : {}),
   }));
@@ -256,10 +262,19 @@ export function PickerHost() {
               label: o.label,
               ...(o.leading?.kind === "icon" ? { icon: o.leading.name } : {}),
               ...(o.destructive ? { danger: true } : {}),
-              // The one in use, in a menu that is a short choice (a template, a level).
+              ...(o.sub ? { hint: o.sub } : {}),
+              // The one in use, in a menu that is a short choice (a template, a level); else the value it changes.
               ...(ask.value != null && o.key === ask.value
                 ? { trailing: <Icon name="check" size={CHECK} color={c.ink} /> }
-                : {}),
+                : o.value
+                  ? {
+                      trailing: (
+                        <Text variant="body" tone="muted">
+                          {o.value}
+                        </Text>
+                      ),
+                    }
+                  : {}),
               onPress: () => {
                 pickTick();
                 finish(o.key);
@@ -285,7 +300,7 @@ export function PickerHost() {
                         ? { labelParts: [{ text: o.label, mark: true }] }
                         : {})}
                     {...(o.sub ? { sub: o.sub } : {})}
-                    {...(o.subLines ? { subLines: o.subLines } : {})}
+                    {...(o.subLines !== undefined ? { subLines: o.subLines } : {})}
                     {...(o.value ? { value: o.value } : {})}
                     {...(o.depth && !typed ? { depth: o.depth, labelLines: 0 } : {})}
                     {...(lead?.kind === "icon" ? { icon: lead.name } : {})}

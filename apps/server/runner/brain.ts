@@ -17,6 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import {
+  ACCOUNT_DISABLED_TEXT,
   type AccountKind,
   type AgentScope,
   BRAIN_LIMITS,
@@ -29,6 +30,7 @@ import {
   type BrainTurnTimings,
   type BrainWarmReply,
   type BrainWarmRequest,
+  freshPromptOf,
   isAccountId,
   isBrainEffort,
   isContextTokens,
@@ -327,8 +329,6 @@ export const LIMIT_TEXT =
 /** The server throttling everyone, which it says is no plan limit. */
 export const NOT_LIMIT_TEXT = /not your usage limit/i;
 
-/** The provider's own words that the account or its organization is shut off: never read in the model's prose. */
-const DISABLED_TEXT = /\b(?:organization|account) (?:has been|is|was) (?:disabled|suspended|banned)\b/i;
 const BILLING_TEXT = /credit balance/i;
 const NETWORK_TEXT =
   /\bE(?:CONNRESET|CONNREFUSED|CONNABORTED|TIMEDOUT|NOTFOUND|AI_AGAIN|HOSTUNREACH|NETUNREACH|PIPE)\b|socket hang up|proxy|connection error|fetch failed/i;
@@ -363,7 +363,7 @@ export function providerFailure(f: {
   const httpStatus = Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined;
   const http = httpStatus ? { httpStatus } : {};
   const error = typeof f.error === "string" ? f.error : "";
-  if (DISABLED_TEXT.test(text)) return { cause: "account_disabled", ...http };
+  if (ACCOUNT_DISABLED_TEXT.test(text)) return { cause: "account_disabled", ...http };
   // Before the sign-in's refusal: a 403 on a model the account can't use is the model's, and another one may answer.
   if (MODEL_TEXT.test(text)) return { cause: "model_unavailable", ...http };
   if (error === "authentication_failed" || error === "oauth_org_not_allowed" || status === 401 || status === 403)
@@ -2234,6 +2234,8 @@ interface Live {
   repoInFirst: boolean;
   /** A new session: its next turn opens with "# This conversation" (protocol 40, `turnPrompt`). */
   opening: boolean;
+  /** Started as a new session (`--session-id`): its first turn reads the request's `promptFresh` when it has one. */
+  fresh: boolean;
   busy: boolean;
   lastUsed: number;
   /** Awake time (`AwakeClock`) its last turn ended at. */
@@ -2941,7 +2943,7 @@ export class BrainManager {
     ctx = {
       ...ctx,
       emit: (e) => {
-        firstEventMs ??= Date.now() - startedAt;
+        if (e.type !== "session_fresh") firstEventMs ??= Date.now() - startedAt;
         emit(e);
       },
     };
@@ -3237,7 +3239,11 @@ export class BrainManager {
         });
       }
       sent?.();
-      const prompt = turnPrompt(live, req);
+      // Resume was asked, but this process started a new session: it reads the conversation so far, not only what's new.
+      const fresh = live.fresh ? freshPromptOf(req) : undefined;
+      live.fresh = false;
+      if (fresh) ctx.emit({ type: "session_fresh" });
+      const prompt = turnPrompt(live, fresh ? { ...req, prompt: fresh } : req);
       const lead = [told, stalledBefore ? stallNote(stalledBefore) : ""].filter(Boolean).join("\n\n");
       const out = await runTurnOnProcess(live.proc, lead ? `${lead}\n\n${prompt}` : prompt, {
         emit: ctx.emit,
@@ -3700,6 +3706,7 @@ export class BrainManager {
         !started.text.includes(REPO_HEADING),
       // A resume whose first text is gone may have begun with the conversation in it (an older server): read it again.
       opening: !resume || !started.kept,
+      fresh: !resume,
       // Its turn comes next (`onLive`): a turn starting meanwhile must not take it for an idle one to close.
       busy: true,
       lastUsed: Date.now(),

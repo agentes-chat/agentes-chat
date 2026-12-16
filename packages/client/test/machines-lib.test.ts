@@ -524,6 +524,11 @@ describe("the shared folder (ADR 0115)", () => {
       to: "/org/$orgId/settings/computers/$machineId",
       params: { machineId: "m1" },
     });
+    // The workspace's own Cloud computer: Storage, where its disk shows.
+    expect(openTarget({ ...notice, latest: { diskUse: 0.91, storage: true } } as AppNotification)).toEqual({
+      to: "/org/$orgId/settings/$section",
+      params: { section: "storage" },
+    });
     // A computer without Google Chrome (ADR 0133): its own headline, and it opens that computer too.
     const noChrome = { ...notice, kind: "computer_no_chrome", latest: {} } as AppNotification;
     expect(workspaceHeadline(noChrome)).toBe("machines.chromeMissingNotice");
@@ -602,15 +607,14 @@ describe("the shared folder (ADR 0115)", () => {
     }
   });
 
-  test("a sign-in that didn't start says the CLI isn't installed when that's why, else that the computer didn't answer", () => {
+  test("a sign-in that didn't start says the CLI isn't installed when that's why, else what loginStartErrorText says", () => {
     const t = ((key: string, o?: { brand?: string; computer?: string }) =>
       [key, o?.brand, o?.computer].filter(Boolean).join(" ")) as unknown as TFunction;
     const words = { brand: "Grok", computer: "Dell" };
     const missing = new ApiError(503, "machine.tool_missing", "Grok Build is not installed on this computer.");
     expect(loginStartFailure(t, missing, words)).toBe("agentPage.work.brain.add.why.not_installed Grok Dell");
-    for (const error of [new ApiError(503, "machine.internal", "It broke"), new Error("no answer")]) {
-      expect(loginStartFailure(t, error, words)).toBe("agentPage.work.brain.add.startFailed Dell");
-    }
+    expect(loginStartFailure(t, new Error("no answer"), words)).toBe("agentPage.work.brain.add.startFailed Dell");
+    expect(loginStartFailure(t, new ApiError(503, "machine.internal", "It broke"), words)).toBe("common.ourSide");
   });
 
   test("Claude's email verification code is told from the sign-in code, as Claude Code's login tells it", () => {
@@ -949,6 +953,10 @@ test("whose internet a borrowing computer uses: the computer in the line, who co
   // Lent "only" and that computer offline: the workspace's computer says its agents have no internet, and whose.
   expect(egressOfflineText(t, { kind: "managed", egressOffline: via })).toBe(
     'machines.egress.offline{"name":"Ana\'s iMac"}',
+  );
+  // Online, but passing nothing on: said as that, not as offline.
+  expect(egressOfflineText(t, { kind: "managed", egressOffline: { ...via, stalled: true } })).toBe(
+    'machines.egress.stalled{"name":"Ana\'s iMac"}',
   );
   expect(egressOfflineText(t, { kind: "managed", egressOffline: null })).toBeNull();
   expect(egressOfflineText(t, { kind: "managed" })).toBeNull();

@@ -15,13 +15,18 @@ export type DockPlace = DockSection | "search";
 
 /**
  * What the button's menu opens, in the order it lists them, each in a sheet over Chats (the base that is always
- * under them); Connectors follows in a group of its own.
+ * under them); the app store follows Inbox, as on the web's sidebar (ADR 0016 addendum of 2026-12-13), and the
+ * workspace's members follow in a group of their own.
  */
 export const MENU_SECTIONS = ["drive", "agents", "activity"] as const;
 export type MenuSection = (typeof MENU_SECTIONS)[number];
 
-/** What a section sheet shows (`/(sheet)/section/<name>`): the menu's sections and Connectors. */
-export const SHEET_SECTIONS = [...MENU_SECTIONS, "connectors"] as const;
+/**
+ * What a section sheet shows (`/(sheet)/section/<name>`): the menu's sections, the workspace's members (Membros, the
+ * same page Settings opens, for every member: ADR 0090), Apps (what is connected, Settings' page) and the app store
+ * (the catalog, where an app is found and connected: ADR 0016 addendum of 2026-12-13).
+ */
+export const SHEET_SECTIONS = [...MENU_SECTIONS, "members", "connectors", "store"] as const;
 export type SheetSection = (typeof SHEET_SECTIONS)[number];
 
 export const isMenuSection = (name: unknown): name is MenuSection =>
@@ -29,6 +34,10 @@ export const isMenuSection = (name: unknown): name is MenuSection =>
 
 export const isSheetSection = (name: unknown): name is SheetSection =>
   (SHEET_SECTIONS as readonly unknown[]).includes(name);
+
+/** The sheets whose page is a grouped list (Settings' pages, on the grouped gray), not a tab root's plain one. */
+export const isGroupedSection = (name: SheetSection | null): boolean =>
+  name === "members" || name === "connectors" || name === "store";
 
 /** Each menu section's tab root: on the docked iPhone a link to one opens its sheet instead (`placeOf`). */
 export const DOCK_HREF = {
@@ -46,14 +55,27 @@ export const DOCK_LABEL = {
 
 /**
  * The bar's title over each section sheet: the one its tab root's bar shows (the tab's stack and the screen itself
- * set it), so the screen setting its own changes nothing; Connectors' for Connectors.
+ * set it), so the screen setting its own changes nothing; Members', Apps' and the app store's for theirs.
  */
 export const SECTION_TITLE = {
   drive: "mobile.drive.title",
   agents: "mobile.agents.title",
   activity: "mobile.activity.title",
+  members: "members.title",
   connectors: "mobile.connectors.title",
+  store: "appStore.title",
 } as const satisfies Record<SheetSection, string>;
+
+/**
+ * Where a section lands where it opens in no sheet (Android, `androidPlace`): its tab root, or Apps and the app store
+ * pushed over the tabs; Members has no place of its own there (You › Work lists it).
+ */
+export function sectionLanding(name: string | undefined): string {
+  if (isMenuSection(name)) return DOCK_HREF[name];
+  if (name === "connectors") return "/connectors";
+  if (name === "store") return "/connectors/store";
+  return "";
+}
 
 /**
  * The button's symbol: the places, not one of them. It shows no section since every section opens over Chats, and

@@ -17,7 +17,7 @@ import type {
   MachineToolName,
 } from "../api/types";
 import { maintenanceShort } from "./computer-maintenance";
-import { errorCode, errorText, knownErrorText, sendWaits } from "./errors";
+import { errorCode, errorText, loginStartErrorText, sendWaits } from "./errors";
 import { formatBytes } from "./files";
 import { clockAt, firstName } from "./format";
 
@@ -368,6 +368,8 @@ export type ComputerPart = (typeof COMPUTER_PARTS)[number];
 
 /** A disk this full is filling up: the server's own line for telling admins (`DISK_WARN_USE` in notification-producers.ts). */
 export const COMPUTER_DISK_FULL = 0.85;
+/** The server's second line (`DISK_LAST_USE`): almost nothing left, so a bigger disk is worth saying. */
+export const COMPUTER_DISK_LAST = 0.95;
 
 export interface ComputerStorage {
   sizeGb: number;
@@ -646,12 +648,11 @@ export function loginFailureLine(code: string | null | undefined) {
 
 /**
  * Why a sign-in didn't start (`beginAccountLogin` threw), in the person's words: the CLI isn't on the computer and it
- * couldn't fetch it (`machine.tool_missing`), a refusal the app has words for, else the computer didn't answer.
- * `brand`: the provider or the plan.
+ * couldn't fetch it (`machine.tool_missing`), else `loginStartErrorText`'s line. `brand`: the provider or the plan.
  */
 export function loginStartFailure(t: TFunction, error: unknown, words: { brand: string; computer: string }): string {
   if (errorCode(error) === "machine.tool_missing") return t("agentPage.work.brain.add.why.not_installed", words);
-  return knownErrorText(t, error) ?? t("agentPage.work.brain.add.startFailed", { computer: words.computer });
+  return loginStartErrorText(t, error, words.computer);
 }
 
 /** What starts a sign-in on the computer (`beginAccountLogin`'s options). */
@@ -766,9 +767,37 @@ export function egressViaText(t: TFunction, m: Pick<Machine, "kind" | "online" |
   return via ? t("machines.egress.via", { name: via.name }) : null;
 }
 
-/** The workspace's own computer's agents have no internet: the computer they use only the internet of is offline. */
+/**
+ * The workspace's own computer's agents have no internet: the computer they use only the internet of is offline, or
+ * online but passing nothing on.
+ */
 export function egressOfflineText(t: TFunction, m: Pick<Machine, "kind" | "egressOffline">): string | null {
-  return m.kind === "managed" && m.egressOffline ? t("machines.egress.offline", { name: m.egressOffline.name }) : null;
+  const lent = m.kind === "managed" ? m.egressOffline : null;
+  if (!lent) return null;
+  return t(lent.stalled ? "machines.egress.stalled" : "machines.egress.offline", { name: lent.name });
+}
+
+/**
+ * A computer whose agents wait for its own internet (`Machine.noInternet`): ours reconnecting the workspace's computer,
+ * or the computer's own connection down. Null: nothing waits on it.
+ */
+export function noInternetText(t: TFunction, m: Pick<Machine, "kind" | "noInternet">): string | null {
+  if (m.noInternet === "ours" && m.kind === "managed") return t("machines.egress.waiting");
+  return m.noInternet === "own" && m.kind !== "managed" ? t("machines.egress.own") : null;
+}
+
+/**
+ * Who may go back to the usual connection from the workspace's computer's page or an agent's line: the lent
+ * computer's owner and who configures the workspace (`updateComputerDevice`), never anyone else. `undo`: only its
+ * owner may turn "use only" on again.
+ */
+export function usualConnectionRight(
+  lender: { userId?: string | null } | null | undefined,
+  me: string | null | undefined,
+  configures: boolean,
+): { may: boolean; undo: boolean } {
+  const owner = Boolean(me && lender?.userId === me);
+  return { may: owner || configures, undo: owner };
 }
 
 /**
