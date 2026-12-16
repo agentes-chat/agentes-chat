@@ -2359,6 +2359,28 @@ export const ptBR = {
       why: "Mesmo com a aba fechada. Você muda quando quiser em <link>Notificações</link>.",
     },
   },
+  /** The projects page (ADR 0269): one row per project, with its repository and how far its tasks are. */
+  projectsPage: {
+    title: "Projetos",
+    subtitle: "Repositório e andamento de cada projeto",
+    new: "Novo projeto",
+    columns: {
+      project: "Projeto",
+      repository: "Repositório",
+      tasks: "Tarefas",
+      done: "Concluídas",
+      status: "Status",
+      actions: "Ações",
+    },
+    countsHint: "Conta as tarefas que você pode ver. Tarefas canceladas não contam.",
+    status: { active: "Ativo", done: "Concluído", archived: "Arquivado" },
+    noRepo: "Nenhum",
+    openRepo: "Abrir {{repo}} no GitHub",
+    openBoard: "Abrir o quadro de {{name}}",
+    rowActions: "Opções de {{name}}",
+    emptyTitle: "Nenhum projeto ainda",
+    empty: "Crie um para cada cliente ou produto e coloque as tarefas dele nele.",
+  },
   shell: {
     otherChannels: "Outros canais",
     otherChannelsPersonal: "Outras conversas em grupo",
@@ -2479,6 +2501,7 @@ export const ptBR = {
     approvals: "Aprovações",
     proposals: "Melhorias dos agentes",
     issues: "Tarefas",
+    projects: "Projetos",
     missionsWaiting_one: "{{count}} missão esperando você",
     missionsWaiting_other: "{{count}} missões esperando você",
     threads: "Threads",
@@ -9864,6 +9887,11 @@ export const ptBR = {
       deleteTitle: "Excluir o projeto {{name}}?",
       deleteBody: "As tarefas dele continuam, sem projeto.",
       empty: "Nenhuma tarefa neste projeto ainda.",
+      description: "Descrição",
+      descriptionPlaceholder: "Para que serve este projeto?",
+      repository: "Repositório do GitHub",
+      repositoryExample: "acme/clinica",
+      repositoryHint: "O repositório onde o trabalho deste projeto fica. Os agentes o leem junto com o projeto.",
     },
     columns: {
       add: "Adicionar coluna",
@@ -18280,6 +18308,8 @@ export const ptBR = {
       projectNameTaken: "Já existe um projeto com esse nome.",
       projectArchived: "Este projeto está arquivado e não recebe tarefas novas.",
       projectsFull: "Um workspace tem no máximo {{max}} projetos. Exclua um antes.",
+      projectBadRepo: "Escreva o repositório como dono/nome ou cole o endereço dele no github.com.",
+      projectDescriptionTooLong: "A descrição tem no máximo {{max}} caracteres.",
       stageFull: "Uma etapa tem no máximo {{max}} colunas. Exclua uma das colunas dela antes.",
       deleteForbidden: "Só quem criou esta tarefa ou um administrador pode excluir.",
       audienceEmpty: "Escolha quem vê.",
@@ -22664,6 +22694,10 @@ export const ptBR = {
     list_issues: {
       label: "Ver tarefas",
       description: "Lista e abre tarefas.",
+    },
+    list_projects: {
+      label: "Ver projetos",
+      description: "Lista os projetos de tarefas, para que servem e seus repositórios.",
     },
     create_issue: {
       label: "Criar tarefa",

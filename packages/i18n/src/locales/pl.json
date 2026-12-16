@@ -2370,6 +2370,31 @@
       "why": "Nawet przy zamkniętej karcie. Zmienisz to w dowolnej chwili w <link>Powiadomieniach</link>."
     }
   },
+  "projectsPage": {
+    "title": "Projekty",
+    "subtitle": "Repozytorium i postęp każdego projektu",
+    "new": "Nowy projekt",
+    "columns": {
+      "project": "Projekt",
+      "repository": "Repozytorium",
+      "tasks": "Zadania",
+      "done": "Zrobione",
+      "status": "Status",
+      "actions": "Akcje"
+    },
+    "countsHint": "Liczy zadania, które widzisz. Anulowane zadania się nie liczą.",
+    "status": {
+      "active": "Aktywny",
+      "done": "Zakończony",
+      "archived": "Zarchiwizowany"
+    },
+    "noRepo": "Brak",
+    "openRepo": "Otwórz {{repo}} na GitHubie",
+    "openBoard": "Otwórz tablicę {{name}}",
+    "rowActions": "Opcje: {{name}}",
+    "emptyTitle": "Nie ma jeszcze projektów",
+    "empty": "Utwórz po jednym dla każdego klienta lub produktu, a potem umieść w nim jego zadania."
+  },
   "shell": {
     "otherChannels": "Inne kanały",
     "otherChannelsPersonal": "Inne rozmowy grupowe",
@@ -2482,6 +2507,7 @@
     "approvals": "Zatwierdzenia",
     "proposals": "Ulepszenia agentów",
     "issues": "Zadania",
+    "projects": "Projekty",
     "missionsWaiting_one": "{{count}} misja czeka na ciebie",
     "missionsWaiting_few": "{{count}} misje czekają na ciebie",
     "missionsWaiting_many": "{{count}} misji czeka na ciebie",
@@ -9764,7 +9790,12 @@
       "delete": "Usuń projekt",
       "deleteTitle": "Usunąć projekt {{name}}?",
       "deleteBody": "Jego zadania zostają, bez projektu.",
-      "empty": "W tym projekcie nie ma jeszcze zadań."
+      "empty": "W tym projekcie nie ma jeszcze zadań.",
+      "description": "Opis",
+      "descriptionPlaceholder": "Do czego służy ten projekt?",
+      "repository": "Repozytorium GitHub",
+      "repositoryExample": "acme/klinika",
+      "repositoryHint": "Repozytorium, w którym leży praca tego projektu. Agenci czytają je razem z projektem."
     },
     "columns": {
       "add": "Dodaj kolumnę",
@@ -18734,6 +18765,8 @@
       "projectNameTaken": "Projekt o tej nazwie już istnieje.",
       "projectArchived": "Ten projekt jest zarchiwizowany i nie przyjmuje nowych zadań.",
       "projectsFull": "Workspace mieści najwyżej {{max}} projektów. Najpierw usuń jeden.",
+      "projectBadRepo": "Wpisz repozytorium jako właściciel/nazwa albo wklej jego adres z github.com.",
+      "projectDescriptionTooLong": "Opis może mieć najwyżej {{max}} znaków.",
       "stageFull": "Etap mieści najwyżej {{max}} kolumn. Najpierw usuń jedną z jego kolumn.",
       "deleteForbidden": "Tylko osoba, która utworzyła to zadanie, lub administrator może je usunąć.",
       "audienceEmpty": "Wybierz, kto to widzi."
@@ -22920,6 +22953,10 @@
     "list_issues": {
       "label": "Zobacz zadania",
       "description": "Wyświetla i otwiera zadania."
+    },
+    "list_projects": {
+      "label": "Zobacz projekty",
+      "description": "Wyświetla projekty zadań, do czego służą i ich repozytoria."
     },
     "create_issue": {
       "label": "Utwórz zadanie",

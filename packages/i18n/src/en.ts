@@ -2458,6 +2458,28 @@ export const en = {
       why: "Even with the tab closed. Change it anytime in <link>Notifications</link>.",
     },
   },
+  /** The projects page (ADR 0269): one row per project, with its repository and how far its tasks are. */
+  projectsPage: {
+    title: "Projects",
+    subtitle: "Each project's repository and progress",
+    new: "New project",
+    columns: {
+      project: "Project",
+      repository: "Repository",
+      tasks: "Tasks",
+      done: "Done",
+      status: "Status",
+      actions: "Actions",
+    },
+    countsHint: "Counts the tasks you can see. Canceled tasks don't count.",
+    status: { active: "Active", done: "Done", archived: "Archived" },
+    noRepo: "None",
+    openRepo: "Open {{repo}} on GitHub",
+    openBoard: "Open the board of {{name}}",
+    rowActions: "Options for {{name}}",
+    emptyTitle: "No projects yet",
+    empty: "Create one for each client or product, then put its tasks in it.",
+  },
   shell: {
     otherChannels: "Other channels",
     /** A personal workspace's channels (ADR 0159). */
@@ -2586,6 +2608,7 @@ export const en = {
     approvals: "Approvals",
     proposals: "Agent improvements",
     issues: "Tasks",
+    projects: "Projects",
     missionsWaiting_one: "{{count}} mission waiting for you",
     missionsWaiting_other: "{{count}} missions waiting for you",
     threads: "Threads",
@@ -10123,6 +10146,11 @@ export const en = {
       deleteTitle: "Delete the project {{name}}?",
       deleteBody: "Its tasks stay, with no project.",
       empty: "No tasks in this project yet.",
+      description: "Description",
+      descriptionPlaceholder: "What is this project for?",
+      repository: "GitHub repository",
+      repositoryExample: "acme/clinic",
+      repositoryHint: "The repository this project's work lives in. Agents read it along with the project.",
     },
     columns: {
       add: "Add column",
@@ -18595,6 +18623,8 @@ export const en = {
       projectNameTaken: "A project with that name already exists.",
       projectArchived: "This project is archived and takes no new tasks.",
       projectsFull: "A workspace holds at most {{max}} projects. Delete one first.",
+      projectBadRepo: "Write the repository as owner/name, or paste its github.com address.",
+      projectDescriptionTooLong: "The description holds at most {{max}} characters.",
       stageFull: "A stage holds at most {{max}} columns. Delete one of its columns first.",
       deleteForbidden: "Only who created this task or an administrator can delete it.",
       audienceEmpty: "Choose who sees it.",
@@ -23231,6 +23261,10 @@ export const en = {
     list_issues: {
       label: "View tasks",
       description: "Lists and opens tasks.",
+    },
+    list_projects: {
+      label: "View projects",
+      description: "Lists the task projects, what they are for and their repositories.",
     },
     create_issue: {
       label: "Create task",

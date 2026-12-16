@@ -201,6 +201,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   comment_issue: "updatingIssue",
   list_issue_columns: "readingIssues",
   list_issues: "readingIssues",
+  list_projects: "readingIssues",
   get_issue: "readingIssues",
   read_artifact: "readingDrive",
   list_artifacts: "readingDrive",

@@ -230,6 +230,7 @@ test("write implies read for built-ins: issues:write lets the agent list its iss
   expect(issuesRead?.tools.map((t) => [t.name, t.state])).toEqual([
     ["list_issues", "inherited"],
     ["list_issue_columns", "inherited"],
+    ["list_projects", "inherited"],
   ]);
   expect(tree.builtins.find((b) => b.scope === "drive:read")?.tools.every((t) => t.state === "inherited")).toBe(true);
   expect(tree.builtins.find((b) => b.scope === "calendar:read")?.state).toBe("off");

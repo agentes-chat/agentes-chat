@@ -88,6 +88,7 @@ const SIDEWAYS: Record<string, "strip" | "content"> = {
   ".code-card__preview": "content",
   ".code-tabs": "strip",
   ".pu-table-card": "content",
+  ".projects-card": "content",
   ".spec-block__table": "content",
   ".machine-command__code": "content",
   ".md__table-scroll": "content",
