@@ -6,7 +6,6 @@ import {
   type QuickJSHandle,
   type QuickJSWASMModule,
 } from "quickjs-emscripten-core";
-import { MAX_HAND_OFF } from "../hand-off";
 
 /**
  * The interpreter a routine's script runs in (ADR 0311 §1): QuickJS compiled to WebAssembly, inside this process,
@@ -42,8 +41,12 @@ export const SCRIPT_LIMITS = {
   choices: 5,
   /** Its state between firings, as JSON. */
   stateChars: 64_000,
-  /** What a report posts (the hand-off's own limit), a silent note, an escalation's reason and facts. */
-  reportChars: MAX_HAND_OFF,
+  /**
+   * What a report posts (hand_off's own limit, `MAX_HAND_OFF`, held equal by the sandbox's test: this module imports
+   * nothing of the engine, so that nothing it pulls in can reach it before it loads), a silent note, an escalation's
+   * reason and facts.
+   */
+  reportChars: 8_000,
   noteChars: 4_000,
   reasonChars: 300,
   factsChars: 8_000,
@@ -156,6 +159,7 @@ const PRELUDE = `"use strict";
   const { freeze, create, assign, defineProperty } = Object;
   const isArray = Array.isArray;
   const apply = Reflect.apply;
+  const P = Proxy;
   const then = Promise.prototype.then;
   const S = String;
   const TRUNCATED = "\\n[truncated]";
@@ -234,7 +238,15 @@ const PRELUDE = `"use strict";
       };
     }
     const sdk = freeze({
-      tools: freeze(tools),
+      // A name its code didn't list, or one this run may no longer use, says so instead of "not a function".
+      tools: new P(freeze(tools), {
+        get(target, key) {
+          if (typeof key !== "string" || key in target || key === "then" || key === "toJSON") return target[key];
+          throw new TypeError(
+            "There is no tool " + key + " here: a script calls only the reads its code names, that its agent may use",
+          );
+        },
+      }),
       state,
       report: (message) => ending({ kind: "report", message: S(message ?? "") }),
       silent: (note) => ending({ kind: "silent", note: note === undefined ? "" : S(note) }),

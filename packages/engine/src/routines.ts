@@ -113,6 +113,7 @@ import {
 import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
+import { retireScript } from "./routine-scripts/store";
 import { pauseRoutine, personCanPost, type RoutinePausedReason } from "./routine-state";
 import {
   cronToRule,
@@ -2016,6 +2017,20 @@ export async function updateRoutine(
     .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
     .returning();
   if (!row) throw new NotFoundError("Routine not found");
+  // Its script's source changed: the script retires at once, and a later firing may write another (ADR 0311 §4).
+  const sourceChanged =
+    row.prompt !== current.prompt ||
+    row.report !== current.report ||
+    row.triggerType !== current.triggerType ||
+    JSON.stringify(row.target) !== JSON.stringify(current.target);
+  if (row.agentId !== current.agentId || sourceChanged) {
+    await retireScript(db, {
+      orgId,
+      routineId: row.id,
+      reason: row.agentId !== current.agentId ? "agent_changed" : "edited",
+      byUserId: actorId,
+    });
+  }
   // What was approved ahead covered its next run at that time, for that agent: a run moved or gone (paused: a
   // one-off resumed never fires again) or another agent needs a new approval.
   const moved = current.nextRunAt?.getTime() !== row.nextRunAt?.getTime();

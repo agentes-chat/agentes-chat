@@ -390,6 +390,7 @@ import { seatState } from "./right-hand-seats";
 import { routineBriefOf } from "./routine-brief";
 import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingForPlan } from "./routine-firing";
 import { closeRoutineRun, type RoutineRunEnd, recordRoutineReportMessage, routineFailureEnd } from "./routine-ledger";
+import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
 import {
   ACTIVE_RUN_STATUSES,
   personAmong,
@@ -2302,6 +2303,17 @@ async function executeRunInner(
   if (scheduled?.widget && scheduled.trigger === "schedule" && agent && !agent.archivedAt && deps.tools) {
     const updated = await tryWidgetRead(ctx, deps.tools, scheduled, deps.context?.judge).catch(() => false);
     if (updated) return finishBackground("");
+  }
+  // A routine's proven script does a scheduled firing first (ADR 0311 §2): its report or silence ends the run here;
+  // in shadow, at a recheck, on an escalation or a failure the agent goes on with this same run.
+  if (scheduled && !scheduled.widget && scheduled.trigger === "schedule" && agent && !agent.archivedAt && deps.tools) {
+    const fired = await runRoutineScript({ tools: deps.tools, judge: deps.context?.judge }, ctx, scheduled).catch(
+      async (error): Promise<ScriptFiring> => {
+        await addRunStep(db, run, "error", { reason: "routine_script", message: String(error) }).catch(() => {});
+        return { done: false };
+      },
+    );
+    if (fired.done) return finishBackground(fired.record);
   }
   // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
   // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043).

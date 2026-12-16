@@ -12,6 +12,7 @@ import { enqueue } from "./outbox";
 import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive";
 import { startGatheredRun } from "./routine-events";
 import { releaseHookCalls, WEBHOOK_EVENT } from "./routine-hooks";
+import { settleFiring } from "./routine-scripts/store";
 import { pauseRoutine, ROUTINE_FATIGUE_LIMIT, routineJobAlive } from "./routine-state";
 import { type AgentRun, canceledBy, runErrorDetail } from "./runs";
 
@@ -365,6 +366,8 @@ export async function afterRoutineRunEnded(
       status: ended.status as RoutineRunEndStatus,
     });
     const status: string = widget ?? ended.status;
+    // A firing its script did in shadow or at a recheck, compared with what the agent did (ADR 0311 §3).
+    await settleFiring(db, ended).catch(() => null);
     if (status === "reported" || status === "silent") {
       await db.update(routines).set({ failuresInRow: 0 }).where(eq(routines.id, ended.routineId));
       await resolveRoutineTrouble(deps, ended.orgId, ended.routineId).catch(() => {});

@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { MAX_HAND_OFF } from "../src/hand-off";
 import {
   checkScript,
   runScript,
@@ -11,6 +12,10 @@ import {
 
 // Every runtime made here was freed: no handle was left open, whatever the script did.
 afterAll(() => expect(sandboxHealth.disposeFailures).toBe(0));
+
+test("a script's report is held to hand_off's own limit", () => {
+  expect(SCRIPT_LIMITS.reportChars).toBe(MAX_HAND_OFF);
+});
 
 const times = { now: "2026-12-16T12:00:00.000Z", dueAt: "2026-12-16T12:00:00.000Z", lastRunAt: null };
 
@@ -114,6 +119,7 @@ test("a tool's error, an answer that isn't JSON and an unknown tool all fail the
     }),
   );
   expect(unknown.code).toBe("script.threw");
+  expect(unknown.message).toContain("There is no tool send_email here");
 });
 
 test("structured data stands in when the text isn't JSON", async () => {

@@ -280,6 +280,11 @@ export interface RoutineRunScript {
   /** Its tool calls, and how long it took (ms). */
   calls: number;
   ms: number;
+  /**
+   * A shadow or recheck firing, once its routine run ended: whether the script's ending matched the agent's (a report
+   * against a report, silence against silence). Unset for an escalation, a failure or an agent that didn't finish.
+   */
+  verdict?: "agreed" | "disagreed";
 }
 
 /** One firing of a routine; `(routine_id, at)` is unique, so a slot never fires twice. */
@@ -354,13 +359,13 @@ export const routineScripts = pgTable(
     code: text().notNull(),
     /** What it does, in its agent's words, for the people who read the routine. */
     summary: text().notNull(),
-    /** The tools it called in its trial, by name: what its page says it reads. */
+    /** The reads its code names, by name: the only tools it may call, and what its page says it reads. */
     tools: jsonb().$type<string[]>().notNull().default([]),
     /** `shadow` (proving itself beside the agent), `active` (runs instead of the agent) or `retired`. */
     status: text().notNull().default("shadow"),
     /** Firings in a row where it agreed with the agent while in shadow. */
     agreements: integer().notNull().default(0),
-    /** Firings in a row it failed while active. */
+    /** Firings in a row it failed while active (a failure in shadow retires it at once). */
     failuresInRow: integer().notNull().default(0),
     /** While active: firings it finished alone, and firings it handed to the agent. */
     finished: integer().notNull().default(0),

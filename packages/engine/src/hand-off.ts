@@ -634,7 +634,8 @@ export function createHandOffToolSource(deps: HandOffDeps): ToolSource {
           isError: true,
         };
       }
-      const held = await holdUntried(deps, ctx, text);
+      // A proven script's report is code's, not a model's turn: nothing to nudge (ADR 0311 §2).
+      const held = ctx.scriptReport ? null : await holdUntried(deps, ctx, text);
       if (held) return { content: held, data: { held: true } };
       // Searched outside the transaction below: the provider may take seconds, and the run's row stays locked there.
       let gif: GifMedia | null = null;
