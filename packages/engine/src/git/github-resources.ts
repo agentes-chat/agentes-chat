@@ -35,7 +35,7 @@ function endpoint({ kind, resource: r }: GitHubRef) {
   }
 }
 const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\p{Cc}/gu, " ").slice(0, 180) : "");
-export function publicGitHubReads(http: GitHubHttp) {
+export function publicGitHubReads(http: GitHubHttp, readerToken?: string) {
   const pending = new Map<string, Promise<Awaited<ReturnType<typeof read>>>>();
   let resume = 0;
   async function read(ref: GitHubRef) {
@@ -44,7 +44,11 @@ export function publicGitHubReads(http: GitHubHttp) {
     const response = await http.fetch(http.apiUrl + "/repos/" + ref.repository + path, {
       redirect: "error",
       signal: AbortSignal.timeout(5000),
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "agenteschat" },
+      headers: {
+        ...(readerToken ? { authorization: "Bearer " + readerToken } : {}),
+        Accept: "application/vnd.github+json",
+        "User-Agent": "agenteschat",
+      },
     });
     if (response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0")
       resume = Date.now() + 1000 * Math.max(60, Number(response.headers.get("retry-after")) || 0);
@@ -64,7 +68,7 @@ export function publicGitHubReads(http: GitHubHttp) {
       size += value.length;
     }
     const data = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
-    if (data.private || data.visibility === "private") return null;
+    if (!readerToken && (data.private || data.visibility === "private")) return null;
     if (ref.kind === "comment" && data.html_url !== ref.url) return null;
     const title = clean(
       data.title ??

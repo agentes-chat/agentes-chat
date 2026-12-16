@@ -1555,7 +1555,7 @@ export interface ApiClient {
      */
     startManifest(returnTo: string, handover?: boolean, owner?: { org?: string; name?: string }): Promise<string>;
     /** This server's page that sends the person to GitHub to link their GitHub account through the app. */
-    startLink(returnTo: string, handover?: boolean): Promise<string>;
+    startLink(returnTo: string, handover?: boolean, previewOrg?: string): Promise<string>;
     /** "This wasn't me" from the "linked" email, by its token; works signed out. */
     undoLink(token: string): Promise<{ unlinked: boolean; login: string }>;
     /** The server's owner: removes the app made from Settings. */
@@ -2894,6 +2894,8 @@ export interface ApiClient {
    * an agent made up.
    */
   links?: {
+    privateGitHub?(orgId: string, url: string, messageId: string): Promise<{ preview: LinkPreview | null }>;
+    revokeGitHub?(orgId: string): Promise<void>;
     preview(orgId: string, url: string, messageId: string): Promise<{ preview: LinkPreview | null }>;
   };
   /**

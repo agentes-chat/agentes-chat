@@ -14,6 +14,7 @@ import {
   can,
   canCreateWorkspace,
   changeMemberRole,
+  clearGitHubPreviews,
   clearPassword,
   closedRefusal,
   cloudNotice,
@@ -1158,6 +1159,7 @@ export function accountRoutes(deps: AppDeps) {
     async (c) => {
       const social = authUiConfig(config).socialProviders;
       await unlinkSignIn(db, c.get("user").id, c.req.valid("param").provider, (p) => social[p]);
+      if (c.req.valid("param").provider === "github") clearGitHubPreviews(db, c.get("user").id);
       return c.body(null, 204);
     },
   );
