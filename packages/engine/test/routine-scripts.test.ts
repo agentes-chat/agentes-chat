@@ -2,20 +2,32 @@ import { afterEach, expect, test } from "bun:test";
 import { schema } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
 import {
+  addChannelMember,
   createWebToolSource,
   drainOutbox,
   firingMode,
+  getRoutineScript,
+  getRoutineView,
+  listRoutineRuns,
   namedTools,
   PROMOTE_AFTER,
   PROPOSE_SCRIPT_TOOL,
   queueRoutineRun,
   RETIRE_AFTER_FAILURES,
   type RoutineInput,
+  undoRoutineScript,
   updateRoutine,
 } from "../src";
 import { toolKind } from "../src/tools/run-policy";
-import { type Fixture, setup } from "./fixtures";
-import { channelRoutine, messagesIn, routineDeps, routineRow, routineRunRow } from "./routine-fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
+import {
+  channelRoutine,
+  messagesIn,
+  notificationsOf,
+  routineDeps,
+  routineRow,
+  routineRunRow,
+} from "./routine-fixtures";
 
 /**
  * ADR 0311: a routine's agent writes the routine's work as a script, tried at once with its message held back; it
@@ -180,6 +192,56 @@ test("a script is tried with its message held back, proves itself in shadow, the
   expect(post?.body).toContain("O plano Pro agora custa R$ 120,00 (antes R$ 100,00).");
   expect(post?.id).toBe(news.messageId ?? "");
   expect(await s.script()).toMatchObject({ status: "active", finished: 2, escalated: 0, state: { price: "120,00" } });
+
+  // Its creator was told once, and the routine and its runs say it.
+  const notices = await notificationsOf(f, "routine_script");
+  expect(notices.map((n) => [n.userId, n.latest.title, n.latest.text])).toEqual([
+    [f.owner.id, "Preço do Pro", "Avisa quando o preço do plano Pro muda."],
+  ]);
+  const view = await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id);
+  expect(view.script).toMatchObject({
+    status: "active",
+    summary: "Avisa quando o preço do plano Pro muda.",
+    agreements: PROMOTE_AFTER,
+    needed: PROMOTE_AFTER,
+    finished: 2,
+    escalated: 0,
+    retired: null,
+  });
+  const runs = await listRoutineRuns(f.db, f.owner.id, f.org.id, s.routine.id);
+  expect(runs.map((r) => r.script ?? null)).toEqual([
+    { mode: "active", outcome: "report" },
+    { mode: "active", outcome: "silent" },
+    ...Array.from({ length: PROMOTE_AFTER }, () => ({ mode: "shadow", outcome: "silent", verdict: "agreed" })),
+    null,
+  ]);
+});
+
+test("its readers read the script's code, and who may change the routine sends it back to its agent", async () => {
+  const s = await scripted();
+  await s.promoted();
+  const detail = await getRoutineScript(f.db, f.owner.id, f.org.id, s.routine.id);
+  expect(detail).toMatchObject({ status: "active", code: SCRIPT, tools: ["web_fetch"] });
+  // A member of its channel reads it too, but may not send it back.
+  const ana = await addMember(f.db, f.org.id, "member", "Ana");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: ana.id });
+  expect((await getRoutineScript(f.db, ana.id, f.org.id, s.routine.id))?.code).toBe(SCRIPT);
+  expect(undoRoutineScript(routineDeps(f), ana.id, f.org.id, s.routine.id)).rejects.toMatchObject({
+    code: "routine.editor_only",
+  });
+
+  const back = await undoRoutineScript(routineDeps(f), f.owner.id, f.org.id, s.routine.id);
+  expect(back.script).toMatchObject({ status: "retired", retired: { reason: "undone", byUserId: f.owner.id } });
+  const audit = await f.db.select().from(schema.auditLog);
+  expect(audit.filter((a) => a.action === "routine.script_undone").map((a) => a.targetId)).toEqual([s.routine.id]);
+  // Its agent does the next firing, and isn't invited to write another for a month.
+  const turns = routineCalls().length;
+  await s.fire();
+  expect(routineCalls().length).toBe(turns + 1);
+  expect(lastRead()).not.toContain("# A script for this routine");
+  // A week later the page no longer shows it.
+  await f.db.update(schema.routineScripts).set({ retiredAt: new Date(Date.now() - 8 * DAY) });
+  expect((await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id)).script).toBeNull();
 });
 
 test("an active script hands its agent the firing it can't decide and the ones it fails, with why", async () => {

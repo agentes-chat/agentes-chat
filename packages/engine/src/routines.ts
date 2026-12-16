@@ -113,7 +113,16 @@ import {
 import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
-import { retireScript } from "./routine-scripts/store";
+import { latestScript, retireScript } from "./routine-scripts/store";
+import {
+  latestScripts,
+  type RoutineRunScriptMark,
+  type RoutineScriptDetail,
+  type RoutineScriptView,
+  runScriptMark,
+  scriptDetailOf,
+  scriptViewOf,
+} from "./routine-scripts/views";
 import { pauseRoutine, personCanPost, type RoutinePausedReason } from "./routine-state";
 import {
   cronToRule,
@@ -330,6 +339,8 @@ export interface RoutineRunView {
   refused?: true;
   /** A webhook routine's run: how many calls it carried (readers only; who manages it reads them, `routineRunCalls`). */
   calls?: number;
+  /** What its script did (ADR 0311): alone (active), handed to the agent, or beside the agent in shadow or a recheck. */
+  script?: RoutineRunScriptMark;
   finishedAt: string | null;
 }
 
@@ -415,6 +426,11 @@ export interface RoutineView {
   ahead: RoutineAheadView[];
   /** A widget's routine (ADR 0135 §4): the widget it redoes, which it opens; absent for any other routine. */
   widget?: { id: string; dashboardId: string; title: string } | null;
+  /**
+   * Its script (ADR 0311 §5): proving itself in shadow, doing the scheduled firings, or retired lately (why it went);
+   * null when it has none. Its description only for who reads its instructions.
+   */
+  script: RoutineScriptView | null;
 }
 
 export interface RoutineInput {
@@ -824,6 +840,7 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
       ? { refused: true as const }
       : {}),
     ...(detailed && calls !== null ? { calls } : {}),
+    ...(run.script ? { script: runScriptMark(run.script) } : {}),
     finishedAt: run.finishedAt?.toISOString() ?? null,
   };
 }
@@ -997,68 +1014,70 @@ async function views(
   const inWeek = and(eq(routineRuns.orgId, orgId), inArray(routineRuns.routineId, ids), gte(routineRuns.at, since));
   const webhookOf = (r: RoutineRow) => (r.triggerType === "event" ? EVENT_WEBHOOK[r.event as RoutineEvent] : undefined);
   const wantedHooks = [...new Set(rows.flatMap((r) => webhookOf(r) ?? []))];
-  const [details, rights, watches, hookKeys, weekRows, usageRows, agentRows, hookRows, ahead] = await Promise.all([
-    runDetails(db, orgId, recentRows),
-    viewerRights(db, orgId, rows, viewerId),
-    watchesOf(
-      db,
-      rows.filter((r) => r.event === "email.received").map((r) => r.id),
-    ),
-    routineHookKeys(
-      db,
-      rows.filter((r) => r.event === WEBHOOK_EVENT).map((r) => r.id),
-    ),
-    db
-      .select({
-        routineId: routineRuns.routineId,
-        status: routineRuns.status,
-        runs: sql<number>`count(*)::int`,
-        started: sql<number>`count(${routineRuns.agentRunId})::int`,
-      })
-      .from(routineRuns)
-      .where(inWeek)
-      .groupBy(routineRuns.routineId, routineRuns.status),
-    // Every usage row of a week of runs: the list's heaviest read, asked again on each run event by every open app.
-    // A minute-old sum is fine for "this week".
-    (caches.routineWeekUsage as TtlCache<RoutineWeekUsage[]>).getOrLoad(
-      `${orgId}:${[...ids].sort().join(",")}`,
-      async () =>
-        db
-          .select({
-            routineId: routineRuns.routineId,
-            tokens: sql<string>`coalesce(sum(${TOKENS}), 0)`,
-            cost: sql<string>`coalesce(sum(${usageRecords.costNanoUsd}), 0)`,
-            plan: sql<boolean>`coalesce(bool_or(${usageRecords.billedTo} = 'plan'), false)`,
-            api: sql<boolean>`coalesce(bool_or(${usageRecords.billedTo} <> 'plan'), false)`,
-          })
-          .from(routineRuns)
-          .innerJoin(usageRecords, eq(usageRecords.runId, routineRuns.agentRunId))
-          .where(inWeek)
-          .groupBy(routineRuns.routineId),
-    ),
-    db
-      .select({
-        id: agents.id,
-        brain: agents.brain,
-        machineId: agents.machineId,
-      })
-      .from(agents)
-      .where(and(eq(agents.orgId, orgId), inArray(agents.id, [...new Set(rows.map((r) => r.agentId))]))),
-    lookup(wantedHooks, () =>
+  const [details, rights, watches, hookKeys, weekRows, usageRows, agentRows, hookRows, ahead, scripts] =
+    await Promise.all([
+      runDetails(db, orgId, recentRows),
+      viewerRights(db, orgId, rows, viewerId),
+      watchesOf(
+        db,
+        rows.filter((r) => r.event === "email.received").map((r) => r.id),
+      ),
+      routineHookKeys(
+        db,
+        rows.filter((r) => r.event === WEBHOOK_EVENT).map((r) => r.id),
+      ),
       db
-        .selectDistinct({ provider: webhookEndpoints.provider })
-        .from(webhookEndpoints)
-        .where(
-          and(
-            eq(webhookEndpoints.orgId, orgId),
-            isNull(webhookEndpoints.revokedAt),
-            isNotNull(webhookEndpoints.lastDeliveryAt),
-            inArray(webhookEndpoints.provider, wantedHooks),
+        .select({
+          routineId: routineRuns.routineId,
+          status: routineRuns.status,
+          runs: sql<number>`count(*)::int`,
+          started: sql<number>`count(${routineRuns.agentRunId})::int`,
+        })
+        .from(routineRuns)
+        .where(inWeek)
+        .groupBy(routineRuns.routineId, routineRuns.status),
+      // Every usage row of a week of runs: the list's heaviest read, asked again on each run event by every open app.
+      // A minute-old sum is fine for "this week".
+      (caches.routineWeekUsage as TtlCache<RoutineWeekUsage[]>).getOrLoad(
+        `${orgId}:${[...ids].sort().join(",")}`,
+        async () =>
+          db
+            .select({
+              routineId: routineRuns.routineId,
+              tokens: sql<string>`coalesce(sum(${TOKENS}), 0)`,
+              cost: sql<string>`coalesce(sum(${usageRecords.costNanoUsd}), 0)`,
+              plan: sql<boolean>`coalesce(bool_or(${usageRecords.billedTo} = 'plan'), false)`,
+              api: sql<boolean>`coalesce(bool_or(${usageRecords.billedTo} <> 'plan'), false)`,
+            })
+            .from(routineRuns)
+            .innerJoin(usageRecords, eq(usageRecords.runId, routineRuns.agentRunId))
+            .where(inWeek)
+            .groupBy(routineRuns.routineId),
+      ),
+      db
+        .select({
+          id: agents.id,
+          brain: agents.brain,
+          machineId: agents.machineId,
+        })
+        .from(agents)
+        .where(and(eq(agents.orgId, orgId), inArray(agents.id, [...new Set(rows.map((r) => r.agentId))]))),
+      lookup(wantedHooks, () =>
+        db
+          .selectDistinct({ provider: webhookEndpoints.provider })
+          .from(webhookEndpoints)
+          .where(
+            and(
+              eq(webhookEndpoints.orgId, orgId),
+              isNull(webhookEndpoints.revokedAt),
+              isNotNull(webhookEndpoints.lastDeliveryAt),
+              inArray(webhookEndpoints.provider, wantedHooks),
+            ),
           ),
-        ),
-    ),
-    routinesAhead(db, orgId, ids, viewerId, now),
-  ]);
+      ),
+      routinesAhead(db, orgId, ids, viewerId, now),
+      latestScripts(db, orgId, ids),
+    ]);
   const hooked = new Set(hookRows.map((h) => h.provider));
   // A pull request's events also come without a webhook where the app is installed or GitHub connected.
   const githubReaches = rows.some((r) => isGitHubPrEvent(r.event)) && (await githubEventsReach(db, orgId));
@@ -1251,6 +1270,7 @@ async function views(
       },
       ahead: right.reads ? (ahead.get(r.id) ?? []).map((a) => ({ ...a, canCancel: right.cancelsAhead })) : [],
       ...(targetOf(r).type === "widget" ? { widget: widgetById.get(widgetIdOf(r)) ?? null } : {}),
+      script: scriptViewOf(scripts.get(r.id), right.reads || right.publicPrompt, now),
     };
   });
 }
@@ -1268,6 +1288,51 @@ export async function getRoutineView(
   if (!(await routineSeer(db, orgId, actorId))(row)) throw new NotFoundError("Routine not found");
   const [view] = await views(db, [row], actorId, hooks);
   return view as RoutineView;
+}
+
+/**
+ * A routine's script with its code (ADR 0311 §5), as its page shows it (`scriptViewOf`; null without one), for the
+ * same people who read its instructions.
+ */
+export async function getRoutineScript(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  id: string,
+): Promise<RoutineScriptDetail | null> {
+  await requirePermission(db, actorId, orgId, "read");
+  const row = await loadRoutine(db, orgId, id);
+  if (!(await routineSeer(db, orgId, actorId))(row)) throw new NotFoundError("Routine not found");
+  const right = (await viewerRights(db, orgId, [row], actorId)).get(row.id);
+  if (!right?.reads && !right?.publicPrompt)
+    throw new ForbiddenError("Only who reads a routine's instructions reads its script", "routine.script_hidden");
+  return scriptDetailOf(await latestScript(db, orgId, row.id));
+}
+
+/**
+ * "Voltar ao agente" (ADR 0311 §4): who may change the routine retires its live script; its agent does every firing
+ * again, and the routine invites another only after a while. The routine as the person sees it.
+ */
+export async function undoRoutineScript(
+  deps: RoutineDeps,
+  actorId: string,
+  orgId: string,
+  id: string,
+): Promise<RoutineView> {
+  const current = await loadRoutine(deps.db, orgId, id);
+  await requireRoutineEditor(deps.db, actorId, orgId, current);
+  const retired = await retireScript(deps.db, { orgId, routineId: id, reason: "undone", byUserId: actorId });
+  if (retired) {
+    await recordAudit(deps.db, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: "routine.script_undone",
+      target: { type: "routine", id },
+      details: { name: current.name },
+    });
+    await publishListChanged(deps.pubsub, orgId, "routines");
+  }
+  return getRoutineView(deps.db, actorId, orgId, id, deps.hooks);
 }
 
 /** The reader of schedule phrases; none without the context deps (then only cron expressions are read). */

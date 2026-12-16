@@ -1,0 +1,107 @@
+import { and, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { PROMOTE_AFTER, type RoutineRunScript, type RoutineScriptRow } from "./store";
+
+/**
+ * What the apps see of a routine's script (ADR 0311 §5): on the routine, whether it runs as a script, since when, how
+ * often it went to the agent, and its description to who reads the routine's instructions; its code on a read of its
+ * own; on each run, whether the script did it.
+ */
+
+const { routineScripts } = schema;
+
+/** How long a retired script stays on its routine's page, saying why it went. */
+export const RETIRED_SHOWN_MS = 7 * 86_400_000;
+
+export interface RoutineScriptView {
+  id: string;
+  /** `shadow`: proving itself beside the agent; `active`: does the scheduled firings; `retired`: runs no more. */
+  status: "shadow" | "active" | "retired";
+  /** What it does, in its agent's words; null for who may not read the routine's instructions. */
+  summary: string | null;
+  /** Firings it agreed with the agent on in shadow, of `needed`. */
+  agreements: number;
+  needed: number;
+  /** While active: firings it finished alone, and firings it handed to the agent. */
+  finished: number;
+  escalated: number;
+  createdAt: string;
+  promotedAt: string | null;
+  lastRunAt: string | null;
+  /** Why it was retired (a code the app translates), when, and the person who did it, if one did. */
+  retired: { reason: string; at: string; byUserId: string | null } | null;
+}
+
+/** The script itself, for who reads the routine's instructions. */
+export interface RoutineScriptDetail extends RoutineScriptView {
+  code: string;
+  /** The reads its code names: the only tools it may call. */
+  tools: string[];
+}
+
+/** What a run's script did (`routine_runs.script`), as its history says it: never its time, calls or error. */
+export interface RoutineRunScriptMark {
+  mode: RoutineRunScript["mode"];
+  outcome: RoutineRunScript["outcome"];
+  verdict?: "agreed" | "disagreed";
+}
+
+/** Each routine's latest script, live or not. */
+export async function latestScripts(
+  db: Executor,
+  orgId: string,
+  routineIds: string[],
+): Promise<Map<string, RoutineScriptRow>> {
+  if (routineIds.length === 0) return new Map();
+  const rows = await db
+    .selectDistinctOn([routineScripts.routineId])
+    .from(routineScripts)
+    .where(and(eq(routineScripts.orgId, orgId), inArray(routineScripts.routineId, routineIds)))
+    .orderBy(routineScripts.routineId, desc(routineScripts.createdAt));
+  return new Map(rows.map((r) => [r.routineId, r]));
+}
+
+const STATUSES: readonly RoutineScriptView["status"][] = ["shadow", "active", "retired"];
+
+/** A routine's script as its page shows it: live, or retired in the last `RETIRED_SHOWN_MS`; else null. */
+export function scriptViewOf(
+  row: RoutineScriptRow | null | undefined,
+  readsInstructions: boolean,
+  now = new Date(),
+): RoutineScriptView | null {
+  if (!row) return null;
+  const status = STATUSES.find((s) => s === row.status) ?? "retired";
+  if (status === "retired" && (!row.retiredAt || now.getTime() - row.retiredAt.getTime() > RETIRED_SHOWN_MS))
+    return null;
+  return {
+    id: row.id,
+    status,
+    summary: readsInstructions ? row.summary : null,
+    agreements: row.agreements,
+    needed: PROMOTE_AFTER,
+    finished: row.finished,
+    escalated: row.escalated,
+    createdAt: row.createdAt.toISOString(),
+    promotedAt: row.promotedAt?.toISOString() ?? null,
+    lastRunAt: row.lastRunAt?.toISOString() ?? null,
+    retired:
+      status === "retired"
+        ? {
+            reason: row.retiredReason ?? "replaced",
+            at: (row.retiredAt ?? row.updatedAt).toISOString(),
+            byUserId: row.retiredByUserId,
+          }
+        : null,
+  };
+}
+
+/** The script with its code, as the routine's page shows it (`scriptViewOf`), for who reads its instructions. */
+export function scriptDetailOf(row: RoutineScriptRow | null | undefined, now = new Date()): RoutineScriptDetail | null {
+  const view = scriptViewOf(row, true, now);
+  return view && row ? { ...view, code: row.code, tools: row.tools } : null;
+}
+
+export const runScriptMark = (line: RoutineRunScript): RoutineRunScriptMark => ({
+  mode: line.mode,
+  outcome: line.outcome,
+  ...(line.verdict ? { verdict: line.verdict } : {}),
+});

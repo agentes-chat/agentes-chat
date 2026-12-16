@@ -7,7 +7,12 @@ import { publishDelivery } from "./delivery";
 import { publishRoutineRuns } from "./events";
 import { deliverRoutineReport, routineDeliveryBlock } from "./hand-off";
 import { releaseRoutineEmails } from "./mail/inbound";
-import { notifyRoutineFailed, notifyRoutineFinished, resolveRoutineTrouble } from "./notification-producers";
+import {
+  notifyRoutineFailed,
+  notifyRoutineFinished,
+  notifyRoutineScriptActive,
+  resolveRoutineTrouble,
+} from "./notification-producers";
 import { enqueue } from "./outbox";
 import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive";
 import { startGatheredRun } from "./routine-events";
@@ -367,7 +372,16 @@ export async function afterRoutineRunEnded(
     });
     const status: string = widget ?? ended.status;
     // A firing its script did in shadow or at a recheck, compared with what the agent did (ADR 0311 §3).
-    await settleFiring(db, ended).catch(() => null);
+    const settled = await settleFiring(db, ended).catch(() => null);
+    if (settled?.promoted) {
+      const { id: scriptId, summary } = settled.promoted;
+      await notifyRoutineScriptActive(deps, {
+        orgId: ended.orgId,
+        routineId: ended.routineId,
+        scriptId,
+        summary,
+      }).catch(() => {});
+    }
     if (status === "reported" || status === "silent") {
       await db.update(routines).set({ failuresInRow: 0 }).where(eq(routines.id, ended.routineId));
       await resolveRoutineTrouble(deps, ended.orgId, ended.routineId).catch(() => {});
