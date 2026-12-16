@@ -41,6 +41,16 @@ const hints = [
   ["api level", /target sdk|target api|api level|targetSdkVersion/i],
   ["testing track", /testing track|test track/i],
   ["managed publishing", /managed publishing|publishing overview/i],
+  // Play Console's App content declarations a release can wait on, each by its own name.
+  ["foreground service declaration", /foreground service/i],
+  ["full-screen intent declaration", /full[- ]screen intent/i],
+  ["photo and video permissions declaration", /photo and video|READ_MEDIA_(?:IMAGES|VIDEO)/i],
+  ["exact alarm declaration", /exact alarm|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM/i],
+  ["location permissions declaration", /background location|ACCESS_BACKGROUND_LOCATION/i],
+  ["sms or call log declaration", /call log|READ_SMS|SEND_SMS|READ_CALL_LOG/i],
+  ["accessibility declaration", /accessibility/i],
+  ["health permissions declaration", /health connect|health permissions/i],
+  ["all-packages declaration", /QUERY_ALL_PACKAGES|package visibility/i],
   ["review state", /review state|under review|already submitted/i],
   [
     "review information",
