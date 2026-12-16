@@ -3,14 +3,16 @@ import {
   mayReviseMessage,
   messageEditFiles,
   queueMessageAck,
+  receiptGroups,
   useApi,
   useMessageHistory,
   useUploadFile,
 } from "@agenteschat/client";
 import { saveErrorText } from "@agenteschat/client/lib/errors";
-import { Button, Checkbox, Dialog, DialogBody, DialogFooter, Textarea } from "@agenteschat/ui";
+import { Button, Checkbox, Dialog, DialogBody, DialogFooter, Icon, Textarea } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import "./message-history.css";
 import { UploadButton } from "./artifacts/Upload";
 import { useOrg } from "./org-context";
 
@@ -159,10 +161,13 @@ export function MessageHistoryDialog({
           <p>{t("messageHistory.load")}</p>
         ) : history.data?.versions.length ? (
           history.data.versions.map((v) => (
-            <section key={v.version}>
-              <strong>
-                {t("messageHistory.version")} · {time(v.version)}
-              </strong>
+            <section className="receipt-version" key={v.version}>
+              <div className="receipt-version__date">
+                <strong>{t("messageHistory.version")}</strong>
+                <time className="small muted" dateTime={v.version}>
+                  {time(v.version)}
+                </time>
+              </div>
               {v.body !== null && <p dir="auto">{v.body}</p>}
               {v.attachments.length > 0 && (
                 <p>
@@ -172,17 +177,29 @@ export function MessageHistoryDialog({
               {v.readers.length === 0 ? (
                 <p className="small muted">{t("messageHistory.unknown")}</p>
               ) : (
-                v.readers.map((r) => (
-                  <p key={r.userId}>
-                    {r.name}{" "}
-                    <span className="small muted">
-                      {r.readAt
-                        ? `${t("messageHistory.read")} · ${time(r.readAt)}`
-                        : r.deliveredAt
-                          ? `${t("messageHistory.delivered")} · ${time(r.deliveredAt)}`
-                          : t("messageHistory.pending")}
-                    </span>
-                  </p>
+                receiptGroups(v.readers, v.version, i18n.language).map(({ status, rows }) => (
+                  <div className="receipt-group" key={status}>
+                    <h4>
+                      <Icon
+                        name={status === "read" ? "checks" : status === "delivered" ? "check" : "waiting"}
+                        size={16}
+                      />
+                      {t(`messageHistory.${status}`)}
+                      <span className="muted">{rows.length}</span>
+                    </h4>
+                    <ul>
+                      {rows.map((r) => (
+                        <li key={r.userId}>
+                          <bdi>{r.name}</bdi>
+                          {r.at && (
+                            <time className="small muted" dateTime={r.at} title={time(r.at)}>
+                              {r.time}
+                            </time>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))
               )}
             </section>
