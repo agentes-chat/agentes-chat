@@ -385,6 +385,7 @@ export * from "./process-vitals";
 export * from "./product-events";
 export * from "./product-help";
 export * from "./profile";
+export { projectPageDigest, reconcileTitles } from "./project-reconcile";
 export { previewProject } from "./project-sync";
 export * from "./proxy-card";
 export * from "./push";

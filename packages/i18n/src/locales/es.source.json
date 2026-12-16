@@ -5,6 +5,48 @@
   "common.hideLinkPreview": {
     "value": "Hide preview"
   },
+  "githubApp.syncTitles.installation": {
+    "value": "GitHub installation ID"
+  },
+  "githubApp.syncTitles.number": {
+    "value": "Project number"
+  },
+  "githubApp.syncTitles.remoteProject": {
+    "value": "Project node ID"
+  },
+  "githubApp.syncTitles.destinations": {
+    "value": "Repository node IDs, separated by commas"
+  },
+  "githubApp.syncTitles.once": {
+    "value": "Import once"
+  },
+  "githubApp.syncTitles.inbound": {
+    "value": "Update from GitHub"
+  },
+  "githubApp.syncTitles.two-way": {
+    "value": "Sync both ways"
+  },
+  "githubApp.syncTitles.consent": {
+    "value": "Publish changed task titles to public GitHub issues"
+  },
+  "githubApp.syncTitles.preview": {
+    "value": "Preview public titles"
+  },
+  "githubApp.syncTitles.apply": {
+    "value": "Confirm this page"
+  },
+  "githubApp.syncTitles.next": {
+    "value": "Preview next page"
+  },
+  "githubApp.syncTitles.failed": {
+    "value": "Check project access and configuration before retrying."
+  },
+  "githubApp.syncTitles.result": {
+    "value": "Created {{created}}, updated {{updated}}, published {{published}}, conflicts {{conflicts}}, skipped {{skipped}}"
+  },
+  "githubApp.syncTitles.hint": {
+    "value": "Manual sync of public issue titles only. Comments stay local. The first confirmation fixes the mode and repositories."
+  },
   "githubApp.privatePreview": {
     "value": "Allow private GitHub previews for one hour"
   },

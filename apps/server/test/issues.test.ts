@@ -363,4 +363,10 @@ test("a task poster cannot preview a connector project by naming an installation
   const path = root + "/" + id + "/github-preview";
   expect((await member(path, { json })).status).toBe(403);
   expect((await owner(path, { json })).status).toBe(403);
+  const sync = root + "/" + id + "/github-sync";
+  const confirmed = { ...json, preview: "a".repeat(64), mode: "two-way", publishTitles: true, confirmImport: true };
+  expect((await member(sync, { json: confirmed })).status).toBe(403);
+  expect((await owner(sync, { json: { ...confirmed, publishTitles: false } })).status).toBe(403);
+  expect((await owner(sync, { json: { ...confirmed, confirmImport: false } })).status).toBe(400);
+  expect((await owner(sync, { json: { ...confirmed, comment: "private" } })).status).toBe(400);
 });

@@ -16137,6 +16137,23 @@ export const ptBR = {
     },
   },
   githubApp: {
+    syncTitles: {
+      installation: "ID da instalação do GitHub",
+      number: "Número do projeto",
+      remoteProject: "ID do nó do projeto",
+      destinations: "IDs dos nós dos repositórios, separados por vírgulas",
+      once: "Importar uma vez",
+      inbound: "Atualizar do GitHub",
+      "two-way": "Sincronizar nos dois sentidos",
+      consent: "Publicar títulos alterados de tarefas em issues públicas do GitHub",
+      preview: "Ver títulos públicos",
+      apply: "Confirmar esta página",
+      next: "Ver próxima página",
+      failed: "Verifique o acesso e a configuração do projeto antes de tentar novamente.",
+      result:
+        "Criadas {{created}}, atualizadas {{updated}}, publicadas {{published}}, conflitos {{conflicts}}, ignoradas {{skipped}}",
+      hint: "Sincronização manual de títulos de issues públicas. Os comentários ficam aqui. A primeira confirmação define o modo e os repositórios.",
+    },
     privatePreview: "Permitir prévias privadas do GitHub por uma hora",
     revokePreview: "Revogar prévias privadas do GitHub",
     title: "Repositórios do GitHub",

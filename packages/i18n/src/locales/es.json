@@ -15661,6 +15661,22 @@
     }
   },
   "githubApp": {
+    "syncTitles": {
+      "installation": "ID de instalación de GitHub",
+      "number": "Número del proyecto",
+      "remoteProject": "ID de nodo del proyecto",
+      "destinations": "IDs de nodo de repositorios, separados por comas",
+      "once": "Importar una vez",
+      "inbound": "Actualizar desde GitHub",
+      "two-way": "Sincronizar en ambos sentidos",
+      "consent": "Publicar títulos modificados de tareas en issues públicas de GitHub",
+      "preview": "Ver títulos públicos",
+      "apply": "Confirmar esta página",
+      "next": "Ver página siguiente",
+      "failed": "Revisa el acceso y la configuración del proyecto antes de reintentar.",
+      "result": "Creadas {{created}}, actualizadas {{updated}}, publicadas {{published}}, conflictos {{conflicts}}, omitidas {{skipped}}",
+      "hint": "Sincronización manual de títulos de issues públicas. Los comentarios quedan aquí. La primera confirmación fija el modo y los repositorios."
+    },
     "privatePreview": "Permitir vistas previas privadas de GitHub durante una hora",
     "revokePreview": "Revocar vistas previas privadas de GitHub",
     "title": "Repositorios de GitHub",

@@ -1,5 +1,5 @@
 import type { IssueProject, IssueProjectRef, IssueProjects } from "@agenteschat/client";
-import { useIssueProjectAction, useIssueProjects } from "@agenteschat/client";
+import { useIssueProjectAction, useIssueProjects, useProjectTitles } from "@agenteschat/client";
 import {
   NO_PROJECT,
   PROJECT_COLORS,
@@ -7,6 +7,7 @@ import {
   pickableProjects,
   projectFilterRows,
 } from "@agenteschat/client/lib/issue-projects";
+import { can } from "@agenteschat/client/lib/permissions";
 import {
   Button,
   ColorDot,
@@ -106,6 +107,9 @@ export function ProjectDialog({
                 />
               ))}
             </div>
+            {project && can(org, "manage_connectors") && (
+              <ProjectTitles key={project.id} orgId={org.id} projectId={project.id} />
+            )}
           </DialogBody>
         </Locked>
         <DialogFooter>
@@ -243,4 +247,55 @@ export function useProjectOptions(current: IssueProjectRef | null | undefined, m
     { value: NO_PROJECT, label: t("issues.projects.none"), leading: <ColorDot /> },
     ...(mayCreate ? [{ value: NEW_PROJECT, label: t("issues.projects.new"), action: true }] : []),
   ];
+}
+
+function ProjectTitles({ orgId, projectId }: { orgId: string; projectId: string }) {
+  const { t } = useTranslation();
+  const sync = useProjectTitles(orgId, projectId);
+  return (
+    <details>
+      <summary>GitHub Projects</summary>
+      <p>{t("githubApp.syncTitles.hint")}</p>
+      {sync.fields.map((f) => (
+        <Field key={f.name} label={t(`githubApp.syncTitles.${f.name}`)} id={"github-" + f.name}>
+          <Input value={f.value} disabled={sync.busy} onChange={(e) => f.change(e.target.value)} />
+        </Field>
+      ))}
+      {(["once", "inbound", "two-way"] as const).map((m) => (
+        <label key={m} style={{ display: "block" }}>
+          <input
+            type="radio"
+            name="sync-mode"
+            disabled={sync.busy}
+            checked={m === sync.mode}
+            onChange={() => sync.choose(m)}
+          />
+          {t(`githubApp.syncTitles.${m}`)}
+        </label>
+      ))}
+      {sync.titles && <p style={{ whiteSpace: "pre-line" }}>{sync.titles.join("\n")}</p>}
+      {sync.titles && sync.mode === "two-way" && (
+        <label>
+          <input
+            type="checkbox"
+            checked={sync.consent}
+            disabled={sync.busy}
+            onChange={(e) => sync.allow(e.target.checked)}
+          />
+          {t("githubApp.syncTitles.consent")}
+        </label>
+      )}
+      {sync.result && <p>{t("githubApp.syncTitles.result", sync.result)}</p>}
+      {sync.failed && <p role="alert">{t("githubApp.syncTitles.failed")}</p>}
+      <Button type="button" disabled={!sync.ready || sync.busy} onClick={sync.submit}>
+        {t(
+          sync.titles
+            ? "githubApp.syncTitles.apply"
+            : sync.result?.next
+              ? "githubApp.syncTitles.next"
+              : "githubApp.syncTitles.preview",
+        )}
+      </Button>
+    </details>
+  );
 }

@@ -58,7 +58,7 @@ test("public Projects preview excludes private, unselected and unsupported items
   };
   const allowed = new Set(["one", "two"]);
   expect(publicProjectPage(page, "p", allowed)).toEqual({
-    items: [{ id: "one", fields: { title: "Example" } }],
+    items: [{ id: "one", fields: { title: "Example", itemId: "one", destination: "one" } }],
     next: "next",
   });
   expect(() => publicProjectPage({ ...page, public: false }, "p", allowed)).toThrow("project.denied");

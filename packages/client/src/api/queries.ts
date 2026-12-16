@@ -11068,3 +11068,70 @@ export function useRevokeGithubPreviews() {
     },
   });
 }
+
+export function useProjectTitles(orgId: string, projectId: string) {
+  const api = useApi(),
+    client = useQueryClient();
+  const [values, set] = useState({ installation: "", number: "", remoteProject: "", destinations: "" });
+  const [cursor, page] = useState<string | undefined>();
+  const [mode, choose] = useState<"once" | "inbound" | "two-way">("once");
+  const [consent, allow] = useState(false);
+  const request = useMutation({
+    retry: false,
+    networkMode: "always",
+    gcTime: 0,
+    mutationFn: async (apply: string | undefined) => {
+      const call = api.issues.projectTitles;
+      if (!call || !onlineManager.isOnline() || (apply && mode === "two-way" && !consent))
+        throw new Error("project.denied");
+      const destinations = values.destinations
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
+      return call(orgId, projectId, {
+        ...values,
+        number: Number(values.number),
+        destinations,
+        ...(cursor ? { cursor } : {}),
+        ...(apply ? { preview: apply, mode, confirmImport: true as const, publishTitles: mode === "two-way" } : {}),
+      });
+    },
+    onSuccess: (data) => {
+      if ("items" in data) page(data.cursor);
+      else {
+        void client.invalidateQueries({ queryKey: keys.issues(orgId) });
+        page(data.next);
+        allow(false);
+      }
+    },
+  });
+  const fields = (Object.keys(values) as Array<keyof typeof values>).map((name) => ({
+    name,
+    value: values[name],
+    change: (v: string) => {
+      request.reset();
+      page(undefined);
+      set({ ...values, [name]: v });
+      allow(false);
+    },
+  }));
+  const titles = request.data && "items" in request.data ? request.data.items.map((i) => i.fields.title) : null;
+  const result = request.data && "created" in request.data ? request.data : null;
+  return {
+    fields,
+    titles,
+    result,
+    mode,
+    consent,
+    allow,
+    choose: (next: typeof mode) => {
+      choose(next);
+      allow(false);
+      request.reset();
+    },
+    busy: request.isPending,
+    failed: request.isError,
+    ready: Object.values(values).every((v) => v.trim()) && (!titles || mode !== "two-way" || consent),
+    submit: () => request.mutate(request.data && "items" in request.data ? request.data.preview : undefined),
+  };
+}
