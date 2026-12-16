@@ -327,7 +327,7 @@ test("development reads obey the task audience before resolving GitHub links", a
   const { eq, schema } = await import("@agenteschat/db");
   await t.db
     .update(schema.issues)
-    .set({ audienceUserIds: ["fixture-only"] })
+    .set({ restricted: true, audienceUserIds: ["fixture-only"] })
     .where(eq(schema.issues.id, id));
   expect((await owner(path)).status).toBe(200);
   const denied = await member(path);
