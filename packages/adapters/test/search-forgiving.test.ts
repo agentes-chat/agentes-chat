@@ -72,6 +72,15 @@ test("without pg_trgm there is no typo fallback, and the rest works", async () =
   expect(await find("anuncio")).toHaveLength(2);
 });
 
+test("`any` ranks only the newest matches; `all` still finds the older ones", async () => {
+  const [org] = await db.select().from(schema.organizations);
+  if (!org) throw new Error("no org");
+  index = await createPostgresSearchResolver(db, { anyRankCandidates: 1 }).forOrg(org.id);
+  // The exact form would rank first, but the inflected one is newer.
+  expect(await find("anúncio", { match: "any" })).toEqual(["novos anúncios de março"]);
+  expect(await find("anúncio")).toEqual(["o anúncio da campanha foi aprovado", "novos anúncios de março"]);
+});
+
 test("full-text search reads the stored folded words and their index", async () => {
   const t = schema.searchDocuments;
   const explain = (where: ReturnType<typeof sql>) =>
