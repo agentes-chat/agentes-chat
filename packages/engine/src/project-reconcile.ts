@@ -58,7 +58,7 @@ export async function reconcileTitles(
   const scope = { orgId, provider: ctx.provider, connectionId };
   const bound = (t: typeof configs | typeof links | typeof events | typeof items) =>
     and(eq(t.orgId, orgId), eq(t.provider, ctx.provider), eq(t.connectionId, connectionId));
-  const config = and(bound(configs), eq(configs.projectId, projectId));
+  const config = and(bound(configs), eq(configs.projectId, projectId), eq(configs.state, "active"));
   const settings = { actorId, number: selection.number, destinations: [...new Set(selection.destinations)].sort() };
   const page = await previewProject(provider, ctx, cursor);
   if (selection.preview !== undefined && selection.preview !== digest(page.items)) throw new Error("project.stale");
@@ -66,7 +66,6 @@ export async function reconcileTitles(
   const match = (row: typeof configs.$inferSelect | undefined) =>
     row &&
     row.remoteProject === remoteProject &&
-    row.state === "active" &&
     row.mode === mode &&
     row.version === ctx.version &&
     row.cursor === (cursor ?? null) &&
