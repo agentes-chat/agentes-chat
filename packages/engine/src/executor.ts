@@ -306,7 +306,7 @@ import { cutText, hasQuestionMark } from "./format";
 import type { ModelGateway } from "./gateway";
 import { type CodeSetup, codeStart } from "./git/machine";
 import { agentRepositoryList, repositoriesPrompt } from "./git/repos";
-import { askVerdict, handOffHolds, repeatedAsk, saysNeedsNothing, tellRoutineUnfinished } from "./hand-off";
+import { askVerdict, handOffHolds, repeatedAsk, saysNeedsNothing } from "./hand-off";
 import { announceIntent } from "./intent-line";
 import { UPDATE_ISSUE_TOOL } from "./issue-tools";
 import { linkRunToIssue, mirrorReplyToIssue } from "./issues";
@@ -1057,7 +1057,7 @@ export interface Transcript {
   };
   /**
    * A routine's run whose computer turn stopped with an error after tools ran was sent on once in its session, as a
-   * dropped computer's turn is: a second such end fails it, and the routine's channel hears that firing didn't finish.
+   * dropped computer's turn is: a second such end fails it silently, as every background run's failure (ADR 0053 §5).
    */
   routineResumed?: true;
   /** What the computer brain's turn under way was asked: a turn cut by a crash is sent again with it. */
@@ -2084,17 +2084,7 @@ async function executeRunInner(
       error: reason,
       ...(brainFailure ? { failure: brainFailure } : {}),
     });
-    if (failed) {
-      const end = ledger ?? routineFailureEnd(reason);
-      // Its one retry failed too: the people of its routine hear this firing didn't finish, once.
-      if (run.background && transcript?.routineResumed && brainPlan && isComputerBrain(brainPlan.kind))
-        await tellRoutineUnfinished({ db, pubsub: deps.pubsub }, run, {
-          brain: brainPlan.kind,
-          code: end.code,
-          why: end.detail ?? end.code,
-        }).catch((error) => addRunStep(db, run, "error", { reason: "routine_unfinished", message: String(error) }));
-      await closeRoutine({ status: "failed", ...end });
-    }
+    if (failed) await closeRoutine({ status: "failed", ...(ledger ?? routineFailureEnd(reason)) });
     await publishChannelEvent(deps.pubsub, event("failed", reason));
     await finished("failed", reason);
     // An archived agent answers nobody, nor does a paused workspace or agent; any other failure leaves the

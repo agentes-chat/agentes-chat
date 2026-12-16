@@ -17,7 +17,7 @@ import { pairMachine } from "./machine-fixtures";
 
 /**
  * A routine's run whose computer turn stops with an error after tools ran: nobody asks it again, so it goes on once in
- * its session, and a second such end tells the routine's channel this firing didn't finish.
+ * its session; a second such end fails it, posting nothing.
  */
 
 let f: Fixture;
@@ -77,7 +77,7 @@ async function scene(script: (n: number) => BrainEvent[]) {
   await drainOutbox(f.db, handlers);
   const [run] = await f.db.select().from(schema.agentRuns);
   const [firing] = await f.db.select().from(schema.routineRuns);
-  const lines = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).filter((m) => m.meta.brainInterrupted);
+  const lines = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).filter((m) => m.author.type === "agent");
   return { run, firing, lines, seen };
 }
 
@@ -102,16 +102,12 @@ test("a routine's run cut after tools goes on once in its session and finishes t
   expect(lines).toHaveLength(0);
 });
 
-test("cut again after its one retry, the firing fails and its routine's channel hears it once", async () => {
+test("cut again after its one retry, the firing fails and nothing is posted (ADR 0053 §5)", async () => {
   const { run, firing, lines, seen } = await scene((n) => cut(`b-${n}`));
 
   expect(seen).toHaveLength(2);
   expect(run?.status).toBe("failed");
   expect(run?.error).toStartWith("brain_interrupted");
   expect([firing?.status, firing?.code]).toEqual(["failed", "runner_error"]);
-  expect(lines).toHaveLength(1);
-  expect(lines[0]?.author).toMatchObject({ type: "agent", id: f.agent.id });
-  expect(lines[0]?.meta.routine).toMatchObject({ name: "Merge queue" });
-  expect(lines[0]?.meta.brainInterrupted).toMatchObject({ brain: "claude_code", code: "runner_error", text: "" });
-  expect(lines[0]?.body).toContain("didn't finish");
+  expect(lines).toHaveLength(0);
 });

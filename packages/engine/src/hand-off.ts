@@ -1,8 +1,7 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gte, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gte, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import { filesOfRun, oncePerContent } from "./artifacts";
 import { routineBriefOfRun } from "./background";
-import { BRAIN_NAMES, type ComputerBrainKind } from "./brains/types";
 import { sameSentence } from "./context/items";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { cutText, stringsOf } from "./format";
@@ -248,47 +247,6 @@ export async function deliverRoutineReport(
       },
     },
   });
-}
-
-/**
- * A routine's run that stopped before finishing, after its one retry: one plain line where the routine reports, so its
- * people know this firing has no report and why. Read as a computer brain's cut (`meta.brainInterrupted`, said in the
- * reader's language). Nothing once the firing reported or its routine can no longer post there.
- */
-export async function tellRoutineUnfinished(
-  deps: { db: Database; pubsub?: PubSub },
-  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "triggerMessageId">,
-  cut: { brain: ComputerBrainKind; code: string; why: string },
-) {
-  const brief = await routineBriefOfRun(deps.db, run);
-  if (!brief) return;
-  const message = await deps.db.transaction(async (tx) => {
-    const [open] = await tx
-      .select({ id: routineRuns.id })
-      .from(routineRuns)
-      .where(
-        and(
-          eq(routineRuns.id, brief.routineRunId),
-          eq(routineRuns.orgId, run.orgId),
-          inArray(routineRuns.status, ["queued", "starting", "started"]),
-        ),
-      );
-    if (!open || (await routineDeliveryBlock(tx, brief))) return null;
-    const name = BRAIN_NAMES[cut.brain];
-    const of = brief.name ? ` of «${brief.name}»` : "";
-    return insertMessage(tx, {
-      orgId: run.orgId,
-      channelId: brief.deliverTo.channelId,
-      threadId: brief.deliverTo.threadId ?? undefined,
-      author: { type: "agent", agentId: run.agentId, runId: null, hop: 0, stretchId: null },
-      body: `_This run${of} didn't finish: ${name} stopped before finishing (${cut.why}), and again when tried once more._`,
-      meta: {
-        routine: { id: brief.routineId, name: brief.name, runId: brief.routineRunId },
-        brainInterrupted: { brain: cut.brain, code: cut.code, message: cut.why, text: "", tools: [] },
-      },
-    });
-  });
-  if (message) await publishDelivery(deps.pubsub, { message, runs: [] });
 }
 
 /** Ends the routine run `skipped` with why its report couldn't be delivered (while still open). */
