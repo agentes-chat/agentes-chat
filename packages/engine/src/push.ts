@@ -122,7 +122,7 @@ export function pushWorthy(
 
 /**
  * A row the person wants on their devices now (their choices, read by the caller when it has them) enqueues
- * `push.send` once per `dedupeKey`, when they have a phone or a browser registered: `notify` for a group's first
+ * `push.send` once per `dedupeKey`, when they have a phone, browser or watch registered: `notify` for a group's first
  * event, and a reminder or a snooze's wake under keys of their own.
  */
 export async function enqueuePush(
@@ -133,12 +133,14 @@ export async function enqueuePush(
   dedupeKey = `push.send:${row.id}`,
 ): Promise<boolean> {
   if (!pushWorthy(row, now, prefs ?? (await readNoticePrefs(db, row.orgId, row.userId)))) return false;
+  const present = { registered: sql<number>`1` };
   const [device] = await db
-    .select({ id: pushDevices.id })
+    .select(present)
     .from(pushDevices)
     .where(eq(pushDevices.userId, row.userId))
+    .unionAll(db.select(present).from(schema.verifications).where(activeWearTarget(row.userId, now)))
     .limit(1);
-  if (!device && !(await wearTargets(db, row.userId, now)).length) return false;
+  if (!device) return false;
   await enqueue(db, {
     orgId: row.orgId,
     kind: "push.send",
@@ -782,17 +784,17 @@ export async function stalePushNotifications(
 // ADR 0318. A registration alone never authorizes delivery. Both the device grant and parent must still exist.
 async function wearTargets(db: Database, userId: string, now: Date) {
   const v = schema.verifications;
-  return db
-    .selectDistinct({ token: v.value })
-    .from(v)
-    .where(
-      and(
-        eq(v.identifier, `wear:${userId}`),
-        gt(v.expiresAt, now),
-        sql`exists (
+  return db.selectDistinct({ token: v.value }).from(v).where(activeWearTarget(userId, now));
+}
+
+function activeWearTarget(userId: string, now: Date) {
+  const v = schema.verifications;
+  return and(
+    eq(v.identifier, `wear:${userId}`),
+    gt(v.expiresAt, now),
+    sql`exists (
  select 1 from ${v} g join ${sessions} s on s.id=g.value
  where ${v.id}='fcm:' || g.id and g.id like 'wear:%' and g.identifier=${v.identifier}
  and g.expires_at > ${now.toISOString()} and s.user_id=${userId} and s.expires_at > ${now.toISOString()})`,
-      ),
-    );
+  );
 }
