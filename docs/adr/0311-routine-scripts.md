@@ -33,16 +33,17 @@ firing's work and ends in one of three ways:
 - `escalate(reason, facts)`: this firing needs the agent. The same run goes on with the model, with the reason and
   the facts in its routine block (`untrustedBlock`).
 
-It sees only what it is given: `tools`, one function per read the run may use (a built-in read or a connected app's,
-`toolKind` `read` with the run's policy allowing it), each call going through `ToolGateway.invoke` with the run's own
-context, so scopes, the run policy, the audit, the connector counts, the confidential lock and the masking hold as
-for any call; `state`, a small object it changes in place and keeps between firings (seen ids, a cursor), saved
-when the firing ends with `report`, `silent` or `escalate` and never when it fails; `ai.choose(question, choices,
-facts)`, one fixed choice from the workspace's judge (`judge.ts`, billed to the run, never granting anything; without
-a judge it throws and the firing goes to the agent); `console.log`, whose lines come back to the agent while it tries
-the script; and the firing's times. A tool's answer is `{ text, data, json() }`; `json()` reads its JSON text, or its
-structured data, and throws otherwise. A failed call throws. Any throw, a broken limit or a wrong ending hands the
-firing to the agent: a failure is never "nothing new".
+It sees only what it is given: `tools`, one function per read its code names (`tools.name`, `tools["name"]`, or
+taken out of `tools`) that the run may use (a built-in read or a connected app's, `toolKind` `read` with the run's
+policy allowing it), each call going through `ToolGateway.invoke` with the run's own context, so scopes, the run
+policy, the audit, the connector counts, the confidential lock and the masking hold as for any call; `state`, a small
+object it changes in place and keeps between firings (seen ids, a cursor), saved when the firing ends with `report`,
+`silent` or `escalate` and never when it fails; `ai.choose(question, choices, facts)`, one fixed choice from the
+workspace's judge (`judge.ts`, billed to the run, never granting anything; without a judge it throws and the firing
+goes to the agent); `console.log`, whose lines come back to the agent while it tries the script; and the firing's
+times. A tool's answer is `{ text, data, json() }`; `json()` reads its JSON text, or its structured data, and throws
+otherwise. A failed call throws. Any throw, a broken limit or a wrong ending hands the firing to the agent: a failure
+is never "nothing new".
 
 It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
 network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,
@@ -58,21 +59,28 @@ At the same point as ADR 0308's read (`executor.ts`, before the prompt, the embe
 for a scheduled firing of a routine that has a live script. A person's manual run, a resumed turn and an event run go
 to the agent as before. The firing is the same `agent_runs` row and the same `routine_runs` row, closed by
 `closeRoutineRun`; its calls are the run's own steps. `routine_runs.script` records what the script did: its mode,
-its ending, its calls and time, never its message or facts.
+its ending, its calls and time, and in shadow or at a recheck whether it agreed (each firing is settled once), never
+its message or facts. On a routine that reports every time, a script's silence hands the firing to the agent, whose
+final text is then the report (ADR 0053 §4).
 
 ### 3. How a script is born and proved
 
 Only a routine that fires on a schedule (no event, no webhook, no Drive document, no widget, no reminder) whose agent
 is still its agent may get one, and only from its own run: `propose_routine_script { code, summary }`, offered in a
-routine's background run. The agent writes it at the end of a good firing, when it has just done the work by hand.
+routine's background run while the routine has no live script, or in a firing its active script handed over or
+failed (to write a better one). The agent writes it at the end of a good firing, when it has just done the work by
+hand. The routine block invites it on a routine that fires at least five times a week and that this agent ran before,
+saying why the last script went; never within 7 days of a retirement for disagreeing or failing, nor 30 days after a
+person sent the routine back.
 
 1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
    the error, so the agent fixes it in the same run (three tries a run). The trial's state is the script's start: what
    the agent saw this firing is already known.
-2. **Shadow.** For the next three scheduled firings the script runs first with its message held back, then the
-   agent does the firing as always and nothing of the script reaches it. When the firing closes, code compares them:
-   a report against a report, silence against silence, and an escalation against anything agrees; the script
-   staying silent where the agent reported, speaking where it stayed silent, or failing, retires it.
+2. **Shadow.** For the next scheduled firings the script runs first with its message held back, then the agent does
+   the firing as always and nothing of the script reaches it (nor the tool to write another). When the firing closes,
+   code compares them: a report against a report and silence against silence agree; the script staying silent where
+   the agent reported, speaking where it stayed silent, or failing, retires it. An escalation, and a firing the agent
+   didn't finish, prove nothing either way.
 3. **Active.** Three agreements in a row promote it. The routine's creator is told once, and the routine's page says
    it with Undo ("Voltar ao agente"), as an applied improvement (ADR 0219).
 
@@ -86,7 +94,7 @@ and the recheck finds later.
 - A script that throws, escalates or breaks a limit hands that firing to the agent. Three failures in a row retire it.
 - Its routine's instructions, report policy, destination or agent changing retire it at once: its source changed.
 - It goes back to shadow for one firing every 7 days (routines that fire hourly or more often), 14 days (up to
-  daily) or 28 days (rarer): any disagreement retires it.
+  daily) or 28 days (rarer): an agreement confirms it until the next, a disagreement retires it.
 - A person retires it from the routine's page; a new proposal replaces the live one.
 - A retired script runs no more. The agent's next good firing may write another; the routine block says why the last
   one went, so it can do better.
