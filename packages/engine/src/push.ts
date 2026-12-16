@@ -628,6 +628,7 @@ export async function deliverPush(
     waiting: row.waiting,
     actorName: name,
     actorType: actor?.type ?? null,
+    channelName: source.channelName,
     label: source.label,
     title: latest.title,
     text: pushQuote(latest),
