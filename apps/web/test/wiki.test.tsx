@@ -611,9 +611,10 @@ describe("the wiki", () => {
     });
     try {
       const api = createFakeApi(seedState());
+      const steps = Array.from({ length: 10 }, (_, i) => `  S${i} --> S${i + 1}`);
       const glossary = await api.wiki.get(ORG_ID, "glossario");
       await api.wiki.update(ORG_ID, "glossario", {
-        body: "```mermaid\nflowchart LR\n  PR --> Review\n  Review --> Merge\n  Merge --> Deploy\n```",
+        body: ["```mermaid", "flowchart LR", ...steps, "```"].join("\n"),
         baseVersion: glossary.version,
       });
       await renderApp(`/org/${ORG_ID}/wiki/onboarding`, { api });
@@ -623,8 +624,9 @@ describe("the wiki", () => {
       await act(async () => fireEvent.pointerEnter(link, { pointerType: "mouse" }));
       await settle(4);
       const card = document.querySelector(".wiki-preview") as HTMLElement;
+      // Eight lines: the fence, its first line and six steps.
       expect(card.querySelector(".code-card__code")?.textContent).toBe(
-        "flowchart LR\n  PR --> Review\n  Review --> Merge",
+        ["flowchart LR", ...steps.slice(0, 6)].join("\n"),
       );
       expect(card.querySelector("img")).toBeNull();
       expect(asked).toEqual([]);

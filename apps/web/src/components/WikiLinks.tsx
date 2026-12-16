@@ -7,8 +7,8 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { headingId, Markdown, type WikiLinkRenderer } from "@/lib/markdown";
 
-/** The first lines of a page, for the hover card. */
-export const previewOf = (body: string, lines = 4) =>
+/** The first lines of a page, for the hover card: enough to read what it is, the rest is a press on the link away. */
+export const previewOf = (body: string, lines = 8) =>
   body
     .split("\n")
     .filter((l) => l.trim() && !/^#\s/.test(l))
