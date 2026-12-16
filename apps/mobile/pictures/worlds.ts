@@ -1576,8 +1576,9 @@ const callsWorld: World = {
       { kind: "agent", id: ATLAS_ID, state: "in", voice: "on" },
       { kind: "person", id: "u-walter", state: "ringing", voice: null },
     ]);
+    // João's device told the server his microphone is off and he shares his screen: the strip's faces show it.
     const live = view(CALL_LIVE_ID, DM_ADA_ID, [
-      { kind: "person", id: "u-joao", state: "in", voice: null },
+      { kind: "person", id: "u-joao", state: "in", voice: null, micOn: false, cameraOn: false, screenOn: true },
       { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
     ]);
     const voices = [
@@ -1603,6 +1604,7 @@ const callsWorld: World = {
         leave: nothing,
         decline: nothing,
         activity: nothing,
+        media: nothing,
         addAgent: async () => live,
         removeAgent: nothing,
         transcript: async () => ({ items: [] }),
