@@ -52,16 +52,17 @@ export const plainWords = (s: string) =>
 
 /**
  * `text` without the lines that only say again what a card shows: a line that is one of `shown` (a question, its
- * choices) as `plainWords` compares them, or that holds the first of them (the question) whole.
+ * choices) as `plainWords` compares them, or that holds the first of them (the question) whole, as whole words (a
+ * question "Ok?" never takes a line saying "look").
  */
 export function withoutShown(text: string, shown: readonly string[]): string {
   const said = shown.map(plainWords).filter(Boolean);
-  const question = said[0];
+  const question = said[0] ? ` ${said[0]} ` : "";
   return text
     .split("\n")
     .filter((line) => {
       const words = plainWords(line);
-      return !words || !(said.includes(words) || (question && words.includes(question)));
+      return !words || !(said.includes(words) || (question && ` ${words} `.includes(question)));
     })
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")

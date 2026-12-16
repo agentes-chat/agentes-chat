@@ -5260,7 +5260,10 @@ async function executeRunInner(
     let at: Date | undefined;
     if (asked && turnText) {
       const before = stripSentinel(turnText.textBefore(asked.askedAt, ASKED_GRACE_MS)).trim();
-      const after = withoutShown(stripSentinel(turnText.textAfter(asked.askedAt, ASKED_GRACE_MS)), asked.shown);
+      const left = withoutShown(stripSentinel(turnText.textAfter(asked.askedAt, ASKED_GRACE_MS)), asked.shown);
+      // Short text after the call is the question in other words or a sign-off ("I'll wait"), never posted; a draft
+      // it asks about is longer.
+      const after = left.length >= WORKING_TEXT_MAX ? left : "";
       // A draft cut short by the call and written again after it is said once.
       const both = before && !after.includes(before) ? [before, after].filter(Boolean).join("\n\n") : after;
       text = withoutSaidNow(both, t.saidNow);
