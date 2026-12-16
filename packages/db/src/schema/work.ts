@@ -384,9 +384,7 @@ export const routineScripts = pgTable(
     index().on(t.orgId),
     index().on(t.routineId, t.createdAt),
     // One live script per routine: a new proposal retires the one before it in the same transaction.
-    uniqueIndex("routine_scripts_live_idx")
-      .on(t.routineId)
-      .where(sql`${t.status} <> 'retired'`),
+    uniqueIndex("routine_scripts_live_idx").on(t.routineId).where(sql`${t.status} <> 'retired'`),
   ],
 );
 
