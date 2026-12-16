@@ -1,9 +1,12 @@
-import { and, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, inArray, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { audienceSql } from "../audience";
 import { confidentialThreadSql } from "../confidential";
-
+import { ForbiddenError } from "../errors";
 import { channelMaySql } from "../permissions";
 import { visibleMessageSql } from "../personal-agents/activity";
-import { personalReachSql } from "../personal-agents/reach";
+import { filesAdmissible, heldMessageSql } from "../personal-agents/admit";
+import { anchorReadersSql, personalReachSql } from "../personal-agents/reach";
+import { attachedFileSql } from "./context-files";
 
 const { messages, channelMembers } = schema;
 
@@ -90,6 +93,7 @@ export const personalInvocationSql = (agentId: SQL) => sql<boolean>`exists (
   join ${schema.channels} ic on ic.id = iw.channel_id and ic.org_id = iw.org_id
   join ${channelMembers} im on im.channel_id = ic.id and im.org_id = ic.org_id and im.user_id = ia.owner_user_id
   where iw.org_id = ${messages.orgId} and iw.agent_id = ${agentId}
+    and iw.cancelled_at is null
     and iw.message_id = ${messages.id} and iw.channel_id = ${messages.channelId}
     and iw.thread_root_id is not distinct from ${messages.threadId}
     and ic.archived_at is null
@@ -104,3 +108,175 @@ export const personalInvocationSql = (agentId: SQL) => sql<boolean>`exists (
     and ${channelMaySql(sql`ic.org_id`, sql`ic.id`, sql`ia.owner_user_id`, "talk_to_agents")}
     and ${channelMaySql(sql`ic.org_id`, sql`ic.id`, sql`ia.owner_user_id`, "post")}
 )`;
+
+/** One wake selects one authority. Never combine invitations from other messages in the thread. */
+const invocationMode = sql`case
+  when ca.scope = 'workspace' then 'workspace'
+  when ci.dm_key = 'a:' || ca.id::text || '|u:' || ca.owner_user_id then 'own_dm'
+  when (ca.reach->'contextVersion') is distinct from '1'::jsonb and
+    ca.reach->(case when ci.kind='dm' then 'dms' else 'channels' end)->>'mode' in ('all','some') then 'mentioned'
+  when ci.kind = 'dm' then coalesce(ca.reach->'dms'->>'mode','mentioned')
+  else coalesce(ca.reach->'channels'->>'mode','mentioned') end`;
+
+const invocationFrom = (agentId: string, wakeId: string) => sql`
+  from ${schema.externalAgentWakes} cw
+  join ${schema.agents} ca on ca.id = cw.agent_id and ca.org_id = cw.org_id
+  join ${schema.channels} ci on ci.id = cw.channel_id and ci.org_id = cw.org_id
+  join ${messages} cm on cm.org_id = cw.org_id and cm.id = cw.message_id and cm.channel_id = ci.id
+  where cw.id = ${wakeId}::uuid and cw.agent_id = ${agentId}::uuid and cw.cancelled_at is null
+    and ca.external and ca.deleted_at is null and ca.archived_at is null and ca.admin_hold_at is null and ca.operator_hold_at is null
+    and ci.deleted_at is null and ci.archived_at is null
+    and cm.thread_id is not distinct from cw.thread_root_id and cm.deleted_at is null
+    and cm.audience is null and cm.author_type = 'person' and cm.meta->'notice' is null
+    and coalesce(cm.meta->>'confidential','') <> 'true'
+    and not ${confidentialThreadSql(sql`cw.org_id`, sql`coalesce(cm.thread_id,cm.id)`)}
+    and exists (select 1 from ${channelMembers} member where member.channel_id = ci.id and member.user_id = cm.author_user_id)
+    and ${channelMaySql(sql`ci.org_id`, sql`ci.id`, sql`cm.author_user_id`, "talk_to_agents")}
+    and ${channelMaySql(sql`ci.org_id`, sql`ci.id`, sql`cm.author_user_id`, "post")}
+    and ((ca.scope = 'workspace' and ${externalReadsSql(sql`ca.id`, sql`ci.id`)}
+        and ${audienceSql("ca", sql`cm.author_user_id`, { channelId: sql`ci.id` })}
+        and (cw.reason <> 'mention' or ca.id = any(cm.mentioned_agent_ids)))
+      or (ca.scope = 'personal' and cm.author_user_id = ca.owner_user_id
+        and ${personalReachSql("ca", "ci", sql`array[ci.id]`)}
+        and ((cw.reason = 'dm' and ci.dm_key = 'a:' || ca.id::text || '|u:' || ca.owner_user_id and ${externalReadsSql(sql`ca.id`, sql`ci.id`)})
+          or (cm.edited_at is null and ca.id = any(cm.mentioned_agent_ids)
+            and ((cw.reason = 'mention' and ci.kind = 'channel')
+              or (cw.reason = 'dm' and ci.kind = 'dm' and ci.dm_key like 'u:%|u:%'))))))`;
+
+export async function externalAccessMode(db: Executor, agentId: string, wakeId: string): Promise<string | null> {
+  return (
+    rowsOf<{ mode: string }>(
+      await db.execute(sql`select ${invocationMode} as mode ${invocationFrom(agentId, wakeId)}`),
+    )[0]?.mode ?? null
+  );
+}
+
+/** The target must also pass externalReadable. Cross-channel reads must be safe for all possible reply readers. */
+export function externalContextSql(agentId: string, wakeId: string): SQL<boolean> {
+  return sql<boolean>`(not ${heldMessageSql(sql`${messages}`)} and exists (select 1 ${invocationFrom(agentId, wakeId)}
+    and cw.org_id = ${messages.orgId}
+    and ((ca.scope = 'workspace' and ${externalReadsSql(sql`ca.id`, sql`${messages.channelId}`)}
+      and exists(select 1 from ${schema.channels} tc where tc.id = ${messages.channelId} and tc.org_id = cw.org_id
+        and tc.archived_at is null and tc.deleted_at is null))
+      or (ca.scope = 'personal' and (
+        (ci.id = ${messages.channelId} and (
+          ${messages.id} = cw.message_id
+          or ${invocationMode} in ('own_dm','current_channel','all','some')
+          or (${invocationMode} = 'current_thread' and coalesce(${messages.threadId},${messages.id}) = coalesce(cm.thread_id,cm.id))))
+        or (ci.id <> ${messages.channelId} and ca.reach->'contextVersion' = '1'::jsonb
+          and ${invocationMode} in ('own_dm','current_channel','some','all') and exists (
+          select 1 from ${schema.channels} tc where tc.id = ${messages.channelId} and tc.kind in ('channel','dm')
+            and (tc.kind = 'channel' or tc.dm_key like 'u:%|u:%')
+            and ${personalReachSql("ca", "tc", sql`array[]::uuid[]`)}
+            and ((tc.kind = 'channel' and tc.visibility = 'public') or not exists (
+              select 1 from ${anchorReadersSql(sql`cw.org_id`, sql`ci.id`)} cr
+              where not exists(select 1 from ${channelMembers} tr where tr.channel_id = tc.id and tr.user_id = cr.user_id)
+            ))
+        ))
+      ))
+    )))`;
+}
+
+type Sources = NonNullable<typeof schema.externalAgentWakes.$inferSelect.contextSources>;
+type FileSource = Sources["files"][number];
+
+async function verifySources(
+  db: Executor,
+  agentId: string,
+  wakeId: string,
+  ids: string[],
+  files: readonly FileSource[],
+) {
+  if (!ids.length) throw new ForbiddenError();
+  const rows = await db
+    .select({
+      id: messages.id,
+      channelId: messages.channelId,
+      threadId: messages.threadId,
+      editedAt: messages.editedAt,
+      orgId: messages.orgId,
+    })
+    .from(messages)
+    .where(and(inArray(messages.id, ids), externalReadable(agentId), externalContextSql(agentId, wakeId)));
+  const first = rows[0];
+  if (!first || rows.length !== ids.length) throw new ForbiddenError();
+  if (files.length) {
+    const a = schema.artifacts;
+    const fileIds = [...new Set(files.map((file) => file.id))];
+    const visible = await db
+      .select({ id: a.id, version: a.currentVersion, messageId: messages.id })
+      .from(messages)
+      .innerJoin(a, attachedFileSql(agentId))
+      .where(and(inArray(a.id, fileIds), inArray(messages.id, ids), sql`${messages.orgId} = ${first.orgId}`));
+    const admitted = await filesAdmissible(db, first.orgId, null, fileIds);
+    if (
+      files.some(
+        (f) =>
+          !admitted.has(f.id) ||
+          !visible.some((v) => v.id === f.id && v.version === f.version && v.messageId === f.messageId),
+      )
+    )
+      throw new ForbiddenError();
+  }
+  return rows.map(({ id, channelId, threadId, editedAt }) => ({
+    id,
+    channelId,
+    threadId,
+    editedAt: editedAt?.toISOString() ?? null,
+  }));
+}
+
+/** Serialize parallel pages with delivery, retaining references only. Never persist a blob key or text. */
+export async function rememberExternalContext(
+  db: Executor,
+  agentId: string,
+  wakeId: string,
+  messageIds: readonly string[],
+  files: readonly FileSource[] = [],
+) {
+  const ids = [...new Set(messageIds)];
+  if (!ids.length && !files.length) return;
+  const w = schema.externalAgentWakes;
+  await db.transaction(async (tx) => {
+    const [wake] = await tx
+      .select({ sources: w.contextSources })
+      .from(w)
+      .where(sql`${w.id}=${wakeId} and ${w.agentId}=${agentId}`)
+      .for("update");
+    if (!wake) throw new ForbiddenError();
+    const seen = await verifySources(tx, agentId, wakeId, ids, files);
+    const prior = wake.sources ?? { messages: [], files: [] };
+    const byId = new Map(prior.messages.map((m) => [m.id, m]));
+    for (const row of seen) {
+      const old = byId.get(row.id);
+      if (old && !sameVersion(old, row)) throw new ForbiddenError();
+      byId.set(row.id, row);
+    }
+    const byFile = new Map(prior.files.map((f) => [`${f.messageId}:${f.id}:${f.version}`, f]));
+    for (const { messageId, id, version } of files)
+      byFile.set(`${messageId}:${id}:${version}`, { messageId, id, version });
+    await tx
+      .update(w)
+      .set({ contextSources: { messages: [...byId.values()], files: [...byFile.values()] } })
+      .where(sql`${w.id}=${wakeId}`);
+  });
+}
+
+function sameVersion(a: Sources["messages"][number], b: Sources["messages"][number]) {
+  return a.channelId === b.channelId && a.threadId === b.threadId && a.editedAt === b.editedAt;
+}
+
+export async function recheckExternalContext(db: Executor, agentId: string, wakeId: string, sources: Sources) {
+  const current = await verifySources(
+    db,
+    agentId,
+    wakeId,
+    sources.messages.map((m) => m.id),
+    sources.files,
+  );
+  const byId = new Map(current.map((m) => [m.id, m]));
+  for (const source of sources.messages) {
+    const found = byId.get(source.id);
+    if (!found || !sameVersion(source, found)) throw new ForbiddenError();
+  }
+}

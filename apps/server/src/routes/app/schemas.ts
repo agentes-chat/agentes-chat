@@ -698,6 +698,9 @@ export const AgentSetupChecklist = z
 
 const PersonalReachMode = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("mentioned") }),
+  z.object({ mode: z.literal("mention_only") }),
+  z.object({ mode: z.literal("current_thread") }),
+  z.object({ mode: z.literal("current_channel") }),
   z.object({ mode: z.literal("all") }),
   // At most 200 conversations once lower-cased and each taken once (`parseReachSettings`); the raw list only bounded.
   z.object({ mode: z.literal("some"), ids: z.array(z.uuid()).max(1000) }),
@@ -717,7 +720,7 @@ export const PersonalReachSettings = z
   .openapi("PersonalReachSettings");
 
 const ReachSummaryMode = z.object({
-  mode: z.enum(["mentioned", "all", "some"]),
+  mode: z.enum(["mentioned", "all", "some", "mention_only", "current_thread", "current_channel"]),
   count: z.number().int().optional(),
 });
 

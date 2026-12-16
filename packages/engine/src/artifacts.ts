@@ -84,6 +84,7 @@ import {
   fileHeldFromSql,
   fileReadersOfRun,
   filesAdmissible,
+  heldMessageSql,
   reachedProducersOf,
 } from "./personal-agents/admit";
 import { heldFileIdsFor } from "./personal-agents/file-refs";
@@ -100,6 +101,7 @@ import {
   lockAudience,
   type PersonalScope,
   personalScopeOf,
+  sealedMessageSql,
 } from "./personal-agents/reach";
 import { PRIVATE_AUDIO_NOTE, speechEnginesFor } from "./personal-agents/speech";
 import { routineCreatorOf } from "./requester";
@@ -1282,6 +1284,19 @@ async function personalReachesFile(
   // made in its owner's DM is no file for #general. Checked without a side effect: `agentLevel` admits (absorbs and
   // marks) only once the whole lookup allows it (fifteenth round, F11).
   if (!(await filesAdmissible(db, orgId, actor.runId ?? null, [a.id])).has(a.id)) return false;
+  if (scope.window && a.channelId) {
+    const { root, trigger, mode } = scope.window;
+    if (!root || !trigger || a.channelId !== actor.channelId) return false;
+    const [attached] = rowsOf<{ id: string }>(
+      await db.execute(sql`
+      select m.id from ${schema.messages} m join ${artifacts} af on af.org_id=m.org_id and af.id=${a.id}::uuid
+      where m.org_id=${orgId}::uuid and m.channel_id=${a.channelId}::uuid and m.deleted_at is null
+      and ${mode === "mention_only" ? sql`m.id=${trigger}::uuid` : sql`(m.id=${root}::uuid or m.thread_id=${root}::uuid)`}
+      and not ${sealedMessageSql("m")} and not ${heldMessageSql(sql`m`)}
+      and m.meta->'artifacts' @> jsonb_build_array(jsonb_build_object('id',af.id::text,'version',af.current_version)) limit 1`),
+    );
+    return !!attached;
+  }
   const own = a.createdByType === "agent" && a.createdById === actor.agentId;
   // Its own file counts only where its reach holds it (fifteenth round): a file it made in its owner's DM, unreached
   // or not, is no file for #general; the place keeps it as it keeps a workspace agent's (R4).

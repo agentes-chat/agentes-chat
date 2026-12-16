@@ -120,7 +120,7 @@ export function MentionPicker({
         const invited =
           o.own && members && !members.has(`agent:${o.id}`) && dir.ownAgents.some((a) => a.id === o.id && a.external);
         const kind = invited
-          ? t("agentHubWeb.mentionOnly")
+          ? t("personalAgents.chip")
           : o.type === "agent"
             ? o.role || t("mobile.mention.agent")
             : t("mobile.mention.person");

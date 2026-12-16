@@ -88,12 +88,3 @@ export const watchesPersonalAgent = (org: { permissions?: readonly string[] }, a
   isPersonalAgent(agent) &&
   !ownPersonalAgent(agent, meId) &&
   Boolean(org.permissions?.includes("administrator") || org.permissions?.includes("manage_agents"));
-
-/**
- * Where a personal agent's "Acesso" card goes (ADR 0283 §12: "Canais" and "Mensagens diretas", each "Só onde eu
- * chamar", "Todos os meus" or "Alguns", and "Nunca lê conversas confidenciais"): it comes with what it reads (§5, its
- * own pull request). Until then nothing shows here.
- */
-export function PersonalReachSlot(_props: { agent: Agent }) {
-  return null;
-}

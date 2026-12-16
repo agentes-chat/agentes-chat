@@ -278,3 +278,4 @@ Short records of decisions that shape the backend. One file per decision, number
 | [0311](0311-direct-agent-replies.md) | Respond to direct replies in channels and forum threads |
 | [0312](0312-educup-desktop-updates.md) | Signed EducUp OS desktop updates |
 | [0314](0314-message-revisions-and-receipts.md) | Message revisions and device acknowledgements |
+| [0315](0315-conversation-access.md) | Conversation access, invocation context and T3 Code delivery |

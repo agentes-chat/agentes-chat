@@ -612,7 +612,13 @@ export interface AgentSetup {
 }
 
 /** One half of a personal agent's reach (ADR 0283 §5): where its owner called it, all, or the conversations listed. */
-export type PersonalReachMode = { mode: "mentioned" } | { mode: "all" } | { mode: "some"; ids: string[] };
+export type PersonalReachMode =
+  | { mode: "mentioned" }
+  | { mode: "mention_only" }
+  | { mode: "current_thread" }
+  | { mode: "current_channel" }
+  | { mode: "all" }
+  | { mode: "some"; ids: string[] };
 
 /** A personal agent's reach settings (`agents.reach`): its owner's channels and DMs, each by its own mode. */
 export interface PersonalReachSettings {

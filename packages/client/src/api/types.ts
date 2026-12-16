@@ -1129,7 +1129,13 @@ export interface ForeignMailbox {
 }
 
 /** One half of a personal agent's reach (ADR 0283 §5): where its owner calls it, all, or the conversations listed. */
-export type PersonalReachMode = { mode: "mentioned" } | { mode: "all" } | { mode: "some"; ids: string[] };
+export type PersonalReachMode =
+  | { mode: "mentioned" }
+  | { mode: "mention_only" }
+  | { mode: "current_thread" }
+  | { mode: "current_channel" }
+  | { mode: "all" }
+  | { mode: "some"; ids: string[] };
 
 /** What a personal agent reads of its owner's reach: their channels and their DMs, each by its own mode. */
 export interface PersonalReachSettings {

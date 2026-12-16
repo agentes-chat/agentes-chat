@@ -1890,7 +1890,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       simulate: (o, a, json) => request(`${hubPath(o, a)}/simulate`, { json }),
     },
     externalAgents: {
-      createT3: (orgId, json) => request<ExternalAgent>(`${org(orgId)}/external-agents/t3`, { json }),
+      createT3: async (orgId, json) => {
+        const made = await request<ExternalAgentWithToken | ExternalAgent>(`${org(orgId)}/external-agents/t3`, {
+          json: { ...json, issueToken: true },
+        });
+        // Older servers do not provision the reverse connection.
+        return "externalAgent" in made ? made : { externalAgent: made, token: "" };
+      },
       t3: (orgId, agentId, input) =>
         request<import("./client").T3Settings>(`${org(orgId)}/external-agents/${enc(agentId)}/t3`, { json: input }),
       list: (orgId) => request<ExternalAgentsList>(`${org(orgId)}/external-agents`),
