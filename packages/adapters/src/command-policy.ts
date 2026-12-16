@@ -495,12 +495,13 @@ export const isSecretRead = (p: string) => SECRET_PATH.test(p);
 /**
  * A file of a skill or a plugin in an AI account's folder (`accounts/<kind>/<id>/skills/…`, `…/plugins/cache/…`):
  * instructions the CLI installed and tells its model to read, no sign-in (those sit at the folder's top,
- * `SECRET_SIGN_IN_FILES`). Only by an absolute path without `..`; a secret by its own name stays one. Writes there
- * stay refused (`writeProblem`), so no one plants a link to a sign-in.
+ * `SECRET_SIGN_IN_FILES`). Only by a literal absolute path without `..`: a shell pattern can expand to `..` (`.?`,
+ * `.[.]` and `.*` match it in bash before 5.2 and in sh, `{..,x}` everywhere). A secret by its own name stays one.
+ * Writes there stay refused (`writeProblem`), so no one plants a link to a sign-in.
  */
 const ACCOUNT_SKILL_FILE = /\/accounts\/[^/]+\/[^/]+\/(skills|plugins\/cache)\/(.+)$/;
 const accountSkillFile = (p: string | null) => {
-  if (p === null || !p.startsWith("/") || p.split("/").includes("..")) return false;
+  if (p === null || !/^\/[\w./@+,=:% -]*$/.test(p) || p.split("/").includes("..")) return false;
   const inside = ACCOUNT_SKILL_FILE.exec(p)?.[2];
   return inside !== undefined && !SECRET_PATH.test(inside);
 };

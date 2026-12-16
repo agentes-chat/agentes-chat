@@ -519,6 +519,12 @@ describe("secrets are refused to every read tool", () => {
       `${account}/config.toml`,
       `${account}/plugins/cache/example-market/deployer/1.2.0/.env`,
       `${account}/skills/../auth.json`,
+      // Patterns the shell can expand to `..`.
+      `${account}/skills/.?/auth.json`,
+      `${account}/skills/.[.]/auth.json`,
+      `${account}/skills/.*/auth.json`,
+      `${account}/plugins/cache/{..,x}/../auth.json`,
+      `${account}/skills/{..,x}/auth.json`,
     ]) {
       expect([file, secretRead("Bash", { command: `cat ${file}` }, worker)]).toEqual([file, true]);
     }
