@@ -322,3 +322,49 @@ test("the requester cannot approve their own action even with the reviewer role"
   expect(thread.queryByRole("button", { name: "Aprovar" })).toBeNull();
   expect(thread.queryByRole("button", { name: "Cancelar" })).toBeNull();
 });
+
+test("selecting linked cases confirms the whole batch once and leaves only failures selected", async () => {
+  const state = seedState();
+  seedForum(state);
+  const api = createFakeApi(state);
+  forumFixture(api, state);
+  const root = state.messages.find((m) => m.id === "m-1");
+  if (!root || !api.forum) throw new Error("Missing post");
+  const endpoint = api.forum(ORG_ID, ENG_ID);
+  const messages = ["First case", "Second case"].map((title, i) => ({
+    ...root,
+    id: `case-${i}`,
+    meta: { forum: { ...(root.meta?.forum as object), externalId: title, title } },
+  }));
+  const patched: string[] = [];
+  api.forum = () => ({
+    ...endpoint,
+    list: async () => ({ messages }),
+    patch: async (id, data) => {
+      if (data.status === "resolved") patched.push(id);
+      if (id === "case-1") throw new Error("Unavailable");
+      return root;
+    },
+  });
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(8);
+  for (const title of ["First case", "Second case"])
+    await click(screen().getByRole("checkbox", { name: `Selecionar ${title}` }));
+  const button = screen().getByRole("button", { name: "Situação" });
+  await act(async () => {
+    button.focus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+  });
+  await settle(3);
+  await click(screen().getByRole("menuitemradio", { name: "Resolvido" }));
+  expect(patched).toHaveLength(0);
+  const dialog = screen().getByRole("dialog");
+  expect(dialog.textContent).toContain("First case");
+  expect(dialog.textContent).toContain("Second case");
+  await click(within(dialog).getByRole("button", { name: "Solicitar resolução" }));
+  expect(patched.sort()).toEqual(["case-0", "case-1"]);
+  expect(screen().getByRole("checkbox", { name: "Selecionar Second case", checked: true })).toBeTruthy();
+  expect(screen().getByRole("checkbox", { name: "Selecionar First case", checked: false })).toBeTruthy();
+  expect(screen().getByRole("alert").textContent).toContain("Second case");
+});

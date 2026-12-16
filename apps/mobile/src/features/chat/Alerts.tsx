@@ -10,6 +10,8 @@ import {
 } from "@agenteschat/client/lib/alerts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { safeLink } from "@agenteschat/client/lib/forum";
+import { postSections } from "@agenteschat/client/lib/post-display";
+import { useTriage } from "@agenteschat/client/lib/triage";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +24,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useOrgId } from "../shared/hooks";
 import { alertTime } from "./alert-time";
 import { Controls, PostOptions } from "./Forum";
+import { QuickActions } from "./Triage";
 
 /** "Alert rules" (ADR 0308): push and agent rules, for the channel's managers. */
 function Rules({ alerts, close }: { alerts: Alerts; close: () => void }) {
@@ -72,11 +75,22 @@ function Rules({ alerts, close }: { alerts: Alerts; close: () => void }) {
 function Detail({ row, alerts, channel }: { row: AlertRow; alerts: Alerts; channel: string }) {
   const { t, i18n } = useTranslation();
   const failed = useErrorToast();
+  const sections = postSections(row.m);
   const url = safeLink(row.a.externalUrl ?? row.p.externalUrl);
   const agent = row.a.agentId ? alerts.f.roster.find((x) => x.id === row.a.agentId) : undefined;
   return (
     <View style={styles.stack}>
-      <Text selectable>{row.m.body}</Text>
+      {sections.length ? (
+        sections.map(({ key, label, text }, index) => (
+          <View key={key} style={styles.stack}>
+            {index > 0 && <Text tone="muted">────────</Text>}
+            {!!label && <Text variant="label">{label}</Text>}
+            <Text selectable>{text}</Text>
+          </View>
+        ))
+      ) : (
+        <Text selectable>{row.m.body}</Text>
+      )}
       {agent && <Text tone="muted">{t("alerts.assigned", { name: agent.name })}</Text>}
       <View style={styles.row}>
         {url && (
@@ -117,6 +131,7 @@ export function AlertsView({ channel }: { channel: string }) {
   const c = useColors();
   const alerts = useAlerts(useOrgId(), channel);
   const { f, filters, setFilters } = alerts;
+  const triage = useTriage(t, f, alerts.rows);
   const [expanded, setExpanded] = useState("");
   const [options, setOptions] = useState("");
   const { alertSettings } = useLocalSearchParams<{ alertSettings?: string }>();
@@ -146,6 +161,7 @@ export function AlertsView({ channel }: { channel: string }) {
   ];
   return (
     <>
+      <QuickActions triage={triage} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
         <Segmented
           wide
@@ -205,7 +221,7 @@ export function AlertsView({ channel }: { channel: string }) {
                   </Text>
                   {a.source && <Text variant="label">{a.source}</Text>}
                   {a.count > 1 && <Text variant="label">{t("alerts.count", { n: a.count })}</Text>}
-                  <Text variant="label">{t(`alerts.status.${status}`)}</Text>
+                  {status === "event" && <Text variant="label">{t("alerts.status.event")}</Text>}
                 </View>
                 <IconButton
                   icon="more"
@@ -224,6 +240,7 @@ export function AlertsView({ channel }: { channel: string }) {
                   onPress={() => setExpanded(shown ? "" : m.id)}
                 />
               </GroupedList>
+              <QuickActions triage={triage} row={row} />
               {unread && <Text tone="muted">{t("forum.unread")}</Text>}
               {shown && <Detail row={row} alerts={alerts} channel={channel} />}
             </View>

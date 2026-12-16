@@ -237,3 +237,14 @@
   width: var(--space-2);
   border-radius: var(--radius-full);
 }
+
+.triage-value {
+  max-width: 14ch;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.triage-review {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
