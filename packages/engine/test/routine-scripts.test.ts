@@ -18,6 +18,7 @@ import {
   undoRoutineScript,
   updateRoutine,
 } from "../src";
+import type { createFakeJudge } from "../src/judge";
 import { REFUSALS, scriptAnswerAllows, toolKind } from "../src/tools/run-policy";
 import { addMember, type Fixture, setup } from "./fixtures";
 import {
@@ -50,6 +51,12 @@ const SCRIPT = `export default async function ({ tools, state, report, silent, e
   return report("O plano Pro agora custa R$ " + found[1] + (before ? " (antes R$ " + before + ")" : "") + ".");
 }`;
 
+/** A script whose message is the agent's own words: "Preço do Pro hoje: R$ 100,00." */
+const TODAY_SCRIPT = `export default async function ({ tools, report }) {
+  const page = await tools.web_fetch({ url: "${url}" });
+  return report("Preço do Pro hoje: R$ " + /R\\$ ([\\d.,]+)/.exec(page.text)[1] + ".");
+}`;
+
 /** The JSON answer's script: it reads the whole answer, whatever its length. */
 const JSON_SCRIPT = `export default async function ({ tools, report }) {
   const { price } = (await tools.web_fetch({ url: "${url}" })).json();
@@ -71,14 +78,21 @@ interface Plan {
   answerHandsOff?: string;
   /** Its own report; none: it finds nothing new. */
   news?: string;
+  /** It hands its report off with `wake_me`: a note to itself, to act in the conversation. */
+  wake?: boolean;
+  /** It hands its report off first, then proposes its scripts. */
+  reportFirst?: boolean;
 }
 
 let f: Fixture;
 let plan: Plan = {};
+/** What the judge answers when asked whether the script's report says what the agent's did (default: no). */
+let judged: number | undefined;
 afterEach(async () => {
   await f?.close();
   f = undefined as unknown as Fixture;
   plan = {};
+  judged = undefined;
 });
 
 const isRoutine = (req: ModelRequest) => (req.tools ?? []).some((t) => t.name === "hand_off");
@@ -94,12 +108,16 @@ const lastTools = () =>
   routineCalls()
     .at(-1)
     ?.request.tools?.map((t) => t.name) ?? [];
+/** The judge's comparisons of a script's report with its agent's. */
+const reportJudgments = () =>
+  (f.context.judge as ReturnType<typeof createFakeJudge>).calls.filter((c) => c.kind === "routine_script_report");
 
 async function scripted(input: Partial<RoutineInput> = {}) {
   const page = { body: priced("100,00"), fail: false, type: "text/html" };
   f = await setup({
     handOff: true,
     routineScripts: true,
+    judge: (kind, id) => (kind === "routine_script_report" && id === "same" ? judged : undefined),
     toolSources: [
       createWebToolSource({
         resolveHost: async () => ["93.184.216.34"],
@@ -124,10 +142,17 @@ async function scripted(input: Partial<RoutineInput> = {}) {
         if (code !== undefined) return propose(code);
         return { chunks: [proposalsIn(req) > 0 ? "Escrevi o script." : "Sem script: cada disparo pede julgamento."] };
       }
-      if (JSON.stringify(req.messages).includes("Posted.")) return { chunks: ["Feito."] };
+      const handOff = (message: string) => ({
+        chunks: [],
+        toolUses: [{ name: "hand_off", input: { message, ...(plan.wake ? { wake_me: true } : {}) } }],
+      });
+      const posted = /Posted\.|Handed off:/.test(JSON.stringify(req.messages));
+      if (plan.reportFirst && plan.news && !posted) return handOff(plan.news);
+      if (posted && !plan.reportFirst) return { chunks: ["Feito."] };
       const code = plan.propose?.[proposalsIn(req)];
       if (code !== undefined) return propose(code);
-      if (plan.news) return { chunks: [], toolUses: [{ name: "hand_off", input: { message: plan.news } }] };
+      if (posted) return { chunks: ["Feito."] };
+      if (plan.news) return handOff(plan.news);
       return { chunks: ["Nada novo."] };
     },
   });
@@ -207,6 +232,7 @@ test("a script is tried with its message held back, proves itself in shadow, the
   const news = await s.fire();
   expect(news.status).toBe("reported");
   expect(news.script).toMatchObject({ mode: "active", outcome: "report", calls: 1 });
+  expect(news.script).not.toHaveProperty("message");
   expect(routineCalls().length).toBe(turns);
   const [post] = await messagesIn(f, f.general.id);
   expect(post?.authorAgentId).toBe(f.agent.id);
@@ -426,6 +452,93 @@ test("in shadow an escalation proves nothing, a disagreement retires the script,
   expect(lastRead()).toContain("# A script for this routine");
   expect(lastRead()).toContain("it disagreed with you on a firing");
   expect(lastTools()).toContain(PROPOSE_SCRIPT_TOOL);
+});
+
+test("where both report, the script's message must say what its agent posted: code, then the judge", async () => {
+  const s = await scripted();
+  await s.write();
+  // The same message: code agrees, nobody is asked, and the held-back message leaves the routine run.
+  s.page.body = priced("120,00");
+  plan = { news: "O plano Pro agora custa R$ 120,00 (antes R$ 100,00)." };
+  const same = await s.fire();
+  expect(same.status).toBe("reported");
+  expect(same.script).toMatchObject({ mode: "shadow", outcome: "report", verdict: "agreed" });
+  expect(same.script).not.toHaveProperty("message");
+  expect(reportJudgments()).toHaveLength(0);
+  expect(await s.script()).toMatchObject({ status: "shadow", agreements: 1 });
+
+  // Other words: the judge's to weigh. Unsure, the firing proves nothing either way.
+  s.page.body = priced("130,00");
+  plan = { news: "Novo preço do Pro: R$ 130,00 por mês (era R$ 120,00)." };
+  judged = 0.6;
+  const unsure = await s.fire();
+  expect(unsure.script).toMatchObject({ mode: "shadow", outcome: "report" });
+  expect(unsure.script).not.toHaveProperty("verdict");
+  expect(unsure.script).not.toHaveProperty("message");
+  expect(reportJudgments().map((c) => c.state)).toEqual([
+    {
+      agent: "Novo preço do Pro: R$ 130,00 por mês (era R$ 120,00).",
+      script: "O plano Pro agora custa R$ 130,00 (antes R$ 120,00).",
+      first_run: false,
+    },
+  ]);
+  expect(await s.script()).toMatchObject({ status: "shadow", agreements: 1 });
+
+  // Sure they say the same: they agree.
+  s.page.body = priced("140,00");
+  plan = { news: "Novo preço do Pro: R$ 140,00 por mês (era R$ 130,00)." };
+  judged = 0.9;
+  expect((await s.fire()).script).toMatchObject({ verdict: "agreed" });
+  expect(await s.script()).toMatchObject({ status: "shadow", agreements: 2 });
+
+  // The same sentence with another number: they disagree, and the script is retired.
+  s.page.body = priced("150,00");
+  plan = { news: "O plano Pro agora custa R$ 155,00 (antes R$ 140,00)." };
+  judged = 0.1;
+  expect((await s.fire()).script).toMatchObject({ verdict: "disagreed" });
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed" });
+});
+
+test("an agent whose words were delivered for it proves nothing; one that woke itself disagrees", async () => {
+  const s = await scripted({ report: "always" });
+  await s.write();
+  // It handed nothing off: its last words went to the conversation for it, to tell the people. Nothing to compare.
+  s.page.body = priced("120,00");
+  const delivered = await s.fire();
+  expect(delivered).toMatchObject({ status: "reported", code: "auto_report" });
+  expect(delivered.script).toMatchObject({ mode: "shadow", outcome: "report" });
+  expect(delivered.script).not.toHaveProperty("verdict");
+  expect(await s.script()).toMatchObject({ status: "shadow", agreements: 0 });
+
+  // It woke itself to act where its script would only have posted.
+  s.page.body = priced("130,00");
+  plan = { news: "O preço do Pro mudou: revise as propostas abertas com o time.", wake: true };
+  judged = 1;
+  const woke = await s.fire();
+  expect(woke.status).toBe("reported");
+  expect(woke.script).toMatchObject({ mode: "shadow", outcome: "report", verdict: "disagreed" });
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed" });
+  expect(reportJudgments()).toHaveLength(0);
+});
+
+test("a trial's report must say what its agent posted on that firing, its empty memory aside", async () => {
+  const s = await scripted();
+  judged = 0.1;
+  plan = { reportFirst: true, news: "Preço do Pro hoje: R$ 100,00.", propose: [SCRIPT, TODAY_SCRIPT] };
+  const run = await s.fire();
+  expect(run.status).toBe("reported");
+  const told = lastRead();
+  expect(told).toContain("The trial's message doesn't say what you posted on this firing.");
+  expect(told).toContain("O plano Pro agora custa R$ 100,00.");
+  expect(told).toContain("(2 left in this run)");
+  expect(reportJudgments().map((c) => c.state)).toEqual([
+    { agent: "Preço do Pro hoje: R$ 100,00.", script: "O plano Pro agora custa R$ 100,00.", first_run: true },
+  ]);
+  // Its second try says what it posted: code agrees, and it is saved.
+  expect(told).toContain("Trial: It would have posted:");
+  expect(await s.script()).toMatchObject({ status: "shadow", code: TODAY_SCRIPT, sourceRunId: run.agentRunId });
+  expect(reportJudgments()).toHaveLength(1);
+  expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual(["Preço do Pro hoje: R$ 100,00."]);
 });
 
 test("an active script is rechecked beside its agent, and an edit to its routine retires it", async () => {

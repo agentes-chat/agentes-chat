@@ -119,9 +119,10 @@ export function widgetData(
 }
 
 /** Text as compared: the same words whatever the spacing, the case or a closing period. */
-const words = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim().replace(/\.$/, "").toLowerCase();
+export const words = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim().replace(/\.$/, "").toLowerCase();
 
-const near = (a: number, b: number) =>
+/** Two numbers that agree: equal, or within `NUMBER_TOLERANCE` of the larger. */
+export const near = (a: number, b: number) =>
   a === b || Math.abs(a - b) <= NUMBER_TOLERANCE * Math.max(Math.abs(a), Math.abs(b));
 
 /** A value as a difference shows it, short. */

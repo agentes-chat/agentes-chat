@@ -23,8 +23,9 @@ import { firingWidget, widgetData } from "./widget";
  * A routine's script at work (ADR 0317 §2): the host every firing and trial gets (the run's own reads through the
  * Tool Gateway, one fixed choice from the judge), and the executor's hook that runs a scheduled firing's script
  * before any prompt, model or computer. Shadow and recheck firings go on to the agent whatever the script did, with
- * nothing of it in the agent's context; an active script's report or silence finishes the firing (a widget's: its
- * update, through `update_widget`), and its escalation or failure hands the firing to the agent with why.
+ * nothing of it in the agent's context (its report is kept on the routine run until the agent's is compared with it,
+ * `settleFiring`); an active script's report or silence finishes the firing (a widget's: its update, through
+ * `update_widget`), and its escalation or failure hands the firing to the agent with why.
  */
 
 const { routines, routineRuns, agentRunSteps } = schema;
@@ -249,6 +250,7 @@ export async function runRoutineScript(
       ms,
       state: ran && outcome !== "error" ? ran.state : null,
       ...(data && outcome === "report" ? { data } : {}),
+      ...(ran?.ending.kind === "report" && outcome === "report" ? { message: ran.ending.message } : {}),
     });
     // Facts on the run's trail; why it escalated or failed only where the agent takes over (never in shadow).
     await addRunStep(db, step, "context", {

@@ -6,6 +6,7 @@ import { widgetRoutineEnded } from "./dashboards/refresh-ledger";
 import { publishDelivery } from "./delivery";
 import { publishRoutineRuns } from "./events";
 import { deliverRoutineReport, routineDeliveryBlock } from "./hand-off";
+import type { Judge } from "./judge";
 import { releaseRoutineEmails } from "./mail/inbound";
 import {
   notifyRoutineFailed,
@@ -41,7 +42,8 @@ export type RoutineRunEndStatus = "reported" | "silent" | "failed" | "canceled" 
 /** Statuses a routine run can still end from. */
 const OPEN = ["queued", "starting", "started", "reported"];
 
-type LedgerDeps = { db: Database; pubsub?: PubSub };
+/** `judge`: what tells a routine script's report from its agent's when code can't (`settleFiring`, ADR 0317 §3). */
+type LedgerDeps = { db: Database; pubsub?: PubSub; judge?: Judge | null };
 
 /** A routine run's ids. */
 interface RoutineRunRef {
@@ -372,7 +374,7 @@ export async function afterRoutineRunEnded(
     });
     const status: string = widget ?? ended.status;
     // A firing its script did in shadow or at a recheck, compared with what the agent did (ADR 0317 §3).
-    const settled = await settleFiring(db, ended).catch(() => null);
+    const settled = await settleFiring(deps, ended).catch(() => null);
     if (settled?.promoted) {
       const { id: scriptId, summary } = settled.promoted;
       await notifyRoutineScriptActive(deps, {

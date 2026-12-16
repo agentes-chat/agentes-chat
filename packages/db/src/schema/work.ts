@@ -283,9 +283,9 @@ export interface RoutineRunScript {
   calls: number;
   ms: number;
   /**
-   * A shadow or recheck firing, once its routine run ended: whether the script's ending matched the agent's (a report
-   * against a report, silence against silence; a widget's data against the agent's update). Unset for an escalation, a
-   * failure or an agent that didn't finish.
+   * A shadow or recheck firing, once its routine run ended: whether the script's ending matched the agent's (silence
+   * against silence, a report against a report that says the same; a widget's data against the agent's update). Unset
+   * for an escalation, a failure, an agent that didn't finish, or two reports nobody could tell apart or alike.
    */
   verdict?: "agreed" | "disagreed";
   /**
@@ -293,6 +293,11 @@ export interface RoutineRunScript {
    * kept only until the routine run is settled against the agent's own update, then dropped.
    */
   data?: Record<string, unknown>;
+  /**
+   * Any other script's report in shadow or at a recheck: the message it would have posted, kept only until the routine
+   * run is settled against what its agent posted, then dropped.
+   */
+  message?: string;
 }
 
 /** One firing of a routine; `(routine_id, at)` is unique, so a slot never fires twice. */

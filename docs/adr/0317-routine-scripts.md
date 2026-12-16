@@ -64,8 +64,9 @@ after that read, which goes first for a widget), for a scheduled firing of a rou
 person's manual run, a resumed turn and an event run go to the agent as before. The firing is the same `agent_runs`
 row and the same `routine_runs` row, closed by `closeRoutineRun`; its calls are the run's own steps.
 `routine_runs.script` records what the script did: its mode, its ending, its calls and time, and in shadow or at a
-recheck whether it agreed (each firing is settled once), never its message or facts. On a routine that reports every
-time, a script's silence hands the firing to the agent, whose final text is then the report (ADR 0053 §4).
+recheck whether it agreed (each firing is settled once), never its facts. In shadow or at a recheck its message (a
+widget's data, §6) waits there only until the firing is settled, then leaves it. On a routine that reports every time,
+a script's silence hands the firing to the agent, whose final text is then the report (ADR 0053 §4).
 
 ### 3. How a script is born and proved
 
@@ -89,28 +90,38 @@ update a widget or ask anyone; and it gets four model calls, after which the fir
 person sent back stays its agent's for 30 days: no question and no tool, so their click holds.
 
 1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
-   the error, so the agent fixes it in the same run (three tries a run). The trial's state is the script's start: what
-   the agent saw this firing is already known.
+   the error, so the agent fixes it in the same run (three tries a run). Where the agent posted on that firing and the
+   trial reports, the two messages are compared as in shadow (below), the judge told that the script's memory started
+   empty, so what only memory of earlier firings gives (what changed since the last one) may differ; a difference is
+   refused with both messages. The trial's state is the script's start: what the agent saw this firing is already
+   known.
 2. **Shadow.** For the next scheduled firings the script runs first with its message held back, then the agent does
    the firing as always and nothing of the script reaches it (nor the tool to write another). When the firing closes,
-   code compares them: a report against a report and silence against silence agree; the script staying silent where
-   the agent reported, speaking where it stayed silent, or failing, retires it. An escalation, and a firing the agent
-   didn't finish, prove nothing either way; three escalations in a row retire it, since nothing in shadow tells the
-   agent of them.
-3. **Active.** Three agreements in a row promote it. The routine's creator is told once, and the routine's page says
-   it with Undo ("Voltar ao agente"), as an applied improvement (ADR 0219).
+   they are compared: silence against silence agrees; the script staying silent where the agent reported, speaking
+   where it stayed silent, or failing, retires it. Where both reported, the messages must say the same. Code agrees on
+   the same words, or the same sentence around the same numbers in the same order (each within 0.5%, however it is
+   written: 1.234,5, 1,234.5). Anything else goes to the judge, asked whether the script's message would have told the
+   people the same as the agent's: sure it would (0.8 and up), they agree; likely not (under 0.5), they disagree and
+   the script is retired; unsure, no judge, or a run of a confidential thread (which no judge reads), the firing proves
+   nothing. Code alone never finds two reports different: a time of day or a word apart is the judge's to weigh. An
+   agent that woke itself (`wake_me`) where the script would only have posted disagrees, and a report delivered for an
+   agent that handed nothing off proves nothing. An escalation, and a firing the agent didn't finish, prove nothing
+   either way; three escalations in a row retire it, since nothing in shadow tells the agent of them.
+3. **Active.** Three agreements promote it (a disagreement retires it first). The routine's creator is told once, and
+   the routine's page says it with Undo ("Voltar ao agente"), as an applied improvement (ADR 0219).
 
 A routine run teaches nothing by itself (ADR 0250) and never manages routines (ADR 0053 §2): the proof, run by code
 against what the agent did, stands where a person's click would. What a script can do is never more than its run
 could (§1), so outside text the agent read can at most make a script that misjudges news, which the shadow catches
-and the recheck finds later.
+and the recheck finds later. The judge reads both messages as data, and only ever decides one firing of the proof.
 
 ### 4. How it stays honest
 
 - A script that throws, escalates or breaks a limit hands that firing to the agent. Three failures in a row retire it.
 - Its routine's instructions, report policy, destination or agent changing retire it at once: its source changed.
 - It goes back to shadow for one firing every 7 days (routines that fire hourly or more often), 14 days (up to
-  daily) or 28 days (rarer): an agreement confirms it until the next, a disagreement retires it.
+  daily) or 28 days (rarer), compared as in §3 (its message too): an agreement confirms it until the next, a
+  disagreement retires it.
 - A person retires it from the routine's page; a new proposal replaces the live one.
 - A retired script runs no more. The agent's next good firing may write another (30 days on, when a person sent it
   back); the question after it says why the last one went, so it can do better.
@@ -160,4 +171,5 @@ recheck bound how long. Routines whose work needs a computer's own tools (a brow
 server) or a write keep the agent, as do widgets whose update needs judgment each time (a note worded afresh, an
 alert, a read with the browser); a widget a script updates costs no tokens on its scheduled updates. Each server
 carries a 0.5 MB WebAssembly module more, loaded on first use. A routine that could have a script and has none pays
-one short turn every 14 days for the question, in a warm session.
+one short turn every 14 days for the question, in a warm session. A judge's question is asked only where a trial, a
+firing in shadow or a recheck posted a message that code can't match with the agent's, so a few times a script.

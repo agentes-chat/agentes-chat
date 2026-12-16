@@ -1,6 +1,8 @@
 import { and, type Database, desc, type Executor, eq, ne, schema, sql } from "@agenteschat/db";
 import { nextCronTime } from "../cron";
+import type { Judge } from "../judge";
 import { ruleOccurrences, type ScheduleRule } from "../rrule";
+import { firingReportVerdict, type ReportVerdict } from "./compare";
 import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
 
 /**
@@ -239,9 +241,9 @@ export async function widgetChanged(
 
 /**
  * What one firing of the script leaves: its line on the routine run (`routine_runs.script`: mode, ending, calls,
- * time, never its message or facts; a widget's data in shadow or at a recheck, until the run is settled), and on the
- * script its state (a firing that ended well) and counts. A failure in shadow retires it at once; while active, the
- * third in a row does. Returns the script when this firing retired it.
+ * time, never its facts; in shadow or at a recheck its report, a widget's data or another's message, until the run is
+ * settled), and on the script its state (a firing that ended well) and counts. A failure in shadow retires it at once;
+ * while active, the third in a row does. Returns the script when this firing retired it.
  */
 export async function recordFiring(
   db: Database,
@@ -257,6 +259,8 @@ export async function recordFiring(
     state: Record<string, unknown> | null;
     /** A widget's update in shadow or at a recheck: its checked data, to compare with the agent's. */
     data?: Record<string, unknown>;
+    /** Another script's report in shadow or at a recheck: its message, to compare with what the agent posts. */
+    message?: string;
   },
   now = new Date(),
 ): Promise<RoutineScriptRow | null> {
@@ -269,6 +273,7 @@ export async function recordFiring(
     calls: input.calls,
     ms: input.ms,
     ...(input.data && mode !== "active" ? { data: input.data } : {}),
+    ...(input.message && mode !== "active" ? { message: input.message } : {}),
   };
   return db.transaction(async (tx) => {
     await tx
@@ -321,27 +326,36 @@ export interface Settled {
 }
 
 /**
- * A shadow or recheck firing, once its routine run ended (`afterRoutineRunEnded`): code compares the script's ending
- * with the agent's (ADR 0317 §3). A report against a report and silence against silence agree; the script silent
- * where the agent reported, or speaking where it stayed silent, disagree and retire it. A widget's script compares
- * its data with the agent's own update of that run (`widgetDataDiff`): the same structure and words, numbers within a
- * hair, else they disagree; an agent that made no update proves nothing. An escalation, a failure (its own count,
- * `recordFiring`) and an agent that didn't finish (failed, stopped, skipped) prove nothing either way.
- * `PROMOTE_AFTER` agreements in a row promote a shadow script; an agreeing recheck confirms an active one. Each firing
- * is settled once: its verdict is written on the routine run first, and a widget's data leave it then.
+ * A shadow or recheck firing, once its routine run ended (`afterRoutineRunEnded`): the script's ending against the
+ * agent's (ADR 0317 §3). Silence against silence agrees; the script silent where the agent reported, or speaking where
+ * it stayed silent, disagrees and retires it. Where both reported, their messages must say the same
+ * (`firingReportVerdict`: code, then the judge, asked before the lock below as a model may take seconds); an agent
+ * that woke itself where the script would only have posted disagrees, and two messages nobody could tell apart or
+ * alike prove nothing. A widget's script compares its data with the agent's own update of that run
+ * (`widgetDataDiff`): the same structure and words, numbers within a hair, else they disagree; an agent that made no
+ * update proves nothing. An escalation, a failure (its own count, `recordFiring`) and an agent that didn't finish
+ * (failed, stopped, skipped) prove nothing either way. `PROMOTE_AFTER` agreements promote a shadow script; an
+ * agreeing recheck confirms an active one. Each firing is settled once: its verdict is written on the routine run
+ * first, and the script's data or message leave it then.
  */
 export async function settleFiring(
-  db: Database,
+  deps: { db: Database; judge?: Judge | null },
   ended: { orgId: string; routineRunId: string; status: string },
   now = new Date(),
 ): Promise<Settled> {
+  const { db } = deps;
   const none: Settled = { verdict: null, promoted: null, retired: null };
   // Most routine runs had no script beside them: one plain read, no transaction.
   const [peek] = await db
-    .select({ script: routineRuns.script })
+    .select({ script: routineRuns.script, agentRunId: routineRuns.agentRunId })
     .from(routineRuns)
     .where(and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId)));
   if (!peek?.script || peek.script.verdict || peek.script.mode === "active") return none;
+  const { message: held } = peek.script;
+  const said: ReportVerdict =
+    held && peek.script.outcome === "report" && ended.status === "reported" && peek.agentRunId
+      ? await firingReportVerdict(deps, { orgId: ended.orgId, agentRunId: peek.agentRunId, message: held })
+      : null;
   return db.transaction(async (tx) => {
     const [run] = await tx
       .select({ script: routineRuns.script, routineId: routineRuns.routineId, target: routines.target })
@@ -351,7 +365,7 @@ export async function settleFiring(
       .for("update", { of: routineRuns });
     const line = run?.script;
     if (!run || !line || line.verdict || line.mode === "active") return none;
-    const { data, ...kept } = line;
+    const { data, message, ...kept } = line;
     const ofWidget = (run.target as { type?: unknown }).type === "widget";
     let verdict: Settled["verdict"] = null;
     if (ofWidget) {
@@ -362,9 +376,11 @@ export async function settleFiring(
       (line.outcome === "report" || line.outcome === "silent") &&
       (ended.status === "reported" || ended.status === "silent")
     ) {
-      verdict = (line.outcome === "report") === (ended.status === "reported") ? "agreed" : "disagreed";
+      const reported = line.outcome === "report";
+      if (reported !== (ended.status === "reported")) verdict = "disagreed";
+      else verdict = reported ? (message === held ? said : null) : "agreed";
     }
-    if (verdict || data !== undefined)
+    if (verdict || data !== undefined || message !== undefined)
       await tx
         .update(routineRuns)
         .set({ script: { ...kept, ...(verdict ? { verdict } : {}) } })

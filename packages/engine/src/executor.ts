@@ -1969,7 +1969,7 @@ async function executeRunInner(
    */
   const closeRoutine = async (end: RoutineRunEnd) => {
     if (!run.background) return;
-    await closeRoutineRun({ db, pubsub: deps.pubsub }, run, end).catch((error) =>
+    await closeRoutineRun({ db, pubsub: deps.pubsub, judge: deps.context?.judge }, run, end).catch((error) =>
       addRunStep(db, run, "error", { reason: "routine_close", message: String(error) }).catch(() => {}),
     );
   };
@@ -2313,8 +2313,8 @@ async function executeRunInner(
    */
   const finishBackground = async (text: string) => {
     await deferred;
-    await closeRoutineRun({ db, pubsub: deps.pubsub }, run, { status: "done", text }).catch((error) =>
-      addRunStep(db, run, "error", { reason: "background_finish", message: String(error) }),
+    await closeRoutineRun({ db, pubsub: deps.pubsub, judge: deps.context?.judge }, run, { status: "done", text }).catch(
+      (error) => addRunStep(db, run, "error", { reason: "background_finish", message: String(error) }),
     );
     if (transcript) transcript.postedUpTo = transcript.messages.length;
     const done = await transitionRun(db, run.id, "running", "done", {

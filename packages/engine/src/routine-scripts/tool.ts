@@ -5,6 +5,7 @@ import type { Judge } from "../judge";
 import type { RoutineBrief } from "../routine-brief";
 import type { ToolGateway } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import { agentReport, compareReports } from "./compare";
 import { handedOver, scriptableBrief, scriptableRoutine, scriptHost } from "./run";
 import { checkScript, runScript, SCRIPT_LIMITS, ScriptError, type ScriptRun } from "./sandbox";
 import {
@@ -22,8 +23,9 @@ import { firingWidget, ownUpdate, type ScriptWidget, shownBefore, widgetData, wi
 /**
  * `propose_routine_script` (ADR 0317 §3): a routine's agent writes the routine's work as a script from one of its own
  * firings. The script runs at once as a trial, its reads real and its message held back; one that works is saved in
- * shadow with the trial's state as its start. A widget's (its addendum) is tried against the agent's own update of
- * that firing: its data must be the same. Three tries a run.
+ * shadow with the trial's state as its start. Where the agent posted on that firing, a report of the trial must say
+ * the same (`compareReports`, told the script's memory started empty). A widget's (its addendum) is tried against the
+ * agent's own update of that firing: its data must be the same. Three tries a run.
  */
 
 const { routines, agentRuns, agentRunSteps } = schema;
@@ -190,7 +192,7 @@ export default async function ({ tools, state, report, silent, escalate, ai, now
 - End with report(message) (posted as-is where the routine reports, as your hand_off would), silent(note) (nothing new: the note is the record) or escalate(reason, facts) (this firing needs you: you run with them).
 - ai.choose(question, choices, facts): one fixed choice from a small judge, for what a rule can't decide.
 - console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU and ${SCRIPT_LIMITS.calls} calls a firing.
-It runs once now as a trial, its reads real and its message held back. If it works it runs beside you on the next ${PROMOTE_AFTER} scheduled firings and takes over once it agreed with you each time; a disagreement or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
+It runs once now as a trial, its reads real and its message held back: if you posted on this firing and it reports, its message must say what yours said (the same facts and numbers; its state starts empty, so only what memory of earlier firings gives may differ), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled firings and takes over once it agreed with you each time: silent when you were, and saying what you posted when you posted; a difference or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
 
 /** A widget's description (ADR 0317, widgets): the same tool, its script ending in the widget's update. */
 const widgetDescription =
@@ -324,6 +326,24 @@ export function createRoutineScriptToolSource(deps: {
         if (differs.length > 0)
           return {
             content: `The trial's data aren't the ones you gave update_widget (the script's vs yours):\n${differs.map((d) => `- ${d}`).join("\n")}\nA script that takes over must give what you would: the same words, any note included, and the same numbers. If your update needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
+            isError: true,
+            data: { script: "differs" },
+          };
+      }
+      // A routine's report against what its agent posted on this firing, if it did (a note to itself is no message).
+      const posted = !widget && ran.ending.kind === "report" ? await agentReport(ctx.db, ctx.orgId, ctx.runId) : null;
+      if (posted && !posted.woke && ran.ending.kind === "report") {
+        const said = await compareReports(deps.judge, {
+          orgId: ctx.orgId,
+          agentId: ctx.agentId,
+          runId: ctx.runId,
+          script: ran.ending.message,
+          agent: posted.message,
+          firstRun: true,
+        });
+        if (said === "disagreed")
+          return {
+            content: `The trial's message doesn't say what you posted on this firing. The script's:\n${cutText(ran.ending.message, 1000)}\nYours:\n${cutText(posted.message, 1000)}\nA script that takes over must post what you would: the same facts and numbers. Its state started empty in this trial, so only what memory of earlier firings gives may differ. If your report needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
             isError: true,
             data: { script: "differs" },
           };
