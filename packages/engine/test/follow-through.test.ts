@@ -160,10 +160,18 @@ test("a reply too long for a question card is posted whole above it, and its las
 });
 
 test("a reply judged done that ends asking the person for a go waits on them with a card, not as bare text", async () => {
-  const lead = `Conferi os dados do pedido 4512: ${"cliente, endereço, itens e valores batem com a planilha. ".repeat(8).trim()}`;
+  // Past the ask check's 1,000 characters: it is shown the question itself, with the rest as the reply before it.
+  const lead = `Conferi os dados do pedido 4512: ${"cliente, endereço, itens e valores batem com a planilha. ".repeat(20).trim()}`;
   const reply = `${lead}\n\nPosso enviar o pedido assim?`;
   f = await setup({
-    judge: (kind) => (kind === "follow_through" ? "done" : kind === "ask_check" ? "person" : undefined),
+    judge: (kind, _id, state) =>
+      kind === "follow_through"
+        ? "done"
+        : kind === "ask_check"
+          ? state.question === "Posso enviar o pedido assim?" && state.reply === lead
+            ? "person"
+            : "none"
+          : undefined,
     reply: () => ({ chunks: [reply] }),
   });
   await ask(f, "@dev prepara o pedido 4512 e envia");
@@ -177,6 +185,22 @@ test("a reply judged done that ends asking the person for a go waits on them wit
   // The person hears it where they look: an open item in their inbox.
   const inbox = await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, f.owner.id));
   expect(inbox.length).toBeGreaterThan(0);
+});
+
+test("a long reply ending in a question stays done when the ask check fails: no card on a guess", async () => {
+  const reply = `Conferi os dados do pedido 4512: ${"cliente, endereço, itens e valores batem com a planilha. ".repeat(8).trim()}\n\nPosso enviar o pedido assim?`;
+  f = await setup({
+    judge: (kind) => {
+      if (kind === "ask_check") throw new Error("judge down");
+      return kind === "follow_through" ? "done" : undefined;
+    },
+    reply: () => ({ chunks: [reply] }),
+  });
+  await ask(f, "@dev prepara o pedido 4512 e envia");
+  await drainOutbox(f.db, f.handlers);
+  expect(await f.db.select().from(schema.agentQuestions)).toEqual([]);
+  expect((await agentMessages(f)).map((m) => m.body)).toEqual([reply]);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
 });
 
 test("a reply that ends with an optional offer stays the answer: no card waits on it", async () => {
