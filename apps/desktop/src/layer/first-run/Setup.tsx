@@ -6,7 +6,8 @@
  * and a quiet way to finish without it. Only the steps begun show; ended on a problem, only that problem. Through an address of the person's own (ADR 0265 §4) it checks that the address
  * leads here; when it doesn't, it says why in plain words under its step, and the footer holds "Finish without it",
  * "Change the address" and Try again. The title says how it ended: almost ready (done, with access to see to), or
- * that it didn't finish.
+ * that it didn't finish. A failed step says where help is. Another app's database in the data folder (`foreign`) is
+ * a choice: a new database in a folder of the app's own, or Quit, that folder never touched.
  */
 import { Button, Icon, PixelSpinner, useNow } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
@@ -23,7 +24,7 @@ import {
   stepClock,
   stepStates,
 } from "../../control/local-server";
-import { CopyDetails, ReachProblem, ReachProgress } from "../../ui/here";
+import { CopyDetails, HereHelp, ReachProblem, ReachProgress } from "../../ui/here";
 import { elapsedClock } from "../../ui/time";
 import { Flow } from "./Flow";
 
@@ -40,6 +41,8 @@ export interface Setup {
   way: ReachWay | null;
   /** Set up already: access alone runs again (nothing to cancel). */
   reachOnly?: boolean;
+  /** Failed on another app's database in the data folder (`local_server_install`'s "foreign"). */
+  foreign?: boolean;
 }
 
 export function HereSetup({
@@ -48,8 +51,11 @@ export function HereSetup({
   activeAt,
   end,
   reachOnly = false,
+  foreign = false,
   port,
+  dir,
   onCancel,
+  onNewDatabase,
   onRetry,
   onContinue,
   onSkipReach,
@@ -59,7 +65,11 @@ export function HereSetup({
 }: Setup & {
   /** The server here's port at loopback: where the person's tunnel should point. */
   port: number | null;
+  /** Its data folder, named when another app's database is there. */
+  dir: string;
   onCancel: () => void;
+  /** "Start with a new database": a folder of the app's own, set up from the start. */
+  onNewDatabase: () => void;
   onRetry: () => void;
   onContinue: () => void;
   /** "Finish without it": stop waiting on Tailscale's page; agentes.chat stays on this computer only. */
@@ -102,6 +112,7 @@ export function HereSetup({
 
   // An address that didn't lead here: its ways on are the footer's (Try again the main one).
   const addressActs = end === "done" && address !== null;
+  const foreignActs = end === "failed" && foreign;
   // How it ended, in the title: set up with access still to see to, or not finished.
   const reachWarned = changes.some((c) => c.step === "reach" && c.state === "warn");
   const titleKey =
@@ -117,7 +128,9 @@ export function HereSetup({
       title={t(titleKey)}
       titleRef={title}
       quiet={
-        addressActs ? (
+        foreignActs ? (
+          <Button onClick={() => void host.quit().catch(() => {})}>{t("desktop.tray.quit")}</Button>
+        ) : addressActs ? (
           <>
             <Button onClick={onFinish}>{t("desktop.first.run.askSkip")}</Button>
             <Button onClick={onChangeAddress}>{t("desktop.first.run.changeAddress")}</Button>
@@ -133,7 +146,11 @@ export function HereSetup({
         )
       }
       action={
-        addressActs ? (
+        foreignActs ? (
+          <Button variant="primary" autoFocus onClick={onNewDatabase}>
+            {t("desktop.here.newDatabase")}
+          </Button>
+        ) : addressActs ? (
           <Button variant="primary" icon="refresh" autoFocus onClick={onRetryReach}>
             {t("desktop.common.retry")}
           </Button>
@@ -186,7 +203,14 @@ export function HereSetup({
                     {t("desktop.here.slow")} · <CopyDetails as="link" />
                   </span>
                 )}
-                {state === "failed" && <span className="dk-honest">{t(FAIL_TEXT[step])}</span>}
+                {state === "failed" && (
+                  <>
+                    <span className="dk-honest">
+                      {foreign ? t("desktop.here.foreign", { folder: dir }) : t(FAIL_TEXT[step])}
+                    </span>
+                    <HereHelp />
+                  </>
+                )}
                 {reachActive && stage?.stage === "approve" && (
                   <span className="dk-first__ask">
                     <span>
