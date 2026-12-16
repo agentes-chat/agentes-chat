@@ -80,7 +80,7 @@ async function setup(webhook?: { webhookUrl: string; webhookKey: string }) {
     expect(r.status).toBe(201);
     return (await r.json()) as { id: string; createdAt: string };
   };
-  return { b, ...seeded, made, agentId, post };
+  return { b, ...seeded, devId: seeded.agentId, made, agentId, post };
 }
 
 async function connectAs(b: ReturnType<typeof browser>, orgId: string, agentId: string) {
@@ -325,7 +325,12 @@ describe("wakes", () => {
 
 describe("/mcp as the agent", () => {
   test("personal context follows the invoked thread and only its own mention's attachment when narrowed", async () => {
-    const { b, orgId, channelId, post } = await setup();
+    const { b, orgId, channelId, post, devId } = await setup();
+    // Keep the two pagination fixtures adjacent. The seeded Dev can otherwise reply during drain().
+    const removed = await b(`/api/app/organizations/${orgId}/channels/${channelId}/members/agents/${devId}`, {
+      method: "DELETE",
+    });
+    expect(removed.ok).toBe(true);
     const made = (await (
       await b(`/api/app/organizations/${orgId}/external-agents`, {
         json: { name: "Reader", handle: "reader", scope: "personal" },
