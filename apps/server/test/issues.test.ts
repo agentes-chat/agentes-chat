@@ -328,3 +328,39 @@ test("a local project alone grants no provider access", async () => {
     ).status,
   ).toBe(403);
 });
+test("development reads obey the task audience before resolving GitHub links", async () => {
+  const owner = browser(t);
+  await signUp(owner, "manager@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "colleague@example.com");
+  const root = "/api/app/organizations/" + orgId + "/issues";
+  const made = await owner(root, { json: { title: "Synthetic task" } });
+  expect(made.status).toBe(201);
+  const { id } = (await made.json()) as { id: string };
+  const path = root + "/" + id + "/development";
+  expect(await (await member(path)).json()).toEqual({ items: [] });
+  const { eq, schema } = await import("@agenteschat/db");
+  await t.db
+    .update(schema.issues)
+    .set({ restricted: true, audienceUserIds: ["fixture-only"] })
+    .where(eq(schema.issues.id, id));
+  expect((await owner(path)).status).toBe(200);
+  const denied = await member(path);
+  expect(denied.status).toBe(404);
+  expect(await denied.json()).toEqual(await (await member(root + "/" + crypto.randomUUID() + "/development")).json());
+});
+
+test("a task poster cannot preview a connector project by naming an installation", async () => {
+  const owner = browser(t);
+  await signUp(owner, "manager@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "colleague@example.com");
+  const root = "/api/app/organizations/" + orgId + "/issue-projects";
+  const made = await member(root, { json: { name: "Synthetic project" } });
+  expect(made.status).toBe(201);
+  const { id } = (await made.json()) as { id: string };
+  const json = { installation: "11", number: 1, remoteProject: "test", destinations: ["repo"] };
+  const path = root + "/" + id + "/github-preview";
+  expect((await member(path, { json })).status).toBe(403);
+  expect((await owner(path, { json })).status).toBe(403);
+});

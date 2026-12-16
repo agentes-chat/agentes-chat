@@ -5,6 +5,12 @@
   "common.hideLinkPreview": {
     "value": "Hide preview"
   },
+  "githubApp.privatePreview": {
+    "value": "Allow private GitHub previews for one hour"
+  },
+  "githubApp.revokePreview": {
+    "value": "Revoke private GitHub previews"
+  },
   "agentHubWeb.approveByRole": {
     "value": "Approval by {{role}}"
   },
