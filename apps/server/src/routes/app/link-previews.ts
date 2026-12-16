@@ -1,4 +1,10 @@
-import { createLinkPreviews, getMembership, LINK_PREVIEW_LIMITS, mayPreviewLink } from "@agenteschat/engine";
+import {
+  createLinkPreviews,
+  getMembership,
+  LINK_PREVIEW_LIMITS,
+  mayPreviewLink,
+  publicGitHubReads,
+} from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
@@ -32,6 +38,7 @@ const LinkPreview = z
 export function linkPreviewRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
+  const github = publicGitHubReads({ fetch: deps.extras?.http ?? fetch, apiUrl: "https://api.github.com" });
   const previews = createLinkPreviews({
     http: deps.extras?.http,
     resolveHost: deps.extras?.resolveHost,
@@ -90,7 +97,11 @@ export function linkPreviewRoutes(deps: AppDeps) {
       }
       // An app from before `messageId` gets no card: only a message's own link is ever read.
       const allowed = messageId ? await mayPreviewLink(deps.db, user.id, orgId, messageId, url) : false;
-      const preview = allowed && messageId ? await previews.preview(orgId, url) : null;
+      const preview =
+        allowed && messageId
+          ? ((await github({ orgId, connection: "public", viewer: user.id, grantVersion: "anonymous" }, url)) ??
+            (await previews.preview(orgId, url)))
+          : null;
       if (preview?.image && messageId) {
         preview.image = `/api/app/organizations/${orgId}/link-preview-thumbnail/${messageId}/${preview.image}`;
       }
