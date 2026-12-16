@@ -186,6 +186,7 @@ import {
   missionLinkOf,
   missionPlanOf,
   nameInk,
+  outgoingTimePlacement,
   questionOf,
   ROW_BODY_INSET,
   reactionPills,
@@ -675,7 +676,7 @@ function RowBody({
   const caption = deliveryCaption(m, showDelivery && mine, t);
   // Keep delivery and edit state on the row's own inset rail, moving with swipe-to-reply.
   // Use the time line when visible. Changing a receipt must not resize the bubble.
-  const showTime = onRight && m.local !== "failed" && (run === "end" || run === "solo") && !bubbled;
+
   const metadata = caption ? (
     <Text variant="caption" tone="muted" style={onRight ? styles.deliveryEnd : undefined}>
       {caption}
@@ -751,8 +752,10 @@ function RowBody({
   if (onRight) {
     // In bubbles the time and what became of the message are never in it (a mark coming in or swapping changed the
     // bubble's width): a pull to the left shows them (`SwipeTime`). A send in flight has its place too.
+    const placement = outgoingTimePlacement(m.local, run, bubbled);
+    const showTime = placement === "footer";
     const swipeTime =
-      bubbled && m.local !== "failed" ? (
+      placement === "swipe" ? (
         <SwipeTime>
           {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.muted} /> : null}
           <Text variant="caption" tone="muted">

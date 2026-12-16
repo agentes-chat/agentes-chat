@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { outgoingTimePlacement } from "../../src/features/chat/logic";
+
 const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
 
 describe("a message I send reads as sent at once", () => {
@@ -11,9 +13,14 @@ describe("a message I send reads as sent at once", () => {
   });
 
   test("its time is there from the start, under my rows or behind the pull in bubbles, so nothing moves when the server's copy lands", () => {
-    // In bubbles a pull to the left shows it (`SwipeTime`), a send in flight's too: never inside the bubble.
-    expect(row).toMatch(/const swipeTime =\s+bubbled && m\.local !== "failed" \? \(\s+<SwipeTime>/);
-    expect(row).toContain('{m.local !== "failed" && (run === "end" || run === "solo") && !bubbled ? (');
+    for (const run of ["solo", "start", "mid", "end"] as const) {
+      for (const local of ["pending", undefined] as const) {
+        expect(outgoingTimePlacement(local, run, true)).toBe("swipe");
+        expect(outgoingTimePlacement(local, run, false)).toBe(run === "solo" || run === "end" ? "footer" : null);
+      }
+      expect(outgoingTimePlacement("failed", run, true)).toBeNull();
+      expect(outgoingTimePlacement("failed", run, false)).toBeNull();
+    }
   });
 
   test("a deleted row shows its original sent time", () => {
