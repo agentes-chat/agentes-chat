@@ -22,6 +22,7 @@ import { HOVER_CLOSE_MS, trackInput } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { setMermaidRenderer } from "@/components/artifacts/Mermaid";
 import { graphWidth, layoutGraph, neighborsOf } from "@/components/WikiGraph";
+import { previewOf } from "@/components/WikiLinks";
 import { headingId, Markdown, parseWikiToken, wikiLinksIn } from "@/lib/markdown";
 import {
   filesFromList,
@@ -633,6 +634,14 @@ describe("the wiki", () => {
     } finally {
       setMermaidRenderer(null);
     }
+  });
+
+  test("a hover card's preview of long paragraphs stops at whole lines within its length, one long line cut at a word", () => {
+    const para = (n: number) => `P${n} ${"palavra ".repeat(20).trim()}`;
+    expect(previewOf([para(1), para(2), para(3)].join("\n\n"))).toBe(`${para(1)}\n${para(2)}`);
+    const long = previewOf("palavra ".repeat(100));
+    expect(long.length).toBeLessThanOrEqual(361);
+    expect(long.endsWith("palavra…")).toBe(true);
   });
 });
 
