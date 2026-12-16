@@ -25,6 +25,7 @@ import {
   blocksOf,
   buildRows,
   consultationsOf,
+  deliveryCaption,
   eventLineOf,
   hangsUnder,
   hidesBody,
@@ -1622,4 +1623,21 @@ describe("an agent's @mention", () => {
     expect(mentionTint("maria", agents, "light")).toBeUndefined();
     expect(mentionTint("teo", agents, "light")).toEqual(light);
   });
+});
+
+test("message captions distinguish DM delivery from channel readers and never mark pending or deleted messages sent", async () => {
+  const t = await translator("en");
+  const sent = message({ id: "sent" });
+  const delivered = { readCount: 0, deliveredAt: at(1), readAt: null };
+  const read = { ...delivered, readCount: 2, readAt: at(2) };
+  expect(deliveryCaption(sent, true, t)).toBe(t("messageHistory.sent"));
+  expect(deliveryCaption({ ...sent, delivery: delivered }, true, t)).toBe(t("messageHistory.delivered"));
+  expect(deliveryCaption({ ...sent, delivery: read }, true, t)).toBe(t("messageHistory.read"));
+  expect(deliveryCaption({ ...sent, delivery: delivered }, false, t)).toBeNull();
+  expect(deliveryCaption({ ...sent, delivery: read, editedAt: at(3) }, false, t)).toBe(
+    `${t("messageHistory.edited")} · ✓ 2`,
+  );
+  expect(deliveryCaption({ ...sent, deletedAt: at(4) }, true, t)).toBeNull();
+  expect(deliveryCaption({ ...sent, local: "pending" }, true, t)).toBeNull();
+  expect(deliveryCaption({ ...sent, local: "failed" }, true, t)).toBeNull();
 });

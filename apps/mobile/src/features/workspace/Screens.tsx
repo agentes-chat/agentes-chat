@@ -1,7 +1,8 @@
 import { type AppNotification, useCalendar, useIssues, useNotifications, useWorkingRuns } from "@agenteschat/client";
-import { Fragment, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GroupedHeader, GroupedList, GroupedRow, LargeTitleScreen } from "@/ui";
+import { StyleSheet, View } from "react-native";
+import { GroupedHeader, GroupedList, GroupedRow, LargeTitleScreen, SCREEN_X } from "@/ui";
 import { router } from "@/ui/navigation";
 import { HomeWidgets } from "../chats/HomeWidgets";
 import { chatHref, notificationHref } from "../links/logic";
@@ -15,22 +16,24 @@ const pages: Destination[] = ["tasks", "calendar", "drive", "wiki", "dashboards"
 export function MoreScreen() {
   const { t } = useTranslation();
   return (
-    <LargeTitleScreen title={t("mobile.workspace.more")} {...useTabHeader()}>
-      <GroupedList>
+    <LargeTitleScreen grouped title={t("mobile.workspace.more")} {...useTabHeader()}>
+      <WorkspaceGroup>
         {pages.map((k) => (
           <GroupedRow key={k} label={t(`mobile.workspace.${k}`)} chevron onPress={() => go(k)} />
         ))}
-      </GroupedList>
-      <Customize />
+      </WorkspaceGroup>
+      <View style={styles.last}>
+        <Customize />
+      </View>
     </LargeTitleScreen>
   );
 }
 function Customize() {
   const { t } = useTranslation();
   return (
-    <GroupedList>
+    <WorkspaceGroup>
       <GroupedRow label={t("mobile.workspace.customize")} accent chevron onPress={() => router.push("/me/start")} />
-    </GroupedList>
+    </WorkspaceGroup>
   );
 }
 type Item = { key: string; label: string; sub?: string; open: () => void };
@@ -102,38 +105,53 @@ export function HomeScreen() {
     },
   };
   return (
-    <LargeTitleScreen title={t("mobile.workspace.home")} {...useTabHeader()} pull={pull}>
+    <LargeTitleScreen grouped title={t("mobile.workspace.home")} {...useTabHeader()} pull={pull}>
       {sections
         .filter((s) => !hidden.includes(s))
         .map((s) => {
           const title = t(`mobile.workspace.${s}`);
           if (s === "ask")
             return (
-              <GroupedList key={s}>
+              <WorkspaceGroup key={s}>
                 <GroupedRow icon="agent" label={title} chevron onPress={() => go("agents")} />
-              </GroupedList>
+              </WorkspaceGroup>
             );
           if (s === "widgets")
             return <HomeWidgets key={s} limit={3} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />;
           const { target, items } = lists[s];
           if (!items.length) return null;
           return (
-            <Fragment key={s}>
-              <GroupedHeader>{title}</GroupedHeader>
-              <GroupedList>
-                {items.slice(0, 3).map((i) => (
-                  <GroupedRow key={i.key} label={i.label} {...(i.sub ? { sub: i.sub } : {})} chevron onPress={i.open} />
-                ))}
-                <GroupedRow
-                  label={t("home.seeAll")}
-                  accent
-                  onPress={() => (s === "attention" ? router.navigate("/activity?filter=waiting") : go(target))}
-                />
-              </GroupedList>
-            </Fragment>
+            <WorkspaceGroup key={s} title={title}>
+              {items.slice(0, 3).map((i) => (
+                <GroupedRow key={i.key} label={i.label} {...(i.sub ? { sub: i.sub } : {})} chevron onPress={i.open} />
+              ))}
+              <GroupedRow
+                label={t("home.seeAll")}
+                accent
+                onPress={() => (s === "attention" ? router.navigate("/activity?filter=waiting") : go(target))}
+              />
+            </WorkspaceGroup>
           );
         })}
-      <Customize />
+      <View style={styles.last}>
+        <Customize />
+      </View>
     </LargeTitleScreen>
   );
 }
+
+// The widget carousel owns its own gutters. Inset only the grouped cards.
+function WorkspaceGroup({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <View style={title ? styles.group : styles.standalone}>
+      {title ? <GroupedHeader>{title}</GroupedHeader> : null}
+      <GroupedList>{children}</GroupedList>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  last: { paddingBottom: 16 },
+  group: { paddingHorizontal: SCREEN_X },
+  standalone: { paddingHorizontal: SCREEN_X, paddingTop: 16 },
+});

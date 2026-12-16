@@ -1664,3 +1664,25 @@ export const lineOwnItem = (id: string) => lineOwn.get(id);
 export function keepLineItems(items: readonly ConsultPairItem[]) {
   for (const x of items) lineOwn.set(x.id, x);
 }
+
+/** DM state takes precedence over the aggregate count. Pending and deleted messages have their own presentation. */
+export function deliveryCaption(
+  m: Pick<Message, "delivery" | "editedAt" | "local" | "deletedAt">,
+  direct: boolean,
+  t: TFunction,
+): string | null {
+  if (m.local || m.deletedAt) return null;
+  const delivery = m.delivery;
+  const status = direct
+    ? t(
+        delivery?.readAt
+          ? "messageHistory.read"
+          : delivery?.deliveredAt
+            ? "messageHistory.delivered"
+            : "messageHistory.sent",
+      )
+    : delivery?.readCount
+      ? `✓ ${delivery.readCount}`
+      : null;
+  return m.editedAt ? [t("messageHistory.edited"), status].filter(Boolean).join(" · ") : status;
+}
