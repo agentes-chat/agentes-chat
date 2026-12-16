@@ -263,7 +263,7 @@ function ProjectTitles({ projectId }: { projectId: string }) {
   const c = useColors();
   return (
     <>
-      <GroupedHeader>GitHub Projects</GroupedHeader>
+      <GroupedHeader>{t("githubApp.syncTitles.heading")}</GroupedHeader>
       <GroupedFooter>{t("githubApp.syncTitles.hint")}</GroupedFooter>
       {sync.fields.map((f) => (
         <TextInput

@@ -15,6 +15,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   ditherUrl,
   Field,
   FilterChip,
@@ -257,8 +258,7 @@ function ProjectTitles({ orgId, projectId }: { orgId: string; projectId: string 
   const sync = useProjectTitles(orgId, projectId);
   const prefix = useId();
   return (
-    <details>
-      <summary>GitHub Projects</summary>
+    <Disclosure summary={t("githubApp.syncTitles.heading")}>
       <p>{t("githubApp.syncTitles.hint")}</p>
       {sync.fields.map((f) => (
         <Field key={f.name} label={t(`githubApp.syncTitles.${f.name}`)} id={"github-" + f.name}>
@@ -291,6 +291,6 @@ function ProjectTitles({ orgId, projectId }: { orgId: string; projectId: string 
               : "githubApp.syncTitles.preview",
         )}
       </Button>
-    </details>
+    </Disclosure>
   );
 }

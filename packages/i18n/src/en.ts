@@ -16407,6 +16407,7 @@ export const en = {
   },
   githubApp: {
     syncTitles: {
+      heading: "Sync titles with GitHub Projects",
       installation: "GitHub installation ID",
       number: "Project number",
       remoteProject: "Project node ID",

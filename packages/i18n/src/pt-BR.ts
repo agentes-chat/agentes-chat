@@ -16138,6 +16138,7 @@ export const ptBR = {
   },
   githubApp: {
     syncTitles: {
+      heading: "Sincronizar títulos com o GitHub Projects",
       installation: "ID da instalação do GitHub",
       number: "Número do projeto",
       remoteProject: "ID do nó do projeto",

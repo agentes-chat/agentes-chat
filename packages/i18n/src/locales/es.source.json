@@ -5,6 +5,9 @@
   "common.hideLinkPreview": {
     "value": "Hide preview"
   },
+  "githubApp.syncTitles.heading": {
+    "value": "Sync titles with GitHub Projects"
+  },
   "githubApp.syncTitles.installation": {
     "value": "GitHub installation ID"
   },

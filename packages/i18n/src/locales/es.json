@@ -15662,6 +15662,7 @@
   },
   "githubApp": {
     "syncTitles": {
+      "heading": "Sincronizar títulos con GitHub Projects",
       "installation": "ID de instalación de GitHub",
       "number": "Número del proyecto",
       "remoteProject": "ID de nodo del proyecto",
