@@ -70,7 +70,16 @@ const Speech = z
   });
 
 export const VoiceEventSchema = z
-  .discriminatedUnion("type", [Participant, AgentState, Media, Activity, Utterances, TranscriptClosed, RoomFinished, Speech])
+  .discriminatedUnion("type", [
+    Participant,
+    AgentState,
+    Media,
+    Activity,
+    Utterances,
+    TranscriptClosed,
+    RoomFinished,
+    Speech,
+  ])
   .openapi("VoiceEvent");
 
 export const VoiceEvents = z.object({ events: z.array(VoiceEventSchema).max(200) }).openapi("VoiceEvents");
