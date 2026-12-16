@@ -145,6 +145,7 @@ export const externalAgentWakes = pgTable(
     requesterUserId: text(),
     /** References only, never content. Recheck the same placement, version and permissions at delivery. */
     contextSources: jsonb().$type<{
+      t3Access?: { principal: string; tokenId: string | null; link: string | null };
       messages: { id: string; channelId: string; threadId: string | null; editedAt: string | null }[];
       files: { id: string; version: number; messageId: string }[];
     }>(),
@@ -242,6 +243,7 @@ export const mcpEventSubscriptions = pgTable(
 
 /** One private OAuth grant and one ordered inbox cursor per T3 agent (ADR 0294). */
 export const t3Bindings = pgTable("t3_bindings", {
+  reverseOAuth: jsonb().$type<{ code: string; link: string; verifiedAt: string | null }>(),
   projectId: text(),
   agentId: uuid()
     .primaryKey()

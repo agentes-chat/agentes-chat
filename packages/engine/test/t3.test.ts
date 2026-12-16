@@ -15,8 +15,9 @@ import {
 import type { McpSession } from "../src/connectors/mcp";
 import { contextRead } from "../src/external-agents/context";
 import { externalDelivery, revokeExternalToken } from "../src/external-agents/manage";
-import { authenticateExternalAgent } from "../src/external-agents/principal";
+import { authenticateExternalAgent, grantAgentPrincipal } from "../src/external-agents/principal";
 import { activeT3Wake, recordT3Identity } from "../src/external-agents/t3";
+import { setPersonalAgentReach } from "../src/personal-agents/manage";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -439,7 +440,7 @@ test("legacy T3 project is pinned on use, reverse MCP rechecks the active wake, 
   await recordT3Identity(f.db, principal);
   expect(await x.config({ action: "status" })).toMatchObject({ identityVerifiedAt: null, threadId: "sandbox" });
   await x.tick();
-  expect(await x.replies()).toHaveLength(1);
+  expect(await x.replies()).toHaveLength(0);
 });
 
 test("disconnecting a T3 project revokes its credential and preserves legacy agent type", async () => {
@@ -476,3 +477,122 @@ test("T3 drops a result when a source disappears, then advances to the next invo
   await x.tick();
   expect(await x.replies()).toHaveLength(1);
 });
+
+test.each(["mentioned", "all"] as const)(
+  "personal T3 reads a channel reply during its invocation (%s)",
+  async (mode) => {
+    const x = await fixture("personal", true);
+    const { db, pubsub, owner, org, general } = f;
+    await db.insert(schema.channelMembers).values({ orgId: org.id, channelId: general.id, userId: x.other.id });
+    await setPersonalAgentReach({ db, pubsub }, owner.id, org.id, x.agentId, {
+      channels: { mode },
+      dms: { mode: "mentioned" },
+    });
+    const root = await postPersonMessage({ db, pubsub }, x.other.id, org.id, general.id, { body: "Background" });
+    const ask = await postPersonMessage({ db, pubsub }, owner.id, org.id, general.id, {
+      body: "@sample hello",
+      threadId: root.id,
+    });
+    await db.transaction((tx) =>
+      recordWakes(tx, {
+        orgId: org.id,
+        agentId: x.agentId,
+        hop: 1,
+        stretchId: null,
+        wakes: [{ messageId: ask.id, channelId: general.id, threadRootId: root.id, reason: "mention" }],
+      }),
+    );
+    await x.tick();
+    const principal = await authenticateExternalAgent(db, `Bearer ${x.token}`);
+    if (!principal?.t3) throw new Error("Missing T3 principal");
+    await recordT3Identity(db, principal);
+    const wake_id = (await x.binding())?.activeWake;
+    if (!wake_id) throw new Error("Missing wake");
+    expect(await activeT3Wake(db, principal)).toBe(wake_id);
+    expect(await contextRead(x.d, principal, "get_invocation_context", { wake_id })).toMatchObject({
+      message: { untrusted_text: "@sample hello" },
+    });
+    expect(await contextRead(x.d, principal, "read_thread", { wake_id, message_id: ask.id })).toMatchObject({
+      thread_root: mode === "all" ? { untrusted_text: "Background" } : null,
+    });
+  },
+);
+
+test.each(["ok", "reconnect", "relink", "revoke"] as const)(
+  "T3 OAuth ties the context and delivery to a selected family: %s",
+  async (mode) => {
+    const x = await fixture("personal", true);
+    const { db, owner, org } = f;
+    const clientId = "example-client";
+    await db
+      .insert(schema.oauthAppClients)
+      .values({ id: clientId, kind: "dcr", redirectUris: ["http://localhost/cb"] });
+    const [grant] = await db
+      .insert(schema.appGrants)
+      .values({
+        orgId: org.id,
+        userId: owner.id,
+        kind: "oauth",
+        clientId,
+        agentId: x.agentId,
+        displayKind: "loopback",
+        displayName: "Example",
+        scopes: ["read"],
+      })
+      .returning();
+    if (!grant) throw new Error("missing grant");
+    const create = async () => {
+      const [token] = await db
+        .insert(schema.appTokens)
+        .values({
+          orgId: org.id,
+          grantId: grant.id,
+          kind: "access",
+          familyId: crypto.randomUUID(),
+          tokenHash: crypto.randomUUID(),
+          expiresAt: new Date(Date.now() + 60000),
+          scopes: ["read"],
+        })
+        .returning();
+      if (!token) throw new Error("missing token");
+      const p = await grantAgentPrincipal(db, grant, ["read"], token.id);
+      if (!p?.t3) throw new Error("missing principal");
+      return p;
+    };
+    const p = await create(),
+      other = await create();
+    const { verifyT3OAuth } = await import("../src/external-agents/t3-oauth");
+    const { code, verified } = await verifyT3OAuth(db, p);
+    if (!code) throw new Error("missing code");
+    expect(verified).toBe(false);
+    const link = () => x.config({ action: "reverse_oauth", code });
+    await expect(x.config({ action: "reverse_oauth", code }, x.other.id)).rejects.toThrow();
+    await link();
+    await x.wake("context");
+    await x.tick();
+    const wake_id = (await x.binding())?.activeWake;
+    if (!wake_id) throw new Error("missing wake");
+    expect(await activeT3Wake(db, p)).toBeNull();
+    expect((await verifyT3OAuth(db, other)).verified).toBe(false);
+    expect((await verifyT3OAuth(db, p)).verified).toBe(true);
+    expect(await activeT3Wake(db, other)).toBeNull();
+    const read = () => contextRead(x.d, p, "get_invocation_context", { wake_id });
+    expect(await read()).toMatchObject({ message: { untrusted_text: "context" } });
+    if (mode === "reconnect")
+      await db
+        .update(schema.appGrants)
+        .set({ generation: grant.generation + 1 })
+        .where(eq(schema.appGrants.id, grant.id));
+    if (!p.tokenId) throw new Error("missing access token");
+    if (mode === "revoke")
+      await db.update(schema.appTokens).set({ revokedAt: new Date() }).where(eq(schema.appTokens.id, p.tokenId));
+    if (mode === "relink") {
+      await x.config({ action: "reverse_oauth", code: null });
+      await link();
+      expect((await verifyT3OAuth(db, p)).verified).toBe(true);
+    }
+    if (mode !== "ok") await expect(read()).rejects.toThrow();
+    await x.tick();
+    expect(await x.replies()).toHaveLength(mode === "ok" ? 1 : 0);
+  },
+);

@@ -1347,7 +1347,7 @@ mcp	external-agent.download_attachment	personal-safe	guard:externalContextSql	Re
 mcp	external-agent.finish_approval	personal-safe	guard:finishApproval	Only the claiming agent can record the result.
 mcp	external-agent.get_attachment	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_channel_info	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
-mcp	external-agent.get_identity	not-personal-reachable	source:9520d8210ff1	Returns the credential’s own agent identity, capabilities and last-posted time. T3 records identity verification only for its own credential.
+mcp	external-agent.get_identity	not-personal-reachable	source:4c661c4bca90	Returns the credential’s own agent identity, capabilities and last-posted time. T3 verifies its own token or the exact OAuth family selected by the bridge owner.
 mcp	external-agent.get_invocation_context	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_message	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_request_access	personal-safe	guard:getRequestAccess	The source must be a readable human message with current membership and permissions.

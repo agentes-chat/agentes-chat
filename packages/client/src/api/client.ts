@@ -485,6 +485,9 @@ export interface OpenedWorkspace {
 }
 
 export interface T3Settings {
+  oauthChoices?: { value: string; label: string }[];
+  oauthCode?: string | null;
+  oauthVerifiedAt?: string | null;
   integration?: "t3";
   identityVerifiedAt?: string | null;
   projectId?: string | null;
@@ -500,6 +503,7 @@ export interface T3Settings {
   threads?: { value: string; label: string }[];
 }
 export type T3Action =
+  | { action: "reverse_oauth"; code: string | null }
   | { action: "status" | "disconnect" }
   | { action: "connect"; url: string }
   | { action: "list"; environmentId?: string; search?: string }

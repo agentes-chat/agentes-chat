@@ -83,6 +83,29 @@ async function setup(webhook?: { webhookUrl: string; webhookKey: string }) {
   return { b, ...seeded, made, agentId, post };
 }
 
+async function connectAs(b: ReturnType<typeof browser>, orgId: string, agentId: string) {
+  const redirectUri = "https://chatgpt.com/connector_platform_oauth_redirect";
+  const reg = await registerClient(t, { client_name: "ChatGPT", redirect_uris: [redirectUri] });
+  const clientId = ((await reg.json()) as { client_id: string }).client_id;
+  const { verifier, challenge } = pkce();
+  const { location } = await authorize(t, {
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    state: "s",
+    resource: `${ORIGIN}/mcp`,
+  });
+  const req = requestIdOf(location);
+  const view = (await (await b(`/api/app/authorize/${req}`)).json()) as {
+    workspaces: { id: string; externalAgents?: { id: string }[] }[];
+  };
+  // Its own route: a server that predates external agents has none, so it can never connect the person instead.
+  const decided = await b(`/api/app/authorize/${req}/agent`, { json: { orgId, access: "manage", agentId } });
+  return { view, decided, clientId, verifier, redirectUri, req };
+}
+
 let rpc = 0;
 async function call(bearer: string, name: string, args: Record<string, unknown> = {}) {
   const res = await mcp(t, bearer, {
@@ -352,71 +375,125 @@ describe("/mcp as the agent", () => {
     expect((await query("get_attachment", ref)).isError).toBe(true);
     expect((await query("download_attachment", ref)).isError).toBe(true);
   }, 30000);
-  test("context reads four older CSVs by another person, paginates, and stops on revocation", async () => {
-    const { made, orgId, channelId, b, post, agentId } = await setup();
-    const other = await joinByInvitation(t, b, orgId, "csv@example.com");
-    const userId = ((await (await other("/api/app/me")).json()) as { user: { id: string } }).user.id;
-    const ids: string[] = [];
-    const bytes = new TextEncoder().encode(`id,count\n${"1,2\n".repeat(40000)}`);
-    for (let i = 0; i < 4; i++) {
-      const name = `part-${i}.csv`;
-      const file = await createFileArtifact(t.engine.artifacts, { type: "person", userId }, orgId, {
-        channelId,
-        title: name,
-        name,
-        bytes,
-        contentType: "text/csv",
+  test.each([false, true])(
+    "context reads four older CSVs by another person, paginates, and stops on revocation (T3 OAuth %s)",
+    async (t3) => {
+      const { made, orgId, channelId, b, post, agentId } = await setup();
+      const other = await joinByInvitation(t, b, orgId, "csv@example.com");
+      const userId = ((await (await other("/api/app/me")).json()) as { user: { id: string } }).user.id;
+      const ids: string[] = [];
+      const bytes = new TextEncoder().encode(`id,count\n${"1,2\n".repeat(40000)}`);
+      for (let i = 0; i < 4; i++) {
+        const name = `part-${i}.csv`;
+        const file = await createFileArtifact(t.engine.artifacts, { type: "person", userId }, orgId, {
+          channelId,
+          title: name,
+          name,
+          bytes,
+          contentType: "text/csv",
+        });
+        ids.push(file.id);
+        const res = await other(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+          json: { body: `Sample totals ${i}`, attachments: [file.id] },
+        });
+        expect(res.status).toBe(201);
+      }
+      const asked = await post("@grok total the previous four CSV files");
+      await t.drain();
+      const wake_id = (await call(made.token, "read_inbox")).data.wakes[0].wake_id;
+      let bearer = made.token;
+      if (t3) {
+        const owner = ((await (await b("/api/app/me")).json()) as { user: { id: string } }).user.id;
+        await t.db.insert(schema.t3Bindings).values({
+          orgId,
+          agentId,
+          owner,
+          origin: "https://t3.example.com",
+          projectId: "project",
+          threadId: "target",
+          allowedUsers: [owner],
+          allowedChannels: [channelId],
+          state: "running",
+          activeWake: wake_id,
+          expires: new Date(Date.now() + 60000),
+          credential: { ciphertext: "fixture", wrappedDataKey: "fixture", kekId: "fixture" },
+        });
+        const { decided, clientId, verifier, redirectUri } = await connectAs(b, orgId, agentId);
+        const code =
+          new URL(((await decided.json()) as { redirectTo: string }).redirectTo).searchParams.get("code") ?? "";
+        const { json } = await token(t, {
+          grant_type: "authorization_code",
+          code,
+          code_verifier: verifier,
+          client_id: clientId,
+          redirect_uri: redirectUri,
+        });
+        bearer = String(json.access_token);
+        const initial = await call(bearer, "get_identity");
+        expect(initial.data).toMatchObject({
+          authentication: "oauth",
+          agent_token_verified: false,
+          capabilities: { invocation_context: false },
+        });
+        expect((await call(bearer, "get_invocation_context", { wake_id })).isError).toBe(true);
+        const settings = (input: object) =>
+          b(`/api/app/organizations/${orgId}/external-agents/${agentId}/t3`, { json: input });
+        const selected = initial.data.connection_code;
+        expect(selected).toBeString();
+        expect(await (await settings({ action: "status" })).json()).toMatchObject({
+          oauthChoices: [{ value: selected }],
+        });
+        expect((await settings({ action: "reverse_oauth", code: selected })).status).toBe(200);
+      }
+      const query = (name: string, args: Record<string, unknown> = {}) => call(bearer, name, { wake_id, ...args });
+      expect((await call(bearer, "get_identity")).data.capabilities).toMatchObject({
+        invocation_context: true,
+        attachment_ranges: true,
+        delivery: t3 ? "bridge" : "reply_to_message",
       });
-      ids.push(file.id);
-      const res = await other(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
-        json: { body: `Sample totals ${i}`, attachments: [file.id] },
-      });
-      expect(res.status).toBe(201);
-    }
-    const asked = await post("@grok total the previous four CSV files");
-    await t.drain();
-    const wake_id = (await call(made.token, "read_inbox")).data.wakes[0].wake_id;
-    const query = (name: string, args: Record<string, unknown> = {}) => call(made.token, name, { wake_id, ...args });
-    expect((await call(made.token, "get_identity")).data.capabilities).toMatchObject({
-      invocation_context: true,
-      attachment_ranges: true,
-      delivery: "reply_to_message",
-    });
-    const ctx = await query("get_invocation_context");
-    expect(ctx.text).toContain(asked.id);
-    expect(ctx.data).toMatchObject({ access: "workspace", message_id: asked.id, conversation_id: channelId });
-    expect((await query("get_channel_info", { conversation_id: channelId })).data.conversation.id).toBe(channelId);
-    const lookup = { author_id: userId, text: "SAMPLE totals", since: "2000-01-01T00:00:00Z", limit: 2 };
-    const search = await query("search_messages", lookup);
-    expect(search.data.messages).toHaveLength(2);
-    const older = await query("search_messages", { ...lookup, before: search.data.next_before });
-    expect(older.data.messages).toHaveLength(2);
-    expect(older.data.next_before).toBeNull();
-    expect((await query("get_message", { message_id: older.data.messages[0].id })).data.message.author.id).toBe(userId);
-    const scan = { author_id: userId, limit: 2 };
-    const page = await query("list_attachments", scan);
-    expect(page.data.attachments).toHaveLength(2);
-    const rest = await query("list_attachments", { ...scan, before: page.data.next_before });
-    expect([...page.data.attachments, ...rest.data.attachments].map((x) => x.attachment_id).sort()).toEqual(ids.sort());
-    const { attachment_id, message_id, version } = page.data.attachments[0];
-    const ref = { attachment_id, message_id, version };
-    expect((await query("get_attachment", ref)).data.attachment.size).toBe(bytes.length);
-    const chunk = await query("download_attachment", { ...ref, offset: 65536, length: 32 });
-    expect(chunk.data.next_offset).toBe(65568);
-    const end = await query("download_attachment", { ...ref, offset: bytes.length - 9, length: 49152 });
-    expect(end.data.next_offset).toBeNull();
-    expect(end.data.untrusted_base64).toBe(Buffer.from(bytes.slice(-9)).toString("base64"));
-    expect((await query("download_attachment", { ...ref, length: 49153 })).isError).toBe(true);
-    expect(chunk.data.untrusted_base64).toBe(Buffer.from(bytes.subarray(65536, 65568)).toString("base64"));
-    expect((await query("download_attachment", { ...ref, message_id: asked.id })).isError).toBe(true);
-    expect((await query("read_conversation", { conversation_id: channelId, limit: 2 })).data.messages).toHaveLength(2);
-    expect((await query("read_thread", { message_id: asked.id })).data.message.id).toBe(asked.id);
-    await t.db
-      .delete(schema.channelMembers)
-      .where(and(eq(schema.channelMembers.agentId, agentId), eq(schema.channelMembers.channelId, channelId)));
-    for (const name of ["get_attachment", "download_attachment"]) expect((await query(name, ref)).isError).toBe(true);
-    expect((await query("get_invocation_context")).isError).toBe(true);
-  }, 30000);
+      const ctx = await query("get_invocation_context");
+      expect(ctx.text).toContain(asked.id);
+      expect(ctx.data).toMatchObject({ access: "workspace", message_id: asked.id, conversation_id: channelId });
+      expect((await query("get_channel_info", { conversation_id: channelId })).data.conversation.id).toBe(channelId);
+      const lookup = { author_id: userId, text: "SAMPLE totals", since: "2000-01-01T00:00:00Z", limit: 2 };
+      const search = await query("search_messages", lookup);
+      expect(search.data.messages).toHaveLength(2);
+      const older = await query("search_messages", { ...lookup, before: search.data.next_before });
+      expect(older.data.messages).toHaveLength(2);
+      expect(older.data.next_before).toBeNull();
+      expect((await query("get_message", { message_id: older.data.messages[0].id })).data.message.author.id).toBe(
+        userId,
+      );
+      const scan = { author_id: userId, limit: 2 };
+      const page = await query("list_attachments", scan);
+      expect(page.data.attachments).toHaveLength(2);
+      const rest = await query("list_attachments", { ...scan, before: page.data.next_before });
+      expect([...page.data.attachments, ...rest.data.attachments].map((x) => x.attachment_id).sort()).toEqual(
+        ids.sort(),
+      );
+      const { attachment_id, message_id, version } = page.data.attachments[0];
+      const ref = { attachment_id, message_id, version };
+      expect((await query("get_attachment", ref)).data.attachment.size).toBe(bytes.length);
+      const chunk = await query("download_attachment", { ...ref, offset: 65536, length: 32 });
+      expect(chunk.data.next_offset).toBe(65568);
+      const end = await query("download_attachment", { ...ref, offset: bytes.length - 9, length: 49152 });
+      expect(end.data.next_offset).toBeNull();
+      expect(end.data.untrusted_base64).toBe(Buffer.from(bytes.slice(-9)).toString("base64"));
+      expect((await query("download_attachment", { ...ref, length: 49153 })).isError).toBe(true);
+      expect(chunk.data.untrusted_base64).toBe(Buffer.from(bytes.subarray(65536, 65568)).toString("base64"));
+      expect((await query("download_attachment", { ...ref, message_id: asked.id })).isError).toBe(true);
+      expect((await query("read_conversation", { conversation_id: channelId, limit: 2 })).data.messages).toHaveLength(
+        2,
+      );
+      expect((await query("read_thread", { message_id: asked.id })).data.message.id).toBe(asked.id);
+      await t.db
+        .delete(schema.channelMembers)
+        .where(and(eq(schema.channelMembers.agentId, agentId), eq(schema.channelMembers.channelId, channelId)));
+      for (const name of ["get_attachment", "download_attachment"]) expect((await query(name, ref)).isError).toBe(true);
+      expect((await query("get_invocation_context")).isError).toBe(true);
+    },
+    30000,
+  );
   test("its own tools: the inbox, the thread, a reply in the thread as itself, once per key", async () => {
     const { made, post, agentId } = await setup();
     const list = (await (await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" })).json()) as {
@@ -995,29 +1072,6 @@ describe("MCP events (SEP-3415), as ChatGPT uses them", () => {
 });
 
 describe("the consent screen, as an external agent", () => {
-  async function connectAs(b: ReturnType<typeof browser>, orgId: string, agentId: string) {
-    const redirectUri = "https://chatgpt.com/connector_platform_oauth_redirect";
-    const reg = await registerClient(t, { client_name: "ChatGPT", redirect_uris: [redirectUri] });
-    const clientId = ((await reg.json()) as { client_id: string }).client_id;
-    const { verifier, challenge } = pkce();
-    const { location } = await authorize(t, {
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: "code",
-      code_challenge: challenge,
-      code_challenge_method: "S256",
-      state: "s",
-      resource: `${ORIGIN}/mcp`,
-    });
-    const req = requestIdOf(location);
-    const view = (await (await b(`/api/app/authorize/${req}`)).json()) as {
-      workspaces: { id: string; externalAgents?: { id: string }[] }[];
-    };
-    // Its own route: a server that predates external agents has none, so it can never connect the person instead.
-    const decided = await b(`/api/app/authorize/${req}/agent`, { json: { orgId, access: "manage", agentId } });
-    return { view, decided, clientId, verifier, redirectUri, req };
-  }
-
   test("a person who manages it connects an app as the agent: the agent's tools, not the person's", async () => {
     const { b, orgId, agentId } = await setup();
     const { view, decided, clientId, verifier, redirectUri } = await connectAs(b, orgId, agentId);

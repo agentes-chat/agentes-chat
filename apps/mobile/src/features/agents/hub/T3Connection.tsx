@@ -140,13 +140,40 @@ export function T3Connection({
       {agents.data && item && <T3Guide handle={item.agent.handle} url={agents.data.mcpUrl} />}
       <GroupedList>
         <GroupedRow label={copy.bridge} value={t("externalAgents.t3.status", { state: data.state })} />
-        {item && <GroupedRow label={copy.reverse} value={item.tokenHint ? copy.issued : copy.missing} />}
+        {item && (
+          <GroupedRow
+            label={copy.reverse}
+            value={data.oauthCode ? "OAuth" : item.tokenHint ? copy.issued : copy.missing}
+          />
+        )}
         <GroupedRow
           label={copy.identity}
-          value={item?.tokenHint && data.identityVerifiedAt ? copy.verified : copy.unverified}
+          value={
+            (data.oauthCode ? data.oauthVerifiedAt : item?.tokenHint && data.identityVerifiedAt)
+              ? copy.verified
+              : copy.unverified
+          }
           onPress={() => void act({ action: "status" })}
         />
       </GroupedList>
+      {!!data.oauthChoices?.length && (
+        <>
+          <GroupedFooter>{copy.matchOAuth}</GroupedFooter>
+          <GroupedList>
+            {data.oauthChoices.map(({ value, label }) => (
+              <GroupedRow
+                key={value}
+                label={label}
+                sub={value}
+                subLines={2}
+                value={data.oauthCode === value ? copy.unlinkOAuth : copy.linkOAuth}
+                disabled={busy}
+                onPress={() => void act({ action: "reverse_oauth", code: data.oauthCode === value ? null : value })}
+              />
+            ))}
+          </GroupedList>
+        </>
+      )}
       {token && (
         <>
           <GroupedFooter>{copy.secure}</GroupedFooter>
