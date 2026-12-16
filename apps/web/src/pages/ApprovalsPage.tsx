@@ -844,7 +844,8 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
           },
         ]
       : []),
-    ...(p === "waiting"
+    // Not this person's: the footer says on whom it waits, unless it says the requester may decide instead.
+    ...(p === "waiting" && (a.canDecide || requesterDecidesLine(t, a))
       ? [
           {
             key: "when",
