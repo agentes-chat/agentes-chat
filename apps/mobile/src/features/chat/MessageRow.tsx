@@ -175,6 +175,7 @@ import {
   chatTimeOf,
   consultationsOf,
   DOUBLE_TAP_MS,
+  deliveryCaption,
   hangsUnder,
   MSG_AVATAR,
   MSG_GAP,
@@ -185,6 +186,7 @@ import {
   missionLinkOf,
   missionPlanOf,
   nameInk,
+  outgoingTimePlacement,
   questionOf,
   ROW_BODY_INSET,
   reactionPills,
@@ -307,6 +309,7 @@ interface RowProps {
   receipt?: MessageReceipt;
   /** A DM between people: who read this message, my latest. */
   seenBy?: string;
+  showDelivery?: boolean;
   /** Shown where the person can't act on it (two agents' conversation): no long press, reactions or block. */
   readOnly?: boolean;
   /** On its thread's own screen: a long message between agents is read whole there. */
@@ -331,6 +334,7 @@ function RowBody({
   onQuote,
   receipt,
   seenBy,
+  showDelivery = false,
   readOnly = false,
   inThread = false,
   run: runAt = "solo",
@@ -669,8 +673,18 @@ function RowBody({
   const missionDecision = decision ? <DecisionCard missionId={decision.missionId} decisionId={decision.id} /> : null;
   // Under everything: who resolved it (a comment on a file), the thread it started, its reactions and whether it went
   // out.
+  const caption = deliveryCaption(m, showDelivery && mine, t);
+  // Keep delivery and edit state on the row's own inset rail, moving with swipe-to-reply.
+  // Use the time line when visible. Changing a receipt must not resize the bubble.
+
+  const metadata = caption ? (
+    <Text variant="caption" tone="muted" style={onRight ? styles.deliveryEnd : undefined}>
+      {caption}
+    </Text>
+  ) : null;
   const foot = (
     <>
+      {onRight ? null : metadata}
       {resolved ? <ResolvedLine resolved={resolved} end={onRight} /> : null}
       {thread && !meta?.missionStart ? (
         <View style={onRight ? styles.meEnd : undefined}>
@@ -738,8 +752,10 @@ function RowBody({
   if (onRight) {
     // In bubbles the time and what became of the message are never in it (a mark coming in or swapping changed the
     // bubble's width): a pull to the left shows them (`SwipeTime`). A send in flight has its place too.
+    const placement = outgoingTimePlacement(m.local, run, bubbled);
+    const showTime = placement === "footer";
     const swipeTime =
-      bubbled && m.local !== "failed" ? (
+      placement === "swipe" ? (
         <SwipeTime>
           {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.muted} /> : null}
           <Text variant="caption" tone="muted">
@@ -866,13 +882,18 @@ function RowBody({
           {/* One time per run of my rows (they group a few minutes apart), under its last, the receipt's mark ending
             its line; a send in flight has it too (its own clock), so nothing moves when the server's copy lands. In
             bubbles a pull to the left shows it instead. */}
-          {m.local !== "failed" && (run === "end" || run === "solo") && !bubbled ? (
+          {showTime || metadata ? (
             <View style={[styles.meTime, { marginTop: rhythm.part / 2 }]}>
-              {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.faint} /> : null}
-              <Text variant="caption" tone="faint">
-                {when.time(m.createdAt)}
-              </Text>
-              <ReceiptMark message={m} mine receipt={receipt} seenBy={seenBy} />
+              {metadata}
+              {showTime ? (
+                <>
+                  {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.faint} /> : null}
+                  <Text variant="caption" tone="faint">
+                    {when.time(m.createdAt)}
+                  </Text>
+                  <ReceiptMark message={m} mine receipt={receipt} seenBy={seenBy} />
+                </>
+              ) : null}
             </View>
           ) : null}
         </SwipeSlide>
@@ -1908,6 +1929,7 @@ const styles = StyleSheet.create({
   meSlide: { alignSelf: "stretch" },
   meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, minHeight: 16 },
   mePressed: { opacity: 0.7 },
+  deliveryEnd: { flexShrink: 1, textAlign: "right" },
   meEnd: { alignSelf: "flex-end" },
   bubble: {
     maxWidth: "100%",

@@ -3,6 +3,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { channelTopic } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  createFileArtifact,
   EXTERNAL_WORKING_JOB,
   EXTERNAL_WORKING_MS,
   expireExternalApproval,
@@ -79,7 +80,30 @@ async function setup(webhook?: { webhookUrl: string; webhookKey: string }) {
     expect(r.status).toBe(201);
     return (await r.json()) as { id: string; createdAt: string };
   };
-  return { b, ...seeded, made, agentId, post };
+  return { b, ...seeded, devId: seeded.agentId, made, agentId, post };
+}
+
+async function connectAs(b: ReturnType<typeof browser>, orgId: string, agentId: string) {
+  const redirectUri = "https://chatgpt.com/connector_platform_oauth_redirect";
+  const reg = await registerClient(t, { client_name: "ChatGPT", redirect_uris: [redirectUri] });
+  const clientId = ((await reg.json()) as { client_id: string }).client_id;
+  const { verifier, challenge } = pkce();
+  const { location } = await authorize(t, {
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    state: "s",
+    resource: `${ORIGIN}/mcp`,
+  });
+  const req = requestIdOf(location);
+  const view = (await (await b(`/api/app/authorize/${req}`)).json()) as {
+    workspaces: { id: string; externalAgents?: { id: string }[] }[];
+  };
+  // Its own route: a server that predates external agents has none, so it can never connect the person instead.
+  const decided = await b(`/api/app/authorize/${req}/agent`, { json: { orgId, access: "manage", agentId } });
+  return { view, decided, clientId, verifier, redirectUri, req };
 }
 
 let rpc = 0;
@@ -300,6 +324,242 @@ describe("wakes", () => {
 });
 
 describe("/mcp as the agent", () => {
+  test("T3 delegates read a prior file and report in the right thread while another turn runs", async () => {
+    const { b, orgId, channelId, post } = await setup();
+    const owner = ((await (await b("/api/app/me")).json()) as { user: { id: string } }).user.id;
+    const made = (await (
+      await b(`/api/app/organizations/${orgId}/external-agents`, {
+        json: { name: "Reader", handle: "reader", scope: "personal" },
+      })
+    ).json()) as Made;
+    const agentId = made.externalAgent.agent.id;
+    await t.db
+      .update(schema.agents)
+      .set({ reach: { channels: { mode: "current_thread" }, dms: { mode: "mentioned" } } })
+      .where(eq(schema.agents.id, agentId));
+    const file = await createFileArtifact(t.engine.artifacts, { type: "person", userId: owner }, orgId, {
+      channelId,
+      title: "sample.csv",
+      name: "sample.csv",
+      bytes: new TextEncoder().encode("a,b\n1,2\n"),
+      contentType: "text/csv",
+    });
+    const root = (await (
+      await b(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+        json: { body: "Source", attachments: [file.id] },
+      })
+    ).json()) as { id: string };
+    const ask = await post("@reader read this", root.id);
+    const other = await post("@reader different task");
+    await t.drain();
+    const w = schema.externalAgentWakes;
+    const [first] = await t.db.select().from(w).where(eq(w.messageId, ask.id));
+    const [second] = await t.db.select().from(w).where(eq(w.messageId, other.id));
+    if (!first || !second) throw new Error("Missing requests");
+    await t.db.insert(schema.t3Bindings).values({
+      orgId,
+      agentId,
+      owner,
+      origin: "https://t3.example.com",
+      projectId: "project",
+      threadId: "target",
+      allowedUsers: [owner],
+      state: "running",
+      activeWake: first.id,
+      expires: new Date(Date.now() + 60000),
+      credential: { ciphertext: "fixture", wrappedDataKey: "fixture", kekId: "fixture" },
+    });
+    const invoke = (name: string, args: Record<string, unknown> = {}) => call(made.token, name, args);
+    expect((await invoke("get_identity")).data.capabilities.follow_up_replies).toBe(true);
+    const ref = { request_message_id: ask.id };
+    expect((await invoke("get_invocation_context", ref)).data.message.id).toBe(ask.id);
+    await t.db.update(schema.t3Bindings).set({ activeWake: second.id }).where(eq(schema.t3Bindings.agentId, agentId));
+    expect((await invoke("read_thread", { ...ref, message_id: ask.id })).data.thread_root.id).toBe(root.id);
+    expect((await invoke("get_message", { ...ref, message_id: other.id })).isError).toBe(true);
+    const download = { ...ref, message_id: root.id, attachment_id: file.id, version: 1 };
+    expect((await invoke("download_attachment", download)).data.next_offset).toBeNull();
+    const report = { message_id: ask.id, text: "Report", idempotency_key: "final" };
+    expect((await invoke("reply_to_message", report)).data.message.thread_root_id).toBe(root.id);
+    expect((await invoke("reply_to_message", report)).data.duplicate).toBe(true);
+    await t.db.update(schema.artifacts).set({ agentBase: "none" }).where(eq(schema.artifacts.id, file.id));
+    expect((await invoke("download_attachment", download)).isError).toBe(true);
+    expect((await invoke("reply_to_message", { ...report, idempotency_key: "late" })).isError).toBe(true);
+  }, 30000);
+  test("personal context follows the invoked thread and only its own mention's attachment when narrowed", async () => {
+    const { b, orgId, channelId, post, devId } = await setup();
+    // Keep the two pagination fixtures adjacent. The seeded Dev can otherwise reply during drain().
+    const removed = await b(`/api/app/organizations/${orgId}/channels/${channelId}/members/agents/${devId}`, {
+      method: "DELETE",
+    });
+    expect(removed.ok).toBe(true);
+    const made = (await (
+      await b(`/api/app/organizations/${orgId}/external-agents`, {
+        json: { name: "Reader", handle: "reader", scope: "personal" },
+      })
+    ).json()) as Made;
+    const id = made.externalAgent.agent.id;
+    const userId = ((await (await b("/api/app/me")).json()) as { user: { id: string } }).user.id;
+    const setMode = async (mode: "current_thread" | "mention_only") =>
+      t.db
+        .update(schema.agents)
+        .set({ reach: { channels: { mode }, dms: { mode: "mentioned" } } })
+        .where(eq(schema.agents.id, id));
+    await setMode("current_thread");
+    const outside = await post("outside");
+    const root = await post("Root question");
+    const first = await post("Additional context", root.id);
+    const file = await createFileArtifact(t.engine.artifacts, { type: "person", userId }, orgId, {
+      channelId,
+      title: "only.csv",
+      name: "only.csv",
+      bytes: new TextEncoder().encode("a,b\n1,2\n"),
+    });
+    const request = await b(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+      json: { body: "@reader read the CSV", threadId: root.id, attachments: [file.id] },
+    });
+    expect(request.status).toBe(201);
+    const message_id = ((await request.json()) as { id: string }).id;
+    await t.drain();
+    const wake_id = (await call(made.token, "read_inbox")).data.wakes[0].wake_id;
+    const query = (name: string, args: Record<string, unknown> = {}) => call(made.token, name, { wake_id, ...args });
+    const thread = await query("read_thread", { message_id: root.id, limit: 1 });
+    expect(thread.data.thread_root.id).toBe(root.id);
+    expect(thread.data.replies[0].id).toBe(message_id);
+    const page = await query("read_thread", { message_id: root.id, before: thread.data.next_before });
+    expect(page.data.replies[0].id).toBe(first.id);
+    expect((await query("get_message", { message_id: outside.id })).isError).toBe(true);
+    expect((await query("get_message", { message_id: first.id, wake_id: message_id })).isError).toBe(true);
+    await setMode("mention_only");
+    expect((await query("get_message", { message_id: root.id })).isError).toBe(true);
+    const single = await query("read_thread", { message_id });
+    expect(single.data.thread_root).toBeNull();
+    expect(single.data.message.id).toBe(message_id);
+    expect((await query("list_attachments")).data.attachments).toHaveLength(1);
+    const ref = { message_id, attachment_id: file.id, version: 1 };
+    expect((await query("download_attachment", ref)).data.next_offset).toBeNull();
+    await t.db.update(schema.artifacts).set({ agentBase: "none" }).where(eq(schema.artifacts.id, file.id));
+    expect((await query("get_attachment", ref)).isError).toBe(true);
+    expect((await query("download_attachment", ref)).isError).toBe(true);
+  }, 30000);
+  test.each([false, true])(
+    "context reads four older CSVs by another person, paginates, and stops on revocation (T3 OAuth %s)",
+    async (t3) => {
+      const { made, orgId, channelId, b, post, agentId } = await setup();
+      const other = await joinByInvitation(t, b, orgId, "csv@example.com");
+      const userId = ((await (await other("/api/app/me")).json()) as { user: { id: string } }).user.id;
+      const ids: string[] = [];
+      const bytes = new TextEncoder().encode(`id,count\n${"1,2\n".repeat(40000)}`);
+      for (let i = 0; i < 4; i++) {
+        const name = `part-${i}.csv`;
+        const file = await createFileArtifact(t.engine.artifacts, { type: "person", userId }, orgId, {
+          channelId,
+          title: name,
+          name,
+          bytes,
+          contentType: "text/csv",
+        });
+        ids.push(file.id);
+        const res = await other(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+          json: { body: `Sample totals ${i}`, attachments: [file.id] },
+        });
+        expect(res.status).toBe(201);
+      }
+      const asked = await post("@grok total the previous four CSV files");
+      await t.drain();
+      const wake_id = (await call(made.token, "read_inbox")).data.wakes[0].wake_id;
+      let bearer = made.token;
+      if (t3) {
+        const owner = ((await (await b("/api/app/me")).json()) as { user: { id: string } }).user.id;
+        await t.db.insert(schema.t3Bindings).values({
+          orgId,
+          agentId,
+          owner,
+          origin: "https://t3.example.com",
+          projectId: "project",
+          threadId: "target",
+          allowedUsers: [owner],
+          allowedChannels: [channelId],
+          state: "running",
+          activeWake: wake_id,
+          expires: new Date(Date.now() + 60000),
+          credential: { ciphertext: "fixture", wrappedDataKey: "fixture", kekId: "fixture" },
+        });
+        const { decided, clientId, verifier, redirectUri } = await connectAs(b, orgId, agentId);
+        const code =
+          new URL(((await decided.json()) as { redirectTo: string }).redirectTo).searchParams.get("code") ?? "";
+        const { json } = await token(t, {
+          grant_type: "authorization_code",
+          code,
+          code_verifier: verifier,
+          client_id: clientId,
+          redirect_uri: redirectUri,
+        });
+        bearer = String(json.access_token);
+        const initial = await call(bearer, "get_identity");
+        expect(initial.data).toMatchObject({
+          authentication: "oauth",
+          agent_token_verified: false,
+          capabilities: { invocation_context: false },
+        });
+        expect((await call(bearer, "get_invocation_context", { wake_id })).isError).toBe(true);
+        const settings = (input: object) =>
+          b(`/api/app/organizations/${orgId}/external-agents/${agentId}/t3`, { json: input });
+        const selected = initial.data.connection_code;
+        expect(selected).toBeString();
+        expect(await (await settings({ action: "status" })).json()).toMatchObject({
+          oauthChoices: [{ value: selected }],
+        });
+        expect((await settings({ action: "reverse_oauth", code: selected })).status).toBe(200);
+      }
+      const query = (name: string, args: Record<string, unknown> = {}) => call(bearer, name, { wake_id, ...args });
+      expect((await call(bearer, "get_identity")).data.capabilities).toMatchObject({
+        invocation_context: true,
+        attachment_ranges: true,
+        delivery: t3 ? "bridge" : "reply_to_message",
+      });
+      const ctx = await query("get_invocation_context");
+      expect(ctx.text).toContain(asked.id);
+      expect(ctx.data).toMatchObject({ access: "workspace", message_id: asked.id, conversation_id: channelId });
+      expect((await query("get_channel_info", { conversation_id: channelId })).data.conversation.id).toBe(channelId);
+      const lookup = { author_id: userId, text: "SAMPLE totals", since: "2000-01-01T00:00:00Z", limit: 2 };
+      const search = await query("search_messages", lookup);
+      expect(search.data.messages).toHaveLength(2);
+      const older = await query("search_messages", { ...lookup, before: search.data.next_before });
+      expect(older.data.messages).toHaveLength(2);
+      expect(older.data.next_before).toBeNull();
+      expect((await query("get_message", { message_id: older.data.messages[0].id })).data.message.author.id).toBe(
+        userId,
+      );
+      const scan = { author_id: userId, limit: 2 };
+      const page = await query("list_attachments", scan);
+      expect(page.data.attachments).toHaveLength(2);
+      const rest = await query("list_attachments", { ...scan, before: page.data.next_before });
+      expect([...page.data.attachments, ...rest.data.attachments].map((x) => x.attachment_id).sort()).toEqual(
+        ids.sort(),
+      );
+      const { attachment_id, message_id, version } = page.data.attachments[0];
+      const ref = { attachment_id, message_id, version };
+      expect((await query("get_attachment", ref)).data.attachment.size).toBe(bytes.length);
+      const chunk = await query("download_attachment", { ...ref, offset: 65536, length: 32 });
+      expect(chunk.data.next_offset).toBe(65568);
+      const end = await query("download_attachment", { ...ref, offset: bytes.length - 9, length: 49152 });
+      expect(end.data.next_offset).toBeNull();
+      expect(end.data.untrusted_base64).toBe(Buffer.from(bytes.slice(-9)).toString("base64"));
+      expect((await query("download_attachment", { ...ref, length: 49153 })).isError).toBe(true);
+      expect(chunk.data.untrusted_base64).toBe(Buffer.from(bytes.subarray(65536, 65568)).toString("base64"));
+      expect((await query("download_attachment", { ...ref, message_id: asked.id })).isError).toBe(true);
+      expect((await query("read_conversation", { conversation_id: channelId, limit: 2 })).data.messages).toHaveLength(
+        2,
+      );
+      expect((await query("read_thread", { message_id: asked.id })).data.message.id).toBe(asked.id);
+      await t.db
+        .delete(schema.channelMembers)
+        .where(and(eq(schema.channelMembers.agentId, agentId), eq(schema.channelMembers.channelId, channelId)));
+      for (const name of ["get_attachment", "download_attachment"]) expect((await query(name, ref)).isError).toBe(true);
+      expect((await query("get_invocation_context")).isError).toBe(true);
+    },
+    30000,
+  );
   test("its own tools: the inbox, the thread, a reply in the thread as itself, once per key", async () => {
     const { made, post, agentId } = await setup();
     const list = (await (await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" })).json()) as {
@@ -311,6 +571,14 @@ describe("/mcp as the agent", () => {
         "claim_approval",
         "finish_approval",
         "get_identity",
+        "get_invocation_context",
+        "get_message",
+        "get_channel_info",
+        "search_messages",
+        "list_attachments",
+        "get_attachment",
+        "download_attachment",
+
         "list_channels",
         "post_message",
         "read_conversation",
@@ -870,29 +1138,6 @@ describe("MCP events (SEP-3415), as ChatGPT uses them", () => {
 });
 
 describe("the consent screen, as an external agent", () => {
-  async function connectAs(b: ReturnType<typeof browser>, orgId: string, agentId: string) {
-    const redirectUri = "https://chatgpt.com/connector_platform_oauth_redirect";
-    const reg = await registerClient(t, { client_name: "ChatGPT", redirect_uris: [redirectUri] });
-    const clientId = ((await reg.json()) as { client_id: string }).client_id;
-    const { verifier, challenge } = pkce();
-    const { location } = await authorize(t, {
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: "code",
-      code_challenge: challenge,
-      code_challenge_method: "S256",
-      state: "s",
-      resource: `${ORIGIN}/mcp`,
-    });
-    const req = requestIdOf(location);
-    const view = (await (await b(`/api/app/authorize/${req}`)).json()) as {
-      workspaces: { id: string; externalAgents?: { id: string }[] }[];
-    };
-    // Its own route: a server that predates external agents has none, so it can never connect the person instead.
-    const decided = await b(`/api/app/authorize/${req}/agent`, { json: { orgId, access: "manage", agentId } });
-    return { view, decided, clientId, verifier, redirectUri, req };
-  }
-
   test("a person who manages it connects an app as the agent: the agent's tools, not the person's", async () => {
     const { b, orgId, agentId } = await setup();
     const { view, decided, clientId, verifier, redirectUri } = await connectAs(b, orgId, agentId);
@@ -1137,8 +1382,49 @@ test("T3 creation defaults to personal with no Chat token and requires a session
   const made = (await response.json()) as { agent: { id: string; scope: string }; tokenHint: string | null };
   expect(made).toMatchObject({ agent: { scope: "personal" }, tokenHint: null });
   const endpoint = `${path}/${made.agent.id}/t3`;
-  expect(await (await b(endpoint, { json: { action: "status" } })).json()).toEqual({ state: "disconnected" });
+  expect(await (await b(endpoint, { json: { action: "status" } })).json()).toEqual({
+    state: "disconnected",
+    integration: "t3",
+    identityVerifiedAt: null,
+  });
   expect((await browser(t)(endpoint, { json: { action: "status" } })).status).toBe(401);
+});
+
+test("T3 reverse MCP is separate from OAuth, verified through get_identity and revocable", async () => {
+  await start();
+  const b = browser(t);
+  await signUp(b, "agent-owner@example.com");
+  const { orgId } = await seedOrg(b);
+  const path = `/api/app/organizations/${orgId}/external-agents`;
+  const response = await b(`${path}/t3`, { json: { name: "Sample", handle: "sample", issueToken: true } });
+  expect(response.status).toBe(201);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  const made = (await response.json()) as { externalAgent: { agent: { id: string } }; token: string };
+  const agentId = made.externalAgent.agent.id;
+  const endpoint = `${path}/${agentId}`;
+  const status = async () =>
+    (await (await b(`${endpoint}/t3`, { json: { action: "status" } })).json()) as { identityVerifiedAt: string | null };
+  expect((await status()).identityVerifiedAt).toBeNull();
+  const identity = await call(made.token, "get_identity");
+  expect(identity.data).toMatchObject({ agent: { id: agentId }, workspace: { id: orgId }, can_post: false });
+  expect((await status()).identityVerifiedAt).toBeString();
+  const tools = await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" });
+  const body = await tools.text();
+  expect(body).toContain("get_invocation_context");
+  expect(body).toContain('"name":"reply_to_message"');
+  for (const name of ["post_message", "read_inbox"]) expect(body).not.toContain(`"name":"${name}"`);
+  const rotated = await b(`${endpoint}/token`, { json: {} });
+  expect(rotated.status).toBe(200);
+  expect(rotated.headers.get("cache-control")).toContain("no-store");
+  const { token } = (await rotated.json()) as { token: string };
+  expect(token).not.toEqual(made.token);
+  expect((await status()).identityVerifiedAt).toBeNull();
+  expect((await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" })).status).toBe(401);
+  await call(token, "get_identity");
+  expect((await status()).identityVerifiedAt).toBeString();
+  expect((await b(`${endpoint}/token`, { method: "DELETE" })).status).toBe(200);
+  expect((await status()).identityVerifiedAt).toBeNull();
+  expect((await mcp(t, token, { jsonrpc: "2.0", id: 1, method: "tools/list" })).status).toBe(401);
 });
 
 async function approvalFixture() {

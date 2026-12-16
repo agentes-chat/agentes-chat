@@ -8,6 +8,7 @@ import type {
   ChannelEvent,
   IssueColumn,
   MachineTask,
+  Member,
   MemoryUpdate,
   Message,
   RelayEvent,
@@ -580,7 +581,17 @@ export function RealtimeProvider({
       // unless the person turned that kind off (`alert`, ADR 0071 §8).
       if (isNotificationEvent(event) && event.type === "notification.upserted" && inDesktopApp()) {
         const agentName = (id: string) => qc.getQueryData<Agent[]>(keys.agents(orgId))?.find((a) => a.id === id)?.name;
-        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName, event, i18n.language);
+        const memberName = (id: string) =>
+          qc.getQueryData<Member[]>(keys.members(orgId))?.find((m) => m.userId === id)?.name;
+        const notice = desktopNotice(
+          tRef.current,
+          orgId,
+          event.notification,
+          agentName,
+          event,
+          i18n.language,
+          memberName,
+        );
         if (notice)
           void thisMac
             .notify(

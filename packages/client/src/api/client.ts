@@ -485,6 +485,12 @@ export interface OpenedWorkspace {
 }
 
 export interface T3Settings {
+  oauthChoices?: { value: string; label: string }[];
+  oauthCode?: string | null;
+  oauthVerifiedAt?: string | null;
+  integration?: "t3";
+  identityVerifiedAt?: string | null;
+  projectId?: string | null;
   state?: string;
   url?: string;
   authorize?: string;
@@ -497,6 +503,7 @@ export interface T3Settings {
   threads?: { value: string; label: string }[];
 }
 export type T3Action =
+  | { action: "reverse_oauth"; code: string | null }
   | { action: "status" | "disconnect" }
   | { action: "connect"; url: string }
   | { action: "list"; environmentId?: string; search?: string }
@@ -2950,7 +2957,7 @@ export interface ApiClient {
     createT3(
       orgId: string,
       input: { name: string; handle: string; scope: "personal" | "workspace" },
-    ): Promise<ExternalAgent>;
+    ): Promise<ExternalAgentWithToken>;
     t3(orgId: string, agentId: string, input: T3Action): Promise<T3Settings>;
     list(orgId: string): Promise<ExternalAgentsList>;
     create(orgId: string, input: ExternalAgentInput): Promise<ExternalAgentWithToken>;

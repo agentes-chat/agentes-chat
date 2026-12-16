@@ -119,42 +119,40 @@ jobs:
     if: needs.android.outputs.store_signed == 'true'
     runs-on: ubuntu-latest
     environment: release
+    concurrency: educup-play-testing
     steps:
-      - name: Check Play upload credentials
-        id: play
-        if: vars.EDUCUP_UPLOAD_PLAY_INTERNAL == 'true' || vars.EDUCUP_PLAY_CLOSED_TRACK != ''
+      - name: Require the signed EducUp OS testing bundle
         env:
-          CLOSED_TRACK: ${{ vars.EDUCUP_PLAY_CLOSED_TRACK }}
+          ENABLED: ${{ vars.EDUCUP_UPLOAD_PLAY_INTERNAL }}
+          PACKAGE: ${{ needs.android.outputs.package_name }}
           PLAY_JSON: ${{ secrets.EDUCUP_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          case "${CLOSED_TRACK,,}" in
-            production|beta|open) echo '::error::Only a closed test track is supported.'; exit 1 ;;
-          esac
-          if [[ -n "$PLAY_JSON" ]]; then
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
-          else
-            echo '::notice::Play service account absent; the AAB is available in the run artifacts.'
-          fi
-      - if: steps.play.outputs.ready == 'true'
+          set -euo pipefail
+          [[ "$ENABLED" == true && "$PACKAGE" == io.educup.os && -n "$PLAY_JSON" ]] || {
+            echo '::error::Expected the EducUp OS package and enabled Play testing credentials.'
+            exit 1
+          }
+      - name: Download the signed bundle
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: educup-android-aab
           path: bundle
-      - if: steps.play.outputs.ready == 'true'
-        id: mapping
+      - id: mapping
         run: |
           if [[ -f bundle/mapping.txt ]]; then
             echo 'file=bundle/mapping.txt' >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.play.outputs.ready == 'true'
+      - name: Publish internally and submit EducUp Team for review
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.EDUCUP_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: ${{ needs.android.outputs.package_name }}
           releaseFiles: bundle/*.aab
           mappingFile: ${{ steps.mapping.outputs.file }}
-          track: ${{ vars.EDUCUP_PLAY_CLOSED_TRACK || 'internal' }}
-          status: draft
+          # One Play edit. Never leave tracks empty (the action defaults to production).
+          tracks: 'internal,EducUp Team'
+          status: completed
+          changesNotSentForReview: 'false'
 
   publish:
     environment: release

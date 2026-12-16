@@ -4,7 +4,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 import { AgentAppearance, BrainKind } from "./schemas";
 
-const ReachMode = z.enum(["mentioned", "all", "some"]);
+const ReachMode = z.enum(["mentioned", "all", "some", "mention_only", "current_thread", "current_channel"]);
 
 const PersonalAgentSettings = z
   .object({

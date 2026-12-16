@@ -1,4 +1,4 @@
-import { type Message, messageEditFiles, useApi, useMessageHistory } from "@agenteschat/client";
+import { type Message, messageEditFiles, receiptGroups, useApi, useMessageHistory } from "@agenteschat/client";
 import { saveErrorText } from "@agenteschat/client/lib/errors";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
@@ -82,8 +82,9 @@ export function HistorySheet({ message, editing }: { message: Message; editing: 
       ) : history.data?.versions.length ? (
         history.data.versions.map((v) => (
           <View style={{ gap: 8 }} key={v.version}>
-            <Text variant="title">
-              {t("messageHistory.version")} · {time(v.version)}
+            <Text variant="title">{t("messageHistory.version")}</Text>
+            <Text variant="small" tone="muted">
+              {time(v.version)}
             </Text>
             {v.body !== null ? <Text>{v.body}</Text> : null}
             {v.attachments.length > 0 ? (
@@ -94,16 +95,16 @@ export function HistorySheet({ message, editing }: { message: Message; editing: 
             {v.readers.length === 0 ? (
               <Text tone="muted">{t("messageHistory.unknown")}</Text>
             ) : (
-              v.readers.map((r) => (
-                <View key={r.userId}>
-                  <Text>{r.name}</Text>
-                  <Text variant="small" tone="muted">
-                    {r.readAt
-                      ? `${t("messageHistory.read")} · ${time(r.readAt)}`
-                      : r.deliveredAt
-                        ? `${t("messageHistory.delivered")} · ${time(r.deliveredAt)}`
-                        : t("messageHistory.pending")}
+              receiptGroups(v.readers, v.version, i18n.language).map(({ status, rows }) => (
+                <View key={status} style={{ gap: 4, marginTop: 8 }}>
+                  <Text variant="small" tone="muted" accessibilityRole="header">
+                    {t(`messageHistory.${status}`)} · {rows.length}
                   </Text>
+                  <GroupedList>
+                    {rows.map((r) => (
+                      <GroupedRow key={r.userId} label={r.name} labelLines={0} value={r.time} figure />
+                    ))}
+                  </GroupedList>
                 </View>
               ))
             )}

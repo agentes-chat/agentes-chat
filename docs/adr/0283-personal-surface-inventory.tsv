@@ -1343,15 +1343,22 @@ event-type	voice.dropped	not-personal-reachable	source:643d54371042	Protocol nam
 event-type	wake	not-personal-reachable	source:643d54371042	Protocol name only. The payload is classified at each publisher site.
 event-type	wiki.page.updated	not-personal-reachable	source:643d54371042	Protocol name only. The payload is classified at each publisher site.
 mcp	external-agent.claim_approval	personal-safe	guard:claimApproval	The source must be a readable human message with current membership and permissions.
+mcp	external-agent.download_attachment	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.finish_approval	personal-safe	guard:finishApproval	Only the claiming agent can record the result.
-mcp	external-agent.get_identity	not-personal-reachable	source:30db44f2de77	Returns only the external credential’s own agent identity and last-posted time.
+mcp	external-agent.get_attachment	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.get_channel_info	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.get_identity	not-personal-reachable	source:cce4b0805d1c	Returns the credential’s own agent identity, capabilities and last-posted time. T3 verifies its own token or the exact OAuth family selected by the bridge owner. Follow-up capability requires a verified personal binding with write scope.
+mcp	external-agent.get_invocation_context	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.get_message	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_request_access	personal-safe	guard:getRequestAccess	The source must be a readable human message with current membership and permissions.
-mcp	external-agent.list_channels	personal-safe	guard:externalChannels	assertExternalMayWork and externalChannels selects only the agent’s memberships
+mcp	external-agent.list_attachments	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.list_channels	personal-safe	guard:externalChannels	assertExternalMayWork and externalChannels require membership. Personal T3 lists only explicit standing reach and the owner DM after connection verification.
 mcp	external-agent.post_message	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 mcp	external-agent.read_conversation	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.
 mcp	external-agent.read_inbox	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.
 mcp	external-agent.read_thread	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.
 mcp	external-agent.reply_to_message	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
+mcp	external-agent.search_messages	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.set_working	personal-safe	guard:replyTargetOf	Only a message the agent may read and answer (reply_to_message's own check) and that woke it; it says ids only.
 mcp	integration.list_channels	personal-safe	guard:appChannels	appChannels is called on this path.
 mcp	integration.post_message	personal-safe	test:integration-messages	Polling, posting and webhook regression checks the shared reply and private-card boundary.
@@ -1450,6 +1457,7 @@ model	packages/engine/src/dashboards/suggestions.ts#result/complete:1	personal-s
 model	packages/engine/src/endpoints.ts#connection/complete:1	not-personal-reachable	source:fb6a832715b9	An administrator tests an endpoint with a fixed diagnostic prompt, independent of any run.
 model	packages/engine/src/endpoints.ts#probe/complete:1	not-personal-reachable	source:67ce2a18fda7	An administrator's opt-in tests the endpoint's structured output with a fixed diagnostic prompt, independent of any run.
 model	packages/engine/src/executor.ts#embedEarly/embed:1	personal-safe	guard:checkModelSource	checkModelSource is called on this path.
+model	packages/engine/src/external-agents/context.ts#bytes/stream:1	personal-safe	guard:externalContextSql	The byte range of an attached file is read and rechecked under the same authorized invocation.
 model	packages/engine/src/file-pulls.ts#body/stream:1	not-personal-reachable	source:69011a7ce2ad	Reads a stored file stream for an authorized pull.
 model	packages/engine/src/follow-through.ts#answers/ask:1	personal-safe	guard:standingJudge	standingJudge checks run provenance and personal runs cannot schedule follow-ups
 model	packages/engine/src/gateway.ts#complete/streamWithinCap:1	personal-safe	guard:personalWorkspaceKey	personalWorkspaceKey is called on this path.

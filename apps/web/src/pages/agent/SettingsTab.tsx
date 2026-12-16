@@ -11,6 +11,7 @@ import { groupOf, NO_GROUP } from "@agenteschat/client/lib/agent-groups";
 import { ownerPatchOf, roleOfOwnerValue } from "@agenteschat/client/lib/agent-owner";
 import { audienceSummary, editorsSummary } from "@agenteschat/client/lib/audience";
 import { engineOfBrain } from "@agenteschat/client/lib/brain";
+import { conversationCopy } from "@agenteschat/client/lib/conversation-copy";
 import { modelUnpriced } from "@agenteschat/client/lib/endpoints";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatMonth, formatPercent, formatTokensShort, formatUsd } from "@agenteschat/client/lib/format";
@@ -73,9 +74,9 @@ import { withImageOf } from "@/lib/look";
 import { BLANK_LOOK, cleanHandle } from "@/lib/new-agent";
 import { useToast } from "@/lib/toast";
 import { BrakesCard } from "./BrakesCard";
+import { PersonalReachSlot } from "./ConversationAccess";
 import { CardHead, useAgentEdit, WasLine } from "./context";
 import { DataSharing } from "./DataSharing";
-import { PersonalReachSlot } from "./PersonalAgent";
 import { ReadOnlyNote, useVisibleChannels } from "./pieces";
 
 function ReplySetting() {
@@ -284,7 +285,7 @@ export function SettingsTab({
   onDelete: () => void;
   part?: "all" | "basic" | "advanced";
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const edition = useComputerEdition(org.id);
   const { agent, g, viewer, draft, set, can, changes, ownerLabel, openWork } = useAgentEdit();
@@ -345,6 +346,14 @@ export function SettingsTab({
                 </button>
               );
             })}
+            {part === "all" && ownPersonal && agent.reach && (
+              <a href="#agp-sec-reach" className="agp-subnav__item">
+                <span className="ac-iconline">
+                  <Icon name="lock" size={14} />
+                  {conversationCopy(i18n.language).title}
+                </span>
+              </a>
+            )}
             {personalAgent && !agent.external && (ownPersonal || admin) && (
               <a href="#agp-sec-sharing" className="agp-subnav__item">
                 <span className="ac-iconline">
@@ -478,7 +487,7 @@ export function SettingsTab({
 
           {part !== "basic" && !personalAgent && !agent.external && <BrakesCard />}
 
-          {personalAgent && <PersonalReachSlot agent={agent} />}
+          {part !== "advanced" && ownPersonal && <PersonalReachSlot agent={agent} />}
 
           {has("channels") && (
             <Section

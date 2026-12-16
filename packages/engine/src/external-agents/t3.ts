@@ -1,15 +1,166 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, isNull, schema } from "@agenteschat/db";
+import { and, type Database, eq, gt, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { z } from "zod";
+import { audienceSql } from "../audience";
 import { type McpSession, mcpSessionOver, tolerantMcpFetch } from "../connectors/mcp";
 import { openSecret, sealSecret, sha256 } from "../crypto";
 import { ForbiddenError, ValidationError } from "../errors";
 import { callbackFetch } from "../net-guard";
-import { type ExternalDeps, managedExternalAgent, requireChange } from "./manage";
+import { can, getMembership } from "../organizations";
+import { standingRefusal } from "../standing";
+import {
+  clearExternalToken,
+  type ExternalDeps,
+  managedExternalAgent,
+  managesExternalAgent,
+  requireChange,
+} from "./manage";
+import { type ExternalAgentPrincipal, tokenPrincipal } from "./principal";
+import { externalAccessMode } from "./reach";
+import { t3Choices, t3Proof } from "./t3-oauth";
+import { wakeById } from "./wakes";
 
-const { t3Bindings: b, externalAgents } = schema;
+export async function recordT3Identity(db: Database, p: ExternalAgentPrincipal) {
+  if (!p.t3 || p.grantId) return false;
+  const where = and(eq(externalAgents.orgId, p.orgId), eq(externalAgents.agentId, p.agentId));
+  const [row] = await db.select({ hash: externalAgents.tokenHash }).from(externalAgents).where(where);
+  if (!row?.hash || p.principal !== tokenPrincipal(p.agentId, row.hash)) return false;
+  const [verified] = await db
+    .update(externalAgents)
+    .set({ identityVerifiedAt: new Date() })
+    .where(and(where, eq(externalAgents.tokenHash, row.hash)))
+    .returning({ id: externalAgents.agentId });
+  return !!verified;
+}
+
+export async function verifiedT3Connection(db: Database, p: ExternalAgentPrincipal) {
+  if (!p.t3 || !p.scopes.includes("read")) return null;
+  const [row] = await db
+    .select({ binding: b, hash: externalAgents.tokenHash, agent: agents })
+    .from(b)
+    .innerJoin(externalAgents, eq(externalAgents.agentId, b.agentId))
+    .innerJoin(agents, and(eq(agents.id, b.agentId), eq(agents.orgId, b.orgId)))
+    .where(
+      and(
+        eq(b.orgId, p.orgId),
+        eq(b.agentId, p.agentId),
+        isNotNull(b.credential),
+        isNotNull(b.threadId),
+        isNotNull(b.projectId),
+        gt(b.expires, new Date()),
+        isNull(agents.archivedAt),
+        isNull(agents.deletedAt),
+        isNull(agents.adminHoldAt),
+        isNull(agents.operatorHoldAt),
+        p.grantId ? undefined : isNotNull(externalAgents.identityVerifiedAt),
+      ),
+    );
+  if (!row || (!p.grantId && (!row.hash || p.principal !== tokenPrincipal(p.agentId, row.hash)))) return null;
+  const { binding, agent } = row;
+  const manager = await getMembership(db, binding.owner, p.orgId, { fresh: true });
+  if (
+    !manager ||
+    !managesExternalAgent(agent, binding.owner, manager) ||
+    (await standingRefusal(db, p.orgId, p.agentId, { fresh: true }))
+  )
+    return null;
+  const personal = agent.scope === "personal";
+  if (personal && (agent.ownerUserId !== binding.owner || !binding.allowedUsers.includes(binding.owner))) return null;
+  const proof = await t3Proof(db, p, binding);
+  return proof ? { binding, proof, personal } : null;
+}
+
+export async function activeT3Access(db: Database, p: ExternalAgentPrincipal, requested?: string) {
+  const connection = await verifiedT3Connection(db, p);
+  if (!connection) return null;
+  const { binding, proof, personal } = connection;
+  const id = requested ?? binding.activeWake;
+  if (!id) return null;
+  const w = schema.externalAgentWakes;
+  const [wake] = await db
+    .select()
+    .from(w)
+    .where(and(eq(w.id, id), eq(w.orgId, p.orgId), eq(w.agentId, p.agentId), isNull(w.cancelledAt)));
+  if (!wake) return null;
+  const active =
+    binding.activeWake === id &&
+    ["sending", "running", "uncertain", "waiting"].includes(binding.state) &&
+    (binding.state !== "waiting" || !!binding.remoteRun);
+  // Only requests actually dispatched to this personal binding may outlive the bridge turn.
+  const previous = wake.contextSources?.t3Access;
+  // Before generation markers, a recorded read pinned the reverse connection.
+  const retained = wake.contextSources?.t3Generation
+    ? wake.contextSources.t3Generation === binding.generation
+    : !!previous;
+  if (!active && (!requested || !personal || !retained)) return null;
+  if (previous && (previous.principal !== proof.principal || previous.link !== proof.link)) return null;
+  return (await currentT3Source(db, binding, wake, !active)) ? { id, proof, binding, wake, active } : null;
+}
+export async function activeT3Wake(db: Database, p: ExternalAgentPrincipal) {
+  return (await activeT3Access(db, p))?.id ?? null;
+}
+
+const { t3Bindings: b, externalAgents, agents, channelMembers: members, messages } = schema;
 export type Binding = typeof b.$inferSelect;
+type Wake = typeof schema.externalAgentWakes.$inferSelect;
+export async function currentT3Source(db: Database, r: Binding, wake: Wake, followUp = false) {
+  const { orgId, agentId, owner } = r;
+  const view = (await wakeById(db, wake.id))?.view;
+  const user = view?.author.id;
+  if (!user || view.author.type !== "person" || !view.untrusted_snippet || !r.allowedUsers.includes(user)) return null;
+  if (await standingRefusal(db, orgId, agentId, { fresh: true })) return null;
+  const manager = await getMembership(db, owner, orgId, { fresh: true });
+  if (!manager || !(await getMembership(db, user, orgId, { fresh: true }))) return null;
+  const [row] = await db
+    .select({
+      agent: agents,
+      workspace: schema.organizations.name,
+      token: sql<boolean>`${schema.externalAgents.tokenHash} is not null`,
+      body: messages.body,
+      mentions: messages.mentionedAgentIds,
+    })
+    .from(agents)
+    .innerJoin(schema.organizations, eq(schema.organizations.id, agents.orgId))
+    .innerJoin(schema.externalAgents, eq(schema.externalAgents.agentId, agents.id))
+    .innerJoin(b, and(bindingWhere(r), eq(b.agentId, agents.id), followUp ? undefined : eq(b.activeWake, wake.id)))
+    .innerJoin(
+      messages,
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.id, wake.messageId),
+        eq(messages.channelId, wake.channelId),
+        eq(messages.authorUserId, user),
+        isNull(messages.editedAt),
+        isNull(messages.deletedAt),
+      ),
+    )
+    .innerJoin(members, and(eq(members.orgId, orgId), eq(members.channelId, wake.channelId), eq(members.userId, user)))
+    .where(
+      and(
+        eq(agents.orgId, orgId),
+        eq(agents.id, agentId),
+        eq(agents.external, true),
+        isNull(agents.deletedAt),
+        isNull(agents.archivedAt),
+        audienceSql("agents", sql`${user}::text`, { channelId: sql`${wake.channelId}::uuid` }),
+      ),
+    );
+  if (!row || !managesExternalAgent(row.agent, owner, manager)) return null;
+  const personal = row.agent.scope === "personal";
+  if (personal ? user !== owner || row.agent.ownerUserId !== owner : !can(manager, "manage_agents")) return null;
+  if (view.conversation_kind === "dm") {
+    if (wake.reason !== "dm") return null;
+  } else if (
+    wake.reason !== "mention" ||
+    !row.mentions.includes(agentId) ||
+    (!personal && !r.allowedChannels.includes(wake.channelId))
+  )
+    return null;
+  const access = await externalAccessMode(db, agentId, wake.id);
+  return access ? { ...row, view, access } : null;
+}
+
 export type T3Deps = ExternalDeps & {
   publicUrl: string;
   fetch?: typeof fetch;
@@ -19,6 +170,13 @@ export { T3_JOB } from "./t3-job";
 const id = z.string().min(1).max(256);
 export const t3Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }),
+  z.object({
+    action: z.literal("reverse_oauth"),
+    code: z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .nullable(),
+  }),
   z.object({ action: z.literal("connect"), url: z.string().max(512) }),
   z.object({ action: z.literal("disconnect") }),
   z.object({ action: z.literal("list"), environmentId: id.optional(), search: z.string().max(256).optional() }),
@@ -108,6 +266,7 @@ const links = z.object({
   links: z.array(z.object({ environmentId: id, label: z.string(), status: z.string(), access: z.string() })),
 });
 const thread = z.object({
+  projectId: id.nullish(),
   threadId: id,
   title: z.string(),
   relationshipToParent: z.string().nullish(),
@@ -123,17 +282,60 @@ export async function configureT3(
   input: z.infer<typeof t3Action>,
 ) {
   await requireChange(d.db, owner, orgId, agentId);
-  const { agent } = await managedExternalAgent(d.db, owner, orgId, agentId);
+  const { agent, row } = await managedExternalAgent(d.db, owner, orgId, agentId);
   const where = and(eq(b.orgId, orgId), eq(b.agentId, agentId));
   const [r] = await d.db.select().from(b).where(where);
   if (input.action === "disconnect") {
-    await d.db.delete(b).where(where);
+    await d.db.transaction(async (tx) => {
+      // A credential installed in the previous project must not follow a rebind.
+      if (!r) return;
+      const [external] = await tx
+        .select({ hint: externalAgents.tokenHint })
+        .from(externalAgents)
+        .where(eq(externalAgents.agentId, agentId))
+        .for("update");
+      const [detached] = await tx.delete(b).where(bindingWhere(r)).returning({ threadId: b.threadId });
+      if (detached?.threadId && external) {
+        if (external.hint) await clearExternalToken(tx, owner, orgId, agentId, external.hint);
+        await tx
+          .update(externalAgents)
+          .set({ template: "t3" })
+          .where(and(eq(externalAgents.agentId, agentId), isNull(externalAgents.template)));
+      }
+    });
     return { state: "disconnected" };
   }
-  if (r && r.owner !== owner) return { state: "managed" };
-  if (input.action === "status")
+  if (r && r.owner !== owner) return { state: "managed", integration: "t3" as const };
+  if (input.action === "reverse_oauth") {
+    if (!r?.threadId || !r.projectId || r.owner !== owner) throw invalid();
+    const code = input.code;
+    if (code && !(await t3Choices(d.db, r)).some((c) => c.value === code)) throw invalid();
+    const [updated] = await d.db
+      .update(b)
+      .set({ reverseOAuth: code ? { code, link: crypto.randomUUID(), verifiedAt: null } : null })
+      .where(bindingWhere(r))
+      .returning({ state: b.state });
+    if (!updated) throw invalid();
+    return { state: updated.state };
+  }
+  if (input.action === "status") {
+    const oauthChoices = r ? await t3Choices(d.db, r) : [];
+    const selected = r?.reverseOAuth;
+    const oauth = selected && oauthChoices.some((c) => c.value === selected.code) ? selected : null;
+    const verified =
+      row.template === "t3" || r
+        ? {
+            integration: "t3" as const,
+            identityVerifiedAt: row.tokenHash ? (row.identityVerifiedAt?.toISOString() ?? null) : null,
+          }
+        : {};
     return r
       ? {
+          ...verified,
+          oauthChoices,
+          oauthCode: oauth?.code ?? null,
+          oauthVerifiedAt: oauth?.verifiedAt ?? null,
+          projectId: r.projectId,
           state: r.expires && r.expires.getTime() <= Date.now() ? "expired" : r.state,
           url: `${r.origin}/mcp`,
           environmentId: r.environmentId,
@@ -142,7 +344,8 @@ export async function configureT3(
           channels: r.allowedChannels,
           expires: r.expires?.toISOString(),
         }
-      : { state: "disconnected" };
+      : { state: "disconnected", ...verified };
+  }
   if (input.action === "connect") {
     const origin = t3Origin(input.url);
     if (r && r.origin !== origin) throw invalid();
@@ -233,6 +436,7 @@ export async function configureT3(
         .set({
           environmentId: target.environmentId ?? "",
           threadId: t.threadId,
+          projectId: t.projectId ?? null,
           cursor: a.wakeSeq,
           allowedUsers: agent.scope === "personal" ? [owner] : input.users,
           allowedChannels: agent.scope === "personal" ? [] : input.channels,

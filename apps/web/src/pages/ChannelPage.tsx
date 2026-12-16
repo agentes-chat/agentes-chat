@@ -480,6 +480,7 @@ import { PushAskContext, PushAskInline, usePushAsk } from "@/components/WebPush"
 import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark, WorkingStack } from "@/components/WorkingLine";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
+import { useChatPaste } from "@/hooks/useChatPaste";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
 import { useDirectory } from "@/hooks/useDirectory";
 import { draftThumbnail, type PendingFile, useFileDraft } from "@/hooks/useFileDraft";
@@ -2682,6 +2683,12 @@ function ChannelView({
   const column = useRef<HTMLDivElement>(null);
   const addFilesNow = useRef(addFiles);
   addFilesNow.current = addFiles;
+  const pasteMissing = useChatPaste(
+    canAttach && !away && desktopPlatform() === "linux"
+      ? JSON.stringify([me.user.id, org.id, channel.id, screenThread])
+      : null,
+    addFilesNow,
+  );
   // A picture pasted after a click in the history (focus on the page, not the box) still joins the draft. The
   // composer's own paste runs first and takes its files.
   useEffect(() => {
@@ -2691,13 +2698,18 @@ function ChannelView({
       if (e.defaultPrevented || !(target instanceof Element) || inTextField(target)) return;
       if (target !== document.body && !column.current?.contains(target)) return;
       const pasted = pastedFiles(e.clipboardData);
-      if (pasted.length === 0) return;
+      if (pasted.length === 0) {
+        // The open thread owns a native paste with no more specific target.
+        if (target === document.body && panel) return;
+        if (pasteMissing(e)) e.preventDefault();
+        return;
+      }
       e.preventDefault();
       addFilesNow.current(pasted);
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
-  }, [canAttach]);
+  }, [canAttach, pasteMissing, panel]);
   // A draft past the length limit goes as a text file instead, which agents open like any other.
   const draftAsFile = () => {
     addFiles([new File([draft.get()], t("channel.tooLong.fileName"), { type: "text/plain" })]);
@@ -3745,6 +3757,7 @@ function ChannelView({
                                     : undefined
                                 }
                                 onFiles={canAttach ? addFiles : undefined}
+                                onPasteMissingFiles={pasteMissing}
                                 canSendEmpty={attached.length > 0}
                                 format={formatLabels}
                                 emoji={mediaTabs ? { ...emojiLabels, button: mediaTabs.button } : emojiLabels}

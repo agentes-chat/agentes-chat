@@ -236,6 +236,19 @@ describe("the desktop app's notifications", () => {
       ...over,
     }) as AppNotification;
 
+  test("names the sender and channel without leaking a thread label or changing a DM into a channel", () => {
+    const actors = [{ type: "user" as const, id: "ana" }];
+    const source = { channelName: "support", threadId: "t1", label: "Private title" };
+    const notice = desktopNotice(t, "o1", n({ actors, source }), undefined, {}, "en", () => "Ana\nRosa");
+    expect(notice?.title).toBe("Ana Rosa · #support · Thread · You were mentioned");
+    expect(desktopNotice(t, "o1", n({ actors, source: { threadId: "t1", label: "Private title" } }))?.title).toBe(
+      "Thread · You were mentioned",
+    );
+    const dm = n({ kind: "dm", actors: [{ type: "agent", id: "a" }], source: { dmId: "d1" } });
+    expect(desktopNotice(t, "o1", dm, () => "Dev")?.title).toBe("Dev · New direct message");
+    expect(desktopNotice(t, "o1", dm, () => "Dev", { alert: false })).toBeNull();
+  });
+
   test("its click opens the message itself, where the inbox would open it", () => {
     const fromAgent = { actors: [{ type: "agent" as const, id: "ag_lodi" }] };
     expect(

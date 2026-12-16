@@ -1,0 +1,1 @@
+ALTER TABLE "t3_bindings" ADD COLUMN "reverse_o_auth" jsonb;

@@ -33,7 +33,7 @@ import { copyText } from "../../shared/parts";
 import { ErrorLine, HandleInput } from "../HandleInput";
 import { Field } from "./Fields";
 import { httpsAddress } from "./logic";
-import { T3Connection } from "./T3Connection";
+import { T3Connection, T3Guide } from "./T3Connection";
 
 const providers = ["chatgpt", "grok", "t3", "other"] as const;
 type Provider = (typeof providers)[number];
@@ -127,7 +127,9 @@ function Registration({
     [key, setKey] = useState("");
   const [scope, setScope] = useState<"personal" | "workspace" | null>(personal ? "personal" : null);
   const [byUrl, setByUrl] = useState(true);
-  const [made, setMade] = useState<{ id: string; token?: string; handle?: string } | null>(null);
+  const [made, setMade] = useState<{ id: string; token?: string; issuedAt?: string | null; handle?: string } | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const handle = typed ?? handleForName(name);
@@ -182,7 +184,12 @@ function Registration({
       const input = { name: name.trim(), handle, scope };
       if (provider === "t3") {
         const result = await api.externalAgents.createT3(orgId, input);
-        setMade({ id: result.agent.id });
+        setMade({
+          id: result.externalAgent.agent.id,
+          issuedAt: result.externalAgent.tokenCreatedAt,
+          token: result.token,
+          handle: result.externalAgent.agent.handle,
+        });
       } else {
         const result = await api.externalAgents.create(orgId, {
           ...input,
@@ -218,7 +225,11 @@ function Registration({
       {made ? (
         <>
           {provider === "t3" ? (
-            <T3Connection id={made.id} />
+            <T3Connection
+              id={made.id}
+              shared={scope === "workspace"}
+              initial={made.token ? { value: made.token, at: made.issuedAt } : undefined}
+            />
           ) : (
             <>
               <GroupedHeader>{t("externalAgents.server")}</GroupedHeader>
@@ -255,6 +266,7 @@ function Registration({
             <GroupedRow label={t("mobile.agentHubMobile.provider")} value={title} onPress={back} chevron />
           </GroupedList>
           <GroupedFooter>{t(`mobile.agentHubMobile.${provider}Hint`)}</GroupedFooter>
+          {provider === "t3" && <T3Guide handle={handle} url={setup.mcpUrl} />}
           {provider === "other" && (
             <GroupedList>
               {[true, false].map((v) => (
