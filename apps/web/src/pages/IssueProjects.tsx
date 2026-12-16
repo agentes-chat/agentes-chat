@@ -10,6 +10,7 @@ import {
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   Button,
+  Checkbox,
   ColorDot,
   Dialog,
   DialogBody,
@@ -20,8 +21,10 @@ import {
   type FilterOption,
   Input,
   Locked,
+  Radio,
+  RadioGroup,
 } from "@agenteschat/ui";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFilterCopy } from "@/components/filters";
 import { useOrg } from "@/components/org-context";
@@ -252,6 +255,7 @@ export function useProjectOptions(current: IssueProjectRef | null | undefined, m
 function ProjectTitles({ orgId, projectId }: { orgId: string; projectId: string }) {
   const { t } = useTranslation();
   const sync = useProjectTitles(orgId, projectId);
+  const prefix = useId();
   return (
     <details>
       <summary>GitHub Projects</summary>
@@ -261,27 +265,18 @@ function ProjectTitles({ orgId, projectId }: { orgId: string; projectId: string 
           <Input value={f.value} disabled={sync.busy} onChange={(e) => f.change(e.target.value)} />
         </Field>
       ))}
-      {(["once", "inbound", "two-way"] as const).map((m) => (
-        <label key={m} style={{ display: "block" }}>
-          <input
-            type="radio"
-            name="sync-mode"
-            disabled={sync.busy}
-            checked={m === sync.mode}
-            onChange={() => sync.choose(m)}
-          />
-          {t(`githubApp.syncTitles.${m}`)}
-        </label>
-      ))}
+      <RadioGroup aria-label={t("githubApp.syncTitles.hint")} value={sync.mode} onValueChange={sync.choose}>
+        {(["once", "inbound", "two-way"] as const).map((m) => (
+          <label key={m} htmlFor={`${prefix}-${m}`} style={{ display: "block" }}>
+            <Radio id={`${prefix}-${m}`} value={m} disabled={sync.busy} />
+            {t(`githubApp.syncTitles.${m}`)}
+          </label>
+        ))}
+      </RadioGroup>
       {sync.titles && <p style={{ whiteSpace: "pre-line" }}>{sync.titles.join("\n")}</p>}
       {sync.titles && sync.mode === "two-way" && (
-        <label>
-          <input
-            type="checkbox"
-            checked={sync.consent}
-            disabled={sync.busy}
-            onChange={(e) => sync.allow(e.target.checked)}
-          />
+        <label htmlFor={prefix}>
+          <Checkbox id={prefix} checked={sync.consent} disabled={sync.busy} onCheckedChange={sync.allow} />
           {t("githubApp.syncTitles.consent")}
         </label>
       )}
