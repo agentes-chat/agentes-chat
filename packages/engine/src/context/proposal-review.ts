@@ -3,6 +3,7 @@ import { and, asc, type Database, eq, inArray, schema } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { type AppLocale, appLocale, localeInfo } from "@agenteschat/i18n/locale";
 import { modelInfo } from "@agenteschat/providers";
+import { accessLevelNote } from "../access";
 import type { AgentDeletionDeps } from "../agent-deletion";
 import { getAgent } from "../agents";
 import { agentKeeperIds } from "../audience";
@@ -375,7 +376,27 @@ export function settingWords(l: SettingLine, n: SettingNames): string {
         v === null || v === undefined ? "nobody" : (n.agent(v) ?? l.label?.[at] ?? "another agent");
       return `Who it reports to: ${lead(l.from, "from")} → ${lead(l.to, "to")}`;
     }
+    case "handle":
+      return `Its handle: @${text(l.from, "none")} → @${text(l.to, "none")}`;
+    case "owner_role": {
+      const who = (v: unknown, at: "from" | "to") => {
+        const o = (v ?? {}) as { userId?: string | null; roleId?: string | null };
+        return o.roleId
+          ? `the role ${l.label?.[at] ?? "a role"}`
+          : o.userId
+            ? (n.person(o.userId) ?? "a person")
+            : "nobody";
+      };
+      return `Who is responsible for it: ${who(l.from, "from")} → ${who(l.to, "to")}`;
+    }
+    case "editors":
+      return `Who may edit it besides its owner: ${l.label?.to || "only its owner and who manages agents"}`;
+    case "media_replies":
+      return `Stickers and GIFs after a light reply: ${l.to === true ? "on" : "off"}`;
+    case "learns_skills":
+      return `Learns skills on its own: ${l.to === true ? "on" : "off"}`;
     case "archive":
+      if (l.to === false) return "Bring it back from the archive: it works again";
       return "Archive it: it stops working, and can be brought back";
     case "delete":
       return "Delete it for good";
@@ -432,7 +453,7 @@ function changeBlock(
       ),
     ];
   } else if (p.target === "agent_access") {
-    body = (p.access ?? []).map((l) => `${l.on ? "Turn on" : "Turn off"}: ${l.label}`);
+    body = (p.access ?? []).map((l) => `${l.on ? "Turn on" : "Turn off"}: ${l.label}${accessLevelNote(l)}`);
   } else if (p.target === "agent_settings") {
     body = (p.settings ?? []).map((l) => settingWords(l, read.names));
   } else if (p.target === "agent_role") {
