@@ -2079,15 +2079,8 @@ async function routineContext(
             ),
           )
           .orderBy(approvals.createdAt),
-    // What its script handed over, or the invitation to write one (ADR 0317).
-    scriptContext(db, {
-      orgId: run.orgId,
-      agentId: run.agentId,
-      runId: run.id,
-      brief,
-      ranBefore: Boolean(last && (last.agentId === null || last.agentId === run.agentId)),
-      now,
-    }).catch(() => ""),
+    // What its script handed over or failed (ADR 0317); the question whether to write one comes after the work.
+    scriptContext(db, { orgId: run.orgId, runId: run.id, brief }).catch(() => ""),
   ]);
   const listed = (status: "approved" | "other") =>
     prepared

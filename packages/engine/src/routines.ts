@@ -2095,6 +2095,12 @@ export async function updateRoutine(
       reason: row.agentId !== current.agentId ? "agent_changed" : "edited",
       byUserId: actorId,
     });
+    // New work, or another agent: its next firing may ask for a script again, whatever an earlier one answered.
+    if (row.scriptAskedAt)
+      await db
+        .update(routines)
+        .set({ scriptAskedAt: null })
+        .where(and(eq(routines.id, row.id), eq(routines.orgId, orgId)));
   }
   // What was approved ahead covered its next run at that time, for that agent: a run moved or gone (paused: a
   // one-off resumed never fires again) or another agent needs a new approval.

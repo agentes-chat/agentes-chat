@@ -391,6 +391,7 @@ import { seatState } from "./right-hand-seats";
 import { routineBriefOf } from "./routine-brief";
 import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingForPlan } from "./routine-firing";
 import { closeRoutineRun, type RoutineRunEnd, recordRoutineReportMessage, routineFailureEnd } from "./routine-ledger";
+import { scriptAsk } from "./routine-scripts/context";
 import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
 import {
   ACTIVE_RUN_STATUSES,
@@ -842,6 +843,11 @@ export interface Transcript {
   continuation?: ContinuationState;
   /** A routine run's record of the turns before a continue: its ledger and report keep what they found. */
   routineRecord?: string;
+  /**
+   * Its firing's work done, it was asked whether to write the routine's script (`scriptAsk`, ADR 0317): its firing
+   * ends with `routineRecord`, whatever this last turn says or however it ends.
+   */
+  scriptAsked?: boolean;
   /** Tool calls the run made so far, every brain and turn (the controller's progress check reads it). */
   executedCalls?: number;
   /** A computer brain's own tool calls (not ours through the bridge), as the judge reads them (`callLine`): the last 20. */
@@ -1227,6 +1233,9 @@ export function interruptedTurnPrompt(
 
 /** How many model calls before the cap a run is told to wrap up (ADR 0053 §10). */
 export const WRAP_UP_TURNS = 2;
+
+/** Model calls a routine run must have left under its cap to be asked for its script (a proposal, a fix, a word). */
+const SCRIPT_ASK_TURNS = 4;
 
 /** How many times a run at its cap goes on by itself while it still gets somewhere, each with a fresh count. */
 export const AUTO_CONTINUES = 2;
@@ -2061,7 +2070,19 @@ async function executeRunInner(
   let endWithHeld: (() => Promise<void>) | null = null;
   let postCutReply: (() => Promise<void>) | null = null;
   /** `ledger`: the routine run's coded reason when the run error's own code isn't the right one. */
+  /**
+   * Asked about its routine's script once its firing's work was done (`Transcript.scriptAsked`, ADR 0317): what would
+   * fail the run or make it wait (a model error, its step cap, its plan's limit, an outage, its computer gone) ends it
+   * with the firing's record instead. An archived agent and a workspace's standing still fail it. True when it ended.
+   */
+  const endScriptAnswer = async (reason?: string) => {
+    if (!run.background || !transcript?.scriptAsked) return false;
+    if (reason !== undefined && (reason === "agent_archived" || standingErrorDetail(reason))) return false;
+    await finishBackground(transcript.routineRecord ?? "");
+    return true;
+  };
   const fail = async (reason: string, ledger?: { code: string; detail?: string }, model?: string) => {
+    if (await endScriptAnswer(reason)) return;
     // A reply its output limit cut whose next call failed: what it wrote so far goes out, then the failure shows.
     if (postCutReply && transcript?.cutReply?.trim() && reason !== "agent_archived" && !standingErrorDetail(reason))
       await postCutReply();
@@ -3451,6 +3472,7 @@ async function executeRunInner(
    * reported (`reportRunFailure`). False when it can't park anymore.
    */
   const parkOutage = async (error: unknown, line?: string): Promise<boolean> => {
+    if (await endScriptAnswer()) return true;
     const t = transcript as Transcript;
     const message = error instanceof Error ? error.message : String(error);
     const since = t.outage?.since ?? Date.now();
@@ -5384,6 +5406,7 @@ async function executeRunInner(
     early: boolean,
     recoveringNow = false,
   ) => {
+    if (await endScriptAnswer()) return;
     await deferred;
     const t = transcript as Transcript;
     const prev = t.interruptedTurn;
@@ -5551,6 +5574,7 @@ async function executeRunInner(
     /** How many accounts of the order are all at their limit (`nextAccountPlan`), when more than this one. */
     chain?: number;
   }) => {
+    if (await endScriptAnswer()) return;
     await deferred;
     const t = transcript as Transcript;
     const now = Date.now();
@@ -7475,6 +7499,8 @@ async function executeRunInner(
       const wantsQuiet = endsWithSentinel(turnText);
       if (run.background) {
         const record = wantsQuiet ? "" : said;
+        // Its answer about the routine's script (ADR 0317): the firing ends with the record it had, nothing judged.
+        if (transcript.scriptAsked) return finishBackground(transcript.routineRecord ?? "");
         // Found stuck twice, it ended as told: the routine run failed all the same (a hand-off already made stays
         // `reported`), so a routine that goes in circles on every firing is heard of and paused like any failing one.
         if (transcript.stuck?.endAt !== undefined)
@@ -7575,6 +7601,25 @@ async function executeRunInner(
           appendUserText(transcript, nudge);
           if (plan.kind !== "model") nextPrompt = nudge;
           await saveTranscript(db, transcript);
+          continue;
+        }
+        // Its firing's work done, a routine a script could do asks it once whether to write one (ADR 0317 §1), in the
+        // same session: the work is fresh and the question is the only thing left. Never past its step cap.
+        const ask =
+          decision.rule !== "turn_cap" && run.turns + SCRIPT_ASK_TURNS < maxTurns && !ctx.confidential
+            ? await scriptAsk(db, {
+                orgId: run.orgId,
+                agentId: run.agentId,
+                brief: routineBriefOf(triggerMessage?.meta),
+              }).catch(() => null)
+            : null;
+        if (ask) {
+          transcript.routineRecord = kept;
+          transcript.scriptAsked = true;
+          appendUserText(transcript, ask);
+          if (plan.kind !== "model") nextPrompt = ask;
+          await saveTranscript(db, transcript);
+          later(() => addRunStep(db, run, "context", { scriptAsked: true }));
           continue;
         }
         return finishBackground(kept);

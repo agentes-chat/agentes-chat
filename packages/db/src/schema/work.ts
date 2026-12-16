@@ -257,6 +257,8 @@ export const routines = pgTable(
     pausedReason: text(),
     /** Failed runs in a row since its last good one: after a few it pauses itself. */
     failuresInRow: integer().notNull().default(0),
+    /** When its agent was last asked to write its script (ADR 0317): not again for a while; an edit of its work clears it. */
+    scriptAskedAt: timestamp({ withTimezone: true }),
     nextRunAt: timestamp({ withTimezone: true }),
     lastRunAt: timestamp({ withTimezone: true }),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
