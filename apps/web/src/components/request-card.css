@@ -474,6 +474,37 @@ html:not([data-pointer]) .rq__more:focus-visible {
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
+/* A decided run's requests, listed in its well: each one's why, "Detalhes" at its first line's end, hairlines between. */
+.rq__runs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rq__run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) 0;
+}
+.rq__run + .rq__run {
+  border-top: 1px solid var(--line);
+}
+.rq__run-why {
+  font-size: var(--text-md);
+  line-height: 20px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.rq__run > .rq__more {
+  height: 20px;
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+.rq__run > .rq__details {
+  grid-column: 1 / -1;
+}
 /* Opening an approval reveals the full reason in place. */
 .rq[data-ask-kind="approval"][data-open] > .rq__why {
   display: block;

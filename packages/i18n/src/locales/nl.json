@@ -5815,6 +5815,8 @@
     "group": "Goedkeuringsverzoek",
     "groupDone": "Goedkeuring gegeven",
     "groupRefused": "Verzoek geweigerd",
+    "runSeeAll_one": "Bekijk het verzoek",
+    "runSeeAll_other": "Bekijk de {{count}} verzoeken",
     "groupExpired": "Verzoek verlopen",
     "groupCanceled": "Verzoek geannuleerd",
     "approvedBy": "Goedgekeurd door {{name}} · {{when}}",

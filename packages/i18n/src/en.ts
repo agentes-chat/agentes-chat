@@ -6591,6 +6591,9 @@ export const en = {
     group: "Approval request",
     groupDone: "Approval done",
     groupRefused: "Request refused",
+    /** The chevron that lists the requests of a decided run ("6 × Dismiss alert"). */
+    runSeeAll_one: "See the request",
+    runSeeAll_other: "See the {{count}} requests",
     groupExpired: "Request expired",
     groupCanceled: "Request canceled",
     approvedBy: "Approved by {{name}} · {{when}}",
