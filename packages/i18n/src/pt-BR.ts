@@ -6649,6 +6649,7 @@ export const ptBR = {
       runFailedManyAny_one: "<b>{{count}} agente</b> não conseguiu continuar",
       runFailedManyAny_other: "<b>{{count}} agentes</b> não conseguiram continuar",
       routinePaused: "Uma rotina de <b>{{name}}</b> foi pausada",
+      routineScript: "Uma rotina de <b>{{name}}</b> agora roda como script, sem IA",
       routineStalled: "<b>{{name}}</b> espera o computador para rodar uma rotina",
       agentUnreached: "Uma rotina não conseguiu chamar <b>{{name}}</b>",
       browserProfileRequest: "<b>{{name}}</b> pede mais um perfil do navegador para <b>{{agent}}</b>",
@@ -10861,6 +10862,41 @@ export const ptBR = {
       "Ela para de rodar e sai da lista, e a execução em andamento também para. As execuções passadas continuam no histórico.",
     detailsHidden:
       "Só quem criou, o dono do agente, quem pode editar o agente, admins e quem está na conversa veem isto.",
+    script: {
+      title: "Script",
+      hint: "Código que o agente escreveu para fazer esta rotina sem IA. Ele assume depois de bater com o agente {{needed}} vezes seguidas e devolve qualquer execução que não consiga decidir.",
+      shadowTitle: "Testando um script",
+      shadowLine:
+        "{{name}} escreveu um script para rodar esta rotina sem IA: {{agreed}} de {{needed}} execuções bateram até agora",
+      activeTitle: "Roda como script",
+      activeLine: "Sem IA desde {{date}}: fez {{finished}} sozinho e passou {{escalated}} a {{name}}",
+      retiredTitle: "De volta com {{name}}",
+      retired: {
+        failing: "O script falhou, então parou",
+        disagreed: "O script não terminou uma execução como {{name}}, então parou",
+        edited: "A rotina mudou, então o script parou",
+        agent_changed: "A rotina mudou de agente, então o script parou",
+        replaced: "Um script mais novo tomou o lugar dele",
+        undone: "Alguém devolveu a rotina ao agente",
+        other: "O script parou",
+      },
+      run: {
+        alone: "Feita pelo script, sem IA",
+        failed: "O script falhou e o agente fez",
+        handed: "O script passou ao agente",
+        agreed: "O script rodou junto com o agente e bateu",
+        disagreed: "O script rodou junto com o agente e não bateu",
+        tested: "O script rodou junto com o agente",
+        testFailed: "O script falhou junto com o agente",
+      },
+      see: "Ver o script",
+      codeTitle: "Script de “{{name}}”",
+      reads: "Lê: {{tools}}",
+      undo: "Voltar ao agente",
+      undoTitle: "Devolver “{{name}}” ao agente?",
+      undoBody: "{{agent}} volta a fazer todas as execuções, com IA, e não escreve script por 30 dias.",
+      undone: "A rotina voltou para o agente.",
+    },
   },
   missions: {
     chip: "Missão · {{done}} de {{count}}",
@@ -20355,6 +20391,7 @@ export const ptBR = {
     change: {
       mergedWithoutAsking: "Fez o merge em {{repo}} sem perguntar",
       accentChanged: "Mudou a cor de destaque do workspace",
+      routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
       approval: {
         approved: "Aprovou um pedido",

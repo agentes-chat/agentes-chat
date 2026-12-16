@@ -6929,6 +6929,8 @@ export const en = {
       runFailedManyAny_one: "<b>{{count}} agent</b> couldn't go on",
       runFailedManyAny_other: "<b>{{count}} agents</b> couldn't go on",
       routinePaused: "A routine of <b>{{name}}</b> was paused",
+      /** A routine's script took over its runs (ADR 0311). `name`: its agent. */
+      routineScript: "A routine of <b>{{name}}</b> now runs as a script, without AI",
       routineStalled: "<b>{{name}}</b> is waiting for the computer to run a routine",
       agentUnreached: "A routine couldn't call <b>{{name}}</b>",
       browserProfileRequest: "<b>{{name}}</b> asks for one more browser profile for <b>{{agent}}</b>",
@@ -11108,6 +11110,54 @@ export const en = {
       "It stops running and leaves the list, and the run in progress stops too. Past runs stay in the history.",
     detailsHidden:
       "Only its creator, the agent's owner, whoever can edit the agent, admins and the people in the conversation see this.",
+    /**
+     * A routine's script (ADR 0311): code its agent wrote that does the routine's runs without AI, proved first
+     * beside the agent. On the routine's panel, on its runs, and in the dialog that shows its code. `name`: the agent,
+     * unless said otherwise.
+     */
+    script: {
+      title: "Script",
+      /** Behind the ⓘ beside `title`. `needed`: the matches in a row it takes to take over (3). */
+      hint: "Code its agent wrote to do this routine without AI. It takes over once it matched the agent {{needed}} times in a row, and hands back any run it can't decide.",
+      shadowTitle: "Testing a script",
+      /** `agreed` of `needed` runs where the script ended as the agent did. */
+      shadowLine: "{{name}} wrote it to do this routine without AI: {{agreed}} of {{needed}} runs matched so far",
+      activeTitle: "Runs as a script",
+      /** `date`: when it took over. `finished`: runs it did alone. `escalated`: the ones it handed to the agent. */
+      activeLine: "Without AI since {{date}}: did {{finished}} alone and handed {{escalated}} to {{name}}",
+      /** A script that stopped in the last 7 days. */
+      retiredTitle: "Back with {{name}}",
+      /** Why it stopped, under `retiredTitle`. */
+      retired: {
+        failing: "Its script failed, so it stopped",
+        disagreed: "Its script didn't end a run as {{name}} did, so it stopped",
+        edited: "The routine changed, so its script stopped",
+        agent_changed: "The routine changed agent, so its script stopped",
+        replaced: "A newer script took its place",
+        undone: "Someone sent it back to its agent",
+        other: "Its script stopped",
+      },
+      /** What a run's script did, on the run in the routine's history. */
+      run: {
+        alone: "Done by its script, without AI",
+        failed: "Its script failed, and the agent did it",
+        handed: "Its script handed it to the agent",
+        agreed: "Its script ran beside the agent and matched",
+        disagreed: "Its script ran beside the agent and didn't match",
+        tested: "Its script ran beside the agent",
+        testFailed: "Its script failed beside the agent",
+      },
+      see: "See the script",
+      /** The dialog with its code. `name`: the routine. */
+      codeTitle: "Script of “{{name}}”",
+      /** The reads its code names, by their tool names. */
+      reads: "Reads: {{tools}}",
+      undo: "Back to the agent",
+      /** `name`: the routine. `agent`: its agent. */
+      undoTitle: "Send “{{name}}” back to its agent?",
+      undoBody: "{{agent}} does every run again, with AI, and writes no script for 30 days.",
+      undone: "The routine is back with its agent.",
+    },
   },
   missions: {
     chip: "Mission · {{done}} of {{count}}",
@@ -20835,6 +20885,8 @@ export const en = {
     change: {
       mergedWithoutAsking: "Merged in {{repo}} without asking",
       accentChanged: "Changed the workspace's accent color",
+      /** A person retired a routine's script, giving the routine back to its agent (ADR 0311). */
+      routineScriptUndone: "Sent a routine back to its agent",
       pattern: "{{verb}} {{area}}",
       approval: {
         approved: "Approved a request",

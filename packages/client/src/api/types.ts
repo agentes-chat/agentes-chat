@@ -5527,6 +5527,49 @@ export interface Routine {
    * (its schedule and instructions are changed there). Absent for any other routine and from older servers.
    */
   widget?: { id: string; dashboardId: string; title: string } | null;
+  /**
+   * Its script (ADR 0311): written and proved by its agent, it does the scheduled runs with no AI. Null without one;
+   * absent from older servers.
+   */
+  script?: RoutineScript | null;
+}
+
+/** Why a routine's script was retired; an unknown code reads as a plain retirement. */
+export type RoutineScriptRetired = "failing" | "disagreed" | "edited" | "agent_changed" | "replaced" | "undone";
+
+/** A routine's script (ADR 0311), as its page shows it. */
+export interface RoutineScript {
+  id: string;
+  /** `shadow`: tested beside the agent; `active`: does the scheduled runs; `retired`: runs no more (shown a week). */
+  status: "shadow" | "active" | "retired";
+  /** What it does, in its agent's words; null when you may not read the routine's prompt. */
+  summary: string | null;
+  /** Runs it matched the agent on while tested, of `needed`. */
+  agreements: number;
+  needed: number;
+  /** While active: runs it did alone, and runs it passed to the agent. */
+  finished: number;
+  escalated: number;
+  createdAt: string;
+  promotedAt: string | null;
+  lastRunAt: string | null;
+  /** Why and when it went back to the agent, and who sent it back when a person did. */
+  retired: { reason: RoutineScriptRetired | (string & {}); at: string; byUserId: string | null } | null;
+}
+
+/** The script with its code, for who reads the routine's prompt. */
+export interface RoutineScriptDetail extends RoutineScript {
+  code: string;
+  /** The reads its code names: the only tools it may call. */
+  tools: string[];
+}
+
+/** What a run's script did: alone or passed to the agent (`active`), or tested beside the agent. */
+export interface RoutineRunScript {
+  mode: "shadow" | "recheck" | "active";
+  outcome: "report" | "silent" | "escalate" | "error";
+  /** Tested: whether it matched what the agent did. */
+  verdict?: "agreed" | "disagreed";
 }
 
 /** An action prepared ahead for one of a routine's runs (`schedule_action`): its approval, in short. */
@@ -5582,6 +5625,8 @@ export interface RoutineRun {
   approvalId?: string | null;
   /** A webhook routine's run: how many calls it carried (`routines.runCalls` reads them, for who manages it). */
   calls?: number;
+  /** What its script did (ADR 0311); absent when it has none. */
+  script?: RoutineRunScript;
   finishedAt: string | null;
 }
 
@@ -8419,6 +8464,7 @@ export type NotificationKind =
   | "run_failed"
   /** The server paused a routine (`latest.reason`: its coded `pausedReason`). Opens it in Rotinas. */
   | "routine_paused"
+  | "routine_script"
   /** A routine waits for its computer (once per outage; `source.machineId`). Opens it in Rotinas. */
   | "routine_stalled"
   /**

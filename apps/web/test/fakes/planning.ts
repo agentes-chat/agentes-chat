@@ -212,6 +212,16 @@ const defaultColumns = (): IssueColumn[] =>
 const boardOrder = (cols: IssueColumn[]) =>
   [...cols].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage) || a.position - b.position);
 
+/** A routine's script as the fake keeps it (ADR 0311): the code its agent wrote, for every routine that has one. */
+export const FAKE_ROUTINE_SCRIPT = `export default async function ({ tools, state, report, silent }) {
+  const page = await tools.web_fetch({ url: "https://loja.example.com/pro" });
+  const price = /R\\$ ([\\d.,]+)/.exec(page.text)?.[1];
+  const before = state.price;
+  state.price = price;
+  if (price === before) return silent("Ainda R$ " + price);
+  return report("O plano Pro agora custa R$ " + price + ".");
+}`;
+
 interface Store {
   issues: Issue[];
   columns: IssueColumn[];
@@ -1020,6 +1030,21 @@ export function createMockPlanning(
       runs: async (orgId, id) => {
         await findRoutine(orgId, id);
         return clone((await store(orgId)).runs.get(id) ?? []);
+      },
+      script: async (orgId, id) => {
+        const r = await findRoutine(orgId, id);
+        return r.script ? clone({ ...r.script, code: FAKE_ROUTINE_SCRIPT, tools: ["web_fetch"] }) : null;
+      },
+      undoScript: async (orgId, id) => {
+        record("routines.undoScript", id);
+        const r = await findRoutine(orgId, id);
+        if (r.script && r.script.status !== "retired")
+          r.script = {
+            ...r.script,
+            status: "retired",
+            retired: { reason: "undone", at: ctx.now().toISOString(), byUserId: (await me()).id },
+          };
+        return clone(r);
       },
       runCalls: async (orgId, id, runId) => {
         await findRoutine(orgId, id);

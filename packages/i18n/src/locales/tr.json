@@ -6111,6 +6111,7 @@
       "runFailedManyAny_one": "<b>{{count}} ajan</b> devam edemedi",
       "runFailedManyAny_other": "<b>{{count}} ajan</b> devam edemedi",
       "routinePaused": "<b>{{name}}</b> ajanının bir rutini duraklatıldı",
+      "routineScript": "<b>{{name}}</b> ajanının bir rutini artık yapay zeka olmadan betik olarak çalışıyor",
       "routineStalled": "<b>{{name}}</b> bir rutini çalıştırmak için bilgisayarı bekliyor",
       "agentUnreached": "Bir rutin <b>{{name}}</b> ajanını çağıramadı",
       "browserProfileRequest": "<b>{{name}}</b>, <b>{{agent}}</b> için bir tarayıcı profili daha istiyor",
@@ -10055,7 +10056,41 @@
     },
     "pausedRunningToast": "Rutin duraklatıldı. Süren çalıştırma da durdu.",
     "deleteBodyRunning": "Çalışmayı bırakır ve listeden çıkar, süren çalıştırma da durur. Geçmiş çalıştırmalar geçmişte kalır.",
-    "detailsHidden": "Bunu yalnızca oluşturan kişi, ajanın sahibi, ajanı düzenleyebilenler, yöneticiler ve konuşmadaki kişiler görür."
+    "detailsHidden": "Bunu yalnızca oluşturan kişi, ajanın sahibi, ajanı düzenleyebilenler, yöneticiler ve konuşmadaki kişiler görür.",
+    "script": {
+      "title": "Betik",
+      "hint": "Ajanının bu rutini yapay zeka olmadan yapmak için yazdığı kod. Ajanla art arda {{needed}} kez eşleştikten sonra işi devralır ve karar veremediği her çalıştırmayı ajana geri verir.",
+      "shadowTitle": "Betik deneniyor",
+      "shadowLine": "{{name}} bu rutini yapay zeka olmadan yapmak için yazdı: şimdiye kadar {{needed}} çalıştırmadan {{agreed}} tanesi eşleşti",
+      "activeTitle": "Betik olarak çalışıyor",
+      "activeLine": "{{date}} tarihinden beri yapay zeka yok: {{finished}} tanesini tek başına yaptı, {{escalated}} tanesini {{name}} ajanına devretti",
+      "retiredTitle": "Yeniden {{name}} ajanında",
+      "retired": {
+        "failing": "Betiği başarısız oldu, bu yüzden durdu",
+        "disagreed": "Betiği bir çalıştırmayı {{name}} ajanı gibi bitirmedi, bu yüzden durdu",
+        "edited": "Rutin değişti, bu yüzden betiği durdu",
+        "agent_changed": "Rutinin ajanı değişti, bu yüzden betiği durdu",
+        "replaced": "Yerini daha yeni bir betik aldı",
+        "undone": "Biri onu ajanına geri verdi",
+        "other": "Betiği durdu"
+      },
+      "run": {
+        "alone": "Betiği yaptı, yapay zeka olmadan",
+        "failed": "Betiği başarısız oldu, ajan yaptı",
+        "handed": "Betiği işi ajana devretti",
+        "agreed": "Betiği ajanla birlikte çalıştı ve eşleşti",
+        "disagreed": "Betiği ajanla birlikte çalıştı ve eşleşmedi",
+        "tested": "Betiği ajanla birlikte çalıştı",
+        "testFailed": "Betiği ajanla birlikte çalışırken başarısız oldu"
+      },
+      "see": "Betiği gör",
+      "codeTitle": "“{{name}}” betiği",
+      "reads": "Okur: {{tools}}",
+      "undo": "Ajana geri ver",
+      "undoTitle": "“{{name}}” ajanına geri verilsin mi?",
+      "undoBody": "{{agent}} her çalıştırmayı yeniden yapay zekayla yapar ve 30 gün boyunca betik yazmaz.",
+      "undone": "Rutin ajanına geri döndü."
+    }
   },
   "missions": {
     "chip": "Misyon · {{done}}/{{count}}",
@@ -19427,6 +19462,7 @@
     "change": {
       "mergedWithoutAsking": "{{repo}} içinde sormadan birleştirdi",
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
+      "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
         "approved": "Bir isteği onayladı",

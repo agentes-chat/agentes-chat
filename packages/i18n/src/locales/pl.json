@@ -6597,6 +6597,7 @@
       "runFailedManyAny_many": "<b>{{count}} agentów</b>: nie udało się kontynuować",
       "runFailedManyAny_other": "<b>{{count}} agenta</b>: nie udało się kontynuować",
       "routinePaused": "Wstrzymano rutynę należącą do <b>{{name}}</b>",
+      "routineScript": "Rutyna należąca do <b>{{name}}</b> działa teraz jako skrypt, bez AI",
       "routineStalled": "<b>{{name}}</b> czeka na komputer, by uruchomić rutynę",
       "agentUnreached": "Rutyna nie mogła zawołać <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> prosi o kolejny profil przeglądarki dla <b>{{agent}}</b>",
@@ -10783,7 +10784,41 @@
     },
     "pausedRunningToast": "Rutyna wstrzymana. Trwające uruchomienie też zostało zatrzymane.",
     "deleteBodyRunning": "Przestanie działać i zniknie z listy, a trwające uruchomienie też się zatrzyma. Wcześniejsze uruchomienia zostaną w historii.",
-    "detailsHidden": "Widzą to tylko twórca, właściciel agenta, osoby, które mogą edytować agenta, administratorzy i osoby w rozmowie."
+    "detailsHidden": "Widzą to tylko twórca, właściciel agenta, osoby, które mogą edytować agenta, administratorzy i osoby w rozmowie.",
+    "script": {
+      "title": "Skrypt",
+      "hint": "Kod, który agent napisał, by wykonywać tę rutynę bez AI. Przejmuje ją, gdy {{needed}} razy z rzędu zgodzi się z agentem, i oddaje mu każde uruchomienie, którego nie umie rozstrzygnąć.",
+      "shadowTitle": "Testowanie skryptu",
+      "shadowLine": "Napisał go agent {{name}}, by wykonywać tę rutynę bez AI: na razie zgodne {{agreed}} z {{needed}} uruchomień",
+      "activeTitle": "Działa jako skrypt",
+      "activeLine": "Bez AI od {{date}} · samodzielnie: {{finished}} · przekazane agentowi {{name}}: {{escalated}}",
+      "retiredTitle": "Znów u agenta {{name}}",
+      "retired": {
+        "failing": "Jej skrypt zawiódł, więc został zatrzymany",
+        "disagreed": "Jej skrypt nie zakończył uruchomienia tak jak agent {{name}}, więc został zatrzymany",
+        "edited": "Rutyna się zmieniła, więc jej skrypt został zatrzymany",
+        "agent_changed": "Rutyna zmieniła agenta, więc jej skrypt został zatrzymany",
+        "replaced": "Jego miejsce zajął nowszy skrypt",
+        "undone": "Ktoś oddał ją agentowi",
+        "other": "Jej skrypt został zatrzymany"
+      },
+      "run": {
+        "alone": "Wykonane przez skrypt, bez AI",
+        "failed": "Skrypt zawiódł, więc wykonał je agent",
+        "handed": "Skrypt przekazał je agentowi",
+        "agreed": "Skrypt działał obok agenta i był zgodny",
+        "disagreed": "Skrypt działał obok agenta i nie był zgodny",
+        "tested": "Skrypt działał obok agenta",
+        "testFailed": "Skrypt zawiódł, działając obok agenta"
+      },
+      "see": "Zobacz skrypt",
+      "codeTitle": "Skrypt rutyny „{{name}}”",
+      "reads": "Odczytuje: {{tools}}",
+      "undo": "Oddaj agentowi",
+      "undoTitle": "Oddać „{{name}}” jej agentowi?",
+      "undoBody": "Agent {{agent}} znów wykonuje każde uruchomienie, z AI, i przez 30 dni nie pisze skryptu.",
+      "undone": "Rutyna wróciła do agenta."
+    }
   },
   "missions": {
     "chip": "Misja · {{done}} z {{count}}",
@@ -20745,6 +20780,7 @@
     "change": {
       "mergedWithoutAsking": "Scalono w {{repo}} bez pytania",
       "accentChanged": "Zmieniono kolor akcentu przestrzeni roboczej",
+      "routineScriptUndone": "Oddano rutynę jej agentowi",
       "pattern": "{{verb}} {{area}}",
       "approval": {
         "approved": "Zatwierdzono prośbę",

@@ -7146,6 +7146,16 @@ export function useWebhookSetupAction(orgId: string, provider: WebhookProvider) 
   });
 }
 
+/** A routine's script with its code (ADR 0311), read when its page shows it; null without one. */
+export const useRoutineScript = (orgId: string, id: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.routineScript(orgId, id),
+    queryFn: () => api.routines.script(orgId, id),
+    enabled,
+  });
+};
+
 /** `POST …/routines/parse-rule`: a phrase → rule (fills the picker). */
 export const useRuleParse = (orgId: string, phrase: string, enabled: boolean, timezone?: string) => {
   const api = useApi();
@@ -7184,6 +7194,8 @@ type RoutineChange =
   | { type: "duplicate"; id: string; name?: string }
   /** "Assumir rotina": I become its creator, and it runs again. */
   | { type: "takeOver"; id: string }
+  /** "Voltar ao agente" (ADR 0311): its script retires, and its agent does every run again. */
+  | { type: "undoScript"; id: string }
   /** "Adicionar agente ao canal": the agent joins the channel it delivers to, and it runs again. */
   | { type: "addAgent"; id: string; agentId: string; channelId: string };
 
@@ -7203,6 +7215,7 @@ export function useRoutineAction(orgId: string) {
       if (action.type === "active") return api.routines.setActive(orgId, action.id, action.active);
       if (action.type === "stop") return api.routines.stop(orgId, action.id);
       if (action.type === "continueUsage") return api.routines.continueUsage(orgId, action.id);
+      if (action.type === "undoScript") return api.routines.undoScript(orgId, action.id);
       if (action.type === "takeOver") {
         await api.routines.takeOver(orgId, action.id);
         return api.routines.setActive(orgId, action.id, true);
@@ -7234,7 +7247,8 @@ export function useRoutineAction(orgId: string) {
     }),
     // A routine just made or changed is in the list at once, before it comes back: its page reads it from there.
     onSuccess: (saved, action) => {
-      if (!["create", "update", "duplicate", "active", "takeOver", "addAgent"].includes(action.type)) return;
+      if (!["create", "update", "duplicate", "active", "takeOver", "addAgent", "undoScript"].includes(action.type))
+        return;
       const routine = saved as Routine;
       qc.setQueryData<Routine[]>(keys.routines(orgId), (list) =>
         list?.some((r) => r.id === routine.id)

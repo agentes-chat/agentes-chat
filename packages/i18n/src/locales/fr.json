@@ -6348,6 +6348,7 @@
       "runFailedManyAny_many": "<b>{{count}} d'agents</b> n'ont pas pu continuer",
       "runFailedManyAny_other": "<b>{{count}} agents</b> n'ont pas pu continuer",
       "routinePaused": "Une routine de <b>{{name}}</b> a été mise en pause",
+      "routineScript": "Une routine de <b>{{name}}</b> s'exécute désormais en script, sans IA",
       "routineStalled": "<b>{{name}}</b> attend l'ordinateur pour exécuter une routine",
       "agentUnreached": "Une routine n'a pas pu appeler <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> demande un profil de navigateur de plus pour <b>{{agent}}</b>",
@@ -10450,7 +10451,41 @@
     },
     "pausedRunningToast": "Routine en pause. L'exécution en cours s'est aussi arrêtée.",
     "deleteBodyRunning": "Elle ne s'exécute plus et quitte la liste, et l'exécution en cours s'arrête aussi. Les exécutions passées restent dans l'historique.",
-    "detailsHidden": "Seuls la personne qui l'a créée, le propriétaire de l'agent, les personnes qui peuvent modifier l'agent, les admins et les personnes de la conversation voient ceci."
+    "detailsHidden": "Seuls la personne qui l'a créée, le propriétaire de l'agent, les personnes qui peuvent modifier l'agent, les admins et les personnes de la conversation voient ceci.",
+    "script": {
+      "title": "Script",
+      "hint": "Du code que son agent a écrit pour faire cette routine sans IA. Il prend le relais après avoir concordé avec l'agent {{needed}} fois de suite, et lui rend toute exécution qu'il ne sait pas trancher.",
+      "shadowTitle": "Script à l'essai",
+      "shadowLine": "{{name}} l'a écrit pour faire cette routine sans IA : {{agreed}} exécutions sur {{needed}} concordent pour l'instant",
+      "activeTitle": "S'exécute en script",
+      "activeLine": "Sans IA depuis le {{date}} : en a fait {{finished}} seul et en a passé {{escalated}} à {{name}}",
+      "retiredTitle": "De retour chez {{name}}",
+      "retired": {
+        "failing": "Son script a échoué, il s'est donc arrêté",
+        "disagreed": "Son script n'a pas fini une exécution comme {{name}}, il s'est donc arrêté",
+        "edited": "La routine a changé, son script s'est donc arrêté",
+        "agent_changed": "La routine a changé d'agent, son script s'est donc arrêté",
+        "replaced": "Un script plus récent a pris sa place",
+        "undone": "Quelqu'un l'a rendue à son agent",
+        "other": "Son script s'est arrêté"
+      },
+      "run": {
+        "alone": "Faite par son script, sans IA",
+        "failed": "Son script a échoué et l'agent l'a faite",
+        "handed": "Son script l'a passée à l'agent",
+        "agreed": "Son script a tourné à côté de l'agent et a concordé",
+        "disagreed": "Son script a tourné à côté de l'agent et n'a pas concordé",
+        "tested": "Son script a tourné à côté de l'agent",
+        "testFailed": "Son script a échoué à côté de l'agent"
+      },
+      "see": "Voir le script",
+      "codeTitle": "Script de « {{name}} »",
+      "reads": "Lit : {{tools}}",
+      "undo": "Rendre à l'agent",
+      "undoTitle": "Rendre « {{name}} » à son agent ?",
+      "undoBody": "{{agent}} refait chaque exécution, avec l'IA, et n'écrit aucun script pendant 30 jours.",
+      "undone": "La routine est revenue à son agent."
+    }
   },
   "missions": {
     "chip": "Mission · {{done}} sur {{count}}",
@@ -20108,6 +20143,7 @@
     "change": {
       "mergedWithoutAsking": "A mergé dans {{repo}} sans demander",
       "accentChanged": "A changé la couleur d’accent de l’espace de travail",
+      "routineScriptUndone": "A rendu une routine à son agent",
       "pattern": "{{verb}} {{area}}",
       "approval": {
         "approved": "A approuvé une demande",

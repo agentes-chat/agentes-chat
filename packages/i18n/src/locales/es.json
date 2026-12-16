@@ -6342,6 +6342,7 @@
       "runFailedManyAny_many": "<b>{{count}} de agentes</b> no pudieron seguir",
       "runFailedManyAny_other": "<b>{{count}} agentes</b> no pudieron seguir",
       "routinePaused": "Se pausó una rutina de <b>{{name}}</b>",
+      "routineScript": "Una rutina de <b>{{name}}</b> ahora se ejecuta como script, sin IA",
       "routineStalled": "<b>{{name}}</b> espera la computadora para ejecutar una rutina",
       "agentUnreached": "Una rutina no pudo llamar a <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> pide un perfil de navegador más para <b>{{agent}}</b>",
@@ -10402,7 +10403,41 @@
     },
     "pausedRunningToast": "Rutina en pausa. La ejecución en curso también se detuvo.",
     "deleteBodyRunning": "Deja de ejecutarse y sale de la lista, y la ejecución en curso también se detiene. Las ejecuciones anteriores quedan en el historial.",
-    "detailsHidden": "Solo lo ven quien la creó, el responsable del agente, quien puede editar el agente, los admins y las personas de la conversación."
+    "detailsHidden": "Solo lo ven quien la creó, el responsable del agente, quien puede editar el agente, los admins y las personas de la conversación.",
+    "script": {
+      "title": "Script",
+      "hint": "Código que su agente escribió para hacer esta rutina sin IA. Toma el relevo cuando coincidió con el agente {{needed}} veces seguidas y le devuelve cualquier ejecución que no pueda decidir.",
+      "shadowTitle": "Probando un script",
+      "shadowLine": "{{name}} lo escribió para hacer esta rutina sin IA: {{agreed}} de {{needed}} ejecuciones coincidieron hasta ahora",
+      "activeTitle": "Se ejecuta como script",
+      "activeLine": "Sin IA desde el {{date}}: hizo {{finished}} solo y pasó {{escalated}} a {{name}}",
+      "retiredTitle": "De vuelta con {{name}}",
+      "retired": {
+        "failing": "Su script falló, así que se detuvo",
+        "disagreed": "Su script no terminó una ejecución como {{name}}, así que se detuvo",
+        "edited": "La rutina cambió, así que su script se detuvo",
+        "agent_changed": "La rutina cambió de agente, así que su script se detuvo",
+        "replaced": "Un script más nuevo ocupó su lugar",
+        "undone": "Alguien la devolvió a su agente",
+        "other": "Su script se detuvo"
+      },
+      "run": {
+        "alone": "Hecha por su script, sin IA",
+        "failed": "Su script falló y el agente la hizo",
+        "handed": "Su script se la pasó al agente",
+        "agreed": "Su script se ejecutó junto al agente y coincidió",
+        "disagreed": "Su script se ejecutó junto al agente y no coincidió",
+        "tested": "Su script se ejecutó junto al agente",
+        "testFailed": "Su script falló junto al agente"
+      },
+      "see": "Ver el script",
+      "codeTitle": "Script de “{{name}}”",
+      "reads": "Lee: {{tools}}",
+      "undo": "Volver al agente",
+      "undoTitle": "¿Devolver “{{name}}” a su agente?",
+      "undoBody": "{{agent}} vuelve a hacer cada ejecución, con IA, y no escribe ningún script durante 30 días.",
+      "undone": "La rutina volvió a su agente."
+    }
   },
   "missions": {
     "chip": "Misión · {{done}} de {{count}}",
@@ -20034,6 +20069,7 @@
     "change": {
       "mergedWithoutAsking": "Hizo merge en {{repo}} sin preguntar",
       "accentChanged": "Cambió el color de acento del espacio de trabajo",
+      "routineScriptUndone": "Devolvió una rutina a su agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {
         "approved": "Aprobó una solicitud",

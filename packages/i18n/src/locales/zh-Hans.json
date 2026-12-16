@@ -5883,6 +5883,7 @@
       "runFailedMany_other": "<b>{{count}} 个智能体</b>没能继续：{{cause}}",
       "runFailedManyAny_other": "<b>{{count}} 个智能体</b>没能继续",
       "routinePaused": "<b>{{name}}</b> 的一个例行工作已暂停",
+      "routineScript": "<b>{{name}}</b> 的一个例行工作现在以脚本运行，无需 AI",
       "routineStalled": "<b>{{name}}</b> 正在等待电脑来运行例行工作",
       "agentUnreached": "一个例行工作无法叫到 <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> 申请为 <b>{{agent}}</b> 再添加一个浏览器配置文件",
@@ -9781,7 +9782,41 @@
     },
     "pausedRunningToast": "例行工作已暂停。正在进行的运行也已停止。",
     "deleteBodyRunning": "它将停止运行并从列表中移除，正在进行的运行也会停止。过去的运行记录会保留在历史中。",
-    "detailsHidden": "只有创建者、智能体的负责人、能编辑该智能体的人、管理员和对话中的成员能看到这些。"
+    "detailsHidden": "只有创建者、智能体的负责人、能编辑该智能体的人、管理员和对话中的成员能看到这些。",
+    "script": {
+      "title": "脚本",
+      "hint": "这是智能体为不用 AI 完成这项例行工作而写的代码。它与智能体连续 {{needed}} 次一致后接手，并把无法判断的运行交还给智能体。",
+      "shadowTitle": "正在测试脚本",
+      "shadowLine": "{{name}} 写了它，让这项例行工作不用 AI 也能完成：目前 {{needed}} 次中有 {{agreed}} 次一致",
+      "activeTitle": "以脚本运行",
+      "activeLine": "自 {{date}} 起无需 AI：独自完成 {{finished}} 次，交给 {{name}} {{escalated}} 次",
+      "retiredTitle": "已交回 {{name}}",
+      "retired": {
+        "failing": "它的脚本失败了，因此已停止",
+        "disagreed": "它的脚本没有像 {{name}} 那样结束一次运行，因此已停止",
+        "edited": "例行工作有变动，因此脚本已停止",
+        "agent_changed": "例行工作换了智能体，因此脚本已停止",
+        "replaced": "一个更新的脚本取代了它",
+        "undone": "有人把它交回给了智能体",
+        "other": "它的脚本已停止"
+      },
+      "run": {
+        "alone": "由脚本完成，无需 AI",
+        "failed": "脚本失败，由智能体完成",
+        "handed": "脚本把它交给了智能体",
+        "agreed": "脚本与智能体并行运行，结果一致",
+        "disagreed": "脚本与智能体并行运行，结果不一致",
+        "tested": "脚本与智能体并行运行",
+        "testFailed": "脚本与智能体并行运行时失败"
+      },
+      "see": "查看脚本",
+      "codeTitle": "“{{name}}”的脚本",
+      "reads": "读取：{{tools}}",
+      "undo": "交回智能体",
+      "undoTitle": "把“{{name}}”交回给它的智能体？",
+      "undoBody": "{{agent}} 会重新用 AI 完成每次运行，并在 30 天内不再写脚本。",
+      "undone": "例行工作已交回给智能体。"
+    }
   },
   "missions": {
     "chip": "专项任务 · {{done}}/{{count}}",
@@ -18905,6 +18940,7 @@
     "change": {
       "mergedWithoutAsking": "未经询问在 {{repo}} 中合并",
       "accentChanged": "更改了工作区的强调色",
+      "routineScriptUndone": "把一个例行工作交回给了它的智能体",
       "pattern": "{{verb}}{{area}}",
       "approval": {
         "approved": "批准了一个请求",

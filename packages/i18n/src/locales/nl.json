@@ -6139,6 +6139,7 @@
       "runFailedManyAny_one": "<b>{{count}} agent</b> kon niet verder",
       "runFailedManyAny_other": "<b>{{count}} agents</b> konden niet verder",
       "routinePaused": "Een routine van <b>{{name}}</b> is gepauzeerd",
+      "routineScript": "Een routine van <b>{{name}}</b> draait nu als script, zonder AI",
       "routineStalled": "<b>{{name}}</b> wacht op de computer om een routine uit te voeren",
       "agentUnreached": "Een routine kon <b>{{name}}</b> niet bereiken",
       "browserProfileRequest": "<b>{{name}}</b> vraagt om nog een browserprofiel voor <b>{{agent}}</b>",
@@ -10149,7 +10150,41 @@
     },
     "pausedRunningToast": "Routine gepauzeerd. De lopende run is ook gestopt.",
     "deleteBodyRunning": "Hij stopt met draaien en verdwijnt uit de lijst, en de lopende run stopt ook. Eerdere runs blijven in de geschiedenis.",
-    "detailsHidden": "Alleen de maker, de eigenaar van de agent, wie de agent mag bewerken, beheerders en de mensen in het gesprek zien dit."
+    "detailsHidden": "Alleen de maker, de eigenaar van de agent, wie de agent mag bewerken, beheerders en de mensen in het gesprek zien dit.",
+    "script": {
+      "title": "Script",
+      "hint": "Code die de agent schreef om deze routine zonder AI te doen. Het neemt het over zodra het {{needed}} keer op rij met de agent overeenkwam, en geeft elke run terug die het niet kan beslissen.",
+      "shadowTitle": "Script in test",
+      "shadowLine": "{{name}} schreef het om deze routine zonder AI te doen: {{agreed}} van {{needed}} runs kwamen tot nu toe overeen",
+      "activeTitle": "Draait als script",
+      "activeLine": "Zonder AI sinds {{date}}: deed er {{finished}} alleen en gaf er {{escalated}} aan {{name}}",
+      "retiredTitle": "Terug bij {{name}}",
+      "retired": {
+        "failing": "Het script faalde, dus het is gestopt",
+        "disagreed": "Het script sloot een run niet af zoals {{name}}, dus het is gestopt",
+        "edited": "De routine is gewijzigd, dus het script is gestopt",
+        "agent_changed": "De routine kreeg een andere agent, dus het script is gestopt",
+        "replaced": "Een nieuwer script nam zijn plaats in",
+        "undone": "Iemand gaf hem terug aan de agent",
+        "other": "Het script is gestopt"
+      },
+      "run": {
+        "alone": "Gedaan door het script, zonder AI",
+        "failed": "Het script faalde en de agent deed hem",
+        "handed": "Het script gaf hem door aan de agent",
+        "agreed": "Het script draaide naast de agent en kwam overeen",
+        "disagreed": "Het script draaide naast de agent en kwam niet overeen",
+        "tested": "Het script draaide naast de agent",
+        "testFailed": "Het script faalde naast de agent"
+      },
+      "see": "Script bekijken",
+      "codeTitle": "Script van “{{name}}”",
+      "reads": "Leest: {{tools}}",
+      "undo": "Terug naar de agent",
+      "undoTitle": "“{{name}}” teruggeven aan de agent?",
+      "undoBody": "{{agent}} doet elke run weer zelf, met AI, en schrijft 30 dagen geen script.",
+      "undone": "De routine is terug bij de agent."
+    }
   },
   "missions": {
     "chip": "Missie · {{done}} van {{count}}",
@@ -19566,6 +19601,7 @@
     "change": {
       "mergedWithoutAsking": "Gemerged in {{repo}} zonder te vragen",
       "accentChanged": "Heeft de accentkleur van de werkruimte gewijzigd",
+      "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
         "approved": "Een verzoek goedgekeurd",

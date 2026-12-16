@@ -5879,6 +5879,7 @@
       "runFailedMany_other": "<b>에이전트 {{count}}명</b>이 계속하지 못했어요: {{cause}}",
       "runFailedManyAny_other": "<b>에이전트 {{count}}명</b>이 계속하지 못했어요",
       "routinePaused": "<b>{{name}}</b>의 루틴이 일시 중지됐어요",
+      "routineScript": "<b>{{name}}</b>의 루틴이 이제 AI 없이 스크립트로 실행돼요",
       "routineStalled": "<b>{{name}}</b>이(가) 루틴을 실행하려고 컴퓨터를 기다리고 있어요",
       "agentUnreached": "루틴이 <b>{{name}}</b>을(를) 부르지 못했어요",
       "browserProfileRequest": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 브라우저 프로필을 하나 더 요청해요",
@@ -9736,7 +9737,41 @@
     },
     "pausedRunningToast": "루틴을 일시 중지했어요. 진행 중이던 실행도 중지됐어요.",
     "deleteBodyRunning": "더 이상 실행되지 않고 목록에서 사라지며, 진행 중인 실행도 중지돼요. 지난 실행 기록은 그대로 남아요.",
-    "detailsHidden": "만든 사람, 에이전트 소유자, 에이전트를 편집할 수 있는 사람, 관리자, 대화에 참여한 사람만 볼 수 있어요."
+    "detailsHidden": "만든 사람, 에이전트 소유자, 에이전트를 편집할 수 있는 사람, 관리자, 대화에 참여한 사람만 볼 수 있어요.",
+    "script": {
+      "title": "스크립트",
+      "hint": "에이전트가 이 루틴을 AI 없이 하려고 작성한 코드예요. 에이전트와 {{needed}}번 연속으로 일치하면 넘겨받고, 판단할 수 없는 실행은 에이전트에게 돌려줘요.",
+      "shadowTitle": "스크립트 테스트 중",
+      "shadowLine": "{{name}}이(가) 이 루틴을 AI 없이 하려고 작성했어요. 지금까지 {{needed}}번 중 {{agreed}}번 일치했어요",
+      "activeTitle": "스크립트로 실행 중",
+      "activeLine": "{{date}}부터 AI 없이: {{finished}}번은 혼자 끝냈고 {{escalated}}번은 {{name}}에게 넘겼어요",
+      "retiredTitle": "다시 {{name}}이(가) 맡아요",
+      "retired": {
+        "failing": "스크립트가 실패해서 멈췄어요",
+        "disagreed": "스크립트가 {{name}}와(과) 다르게 실행을 끝내서 멈췄어요",
+        "edited": "루틴이 바뀌어서 스크립트가 멈췄어요",
+        "agent_changed": "루틴의 에이전트가 바뀌어서 스크립트가 멈췄어요",
+        "replaced": "더 새로운 스크립트로 바뀌었어요",
+        "undone": "누군가 에이전트에게 돌려줬어요",
+        "other": "스크립트가 멈췄어요"
+      },
+      "run": {
+        "alone": "스크립트가 AI 없이 처리",
+        "failed": "스크립트가 실패해서 에이전트가 처리",
+        "handed": "스크립트가 에이전트에게 넘김",
+        "agreed": "스크립트가 에이전트와 함께 실행, 일치",
+        "disagreed": "스크립트가 에이전트와 함께 실행, 불일치",
+        "tested": "스크립트가 에이전트와 함께 실행",
+        "testFailed": "스크립트가 에이전트와 함께 실행 중 실패"
+      },
+      "see": "스크립트 보기",
+      "codeTitle": "“{{name}}”의 스크립트",
+      "reads": "읽기: {{tools}}",
+      "undo": "에이전트에게 돌려주기",
+      "undoTitle": "“{{name}}”을(를) 에이전트에게 돌려줄까요?",
+      "undoBody": "{{agent}}이(가) 다시 AI로 모든 실행을 맡고, 30일 동안 스크립트를 작성하지 않아요.",
+      "undone": "루틴을 에이전트에게 돌려줬어요."
+    }
   },
   "missions": {
     "chip": "미션 · {{count}}개 중 {{done}}개",
@@ -18829,6 +18864,7 @@
     "change": {
       "mergedWithoutAsking": "{{repo}}에서 묻지 않고 병합했어요",
       "accentChanged": "워크스페이스의 강조 색상을 변경했어요",
+      "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
       "pattern": "{{area}} {{verb}}",
       "approval": {
         "approved": "요청을 승인했어요",
