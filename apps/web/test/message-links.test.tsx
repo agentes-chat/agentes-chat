@@ -463,6 +463,63 @@ describe("an agent's DM opened at a message", () => {
   });
 });
 
+describe("a DM opened with an unread reply under a root it never draws", () => {
+  const ROOT = "00000000-0000-4000-8000-0000000000f1";
+  const ANSWER = "00000000-0000-4000-8000-0000000000f2";
+  const missing = "Essa mensagem não está disponível. Ela pode ter sido apagada ou não estar visível para você.";
+
+  // An agent's check-in (a notice only it reads) roots the thread its answer goes to: the landing on that root finds
+  // nothing to show, and the person, who pressed nothing, hears nothing of it.
+  test("no toast says a message is gone", async () => {
+    const state = withLinks("");
+    const dm = state.dms.find((d) => d.channelId === DM_ID);
+    const read = Date.now() - 30_000;
+    if (dm) Object.assign(dm, { unread: 1, lastReadAt: new Date(read).toISOString() });
+    const agent = { type: "agent" as const, id: ADA_ID };
+    state.messages.push(
+      {
+        id: ROOT,
+        channelId: DM_ID,
+        threadId: null,
+        author: agent,
+        body: "check-in da tarefa",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        meta: { notice: { kind: "work_check_in", text: "check-in da tarefa" } },
+        createdAt: new Date(read - 10_000).toISOString(),
+      },
+      {
+        id: ANSWER,
+        channelId: DM_ID,
+        threadId: ROOT,
+        author: agent,
+        body: "segue o andamento",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: new Date(read + 10_000).toISOString(),
+      },
+    );
+    const api = createFakeApi(state);
+    let asked = false;
+    api.threads.inChannel = async (orgId, channelId) => {
+      if (channelId !== DM_ID) return { threads: [], nextCursor: null };
+      asked = true;
+      return { threads: [await api.threads.get(orgId, ROOT)], nextCursor: null };
+    };
+    let around = false;
+    const messages = api.chat.messages;
+    api.chat.messages = async (orgId, channelId, options = {}) => {
+      if (options.around === ROOT) around = true;
+      return messages(orgId, channelId, options);
+    };
+    await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
+    await waitFor(() => expect(asked && around).toBe(true), { timeout: 4000 });
+    await settle(10);
+    expect(document.querySelector(`[data-message-id="${IN_DM}"]`)).not.toBeNull();
+    expect(document.body.textContent).not.toContain(missing);
+  });
+});
+
 describe("a message of the conversation asked for inside one of its threads", () => {
   const OUTSIDE = "00000000-0000-4000-8000-0000000000e5";
   const GONE = "00000000-0000-4000-8000-0000000000ef";
