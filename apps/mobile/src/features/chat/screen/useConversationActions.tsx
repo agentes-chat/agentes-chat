@@ -7,7 +7,7 @@ import {
   type SearchHit,
   type useApi,
 } from "@agenteschat/client";
-import { canTalk } from "@agenteschat/client/lib/audience";
+import { canTalk, writesDm } from "@agenteschat/client/lib/audience";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
@@ -135,7 +135,7 @@ export function useConversationActions({
     !org?.deletion &&
     (!isThread || thread.data?.state !== "archived") &&
     channel?.can?.post !== false &&
-    (!dmAgent || canTalk(dmAgent));
+    (!dmAgent || (canTalk(dmAgent) && writesDm(org, dmAgent)));
   // What a held message's menu works with (`HoldMenu`, built once a row is held, ADR 0310). What it calls keeps its
   // identity, reading the screen as it is when called.
   const onMission = useLatest((goal: string, rootId: string) => openNewMission(goal, rootId));
