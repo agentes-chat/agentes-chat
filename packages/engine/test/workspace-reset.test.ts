@@ -65,17 +65,15 @@ describe("workspace reset", () => {
       projectId = Bun.randomUUIDv7(),
       taskId = Bun.randomUUIDv7();
     await f.db.insert(schema.issueProjects).values({ orgId, id: projectId, name: "Fixture" });
-    await f.db
-      .insert(schema.issues)
-      .values({
-        orgId,
-        projectId,
-        id: taskId,
-        number: 5432,
-        title: "Fixture",
-        createdByType: "person",
-        createdById: f.owner.id,
-      });
+    await f.db.insert(schema.issues).values({
+      orgId,
+      projectId,
+      id: taskId,
+      number: 5432,
+      title: "Fixture",
+      createdByType: "person",
+      createdById: f.owner.id,
+    });
     const scope = { orgId, provider: "fixture", connectionId: "installation" };
     const remoteProject = "project",
       resourceId = "issue";
@@ -86,16 +84,14 @@ describe("workspace reset", () => {
     await f.db
       .insert(schema.projectItemLinks)
       .values({ ...scope, remoteProject, resourceId, itemId: "item", fields: {} });
-    await f.db
-      .insert(schema.projectSyncEvents)
-      .values({
-        ...scope,
-        resourceId,
-        delivery: "pending",
-        actorId: f.owner.id,
-        origin: "local",
-        checkpoint: "pending",
-      });
+    await f.db.insert(schema.projectSyncEvents).values({
+      ...scope,
+      resourceId,
+      delivery: "pending",
+      actorId: f.owner.id,
+      origin: "local",
+      checkpoint: "pending",
+    });
     const tables = [
       "project_sync_events",
       "project_item_links",
