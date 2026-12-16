@@ -9886,7 +9886,7 @@ button.ac-voice__play:active {
   text-decoration-color: transparent;
 }
 .ac-voice__more > .ac-icon {
-  margin-inline-start: 2px;
+  margin-inline-start: var(--space-1);
 }
 /*
  * In its message's bubble (`bubble`): the bubble is its card, so the player and its words are the bubble's own lines,
