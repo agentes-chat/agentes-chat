@@ -1,3 +1,4 @@
+import { githubRef } from "@agenteschat/live/github";
 /**
  * The links of a message that get a preview card under it (the page's title, its site and its picture, read by the
  * server: `useLinkPreview`, ADR 0278): the https addresses in its words, bare or written as Markdown links, in the
@@ -23,9 +24,10 @@ export function previewThumbnailPath(image: string | null | undefined): string |
 }
 
 /** The links of `body` that get a preview, `own`'s origins (this server's addresses) left out. */
-export function previewLinks(body: string, own: readonly string[] = []): string[] {
+export function previewLinks(body: string, own: readonly string[] = [], expanded = false): string[] {
   if (!body.includes("https://")) return [];
   const words = body
+    .slice(0, 65536)
     .replace(FENCED, " ")
     .split("\n")
     .filter((line) => !TABLE_ROW.test(line))
@@ -33,14 +35,24 @@ export function previewLinks(body: string, own: readonly string[] = []): string[
     .replace(CODE_SPAN, " ");
   const origins = own.map((o) => o.replace(/\/+$/, "").toLowerCase());
   const out: string[] = [];
+  const groups = new Map<string, string[]>();
+  const seen = new Set<string>();
   for (const m of words.matchAll(LINK)) {
     if (m[1]) continue;
     const href = m[2] ?? m[3] ?? "";
     const low = href.toLowerCase();
     if (!href || out.includes(href)) continue;
     if (origins.some((o) => low === o || low.startsWith(`${o}/`) || low.startsWith(`${o}?`))) continue;
-    out.push(href);
-    if (out.length === PREVIEWS_PER_MESSAGE) break;
+    const ref = githubRef(href);
+    if (!ref) {
+      if (out.length < PREVIEWS_PER_MESSAGE) out.push(href);
+      continue;
+    }
+    if (seen.size >= 32 || seen.has(ref.key)) continue;
+    seen.add(ref.key);
+    const group = groups.get(ref.repository) ?? [];
+    group.push(href);
+    groups.set(ref.repository, group);
   }
-  return out;
+  return [...out, ...[...groups.values()].flat().slice(0, expanded ? 32 : 3)];
 }
