@@ -132,7 +132,10 @@ People know a routine's script as its **habit** ("Hábito" in Portuguese, the gl
 language): the routine became a habit, a run was done by habit. "Script" names a language and a file to most people,
 while a habit says what happened: the agent did the same work so often that it now does it the same way without
 thinking. The code, the table, this record and the agent's own tool keep the word script, which is exact for a model
-and a programmer. The routine's page, on the web and the phone, shows whether it became a habit, since when,
+and a programmer. Where the agent's own words reach people (a firing its script failed or handed over, whose summary
+and report they read), it is told their name with its article ("o hábito" in Portuguese): told "script", a real agent
+wrote "the routine's script failed" under a run the page calls "the habit failed"; told the bare word, it wrote "o
+habitual". The routine's page, on the web and the phone, shows whether it became a habit, since when,
 how often it went to the agent, and the script's own description and code to the same people who read its
 instructions (ADR 0053 §9); everyone else sees its outcomes. Whoever may edit the routine can send it back to the
 agent. Each run of its history says whether the habit did it alone.

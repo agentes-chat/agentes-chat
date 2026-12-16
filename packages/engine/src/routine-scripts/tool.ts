@@ -268,8 +268,17 @@ export function createRoutineScriptToolSource(deps: {
       try {
         await checkScript(code);
       } catch (error) {
-        const why = error instanceof ScriptError ? error.message : String(error);
-        return { content: `The script doesn't load: ${why}.${again}`, isError: true, data: { script: "invalid" } };
+        const why = (error instanceof ScriptError ? error.message : String(error)).replace(/\.+$/, "");
+        // The shape again: an agent fixing a failed script in a hurry wrote bare statements, with a top-level return
+        // or await, and the error alone didn't say what a script is.
+        const shape = widget
+          ? "export default async function ({ tools, state, update, escalate }) { … }"
+          : "export default async function ({ tools, state, report, silent, escalate }) { … }";
+        return {
+          content: `The script doesn't load: ${why}. Its module's default export does the work, and nothing is awaited outside it: \`${shape}\`.${again}`,
+          isError: true,
+          data: { script: "invalid" },
+        };
       }
       const gateway = deps.tools();
       if (!gateway) return { content: "Scripts can't run on this server right now.", isError: true };

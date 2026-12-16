@@ -35,6 +35,14 @@ const WIDGET_RETIRED_WHY: Record<RetireReason, string> = {
   undone: "a person sent the widget back to you",
 };
 
+/**
+ * The name people know a script by (ADR 0317 §5), for a firing whose words reach them: told "script", an agent wrote
+ * "the routine's script failed" under a run the page calls "the habit failed and the agent did it"; told the bare
+ * word, it wrote "o habitual". The noun with its article, then.
+ */
+const theirName = (routine: string) =>
+  `People know this script as the ${routine}'s habit: wherever you mention it in what they read (your report, your summary of this run), call it the habit, never the script, in the language you write in ("o hábito" in Portuguese, "el hábito" in Spanish).`;
+
 /** The routine block's part: what the routine's script did in this firing, when it handed it over or failed it. */
 export async function scriptContext(
   db: Executor,
@@ -45,7 +53,7 @@ export async function scriptContext(
   const [firing, routine] = input.brief.widget ? ["update", "widget"] : ["firing", "routine"];
   if (trail?.outcome === "escalate") {
     if (trail.reason === "confidential")
-      return `# Your script handed you this ${firing}\nYour script for this ${routine} ran first and read a confidential result, so this ${firing} is yours, as usual.`;
+      return `# Your script handed you this ${firing}\nYour script for this ${routine} ran first and read a confidential result, so this ${firing} is yours, as usual.\n${theirName(routine)}`;
     const facts =
       trail.facts === undefined || trail.facts === null
         ? ""
@@ -54,7 +62,7 @@ export async function scriptContext(
             typeof trail.facts === "string" ? trail.facts : JSON.stringify(trail.facts, null, 2),
             8000,
           )}`;
-    return `# Your script handed you this ${firing}\nYour script for this ${routine} ran first and handed this ${firing} to you: ${untrustedBlock("script reason", trail.reason ?? "", 400)}${facts}\nDo the ${firing} yourself as usual: read again only what you need.`;
+    return `# Your script handed you this ${firing}\nYour script for this ${routine} ran first and handed this ${firing} to you: ${untrustedBlock("script reason", trail.reason ?? "", 400)}${facts}\nDo the ${firing} yourself as usual: read again only what you need.\n${theirName(routine)}`;
   }
   if (trail?.outcome === "error") {
     const script = await latestScript(db, input.orgId, input.brief.routineId);
@@ -62,7 +70,7 @@ export async function scriptContext(
       script?.status === "retired"
         ? `It failed ${RETIRE_AFTER_FAILURES} ${firing}s in a row, so it was retired and the ${routine} is yours again. If the fault was the script's, you may write a fixed one with ${PROPOSE_SCRIPT_TOOL} once the work is done.`
         : `If the fault is the script's (not an outage that passes), write a fixed one with ${PROPOSE_SCRIPT_TOOL} once the work is done: ${RETIRE_AFTER_FAILURES} failures in a row send the ${routine} back to you.`;
-    return `# Your script failed this ${firing}\nYour script for this ${routine} failed (${trail.code ?? "script.threw"}): ${untrustedBlock("script error", trail.error ?? "", 600)}\nDo this ${firing} yourself as usual. ${next}`;
+    return `# Your script failed this ${firing}\nYour script for this ${routine} failed (${trail.code ?? "script.threw"}): ${untrustedBlock("script error", trail.error ?? "", 600)}\nDo this ${firing} yourself as usual. ${next}\n${theirName(routine)}`;
   }
   return "";
 }

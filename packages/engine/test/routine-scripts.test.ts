@@ -405,6 +405,10 @@ test("an active script hands its agent the firing it can't decide and the ones i
   expect(handed).toMatchObject({ status: "silent", summary: "Nada novo." });
   expect(handed.script).toMatchObject({ mode: "active", outcome: "escalate", calls: 1 });
   expect(lastRead()).toContain("# Your script handed you this firing");
+  // In the words people read it is the routine's habit, the name the page gives it.
+  expect(lastRead()).toContain(
+    'call it the habit, never the script, in the language you write in ("o hábito" in Portuguese',
+  );
   expect(lastRead()).toContain("O preço sumiu da página.");
   expect(lastRead()).toContain("Página em manutenção");
   // That firing may write a better script.
@@ -417,6 +421,7 @@ test("an active script hands its agent the firing it can't decide and the ones i
     expect(failed.status).toBe("silent");
     expect(failed.script).toMatchObject({ mode: "active", outcome: "error", code: "script.tool" });
     expect(lastRead()).toContain("# Your script failed this firing");
+    expect(lastRead()).toContain("People know this script as the routine's habit");
   }
   expect(lastRead()).toContain("so it was retired and the routine is yours again");
   expect(await s.script()).toMatchObject({
@@ -582,6 +587,10 @@ test("a proposal that doesn't load, reads what it may not or doesn't end is refu
   expect(run.status).toBe("silent");
   const told = lastRead();
   expect(told).toContain("The script doesn't load");
+  // With the shape it must have, which the error alone doesn't say.
+  expect(told).toContain(
+    "Its module's default export does the work, and nothing is awaited outside it: `export default async function ({ tools, state, report, silent, escalate }) { … }`.",
+  );
   expect(told).toContain("(2 left in this run)");
   expect(told).toContain("These aren't reads you may use here: send_email.");
   expect(told).toContain("(1 left in this run)");

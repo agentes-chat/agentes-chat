@@ -337,6 +337,7 @@ test("an active widget script hands its agent the update it can't make, the read
   expect(handed.updates[0]?.agentRunId).toBe(handed.run.agentRunId);
   expect(handed.run.script).toMatchObject({ mode: "active", outcome: "escalate", calls: 1 });
   expect(lastRead()).toContain("# Your script handed you this update");
+  expect(lastRead()).toContain("People know this script as the widget's habit");
   expect(lastRead()).toContain("Os dados de hoje ainda são parciais.");
   // That update may write a better script.
   expect(lastTools()).toContain(PROPOSE_SCRIPT_TOOL);
