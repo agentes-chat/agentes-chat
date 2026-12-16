@@ -26,10 +26,7 @@ import versions from "./versions.json";
  * (the SDK 58 config type no longer has it). Edge-to-edge on Android is likewise always on.
  */
 const variant = process.env.APP_VARIANT ?? "production";
-/**
- * The app's version in each store, raised on its own by that store's build workflow (ios.yml, android.yml: `release` =
- * fix/feature/major, as the desktop app's), so a release of one never moves the other's.
- */
+// EducUp OS keeps both store versions aligned with desktop. Store build numbers remain independent.
 const platform = process.env.APP_PLATFORM ?? process.env.EAS_BUILD_PLATFORM;
 const version = platform === "android" ? versions.android : versions.ios;
 const suffix = variant === "production" ? "" : `.${variant}`;
