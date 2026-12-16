@@ -22,7 +22,15 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } from "@agenteschat/live";
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
-import { bundle, installedStudio, largerStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import {
+  bundle,
+  installedStudio,
+  installedVideo,
+  largerStudio,
+  packageStory,
+  studioApps,
+  studioVideo,
+} from "../../web/stories/chat/agent-package";
 import { views as landscapes, report } from "../../web/stories/chat/album";
 import { dailySummary } from "../../web/stories/chat/daily-summary";
 import { channelEvents } from "../../web/stories/chat/events";
@@ -1456,6 +1464,8 @@ const limits = (ownFirst: boolean): World => {
 /** The calls' made-up ids: one ringing for Walter (Atlas calls), one on in Ada's DM that Walter hasn't joined. */
 export const CALL_RINGING_ID = "call-ringing";
 export const CALL_LIVE_ID = "call-live";
+/** A call Walter is in, in #eng: Ada speaking, Atlas thinking, Lodi listening, João beside him. */
+export const CALL_STAGE_ID = "call-stage";
 
 /**
  * Calls on (ADR 0297): Atlas calling Walter, a call on in Ada's DM with João in it, the voice time used up and a recap
@@ -1593,6 +1603,21 @@ const callsWorld: World = {
   },
 };
 
+/**
+ * The calls' world with its recap card in another state, the items not written yet. A card writing ends now (the
+ * clock's): one writing long after its call reads as failed.
+ */
+const recapAs = (state: "writing" | "failed"): World => ({
+  ...callsWorld,
+  state: (st) => {
+    const s = callsWorld.state?.(st) ?? st;
+    const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as Record<string, unknown> | undefined;
+    const endedAt = state === "writing" ? new Date().toISOString() : ago(3);
+    if (card) Object.assign(card, { state, endedAt, actionItems: [], decisions: [], sections: [] });
+    return s;
+  },
+});
+
 const publishedFile = (expiresAt: string | null): World => ({
   signedIn: true,
   state: team,
@@ -1695,6 +1720,73 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
+  // On the stage, connected: the clock reads six minutes from the start, drawn once for the picture.
+  "call-stage": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      if (!s.agents.some((a) => a.id === LODI_ID)) withRightHand(s);
+      return s;
+    },
+    prepare: (api) => {
+      callsWorld.prepare?.(api);
+      const participants = [
+        { kind: "person", id: "u-walter", state: "in", voice: null },
+        { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
+        { kind: "agent", id: ATLAS_ID, state: "in", voice: "on" },
+        { kind: "agent", id: LODI_ID, state: "in", voice: "on" },
+        { kind: "person", id: "u-joao", state: "in", voice: null },
+      ] as const;
+      const stage = {
+        id: CALL_STAGE_ID,
+        channelId: ENG_ID,
+        kind: "channel" as const,
+        state: "live" as const,
+        startedAt: ago(6),
+        endedAt: null,
+        endReason: null,
+        participants: [...participants],
+      };
+      api.calls.get = async () => stage;
+      const agent = (id: string, state: string, speaking = false) => ({
+        identity: `a:${id}`,
+        speaking,
+        mic: true,
+        camera: false,
+        attributes: { state, voice: "on" },
+      });
+      const now = Date.now();
+      // Required here, in the app: the catalog's scripts read these worlds outside React Native.
+      const { showCallForPictures } =
+        require("../src/features/calls/session") as typeof import("../src/features/calls/session");
+      showCallForPictures({
+        orgId: ORG_ID,
+        callId: CALL_STAGE_ID,
+        channelId: ENG_ID,
+        me: "u:u-walter",
+        startedAt: now - 6 * 60_000,
+        status: "connected",
+        droppedAt: null,
+        end: null,
+        members: [
+          { identity: "u:u-walter", speaking: false, mic: true, camera: false, attributes: {} },
+          agent(ADA_ID, "speaking", true),
+          agent(ATLAS_ID, "thinking"),
+          agent(LODI_ID, "listening"),
+          { identity: "u:u-joao", speaking: false, mic: false, camera: false, attributes: {} },
+        ],
+        mic: true,
+        camera: false,
+        speaker: true,
+        captions: false,
+        captionLines: [],
+        faces: {},
+        lastActiveAt: now,
+        idle: "awake",
+        micBlocked: false,
+      });
+    },
+  },
   // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
   "calls-free": {
     ...callsWorld,
@@ -1704,6 +1796,9 @@ export const WORLDS: Record<string, World> = {
       return s;
     },
   },
+  // The recap's card the moment its call ended (writing), and one its job gave up on: the transcript a tap away.
+  "calls-recap-writing": recapAs("writing"),
+  "calls-recap-failed": recapAs("failed"),
   "agent-status": statusWorld,
   "group-faces": { signedIn: true, state: (state) => groupFaces(state) },
   grouped: { signedIn: true, state: groupedMessages },
@@ -1721,6 +1816,8 @@ export const WORLDS: Record<string, World> = {
   "package-large": { signedIn: true, ...packageStory(largerStudio) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },
   "package-installed": { signedIn: true, ...packageStory(installedStudio) },
+  "package-plugin": { signedIn: true, ...packageStory(studioVideo) },
+  "package-plugin-installed": { signedIn: true, ...packageStory(installedVideo) },
   "published-file": publishedFile("2027-04-05T15:00:00.000Z"),
   "published-until-revoked": publishedFile(null),
   /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */

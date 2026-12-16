@@ -5,7 +5,6 @@
 import type {
   Agent,
   AgentQuestion,
-  ArtifactRef,
   Channel,
   DirectMessage,
   HeldPlace,
@@ -144,7 +143,6 @@ import {
 } from "@agenteschat/client/lib/errors";
 import { everyoneWord, isEveryoneMention, mentionsReader, offersEveryone } from "@agenteschat/client/lib/everyone";
 import { feedbackOfferFor } from "@agenteschat/client/lib/feedback-offer";
-import { fileIcon, fitsUpload, formatBytes, MAX_UPLOAD_MB, previewKind } from "@agenteschat/client/lib/files";
 import { dayLabel, formatClock, formatFullDate, formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
@@ -201,7 +199,7 @@ import { buildTimeline, lastPostedId, mergeTimeline, type TimelineItem } from "@
 import { usageWaitOf } from "@agenteschat/client/lib/usage-pause";
 import { appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/via";
 import { listedText, micShown, voiceOf } from "@agenteschat/client/lib/voice";
-import { waitingAway, waitingNotification } from "@agenteschat/client/lib/waiting";
+import { waitingAway, waitingBarOf, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -214,7 +212,6 @@ import {
   CloseButton,
   Composer,
   type ComposerCommand,
-  ComposerFile,
   type ComposerFormatLabels,
   type ComposerProps,
   type ComposerVoice,
@@ -231,7 +228,6 @@ import {
   type FormatKind,
   focusAtEnd,
   Icon,
-  type IconName,
   Input,
   isIdHandle,
   Locked,
@@ -315,7 +311,6 @@ import { AgentPanelContext, AgentPanelShownContext, useOpenAgentPanel } from "@/
 import { AgentSidebar } from "@/components/agents/AgentSidebar";
 import { ModelStandInLine } from "@/components/ai/ModelPicker";
 import { hasMediaCaption } from "@/components/artifacts/album";
-import { objectUrls } from "@/components/artifacts/FileView";
 import { ImageMaking } from "@/components/artifacts/ImageMaking";
 import { MessageFileCards } from "@/components/artifacts/MessageFileCards";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
@@ -387,7 +382,6 @@ import { HandedTaskChips, IssueTakenLine, IssueWorkCard, ViewChips } from "@/com
 import { ArrivalCard, useArrival } from "@/components/invite/Arrival";
 import { InviteOfferRow, useInviteDialog, useInviteOffer } from "@/components/invite/InviteDialog";
 import { useLeaveChannelWithUndo } from "@/components/LeaveChannelDialog";
-import { useUploadFailed } from "@/components/Limits";
 import { CodePanel, lastCodeCall } from "@/components/LiveCode";
 import { ErrorState, LoadingConversation } from "@/components/Loading";
 import { LivePresenceScope } from "@/components/live/LiveCover";
@@ -484,6 +478,7 @@ import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark, WorkingStack } from "@/components/WorkingLine";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
+import { MAX_ATTACHMENTS, type PendingFile, useComposerFiles } from "@/hooks/useComposerFiles";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useDmSidebar, useMembersColumn } from "@/hooks/useMembersColumn";
@@ -497,7 +492,7 @@ import { queryVisible } from "@/lib/activity-dom";
 import { onAgentPanel, takeAgentPanel } from "@/lib/agent-panel-ask";
 import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
 import { inTextField, selectingIn } from "@/lib/context-menu";
-import { desktopPlatform, thisMac, useDocumentTitle } from "@/lib/desktop";
+import { desktopPlatform, thisMac } from "@/lib/desktop";
 import { reportError } from "@/lib/error-reports";
 import { holdOnScreen } from "@/lib/island";
 import { composes, typingInField } from "@/lib/keys";
@@ -512,6 +507,7 @@ import {
   useFilePanel,
   useThreadPanel,
 } from "@/lib/open-param";
+import { usePageTitle } from "@/lib/page-title";
 import { reportPainted } from "@/lib/perf";
 import { hydrateSavedChat } from "@/lib/snapshot-store";
 import { useToast } from "@/lib/toast";
@@ -669,23 +665,6 @@ export const trimming = {
 };
 /** Older pages a channel already loaded, whether there are no more, and the message they lead into (`joins`). */
 type OlderPages = { pages: MessageType[]; done: boolean; joins?: string };
-/** Same limit as the server (`MAX_MESSAGE_ATTACHMENTS`). */
-const MAX_ATTACHMENTS = 10;
-
-/** A file picked for the next message: uploading, uploaded (with its Drive ref) or failed. */
-interface PendingFile {
-  key: string;
-  name: string;
-  icon: IconName;
-  size: number;
-  /** An image's local thumbnail (an object URL, revoked when the file leaves the composer). */
-  preview?: string;
-  status: "uploading" | "done" | "failed";
-  /** The share sent so far, 0 to 1, once the upload reports it. */
-  progress?: number;
-  ref?: ArtifactRef;
-}
-
 /** Scrolls to a message on screen and gives it the soft highlight; false when it isn't there. */
 function highlightMessage(scroller: HTMLElement | null, messageId: string) {
   const el = scroller?.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
@@ -843,11 +822,9 @@ export function ChannelPage({
   // A DM's link (a message link copied there) names its channel: the DM's own page opens it, at the message.
   const dms = useDms(org.id);
   const dm = channel ? undefined : dms.data?.find((d) => d.channelId === channelId);
-  // "#loja · Acme": the window's name in the app (Window menu, Mission Control), the tab's in a browser.
-  // A personal workspace's group conversation goes by its name as written (ADR 0159).
-  useDocumentTitle(
-    channel && !fallback && !thread ? `${isPersonal(org) ? "" : "#"}${channel.name} · ${org.name}` : undefined,
-  );
+  // "#loja · Acme": the tab's title, the window's name in the app (Window menu, Mission Control). A personal
+  // workspace's group conversation goes by its name as written (ADR 0159). A DM's and a thread's pages name their own.
+  usePageTitle(channel && !fallback && !thread ? [`${isPersonal(org) ? "" : "#"}${channel.name}`] : null);
 
   if (channels.isPending && !fallback) return <ChannelSkeleton />;
   if (dm) {
@@ -2301,7 +2278,11 @@ function ChannelView({
   const seeWaiting = (item: WaitingItem) => {
     const { messageId, threadId } = item.source;
     if (messageId && (!threadId || threadId === thread?.id)) jumpTo(messageId);
-    else openNotification(waitingNotification(item), org.id);
+    // In one of this conversation's threads: that thread beside it, at the request, as a reply's "Ver" opens it.
+    else if (messageId && threadId && !thread && item.source.channelId === channel.id) {
+      setSearchOpen(false);
+      setPanel({ id: threadId, reply: false, focus: messageId });
+    } else openNotification(waitingOpen(item), org.id);
   };
   // A DM with an agent: its tasks (ADR 0128), a pill in the header while it has any, opening them in the side panel.
   const tasksAgentId = chrome?.dmAgentId && !thread ? chrome.dmAgentId : null;
@@ -2621,54 +2602,12 @@ function ChannelView({
   }, [inPanel]);
 
   // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them.
-  const [files, setFiles] = useState<PendingFile[]>([]);
+  const composerFiles = useComposerFiles(channel.id, () => composer.current?.focus());
+  const files = composerFiles.items;
+  const addFiles = composerFiles.onFiles;
+  const dropFiles = composerFiles.drop;
   // The box's files a voice take carried, by their uploaded ids: "Apagar gravação" puts them back.
   const sentWithVoice = useRef(new Map<string, PendingFile>());
-  const uploadFailed = useUploadFailed();
-  // Thumbnails are object URLs: freed when a file leaves the composer and when the page goes.
-  const previews = useRef(new Set<string>());
-  const dropFiles = (keep: (f: PendingFile) => boolean) => {
-    for (const f of files) {
-      if (keep(f) || !f.preview) continue;
-      objectUrls.revoke(f.preview);
-      previews.current.delete(f.preview);
-    }
-    setFiles((prev) => prev.filter(keep));
-  };
-  useEffect(() => {
-    const urls = previews.current;
-    return () => {
-      for (const url of urls) objectUrls.revoke(url);
-      urls.clear();
-    };
-  }, []);
-  const addFiles = (list: File[]) => {
-    const room = MAX_ATTACHMENTS - files.length;
-    if (list.length > room) toast.show(t("channel.tooManyFiles", { max: MAX_ATTACHMENTS }), "error");
-    for (const file of list.slice(0, Math.max(0, room))) {
-      if (!fitsUpload(file)) {
-        toast.show(t("files.tooLarge", { name: file.name, max: MAX_UPLOAD_MB }), "error");
-        continue;
-      }
-      const key = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const update = (patch: Partial<PendingFile>) =>
-        setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
-      const preview = previewKind(file.type) === "image" ? (objectUrls.create(file) ?? undefined) : undefined;
-      if (preview) previews.current.add(preview);
-      setFiles((prev) => [
-        ...prev,
-        { key, name: file.name, icon: fileIcon(file.name, file.type), size: file.size, preview, status: "uploading" },
-      ]);
-      api.artifacts
-        .upload(org.id, file, { channelId: channel.id }, { onProgress: (progress) => update({ progress }) })
-        .then((saved) => update({ status: "done", ref: { id: saved.id, version: saved.version, title: saved.title } }))
-        .catch((error) => {
-          update({ status: "failed" });
-          uploadFailed(error);
-        });
-    }
-    composer.current?.focus();
-  };
   const canAttach =
     isMember &&
     !adjustThreadId &&
@@ -2712,8 +2651,7 @@ function ChannelView({
     addFiles([new File([draft.get()], t("channel.tooLong.fileName"), { type: "text/plain" })]);
     setDraft("");
   };
-  const attached = files.flatMap((f) => (f.status === "done" && f.ref ? [f.ref] : []));
-  const uploading = files.some((f) => f.status === "uploading");
+  const { attached, uploading } = composerFiles;
 
   // A key pasted in the message: nothing goes out until the person chooses (`KeyGuardDialog`).
   const [keyAsk, setKeyAsk] = useState<{ text: string; found: FoundKey; interrupt?: boolean } | null>(null);
@@ -3095,13 +3033,14 @@ function ChannelView({
     editUnsent: (local) => {
       if (voiceOf(local.meta)) {
         dropLocalVoice(qc, org.id, channel.id, local.clientId ?? "");
-        // What was attached to the take comes back to the box too (thumbnails as icons: theirs were freed).
-        const back = artifactRefs(local.meta).flatMap((ref) => {
-          const f = sentWithVoice.current.get(ref.id);
-          sentWithVoice.current.delete(ref.id);
-          return f ? [{ ...f, preview: undefined }] : [];
-        });
-        if (back.length > 0) setFiles((now) => [...back, ...now]);
+        // What was attached to the take comes back to the box too.
+        composerFiles.putBack(
+          artifactRefs(local.meta).flatMap((ref) => {
+            const f = sentWithVoice.current.get(ref.id);
+            sentWithVoice.current.delete(ref.id);
+            return f ? [f] : [];
+          }),
+        );
       }
       qc.setQueryData<MessageType[]>(keys.messages(org.id, channel.id), (list) =>
         list?.filter((m) => m.id !== local.id),
@@ -3708,30 +3647,7 @@ function ChannelView({
                                       aboutBar
                                     )
                                   }
-                                  attachments={
-                                    files.length > 0
-                                      ? files.map((f) => (
-                                          <ComposerFile
-                                            key={f.key}
-                                            name={f.name}
-                                            icon={f.icon}
-                                            preview={f.preview}
-                                            detail={formatBytes(i18n.language, f.size)}
-                                            status={f.status}
-                                            progress={f.progress}
-                                            statusLabel={
-                                              f.status === "uploading"
-                                                ? t("channel.uploading")
-                                                : f.status === "failed"
-                                                  ? t("channel.uploadFailed")
-                                                  : undefined
-                                            }
-                                            removeLabel={t("channel.removeFile", { name: f.name })}
-                                            onRemove={() => dropFiles((x) => x.key !== f.key)}
-                                          />
-                                        ))
-                                      : undefined
-                                  }
+                                  attachments={composerFiles.attachments}
                                   onFiles={canAttach ? addFiles : undefined}
                                   canSendEmpty={attached.length > 0}
                                   format={formatLabels}
@@ -5006,6 +4922,8 @@ function ActivityBar({
   const askName = ask ? (dir.anyAgent(ask.agentId)?.name ?? t("channel.unknownAgent")) : "";
   const away = ask ? undefined : waiting[0];
   const awayAgent = away?.asker?.type === "agent" ? dir.anyAgent(away.asker.id) : undefined;
+  // Who asks it and for what, as for a card out of view; counted only when nothing says it.
+  const awayBar = away && awayAgent ? waitingBarOf(away) : null;
   // People typing or recording: their words and marks, no faces (the agents' working row is the agents' own).
   const typing = !ask && !away && people.length > 0;
   // Nobody at work and nothing waiting on the reader: the soonest return rests in the same box (ADR 0037 addendum).
@@ -5054,8 +4972,29 @@ function ActivityBar({
           )}
           <WaitMark />
           <span className="ac-typing__text">
-            <b>{t("ask.bar.here", { count: waiting.length })}</b>
+            {awayBar && awayAgent ? (
+              <>
+                {/* What it asks is the agent's own text: shown as written, never read as markup. */}
+                <Trans
+                  i18nKey={`ask.bar.${awayBar.kind}` as const}
+                  values={{ name: awayAgent.name, what: awayBar.what }}
+                  components={{ b: <b /> }}
+                  {...TYPED_VALUES}
+                />
+                {awayBar.what && (
+                  <>
+                    <span className="ac-typing__about-dot"> · </span>
+                    {awayBar.what}
+                  </>
+                )}
+              </>
+            ) : (
+              <b>{t("ask.bar.here", { count: waiting.length })}</b>
+            )}
           </span>
+          {awayBar && waiting.length > 1 && (
+            <span className="ac-typing__more">{t("ask.bar.more", { count: waiting.length - 1 })}</span>
+          )}
           <span className="ac-typing__sep" aria-hidden="true" />
           <button type="button" className="ac-typing__see" onClick={() => onSeeWaiting(away)}>
             {t("ask.bar.see")}

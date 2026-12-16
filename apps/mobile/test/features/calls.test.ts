@@ -3,6 +3,8 @@ import {
   activityDue,
   CAPTION_LINES,
   callClock,
+  callDropOf,
+  callDropWords,
   callerOf,
   callRecapOf,
   captionOf,
@@ -21,6 +23,7 @@ import {
   type RoomMember,
   ringEventOf,
   ringsHere,
+  rippleModeOf,
   tilesOf,
   transcriptParagraphs,
   voiceBackOn,
@@ -98,6 +101,30 @@ describe("tiles", () => {
       ["a:rex", null],
     ]);
     expect(tiles[0]?.me).toBe(true);
+  });
+
+  test("an agent's tile sky: rings while it speaks, motes while it thinks, the field alone while it joins", () => {
+    const view = call([
+      { kind: "agent", id: "ada", state: "in", voice: "on" },
+      { kind: "agent", id: "atlas", state: "joining", voice: null },
+      { kind: "agent", id: "rex", state: "in", voice: "on" },
+      { kind: "agent", id: "lia", state: "in", voice: "on" },
+    ]);
+    const tiles = tilesOf(
+      view,
+      [
+        member("a:ada", { attributes: { state: "thinking", voice: "on" } }),
+        member("a:rex", { speaking: true, attributes: { state: "listening" } }),
+        member("a:lia", { attributes: { state: "listening" } }),
+      ],
+      "me",
+    );
+    expect(tiles.map((t) => [t.identity, rippleModeOf(t)])).toEqual([
+      ["a:ada", "thinking"],
+      ["a:atlas", "quiet"],
+      ["a:rex", "speaking"],
+      ["a:lia", "listening"],
+    ]);
   });
 
   test("an agent at the month's voice cap carries the muted mark, from the room or the server", () => {
@@ -246,6 +273,14 @@ describe("recap", () => {
     expect(card && mayMakeTasks(card)).toBe(false);
   });
 
+  test("a card writing as its call ends, or one that couldn't be written, keeps its state and offers no tasks", () => {
+    for (const state of ["writing", "failed"] as const) {
+      const card = callRecapOf({ callRecap: { ...meta.callRecap, state } });
+      expect(card?.state).toBe(state);
+      expect(card && mayMakeTasks(card)).toBe(false);
+    }
+  });
+
   test("the transcript reads as paragraphs, one speaker's pieces together", () => {
     const merged = transcriptParagraphs([
       { speaker: "u:me", startMs: 0, endMs: 1000, text: "Hi" },
@@ -298,5 +333,20 @@ describe("words and places", () => {
     expect(liveCallIn([view], "dm-1")?.id).toBe("call-1");
     expect(liveCallIn([{ ...view, state: "ended" }], "dm-1")).toBeNull();
     expect(liveCallIn(undefined, "dm-1")).toBeNull();
+  });
+});
+
+describe("a dropped call", () => {
+  test("its tiles: the loader while it reconnects, a mark once it gave up, nothing in a call going on", () => {
+    expect(callDropOf("reconnecting")).toBe("trying");
+    expect(callDropOf("lost")).toBe("lost");
+    expect(callDropOf("connected")).toBeUndefined();
+    expect(callDropOf("connecting")).toBeUndefined();
+  });
+
+  test("the line over the tabs says Reconnecting or Couldn't reconnect in place of the clock", () => {
+    expect(callDropWords("reconnecting")).toBe("call.drop.title");
+    expect(callDropWords("lost")).toBe("call.drop.lost");
+    expect(callDropWords("connected")).toBeNull();
   });
 });

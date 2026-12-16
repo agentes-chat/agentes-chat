@@ -48,6 +48,8 @@ export interface VoiceOption {
   id: string;
   /** One of the public voice words (`mobile.phoneCall.voiceWords.*`). */
   word: string;
+  /** Other voices that sound as this one does, and stand under it. */
+  also?: string[];
 }
 
 export interface TranscriptItem {
@@ -83,7 +85,8 @@ export interface CallRecapCard {
   decisions: string[];
   sections: { title: string; text: string; atMs: number | null }[];
   words: number;
-  state: "posted" | "tasks_made";
+  /** writing: posted as the call ended, still being summed up; failed: it couldn't be, the transcript stays. */
+  state: "writing" | "posted" | "tasks_made" | "failed";
 }
 
 /** An agent's slow state in the room (its participant attributes, set by the voice service). */

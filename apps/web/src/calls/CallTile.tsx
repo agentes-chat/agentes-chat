@@ -1,6 +1,6 @@
 import { gazeToward } from "@agenteschat/client/lib/call-faces";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
-import { type AgentState, agentGradient, CallTile as KitCallTile, playAgentReaction } from "@agenteschat/ui";
+import { type AgentState, CallTileSky, CallTile as KitCallTile, playAgentReaction } from "@agenteschat/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
@@ -57,6 +57,7 @@ export function CallTile({ member, me = false, joining = false, voiceBackOn = ""
   const dir = useDirectory(org.id);
   const name = useCallName()(member.kind, member.id);
   const face = useCallState((s) => s.faces[member.identity]);
+  const status = useCallState((s) => s.status);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const gaze = useGaze(box, face?.gaze, `u:${account.user.id}`);
   const video = useRef<HTMLVideoElement>(null);
@@ -103,7 +104,7 @@ export function CallTile({ member, me = false, joining = false, voiceBackOn = ""
       : member.kind === "person" && !member.micOn
         ? t("call.micOff")
         : undefined;
-  const [top, bottom] = agentGradient(color);
+  const level = calls?.level(member.identity);
   return (
     <div ref={setBox} className="call-tile-slot" data-call-identity={member.identity}>
       <KitCallTile
@@ -113,11 +114,14 @@ export function CallTile({ member, me = false, joining = false, voiceBackOn = ""
         speaking={speaking}
         color={member.kind === "agent" ? color : undefined}
         muted={muted}
-        backdrop={
-          member.kind === "agent" ? (
-            <div className="call-tile-slot__sky" style={{ background: `linear-gradient(${top}, ${bottom})` }} />
-          ) : undefined
+        dropped={
+          status === "reconnecting"
+            ? { words: t("call.reconnecting"), trying: true }
+            : status === "lost"
+              ? { words: t("call.drop.lost"), trying: false }
+              : undefined
         }
+        backdrop={member.kind === "agent" ? <CallTileSky color={color} state={state} level={level} /> : undefined}
         video={showVideo ? <video ref={video} autoPlay playsInline muted /> : undefined}
         face={
           member.kind === "agent" ? (
@@ -128,7 +132,7 @@ export function CallTile({ member, me = false, joining = false, voiceBackOn = ""
               framed={false}
               state={joining ? "waiting" : member.activity ? FACE_STATE[member.activity] : "idle"}
               reactionKey={reactionKey}
-              level={calls?.level(member.identity)}
+              level={level}
               gaze={gaze}
               expression={face && face.happyUntil > Date.now() ? "happy" : undefined}
             />

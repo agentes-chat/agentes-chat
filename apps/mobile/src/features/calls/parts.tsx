@@ -1,11 +1,13 @@
+import { gradientOf } from "@agenteschat/ui/agent/engine";
 import type { TFunction } from "i18next";
 import { StyleSheet, View } from "react-native";
+import { RippleSky } from "@/sky/Sky";
 import { Icon, type IconName, InkOrbit, PressScale, Text, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { AgentFace, Face } from "../shared/Face";
 import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import { gazeOf, type Tile } from "./logic";
+import { gazeOf, rippleModeOf, type Tile } from "./logic";
 import { type FaceState, videoOf } from "./session";
 
 /** A round call control: 56 across, its words under it; on while `on` (it keeps its plate), red for leaving. */
@@ -76,6 +78,7 @@ export function CallTile({
   face,
   viewer,
   still,
+  dropped,
   onCapped,
 }: {
   t: TFunction;
@@ -85,6 +88,8 @@ export function CallTile({
   viewer: string;
   /** Reduced motion: faces keep their eyes and gaze, never a smile that comes and goes. */
   still: boolean;
+  /** This phone lost the call's connection: the tile dims under the loader while it reconnects, a mark once it gave up. */
+  dropped?: "trying" | "lost";
   onCapped: (agentId: string) => void;
 }) {
   const { colors } = useTheme();
@@ -94,17 +99,24 @@ export function CallTile({
     ? t("mobile.phoneCall.you")
     : (tile.kind === "agent" ? agent?.name : dir.memberById.get(tile.id)?.name) || t("channel.unknownPerson");
   const chip = chipText(t, tile, name);
-  const ring = tile.speaking ? (agent ? agentLook(agent).color : colors.ink) : colors.line;
+  const look = agent ? agentLook(agent) : null;
+  // The agent's own tone: its colour's name ("sky", "violet") is no colour React Native draws as ours.
+  const ring = tile.speaking ? (look ? gradientOf(look.color)[0] : colors.ink) : colors.line;
   const size = Math.round(width * 0.4);
   const now = Date.now();
   const gaze = face ? gazeOf(face.gaze, viewer, tile.identity) : undefined;
   return (
     <View
       accessible
-      accessibilityLabel={[name, chip].filter(Boolean).join(", ")}
+      accessibilityLabel={[name, chip, dropped && t(dropped === "trying" ? "call.reconnecting" : "call.drop.lost")]
+        .filter(Boolean)
+        .join(", ")}
       style={[styles.tile, { width, minHeight: width, borderColor: ring, backgroundColor: colors.raised }]}
     >
-      <View style={[styles.faceRoom, tile.chip === "joining" && styles.joining]}>
+      {look && !tile.camera ? (
+        <RippleSky color={look.color} mode={rippleModeOf(tile)} style={StyleSheet.absoluteFill} />
+      ) : null}
+      <View style={[styles.faceRoom, (tile.chip === "joining" || dropped) && styles.joining]}>
         {tile.camera ? (
           <CallVideo identity={tile.identity} mirror={tile.me} />
         ) : tile.kind === "agent" ? (
@@ -120,6 +132,11 @@ export function CallTile({
           <Face who={{ type: "person", id: tile.id }} size={size} />
         )}
       </View>
+      {dropped ? (
+        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
+          {dropped === "trying" ? <InkOrbit size={24} /> : <Icon name="wifi" size={24} color={colors.muted} />}
+        </View>
+      ) : null}
       <View style={styles.words}>
         <Text variant="label" numberOfLines={2}>
           {name}
