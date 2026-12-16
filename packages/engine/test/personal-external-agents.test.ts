@@ -2345,6 +2345,8 @@ describe("review fixes, round 6 (ADR 0283 phase 4)", () => {
     "two absorptions at once each keep the other's: the audience narrowed by both, the sources of both",
     async () => {
       f = await setup();
+      // Only personal runs retain a restricted audience.
+      await makePersonal(f.db, f.agent.id, f.owner.id);
       await post(f.owner.id, "@dev hello");
       const [run] = await runsOf(f.agent.id);
       if (!run) throw new Error("no run");
@@ -2360,7 +2362,7 @@ describe("review fixes, round 6 (ADR 0283 phase 4)", () => {
       // One absorbs and holds the row; the other, on another connection, waits for it.
       const first = f.db.transaction(async (tx) => {
         await absorb(tx, f.org.id, run.id, {
-          audience: ["a", "b"],
+          audience: ["a", f.owner.id],
           origins: [{ channelId: privateId, messageId: null }],
         });
         taken();
@@ -2368,14 +2370,14 @@ describe("review fixes, round 6 (ADR 0283 phase 4)", () => {
       });
       await held;
       const second = absorb(f.db, f.org.id, run.id, {
-        audience: ["b", "c"],
+        audience: [f.owner.id, "c"],
         origins: [{ channelId: sharedId, messageId: null }],
       });
       await Bun.sleep(300);
       release();
       await Promise.all([first, second]);
       const after = await runRow(run.id);
-      expect(after.personalAudience).toEqual(["b"]);
+      expect(after.personalAudience).toEqual([f.owner.id]);
       expect(channelIdsOf(after)).toEqual([privateId, sharedId].sort());
     },
   );
