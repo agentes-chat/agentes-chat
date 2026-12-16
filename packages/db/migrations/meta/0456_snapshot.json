@@ -1,5 +1,5 @@
 {
-  "id": "d4afc51b-7a42-4dd2-bb0b-3ae697736c2e",
+  "id": "d913f170-771e-440d-ac44-3abe6771cb4e",
   "prevId": "a412900a-edc3-410c-9ce6-a96bbf9df7f6",
   "version": "7",
   "dialect": "postgresql",
@@ -3745,6 +3745,24 @@
         "voice": {
           "name": "voice",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mic_on": {
+          "name": "mic_on",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "camera_on": {
+          "name": "camera_on",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "screen_on": {
+          "name": "screen_on",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },
@@ -24001,12 +24019,6 @@
         "error": {
           "name": "error",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dropped": {
-          "name": "dropped",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
