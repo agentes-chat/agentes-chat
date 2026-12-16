@@ -93,18 +93,18 @@ async function open(r: Routine, runs: RoutineRun[] = []) {
   return { calls, panel: screen().getByRole("dialog", { name: r.name }) };
 }
 
-const section = (panel: HTMLElement) => within(panel).getByRole("region", { name: "Script" });
+const section = (panel: HTMLElement) => within(panel).getByRole("region", { name: "Hábito" });
 
 describe("a routine's script on its page", () => {
   test("active: since when, what it did alone and handed over; its code; back to the agent, asked once", async () => {
     const { calls, panel } = await open(routine());
     const box = section(panel);
-    expect(box.textContent).toContain("Roda como script");
+    expect(box.textContent).toContain("Virou hábito");
     expect(box.textContent).toMatch(/Sem IA desde .+: fez 12 sozinho e passou 1 a Atlas/);
 
-    await click(within(box).getByRole("button", { name: "Ver o script" }));
+    await click(within(box).getByRole("button", { name: "Ver o código" }));
     await settle(4);
-    const code = screen().getByRole("dialog", { name: "Script de “Erros do Sentry”" });
+    const code = screen().getByRole("dialog", { name: "Hábito de “Erros do Sentry”" });
     expect(code.textContent).toContain("Avisa os erros novos do Sentry do dia.");
     expect(code.textContent).toContain("Lê: sentry_list_issues");
     expect(code.textContent).toContain('tools.sentry_list_issues({ query: "is:unresolved age:-24h" })');
@@ -114,9 +114,7 @@ describe("a routine's script on its page", () => {
     await click(within(section(panel)).getByRole("button", { name: "Voltar ao agente" }));
     await settle(2);
     const ask = screen().getByRole("dialog", { name: "Devolver “Erros do Sentry” ao agente?" });
-    expect(ask.textContent).toContain(
-      "Atlas volta a fazer todas as execuções, com IA, e não escreve script por 30 dias.",
-    );
+    expect(ask.textContent).toContain("Atlas volta a fazer todas as execuções, com IA, e não cria hábito por 30 dias.");
     await click(within(ask).getByRole("button", { name: "Voltar ao agente" }));
     await settle(6);
     expect(calls).toEqual(["undoScript:rt-sentry"]);
@@ -133,38 +131,38 @@ describe("a routine's script on its page", () => {
       routine({ script: script({ status: "shadow", agreements: 1, promotedAt: null }) }),
     );
     const box = section(panel);
-    expect(box.textContent).toContain("Testando um script");
+    expect(box.textContent).toContain("Testando um hábito");
     expect(box.textContent).toContain(
-      "Atlas escreveu um script para rodar esta rotina sem IA: 1 de 3 execuções bateram até agora",
+      "Atlas criou este hábito para fazer a rotina sem IA: 1 de 3 execuções bateram até agora",
     );
     await click(within(box).getByRole("button", { name: "Parar o teste" }));
     await settle(2);
-    const ask = screen().getByRole("dialog", { name: "Parar o teste do script de “Erros do Sentry”?" });
+    const ask = screen().getByRole("dialog", { name: "Parar o teste do hábito de “Erros do Sentry”?" });
     await click(within(ask).getByRole("button", { name: "Parar o teste" }));
     await settle(6);
     expect(calls).toEqual(["undoScript:rt-sentry"]);
-    expect(screen().getByText("Teste do script parado.")).toBeTruthy();
+    expect(screen().getByText("Teste do hábito parado.")).toBeTruthy();
   });
 
   test("who reads the routine but may not change it sees the code, never the way back; who can't read it, neither", async () => {
     const reader = await open(routine({ canManage: false }));
-    expect(within(section(reader.panel)).getByRole("button", { name: "Ver o script" })).toBeTruthy();
+    expect(within(section(reader.panel)).getByRole("button", { name: "Ver o código" })).toBeTruthy();
     expect(within(section(reader.panel)).queryByRole("button", { name: "Voltar ao agente" })).toBeNull();
     cleanup();
     const outsider = await open(routine({ canManage: false, script: script({ summary: null }) }));
     const box = section(outsider.panel);
-    expect(box.textContent).toContain("Roda como script");
+    expect(box.textContent).toContain("Virou hábito");
     // Only its ⓘ: no code to read, no way back.
     expect(
       within(box)
         .getAllByRole("button")
         .map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Sobre Script"]);
+    ).toEqual(["Sobre Hábito"]);
   });
 
   test("a routine without a script has no section", async () => {
     const { panel } = await open(routine({ script: null }));
-    expect(within(panel).queryByRole("region", { name: "Script" })).toBeNull();
+    expect(within(panel).queryByRole("region", { name: "Hábito" })).toBeNull();
   });
 });
 
@@ -181,9 +179,9 @@ describe("what each run's script did, in the routine's history", () => {
     await act(async () => fireEvent.mouseDown(within(panel).getByRole("tab", { name: /^Execuções/ }), { button: 0 }));
     await settle(2);
     const items = within(panel).getAllByRole("listitem");
-    expect(items[0]?.textContent).toContain("Feita pelo script, sem IA");
-    expect(items[1]?.textContent).toContain("O script passou ao agente");
-    expect(items[2]?.textContent).toContain("O script rodou junto com o agente e bateu");
-    expect(items[3]?.textContent).not.toContain("script");
+    expect(items[0]?.textContent).toContain("Feita por hábito, sem IA");
+    expect(items[1]?.textContent).toContain("O hábito passou ao agente");
+    expect(items[2]?.textContent).toContain("O hábito rodou junto com o agente e bateu");
+    expect(items[3]?.textContent).not.toContain("hábito");
   });
 });

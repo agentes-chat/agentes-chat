@@ -32,18 +32,18 @@ const script = (over: Partial<RoutineScript> = {}): RoutineScript => ({
 describe("a routine's script on its page", () => {
   test("in shadow: how many of its runs matched the agent's so far", () => {
     expect(routineScriptWords(en, script(), "Lia", "en")).toEqual({
-      title: "Testing a script",
-      line: "Lia wrote it to do this routine without AI: 1 of 3 runs matched so far",
+      title: "Testing a habit",
+      line: "Lia made this habit to do the routine without AI: 1 of 3 runs matched so far",
     });
     expect(routineScriptWords(pt, script({ agreements: 2 }), "Lia", "pt-BR").line).toBe(
-      "Lia escreveu um script para rodar esta rotina sem IA: 2 de 3 execuções bateram até agora",
+      "Lia criou este hábito para fazer a rotina sem IA: 2 de 3 execuções bateram até agora",
     );
   });
 
   test("active: since when, what it did alone and what it handed to the agent", () => {
     const active = script({ status: "active", promotedAt: "2026-12-03T12:00:00Z", finished: 12, escalated: 1 });
     const words = routineScriptWords(en, active, "Lia", "en");
-    expect(words.title).toBe("Runs as a script");
+    expect(words.title).toBe("Became a habit");
     expect(words.line).toMatch(/^Without AI since .*3.*: did 12 alone and handed 1 to Lia$/);
   });
 
@@ -56,9 +56,9 @@ describe("a routine's script on its page", () => {
         "en",
       );
     expect(retired("undone")).toEqual({ title: "Back with Lia", line: "Someone sent it back to its agent" });
-    expect(retired("disagreed").line).toBe("Its script didn't end a run as Lia did, so it stopped");
-    expect(retired("failing").line).toBe("Its script failed, so it stopped");
-    expect(retired("from_the_future").line).toBe("Its script stopped");
+    expect(retired("disagreed").line).toBe("The habit didn't do a run as Lia did, so it stopped");
+    expect(retired("failing").line).toBe("The habit failed, so it stopped");
+    expect(retired("from_the_future").line).toBe("The habit stopped");
   });
 });
 
@@ -69,23 +69,23 @@ describe("what a run's script did", () => {
   });
 
   test("active: alone without AI, or the agent took it", () => {
-    expect(runScriptLine(en, { mode: "active", outcome: "report" })).toBe("Done by its script, without AI");
-    expect(runScriptLine(en, { mode: "active", outcome: "silent" })).toBe("Done by its script, without AI");
+    expect(runScriptLine(en, { mode: "active", outcome: "report" })).toBe("Done by habit, without AI");
+    expect(runScriptLine(en, { mode: "active", outcome: "silent" })).toBe("Done by habit, without AI");
     expect(doneByScript({ mode: "active", outcome: "silent" })).toBe(true);
-    expect(runScriptLine(en, { mode: "active", outcome: "escalate" })).toBe("Its script handed it to the agent");
-    expect(runScriptLine(en, { mode: "active", outcome: "error" })).toBe("Its script failed, and the agent did it");
+    expect(runScriptLine(en, { mode: "active", outcome: "escalate" })).toBe("The habit handed it to the agent");
+    expect(runScriptLine(en, { mode: "active", outcome: "error" })).toBe("The habit failed, and the agent did it");
     expect(doneByScript({ mode: "active", outcome: "escalate" })).toBe(false);
   });
 
   test("tested beside the agent: matched, didn't, failed, or proved nothing", () => {
     expect(runScriptLine(en, { mode: "shadow", outcome: "silent", verdict: "agreed" })).toBe(
-      "Its script ran beside the agent and matched",
+      "The habit ran beside the agent and matched",
     );
     expect(runScriptLine(en, { mode: "recheck", outcome: "report", verdict: "disagreed" })).toBe(
-      "Its script ran beside the agent and didn't match",
+      "The habit ran beside the agent and didn't match",
     );
-    expect(runScriptLine(en, { mode: "shadow", outcome: "error" })).toBe("Its script failed beside the agent");
-    expect(runScriptLine(en, { mode: "shadow", outcome: "escalate" })).toBe("Its script ran beside the agent");
+    expect(runScriptLine(en, { mode: "shadow", outcome: "error" })).toBe("The habit failed beside the agent");
+    expect(runScriptLine(en, { mode: "shadow", outcome: "escalate" })).toBe("The habit ran beside the agent");
     expect(doneByScript({ mode: "recheck", outcome: "report", verdict: "agreed" })).toBe(false);
   });
 });

@@ -2228,8 +2228,8 @@
   },
   "activity.kind.routine_script": {
     "value": {
-      "one": "Routine now runs as a script",
-      "other": "Routines now run as scripts"
+      "one": "Routine became a habit",
+      "other": "Routines became habits"
     }
   },
   "activity.kind.routine_stalled": {

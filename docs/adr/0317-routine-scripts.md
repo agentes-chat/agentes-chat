@@ -128,10 +128,14 @@ and the recheck finds later. The judge reads both messages as data, and only eve
 
 ### 5. People
 
-The routine's page, on the web and the phone, shows whether it runs as a script, since when, how often it went to
-the agent, and the script's own description and code to the same people who read its instructions (ADR 0053 §9);
-everyone else sees its outcomes. Whoever may edit the routine can send it back to the agent. Each run of its history
-says whether the script did it alone.
+People know a routine's script as its **habit** ("Hábito" in Portuguese, the glossary's word in every other
+language): the routine became a habit, a run was done by habit. "Script" names a language and a file to most people,
+while a habit says what happened: the agent did the same work so often that it now does it the same way without
+thinking. The code, the table, this record and the agent's own tool keep the word script, which is exact for a model
+and a programmer. The routine's page, on the web and the phone, shows whether it became a habit, since when,
+how often it went to the agent, and the script's own description and code to the same people who read its
+instructions (ADR 0053 §9); everyone else sees its outcomes. Whoever may edit the routine can send it back to the
+agent. Each run of its history says whether the habit did it alone.
 
 ### 6. Widgets
 
