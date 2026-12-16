@@ -268,6 +268,20 @@ export const routines = pgTable(
   (t) => [index().on(t.orgId), index().on(t.active, t.nextRunAt)],
 );
 
+/** What a routine's script did in one firing (ADR 0311 §2), on `routine_runs.script`. */
+export interface RoutineRunScript {
+  scriptId: string;
+  /** `shadow` (beside the agent, its message held back), `recheck` (the same, once in a while) or `active`. */
+  mode: "shadow" | "recheck" | "active";
+  /** How it ended: `report`, `silent`, `escalate` (the agent took the firing) or `error` (it failed). */
+  outcome: "report" | "silent" | "escalate" | "error";
+  /** Why it failed, a code the app translates (`script.threw`, `script.limit`…): only with `error`. */
+  code?: string;
+  /** Its tool calls, and how long it took (ms). */
+  calls: number;
+  ms: number;
+}
+
 /** One firing of a routine; `(routine_id, at)` is unique, so a slot never fires twice. */
 export const routineRuns = pgTable(
   "routine_runs",
@@ -301,6 +315,8 @@ export const routineRuns = pgTable(
     dedupeKey: text(),
     /** Where people saw its result: the agent's message in the routine's conversation. */
     messageId: uuid(),
+    /** What the routine's script did in this firing (ADR 0311), when one ran: never its message or facts. */
+    script: jsonb().$type<RoutineRunScript>(),
     finishedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -312,6 +328,65 @@ export const routineRuns = pgTable(
     index().on(t.agentRunId),
     // The open runs (few of all ever made), read by the reaper and the stall sweep every tick (`reapRoutineRuns`).
     index("routine_runs_open_idx").on(t.status, t.createdAt).where(sql`${t.finishedAt} is null`),
+  ],
+);
+
+/**
+ * A routine's script (ADR 0311): JavaScript its agent wrote that does one scheduled firing's work before any model
+ * runs, ending in a report, silence or the agent. At most one live (`shadow` or `active`) per routine; a retired one
+ * stays as the record of why it went.
+ */
+export const routineScripts = pgTable(
+  "routine_scripts",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    routineId: uuid()
+      .notNull()
+      .references(() => routines.id, { onDelete: "cascade" }),
+    /** The agent that wrote it: it runs only while that agent is still the routine's. */
+    agentId: uuid().notNull(),
+    /** A JavaScript module whose default export does one firing (ADR 0311 §1). */
+    code: text().notNull(),
+    /** What it does, in its agent's words, for the people who read the routine. */
+    summary: text().notNull(),
+    /** The tools it called in its trial, by name: what its page says it reads. */
+    tools: jsonb().$type<string[]>().notNull().default([]),
+    /** `shadow` (proving itself beside the agent), `active` (runs instead of the agent) or `retired`. */
+    status: text().notNull().default("shadow"),
+    /** Firings in a row where it agreed with the agent while in shadow. */
+    agreements: integer().notNull().default(0),
+    /** Firings in a row it failed while active. */
+    failuresInRow: integer().notNull().default(0),
+    /** While active: firings it finished alone, and firings it handed to the agent. */
+    finished: integer().notNull().default(0),
+    escalated: integer().notNull().default(0),
+    /** Its own memory between firings, saved only when a firing ends well. */
+    state: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    /** The agent run that wrote it. */
+    sourceRunId: uuid(),
+    /** When the agent last confirmed it: proved in shadow, or a recheck agreed. */
+    reviewedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    promotedAt: timestamp({ withTimezone: true }),
+    /** Why it was retired, a code the app translates (`failing`, `disagreed`, `edited`, `replaced`, `undone`…). */
+    retiredReason: text(),
+    retiredAt: timestamp({ withTimezone: true }),
+    retiredByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    lastRunAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index().on(t.orgId),
+    index().on(t.routineId, t.createdAt),
+    // One live script per routine: a new proposal retires the one before it in the same transaction.
+    uniqueIndex("routine_scripts_live_idx")
+      .on(t.routineId)
+      .where(sql`${t.status} <> 'retired'`),
   ],
 );
 
