@@ -307,8 +307,9 @@ within their permissions: a new workspace's agents ask for nothing until someone
 
 1. **A new workspace starts at `never`.** `organization_settings.approvals_level` defaults to `never`, and a workspace
    with no row reads as `never` too (`NEW_WORKSPACE_APPROVALS_LEVEL`), on every way a workspace is made: sign-up,
-   a self-hosted server's first run and `POST /organizations`. Its right hand and every agent made after follow it,
-   as before.
+   a self-hosted server's first run and `POST /organizations`. `createOrganization` writes every new workspace's
+   settings row, so a release from before, which reads a missing row as `risky`, still reads `never` after a rollback.
+   Its right hand and every agent made after follow it, as before.
 2. **Every workspace from before keeps its level.** Migration `new_workspaces_never_ask` gives each workspace with no
    settings row a row at `risky`, the level it had, before the default changes. A row that already existed holds the
    level it said. Agents that follow the workspace keep reading their copied level, so nothing changes on deploy.

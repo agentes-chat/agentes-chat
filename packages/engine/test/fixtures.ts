@@ -285,9 +285,9 @@ export async function setup(
   });
   // The tests' workspace asks for what is risky, as every workspace from before new ones started at `never` does.
   await db
-    .insert(schema.organizationSettings)
-    .values({ orgId: org.id, approvalsLevel: "risky" })
-    .onConflictDoUpdate({ target: schema.organizationSettings.orgId, set: { approvalsLevel: "risky" } });
+    .update(schema.organizationSettings)
+    .set({ approvalsLevel: "risky" })
+    .where(eq(schema.organizationSettings.orgId, org.id));
   await db.update(schema.agents).set({ approvalsLevel: "risky" }).where(eq(schema.agents.orgId, org.id));
   // Every workspace comes with its right hand (ADR 0137); the tests about it keep it, the others count only theirs.
   if (!options.rightHand) await db.delete(schema.agents).where(eq(schema.agents.orgId, org.id));

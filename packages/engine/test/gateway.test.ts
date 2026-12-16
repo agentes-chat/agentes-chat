@@ -527,7 +527,10 @@ test("org calls prefer the org's default credential", async () => {
   };
   await f.gateway.complete(org);
   expect(f.provider.calls[0]?.apiKey).toBe("sk-ant-router-key-5555"); // newest
-  await f.db.insert(schema.organizationSettings).values({ orgId: f.org.id, defaultCredentialId: f.credential.id });
+  await f.db
+    .update(schema.organizationSettings)
+    .set({ defaultCredentialId: f.credential.id })
+    .where(eq(schema.organizationSettings.orgId, f.org.id));
   await f.gateway.complete(org);
   expect(f.provider.calls[1]?.apiKey).toBe("sk-ant-test-key-1234");
   expect(second.id).not.toBe(f.credential.id);
@@ -572,7 +575,10 @@ test("a key saved under another AGENTES_SECRET fails the run at once, saying to 
   });
   await expect(call(f)).rejects.toThrow(new MissingCredentialError(UNREADABLE_KEY));
   // The workspace's default key, when the agent has none of its own: the same words, not a crash.
-  await f.db.insert(schema.organizationSettings).values({ orgId: f.org.id, defaultCredentialId: f.credential.id });
+  await f.db
+    .update(schema.organizationSettings)
+    .set({ defaultCredentialId: f.credential.id })
+    .where(eq(schema.organizationSettings.orgId, f.org.id));
   await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { credentialId: null });
   await expect(call(f)).rejects.toThrow(new MissingCredentialError(UNREADABLE_KEY));
 
