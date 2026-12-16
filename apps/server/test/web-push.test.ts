@@ -161,7 +161,7 @@ describe("web push devices", () => {
       endpoint: ENDPOINT,
       urgency: "normal",
       payload: {
-        title: "owner mencionou você",
+        title: "owner mencionou você · #general",
         body: `@${handle} pode olhar?`,
         tag: notification?.id,
         url: `/org/${orgId}/notifications`,

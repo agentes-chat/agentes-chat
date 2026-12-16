@@ -278,7 +278,7 @@ describe("push devices", () => {
     expect(t.push.sent[0]).toMatchObject({
       to: FCM_TOKEN,
       platform: "android",
-      title: "owner mencionou você",
+      title: "owner mencionou você · #general",
       data: { orgId, kind: "mention", channelId },
     });
   });
