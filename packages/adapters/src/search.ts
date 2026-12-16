@@ -418,10 +418,11 @@ export function createPostgresSearchResolver(db: Database): SearchIndexResolver 
           };
           // Full-text and vector rankings run in parallel (one round trip each, not in sequence).
           // `offset 0` keeps the subquery whole: Postgres would otherwise compute `fts` again for every rank using it.
-          // Kinds an org holds few of (memory, wiki, issues, files) match their words outside it: Postgres estimates a
-          // many-word OR query as rare and ANDs the org's rows with the words' GIN bitmap, which covers every
-          // workspace's messages (seconds of CPU a query, and a run's context waits on two). Messages keep the GIN.
-          const fewPerOrg = !q.messages && !!q.kinds?.length && !q.kinds.includes("message");
+          // Searched by any word, kinds an org holds few of (memory, wiki, issues, files) match their words outside it:
+          // Postgres estimates a many-word OR query as rare and ANDs the org's rows with the words' GIN bitmap, which
+          // covers every workspace's messages (seconds of CPU a query, and a run's context waits on two). Messages,
+          // and every-word searches (a small bitmap, while a workspace may hold thousands of issues), keep the GIN.
+          const fewPerOrg = useAny && !q.messages && !!q.kinds?.length && !q.kinds.includes("message");
           const textRows =
             text && (q.match !== "any" || useAny)
               ? db
