@@ -67,6 +67,7 @@ import { type MessageMedia, mediaOf } from "./media";
 import { type DescribedMessage, describeMessages, messageLink } from "./message-links";
 import { relayedPersonMessage } from "./message-origin";
 import { postedBySql } from "./message-place";
+import { voiceOf } from "./message-preview";
 import { type Message, type QuoteRef, type ReplyRef, unreachedNote } from "./messages";
 import { missionBrief } from "./mission-brief";
 import { notebookPrompt } from "./notebook";
@@ -2668,15 +2669,19 @@ function fileList(meta: Message["meta"] | undefined): string {
 
 /**
  * Files attached to someone else's message (a person's or another agent's): titles and ids, so the agent can open or
- * send them with its file tools instead of searching the Drive for a file by name. Then what the message points at in
- * a live file (`meta.liveRef`, ADR 0199).
+ * send them with its file tools instead of searching the Drive for a file by name. Then a voice message's recording
+ * (ADR 0100), and what the message points at in a live file (`meta.liveRef`, ADR 0199).
  */
 export function attachedLine(m: Pick<Message, "meta">): string {
   const list = fileList(m.meta);
   const files = list
     ? `\n(attached files: ${list}; open each with read_artifact before you answer about it; if one is unreadable to you, give the reason and way out the tool gave)`
     : "";
-  return `${files}${liveRefLine(m.meta)}`;
+  const recording = voiceOf(m.meta)?.fileId;
+  const voice = recording
+    ? `\n(sent as a voice message, its words written above; the recording itself is the audio file artifact ${recording}, for when the voice is needed, not only the words)`
+    : "";
+  return `${files}${voice}${liveRefLine(m.meta)}`;
 }
 
 /** The files colleagues saved for a result that came back (`meta.handOffFiles`), and that they go with the reply. */

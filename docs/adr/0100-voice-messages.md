@@ -210,3 +210,19 @@ Code: ui `components/VoicePlayer.tsx` (`bubble`), `styles/components.css` (`.ac-
 `chat/ChatVoice.tsx`; phone `apps/mobile/src/features/voice/VoiceMessage.tsx` (`bare`, `under`, `own`) and
 `features/chat/MessageRow.tsx`; tests `packages/ui/test/voice.test.tsx`, `apps/web/test/voice-with-text.test.tsx`,
 `apps/mobile/test/features/voice.test.ts`.
+
+## Addendum (2026-12-15): agents get the recording too, as a file
+
+**The problem.** An agent read a voice message as its words alone. Asked to make a video in the person's own voice from
+it, it had nothing to hand the video tool, and had to ask for the audio again as an attached file.
+
+**The decision.** When the message is posted, its recording is also stored as a `file` artifact of its conversation,
+made by its sender, like a file attached in the chat (`recordingFile` in `voice.ts`), named
+`voice-message-<UTC date and time>.<ext>`. `meta.voice.fileId` holds its id; it isn't in `meta.artifacts`, so the
+apps keep showing the player alone. Under the message the agent reads that it was spoken and the file's id
+(`attachedLine` in `context.ts`), so `import_file`, a hand-off or a connector can take the voice itself. One that
+can't be stored (no right to upload, storage full) leaves the message to go with its words alone. Outside chat
+surfaces post through the same job, so their voice notes get it too.
+
+**What it costs.** A second copy of every recording that reaches a conversation. The file follows the Drive's rules,
+not `VOICE_RETENTION_DAYS`: it stays until someone deletes it.

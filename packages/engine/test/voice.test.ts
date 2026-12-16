@@ -11,11 +11,13 @@ import {
 import { and, eq, schema } from "@agenteschat/db";
 import {
   acceptVoiceClip,
+  attachedLine,
   createFileArtifact,
   createLiveFile,
   createLocalKeyWrapper,
   createSpeechSettings,
   envSpeechEngines,
+  fileBytesOf,
   MAX_MESSAGE_LENGTH,
   openFileConversation,
   previewMediaKind,
@@ -134,6 +136,32 @@ describe("sending", () => {
     expect(fake.sent[0]).toEqual({ orgId: f.org.id, durationMs: 3000 });
     expect((await clipOf(clipId)).status).toBe("sent");
     expect((await clipOf(clipId)).costNanoUsd).toBe(3_000_000);
+  });
+
+  test("the recording is also a file of its conversation, which the agent is told it can hand to tools", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("faz um vídeo com a minha voz")]);
+    const { clipId } = await accept(deps);
+    await transcribeVoiceClip(deps, clipId, { finalAttempt: false });
+    const message = await messageOf(clipId);
+    const fileId = voiceOf(message?.meta)?.fileId ?? "";
+    const file = await fileBytesOf(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, fileId);
+    expect(file).toMatchObject({ contentType: "audio/mp4", bytes: new Uint8Array([1, 2, 3, 4]) });
+    expect(file.name).toMatch(/^voice-message-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}\.m4a$/);
+    // Not one of the message's attachments: the apps show the player alone.
+    expect(message?.meta.artifacts).toBeUndefined();
+    expect(attachedLine({ meta: message?.meta ?? {} })).toContain(`audio file artifact ${fileId}`);
+  });
+
+  test("a recording the workspace can't store as a file still goes, with its words alone", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("oi")]);
+    const { clipId } = await accept(deps);
+    const failing = { ...deps, blobs: { ...deps.blobs, forOrg: () => Promise.reject(new Error("full")) } };
+    await transcribeVoiceClip(failing, clipId, { finalAttempt: false });
+    const message = await messageOf(clipId);
+    expect(message?.body).toBe("oi");
+    expect(voiceOf(message?.meta)?.fileId).toBeUndefined();
   });
 
   test("a resend finds what the first send stored, and a second run posts nothing new", async () => {

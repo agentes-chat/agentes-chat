@@ -16,6 +16,8 @@ export function snippetOf(text: string | null | undefined, max: number): string 
 /** `meta.voice` of a message (ADR 0100): all the apps need to draw and play it. */
 export interface MessageVoice {
   clipId: string;
+  /** The recording as a file (artifact) of its conversation, for agents to hand to tools; absent when not stored. */
+  fileId?: string;
   durationMs: number;
   peaks: number[];
   /** When the recording stops playing (ISO); absent: it stays. */
@@ -37,6 +39,7 @@ export function voiceOf(meta: Record<string, unknown> | null | undefined): Messa
   return v && typeof v.clipId === "string" && typeof v.durationMs === "number"
     ? {
         clipId: v.clipId,
+        ...(typeof v.fileId === "string" ? { fileId: v.fileId } : {}),
         durationMs: v.durationMs,
         peaks: Array.isArray(v.peaks) ? v.peaks : [],
         ...(typeof v.expiresAt === "string" ? { expiresAt: v.expiresAt } : {}),

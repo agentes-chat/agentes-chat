@@ -10,6 +10,7 @@ import {
   claimLink,
   confirmLink,
   createOrganization,
+  fileBytesOf,
   listSurfaceDeliveries,
   lodiFor,
   mintLinkCode,
@@ -21,6 +22,7 @@ import {
   switchLinkWorkspace,
   transcribeVoiceClip,
   type VoiceDeps,
+  voiceOf,
 } from "../src";
 import { ownTyped } from "../src/message-origin";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -225,6 +227,11 @@ test("a voice note within the rules is queued, then posted by its job with the s
   const m = await messageOf(sent?.messageId ?? null);
   expect(m.body).toBe("Ada, puxa as vendas");
   expect(m.meta.voice).toBeDefined();
+  // The voice itself reaches the agent as a file, not only its words.
+  const fileId = voiceOf(m.meta)?.fileId ?? "";
+  const file = await fileBytesOf(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, fileId);
+  expect(file.name).toMatch(/^voice-message-.+\.ogg$/);
+  expect(file.bytes).toEqual(bytes(4000));
   expect(m.meta.via).toMatchObject({ kind: "surface" });
   expect(m.origin).toBe("surface");
   expect(ownTyped(m)).toBe(true);

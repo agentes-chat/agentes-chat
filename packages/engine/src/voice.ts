@@ -1,5 +1,5 @@
 import type { BlobStore, BlobStoreResolver, PubSub, SpeechEngine } from "@agenteschat/adapters";
-import { firstWords, typingTopic } from "@agenteschat/adapters";
+import { audioExtensionOf, firstWords, typingTopic } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -18,6 +18,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { createFileArtifact, deleteArtifact } from "./artifacts";
 import { requireChannelAccess } from "./channels";
 import { markChannelRead } from "./dms";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -367,6 +368,28 @@ function keepRecording(
   };
 }
 
+/**
+ * The recording as a file of its conversation, like an attached one, so an agent can hand the voice itself to a tool
+ * (a video made from it) and not only its words. Null when it can't be stored: the message still goes.
+ */
+async function recordingFile(deps: VoiceDeps, clip: Clip, userId: string, audio: Uint8Array) {
+  const stamp = clip.createdAt.toISOString().slice(0, 16).replace(/[T:]/g, "-");
+  const name = `voice-message-${stamp}.${audioExtensionOf(clip.contentType) ?? "m4a"}`;
+  try {
+    const file = await createFileArtifact(deps, { type: "person", userId }, clip.orgId, {
+      title: name,
+      name,
+      bytes: audio,
+      contentType: clip.contentType,
+      channelId: clip.channelId,
+      threadId: clip.threadId,
+    });
+    return file.id;
+  } catch {
+    return null;
+  }
+}
+
 const costOf = (engine: SpeechEngine, durationMs: number) =>
   Math.round((Math.max(durationMs / 1000, engine.minBilledSeconds) / 3600) * engine.nanoUsdPerHour);
 
@@ -398,8 +421,10 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
   const typed = clip.text ?? "";
   if (words && !words.text && !typed && !clip.attachments?.length) return dropClip(deps, clip, "silent");
   const expiresAt = expiryOf(clip.createdAt, deps.retentionDays);
+  const fileId = await recordingFile(deps, clip, clip.userId, stored.body);
   const voice: MessageVoice = {
     clipId: clip.id,
+    ...(fileId ? { fileId } : {}),
     durationMs: clip.durationMs,
     peaks: clip.peaks,
     ...(expiresAt ? { expiresAt: expiresAt.toISOString() } : {}),
@@ -412,6 +437,7 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
   const said = typed ? spoken.slice(0, Math.max(0, MAX_MESSAGE_LENGTH - typed.length - 2)) : spoken;
   const { keyHidden, ...via } = clip.via ?? {};
   let message: Awaited<ReturnType<typeof postPersonMessage>>;
+  let posted = false;
   try {
     message = await postPersonMessage(
       { db: deps.db, pubsub: deps.pubsub, judge: deps.judge ?? undefined },
@@ -434,6 +460,7 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
         },
       },
     );
+    posted = true;
     await deps.db
       .update(voiceClips)
       .set({
@@ -444,6 +471,8 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
       })
       .where(eq(voiceClips.id, clip.id));
   } catch (error) {
+    // No message shows the file, and a retry stores its own.
+    if (fileId && !posted) await deleteArtifact(deps, clip.userId, clip.orgId, fileId).catch(() => undefined);
     if (error instanceof ForbiddenError || error instanceof NotFoundError || error instanceof ValidationError) {
       return dropClip(deps, clip, "refused");
     }
