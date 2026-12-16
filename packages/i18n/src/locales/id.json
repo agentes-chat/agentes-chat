@@ -15774,6 +15774,7 @@
       "apps_act": "Gunakan aplikasi",
       "computer_use": "Gunakan komputer",
       "computer_status": "Periksa komputer",
+      "set_computer_time_zone": "Atur jam komputer",
       "left_click": "Klik",
       "mouse_move": "Gerakkan mouse",
       "screenshot": "Ambil tangkapan layar",
@@ -17469,6 +17470,11 @@
       "stalled": "Agen tidak punya internet: {{name}} sedang tidak membagikan internetnya",
       "lenderStalled": "Sedang tidak membagikan internetnya. Agen tidak punya internet.",
       "own": "Komputer ini tidak punya internet. Agen menunggu sampai kembali."
+    },
+    "clock": {
+      "internet": "Jam: {{zone}}, sesuai jalur keluar internet",
+      "chosen": "Jam: {{zone}}, diatur untuk komputer ini",
+      "hint": "Waktu yang ditampilkan browser dan aplikasinya. Minta agen untuk mengubahnya, atau mengikuti jalur keluar internet lagi."
     },
     "noInternetNotice": {
       "lent_offline": "Agen tidak punya internet. Mereka hanya memakai internet {{name}}, dan ia sedang offline.",
@@ -21201,6 +21207,10 @@
     "computer_status": {
       "label": "Periksa komputer",
       "description": "Memberi tahu komputer mana yang dipakai dan apakah sedang merespons."
+    },
+    "set_computer_time_zone": {
+      "label": "Atur jam komputer",
+      "description": "Mengatur zona waktu yang ditampilkan komputer ruang kerja, atau membuatnya mengikuti jalur keluar internetnya lagi."
     },
     "browser_do": {
       "label": "Lakukan langkah di browser",

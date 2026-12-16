@@ -1043,6 +1043,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       ...(proxies ? { egressProxy: true } : {}),
       ...((await egressOnly) ? { egressOnly: true } : {}),
       ...(proxy ? { proxy } : {}),
+      ...(machine.kind === "managed" && machine.chosenZone ? { timeZone: machine.chosenZone } : {}),
     });
     if (lendOff) {
       await resolveNotifications({ db, pubsub }, machine.orgId, { groupKey: internetSharedGroup(machine.id) }).catch(
@@ -1354,7 +1355,7 @@ export function createMachineHub(deps: MachineHubDeps) {
    */
   async function touch(
     conn: MachineConnection,
-    { load, browserTraffic, egress, networkTransition }: Extract<RunnerFrame, { type: "pong" }>,
+    { load, browserTraffic, egress, networkTransition, clockZone }: Extract<RunnerFrame, { type: "pong" }>,
   ) {
     if (!conn.machineId) return;
     // The authenticated database kind is authoritative, including for an older or modified personal runner.
@@ -1366,6 +1367,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       !load &&
       !browserTraffic &&
       !egress &&
+      !clockZone &&
       networkTransition === undefined &&
       Date.now() - conn.lastSeenWrite < Math.min(40_000, heartbeatMs * 1.6)
     )
@@ -1412,6 +1414,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         ...(networkTransition !== undefined ? { networkTransition } : {}),
         ...(next ? { load: { ...next, ...(diskWarned ? { diskWarned } : {}), at } } : {}),
         ...(browserTraffic ? { browserTraffic: { ...browserTraffic, at } } : {}),
+        ...(clockZone ? { clockZone } : {}),
         ...(conn.kind !== "managed" ? { egress: null } : egress ? { egress: { ...egress, at } } : {}),
       })
       .where(and(eq(machines.id, machineId), eq(machines.connectedReplica, replicaId)))
@@ -1798,6 +1801,12 @@ export function createMachineHub(deps: MachineHubDeps) {
               .then((refs) => removeAccounts(conn, refs))
               .catch(() => undefined),
         );
+        return;
+      }
+      if (event.type === "machine.zone" && typeof event.machineId === "string") {
+        const conn = local.get(event.machineId);
+        const timeZone = typeof event.timeZone === "string" ? event.timeZone : null;
+        if (conn?.kind === "managed") queueMicrotask(() => send(conn, { type: "zone", timeZone }));
         return;
       }
       if (event.type === "machine.agents" && typeof event.orgId === "string") {

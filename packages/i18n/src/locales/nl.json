@@ -16388,6 +16388,7 @@
       "apps_act": "Een app gebruiken",
       "computer_use": "Computer gebruiken",
       "computer_status": "Computer controleren",
+      "set_computer_time_zone": "De klok van de computer instellen",
       "left_click": "Klikken",
       "mouse_move": "Muis bewegen",
       "screenshot": "Screenshot maken",
@@ -18124,6 +18125,11 @@
       "stalled": "Agents hebben geen internet: {{name}} deelt zijn internet nu niet",
       "lenderStalled": "Deelt zijn internet nu niet. De agents hebben geen internet.",
       "own": "Geen internet op deze computer. De agents wachten tot het terug is."
+    },
+    "clock": {
+      "internet": "Klok: {{zone}}, gelijk aan de internetuitgang",
+      "chosen": "Klok: {{zone}}, ingesteld voor deze computer",
+      "hint": "De tijd die de browser en apps tonen. Vraag een agent om die te wijzigen, of om weer de internetuitgang te volgen."
     },
     "noInternetNotice": {
       "lent_offline": "Agents hebben geen internet. Ze gebruiken alleen het internet van {{name}}, en die is offline.",
@@ -21924,6 +21930,10 @@
     "computer_status": {
       "label": "Computer controleren",
       "description": "Zegt welke computer het is en of hij reageert."
+    },
+    "set_computer_time_zone": {
+      "label": "De klok van de computer instellen",
+      "description": "Stelt de tijdzone in die de computer van de werkruimte toont, of laat die weer de internetuitgang volgen."
     },
     "browser_do": {
       "label": "Stappen doen in de browser",

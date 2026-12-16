@@ -168,6 +168,12 @@ test("Push harder survives the config being read back: a restart or an edit keep
   expect(normalizeStored({ pushHarder: "yes" })).toEqual({});
 });
 
+test("the zone chosen for the computer survives the config being read back; a name no clock knows is dropped", () => {
+  expect(normalizeStored({ timeZone: "America/Sao_Paulo" }).timeZone).toBe("America/Sao_Paulo");
+  for (const timeZone of ["America/Nowhere", "../../etc/passwd", "", 42])
+    expect(normalizeStored({ timeZone })).toEqual({});
+});
+
 test("pause: until null holds until resumed; an until in the past counts as resumed", () => {
   const now = Date.parse("2026-10-17T12:00:00Z");
   expect(pauseOf(null, now)).toEqual({ paused: false });

@@ -150,6 +150,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "import_file",
     "run_skill_script",
     "computer_status",
+    "set_computer_time_zone",
     "vault_make_password",
   ],
   "sandbox:files": ["read_file", "write_file", "list_files", "search_files"],
@@ -439,6 +440,10 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   computer_status: {
     label: "Check the computer",
     description: "Says which computer it is and whether it's answering.",
+  },
+  set_computer_time_zone: {
+    label: "Set the computer's clock",
+    description: "Sets the time zone the workspace's computer shows, or has it follow its internet exit again.",
   },
   vault_make_password: {
     label: "Make a password",

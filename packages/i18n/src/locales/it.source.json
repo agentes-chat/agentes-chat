@@ -39800,6 +39800,9 @@
   "toolNames.label.computer_status": {
     "value": "Check the computer"
   },
+  "toolNames.label.set_computer_time_zone": {
+    "value": "Set the computer's clock"
+  },
   "toolNames.label.left_click": {
     "value": "Click"
   },
@@ -44035,6 +44038,15 @@
   },
   "machines.egress.own": {
     "value": "No internet on this computer. Agents wait until it's back."
+  },
+  "machines.clock.internet": {
+    "value": "Clock: {{zone}}, matching its internet exit"
+  },
+  "machines.clock.chosen": {
+    "value": "Clock: {{zone}}, set for this computer"
+  },
+  "machines.clock.hint": {
+    "value": "The time its browser and apps show. Ask an agent to change it, or to follow the internet exit again."
   },
   "machines.noInternetNotice.lent_offline": {
     "value": "Agents have no internet. They use only {{name}}'s internet, and it's offline."
@@ -53288,6 +53300,12 @@
   },
   "builtinTools.computer_status.description": {
     "value": "Says which computer it is and whether it's answering."
+  },
+  "builtinTools.set_computer_time_zone.label": {
+    "value": "Set the computer's clock"
+  },
+  "builtinTools.set_computer_time_zone.description": {
+    "value": "Sets the time zone the workspace's computer shows, or has it follow its internet exit again."
   },
   "builtinTools.browser_do.label": {
     "value": "Do steps in the browser"

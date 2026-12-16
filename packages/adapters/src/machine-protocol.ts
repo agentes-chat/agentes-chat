@@ -4627,6 +4627,12 @@ export type ServerFrame =
       /** `EGRESS_ONLY_PROTOCOL`, a borrowing computer: its workspace uses only the lending computer's internet. */
       egressOnly?: boolean;
       /**
+       * The workspace's own computer: the zone a person chose for its clock (`machines.chosen_zone`), again in `zone`
+       * when it changes. The runner keeps it as `RunnerConfig.timeZone`, where the Cloud's guard reads it; absent, the
+       * clock follows the computer's proxy. An older runner ignores both.
+       */
+      timeZone?: string;
+      /**
        * The server runs each `mcp.call` once per `callId` and answers a copy with the first answer: a call cut by
        * a reconnect may be sent again. Absent (older servers): sent again it would run twice.
        */
@@ -4637,6 +4643,8 @@ export type ServerFrame =
   | { type: "ping"; at: number }
   /** The server stored this task's `task.done`: the runner stops re-sending it. */
   | { type: "task.ack"; taskId: string }
+  /** The zone chosen for the computer's clock changed (`welcome.timeZone`); null: none chosen now. */
+  | { type: "zone"; timeZone: string | null }
   /** Protocol 5: the answer to an `mcp.call` (the text the executor's tool call returns). */
   | {
       type: "mcp.result";
@@ -4685,6 +4693,8 @@ export type RunnerFrame =
       browserTraffic?: BrowserTraffic;
       egress?: MachineEgress;
       networkTransition?: MachineNetworkTransition | null;
+      /** The computer's clock zone (`systemZone`), in the first pong and whenever it changes. */
+      clockZone?: string;
     }
   /** A task's progress: a human last line, files it touched, or elapsed time (throttled). */
   | {
@@ -5610,6 +5620,9 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         ...(browserTraffic ? { browserTraffic } : {}),
         ...(egress ? { egress } : {}),
         ...(transition || rawTransition === null ? { networkTransition: transition } : {}),
+        ...(typeof f.clockZone === "string" && /^[A-Za-z][\w+/-]{0,63}$/.test(f.clockZone)
+          ? { clockZone: f.clockZone }
+          : {}),
       };
     }
     case "task.event": {
@@ -5695,6 +5708,7 @@ const SERVER_FRAME_TYPES = [
   "agents",
   "browser.handoff",
   "clis.pins",
+  "zone",
 ];
 
 /** Parses a server frame (runner side); null when it isn't one. */
@@ -5717,6 +5731,7 @@ export function parseServerFrame(raw: string): ServerFrame | null {
   if (f.type === "mcp.tools" && f.ok === true && !Array.isArray(f.tools)) return null;
   if (f.type === "agents" && !Array.isArray(f.agents)) return null;
   if (f.type === "clis.pins" && !isObject(f.pins)) return null;
+  if (f.type === "zone" && f.timeZone !== null && !isString(f.timeZone)) return null;
   if (f.type === "browser.handoff" && (!isString(f.agentId) || (f.handoff !== null && !isObject(f.handoff)))) {
     return null;
   }

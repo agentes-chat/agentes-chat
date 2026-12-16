@@ -285,6 +285,10 @@ export const Machine = z
       .nullable()
       .optional(),
     egress: z.object({ ip: z.string(), country: z.string().optional(), at: z.string() }).nullable().optional(),
+    clock: z.object({ zone: z.string().nullable(), chosen: z.string().nullable() }).nullable().optional().openapi({
+      description:
+        "The workspace's own computer's clock: `zone` as its runner last said (null: unknown), `chosen` the zone a person or an agent they asked set for it (null: it follows its proxy's zone, so sites see a clock that matches the exit IP). Its agents change it with `set_computer_time_zone`. Null on other computers.",
+    }),
     egressVia: z
       .object({ machineId: z.string(), name: z.string(), userName: z.string().nullable() })
       .nullable()

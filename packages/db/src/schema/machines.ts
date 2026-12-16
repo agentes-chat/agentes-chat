@@ -370,6 +370,13 @@ export const machines = pgTable(
     /** The address an agent process observed, updated only when it changes. */
     egress: jsonb().$type<{ ip: string | null; country?: string; at: string }>(),
     networkTransition: jsonb().$type<{ state: "draining" | "restart_required"; deadline: string; agents: string[] }>(),
+    /** Its clock's zone as its runner last said (`pong.clockZone`); null: unknown (a runner from before it). */
+    clockZone: text(),
+    /**
+     * The workspace's own computer (`managed`): the zone a person, or an agent they asked, chose for its clock
+     * (`setChosenZone`). Null: its clock follows its proxy's zone, so sites see a clock that matches the exit IP.
+     */
+    chosenZone: text(),
     /** A background task interrupted by the machine going away resumes by itself when it comes back (ADR 0029). */
     resumeTasks: boolean().notNull().default(true),
     /**

@@ -8,6 +8,7 @@ import {
   buildRunContext,
   CONTINUE_THE_CONVERSATION,
   changedForSession,
+  computerClock,
   computerPrompt,
   conversationText,
   createAgent,
@@ -61,6 +62,33 @@ test("nowLine: people here in other zones are named, with whose zone a date is i
   );
   // Everyone in one zone: nothing more.
   expect(zonesElsewhere(members.slice(0, 1), "America/Sao_Paulo", "UTC", "u1")).toEqual([]);
+});
+
+test("nowLine: a computer clock in another zone is said with the gap and why; the same time says nothing", () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  const proxy = { zone: "America/New_York", managed: true, chosen: false, exit: "United States" };
+  const line = nowLine("America/Sao_Paulo", "Ana", null, now, [], proxy);
+  expect(line).toContain(
+    "Your computer's clock is on America/New_York, 2 h behind Ana's time (it follows its internet exit in United States, so websites see a clock that matches the address they see)",
+  );
+  expect(line).toContain("say which zone it is in. Asked to change it, use set_computer_time_zone.");
+  expect(nowLine("Asia/Kolkata", null, null, now, [], { ...proxy, zone: "Europe/Lisbon", chosen: true })).toContain(
+    "on Europe/Lisbon, 5.5 h behind that time (a person chose it)",
+  );
+  // A person's own computer: its own setting, and no tool to change it.
+  const own = nowLine("America/Sao_Paulo", "Ana", null, now, [], { ...proxy, managed: false, exit: null });
+  expect(own).toContain("(its own setting)");
+  expect(own).not.toContain("set_computer_time_zone");
+  expect(nowLine("America/Sao_Paulo", "Ana", null, now, [], { ...proxy, zone: "America/Bahia" })).toBe(
+    nowLine("America/Sao_Paulo", "Ana", null, now),
+  );
+});
+
+test("computerClock: a chosen zone counts once the clock shows it; until then the clock still follows its exit", () => {
+  const row = { kind: "managed", clockZone: "America/New_York", chosenZone: "America/Sao_Paulo", egress: null };
+  expect(computerClock(row).chosen).toBe(false);
+  expect(computerClock({ ...row, clockZone: "America/Sao_Paulo" }).chosen).toBe(true);
+  expect(computerClock({ ...row, chosenZone: null }).chosen).toBe(false);
 });
 
 test("toTurns: own messages are assistant turns, others are prefixed user turns, merged and user-bounded", () => {

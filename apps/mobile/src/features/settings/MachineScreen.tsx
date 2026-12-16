@@ -581,6 +581,11 @@ export function MachineDetailsScreen({ machineId }: { machineId: string }) {
         const lines = [
           m.workspace && m.mode !== "system" ? `${t("machines.workspace")} ${m.workspace}` : null,
           m.pairedBy ? t("machines.pairedBy", { name: m.pairedBy.name }) : null,
+          managed && m.clock && (m.clock.chosen || m.clock.zone)
+            ? t(m.clock.chosen ? "machines.clock.chosen" : "machines.clock.internet", {
+                zone: m.clock.chosen ?? m.clock.zone,
+              })
+            : null,
         ].filter((x): x is string => Boolean(x));
         // The sentences: how its users work, and how its agents reach the internet now.
         const sentences = [
