@@ -7,6 +7,7 @@ import {
   useInstallGitHubApp,
   useRemoveGitHubApp,
   useRemoveGitHubAppSettings,
+  useRevokeGithubPreviews,
   useStartGitHubAppManifest,
   useStartGitHubLink,
 } from "@agenteschat/client";
@@ -70,9 +71,9 @@ export function useLinkGitHub() {
   const toast = useToast();
   const start = useStartGitHubLink();
   const [fix, setFix] = useState<{ url: string; returnTo: string } | null>(null);
-  const run = (returnTo: string) =>
+  const run = (returnTo: string, previewOrg?: string) =>
     start.mutate(
-      { returnTo, handover: inDesktopApp() },
+      { returnTo, handover: inDesktopApp(), ...(previewOrg ? { previewOrg } : {}) },
       {
         onSuccess: (url) => {
           setFix(null);
@@ -182,6 +183,7 @@ export function GitHubAppPanel({ onConnectAccount }: { onConnectAccount: () => v
   const github = connections.data?.find((c) => c.connector === "github" && !c.revokedAt);
   const panel = githubAppPanel(info.data, admin, github);
   const link = useLinkGitHub();
+  const revoke = useRevokeGithubPreviews();
   if (!panel) return null;
   const me = info.data?.me;
   const meText = panel.installations.length > 0 ? githubMeText(t, me) : null;
@@ -260,6 +262,21 @@ export function GitHubAppPanel({ onConnectAccount }: { onConnectAccount: () => v
       {panel.polled && <p className="small muted">{t("githubApp.polled")}</p>}
       {/* Only a linked GitHub account's comments on GitHub wake agents. */}
       {meText && <p className="small muted">{meText}</p>}
+      {me?.linked && info.data?.installable && (
+        <span className="ac-acts">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={link.pending}
+            onClick={() => link.run(connectorsPath(org.id, false), org.id)}
+          >
+            {t("githubApp.privatePreview")}
+          </Button>
+          <Button variant="ghost" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(org.id)}>
+            {t("githubApp.revokePreview")}
+          </Button>
+        </span>
+      )}
       {meText && me?.linked === false && info.data?.installable && (
         <span className="ac-acts">
           <Button

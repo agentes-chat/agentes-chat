@@ -19,6 +19,7 @@ import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { deviceFailure, errorText, sendFailureOf, sendNeedsEdit } from "@agenteschat/client/lib/errors";
 import { offersEveryone } from "@agenteschat/client/lib/everyone";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@agenteschat/client/lib/files";
+import { useGithubDraft } from "@agenteschat/client/lib/github-draft";
 import { isMediaAlone, mediaTabsOf } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
@@ -44,6 +45,7 @@ import { Linking, Platform } from "react-native";
 import { reportError } from "@/lib/error-reports";
 import { voiceSetupSeen } from "@/lib/storage";
 import type { ComposerProps, SendHow, useToast } from "@/ui";
+import { Button } from "@/ui";
 import { router } from "@/ui/navigation";
 import { handKeyToConnectAi } from "../../ai/connect-flow";
 import { openConnectAi } from "../../ai/NoAiCard";
@@ -223,6 +225,12 @@ export function useChatSend({
   // "Citar" on a passage of a message (its "Selecionar texto"): a quote at the field's caret, its source kept beside the
   // draft (`rememberQuote`) and sent with the words that still hold it (`takeQuotes`). The field's draft key.
   const quoteKey = draftKeyOf(channelId, threadId);
+  const {
+    visible,
+    update: previewText,
+    remove: removePreview,
+    take: takePreviews,
+  } = useGithubDraft(orgId + ":" + quoteKey);
   const [quoteInsert, setQuoteInsert] = useState<ComposerProps["insert"]>(null);
   const quoteText = useCallback(
     (passage: string, messageId: string) => {
@@ -424,7 +432,7 @@ export function useChatSend({
     const cmd = parseSlash(text);
     if (!cmd) {
       const quoted = takeQuotes(text);
-      const meta = quoted.quotes ? { ...takeQuote(), ...quoted } : takeQuote();
+      const meta = { ...takeQuote(), ...quoted, ...takePreviews(text) };
       sendText(text, how === "now" ? { ...meta, steer: "now" } : meta);
       toEnd();
       return;
@@ -678,6 +686,7 @@ export function useChatSend({
         ...localMeta(replyTo, replyTo ? dir.nameOf(replyTo.author) : "", []),
         ...liveRef,
         ...takeQuotes(text),
+        ...takePreviews(text),
         [LOCAL_FILES]: files.map(
           (f): LocalFile => ({
             uri: f.uri,
@@ -910,16 +919,17 @@ export function useChatSend({
   const talks = can(org, "talk_to_agents");
   const onText = useCallback(
     (text: string) => {
+      previewText(text);
       const next = lockedIn(text, dir.agents, talks);
       setLocked((before) =>
         before.length === next.length && before.every((a, i) => a.id === next[i]?.id) ? before : next,
       );
     },
-    [dir.agents, talks],
+    [dir.agents, talks, previewText],
   );
   const composerBanner = useMemo(
     () =>
-      quoteName !== null || about || locked.length > 0 ? (
+      quoteName !== null || about || locked.length > 0 || visible.length ? (
         <>
           {quoteName !== null ? (
             <QuoteBar name={quoteName} onCancel={cancelQuote} />
@@ -927,9 +937,17 @@ export function useChatSend({
             <LiveQuoteBar liveRef={about} onDrop={dropAbout} />
           ) : null}
           <TalkComposerHint agents={locked} />
+          {visible.map((ref) => (
+            <Button
+              key={ref.key}
+              variant="text"
+              label={t("common.removeName", { name: ref.repository + " " + ref.resource })}
+              onPress={() => removePreview(ref.url)}
+            />
+          ))}
         </>
       ) : undefined,
-    [quoteName, cancelQuote, about, dropAbout, locked],
+    [quoteName, cancelQuote, about, dropAbout, locked, visible, t, removePreview],
   );
   // Photos and files waiting to go, inside the field over their caption.
   const composerAttachments = useMemo(
