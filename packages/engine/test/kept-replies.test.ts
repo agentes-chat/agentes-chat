@@ -126,6 +126,19 @@ describe("a reply judged untried before any tool call is held while the run trie
     await assertInvariants(w);
   });
 
+  test("the retry calls a tool but adds nothing: the held reply is posted, not its 'nothing to add'", async () => {
+    const NOTHING = "Nada a acrescentar ao que disse acima.";
+    const w = await world({
+      agents: ["rui"],
+      judge: { followThrough: giveUpUntried, heldReply: (s) => (s.reply === NOTHING ? "held" : "both") },
+      script: { rui: [{ text: GIVE_UP }, LOOKED, { text: NOTHING }] },
+    });
+    await w.say("@rui quanto vendemos em novembro no Stripe?");
+    await w.settle();
+    expect((await w.posts("rui")).map((p) => p.body)).toEqual([GIVE_UP]);
+    await assertInvariants(w);
+  });
+
   test("the retry does nothing more: the held reply is posted once", async () => {
     const w = await world({
       agents: ["rui"],

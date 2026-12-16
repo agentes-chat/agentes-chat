@@ -3041,8 +3041,9 @@ async function executeRunInner(
     const held = transcript?.held;
     if (!held) return words;
     if (!words || words.trim() === held.trim()) return held;
-    if (transcript?.heldBlind && transcript.executedCalls) return words;
     const r = await read(held);
+    // A blind give-up (`heldBlind`) is never joined to what the retry got: only kept when the retry adds nothing.
+    if (transcript?.heldBlind && transcript.executedCalls) return r === "held" ? held : words;
     return r === "reply" ? words : r === "held" ? held : `${held}\n\n${words}`;
   };
 
