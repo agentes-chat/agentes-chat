@@ -802,8 +802,9 @@ describe("push delivery", () => {
     await stalled("Lunch poll");
     await later(ROUTINE_STALLED_GATHER_MS + 1_000);
     expect(push.sent).toHaveLength(1);
+    // Still open from an earlier outage (their runs never ended well): they don't silence a new one.
+    await f.db.update(schema.notifications).set({ createdAt: new Date(Date.now() - 3_600_000) });
     // A name someone gave it stays as they wrote it.
-    await f.db.update(schema.notifications).set({ doneAt: new Date() });
     await f.db.update(schema.machines).set({ name: "Build box" });
     await stalled("Plant watering");
     await later(ROUTINE_STALLED_GATHER_MS + 1_000);

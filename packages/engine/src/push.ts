@@ -11,7 +11,21 @@ import {
   type WebPushResult,
   type WebPushSender,
 } from "@agenteschat/adapters";
-import { and, asc, type Database, eq, gt, inArray, isNull, lte, notInArray, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  asc,
+  type Database,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  notInArray,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { approvalTitleIn, approvalWordingOn } from "./approval-wording";
 import { errorNumber } from "./errors";
 import { machineNameIn } from "./machine-names";
@@ -563,7 +577,9 @@ export function pushStandIn(latest: Pick<NotificationLatest, "text" | "meta">): 
 
 /**
  * The person's routines waiting for one computer, open now: one push speaks for them all, the oldest's (`quiet` for
- * the others), with how many and the computer as `machineNameIn` reads it.
+ * the others), with how many and the computer as `machineNameIn` reads it. Only notices that went up within a gather
+ * window of this one count: a notice stays open until its routine's next good run, so an older one (a run that
+ * failed, a weekly routine) must not silence a later outage.
  */
 async function stalledRoutines(db: Database, row: NotificationRow) {
   const machineId = (row.source as NotificationSource).machineId;
@@ -577,6 +593,7 @@ async function stalledRoutines(db: Database, row: NotificationRow) {
         eq(notifications.userId, row.userId),
         eq(notifications.kind, "routine_stalled"),
         isNull(notifications.doneAt),
+        gte(notifications.createdAt, new Date(row.createdAt.getTime() - ROUTINE_STALLED_GATHER_MS)),
         sql`${notifications.source}->>'machineId' = ${machineId}`,
       ),
     )
