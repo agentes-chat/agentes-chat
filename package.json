@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "release:prepare": "python3 .github/scripts/educup_version.py",
     "dev": "bun run --filter '@agenteschat/server' --filter '@agenteschat/web' dev",
     "start": "bun run --filter '@agenteschat/server' start",
     "build": "bun run --filter '@agenteschat/web' build && bun run --filter '@agenteschat/server' build",

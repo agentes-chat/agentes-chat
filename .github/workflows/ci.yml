@@ -225,7 +225,10 @@ jobs:
         run: bun test scripts/mobile-parity.test.ts scripts/check-boundaries.test.ts scripts/fork-workflows.test.ts scripts/ci-shard.test.ts scripts/ci-typecheck.test.ts
       - name: EducUp release validation tests
         if: success() || failure()
-        run: python3 -B .github/scripts/test_verify_educup_release.py
+        run: |
+          python3 -B .github/scripts/educup_version.py check
+          python3 -B .github/scripts/test_educup_version.py
+          python3 -B .github/scripts/test_verify_educup_release.py
       - name: Geometry check's own test
         if: success() || failure()
         run: bun test scripts/geometry/check.test.ts
