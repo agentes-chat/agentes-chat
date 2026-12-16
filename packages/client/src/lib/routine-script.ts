@@ -3,7 +3,7 @@ import type { RoutineRunScript, RoutineScript } from "../api/types";
 import { formatShortDate } from "./format";
 
 /*
- * A routine's script in words (ADR 0311), for the web and the phone alike: its title and line on the routine's page,
+ * A routine's script in words (ADR 0317), for the web and the phone alike: its title and line on the routine's page,
  * why it went back to the agent, and what it did on each run.
  */
 

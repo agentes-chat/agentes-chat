@@ -371,7 +371,7 @@ export async function afterRoutineRunEnded(
       status: ended.status as RoutineRunEndStatus,
     });
     const status: string = widget ?? ended.status;
-    // A firing its script did in shadow or at a recheck, compared with what the agent did (ADR 0311 §3).
+    // A firing its script did in shadow or at a recheck, compared with what the agent did (ADR 0317 §3).
     const settled = await settleFiring(db, ended).catch(() => null);
     if (settled?.promoted) {
       const { id: scriptId, summary } = settled.promoted;

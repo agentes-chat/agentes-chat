@@ -64,7 +64,7 @@ export interface ToolContext {
   /** Only the executor sets this on a verified scheduled update. It never comes from tool arguments. */
   widgetReplay?: { fingerprint: string; updatedAt: Date; alerting: boolean };
   /**
-   * Only the executor sets this, for the report of a routine's proven script (ADR 0311 §2), never from a call's input:
+   * Only the executor sets this, for the report of a routine's proven script (ADR 0317 §2), never from a call's input:
    * `hand_off` posts it without its resourcefulness hold, which judges a model's turn, not code.
    */
   scriptReport?: true;

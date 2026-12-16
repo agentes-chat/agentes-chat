@@ -213,7 +213,7 @@ const boardOrder = (cols: IssueColumn[]) =>
   [...cols].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage) || a.position - b.position);
 
 /**
- * A routine's script as the fake keeps it (ADR 0311): the code its agent wrote, for every routine that has one, and
+ * A routine's script as the fake keeps it (ADR 0317): the code its agent wrote, for every routine that has one, and
  * the reads it names. Code, so its words are English in the pictures too.
  */
 export const FAKE_ROUTINE_SCRIPT = `export default async function ({ tools, state, report, silent }) {

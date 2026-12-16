@@ -1,4 +1,4 @@
-/* A routine's script on its page (ADR 0311): its state on one line, what it did under it, then its buttons. */
+/* A routine's script on its page (ADR 0317): its state on one line, what it did under it, then its buttons. */
 .routine-script__state b {
   font-weight: 600;
 }

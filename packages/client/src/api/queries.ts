@@ -7149,7 +7149,7 @@ export function useWebhookSetupAction(orgId: string, provider: WebhookProvider) 
   });
 }
 
-/** A routine's script with its code (ADR 0311), read when its page shows it; null without one. */
+/** A routine's script with its code (ADR 0317), read when its page shows it; null without one. */
 export const useRoutineScript = (orgId: string, id: string, enabled = true) => {
   const api = useApi();
   return useQuery({
@@ -7197,7 +7197,7 @@ type RoutineChange =
   | { type: "duplicate"; id: string; name?: string }
   /** "Assumir rotina": I become its creator, and it runs again. */
   | { type: "takeOver"; id: string }
-  /** "Voltar ao agente" (ADR 0311): its script retires, and its agent does every run again. */
+  /** "Voltar ao agente" (ADR 0317): its script retires, and its agent does every run again. */
   | { type: "undoScript"; id: string }
   /** "Adicionar agente ao canal": the agent joins the channel it delivers to, and it runs again. */
   | { type: "addAgent"; id: string; agentId: string; channelId: string };

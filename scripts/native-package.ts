@@ -37,7 +37,7 @@ export const EXTERNAL = [
   "@electric-sql/pglite-tools",
   "libpg-query",
   "@resvg/resvg-wasm",
-  // The routine scripts' interpreter (ADR 0311): its WebAssembly file is read beside its code.
+  // The routine scripts' interpreter (ADR 0317): its WebAssembly file is read beside its code.
   "@jitl/quickjs-wasmfile-release-sync",
 ];
 

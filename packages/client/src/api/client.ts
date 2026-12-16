@@ -2173,7 +2173,7 @@ export interface ApiClient {
     /** Continuar agora on a run paused near its plan's or budget's limit (`usagePause`): it goes on now. */
     continueUsage(orgId: string, id: string): Promise<Routine>;
     runs(orgId: string, id: string): Promise<RoutineRun[]>;
-    /** Its script with its code (ADR 0311), for who reads its prompt; null without one. */
+    /** Its script with its code (ADR 0317), for who reads its prompt; null without one. */
     script(orgId: string, id: string): Promise<RoutineScriptDetail | null>;
     /** "Voltar ao agente": retires its script, and its agent does every run again. */
     undoScript(orgId: string, id: string): Promise<Routine>;

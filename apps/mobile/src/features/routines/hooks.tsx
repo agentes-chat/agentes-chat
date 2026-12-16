@@ -257,7 +257,7 @@ export function useRoutineControls(r: Routine) {
           onError: failed,
         },
       ),
-    /** "Voltar ao agente", or "Parar o teste" while it is tested (ADR 0311): its agent does every run again. */
+    /** "Voltar ao agente", or "Parar o teste" while it is tested (ADR 0317): its agent does every run again. */
     undoScript: (testing: boolean) =>
       action.mutate(
         { type: "undoScript", id: r.id },

@@ -553,7 +553,7 @@ export function buildEngine(o: EngineOptions) {
         tools: () => tools,
         gif: createAgentGifPoster(adapters.gifs),
       }),
-      // A routine's agent writes its work as a script, proved against its own firings (ADR 0311).
+      // A routine's agent writes its work as a script, proved against its own firings (ADR 0317).
       createRoutineScriptToolSource({ tools: () => tools, judge: context.judge }),
       // A webhook routine's run reads one of its calls whole: its text shortens long calls to fit.
       createWebhookCallToolSource(),

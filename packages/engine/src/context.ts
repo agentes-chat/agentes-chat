@@ -2078,7 +2078,7 @@ async function routineContext(
             ),
           )
           .orderBy(approvals.createdAt),
-    // What its script handed over, or the invitation to write one (ADR 0311).
+    // What its script handed over, or the invitation to write one (ADR 0317).
     scriptContext(db, {
       orgId: run.orgId,
       agentId: run.agentId,

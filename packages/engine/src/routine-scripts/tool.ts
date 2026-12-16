@@ -18,7 +18,7 @@ import {
 } from "./store";
 
 /**
- * `propose_routine_script` (ADR 0311 §3): a routine's agent writes the routine's work as a script from one of its own
+ * `propose_routine_script` (ADR 0317 §3): a routine's agent writes the routine's work as a script from one of its own
  * firings. The script runs at once as a trial, its reads real and its message held back; one that works is saved in
  * shadow with the trial's state as its start. Three tries a run.
  */

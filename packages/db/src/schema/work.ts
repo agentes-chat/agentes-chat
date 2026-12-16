@@ -268,7 +268,7 @@ export const routines = pgTable(
   (t) => [index().on(t.orgId), index().on(t.active, t.nextRunAt)],
 );
 
-/** What a routine's script did in one firing (ADR 0311 §2), on `routine_runs.script`. */
+/** What a routine's script did in one firing (ADR 0317 §2), on `routine_runs.script`. */
 export interface RoutineRunScript {
   scriptId: string;
   /** `shadow` (beside the agent, its message held back), `recheck` (the same, once in a while) or `active`. */
@@ -320,7 +320,7 @@ export const routineRuns = pgTable(
     dedupeKey: text(),
     /** Where people saw its result: the agent's message in the routine's conversation. */
     messageId: uuid(),
-    /** What the routine's script did in this firing (ADR 0311), when one ran: never its message or facts. */
+    /** What the routine's script did in this firing (ADR 0317), when one ran: never its message or facts. */
     script: jsonb().$type<RoutineRunScript>(),
     finishedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -337,7 +337,7 @@ export const routineRuns = pgTable(
 );
 
 /**
- * A routine's script (ADR 0311): JavaScript its agent wrote that does one scheduled firing's work before any model
+ * A routine's script (ADR 0317): JavaScript its agent wrote that does one scheduled firing's work before any model
  * runs, ending in a report, silence or the agent. At most one live (`shadow` or `active`) per routine; a retired one
  * stays as the record of why it went.
  */
@@ -355,7 +355,7 @@ export const routineScripts = pgTable(
       .references(() => routines.id, { onDelete: "cascade" }),
     /** The agent that wrote it: it runs only while that agent is still the routine's. */
     agentId: uuid().notNull(),
-    /** A JavaScript module whose default export does one firing (ADR 0311 §1). */
+    /** A JavaScript module whose default export does one firing (ADR 0317 §1). */
     code: text().notNull(),
     /** What it does, in its agent's words, for the people who read the routine. */
     summary: text().notNull(),

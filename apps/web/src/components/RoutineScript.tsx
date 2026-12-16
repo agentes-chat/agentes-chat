@@ -20,7 +20,7 @@ import { useToast } from "@/lib/toast";
 import "./routine-script.css";
 
 /*
- * A routine's script on its page (ADR 0311): what it is now (tested beside its agent, doing the runs without AI, or
+ * A routine's script on its page (ADR 0317): what it is now (tested beside its agent, doing the runs without AI, or
  * back with the agent and why), its code in a dialog for whoever reads the routine's instructions, and, for whoever
  * may change the routine, the way back: "Voltar ao agente" for an active one, "Parar o teste" while it is tested.
  */

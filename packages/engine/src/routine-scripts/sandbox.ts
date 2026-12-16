@@ -8,7 +8,7 @@ import {
 } from "quickjs-emscripten-core";
 
 /**
- * The interpreter a routine's script runs in (ADR 0311 §1): QuickJS compiled to WebAssembly, inside this process,
+ * The interpreter a routine's script runs in (ADR 0317 §1): QuickJS compiled to WebAssembly, inside this process,
  * one runtime per firing. The script sees nothing but what `runScript` hands it: one function per tool it may call,
  * its state, a fixed choice from the judge, a log and the firing's times. No network, file system, timer or host
  * object; every way out is a call the host decides. CPU time, memory, stack, wall time, calls, answer size and state
@@ -55,7 +55,7 @@ export const SCRIPT_LIMITS = {
   logChars: 300,
 } as const;
 
-/** How a firing of the script ended (ADR 0311 §1). */
+/** How a firing of the script ended (ADR 0317 §1). */
 export type ScriptEnding =
   /** The message the agent would hand off, posted as-is. */
   | { kind: "report"; message: string }

@@ -18,7 +18,7 @@ import {
 } from "./store";
 
 /**
- * A routine's script at work (ADR 0311 §2): the host every firing and trial gets (the run's own reads through the
+ * A routine's script at work (ADR 0317 §2): the host every firing and trial gets (the run's own reads through the
  * Tool Gateway, one fixed choice from the judge), and the executor's hook that runs a scheduled firing's script
  * before any prompt, model or computer. Shadow and recheck firings go on to the agent whatever the script did, with
  * nothing of it in the agent's context; an active script's report or silence finishes the firing, and its
@@ -142,7 +142,7 @@ export type ScriptFiring =
 const AGENT: ScriptFiring = { done: false };
 
 /**
- * The executor's hook (ADR 0311 §2): a fresh scheduled firing of a routine with a live script, its agent the
+ * The executor's hook (ADR 0317 §2): a fresh scheduled firing of a routine with a live script, its agent the
  * script's. Returns whether the script finished the firing; anything unexpected hands it to the agent.
  */
 export async function runRoutineScript(

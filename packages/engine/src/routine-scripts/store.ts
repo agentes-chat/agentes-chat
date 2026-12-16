@@ -3,7 +3,7 @@ import { nextCronTime } from "../cron";
 import { ruleOccurrences, type ScheduleRule } from "../rrule";
 
 /**
- * A routine's script on record (ADR 0311 §3, §4): saving a proposal, the mode each scheduled firing runs it in, what a
+ * A routine's script on record (ADR 0317 §3, §4): saving a proposal, the mode each scheduled firing runs it in, what a
  * firing leaves on the script and on its routine run, the comparison with the agent that proves it in shadow, and
  * every way it is retired. Pure bookkeeping: running it is `run.ts`, proposing it `tool.ts`.
  */
@@ -62,7 +62,7 @@ export const SENT_BACK_HOLD = 30 * DAY;
 export const sentBackLately = (last: Pick<RoutineScriptRow, "retiredReason" | "retiredAt"> | null, now: Date) =>
   last?.retiredReason === "undone" && !!last.retiredAt && now.getTime() - last.retiredAt.getTime() < SENT_BACK_HOLD;
 
-/** How long an active script runs before one firing goes back to shadow (ADR 0311 §4). */
+/** How long an active script runs before one firing goes back to shadow (ADR 0317 §4). */
 export const recheckAfter = (perWeek: number) => (perWeek >= 7 * 24 ? 7 : perWeek >= 7 ? 14 : 28) * DAY;
 
 /** The mode a scheduled firing runs the live script in: proving itself, rechecked, or in the agent's place. */
@@ -235,7 +235,7 @@ export interface Settled {
 
 /**
  * A shadow or recheck firing, once its routine run ended (`afterRoutineRunEnded`): code compares the script's ending
- * with the agent's (ADR 0311 §3). A report against a report and silence against silence agree; the script silent
+ * with the agent's (ADR 0317 §3). A report against a report and silence against silence agree; the script silent
  * where the agent reported, or speaking where it stayed silent, disagree and retire it. An escalation, a failure (its
  * own count, `recordFiring`) and an agent that didn't finish (failed, stopped, skipped) prove nothing either way.
  * `PROMOTE_AFTER` agreements in a row promote a shadow script; an agreeing recheck confirms an active one. Each firing

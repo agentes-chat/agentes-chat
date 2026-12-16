@@ -299,7 +299,7 @@ export function notificationHref(
 ): AppHref | null {
   const s = n.source;
   if (n.kind === "computer_ready") return computerReadyHref(ai);
-  // A routine that now runs as a script (ADR 0311) opens too, where its screen says it with "Voltar ao agente".
+  // A routine that now runs as a script (ADR 0317) opens too, where its screen says it with "Voltar ao agente".
   if (
     ROUTINE_TROUBLE.has(n.kind) ||
     n.kind === "routine_script" ||

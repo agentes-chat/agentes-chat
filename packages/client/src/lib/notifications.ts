@@ -628,7 +628,7 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (s.codeSessionId) return { to: "/org/$orgId/code/$sessionId", params: { sessionId: s.codeSessionId } };
   // A routine that failed, paused or waits for its computer: the routine in Rotinas (its state and fix).
   // What a routine found opens the agent's message in its conversation (below); without one, the routine. A routine
-  // that now runs as a script (ADR 0311) opens too, where its page says it with "Voltar ao agente".
+  // that now runs as a script (ADR 0317) opens too, where its page says it with "Voltar ao agente".
   if (
     ROUTINE_TROUBLE.has(n.kind) ||
     n.kind === "routine_script" ||

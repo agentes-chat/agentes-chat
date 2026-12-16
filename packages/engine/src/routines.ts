@@ -339,7 +339,7 @@ export interface RoutineRunView {
   refused?: true;
   /** A webhook routine's run: how many calls it carried (readers only; who manages it reads them, `routineRunCalls`). */
   calls?: number;
-  /** What its script did (ADR 0311): alone (active), handed to the agent, or beside the agent in shadow or a recheck. */
+  /** What its script did (ADR 0317): alone (active), handed to the agent, or beside the agent in shadow or a recheck. */
   script?: RoutineRunScriptMark;
   finishedAt: string | null;
 }
@@ -427,7 +427,7 @@ export interface RoutineView {
   /** A widget's routine (ADR 0135 §4): the widget it redoes, which it opens; absent for any other routine. */
   widget?: { id: string; dashboardId: string; title: string } | null;
   /**
-   * Its script (ADR 0311 §5): proving itself in shadow, doing the scheduled firings, or retired lately (why it went);
+   * Its script (ADR 0317 §5): proving itself in shadow, doing the scheduled firings, or retired lately (why it went);
    * null when it has none. Its description only for who reads its instructions.
    */
   script: RoutineScriptView | null;
@@ -1291,7 +1291,7 @@ export async function getRoutineView(
 }
 
 /**
- * A routine's script with its code (ADR 0311 §5), as its page shows it (`scriptViewOf`; null without one), for the
+ * A routine's script with its code (ADR 0317 §5), as its page shows it (`scriptViewOf`; null without one), for the
  * same people who read its instructions.
  */
 export async function getRoutineScript(
@@ -1310,7 +1310,7 @@ export async function getRoutineScript(
 }
 
 /**
- * "Voltar ao agente" (ADR 0311 §4): who may change the routine retires its live script; its agent does every firing
+ * "Voltar ao agente" (ADR 0317 §4): who may change the routine retires its live script; its agent does every firing
  * again, and the routine invites another only after a while. The routine as the person sees it.
  */
 export async function undoRoutineScript(
@@ -2082,7 +2082,7 @@ export async function updateRoutine(
     .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
     .returning();
   if (!row) throw new NotFoundError("Routine not found");
-  // Its script's source changed: the script retires at once, and a later firing may write another (ADR 0311 §4).
+  // Its script's source changed: the script retires at once, and a later firing may write another (ADR 0317 §4).
   const sourceChanged =
     row.prompt !== current.prompt ||
     row.report !== current.report ||

@@ -236,7 +236,7 @@ const RoutineRun = z
     calls: z.number().int().optional().openapi({
       description: "A webhook routine's run: how many calls it carried (`/runs/{runId}/calls` reads them).",
     }),
-    script: RunScriptMark.optional().openapi({ description: "What its script did (ADR 0311)." }),
+    script: RunScriptMark.optional().openapi({ description: "What its script did (ADR 0317)." }),
     finishedAt: z.string().nullable(),
   })
   .openapi("RoutineRun");
@@ -454,7 +454,7 @@ const Routine = z
       .openapi({ description: "A widget's own routine (ADR 0135 §4): the widget it redoes, which opens it." }),
     script: RoutineScript.nullable().openapi({
       description:
-        "Its script (ADR 0311): written and proved by its agent, it does the scheduled firings with no AI. Null without one.",
+        "Its script (ADR 0317): written and proved by its agent, it does the scheduled firings with no AI. Null without one.",
     }),
     lastRun: RoutineRun.nullable(),
     recentRuns: z.array(RoutineRun).openapi({ description: "The last runs, newest first (at most 14)." }),
@@ -1007,7 +1007,7 @@ export function routineRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/routines/{routineId}/script",
       tags,
       security,
-      summary: "Its script with its code (ADR 0311), for who reads the routine's prompt",
+      summary: "Its script with its code (ADR 0317), for who reads the routine's prompt",
       description:
         "Null without one (or once retired more than 7 days ago). Who may not read the routine's prompt gets 403 `routine.script_hidden`.",
       request: { params: RoutineParams },
@@ -1027,7 +1027,7 @@ export function routineRoutes(deps: AppDeps) {
       security,
       summary: "Send the routine back to its agent (its creator or who manages the agent's routines)",
       description:
-        "Retires its script, in shadow or active (ADR 0311 §4): its agent does every firing again. Without a live script, the routine as it is.",
+        "Retires its script, in shadow or active (ADR 0317 §4): its agent does every firing again. Without a live script, the routine as it is.",
       request: { params: RoutineParams },
       responses: { 200: json(Routine), ...errors },
     }),

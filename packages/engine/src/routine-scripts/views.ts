@@ -2,7 +2,7 @@ import { and, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { PROMOTE_AFTER, type RoutineRunScript, type RoutineScriptRow } from "./store";
 
 /**
- * What the apps see of a routine's script (ADR 0311 §5): on the routine, whether it runs as a script, since when, how
+ * What the apps see of a routine's script (ADR 0317 §5): on the routine, whether it runs as a script, since when, how
  * often it went to the agent, and its description to who reads the routine's instructions; its code on a read of its
  * own; on each run, whether the script did it.
  */

@@ -4,7 +4,7 @@ import i18next, { type TFunction } from "i18next";
 import type { RoutineScript } from "../src/api/types";
 import { doneByScript, routineScriptWords, runScriptLine } from "../src/lib/routine-script";
 
-/** ADR 0311: a routine's script in words, on its page and on each run. */
+/** ADR 0317: a routine's script in words, on its page and on each run. */
 
 function translator(lng: string): TFunction {
   const i18n = i18next.createInstance();

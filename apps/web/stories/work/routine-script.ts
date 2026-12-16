@@ -2,7 +2,7 @@ import type { ApiClient, RoutineRun, RoutineScript } from "@agenteschat/client";
 import { FAKE_ROUTINE_SCRIPT, FAKE_ROUTINE_SCRIPT_TOOLS, routineRun } from "../../test/fakes/planning";
 
 /*
- * A routine its script took over (ADR 0311), for the web's stories and the phone's pictures alike: the fake's
+ * A routine its script took over (ADR 0317), for the web's stories and the phone's pictures alike: the fake's
  * "Today's Sentry errors", which fires every weekday, the kind of routine a script does.
  */
 

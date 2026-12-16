@@ -152,7 +152,7 @@ describe("what a routine is", () => {
   });
 });
 
-describe("its script (ADR 0311)", () => {
+describe("its script (ADR 0317)", () => {
   const script = (over: Partial<RoutineScript> = {}): RoutineScript => ({
     id: "s1",
     status: "active",

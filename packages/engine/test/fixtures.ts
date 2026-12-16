@@ -217,7 +217,7 @@ export async function setup(
     followUps?: boolean;
     /** Add the built-in `hand_off` tool (background runs: routines). */
     handOff?: boolean;
-    /** Add `propose_routine_script` (ADR 0311): a routine's agent writes its work as a script. */
+    /** Add `propose_routine_script` (ADR 0317): a routine's agent writes its work as a script. */
     routineScripts?: boolean;
     /** Add the Drive tools (create_artifact…). Storage is always wired (memory platform store, fake S3). */
     artifactTools?: boolean;

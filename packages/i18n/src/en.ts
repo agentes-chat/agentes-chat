@@ -6938,7 +6938,7 @@ export const en = {
       runFailedManyAny_one: "<b>{{count}} agent</b> couldn't go on",
       runFailedManyAny_other: "<b>{{count}} agents</b> couldn't go on",
       routinePaused: "A routine of <b>{{name}}</b> was paused",
-      /** A routine's script took over its runs (ADR 0311). `name`: its agent. */
+      /** A routine's script took over its runs (ADR 0317). `name`: its agent. */
       routineScript: "A routine of <b>{{name}}</b> now runs as a script, without AI",
       routineStalled: "<b>{{name}}</b> is waiting for the computer to run a routine",
       agentUnreached: "A routine couldn't call <b>{{name}}</b>",
@@ -11133,7 +11133,7 @@ export const en = {
     detailsHidden:
       "Only its creator, the agent's owner, whoever can edit the agent, admins and the people in the conversation see this.",
     /**
-     * A routine's script (ADR 0311): code its agent wrote that does the routine's runs without AI, proved first
+     * A routine's script (ADR 0317): code its agent wrote that does the routine's runs without AI, proved first
      * beside the agent. On the routine's panel, on its runs, and in the dialog that shows its code. `name`: the agent,
      * unless said otherwise.
      */
@@ -20936,7 +20936,7 @@ export const en = {
     change: {
       mergedWithoutAsking: "Merged in {{repo}} without asking",
       accentChanged: "Changed the workspace's accent color",
-      /** A person retired a routine's script, giving the routine back to its agent (ADR 0311). */
+      /** A person retired a routine's script, giving the routine back to its agent (ADR 0317). */
       routineScriptUndone: "Sent a routine back to its agent",
       pattern: "{{verb}} {{area}}",
       approval: {

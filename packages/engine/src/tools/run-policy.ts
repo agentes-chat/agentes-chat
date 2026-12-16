@@ -381,7 +381,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
     tool.name === "commit_co_author" ||
     tool.name === "wait_for_device" ||
     tool.name === "ignore_usage_limit" ||
-    // Its own routine's work as a script, proved against its own firings before it does any (ADR 0311 §3).
+    // Its own routine's work as a script, proved against its own firings before it does any (ADR 0317 §3).
     (tool.name === "propose_routine_script" && tool.scope === "")
   )
     return { kind: "self" };

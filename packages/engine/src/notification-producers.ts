@@ -1222,7 +1222,7 @@ export async function notifyRoutineFinished(
 }
 
 /**
- * A routine's script, written and proved by its agent (ADR 0311 §3), now does its scheduled firings: its creator (else
+ * A routine's script, written and proved by its agent (ADR 0317 §3), now does its scheduled firings: its creator (else
  * the agent's owner) hears it once per script, with what it does (`latest.text`); the routine's page says it with
  * "Voltar ao agente". Inbox only.
  */

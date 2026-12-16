@@ -1239,7 +1239,7 @@ const workWorld: World = {
   state: work,
   prepare: (api) => {
     workApi(api);
-    // Today's Sentry errors runs as a script (ADR 0311): its screen says so, and its runs what the script did on each.
+    // Today's Sentry errors runs as a script (ADR 0317): its screen says so, and its runs what the script did on each.
     scripted({}, SCRIPT_RUNS)(api);
   },
   made: workMade,

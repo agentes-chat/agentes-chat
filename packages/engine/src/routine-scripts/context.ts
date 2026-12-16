@@ -6,7 +6,7 @@ import { firingsPerWeek, latestScript, RETIRE_AFTER_FAILURES, type RetireReason,
 import { PROPOSE_SCRIPT_TOOL } from "./tool";
 
 /**
- * What a routine run's block says of its script (ADR 0311): the firing an active script handed over and why (its
+ * What a routine run's block says of its script (ADR 0317): the firing an active script handed over and why (its
  * reason and what it read, as data), the one it failed, or, on a routine a script could do, the invitation to write
  * one and why the last one went. Nothing while a script proves itself in shadow: the agent's firing is the measure.
  */

@@ -232,7 +232,7 @@ export function fixFor(
   return fix === "take_over" && !createsRoutinesFor(agent) ? null : fix;
 }
 
-// ── Its script (ADR 0311) ───────────────────────────────────────────────────
+// ── Its script (ADR 0317) ───────────────────────────────────────────────────
 
 /** A script's state in the phone's set (the web's): tested beside its agent, doing the runs, back with the agent. */
 export const SCRIPT_ICON: Record<RoutineScript["status"], IconName> = {

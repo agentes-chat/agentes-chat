@@ -5538,7 +5538,7 @@ export interface Routine {
    */
   widget?: { id: string; dashboardId: string; title: string } | null;
   /**
-   * Its script (ADR 0311): written and proved by its agent, it does the scheduled runs with no AI. Null without one;
+   * Its script (ADR 0317): written and proved by its agent, it does the scheduled runs with no AI. Null without one;
    * absent from older servers.
    */
   script?: RoutineScript | null;
@@ -5547,7 +5547,7 @@ export interface Routine {
 /** Why a routine's script was retired; an unknown code reads as a plain retirement. */
 export type RoutineScriptRetired = "failing" | "disagreed" | "edited" | "agent_changed" | "replaced" | "undone";
 
-/** A routine's script (ADR 0311), as its page shows it. */
+/** A routine's script (ADR 0317), as its page shows it. */
 export interface RoutineScript {
   id: string;
   /** `shadow`: tested beside the agent; `active`: does the scheduled runs; `retired`: runs no more (shown a week). */
@@ -5635,7 +5635,7 @@ export interface RoutineRun {
   approvalId?: string | null;
   /** A webhook routine's run: how many calls it carried (`routines.runCalls` reads them, for who manages it). */
   calls?: number;
-  /** What its script did (ADR 0311); absent when it has none. */
+  /** What its script did (ADR 0317); absent when it has none. */
   script?: RoutineRunScript;
   finishedAt: string | null;
 }

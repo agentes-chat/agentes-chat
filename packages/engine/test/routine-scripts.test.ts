@@ -30,7 +30,7 @@ import {
 } from "./routine-fixtures";
 
 /**
- * ADR 0311: a routine's agent writes the routine's work as a script, tried at once with its message held back; it
+ * ADR 0317: a routine's agent writes the routine's work as a script, tried at once with its message held back; it
  * proves itself beside the agent in shadow, then does the scheduled firings alone, handing the agent what it can't
  * decide, and retires when it disagrees, keeps failing or its routine changes.
  */
