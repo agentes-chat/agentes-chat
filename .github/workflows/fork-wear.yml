@@ -6,6 +6,12 @@ on:
         type: boolean
         description: Smoke test on a disposable Wear emulator
         default: true
+env:
+  DO_NOT_TRACK: "1"
+  BUN_ENABLE_CRASH_REPORTING: "0"
+  BUN_CRASH_REPORT_URL: ""
+  EXPO_NO_TELEMETRY: "1"
+  DISABLE_EAS_ANALYTICS: "1"
 permissions:
   contents: read
 jobs:
