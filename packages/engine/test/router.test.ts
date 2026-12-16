@@ -1457,6 +1457,33 @@ describe("a person alone with the team (R2, ADR 0137)", () => {
       const answer = await post("yes, all of them went out this morning");
       expect(await route(instruction, answer.id)).toMatchObject({ selected: [] });
     });
+
+    test("right after another agent spoke, a short one still goes to the lead, never to that agent as a follow-up", async () => {
+      const { ada, theo } = await room();
+      await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "agent", agentId: theo.id, runId: null, hop: 1, stretchId: null },
+        body: "The weekly report is up.",
+      });
+      const short = await post("invoice questions go to the billing page");
+      expect(await route(instruction, short.id)).toMatchObject({ selected: [ada.id] });
+      expect(await reasonOf(short.id)).toBe(`${ADMIN_LEAD}; fixed: an instruction`);
+    });
+
+    test("in another person's thread, nobody: it is their conversation", async () => {
+      const { theo, bia, postAs } = await room();
+      const hers = await postAs(bia.id, "can someone look at last month's numbers?");
+      await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        threadId: hers.id,
+        author: { type: "agent", agentId: theo.id, runId: null, hop: 1, stretchId: null },
+        body: "Looking now.",
+      });
+      const inHers = await post(SAID, hers.id);
+      expect(await route(instruction, inHers.id)).toMatchObject({ selected: [] });
+    });
   });
 });
 

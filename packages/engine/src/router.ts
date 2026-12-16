@@ -1650,14 +1650,15 @@ export async function routeMessage(
       ? listed.slice(0, policy.maxAgents)
       : selectAgents(candidates, decided, policy, { continuityAgentId: addressee ?? continuityAgentId });
   // A workspace admin's message the policy gave nobody goes to the agent far ahead of the others (`adminLeadScore`):
-  // a standing instruction for its area asks nothing, so the need score stays low. Never among people talking, an ok
-  // (`isAck`), or what the step hears needs no agent at all (`NO_AGENT_NEED`).
+  // a standing instruction for its area asks nothing, so the need score stays low. Never among people talking, in
+  // another person's thread, an ok (`isAck`), or what the step hears needs no agent at all (`NO_AGENT_NEED`).
   const lead =
     byPolicy.length === 0 &&
     !byAgent &&
     !options.forSomeoneElse &&
     !namedAll &&
     !peopleTalking &&
+    !otherPerson(root?.authorUserId) &&
     !forPeople &&
     (decided.needsAgent ?? 1) >= NO_AGENT_NEED &&
     !isAck(decided.needsAgent ?? 1)
@@ -1706,9 +1707,11 @@ export async function routeMessage(
       (id) =>
         id !== talkingTo && scoreOf(id) >= clearPickScore && scoreOf(id) >= scoreOf(talkingTo) + NAMED_OVER_CONTINUITY,
     );
-  // The failure fallback already chose, as a run that may pass: no follow-up marks it or switches its agent.
+  // The failure fallback already chose, as a run that may pass: no follow-up marks it or switches its agent. Nor does
+  // an admin's lead: the agent it switched to scored under half the lead's.
   const followUp =
     fallback === null &&
+    !adminLed &&
     !options.forSomeoneElse &&
     talkingTo !== null &&
     (repliedAgentId !== null ||
