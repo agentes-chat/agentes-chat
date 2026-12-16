@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.*
 import androidx.wear.input.RemoteInputIntentHelper
@@ -30,6 +31,11 @@ import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.asRequestBody
 import org.json.JSONObject
+
+@Composable
+private fun CenteredText(value: String) {
+    Text(value, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+}
 
 class Main : ComponentActivity() {
     private val client by lazy { Client(this) }
@@ -270,7 +276,7 @@ class Main : ComponentActivity() {
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
-                Text(label)
+                CenteredText(label)
             }
         }
         val org = detail.optString("orgId")
@@ -289,11 +295,11 @@ class Main : ComponentActivity() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(if (page in listOf(home, chats, agents, inbox)) page else workspace(org))
-            if (busy) Text(t("Loading…", "Cargando…"))
-            if (status.isNotBlank()) Text(status)
+            CenteredText(if (page in listOf(home, chats, agents, inbox)) page else workspace(org))
+            if (busy) CenteredText(t("Loading…", "Cargando…"))
+            if (status.isNotBlank()) CenteredText(status)
             if (!paired) {
-                Text(t("Open EducUp OS on your phone", "Abre EducUp OS en el teléfono"))
+                CenteredText(t("Open EducUp OS on your phone", "Abre EducUp OS en el teléfono"))
                 row(t("Link", "Vincular")) {
                     Wearable.getNodeClient(this@Main).connectedNodes.addOnSuccessListener { nodes ->
                         val phone = nodes.singleOrNull()
@@ -312,7 +318,7 @@ class Main : ComponentActivity() {
                 home -> {
                     val at = client.prefs.getLong("at", 0)
                     if (at != 0L && snapshot.length() == 0)
-                        Text(
+                        CenteredText(
                             t("Saved counts", "Conteos guardados") +
                                 " · " +
                                 count(this@Main, true) +
@@ -320,7 +326,7 @@ class Main : ComponentActivity() {
                                 count(this@Main, false)
                         )
                     if (at != 0L)
-                        Text(
+                        CenteredText(
                             t("Last sync ", "Última sincronización ") +
                                 DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
                         )
@@ -331,7 +337,7 @@ class Main : ComponentActivity() {
                             page = inbox
                         }
                     if (snapshot.rows("now").isEmpty() && !busy)
-                        Text(t("No activity", "Sin actividad"))
+                        CenteredText(t("No activity", "Sin actividad"))
                     for (item in snapshot.rows("now")) {
                         val o = item.getString("orgId")
                         row(
@@ -368,7 +374,7 @@ class Main : ComponentActivity() {
                 chats,
                 agents -> {
                     val list = snapshot.rows(if (page == chats) "chats" else "team")
-                    if (list.isEmpty()) Text(t("Nothing here", "Sin resultados"))
+                    if (list.isEmpty()) CenteredText(t("Nothing here", "Sin resultados"))
                     for (item in list) {
                         val o = item.getString("orgId")
                         row(
@@ -413,7 +419,7 @@ class Main : ComponentActivity() {
                         }
                     }
                     if (notices.isEmpty() && external.isEmpty())
-                        Text(t("All caught up", "Todo al día"))
+                        CenteredText(t("All caught up", "Todo al día"))
                     for (n in notices) {
                         val o = n.getString("orgId")
                         val source = n.getJSONObject("source")
@@ -462,7 +468,7 @@ class Main : ComponentActivity() {
                     }
                 }
                 "approval" -> {
-                    Text(
+                    CenteredText(
                         snapshot
                             .rows("team")
                             .find {
@@ -472,7 +478,7 @@ class Main : ComponentActivity() {
                             ?.getString("name") ?: detail.getString("agentId")
                     )
                     for (field in
-                        listOf("title", "tool", "channelId", "content", "expiresAt")) Text(
+                        listOf("title", "tool", "channelId", "content", "expiresAt")) CenteredText(
                         detail.getString(field)
                     )
                     if (operation.isEmpty()) {
@@ -513,8 +519,8 @@ class Main : ComponentActivity() {
                 "chat",
                 "question" -> {
                     val chat = page == "chat"
-                    Text(detail.getString(if (chat) "name" else "text"))
-                    for (m in detail.rows("messages")) Text(
+                    CenteredText(detail.getString(if (chat) "name" else "text"))
+                    for (m in detail.rows("messages")) CenteredText(
                         m.getJSONObject("author").getString("name") + " · " + m.getString("text")
                     )
                     if (recording) {
@@ -556,7 +562,7 @@ class Main : ComponentActivity() {
                                 mic.launch(Manifest.permission.RECORD_AUDIO)
                             }
                     } else {
-                        Text(if (duration > 0) "${duration/1000} s" else draft)
+                        CenteredText(if (duration > 0) "${duration/1000} s" else draft)
                         if (duration > 0)
                             row(t("Listen", "Escuchar")) {
                                 player?.release()
