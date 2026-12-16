@@ -33,6 +33,10 @@ describe("a message's link in a message's words, on the phone", () => {
     );
     // Text before the chip: a line holding it alone keeps the font's height on Android.
     expect(chip).toContain("{WORD_JOINER}");
+    // A zero-width space first: the line breaks before the joiner, so the word before the chip stays on its line.
+    expect(chip).toContain('const WORD_JOINER = "\\u200b\\u2060";');
+    // Half the column the words run in (a pane's on a large screen), never the whole window's.
+    expect(chip).toContain("const width = Math.min(useContentWidth(), READABLE_MAX);");
     expect(chip).toContain(
       'chip: { flexDirection: "row", alignItems: "center", gap: SPACE[1], paddingHorizontal: SPACE[1], borderRadius: 4 },',
     );
