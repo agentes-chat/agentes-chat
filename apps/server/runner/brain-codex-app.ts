@@ -34,6 +34,7 @@ import {
   shellScript,
   unwrapShell,
 } from "./brain-codex";
+import { CODEX_IMAGES_FOLDER } from "./brain-codex-images";
 import { exitWithin, YIELD_EXIT_MS } from "./brain-route";
 import { type CodexWindowsSandbox, codexLaunch, codexWindowsConfig } from "./codex-windows";
 import { ConsoleDecoder } from "./console-text";
@@ -425,8 +426,6 @@ export class CodexAppClient {
 
 // ── Notifications → brain events ─────────────────────────────────────────────
 
-/** Where an image Codex made is kept in the agent's folder, for the server to fetch. */
-export const CODEX_IMAGES_FOLDER = "generated-images";
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 
 /**
