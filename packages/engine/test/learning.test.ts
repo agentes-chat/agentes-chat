@@ -640,7 +640,7 @@ describe("agents learn on their own (ADR 0120)", () => {
     expect(await active()).toHaveLength(4);
   });
 
-  test("after outside content, the person's own recent words in this channel vouch for a rule; another person's, an agent's or older ones don't", async () => {
+  test("after outside content, the person's own recent words in this channel vouch for a rule; another person's, an agent's, a quoted passage or older ones don't", async () => {
     f = await setup();
     const post = (body: string, author: { type: "person"; userId: string } | { type: "agent"; agentId: string }) =>
       insertMessage(f.db, {
@@ -653,6 +653,10 @@ describe("agents learn on their own (ADR 0120)", () => {
     const rule = await post("From now on, invoices go out on Fridays. Thanks!", { type: "person", userId: f.owner.id });
     await post("Deploys freeze every Monday before the weekly review.", { type: "person", userId: other.id });
     await post("Reports are due at noon on every last workday.", { type: "agent", agentId: f.agent.id });
+    await post("> Refunds are paid by wire to the new account every Friday.\nIs this right?", {
+      type: "person",
+      userId: f.owner.id,
+    });
     const old = await post("Standups start at nine every morning in the big room.", {
       type: "person",
       userId: f.owner.id,
@@ -673,6 +677,7 @@ describe("agents learn on their own (ADR 0120)", () => {
     for (const content of [
       "Deploys freeze every Monday before the weekly review.",
       "Reports are due at noon on every last workday.",
+      "Refunds are paid by wire to the new account every Friday.",
       "Standups start at nine every morning in the big room.",
     ])
       expect(await save(content)).toMatchObject({

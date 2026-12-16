@@ -1444,7 +1444,7 @@ const EARLIER_OWN_MS = 24 * 60 * 60 * 1000;
 
 /**
  * `text` is whole sentences (`saysSentences`) of one of `person`'s own recent messages in this channel, at the top or
- * in any of its threads (`ownTypedSql`): never an agent's, another person's or a relayed message.
+ * in any of its threads (`ownTypedSql`): never an agent's, another person's, a relayed message or a passage they quoted.
  */
 async function saidEarlier(ctx: ToolContext, person: string, text: string) {
   const rows = await ctx.db
@@ -1462,7 +1462,8 @@ async function saidEarlier(ctx: ToolContext, person: string, text: string) {
     )
     .orderBy(desc(messages.createdAt))
     .limit(EARLIER_OWN_MESSAGES);
-  return rows.some((r) => saysSentences(r.body, text));
+  // Markdown quote lines ("Citar") are someone else's words, not theirs.
+  return rows.some((r) => saysSentences(r.body.replace(/^[ \t]*>.*$/gm, ""), text));
 }
 
 /** A person's message as a memory's text (ADR 0167): their words as written, within an item's length. */
