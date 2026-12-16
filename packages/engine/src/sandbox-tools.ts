@@ -2514,6 +2514,7 @@ export function createSandboxToolSource(
           "upload_file",
           "import_file",
           "computer_status",
+          SET_COMPUTER_ZONE_TOOL,
           MAKE_KEY_TOOL,
           REQUEST_SECRET_TOOL,
           "start_task",

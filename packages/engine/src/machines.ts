@@ -491,7 +491,13 @@ export function clockZoneName(zone: string): string | null {
   if (/^(utc|gmt|z)$/i.test(raw)) return "Etc/UTC";
   try {
     const name = new Intl.DateTimeFormat("en-US", { timeZone: raw }).resolvedOptions().timeZone;
-    return /^[A-Z][A-Za-z_]+(\/[A-Z][A-Za-z0-9_+-]+){1,2}$/.test(name) ? name : null;
+    // Debian 13 ships the old country-style links (US/Eastern, Brazil/East) only in tzdata-legacy, so the guard
+    // couldn't link them: only tzdata's own areas pass.
+    return /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)(\/[A-Z][A-Za-z0-9_+-]+){1,2}$/.test(
+      name,
+    )
+      ? name
+      : null;
   } catch {
     return null;
   }

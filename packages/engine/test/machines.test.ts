@@ -2897,7 +2897,7 @@ test("a zone chosen for the workspace's own computer reaches its runner, comes a
 test("clock zone names: canonical Area/Location names the Cloud's guard links, UTC as Etc/UTC", () => {
   expect(clockZoneName("America/Sao_Paulo")).toBe("America/Sao_Paulo");
   expect(clockZoneName(" utc ")).toBe("Etc/UTC");
-  for (const zone of ["BRT", "America/Nowhere", "../../etc/passwd", "", "EST5EDT"])
+  for (const zone of ["BRT", "America/Nowhere", "../../etc/passwd", "", "EST5EDT", "US/Eastern", "Brazil/East"])
     expect(clockZoneName(zone)).toBeNull();
 });
 

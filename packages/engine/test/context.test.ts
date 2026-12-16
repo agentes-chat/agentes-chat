@@ -8,6 +8,7 @@ import {
   buildRunContext,
   CONTINUE_THE_CONVERSATION,
   changedForSession,
+  computerClock,
   computerPrompt,
   conversationText,
   createAgent,
@@ -81,6 +82,13 @@ test("nowLine: a computer clock in another zone is said with the gap and why; th
   expect(nowLine("America/Sao_Paulo", "Ana", null, now, [], { ...proxy, zone: "America/Bahia" })).toBe(
     nowLine("America/Sao_Paulo", "Ana", null, now),
   );
+});
+
+test("computerClock: a chosen zone counts once the clock shows it; until then the clock still follows its exit", () => {
+  const row = { kind: "managed", clockZone: "America/New_York", chosenZone: "America/Sao_Paulo", egress: null };
+  expect(computerClock(row).chosen).toBe(false);
+  expect(computerClock({ ...row, clockZone: "America/Sao_Paulo" }).chosen).toBe(true);
+  expect(computerClock({ ...row, chosenZone: null }).chosen).toBe(false);
 });
 
 test("toTurns: own messages are assistant turns, others are prefixed user turns, merged and user-bounded", () => {

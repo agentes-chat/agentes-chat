@@ -2742,7 +2742,7 @@ export function ownFilesNote(meta: Message["meta"] | undefined): string {
   return list ? `[Files you attached to your message above: ${list}]` : "";
 }
 
-function computerClock(m: {
+export function computerClock(m: {
   clockZone: string | null;
   chosenZone: string | null;
   kind: string;
@@ -2756,7 +2756,8 @@ function computerClock(m: {
   } catch {
     // Not a region code.
   }
-  return { zone: m.clockZone ?? "UTC", managed, chosen: managed && m.chosenZone !== null, exit };
+  // Chosen only once the clock took it: until then (or if the computer can't link it) it still follows its exit.
+  return { zone: m.clockZone ?? "UTC", managed, chosen: managed && m.chosenZone === m.clockZone, exit };
 }
 
 /** What the agent's computer allows it (protocol 10); null when it doesn't say (an older runner) or is gone. */
