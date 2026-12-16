@@ -181,7 +181,7 @@ export function T3SettingsDialog({
                   {data.expires && new Date(data.expires).toLocaleString()}
                 </p>
                 <p>
-                  <strong>{guide.reverse}</strong> · {hasToken ? guide.issued : guide.missing} · {mcpUrl}
+                  <strong>{guide.reverse}</strong> · {hasToken ? guide.issued : guide.missing} · {mcpUrl}/t3
                 </p>
                 <p>
                   <strong>{guide.identity}</strong> · @{agent.handle} ·{" "}

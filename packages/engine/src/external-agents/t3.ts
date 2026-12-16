@@ -21,14 +21,16 @@ import { externalAccessMode } from "./reach";
 import { wakeById } from "./wakes";
 
 export async function recordT3Identity(db: Database, p: ExternalAgentPrincipal) {
-  if (!p.t3 || p.grantId) return;
+  if (!p.t3 || p.grantId) return false;
   const where = and(eq(externalAgents.orgId, p.orgId), eq(externalAgents.agentId, p.agentId));
   const [row] = await db.select({ hash: externalAgents.tokenHash }).from(externalAgents).where(where);
-  if (!row?.hash || p.principal !== tokenPrincipal(p.agentId, row.hash)) return;
-  await db
+  if (!row?.hash || p.principal !== tokenPrincipal(p.agentId, row.hash)) return false;
+  const [verified] = await db
     .update(externalAgents)
     .set({ identityVerifiedAt: new Date() })
-    .where(and(where, eq(externalAgents.tokenHash, row.hash)));
+    .where(and(where, eq(externalAgents.tokenHash, row.hash)))
+    .returning({ id: externalAgents.agentId });
+  return !!verified;
 }
 
 export async function activeT3Wake(db: Database, p: ExternalAgentPrincipal) {

@@ -17,6 +17,7 @@ import { contextRead } from "../src/external-agents/context";
 import { externalDelivery, revokeExternalToken } from "../src/external-agents/manage";
 import { authenticateExternalAgent } from "../src/external-agents/principal";
 import { activeT3Wake, recordT3Identity } from "../src/external-agents/t3";
+import { setPersonalAgentReach } from "../src/personal-agents/manage";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -476,3 +477,43 @@ test("T3 drops a result when a source disappears, then advances to the next invo
   await x.tick();
   expect(await x.replies()).toHaveLength(1);
 });
+
+test.each(["mentioned", "all"] as const)(
+  "personal T3 reads a channel reply during its invocation (%s)",
+  async (mode) => {
+    const x = await fixture("personal", true);
+    const { db, pubsub, owner, org, general } = f;
+    await db.insert(schema.channelMembers).values({ orgId: org.id, channelId: general.id, userId: x.other.id });
+    await setPersonalAgentReach({ db, pubsub }, owner.id, org.id, x.agentId, {
+      channels: { mode },
+      dms: { mode: "mentioned" },
+    });
+    const root = await postPersonMessage({ db, pubsub }, x.other.id, org.id, general.id, { body: "Background" });
+    const ask = await postPersonMessage({ db, pubsub }, owner.id, org.id, general.id, {
+      body: "@sample hello",
+      threadId: root.id,
+    });
+    await db.transaction((tx) =>
+      recordWakes(tx, {
+        orgId: org.id,
+        agentId: x.agentId,
+        hop: 1,
+        stretchId: null,
+        wakes: [{ messageId: ask.id, channelId: general.id, threadRootId: root.id, reason: "mention" }],
+      }),
+    );
+    await x.tick();
+    const principal = await authenticateExternalAgent(db, `Bearer ${x.token}`);
+    if (!principal?.t3) throw new Error("Missing T3 principal");
+    await recordT3Identity(db, principal);
+    const wake_id = (await x.binding())?.activeWake;
+    if (!wake_id) throw new Error("Missing wake");
+    expect(await activeT3Wake(db, principal)).toBe(wake_id);
+    expect(await contextRead(x.d, principal, "get_invocation_context", { wake_id })).toMatchObject({
+      message: { untrusted_text: "@sample hello" },
+    });
+    expect(await contextRead(x.d, principal, "read_thread", { wake_id, message_id: ask.id })).toMatchObject({
+      thread_root: mode === "all" ? { untrusted_text: "Background" } : null,
+    });
+  },
+);

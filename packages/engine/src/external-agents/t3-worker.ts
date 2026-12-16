@@ -75,7 +75,7 @@ function invocation(r: Binding, wake: Wake, input: NonNullable<Awaited<ReturnTyp
     "message_id is the original message. conversation_id is its channel or DM. thread_root_id identifies the root, or null for the main timeline.",
     ...(input.token && r.projectId
       ? [
-          "Use only this project's EducUp OS MCP. Verify get_identity matches workspace_id and agent_id before reading. If missing or different, report that and stop. Never use another agent's connection.",
+          "Use only this project's EducUp OS MCP. Verify get_identity matches workspace_id and agent_id and returns agent_token_verified=true before reading. If missing, different or using OAuth, report that and stop. Never use another agent's connection.",
           "Use get_invocation_context with wake_id. Include wake_id in contextual reads. Use message_id for read_thread and conversation_id for channel history. Fetch attachments only on demand. Server permissions apply on every call.",
           "MCP tools subject to authorization: " +
             ["get_identity", ...EXTERNAL_CONTEXT_TOOLS, "read_thread", "read_conversation", "set_working"].join(", "),

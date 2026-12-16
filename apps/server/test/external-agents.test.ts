@@ -83,6 +83,22 @@ async function setup(webhook?: { webhookUrl: string; webhookKey: string }) {
   return { b, ...seeded, made, agentId, post };
 }
 
+const reverseIdentity = (bearer?: string) =>
+  t.app.request("/mcp/t3", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "get_identity", arguments: {} },
+    }),
+  });
+
 let rpc = 0;
 async function call(bearer: string, name: string, args: Record<string, unknown> = {}) {
   const res = await mcp(t, bearer, {
@@ -1049,6 +1065,44 @@ describe("the consent screen, as an external agent", () => {
     expect(ext.connections).toHaveLength(1);
   });
 
+  test("a non-T3 token cannot initialize the reverse bridge", async () => {
+    const { made } = await setup();
+    expect((await reverseIdentity(made.token)).status).toBe(403);
+  });
+
+  test("T3 agent OAuth identifies the agent but cannot verify the reverse MCP or claim context", async () => {
+    const { b, orgId, agentId } = await setup();
+    await t.db.update(schema.externalAgents).set({ template: "t3" }).where(eq(schema.externalAgents.agentId, agentId));
+    const { decided, clientId, verifier, redirectUri } = await connectAs(b, orgId, agentId);
+    expect(decided.status).toBe(200);
+    const code = new URL(((await decided.json()) as { redirectTo: string }).redirectTo).searchParams.get("code") ?? "";
+    const { json } = await token(t, {
+      grant_type: "authorization_code",
+      code,
+      code_verifier: verifier,
+      client_id: clientId,
+      redirect_uri: redirectUri,
+    });
+    const access = String(json.access_token);
+    for (const bearer of [undefined, access, "agx_invalid"]) {
+      const denied = await reverseIdentity(bearer);
+      expect(denied.status).toBe(403);
+      expect(denied.headers.has("www-authenticate")).toBe(false);
+    }
+    const me = await call(access, "get_identity");
+    expect(me.data).toMatchObject({
+      agent: { id: agentId },
+      authentication: "oauth",
+      agent_token_verified: false,
+      capabilities: { invocation_context: false, attachment_ranges: false, working: false },
+    });
+    const result = await call(access, "get_invocation_context", { wake_id: crypto.randomUUID() });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("agent token");
+    const [row] = await t.db.select().from(schema.externalAgents).where(eq(schema.externalAgents.agentId, agentId));
+    expect(row?.identityVerifiedAt).toBeNull();
+  });
+
   test("its codes and tokens are the agent's own: a server without external agents can't take them as the person's", async () => {
     const { b, orgId, agentId } = await setup();
     const { decided, clientId, verifier, redirectUri } = await connectAs(b, orgId, agentId);
@@ -1285,8 +1339,18 @@ test("T3 reverse MCP is separate from OAuth, verified through get_identity and r
   const status = async () =>
     (await (await b(`${endpoint}/t3`, { json: { action: "status" } })).json()) as { identityVerifiedAt: string | null };
   expect((await status()).identityVerifiedAt).toBeNull();
+  const reverse = await reverseIdentity(made.token);
+  expect(reverse.status).toBe(200);
+  expect(await reverse.json()).toMatchObject({
+    result: { structuredContent: { agent: { id: agentId }, agent_token_verified: true, mcp_url: `${ORIGIN}/mcp/t3` } },
+  });
   const identity = await call(made.token, "get_identity");
   expect(identity.data).toMatchObject({ agent: { id: agentId }, workspace: { id: orgId }, can_post: false });
+  expect(identity.data).toMatchObject({
+    authentication: "agent_token",
+    agent_token_verified: true,
+    capabilities: { invocation_context: true },
+  });
   expect((await status()).identityVerifiedAt).toBeString();
   const tools = await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" });
   const body = await tools.text();
@@ -1299,6 +1363,7 @@ test("T3 reverse MCP is separate from OAuth, verified through get_identity and r
   expect(token).not.toEqual(made.token);
   expect((await status()).identityVerifiedAt).toBeNull();
   expect((await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" })).status).toBe(401);
+  expect((await reverseIdentity(made.token)).status).toBe(403);
   await call(token, "get_identity");
   expect((await status()).identityVerifiedAt).toBeString();
   expect((await b(`${endpoint}/token`, { method: "DELETE" })).status).toBe(200);
