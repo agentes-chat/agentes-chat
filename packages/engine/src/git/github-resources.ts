@@ -38,9 +38,8 @@ const clean = (v: unknown) => (typeof v === "string" ? v.replace(/\p{Cc}/gu, " "
 export function publicGitHubReads(http: GitHubHttp) {
   const pending = new Map<string, Promise<Awaited<ReturnType<typeof read>>>>();
   let resume = 0;
-  async function read(ref: GitHubRef) {
-    const path = endpoint(ref);
-    if (path === null) return null;
+  async function request(ref: GitHubRef, path: string) {
+    if (resume > Date.now()) return null;
     const response = await http.fetch(http.apiUrl + "/repos/" + ref.repository + path, {
       redirect: "error",
       signal: AbortSignal.timeout(5000),
@@ -63,7 +62,13 @@ export function publicGitHubReads(http: GitHubHttp) {
       bytes.set(value, size);
       size += value.length;
     }
-    const data = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
+    return JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
+  }
+  async function read(ref: GitHubRef) {
+    const path = endpoint(ref);
+    if (path === null) return null;
+    const data = await request(ref, path);
+    if (!data) return null;
     if (data.private || data.visibility === "private") return null;
     if (ref.kind === "comment" && data.html_url !== ref.url) return null;
     const title = clean(
@@ -77,12 +82,39 @@ export function publicGitHubReads(http: GitHubHttp) {
     );
     if (!title) return null;
     const state = data.merged ? "merged" : data.draft ? "draft" : clean(data.conclusion ?? data.state ?? data.status);
+    const details: string[] = [];
+    const sha = clean(data.head?.sha);
+    if (ref.kind === "pull" && /^[a-f0-9]{40}$/.test(sha)) {
+      details.push(sha.slice(0, 7));
+      const checks = await request(ref, "/commits/" + sha + "/check-runs?per_page=20").catch(() => null);
+      if (Array.isArray(checks?.check_runs)) {
+        for (const check of checks.check_runs.slice(0, 5)) {
+          if (check.head_sha === sha)
+            details.push([clean(check.name), clean(check.conclusion ?? check.status)].join(" "));
+        }
+      }
+      const reviews = await request(ref, path + "/reviews?per_page=30").catch(() => null);
+      if (Array.isArray(reviews) && reviews.length < 30) {
+        const decisions = new Map<number, string>();
+        for (const review of reviews) {
+          if (review.commit_id !== sha || !review.user?.id || review.state === "COMMENTED") continue;
+          decisions.set(review.user.id, clean(review.state));
+        }
+        details.push(...[...decisions.values()].slice(0, 5));
+      }
+    }
     return {
       url: ref.url,
       title,
       siteName: "GitHub · " + ref.repository,
       description:
-        [state, clean(data.user?.login ?? data.author?.login), clean(data.description), clean(data.head?.ref)]
+        [
+          state,
+          clean(data.user?.login ?? data.author?.login),
+          clean(data.description),
+          clean(data.head?.ref),
+          ...details,
+        ]
           .filter(Boolean)
           .join(" · ") || null,
       image: null,

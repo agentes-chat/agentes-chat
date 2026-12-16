@@ -7,6 +7,7 @@ import {
   deleteIssue,
   deleteIssueColumn,
   deleteIssueProject,
+  getIssue,
   getIssueDetail,
   type IssueDeps,
   issueFromMessage,
@@ -16,6 +17,7 @@ import {
   listIssues,
   openTaskConversation,
   PROJECT_NAME_MAX,
+  publicGitHubReads,
   ROLE_COLORS,
   setCriterion,
   setIssueAudience,
@@ -209,6 +211,45 @@ export function issueRoutes(deps: AppDeps) {
   app.use("/organizations/*", requireSession(deps.auth));
   const issues: IssueDeps = { db, pubsub: adapters.pubsub };
   const person = (userId: string) => ({ type: "person" as const, userId });
+  const readPublic = publicGitHubReads({ apiUrl: "https://api.github.com", fetch: deps.extras?.http ?? fetch });
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/issues/{issueId}/development",
+      tags,
+      security,
+      summary: "Public development activity for visible task links",
+      request: { params: IssueParams },
+      responses: {
+        200: json(
+          z.object({
+            items: z.array(z.object({ url: z.string(), title: z.string(), description: z.string().nullable() })),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, issueId } = c.req.valid("param");
+      const viewer = c.get("user").id;
+      const task = await getIssue(db, person(viewer), orgId, { id: issueId });
+      c.header("Cache-Control", "private, no-store");
+      if (!(await adapters.rateLimiter.consume("development:" + viewer, { limit: 15, windowMs: 60000 })).allowed)
+        return c.json({ items: [] }, 200);
+      const urls = [...new Set(task.pullRequests.map((pr) => pr.url))].slice(0, 8);
+      const results = await Promise.all(
+        urls.map((url) => readPublic({ orgId, connection: "public", viewer, grantVersion: "anonymous" }, url)),
+      );
+      return c.json(
+        {
+          items: results.flatMap((item) =>
+            item ? [{ url: item.url, title: item.title, description: item.description }] : [],
+          ),
+        },
+        200,
+      );
+    },
+  );
 
   app.openapi(
     createRoute({

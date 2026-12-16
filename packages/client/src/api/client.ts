@@ -2893,6 +2893,10 @@ export interface ApiClient {
    * an agent made up.
    */
   links?: {
+    development?(
+      orgId: string,
+      issueId: string,
+    ): Promise<{ items: { url: string; title: string; description: string | null }[] }>;
     preview(orgId: string, url: string, messageId: string): Promise<{ preview: LinkPreview | null }>;
   };
   /**

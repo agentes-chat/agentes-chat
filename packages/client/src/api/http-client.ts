@@ -692,6 +692,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
     },
     links: {
+      development: (orgId, issueId) =>
+        request<{ items: { url: string; title: string; description: string | null }[] }>(
+          `${org(orgId)}/issues/${issueId}/development`,
+        ),
       preview: (orgId, url, messageId) =>
         request<{ preview: LinkPreview | null }>(`${org(orgId)}/link-preview`, { query: { url, messageId } }),
     },

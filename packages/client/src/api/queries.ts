@@ -10985,3 +10985,21 @@ export function useWifiPairState(orgId: string, machineId: string | null, starte
   }, [api, orgId, machineId, id]);
   return started && state.data ? { ...state.data, qr: started.qr } : started;
 }
+
+export function useTaskDevelopment(orgId: string, id: string, prs: { url: string }[]) {
+  const api = useApi();
+  const read = api.links?.development;
+  const result = useQuery({
+    queryKey: ["org", orgId, "task-development", id, prs.map((pr) => pr.url)],
+    enabled: !!read && prs.length > 0,
+    queryFn: () => read?.(orgId, id) ?? Promise.resolve({ items: [] }),
+    retry: false,
+    staleTime: 300000,
+    gcTime: 0,
+    meta: { quiet: true },
+  });
+  return (url: string, label: string) => {
+    const item = result.data?.items.find((p) => p.url === url);
+    return item ? [label, item.title, item.description].filter(Boolean).join(" · ") : label;
+  };
+}
