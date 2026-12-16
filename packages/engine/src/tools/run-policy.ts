@@ -435,7 +435,20 @@ export const REFUSALS = {
   webhookCode:
     "A call to this routine's webhook started this run, and anyone holding that address could have written what it asks, so it can't run code or commands on your computer. Your approvals level is \"Nunca perguntar\", so nothing can wait for a person's yes here and it is refused instead (at the other levels it would ask). Say in your report (your reply, or hand_off in a routine's own run) what you'd run and why: a person on the team runs it, or asks you to. If only the team's own systems call this webhook (an alert, a deploy), say too that the routine's creator can turn on \"Vem de um sistema nosso\" in its webhook's settings: its runs then work like any routine's.",
   widgetToolOnly: "update_widget belongs to a widget's update run; in a conversation, use create_widget instead.",
+  scriptAnswer:
+    "This firing's work is done and its record is kept: this turn is only about the routine's script. Read what you need and call propose_routine_script, or say in one line why no script fits. Nothing else runs now: no posting, handing off, saving, updating or asking anyone.",
 } as const;
+
+/**
+ * What a routine's run may still do once asked about its script, its firing's work done (ADR 0317 §1): look (a
+ * directory's search, reads), write the script, or end. Anything else would act outside its firing's record, so the
+ * gateway refuses it with `REFUSALS.scriptAnswer`.
+ */
+export function scriptAnswerAllows(tool: PolicyTool): boolean {
+  const what = toolKind(tool);
+  if (what.kind === "read" || what.kind === "directory" || what.kind === "pass") return true;
+  return tool.name === "propose_routine_script" && tool.scope === "";
+}
 
 /** Tools that speak here whose refusal in a routine says what it does instead, by name; any other: `routineHere`. */
 const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {

@@ -82,8 +82,11 @@ turn. The question says why the last script went; it is not asked again for 14 d
 claimed in one statement so two firings never both ask, cleared by an edit of the routine's work), nor within 7 days
 of a retirement for disagreeing or failing, nor in a firing that already proposed one, nor in a confidential thread.
 Whatever ends that turn early (a provider's failure, its plan's limit, an outage, the step cap) ends the firing with
-its record, never as a failure or a wait. A routine a person sent back stays its agent's for 30 days: no question and
-no tool, so their click holds.
+its record, never as a failure or a wait. The answer only looks and writes: from the question on, the Tool Gateway
+refuses every call of that run but its reads, a directory's search, `pass` and the script's tool (`scriptAnswerAllows`,
+read from the run's `scriptAsked` step, so every brain's calls meet it), so the question can't post, hand off, save,
+update a widget or ask anyone; and it gets four model calls, after which the firing ends with its record. A routine a
+person sent back stays its agent's for 30 days: no question and no tool, so their click holds.
 
 1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
    the error, so the agent fixes it in the same run (three tries a run). The trial's state is the script's start: what

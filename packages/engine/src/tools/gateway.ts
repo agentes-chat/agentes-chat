@@ -113,6 +113,8 @@ import {
   outsideRefusal,
   outsideWrite,
   type PolicyDecision,
+  REFUSALS,
+  scriptAnswerAllows,
   takeWhy,
   toolKind,
   toolPolicy,
@@ -1152,6 +1154,24 @@ export function createToolGateway(deps: {
     return row ?? null;
   }
 
+  /** Whether the run was asked about its routine's script (the executor's `scriptAsked` step, ADR 0317 §1). */
+  async function askedForScript(ctx: ToolContext) {
+    if (!ctx.runId) return false;
+    const [row] = await ctx.db
+      .select({ id: agentRunSteps.id })
+      .from(agentRunSteps)
+      .where(
+        and(
+          eq(agentRunSteps.orgId, ctx.orgId),
+          eq(agentRunSteps.runId, ctx.runId),
+          eq(agentRunSteps.kind, "context"),
+          sql`${agentRunSteps.data} ? 'scriptAsked'`,
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
+  }
+
   /** Whether a routine's own run has a creator who still decides its agent's approvals (`toolPolicy`). Read fresh. */
   async function creatorDecides(ctx: ToolContext, authority: RunAuthority | null) {
     if (authority?.kind !== "routine" || !authority.brief || !UUID.test(authority.brief.routineId)) return false;
@@ -1829,6 +1849,14 @@ export function createToolGateway(deps: {
       if (decision.action === "refuse") {
         return finish(
           { content: decision.reason, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
+          "refused",
+        );
+      }
+      // Its firing's work done, a routine's run asked about its script answers only that (ADR 0317 §1): every brain's
+      // calls come here, so nothing it does then acts outside its firing's record.
+      if (authority?.kind === "routine" && !scriptAnswerAllows(tool) && (await askedForScript(ctx))) {
+        return finish(
+          { content: REFUSALS.scriptAnswer, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
           "refused",
         );
       }

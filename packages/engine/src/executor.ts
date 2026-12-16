@@ -849,6 +849,8 @@ export interface Transcript {
    * ends with `routineRecord`, whatever this last turn says or however it ends.
    */
   scriptAsked?: boolean;
+  /** The run's turn count where its answer about the script ends (`SCRIPT_ASK_TURNS` after the question). */
+  scriptAnswerEnds?: number;
   /** Tool calls the run made so far, every brain and turn (the controller's progress check reads it). */
   executedCalls?: number;
   /** A computer brain's own tool calls (not ours through the bridge), as the judge reads them (`callLine`): the last 20. */
@@ -6145,6 +6147,10 @@ async function executeRunInner(
       // At the cap the inbox stays as it is: a message never gets marked read and then lost (the run's end
       // hands it to a run of its own). A routine's run fails there (its ledger says so);
       // any other says it ran out of steps, or that it got stuck, with Continuar.
+      // Its answer about its routine's script gets the turns it was asked with (ADR 0317 §1): past them the firing ends
+      // with its record, as it would have without the question.
+      if (transcript.scriptAsked && run.turns >= (transcript.scriptAnswerEnds ?? maxTurns))
+        return finishBackground(transcript.routineRecord ?? "");
       if (run.turns >= maxTurns) {
         const stuck = transcript.stuck?.endAt !== undefined;
         if (run.background) return fail(stuck ? STUCK_ERROR : "too_many_tool_calls");
@@ -7641,10 +7647,12 @@ async function executeRunInner(
         if (ask) {
           transcript.routineRecord = kept;
           transcript.scriptAsked = true;
+          transcript.scriptAnswerEnds = run.turns + SCRIPT_ASK_TURNS;
           appendUserText(transcript, ask);
           if (plan.kind !== "model") nextPrompt = ask;
           await saveTranscript(db, transcript);
-          later(() => addRunStep(db, run, "context", { scriptAsked: true }));
+          // Before its answer's first call: the gateway reads it to keep that answer to reads and the script.
+          await addRunStep(db, run, "context", { scriptAsked: true });
           continue;
         }
         return finishBackground(kept);

@@ -18,7 +18,7 @@ import {
   undoRoutineScript,
   updateRoutine,
 } from "../src";
-import { toolKind } from "../src/tools/run-policy";
+import { REFUSALS, scriptAnswerAllows, toolKind } from "../src/tools/run-policy";
 import { addMember, type Fixture, setup } from "./fixtures";
 import {
   channelRoutine,
@@ -67,6 +67,8 @@ interface Plan {
   answer?: string[];
   /** The question's turn fails at its provider. */
   answerFails?: boolean;
+  /** Asked, it hands this off, on every turn, instead of answering. */
+  answerHandsOff?: string;
   /** Its own report; none: it finds nothing new. */
   news?: string;
 }
@@ -116,6 +118,8 @@ async function scripted(input: Partial<RoutineInput> = {}) {
       });
       if (JSON.stringify(req.messages).includes(ASKED)) {
         if (plan.answerFails) return new ProviderError("the model refused the request", false, 400);
+        if (plan.answerHandsOff)
+          return { chunks: [], toolUses: [{ name: "hand_off", input: { message: plan.answerHandsOff } }] };
         const code = plan.answer?.[proposalsIn(req)];
         if (code !== undefined) return propose(code);
         return { chunks: [proposalsIn(req) > 0 ? "Escrevi o script." : "Sem script: cada disparo pede julgamento."] };
@@ -288,6 +292,24 @@ test("the question's turn failing still ends the firing well, with its record", 
   const run = await s.fire();
   expect(run).toMatchObject({ status: "silent", summary: "Nada novo." });
   expect(routineCalls()).toHaveLength(2);
+  const [agentRun] = await f.db
+    .select()
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.id, run.agentRunId ?? ""));
+  expect(agentRun).toMatchObject({ status: "done", error: null });
+  expect(await s.script()).toBeUndefined();
+});
+
+test("asked about a script, its run only reads or writes one: anything else is refused, and its answer ends", async () => {
+  const s = await scripted();
+  plan = { answerHandsOff: "Sem script. O plano Pro custa R$ 100,00." };
+  const run = await s.fire();
+  // A firing with nothing new stays silent, however its answer insists: nothing is posted after its work.
+  expect(run).toMatchObject({ status: "silent", summary: "Nada novo." });
+  expect(await messagesIn(f, f.general.id)).toEqual([]);
+  expect(lastRead()).toContain(REFUSALS.scriptAnswer);
+  // Its work's turn, then the four its answer gets.
+  expect(routineCalls()).toHaveLength(5);
   const [agentRun] = await f.db
     .select()
     .from(schema.agentRuns)
@@ -469,6 +491,13 @@ test("the reads a script's code names, and its tool's place in the routine polic
   ).toEqual(["get_issue", "list_issues", "look", "read-page", "search", "web_fetch"]);
   expect(toolKind({ name: PROPOSE_SCRIPT_TOOL, scope: "" })).toEqual({ kind: "self" });
   expect(toolKind({ name: PROPOSE_SCRIPT_TOOL, scope: "mail:send" }).kind).not.toBe("self");
+  // Once asked about its script, a run looks, writes the script or ends: nothing that acts.
+  const answers = (name: string, scope = "") => scriptAnswerAllows({ name, scope });
+  expect(["web_fetch", "pass", PROPOSE_SCRIPT_TOOL].every((n) => answers(n))).toBe(true);
+  expect(["hand_off", "update_widget", "post_message", "set_status"].some((n) => answers(n))).toBe(false);
+  expect(answers("create_artifact", "drive:write")).toBe(false);
+  expect(answers("list_issues", "github:read")).toBe(true);
+  expect(answers("create_issue", "github:write")).toBe(false);
 });
 
 test("an active script is rechecked sooner the more often its routine fires", () => {
