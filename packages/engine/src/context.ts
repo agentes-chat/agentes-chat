@@ -2669,19 +2669,26 @@ function fileList(meta: Message["meta"] | undefined): string {
 
 /**
  * Files attached to someone else's message (a person's or another agent's): titles and ids, so the agent can open or
- * send them with its file tools instead of searching the Drive for a file by name. Then a voice message's recording
- * (ADR 0100), and what the message points at in a live file (`meta.liveRef`, ADR 0199).
+ * send them with its file tools instead of searching the Drive for a file by name. Then a voice message's recording by
+ * its clip id, which the file tools resolve on demand (ADR 0100), and what the message points at in a live file
+ * (`meta.liveRef`, ADR 0199).
  */
 export function attachedLine(m: Pick<Message, "meta">): string {
   const list = fileList(m.meta);
   const files = list
     ? `\n(attached files: ${list}; open each with read_artifact before you answer about it; if one is unreadable to you, give the reason and way out the tool gave)`
     : "";
-  const recording = voiceOf(m.meta)?.fileId;
-  const voice = recording
-    ? `\n(sent as a voice message, its words written above; the recording itself is the audio file artifact ${recording}, for when the voice is needed, not only the words)`
-    : "";
-  return `${files}${voice}${liveRefLine(m.meta)}`;
+  return `${files}${recordingLine(m.meta)}${liveRefLine(m.meta)}`;
+}
+
+/** A voice message's recording, for when the voice itself is needed (`voiceRecording`); its words are the body. */
+function recordingLine(meta: Message["meta"] | undefined): string {
+  const voice = voiceOf(meta);
+  if (!voice) return "";
+  if (voice.expiresAt && Date.parse(voice.expiresAt) <= Date.now()) {
+    return "\n(sent as a voice message, its words written above; its recording is no longer kept)";
+  }
+  return `\n(sent as a voice message, its words written above; the recording itself is voice clip ${voice.clipId}: any tool that takes a file id takes it when the voice is needed (share_artifact saves it as a file, only when someone wants it kept))`;
 }
 
 /** The files colleagues saved for a result that came back (`meta.handOffFiles`), and that they go with the reply. */

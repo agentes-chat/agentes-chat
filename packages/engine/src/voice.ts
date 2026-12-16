@@ -18,8 +18,10 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { createFileArtifact, deleteArtifact } from "./artifacts";
+import { type ArtifactActor, requesterSharedChannels } from "./artifacts";
+import { UUID } from "./authority";
 import { requireChannelAccess } from "./channels";
+import { threadIsConfidential } from "./confidential";
 import { markChannelRead } from "./dms";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishTyping, publishUserEvent } from "./events";
@@ -27,13 +29,14 @@ import type { Judge } from "./judge";
 import { type LiveAskSelection, liveRefFor } from "./live/conversation";
 import { surfaceWordsMeta } from "./message-origin";
 import { type MessageVoice, voiceOf } from "./message-preview";
-import { attachmentRefsFor, MAX_MESSAGE_LENGTH, postPersonMessage, sentWithClientId } from "./messages";
+import { attachmentRefsFor, MAX_MESSAGE_LENGTH, postPersonMessage } from "./messages";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
+import { agentSearchChannels } from "./search";
 import { billingHold } from "./standing";
 import { tellSurfaceVoiceDropped } from "./surfaces/deliveries";
 
-const { voiceClips, agents, channels, organizationMembers, organizationSettings, users } = schema;
+const { voiceClips, agentRuns, agents, channels, messages, organizationMembers, organizationSettings, users } = schema;
 
 /**
  * Voice messages (ADR 0100). To people a voice message is its audio: the app never shows the words. To agents it is
@@ -368,41 +371,6 @@ function keepRecording(
   };
 }
 
-/**
- * The recording as a file of its conversation, like an attached one, so an agent can hand the voice itself to a tool
- * (a video made from it) and not only its words. Null when it can't be stored: the message still goes.
- */
-async function recordingFile(deps: VoiceDeps, clip: Clip, userId: string, audio: Uint8Array) {
-  const stamp = clip.createdAt.toISOString().slice(0, 16).replace(/[T:]/g, "-");
-  const name = `voice-message-${stamp}.${audioExtensionOf(clip.contentType) ?? "m4a"}`;
-  try {
-    const file = await createFileArtifact(deps, { type: "person", userId }, clip.orgId, {
-      title: name,
-      name,
-      bytes: audio,
-      contentType: clip.contentType,
-      channelId: clip.channelId,
-      threadId: clip.threadId,
-    });
-    return file.id;
-  } catch {
-    return null;
-  }
-}
-
-/** This try's file, unless the message that went shows it: a resend keeps the first try's, a failed post shows none. */
-async function dropUnshownFile(
-  deps: VoiceDeps,
-  clip: Clip,
-  userId: string,
-  fileId: string | null,
-  shown: Record<string, unknown> | undefined,
-) {
-  if (fileId && voiceOf(shown)?.fileId !== fileId) {
-    await deleteArtifact(deps, userId, clip.orgId, fileId).catch(() => undefined);
-  }
-}
-
 const costOf = (engine: SpeechEngine, durationMs: number) =>
   Math.round((Math.max(durationMs / 1000, engine.minBilledSeconds) / 3600) * engine.nanoUsdPerHour);
 
@@ -434,10 +402,8 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
   const typed = clip.text ?? "";
   if (words && !words.text && !typed && !clip.attachments?.length) return dropClip(deps, clip, "silent");
   const expiresAt = expiryOf(clip.createdAt, deps.retentionDays);
-  const fileId = await recordingFile(deps, clip, clip.userId, stored.body);
   const voice: MessageVoice = {
     clipId: clip.id,
-    ...(fileId ? { fileId } : {}),
     durationMs: clip.durationMs,
     peaks: clip.peaks,
     ...(expiresAt ? { expiresAt: expiresAt.toISOString() } : {}),
@@ -472,7 +438,6 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
         },
       },
     );
-    await dropUnshownFile(deps, clip, clip.userId, fileId, message.meta);
     await deps.db
       .update(voiceClips)
       .set({
@@ -483,9 +448,6 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
       })
       .where(eq(voiceClips.id, clip.id));
   } catch (error) {
-    // A message may have gone before the failure (it then shows this file); a retry finds it by its clientId.
-    const sent = await sentWithClientId(deps.db, clip.orgId, clip.userId, clip.clientId).catch(() => null);
-    await dropUnshownFile(deps, clip, clip.userId, fileId, sent?.meta);
     if (error instanceof ForbiddenError || error instanceof NotFoundError || error instanceof ValidationError) {
       return dropClip(deps, clip, "refused");
     }
@@ -528,6 +490,88 @@ export async function voiceClipAudio(
   const url = await store.signedUrl(clip.blobKey, { expiresInSeconds: 300, contentType: clip.contentType });
   if (url) return { url };
   return { store, key: clip.blobKey, size: clip.size, contentType: clip.contentType };
+}
+
+/**
+ * A voice message's recording as a file, by its clip id (ADR 0100, addendum 2026-12-15): what the file tools resolve
+ * when an agent hands one the id its context names (`attachedLine`). Null when `id` names no posted voice message, so
+ * the caller goes on to the Drive. An agent reaches a clip where its run reads the conversation: this conversation, a
+ * public channel it is in, or one it shares with the person behind the run when `requester` says so (`shareArtifact`).
+ * A confidential thread's clip only from a run of that thread. `agent` null: a link this server signed after that check
+ * (`storedFileById`). A recording past its retention, or taken out with its thread, answers that only the words remain.
+ */
+export async function voiceRecording(
+  deps: { db: Database; blobs: BlobStoreResolver },
+  agent: Extract<ArtifactActor, { type: "agent" }> | null,
+  orgId: string,
+  id: string,
+  options: { requester?: string | null } = {},
+) {
+  if (!UUID.test(id) || !UUID.test(orgId)) return null;
+  const [row] = await deps.db
+    .select({ clip: voiceClips, threadId: messages.threadId, meta: messages.meta })
+    .from(voiceClips)
+    .innerJoin(messages, and(eq(messages.orgId, voiceClips.orgId), eq(messages.id, voiceClips.messageId)))
+    .where(
+      and(
+        eq(voiceClips.id, id),
+        eq(voiceClips.orgId, orgId),
+        eq(voiceClips.status, "sent"),
+        isNull(messages.deletedAt),
+      ),
+    );
+  if (!row) return null;
+  const { clip } = row;
+  if (agent) {
+    const reaches =
+      clip.channelId === agent.channelId ||
+      (await agentSearchChannels(deps.db, orgId, agent.agentId, agent.channelId, { files: true })).includes(
+        clip.channelId,
+      ) ||
+      (!!options.requester &&
+        (await requesterSharedChannels(deps.db, orgId, agent.agentId, options.requester)).includes(clip.channelId));
+    if (!reaches) {
+      throw new ForbiddenError(
+        `Voice clip ${id} is in a conversation you don't read from here, so its recording can't be used here. Say so: someone in that conversation can send it here.`,
+      );
+    }
+    const root = row.threadId ?? clip.messageId ?? "";
+    if (await threadIsConfidential(deps.db, orgId, root)) {
+      const [run] = agent.runId
+        ? await deps.db
+            .select({ root: agentRuns.threadRootId })
+            .from(agentRuns)
+            .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, agent.runId)))
+        : [];
+      if (run?.root !== root) {
+        throw new ForbiddenError(
+          `Voice clip ${id} is in a confidential thread: its recording is used only from that thread.`,
+        );
+      }
+    }
+  }
+  const until = voiceOf(row.meta)?.expiresAt;
+  if (clip.audioDeletedAt || (until && Date.parse(until) <= Date.now())) {
+    throw new NotFoundError(
+      `The recording of voice clip ${id} is no longer kept (recordings leave storage after a while): only its words remain, in its message. Say so: for the voice itself, the person sends the audio again.`,
+    );
+  }
+  const stamp = clip.createdAt.toISOString().slice(0, 16).replace(/[T:]/g, "-");
+  const name = `voice-message-${stamp}.${audioExtensionOf(clip.contentType) ?? "m4a"}`;
+  const read = async () => {
+    const stored = await (await deps.blobs.forConfig(orgId, clip.storageConfigId)).get(clip.blobKey);
+    if (!stored) throw new NotFoundError("The stored recording is missing");
+    return stored.body;
+  };
+  return {
+    name,
+    contentType: clip.contentType,
+    storageConfigId: clip.storageConfigId,
+    blobKey: clip.blobKey,
+    size: clip.size,
+    channelId: clip.channelId,
+    read,
+  };
 }
 
 const SWEEP_PAGE = 200;

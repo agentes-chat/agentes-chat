@@ -211,18 +211,29 @@ Code: ui `components/VoicePlayer.tsx` (`bubble`), `styles/components.css` (`.ac-
 `features/chat/MessageRow.tsx`; tests `packages/ui/test/voice.test.tsx`, `apps/web/test/voice-with-text.test.tsx`,
 `apps/mobile/test/features/voice.test.ts`.
 
-## Addendum (2026-12-15): agents get the recording too, as a file
+## Addendum (2026-12-15): agents use the recording itself, by reference
 
-**The problem.** An agent read a voice message as its words alone. Asked to make a video in the person's own voice from
-it, it had nothing to hand the video tool, and had to ask for the audio again as an attached file.
+**The problem.** An agent read a voice message as its words alone. Asked to do something with the voice itself (a
+video in the person's own voice, the recording sent somewhere, cut, or heard again in another language), it had
+nothing to hand a tool, and had to ask for the audio again as an attached file.
 
-**The decision.** When the message is posted, its recording is also stored as a `file` artifact of its conversation,
-made by its sender, like a file attached in the chat (`recordingFile` in `voice.ts`), named
-`voice-message-<UTC date and time>.<ext>`. `meta.voice.fileId` holds its id; it isn't in `meta.artifacts`, so the
-apps keep showing the player alone. Under the message the agent reads that it was spoken and the file's id
-(`attachedLine` in `context.ts`), so `import_file`, a hand-off or a connector can take the voice itself. One that
-can't be stored (no right to upload, storage full) leaves the message to go with its words alone. Outside chat
-surfaces post through the same job, so their voice notes get it too.
+**The decision.** The recording is not copied anywhere when the message is posted. Under a voice message the agent
+reads its voice clip id (`recordingLine` in `context.ts`), and every tool that takes a file id resolves a clip id to
+the recording on demand, through one function, `voiceRecording` in `voice.ts`:
 
-**What it costs.** A second copy of every recording that reaches a conversation. The file follows the Drive's rules,
-not `VOICE_RETENTION_DAYS`: it stays until someone deletes it.
+- **Where.** The Drive's file resolvers fall back to it for an agent: `fileBytesOf` (connectors, MCP and Composio
+  uploads, `send_file_to_url`, skills), `storedFileOfArtifact` (`review_media`, sending to a phone), and
+  `storedFileById` (a signed link a vendor fetches, made after the agent's own check). `import_file` takes a clip id
+  too, under the recording's name, `voice-message-<UTC date and time>.<ext>`.
+- **Who.** An agent reaches a clip where its run reads the conversation: the run's own conversation, or a public
+  channel the agent is in. Bringing it elsewhere (`share_artifact`, a message's `artifact_ids`) also takes a
+  conversation the agent shares with the person behind the run, as a file does. A clip in a confidential thread
+  (ADR 0190) is used only from a run of that same thread. A person's own paths never take a clip id.
+- **How long.** The clip's own retention: once past `meta.voice.expiresAt` (`VOICE_RETENTION_DAYS`), or once its
+  recording left storage (the daily sweep, a confidential thread's prune, a deleted channel), the reference answers
+  plainly that only the words remain, and the context line says the recording is no longer kept.
+- **Keeping it.** Nothing goes to the Drive on its own. When someone wants the recording kept ("salva esse áudio"), or
+  sent with a message elsewhere, `shareArtifact` makes it one normal file of the run's conversation, as it copies a
+  file from another conversation. From then on that file follows the Drive's rules.
+
+**What it costs.** Nothing at post time. A tool that uses a clip reads it from storage when called.
