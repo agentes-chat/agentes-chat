@@ -36,16 +36,21 @@ firing's work and ends in one of three ways:
 It sees only what it is given: `tools`, one function per read the run may use (a built-in read or a connected app's,
 `toolKind` `read` with the run's policy allowing it), each call going through `ToolGateway.invoke` with the run's own
 context, so scopes, the run policy, the audit, the connector counts, the confidential lock and the masking hold as
-for any call; `state`, a small object it keeps between firings (seen ids, a cursor), saved only when a firing ends
-well; `ai.choose(question, facts, choices)`, one fixed choice from the workspace's judge (`judge.ts`, billed to the
-run, never granting anything; without a judge it throws and the firing goes to the agent); and the firing's times.
-A tool's answer is `{ text, data, json() }`; `json()` reads its structured data or JSON text and throws otherwise. A
-failed call throws. Any throw, a broken limit or a wrong ending hands the firing to the agent: a failure is never
-"nothing new".
+for any call; `state`, a small object it changes in place and keeps between firings (seen ids, a cursor), saved
+when the firing ends with `report`, `silent` or `escalate` and never when it fails; `ai.choose(question, choices,
+facts)`, one fixed choice from the workspace's judge (`judge.ts`, billed to the run, never granting anything; without
+a judge it throws and the firing goes to the agent); `console.log`, whose lines come back to the agent while it tries
+the script; and the firing's times. A tool's answer is `{ text, data, json() }`; `json()` reads its JSON text, or its
+structured data, and throws otherwise. A failed call throws. Any throw, a broken limit or a wrong ending hands the
+firing to the agent: a failure is never "nothing new".
 
 It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
 network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,
-calls at once, answer size and state size. Its code is read by nothing but the interpreter.
+calls at once, answer size and state size. Its code is read by nothing but the interpreter. Whatever the script does
+inside the interpreter changes only its own outcome, which the server checks again; the server keeps three rules so
+it can do no more: every entry into the interpreter is timed against the CPU budget (anything that runs outside a
+timed entry is stopped), answers go in as JSON and come out as text, never as objects, and every handle a firing
+opened is freed when it ends.
 
 ### 2. Where it runs
 
