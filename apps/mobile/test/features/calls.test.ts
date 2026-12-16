@@ -3,6 +3,8 @@ import {
   activityDue,
   CAPTION_LINES,
   callClock,
+  callDropOf,
+  callDropWords,
   callerOf,
   callRecapOf,
   captionOf,
@@ -346,5 +348,20 @@ describe("words and places", () => {
       { kind: "agent", id: "a-1", marks: ["capped"] },
       { kind: "person", id: "u-lia", marks: [] },
     ]);
+  });
+});
+
+describe("a dropped call", () => {
+  test("its tiles: the loader while it reconnects, a mark once it gave up, nothing in a call going on", () => {
+    expect(callDropOf("reconnecting")).toBe("trying");
+    expect(callDropOf("lost")).toBe("lost");
+    expect(callDropOf("connected")).toBeUndefined();
+    expect(callDropOf("connecting")).toBeUndefined();
+  });
+
+  test("the line over the tabs says Reconnecting or Couldn't reconnect in place of the clock", () => {
+    expect(callDropWords("reconnecting")).toBe("call.drop.title");
+    expect(callDropWords("lost")).toBe("call.drop.lost");
+    expect(callDropWords("connected")).toBeNull();
   });
 });
