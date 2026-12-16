@@ -207,6 +207,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
   const codeSession = channel.kind === "code" ? await codeSessionOfChannel(db, orgId, message.channelId) : null;
   const label = channel.kind === "channel" ? channel.name : (file?.title ?? codeSession?.title);
   const where: NotificationSource = {
+    ...(channel.kind === "channel" && !isConfidential(meta) ? { channelName: channel.name } : {}),
     channelId: message.channelId,
     ...(message.threadId ? { threadId: message.threadId } : {}),
     messageId: message.id,

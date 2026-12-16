@@ -169,7 +169,7 @@ export function eventDescriptors() {
     {
       name: AGENT_WAKE_EVENT,
       description:
-        "Fires when someone mentions this agent, writes to it in a direct message, or replies in a thread it takes part in, and when another agent asks it a question or hands it work (reason consultation or note, with its consultation). Read the message and its thread with read_thread, then answer with reply_to_message: for a consultation, on its question_message_id.",
+        "Fires when someone mentions this agent, writes to it in a direct message, or sends it an eligible reply, and when another agent asks it a question or hands it work (reason consultation or note, with its consultation). Read the message and its thread with read_thread, then answer with reply_to_message: for a consultation, on its question_message_id.",
       delivery: ["webhook"],
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       payloadSchema: WAKE_PAYLOAD_SCHEMA,

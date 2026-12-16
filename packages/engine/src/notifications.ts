@@ -379,6 +379,8 @@ export interface NotificationActor {
 }
 
 export interface NotificationSource {
+  /** The channel, separate from label which can be replaced with a thread title. */
+  channelName?: string;
   channelId?: string;
   threadId?: string;
   messageId?: string;

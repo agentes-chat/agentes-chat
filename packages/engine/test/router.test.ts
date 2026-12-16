@@ -312,6 +312,30 @@ describe("routeMessage", () => {
     expect(can.ada).not.toContain("Sentry");
   });
 
+  test("explicit channel mode never calls the router for a name or a follow-up, even after triage", async () => {
+    f = await setup();
+    const prior = process.env.EXPLICIT_CHANNEL_ADDRESS;
+    process.env.EXPLICIT_CHANNEL_ADDRESS = "true";
+    try {
+      const { strategy, seen } = fixedStrategy({ dev: 1 }, 1);
+      const root = await post("Dev please check");
+      const follow = await post("any news?", root.id);
+      for (const m of [root, follow]) {
+        expect(
+          await routeMessage(
+            { db: f.db, strategy, policy },
+            { orgId: f.org.id, messageId: m.id },
+            { forSomeoneElse: true },
+          ),
+        ).toEqual({ runs: [], skipped: "no_candidates" });
+      }
+      expect(seen).toHaveLength(0);
+    } finally {
+      if (prior === undefined) delete process.env.EXPLICIT_CHANNEL_ADDRESS;
+      else process.env.EXPLICIT_CHANNEL_ADDRESS = prior;
+    }
+  });
+
   test("candidates are filtered by code: channel members, active, auto-reply on", async () => {
     f = await setup();
     const make = (handle: string) =>

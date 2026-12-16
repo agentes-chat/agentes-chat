@@ -22,6 +22,7 @@ import {
   enableCaches,
   grantAgentPrincipal,
   handOffExternalRun,
+  openPersonAgentDm,
   outboundFetch,
   PermanentJobError,
   postAsExternalAgent,
@@ -115,6 +116,53 @@ describe("ids", () => {
 });
 
 describe("direct reply addressing", () => {
+  test("explicit channels ignore past turns, broadcasts and unrelated replies but keep direct addresses and DMs", async () => {
+    const prior = process.env.EXPLICIT_CHANNEL_ADDRESS;
+    process.env.EXPLICIT_CHANNEL_ADDRESS = "true";
+    try {
+      const { agentId, principal } = await made();
+
+      const root = await say("@dev please check");
+      const target = (await postAsExternalAgent(traffic(), principal, { replyTo: root.id, text: "My suggestion" }))
+        .message;
+      const reply = (replyTo: string, body: string) =>
+        postPersonMessage(traffic(), f.owner.id, f.org.id, f.general.id, {
+          threadId: root.id,
+          replyTo,
+          body,
+        });
+      const quiet = [
+        await say("Dev and Grok"),
+        await say("what next?", root.id),
+        await reply(root.id, "reply to a person"),
+        await say("@everyone hello", root.id),
+      ];
+      for (const item of quiet) {
+        expect(item.mentionedAgentIds).toEqual([]);
+        expect(item.meta.steeredRunIds).toBeUndefined();
+      }
+      const direct = await reply(target.id, "please continue");
+      expect(direct.mentionedAgentIds).toEqual([agentId]);
+      expect((await reply(target.id, "@dev your turn")).mentionedAgentIds).toEqual([f.agent.id]);
+      const named = await say("@grok your turn", root.id);
+      const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
+      const privateMessage = await postPersonMessage(traffic(), f.owner.id, f.org.id, dm.id, {
+        body: "hello",
+      });
+      await drainOutbox(f.db, f.handlers);
+      const inbox = await readInbox(f.db, f.org.id, agentId, {});
+      expect(inbox.items.map((w) => w.message_id).sort()).toEqual([direct.id, named.id].sort());
+      const runs = await f.db.select().from(schema.agentRuns);
+      expect(runs.some((r) => r.triggerMessageId === privateMessage.id && r.trigger === "dm")).toBe(true);
+      for (const item of quiet) {
+        expect(runs.some((r) => r.triggerMessageId === item.id || r.pendingMessageIds.includes(item.id))).toBe(false);
+      }
+    } finally {
+      if (prior === undefined) delete process.env.EXPLICIT_CHANNEL_ADDRESS;
+      else process.env.EXPLICIT_CHANNEL_ADDRESS = prior;
+    }
+  });
+
   test("native agents receive direct replies only where the sender may talk to them", async () => {
     f = await setup();
     const { insertMessage } = await import("../src/messages");
@@ -153,7 +201,8 @@ describe("direct reply addressing", () => {
         threadId: root.id,
         replyTo: target.id,
       });
-    expect((await reply("before opt in")).mentionedAgentIds).not.toContain(agentId);
+    await updateAgent(f.db, f.owner.id, f.org.id, agentId, { wakeOnReply: false });
+    expect((await reply("after opt out")).mentionedAgentIds).not.toContain(agentId);
     await updateAgent(f.db, f.owner.id, f.org.id, agentId, { wakeOnReply: true });
     const direct = await reply("tell me more");
     expect(direct.mentionedAgentIds).toEqual([agentId]);

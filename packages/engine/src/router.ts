@@ -29,8 +29,9 @@ import {
 import { audienceSql } from "./audience";
 import { caches } from "./cache";
 import { summarizeGrants } from "./capabilities";
+import { explicitChannelAddress } from "./channel-address";
 import { isConfidential } from "./confidential";
-import { quotedLine, quotesLine } from "./context";
+import { getChannelCached, quotedLine, quotesLine } from "./context";
 import { addAgentReaction, isOneEmojiReaction, normalizeReaction } from "./context/feedback";
 import { usableCredentialRow } from "./credentials";
 import { createAgentRuns, requesterOf } from "./dispatch";
@@ -929,6 +930,8 @@ export async function routeMessage(
   if (message.authorType !== "person" && !byAgent && !app) return { runs: [], skipped: "not_a_person" };
   if (byAgent && SYSTEM_LINE_META.some((k) => k in message.meta)) return { runs: [], skipped: "system_line" };
   if (message.mentionedAgentIds.length > 0) return { runs: [], skipped: "has_mentions" };
+  if (explicitChannelAddress() && (await getChannelCached(db, input.orgId, message.channelId))?.kind === "channel")
+    return { runs: [], skipped: "no_candidates" };
   if (message.hop >= deps.policy.maxHops) return { runs: [], skipped: "hop_limit" };
   if (byAgent && message.hop >= AGENT_CHIME_IN_MAX_HOP) return { runs: [], skipped: "hop_limit" };
   const policy: RouterPolicy = byAgent
