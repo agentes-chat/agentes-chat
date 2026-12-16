@@ -314,6 +314,8 @@ describe("the author's own plan", () => {
 
   test("a reply to an agent, quoted or in its thread, goes by the rule, and the plan isn't asked", async () => {
     const { hub, handlers } = await plansOnly();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const report = await byAgent(f.agent.id, "O deploy de ontem falhou no passo de migração.");
     const quoted = await post(f.owner.id, "por que falhou?", { replyTo: report.id });
     await drain(handlers);
@@ -327,6 +329,8 @@ describe("the author's own plan", () => {
 
   test("in a thread too: a reply to one agent's message goes to that agent, whoever spoke last", async () => {
     const { hub, handlers } = await plansOnly();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const ops = await createAgent(f.db, f.owner.id, f.org.id, { name: "Ops", handle: "ops" }, { model: "auto" });
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: ops.id });
     const root = await byAgent(f.agent.id, "O deploy de ontem falhou.");

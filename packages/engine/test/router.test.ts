@@ -472,6 +472,8 @@ describe("routeMessage", () => {
 
   test("a quote reply to an agent goes to that agent, who the router saw answer under the earlier message", async () => {
     f = await setup();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const ops = await createAgent(
       f.db,
       f.owner.id,
@@ -1176,6 +1178,8 @@ describe("what the router reads, and a person's messages in a row", () => {
 
   test("a quote reply to an agent, then one more line: still a reply to that agent when the rules decide", async () => {
     await team();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const report = await insertMessage(f.db, {
       orgId: f.org.id,
       channelId: f.general.id,
@@ -1768,6 +1772,8 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
 
   test("a quote reply to one agent heard as said to everyone keeps the step's picks", async () => {
     f = await setup();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const ada = await withAda();
     const bia = await createAgent(
       f.db,
