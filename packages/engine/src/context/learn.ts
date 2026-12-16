@@ -18,6 +18,7 @@ import { recordAgentActions } from "../agent-actions";
 import { handleOf } from "../agents";
 import { othersEditAgent } from "../audience";
 import { steeredByOthers } from "../authority";
+import { cliWorkCall, runCliWork } from "../cli-work";
 import { isConfidentialRun, threadIsConfidential } from "../confidential";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
 import { cutText, cutTextEnd } from "../format";
@@ -168,18 +169,22 @@ export async function learnTrust(
 const OTHERS_WORDS = new Set([
   "team_status",
   "list_issues",
+  "list_issue_columns",
   "list_artifacts",
   "list_routines",
   "get_summary",
   "expand",
   "search_wiki",
+  "list_wiki_pages",
   "read_wiki_page",
   "ask_agent",
   "read_conversation",
+  "read_call_transcript",
   "search_context",
   "read_artifact",
   "read_document",
   "read_file",
+  "search_files",
   "read_spreadsheet",
   "read_presentation",
   "read_canvas",
@@ -247,6 +252,20 @@ export async function ownWords(
   if (answered) return null;
   if (conversation && (await conversationHasOthers(ctx.db, ctx, person, ctx.agentId))) return null;
   return (await steeredByOthers(ctx.db, ctx.orgId, person, [ctx.runId])) ? null : person;
+}
+
+/**
+ * Whether what the run itself read is why `ownWords` found nobody: outside content, or others' words read in the
+ * workspace. A next message the person types works then, if the run reads nothing first; any other cause (a message
+ * not typed by them, someone else's words in the run) is no such promise.
+ */
+export async function ownReadsBlockOwnWords(
+  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database },
+): Promise<boolean> {
+  if (!ctx.runId) return false;
+  if ((await learnTrust(ctx, false)).outside) return true;
+  const calls = await runCalls(ctx.db, { id: ctx.runId, orgId: ctx.orgId });
+  return calls.some((c) => OTHERS_WORDS.has(c.name) || c.name === "read_agent");
 }
 
 // ── At turn end ──────────────────────────────────────────────────────────────
@@ -356,6 +375,7 @@ const LEARN_SYSTEM = [
   "Scope: own (only this agent), team (how the team works), workspace (everyone should know), person (one person's own preference: give their name as it appears in the messages in about_person).",
   "Ground everything: cite refs (m1… messages, s1… tool calls) for each item. Never infer traits, roles, moods or preferences. A one-off request is not a standing preference. If unsure, leave it out.",
   'Write each item as a statement of fact ("Ana prefers reports in Portuguese"), never as an order ("Always write in Portuguese").',
+  "Link, don't copy: what lives in an issue, a doc, a ticket or a Drive file (and changes there) is kept as the one fact worth knowing, with its URL or id in link, never a copy of its text. link is empty otherwise.",
   "Do not keep: environment failures, negative claims about tools, errors that resolved, one-off stories, a failure that was never solved written up as a method, a secret's value (a password, a token, a key's contents). How to reach a system is not a secret: keep its host, port, user and the path of a key file on the agent's own computer as an access. For a setup failure, keep the fix. A how-to that needs a credential says only which key it needs from a person (request_secret).",
   "Lessons: steps first; a pitfall is a general rule plus a short why; no ids or dates; the same lesson twice is one rule.",
   "skill_fixes: only for a skill listed as loaded in this turn that was wrong, missing a step or hit a pitfall the turn worked around; the full corrected body.",
@@ -409,9 +429,10 @@ const LEARN_SCHEMA = {
           title: { type: "string" },
           key: { type: "string" },
           content: { type: "string" },
+          link: { type: "string" },
           refs: { type: "array", items: { type: "string" } },
         },
-        required: ["kind", "scope", "about_person", "title", "key", "content", "refs"],
+        required: ["kind", "scope", "about_person", "title", "key", "content", "link", "refs"],
         additionalProperties: false,
       },
     },
@@ -437,6 +458,8 @@ interface LearnedItem {
   /** What it is about, stable across languages and conversations: the identity, apart from the plain title. */
   key?: string;
   content: string;
+  /** Where the full, current version lives, when it lives elsewhere ("" or absent: none). */
+  link?: string;
   refs: string[];
 }
 
@@ -563,6 +586,9 @@ export async function learnRun(
   const runTrust = await learnTrust(ctx);
   const conversation = await conversationOf(db, run);
   const calls = await runCalls(db, run);
+  // A computer brain's own calls (ADR 0215 §7) come after the tool calls, one line of work each: it learns from them
+  // too, a fetch as read from outside.
+  const listed = [...calls, ...(await runCliWork(db, run, 40)).map(cliWorkCall)];
   const loaded = [
     ...new Set(
       calls
@@ -591,7 +617,7 @@ export async function learnRun(
     (m, i) =>
       `m${i + 1} ${isTrustedMessage(m) ? "" : "[untrusted] "}[${conversation.names.get(m.id) ?? "?"}]: ${cutText(m.body, 1500)}`,
   );
-  const steps = calls.map(
+  const steps = listed.map(
     (c, i) => `s${i + 1} ${readsOutside(c) ? "[outside] " : ""}${callLine(c.name, c.input, c.result)}`,
   );
   const text = [
@@ -671,7 +697,7 @@ export async function learnRun(
       }),
       calls: refs.flatMap((r) => {
         const m = /^s(\d+)$/.exec(r);
-        const call = m ? calls[Number(m[1]) - 1] : undefined;
+        const call = m ? listed[Number(m[1]) - 1] : undefined;
         return call ? [call] : [];
       }),
     };
@@ -756,6 +782,8 @@ export async function learnRun(
               : key || undefined,
       // A pointer, not a page's say: short.
       content: item.kind === "access" ? cutText(item.content.trim(), 300) : item.content.trim(),
+      // A credential in the link would refuse the whole item: the fact is kept without it.
+      link: looksLikeSecret(item.link ?? "") ? null : item.link,
       sourceIds: [...new Set(cited.messages.map((m) => m.id))],
       channelIds: rightHand
         ? [run.channelId]
