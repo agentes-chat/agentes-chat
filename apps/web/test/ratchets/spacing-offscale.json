@@ -68,7 +68,7 @@
   "apps/web/src/components/storage.css": 4,
   "apps/web/src/components/tasks/tasks.css": 15,
   "apps/web/src/components/team-plan.css": 11,
-  "apps/web/src/components/team-week.css": 7,
+  "apps/web/src/components/team-week.css": 3,
   "apps/web/src/components/this-device-settings.css": 2,
   "apps/web/src/components/threads/threads.css": 41,
   "apps/web/src/components/vault/vault.css": 17,
@@ -104,6 +104,6 @@
   "apps/web/src/pages/threads.css": 7,
   "apps/web/src/pages/wiki.css": 84,
   "apps/web/src/responsive.css": 26,
-  "packages/ui/src/styles/components.css": 229,
+  "packages/ui/src/styles/components.css": 228,
   "packages/ui/src/styles/widgets.css": 47
 }

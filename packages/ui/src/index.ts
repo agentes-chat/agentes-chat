@@ -121,6 +121,7 @@ export {
   type CallControlsWords,
 } from "./components/CallControls";
 export { CallTile, type CallTileProps, type CallTileState } from "./components/CallTile";
+export { CallTileSky } from "./components/CallTileSky";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
 export { Carousel, type CarouselProps } from "./components/Carousel";
@@ -146,7 +147,6 @@ export {
   Composer,
   type ComposerCommand,
   type ComposerCommands,
-  ComposerFile,
   type ComposerFormatLabels,
   type ComposerMentions,
   type ComposerProps,
@@ -157,6 +157,7 @@ export {
   linkQuery,
   mentionQuery,
 } from "./components/Composer";
+export { ComposerFile, type ComposerFileProps, ComposerFiles } from "./components/ComposerFile";
 export {
   ComputerIcon,
   type ComputerKind,

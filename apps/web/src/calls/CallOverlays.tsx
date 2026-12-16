@@ -8,7 +8,7 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { lookOf } from "@/lib/look";
 import { useCallState, useCalls } from "./CallProvider";
-import { CallControls } from "./CallStage";
+import { CallControls, CallDrop } from "./CallStage";
 import { CallTile, useCallName } from "./CallTile";
 import { CallClock } from "./ConversationCall";
 import { useConversationName, useIsDm, useOpenConversation } from "./conversation";
@@ -35,7 +35,11 @@ function MiniCall() {
         start={
           <span className="call-mini__who">
             <b>{place}</b>
-            <CallClock since={s.startedAt} />
+            {s.status === "reconnecting" || s.status === "lost" ? (
+              <CallDrop inline />
+            ) : (
+              <CallClock since={s.startedAt} />
+            )}
           </span>
         }
         end={
@@ -55,9 +59,8 @@ function MiniCall() {
 }
 
 /**
- * A call ringing me: the caller's face ringing (on its agent's sky), who and where, then Decline (red, on the left),
- * Reply (an icon: it opens the conversation) and Answer (on the right), the two halves of the row at any width and in
- * any language. Esc or a press outside declines.
+ * A call ringing me: the caller's face ringing (on its agent's sky), who and where, then Decline (red, on the left) and
+ * Answer (on the right), the two halves of the row at any width and in any language. Esc or a press outside declines.
  */
 function RingDialog() {
   const { t } = useTranslation();
@@ -72,7 +75,7 @@ function RingDialog() {
   const ring = calls?.ringing ?? null;
   const known = Boolean(ring && place(ring.channelId));
   const refetchDms = dms.refetch;
-  // A DM someone opened just to call me isn't in my list yet: read the list again, so Reply opens it by its name.
+  // A DM someone opened just to call me isn't in my list yet: read the list again, so Answer opens it by its name.
   useEffect(() => {
     if (ring && !known) void refetchDms();
   }, [ring, known, refetchDms]);
@@ -117,17 +120,6 @@ function RingDialog() {
         <Button variant="danger" icon="leave" onClick={calls.decline}>
           {t("call.ring.decline")}
         </Button>
-        <Button
-          variant="ghost"
-          icon="comment"
-          iconOnly
-          aria-label={t("call.ring.reply")}
-          title={t("call.ring.reply")}
-          onClick={() => {
-            calls.decline();
-            openRing();
-          }}
-        />
         <Button
           variant="primary"
           icon="call"

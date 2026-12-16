@@ -55,6 +55,8 @@ export interface CallStarted {
 export interface CallVoiceOption {
   id: string;
   word: string;
+  /** Other voices that sound as this one does, and stand under it in a picker. */
+  also?: string[];
 }
 
 /** The words voices are named by (`call.voiceWords.*`). */
@@ -111,8 +113,11 @@ export interface CallRecapCard {
   decisions: string[];
   sections: { title: string; text: string; atMs: number | null }[];
   words: number;
-  state: "posted" | "tasks_made";
+  /** writing: posted as the call ended, still being summed up; failed: it couldn't be, the transcript stays. */
+  state: CallRecapState;
 }
+
+export type CallRecapState = "writing" | "posted" | "tasks_made" | "failed";
 
 /** Channel events about the channel's call. */
 export const CALL_CHANNEL_EVENTS = ["call.started", "call.updated", "call.ended"] as const;

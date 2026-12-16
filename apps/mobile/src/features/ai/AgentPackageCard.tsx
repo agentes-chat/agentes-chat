@@ -4,16 +4,21 @@ import { MCP_ICON } from "@agenteschat/client/lib/connector-use";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { type PackageMcpRow, usePackageMcps } from "@agenteschat/client/lib/package-mcps";
+import { type PackagePluginRow, usePackagePlugins } from "@agenteschat/client/lib/package-plugins";
+import { can } from "@agenteschat/client/lib/permissions";
 import { helpUrl } from "@agenteschat/client/lib/server";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { AgentAvatar } from "@/agent/AgentAvatar";
+import { useOrg } from "@/providers/org";
 import { Button, IconButton, Locked, PressScale, SheetBar, SheetScreen, SkeletonList, Sky, Text, useTheme } from "@/ui";
-import { AskDone, AskWaiting } from "../chat/asks";
+import { AskButtons, AskDone, AskWaiting } from "../chat/asks";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { openConnectForm, openConnection, openWho } from "../connectors/connect";
+import { PluginSheet } from "../connectors/PluginFlow";
+import { pluginMarkOf } from "../connectors/plugins";
 import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { useSheet } from "../shared/SheetHost";
@@ -93,6 +98,19 @@ function PackagePortraits({ agents }: Pick<PackageCard, "agents">) {
   if (!current) return null;
   const { cards, previous, next } = packageFan(agents.length, active);
   const many = agents.length > 1;
+  const paged = agents.length > cards.length;
+  const bio = (
+    <View accessibilityLiveRegion="polite" style={paged ? undefined : styles.label}>
+      <Text variant="subhead" style={styles.center}>
+        {[current.role, `@${current.handle}`].filter(Boolean).join(" · ")}
+      </Text>
+      {current.skills.length > 0 && (
+        <Text variant="footnote" style={styles.center}>
+          {current.skills.join(" · ")}
+        </Text>
+      )}
+    </View>
+  );
   return (
     <View>
       <View style={styles.hand}>
@@ -110,23 +128,16 @@ function PackagePortraits({ agents }: Pick<PackageCard, "agents">) {
           ) : null;
         })}
       </View>
+      {paged && bio}
       <View style={styles.row}>
         {many && <IconButton icon="left" label={t("look.previous")} onPress={() => setActive(previous)} />}
-        <View accessibilityLiveRegion="polite" style={styles.label}>
-          <Text variant="subhead" style={styles.center}>
-            {[current.role, `@${current.handle}`].filter(Boolean).join(" · ")}
+        {paged ? (
+          <Text variant="footnote" tone="muted">
+            {active + 1} / {agents.length}
           </Text>
-          {current.skills.length > 0 && (
-            <Text variant="footnote" style={styles.center}>
-              {current.skills.join(" · ")}
-            </Text>
-          )}
-          {agents.length > 3 && (
-            <Text variant="footnote" style={styles.center}>
-              {active + 1} / {agents.length}
-            </Text>
-          )}
-        </View>
+        ) : (
+          bio
+        )}
         {many && <IconButton icon="right" label={t("look.next")} onPress={() => setActive(next)} />}
       </View>
     </View>
@@ -145,13 +156,14 @@ function PackageGuide() {
   );
 }
 
-function ReviewSheet({ messageId, name }: { messageId: string; name: string }) {
+function ReviewSheet({ messageId, card }: { messageId: string; card: PackageCard }) {
   const { t, i18n } = useTranslation();
   const sheet = useSheet();
   const details = usePackageReview(useOrgId(), messageId, true);
+  const { counts } = packageWords(t, card);
   return (
     <SheetScreen>
-      <SheetBar inset title={name} onClose={sheet.back} />
+      <SheetBar inset title={card.name} onClose={sheet.back} />
       {details.isError ? (
         <LoadFailed onRetry={() => void details.refetch()} />
       ) : !details.data ? (
@@ -165,6 +177,11 @@ function ReviewSheet({ messageId, name }: { messageId: string; name: string }) {
               {row.text ? <Text selectable>{row.text}</Text> : null}
             </View>
           ))}
+          {counts.length > 0 && (
+            <Text variant="footnote" tone="muted">
+              {counts.map(({ label, total }) => `${label} ${total}`).join(" · ")}
+            </Text>
+          )}
           <PackageGuide />
         </View>
       )}
@@ -253,13 +270,96 @@ function PackageApps({ card, message }: { card: PackageCard; message: Message })
   );
 }
 
+/**
+ * The plugins the package asked for (ADR 0301, addendum of 2026-12-15), as its MCP connections above: each on its agent,
+ * installed by the sender once the package is in, in the plugin's own sheet opened from Lodi's card.
+ */
+function PackagePlugins({ card, message }: { card: PackageCard; message: Message }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { orgId, org } = useOrg();
+  const userId = useMeId();
+  const sheet = useSheet();
+  const { installed, rows, ready, pending, error, retry } = usePackagePlugins(
+    t,
+    orgId,
+    userId ?? "",
+    card,
+    can(org, "manage_connectors"),
+  );
+  const select = ({ plugin, agentId, installId }: PackagePluginRow) =>
+    agentId &&
+    sheet.open(<PluginSheet plugin={plugin} agentId={agentId} installId={installId} fromPackage={message.id} />);
+  // What a press also does, while one with a program waits for it.
+  const runsCode = rows.some((row) => row.action && !row.ready && row.recipe?.program);
+  return (
+    <View style={styles.fields}>
+      <View style={styles.appHeader}>
+        <Text variant="cardTitle">{t("plugins.settings.title")}</Text>
+        {installed && !pending && !error ? (
+          <Text variant="footnote" tone="muted" accessibilityLiveRegion="polite">
+            {t("agentPackage.progress", { ready, total: rows.length })}
+          </Text>
+        ) : null}
+      </View>
+      {error ? (
+        <LoadFailed onRetry={() => void retry()} />
+      ) : pending ? (
+        <SkeletonList rows={Math.min(card.plugins?.length ?? 1, 3)} />
+      ) : (
+        <>
+          {rows.map((row) => (
+            <View key={row.key} style={[styles.app, { backgroundColor: colors.grouped }]}>
+              <View style={styles.appTop}>
+                <ConnectorIcon
+                  def={row.recipe ? pluginMarkOf(row.recipe) : MCP_ICON}
+                  label={row.label}
+                  size={36}
+                  check={row.ready}
+                />
+                <View style={styles.label}>
+                  <View style={styles.appName}>
+                    <Text variant="cardTitle">{row.label}</Text>
+                    <Text variant="footnote" tone="muted">
+                      {row.handle}
+                    </Text>
+                  </View>
+                  <Text variant="footnote">{row.request.why}</Text>
+                </View>
+              </View>
+              {row.action ? (
+                <Button
+                  variant={row.ready ? "text" : "secondary"}
+                  wide
+                  size="card"
+                  label={row.action}
+                  onPress={() => select(row)}
+                />
+              ) : row.note ? (
+                <Text variant="footnote" tone="muted">
+                  {row.note}
+                </Text>
+              ) : null}
+            </View>
+          ))}
+          {runsCode ? (
+            <Text variant="footnote" tone="muted">
+              {t("agentPackage.pluginsRunCode")}
+            </Text>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
 export function AgentPackageCard({ message, card }: { message: Message; card: PackageCard }) {
   const messageId = message.id;
   const { t, i18n } = useTranslation();
   const sheet = useSheet();
   const mine = card.forUserId === useMeId();
   const decide = useDecidePackage(useOrgId(), messageId, card.digest);
-  const { counts, notes, end } = packageWords(t, card);
+  const { notes, end } = packageWords(t, card);
   if (end)
     return (
       <View style={styles.fields}>
@@ -273,6 +373,9 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
           }
         />
         {mine && card.state === "installed" && !!card.mcps?.length && <PackageApps card={card} message={message} />}
+        {mine && card.state === "installed" && !!card.plugins?.length && (
+          <PackagePlugins card={card} message={message} />
+        )}
         {mine && card.state === "invalid" && <PackageGuide />}
       </View>
     );
@@ -285,12 +388,8 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
         <View style={styles.fields}>
           {card.description ? <Text>{card.description}</Text> : null}
           <PackagePortraits agents={card.agents} />
-          {counts.length > 0 && (
-            <Text variant="footnote" tone="muted">
-              {counts.map(({ label, total }) => `${label} ${total}`).join(" · ")}
-            </Text>
-          )}
           {!!card.mcps?.length && <PackageApps card={card} message={message} />}
+          {!!card.plugins?.length && <PackagePlugins card={card} message={message} />}
           {!mine || notes.length > 0 ? (
             <Text variant="footnote" tone="muted">
               {mine ? notes.join(" ") : t("agentPackage.onlySender")}
@@ -301,23 +400,35 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
             <Locked when={decide.isPending} style={styles.fields}>
               <Button
                 wide
+                wrap
                 variant="primary"
                 label={t("agentPackage.install")}
                 loading={decide.isPending && decide.variables === "install"}
                 onPress={() => decide.mutate("install")}
               />
-              <Button
-                wide
-                variant="secondary"
-                label={t("agentPackage.review")}
-                onPress={() => sheet.push(<ReviewSheet messageId={messageId} name={card.name} />)}
-              />
-              <Button
-                wide
-                variant="text"
-                label={t("agentPackage.decline")}
-                loading={decide.isPending && decide.variables === "decline"}
-                onPress={() => decide.mutate("decline")}
+              <AskButtons
+                primary={
+                  <Button
+                    wide
+                    wrap
+                    size="card"
+                    variant="secondary"
+                    label={t("agentPackage.review")}
+                    onPress={() => sheet.push(<ReviewSheet messageId={messageId} card={card} />)}
+                  />
+                }
+                secondary={
+                  <Button
+                    wide
+                    wrap
+                    muted
+                    size="card"
+                    variant="ghost"
+                    label={t("agentPackage.decline")}
+                    loading={decide.isPending && decide.variables === "decline"}
+                    onPress={() => decide.mutate("decline")}
+                  />
+                }
               />
             </Locked>
           ) : null}
@@ -346,7 +457,7 @@ const styles = StyleSheet.create({
   art: { height: 96, borderRadius: 12, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   artSmall: { height: 76 },
   name: { paddingHorizontal: 8, paddingTop: 4, paddingBottom: 8, textAlign: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: 4 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
   center: { textAlign: "center" },
   label: { flex: 1 },
   copy: { gap: 4 },

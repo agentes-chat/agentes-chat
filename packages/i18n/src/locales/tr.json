@@ -2969,6 +2969,8 @@
     "emoji": "Emoji",
     "uploading": "yükleniyor…",
     "uploadFailed": "yüklenmedi",
+    "fileUploading": "Yükleniyor…",
+    "fileNotSent": "Gönderilmedi",
     "removeFile": "{{name}} kaldır",
     "dropFileTitle": "Eklemek için bırakın",
     "dropFileNote": "Dosyalar siz gönderene kadar bu konuşmanın taslağında kalır.",
@@ -4180,7 +4182,9 @@
     "never": {
       "title": "Hiç sorma",
       "text": "Hiç sormaz, merge, deploy ve ödemeler dahil. İstisna: bir rutinin webhook'u ya da entegre bir uygulamayla başlayan bir çalıştırmada, webhook kendi sistemimizden gelmiyorsa bilgisayarda komut çalıştırmaz ve rutinin kendi işlemleri dışında bağlı uygulamaları değiştirmez.",
-      "when": "Hiçbir zaman"
+      "when": "Hiçbir zaman",
+      "short": "Hiç sormaz, merge, deploy ve ödemeler dahil.",
+      "exception": "İstisna: bir rutinin webhook'u ya da entegre bir uygulamayla başlayan bir çalıştırmada, webhook kendi sistemimizden gelmiyorsa bilgisayarda komut çalıştırmaz ve rutinin kendi işlemleri dışında bağlı uygulamaları değiştirmez."
     },
     "change": "Ne zaman soracağını değiştir",
     "whenAsks": "Harekete geçmeden önce sor",
@@ -6507,10 +6511,8 @@
       },
       "offline": "{{computer}} çevrimdışı. Geri geldiğinde {{name}} yeniden yanıt verir.",
       "open": {
-        "brain": "Düşünen yapay zekayı değiştir",
         "computer": "Çalıştığı yeri değiştir",
-        "computer_female": "Çalıştığı yeri değiştir",
-        "browser": "Tarayıcıyı değiştir"
+        "computer_female": "Çalıştığı yeri değiştir"
       },
       "saved": {
         "brain": "{{name}} artık {{brain}} ile düşünüyor.",
@@ -6950,16 +6952,9 @@
       "seeApprovals": "İstekleri gör",
       "does": "{{name}} ne yapar",
       "readAll": "Tümünü oku",
-      "recent": "Son çalışmalar",
       "seeAll": "Tümünü gör",
-      "uses": "Kullanabildikleri",
       "changeAccess": "Erişimi değiştir",
-      "levelRead": "{{name}} · yalnızca bakar",
-      "levelWrite": "{{name}} · bakar ve değiştirir, hassas işlemlerden önce sorar",
-      "levelCustom": "{{name}} · bazı işlemler",
       "seeAccess": "Erişimi gör",
-      "noConnectors": "İzin verilen uygulama yok.",
-      "andMore": "ve {{count}} tane daha",
       "who": "Sorumlusu",
       "who_female": "Sorumlusu",
       "ownerRole": "Sahip · onayları ve bütçe uyarılarını alır",
@@ -6971,7 +6966,22 @@
       "paused": "duraklatıldı",
       "spentOf": "{{month}} ayında {{spent}} / {{limit}}",
       "percent": "Ajan bütçesinin {{percent}} kadarı",
-      "percentDefault": "Çalışma alanı varsayılan bütçesinin {{percent}} kadarı"
+      "percentDefault": "Çalışma alanı varsayılan bütçesinin {{percent}} kadarı",
+      "appsNow": {
+        "read": "{{agent}} artık {{name}} içinde yalnızca okuyor.",
+        "write": "{{agent}} artık {{name}} içinde okuyup yazıyor.",
+        "none": "{{agent}} artık {{name}} kullanmıyor."
+      },
+      "addFromWorkspace": "Bu çalışma alanında",
+      "opensStore": "Uygulama mağazasını açar",
+      "noAppsTitle": "{{name}} henüz hiç uygulama kullanmıyor",
+      "noAppsText": "Bir uygulama verin, sizin için orada çalışsın.",
+      "builtinCount_zero": "{{total}} aracın tümü kapalı",
+      "builtinCount_one": "{{total}} araçtan {{count}} tanesi açık",
+      "builtinCount_other": "{{total}} araçtan {{count}} tanesi açık",
+      "builtinChange": "Değiştir",
+      "builtinSaved": "{{name}} için yerleşik araçlar kaydedildi.",
+      "openInInstructions": "Talimatlar sekmesinde aç"
     },
     "instructions": {
       "showDiff": "Neyin değiştiğini gör",
@@ -8901,6 +8911,10 @@
     "telegram_messages_read": {
       "label": "Mesajları okuma",
       "description": "Botun sohbetlerini listeler, ona veya bulunduğu yerde yazılanları okur."
+    },
+    "clarity_insights_read": {
+      "label": "Panoyu okuma",
+      "description": "Projenin son 1 ila 3 günlük rakamlarını tarayıcıya, cihaza, ülkeye, kaynağa, kampanyaya veya sayfaya göre okuma. Clarity proje başına günde 10 okumaya izin verir."
     },
     "telegram_messages_write": {
       "label": "Mesaj gönderme",
@@ -13014,6 +13028,27 @@
     "graphLabel_one": "{{count}} sayfalık grafik",
     "graphLabel_other": "{{count}} sayfalık grafik",
     "graphFilter": "Grafiği filtrele",
+    "scene": {
+      "views": "Harita görünümü",
+      "brain": "Beyin",
+      "town": "Şehir",
+      "lines": "Hatlar",
+      "shelves": "Raflar",
+      "graph": "Grafik",
+      "other": "Diğer",
+      "label_one": "{{count}} sayfalık {{view}}",
+      "label_other": "{{count}} sayfalık {{view}}",
+      "live": "Canlı",
+      "read": "{{agent}}, {{page}} sayfasını okudu",
+      "edited": "{{agent}}, {{page}} sayfasını düzenledi",
+      "pause": "Hareketi duraklat",
+      "play": "Harekete devam et",
+      "linked_one": "{{count}} bağlantılı sayfa",
+      "linked_other": "{{count}} bağlantılı sayfa",
+      "open": "Sayfayı aç",
+      "capped": "{{total}} sayfanın en çok bağlantılı {{shown}} tanesi gösteriliyor",
+      "unavailable": "Bu görünüm daha yeni bir sunucu gerektiriyor. Grafik gösteriliyor."
+    },
     "allPages": "Tümü",
     "search": "Sayfa ara",
     "noMatch": "Bu adla bir sayfa yok.",
@@ -14585,7 +14620,6 @@
     },
     "label": "Hangi depolar",
     "all": "Tüm depolar",
-    "allLower": "tüm depolar",
     "none": "Depo yok",
     "noneChosen": "Hiç depo seçilmedi.",
     "count_one": "{{count}} depo",
@@ -14987,6 +15021,10 @@
         "1": "Ziyaretleri, hunileri ve geliri görür",
         "2": "Huni oluşturur ve düzenler"
       },
+      "clarity": {
+        "1": "Son 3 günün trafiğini ve etkileşimini görme",
+        "2": "Öfke tıklamalarını, ölü tıklamaları ve hataları bulma"
+      },
       "meta_ads": {
         "1": "Kampanyaları ve sonuçları görür",
         "2": "Kampanya oluşturur ve ayarlar",
@@ -15381,6 +15419,7 @@
       "mixpanel": "Olaylar, raporlar ve huniler.",
       "amplitude": "Grafikler, panolar ve deneyler.",
       "himetrica": "Ziyaretçiler, huniler, gelir ve arama trafiği.",
+      "clarity": "Bir Clarity projesinin son 3 gündeki trafiği, etkileşimi ve hayal kırıklığı sinyalleri.",
       "meta_ads": "Facebook ve Instagram reklam kampanyaları ve sonuçları.",
       "tiktok_ads": "TikTok reklam kampanyaları, reklam grupları, reklamlar ve sonuçları.",
       "klaviyo": "Kampanyalar, akışlar, listeler ve profiller.",
@@ -16297,6 +16336,7 @@
       "ignore_usage_limit": "Kullanım sınırını yok say",
       "send_feedback": "Geri bildirim gönder",
       "offer_feedback": "Sorun bildirmeyi öner",
+      "live_insights": "Clarity panosunu okuma",
       "list_chats": "Sohbetleri listele",
       "read_messages": "Mesajları oku",
       "get_chat": "Sohbeti gör",
@@ -16413,10 +16453,6 @@
     },
     "asks_one": "{{count}} eylem önce onayınızı ister",
     "asks_other": "{{count}} eylem önce onayınızı ister",
-    "see": "Gör",
-    "seeAsks": "Onay isteyenleri gör",
-    "agentTitle": "{{name}} neleri kullanabilir",
-    "agentSub": "Uygulamaya ve konuya göre. Varsayılan olarak hassas eylemler onay ister.",
     "instructions": {
       "title": "Sunucu talimatları",
       "hint": "Bu araçları kullanan ajanlar bu metni kendi talimatlarından sonra alır.",
@@ -16681,6 +16717,10 @@
         "bitbucket": "Depolara ve pull request’lere yazma izni olan bir çalışma alanı veya depo erişim belirteci. Kendi API belirtecinizle, Atlassian e-postanızı, iki nokta üst üste ve belirteci yazın: you@company.com:TOKEN.",
         "git": "Sunucunun git parolası olarak kabul ettiği belirteç. Kullanıcı adı isterse username:token yazın."
       }
+    },
+    "clarity": {
+      "token": "API belirteci",
+      "steps": "Clarity’de projenizi açın, Settings › Data Export’a gidin ve Generate new API token’ı seçin. Belirteci kopyalayıp buraya yapıştırın. Her belirteç bir projeyi okur. Clarity proje başına günde 10 okumaya izin verir."
     },
     "telegram": {
       "token": "Bot token'ı",
@@ -20707,6 +20747,7 @@
       "steer": "Yönü değiştirmek için {{name}} ile konuşun.",
       "talk": "{{name}} ile konuş",
       "missing": "Bu konuşma artık burada değil.",
+      "missingWhy": "Silindi ya da istendiği yeri artık göremiyorsun.",
       "helping": "{{name}} ajanına yardım ediyor",
       "see": "Konuşmayı gör",
       "whole": "Konuşmanın tamamını gör",
@@ -21238,7 +21279,7 @@
       "no_ai_cli_failed": "Şu an yanıt veremiyorum: planımın yapay zekası bir hatayla durdu.",
       "no_ai_cli_failedWhy": "Şu an yanıt veremiyorum: planımın yapay zekası bir hatayla durdu ({{why}}).",
       "no_ai_plan_limit": "Şu an yanıt veremiyorum: düşündüğüm plan sınırına ulaştı.",
-      "no_ai_plan_not_shared": "Sana çalışma alanının planı üzerinden yanıt veremiyorum: yalnızca sahibine yanıt veriyor. Kendi planını bağlarsan yanıt veririm.",
+      "no_ai_plan_not_shared": "{{owner}} adlı kişinin planıyla düşünüyorum ve bu plan yalnızca {{owner}} için yanıt veriyor. {{owner}} ya da bir yönetici sayfamda “Başka kişilere de yanıt verir” seçeneğini açabilir veya kendi planını bağlarsan yanıt veririm.",
       "no_ai_plans_not_yours": "Buradaki {{plan}} yalnızca {{owner}} için. Kendininkini bağla, yanıt vereyim.",
       "no_ai_plan_unattended": "Yanıt vermedim: istek bir kişiden gelmedi ve çalışma alanının planı yalnızca sahibine yanıt verir.",
       "no_ai_runner_outdated": "Şu an yanıt veremiyorum: planımın bilgisayarındaki programın güncellenmesi gerekiyor.",
@@ -23593,6 +23634,9 @@
     "showApps": "Tüm uygulamaları göster ({{total}})",
     "fewer": "Daha az göster",
     "unavailable": "Kullanılamıyor",
+    "pluginAsk": "Bir yönetici kurar",
+    "installPlugin": "Kur",
+    "pluginsRunCode": "Bir eklenti kurmak, ajanı için Kod çalıştırmayı açar.",
     "title": "Ajan paketi",
     "install": "Paketi yükle",
     "review": "İçeriği incele",
@@ -26053,6 +26097,12 @@
     "stage": "Arama",
     "connecting": "Bağlanıyor",
     "reconnecting": "Yeniden bağlanıyor",
+    "drop": {
+      "title": "Yeniden bağlanılıyor…",
+      "body": "Kaldığınız yerden devam edeceksiniz.",
+      "lost": "Yeniden bağlanılamadı",
+      "lostBody": "Bağlantı 2 dakika içinde geri gelmedi."
+    },
     "chip": {
       "thinking": "Düşünüyor"
     },
@@ -26066,7 +26116,6 @@
       "place": "{{place}} içinde sesli arama",
       "dm": "Sesli arama",
       "decline": "Reddet",
-      "reply": "Yanıtla",
       "answer": "Cevapla"
     },
     "stillHere": {
@@ -26121,6 +26170,9 @@
     "recap": "Özet",
     "transcript": "Döküm",
     "noTranscript": "Bu aramanın dökümü yok.",
-    "due": "Son tarih {{date}}"
+    "due": "Son tarih {{date}}",
+    "writing": "Özet yazılıyor",
+    "failed": "Özet yazılamadı",
+    "readTranscript": "Dökümü oku"
   }
 }

@@ -83,7 +83,7 @@ import {
 import { useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { BrandArt } from "@/components/BrandArt";
+import { brandCover } from "@/components/BrandArt";
 import { asksWho, ConnectedWho, ConnectorDialog, connectionLook, HeaderNames } from "@/components/ConnectorDialog";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { offerTaken, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
@@ -654,17 +654,18 @@ function ConnectStep({
   }
   if (!open) return null;
 
-  // A Telegram bot connects with the token @BotFather gives, not an API key.
-  const telegram = def?.id === "telegram";
+  // A Telegram bot connects with the token @BotFather gives, a Clarity project with its Data Export token: not an API
+  // key, and each says where to get its own.
+  const ownToken = def?.id === "telegram" || def?.id === "clarity" ? def.id : null;
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
-  const keyLabel = telegram
-    ? t("connectFlow.telegram.token")
+  const keyLabel = ownToken
+    ? t(`connectFlow.${ownToken}.token`)
     : gitHost
       ? t("connectFlow.git.token")
       : t("connectors.apiKey");
-  const keyHelp = telegram
-    ? t("connectFlow.telegram.steps")
+  const keyHelp = ownToken
+    ? t(`connectFlow.${ownToken}.steps`)
     : gitHost
       ? t(`connectFlow.git.tokenHelp.${gitHost}`)
       : null;
@@ -837,7 +838,7 @@ function ConnectStep({
       description={description || undefined}
       closeLabel={t("common.close")}
       className="store-dialog cflow"
-      cover={<BrandArt look={look} template="pattern" surface="--surface-raised" />}
+      cover={brandCover(look)}
     >
       <Locked when={busy}>
         <DialogBody className="cflow__body">
