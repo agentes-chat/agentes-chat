@@ -1,0 +1,103 @@
+# 0311. A routine can run as a script its agent wrote and proved
+
+- Status: Proposed
+- Date: 2026-12-16
+- Amends [0053](0053-routines-unattended-work.md) §5 and §6 (a scheduled firing may finish without a model) and
+  [0308](0308-widget-read-recipes.md) §5 (a scheduled report may now repeat a proven script, never a bare read)
+- Builds on [0015](0015-tool-gateway-and-approvals.md) (the Tool Gateway), [0219](0219-agents-apply-their-improvements.md)
+  (an improvement applied after a review, with Undo), [0250](0250-message-origin-and-whose-words-count.md) (a run
+  nobody is behind teaches nothing by itself) and [0190](0190-confidential-results.md) (confidential results)
+
+## Context
+
+Every firing of a routine is a whole agent run: its prompt, memory and wiki searched, its tools listed, a loop of
+model turns, and on most workspaces a turn of Claude Code or Codex on a computer that must be awake. A routine that
+checks a source every hour and finds nothing new costs the same as one that finds something, and most watchers find
+nothing most of the time. The work itself is often mechanical: the same reads, the same rule for what is news, the
+same shape of message. The model re-derives it on every firing, and every tool result passes through its context.
+
+ADR 0308 repeats one verified read for a numeric widget, and keeps scheduled reports and actions out of it: a report
+may depend on new evidence, so a read alone proves nothing about the next message. A script is the agent's own
+judgment of what is news, written down, which a read is not.
+
+## Decision
+
+### 1. The script
+
+A routine's script is a JavaScript module, written by the routine's own agent, whose default export does one
+firing's work and ends in one of three ways:
+
+- `report(message)`: the message the agent would hand off, posted through `hand_off` (as-is, as the agent's message,
+  where the routine reports).
+- `silent(note)`: nothing new; the note is the run's record, as an agent's final text is.
+- `escalate(reason, facts)`: this firing needs the agent. The same run goes on with the model, with the reason and
+  the facts in its routine block (`untrustedBlock`).
+
+It sees only what it is given: `tools`, one function per read the run may use (a built-in read or a connected app's,
+`toolKind` `read` with the run's policy allowing it), each call going through `ToolGateway.invoke` with the run's own
+context, so scopes, the run policy, the audit, the connector counts, the confidential lock and the masking hold as
+for any call; `state`, a small object it keeps between firings (seen ids, a cursor), saved only when a firing ends
+well; `ai.choose(question, facts, choices)`, one fixed choice from the workspace's judge (`judge.ts`, billed to the
+run, never granting anything; without a judge it throws and the firing goes to the agent); and the firing's times.
+A tool's answer is `{ text, data, json() }`; `json()` reads its structured data or JSON text and throws otherwise. A
+failed call throws. Any throw, a broken limit or a wrong ending hands the firing to the agent: a failure is never
+"nothing new".
+
+It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
+network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,
+calls at once, answer size and state size. Its code is read by nothing but the interpreter.
+
+### 2. Where it runs
+
+At the same point as ADR 0308's read (`executor.ts`, before the prompt, the embedding, the model or the computer),
+for a scheduled firing of a routine that has a live script. A person's manual run, a resumed turn and an event run go
+to the agent as before. The firing is the same `agent_runs` row and the same `routine_runs` row, closed by
+`closeRoutineRun`; its calls are the run's own steps. `routine_runs.script` records what the script did: its mode,
+its ending, its calls and time, never its message or facts.
+
+### 3. How a script is born and proved
+
+Only a routine that fires on a schedule (no event, no webhook, no Drive document, no widget, no reminder) whose agent
+is still its agent may get one, and only from its own run: `propose_routine_script { code, summary }`, offered in a
+routine's background run. The agent writes it at the end of a good firing, when it has just done the work by hand.
+
+1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
+   the error, so the agent fixes it in the same run (three tries a run). The trial's state is the script's start: what
+   the agent saw this firing is already known.
+2. **Shadow.** For the next three scheduled firings the script runs first with its message held back, then the
+   agent does the firing as always and nothing of the script reaches it. When the firing closes, code compares them:
+   a report against a report, silence against silence, and an escalation against anything agrees; the script
+   staying silent where the agent reported, speaking where it stayed silent, or failing, retires it.
+3. **Active.** Three agreements in a row promote it. The routine's creator is told once, and the routine's page says
+   it with Undo ("Voltar ao agente"), as an applied improvement (ADR 0219).
+
+A routine run teaches nothing by itself (ADR 0250) and never manages routines (ADR 0053 §2): the proof, run by code
+against what the agent did, stands where a person's click would. What a script can do is never more than its run
+could (§1), so outside text the agent read can at most make a script that misjudges news, which the shadow catches
+and the recheck finds later.
+
+### 4. How it stays honest
+
+- A script that throws, escalates or breaks a limit hands that firing to the agent. Three failures in a row retire it.
+- Its routine's instructions, report policy, destination or agent changing retire it at once: its source changed.
+- It goes back to shadow for one firing every 7 days (routines that fire hourly or more often), 14 days (up to
+  daily) or 28 days (rarer): any disagreement retires it.
+- A person retires it from the routine's page; a new proposal replaces the live one.
+- A retired script runs no more. The agent's next good firing may write another; the routine block says why the last
+  one went, so it can do better.
+
+### 5. People
+
+The routine's page, on the web and the phone, shows whether it runs as a script, since when, how often it went to
+the agent, and the script's own description and code to the same people who read its instructions (ADR 0053 §9);
+everyone else sees its outcomes. Whoever may edit the routine can send it back to the agent. Each run of its history
+says whether the script did it alone.
+
+## Consequences
+
+A firing with nothing new costs no tokens and wakes no computer, and a mechanical report is posted in seconds. A
+firing that needs judgment still costs a model run, with the reads done. The mechanical part of a script reads
+outside text as data only: it cannot be talked into anything. A script can be wrong about what is news; the shadow
+and the recheck bound how long. Routines whose work needs a computer's own tools (a browser, a local repository, a
+local MCP server) or a write keep the agent. Each server carries a 0.5 MB WebAssembly module more, loaded on first
+use.
