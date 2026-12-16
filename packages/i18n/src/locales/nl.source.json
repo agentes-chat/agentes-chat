@@ -31753,6 +31753,63 @@
   "wiki.graphFilter": {
     "value": "Filter the graph"
   },
+  "wiki.scene.views": {
+    "value": "Map view"
+  },
+  "wiki.scene.brain": {
+    "value": "Brain"
+  },
+  "wiki.scene.town": {
+    "value": "Town"
+  },
+  "wiki.scene.lines": {
+    "value": "Lines"
+  },
+  "wiki.scene.shelves": {
+    "value": "Shelves"
+  },
+  "wiki.scene.graph": {
+    "value": "Graph"
+  },
+  "wiki.scene.other": {
+    "value": "Other"
+  },
+  "wiki.scene.label": {
+    "value": {
+      "one": "{{view}} with {{count}} page",
+      "other": "{{view}} with {{count}} pages"
+    }
+  },
+  "wiki.scene.live": {
+    "value": "Live"
+  },
+  "wiki.scene.read": {
+    "value": "{{agent}} read {{page}}"
+  },
+  "wiki.scene.edited": {
+    "value": "{{agent}} edited {{page}}"
+  },
+  "wiki.scene.pause": {
+    "value": "Pause motion"
+  },
+  "wiki.scene.play": {
+    "value": "Resume motion"
+  },
+  "wiki.scene.linked": {
+    "value": {
+      "one": "{{count}} linked page",
+      "other": "{{count}} linked pages"
+    }
+  },
+  "wiki.scene.open": {
+    "value": "Open page"
+  },
+  "wiki.scene.capped": {
+    "value": "Showing the {{shown}} most linked of {{total}} pages"
+  },
+  "wiki.scene.unavailable": {
+    "value": "This view needs a newer server. Showing the graph."
+  },
   "wiki.allPages": {
     "value": "All"
   },
@@ -50848,6 +50905,9 @@
   "chat.consultPanel.missing": {
     "value": "This conversation is no longer here."
   },
+  "chat.consultPanel.missingWhy": {
+    "value": "It was deleted, or you no longer see where it was asked."
+  },
   "chat.consultPanel.helping": {
     "value": "helping {{name}}"
   },
@@ -52348,7 +52408,7 @@
     "value": "I can't answer now: the plan I think with reached its limit."
   },
   "chat.body.no_ai_plan_not_shared": {
-    "value": "I can't answer you on the workspace's plan: it serves only its owner. Connect your own plan and I will."
+    "value": "I think with {{owner}}'s plan, which answers only {{owner}}. {{owner}} or an admin can turn on “Answers other people” on my page, or connect your own plan and I'll answer."
   },
   "chat.body.no_ai_plans_not_yours": {
     "value": "The {{plan}} here is only {{owner}}'s. Connect your own and I'll answer."
