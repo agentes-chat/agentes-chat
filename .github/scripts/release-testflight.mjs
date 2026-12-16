@@ -2,7 +2,7 @@
 // eligible for the App Store and already with the internal group (which gets every build), then it gets the test
 // notes, joins the public-link group and goes to Beta App Review. `inspect` only reads.
 import { setTimeout as wait } from "node:timers/promises";
-import { apple, bundle, check, run } from "./release-http.mjs";
+import { apple, bundle, check, run, transient } from "./release-http.mjs";
 
 const fields = "isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled";
 const version = process.env.IOS_VERSION;
@@ -38,10 +38,18 @@ async function build(app) {
   const select = `filter[app]=${app}&filter[version]=${target}&filter[preReleaseVersion.platform]=IOS`;
   let { data, included = [] } = await apple("TestFlight build", `/v1/builds?${select}&${expand}`);
   if (!data.length) {
-    const receipt = await apple(
-      "Upload receipt",
-      `/v1/apps/${app}/buildUploads?filter[cfBundleVersion]=${target}&filter[platform]=IOS&include=build`,
-    );
+    let receipt;
+    try {
+      receipt = await apple(
+        "Upload receipt",
+        `/v1/apps/${app}/buildUploads?filter[cfBundleVersion]=${target}&filter[platform]=IOS&include=build`,
+      );
+    } catch (e) {
+      // Apple answers 500 here for a while after an upload, while it indexes it (testflight-status.mjs reads it so).
+      if (!transient(e)) throw e;
+      console.log("iOS", version, target, "upload not readable yet");
+      return null;
+    }
     const uploads = receipt.data.filter((u) => u.attributes.cfBundleVersion === target);
     if (!uploads.length) {
       console.log("iOS", version, target, "no upload yet");
@@ -92,7 +100,13 @@ async function build(app) {
 async function processed(app) {
   const end = Date.now() + 45 * 60 * 1000;
   for (;;) {
-    const current = await build(app);
+    let current;
+    try {
+      current = await build(app);
+    } catch (e) {
+      if (!transient(e)) throw e;
+      console.log("App Store Connect didn't answer this time: trying again in a minute");
+    }
     const ready =
       current?.item.attributes.processingState === "VALID" &&
       current.detail?.attributes.internalBuildState === "IN_BETA_TESTING";

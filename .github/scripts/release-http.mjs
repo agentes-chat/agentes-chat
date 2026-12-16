@@ -4,6 +4,11 @@ class StoreError extends Error {}
 export function check(condition, message) {
   if (!condition) throw new StoreError(message);
 }
+// An answer worth asking again a little later: the service's own error (5xx), a rate limit or no answer at all.
+export function transient(e) {
+  if (e instanceof StoreError) return / HTTP (?:5\d\d|429)\b/.test(e.message);
+  return e?.name === "TimeoutError" || (e?.name === "TypeError" && /fetch failed/i.test(e?.message ?? ""));
+}
 export async function run(task) {
   try {
     await task();
