@@ -207,3 +207,34 @@ provePrivacy(import.meta.path)("personal card previews and their thumbnails are 
   expect((await owner(thumb)).headers.get("content-type")).toBe("image/webp");
   expect((await reader(thumb)).status).toBe(404);
 });
+
+test("suppressing one pasted reference leaves its words and the next card intact", async () => {
+  const asked: string[] = [];
+  t = await createTestServer({
+    env: { LINK_PREVIEWS: "true" },
+    http: Object.assign(
+      async (url: Parameters<typeof fetch>[0]) => {
+        asked.push(String(url));
+        return Response.json({ title: "Example" });
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  });
+  const owner = browser(t);
+  await signUp(owner, "author@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const root = "/api/app/organizations/" + orgId;
+  const first = "https://github.com/example/demo/issues/1",
+    second = first + "2";
+  const body = first + " " + second;
+  const sent = await owner(root + "/channels/" + channelId + "/messages", {
+    json: { body, suppressedPreviews: [first, first + "3"] },
+  });
+  const message = (await sent.json()) as { id: string; body: string };
+  expect(message.body).toBe(body);
+  const get = async (url: string) =>
+    (await owner(root + "/link-preview?" + new URLSearchParams({ url, messageId: message.id }))).json();
+  expect(await get(first)).toEqual({ preview: null });
+  expect(await get(second)).toMatchObject({ preview: { title: "Example" } });
+  expect(asked).toEqual(["https://api.github.com/repos/example/demo/issues/12"]);
+});

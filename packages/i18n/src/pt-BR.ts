@@ -16135,6 +16135,8 @@ export const ptBR = {
     },
   },
   githubApp: {
+    privatePreview: "Permitir prévias privadas do GitHub por uma hora",
+    revokePreview: "Revogar prévias privadas do GitHub",
     title: "Repositórios do GitHub",
     text: "Onde o app agentes.chat está instalado, os agentes abrem pull requests, issues, comentários e commits como o app, com o nome do agente e de quem pediu.",
     install: "Instalar o app agentes.chat",
