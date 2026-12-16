@@ -1,5 +1,6 @@
 {
-  "platforms": ["apple"],
+  "platforms": ["apple", "android"],
+  "android": { "modules": ["io.educup.link.WearLinkModule"] },
   "apple": {
     "modules": ["WatchLinkModule"]
   }

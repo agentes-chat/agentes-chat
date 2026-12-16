@@ -1538,7 +1538,7 @@ route	ALL /.well-known/oauth-protected-resource/mcp	not-personal-reachable	sourc
 route	ALL /.well-known/openid-configuration	not-personal-reachable	source:50401f19db47	Publishes service metadata, protocol discovery or a health response.
 route	ALL /*	not-personal-reachable	source:2e02823e1ace	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/*	not-personal-reachable	source:925e4a1effe3	Registered middleware or fallback handles request framing, response headers or dispatch.
-route	ALL /api/app/*	not-personal-reachable	source:3e13e3277198	Registered middleware or fallback handles request framing, response headers or dispatch.
+route	ALL /api/app/*	not-personal-reachable	source:fc472f2068e4	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/app/account	not-personal-reachable	source:e72a822b892f	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/app/account/*	not-personal-reachable	source:e72a822b892f	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/app/agent-images/*	not-personal-reachable	source:e72a822b892f	Registered middleware or fallback handles request framing, response headers or dispatch.
@@ -2900,3 +2900,12 @@ route	POST /api/app/organizations/{orgId}/channels/{channelId}/receipts	personal
 route	PUT /api/app/organizations/{orgId}/channels/{channelId}/alerts/settings	personal-safe	guard:setAlertSettings	Only a channel manager replaces the rules. Targets are channel members, roles and workspace agents in this channel.
 route	PUT /api/app/organizations/{orgId}/message-receipts	personal-safe	guard:requireChangePermission	Only an administrator may change the workspace receipt setting.
 route	PUT /api/v1/channels/{channelId}/alerts/{key}	personal-safe	guard:upsertAlert	Only app-owned alerts in granted alerts channels are writable. Returns identifiers and counts only.
+route	GET /api/app/wear/external/{orgId}	personal-safe	guard:watchExternalReviews	Only pending requester reviews with current channel access and a validated card.
+route	GET /api/app/wear/review/{orgId}/{id}	personal-safe	guard:getApproval	Requires decision rights and chat access before returning a compact pending approval.
+route	POST /api/app/wear/external/{orgId}	personal-safe	guard:decideExternalApproval	Checks the actor, channel and revision for the external decision.
+route	POST /api/app/wear/review/{orgId}/{id}	personal-safe	guard:decideApproval	Rechecks decision authority against the reviewed operation.
+route	POST /api/app/wear/exchange	not-personal-reachable	source:71ad4e996aae	Exchanges a one-time pairing code for a session-bound grant.
+route	POST /api/app/wear/link	not-personal-reachable	source:9159531813fc	Issues a short-lived pairing code for the signed-in phone.
+route	POST /api/app/wear/push	not-personal-reachable	source:cb1364ed066a	Registers a notification token for the current watch grant.
+route	POST /api/app/wear/revoke	not-personal-reachable	source:9c537cfca007	Deletes the signed-in user’s watch grants.
+route	POST /api/app/wear/unlink	not-personal-reachable	source:ac9bce7b5acb	Removes the current watch grant and its notification token.

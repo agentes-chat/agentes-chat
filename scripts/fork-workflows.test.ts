@@ -168,3 +168,34 @@ test("Play submits one signed bundle only to internal and EducUp Team after appr
   });
   expect(uploads[0]).not.toHaveProperty("with.track");
 });
+
+test("Wear is opt-in for a reviewed SHA after phone testing and only uploads a separate closed bundle", async () => {
+  const { wear } = (await workflow("fork-app-release.yml")).jobs;
+  expect(wear.needs).toEqual(["verify", "android", "play"]);
+  expect(wear.if).toContain("vars.EDUCUP_WEAR_RELEASE_SHA == needs.verify.outputs.sha");
+  expect(wear.if).toContain("needs.play.result == 'success'");
+  expect(wear).toMatchObject({ environment: "release", concurrency: "educup-play-testing" });
+  const steps = wear.steps ?? [];
+  expect(steps.filter((s) => s.uses?.startsWith("r0adkll/upload-google-play@"))).toMatchObject([
+    { with: { packageName: "io.educup.os", tracks: "wear:EducUp Team", releaseFiles: "wear.aab" } },
+  ]);
+  const gate = steps.find((s) => s.env?.PHONE_CODE)?.run;
+  if (!gate) throw new Error("Missing Wear release guard");
+  const check = (version: string, code: string, track = "wear:EducUp Team", run = "20") =>
+    Bun.spawnSync(["bash", "-ec", gate.replace("apps/mobile/versions.json", '<<< "$VERSION"')], {
+      env: {
+        ...process.env,
+        ENABLED: "true",
+        CLOSED_TRACK: track,
+        PHONE_CODE: code,
+        GITHUB_RUN_NUMBER: run,
+        VERSION: JSON.stringify({ android: version }),
+      },
+    }).exitCode;
+  expect(check("0.9.24", "20")).toBe(0);
+  expect(check("0.9.23", "20")).not.toBe(0);
+  expect(check("0.9.24", "19")).not.toBe(0);
+  expect(check("0.9.24", "1500000000")).not.toBe(0);
+  expect(check("0.9.24", "20", "production")).not.toBe(0);
+  expect(check("0.9.24", "20", undefined, "600000001")).not.toBe(0);
+});
