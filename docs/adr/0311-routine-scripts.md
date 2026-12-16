@@ -70,8 +70,8 @@ is still its agent may get one, and only from its own run: `propose_routine_scri
 routine's background run while the routine has no live script, or in a firing its active script handed over or
 failed (to write a better one). The agent writes it at the end of a good firing, when it has just done the work by
 hand. The routine block invites it on a routine that fires at least five times a week and that this agent ran before,
-saying why the last script went; never within 7 days of a retirement for disagreeing or failing, nor 30 days after a
-person sent the routine back.
+saying why the last script went; never within 7 days of a retirement for disagreeing or failing. A routine a person
+sent back stays its agent's for 30 days: no invitation and no tool, so their click holds.
 
 1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
    the error, so the agent fixes it in the same run (three tries a run). The trial's state is the script's start: what
@@ -96,8 +96,8 @@ and the recheck finds later.
 - It goes back to shadow for one firing every 7 days (routines that fire hourly or more often), 14 days (up to
   daily) or 28 days (rarer): an agreement confirms it until the next, a disagreement retires it.
 - A person retires it from the routine's page; a new proposal replaces the live one.
-- A retired script runs no more. The agent's next good firing may write another; the routine block says why the last
-  one went, so it can do better.
+- A retired script runs no more. The agent's next good firing may write another (30 days on, when a person sent it
+  back); the routine block says why the last one went, so it can do better.
 
 ### 5. People
 

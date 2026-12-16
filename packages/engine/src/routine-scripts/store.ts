@@ -55,6 +55,13 @@ export function firingsPerWeek(
   return n;
 }
 
+/** After a person sent the routine back to its agent, how long it stays the agent's: no script, nor an invitation. */
+export const SENT_BACK_HOLD = 30 * DAY;
+
+/** Whether the routine's latest script is one a person sent back less than `SENT_BACK_HOLD` ago. */
+export const sentBackLately = (last: Pick<RoutineScriptRow, "retiredReason" | "retiredAt"> | null, now: Date) =>
+  last?.retiredReason === "undone" && !!last.retiredAt && now.getTime() - last.retiredAt.getTime() < SENT_BACK_HOLD;
+
 /** How long an active script runs before one firing goes back to shadow (ADR 0311 §4). */
 export const recheckAfter = (perWeek: number) => (perWeek >= 7 * 24 ? 7 : perWeek >= 7 ? 14 : 28) * DAY;
 

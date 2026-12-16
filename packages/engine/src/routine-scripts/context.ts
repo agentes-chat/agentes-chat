@@ -2,7 +2,7 @@ import { and, type Executor, eq, schema } from "@agenteschat/db";
 import type { RoutineBrief } from "../routine-brief";
 import { untrustedBlock } from "../untrusted";
 import { handedOver, scriptableBrief, scriptableRoutine } from "./run";
-import { firingsPerWeek, latestScript, RETIRE_AFTER_FAILURES, type RetireReason } from "./store";
+import { firingsPerWeek, latestScript, RETIRE_AFTER_FAILURES, type RetireReason, SENT_BACK_HOLD } from "./store";
 import { PROPOSE_SCRIPT_TOOL } from "./tool";
 
 /**
@@ -18,7 +18,11 @@ const DAY = 86_400_000;
 export const INVITE_PER_WEEK = 5;
 
 /** After a script was retired for these, how long before the routine block invites another. */
-const COOL_DOWN: Partial<Record<RetireReason, number>> = { disagreed: 7 * DAY, failing: 7 * DAY, undone: 30 * DAY };
+const COOL_DOWN: Partial<Record<RetireReason, number>> = {
+  disagreed: 7 * DAY,
+  failing: 7 * DAY,
+  undone: SENT_BACK_HOLD,
+};
 
 /** Why the last script went, in the agent's words. */
 const RETIRED_WHY: Record<RetireReason, string> = {

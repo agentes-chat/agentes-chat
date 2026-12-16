@@ -7,7 +7,15 @@ import type { ToolGateway } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { handedOver, scriptableBrief, scriptableRoutine, scriptHost } from "./run";
 import { checkScript, runScript, SCRIPT_LIMITS, ScriptError, type ScriptRun } from "./sandbox";
-import { liveScript, PROMOTE_AFTER, type RoutineScriptRow, saveScript } from "./store";
+import {
+  latestScript,
+  liveScript,
+  PROMOTE_AFTER,
+  type RoutineScriptRow,
+  SENT_BACK_HOLD,
+  saveScript,
+  sentBackLately,
+} from "./store";
 
 /**
  * `propose_routine_script` (ADR 0311 §3): a routine's agent writes the routine's work as a script from one of its own
@@ -70,13 +78,18 @@ async function routineOfScript(ctx: ToolContext): Promise<ScriptRoutine | null> 
 }
 
 /**
- * Whether this firing may write the routine's script: when it has none, or when its active script handed this very
- * firing over or failed it. While one proves itself in shadow or is rechecked, the agent's own firing is the measure:
- * the tool isn't even listed (and its long description costs nothing there).
+ * Why this firing may not write the routine's script, or null when it may: it may when the routine has none, or when
+ * its active script handed this very firing over or failed it. While one proves itself in shadow or is rechecked, the
+ * agent's own firing is the measure, and a routine a person sent back stays the agent's for `SENT_BACK_HOLD`. Either
+ * way the tool isn't even listed (and its long description costs nothing there).
  */
-async function mayPropose(ctx: ToolContext, routine: ScriptRoutine) {
-  if (!routine.live) return true;
-  return routine.live.status === "active" && (await handedOver(ctx.db, ctx.orgId, ctx.runId)) !== null;
+async function refusal(ctx: ToolContext, routine: ScriptRoutine): Promise<string | null> {
+  if (!routine.live)
+    return sentBackLately(await latestScript(ctx.db, ctx.orgId, routine.routineId), new Date())
+      ? `A person sent this routine back to you less than ${SENT_BACK_HOLD / 86_400_000} days ago: it stays yours, so do this firing as always and write no script.`
+      : null;
+  if (routine.live.status === "active" && (await handedOver(ctx.db, ctx.orgId, ctx.runId)) !== null) return null;
+  return "This routine's script is proving itself against your firings: do this one yourself, as always, and write no other now.";
 }
 
 /** Calls of this tool in this run so far, the current one included (the gateway records a call before it runs). */
@@ -162,12 +175,8 @@ export function createRoutineScriptToolSource(deps: {
         };
       if (routine.live?.sourceRunId === ctx.runId)
         return { content: "This run already saved the routine's script: finish this firing now.", isError: true };
-      if (!(await mayPropose(ctx, routine)))
-        return {
-          content:
-            "This routine's script is proving itself against your firings: do this one yourself, as always, and write no other now.",
-          isError: true,
-        };
+      const refused = await refusal(ctx, routine);
+      if (refused) return { content: refused, isError: true };
       const tries = await triesIn(ctx);
       if (tries > TRIES_PER_RUN)
         return {
@@ -240,7 +249,7 @@ export function createRoutineScriptToolSource(deps: {
     name: PROPOSE_SCRIPT_TOOL,
     tools: async (ctx) => {
       const routine = await routineOfScript(ctx).catch(() => null);
-      return routine && (await mayPropose(ctx, routine).catch(() => false)) ? [tool] : [];
+      return routine && (await refusal(ctx, routine).catch(() => "unknown")) === null ? [tool] : [];
     },
   };
 }

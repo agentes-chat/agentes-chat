@@ -212,7 +212,7 @@ test("a script is tried with its message held back, proves itself in shadow, the
   expect(runs.map((r) => r.script ?? null)).toEqual([
     { mode: "active", outcome: "report" },
     { mode: "active", outcome: "silent" },
-    ...Array.from({ length: PROMOTE_AFTER }, () => ({ mode: "shadow", outcome: "silent", verdict: "agreed" })),
+    ...Array.from({ length: PROMOTE_AFTER }, () => ({ mode: "shadow", outcome: "silent", verdict: "agreed" }) as const),
     null,
   ]);
 });
@@ -234,14 +234,19 @@ test("its readers read the script's code, and who may change the routine sends i
   expect(back.script).toMatchObject({ status: "retired", retired: { reason: "undone", byUserId: f.owner.id } });
   const audit = await f.db.select().from(schema.auditLog);
   expect(audit.filter((a) => a.action === "routine.script_undone").map((a) => a.targetId)).toEqual([s.routine.id]);
-  // Its agent does the next firing, and isn't invited to write another for a month.
+  // Its agent does the next firing, and may not write another for a month, nor is it invited to.
   const turns = routineCalls().length;
   await s.fire();
   expect(routineCalls().length).toBe(turns + 1);
   expect(lastRead()).not.toContain("# A script for this routine");
+  expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
   // A week later the page no longer shows it.
   await f.db.update(schema.routineScripts).set({ retiredAt: new Date(Date.now() - 8 * DAY) });
   expect((await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id)).script).toBeNull();
+  // After the month the routine is open to a script again.
+  await f.db.update(schema.routineScripts).set({ retiredAt: new Date(Date.now() - 31 * DAY) });
+  await s.fire();
+  expect(lastTools()).toContain(PROPOSE_SCRIPT_TOOL);
 });
 
 test("an active script hands its agent the firing it can't decide and the ones it fails, with why", async () => {
