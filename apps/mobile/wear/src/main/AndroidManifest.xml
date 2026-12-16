@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <application android:label="EducUp OS" android:icon="@drawable/launcher" android:allowBackup="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <application android:label="EducUp OS" android:icon="@drawable/launcher" android:allowBackup="false" android:dataExtractionRules="@xml/backup_rules" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false"/>
         <meta-data android:name="com.google.android.wearable.notificationBridgeMode" android:value="NO_BRIDGING"/>
         <activity android:name=".Main" android:taskAffinity="io.educup.os.wear" android:exported="true">

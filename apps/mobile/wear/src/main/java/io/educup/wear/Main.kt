@@ -129,7 +129,7 @@ class Main : ComponentActivity() {
         }
         suspend fun refresh() {
             val data = client.call("watch")
-            getSystemService(android.app.NotificationManager::class.java).cancelAll()
+            val manager = getSystemService(android.app.NotificationManager::class.java)
             snapshot = data
             external = emptyList()
             notices = emptyList()
@@ -144,7 +144,11 @@ class Main : ComponentActivity() {
                     client
                         .call("organizations/$org/notifications")
                         .rows("items")
-                        .filter { n -> n.isNull("readAt") || n.optBoolean("waiting") }
+                        .filter { n ->
+                            val unread = n.isNull("readAt")
+                            if (!unread) manager.cancel(eventKey(org, n.getString("id")), 1)
+                            unread || n.optBoolean("waiting")
+                        }
                         .map { n -> n.put("orgId", org) }
                 }
         }
@@ -216,7 +220,10 @@ class Main : ComponentActivity() {
                             status = t("Recording failed", "Error al grabar")
                         }
             }
-        val notify = rememberLauncherForActivityResult(RequestPermission()) {}
+        var notifications by remember(resumed) {
+            mutableStateOf(getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
+        }
+        val notify = rememberLauncherForActivityResult(RequestPermission()) { notifications = it }
         val input =
             rememberLauncherForActivityResult(StartActivityForResult()) { result ->
                 val data = result.data ?: return@rememberLauncherForActivityResult
@@ -240,7 +247,6 @@ class Main : ComponentActivity() {
         }
         LaunchedEffect(paired) {
             if (paired) {
-                notify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 register(applicationContext, scope)
                 runTask {
                     refresh()
@@ -301,14 +307,22 @@ class Main : ComponentActivity() {
             if (!paired) {
                 CenteredText(t("Open EducUp OS on your phone", "Abre EducUp OS en el teléfono"))
                 row(t("Link", "Vincular")) {
-                    Wearable.getNodeClient(this@Main).connectedNodes.addOnSuccessListener { nodes ->
-                        val phone = nodes.singleOrNull()
-                        if (phone == null)
-                            status = t("Check phone connection", "Revisa la conexión")
-                        else
-                            Wearable.getMessageClient(this@Main)
-                                .sendMessage(phone.id, "/wear/pair", byteArrayOf())
-                    }
+                    val retry = t("Check phone connection", "Revisa la conexión")
+                    status = t("Connecting…", "Conectando…")
+                    Wearable.getNodeClient(this@Main)
+                        .connectedNodes
+                        .addOnFailureListener { status = retry }
+                        .addOnSuccessListener { nodes ->
+                            val phone = nodes.singleOrNull()
+                            if (phone == null) status = retry
+                            else
+                                Wearable.getMessageClient(this@Main)
+                                    .sendMessage(phone.id, "/wear/pair", byteArrayOf())
+                                    .addOnFailureListener { status = retry }
+                                    .addOnSuccessListener {
+                                        status = t("Confirm on phone", "Confirma en el teléfono")
+                                    }
+                        }
                 }
                 return@Column
             }
@@ -331,6 +345,20 @@ class Main : ComponentActivity() {
                                 DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))
                         )
                     row(t("Refresh", "Actualizar")) { runTask { refresh() } }
+                    if (!notifications) {
+                        CenteredText(t("Notifications off", "Notificaciones desactivadas"))
+                        row(t("Enable alerts", "Activar alertas")) {
+                            if (client.prefs.getBoolean("asked", false)) {
+                                startActivity(
+                                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                                )
+                            } else {
+                                client.prefs.edit().putBoolean("asked", true).apply()
+                                notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        }
+                    }
                     for (tab in listOf(inbox, chats, agents)) row(tab) { page = tab }
                     if (notices.isNotEmpty() || external.isNotEmpty())
                         row(t("Alerts", "Alertas") + " · " + (notices.size + external.size)) {
@@ -433,6 +461,8 @@ class Main : ComponentActivity() {
                                     "organizations/$o/notifications/" + n.getString("id") + "/read",
                                     JSONObject().put("read", true),
                                 )
+                                getSystemService(android.app.NotificationManager::class.java)
+                                    .cancel(eventKey(o, n.getString("id")), 1)
                                 when {
                                     source.has("questionId") -> {
                                         detail =

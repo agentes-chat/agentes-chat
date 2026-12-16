@@ -99,9 +99,20 @@ abstract class Summary(private val pending: Boolean) : TileService() {
         val text =
             LayoutElementBuilders.Text.Builder()
                 .setText("$label · " + count(this, pending))
-                .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(click).build())
+                .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(DimensionBuilders.sp(18f)).build())
+                .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
+                .setMaxLines(2)
                 .build()
-        val layout = LayoutElementBuilders.Layout.Builder().setRoot(text).build()
+        val surface =
+            LayoutElementBuilders.Box.Builder()
+                .setWidth(DimensionBuilders.expand())
+                .setHeight(DimensionBuilders.expand())
+                .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+                .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(click).build())
+                .addContent(text)
+                .build()
+        val layout = LayoutElementBuilders.Layout.Builder().setRoot(surface).build()
         val entry = TimelineBuilders.TimelineEntry.Builder().setLayout(layout).build()
         return Futures.immediateFuture(
             TileBuilders.Tile.Builder()
