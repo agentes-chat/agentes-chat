@@ -1,4 +1,10 @@
 {
+  "common.showAllLinks": {
+    "value": "Show all links"
+  },
+  "common.hideLinkPreview": {
+    "value": "Hide preview"
+  },
   "agentHubWeb.approveByRole": {
     "value": "Approval by {{role}}"
   },

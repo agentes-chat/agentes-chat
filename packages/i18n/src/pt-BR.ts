@@ -339,6 +339,8 @@ export const ptBR = {
     tabTitle: "agentes.chat · Seu time e seus agentes, na mesma conversa",
   },
   common: {
+    showAllLinks: "Mostrar todos os links",
+    hideLinkPreview: "Ocultar prévia",
     close: "Fechar",
     more: "Mais opções",
     discardChanges: "Descartar as alterações?",

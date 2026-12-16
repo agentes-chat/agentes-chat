@@ -1,3 +1,4 @@
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   askAgentToImplement,
   commentIssue,
@@ -7,8 +8,10 @@ import {
   deleteIssue,
   deleteIssueColumn,
   deleteIssueProject,
+  ForbiddenError,
   getIssue,
   getIssueDetail,
+  githubProjects,
   type IssueDeps,
   issueFromMessage,
   listIssueActivity,
@@ -17,6 +20,7 @@ import {
   listIssues,
   openTaskConversation,
   PROJECT_NAME_MAX,
+  previewProject,
   publicGitHubReads,
   ROLE_COLORS,
   setCriterion,
@@ -26,6 +30,7 @@ import {
   updateIssueProject,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { githubAccess } from "../github-app";
 import {
   type AppDeps,
   body,
@@ -211,6 +216,76 @@ export function issueRoutes(deps: AppDeps) {
   app.use("/organizations/*", requireSession(deps.auth));
   const issues: IssueDeps = { db, pubsub: adapters.pubsub };
   const person = (userId: string) => ({ type: "person" as const, userId });
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/issue-projects/{projectId}/github-preview",
+      tags,
+      security,
+      summary: "Preview one page of selected public GitHub Project issues without synchronization",
+      request: {
+        params: ProjectParams,
+        body: body(
+          z.object({
+            installation: z.string().regex(/^[1-9][0-9]{0,18}$/),
+            number: z.number().int().positive(),
+            remoteProject: z.string().min(1).max(128),
+            destinations: z.array(z.string().min(1).max(128)).min(1).max(100),
+            cursor: z.string().max(512).optional(),
+          }),
+        ),
+      },
+      responses: {
+        200: json(
+          z.object({
+            items: z.array(z.object({ id: z.string(), fields: z.record(z.string(), z.string().nullable()) })),
+            next: z.string().optional(),
+            version: z.number(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, projectId } = c.req.valid("param");
+      const input = c.req.valid("json");
+      const actorId = c.get("user").id;
+      c.header("Cache-Control", "private, no-store");
+      if (!(await adapters.rateLimiter.consume("project-preview:" + actorId, { limit: 15, windowMs: 60000 })).allowed)
+        throw new ForbiddenError();
+      const github = githubAccess(deps);
+      const projects = schema.issueProjects;
+      const provider = githubProjects(
+        db,
+        { app: () => github.app, http: github.http },
+        {
+          destinations: new Set(input.destinations),
+          number: input.number,
+          active: async () =>
+            !!(
+              await db
+                .select({ id: projects.id })
+                .from(projects)
+                .where(and(eq(projects.orgId, orgId), eq(projects.id, projectId), isNull(projects.archivedAt)))
+            )[0],
+        },
+      );
+      const result = await previewProject(
+        provider,
+        {
+          orgId,
+          actorId,
+          connectionId: input.installation,
+          remoteProject: input.remoteProject,
+          provider: "github",
+          version: 1,
+        },
+        input.cursor,
+      ).catch(() => null);
+      if (!result) throw new ForbiddenError();
+      return c.json(result, 200);
+    },
+  );
   const readPublic = publicGitHubReads({ apiUrl: "https://api.github.com", fetch: deps.extras?.http ?? fetch });
   app.openapi(
     createRoute({

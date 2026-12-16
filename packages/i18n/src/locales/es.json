@@ -342,6 +342,8 @@
     "tabTitle": "agentes.chat · Tu equipo y tus agentes, en la misma conversación"
   },
   "common": {
+    "showAllLinks": "Mostrar todos los enlaces",
+    "hideLinkPreview": "Ocultar vista previa",
     "close": "Cerrar",
     "more": "Más opciones",
     "discardChanges": "¿Descartar los cambios?",

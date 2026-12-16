@@ -40,3 +40,50 @@ test("destination selection never widens scope", () => {
     expect(destination(provider, ["a", "b"], null, null, policy).kind).toBe(policy);
   expect(destination(provider, ["a"], "b", null, "local").kind).toBe("denied");
 });
+
+import { publicProjectPage } from "../src/git/github-projects";
+
+test("public Projects preview excludes private, unselected and unsupported items", () => {
+  const node = (id: string, visibility: string) => ({
+    id,
+    content: { id, title: "Example", repository: { id, visibility } },
+  });
+  const page = {
+    id: "p",
+    public: true,
+    items: {
+      pageInfo: { hasNextPage: true, endCursor: "next" },
+      nodes: [node("one", "PUBLIC"), node("two", "PRIVATE"), node("three", "PUBLIC"), { id: "draft", content: null }],
+    },
+  };
+  const allowed = new Set(["one", "two"]);
+  expect(publicProjectPage(page, "p", allowed)).toEqual({
+    items: [{ id: "one", fields: { title: "Example" } }],
+    next: "next",
+  });
+  expect(() => publicProjectPage({ ...page, public: false }, "p", allowed)).toThrow("project.denied");
+  expect(() => publicProjectPage(page, "other", allowed)).toThrow("project.denied");
+});
+
+import { enqueueProjectChange } from "../src/project-sync";
+import { setup } from "./fixtures";
+
+test("delivery claims survive retries, separate connections and roll back with their transaction", async () => {
+  const f = await setup();
+  try {
+    const scope = { ...ctx, orgId: f.org.id, actorId: f.owner.id };
+    await expect(
+      f.db.transaction(async (tx) => {
+        await enqueueProjectChange(tx, scope, "one", "resource", "local");
+        throw new Error("abort");
+      }),
+    ).rejects.toThrow("abort");
+    expect(await enqueueProjectChange(f.db, scope, "one", "resource", "local")).toBe(true);
+    expect(await enqueueProjectChange(f.db, scope, "one", "resource", "local")).toBe(false);
+    expect(await enqueueProjectChange(f.db, { ...scope, connectionId: "other" }, "one", "resource", "local")).toBe(
+      true,
+    );
+  } finally {
+    await f.close();
+  }
+});

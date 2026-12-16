@@ -337,6 +337,8 @@ export const en = {
     tabTitle: "agentes.chat · Your team and your agents, in the same conversation",
   },
   common: {
+    showAllLinks: "Show all links",
+    hideLinkPreview: "Hide preview",
     close: "Close",
     /** A ⋯ button's name when nothing more specific fits. */
     more: "More options",

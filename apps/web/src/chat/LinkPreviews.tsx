@@ -1,4 +1,4 @@
-import { useLinkPreview } from "@agenteschat/client";
+import { useLinkPreview, useRefreshLinkPreview } from "@agenteschat/client";
 import { previewLinks, previewThumbnailPath } from "@agenteschat/client/lib/preview-links";
 import { siteName } from "@agenteschat/client/lib/sites";
 import { githubRef } from "@agenteschat/live/github";
@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SiteIcon } from "@/components/browser/SiteIcon";
 import { useOrgIfAny } from "@/components/org-context";
+import { copyText } from "@/lib/context-menu";
 import { ownOrigins } from "@/lib/public-origin";
 import "../components/browser/browser.css";
 
@@ -30,7 +31,7 @@ export function LinkPreviews({ body, messageId }: { body: string; messageId: str
       {links.map((href) => (
         <LinkPreviewCard key={href} href={href} messageId={messageId} />
       ))}
-      {links.length < all.length && <Button onClick={() => setExpanded(messageId)}>{t("common.more")}</Button>}
+      {links.length < all.length && <Button onClick={() => setExpanded(messageId)}>{t("common.showAllLinks")}</Button>}
     </div>
   );
 }
@@ -38,35 +39,54 @@ export function LinkPreviews({ body, messageId }: { body: string; messageId: str
 /** One link's card: nothing until the server has read the page, and nothing when it couldn't. */
 function LinkPreviewCard({ href, messageId }: { href: string; messageId: string }) {
   const orgId = useOrgIfAny()?.org.id ?? null;
-  const preview = useLinkPreview(orgId, href, messageId);
+  const { t } = useTranslation();
+  const [hidden, setHidden] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const preview = useLinkPreview(hidden ? null : orgId, href, messageId);
+  const refresh = useRefreshLinkPreview(orgId, href, messageId);
   // Keyed by the picture it failed for: a card whose page changed its picture tries again.
   const [broken, setBroken] = useState<string | null>(null);
   const host = hostOf(href);
-  if (!preview?.title || !host) return null;
+  if (hidden || !preview?.title || !host) return null;
   const site = preview.siteName || siteName(host);
   const local = previewThumbnailPath(preview.image);
   const image = local !== broken ? local : null;
   return (
-    <a className="link-preview" href={href} target="_blank" rel="noopener noreferrer" title={href}>
-      <span className="link-preview__words">
-        <span className="link-preview__site ac-iconline">
-          <SiteIcon host={host} />
-          <span className="link-preview__site-name">{site}</span>
+    <>
+      <a className="link-preview" href={href} target="_blank" rel="noopener noreferrer" title={href}>
+        <span className="link-preview__words">
+          <span className="link-preview__site ac-iconline">
+            <SiteIcon host={host} />
+            <span className="link-preview__site-name">{site}</span>
+          </span>
+          <span className="link-preview__title">{preview.title}</span>
+          {preview.description ? <span className="link-preview__text">{preview.description}</span> : null}
         </span>
-        <span className="link-preview__title">{preview.title}</span>
-        {preview.description ? <span className="link-preview__text">{preview.description}</span> : null}
-      </span>
-      {image ? (
-        <img
-          className="link-preview__thumb"
-          src={image}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          draggable={false}
-          onError={() => setBroken(image)}
-        />
-      ) : null}
-    </a>
+        {image ? (
+          <img
+            className="link-preview__thumb"
+            src={image}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            onError={() => setBroken(image)}
+          />
+        ) : null}
+      </a>
+      {githubRef(href) && (
+        <div>
+          <Button variant="ghost" onClick={() => void copyText(href, () => setCopied(true))}>
+            {t(copied ? "common.copied" : "contextMenu.copyLink")}
+          </Button>
+          <Button variant="ghost" onClick={refresh}>
+            {t("common.reload")}
+          </Button>
+          <Button variant="ghost" onClick={() => setHidden(true)}>
+            {t("common.hideLinkPreview")}
+          </Button>
+        </div>
+      )}
+    </>
   );
 }

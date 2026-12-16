@@ -1,4 +1,4 @@
-import { useLinkPreview } from "@agenteschat/client";
+import { useLinkPreview, useRefreshLinkPreview } from "@agenteschat/client";
 import { previewLinks, previewThumbnailPath } from "@agenteschat/client/lib/preview-links";
 import { siteName } from "@agenteschat/client/lib/sites";
 import { githubRef } from "@agenteschat/live/github";
@@ -8,9 +8,10 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { useOrgIdMaybe } from "@/providers/org";
-import { MESSAGE_CARD_X, PressScale, RADIUS, Text } from "@/ui";
+import { Button, MESSAGE_CARD_X, PressScale, RADIUS, Text } from "@/ui";
 import { openLink } from "../links/open-link";
 import { useColors } from "../shared/hooks";
+import { copyText } from "../shared/parts";
 import { usePersonPhoto } from "../shared/photo";
 import { SiteIcon } from "../shared/SiteIcon";
 import { useMessageCardFrame } from "./look";
@@ -51,10 +52,10 @@ export function LinkPreviews({
       {links.length < all.length && (
         <PressScale
           accessibilityRole="button"
-          accessibilityLabel={t("common.more")}
+          accessibilityLabel={t("common.showAllLinks")}
           onPress={() => setExpanded(messageId)}
         >
-          <Text>{t("common.more")}</Text>
+          <Text>{t("common.showAllLinks")}</Text>
         </PressScale>
       )}
     </>
@@ -64,56 +65,68 @@ export function LinkPreviews({
 /** One link's card: nothing until the server has read the page, and nothing when it couldn't. */
 function LinkPreviewCard({ href, messageId, align }: { href: string; messageId: string; align: "start" | "end" }) {
   const orgId = useOrgIdMaybe();
-  const preview = useLinkPreview(orgId, href, messageId);
+  const { t } = useTranslation();
+  const [hidden, setHidden] = useState(false);
+  const preview = useLinkPreview(hidden ? null : orgId, href, messageId);
+  const refresh = useRefreshLinkPreview(orgId, href, messageId);
   const frame = useMessageCardFrame();
   const c = useColors();
   // Keyed by the picture it failed for: a card whose page changed its picture tries again.
   const [broken, setBroken] = useState<string | null>(null);
   const host = hostOf(href);
   const photo = usePersonPhoto(previewThumbnailPath(preview?.image));
-  if (!preview?.title || !host) return null;
+  if (hidden || !preview?.title || !host) return null;
   const site = preview.siteName || siteName(host);
   const image = photo && photo.uri !== broken ? photo : null;
   return (
-    <PressScale
-      haptic={false}
-      fill={false}
-      onPress={() => openLink(href)}
-      accessibilityRole="link"
-      accessibilityLabel={`${preview.title}, ${site}`}
-      accessibilityHint={href}
-      style={[styles.wrap, align === "end" && styles.end]}
-      contentStyle={[styles.card, frame.style]}
-    >
-      <View style={styles.words}>
-        <View style={styles.site}>
-          <SiteIcon host={host} />
-          <Text variant="footnote" tone="muted" numberOfLines={1} style={styles.shrink}>
-            {site}
+    <>
+      <PressScale
+        haptic={false}
+        fill={false}
+        onPress={() => openLink(href)}
+        accessibilityRole="link"
+        accessibilityLabel={`${preview.title}, ${site}`}
+        accessibilityHint={href}
+        style={[styles.wrap, align === "end" && styles.end]}
+        contentStyle={[styles.card, frame.style]}
+      >
+        <View style={styles.words}>
+          <View style={styles.site}>
+            <SiteIcon host={host} />
+            <Text variant="footnote" tone="muted" numberOfLines={1} style={styles.shrink}>
+              {site}
+            </Text>
+          </View>
+          <Text variant="cardTitle" numberOfLines={2}>
+            {preview.title}
           </Text>
+          {preview.description ? (
+            <Text variant="small" tone="muted" numberOfLines={2}>
+              {preview.description}
+            </Text>
+          ) : null}
         </View>
-        <Text variant="cardTitle" numberOfLines={2}>
-          {preview.title}
-        </Text>
-        {preview.description ? (
-          <Text variant="small" tone="muted" numberOfLines={2}>
-            {preview.description}
-          </Text>
+        {image ? (
+          <Image
+            source={image}
+            cachePolicy="none"
+            contentFit="cover"
+            recyclingKey={image.uri}
+            onError={() => setBroken(image.uri)}
+            style={[styles.thumb, { backgroundColor: c.sunken }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
         ) : null}
-      </View>
-      {image ? (
-        <Image
-          source={image}
-          cachePolicy="none"
-          contentFit="cover"
-          recyclingKey={image.uri}
-          onError={() => setBroken(image.uri)}
-          style={[styles.thumb, { backgroundColor: c.sunken }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        />
-      ) : null}
-    </PressScale>
+      </PressScale>
+      {githubRef(href) && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Button variant="text" label={t("contextMenu.copyLink")} onPress={() => void copyText(href)} />
+          <Button variant="text" label={t("common.reload")} onPress={refresh} />
+          <Button variant="text" label={t("common.hideLinkPreview")} onPress={() => setHidden(true)} />
+        </View>
+      )}
+    </>
   );
 }
 

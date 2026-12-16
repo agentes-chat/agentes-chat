@@ -312,3 +312,19 @@ test('issues API: "Depois de" sets and takes off the order, and the next task st
   const cleared = await api(`/issues/${second.id}`, { method: "PATCH", json: { afterIssueId: null } });
   expect(await cleared.json()).toMatchObject({ after: null });
 });
+
+test("a local project alone grants no provider access", async () => {
+  const owner = browser(t);
+  await signUp(owner, "pilot@example.com");
+  const { orgId } = await seedOrg(owner);
+  const path = "/api/app/organizations/" + orgId + "/issue-projects";
+  const project = await owner(path, { json: { name: "Example" } });
+  const { id } = (await project.json()) as { id: string };
+  expect(
+    (
+      await owner(path + "/" + id + "/github-preview", {
+        json: { installation: "1", remoteProject: "P", number: 1, destinations: ["R"] },
+      })
+    ).status,
+  ).toBe(403);
+});

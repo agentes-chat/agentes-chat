@@ -11003,3 +11003,11 @@ export function useTaskDevelopment(orgId: string, id: string, prs: { url: string
     return item ? [label, item.title, item.description].filter(Boolean).join(" · ") : label;
   };
 }
+
+/** Refetch just the authorized card. No write to the conversation or its read state. */
+export function useRefreshLinkPreview(orgId: string | null | undefined, url: string, messageId: string) {
+  const client = useQueryClient();
+  return () => {
+    if (orgId) void client.invalidateQueries({ queryKey: keys.linkPreview(orgId, url, messageId), exact: true });
+  };
+}
