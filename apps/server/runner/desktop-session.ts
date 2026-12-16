@@ -41,6 +41,13 @@ import {
 } from "./desktop-look";
 import { RunnerError } from "./errors";
 import { resolveCommand } from "./executors";
+import {
+  DESKTOP_APT_PACKAGES,
+  DESKTOP_CJK_APT_PACKAGES,
+  DESKTOP_DOCK_APT_PACKAGES,
+  DESKTOP_LOOK_APT_PACKAGES,
+  DESKTOP_USE_APT_PACKAGES,
+} from "./install-script";
 import { readJson, readSmallJson, writeJson } from "./json-file";
 import { hasBunTerminal, runtimeName, thisRunner } from "./launch";
 import { seconds, tailLines } from "./logfile";
@@ -848,6 +855,10 @@ export class DesktopSessions {
   private relieving = false;
   /** The runner is stopping (`close`). */
   private stopping = false;
+  /** `installMissing` runs apt now: `info` says so. */
+  private installing = false;
+  /** `installMissing` ran (or found it can't): once per runner, a failure leaving the command to the person. */
+  private installTried = false;
   private readonly sys: DesktopSystem;
   private readonly dir: string;
   private readonly now: () => number;
@@ -878,6 +889,13 @@ export class DesktopSessions {
     }
     const missing = PACKAGES.filter(([command]) => !this.sys.which(command)).map(([, pkg]) => pkg);
     if (missing.length > 0) {
+      if (this.installing) {
+        return {
+          available: false,
+          reason: "The runner is installing the agents' desktops on this computer",
+          code: "desktop_installing",
+        };
+      }
       return {
         available: false,
         reason: `Install the agents' desktops: \`${INSTALL}\` (missing: ${missing.join(", ")})`,
@@ -885,6 +903,54 @@ export class DesktopSessions {
       };
     }
     return { available: true, ...DESKTOP_SIZE };
+  }
+
+  /**
+   * The desktops' missing packages, installed by the runner itself where it can become root without a password: system
+   * mode's runner is root, any other uses `sudo -n`. Once per runner, with apt only (Debian, Ubuntu; elsewhere `info`
+   * keeps naming the packages); `changed` hears when it starts and ends, `info` saying meanwhile that it installs.
+   * The theme, the CJK fonts and the dock each go in an apt call of their own, as in the installer: some releases lack
+   * them.
+   */
+  async installMissing(changed: () => void): Promise<void> {
+    if (this.installTried || this.info().code !== "desktop_install" || !this.sys.which("apt-get")) return;
+    this.installTried = true;
+    const sudo = this.sys.uid === 0 ? [] : ["sudo", "-n"];
+    const run = async (argv: string[]) =>
+      (await this.sys.spawn(argv, { cwd: "/", env: { PATH: process.env.PATH || "/usr/sbin:/usr/bin:/sbin:/bin" } })
+        .exited) === 0;
+    if (sudo.length > 0 && !(this.sys.which("sudo") && (await run([...sudo, "true"])))) return;
+    const apt = (...args: string[]) =>
+      run([
+        ...sudo,
+        "env",
+        "DEBIAN_FRONTEND=noninteractive",
+        "apt-get",
+        "-qq",
+        "-o",
+        "DPkg::Lock::Timeout=600",
+        ...args,
+      ]);
+    const install = (packages: readonly string[]) => apt("install", "-y", "--no-install-recommends", ...packages);
+    this.installing = true;
+    this.opts.log("installing the agents' desktops on this computer");
+    // Never within the caller: started while a `hello` is built, that `hello` already says it installs.
+    queueMicrotask(changed);
+    try {
+      await apt("update");
+      const ok = await install([...DESKTOP_APT_PACKAGES, ...DESKTOP_USE_APT_PACKAGES]);
+      if (ok) {
+        for (const extra of [DESKTOP_LOOK_APT_PACKAGES, DESKTOP_CJK_APT_PACKAGES, DESKTOP_DOCK_APT_PACKAGES]) {
+          await install(extra);
+        }
+      }
+      this.opts.log(
+        ok ? "the agents' desktops are installed" : "installing the agents' desktops failed: apt-get failed",
+      );
+    } finally {
+      this.installing = false;
+      changed();
+    }
   }
 
   /**

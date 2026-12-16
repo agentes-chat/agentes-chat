@@ -493,6 +493,7 @@ async function start(): Promise<number> {
     log,
     print: (line) => console.log(line),
     cliCopies: true,
+    installDesktops: true,
     taskRoom: taskRoomNow,
   });
   const stop = () => void daemon.stop();

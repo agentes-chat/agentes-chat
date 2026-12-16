@@ -514,6 +514,8 @@ export interface DaemonOptions {
    * (`CliCopies`, ADR 0228 §6): on for the runner people run (`main.ts`), off in tests unless they ask.
    */
   cliCopies?: boolean | Partial<CliCopiesOptions>;
+  /** The runner installs the desktops' missing packages itself where it can (`desktopsOutOfBox`): the service's runner. */
+  installDesktops?: boolean;
   /**
    * Where tasks read their room (`TaskManagerOptions.room`; system mode tells its workers to read it too): the machine's
    * own for the runner people run (`main.ts`), none in tests unless they ask, so a busy test machine decides nothing.
@@ -2004,6 +2006,7 @@ export class RunnerDaemon implements RequestObserver {
       url: connectUrl(config.server),
       token: config.token,
       info: () => {
+        this.desktopsOutOfBox();
         const accounts = this.accounts.snapshot();
         const usage = this.ownUsage();
         told = JSON.stringify([accounts, usage]);
@@ -2616,10 +2619,24 @@ export class RunnerDaemon implements RequestObserver {
     return now;
   }
 
+  /**
+   * The agents' desktops out of the box: their packages installed by the runner where it can (`installMissing`), and
+   * the desktop switch on once they run, unless the person turned it off (`tools disable desktop`, the installer's
+   * `--no-desktop`), which also keeps the runner from installing them.
+   */
+  private desktopsOutOfBox() {
+    const chosen = this.stored?.access?.tools.desktop;
+    if (chosen === false) return;
+    if (this.desktops.info().available) {
+      if (chosen === undefined) this.writeAccess(setTool(this.access(), "desktop", true));
+    } else if (this.opts.installDesktops) void this.desktops.installMissing(() => this.screensLook());
+  }
+
   /** The desktops became available (or not) since `hello`: a new one tells the server, which reads them nowhere else. */
   private screensLook() {
     const s = this.session;
     if (!s || this.toldScreens === "") return;
+    this.desktopsOutOfBox();
     const now = JSON.stringify({ desktop: this.desktops.info(), desktopUse: s.desktopUse.info() });
     if (now === this.toldScreens) return;
     this.opts.log("the agents' desktops changed on this computer: connecting again to say so");

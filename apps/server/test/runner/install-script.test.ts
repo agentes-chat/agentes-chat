@@ -26,6 +26,8 @@ import {
 import { lastLine, REQUIREMENTS as SETUP_REQUIREMENTS } from "@agenteschat/setup/src/lib";
 import { TERM_SH } from "@agenteschat/setup/src/term-sh";
 import {
+  DESKTOP_APT_PACKAGES,
+  DESKTOP_USE_APT_PACKAGES,
   expiredLinkScript,
   expiredLinkScriptPowerShell,
   GOOGLE_APT,
@@ -638,6 +640,91 @@ exit 0
 }
 
 const read = (file: string) => readFileSync(file, "utf8");
+
+/** The apt call that installs the agents' screens, as the fake apt-get logs it. */
+const SCREENS_APT = `apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends ${[
+  ...DESKTOP_APT_PACKAGES,
+  ...DESKTOP_USE_APT_PACKAGES,
+].join(" ")}\n`;
+
+test.skipIf(process.platform === "win32")(
+  "a person's install on Linux: the agents' screens out of the box, as root or with sudo asking no password, else the one command",
+  () => {
+    const linux = (opts: { uid?: number; sudo?: boolean; apt?: boolean } = {}) => {
+      const pc = fakeComputer({ bun: fakeBun(RUNNER_BUN_VERSION, true) });
+      const fake = (name: string, text: string) => writeFileSync(path.join(pc.fake, name), text, { mode: 0o755 });
+      if (opts.uid !== undefined) fake("id", `#!/bin/sh\necho ${opts.uid}\n`);
+      if (opts.apt !== false) fake("apt-get", '#!/bin/sh\necho "apt-get $*" >> "$LOG"\n');
+      // sudo without a password: it says what it was asked, and runs apt-get (env's job) itself.
+      if (opts.sudo) {
+        fake("sudo", '#!/bin/sh\necho "sudo $*" >> "$LOG"\n[ "$2" = env ] || exit 0\nshift 3\nexec "$@"\n');
+      }
+      return pc;
+    };
+    const command = "curl -fsSL https://x.test/api/machines/install.sh | sudo sh -s -- --requirements desktop";
+
+    // As root: apt as it is.
+    let r = linux({ uid: 0 }).install(installScript("https://x.test"));
+    expect(r.status).toBe(0);
+    expect(r.log).toContain(SCREENS_APT);
+    expect(r.out).toContain("◇  The packages for the agents' screens\n");
+
+    // A person whose sudo asks no password: through sudo, the same packages.
+    r = linux({ uid: 1000, sudo: true }).install(installScript("https://x.test"));
+    expect(r.status).toBe(0);
+    expect(r.log).toContain("sudo -n true\n");
+    expect(r.log).toContain(`sudo -n env DEBIAN_FRONTEND=noninteractive ${SCREENS_APT}`);
+    expect(r.log).toContain(SCREENS_APT);
+
+    // Neither: nothing installed, the one command that does it.
+    r = linux({ uid: 1000 }).install(installScript("https://x.test"));
+    expect(r.status).toBe(0);
+    expect(r.log).not.toContain("apt-get");
+    expect(r.out).toContain(
+      `The agents' screens need packages only root installs. To install them:\n     ${command}\n`,
+    );
+
+    // No apt (not Debian or Ubuntu): their Debian names for this computer's package manager.
+    r = linux({ uid: 0, apt: false }).install(installScript("https://x.test"));
+    expect(r.status).toBe(0);
+    expect(r.out).toContain("This computer has no apt (Debian, Ubuntu), so the agents' screens weren't installed.");
+    expect(r.out).toContain(DESKTOP_APT_PACKAGES.join(" "));
+
+    // --no-desktop: none of it, and their tool off on the computer.
+    r = linux({ uid: 0 }).install(installScript("https://x.test"), ["--no-desktop"]);
+    expect(r.status).toBe(0);
+    expect(r.log).not.toContain("apt-get");
+    expect(r.log).toContain(" tools disable desktop\n");
+    expect(r.out).not.toContain(command);
+
+    // A Mac: nothing of it.
+    const mac = fakeComputer({ bun: fakeBun(RUNNER_BUN_VERSION, true) }, "Darwin");
+    r = mac.install(installScript("https://x.test"));
+    expect(r.out).not.toContain("agents' screens");
+  },
+  60_000,
+);
+
+test.skipIf(process.platform === "win32")(
+  "install.sh --system: the agents' screens by default, none with --no-desktop",
+  () => {
+    const pc = rootX64();
+    const r = pc.run();
+    expect(r.status).toBe(0);
+    expect(r.log).toContain(
+      `apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends nftables iproute2 acl ${[
+        ...DESKTOP_APT_PACKAGES,
+        ...DESKTOP_USE_APT_PACKAGES,
+      ].join(" ")}\n`,
+    );
+    expect(read(pc.at("applications/google-chrome.desktop"))).toContain("NoDisplay=true\n");
+    const off = rootX64().run(undefined, ["--no-desktop", "--no-start"]);
+    expect(off.status).toBe(0);
+    expect(off.log).toContain("install -y --no-install-recommends nftables iproute2 acl\n");
+    expect(off.log).not.toContain("tigervnc");
+  },
+  30_000,
+);
 
 test.skipIf(process.platform === "win32")(
   "install.sh --system: Google Chrome stable from Google's apt repository, its key checked, updated like the rest",

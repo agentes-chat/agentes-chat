@@ -495,7 +495,7 @@ test("a service with no app still looks for the CLIs on a new install, and tells
   await daemon.stop();
 });
 
-test("desktops installed while the runner runs: it connects again, and the new hello says they're available", async () => {
+test("desktops installed while the runner runs: it connects again, the new hello says they're available and on", async () => {
   const { home } = pairedHome();
   const sockets: FakeSocket[] = [];
   const daemon = new RunnerDaemon({
@@ -507,6 +507,7 @@ test("desktops installed while the runner runs: it connects again, and the new h
     self: SELF,
     caffeinate: false,
     screensLookMs: 20,
+    installDesktops: true,
     dial: (_url, handlers) => {
       const s = new FakeSocket(handlers);
       sockets.push(s);
@@ -515,6 +516,10 @@ test("desktops installed while the runner runs: it connects again, and the new h
     fetch: async () => new Response(null, { status: 404 }),
   });
   daemon.desktops.info = () => ({ available: false, reason: "Install the agents' desktops", code: "desktop_install" });
+  let installs = 0;
+  daemon.desktops.installMissing = async () => {
+    installs++;
+  };
   void daemon.runStart();
   await waitFor(() => sockets.length === 1);
   const first = sockets[0] as FakeSocket;
@@ -530,7 +535,45 @@ test("desktops installed while the runner runs: it connects again, and the new h
   const second = sockets[1] as FakeSocket;
   second.handlers.onOpen();
   await waitFor(() => second.of("hello").length === 1);
-  expect(second.of("hello")[0]).toMatchObject({ desktop: { available: true } });
+  // Out of the box: the runner tried to install them itself, and the desktop switch, never chosen, came on.
+  expect(installs).toBeGreaterThan(0);
+  expect(second.of("hello")[0]).toMatchObject({ desktop: { available: true }, access: { tools: { desktop: true } } });
+  await daemon.stop();
+});
+
+test("a desktop switch the person turned off stays off: the runner neither installs the desktops nor turns it on", async () => {
+  const { home } = pairedHome({
+    access: { folders: [], tools: { claude: false, codex: false, commands: false, desktop: false } },
+  });
+  const sockets: FakeSocket[] = [];
+  const daemon = new RunnerDaemon({
+    home,
+    mode: "start",
+    log: () => {},
+    print: () => {},
+    watch: false,
+    self: SELF,
+    caffeinate: false,
+    installDesktops: true,
+    dial: (_url, handlers) => {
+      const s = new FakeSocket(handlers);
+      sockets.push(s);
+      return s;
+    },
+    fetch: async () => new Response(null, { status: 404 }),
+  });
+  let installs = 0;
+  daemon.desktops.installMissing = async () => {
+    installs++;
+  };
+  daemon.desktops.info = () => ({ available: true, width: 1280, height: 900 });
+  void daemon.runStart();
+  await waitFor(() => sockets.length === 1);
+  const first = sockets[0] as FakeSocket;
+  first.handlers.onOpen();
+  await waitFor(() => first.of("hello").length === 1);
+  expect(first.of("hello")[0]).toMatchObject({ access: { tools: { desktop: false } } });
+  expect(installs).toBe(0);
   await daemon.stop();
 });
 

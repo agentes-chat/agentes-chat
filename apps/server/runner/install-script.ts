@@ -63,6 +63,16 @@ export const DESKTOP_APT_PACKAGES = [
   "fonts-noto-core",
 ] as const;
 
+/** What agents need to use apps on their desktops (ADR 0062, `desktop.ts`), installed with the desktops' packages. */
+export const DESKTOP_USE_APT_PACKAGES = [
+  "python3",
+  "python3-gi",
+  "python3-xlib",
+  "xdotool",
+  "scrot",
+  "at-spi2-core",
+] as const;
+
 /**
  * The desktops' theme (ADR 0058 §15), installed after `DESKTOP_APT_PACKAGES` where apt has it (Debian 12 and
  * 13, Ubuntu 24.04 with universe; not Ubuntu 22.04): without it the desktops keep GTK's and xfwm4's own. Orchis
@@ -180,11 +190,17 @@ export const CODEX_EXE = "/usr/local/bin/codex";
  * `SYSTEM_LAUNCHER`, the home
  * `SYSTEM_RUNNER_HOME` (0700) and the root unit (`service install --system`).
  * With `--no-pair` it doesn't connect, with `--no-start` it starts nothing,
- * `--desktop` adds `DESKTOP_APT_PACKAGES` (then `DESKTOP_LOOK_APT_PACKAGES`,
- * `DESKTOP_CJK_APT_PACKAGES` and `DESKTOP_DOCK_APT_PACKAGES`, each in an apt call
- * of its own, where apt has them), and `--agent-uid-range` sets the
- * agents' uids (default `DEFAULT_AGENT_UID_RANGE`). Everything runs from
- * `main`, so a download cut short runs nothing.
+ * and `--agent-uid-range` sets the agents' uids (default
+ * `DEFAULT_AGENT_UID_RANGE`). Everything runs from `main`, so a download cut
+ * short runs nothing.
+ *
+ * The agents' desktops come out of the box on Linux: `DESKTOP_APT_PACKAGES` (then `DESKTOP_LOOK_APT_PACKAGES`,
+ * `DESKTOP_CJK_APT_PACKAGES` and `DESKTOP_DOCK_APT_PACKAGES`, each in an apt call of its own, where apt has them),
+ * installed with apt as root, or in a person's install with `sudo` where it asks no password; a person without either
+ * is given the one command that installs them (`--requirements desktop` as root). Without apt (a distribution other
+ * than Debian or Ubuntu) it names the packages, by Debian's names, for that computer's package manager. The runner
+ * itself installs them when they are missing and it can (`DesktopSessions.installMissing`). `--no-desktop` installs
+ * none and turns the desktop tool off, which keeps the runner from installing them; `--desktop` is the default.
  *
  * `--runner-sha256 HEX` (any mode) installs the bundle only when it has that
  * SHA-256: whoever runs the installer for a fleet pins the runner it vouches
@@ -227,14 +243,14 @@ export function installScript(publicUrl: string, options: { link?: string } = {}
 # Usage: curl -fsSL <server>/api/machines/install.sh | sh -s -- [--dir DIR] [--no-exec] [--name NAME] [--no-service] [--enroll-file FILE | --link CODE]
 # With a link made under Settings › Devices (the link's maker lets this computer join): curl -fsSL <server>/i/<code> | sh
 # On a Linux server, as root, the runner for the whole computer with each agent as its own user:
-#        curl -fsSL <server>/api/machines/install.sh | sh -s -- --system [--desktop] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]
+#        curl -fsSL <server>/api/machines/install.sh | sh -s -- --system [--no-desktop] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]
 set -eu
 
 SERVER=${server}
 LINK=${shQuote(options.link ?? "")}
 BUN_VERSION=${shQuote(RUNNER_BUN_VERSION)}
 ISOLATION_PACKAGES=${shQuote(ISOLATION_APT_PACKAGES.join(" "))}
-DESKTOP_PACKAGES=${shQuote(DESKTOP_APT_PACKAGES.join(" "))}
+DESKTOP_PACKAGES=${shQuote([...DESKTOP_APT_PACKAGES, ...DESKTOP_USE_APT_PACKAGES].join(" "))}
 LOOK_PACKAGES=${shQuote(DESKTOP_LOOK_APT_PACKAGES.join(" "))}
 CJK_PACKAGES=${shQuote(DESKTOP_CJK_APT_PACKAGES.join(" "))}
 DOCK_PACKAGES=${shQuote(DESKTOP_DOCK_APT_PACKAGES.join(" "))}
@@ -261,12 +277,14 @@ CHROME_UPDATES=${shQuote(GOOGLE_APT.updates)}
 CHROME_DESKTOP=${shQuote(GOOGLE_APT.desktopEntry)}
 CHROME_NEEDED=${shQuote(CHROME_NEEDED)}
 
+# apt-get as root; a person's install sets it to run through sudo (user_desktop).
+APT=apt-get
 DIR=""
 NAME=""
 NO_EXEC=0
 NO_SERVICE=0
 SYSTEM=0
-DESKTOP=0
+DESKTOP=1
 NO_PAIR=0
 NO_START=0
 UID_RANGE=""
@@ -295,10 +313,10 @@ sha256() {
 
 usage() {
   printf '%s\\n' "Usage: sh install.sh [--dir DIR] [--no-exec] [--name NAME] [--no-service] [--enroll-file FILE]" \\
-    "       sh install.sh --system [--desktop] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]" \\
+    "       sh install.sh --system [--no-desktop] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]" \\
     "" \\
     "  --system           Linux, as root: the runner for the whole computer, each agent as its own user" \\
-    "  --desktop          with --system: also the packages for the agents' screens" \\
+    "  --no-desktop       Linux: not the packages for the agents' screens (installed by default), and their tool off" \\
     "  --no-pair          with --system: don't connect it to the server now" \\
     "  --no-start         with --system: install or update without starting or restarting the service" \\
     "  --agent-uid-range  with --system: the uids agent users get (default ${uids})" \\
@@ -375,17 +393,24 @@ connect() {
     if [ "$PAIRED" -eq 130 ]; then exit 130; fi
     [ "$PAIRED" -eq 0 ] || die "connecting this computer failed"
   fi
+  # --no-desktop: the tool off too, so the runner never installs the desktops itself (a computer not connected yet has
+  # no settings to keep it in).
+  if [ "$DESKTOP" -eq 0 ] && "$LAUNCHER" tools disable desktop >/dev/null 2>&1; then
+    t_step "The agents' desktops stay off (agentes-runner tools enable desktop turns them on)"
+  fi
 }
 
 apt_install() {
   DEBIAN_FRONTEND=noninteractive
   export DEBIAN_FRONTEND
   # A fresh server may be updating itself: wait for its lock instead of failing.
-  apt-get -qq -o DPkg::Lock::Timeout=600 update || true
-  apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends "$@"
+  # shellcheck disable=SC2086
+  $APT -qq -o DPkg::Lock::Timeout=600 update || true
+  # shellcheck disable=SC2086
+  $APT -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends "$@"
 }
 
-# $PACKAGES, then with --desktop the screens' theme, CJK fonts and dock, each in an apt call of its own:
+# $PACKAGES, then with the desktops the screens' theme, CJK fonts and dock, each in an apt call of its own:
 # apt lacks some of them on some releases, and those are named in $NOT_INSTALLED.
 apt_packages() {
   NOT_INSTALLED=''
@@ -393,18 +418,18 @@ apt_packages() {
   apt_install $PACKAGES || return
   if [ "$DESKTOP" -eq 1 ]; then
     # shellcheck disable=SC2086
-    apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $LOOK_PACKAGES ||
+    $APT -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $LOOK_PACKAGES ||
       NOT_INSTALLED="$NOT_INSTALLED look"
     # shellcheck disable=SC2086
-    apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $CJK_PACKAGES ||
+    $APT -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $CJK_PACKAGES ||
       NOT_INSTALLED="$NOT_INSTALLED cjk"
     # shellcheck disable=SC2086
-    apt-get -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $DOCK_PACKAGES ||
+    $APT -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends $DOCK_PACKAGES ||
       NOT_INSTALLED="$NOT_INSTALLED dock"
   fi
 }
 
-# What keeps the agents apart, and with --desktop the packages for their screens.
+# What keeps the agents apart, and (but with --no-desktop) the packages for their screens.
 system_packages() {
   PACKAGES="$ISOLATION_PACKAGES" WHAT="the agents' isolation"
   if [ "$DESKTOP" -eq 1 ]; then
@@ -703,11 +728,13 @@ chrome_or_warn() {
   t_warn "$CHROMIUM_NEEDED"
 }
 
-# --requirements' screens: the packages for the agents' screens alone (no isolation: that is --system's).
+# The packages for the agents' screens alone (no isolation: that is --system's), for --requirements and a person's
+# install. Without apt (not Debian or Ubuntu), their Debian names for this computer's package manager: the runner sees
+# them within a minute of their install.
 desktop_packages() {
   PACKAGES="$DESKTOP_PACKAGES"
   if ! command -v apt-get >/dev/null 2>&1; then
-    t_warn "For the agents' screens, install these packages (Debian names) with this computer's package manager: $PACKAGES"
+    t_warn "This computer has no apt (Debian, Ubuntu), so the agents' screens weren't installed. Install these with its package manager (these are Debian's names): $PACKAGES"
     return 0
   fi
   t_run "Installing the packages for the agents' screens" apt_packages || {
@@ -716,6 +743,22 @@ desktop_packages() {
     return 0
   }
   t_step "The packages for the agents' screens"
+}
+
+# A person's install on Linux: the agents' screens out of the box (but with --no-desktop), as root, or with sudo where
+# it asks no password; else the one command that installs them.
+user_desktop() {
+  [ "$DESKTOP" -eq 1 ] && [ "$(uname -s)" = Linux ] || return 0
+  if [ "$(id -u 2>/dev/null)" != 0 ] && command -v apt-get >/dev/null 2>&1; then
+    if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+      APT="sudo -n env DEBIAN_FRONTEND=noninteractive apt-get"
+    else
+      t_info "The agents' screens need packages only root installs. To install them:"
+      t_cmd "curl -fsSL $SERVER/api/machines/install.sh | sudo sh -s -- --requirements desktop"
+      return 0
+    fi
+  fi
+  desktop_packages
 }
 
 # Claude Code for every user (an agent's PATH is /usr/local/bin:/usr/bin:/bin): Anthropic's installer, run in a home
@@ -816,6 +859,8 @@ get_cli() {
 # --requirements: only what the agents need that was asked for, as root on Linux, then stop. The self-host setup runs
 # it for the requirements the person said yes to. On a Mac: Claude Code and Codex alone, for this user, in ~/.local/bin.
 install_requirements() {
+  # Only what was asked: the desktops' too when it names them.
+  DESKTOP=0
   MAC_CLIS=0
   if [ "$(uname -s)" = Darwin ]; then
     MAC_CLIS=1
@@ -978,6 +1023,7 @@ install_user() {
     finish "$LAUNCHER"
     return 0
   fi
+  user_desktop
   connect
 
   SERVICE=0
@@ -1023,6 +1069,7 @@ main() {
       --no-service) NO_SERVICE=1; shift ;;
       --system) SYSTEM=1; shift ;;
       --desktop) DESKTOP=1; shift ;;
+      --no-desktop) DESKTOP=0; shift ;;
       --no-pair) NO_PAIR=1; shift ;;
       --no-start) NO_START=1; shift ;;
       --agent-uid-range) need_value "$1" $#; UID_RANGE="$2"; shift 2 ;;
@@ -1089,9 +1136,9 @@ main() {
     [ "$NO_SERVICE" -eq 0 ] || die "--system always installs the service (to leave it stopped, use --no-start)"
     [ -z "$DIR" ] || die "--dir doesn't go with --system: each agent works in its own user's home"
     install_system
-  elif [ "$DESKTOP" -eq 1 ] || [ "$NO_PAIR" -eq 1 ] || [ "$NO_START" -eq 1 ] || [ -n "$UID_RANGE" ] ||
+  elif [ "$NO_PAIR" -eq 1 ] || [ "$NO_START" -eq 1 ] || [ -n "$UID_RANGE" ] ||
     { [ -n "$HOST_TOKEN_FILE" ] && [ "$USER_HOST" -eq 0 ]; }; then
-    die "--desktop, --no-pair, --no-start, --agent-uid-range and --host-token-file go with --system (on a Mac, or on Linux as another user, --host-token-file goes alone)"
+    die "--no-pair, --no-start, --agent-uid-range and --host-token-file go with --system (on a Mac, or on Linux as another user, --host-token-file goes alone)"
   else
     [ "$USER_HOST" -eq 0 ] || [ "$NO_SERVICE" -eq 0 ] ||
       die "--host-token-file installs the service: it's how this computer keeps up with the server"
