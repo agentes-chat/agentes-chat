@@ -2139,10 +2139,17 @@ export function createToolGateway(deps: {
         const hash = actionHash({ tool: tool.name, scope: tool.scope, connectionId, params });
         // Another run of this agent already waits on this exact action (a routine's run and a follow-up reaching the
         // same step): a second card could run it twice. A decision resumes only the run that asked, so this one is
-        // told to leave it to that card. Its own row (a retried job) is not a twin.
+        // told to leave it to that card. Its own row (a retried job) is not a twin, nor one other people decide (a
+        // request only its requester may approve) or another mission's, which the params don't name.
+        const deciders = canonicalJson(asked?.approvers ?? null);
         const twin = (
           await ctx.db
-            .select({ id: approvals.id, runId: approvals.runId, toolUseId: approvals.toolUseId })
+            .select({
+              id: approvals.id,
+              runId: approvals.runId,
+              toolUseId: approvals.toolUseId,
+              approvers: approvals.approvers,
+            })
             .from(approvals)
             .where(
               and(
@@ -2150,11 +2157,16 @@ export function createToolGateway(deps: {
                 eq(approvals.agentId, ctx.agentId),
                 eq(approvals.status, "pending"),
                 eq(approvals.actionHash, hash),
+                tool.missionId ? eq(approvals.missionId, tool.missionId) : isNull(approvals.missionId),
                 isNull(approvals.runAt),
                 gt(approvals.expiresAt, now()),
               ),
             )
-        ).find((r) => r.runId !== ctx.runId || r.toolUseId !== call.toolUseId);
+        ).find(
+          (r) =>
+            (r.runId !== ctx.runId || r.toolUseId !== call.toolUseId) &&
+            canonicalJson(r.approvers ?? null) === deciders,
+        );
         if (twin) {
           const message = `A card for this is already pending: ${twin.id}. Wait for it: whoever decides that card decides this action, and it is done once if approved. Don't ask again; if nothing else is left to do, end your turn.`;
           const content = isPrompt ? JSON.stringify({ behavior: "deny", message, code: "approval_pending" }) : message;

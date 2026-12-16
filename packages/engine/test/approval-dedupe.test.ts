@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { asc, schema } from "@agenteschat/db";
 import { decideApproval, drainOutbox, postPersonMessage, type ToolSource } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -31,21 +31,44 @@ const mail: ToolSource = {
         return { content: "sent" };
       },
     },
+    {
+      // Only the person who asked may approve it, like a request made in their name.
+      name: "send_in_my_name",
+      description: "Send a note in the asking person's name",
+      scope: "",
+      sensitive: true,
+      inputSchema: { type: "object", properties: { email_id: { type: "string" }, text: { type: "string" } } },
+      approvers: async (_input, _ctx, requestedBy) => ({
+        ok: true,
+        approvers: {
+          userIds: requestedBy ? [requestedBy] : [],
+          label: "the person who asked",
+          requestedBy: null,
+          requesterDecides: false,
+          required: true,
+        },
+      }),
+      execute: async () => ({ content: "sent" }),
+    },
   ],
 };
 
-const reply = (emailId: string, why: string) => ({
-  name: "reply_to_received_email",
+const reply = (emailId: string, why: string, name = "reply_to_received_email") => ({
+  name,
   input: { email_id: emailId, text: "Thanks, we got it.", why },
 });
 
 /** Two runs of one agent in two conversations: the first asks to reply to EMAIL, the second to `second`. */
-async function twoRuns(second: string, between?: (id: string) => Promise<void>) {
+async function twoRuns(
+  second: string,
+  between?: (id: string) => Promise<void>,
+  opts: { tool?: string; secondPerson?: boolean } = {},
+) {
   sent.length = 0;
   const prompts: string[] = [];
   const asks = [
-    reply(EMAIL, "The routine answers each new feedback email that comes in."),
-    reply(second, "Following up: the feedback email still has no answer."),
+    reply(EMAIL, "The routine answers each new feedback email that comes in.", opts.tool),
+    reply(second, "Following up: the feedback email still has no answer.", opts.tool),
   ];
   f = await setup({
     toolSources: [mail],
@@ -56,14 +79,19 @@ async function twoRuns(second: string, between?: (id: string) => Promise<void>) 
       return ask ? { chunks: ["On it."], toolUses: [ask] } : { chunks: [] };
     },
   });
-  const post = (body: string) =>
-    postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body });
+  let other = f.owner.id;
+  if (opts.secondPerson) {
+    other = (await addMember(f.db, f.org.id, "member", "bia")).id;
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: other });
+  }
+  const post = (body: string, by = f.owner.id) =>
+    postPersonMessage({ db: f.db, pubsub: f.pubsub }, by, f.org.id, f.general.id, { body });
   await post("@dev answer the first feedback");
   await drainOutbox(f.db, f.handlers);
   const [firstRow] = await f.db.select().from(schema.approvals);
   if (!firstRow) throw new Error("first request expected");
   await between?.(firstRow.id);
-  await post("@dev answer the second feedback");
+  await post("@dev answer the second feedback", other);
   await drainOutbox(f.db, f.handlers);
   const rows = await f.db.select().from(schema.approvals).orderBy(asc(schema.approvals.createdAt));
   return { rows, prompts };
@@ -94,4 +122,10 @@ test("a decided card doesn't hold back a new request for the same action", async
     await drainOutbox(f.db, f.handlers);
   });
   expect(rows.map((r) => r.status)).toEqual(["refused", "pending"]);
+});
+
+test("the same action others decide (each person's own request): each person gets their card", async () => {
+  const { rows } = await twoRuns(EMAIL, undefined, { tool: "send_in_my_name", secondPerson: true });
+  expect(rows.map((r) => r.status)).toEqual(["pending", "pending"]);
+  expect(new Set(rows.map((r) => r.approvers?.userIds[0])).size).toBe(2);
 });
