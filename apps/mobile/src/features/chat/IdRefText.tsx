@@ -2,12 +2,13 @@ import { useIdRef } from "@agenteschat/client";
 import type { ReactElement } from "react";
 import { Text as RNText, StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Icon } from "@/ui";
+import { type ChipLine, Icon, InlineChip } from "@/ui";
 import { router } from "@/ui/navigation";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
 import { useColors } from "../shared/hooks";
 import { FilePillText } from "./FileRefText";
+import { useChipLine } from "./look";
 import { MessageRefText } from "./MessageRefText";
 
 /**
@@ -16,16 +17,17 @@ import { MessageRefText } from "./MessageRefText";
  * loads, a quiet pill, so the id never shows on its way to its name; one that names nothing the reader sees stays as
  * written (`shown`, a code span's when it was one).
  */
-export function IdRefText({ id, shown }: { id: string; shown: ReactElement }) {
+export function IdRefText({ id, shown, line }: { id: string; shown: ReactElement; line?: ChipLine | undefined }) {
   const c = useColors();
+  const chip = useChipLine(line);
   const { orgId } = useOrg();
   const query = useIdRef(orgId, id);
   const ref = query.data;
   if (query.isPending) {
     return (
-      <RNText style={[styles.ref, { backgroundColor: c.sunken }]}>
+      <InlineChip line={chip} color={c.ink} plate={c.sunken}>
         <Icon name="more" size={14} color={c.muted} />
-      </RNText>
+      </InlineChip>
     );
   }
   if (!ref) return shown;
@@ -34,6 +36,7 @@ export function IdRefText({ id, shown }: { id: string; shown: ReactElement }) {
     return (
       <MessageRefText
         link={{ orgId, messageId: m.id, channelId: m.threadId ? null : m.channelId, threadId: m.threadId }}
+        line={line}
       />
     );
   }
