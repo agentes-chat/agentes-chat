@@ -1,0 +1,11 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'io.educup.link'
+version = '1.0.0'
+android { namespace 'io.educup.link' }
+dependencies {
+  implementation 'com.google.android.gms:play-services-wearable:20.0.1'
+  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

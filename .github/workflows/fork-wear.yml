@@ -1,0 +1,64 @@
+name: EducUp OS Wear
+on:
+  workflow_dispatch:
+    inputs:
+      emulator:
+        type: boolean
+        description: Smoke test on a disposable Wear emulator
+        default: true
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: bun install --frozen-lockfile
+      - run: bunx expo prebuild --clean --platform android --no-install
+        working-directory: apps/mobile
+      - name: Build the unsigned watch bundle
+        working-directory: apps/mobile
+        run: |
+          sdkmanager 'platforms;android-37.2'
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.9.3-bin.zip -o "$RUNNER_TEMP/wear.zip"
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256 -o "$RUNNER_TEMP/wear.sha"
+          echo "$(cat "$RUNNER_TEMP/wear.sha")  $RUNNER_TEMP/wear.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/wear.zip" -d "$RUNNER_TEMP"
+          android/gradlew -p android -PwithWear -PwearGradle="$RUNNER_TEMP/gradle-9.9.3/bin/gradle" -PwearCode=$((1500000000 + GITHUB_RUN_NUMBER)) :wear:checkWear
+      - if: inputs.emulator
+        name: Start the unlinked app on a round watch
+        working-directory: apps/mobile/wear
+        run: |
+          sudo chmod a+rw /dev/kvm
+          image='system-images;android-37.0;android-wear-signed;x86_64'
+          sdkmanager emulator "$image"
+          echo no | avdmanager create avd -n watch -k "$image" -d wearos_small_round
+          "$ANDROID_HOME/emulator/emulator" -avd watch -no-window -no-audio -no-snapshot -gpu swiftshader &
+          trap 'adb emu kill' EXIT
+          adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb install build/outputs/apk/debug/wear-debug.apk
+          adb shell am start -W -n io.educup.os/io.educup.wear.Main
+          sleep 5
+          adb shell pidof io.educup.os
+          adb exec-out screencap -p > build/unlinked.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wear-unsigned
+          retention-days: 7
+          path: |
+            apps/mobile/wear/build/outputs/bundle/release/*.aab
+            apps/mobile/wear/build/unlinked.png

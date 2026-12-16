@@ -138,7 +138,7 @@ export async function enqueuePush(
     .from(pushDevices)
     .where(eq(pushDevices.userId, row.userId))
     .limit(1);
-  if (!device) return false;
+  if (!device && !(await wearTargets(db, row.userId, now)).length) return false;
   await enqueue(db, {
     orgId: row.orgId,
     kind: "push.send",
@@ -584,7 +584,8 @@ export async function deliverPush(
   }
   const phones = deps.push ? targets.phones : [];
   const browsers = deps.webPush ? targets.browsers : [];
-  if (phones.length === 0 && browsers.length === 0) return none;
+  const watches = deps.push ? await wearTargets(db, row.userId, now) : [];
+  if (phones.length === 0 && browsers.length === 0 && watches.length === 0) return none;
 
   if (!options.held && !row.waiting && (await isLooking(deps.presence, row.orgId, row.userId))) {
     await enqueue(db, {
@@ -655,7 +656,7 @@ export async function deliverPush(
   const failures: { retryable: boolean; error: string; status?: number | null }[] = [];
   let phoneRequestFailed = false;
 
-  if (deps.push && phones.length > 0) {
+  if (deps.push && (phones.length > 0 || watches.length > 0)) {
     // How it presents and groups on an iPhone; Android takes neither.
     const quiet = pushIsQuiet(row.kind, row.waiting);
     const grouping = pushGrouping(row, source);
@@ -676,6 +677,16 @@ export async function deliverPush(
       ...(d.platform === "ios" ? { ...grouping, ...(quiet ? { quiet: true } : {}) } : {}),
     }));
     try {
+      // Wear receives a wake-up only. The watch re-reads the authorized inbox before presentation.
+      for (const { token } of watches)
+        messages.push({
+          to: token,
+          platform: "android",
+          title: "",
+          body: "",
+          data: { orgId: row.orgId, notificationId: row.id },
+          priority: row.waiting ? "high" : "default",
+        });
       const results = await deps.push.send(messages);
       sent += results.filter((r) => r.ok).length;
       gone.push(...results.filter((r) => r.unregistered).map((r) => r.token));
@@ -766,4 +777,22 @@ export async function stalePushNotifications(
     );
   const still = new Set(open.map((r) => r.id));
   return wanted.filter((id) => !still.has(id));
+}
+
+// ADR 0318. A registration alone never authorizes delivery. Both the device grant and parent must still exist.
+async function wearTargets(db: Database, userId: string, now: Date) {
+  const v = schema.verifications;
+  return db
+    .selectDistinct({ token: v.value })
+    .from(v)
+    .where(
+      and(
+        eq(v.identifier, `wear:${userId}`),
+        gt(v.expiresAt, now),
+        sql`exists (
+ select 1 from ${v} g join ${sessions} s on s.id=g.value
+ where ${v.id}='fcm:' || g.id and g.id like 'wear:%' and g.identifier=${v.identifier}
+ and g.expires_at > ${now.toISOString()} and s.user_id=${userId} and s.expires_at > ${now.toISOString()})`,
+      ),
+    );
 }

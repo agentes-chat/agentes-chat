@@ -1,0 +1,5 @@
+<resources>
+    <string name="working">En curso</string>
+    <string name="pending">Pendientes</string>
+    <string name="reply">Responder</string>
+</resources>
