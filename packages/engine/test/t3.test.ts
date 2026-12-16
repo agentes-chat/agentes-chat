@@ -627,6 +627,11 @@ test.each(["ok", "reconnect", "relink", "revoke"] as const)(
     if (mode !== "ok") await expect(read()).rejects.toThrow();
     await x.tick();
     expect(await x.replies()).toHaveLength(mode === "ok" ? 1 : 0);
+    if (mode === "ok") {
+      expect(await read()).toMatchObject({ message: { untrusted_text: "context" } });
+      await db.update(schema.appTokens).set({ revokedAt: new Date() }).where(eq(schema.appTokens.id, p.tokenId));
+      await expect(read()).rejects.toThrow();
+    } else await expect(read()).rejects.toThrow();
   },
 );
 
@@ -641,8 +646,11 @@ test("personal T3 delegates can revisit a dispatched request and report once aft
   await expect(replyFromT3(x.d, p, args)).rejects.toThrow();
   await x.tick();
   await expect(replyFromT3(x.d, p, args)).rejects.toThrow();
+  const update = { ...args, text: "working", interim: true, idempotency_key: "progress" };
+  expect((await replyFromT3(x.d, p, update)).duplicate).toBe(false);
+  expect((await replyFromT3(x.d, p, update)).duplicate).toBe(true);
   await x.tick();
-  expect(await x.replies()).toHaveLength(1);
+  expect(await x.replies()).toHaveLength(2);
   const ref = { request_message_id: first.id };
   expect(await contextRead(x.d, p, "get_invocation_context", ref)).toMatchObject({ message: { id: first.id } });
   expect(await contextRead(x.d, p, "get_message", { message_id: first.id })).toMatchObject({
@@ -653,7 +661,7 @@ test("personal T3 delegates can revisit a dispatched request and report once aft
   ).rejects.toThrow();
   expect((await replyFromT3(x.d, p, args)).duplicate).toBe(false);
   expect((await replyFromT3(x.d, p, args)).duplicate).toBe(true);
-  expect(await x.replies()).toHaveLength(2);
+  expect(await x.replies()).toHaveLength(3);
   await x.config({ action: "disconnect" });
   await expect(contextRead(x.d, p, "get_invocation_context", ref)).rejects.toThrow();
   await expect(replyFromT3(x.d, p, args)).rejects.toThrow();
