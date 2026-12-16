@@ -499,6 +499,18 @@ describe("a DM opened with an unread reply under a root it never draws", () => {
         createdAt: new Date(read + 10_000).toISOString(),
       },
     );
+    // Read rows after the root, more than the page read around it and the latest page together: a gap between them.
+    const after = Array.from({ length: 300 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+      channelId: DM_ID,
+      threadId: null,
+      author: agent,
+      body: `andamento ${i}`,
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: new Date(read - 5_000 + i).toISOString(),
+    }));
+    state.messages.push(...after);
     const api = createFakeApi(state);
     let asked = false;
     api.threads.inChannel = async (orgId, channelId) => {
@@ -515,7 +527,8 @@ describe("a DM opened with an unread reply under a root it never draws", () => {
     await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
     await waitFor(() => expect(asked && around).toBe(true), { timeout: 4000 });
     await settle(10);
-    expect(document.querySelector(`[data-message-id="${IN_DM}"]`)).not.toBeNull();
+    // Back at the end it opened at, not left in the page read around a root that never shows.
+    expect(document.querySelector(`[data-message-id="${after.at(-1)?.id}"]`)).not.toBeNull();
     expect(document.body.textContent).not.toContain(missing);
   });
 });

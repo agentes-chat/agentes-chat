@@ -2524,15 +2524,19 @@ function ChannelView({
         error === undefined || (error instanceof ApiError && error.status === 404)
           ? t("channel.jumpMissing")
           : errorText(t, error);
+      const pressed = jumping.current && !quietJump.current;
+      const quiet = jumping.current && quietJump.current;
+      jumping.current = false;
+      quietJump.current = false;
       // Pressed from here: the person stays where they were.
-      if (jumping.current) {
-        jumping.current = false;
-        if (!quietJump.current) toast.show(text, "error");
+      if (pressed) {
+        toast.show(text, "error");
         return;
       }
+      // Opened at it, or the app's own landing: back at the end, out of the page read around it.
       stick.current = true;
       toBottom();
-      toast.show(text, "error");
+      if (!quiet) toast.show(text, "error");
     };
     // A page read around it that still doesn't show it: deleted or not visible.
     if (around?.id === focusTarget && around.done) {
