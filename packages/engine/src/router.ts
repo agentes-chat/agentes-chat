@@ -39,7 +39,7 @@ import { PLATFORM_CAP } from "./limits";
 import type { MachineCaller } from "./machine-hub";
 import { wakeForRuns } from "./machine-wake";
 import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message, type ReplyRef } from "./messages";
-import { firstWord, fold, type Nameable, namesIn } from "./names-in";
+import { firstToken, firstWord, fold, type Nameable, namesIn } from "./names-in";
 import { agentOnlyNoticeSql } from "./notices";
 import { LEAD } from "./reply-policy";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReaches } from "./right-hand";
@@ -908,8 +908,12 @@ export async function routeMessage(
           }
         : { agentId: r.agentId, handle: r.handle, name: r.name, role: r.role, about: cutText(r.instructions, 300) },
     );
+  // A person's message that starts with an agent's name or handle ("ada, libera…") speaks to it like an @mention.
+  const namedFirst = byAgent ? [] : namesIn(firstToken(message.body), candidates.map(agentNameable), null);
   // Out of office (ADR 0084 §12): with nothing to think with until a reset, an agent doesn't answer a message nobody
-  // mentioned it in (the others do); a mention still reaches it.
+  // mentioned it in (the others do); a mention still reaches it, and so does its name first. A plan reading can be stale
+  // (another replica's, or a window that just reset), so the one spoken to runs and waits rather than nobody answering.
+  const dropped: { agentId: string; why: "out_of_office" }[] = [];
   if (deps.outOfOffice && candidates.length > 0) {
     const out = await deps
       .outOfOffice(
@@ -917,8 +921,10 @@ export async function routeMessage(
         candidates.map((c) => c.agentId),
       )
       .catch(() => new Set<string>());
-    candidates = candidates.filter((c) => !out.has(c.agentId));
+    for (const id of out) if (!namedFirst.some((n) => n.id === id)) dropped.push({ agentId: id, why: "out_of_office" });
+    candidates = candidates.filter((c) => !dropped.some((d) => d.agentId === c.agentId));
   }
+  const droppedColumn = dropped.length > 0 ? dropped : null;
   // A channel with no agent of its own is people talking: the right hand answers there only when named.
   if (candidates.every((c) => c.rightHand)) candidates = [];
   if (candidates.length === 0) return waitsForPlan ? paused : { runs: [], skipped: "no_candidates" };
@@ -935,6 +941,7 @@ export async function routeMessage(
         messageId: message.id,
         strategy,
         candidates: [],
+        dropped: droppedColumn,
         error: reason,
       })
       .onConflictDoNothing()
@@ -1120,6 +1127,9 @@ export async function routeMessage(
   }
   const namesOf = (m: { body: string; authorUserId: string | null; authorAgentId: string | null }) =>
     namesIn(m.body, nameable, m.authorUserId ?? m.authorAgentId);
+  // The agent the message names first, spoken to as an @mention would be; none when that word names a person too.
+  const [firstNamed, ...alsoNamed] = byAgent ? [] : namesIn(firstToken(message.body), nameable, message.authorUserId);
+  const leading = firstNamed?.agent && alsoNamed.length === 0 && candidateIds.has(firstNamed.id) ? firstNamed.id : null;
   // In a channel, an agent's message that names nobody and asks nothing brings nobody in: the step is asked only about
   // one that does. A DM's other agent is who it talks to (an agents' DM carries hand-offs back).
   if (byAgent && channelKind !== "dm" && !hasQuestionMark(message.body) && namesOf(message).length === 0)
@@ -1506,15 +1516,17 @@ export async function routeMessage(
             (otherPerson(recent.find((m) => m.authorUserId)?.authorUserId) ? null : spokeHere) ??
             (otherPerson(root?.authorUserId) ? null : threadAgent))
         : null;
-    const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null = repliedAgentId
-      ? { rule: "reply", agentId: repliedAgentId }
-      : onlyAgentId
-        ? { rule: "only_agent", agentId: onlyAgentId }
-        : fromOwn && !namesPerson && !options.forSomeoneElse
-          ? { rule: "follow_up", agentId: fromOwn }
-          : goesOn
-            ? { rule: "follow_up", agentId: goesOn }
-            : null;
+    const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null = leading
+      ? { rule: "follow_up", agentId: leading }
+      : repliedAgentId
+        ? { rule: "reply", agentId: repliedAgentId }
+        : onlyAgentId
+          ? { rule: "only_agent", agentId: onlyAgentId }
+          : fromOwn && !namesPerson && !options.forSomeoneElse
+            ? { rule: "follow_up", agentId: fromOwn }
+            : goesOn
+              ? { rule: "follow_up", agentId: goesOn }
+              : null;
     // With no step at all (a workspace signed in to AI plans only), what a person says to the room still gets one
     // agent: the channel's responsible agent, else its oldest agent, so the room is never silent and always hears the
     // same one. Past the month's platform AI, and for an integration app's posts, only a responsible agent set for it.
@@ -1577,6 +1589,7 @@ export async function routeMessage(
         selectedAgentIds: [],
         // The rules' default pick (a failed step's, or the lead's) was past the hour's cap: what `why_no_answer` reads.
         reason: capped ? DEFAULT_CAP : null,
+        dropped: droppedColumn,
         error,
       })
       .onConflictDoNothing()
@@ -1801,6 +1814,14 @@ export async function routeMessage(
     !followUp
   )
     led = true;
+  // Named first, it answers like an @mention, whatever the need score or a default pick said: alone, and not as a run
+  // it may pass on. An ok or a thanks still only gets its reaction.
+  const namedPick = leading !== null && !heldBack && !(chosen.length > 1 && chosen.includes(leading));
+  if (namedPick && leading) {
+    chosen = [leading];
+    fallback = null;
+    led = false;
+  }
   // Who read it, as the receipts show it: the channel's agents, and the right hand only when it answers.
   const seen = candidates.filter((c) => !c.rightHand || chosen.includes(c.agentId));
   const stepName = decided.strategy ?? deps.strategy.name;
@@ -1829,7 +1850,8 @@ export async function routeMessage(
           [
             // First, like FOLLOW_UP: `reply-policy.ts` reads a leading LEAD as the lead's turn (`routedToLead`).
             led ? LEAD : null,
-            (followUp && selected.length > 0) || (fallback === "talk" && !mayPass) ? FOLLOW_UP : null,
+            (followUp && selected.length > 0) || (fallback === "talk" && !mayPass) || namedPick ? FOLLOW_UP : null,
+            namedPick ? NAMED_FIRST : null,
             fallback === "alone" ? "alone" : fallback ? "default" : null,
             fallback === "talk" ? "talking to" : fallback && !led ? "best" : null,
             followUp && resumes && selected.length > 0 ? "last talked to" : null,
@@ -1851,6 +1873,7 @@ export async function routeMessage(
             .join("; ")
             .slice(0, 1000) || null,
         usageRecordId: decided.usageRecordId ?? null,
+        dropped: droppedColumn,
         error,
       })
       .onConflictDoNothing()
@@ -1901,6 +1924,9 @@ async function leadAtWork(db: Database, message: Pick<Message, "orgId" | "channe
 
 /** The marker a decision's `reason` starts with when the router kept the person with the agent they talk to. */
 export const FOLLOW_UP = "follow-up";
+
+/** The agent a person's message names first got it, as an @mention would (`firstToken`). */
+export const NAMED_FIRST = "named first";
 
 /** Nobody got the message, for no reason another marker gives, and its need-any-agent score is under the gate (`needGateOf`). */
 export const UNDER_NEED_GATE = "under need gate";

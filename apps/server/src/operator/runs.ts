@@ -656,7 +656,11 @@ const routingFacts = {
   selectedAgentIds: z.array(z.uuid()),
   reasonCodes: z.array(z.string()).openapi({
     description:
-      "The router's own marks on the pick (`follow-up`, `default`, `alone`, `talking to`, `for people`, `held back`…), never a model's words about the message. When nobody was picked: `under need gate` (the message's need for an agent scored under the gate) and `default cap` (the pick it would have had by default was past the hour's limit).",
+      "The router's own marks on the pick (`follow-up`, `named first` (the message's first word names the agent, so it answers like an @mention), `default`, `alone`, `talking to`, `for people`, `held back`…), never a model's words about the message. When nobody was picked: `under need gate` (the message's need for an agent scored under the gate) and `default cap` (the pick it would have had by default was past the hour's limit).",
+  }),
+  dropped: z.array(z.object({ agentId: z.uuid(), why: z.enum(["out_of_office"]) })).openapi({
+    description:
+      "Agents left out of `candidates` before any step read the message, and why: `out_of_office`, its plan or budget read as used up. Empty from a core before this was kept.",
   }),
   error: z
     .string()

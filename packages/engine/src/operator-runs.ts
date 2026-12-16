@@ -48,7 +48,7 @@ import {
 import { jobsOfRun } from "./outbox";
 import { LEAD } from "./reply-policy";
 import { rightHandReaches } from "./right-hand";
-import { DEFAULT_CAP, UNDER_NEED_GATE } from "./router";
+import { DEFAULT_CAP, NAMED_FIRST, UNDER_NEED_GATE } from "./router";
 import { RELEASE_REASONS } from "./run-inbox";
 import { runState } from "./run-state";
 import { runClaims, runWaterfall } from "./run-timings";
@@ -956,6 +956,7 @@ const messageColumns = {
  */
 const ROUTING_MARKERS: ReadonlySet<string> = new Set([
   "follow-up",
+  NAMED_FIRST,
   "alone",
   "default",
   LEAD,
@@ -989,12 +990,13 @@ const routingColumns = {
   selectedAgentIds: routingDecisions.selectedAgentIds,
   reason: routingDecisions.reason,
   error: routingDecisions.error,
+  dropped: routingDecisions.dropped,
 };
 
 const selectRouting = (db: Database) => db.select(routingColumns).from(routingDecisions);
 type RoutingRow = Awaited<ReturnType<typeof selectRouting>>[number];
 
-function routingOf({ reason, error, candidates, strategy, ...decision }: RoutingRow) {
+function routingOf({ reason, error, candidates, strategy, dropped, ...decision }: RoutingRow) {
   return {
     ...decision,
     strategy: cutText(strategy, 100),
@@ -1002,6 +1004,7 @@ function routingOf({ reason, error, candidates, strategy, ...decision }: Routing
       uuidOf(c?.agentId) && typeof c.score === "number" ? [{ agentId: c.agentId, score: c.score }] : [],
     ),
     reasonCodes: routingMarkers(reason),
+    dropped: dropped ?? [],
     error: errorText(error, OPERATOR_JOB_ERROR_MAX),
   };
 }

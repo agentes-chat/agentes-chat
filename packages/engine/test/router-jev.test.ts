@@ -448,7 +448,7 @@ describe("who a message speaks to", () => {
     const decision = await decisionOf(m.id);
     expect(decision?.selectedAgentIds).toEqual([t.ada.id]);
     // Addressed: the follow-up marker, so the reply policy gives Ada no `pass`.
-    expect(decision?.reason).toStartWith("follow-up; jev: to @ada (0.86)");
+    expect(decision?.reason).toStartWith("follow-up; named first; jev: to @ada (0.86)");
     const runs = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, m.id));
     expect(runs.map((r) => r.agentId)).toEqual([t.ada.id]);
     expect((await loadReplyPolicy(f.db, f.org.id, runs[0]?.id ?? ""))?.mayPass).toBe(false);
