@@ -1,6 +1,6 @@
 {
-  "id": "f9c46009-3845-4756-ae2b-cacd73c7ce65",
-  "prevId": "fa76cd32-ee86-4f92-bb9d-135efb6ddb6a",
+  "id": "30338928-b212-4051-9a24-5b9ac841487f",
+  "prevId": "66a8115f-b048-474e-82eb-4145d005e4b1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -21851,6 +21851,12 @@
         "approve_always": {
           "name": "approve_always",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approve_always_off": {
+          "name": "approve_always_off",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
