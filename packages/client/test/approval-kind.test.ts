@@ -669,6 +669,7 @@ describe('"Sempre nesta rotina" on a routine\'s card', () => {
   test("a send counts: it is a routine's job, and the server already left out what never is", () => {
     expect(approveAlwaysOffered(card)).toBe(true);
     expect(approveAlwaysOffered({ ...card, canDecide: false })).toBe(false);
+    expect(approveAlwaysOffered({ ...card, tool: PLAN_ANSWER_TOOL })).toBe(false);
     expect(approveAlwaysOffered({ ...card, status: "approved" })).toBe(false);
     // Plain "Aprovar sempre" shows wherever the server offers it, on a send too.
     expect(approveAlwaysOffered({ ...card, approveAlways: { tool: "t", actions: [] } })).toBe(true);

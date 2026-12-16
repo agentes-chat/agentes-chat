@@ -147,10 +147,12 @@ export function sqlReadsTarget(action: string | undefined): string | null {
  * "Aprovar sempre" shows on the card: the server offers it on this request and the person may decide it. The server
  * says where (ADR 0173): on every request of an agent that asks only for what is risky, a merge, a deploy and a send
  * too. "Sempre nesta rotina" reaches a routine's own job: the server left merges, deploys, payments and deletions
- * out of that one.
+ * out of that one. Never on a plan ask: its own card says what "Always" there gives (the plan answers that person),
+ * which the generic hint ("without asking", undone on the agent's page) would misstate.
  */
-export const approveAlwaysOffered = (a: Pick<Approval, "status" | "canDecide" | "approveAlways">) =>
-  a.status === "pending" && a.canDecide && Boolean(a.approveAlways);
+export const approveAlwaysOffered = (
+  a: Pick<Approval, "status" | "canDecide" | "approveAlways"> & Partial<Pick<Approval, "tool">>,
+) => a.status === "pending" && a.canDecide && Boolean(a.approveAlways) && a.tool !== PLAN_ANSWER_TOOL;
 
 /**
  * Where an action prepared ahead (`runAt`, `schedule_action`) stands: waiting for a person (`asking`), approved and

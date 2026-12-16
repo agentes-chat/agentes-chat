@@ -539,21 +539,30 @@ async function refusalOf(
 
 /**
  * What would still turn this person down once the agent's audience took them: their `talk_to_agents` here (`talk`,
- * the channel's exceptions included) or its plan (`plan`). Null: its audience alone.
+ * the channel's exceptions included). Null: its audience alone. Its plan never does: the run its message starts asks
+ * the plan's owner (`insertPlanAsk`).
  */
 export async function refusalBesidesAudience(
   db: Executor,
   a: Pick<Agent, "orgId" | "id">,
   ask: { userId: string; channelId: string },
-): Promise<"talk" | "plan" | null> {
-  const why = await refusalOf(db, a, ask, true);
-  return why === "audience" ? null : why;
+): Promise<"talk" | null> {
+  return (await refusalOf(db, a, ask, true)) === "talk" ? "talk" : null;
 }
 
-/** `audienceSql` for one agent and person: who may start its runs, its plan's "Atender todos" included. */
-export async function reachesAgent(db: Executor, orgId: string, agentId: string, userId: string): Promise<boolean> {
+/**
+ * `audienceSql` for one agent and person: who may start its runs, its plan's "Atender todos" included unless `plan`
+ * is false (an agent the person addresses, as `insertMessageWithRuns` reads it).
+ */
+export async function reachesAgent(
+  db: Executor,
+  orgId: string,
+  agentId: string,
+  userId: string,
+  options: { plan?: boolean } = {},
+): Promise<boolean> {
   const [row] = await db
-    .select({ ok: audienceSql("agents", sql`${userId}::text`) })
+    .select({ ok: audienceSql("agents", sql`${userId}::text`, options) })
     .from(agents)
     .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
   return row?.ok === true;
