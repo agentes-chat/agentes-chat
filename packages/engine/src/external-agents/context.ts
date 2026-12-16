@@ -1,0 +1,249 @@
+import type { BlobStoreResolver } from "@agenteschat/adapters";
+import { and, type Database, desc, eq, isNull, lt, or, schema, sql } from "@agenteschat/db";
+import { NotFoundError } from "../errors";
+import { filesAdmissible, heldMessageSql } from "../personal-agents/admit";
+import { attachedFileSql } from "./context-files";
+import type { ExternalAgentPrincipal } from "./principal";
+import { externalAccessMode, externalContextSql, externalReadable, rememberExternalContext } from "./reach";
+import { activeT3Wake } from "./t3";
+import { toRead } from "./traffic";
+import { wakeById } from "./wakes";
+
+const { messages: m, channels, artifacts: a, artifactVersions: v } = schema;
+export const EXTERNAL_CONTEXT_TOOLS = [
+  "get_invocation_context",
+  "get_message",
+  "search_messages",
+  "get_channel_info",
+  "list_attachments",
+  "get_attachment",
+  "download_attachment",
+] as const;
+const missing = () => new NotFoundError("Conversation not found", "external_agent.channel");
+type Deps = { db: Database; blobs?: BlobStoreResolver };
+type Filters = {
+  wake_id: string;
+  conversation_id?: string;
+  message_id?: string;
+  before?: string;
+  limit?: number;
+  text?: string;
+  author_id?: string;
+  since?: string;
+  until?: string;
+  content_type?: string;
+  attachment_id?: string;
+  offset?: number;
+  length?: number;
+  version?: number;
+};
+
+export async function invocation(db: Database, p: ExternalAgentPrincipal, id: string) {
+  if (p.t3 && (await activeT3Wake(db, p)) !== id) throw missing();
+  const wake = await wakeById(db, id);
+  if (!wake || wake.agentId !== p.agentId || wake.orgId !== p.orgId) throw missing();
+  return wake.view;
+}
+
+export async function contextRead(
+  deps: Deps,
+  p: ExternalAgentPrincipal,
+  tool: (typeof EXTERNAL_CONTEXT_TOOLS)[number] | "read_thread" | "read_conversation",
+  q: Filters,
+) {
+  if (!p.scopes.includes("read")) throw missing();
+  const { db } = deps;
+  const wake = await invocation(db, p, q.wake_id);
+  const channel = q.conversation_id ?? (q.message_id || q.attachment_id ? undefined : wake.conversation_id);
+  const scope = and(
+    eq(m.orgId, p.orgId),
+    channel ? eq(m.channelId, channel) : undefined,
+    externalReadable(p.agentId),
+    externalContextSql(p.agentId, q.wake_id),
+    sql`not ${heldMessageSql(sql`${m}`)}`,
+  );
+  const filter = and(
+    scope,
+    q.author_id ? or(eq(m.authorUserId, q.author_id), sql`${m.authorAgentId}::text=${q.author_id}`) : undefined,
+    q.since ? sql`${m.createdAt}>=${q.since}::timestamptz` : undefined,
+    q.until ? sql`${m.createdAt}<${q.until}::timestamptz` : undefined,
+  );
+  const limit = q.limit ?? 30;
+  const remember = async (ids: string[], files: { id: string; version: number; messageId: string }[] = []) => {
+    await rememberExternalContext(
+      db,
+      p.agentId,
+      q.wake_id,
+      [...new Set([wake.message_id, ...ids])],
+      files.map(({ id, version, messageId }) => ({ id, version, messageId })),
+    );
+    if (p.t3 && (await activeT3Wake(db, p)) !== q.wake_id) throw missing();
+  };
+  const one = async (id: string) => {
+    const [row] = await db
+      .select()
+      .from(m)
+      .where(and(scope, eq(m.id, id)));
+    if (!row) throw missing();
+    return row;
+  };
+  if (tool === "get_invocation_context" || tool === "get_message") {
+    const row = await one(q.message_id ?? wake.message_id);
+    const [message] = await toRead(db, p, [row]);
+    await remember([row.id]);
+    if (tool === "get_message") return { message };
+    const access = await externalAccessMode(db, p.agentId, q.wake_id);
+    if (!access) throw missing();
+    const { untrusted_snippet: _, ...event } = wake;
+    return {
+      ...event,
+      message,
+      access,
+      delivery: p.t3 ? "bridge" : p.scopes.includes("write") ? "reply_to_message" : "read_only",
+    };
+  }
+  if (tool === "get_channel_info") {
+    const [info] = await db
+      .select({ id: channels.id, name: channels.name, kind: channels.kind, messageId: m.id })
+      .from(m)
+      .innerJoin(channels, and(eq(channels.orgId, m.orgId), eq(channels.id, m.channelId)))
+      .where(scope)
+      .limit(1);
+    if (!info) throw missing();
+    await remember([info.messageId]);
+    return {
+      conversation: { id: info.id, kind: info.kind, name: info.kind === "dm" ? null : info.name },
+    };
+  }
+  if (tool === "read_thread" || tool === "read_conversation" || tool === "search_messages") {
+    const target = tool === "read_thread" ? await one(q.message_id ?? wake.message_id) : null;
+    const rootId = target?.threadId ?? target?.id;
+    const rows = await db
+      .select()
+      .from(m)
+      .where(
+        and(
+          filter,
+          target && rootId
+            ? and(eq(m.channelId, target.channelId), eq(m.threadId, rootId))
+            : tool === "read_conversation"
+              ? isNull(m.threadId)
+              : undefined,
+          q.before ? lt(m.id, q.before) : undefined,
+          q.text ? sql`strpos(lower(${m.body}),lower(${q.text}))>0` : undefined,
+        ),
+      )
+      .orderBy(desc(m.id))
+      .limit(limit + 1);
+    const more = rows.length > limit;
+    const page = rows.slice(0, limit).reverse();
+    const list = await toRead(db, p, page);
+    const next_before = more ? page[0]?.id : null;
+    if (!target || !rootId) {
+      await remember(page.map((x) => x.id));
+      return { messages: list, next_before };
+    }
+    const [root] = await db
+      .select()
+      .from(m)
+      .where(and(scope, eq(m.channelId, target.channelId), eq(m.id, rootId)));
+    const [message, thread_root] = await toRead(db, p, root ? [target, root] : [target]);
+    await remember([target.id, ...(root ? [root.id] : []), ...page.map((x) => x.id)]);
+    return { message, thread_root: thread_root ?? null, replies: list, next_before };
+  }
+  // Only attached file versions in this exact conversation. A Drive link, newer revision or detached file grants nothing.
+  const files = async () =>
+    db
+      .select({
+        id: a.id,
+        name: v.fileName,
+        type: v.contentType,
+        size: v.size,
+        version: v.version,
+        key: v.blobKey,
+        storage: v.storageConfigId,
+        messageId: m.id,
+        channelId: m.channelId,
+        author: m.authorUserId,
+        created: m.createdAt,
+      })
+      .from(m)
+      .innerJoin(a, attachedFileSql(p.agentId))
+      .innerJoin(v, and(eq(v.orgId, m.orgId), eq(v.artifactId, a.id), eq(v.version, a.currentVersion)))
+      .where(
+        and(
+          filter,
+          q.attachment_id ? eq(a.id, q.attachment_id) : undefined,
+          q.message_id ? eq(m.id, q.message_id) : undefined,
+          q.content_type ? eq(v.contentType, q.content_type) : undefined,
+          q.version ? eq(v.version, q.version) : undefined,
+          q.before
+            ? sql`(${m.id},${a.id}) < (${q.before.split(":")[0]}::uuid,${q.before.split(":")[1]}::uuid)`
+            : undefined,
+        ),
+      )
+      .orderBy(desc(m.id), desc(a.id))
+      .limit(q.attachment_id ? 1 : limit + 1);
+  const rows = await files();
+  const admitted = await filesAdmissible(
+    db,
+    p.orgId,
+    null,
+    rows.map((x) => x.id),
+  );
+  const selected = rows.slice(0, limit).filter((x) => admitted.has(x.id));
+  const summary = (x: (typeof rows)[number]) => ({
+    attachment_id: x.id,
+    message_id: x.messageId,
+    conversation_id: x.channelId,
+    author_id: x.author,
+    created_at: x.created.toISOString(),
+    name: { untrusted_text: x.name ?? "file" },
+    content_type: x.type,
+    size: x.size,
+    version: x.version,
+  });
+  if (tool === "list_attachments") {
+    await remember(
+      selected.map((x) => x.messageId),
+      selected,
+    );
+    const last = rows[limit - 1];
+    return {
+      attachments: selected.map(summary),
+      next_before: rows.length > limit && last ? `${last.messageId}:${last.id}` : null,
+    };
+  }
+  const file = selected[0];
+  if (!file) throw missing();
+  if (tool === "get_attachment") {
+    await remember([file.messageId], [file]);
+    return { attachment: summary(file) };
+  }
+  const start = q.offset ?? 0,
+    end = Math.min(file.size, start + (q.length ?? 32768));
+  if (!deps.blobs || start > file.size) throw missing();
+  const store = await deps.blobs.forConfig(p.orgId, file.storage);
+  const bytes =
+    start === end
+      ? new Uint8Array()
+      : store.stream
+        ? await store.stream(file.key, { start, end: end - 1 }).then((s) => (s ? new Response(s).bytes() : null))
+        : (await store.get(file.key))?.body.subarray(start, end);
+  if (!bytes || bytes.length !== end - start) throw missing();
+  const [current] = await files();
+  if (
+    !current ||
+    current.key !== file.key ||
+    current.messageId !== file.messageId ||
+    !(await filesAdmissible(db, p.orgId, null, [file.id])).has(file.id)
+  )
+    throw missing();
+  await remember([file.messageId], [file]);
+  return {
+    attachment: summary(file),
+    offset: start,
+    next_offset: end < file.size ? end : null,
+    untrusted_base64: Buffer.from(bytes).toString("base64"),
+  };
+}

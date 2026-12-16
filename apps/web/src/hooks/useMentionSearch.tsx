@@ -99,7 +99,6 @@ export function useMentionSearch(members?: ChannelMember[], kind: "channel" | "d
             description: `@${a.handle}`,
             leading: <AgentAvatar agentId={a.id} size="sm" name={a.name} />,
             group: t("personalAgents.yours"),
-            note: sections && a.external && !inChannel("agent", a.id) ? t("agentHubWeb.mentionOnly") : undefined,
           }),
         );
       const isHeld = (handle: string) => dir.memberByHandle.has(handle) || dir.agentByHandle.has(handle);

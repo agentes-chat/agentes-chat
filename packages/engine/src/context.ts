@@ -820,6 +820,8 @@ export async function teammatesNowAgain(
 }
 
 export interface RunContext {
+  /** Narrow invocations must never resume a transcript from another request. */
+  isolatedInvocation?: boolean;
   system: ContextBlock[];
   messages: ModelMessage[];
   messageSources: string[];
@@ -941,7 +943,7 @@ export async function buildRunContext(
   // Independent lookups go out together (the database may be remote); org,
   // channel and members come from the per-process cache when enabled.
   const scope = and(eq(messages.orgId, run.orgId), eq(messages.channelId, run.channelId), isNull(messages.deletedAt));
-  const [org, channel, triggerRows, threadInfo, mode, teamMemory, notebook] = await Promise.all([
+  const [org, channel, triggerRows, rawThreadInfo, mode, teamMemory, notebook] = await Promise.all([
     getOrgCached(db, run.orgId),
     getChannelCached(db, run.orgId, run.channelId),
     options.trigger
@@ -973,6 +975,12 @@ export async function buildRunContext(
   });
   // A range from another channel counts only while everyone here can still see it (re-checked, cached); for a
   // personal agent, only while its reach for this run holds that channel too.
+  const restricted = personalScope?.window;
+  if (restricted && (restricted.trigger !== run.triggerMessageId || restricted.root !== run.threadRootId)) {
+    throw new Error("Personal invocation no longer authorized");
+  }
+  const onlyTrigger = restricted?.mode === "mention_only";
+  const threadInfo = restricted ? null : rawThreadInfo;
   const rawRange = threadInfo?.range ?? null;
   const range =
     rawRange && rawRange.channelId !== run.channelId
@@ -1019,7 +1027,9 @@ export async function buildRunContext(
   if (!org || !channel || !trigger) throw new Error("run context is incomplete (org, channel or trigger missing)");
   // Like the open tasks: not for a routine's own task, and not between agents (that run answers one agent).
   const handOffs =
-    options.routine || run.background || isAgentOnlyDm(channel) ? null : handOffsFrom(db, run).catch(() => null);
+    restricted || options.routine || run.background || isAgentOnlyDm(channel)
+      ? null
+      : handOffsFrom(db, run).catch(() => null);
   // Its code sessions everyone here also takes part in (ADR 0215 §19): like the open tasks, not for a routine's own
   // task nor background work, and not inside a session or between agents, where no person reads.
   const sessionsHere =
@@ -1039,7 +1049,7 @@ export async function buildRunContext(
   const rootIsTrigger = run.threadRootId === trigger.id;
   // Asked in the main timeline: the run answers there, not in a thread, unless its channel replies in threads (ADR 0214).
   const flat = rootIsTrigger && !run.replyInThread;
-  const heldElsewhere = run.background ? null : heldHere(db, run).catch(() => null);
+  const heldElsewhere = restricted || run.background ? null : heldHere(db, run).catch(() => null);
   const surface = surfaceOn();
   // Also a run that posts later by itself while the conversation is on the surface: its reply is read there too.
   const surfaceTurn =
@@ -1049,7 +1059,7 @@ export async function buildRunContext(
   // What it asked people for and still stands, so it can take back what it no longer needs (`withdraw_request`).
   // This conversation's only, and like the hand-offs not for a routine's task nor between agents.
   const openRequests =
-    options.toolsAvailable && !options.routine && !run.background && !isAgentOnlyDm(channel)
+    !restricted && options.toolsAvailable && !options.routine && !run.background && !isAgentOnlyDm(channel)
       ? openRequestsOf(db, run.orgId, agent.id, run.channelId).then(openRequestsBlock, () => null)
       : null;
   // What other agents already asked the person behind this message (ADR 0172), so it doesn't pile a question on
@@ -1068,13 +1078,13 @@ export async function buildRunContext(
     ? sql`${trigger.createdAt.toISOString()}::timestamptz`
     : sql`(select ${messages.createdAt} from ${messages} where ${messages.id} = ${run.threadRootId} and ${messages.orgId} = ${run.orgId})`;
   const [rootRows, thread, before] = await Promise.all([
-    rootIsTrigger || background
+    rootIsTrigger || background || onlyTrigger
       ? Promise.resolve([trigger])
       : db
           .select()
           .from(messages)
           .where(and(scope, eq(messages.id, run.threadRootId))),
-    background
+    background || onlyTrigger
       ? Promise.resolve([] as Message[])
       : db
           .select()
@@ -1084,7 +1094,7 @@ export async function buildRunContext(
           .limit(options.maxMessages),
     // A code session's conversation is its own thread, after the range it was opened from: nothing comes before the
     // main one, and one added beside it starts without the others' history (ADR 0215 §16).
-    background || (!range && channel.kind === "code")
+    restricted || background || (!range && channel.kind === "code")
       ? Promise.resolve([] as Message[])
       : range
         ? // The range instead of "the channel before the root": its messages still in the
@@ -1129,7 +1139,7 @@ export async function buildRunContext(
   // Other agents waiting (their plan, budget or computer) on what it answers, its thread's root included: it may let
   // them go once it handled it.
   const parkedHere =
-    options.routine || run.background || isAgentOnlyDm(channel)
+    restricted || options.routine || run.background || isAgentOnlyDm(channel)
       ? null
       : parkedOnBlock(db, run, trigger, root ?? null).catch(() => null);
   // The thread comes first; earlier channel messages (or the range) fill what's left.
@@ -1192,12 +1202,14 @@ export async function buildRunContext(
     db,
     run.orgId,
     run.id,
-    await quotedSourcesAsRun(db, run.orgId, run.id, read),
+    restricted
+      ? read.map((m) => ({ ...m, meta: { ...m.meta, replyTo: undefined, quotes: undefined } }))
+      : await quotedSourcesAsRun(db, run.orgId, run.id, read),
   );
 
   // What other agents handed it for the person of this DM happened elsewhere (the agents' DM, a task), never shown here.
   const handedHere =
-    channel.kind === "dm" && !agentsDm && !background && !options.routine && trigger.authorUserId
+    !restricted && channel.kind === "dm" && !agentsDm && !background && !options.routine && trigger.authorUserId
       ? handedForRead(db, run.orgId, agent.id, trigger.authorUserId, run.id).catch(() => null)
       : Promise.resolve(null);
   const extraMessageSources: string[] = [];
@@ -1285,8 +1297,10 @@ export async function buildRunContext(
     ? sql`and r.channel_id = any(${`{${personalScope.channels.join(",")}}`}::uuid[])
           and not ${confidentialThreadSql(sql`r.org_id`, sql`r.thread_root_id`)}`
     : sql``;
-  const loadedActions = rowsOf<ActionRow>(
-    await db.execute(sql`with here_readers as materialized ${everyReaderSql(sql`${run.orgId}::uuid`, sql`${run.channelId}::uuid`)},
+  const loadedActions = restricted
+    ? []
+    : rowsOf<ActionRow>(
+        await db.execute(sql`with here_readers as materialized ${everyReaderSql(sql`${run.orgId}::uuid`, sql`${run.channelId}::uuid`)},
       here_runs as materialized (
         (select r.id from agent_runs r
           where r.org_id = ${run.orgId}::uuid and r.channel_id = ${run.channelId}::uuid and r.id <> ${run.id}::uuid
@@ -1354,7 +1368,7 @@ export async function buildRunContext(
         left join code_sessions cs on cs.org_id = r.org_id and cs.channel_id = r.channel_id
         where ${cliWorkSql("s")} and coalesce((s.data->'cliTool'->>'ok')::boolean, true)
         order by s.created_at desc limit 15)`),
-  );
+      );
   // Each step is its run's words (ADR 0283 §13, fifteenth round, R1): a held run's reach only a reader it fits (a run
   // that keeps no audience, none), and a personal run that reads them from another conversation not everyone reads is
   // reached.
@@ -1955,6 +1969,7 @@ export async function buildRunContext(
 
   return {
     system,
+    ...(restricted ? { isolatedInvocation: true } : {}),
     messages: toTurns(history, agent.id, names, trigger.id, {
       origins,
       canAddAgents: channel.kind === "channel",

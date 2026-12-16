@@ -362,6 +362,27 @@ test("T3 Code starts with a personal agent and opens connection settings", async
   expect(choice("Para mim").getAttribute("aria-checked")).toBe("true");
   await act(async () => fireEvent.change(byId("t3-name"), { target: { value: "Sample" } }));
   await act(async () => fireEvent.change(byId("t3-handle"), { target: { value: "sample" } }));
+  await click(dialog().getByRole("button", { name: "Copiar prompt" }));
+  const guide = copied.pop() ?? "";
+  expect(guide).toContain("@sample");
+  expect(guide).toContain("https://chat.example.com/mcp");
+  expect(guide).toContain("get_identity");
+  expect(guide).toContain("get_invocation_context");
+  expect(guide).not.toContain("agx_");
   await click(dialog().getByRole("button", { name: "Adicionar" }));
   expect(byId("t3-url")).toBeTruthy();
+  await click(dialog().getByRole("button", { name: "Copiar prompt" }));
+  expect(copied.pop()).toBe(guide);
+  expect(dialog().getByText(/Not verified/)).toBeTruthy();
+  api.externalAgents.t3 = async () => ({
+    state: "connected",
+    identityVerifiedAt: "2026-10-04T11:00:00Z",
+    integration: "t3",
+  });
+  await click(dialog().getByRole("button", { name: "Atualizar estado" }));
+  expect(dialog().getByText(/Verified/)).toBeTruthy();
+  await click(dialog().getByRole("button", { name: "Copiar token" }));
+  expect(copied.pop()).toMatch(/^agx_/);
+  expect(dialog().queryByRole("button", { name: "Copiar token" })).toBeNull();
+  expect(document.body.textContent).not.toContain("agx_");
 });

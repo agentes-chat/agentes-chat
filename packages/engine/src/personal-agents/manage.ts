@@ -204,6 +204,7 @@ async function personalAgentRow(db: Executor, orgId: string, agentId: string) {
     .select({
       id: agents.id,
       name: agents.name,
+      external: agents.external,
       scope: agents.scope,
       ownerUserId: agents.ownerUserId,
       ownerRoleId: agents.ownerRoleId,
@@ -416,6 +417,7 @@ export async function setPersonalAgentReach(
   if (!ownsAgent(agent, actorId, membership.roleIds)) throw ownerOnlyRefusal();
   if (agent.archivedAt) throw new NotFoundError("Agent not found");
   const settings = parseReachSettings(input);
+  const stored = agent.external ? { ...settings, contextVersion: 1 } : settings;
   const listed = [
     ...(settings.channels.mode === "some" ? settings.channels.ids.map((id) => ({ id, dm: false })) : []),
     ...(settings.dms.mode === "some" ? settings.dms.ids.map((id) => ({ id, dm: true })) : []),
@@ -438,7 +440,7 @@ export async function setPersonalAgentReach(
   await db.transaction(async (tx) => {
     await tx
       .update(agents)
-      .set({ reach: settings, updatedAt: new Date() })
+      .set({ reach: stored, updatedAt: new Date() })
       .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)));
     await recordAudit(tx, {
       orgId,
@@ -459,11 +461,19 @@ export async function setPersonalAgentReach(
  * who sees its configuration, the modes and how many, never which conversations. Null for a workspace agent.
  */
 export function reachViewFor(
-  a: Pick<AgentRow, "scope" | "reach" | "ownerUserId" | "ownerRoleId">,
+  a: Pick<AgentRow, "scope" | "reach" | "ownerUserId" | "ownerRoleId" | "external">,
   viewerId: string,
   roleIds: readonly string[],
 ) {
   if (!isPersonalAgent(a)) return null;
   const settings = reachSettingsOf(a.reach);
+  // A pre-context external agent could not read another conversation. Do not silently activate
+  // old native-style lists when the owner changes just one side of this form.
+  if (a.external && !(a.reach && "contextVersion" in a.reach && a.reach.contextVersion === 1)) {
+    for (const key of ["channels", "dms"] as const) {
+      const mode = settings[key].mode;
+      if (mode === "some" || mode === "all") settings[key] = { mode: "mentioned" };
+    }
+  }
   return ownsAgent(a, viewerId, [...roleIds]) ? settings : reachSummary(settings);
 }

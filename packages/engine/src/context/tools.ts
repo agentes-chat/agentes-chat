@@ -865,7 +865,15 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         let place: { channelId: string; threadId: string | null } = { channelId: ctx.channelId, threadId: null };
         let pivot = around;
         let focus: string | null = null;
-        if (str(input.message)) {
+        if (personal?.window) {
+          const { root, trigger, mode } = personal.window;
+          if (!trigger || !root || str(input.channel)) return notFound;
+          const requested = str(input.message);
+          if (requested && messageIdOf(requested, ctx.orgId) !== trigger) return notFound;
+          if (str(input.thread_id) && (mode !== "current_thread" || str(input.thread_id) !== root)) return notFound;
+          place.threadId = root;
+          focus = trigger;
+        } else if (str(input.message)) {
           const id = messageIdOf(str(input.message), ctx.orgId);
           const [m] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
           if (!m) return notFound;
@@ -912,9 +920,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           eq(messages.channelId, place.channelId),
           isNull(messages.deletedAt),
           sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
-          place.threadId
-            ? or(eq(messages.id, place.threadId), eq(messages.threadId, place.threadId))
-            : isNull(messages.threadId),
+          personal?.window?.mode === "mention_only"
+            ? eq(messages.id, personal.window.trigger)
+            : place.threadId
+              ? or(eq(messages.id, place.threadId), eq(messages.threadId, place.threadId))
+              : isNull(messages.threadId),
         );
         const window = (where: SQL | undefined, order: "asc" | "desc", n: number) =>
           ctx.db

@@ -1,12 +1,14 @@
-import { type T3Action, type T3Settings, useApi } from "@agenteschat/client";
+import { type T3Action, type T3Settings, useApi, useExternalAgents } from "@agenteschat/client";
+import { conversationCopy } from "@agenteschat/client/lib/conversation-copy";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Locked, SkeletonList } from "@/ui";
+import { Button, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Locked, SkeletonList, useToast } from "@/ui";
 import { openPage } from "../../ai/parts";
-import { confirmAction } from "../../settings/parts";
+import { CommandBlock, confirmAction } from "../../settings/parts";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useMeId, useOrgId } from "../../shared/hooks";
+import { copyText } from "../../shared/parts";
 import { Field } from "./Fields";
 import { httpsAddress } from "./logic";
 
@@ -23,8 +25,45 @@ export function useT3Status(id: string, enabled = true) {
   });
 }
 
-export function T3Connection({ id, shared = false }: { id: string; shared?: boolean }) {
-  const { t } = useTranslation();
+export function T3Guide({ handle, url }: { handle: string; url: string }) {
+  const { t, i18n } = useTranslation(),
+    toast = useToast(),
+    copy = conversationCopy(i18n.language).t3;
+  return (
+    <>
+      <GroupedFooter>{copy.guide}</GroupedFooter>
+      <GroupedList>
+        <GroupedRow
+          icon="copy"
+          label={t("externalAgents.grokCopy")}
+          disabled={!/^[a-z0-9_-]+$/i.test(handle)}
+          onPress={() =>
+            void copyText(copy.prompt(handle, url), {
+              confirm: () => toast({ title: t("externalAgents.grokCopied") }),
+            }).then((ok) => {
+              if (!ok) toast({ title: t("common.unknownError") });
+            })
+          }
+        />
+      </GroupedList>
+    </>
+  );
+}
+export function ExistingT3({ id }: { id: string }) {
+  const status = useT3Status(id);
+  return status.data?.integration === "t3" ? <T3Connection id={id} /> : null;
+}
+export function T3Connection({
+  id,
+  shared = false,
+  initial,
+}: {
+  id: string;
+  shared?: boolean;
+  initial?: { value: string; at?: string | null };
+}) {
+  const { t, i18n } = useTranslation();
+  const copy = conversationCopy(i18n.language).t3;
   const api = useApi(),
     orgId = useOrgId();
   const status = useT3Status(id);
@@ -37,6 +76,38 @@ export function T3Connection({ id, shared = false }: { id: string; shared?: bool
     [error, setError] = useState(false),
     [accepted, setAccepted] = useState(false);
   const data = status.data;
+  const agents = useExternalAgents(orgId);
+  const item = agents.data?.externalAgents.find((x) => x.agent.id === id);
+  const [issued, setToken] = useState(initial);
+  const token = issued && (!item || (item.tokenHint && issued.at === item.tokenCreatedAt)) ? issued.value : undefined;
+  const change = async (revoke: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    setToken(undefined);
+    try {
+      if (revoke) await api.externalAgents.revokeToken(orgId, id);
+      else {
+        const result = await api.externalAgents.newToken(orgId, id);
+        setToken({ value: result.token, at: result.externalAgent.tokenCreatedAt });
+      }
+      await Promise.all([status.refetch({ throwOnError: true }), agents.refetch({ throwOnError: true })]);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const confirm = (revoke: boolean) =>
+    confirmAction({
+      title: t(revoke ? "externalAgents.confirm.revokeTitle" : "externalAgents.confirm.newTokenTitle", {
+        name: item?.agent.name ?? "",
+      }),
+      text: t(revoke ? "externalAgents.confirm.revokeText" : "externalAgents.confirm.newTokenText"),
+      action: t(revoke ? "externalAgents.revoke" : "externalAgents.newToken"),
+      cancel: t("common.cancel"),
+      onConfirm: () => void change(revoke),
+    });
   const act = async (input: T3Action) => {
     setBusy(true);
     setError(false);
@@ -53,7 +124,8 @@ export function T3Connection({ id, shared = false }: { id: string; shared?: bool
         }
         if (result.authorize && httpsAddress(result.authorize)) setAuthorize(result.authorize);
       }
-      await status.refetch({ throwOnError: true });
+      if (input.action === "disconnect") setToken(undefined);
+      await Promise.all([status.refetch({ throwOnError: true }), agents.refetch({ throwOnError: true })]);
     } catch {
       setError(true);
     } finally {
@@ -65,13 +137,33 @@ export function T3Connection({ id, shared = false }: { id: string; shared?: bool
   return (
     <Locked when={busy}>
       <GroupedHeader>{t("externalAgents.t3.name")}</GroupedHeader>
+      {agents.data && item && <T3Guide handle={item.agent.handle} url={agents.data.mcpUrl} />}
+      <GroupedList>
+        <GroupedRow label={copy.bridge} value={t("externalAgents.t3.status", { state: data.state })} />
+        {item && <GroupedRow label={copy.reverse} value={item.tokenHint ? copy.issued : copy.missing} />}
+        <GroupedRow
+          label={copy.identity}
+          value={item?.tokenHint && data.identityVerifiedAt ? copy.verified : copy.unverified}
+          onPress={() => void act({ action: "status" })}
+        />
+      </GroupedList>
+      {token && (
+        <>
+          <GroupedFooter>{copy.secure}</GroupedFooter>
+          <CommandBlock command={token} copiedTitle={t("apps.tokens.copied")} sensitive />
+          <GroupedList>
+            <GroupedRow label={t("apps.tokens.done")} onPress={() => setToken(undefined)} />
+          </GroupedList>
+        </>
+      )}
+      {item && !token && data.state !== "managed" && (
+        <GroupedList>
+          <GroupedRow label={t("externalAgents.newToken")} onPress={() => confirm(false)} />
+          {item.tokenHint && <GroupedRow label={t("externalAgents.revoke")} danger onPress={() => confirm(true)} />}
+        </GroupedList>
+      )}
       <GroupedFooter>
-        {[
-          t("externalAgents.t3.status", { state: data.state }),
-          data.environmentId,
-          data.threadId,
-          data.expires && new Date(data.expires).toLocaleString(),
-        ]
+        {[data.projectId, data.environmentId, data.threadId, data.expires && new Date(data.expires).toLocaleString()]
           .filter(Boolean)
           .join(" · ")}
       </GroupedFooter>
@@ -176,7 +268,7 @@ export function T3Connection({ id, shared = false }: { id: string; shared?: bool
             onPress={() =>
               confirmAction({
                 title: t("externalAgents.t3.confirm"),
-                text: t("externalAgents.t3.revoke"),
+                text: [t("externalAgents.t3.revoke"), copy.disconnect].join(" "),
                 action: t("externalAgents.t3.disconnect"),
                 cancel: t("common.cancel"),
                 onConfirm: () => void act({ action: "disconnect" }),
