@@ -1347,12 +1347,12 @@ mcp	external-agent.download_attachment	personal-safe	guard:externalContextSql	Re
 mcp	external-agent.finish_approval	personal-safe	guard:finishApproval	Only the claiming agent can record the result.
 mcp	external-agent.get_attachment	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_channel_info	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
-mcp	external-agent.get_identity	not-personal-reachable	source:4c661c4bca90	Returns the credential’s own agent identity, capabilities and last-posted time. T3 verifies its own token or the exact OAuth family selected by the bridge owner.
+mcp	external-agent.get_identity	not-personal-reachable	source:cce4b0805d1c	Returns the credential’s own agent identity, capabilities and last-posted time. T3 verifies its own token or the exact OAuth family selected by the bridge owner. Follow-up capability requires a verified personal binding with write scope.
 mcp	external-agent.get_invocation_context	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_message	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_request_access	personal-safe	guard:getRequestAccess	The source must be a readable human message with current membership and permissions.
 mcp	external-agent.list_attachments	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
-mcp	external-agent.list_channels	personal-safe	guard:externalChannels	assertExternalMayWork and externalChannels selects only the agent’s memberships
+mcp	external-agent.list_channels	personal-safe	guard:externalChannels	assertExternalMayWork and externalChannels require membership. Personal T3 lists only explicit standing reach and the owner DM after connection verification.
 mcp	external-agent.post_message	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 mcp	external-agent.read_conversation	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.
 mcp	external-agent.read_inbox	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.

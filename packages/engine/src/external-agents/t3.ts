@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, type Database, eq, gt, inArray, isNotNull, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gt, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { z } from "zod";
 import { audienceSql } from "../audience";
@@ -34,20 +34,13 @@ export async function recordT3Identity(db: Database, p: ExternalAgentPrincipal) 
   return !!verified;
 }
 
-export async function activeT3Access(db: Database, p: ExternalAgentPrincipal) {
-  if (!p.t3) return null;
-  const [active] = await db
-    .select({ binding: b, wake: schema.externalAgentWakes, hash: externalAgents.tokenHash })
+export async function verifiedT3Connection(db: Database, p: ExternalAgentPrincipal) {
+  if (!p.t3 || !p.scopes.includes("read")) return null;
+  const [row] = await db
+    .select({ binding: b, hash: externalAgents.tokenHash, agent: agents })
     .from(b)
-    .innerJoin(
-      schema.externalAgentWakes,
-      and(
-        eq(schema.externalAgentWakes.id, b.activeWake),
-        eq(schema.externalAgentWakes.agentId, b.agentId),
-        eq(schema.externalAgentWakes.orgId, b.orgId),
-      ),
-    )
     .innerJoin(externalAgents, eq(externalAgents.agentId, b.agentId))
+    .innerJoin(agents, and(eq(agents.id, b.agentId), eq(agents.orgId, b.orgId)))
     .where(
       and(
         eq(b.orgId, p.orgId),
@@ -56,15 +49,53 @@ export async function activeT3Access(db: Database, p: ExternalAgentPrincipal) {
         isNotNull(b.threadId),
         isNotNull(b.projectId),
         gt(b.expires, new Date()),
-        inArray(b.state, ["sending", "running", "uncertain", "waiting"]),
+        isNull(agents.archivedAt),
+        isNull(agents.deletedAt),
+        isNull(agents.adminHoldAt),
+        isNull(agents.operatorHoldAt),
         p.grantId ? undefined : isNotNull(externalAgents.identityVerifiedAt),
       ),
     );
-  if (!active || (!p.grantId && (!active.hash || p.principal !== tokenPrincipal(p.agentId, active.hash)))) return null;
-  const proof = await t3Proof(db, p, active.binding);
-  if (!proof) return null;
-  if (active.binding.state === "waiting" && !active.binding.remoteRun) return null;
-  return (await currentT3Source(db, active.binding, active.wake)) ? { id: active.wake.id, proof } : null;
+  if (!row || (!p.grantId && (!row.hash || p.principal !== tokenPrincipal(p.agentId, row.hash)))) return null;
+  const { binding, agent } = row;
+  const manager = await getMembership(db, binding.owner, p.orgId, { fresh: true });
+  if (
+    !manager ||
+    !managesExternalAgent(agent, binding.owner, manager) ||
+    (await standingRefusal(db, p.orgId, p.agentId, { fresh: true }))
+  )
+    return null;
+  const personal = agent.scope === "personal";
+  if (personal && (agent.ownerUserId !== binding.owner || !binding.allowedUsers.includes(binding.owner))) return null;
+  const proof = await t3Proof(db, p, binding);
+  return proof ? { binding, proof, personal } : null;
+}
+
+export async function activeT3Access(db: Database, p: ExternalAgentPrincipal, requested?: string) {
+  const connection = await verifiedT3Connection(db, p);
+  if (!connection) return null;
+  const { binding, proof, personal } = connection;
+  const id = requested ?? binding.activeWake;
+  if (!id) return null;
+  const w = schema.externalAgentWakes;
+  const [wake] = await db
+    .select()
+    .from(w)
+    .where(and(eq(w.id, id), eq(w.orgId, p.orgId), eq(w.agentId, p.agentId), isNull(w.cancelledAt)));
+  if (!wake) return null;
+  const active =
+    binding.activeWake === id &&
+    ["sending", "running", "uncertain", "waiting"].includes(binding.state) &&
+    (binding.state !== "waiting" || !!binding.remoteRun);
+  // Only requests actually dispatched to this personal binding may outlive the bridge turn.
+  const previous = wake.contextSources?.t3Access;
+  // Before generation markers, a recorded read pinned the reverse connection.
+  const retained = wake.contextSources?.t3Generation
+    ? wake.contextSources.t3Generation === binding.generation
+    : !!previous;
+  if (!active && (!requested || !personal || !retained)) return null;
+  if (previous && (previous.principal !== proof.principal || previous.link !== proof.link)) return null;
+  return (await currentT3Source(db, binding, wake, !active)) ? { id, proof, binding, wake, active } : null;
 }
 export async function activeT3Wake(db: Database, p: ExternalAgentPrincipal) {
   return (await activeT3Access(db, p))?.id ?? null;
@@ -73,7 +104,7 @@ export async function activeT3Wake(db: Database, p: ExternalAgentPrincipal) {
 const { t3Bindings: b, externalAgents, agents, channelMembers: members, messages } = schema;
 export type Binding = typeof b.$inferSelect;
 type Wake = typeof schema.externalAgentWakes.$inferSelect;
-export async function currentT3Source(db: Database, r: Binding, wake: Wake) {
+export async function currentT3Source(db: Database, r: Binding, wake: Wake, followUp = false) {
   const { orgId, agentId, owner } = r;
   const view = (await wakeById(db, wake.id))?.view;
   const user = view?.author.id;
@@ -92,7 +123,7 @@ export async function currentT3Source(db: Database, r: Binding, wake: Wake) {
     .from(agents)
     .innerJoin(schema.organizations, eq(schema.organizations.id, agents.orgId))
     .innerJoin(schema.externalAgents, eq(schema.externalAgents.agentId, agents.id))
-    .innerJoin(b, and(bindingWhere(r), eq(b.agentId, agents.id), eq(b.activeWake, wake.id)))
+    .innerJoin(b, and(bindingWhere(r), eq(b.agentId, agents.id), followUp ? undefined : eq(b.activeWake, wake.id)))
     .innerJoin(
       messages,
       and(

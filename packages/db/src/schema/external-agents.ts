@@ -145,6 +145,7 @@ export const externalAgentWakes = pgTable(
     requesterUserId: text(),
     /** References only, never content. Recheck the same placement, version and permissions at delivery. */
     contextSources: jsonb().$type<{
+      t3Generation?: string;
       t3Access?: { principal: string; tokenId: string | null; link: string | null };
       messages: { id: string; channelId: string; threadId: string | null; editedAt: string | null }[];
       files: { id: string; version: number; messageId: string }[];

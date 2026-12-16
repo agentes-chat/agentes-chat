@@ -246,13 +246,13 @@ export async function rememberExternalContext(
       .for("update");
     if (!wake) throw new ForbiddenError();
     const seen = await verifySources(tx, agentId, wakeId, ids, files);
-    const prior = wake.sources ?? { messages: [], files: [] };
+    const prior: Sources = wake.sources ?? { messages: [], files: [] };
     const oldAccess = prior.t3Access;
     if (
       oldAccess &&
       (oldAccess.link !== t3Access?.link ||
         oldAccess.principal !== t3Access?.principal ||
-        oldAccess.tokenId !== t3Access?.tokenId)
+        (oldAccess.tokenId !== t3Access?.tokenId && !oldAccess.link))
     )
       throw new ForbiddenError();
     const byId = new Map(prior.messages.map((m) => [m.id, m]));
@@ -266,7 +266,14 @@ export async function rememberExternalContext(
       byFile.set(`${messageId}:${id}:${version}`, { messageId, id, version });
     await tx
       .update(w)
-      .set({ contextSources: { t3Access, messages: [...byId.values()], files: [...byFile.values()] } })
+      .set({
+        contextSources: {
+          t3Generation: prior.t3Generation,
+          t3Access,
+          messages: [...byId.values()],
+          files: [...byFile.values()],
+        },
+      })
       .where(sql`${w.id}=${wakeId}`);
   });
 }

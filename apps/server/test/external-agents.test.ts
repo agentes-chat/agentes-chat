@@ -324,6 +324,69 @@ describe("wakes", () => {
 });
 
 describe("/mcp as the agent", () => {
+  test("T3 delegates read a prior file and report in the right thread while another turn runs", async () => {
+    const { b, orgId, channelId, post } = await setup();
+    const owner = ((await (await b("/api/app/me")).json()) as { user: { id: string } }).user.id;
+    const made = (await (
+      await b(`/api/app/organizations/${orgId}/external-agents`, {
+        json: { name: "Reader", handle: "reader", scope: "personal" },
+      })
+    ).json()) as Made;
+    const agentId = made.externalAgent.agent.id;
+    await t.db
+      .update(schema.agents)
+      .set({ reach: { channels: { mode: "current_thread" }, dms: { mode: "mentioned" } } })
+      .where(eq(schema.agents.id, agentId));
+    const file = await createFileArtifact(t.engine.artifacts, { type: "person", userId: owner }, orgId, {
+      channelId,
+      title: "sample.csv",
+      name: "sample.csv",
+      bytes: new TextEncoder().encode("a,b\n1,2\n"),
+      contentType: "text/csv",
+    });
+    const root = (await (
+      await b(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+        json: { body: "Source", attachments: [file.id] },
+      })
+    ).json()) as { id: string };
+    const ask = await post("@reader read this", root.id);
+    const other = await post("@reader different task");
+    await t.drain();
+    const w = schema.externalAgentWakes;
+    const [first] = await t.db.select().from(w).where(eq(w.messageId, ask.id));
+    const [second] = await t.db.select().from(w).where(eq(w.messageId, other.id));
+    if (!first || !second) throw new Error("Missing requests");
+    await t.db
+      .insert(schema.t3Bindings)
+      .values({
+        orgId,
+        agentId,
+        owner,
+        origin: "https://t3.example.com",
+        projectId: "project",
+        threadId: "target",
+        allowedUsers: [owner],
+        state: "running",
+        activeWake: first.id,
+        expires: new Date(Date.now() + 60000),
+        credential: { ciphertext: "fixture", wrappedDataKey: "fixture", kekId: "fixture" },
+      });
+    const invoke = (name: string, args: Record<string, unknown> = {}) => call(made.token, name, args);
+    expect((await invoke("get_identity")).data.capabilities.follow_up_replies).toBe(true);
+    const ref = { request_message_id: ask.id };
+    expect((await invoke("get_invocation_context", ref)).data.message.id).toBe(ask.id);
+    await t.db.update(schema.t3Bindings).set({ activeWake: second.id }).where(eq(schema.t3Bindings.agentId, agentId));
+    expect((await invoke("read_thread", { ...ref, message_id: ask.id })).data.thread_root.id).toBe(root.id);
+    expect((await invoke("get_message", { ...ref, message_id: other.id })).isError).toBe(true);
+    const download = { ...ref, message_id: root.id, attachment_id: file.id, version: 1 };
+    expect((await invoke("download_attachment", download)).data.next_offset).toBeNull();
+    const report = { message_id: ask.id, text: "Report", idempotency_key: "final" };
+    expect((await invoke("reply_to_message", report)).data.message.thread_root_id).toBe(root.id);
+    expect((await invoke("reply_to_message", report)).data.duplicate).toBe(true);
+    await t.db.update(schema.artifacts).set({ agentBase: "none" }).where(eq(schema.artifacts.id, file.id));
+    expect((await invoke("download_attachment", download)).isError).toBe(true);
+    expect((await invoke("reply_to_message", { ...report, idempotency_key: "late" })).isError).toBe(true);
+  }, 30000);
   test("personal context follows the invoked thread and only its own mention's attachment when narrowed", async () => {
     const { b, orgId, channelId, post, devId } = await setup();
     // Keep the two pagination fixtures adjacent. The seeded Dev can otherwise reply during drain().
@@ -1350,7 +1413,8 @@ test("T3 reverse MCP is separate from OAuth, verified through get_identity and r
   const tools = await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" });
   const body = await tools.text();
   expect(body).toContain("get_invocation_context");
-  for (const name of ["reply_to_message", "post_message", "read_inbox"]) expect(body).not.toContain(`"name":"${name}"`);
+  expect(body).toContain('"name":"reply_to_message"');
+  for (const name of ["post_message", "read_inbox"]) expect(body).not.toContain(`"name":"${name}"`);
   const rotated = await b(`${endpoint}/token`, { json: {} });
   expect(rotated.status).toBe(200);
   expect(rotated.headers.get("cache-control")).toContain("no-store");
