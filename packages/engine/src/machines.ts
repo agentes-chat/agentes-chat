@@ -482,6 +482,34 @@ export async function machineOwnerTimezone(db: Database, row: Pick<MachineRow, "
   return m?.timezone ?? null;
 }
 
+/**
+ * The zone the workspace's own computer keeps its clock in, so its browser and apps show the people's time: the
+ * workspace's, else its first owner's; null: neither. UTC, the workspace setting's default, counts as none.
+ */
+export async function workspaceZone(db: Database, orgId: string): Promise<string | null> {
+  const settings = schema.organizationSettings;
+  const [own] = await db.select({ zone: settings.timezone }).from(settings).where(eq(settings.orgId, orgId));
+  if (own && own.zone !== "UTC") return own.zone;
+  const [owner] = await db
+    .select({ zone: organizationMembers.timezone })
+    .from(organizationMembers)
+    .where(
+      and(
+        eq(organizationMembers.orgId, orgId),
+        eq(organizationMembers.role, "owner"),
+        isNotNull(organizationMembers.timezone),
+      ),
+    )
+    .orderBy(organizationMembers.createdAt)
+    .limit(1);
+  return owner?.zone ?? null;
+}
+
+/** The workspace's zone changed: the replica holding its own computer's socket sends it the new one (`zone`). */
+export async function publishWorkspaceZoneChanged(pubsub: PubSub | undefined, orgId: string) {
+  await pubsub?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.zone", orgId }).catch(() => undefined);
+}
+
 /** Throws `MachinePausedError` when the owner paused this machine. */
 export async function assertNotPaused(db: Database, row: MachineRow, now = new Date()) {
   const pause = machinePause(row, now);

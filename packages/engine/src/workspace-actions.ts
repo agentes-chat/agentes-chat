@@ -69,6 +69,7 @@ import {
   str,
 } from "./lodi-actions/shared";
 import { WORKSPACE_ADMIN_ACTIONS } from "./lodi-actions/workspace";
+import { publishWorkspaceZoneChanged } from "./machines";
 import type { MailDeps } from "./mail/accounts";
 import { isEmailAddress } from "./mail/text";
 import { getOrgSettings, updateChannel, updateOrgSettings } from "./management";
@@ -1965,6 +1966,7 @@ const updateWorkspaceAction: WorkspaceAction = {
     };
     const fields = WORKSPACE_FIELDS.filter((f) => f in patch);
     const updated = await updateOrgSettings(deps.db, actorId, orgId, patch);
+    if ("timezone" in patch) await publishWorkspaceZoneChanged(deps.pubsub, orgId);
     const pick = (o: Record<string, unknown>) => Object.fromEntries(fields.map((f) => [f, o[f]]));
     const before = pick(now as unknown as Record<string, unknown>);
     const after = pick(updated as unknown as Record<string, unknown>);
@@ -1981,6 +1983,7 @@ const updateWorkspaceAction: WorkspaceAction = {
     const now = (await getOrgSettings(deps.db, actorId, a.orgId)) as unknown as Record<string, unknown>;
     if (!same(Object.fromEntries(Object.keys(from).map((f) => [f, now[f]])), from)) throw changedSince();
     await updateOrgSettings(deps.db, actorId, a.orgId, to);
+    if ("timezone" in to) await publishWorkspaceZoneChanged(deps.pubsub, a.orgId);
     return undefined;
   },
 };

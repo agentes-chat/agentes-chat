@@ -44,6 +44,7 @@ import {
   NotFoundError,
   offlineCause,
   postPersonMessage,
+  publishWorkspaceZoneChanged,
   receiveMachineUpload,
   reconnectEnds,
   registerPushDevice,
@@ -66,6 +67,8 @@ import {
   shownReconnecting,
   TASK_OFFLINE_GRACE_MS,
   type ToolContext,
+  updateOrgSettings,
+  workspaceZone,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
@@ -2819,4 +2822,34 @@ test("a runner older than protocol 85 gets the co-author line in the only capita
   await until(() => runner.sent.some((s) => s.type === "request"));
   const turn = (runner.sent.find((s) => s.type === "request") as Request | undefined)?.agent;
   expect(turn).toMatchObject({ coAuthors: ["Co-authored-by: Dev <noreply@agentes.chat>"] });
+});
+
+test("the workspace's own computer hears the workspace's zone, else its first owner's, and again when it changes", async () => {
+  f = await setup({ machines: true });
+  const hub = f.machineHub as MachineHub;
+  const paired = await pair();
+  const owner = and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, f.owner.id));
+  await f.db.update(schema.organizationMembers).set({ timezone: null }).where(owner);
+  // UTC, the workspace setting's default, counts as none.
+  await updateOrgSettings(f.db, f.owner.id, f.org.id, { timezone: "UTC" });
+  expect(await workspaceZone(f.db, f.org.id)).toBeNull();
+  await f.db.update(schema.organizationMembers).set({ timezone: "Europe/Lisbon" }).where(owner);
+  expect(await workspaceZone(f.db, f.org.id)).toBe("Europe/Lisbon");
+  await updateOrgSettings(f.db, f.owner.id, f.org.id, { timezone: "America/Sao_Paulo" });
+  expect(await workspaceZone(f.db, f.org.id)).toBe("America/Sao_Paulo");
+
+  // A person's own computer keeps its own clock: no zone.
+  const personal = fakeRunner(hub);
+  await personal.hello(paired.token);
+  expect(personal.sent.find((frame) => frame.type === "welcome")).not.toHaveProperty("timeZone");
+  await personal.disconnect();
+
+  await f.db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, paired.machineId));
+  const runner = fakeRunner(hub);
+  await runner.hello(paired.token);
+  expect(runner.sent.find((frame) => frame.type === "welcome")).toMatchObject({ timeZone: "America/Sao_Paulo" });
+  await updateOrgSettings(f.db, f.owner.id, f.org.id, { timezone: "Asia/Tokyo" });
+  await publishWorkspaceZoneChanged(f.pubsub, f.org.id);
+  await until(() => runner.sent.some((frame) => frame.type === "zone"));
+  expect(runner.sent.filter((frame) => frame.type === "zone")).toEqual([{ type: "zone", timeZone: "Asia/Tokyo" }]);
 });

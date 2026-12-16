@@ -120,6 +120,7 @@ import {
   shownStandby,
   usesOnlyLent,
   withTaskLimit,
+  workspaceZone,
 } from "./machines";
 import { DISK_LAST_USE, diskWarnLevel, notifyComputerDiskFull, notifyComputerNoChrome } from "./notification-producers";
 import { resolveNotifications } from "./notifications";
@@ -1023,11 +1024,13 @@ export function createMachineHub(deps: MachineHubDeps) {
         : [];
     conn.lastSeenWrite = Date.now();
     conn.lastPong = Date.now();
+    const zone = machine.kind === "managed" ? workspaceZone(db, machine.orgId).catch(() => null) : null;
     // The workspace's (or this computer's own) proxy for its agents (ADR 0262): before a lent internet.
     const proxy =
       frame.protocol >= CUSTOM_PROXY_PROTOCOL && deps.keyWrappers
         ? await proxyForMachine({ db, keyWrappers: deps.keyWrappers }, machine).catch(() => null)
         : null;
+    const timeZone = await zone;
     send(conn, {
       type: "welcome",
       machineId: machine.id,
@@ -1040,6 +1043,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       ...(proxies ? { egressProxy: true } : {}),
       ...((await egressOnly) ? { egressOnly: true } : {}),
       ...(proxy ? { proxy } : {}),
+      ...(timeZone ? { timeZone } : {}),
     });
     if (lendOff) {
       await resolveNotifications({ db, pubsub }, machine.orgId, { groupKey: internetSharedGroup(machine.id) }).catch(
@@ -1783,6 +1787,18 @@ export function createMachineHub(deps: MachineHubDeps) {
               .then((refs) => removeAccounts(conn, refs))
               .catch(() => undefined),
         );
+        return;
+      }
+      if (event.type === "machine.zone" && typeof event.orgId === "string") {
+        for (const conn of local.values()) {
+          if (conn.orgId !== event.orgId || conn.kind !== "managed") continue;
+          queueMicrotask(
+            () =>
+              void workspaceZone(db, event.orgId as string)
+                .then((timeZone) => timeZone && send(conn, { type: "zone", timeZone }))
+                .catch(() => undefined),
+          );
+        }
         return;
       }
       if (event.type === "machine.agents" && typeof event.orgId === "string") {

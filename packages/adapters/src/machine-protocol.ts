@@ -4627,6 +4627,11 @@ export type ServerFrame =
       /** `EGRESS_ONLY_PROTOCOL`, a borrowing computer: its workspace uses only the lending computer's internet. */
       egressOnly?: boolean;
       /**
+       * The workspace's own computer: the zone its clock keeps (`workspaceZone`), again in `zone` when it changes. The
+       * runner stores it as `RunnerConfig.timeZone`, where the Cloud's guard reads it. An older runner ignores both.
+       */
+      timeZone?: string;
+      /**
        * The server runs each `mcp.call` once per `callId` and answers a copy with the first answer: a call cut by
        * a reconnect may be sent again. Absent (older servers): sent again it would run twice.
        */
@@ -4637,6 +4642,8 @@ export type ServerFrame =
   | { type: "ping"; at: number }
   /** The server stored this task's `task.done`: the runner stops re-sending it. */
   | { type: "task.ack"; taskId: string }
+  /** The workspace's zone changed (`welcome.timeZone`). */
+  | { type: "zone"; timeZone: string }
   /** Protocol 5: the answer to an `mcp.call` (the text the executor's tool call returns). */
   | {
       type: "mcp.result";
@@ -5695,6 +5702,7 @@ const SERVER_FRAME_TYPES = [
   "agents",
   "browser.handoff",
   "clis.pins",
+  "zone",
 ];
 
 /** Parses a server frame (runner side); null when it isn't one. */
@@ -5717,6 +5725,7 @@ export function parseServerFrame(raw: string): ServerFrame | null {
   if (f.type === "mcp.tools" && f.ok === true && !Array.isArray(f.tools)) return null;
   if (f.type === "agents" && !Array.isArray(f.agents)) return null;
   if (f.type === "clis.pins" && !isObject(f.pins)) return null;
+  if (f.type === "zone" && !isString(f.timeZone)) return null;
   if (f.type === "browser.handoff" && (!isString(f.agentId) || (f.handoff !== null && !isObject(f.handoff)))) {
     return null;
   }

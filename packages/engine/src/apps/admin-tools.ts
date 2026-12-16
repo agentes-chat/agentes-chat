@@ -21,6 +21,7 @@ import {
   suggestPerson,
   turnOffInviteLink,
 } from "../invite-requests";
+import { publishWorkspaceZoneChanged } from "../machines";
 import { getOrgSettings, orgSettingsFor, updateOrgSettings } from "../management";
 import { AGENT_MEDIA_LEVELS, GIF_RATINGS } from "../media";
 import {
@@ -369,6 +370,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                   : {}),
               });
               if (input.mode !== undefined) await publishWorkspaceMode(deps.pubsub, p.orgId, saved.mode);
+              if (input.timezone !== undefined) await publishWorkspaceZoneChanged(deps.pubsub, p.orgId);
               return data(orgSettingsFor(saved, await canViewCost(deps.db, p.userId, p.orgId), true));
             }
             case "organization":

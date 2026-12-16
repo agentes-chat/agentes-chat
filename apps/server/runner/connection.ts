@@ -149,7 +149,11 @@ export interface ConnectionOptions {
     proxy: string | null;
     /** `EGRESS_ONLY_PROTOCOL`: its workspace uses only the lending computer's internet. */
     egressOnly: boolean;
+    /** The workspace's own computer: the zone its clock keeps; null: none said. */
+    timeZone: string | null;
   }) => void;
+  /** The workspace's zone changed (`zone`). */
+  onZone?: (timeZone: unknown) => void;
   /** Protocol 9: the server's `agents` frame (the agents that use this machine). */
   onAgents?: (agents: unknown, deleted: unknown) => void;
   /** Protocol 12: a person's turn in an agent's browser started, changed or ended (`browser.handoff`). */
@@ -401,6 +405,7 @@ export class RunnerConnection {
               egressProxy: frame.egressProxy === true,
               proxy: typeof frame.proxy === "string" ? frame.proxy : null,
               egressOnly: frame.egressOnly === true,
+              timeZone: typeof frame.timeZone === "string" ? frame.timeZone : null,
             });
             // First: a supervisor passes what this server does with a repeated call on to its workers' welcome.
             opts.mcp?.attach(send, { mcpOnce: frame.mcpOnce === true });
@@ -415,6 +420,9 @@ export class RunnerConnection {
             return;
           case "clis.pins":
             opts.onPins?.(frame.pins);
+            return;
+          case "zone":
+            opts.onZone?.(frame.timeZone);
             return;
           case "mcp.result":
             opts.mcp?.result(frame);

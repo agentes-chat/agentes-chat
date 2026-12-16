@@ -14,6 +14,7 @@ import path from "node:path";
 import { SYSTEM_RUNNER_HOME } from "@agenteschat/adapters/command-policy";
 import { parseAccess, type RunnerAccess, type RunnerPause } from "@agenteschat/adapters/machine-protocol";
 import { validateNetworkMark } from "./network-mark";
+import { turnZoneEnv } from "./turn-zone";
 
 /**
  * Claude's own login for all agents of a system-mode computer, on when present, with whatever Claude CLI is
@@ -91,6 +92,11 @@ export interface RunnerConfig {
    * takes it at its first launch after the computer starts, so a change reaches it at the next boot.
    */
   agentTmpOnDisk?: true;
+  /**
+   * The workspace's zone, on its own computer (`welcome.timeZone`): the Cloud's guard reads it here and sets the
+   * computer's clock to it, so the browser and apps on it show the people's time.
+   */
+  timeZone?: string;
   /**
    * After "leave" (unpair): the token `machineId` had, never used to connect,
    * only sent as proof when pairing again with the same server reconnects
@@ -280,6 +286,7 @@ export function normalizeStored(raw: Record<string, unknown>): StoredConfig {
     ...(claudeSharedLogin ? { claudeSharedLogin } : {}),
     ...(services.length ? { services } : {}),
     ...(raw.agentTmpOnDisk === true ? { agentTmpOnDisk: true as const } : {}),
+    ...(turnZoneEnv(raw.timeZone).TZ ? { timeZone: raw.timeZone as string } : {}),
     ...(text(raw.previousToken, 4000) ? { previousToken: text(raw.previousToken, 4000) } : {}),
   };
 }

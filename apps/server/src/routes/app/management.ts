@@ -56,6 +56,7 @@ import {
   pickerEndpoint,
   pickerModels,
   publishWorkspaceMode,
+  publishWorkspaceZoneChanged,
   queueInvitationEmail,
   requirePermission,
   resendInvitation,
@@ -768,6 +769,7 @@ export function managementRoutes(deps: AppDeps) {
       });
       // Every member's apps reshape at once (ADR 0159): the mode is in `GET /me`, which they read again.
       if (input.mode !== undefined) await publishWorkspaceMode(adapters.pubsub, orgId, settings.mode);
+      if (input.timezone !== undefined) await publishWorkspaceZoneChanged(adapters.pubsub, orgId);
       const seesCost = await canViewCost(db, actor, orgId);
       // Only who configures the workspace gets here (`updateOrgSettings`).
       return c.json({ ...orgSettingsFor(settings, seesCost, true), ...(await mediaAvailable(orgId)) }, 200);
