@@ -41,6 +41,7 @@ import {
   missionCardRef,
   missionPlanOf,
   narrowDrawn,
+  outgoingTimePlacement,
   PHRASE_FADE_MS,
   type PhraseTurn,
   parseBlocks,
@@ -188,7 +189,10 @@ describe("timeline", () => {
     const row = await source("features/chat/MessageRow.tsx");
     expect(row).toContain("MY_BUBBLE_CORNERS,");
     expect(row).toContain("THEIR_BUBBLE_CORNERS,");
-    expect(row).toContain('(run === "end" || run === "solo")');
+    for (const grouped of [true, false]) {
+      expect(outgoingTimePlacement(undefined, runPosition(grouped, true), false)).toBeNull();
+      expect(outgoingTimePlacement(undefined, runPosition(grouped, false), false)).toBe("footer");
+    }
   });
 
   test("reading marks read up to the message posted last, wherever its place, and counts a reply placed above as new", async () => {
