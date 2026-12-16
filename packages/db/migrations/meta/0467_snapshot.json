@@ -1,5 +1,5 @@
 {
-  "id": "93a876e3-38f4-4cba-bde0-1ab16e58f61b",
+  "id": "ec8d9d60-8811-406a-98e6-7c9564ae8057",
   "prevId": "30338928-b212-4051-9a24-5b9ac841487f",
   "version": "7",
   "dialect": "postgresql",
@@ -34732,6 +34732,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
+        },
+        "widget_fingerprint": {
+          "name": "widget_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",

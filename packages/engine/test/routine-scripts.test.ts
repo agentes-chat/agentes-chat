@@ -250,9 +250,10 @@ test("once a firing's work is done its agent is asked, in a turn of its own, whe
   expect(followed).toContain("kept as its trial leaves it");
   expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeInstanceOf(Date);
 
-  // A no stands for two weeks: the firings meanwhile ask nothing.
+  // A no stands for two weeks: the firings meanwhile ask nothing, and list nothing they didn't before scripts.
   await s.fire();
   expect(routineCalls()).toHaveLength(3);
+  expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
   await f.db.update(schema.routines).set({ scriptAskedAt: new Date(Date.now() - 15 * DAY) });
   await s.fire();
   expect(routineCalls()).toHaveLength(5);
@@ -267,6 +268,18 @@ test("once a firing's work is done its agent is asked, in a turn of its own, whe
   expect(lastRead()).toContain("Trial: It would have posted:");
   expect(await s.script()).toMatchObject({ status: "shadow", sourceRunId: wrote.agentRunId });
   expect(await messagesIn(f, f.general.id)).toEqual([]);
+});
+
+test("a routine that fires less than five times a week is never offered a script", async () => {
+  const s = await scripted({ trigger: { type: "schedule", phrase: "toda segunda às 9h" } });
+  for (let i = 0; i < 2; i++) {
+    const run = await s.fire();
+    expect(run).toMatchObject({ status: "silent", summary: "Nada novo." });
+  }
+  // One turn each, the tools they always had: no question, no script tool.
+  expect(routineCalls()).toHaveLength(2);
+  expect(routineCalls().every((c) => !c.request.tools?.some((t) => t.name === PROPOSE_SCRIPT_TOOL))).toBe(true);
+  expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeNull();
 });
 
 test("the question's turn failing still ends the firing well, with its record", async () => {

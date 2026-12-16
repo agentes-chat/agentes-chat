@@ -8,6 +8,7 @@ import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../too
 import { handedOver, scriptableBrief, scriptableRoutine, scriptHost } from "./run";
 import { checkScript, runScript, SCRIPT_LIMITS, ScriptError, type ScriptRun } from "./sandbox";
 import {
+  askable,
   latestScript,
   liveScript,
   PROMOTE_AFTER,
@@ -16,14 +17,16 @@ import {
   saveScript,
   sentBackLately,
 } from "./store";
+import { firingWidget, ownUpdate, type ScriptWidget, shownBefore, widgetData, widgetDataDiff } from "./widget";
 
 /**
  * `propose_routine_script` (ADR 0317 §3): a routine's agent writes the routine's work as a script from one of its own
  * firings. The script runs at once as a trial, its reads real and its message held back; one that works is saved in
- * shadow with the trial's state as its start. Three tries a run.
+ * shadow with the trial's state as its start. A widget's (its addendum) is tried against the agent's own update of
+ * that firing: its data must be the same. Three tries a run.
  */
 
-const { routines, agentRunSteps } = schema;
+const { routines, agentRuns, agentRunSteps } = schema;
 
 export const PROPOSE_SCRIPT_TOOL = "propose_routine_script";
 export const TRIES_PER_RUN = 3;
@@ -59,12 +62,18 @@ export function namedTools(code: string): string[] {
 
 interface ScriptRoutine {
   brief: RoutineBrief;
+  routine: typeof routines.$inferSelect;
   routineId: string;
   /** Its live script, if any. */
   live: RoutineScriptRow | null;
+  /** A widget's routine: its widget. */
+  widget: ScriptWidget | null;
 }
 
-/** The routine a run may write a script for: a scheduled routine's own firing (scheduled or run by hand). */
+/**
+ * The routine a run may write a script for: a scheduled routine's own firing (scheduled or run by hand; a widget's on
+ * its schedule only).
+ */
 async function routineOfScript(ctx: ToolContext): Promise<ScriptRoutine | null> {
   if (!ctx.background || !ctx.runId || ctx.confidential) return null;
   const brief = await routineBriefOfRun(ctx.db, { orgId: ctx.orgId, triggerMessageId: ctx.triggerMessageId });
@@ -74,7 +83,9 @@ async function routineOfScript(ctx: ToolContext): Promise<ScriptRoutine | null> 
     .from(routines)
     .where(and(eq(routines.orgId, ctx.orgId), eq(routines.id, brief.routineId)));
   if (!routine || !scriptableRoutine(routine, ctx.agentId)) return null;
-  return { brief, routineId: routine.id, live: await liveScript(ctx.db, ctx.orgId, routine.id) };
+  const widget = await firingWidget(ctx.db, ctx.orgId, routine, brief);
+  if (widget === false) return null;
+  return { brief, routine, routineId: routine.id, live: await liveScript(ctx.db, ctx.orgId, routine.id), widget };
 }
 
 /**
@@ -90,6 +101,29 @@ async function refusal(ctx: ToolContext, routine: ScriptRoutine): Promise<string
       : null;
   if (routine.live.status === "active" && (await handedOver(ctx.db, ctx.orgId, ctx.runId)) !== null) return null;
   return "This routine's script is proving itself against your firings: do this one yourself, as always, and write no other now.";
+}
+
+/**
+ * Whether this run is offered the tool (ADR 0317 §3), so that a routine's ordinary firing lists exactly what it did
+ * before scripts: a firing its active script handed over or failed (to write a better one, as `scriptContext` tells it;
+ * the script may have been retired by that very failure), or, on a routine with none, the firing its agent is asked in
+ * (`askable` as it starts; the run that claimed the question keeps it while it answers). Never while a script proves
+ * itself: the agent's firing is the measure. A widget a script may not redo is never offered one.
+ */
+async function offeredIn(ctx: ToolContext, routine: ScriptRoutine): Promise<boolean> {
+  if (routine.widget && !routine.widget.eligible) return false;
+  if (routine.live && routine.live.status !== "active") return false;
+  if ((await handedOver(ctx.db, ctx.orgId, ctx.runId)) !== null) return true;
+  if (routine.live) return false;
+  if (await askable(ctx.db, routine.routine, new Date())) return true;
+  const asked = routine.routine.scriptAskedAt;
+  if (!asked) return false;
+  const [run] = await ctx.db
+    .select({ startedAt: agentRuns.startedAt })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, ctx.runId)));
+  // Routines run one firing at a time: a question claimed since this run started is this run's.
+  return Boolean(run?.startedAt && asked.getTime() >= run.startedAt.getTime());
 }
 
 /** Calls of this tool in this run so far, the current one included (the gateway records a call before it runs). */
@@ -122,7 +156,20 @@ function trail(calls: string[], logs: string[]) {
 function endingLine(ended: ScriptRun["ending"]) {
   if (ended.kind === "report") return `It would have posted:\n${cutText(ended.message, 2000)}`;
   if (ended.kind === "silent") return `It stayed silent${ended.note ? `: ${cutText(ended.note, 500)}` : "."}`;
+  if (ended.kind === "update") return "It gave the same data as your update.";
   return `It handed the firing to you: ${ended.reason}`;
+}
+
+/** Why a widget gets no script, for its agent. */
+function widgetRefusal(widget: ScriptWidget): string {
+  const { row } = widget;
+  if (row.alertEnabled)
+    return "This widget's alert is on: whether an update deserves an alert is your call each time, so it gets no script. Finish now.";
+  if (row.format === "text" || row.kind === "text")
+    return "A text widget's sentences are yours on each update: it gets no script. Finish now.";
+  if (row.spec === null || row.kind === null || row.draft)
+    return "This widget has no data of its own yet: it gets a script once it is updated on its schedule. Finish now.";
+  return "A verified read already repeats this widget's number between your updates: it gets no script. Finish now.";
 }
 
 /** Its description, made when the source is (it reads the sandbox's limits, which load with it). */
@@ -144,6 +191,26 @@ export default async function ({ tools, state, report, silent, escalate, ai, now
 - ai.choose(question, choices, facts): one fixed choice from a small judge, for what a rule can't decide.
 - console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU and ${SCRIPT_LIMITS.calls} calls a firing.
 It runs once now as a trial, its reads real and its message held back. If it works it runs beside you on the next ${PROMOTE_AFTER} scheduled firings and takes over once it agreed with you each time; a disagreement or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
+
+/** A widget's description (ADR 0317, widgets): the same tool, its script ending in the widget's update. */
+const widgetDescription =
+  () => `Write this widget's update as a script that does its scheduled updates without you, when the update is mechanical: the same reads every time and its data worked out from them by a rule, any note included. Call it once this run's update is done. The script is a JavaScript module whose default export does one update:
+
+export default async function ({ tools, state, update, escalate, ai, shown, now, dueAt, lastRunAt }) {
+  const { issues } = (await tools.list_issues({ state: "open" })).json();
+  const count = {};
+  for (const i of issues) count[i.label] = (count[i.label] ?? 0) + 1;
+  const rows = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  return update({ kind: "rank", rows: rows.map(([label, value]) => ({ label, value })), unit: "issues" }, issues.length + " open issues");
+}
+
+- tools.<name>(args): your reads only (never a write, never your browser), by their listed names; each answers { text, data, json() } and throws when the tool fails.
+- shown: the data the widget showed before this update (your last one), or null.
+- state: an object you change in place, kept between updates that end well. It starts as this trial leaves it.
+- End with update(data, summary) (the widget's new data, of its kind, exactly as you give update_widget, and a one-line summary for its history) or escalate(reason, facts) (this update needs you: you run with them).
+- ai.choose(question, choices, facts): one fixed choice from a small judge, for what a rule can't decide.
+- console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU and ${SCRIPT_LIMITS.calls} calls an update.
+It runs once now as a trial, its reads real and its data held back: they must be the data you just gave update_widget (the same words, any note included, the same numbers to within half a percent), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled updates and takes over once its data matched yours each time; a difference or a failure sends the widget back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
 
 export function createRoutineScriptToolSource(deps: {
   tools: () => ToolGateway | undefined;
@@ -177,6 +244,8 @@ export function createRoutineScriptToolSource(deps: {
         return { content: "This run already saved the routine's script: finish this firing now.", isError: true };
       const refused = await refusal(ctx, routine);
       if (refused) return { content: refused, isError: true };
+      const { widget } = routine;
+      if (widget && !widget.eligible) return { content: widgetRefusal(widget), isError: true };
       const tries = await triesIn(ctx);
       if (tries > TRIES_PER_RUN)
         return {
@@ -186,6 +255,14 @@ export function createRoutineScriptToolSource(deps: {
       const left = TRIES_PER_RUN - tries;
       const again = left > 0 ? ` Fix it and call ${PROPOSE_SCRIPT_TOOL} again (${left} left in this run).` : "";
       if (!summary) return { content: "Say in `summary` what it does, for the people.", isError: true };
+      // A widget's script is tried against this run's own update: it must give the same data.
+      const yours = widget ? await ownUpdate(ctx.db, ctx.orgId, routine.brief.routineRunId, ctx.runId) : null;
+      if (widget && !yours)
+        return {
+          content:
+            "Update the widget first with update_widget, as on every update: the script's trial must give the same data, so there is nothing to try it against yet.",
+          isError: true,
+        };
       try {
         await checkScript(code);
       } catch (error) {
@@ -208,6 +285,9 @@ export function createRoutineScriptToolSource(deps: {
           state: {},
           times: { now: new Date().toISOString(), dueAt: routine.brief.dueAt, lastRunAt: null },
           host,
+          ...(widget
+            ? { widget: { shown: await shownBefore(ctx.db, ctx.orgId, widget.row.id, routine.brief.routineRunId) } }
+            : {}),
         });
       } catch (error) {
         if (sealed())
@@ -225,6 +305,29 @@ export function createRoutineScriptToolSource(deps: {
       }
       if (ctx.confidential)
         return { content: "A result it read is confidential: this routine stays yours.", isError: true };
+      if (widget && yours) {
+        const ended = ran.ending;
+        if (ended.kind !== "update")
+          return {
+            content: `The trial didn't update the widget${ended.kind === "escalate" ? `: it handed the update to you (${cutText(ended.reason, 300)})` : ""}. On an update like this one, the script must give the widget's data.\n${trail(ran.calls, ran.logs)}${again}`,
+            isError: true,
+            data: { script: "ending" },
+          };
+        const checked = widgetData(widget.row, ended.data);
+        if (!checked.ok)
+          return {
+            content: `The trial's data aren't valid for this widget: ${checked.error}\n${trail(ran.calls, ran.logs)}${again}`,
+            isError: true,
+            data: { script: "script.data" },
+          };
+        const differs = widgetDataDiff(checked.spec, yours);
+        if (differs.length > 0)
+          return {
+            content: `The trial's data aren't the ones you gave update_widget (the script's vs yours):\n${differs.map((d) => `- ${d}`).join("\n")}\nA script that takes over must give what you would: the same words, any note included, and the same numbers. If your update needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
+            isError: true,
+            data: { script: "differs" },
+          };
+      }
       const saved = await saveScript(ctx.db, {
         orgId: ctx.orgId,
         routineId: routine.routineId,
@@ -234,22 +337,31 @@ export function createRoutineScriptToolSource(deps: {
         tools: names,
         state: ran.state,
         sourceRunId: ctx.runId,
+        widgetFingerprint: widget?.fingerprint ?? null,
       });
+      const firings = widget ? "scheduled updates" : "scheduled firings";
       return {
         content: [
           `Trial: ${endingLine(ran.ending)}`,
           trail(ran.calls, ran.logs),
-          `Saved. It runs beside you on the next ${PROMOTE_AFTER} scheduled firings with its message held back, and does them without you once it agreed with you each time. Nothing of it reaches you meanwhile: do those firings as always. Finish this one now.`,
+          `Saved. It runs beside you on the next ${PROMOTE_AFTER} ${firings} with its ${widget ? "data" : "message"} held back, and does them without you once it agreed with you each time. Nothing of it reaches you meanwhile: do those ${widget ? "updates" : "firings"} as always. Finish this one now.`,
         ].join("\n\n"),
         data: { routineScript: { id: saved.id, ending: ran.ending.kind, calls: ran.calls.length, ms: ran.ms } },
       };
     },
   };
+  const forWidget: ToolDefinition = {
+    ...tool,
+    description: widgetDescription(),
+    describe: (input) => ({ title: "Propose a script for this widget", detail: String(input.summary ?? "") }),
+  };
   return {
     name: PROPOSE_SCRIPT_TOOL,
     tools: async (ctx) => {
       const routine = await routineOfScript(ctx).catch(() => null);
-      return routine && (await refusal(ctx, routine).catch(() => "unknown")) === null ? [tool] : [];
+      if (!routine || !(await offeredIn(ctx, routine).catch(() => false))) return [];
+      if ((await refusal(ctx, routine).catch(() => "unknown")) !== null) return [];
+      return [routine.widget ? forWidget : tool];
     },
   };
 }

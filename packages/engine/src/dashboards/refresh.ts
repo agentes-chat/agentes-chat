@@ -15,6 +15,7 @@ import { notifyWidgetAlert, resolveRoutinePaused, resolveWidgetFailed } from "..
 import { can, getMembership, type Membership } from "../organizations";
 import { type EventMerge, queueEventRun, routineInFlight } from "../routine-events";
 import { haltRoutineRuns } from "../routine-firing";
+import { widgetChanged } from "../routine-scripts/store";
 import { queueRoutineRun } from "../routines";
 import type { ToolContext } from "../tools/types";
 import { assertMayContinuePause, overrideUsagePause } from "../usage-pause";
@@ -85,8 +86,8 @@ export { rightHandWidgetsReady, WIDGET_CHANGE_EVENT };
 /** Most sources a widget names (what its agent read), and how long each. */
 const SOURCES_MAX = 12;
 const SOURCE_MAX = 80;
-/** A history line and an alert, at most. */
-const SUMMARY_MAX = 280;
+/** A history line and an alert, at most (`update_widget`'s own limits; a routine's script cuts its summary to it). */
+export const WIDGET_SUMMARY_MAX = 280;
 const ALERT_MAX = 280;
 
 /** English words of each schedule, for the routine's description (the apps say it in the person's words). */
@@ -220,6 +221,8 @@ export async function syncWidgetRoutine(
       .set({ ...fields, nextRunAt, updatedAt: now })
       .where(eq(routines.id, existing.id));
     routineId = existing.id;
+    // A script proved on what the widget was goes now (ADR 0317 §6); each firing checks the same before one runs.
+    await widgetChanged(db, existing, { prompt: fields.prompt, widget }, now);
   } else {
     const [made] = await db
       .insert(routines)
@@ -678,7 +681,7 @@ export async function applyWidgetUpdate(
   // A draft raises no alert: nobody is watching it yet (ADR 0135 §16).
   const alert =
     widget.alertEnabled && !widget.draft && update.alert?.trim() ? update.alert.trim().slice(0, ALERT_MAX) : null;
-  const summary = (update.summary ?? "").replace(/\s+/g, " ").trim().slice(0, SUMMARY_MAX);
+  const summary = (update.summary ?? "").replace(/\s+/g, " ").trim().slice(0, WIDGET_SUMMARY_MAX);
   const request = rr.agentRunId === input.agentRunId ? update.recipe : undefined;
   const now = nowOf(deps);
 

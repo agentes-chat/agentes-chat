@@ -6,6 +6,7 @@ CREATE TABLE "routine_scripts" (
 	"code" text NOT NULL,
 	"summary" text NOT NULL,
 	"tools" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"widget_fingerprint" text,
 	"status" text DEFAULT 'shadow' NOT NULL,
 	"agreements" integer DEFAULT 0 NOT NULL,
 	"failures_in_row" integer DEFAULT 0 NOT NULL,

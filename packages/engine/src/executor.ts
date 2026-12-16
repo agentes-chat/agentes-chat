@@ -2332,9 +2332,9 @@ async function executeRunInner(
     const updated = await tryWidgetRead(ctx, deps.tools, scheduled, deps.context?.judge).catch(() => false);
     if (updated) return finishBackground("");
   }
-  // A routine's proven script does a scheduled firing first (ADR 0317 §2): its report or silence ends the run here;
-  // in shadow, at a recheck, on an escalation or a failure the agent goes on with this same run.
-  if (scheduled && !scheduled.widget && scheduled.trigger === "schedule" && agent && !agent.archivedAt && deps.tools) {
+  // A routine's proven script does a scheduled firing first (ADR 0317 §2): its report or silence (a widget's update)
+  // ends the run here; in shadow, at a recheck, on an escalation or a failure the agent goes on with this same run.
+  if (scheduled && scheduled.trigger === "schedule" && agent && !agent.archivedAt && deps.tools) {
     const fired = await runRoutineScript({ tools: deps.tools, judge: deps.context?.judge }, ctx, scheduled).catch(
       async (error): Promise<ScriptFiring> => {
         await addRunStep(db, run, "error", { reason: "routine_script", message: String(error) }).catch(() => {});

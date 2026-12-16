@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { WIDGET_SUMMARY_MAX } from "../src/dashboards/refresh";
 import { MAX_HAND_OFF } from "../src/hand-off";
 import {
   checkScript,
@@ -13,8 +14,9 @@ import {
 // Every runtime made here was freed: no handle was left open, whatever the script did.
 afterAll(() => expect(sandboxHealth.disposeFailures).toBe(0));
 
-test("a script's report is held to hand_off's own limit", () => {
+test("a script's report is held to hand_off's own limit, and a widget's summary to update_widget's", () => {
   expect(SCRIPT_LIMITS.reportChars).toBe(MAX_HAND_OFF);
+  expect(SCRIPT_LIMITS.updateSummaryChars).toBe(WIDGET_SUMMARY_MAX);
 });
 
 const times = { now: "2026-12-16T12:00:00.000Z", dueAt: "2026-12-16T12:00:00.000Z", lastRunAt: null };
@@ -135,6 +137,123 @@ test("silence after a read that failed goes to the agent, its state as it came i
   expect(ran.ending).toEqual({
     kind: "escalate",
     reason: "A read failed (list_issues) and the script stayed silent: nada novo",
+    facts: null,
+  });
+  expect(ran.state).toEqual({ seen: [1] });
+});
+
+const RANK = `export default async function ({ tools, state, update, shown }) {
+  const { issues } = (await tools.list_issues({})).json();
+  state.before = shown ? shown.rows.length : 0;
+  return update({ kind: "rank", rows: issues.map((i) => ({ label: i.title, value: i.id })) }, "  " + issues.length + "   open ");
+}`;
+
+test("a widget's script ends in update(data, summary), sees what the widget showed and keeps its state", async () => {
+  const { host } = hostOf({ list_issues: () => issues([3, 1]) });
+  const shown = { kind: "rank", rows: [{ label: "Erro 9", value: 9 }] };
+  const ran = await runScript(RANK, { state: {}, times, host, widget: { shown } });
+  expect(ran.ending).toEqual({
+    kind: "update",
+    data: {
+      kind: "rank",
+      rows: [
+        { label: "Erro 3", value: 3 },
+        { label: "Erro 1", value: 1 },
+      ],
+    },
+    summary: "2 open",
+  });
+  expect(ran.state).toEqual({ before: 1 });
+  // Nothing shown yet: null.
+  expect((await runScript(RANK, { state: {}, times, host, widget: { shown: null } })).state).toEqual({ before: 0 });
+  // Its history line is update_widget's length at most.
+  const long = await runScript(
+    `export default async ({ update }) => update({ kind: "kpi", value: 1 }, "x".repeat(${SCRIPT_LIMITS.updateSummaryChars + 50}))`,
+    { state: {}, times, host, widget: { shown: null } },
+  );
+  expect(long.ending.kind === "update" && long.ending.summary.length).toBe(SCRIPT_LIMITS.updateSummaryChars);
+});
+
+test("each kind of routine keeps its own endings, and a widget's data must be a plain object", async () => {
+  const { host } = hostOf({});
+  const widget = { shown: null };
+  const report = await failure(
+    runScript("export default async ({ report }) => report('oi');", { state: {}, times, host, widget }),
+  );
+  expect(report.message).toContain("never report()");
+  const silent = await failure(
+    runScript("export default async ({ silent }) => silent();", { state: {}, times, host, widget }),
+  );
+  expect(silent.message).toContain("never silent()");
+  const update = await failure(
+    runScript("export default async ({ update }) => update({ kind: 'kpi', value: 1 }, 'x');", {
+      state: {},
+      times,
+      host,
+    }),
+  );
+  expect(update.message).toContain("update() is a widget's");
+  // A routine's script has no `shown`; a widget's no `report`.
+  const seen = await runScript(
+    "export default async (sdk) => sdk.escalate(String('shown' in sdk) + ' ' + typeof sdk.report);",
+    {
+      state: {},
+      times,
+      host,
+    },
+  );
+  expect(seen.ending).toMatchObject({ kind: "escalate", reason: "false function" });
+  const none = await failure(runScript("export default async () => null;", { state: {}, times, host, widget }));
+  expect(none).toMatchObject({
+    code: "script.ending",
+    message: "A widget's script must return update(data, summary) or escalate(reason, facts).",
+  });
+  for (const data of ["5", "[1, 2]", "null", "'kpi'"]) {
+    const bad = await failure(
+      runScript(`export default async ({ update }) => update(${data}, "x");`, { state: {}, times, host, widget }),
+    );
+    expect(bad.code).toBe("script.ending");
+  }
+  const cycle = await failure(
+    runScript(
+      "export default async ({ update }) => { const d = { kind: 'kpi' }; d.self = d; return update(d, 'x'); };",
+      {
+        state: {},
+        times,
+        host,
+        widget,
+      },
+    ),
+  );
+  expect(cycle).toMatchObject({ code: "script.ending", message: "update()'s data must be plain JSON." });
+  const big = await failure(
+    runScript(
+      `export default async ({ update }) => update({ kind: "list", rows: "x".repeat(${SCRIPT_LIMITS.dataChars}) }, "x");`,
+      {
+        state: {},
+        times,
+        host,
+        widget,
+      },
+    ),
+  );
+  expect(big.code).toBe("script.ending");
+});
+
+test("a widget updated after a read that failed goes to the agent, its state as it came in", async () => {
+  const { host } = hostOf({ list_issues: () => ({ text: "Service unavailable", isError: true }) });
+  const ran = await runScript(
+    `export default async function ({ tools, state, update }) {
+      state.checked = true;
+      let issues = [];
+      try { issues = (await tools.list_issues({})).json().issues; } catch {}
+      return update({ kind: "kpi", value: issues.length }, "0 open");
+    }`,
+    { state: { seen: [1] }, times, host, widget: { shown: { kind: "kpi", value: 4 } } },
+  );
+  expect(ran.ending).toEqual({
+    kind: "escalate",
+    reason: "A read failed (list_issues) and the script updated the widget all the same",
     facts: null,
   });
   expect(ran.state).toEqual({ seen: [1] });

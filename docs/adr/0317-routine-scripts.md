@@ -2,8 +2,10 @@
 
 - Status: Proposed
 - Date: 2026-12-16
-- Amends [0053](0053-routines-unattended-work.md) §5 and §6 (a scheduled firing may finish without a model) and
-  [0308](0308-widget-read-recipes.md) §5 (a scheduled report may now repeat a proven script, never a bare read)
+- Amends [0053](0053-routines-unattended-work.md) §5 and §6 (a scheduled firing may finish without a model),
+  [0135](0135-dashboards-and-widgets.md) §5 (a widget's scheduled update may be a proven script's, through
+  `update_widget`) and [0308](0308-widget-read-recipes.md) §5 (a scheduled report may now repeat a proven script, never
+  a bare read)
 - Builds on [0015](0015-tool-gateway-and-approvals.md) (the Tool Gateway), [0219](0219-agents-apply-their-improvements.md)
   (an improvement applied after a review, with Undo), [0250](0250-message-origin-and-whose-words-count.md) (a run
   nobody is behind teaches nothing by itself) and [0190](0190-confidential-results.md) (confidential results)
@@ -57,21 +59,22 @@ opened is freed when it ends.
 
 ### 2. Where it runs
 
-At the same point as ADR 0308's read (`executor.ts`, before the prompt, the embedding, the model or the computer),
-for a scheduled firing of a routine that has a live script. A person's manual run, a resumed turn and an event run go
-to the agent as before. The firing is the same `agent_runs` row and the same `routine_runs` row, closed by
-`closeRoutineRun`; its calls are the run's own steps. `routine_runs.script` records what the script did: its mode,
-its ending, its calls and time, and in shadow or at a recheck whether it agreed (each firing is settled once), never
-its message or facts. On a routine that reports every time, a script's silence hands the firing to the agent, whose
-final text is then the report (ADR 0053 §4).
+At the same point as ADR 0308's read (`executor.ts`, before the prompt, the embedding, the model or the computer, and
+after that read, which goes first for a widget), for a scheduled firing of a routine that has a live script. A
+person's manual run, a resumed turn and an event run go to the agent as before. The firing is the same `agent_runs`
+row and the same `routine_runs` row, closed by `closeRoutineRun`; its calls are the run's own steps.
+`routine_runs.script` records what the script did: its mode, its ending, its calls and time, and in shadow or at a
+recheck whether it agreed (each firing is settled once), never its message or facts. On a routine that reports every
+time, a script's silence hands the firing to the agent, whose final text is then the report (ADR 0053 §4).
 
 ### 3. How a script is born and proved
 
-Only a routine that fires on a schedule (no event, no webhook, no Drive document, no widget, no reminder) whose agent
-is still its agent may get one, and only from its own run: `propose_routine_script { code, summary }`, offered in a
-routine's background run while the routine has no live script, or in a firing its active script handed over or
-failed (to write a better one). The agent writes it at the end of a good firing, when it has just done the work by
-hand. On a routine that fires at least five times a week, once a firing's work is done (its record kept, before the
+Only a routine that fires on a schedule (no event, no webhook, no Drive document, no reminder; a widget's on the
+terms of §6) whose agent is still its agent may get one, and only from its own run: `propose_routine_script { code,
+summary }`, offered only in the firing it is asked in (below, listed from that firing's start) and in a firing its
+active script handed over or failed (to write a better one). Every other firing lists exactly the tools it did before
+scripts, so its agent works as it did. The agent writes it at the end of a good firing, when it has just done the work
+by hand. On a routine that fires at least five times a week, once a firing's work is done (its record kept, before the
 run ends), the run is asked in a turn of its own, in the same session, whether a script can do these firings: it
 writes one or says why not, and what it says is no part of the firing's record. Asked inside the firing's prompt
 instead, an agent on a computer did the work and ended without deciding, with every wording tried: the firing was its
@@ -116,12 +119,42 @@ the agent, and the script's own description and code to the same people who read
 everyone else sees its outcomes. Whoever may edit the routine can send it back to the agent. Each run of its history
 says whether the script did it alone.
 
+### 6. Widgets
+
+A widget's routine (ADR 0135 §4) can have a script too. It ends in `update(data, summary)` (the widget's new data and
+a line for its history) or `escalate`, never `report` or `silent`, and is given `shown`, the data the widget showed
+before. On top of §1 to §5:
+
+- Only a widget a script may redo: one that already shows data and isn't a draft, whose alert is off (whether an
+  update deserves an alert is its agent's call each time), that shows no sentences (`text`, written again on every
+  update), and that no verified read keeps (ADR 0308's read goes first). A script beside the agent never stands in the
+  way of that read's proof: its calls are marked `byScript` on the run's steps and never count as the agent's.
+- Only its scheduled updates: its first build, a person's Update now and a change request stay the agent's.
+- Its data are checked as `update_widget` checks an agent's plain update (shape, the note's length for the widget's
+  width, its format and kind), and an active script's update goes through that tool: the widget, its history and its
+  routine run end as after the agent's update, the sources the agent named stay, and no alert is ever raised by it.
+- Its trial must give the data the agent just gave `update_widget` in that same run: the same fields and items, every
+  text the same words (spacing, case and a closing period aside) and every number within 0.5%. In shadow and at a
+  recheck the same comparison, with the agent's own update of that firing, is the agreement; an agent that made no
+  update proves nothing. A widget whose agent words its note afresh each time stays with the agent. The script's data
+  wait on its routine run only until that run is settled.
+- What it was proved on (the widget's agent, instructions, format and kind, alert, board, draft, and the width that
+  sets its note's length) is kept hashed with it (`routine_scripts.widget_fingerprint`): any of it changing retires it
+  (`edited`; another agent, `agent_changed`). A change of these that its routine follows (`syncWidgetRoutine`: its
+  instructions, agent or board) retires it at once; one that reaches the widget otherwise (its width on the board's
+  layout, its alert, its kind) at its next update, which checks before any script runs. That update is the agent's. As
+  when a routine's work changes (§4), new instructions, another agent or a script retired by the change let the next
+  update ask for another. An update after a read that failed, even one the script caught, goes to the agent.
+- The question comes once the agent's own update of a scheduled firing is done, on a widget that updates at least
+  five times a week, and says what the trial must match.
+
 ## Consequences
 
 A firing with nothing new costs no tokens and wakes no computer, and a mechanical report is posted in seconds. A
-firing that needs judgment still costs a model run, with the reads done. The mechanical part of a script reads
-outside text as data only: it cannot be talked into anything. A script can be wrong about what is news; the shadow
-and the recheck bound how long. Routines whose work needs a computer's own tools (a browser, a local repository, a
-local MCP server) or a write keep the agent. Each server carries a 0.5 MB WebAssembly module more, loaded on first
-use. A routine that could have a script and has none pays one short turn every 14 days for the question, in a warm
-session.
+firing that needs judgment still costs a model run, with the reads done. The mechanical part of a script reads outside
+text as data only: it cannot be talked into anything. A script can be wrong about what is news; the shadow and the
+recheck bound how long. Routines whose work needs a computer's own tools (a browser, a local repository, a local MCP
+server) or a write keep the agent, as do widgets whose update needs judgment each time (a note worded afresh, an
+alert, a read with the browser); a widget a script updates costs no tokens on its scheduled updates. Each server
+carries a 0.5 MB WebAssembly module more, loaded on first use. A routine that could have a script and has none pays
+one short turn every 14 days for the question, in a warm session.

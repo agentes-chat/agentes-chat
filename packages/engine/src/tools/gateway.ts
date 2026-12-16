@@ -1651,6 +1651,8 @@ export function createToolGateway(deps: {
       await record(ctx.db, step, "tool_call", {
         ...(widgetRead ? { widgetRead } : {}),
         ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
+        // A routine's script made it (ADR 0317): no read of the agent's own, so no proof of a widget's recipe either.
+        ...(ctx.byScript ? { byScript: true } : {}),
         toolUseId: call.toolUseId,
         name: call.name,
         input: call.input,
@@ -1745,6 +1747,7 @@ export function createToolGateway(deps: {
           isError: output.isError === true,
           content: shown(output.content),
           ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
+          ...(ctx.byScript ? { byScript: true } : {}),
           ...(widgetRead && (output.images?.length || output.confidential || output.content.length > 4000)
             ? { incompleteRead: true }
             : {}),

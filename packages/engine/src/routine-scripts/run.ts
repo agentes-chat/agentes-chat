@@ -13,16 +13,18 @@ import {
   liveScript,
   type RoutineScriptRow,
   recordFiring,
+  retireScript,
   type ScriptMode,
   type ScriptOutcome,
 } from "./store";
+import { firingWidget, widgetData } from "./widget";
 
 /**
  * A routine's script at work (ADR 0317 §2): the host every firing and trial gets (the run's own reads through the
  * Tool Gateway, one fixed choice from the judge), and the executor's hook that runs a scheduled firing's script
  * before any prompt, model or computer. Shadow and recheck firings go on to the agent whatever the script did, with
- * nothing of it in the agent's context; an active script's report or silence finishes the firing, and its
- * escalation or failure hands the firing to the agent with why.
+ * nothing of it in the agent's context; an active script's report or silence finishes the firing (a widget's: its
+ * update, through `update_widget`), and its escalation or failure hands the firing to the agent with why.
  */
 
 const { routines, routineRuns, agentRunSteps } = schema;
@@ -32,7 +34,10 @@ export interface ScriptDeps {
   judge?: Judge;
 }
 
-/** What a routine must be for a script: on a schedule, reporting in a conversation, its agent the one running it. */
+/**
+ * What a routine must be for a script: on a schedule, reporting in a conversation or redoing a widget (which must be
+ * one a script may redo, `firingWidget`), its agent the one running it.
+ */
 export function scriptableRoutine(
   routine: Pick<typeof routines.$inferSelect, "triggerType" | "target" | "active" | "deletedAt" | "agentId">,
   agentId: string,
@@ -44,15 +49,21 @@ export function scriptableRoutine(
     !routine.deletedAt &&
     routine.agentId === agentId &&
     target.type !== "artifact" &&
-    target.type !== "widget" &&
     target.reminder !== true
   );
 }
 
-/** A firing a script may serve or be written in: nothing but its routine's schedule (or a person's click) behind it. */
+/**
+ * A firing a script may serve or be written in: nothing but its routine's schedule (or a person's click) behind it. A
+ * widget's only on its schedule: its first build and a person's "Update now" are the agent's.
+ */
 export const scriptableBrief = (brief: RoutineBrief | null, triggers: readonly string[] = ["schedule"]) =>
   Boolean(
-    brief && triggers.includes(brief.trigger) && !brief.widget && !brief.toDrive && !brief.webhook && !brief.inbound,
+    brief &&
+      (brief.widget ? brief.trigger === "schedule" : triggers.includes(brief.trigger)) &&
+      !brief.toDrive &&
+      !brief.webhook &&
+      !brief.inbound,
   );
 
 /** What a script's host knows besides the host itself. */
@@ -144,9 +155,15 @@ export type ScriptFiring =
 
 const AGENT: ScriptFiring = { done: false };
 
+/** The tool a widget's script redoes its widget through, as its agent would (ADR 0135 §5). */
+const UPDATE_WIDGET = "update_widget";
+
 /**
  * The executor's hook (ADR 0317 §2): a fresh scheduled firing of a routine with a live script, its agent the
- * script's. Returns whether the script finished the firing; anything unexpected hands it to the agent.
+ * script's. Returns whether the script finished the firing; anything unexpected hands it to the agent. A widget's
+ * script runs only while its widget is still the one it was proved on (else it retires, `edited`) and one a script may
+ * redo (`scriptableWidget`); its data are checked as `update_widget` checks an agent's, and its update goes through
+ * that tool.
  */
 export async function runRoutineScript(
   deps: ScriptDeps,
@@ -174,18 +191,50 @@ export async function runRoutineScript(
     );
   if (!row || !scriptableRoutine(row.routine, agentId)) return AGENT;
   const script = await liveScript(db, orgId, brief.routineId);
-  if (!script || script.agentId !== agentId) return AGENT;
+  if (!script) return AGENT;
+  const retire = (reason: "agent_changed" | "edited") =>
+    retireScript(db, { orgId, routineId: script.routineId, reason, scriptId: script.id }, now);
+  // Another agent took the routine over (a widget's moves with its widget): the script was the other one's.
+  if (script.agentId !== agentId) {
+    await retire("agent_changed");
+    return AGENT;
+  }
+  const widget = await firingWidget(db, orgId, row.routine, brief);
+  if (widget === false) return AGENT;
+  if (widget && script.widgetFingerprint !== widget.fingerprint) {
+    await retire("edited");
+    return AGENT;
+  }
+  // A widget a script may not redo now (a verified read repeats it, ADR 0308): the agent's, as before.
+  if (widget && !widget.eligible) return AGENT;
   const mode = firingMode(script, firingsPerWeek(row.routine, now), now);
   const { host, sealed } = await scriptHost(deps, ctx, script.tools);
   let ran: ScriptRun | null = null;
   let failure: ScriptError | null = null;
   try {
-    ran = await runScript(script.code, { state: script.state, times: timesOf(script, brief.dueAt, now), host });
+    ran = await runScript(script.code, {
+      state: script.state,
+      times: timesOf(script, brief.dueAt, now),
+      host,
+      ...(widget ? { widget: { shown: widget.row.spec } } : {}),
+    });
   } catch (error) {
     failure = error instanceof ScriptError ? error : new ScriptError("script.threw", String(error));
   }
   // The run was stopped: its own ending follows, nothing of the script counts.
   if (ctx.signal?.aborted) return AGENT;
+  // A widget's data, checked as `update_widget` checks an agent's plain update: data it would refuse are a failure.
+  let data: Record<string, unknown> | null = null;
+  if (widget && ran?.ending.kind === "update") {
+    const checked = widgetData(widget.row, ran.ending.data);
+    if (checked.ok) data = checked.spec as unknown as Record<string, unknown>;
+    else {
+      failure = new ScriptError("script.data", checked.error);
+      failure.calls = [...ran.calls];
+      failure.logs = [...ran.logs];
+      ran = null;
+    }
+  }
   const step = { id: runId, orgId };
   const record = async (outcome: ScriptOutcome, extra: Record<string, unknown> = {}) => {
     const calls = ran?.calls.length ?? failure?.calls.length ?? 0;
@@ -199,6 +248,7 @@ export async function runRoutineScript(
       calls,
       ms,
       state: ran && outcome !== "error" ? ran.state : null,
+      ...(data && outcome === "report" ? { data } : {}),
     });
     // Facts on the run's trail; why it escalated or failed only where the agent takes over (never in shadow).
     await addRunStep(db, step, "context", {
@@ -216,8 +266,10 @@ export async function runRoutineScript(
     return AGENT;
   }
   const ending = ran.ending;
+  // A widget's update is its report (ADR 0135 §5: the run that redid its widget `reported`).
+  const outcome: ScriptOutcome = ending.kind === "update" ? "report" : ending.kind;
   if (mode !== "active") {
-    await record(ending.kind);
+    await record(outcome);
     return AGENT;
   }
   // A routine that reports every time never ends silent by a script: its agent writes that firing's message.
@@ -232,6 +284,21 @@ export async function runRoutineScript(
   if (ending.kind === "silent") {
     await record("silent");
     return { done: true, record: ending.note };
+  }
+  if (ending.kind === "update") {
+    // Its update goes through update_widget as the agent's would: the widget, its history, the routine run `reported`.
+    const updated = await deps.tools.invoke(
+      { ...ctx, byScript: true },
+      { toolUseId: Bun.randomUUIDv7(), name: UPDATE_WIDGET, input: { data, summary: ending.summary } },
+    );
+    if (updated.type !== "result" || updated.output.isError) {
+      const refused = updated.type === "result" ? unwrappedToolText(updated.output.content) : "It waits for a person.";
+      failure = new ScriptError("script.data", refused);
+      await record("error", { code: failure.code, error: cutText(refused, 500) });
+      return AGENT;
+    }
+    await record("report");
+    return { done: true, record: "" };
   }
   // Its report goes through hand_off as the agent's would, without the resourcefulness hold (`scriptReport`).
   const handed = await deps.tools.invoke(

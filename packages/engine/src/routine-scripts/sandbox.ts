@@ -50,17 +50,23 @@ export const SCRIPT_LIMITS = {
   noteChars: 4_000,
   reasonChars: 300,
   factsChars: 8_000,
+  /** A widget's new data, as JSON (its own limits, `WIDGET_LIMITS`, keep it far smaller). */
+  dataChars: 16_000,
+  /** An update's line for the widget's history: `update_widget`'s own limit (`WIDGET_SUMMARY_MAX`, held by the test). */
+  updateSummaryChars: 280,
   /** `console.log` lines kept, and each line's length. */
   logLines: 50,
   logChars: 300,
 } as const;
 
-/** How a firing of the script ended (ADR 0317 §1). */
+/** How a firing of the script ended (ADR 0317 §1; a widget's, its addendum). */
 export type ScriptEnding =
   /** The message the agent would hand off, posted as-is. */
   | { kind: "report"; message: string }
   /** Nothing new: the note is the run's record. */
   | { kind: "silent"; note: string }
+  /** A widget's new data, as the agent would give `update_widget`, and its history line. */
+  | { kind: "update"; data: Record<string, unknown>; summary: string }
   /** This firing needs the agent: the same run goes on with the model, with these. */
   | { kind: "escalate"; reason: string; facts: unknown };
 
@@ -74,8 +80,10 @@ export type ScriptErrorCode =
   | "script.tool"
   /** It broke a limit: time, memory, stack, calls, sizes. */
   | "script.limit"
-  /** It returned something other than `report()`, `silent()` or `escalate()`, or a bad one. */
+  /** It returned something other than its endings (`report()`, `silent()`, `escalate()`, a widget's `update()`). */
   | "script.ending"
+  /** A widget's data it gave aren't valid for its widget (checked by the host, as `update_widget` checks). */
+  | "script.data"
   /** Its state isn't plain JSON, or is too big. */
   | "script.state"
   /** The run was stopped while it worked. */
@@ -118,6 +126,14 @@ export interface ScriptTimes {
   now: string;
   dueAt: string;
   lastRunAt: string | null;
+}
+
+/**
+ * A widget's script (ADR 0317, widgets): it ends in `update(data, summary)` or `escalate(reason, facts)`, never a report
+ * or a silence, and reads what the widget showed before the firing (`shown`, null when it had nothing).
+ */
+export interface ScriptWidgetInput {
+  shown: Record<string, unknown> | null;
 }
 
 export interface ScriptRun {
@@ -228,7 +244,10 @@ const PRELUDE = `"use strict";
       return "An error that could not be read";
     }
   };
-  const run = async (main, names, state, times) => {
+  const not = (what) => () => {
+    throw new TypeError(what);
+  };
+  const run = async (main, names, state, times, widget) => {
     const tools = create(null);
     for (const name of names) {
       tools[name] = async (input) => {
@@ -237,6 +256,20 @@ const PRELUDE = `"use strict";
         return answerOf(name, settle(await call(name, stringify(input ?? {}))));
       };
     }
+    // A widget's script redoes its widget; a routine's reports or stays silent. The other's endings say so.
+    const endings = widget
+      ? {
+          update: (data, summary) =>
+            ending({ kind: "update", data, summary: summary === undefined ? "" : S(summary) }),
+          report: not("A widget's script ends in update(data, summary) or escalate(reason, facts), never report()"),
+          silent: not("A widget's script ends in update(data, summary) or escalate(reason, facts), never silent()"),
+          shown: widget.shown,
+        }
+      : {
+          report: (message) => ending({ kind: "report", message: S(message ?? "") }),
+          silent: (note) => ending({ kind: "silent", note: note === undefined ? "" : S(note) }),
+          update: not("update() is a widget's: a routine's script ends in report(), silent() or escalate()"),
+        };
     const sdk = freeze({
       // A name its code didn't list, or one this run may no longer use, says so instead of "not a function".
       tools: new P(freeze(tools), {
@@ -248,8 +281,7 @@ const PRELUDE = `"use strict";
         },
       }),
       state,
-      report: (message) => ending({ kind: "report", message: S(message ?? "") }),
-      silent: (note) => ending({ kind: "silent", note: note === undefined ? "" : S(note) }),
+      ...endings,
       escalate: (reason, facts) =>
         ending({ kind: "escalate", reason: S(reason ?? ""), facts: facts === undefined ? null : facts }),
       ai: freeze({
@@ -263,23 +295,38 @@ const PRELUDE = `"use strict";
       lastRunAt: times.lastRunAt,
     });
     const e = await main(sdk);
-    if (!e || e.__ending !== true)
-      return stringify({ endingError: "The script must return report(message), silent(note) or escalate(reason, facts)." });
+    if (!e || e.__ending !== true) return stringify({ noEnding: true });
     let facts;
     try {
       facts = stringify(e.facts ?? null) ?? "null";
     } catch {
       return stringify({ endingError: "escalate()'s facts must be plain JSON." });
     }
+    let data;
+    if (e.kind === "update") {
+      try {
+        data = stringify(e.data);
+      } catch {}
+      if (typeof data !== "string") return stringify({ endingError: "update()'s data must be plain JSON." });
+    }
     let kept;
     try {
       kept = stringify(state);
     } catch {}
     if (typeof kept !== "string") return stringify({ stateError: "Its state must be plain JSON." });
-    return stringify({ kind: e.kind, message: e.message, note: e.note, reason: e.reason, facts, state: kept });
+    return stringify({
+      kind: e.kind,
+      message: e.message,
+      note: e.note,
+      reason: e.reason,
+      facts,
+      data,
+      summary: e.summary,
+      state: kept,
+    });
   };
-  const runScript = (main, names, state, times, done, fail) => {
-    apply(then, run(main, names, state, times), [(raw) => done(raw), (e) => fail(describe(e))]);
+  const runScript = (main, names, state, times, widget, done, fail) => {
+    apply(then, run(main, names, state, times, widget), [(raw) => done(raw), (e) => fail(describe(e))]);
   };
   defineProperty(globalThis, "__runScript", { value: runScript, writable: false, configurable: false });
 })();
@@ -411,12 +458,12 @@ export const sandboxHealth = { disposeFailures: 0 };
 type Outcome = { raw: string } | { thrown: string };
 
 /**
- * Runs one firing of a script. Resolves with how it ended and its state; throws `ScriptError` when it fails (the
- * firing then goes to the agent). Disposes everything it made, whatever happens.
+ * Runs one firing of a script (a widget's with `widget`). Resolves with how it ended and its state; throws
+ * `ScriptError` when it fails (the firing then goes to the agent). Disposes everything it made, whatever happens.
  */
 export async function runScript(
   code: string,
-  input: { state: Record<string, unknown>; times: ScriptTimes; host: ScriptHost },
+  input: { state: Record<string, unknown>; times: ScriptTimes; host: ScriptHost; widget?: ScriptWidgetInput },
 ): Promise<ScriptRun> {
   const started = Date.now();
   const { host } = input;
@@ -624,6 +671,7 @@ export async function runScript(
         const names = hold(vmJson(ctx, [...host.tools]));
         const state = hold(vmJson(ctx, input.state));
         const times = hold(vmJson(ctx, input.times));
+        const widget = hold(vmJson(ctx, input.widget ? { shown: input.widget.shown } : null));
         const done = hold(
           ctx.newFunction("done", (raw) => {
             outcome ??= { raw: ctx.getString(raw) };
@@ -642,7 +690,7 @@ export async function runScript(
         } catch (error) {
           throw broke ?? error;
         }
-        const called = ctx.callFunction(runFn, ctx.undefined, main, names, state, times, done, fail);
+        const called = ctx.callFunction(runFn, ctx.undefined, main, names, state, times, widget, done, fail);
         if (called.error) {
           const why = errorText(ctx, called.error);
           called.error.dispose();
@@ -657,11 +705,11 @@ export async function runScript(
     const settled = await Promise.race([finished, ended]);
     if (broke) throw broke;
     if ("thrown" in settled) throw new ScriptError(failureCode(settled.thrown), settled.thrown);
-    const { ending, state } = endingOf(settled.raw);
-    const hid = ending.kind === "silent" && refused.size > 0;
+    const { ending, state } = endingOf(settled.raw, Boolean(input.widget));
+    const hid = (ending.kind === "silent" || ending.kind === "update") && refused.size > 0;
     return {
       // Its state stays as it came in: what it kept after a failed read may be what it never read.
-      ending: hid ? silentAfterFailure(ending.note, refused) : ending,
+      ending: hid ? afterFailure(ending, refused) : ending,
       state: hid ? input.state : state,
       calls: [...calls],
       logs: [...logs],
@@ -689,22 +737,34 @@ export async function runScript(
 }
 
 /**
- * Silence says nothing is new, which a read that failed can't tell (ADR 0317 §1): that firing goes to the agent, and
- * a script that hides its failures never agrees its way into a routine.
+ * Silence says nothing is new, which a read that failed can't tell (ADR 0317 §1), nor can a widget's data be whole
+ * after one: that firing goes to the agent, and a script that hides its failures never agrees its way into a routine.
  */
-function silentAfterFailure(note: string, refused: ReadonlySet<string>): ScriptEnding {
-  const why = `A read failed (${[...refused].join(", ")}) and the script stayed silent${note ? `: ${note}` : ""}`;
+function afterFailure(ending: ScriptEnding, refused: ReadonlySet<string>): ScriptEnding {
+  const reads = [...refused].join(", ");
+  const why =
+    ending.kind === "silent"
+      ? `A read failed (${reads}) and the script stayed silent${ending.note ? `: ${ending.note}` : ""}`
+      : `A read failed (${reads}) and the script updated the widget all the same`;
   return { kind: "escalate", reason: cut(why, SCRIPT_LIMITS.reasonChars), facts: null };
 }
 
-/** The script's ending, read and checked against its limits. */
-function endingOf(raw: string): { ending: ScriptEnding; state: Record<string, unknown> } {
+/** What a script must end with, said when it ended otherwise. */
+const ENDINGS = {
+  routine: "The script must return report(message), silent(note) or escalate(reason, facts).",
+  widget: "A widget's script must return update(data, summary) or escalate(reason, facts).",
+};
+
+/** The script's ending, read and checked against its limits (a widget's: `update` or `escalate`). */
+function endingOf(raw: string, widget: boolean): { ending: ScriptEnding; state: Record<string, unknown> } {
   let parsed: Record<string, unknown>;
   try {
     parsed = plainObject(JSON.parse(raw)) ?? {};
   } catch {
     throw new ScriptError("script.ending", "The script's ending could not be read.");
   }
+  const must = widget ? ENDINGS.widget : ENDINGS.routine;
+  if (parsed.noEnding === true) throw new ScriptError("script.ending", must);
   if (typeof parsed.endingError === "string") throw new ScriptError("script.ending", parsed.endingError);
   if (typeof parsed.stateError === "string") throw new ScriptError("script.state", parsed.stateError);
   const stateText = text(parsed.state) || "{}";
@@ -715,6 +775,21 @@ function endingOf(raw: string): { ending: ScriptEnding; state: Record<string, un
     state = plainObject(JSON.parse(stateText));
   } catch {}
   if (!state) throw new ScriptError("script.state", "Its state must stay an object.");
+  // Each kind of routine its own endings (the prelude's other ones throw already: this holds whatever came back).
+  if (widget ? parsed.kind === "report" || parsed.kind === "silent" : parsed.kind === "update")
+    throw new ScriptError("script.ending", must);
+  if (parsed.kind === "update") {
+    const dataText = text(parsed.data);
+    if (dataText.length > SCRIPT_LIMITS.dataChars)
+      throw new ScriptError("script.ending", `update()'s data is larger than ${SCRIPT_LIMITS.dataChars} characters.`);
+    let data: Record<string, unknown> | null = null;
+    try {
+      data = plainObject(JSON.parse(dataText));
+    } catch {}
+    if (!data) throw new ScriptError("script.ending", "update() needs the widget's data: an object with its kind.");
+    const summary = cut(text(parsed.summary).replace(/\s+/g, " ").trim(), SCRIPT_LIMITS.updateSummaryChars);
+    return { ending: { kind: "update", data, summary }, state };
+  }
   if (parsed.kind === "report") {
     const message = text(parsed.message).trim();
     if (!message) throw new ScriptError("script.ending", "report() needs the message to post.");
@@ -740,8 +815,5 @@ function endingOf(raw: string): { ending: ScriptEnding; state: Record<string, un
     }
     return { ending: { kind: "escalate", reason: cut(reason, SCRIPT_LIMITS.reasonChars), facts }, state };
   }
-  throw new ScriptError(
-    "script.ending",
-    "The script must return report(message), silent(note) or escalate(reason, facts).",
-  );
+  throw new ScriptError("script.ending", must);
 }

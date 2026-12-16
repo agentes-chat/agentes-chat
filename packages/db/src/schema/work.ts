@@ -284,9 +284,15 @@ export interface RoutineRunScript {
   ms: number;
   /**
    * A shadow or recheck firing, once its routine run ended: whether the script's ending matched the agent's (a report
-   * against a report, silence against silence). Unset for an escalation, a failure or an agent that didn't finish.
+   * against a report, silence against silence; a widget's data against the agent's update). Unset for an escalation, a
+   * failure or an agent that didn't finish.
    */
   verdict?: "agreed" | "disagreed";
+  /**
+   * A widget's script in shadow or at a recheck (its `report` is an update): the data it would have shown, checked,
+   * kept only until the routine run is settled against the agent's own update, then dropped.
+   */
+  data?: Record<string, unknown>;
 }
 
 /** One firing of a routine; `(routine_id, at)` is unique, so a slot never fires twice. */
@@ -340,8 +346,8 @@ export const routineRuns = pgTable(
 
 /**
  * A routine's script (ADR 0317): JavaScript its agent wrote that does one scheduled firing's work before any model
- * runs, ending in a report, silence or the agent. At most one live (`shadow` or `active`) per routine; a retired one
- * stays as the record of why it went.
+ * runs, ending in a report, silence or the agent (a widget's routine: its widget's update or the agent). At most one
+ * live (`shadow` or `active`) per routine; a retired one stays as the record of why it went.
  */
 export const routineScripts = pgTable(
   "routine_scripts",
@@ -363,6 +369,12 @@ export const routineScripts = pgTable(
     summary: text().notNull(),
     /** The reads its code names, by name: the only tools it may call, and what its page says it reads. */
     tools: jsonb().$type<string[]>().notNull().default([]),
+    /**
+     * A widget's script: what its widget was when the script was proved (agent, instructions, format and kind, alert,
+     * board, draft, the width its note's length depends on), hashed. A widget no longer so retires the script at its
+     * next firing. Null for a routine of a conversation.
+     */
+    widgetFingerprint: text(),
     /** `shadow` (proving itself beside the agent), `active` (runs instead of the agent) or `retired`. */
     status: text().notNull().default("shadow"),
     /** Firings in a row where it agreed with the agent while in shadow. */

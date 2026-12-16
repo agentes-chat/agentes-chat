@@ -2049,12 +2049,17 @@ async function routineContext(
     dueAt: (current?.at ?? trigger.createdAt).toISOString(),
   };
   const zone = safeZone(row?.timezone ?? orgZone);
-  // A widget's refresh (ADR 0135 §5): its widget's own block; it speaks only through update_widget.
+  // A widget's refresh (ADR 0135 §5): its widget's own block; it speaks only through update_widget. What its script
+  // handed over or failed (ADR 0317) follows it, as in a routine's.
   if (brief.widget) {
-    const widget = await widgetRunContext(db, run.orgId, brief.widget, current?.event ?? null, run.id);
+    const [widget, script] = await Promise.all([
+      widgetRunContext(db, run.orgId, brief.widget, current?.event ?? null, run.id),
+      scriptContext(db, { orgId: run.orgId, runId: run.id, brief }).catch(() => ""),
+    ]);
     if (widget) {
       const lastAt = last ? (last.startedAt ?? last.at) : null;
-      return { zone, ...widget, timeLine: routineTimeLine(brief, zone, lastAt, now) };
+      const block = script ? `${widget.block}\n\n${script}` : widget.block;
+      return { zone, ...widget, block, timeLine: routineTimeLine(brief, zone, lastAt, now) };
     }
   }
   const dueAt = new Date(brief.dueAt);

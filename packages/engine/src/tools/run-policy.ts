@@ -514,8 +514,8 @@ export function toolPolicy(
 ): PolicyDecision {
   const what = toolKind(tool);
   const asks = level === "always" && asksAtAlways(what, tool);
-  // A widget's refresh (ADR 0135 §5): reads and `update_widget`, nothing else.
-  if (authority.kind === "routine" && authority.brief?.widget) return widgetRunPolicy(what, asks);
+  // A widget's refresh (ADR 0135 §5): reads and `update_widget`, nothing else (and its own script, ADR 0317).
+  if (authority.kind === "routine" && authority.brief?.widget) return widgetRunPolicy(what, asks, tool);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
   if (what.kind === "directory" || what.kind === "pass" || what.kind === "self" || what.kind === "computer") {
     return ALLOW;
@@ -565,17 +565,20 @@ export function toolPolicy(
 
 /**
  * A widget's refresh run (ADR 0135 §5): the directory's way in (the real tool is judged on its own), the computer's
- * prompt, reads (built-in, connected apps', the web) and the browser to read with, and `update_widget`. Anything else
- * is refused with why, `hand_off` and `pass` included: it ends by calling `update_widget`. `asks`: its agent always
- * asks and this tool acts (a click in the browser).
+ * prompt, reads (built-in, connected apps', the web) and the browser to read with, and `update_widget`; and, offered
+ * only where its source lists it, the widget's own script (`propose_routine_script`, ADR 0317), which writes nothing
+ * but that script. Anything else is refused with why, `hand_off` and `pass` included: it ends by calling
+ * `update_widget`. `asks`: its agent always asks and this tool acts (a click in the browser).
  */
-function widgetRunPolicy(what: ToolKind, asks: boolean): PolicyDecision {
+function widgetRunPolicy(what: ToolKind, asks: boolean, tool: PolicyTool): PolicyDecision {
   switch (what.kind) {
     case "directory":
     case "computer":
     case "read":
     case "widget":
       return ALLOW;
+    case "self":
+      return tool.name === "propose_routine_script" && tool.scope === "" ? ALLOW : refuse(REFUSALS.widgetOnly);
     case "internal":
       if (what.area !== "browser") return refuse(REFUSALS.widgetOnly);
       return asks ? APPROVE : ALLOW;
