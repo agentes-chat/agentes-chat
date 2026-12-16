@@ -123,6 +123,9 @@ test("a computer's own sign-ins its runner says are signed in are listed before 
     [sourceKeyOf(machineId, "claude_code", null), "max", true],
     [sourceKeyOf(machineId, "codex", null), "plus", true],
   ]);
+  // Whether a CLI is signed in on someone's computer is theirs alone, until an agent thinks with it.
+  const bia = await addMember(f.db, f.org.id, "admin", "Bia");
+  expect((await orgPlanUsage(f.db, bia.id, f.org.id)).accounts).toEqual([]);
   // Signed out there: no longer an account to list.
   await f.db
     .update(schema.machines)

@@ -665,8 +665,8 @@ export interface OrgPlanUsageView {
   /** The viewer sees money (`view_usage`). */
   money: boolean;
   /**
-   * Every plan account worth showing, by computer: the accounts added there, and a computer's own sign-in its runner
-   * says is signed in, or that agents used this month or think with now.
+   * Every plan account worth showing, by computer: the accounts added there, and a computer's own sign-in that agents
+   * used this month or think with now, or (to the person who connected that computer) that its runner says is signed in.
    */
   accounts: PlanAccountUsage[];
   /** The agents that spent through the API this month. */
@@ -690,9 +690,10 @@ export async function orgPlanUsage(
   const keys = new Set<string>();
   for (const { row } of ctx.accounts.values()) keys.add(sourceKeyOf(row.machineId, row.kind, row.id));
   for (const r of month) if (r.machineId) keys.add(r.key);
-  // A computer's own sign-in is an account from when its runner says it's signed in, before any agent used it.
+  // A computer's own sign-in is an account from when its runner says it's signed in, before any agent used it. Only to
+  // the person who connected that computer: whether a CLI is signed in there is theirs alone (`AiComputer.own`).
   for (const [machineId, m] of ctx.machines)
-    for (const kind of m.signedIn) keys.add(sourceKeyOf(machineId, kind, null));
+    if (m.pairer === userId) for (const kind of m.signedIn) keys.add(sourceKeyOf(machineId, kind, null));
   for (const id of ctx.agents.keys()) {
     const key = currentKey(ctx, id);
     if (key) keys.add(key);
