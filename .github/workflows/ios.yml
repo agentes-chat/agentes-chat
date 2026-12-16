@@ -22,6 +22,19 @@ name: iOS build
 on:
   workflow_dispatch:
     inputs:
+      distribution:
+        description: "Store step for an upload from main (this branch only): inspect, or external = TestFlight's public group and Beta App Review"
+        type: choice
+        options: [inspect, external]
+        default: inspect
+      build_run:
+        description: "With distribution: the id of the ios.yml release run on main that uploaded the build"
+        type: string
+        required: false
+      version:
+        description: "With distribution: the version that run released, such as 0.1.28"
+        type: string
+        required: false
       upload:
         description: "Send to TestFlight"
         type: boolean
@@ -78,7 +91,7 @@ defaults:
 
 jobs:
   status:
-    if: ${{ inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (inputs.status_build) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -101,7 +114,7 @@ jobs:
   # goes up (apps/mobile/versions.json's ios, the other store's untouched), committed and tagged ios-v<version>
   # on main, as the desktop app's (desktop.yml); elsewhere, with none, or a build kept as an artifact (no upload), the build carries the current version.
   version:
-    if: ${{ !inputs.screens && !inputs.watch && !inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (!inputs.screens && !inputs.watch && !inputs.status_build) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -353,7 +366,7 @@ jobs:
   # preview link is opened at launch (`-perfOpen`, src/lib/perf-bench.ts) and walks itself, saying each step in the
   # device log; a picture is taken after each. The pictures are the run's artifact.
   screens:
-    if: ${{ inputs.screens && !inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (inputs.screens && !inputs.status_build) }}
     runs-on: xcode-27
     # Each picture waits for the Simulator (20 to 60 s on this runner), and the walk for it.
     timeout-minutes: 120
@@ -459,7 +472,7 @@ jobs:
   # large and a small watch. Only the watch's two targets build (no CocoaPods: they use none). The pictures are the
   # run's artifact.
   watch:
-    if: ${{ inputs.watch && !inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (inputs.watch && !inputs.status_build) }}
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
@@ -565,3 +578,54 @@ jobs:
           path: ${{ runner.temp }}/watch-screens
           if-no-files-found: warn
           retention-days: 7
+
+  # This release branch only: after a release run on main uploaded the build, its external testers. The internal
+  # group gets every build by itself; this waits for Apple to process the build, then gives it the test notes, the
+  # public-link group and Beta App Review (.github/scripts/release-testflight.mjs).
+  distribution:
+    name: TestFlight / ${{ inputs.distribution }}
+    if: ${{ github.ref == 'refs/heads/release/mobile-testflight-google-play' && github.repository == 'agentes-chat/agentes-chat' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      MODE: ${{ inputs.distribution }}
+      RUN: ${{ inputs.build_run }}
+      VERSION: ${{ inputs.version }}
+      IOS_VERSION: ${{ inputs.version }}
+    steps:
+      # The build must come from a release run of this workflow on main, dispatched by whoever dispatches this.
+      - name: The build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ vars.IOS_BUILD_NUMBER_BASE }}
+        run: |
+          if ! [[ "$RUN" =~ ^[0-9]+$ ]]; then echo "::error::build_run is the id of the build's run"; exit 1; fi
+          if ! [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]; then echo "::error::version is like 0.1.28"; exit 1; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > "$RUNNER_TEMP/run.json"
+          if ! jq -e --arg actor "$GITHUB_ACTOR" --arg mode "$MODE" '
+            .event == "workflow_dispatch" and .head_branch == "main" and
+            .path == ".github/workflows/ios.yml" and .actor.login == $actor and
+            ($mode == "inspect" or .conclusion == "success")' "$RUNNER_TEMP/run.json" > /dev/null; then
+            echo "::error::Run $RUN isn't a finished ios.yml run on main dispatched by $GITHUB_ACTOR"
+            exit 1
+          fi
+          test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
+          number=$(jq -er .run_number "$RUNNER_TEMP/run.json")
+          echo "IOS_BUILD=$(( ${BASE:-0} + number ))" >> "$GITHUB_ENV"
+          echo "IOS_BUILD $(( ${BASE:-0} + number ))"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: TestFlight
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: node .github/scripts/release-testflight.mjs

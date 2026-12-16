@@ -16,6 +16,19 @@ name: Android build
 on:
   workflow_dispatch:
     inputs:
+      distribution:
+        description: "Store step for an upload from main (this branch only): inspect, internal = roll out to internal testers, production = internal, then production"
+        type: choice
+        options: [inspect, internal, production]
+        default: inspect
+      build_run:
+        description: "With distribution: the id of the android.yml release run on main that uploaded the build"
+        type: string
+        required: false
+      version:
+        description: "With distribution: the version that run released, such as 0.1.28"
+        type: string
+        required: false
       variant:
         description: "App variant"
         type: choice
@@ -64,7 +77,7 @@ jobs:
   # goes up (apps/mobile/versions.json's android, the other store's untouched), committed and tagged android-v<version>
   # on main, as the desktop app's (desktop.yml); elsewhere, with none, or a preview, the build carries the current version.
   version:
-    if: ${{ !inputs.emulator && !inputs.screens }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (!inputs.emulator && !inputs.screens) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -88,7 +101,7 @@ jobs:
 
   build:
     needs: version
-    if: ${{ !inputs.emulator && !inputs.screens }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (!inputs.emulator && !inputs.screens) }}
     # Fits GitHub's standard runner (4 cores, 16 GB, ubuntu-24.04 with the Android SDK): the steps below free disk,
     # add swap and cap Gradle's workers and heaps. With every core and a 6 GB heap for both Gradle and Kotlin's
     # daemon next to the parallel C++ compiles, the runner was shut down mid-build, most likely out of memory.
@@ -239,7 +252,7 @@ jobs:
   # For the emulator: the preview app for x86_64, signed with a debug key (no upload key: nothing leaves the run), with
   # the timing log on (`src/lib/perf-bench.ts`: the preview screens walk themselves). Kept as the run's artifact.
   emulator:
-    if: ${{ inputs.emulator }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (inputs.emulator) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -290,7 +303,7 @@ jobs:
   # walks itself, saying each step in the log (`[perf] previewStep`); a picture is taken after each, in the light and
   # the dark theme. The pictures are the run's artifact.
   screens:
-    if: ${{ inputs.screens }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-testflight-google-play' && (inputs.screens) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -369,3 +382,73 @@ jobs:
           path: ${{ runner.temp }}/screens
           if-no-files-found: warn
           retention-days: 7
+
+  # This release branch only: after a release run on main sent its bundle to Play's internal track as a draft, the
+  # bundle on Play is checked against that run's signed artifact, rolled out to internal testers and, with
+  # production, sent to production (.github/scripts/release-play.mjs).
+  distribution:
+    name: Play / ${{ inputs.distribution }}
+    if: ${{ github.ref == 'refs/heads/release/mobile-testflight-google-play' && github.repository == 'agentes-chat/agentes-chat' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      MODE: ${{ inputs.distribution }}
+      RUN: ${{ inputs.build_run }}
+      VERSION: ${{ inputs.version }}
+      PLAY_VERSION: ${{ inputs.version }}
+    steps:
+      # The build must come from a release run of this workflow on main, dispatched by whoever dispatches this.
+      - name: The build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ vars.ANDROID_VERSION_CODE_BASE }}
+        run: |
+          if ! [[ "$RUN" =~ ^[0-9]+$ ]]; then echo "::error::build_run is the id of the build's run"; exit 1; fi
+          if ! [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]; then echo "::error::version is like 0.1.28"; exit 1; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > "$RUNNER_TEMP/run.json"
+          if ! jq -e --arg actor "$GITHUB_ACTOR" --arg mode "$MODE" '
+            .event == "workflow_dispatch" and .head_branch == "main" and
+            .path == ".github/workflows/android.yml" and .actor.login == $actor and
+            ($mode == "inspect" or .conclusion == "success")' "$RUNNER_TEMP/run.json" > /dev/null; then
+            echo "::error::Run $RUN isn't a finished android.yml run on main dispatched by $GITHUB_ACTOR"
+            exit 1
+          fi
+          test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
+          number=$(jq -er .run_number "$RUNNER_TEMP/run.json")
+          echo "PLAY_VERSION_CODE=$(( ${BASE:-0} + number ))" >> "$GITHUB_ENV"
+          echo "PLAY_VERSION_CODE $(( ${BASE:-0} + number ))"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: The run's signed bundle
+        if: inputs.distribution != 'inspect'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" > artifacts.json
+          artifact=$(jq -cer --arg name "android-production-$PLAY_VERSION_CODE" \
+            '[.artifacts[] | select(.name == $name and .expired == false)] | select(length == 1) | .[0]' artifacts.json)
+          id=$(jq -er '.id' <<< "$artifact")
+          digest=$(jq -er '.digest | sub("^sha256:"; "")' <<< "$artifact")
+          [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > bundle.zip
+          echo "$digest  bundle.zip" | sha256sum -c -
+          path=$(unzip -Z1 bundle.zip | grep -E '(^|/)app-release[.]aab$')
+          [[ "$path" =~ ^[a-zA-Z0-9_./-]+$ ]]
+          unzip -p bundle.zip "$path" > release.aab
+          jarsigner -verify release.aab > signature.log
+          grep -q 'jar verified' signature.log
+          echo "BUNDLE_SHA256=$(sha256sum release.aab | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/release-play.mjs
