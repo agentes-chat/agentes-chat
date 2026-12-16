@@ -730,7 +730,9 @@ export interface OwnSignInElsewhere {
  * online, whose Claude Code or Codex is signed in on its own (`AiComputer.own`, which only whoever connected it sees).
  * New agents live on the server's own computer, where usually no CLI is signed in, and a computer's own sign-in thinks
  * only for its pairer's agents on that computer: so only for the agent's owner. Not on the Cloud, where agents live on
- * the workspace's computer only (`mayBeHome`). `kind` (the plan the card asked for) goes first.
+ * the workspace's computer only (`mayBeHome`). Not for the right hand: the server refuses to move it, and each
+ * person's own computer's sign-in already thinks for them there (`thinkingAgent`). `kind` (the plan the card asked
+ * for) goes first.
  */
 export function ownSignInElsewhere({
   agent,
@@ -739,13 +741,13 @@ export function ownSignInElsewhere({
   edition,
   kind,
 }: {
-  agent: Pick<Agent, "ownerUserId"> | undefined;
+  agent: Pick<Agent, "ownerUserId" | "builtin"> | undefined;
   meId: string | null | undefined;
   computers: readonly AiComputer[] | undefined;
   edition: Edition | null;
   kind?: MachineAccountKind | null;
 }): OwnSignInElsewhere | null {
-  if (edition !== "selfhost" || !meId || agent?.ownerUserId !== meId) return null;
+  if (edition !== "selfhost" || !meId || agent?.ownerUserId !== meId || isRightHand(agent)) return null;
   const kinds = kind === "codex" ? (["codex", "claude_code"] as const) : (["claude_code", "codex"] as const);
   for (const k of kinds) {
     const c = computers?.find((c) => c.mine && c.online && c.brains[k] && c.own?.[k] !== undefined);

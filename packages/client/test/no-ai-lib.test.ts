@@ -154,11 +154,13 @@ describe("ownSignInElsewhere: one click onto a computer of the owner's whose CLI
     expect(at({ computers: [server, { ...MAC, own: { codex: {} } }] })?.kind).toBe("codex");
   });
 
-  test("nothing where it couldn't think: offline, not signed in, not the viewer's, another person's agent, the Cloud", () => {
+  test("nothing where it couldn't think: offline, not signed in, not the viewer's, another person's agent, the right hand, the Cloud", () => {
     expect(at({ computers: [server, { ...signedIn, online: false }] })).toBeNull();
     expect(at({ computers: [server, MAC] })).toBeNull();
     expect(at({ computers: [{ ...signedIn, mine: false }] })).toBeNull();
     expect(at({ agent: { ownerUserId: "u2" } })).toBeNull();
+    // The right hand is the workspace owner's, but the server never moves it to a computer.
+    expect(at({ agent: { ownerUserId: "u1", builtin: "right_hand" } })).toBeNull();
     expect(at({ edition: "cloud" })).toBeNull();
     expect(at({ edition: null })).toBeNull();
   });
