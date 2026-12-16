@@ -15711,6 +15711,7 @@
       "apps_act": "앱 사용하기",
       "computer_use": "컴퓨터 사용",
       "computer_status": "컴퓨터 상태 확인",
+      "set_computer_time_zone": "컴퓨터 시계 설정",
       "left_click": "클릭",
       "mouse_move": "마우스 이동",
       "screenshot": "스크린샷 찍기",
@@ -17406,6 +17407,11 @@
       "stalled": "에이전트 인터넷 없음: {{name}}이(가) 지금 인터넷을 공유하지 않아요",
       "lenderStalled": "지금 인터넷을 공유하지 않아요. 에이전트에 인터넷이 없어요.",
       "own": "이 컴퓨터에 인터넷이 없어요. 다시 연결될 때까지 에이전트가 기다려요."
+    },
+    "clock": {
+      "internet": "시계: {{zone}}, 인터넷 출구에 맞춤",
+      "chosen": "시계: {{zone}}, 이 컴퓨터에 지정됨",
+      "hint": "브라우저와 앱에 보이는 시간입니다. 바꾸거나 다시 인터넷 출구를 따르게 하려면 에이전트에게 요청하세요."
     },
     "noInternetNotice": {
       "lent_offline": "에이전트에 인터넷이 없어요. {{name}}의 인터넷만 사용하는데, 오프라인 상태예요.",
@@ -21136,6 +21142,10 @@
     "computer_status": {
       "label": "컴퓨터 확인",
       "description": "어떤 컴퓨터인지, 응답하고 있는지 알려 줘요."
+    },
+    "set_computer_time_zone": {
+      "label": "컴퓨터 시계 설정",
+      "description": "워크스페이스 컴퓨터에 보이는 시간대를 정하거나, 다시 인터넷 출구를 따르게 합니다."
     },
     "browser_do": {
       "label": "브라우저에서 여러 단계 실행",

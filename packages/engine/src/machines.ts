@@ -482,6 +482,56 @@ export async function machineOwnerTimezone(db: Database, row: Pick<MachineRow, "
   return m?.timezone ?? null;
 }
 
+/**
+ * A zone name the workspace's own computer's clock can take, canonical ("america/sao_paulo" → "America/Sao_Paulo"),
+ * else null. The Cloud's guard links only "Area/Location" names (UTC as "Etc/UTC"), so only those pass.
+ */
+export function clockZoneName(zone: string): string | null {
+  const raw = zone.trim();
+  if (/^(utc|gmt|z)$/i.test(raw)) return "Etc/UTC";
+  try {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone: raw }).resolvedOptions().timeZone;
+    return /^[A-Z][A-Za-z_]+(\/[A-Z][A-Za-z0-9_+-]+){1,2}$/.test(name) ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sets (or, with null, drops) the zone chosen for the workspace's own computer's clock: its runner hears it at once
+ * (`zone`, or `welcome.timeZone` when it is back) and the Cloud's guard links it within a heartbeat. Kept on the row,
+ * so it outlives restarts and moves. Returns the zone set.
+ */
+export async function setChosenZone(
+  deps: Pick<MachineDeps, "db" | "pubsub">,
+  actor: AuditEntry["actor"],
+  machine: Pick<MachineRow, "id" | "orgId" | "kind" | "chosenZone">,
+  zone: string | null,
+) {
+  if (machine.kind !== "managed")
+    throw new ValidationError("Only the workspace's own computer's clock is set here", "machine.zone_not_managed");
+  const chosen = zone === null ? null : clockZoneName(zone);
+  if (zone !== null && !chosen)
+    throw new ValidationError(
+      `"${zone}" is no time zone a clock knows: use a name like America/Sao_Paulo`,
+      "machine.zone_unknown",
+    );
+  if (chosen === machine.chosenZone) return chosen;
+  await deps.db.update(machines).set({ chosenZone: chosen, updatedAt: new Date() }).where(eq(machines.id, machine.id));
+  await recordAudit(deps.db, {
+    orgId: machine.orgId,
+    actor,
+    action: "machine.zone_changed",
+    target: { type: "machine", id: machine.id },
+    details: { from: machine.chosenZone, to: chosen },
+  });
+  await deps.pubsub
+    ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.zone", machineId: machine.id, timeZone: chosen })
+    .catch(() => undefined);
+  await publishMachineUpdated(deps.pubsub, machine.orgId, machine.id, { clock: true });
+  return chosen;
+}
+
 /** Throws `MachinePausedError` when the owner paused this machine. */
 export async function assertNotPaused(db: Database, row: MachineRow, now = new Date()) {
   const pause = machinePause(row, now);
@@ -963,6 +1013,8 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
       /** The workspace's own computer's agents wait for their way out, as the operator says: a line, never an error. */
       egressWaiting: managed && machineOnline(m, now) && m.egressWaitingAt !== null,
       egress: managed && machineOnline(m, now) ? egressOnRoute(m, lenderOnline, now) : null,
+      /** Its clock's zone as last said, and the one a person chose for it (null: it follows its proxy's). */
+      clock: managed ? { zone: m.clockZone, chosen: m.chosenZone } : null,
       /** ADR 0237: the person's computer whose internet this computer's agents' web traffic uses now. */
       egressVia: via ? { machineId: via.machine.id, name: via.machine.name, userName: via.pairedByName } : null,
       /**

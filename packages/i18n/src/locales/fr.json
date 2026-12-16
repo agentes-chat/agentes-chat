@@ -16872,6 +16872,7 @@
       "apps_act": "Utiliser une app",
       "computer_use": "Utiliser l'ordinateur",
       "computer_status": "Vérifier l'ordinateur",
+      "set_computer_time_zone": "Régler l'horloge de l'ordinateur",
       "left_click": "Cliquer",
       "mouse_move": "Déplacer la souris",
       "screenshot": "Prendre une capture d'écran",
@@ -18647,6 +18648,11 @@
       "stalled": "Les agents n’ont pas d’internet : {{name}} ne partage pas son internet en ce moment",
       "lenderStalled": "Ne partage pas son internet en ce moment. Les agents n’ont pas d’internet.",
       "own": "Pas d’internet sur cet ordinateur. Les agents attendent son retour."
+    },
+    "clock": {
+      "internet": "Horloge : {{zone}}, alignée sur la sortie internet",
+      "chosen": "Horloge : {{zone}}, définie pour cet ordinateur",
+      "hint": "L'heure qu'affichent son navigateur et ses apps. Demandez à un agent de la changer, ou de suivre à nouveau la sortie internet."
     },
     "noInternetNotice": {
       "lent_offline": "Les agents n’ont pas internet. Ils utilisent uniquement l’internet de {{name}}, qui est hors ligne.",
@@ -22510,6 +22516,10 @@
     "computer_status": {
       "label": "Vérifier l'ordinateur",
       "description": "Indique de quel ordinateur il s'agit et s'il répond."
+    },
+    "set_computer_time_zone": {
+      "label": "Régler l'horloge de l'ordinateur",
+      "description": "Définit le fuseau horaire qu'affiche l'ordinateur de l'espace de travail, ou le fait suivre à nouveau sa sortie internet."
     },
     "browser_do": {
       "label": "Faire des étapes dans le navigateur",

@@ -16324,6 +16324,7 @@
       "apps_act": "Eine App benutzen",
       "computer_use": "Computer nutzen",
       "computer_status": "Computer prüfen",
+      "set_computer_time_zone": "Die Uhr des Computers einstellen",
       "left_click": "Klicken",
       "mouse_move": "Maus bewegen",
       "screenshot": "Screenshot aufnehmen",
@@ -18060,6 +18061,11 @@
       "stalled": "Agenten haben kein Internet: {{name}} teilt sein Internet gerade nicht",
       "lenderStalled": "Teilt sein Internet gerade nicht. Die Agenten haben kein Internet.",
       "own": "Kein Internet auf diesem Computer. Die Agenten warten, bis es zurück ist."
+    },
+    "clock": {
+      "internet": "Uhr: {{zone}}, passend zum Internetausgang",
+      "chosen": "Uhr: {{zone}}, für diesen Computer festgelegt",
+      "hint": "Die Uhrzeit, die sein Browser und seine Apps zeigen. Bitte einen Agenten, sie zu ändern oder wieder dem Internetausgang zu folgen."
     },
     "noInternetNotice": {
       "lent_offline": "Agenten haben kein Internet. Sie nutzen nur das Internet von {{name}}, und der ist offline.",
@@ -21851,6 +21857,10 @@
     "computer_status": {
       "label": "Computer prüfen",
       "description": "Sagt, welcher Computer es ist und ob er antwortet."
+    },
+    "set_computer_time_zone": {
+      "label": "Die Uhr des Computers einstellen",
+      "description": "Legt die Zeitzone fest, die der Computer des Workspace zeigt, oder lässt sie wieder dem Internetausgang folgen."
     },
     "browser_do": {
       "label": "Schritte im Browser ausführen",

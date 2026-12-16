@@ -527,6 +527,38 @@ test("an operator's standby: the link drops and stays down with the rest running
   await daemon.stop();
 });
 
+test("the zone chosen for the computer, from `welcome` and `zone`, is kept in the config for the Cloud's guard until dropped", async () => {
+  const { home } = pairedHome();
+  const sockets: FakeSocket[] = [];
+  const daemon = new RunnerDaemon({
+    home,
+    mode: "start",
+    log: () => {},
+    print: () => {},
+    watch: false,
+    self: SELF,
+    caffeinate: false,
+    dial: (_url, handlers) => {
+      const s = new FakeSocket(handlers);
+      sockets.push(s);
+      return s;
+    },
+    fetch: async () => new Response(null, { status: 404 }),
+  });
+  void daemon.runStart();
+  await waitFor(() => sockets.length === 1);
+  const s = sockets[0] as FakeSocket;
+  s.handlers.onOpen();
+  s.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000, timeZone: "America/Sao_Paulo" });
+  await waitFor(() => readStoredConfig(home)?.timeZone === "America/Sao_Paulo");
+  s.frame({ type: "zone", timeZone: "Asia/Tokyo" });
+  await waitFor(() => readStoredConfig(home)?.timeZone === "Asia/Tokyo");
+  s.frame({ type: "zone", timeZone: null });
+  await waitFor(() => readStoredConfig(home)?.timeZone === undefined);
+  expect(readStoredConfig(home)?.token).toBeDefined();
+  await daemon.stop();
+});
+
 test("reconnect from the app: the socket is dropped and dialed again at once, with a fresh hello", async () => {
   const unpaired = tempDir("home-");
   dirs.push(unpaired);

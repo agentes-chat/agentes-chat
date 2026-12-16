@@ -17,6 +17,7 @@ import { systemText } from "@agenteschat/providers";
 import {
   authenticateMachine,
   cancelRun,
+  clockZoneName,
   createAgent,
   createMachineHub,
   declineSecret,
@@ -28,6 +29,7 @@ import {
   expireSecretRequests,
   ForbiddenError,
   getAgentComputer,
+  getMachine,
   grantScopes,
   helloRetryAfterSeconds,
   listAgentSecrets,
@@ -58,6 +60,7 @@ import {
   secretSite,
   setAgentCoAuthor,
   setAgentComputerTarget,
+  setChosenZone,
   setMyLocale,
   setOrgAccent,
   setServerStartedAt,
@@ -2855,4 +2858,83 @@ test("a runner older than protocol 85 gets the co-author line in the only capita
   await until(() => runner.sent.some((s) => s.type === "request"));
   const turn = (runner.sent.find((s) => s.type === "request") as Request | undefined)?.agent;
   expect(turn).toMatchObject({ coAuthors: ["Co-authored-by: Dev <noreply@agentes.chat>"] });
+});
+
+test("a zone chosen for the workspace's own computer reaches its runner, comes again at its next hello, and goes", async () => {
+  f = await setup({ machines: true });
+  const hub = f.machineHub as MachineHub;
+  const paired = await pair();
+  await f.db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, paired.machineId));
+  const runner = fakeRunner(hub);
+  await runner.hello(paired.token);
+  expect(runner.sent.find((frame) => frame.type === "welcome")).not.toHaveProperty("timeZone");
+  // Its clock as its runner says it, beside the zone chosen for it (none: its proxy's).
+  await runner.frame({ type: "pong", at: 1, clockZone: "America/New_York" });
+  const listed = async () => (await listMachines(f.db, f.owner.id, f.org.id))[0]?.clock;
+  expect(await listed()).toEqual({ zone: "America/New_York", chosen: null });
+
+  const row = async () =>
+    (await getMachine(f.db, f.org.id, paired.machineId)) as NonNullable<Awaited<ReturnType<typeof getMachine>>>;
+  const person = { type: "person" as const, id: f.owner.id };
+  expect(await setChosenZone(deps(), person, await row(), "america/sao_paulo")).toBe("America/Sao_Paulo");
+  await until(() => runner.sent.some((frame) => frame.type === "zone"));
+  expect(await listed()).toEqual({ zone: "America/New_York", chosen: "America/Sao_Paulo" });
+  await runner.disconnect();
+
+  const again = fakeRunner(hub);
+  await again.hello(paired.token);
+  expect(again.sent.find((frame) => frame.type === "welcome")).toMatchObject({ timeZone: "America/Sao_Paulo" });
+  expect(await setChosenZone(deps(), person, await row(), null)).toBeNull();
+  await until(() => again.sent.some((frame) => frame.type === "zone"));
+  expect(again.sent.filter((frame) => frame.type === "zone")).toEqual([{ type: "zone", timeZone: null }]);
+  expect((await row()).chosenZone).toBeNull();
+
+  await expect(setChosenZone(deps(), person, await row(), "BRT")).rejects.toThrow("no time zone");
+  await f.db.update(schema.machines).set({ kind: "connected" }).where(eq(schema.machines.id, paired.machineId));
+  await expect(setChosenZone(deps(), person, await row(), "Europe/Lisbon")).rejects.toThrow("own computer");
+});
+
+test("clock zone names: canonical Area/Location names the Cloud's guard links, UTC as Etc/UTC", () => {
+  expect(clockZoneName("America/Sao_Paulo")).toBe("America/Sao_Paulo");
+  expect(clockZoneName(" utc ")).toBe("Etc/UTC");
+  for (const zone of ["BRT", "America/Nowhere", "../../etc/passwd", "", "EST5EDT"])
+    expect(clockZoneName(zone)).toBeNull();
+});
+
+test("set_computer_time_zone: an agent sets its workspace computer's clock and has it follow the internet again", async () => {
+  f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "sandbox:run" }]);
+  const paired = await pair();
+  await setAgentComputerTarget(deps(), f.owner.id, f.org.id, f.agent.id, paired.machineId);
+  await f.db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, paired.machineId));
+  const runner = fakeRunner(f.machineHub as MachineHub);
+  await runner.hello(paired.token);
+  const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+    body: "@dev oi",
+  });
+  await drainOutbox(f.db, f.handlers);
+  const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, msg.id));
+  const ctx: ToolContext = {
+    db: f.db,
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    runId: run?.id as string,
+    channelId: f.general.id,
+    threadRootId: run?.threadRootId as string,
+    triggerMessageId: msg.id,
+  };
+  const call = (zone: string) =>
+    f.tools?.invoke(ctx, { toolUseId: crypto.randomUUID(), name: "set_computer_time_zone", input: { zone } });
+  const set = await call("America/Sao_Paulo");
+  expect(set?.type === "result" && set.output.content).toContain("set to America/Sao_Paulo");
+  await until(() => runner.sent.some((frame) => frame.type === "zone"));
+  const unknown = await call("BRT");
+  expect(unknown?.type === "result" && unknown.output.isError).toBe(true);
+  const back = await call("internet");
+  expect(back?.type === "result" && back.output.content).toContain("follows its internet exit");
+  await until(() => runner.sent.filter((frame) => frame.type === "zone").length === 2);
+  expect(runner.sent.filter((frame) => frame.type === "zone")).toEqual([
+    { type: "zone", timeZone: "America/Sao_Paulo" },
+    { type: "zone", timeZone: null },
+  ]);
 });

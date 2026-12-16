@@ -6193,6 +6193,8 @@ export interface Machine {
   id: string;
   /** The public address measured through an agent process, absent on older runners. */
   egress?: { ip: string; country?: string; at: string } | null;
+  /** The workspace's own computer's clock: its zone as last said, and the one chosen for it (null: its proxy's). */
+  clock?: { zone: string | null; chosen: string | null } | null;
   networkTransition?: { state: "draining" | "restart_required"; deadline: string; agents: string[] } | null;
   /**
    * ADR 0237, a computer that borrows (the workspace's own; on a self-hosted server, its own computer too): the

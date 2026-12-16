@@ -16896,6 +16896,7 @@
       "apps_act": "Usare un'app",
       "computer_use": "Usa il computer",
       "computer_status": "Controlla il computer",
+      "set_computer_time_zone": "Imposta l'orologio del computer",
       "left_click": "Clicca",
       "mouse_move": "Sposta il mouse",
       "screenshot": "Fai uno screenshot",
@@ -18671,6 +18672,11 @@
       "stalled": "Gli agenti non hanno internet: {{name}} ora non sta condividendo la connessione",
       "lenderStalled": "Ora non sta condividendo la connessione. Gli agenti non hanno internet.",
       "own": "Nessuna connessione su questo computer. Gli agenti aspettano che torni."
+    },
+    "clock": {
+      "internet": "Orologio: {{zone}}, come l'uscita internet",
+      "chosen": "Orologio: {{zone}}, impostato per questo computer",
+      "hint": "L'ora che mostrano il suo browser e le sue app. Chiedi a un agente di cambiarla, o di seguire di nuovo l'uscita internet."
     },
     "noInternetNotice": {
       "lent_offline": "Gli agenti non hanno internet. Usano solo la connessione di {{name}}, che è offline.",
@@ -22528,6 +22534,10 @@
     "computer_status": {
       "label": "Controlla il computer",
       "description": "Dice qual è il computer e se risponde."
+    },
+    "set_computer_time_zone": {
+      "label": "Imposta l'orologio del computer",
+      "description": "Imposta il fuso orario che mostra il computer dello spazio di lavoro, o gli fa seguire di nuovo la sua uscita internet."
     },
     "browser_do": {
       "label": "Fai passaggi nel browser",

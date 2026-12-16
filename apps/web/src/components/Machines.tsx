@@ -947,6 +947,13 @@ export function MachinePage({ machineId }: { machineId: string }) {
     !cutOff && ((m.online && m.egressVia) || (managed && (m.networkTransition || (m.online && m.egress?.ip)))) && (
       <Egress key="egress" machine={m} />
     ),
+    managed && m.clock && (m.clock.chosen || m.clock.zone) && (
+      <span key="clock" className="small muted" title={t("machines.clock.hint")}>
+        {t(m.clock.chosen ? "machines.clock.chosen" : "machines.clock.internet", {
+          zone: m.clock.chosen ?? m.clock.zone,
+        })}
+      </span>
+    ),
     // System mode: each agent works in its own home, never in the folder the computer was connected from.
     m.mode === "system" && !managed && m.kind !== "host" && (
       <span key="users" className="small muted">

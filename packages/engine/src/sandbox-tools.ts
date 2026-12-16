@@ -96,12 +96,14 @@ import {
   taskSeconds,
 } from "./machine-tasks";
 import {
+  getMachine,
   MachineDroppedError,
   MachineOfflineError,
   MachinePausedError,
   maintenancePhrase,
   pausedMessage,
   REMOVED_COMPUTER_MESSAGE,
+  setChosenZone,
 } from "./machines";
 import {
   audioFile,
@@ -176,6 +178,8 @@ import { voiceRecording } from "./voice";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
+export const SET_COMPUTER_ZONE_TOOL = "set_computer_time_zone";
+
 /** Tools that change the computer (or start work on it); the rest only read. */
 const WRITE_TOOLS = new Set([
   "run_code",
@@ -186,6 +190,7 @@ const WRITE_TOOLS = new Set([
   "cancel_task",
   "keep_running",
   MAKE_KEY_TOOL,
+  SET_COMPUTER_ZONE_TOOL,
 ]);
 
 const READ_ONLY_COMMANDS = new Set([
@@ -996,6 +1001,54 @@ export function createSandboxToolSource(
     },
   });
 
+  /**
+   * The workspace's own computer's clock (`setChosenZone`). Its default, the proxy's zone, keeps the clock sites see in
+   * step with the address they see; a person may still want their own time on its screens.
+   */
+  const zoneTool: ToolDefinition = {
+    name: SET_COMPUTER_ZONE_TOOL,
+    description:
+      'Change your computer\'s clock (its time zone) when a person asks ("set it to BRT"): its browser, apps and screenshots then show that zone, through restarts and moves, and its page shows it. By default the clock follows the zone of its internet exit, so websites see a clock that matches the address they see; another zone is a mismatch some sites notice (banks, social networks, sign-in and anti-fraud checks), as with anyone on a VPN. Say that in one line when you change it. `zone`: a zone name like America/Sao_Paulo (BRT), or "internet" to follow the internet exit again.',
+    scope: SANDBOX_SCOPE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        zone: { type: "string", maxLength: 64, description: 'A zone name (America/Sao_Paulo), or "internet".' },
+      },
+      required: ["zone"],
+      additionalProperties: false,
+    },
+    describe: () => ({ title: "Set the computer's clock" }),
+    async execute(input, ctx) {
+      try {
+        const target = await agentComputerInfo(deps, ctx.orgId, ctx.agentId, null, ctx);
+        const machine = target.kind === "machine" ? await getMachine(ctx.db, ctx.orgId, target.machineId) : null;
+        if (machine?.kind !== "managed")
+          return {
+            content:
+              "Only the workspace's own computer's clock is set here. A person's own computer keeps its owner's clock: they change it in its system settings.",
+            isError: true,
+          };
+        const raw = str(input.zone).trim();
+        const zone = await setChosenZone(
+          { db: ctx.db, ...(deps.pubsub ? { pubsub: deps.pubsub } : {}) },
+          { type: "agent", id: ctx.agentId },
+          machine,
+          /^(internet|proxy|auto|default)$/i.test(raw) ? null : raw,
+        );
+        const when = target.kind === "machine" && target.online ? "within a minute" : "when it is back online";
+        return {
+          content: zone
+            ? `Done: your computer's clock is set to ${zone}; it applies ${when}, the open browser included.`
+            : `Done: your computer's clock follows its internet exit's zone again; it applies ${when}.`,
+          data: { zone },
+        };
+      } catch (error) {
+        return failed(error);
+      }
+    },
+  };
+
   /** `machine.exec` in the audit log: what ran on a connected machine (command head and exit code). */
   const auditMachineExec = async (
     ctx: ToolContext,
@@ -1203,6 +1256,7 @@ export function createSandboxToolSource(
         }
       },
     },
+    ...(computerInfo.kind === "machine" && computerInfo.managed ? [zoneTool] : []),
     {
       name: "write_file",
       description:

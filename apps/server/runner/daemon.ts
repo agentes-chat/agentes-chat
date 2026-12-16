@@ -215,6 +215,7 @@ import {
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { appleToolchains, cachedToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
+import { turnZoneEnv } from "./turn-zone";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
 /**
@@ -1270,6 +1271,14 @@ export class RunnerDaemon implements RequestObserver {
     this.applyStored(next, text, false);
   }
 
+  /** The zone chosen for this computer, kept in the config for the Cloud's guard; none (or unknown): dropped. */
+  private keepZone(zone: unknown) {
+    const timeZone = turnZoneEnv(zone).TZ;
+    if (!this.stored || this.stored.timeZone === timeZone) return;
+    const { timeZone: _, ...rest } = this.stored;
+    this.write(timeZone ? { ...rest, timeZone } : rest);
+  }
+
   private writeAccess(next: RunnerAccess) {
     // The shared folder's grant is the session's (`access()`), never the config's.
     const access = {
@@ -2029,6 +2038,7 @@ export class RunnerDaemon implements RequestObserver {
       observer: this,
       onAgents: (raw, deleted) => this.setAgents(raw, deleted),
       onPins: (pins) => void this.copies?.setPins(pins),
+      onZone: (zone) => this.keepZone(zone),
       onBrowserHandoff: (frame) =>
         supervisor ? supervisor.handoff(frame) : browser.setHandoff(frame.agentId, frame.handoff),
       onState: (state) => {
@@ -2046,6 +2056,7 @@ export class RunnerDaemon implements RequestObserver {
         // Renamed in the apps (or given its default name there): the app on this computer says the new one.
         if (welcome.name && this.stored && this.stored.name !== welcome.name)
           this.write({ ...this.stored, name: welcome.name });
+        this.keepZone(welcome.timeZone);
         this.observeEgress = welcome.observeEgress;
         this.egressOnly = welcome.egressOnly === true;
         this.egressRelay?.close();

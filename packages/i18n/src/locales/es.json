@@ -16797,6 +16797,7 @@
       "apps_act": "Usar una app",
       "computer_use": "Usar la computadora",
       "computer_status": "Verificar la computadora",
+      "set_computer_time_zone": "Ajustar el reloj de la computadora",
       "left_click": "Hacer clic",
       "mouse_move": "Mover el mouse",
       "screenshot": "Tomar captura de pantalla",
@@ -18572,6 +18573,11 @@
       "stalled": "Los agentes no tienen internet: {{name}} no está compartiendo su internet ahora",
       "lenderStalled": "No está compartiendo su internet ahora. Los agentes no tienen internet.",
       "own": "Sin internet en esta computadora. Los agentes esperan hasta que vuelva."
+    },
+    "clock": {
+      "internet": "Reloj: {{zone}}, igual que la salida a internet",
+      "chosen": "Reloj: {{zone}}, definido para esta computadora",
+      "hint": "La hora que muestran su navegador y sus apps. Pide a un agente que la cambie o que vuelva a seguir la salida a internet."
     },
     "noInternetNotice": {
       "lent_offline": "Los agentes no tienen internet. Usan solo la internet de {{name}}, que está sin conexión.",
@@ -22420,6 +22426,10 @@
     "computer_status": {
       "label": "Revisar la computadora",
       "description": "Dice qué computadora es y si está respondiendo."
+    },
+    "set_computer_time_zone": {
+      "label": "Ajustar el reloj de la computadora",
+      "description": "Define la zona horaria que muestra la computadora del espacio de trabajo, o hace que vuelva a seguir su salida a internet."
     },
     "browser_do": {
       "label": "Hacer pasos en el navegador",

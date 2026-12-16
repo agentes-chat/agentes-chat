@@ -17080,6 +17080,7 @@ export const ptBR = {
       apps_act: "Usar um app",
       computer_use: "Usar o computador",
       computer_status: "Ver como está o computador",
+      set_computer_time_zone: "Ajustar o relógio do computador",
       left_click: "Clicar",
       mouse_move: "Mover o mouse",
       screenshot: "Tirar uma captura de tela",
@@ -18860,6 +18861,11 @@ export const ptBR = {
       stalled: "Agentes sem internet: {{name}} não está compartilhando a internet agora",
       lenderStalled: "Não está compartilhando a internet agora. Os agentes estão sem internet.",
       own: "Sem internet neste computador. Os agentes esperam até ela voltar.",
+    },
+    clock: {
+      internet: "Relógio: {{zone}}, igual à saída de internet",
+      chosen: "Relógio: {{zone}}, definido para este computador",
+      hint: "A hora que o navegador e os apps dele mostram. Peça a um agente para mudar, ou para voltar a seguir a saída de internet.",
     },
     noInternetNotice: {
       lent_offline: "Agentes sem internet. Eles usam só a internet de {{name}}, e ele está offline.",
@@ -22933,6 +22939,11 @@ export const ptBR = {
     computer_status: {
       label: "Ver o computador",
       description: "Diz qual é o computador e se ele está respondendo.",
+    },
+    set_computer_time_zone: {
+      label: "Ajustar o relógio do computador",
+      description:
+        "Define o fuso horário que o computador do workspace mostra, ou volta a seguir a saída de internet dele.",
     },
     browser_do: {
       label: "Fazer passos no navegador",
