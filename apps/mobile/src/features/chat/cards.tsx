@@ -341,7 +341,7 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
                   ]}
                 >
                   <View style={styles.itemTitle}>
-                    <Text variant="subhead" tone="ink" style={styles.shrink}>
+                    <Text variant="subhead" tone="ink" numberOfLines={2} style={styles.shrink}>
                       {approvalWords(a) ?? approvalHeadline(t, a, i18n.language)}
                     </Text>
                     <LineIcon variant="subhead" name="right" size={13} color={c.faint} />

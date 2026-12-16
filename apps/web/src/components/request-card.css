@@ -492,11 +492,19 @@ html:not([data-pointer]) .rq__more:focus-visible {
 .rq__run + .rq__run {
   border-top: 1px solid var(--line);
 }
+/* Two lines while folded, like a decided card's why; opened, the whole why (its details don't repeat it). */
 .rq__run-why {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-y: clip;
   font-size: var(--text-md);
   line-height: 20px;
   color: var(--ink2);
   overflow-wrap: anywhere;
+}
+.rq__run[data-open] > .rq__run-why {
+  display: block;
 }
 .rq__run > .rq__more {
   height: 20px;

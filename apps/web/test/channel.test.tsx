@@ -452,6 +452,13 @@ describe("Canal", () => {
     const rows = [...run.querySelectorAll(".rq__runs > .rq__run")] as HTMLElement[];
     expect(rows).toHaveLength(6);
     expect(rows[2]?.textContent).toContain("Alerta 3 já foi resolvido.");
+    // A row opened: its details, the why said once (the row's own words unfold, the details don't repeat them).
+    const row = rows[2] as HTMLElement;
+    await act(async () => fireEvent.click(within(row).getByRole("button", { name: /^Detalhes: Alerta 3/ })));
+    await settle(2);
+    expect(row.hasAttribute("data-open")).toBe(true);
+    expect(row.querySelector(".rq__details")).not.toBeNull();
+    expect(row.textContent?.split("Alerta 3 já foi resolvido.").length).toBe(2);
   });
 
   test("a request in the conversation: approve calls the API, the card stays and says who approved; events update it", async () => {

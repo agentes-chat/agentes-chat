@@ -395,7 +395,7 @@ function DecidedRunItem({ approval, members }: { approval: Approval; members: Ma
   const why = approvalWords(approval);
   const [open, setOpen] = useState(false);
   return (
-    <li className="rq__run" data-status={approval.status}>
+    <li className="rq__run" data-status={approval.status} data-open={open || undefined}>
       <span className="rq__run-why">{inlineWords(why ?? glance.where ?? glance.title, "dr")}</span>
       {/* Every row reads "Detalhes": a screen reader hears which one, its visible words first. */}
       <RequestMore
@@ -407,7 +407,7 @@ function DecidedRunItem({ approval, members }: { approval: Approval; members: Ma
       </RequestMore>
       {open && (
         <div className="rq__details">
-          <ApprovalDetails approval={approval} glance={glance} why={why} members={members} />
+          <ApprovalDetails approval={approval} glance={glance} why={why} members={members} face />
         </div>
       )}
     </li>
