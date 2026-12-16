@@ -7,7 +7,7 @@ import {
   type PubSub,
 } from "@agenteschat/adapters";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
-import { and, desc, eq, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import {
   auditsCall,
   callSubject,
@@ -2136,6 +2136,30 @@ export function createToolGateway(deps: {
           ? await tool.cardDetail(call.input, ctx).catch(() => described.detail ?? "")
           : (described.detail ?? "");
         const connectionId = tool.connectionId ?? null;
+        const hash = actionHash({ tool: tool.name, scope: tool.scope, connectionId, params });
+        // Another run of this agent already waits on this exact action (a routine's run and a follow-up reaching the
+        // same step): a second card could run it twice. A decision resumes only the run that asked, so this one is
+        // told to leave it to that card. Its own row (a retried job) is not a twin.
+        const twin = (
+          await ctx.db
+            .select({ id: approvals.id, runId: approvals.runId, toolUseId: approvals.toolUseId })
+            .from(approvals)
+            .where(
+              and(
+                eq(approvals.orgId, ctx.orgId),
+                eq(approvals.agentId, ctx.agentId),
+                eq(approvals.status, "pending"),
+                eq(approvals.actionHash, hash),
+                isNull(approvals.runAt),
+                gt(approvals.expiresAt, now()),
+              ),
+            )
+        ).find((r) => r.runId !== ctx.runId || r.toolUseId !== call.toolUseId);
+        if (twin) {
+          const message = `A card for this is already pending: ${twin.id}. Wait for it: whoever decides that card decides this action, and it is done once if approved. Don't ask again; if nothing else is left to do, end your turn.`;
+          const content = isPrompt ? JSON.stringify({ behavior: "deny", message, code: "approval_pending" }) : message;
+          return finish({ content, data: { code: "approval.already_pending", approvalId: twin.id } }, "refused");
+        }
         const [approval] = await ctx.db
           .insert(approvals)
           .values({
@@ -2150,7 +2174,7 @@ export function createToolGateway(deps: {
             scope: tool.scope,
             connectionId,
             params,
-            actionHash: actionHash({ tool: tool.name, scope: tool.scope, connectionId, params }),
+            actionHash: hash,
             title: cutMarked(onCard(described.title), 300),
             detail: cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
             why,
