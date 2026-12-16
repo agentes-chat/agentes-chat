@@ -9,11 +9,14 @@ import type {
   RoutineInput,
   RoutinePatch,
   RoutineReport,
+  RoutineRunScript,
+  RoutineScript,
   RoutineTarget,
   RoutineTargetInput,
 } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/client/lib/routine-github";
+import { doneByScript } from "@agenteschat/client/lib/routine-script";
 import {
   hasFired,
   isEventDriven,
@@ -228,6 +231,34 @@ export function fixFor(
   const fix = r.canManage ? pausedFix(r) : null;
   return fix === "take_over" && !createsRoutinesFor(agent) ? null : fix;
 }
+
+// ── Its script (ADR 0311) ───────────────────────────────────────────────────
+
+/** A script's state in the phone's set (the web's): tested beside its agent, doing the runs, back with the agent. */
+export const SCRIPT_ICON: Record<RoutineScript["status"], IconName> = {
+  shadow: "code",
+  active: "bolt",
+  retired: "undo",
+};
+
+/**
+ * What the routine's script offers me on its screen: its code, for who reads the routine's instructions (the server
+ * leaves the summary out for anyone else); and, for who changes the routine, the way back, "Parar o teste" while it
+ * is tested beside the agent, "Voltar ao agente" while it does the runs, none once it went back. Null with no script.
+ */
+export function scriptChoices(
+  r: Pick<Routine, "script" | "canManage">,
+): { read: boolean; back: "stopTest" | "undo" | null } | null {
+  const s = r.script;
+  if (!s) return null;
+  return {
+    read: s.summary !== null,
+    back: !r.canManage || s.status === "retired" ? null : s.status === "shadow" ? "stopTest" : "undo",
+  };
+}
+
+/** A run's script line's icon: done without AI, or tested or handed to the agent. */
+export const runScriptIcon = (mark: RoutineRunScript | undefined): IconName => (doneByScript(mark) ? "bolt" : "code");
 
 // ── What the row says under the "when" ──────────────────────────────────────
 

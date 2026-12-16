@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Routine, RoutineRun } from "@agenteschat/client";
+import type { Routine, RoutineRun, RoutineScript } from "@agenteschat/client";
 import {
   byAgent,
   cleanFilter,
@@ -31,6 +31,9 @@ import {
   routineTitle,
   ruleOf,
   runCaption,
+  runScriptIcon,
+  SCRIPT_ICON,
+  scriptChoices,
   targetChoice,
   targetIcon,
   tickHours,
@@ -146,6 +149,54 @@ describe("what a routine is", () => {
     expect(whenIcon(routine({ id: "a", trigger: once(later(HOUR)), target: reminder }))).toBe("bell");
     expect(whenIcon(routine({ id: "a", trigger: once(later(HOUR)) }))).toBe("clock");
     expect(whenIcon(routine({ id: "a" }))).toBe("clock");
+  });
+});
+
+describe("its script (ADR 0311)", () => {
+  const script = (over: Partial<RoutineScript> = {}): RoutineScript => ({
+    id: "s1",
+    status: "active",
+    summary: "Lista os erros do Sentry das últimas 24 horas",
+    agreements: 3,
+    needed: 3,
+    finished: 12,
+    escalated: 1,
+    createdAt: "2026-10-01T12:00:00.000Z",
+    promotedAt: "2026-10-04T12:00:00.000Z",
+    lastRunAt: null,
+    retired: null,
+    ...over,
+  });
+
+  test("its code for who reads the routine; the way back for who changes it, by what the script is doing", () => {
+    expect(scriptChoices(routine({ id: "a" }))).toBeNull();
+    expect(scriptChoices(routine({ id: "a", script: script() }))).toEqual({ read: true, back: "undo" });
+    // While it is tested beside the agent, the way back stops the test.
+    expect(scriptChoices(routine({ id: "a", script: script({ status: "shadow", promotedAt: null }) }))).toEqual({
+      read: true,
+      back: "stopTest",
+    });
+    // Back with the agent already: nothing to send back.
+    const retired = script({
+      status: "retired",
+      retired: { reason: "failing", at: NOW.toISOString(), byUserId: null },
+    });
+    expect(scriptChoices(routine({ id: "a", script: retired }))).toEqual({ read: true, back: null });
+    // Who only reads the routine never sends it back; who may not read its instructions never sees the code.
+    expect(scriptChoices(routine({ id: "a", canManage: false, script: script() }))).toEqual({ read: true, back: null });
+    expect(scriptChoices(routine({ id: "a", canSeeDetails: false, script: script({ summary: null }) }))).toEqual({
+      read: false,
+      back: "undo",
+    });
+  });
+
+  test("icons: tested, doing the runs, back with the agent; a run done without AI apart from the rest", () => {
+    expect(SCRIPT_ICON).toEqual({ shadow: "code", active: "bolt", retired: "undo" });
+    expect(runScriptIcon({ mode: "active", outcome: "report" })).toBe("bolt");
+    expect(runScriptIcon({ mode: "active", outcome: "silent" })).toBe("bolt");
+    expect(runScriptIcon({ mode: "active", outcome: "escalate" })).toBe("code");
+    expect(runScriptIcon({ mode: "shadow", outcome: "report", verdict: "agreed" })).toBe("code");
+    expect(runScriptIcon({ mode: "recheck", outcome: "error" })).toBe("code");
   });
 });
 
