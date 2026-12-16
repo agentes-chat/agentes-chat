@@ -142,3 +142,29 @@ test("only an explicit desktop-only release can publish with Android skipped", a
   expect(jobs.publish.if).toContain("needs.android.result == 'success' ||");
   expect(jobs.publish.if).toContain("needs.verify.outputs.desktop_only == 'true' && needs.android.result == 'skipped'");
 });
+
+test("Play submits one signed bundle only to internal and EducUp Team after approval", async () => {
+  const { jobs } = await workflow("fork-app-release.yml");
+  const play = jobs.play;
+  expect(play).toMatchObject({
+    environment: "release",
+    concurrency: "educup-play-testing",
+    needs: "android",
+    if: "needs.android.outputs.store_signed == 'true'",
+  });
+  const steps = play.steps ?? [];
+  expect(steps[0]?.env?.ENABLED).toContain("vars.EDUCUP_UPLOAD_PLAY_INTERNAL");
+  expect(steps[0]?.run).toContain('[[ "$ENABLED" == true && "$PACKAGE" == io.educup.os && -n "$PLAY_JSON" ]]');
+  const uploads = steps.filter((s) => s.uses?.startsWith("r0adkll/upload-google-play@"));
+  expect(uploads).toHaveLength(1);
+  expect(uploads[0]).toMatchObject({
+    with: {
+      tracks: "internal,EducUp Team",
+      status: "completed",
+      changesNotSentForReview: "false",
+      releaseFiles: "bundle/*.aab",
+      mappingFile: expect.stringContaining("steps.mapping.outputs.file"),
+    },
+  });
+  expect(uploads[0]).not.toHaveProperty("with.track");
+});
