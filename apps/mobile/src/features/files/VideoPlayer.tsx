@@ -840,12 +840,14 @@ function LiveVideo({
     seekTo.current(jumpTo);
   }, [jumpTo]);
 
-  // A tile left at its end lets its player go: its still and its play key come back.
+  // A tile left at its end lets its player go: its still and its play key come back. Never under the system's full
+  // screen: its player would go from under it, leaving a black screen with dead controls until it is closed.
+  const [full, setFull] = useState(false);
   useEffect(() => {
-    if (!tile || phase !== "ended") return;
+    if (!tile || phase !== "ended" || full) return;
     const timer = setTimeout(() => releaseTo.current?.(), ENDED_REST_MS);
     return () => clearTimeout(timer);
-  }, [tile, phase]);
+  }, [tile, phase, full]);
   // The cover never stays over a video that plays: it goes on the first frame, or a moment after playing starts (a
   // first frame the player never announced). A video that plays with no frame by then is reported.
   useEffect(() => {
@@ -891,8 +893,14 @@ function LiveVideo({
         accessibilityLabel={name}
         style={StyleSheet.absoluteFill}
         onFirstFrameRender={() => setDrawn(true)}
-        onFullscreenEnter={() => onFullscreen?.(true)}
-        onFullscreenExit={() => onFullscreen?.(false)}
+        onFullscreenEnter={() => {
+          setFull(true);
+          onFullscreen?.(true);
+        }}
+        onFullscreenExit={() => {
+          setFull(false);
+          onFullscreen?.(false);
+        }}
       />
       {drawn ? (
         buffering && phase === "playing" ? (

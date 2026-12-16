@@ -194,7 +194,9 @@ describe("our video player in the app", () => {
   test("a tile plays with the system's own controls and full screen, the viewer with ours; never a Now Playing entry", () => {
     expect(player).toContain("nativeControls={tile}");
     expect(player).toContain("fullscreenOptions={{ enable: tile }}");
-    expect(player).toContain("onFullscreenEnter={() => onFullscreen?.(true)}");
+    expect(player).toMatch(/onFullscreenEnter=\{\(\) => \{\s*setFull\(true\);\s*onFullscreen\?\.\(true\);/);
+    // Ended under the system's full screen, a tile keeps its player until that closes.
+    expect(player).toContain('if (!tile || phase !== "ended" || full) return;');
     // Android's controls have no sound key: the tile's corner has ours there.
     expect(player).toContain('Platform.OS === "android" ? (');
     expect(player).toContain("p.timeUpdateEventInterval = TIME_EVERY_S;");
