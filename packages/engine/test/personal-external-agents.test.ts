@@ -2884,10 +2884,15 @@ describe("external agents under phase 2's structural cut (ADR 0283 §13, twelfth
     if (!row) throw new Error("no question");
     const [copy] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, row.messageId));
     expect(copy?.audience).toEqual([bruno.id]);
-    const read = await readExternalConversation(f.db, dotPrincipal, { channelId: row.channelId });
-    const seen = read.messages.find((m) => m.id === row.messageId);
-    expect(seen).toBeDefined();
-    expect(JSON.stringify(seen)).not.toContain("the secret is 42");
+    expect(await codeOf(readExternalConversation(f.db, dotPrincipal, { channelId: row.channelId }))).toBe(
+      "external_agent.channel",
+    );
+    const read = await readExternalThread(f.db, dotPrincipal, { messageId: row.messageId });
+    expect(read.message?.id).toBe(row.messageId);
+    expect(read.earlier_in_conversation).toEqual([]);
+    expect(read.replies).toEqual([]);
+    expect(read.thread_root).toBeNull();
+    expect(JSON.stringify(read)).not.toContain("the secret is 42");
   });
 });
 

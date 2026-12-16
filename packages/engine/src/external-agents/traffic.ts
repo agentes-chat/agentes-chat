@@ -81,7 +81,10 @@ async function authorizedChannel(
         invitation
           ? sql`(${member} or exists (select 1 from ${messages}
             where ${messages.orgId} = ${p.orgId}::uuid and ${messages.id} = ${invitation}::uuid
-              and ${messages.channelId} = ${channels.id} and ${personalInvocationSql(sql`${p.agentId}::uuid`)}))`
+              and ${messages.channelId} = ${channels.id} and (${personalInvocationSql(sql`${p.agentId}::uuid`)}
+                or (${joined} and exists (select 1 from ${schema.agentConsultations} ac
+                  where ac.org_id = ${p.orgId}::uuid and ac.target_agent_id = ${p.agentId}::uuid
+                    and ac.message_id = ${messages.id})))))`
           : member,
       ),
     );
