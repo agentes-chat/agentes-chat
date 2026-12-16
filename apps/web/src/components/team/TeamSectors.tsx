@@ -253,9 +253,9 @@ function SectorCard({
           {arranges && (
             <>
               {" "}
-              <button type="button" className="ac-link" onClick={onMerge}>
+              <Button variant="link" onClick={onMerge}>
                 {t("agentGroups.mergeAction")}
-              </button>
+              </Button>
             </>
           )}
         </p>
