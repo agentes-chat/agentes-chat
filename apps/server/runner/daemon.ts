@@ -2609,10 +2609,6 @@ export class RunnerDaemon implements RequestObserver {
     return found;
   }
 
-  /**
-   * A look found other CLIs than the server last heard of (`lastExecutors`): it hears now, or with `welcome` when the
-   * look ended between `hello` and `welcome`, or with the next `hello` when offline.
-   */
   /** `hello.desktop` and `hello.desktopUse` as they are now, kept as told. */
   private screens(desktopUse: DesktopManager) {
     const now = { desktop: this.desktops.info(), desktopUse: desktopUse.info() };
@@ -2631,6 +2627,10 @@ export class RunnerDaemon implements RequestObserver {
     s.connection.reconnect();
   }
 
+  /**
+   * A look found other CLIs than the server last heard of (`lastExecutors`): it hears now, or with `welcome` when the
+   * look ended between `hello` and `welcome`, or with the next `hello` when offline.
+   */
   private executorsChanged() {
     this.queueStatus();
     if (!this.executorsKnown()) return;
