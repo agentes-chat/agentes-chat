@@ -57,6 +57,7 @@ export function T3SettingsDialog({
     gcTime: 0,
   });
   const data = status.isError ? undefined : status.data;
+  const verifiedAt = data?.oauthCode ? data.oauthVerifiedAt : hasToken && data?.identityVerifiedAt;
   const at = agent?.handle || handle.trim() || "t3code";
   const shared = agent ? agent.scope !== "personal" : scope === "workspace";
   const action = async (input?: T3Action) => {
@@ -181,14 +182,34 @@ export function T3SettingsDialog({
                   {data.expires && new Date(data.expires).toLocaleString()}
                 </p>
                 <p>
-                  <strong>{guide.reverse}</strong> · {hasToken ? guide.issued : guide.missing} · {mcpUrl}/t3
+                  <strong>{guide.reverse}</strong> ·{" "}
+                  {data.oauthCode ? "OAuth" : hasToken ? guide.issued : guide.missing} · {mcpUrl}
                 </p>
                 <p>
                   <strong>{guide.identity}</strong> · @{agent.handle} ·{" "}
-                  {hasToken && data.identityVerifiedAt
-                    ? `${guide.verified} · ${new Date(data.identityVerifiedAt).toLocaleString()}`
-                    : guide.unverified}
+                  {verifiedAt ? `${guide.verified} · ${new Date(verifiedAt).toLocaleString()}` : guide.unverified}
                 </p>
+              </div>
+            )}
+            {!!data?.oauthChoices?.length && (
+              <div className="stack-8 small">
+                <p>{guide.matchOAuth}</p>
+                {data.oauthChoices.map(({ value, label }) => (
+                  <div key={value} className="row">
+                    <span>
+                      {label} · <code>{value}</code>{" "}
+                      {data.oauthCode === value && (data.oauthVerifiedAt ? guide.verified : guide.unverified)}
+                    </span>
+                    <Button
+                      disabled={busy}
+                      onClick={() =>
+                        void action({ action: "reverse_oauth", code: data.oauthCode === value ? null : value })
+                      }
+                    >
+                      {data.oauthCode === value ? guide.unlinkOAuth : guide.linkOAuth}
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
             {onToken && !token && data && data.state !== "managed" && (

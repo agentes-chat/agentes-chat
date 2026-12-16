@@ -374,12 +374,24 @@ test("T3 Code starts with a personal agent and opens connection settings", async
   await click(dialog().getByRole("button", { name: "Copiar prompt" }));
   expect(copied.pop()).toBe(guide);
   expect(dialog().getByText(/Not verified/)).toBeTruthy();
-  api.externalAgents.t3 = async () => ({
-    state: "connected",
-    identityVerifiedAt: "2026-10-04T11:00:00Z",
-    integration: "t3",
-  });
+  const code = "1234567890abcdef12345678";
+  let selected: string | null = null;
+  api.externalAgents.t3 = async (_org, _agent, input) => {
+    if (input.action === "reverse_oauth") selected = input.code;
+    return {
+      oauthChoices: [{ value: code, label: "Local" }],
+      oauthCode: selected,
+      state: "connected",
+      identityVerifiedAt: "2026-10-04T11:00:00Z",
+      integration: "t3",
+    };
+  };
   await click(dialog().getByRole("button", { name: "Atualizar estado" }));
+  expect(dialog().getByText(code)).toBeTruthy();
+  await click(dialog().getByRole("button", { name: "Link OAuth" }));
+  expect(selected as string | null).toBe(code);
+  await click(dialog().getByRole("button", { name: "Unlink OAuth" }));
+  expect(selected).toBeNull();
   expect(dialog().getByText(/Verified/)).toBeTruthy();
   await click(dialog().getByRole("button", { name: "Copiar token" }));
   expect(copied.pop()).toMatch(/^agx_/);

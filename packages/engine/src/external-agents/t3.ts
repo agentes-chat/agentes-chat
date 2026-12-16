@@ -18,6 +18,7 @@ import {
 } from "./manage";
 import { type ExternalAgentPrincipal, tokenPrincipal } from "./principal";
 import { externalAccessMode } from "./reach";
+import { t3Choices, t3Proof } from "./t3-oauth";
 import { wakeById } from "./wakes";
 
 export async function recordT3Identity(db: Database, p: ExternalAgentPrincipal) {
@@ -33,8 +34,8 @@ export async function recordT3Identity(db: Database, p: ExternalAgentPrincipal) 
   return !!verified;
 }
 
-export async function activeT3Wake(db: Database, p: ExternalAgentPrincipal) {
-  if (!p.t3 || p.grantId) return null;
+export async function activeT3Access(db: Database, p: ExternalAgentPrincipal) {
+  if (!p.t3) return null;
   const [active] = await db
     .select({ binding: b, wake: schema.externalAgentWakes, hash: externalAgents.tokenHash })
     .from(b)
@@ -56,12 +57,17 @@ export async function activeT3Wake(db: Database, p: ExternalAgentPrincipal) {
         isNotNull(b.projectId),
         gt(b.expires, new Date()),
         inArray(b.state, ["sending", "running", "uncertain", "waiting"]),
-        isNotNull(externalAgents.identityVerifiedAt),
+        p.grantId ? undefined : isNotNull(externalAgents.identityVerifiedAt),
       ),
     );
-  if (!active?.hash || p.principal !== tokenPrincipal(p.agentId, active.hash)) return null;
+  if (!active || (!p.grantId && (!active.hash || p.principal !== tokenPrincipal(p.agentId, active.hash)))) return null;
+  const proof = await t3Proof(db, p, active.binding);
+  if (!proof) return null;
   if (active.binding.state === "waiting" && !active.binding.remoteRun) return null;
-  return (await currentT3Source(db, active.binding, active.wake)) ? active.wake.id : null;
+  return (await currentT3Source(db, active.binding, active.wake)) ? { id: active.wake.id, proof } : null;
+}
+export async function activeT3Wake(db: Database, p: ExternalAgentPrincipal) {
+  return (await activeT3Access(db, p))?.id ?? null;
 }
 
 const { t3Bindings: b, externalAgents, agents, channelMembers: members, messages } = schema;
@@ -133,6 +139,13 @@ export { T3_JOB } from "./t3-job";
 const id = z.string().min(1).max(256);
 export const t3Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }),
+  z.object({
+    action: z.literal("reverse_oauth"),
+    code: z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .nullable(),
+  }),
   z.object({ action: z.literal("connect"), url: z.string().max(512) }),
   z.object({ action: z.literal("disconnect") }),
   z.object({ action: z.literal("list"), environmentId: id.optional(), search: z.string().max(256).optional() }),
@@ -262,7 +275,22 @@ export async function configureT3(
     return { state: "disconnected" };
   }
   if (r && r.owner !== owner) return { state: "managed", integration: "t3" as const };
+  if (input.action === "reverse_oauth") {
+    if (!r?.threadId || !r.projectId || r.owner !== owner) throw invalid();
+    const code = input.code;
+    if (code && !(await t3Choices(d.db, r)).some((c) => c.value === code)) throw invalid();
+    const [updated] = await d.db
+      .update(b)
+      .set({ reverseOAuth: code ? { code, link: crypto.randomUUID(), verifiedAt: null } : null })
+      .where(bindingWhere(r))
+      .returning({ state: b.state });
+    if (!updated) throw invalid();
+    return { state: updated.state };
+  }
   if (input.action === "status") {
+    const oauthChoices = r ? await t3Choices(d.db, r) : [];
+    const selected = r?.reverseOAuth;
+    const oauth = selected && oauthChoices.some((c) => c.value === selected.code) ? selected : null;
     const verified =
       row.template === "t3" || r
         ? {
@@ -273,6 +301,9 @@ export async function configureT3(
     return r
       ? {
           ...verified,
+          oauthChoices,
+          oauthCode: oauth?.code ?? null,
+          oauthVerifiedAt: oauth?.verifiedAt ?? null,
           projectId: r.projectId,
           state: r.expires && r.expires.getTime() <= Date.now() ? "expired" : r.state,
           url: `${r.origin}/mcp`,

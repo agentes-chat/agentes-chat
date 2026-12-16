@@ -156,8 +156,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
   const serve = mcpHandler(deps, options.version);
 
   // With and without the trailing slash people paste: the resource matching accepts both.
-  for (const path of ["/mcp", "/mcp/", "/mcp/t3", "/mcp/t3/"]) {
-    const reverseT3 = path.startsWith("/mcp/t3");
+  for (const path of ["/mcp", "/mcp/"]) {
     app.use(path, publicCors);
     app.on(["GET", "DELETE", "PUT", "PATCH"], path, (c) =>
       c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Method not allowed." } }, 405, {
@@ -202,21 +201,6 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
             429,
             { "retry-after": String(retry) },
           );
-        // A separate resource keeps clients from reusing a cached OAuth session for the reverse bridge.
-        // Never issue an OAuth discovery challenge here, even when the agent token has expired.
-        const tokenRequired = () =>
-          c.json(
-            {
-              jsonrpc: "2.0",
-              id,
-              error: {
-                code: -32010,
-                message: "T3 requires its own agent token in the secure Bearer field. OAuth is not supported here.",
-              },
-            },
-            403,
-          );
-        if (reverseT3 && !isExternalAgentBearer(c.req.header("authorization"))) return tokenRequired();
         // An integration app's token (ADR 0251): its own three tools as itself, never a person's grant.
         if (isIntegrationBearer(c.req.header("authorization"))) {
           const app = await authenticateIntegrationApp(deps.db, c.req.header("authorization"));
@@ -252,13 +236,12 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
         // An external agent's own token (ADR 0281): its tools and events, as the agent.
         if (isExternalAgentBearer(c.req.header("authorization"))) {
           const agent = await authenticateExternalAgent(deps.db, c.req.header("authorization"));
-          if (!agent || (reverseT3 && !agent.t3)) {
+          if (!agent) {
             const bad = await deps.adapters.rateLimiter.consume(
               `external:bad-token:${requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES)}`,
               INTEGRATION_RATE.badTokenMinute,
             );
             if (!bad.allowed) return tooMany(retryInSeconds(bad.resetAt));
-            if (reverseT3) return tokenRequired();
             return c.json({ jsonrpc: "2.0", id, error: { code: -32010, message: "Invalid agent token" } }, 401, {
               "www-authenticate": 'Bearer error="invalid_token"',
             });

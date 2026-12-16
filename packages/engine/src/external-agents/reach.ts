@@ -233,6 +233,7 @@ export async function rememberExternalContext(
   wakeId: string,
   messageIds: readonly string[],
   files: readonly FileSource[] = [],
+  t3Access?: Sources["t3Access"],
 ) {
   const ids = [...new Set(messageIds)];
   if (!ids.length && !files.length) return;
@@ -246,6 +247,14 @@ export async function rememberExternalContext(
     if (!wake) throw new ForbiddenError();
     const seen = await verifySources(tx, agentId, wakeId, ids, files);
     const prior = wake.sources ?? { messages: [], files: [] };
+    const oldAccess = prior.t3Access;
+    if (
+      oldAccess &&
+      (oldAccess.link !== t3Access?.link ||
+        oldAccess.principal !== t3Access?.principal ||
+        oldAccess.tokenId !== t3Access?.tokenId)
+    )
+      throw new ForbiddenError();
     const byId = new Map(prior.messages.map((m) => [m.id, m]));
     for (const row of seen) {
       const old = byId.get(row.id);
@@ -257,7 +266,7 @@ export async function rememberExternalContext(
       byFile.set(`${messageId}:${id}:${version}`, { messageId, id, version });
     await tx
       .update(w)
-      .set({ contextSources: { messages: [...byId.values()], files: [...byFile.values()] } })
+      .set({ contextSources: { t3Access, messages: [...byId.values()], files: [...byFile.values()] } })
       .where(sql`${w.id}=${wakeId}`);
   });
 }

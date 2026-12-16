@@ -244,6 +244,9 @@ export function externalAgentRoutes(deps: AppDeps) {
     threadId: z.string().nullish(),
     users: z.array(z.string()).optional(),
     channels: z.array(z.string()).optional(),
+    oauthChoices: z.array(choice).optional(),
+    oauthCode: z.string().nullish(),
+    oauthVerifiedAt: z.string().nullish(),
     environments: z.array(choice).optional(),
     threads: z.array(choice).optional(),
   });

@@ -5,7 +5,7 @@ import { filesAdmissible, heldMessageSql } from "../personal-agents/admit";
 import { attachedFileSql } from "./context-files";
 import type { ExternalAgentPrincipal } from "./principal";
 import { externalAccessMode, externalContextSql, externalReadable, rememberExternalContext } from "./reach";
-import { activeT3Wake } from "./t3";
+import { activeT3Access, activeT3Wake } from "./t3";
 import { toRead } from "./traffic";
 import { wakeById } from "./wakes";
 
@@ -40,6 +40,9 @@ type Filters = {
 
 export async function invocation(db: Database, p: ExternalAgentPrincipal, id: string) {
   if (p.t3 && (await activeT3Wake(db, p)) !== id) throw missing();
+  return invocationView(db, p, id);
+}
+async function invocationView(db: Database, p: ExternalAgentPrincipal, id: string) {
   const wake = await wakeById(db, id);
   if (!wake || wake.agentId !== p.agentId || wake.orgId !== p.orgId) throw missing();
   return wake.view;
@@ -53,7 +56,9 @@ export async function contextRead(
 ) {
   if (!p.scopes.includes("read")) throw missing();
   const { db } = deps;
-  const wake = await invocation(db, p, q.wake_id);
+  const access = p.t3 ? await activeT3Access(db, p) : null;
+  if (p.t3 && access?.id !== q.wake_id) throw missing();
+  const wake = await invocationView(db, p, q.wake_id);
   const channel = q.conversation_id ?? (q.message_id || q.attachment_id ? undefined : wake.conversation_id);
   const scope = and(
     eq(m.orgId, p.orgId),
@@ -76,8 +81,12 @@ export async function contextRead(
       q.wake_id,
       [...new Set([wake.message_id, ...ids])],
       files.map(({ id, version, messageId }) => ({ id, version, messageId })),
+      access?.proof,
     );
-    if (p.t3 && (await activeT3Wake(db, p)) !== q.wake_id) throw missing();
+    if (access) {
+      const end = await activeT3Access(db, p);
+      if (end?.id !== access.id || end.proof.link !== access.proof.link) throw missing();
+    }
   };
   const one = async (id: string) => {
     const [row] = await db

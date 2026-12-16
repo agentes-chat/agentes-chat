@@ -1347,7 +1347,7 @@ mcp	external-agent.download_attachment	personal-safe	guard:externalContextSql	Re
 mcp	external-agent.finish_approval	personal-safe	guard:finishApproval	Only the claiming agent can record the result.
 mcp	external-agent.get_attachment	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_channel_info	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
-mcp	external-agent.get_identity	not-personal-reachable	source:97dace1326b4	Returns the credential’s own agent identity, capabilities and last-posted time. T3 records identity verification only for its own credential.
+mcp	external-agent.get_identity	not-personal-reachable	source:4c661c4bca90	Returns the credential’s own agent identity, capabilities and last-posted time. T3 verifies its own token or the exact OAuth family selected by the bridge owner.
 mcp	external-agent.get_invocation_context	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_message	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_request_access	personal-safe	guard:getRequestAccess	The source must be a readable human message with current membership and permissions.
@@ -1608,8 +1608,6 @@ route	ALL /api/oauth/token	not-personal-reachable	source:50401f19db47	Registered
 route	ALL /api/v1/*	not-personal-reachable	source:9861f5301743	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /mcp	not-personal-reachable	source:50401f19db47	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /mcp/	not-personal-reachable	source:50401f19db47	Registered middleware or fallback handles request framing, response headers or dispatch.
-route	ALL /mcp/t3	not-personal-reachable	source:50401f19db47	Registered middleware or fallback handles request framing, response headers or dispatch.
-route	ALL /mcp/t3/	not-personal-reachable	source:50401f19db47	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	DELETE /api/app/account	not-personal-reachable	source:57c44b1c2fae	account serves its own account, integration or system resource under its route permissions
 route	DELETE /api/app/account/deletion	not-personal-reachable	source:ca294319fa88	account serves its own account, integration or system resource under its route permissions
 route	DELETE /api/app/feedback/files/{fileId}	not-personal-reachable	source:414d991daa42	feedback serves its own account, integration or system resource under its route permissions
@@ -1699,8 +1697,6 @@ route	DELETE /api/app/speech-local	not-personal-reachable	source:dcba5045f06f	vo
 route	DELETE /api/hooks/{token}	personal-safe	guard:getMembership	getMembership is called on this path.
 route	DELETE /mcp	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	DELETE /mcp/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	DELETE /mcp/t3	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	DELETE /mcp/t3/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	GET /.well-known/apple-app-site-association	not-personal-reachable	source:1b382f5ed010	Publishes service metadata, protocol discovery or a health response.
 route	GET /.well-known/assetlinks.json	not-personal-reachable	source:c3d486403ee3	Publishes service metadata, protocol discovery or a health response.
 route	GET /.well-known/oauth-authorization-server	not-personal-reachable	source:9d9f624d14d6	Publishes service metadata, protocol discovery or a health response.
@@ -2067,8 +2063,6 @@ route	GET /install.sh	not-personal-reachable	source:0f485586fff9	Installation, a
 route	GET /install/docker-compose.yml	not-personal-reachable	source:cd9df4a1c6af	Installation, account or integration protocol endpoint. Content-bearing operations are inventoried at their dispatch boundary.
 route	GET /mcp	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	GET /mcp/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	GET /mcp/t3	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	GET /mcp/t3/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	GET /migrate.ps1	not-personal-reachable	source:76a110b69c08	Installation, account or integration protocol endpoint. Content-bearing operations are inventoried at their dispatch boundary.
 route	GET /migrate.sh	not-personal-reachable	source:cffda09a14d8	Installation, account or integration protocol endpoint. Content-bearing operations are inventoried at their dispatch boundary.
 route	PATCH /api/app/organizations/{orgId}/channels/{channelId}/forum/posts/{postId}	personal-safe	guard:requireChannelAccess	Normal channel membership, message visibility and posting permissions apply.
@@ -2231,8 +2225,6 @@ route	PATCH /api/app/organizations/{orgId}/widgets/{widgetId}	personal-safe	guar
 route	PATCH /api/hooks/{token}	personal-safe	guard:getMembership	getMembership is called on this path.
 route	PATCH /mcp	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	PATCH /mcp/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	PATCH /mcp/t3	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	PATCH /mcp/t3/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	POST /api/app/account/deletion/code	not-personal-reachable	source:3051f29b84cd	account serves its own account, integration or system resource under its route permissions
 route	POST /api/app/account/email	not-personal-reachable	source:ad819f42c199	account serves its own account, integration or system resource under its route permissions
 route	POST /api/app/authorize/{req}	personal-safe	guard:canTalkTo	canTalkTo is called on this path.
@@ -2614,10 +2606,8 @@ route	POST /api/webhooks/composio	not-personal-reachable	source:02cfb25df61e	Ins
 route	POST /api/webhooks/meta/data-deletion	not-personal-reachable	source:ac502968bdc5	Installation, account or integration protocol endpoint. Content-bearing operations are inventoried at their dispatch boundary.
 route	POST /api/webhooks/meta/deauthorize	not-personal-reachable	source:ac502968bdc5	Installation, account or integration protocol endpoint. Content-bearing operations are inventoried at their dispatch boundary.
 route	POST /api/webhooks/telegram/{connectionId}	personal-safe	guard:maySql	maySql is called on this path.
-route	POST /mcp	not-personal-reachable	source:1675cf634376	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	POST /mcp/	not-personal-reachable	source:1675cf634376	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	POST /mcp/t3	not-personal-reachable	source:1675cf634376	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	POST /mcp/t3/	not-personal-reachable	source:1675cf634376	MCP entry point delegates to a principal-specific tool registry inventoried independently.
+route	POST /mcp	not-personal-reachable	source:93208d0e81a3	MCP entry point delegates to a principal-specific tool registry inventoried independently.
+route	POST /mcp/	not-personal-reachable	source:93208d0e81a3	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	PUT /api/app/gif-key	not-personal-reachable	source:63ca21b96990	gif-key serves its own account, integration or system resource under its route permissions
 route	PUT /api/app/jev	not-personal-reachable	source:a5d3dd1d32bd	Saves the installation decision provider and its routing configuration under its settings permission.
 route	PUT /api/app/me/product-analytics	not-personal-reachable	source:e7478a574e19	account serves its own account, integration or system resource under its route permissions
@@ -2719,8 +2709,6 @@ route	PUT /api/hooks/{token}	personal-safe	guard:getMembership	getMembership is 
 route	PUT /api/machines/uploads/{uploadId}	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 route	PUT /mcp	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	PUT /mcp/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	PUT /mcp/t3	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	PUT /mcp/t3/	not-personal-reachable	source:d2646962938e	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	surface ALL /api/surface/v1/*	not-personal-reachable	source:b25308f40051	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	surface ALL /api/surface/v1/messages	not-personal-reachable	source:ff08273614a3	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	surface GET /api/surface/v1/deliveries	personal-safe	guard:canTalkTo	canTalkTo is called on this path.
