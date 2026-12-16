@@ -517,6 +517,8 @@ test.each(["mentioned", "all"] as const)(
     expect(prompt).toContain("t3_thread_read");
     expect(prompt).toContain("t3_thread_send");
     expect(prompt).toContain("Use your normal capabilities");
+    expect(prompt).toContain("request_message_id");
+    expect(prompt).toContain("one reporter");
     const principal = await authenticateExternalAgent(db, `Bearer ${x.token}`);
     if (!principal?.t3) throw new Error("Missing T3 principal");
     await recordT3Identity(db, principal);
@@ -529,6 +531,23 @@ test.each(["mentioned", "all"] as const)(
     expect(await contextRead(x.d, principal, "read_thread", { wake_id, message_id: ask.id })).toMatchObject({
       thread_root: mode === "all" ? { untrusted_text: "Background" } : null,
     });
+    await x.tick();
+    const { listT3Channels, replyFromT3 } = await import("../src/external-agents/t3-context");
+    const list = await listT3Channels(db, principal);
+    expect(list.conversations.some((c) => c.id === general.id)).toBe(mode === "all");
+    const query = () => contextRead(x.d, principal, "get_message", { message_id: root.id });
+    if (mode === "all") expect(await query()).toMatchObject({ message: { id: root.id } });
+    else await expect(query()).rejects.toThrow();
+    const follow = () => contextRead(x.d, principal, "read_thread", { request_message_id: ask.id, message_id: ask.id });
+    expect(await follow()).toMatchObject({ thread_root: mode === "all" ? { id: root.id } : null });
+    const report = { message_id: ask.id, text: "result", idempotency_key: "report" };
+    expect((await replyFromT3(x.d, principal, report)).duplicate).toBe(false);
+    await db
+      .update(schema.externalAgentWakes)
+      .set({ cancelledAt: new Date() })
+      .where(eq(schema.externalAgentWakes.id, wake_id));
+    await expect(follow()).rejects.toThrow();
+    await expect(replyFromT3(x.d, principal, { ...report, idempotency_key: "another" })).rejects.toThrow();
   },
 );
 
@@ -608,5 +627,42 @@ test.each(["ok", "reconnect", "relink", "revoke"] as const)(
     if (mode !== "ok") await expect(read()).rejects.toThrow();
     await x.tick();
     expect(await x.replies()).toHaveLength(mode === "ok" ? 1 : 0);
+    if (mode === "ok") {
+      expect(await read()).toMatchObject({ message: { untrusted_text: "context" } });
+      await db.update(schema.appTokens).set({ revokedAt: new Date() }).where(eq(schema.appTokens.id, p.tokenId));
+      await expect(read()).rejects.toThrow();
+    } else await expect(read()).rejects.toThrow();
   },
 );
+
+test("personal T3 delegates can revisit a dispatched request and report once after automatic delivery", async () => {
+  const { replyFromT3 } = await import("../src/external-agents/t3-context");
+  const x = await fixture("personal", true);
+  const p = await authenticateExternalAgent(f.db, `Bearer ${x.token}`);
+  if (!p) throw new Error("missing principal");
+  await recordT3Identity(f.db, p);
+  const first = await x.wake("delegate");
+  const args = { message_id: first.id, text: "done", idempotency_key: "result-1" };
+  await expect(replyFromT3(x.d, p, args)).rejects.toThrow();
+  await x.tick();
+  await expect(replyFromT3(x.d, p, args)).rejects.toThrow();
+  const update = { ...args, text: "working", interim: true, idempotency_key: "progress" };
+  expect((await replyFromT3(x.d, p, update)).duplicate).toBe(false);
+  expect((await replyFromT3(x.d, p, update)).duplicate).toBe(true);
+  await x.tick();
+  expect(await x.replies()).toHaveLength(2);
+  const ref = { request_message_id: first.id };
+  expect(await contextRead(x.d, p, "get_invocation_context", ref)).toMatchObject({ message: { id: first.id } });
+  expect(await contextRead(x.d, p, "get_message", { message_id: first.id })).toMatchObject({
+    message: { id: first.id },
+  });
+  await expect(
+    contextRead(x.d, p, "get_invocation_context", { ...ref, wake_id: crypto.randomUUID() }),
+  ).rejects.toThrow();
+  expect((await replyFromT3(x.d, p, args)).duplicate).toBe(false);
+  expect((await replyFromT3(x.d, p, args)).duplicate).toBe(true);
+  expect(await x.replies()).toHaveLength(3);
+  await x.config({ action: "disconnect" });
+  await expect(contextRead(x.d, p, "get_invocation_context", ref)).rejects.toThrow();
+  await expect(replyFromT3(x.d, p, args)).rejects.toThrow();
+});

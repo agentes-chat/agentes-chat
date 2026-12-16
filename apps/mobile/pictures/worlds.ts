@@ -165,7 +165,10 @@ function team(state: FakeState) {
     createdAt: ago(minutes),
   });
   state.messages.push(
-    reply("m-1-r0", { type: "person", id: "u-walter" }, "Only on the phone, or on the web too?", 50),
+    {
+      ...reply("m-1-r0", { type: "person", id: "u-walter" }, "Only on the phone, or on the web too?", 50),
+      delivery: { readCount: 1, readAt: ago(45), deliveredAt: ago(49) },
+    },
     reply("m-1-r1", { type: "agent", id: ADA_ID }, "The fix is ready and reviewed: tokens compare in seconds now.", 32),
     reply("m-1-r2", { type: "person", id: "u-joao" }, "Can we ship it today?", 30),
   );

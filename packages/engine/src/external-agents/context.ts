@@ -1,11 +1,12 @@
 import type { BlobStoreResolver } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, isNull, lt, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, inArray, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { NotFoundError } from "../errors";
 import { filesAdmissible, heldMessageSql } from "../personal-agents/admit";
 import { attachedFileSql } from "./context-files";
 import type { ExternalAgentPrincipal } from "./principal";
 import { externalAccessMode, externalContextSql, externalReadable, rememberExternalContext } from "./reach";
 import { activeT3Access, activeT3Wake } from "./t3";
+import { personalConnection, requestAccess, standingT3Channel } from "./t3-context";
 import { toRead } from "./traffic";
 import { wakeById } from "./wakes";
 
@@ -22,7 +23,8 @@ export const EXTERNAL_CONTEXT_TOOLS = [
 const missing = () => new NotFoundError("Conversation not found", "external_agent.channel");
 type Deps = { db: Database; blobs?: BlobStoreResolver };
 type Filters = {
-  wake_id: string;
+  wake_id?: string;
+  request_message_id?: string;
   conversation_id?: string;
   message_id?: string;
   before?: string;
@@ -56,15 +58,25 @@ export async function contextRead(
 ) {
   if (!p.scopes.includes("read")) throw missing();
   const { db } = deps;
-  const access = p.t3 ? await activeT3Access(db, p) : null;
-  if (p.t3 && access?.id !== q.wake_id) throw missing();
-  const wake = await invocationView(db, p, q.wake_id);
-  const channel = q.conversation_id ?? (q.message_id || q.attachment_id ? undefined : wake.conversation_id);
+  const request = q.request_message_id;
+  const access = p.t3
+    ? request
+      ? await requestAccess(db, p, request, q.wake_id)
+      : q.wake_id
+        ? await activeT3Access(db, p, q.wake_id)
+        : null
+    : null;
+  if (p.t3 && q.wake_id && !access) throw missing();
+  const id = access?.id ?? q.wake_id;
+  const standing = !id && p.t3 ? await personalConnection(db, p) : null;
+  if (!id && !standing) throw missing();
+  const wake = id ? await invocationView(db, p, id) : null;
+  const channel = q.conversation_id ?? (q.message_id || q.attachment_id ? undefined : wake?.conversation_id);
   const scope = and(
     eq(m.orgId, p.orgId),
     channel ? eq(m.channelId, channel) : undefined,
     externalReadable(p.agentId),
-    externalContextSql(p.agentId, q.wake_id),
+    id ? externalContextSql(p.agentId, id) : standingT3Channel(p, sql`${m.channelId}`),
     sql`not ${heldMessageSql(sql`${m}`)}`,
   );
   const filter = and(
@@ -75,16 +87,33 @@ export async function contextRead(
   );
   const limit = q.limit ?? 30;
   const remember = async (ids: string[], files: { id: string; version: number; messageId: string }[] = []) => {
+    if (!wake || !id) {
+      const end = await personalConnection(db, p);
+      if (!standing || end.binding.generation !== standing.binding.generation || end.proof.link !== standing.proof.link)
+        throw missing();
+      const unique = [...new Set(ids)];
+      if (
+        unique.length &&
+        (
+          await db
+            .select({ id: m.id })
+            .from(m)
+            .where(and(scope, inArray(m.id, unique)))
+        ).length !== unique.length
+      )
+        throw missing();
+      return;
+    }
     await rememberExternalContext(
       db,
       p.agentId,
-      q.wake_id,
+      id,
       [...new Set([wake.message_id, ...ids])],
       files.map(({ id, version, messageId }) => ({ id, version, messageId })),
       access?.proof,
     );
     if (access) {
-      const end = await activeT3Access(db, p);
+      const end = await activeT3Access(db, p, id);
       if (end?.id !== access.id || end.proof.link !== access.proof.link) throw missing();
     }
   };
@@ -97,11 +126,14 @@ export async function contextRead(
     return row;
   };
   if (tool === "get_invocation_context" || tool === "get_message") {
-    const row = await one(q.message_id ?? wake.message_id);
+    const target = q.message_id ?? wake?.message_id;
+    if (!target) throw missing();
+    const row = await one(target);
     const [message] = await toRead(db, p, [row]);
     await remember([row.id]);
     if (tool === "get_message") return { message };
-    const access = await externalAccessMode(db, p.agentId, q.wake_id);
+    if (!wake || !id) throw missing();
+    const access = await externalAccessMode(db, p.agentId, id);
     if (!access) throw missing();
     const { untrusted_snippet: _, ...event } = wake;
     return {
@@ -125,7 +157,7 @@ export async function contextRead(
     };
   }
   if (tool === "read_thread" || tool === "read_conversation" || tool === "search_messages") {
-    const target = tool === "read_thread" ? await one(q.message_id ?? wake.message_id) : null;
+    const target = tool === "read_thread" ? await one(q.message_id ?? wake?.message_id ?? "") : null;
     const rootId = target?.threadId ?? target?.id;
     const rows = await db
       .select()
