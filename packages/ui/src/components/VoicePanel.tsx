@@ -50,7 +50,7 @@ export function VoiceToggle({
   note,
 }: VoiceToggleProps) {
   return (
-    <div className="ac-voice-toggle" data-off={off ? "" : undefined}>
+    <div className="ac-voice-toggle ac-split" data-off={off ? "" : undefined}>
       <Button
         size="sm"
         variant="ghost"
@@ -140,7 +140,7 @@ export function VoiceConnection({
       aria-label={label}
       data-state={state}
     >
-      <div className="ac-voice-conn__head">
+      <div className="ac-voice-conn__head ac-faceline">
         <span
           className="ac-voice-conn__signal"
           data-quality={quality ?? undefined}
@@ -151,7 +151,7 @@ export function VoiceConnection({
           <Icon name="signal" />
         </span>
         <div className="ac-voice-conn__words">
-          <span className="ac-voice-conn__state" role="status">
+          <span className="ac-voice-conn__state ac-captop" role="status">
             {stateText}
           </span>
           <button type="button" className="ac-voice-conn__place" title={placeLabel} onClick={onPlace}>

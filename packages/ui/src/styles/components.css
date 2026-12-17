@@ -17288,9 +17288,8 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1);
 }
+/* The bars' tile beside two lines (`.ac-faceline`): the state's capitals start at its top; Leave centres on both. */
 .ac-voice-conn__head {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
 }
 .ac-voice-conn__signal {
@@ -17365,6 +17364,7 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
 }
 .ac-voice-conn__leave.ac-btn {
   flex: none;
+  align-self: center;
   color: var(--danger);
 }
 .ac-voice-conn__acts {
