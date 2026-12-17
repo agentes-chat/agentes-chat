@@ -1,5 +1,5 @@
 {
-  "id": "67276dc7-9966-4f3e-acca-8128f069309c",
+  "id": "c18dff1a-51d4-4441-b50f-8a1f825f343d",
   "prevId": "30338928-b212-4051-9a24-5b9ac841487f",
   "version": "7",
   "dialect": "postgresql",
@@ -984,7 +984,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'never'"
+          "default": "'risky'"
         },
         "devices_help": {
           "name": "devices_help",
@@ -4165,6 +4165,18 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "stage_agent_id": {
+          "name": "stage_agent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stage_file_id": {
+          "name": "stage_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4252,6 +4264,32 @@
           "tableTo": "agents",
           "columnsFrom": [
             "started_by_agent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "calls_stage_agent_id_agents_id_fk": {
+          "name": "calls_stage_agent_id_agents_id_fk",
+          "tableFrom": "calls",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "stage_agent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "calls_stage_file_id_artifacts_id_fk": {
+          "name": "calls_stage_file_id_artifacts_id_fk",
+          "tableFrom": "calls",
+          "tableTo": "artifacts",
+          "columnsFrom": [
+            "stage_file_id"
           ],
           "columnsTo": [
             "id"
