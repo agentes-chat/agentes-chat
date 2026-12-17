@@ -47,7 +47,12 @@ const on: CallMediaHandlers = {
   micOff: () => {},
   backgroundFailed: () => {},
 };
-const join = { kind: "room", url: "wss://media.example.com", token: "t", expiresAt: "2026-12-17T10:00:00.000Z" } as const;
+const join = {
+  kind: "room",
+  url: "wss://media.example.com",
+  token: "t",
+  expiresAt: "2026-12-17T10:00:00.000Z",
+} as const;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 afterEach(() => {

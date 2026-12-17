@@ -182,7 +182,7 @@ describe("the recording view", () => {
       expect(view?.textContent).not.toContain("You");
       expect(view?.textContent).not.toContain("Person");
       // Each agent with its camera on in its own room.
-      const rooms = [...document.querySelectorAll("[aria-label*=\"'s camera: \"]")].map((el) =>
+      const rooms = [...document.querySelectorAll('[aria-label*="\'s camera: "]')].map((el) =>
         el.getAttribute("aria-label"),
       );
       expect(rooms).toHaveLength(2);
