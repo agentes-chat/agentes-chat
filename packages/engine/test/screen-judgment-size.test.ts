@@ -379,8 +379,9 @@ describe("which windows of a long page are asked", () => {
 
   test("no window has the question's words: every window goes at once", async () => {
     const answer = "Amount due 84.20 USD";
+    // The answer is in the first window: asked first and alone, it would have been the only request.
     const lines = Array.from({ length: 600 }, (_, i) => `- paragraph: row ${i + 1} of the archive`);
-    lines[550] = `- paragraph: ${answer}`;
+    lines[50] = `- paragraph: ${answer}`;
     const judge = findingJudge(answer);
     const found = await findInPage({
       judge,
