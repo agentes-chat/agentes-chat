@@ -4783,6 +4783,8 @@
     "members": "İlk üyeler",
     "membersPersonal": "Kimler katılıyor",
     "membersSearch": "Kişi veya ajan ara",
+    "membersAll": "Tümünü seç",
+    "membersNone": "Tüm seçimleri kaldır",
     "membersEmpty": "“{{q}}” için kimse bulunamadı.",
     "selected_one": "{{count}} seçildi",
     "selected_other": "{{count}} seçildi",
