@@ -8839,15 +8839,21 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
   .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
     --bubble-w: calc(100% - var(--space-2));
   }
+  .ac-msg__body > .ac-msgcard {
+    --bubble-clear: var(--space-2);
+  }
   .ac-msg:has(> .ac-msg__body > .ac-msgcard:is(:first-child, .ac-visually-hidden + *)) > .ac-msg__bubble-time {
     display: none;
   }
 }
-/* Someone else's cards end where their widest bubble does, so none reaches under the clock in the opposite margin:
-   straight in the message, or one step down in a stack of them (the right hand's approvals). */
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > :is(.ac-msgcard, .ac-card),
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > :not(.ac-msgcard) > .ac-msgcard {
-  max-width: var(--bubble-w);
+/* Someone else's cards, event lines and a stack's lines stop short of the clock in the opposite margin, as the words'
+   bubbles do: straight in the message, or one step down in a stack (the right hand's approvals). A tab under the words
+   keeps the words' width. */
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own)
+  > .ac-msg__body
+  > :is(.ac-msgcard, .ac-card, .ac-eventpill:not(.ac-msg__text + *, .rq-open)),
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > :not(.ac-msgcard) > :is(.ac-msgcard, p) {
+  max-width: min(var(--msg-card-w), 100% - var(--bubble-clear));
 }
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text {
   width: fit-content;

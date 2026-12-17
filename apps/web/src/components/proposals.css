@@ -87,14 +87,6 @@
 .rh-cards > p {
   margin: 0;
 }
-/* In Bolhas its line ends where the agent's bubbles do, short of the clock in the opposite margin, and that clock
-   centres on it: the line has no bubble's 8 over it. */
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own) .rh-cards > p {
-  max-width: var(--bubble-w);
-}
-.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > .rh-cards > p:first-child) > .ac-msg__bubble-time {
-  top: calc(var(--msg-block) + var(--msg-line) / 2 - var(--space-2));
-}
 /* The stack's gap alone parts its cards: a request card's own room (request-card.css) would add to it. */
 .rh-cards > .rq {
   margin: 0;
