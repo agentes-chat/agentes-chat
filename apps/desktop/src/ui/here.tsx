@@ -236,11 +236,12 @@ export function HereHelp() {
       <Trans
         i18nKey="desktop.here.help"
         components={{
-          report: <button type="button" className="ac-link dk-link" onClick={() => setReporting(true)} />,
+          report: <Button variant="link" wrap className="dk-link" onClick={() => setReporting(true)} />,
           issues: (
-            <button
-              type="button"
-              className="ac-link dk-link"
+            <Button
+              variant="link"
+              wrap
+              className="dk-link"
               onClick={() => void host.openExternal(ISSUES_URL).catch(() => {})}
             />
           ),
