@@ -731,13 +731,6 @@ html:not([data-pointer]) .sidebar__item:focus-visible {
   height: var(--control-h-sm);
   border-radius: var(--control-r-sm);
 }
-/* The call over the person: a raised card of its own, as the person's is. */
-:is(.sidebar__foot, .sidebar__gearline) > .ac-voice-conn {
-  padding: var(--space-2);
-  border-radius: 14px;
-  background: var(--raised);
-  box-shadow: var(--e1);
-}
 /* A team's full sidebar (ADR 0260): the foot spans the tool column and the list, as wide as the sidebar, the column's
    tiles ending over it. */
 .sidebar[data-layout="column"]:not([data-rail="true"]) {

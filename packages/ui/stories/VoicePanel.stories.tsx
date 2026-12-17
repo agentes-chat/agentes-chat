@@ -28,7 +28,7 @@ const meta = {
   },
   render: (args) => (
     <div style={{ width: 296, display: "grid", gap: 8 }}>
-      <VoiceConnection {...args}>
+      <VoiceConnection {...args} card>
         <Button size="sm" variant="ghost" iconOnly icon="cameraOff" aria-label="Camera" aria-pressed={false} />
         <Button size="sm" variant="ghost" iconOnly icon="screenShare" aria-label="Share your screen" />
       </VoiceConnection>

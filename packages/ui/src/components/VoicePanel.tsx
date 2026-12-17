@@ -110,6 +110,8 @@ export interface VoiceConnectionProps {
   /** The row of buttons under it (camera, share the screen). */
   children?: ReactNode;
   label: string;
+  /** A raised card of its own (padding, corner, shadow), as over the person's card at the sidebar's foot. */
+  card?: boolean;
   className?: string;
 }
 
@@ -129,10 +131,15 @@ export function VoiceConnection({
   onLeave,
   children,
   label,
+  card = false,
   className,
 }: VoiceConnectionProps) {
   return (
-    <section className={cx("ac-voice-conn", className)} aria-label={label} data-state={state}>
+    <section
+      className={cx("ac-voice-conn", card && "ac-voice-conn--card", className)}
+      aria-label={label}
+      data-state={state}
+    >
       <div className="ac-voice-conn__head">
         <span
           className="ac-voice-conn__signal"

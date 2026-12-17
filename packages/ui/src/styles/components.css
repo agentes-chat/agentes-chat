@@ -17280,6 +17280,12 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   flex-direction: column;
   gap: var(--space-2);
 }
+.ac-voice-conn--card {
+  padding: var(--space-2);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: var(--e1);
+}
 .ac-voice-conn__head {
   display: flex;
   align-items: center;

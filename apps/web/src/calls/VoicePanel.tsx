@@ -139,6 +139,7 @@ function Connection({ channelId }: { channelId: string }) {
   const live = state === "connected";
   return (
     <VoiceConnection
+      card
       label={t("call.page.inCall")}
       state={state}
       stateText={stateText}
