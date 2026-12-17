@@ -137,6 +137,12 @@ fn start(app: &AppHandle, url: &Url) -> bool {
     true
 }
 
+/// The sheet, if one is open, closed once the window signed itself in: a server whose page never sends the app's link
+/// (one from before `signedInLink`) would leave it open on its done page.
+pub fn close(app: &AppHandle) {
+    let _ = app.run_on_main_thread(cancel);
+}
+
 /// The session open now, if any, cancelled: its block runs with a cancel and brings nothing forward.
 fn cancel() {
     let Some((_, session, _)) = SESSION.with(|s| s.borrow_mut().take()) else { return };
