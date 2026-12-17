@@ -67,6 +67,7 @@ export function VoiceRoster({ channelId }: { channelId: string }) {
             <HandChip
               key={m}
               className="voice-roster__mark voice-roster__hand"
+              size="sm"
               place={place || undefined}
               color={p.kind === "agent" ? lookOf(dir.anyAgent(p.id))?.color : undefined}
               label={place ? t("call.roster.handPlace", { place }) : said(m, who)}

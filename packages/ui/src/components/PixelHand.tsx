@@ -31,15 +31,24 @@ export function HandChip({
   place,
   color,
   label,
+  size = "md",
   className,
 }: {
   place?: number;
   color?: AgentColorName;
   label: string;
+  /** `sm`: a roster row's, at its other marks' height. */
+  size?: "sm" | "md";
   className?: string;
 }) {
   return (
-    <span className={cx("ac-hand-chip", className)} role="img" aria-label={label} title={label}>
+    <span
+      className={cx("ac-hand-chip", className)}
+      data-size={size === "sm" ? "sm" : undefined}
+      role="img"
+      aria-label={label}
+      title={label}
+    >
       <PixelHand color={color} className="ac-hand-chip__hand" />
       {place ? <span className="ac-hand-chip__place">{place}</span> : null}
     </span>

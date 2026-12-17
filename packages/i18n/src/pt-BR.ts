@@ -7186,7 +7186,7 @@ export const ptBR = {
         "h-vintage": "Escritório vintage",
         "h-cabin": "Chalé com aurora lá fora",
         "h-student": "Mesa bagunçada de estudante",
-        "h-studio": "Canto de apartamento pequeno",
+        "h-studio": "Canto do apartamento",
         "h-cloffice": "Mesa dentro do armário",
         "h-stairs": "Mesa embaixo da escada",
         "h-dorm": "Quarto de república com beliche",

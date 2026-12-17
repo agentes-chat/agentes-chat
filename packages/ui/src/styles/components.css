@@ -17055,10 +17055,10 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
    reads on any camera or sky, the pixel hand in its owner's tones and its place in line. */
 .ac-hand-chip {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+  align-items: flex-start;
+  gap: calc(var(--space-1) * 1.5);
   height: var(--space-6);
-  padding-inline: var(--space-1) var(--space-2);
+  padding-inline: var(--space-2);
   border-radius: 999px;
   background: #fff;
   color: #17181b;
@@ -17066,15 +17066,27 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: var(--space-6);
 }
 .ac-hand-chip:not(:has(.ac-hand-chip__place)) {
   padding-inline: var(--space-1);
 }
+/* On the capitals' middle, as `.ac-iconline` centres an icon on its line. */
 .ac-hand-chip__hand {
   flex: none;
   width: var(--space-4);
   aspect-ratio: 12 / 11;
+  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+}
+/* A roster row's: at its marks' 16 height. */
+.ac-hand-chip[data-size="sm"] {
+  height: var(--space-4);
+  padding-inline: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: var(--space-4);
+}
+.ac-hand-chip[data-size="sm"] .ac-hand-chip__hand {
+  width: var(--space-3);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ac-hand-chip {
@@ -17103,7 +17115,7 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 }
 .ac-hand-face__hand {
   position: absolute;
-  z-index: -1;
+  z-index: var(--z-under);
   left: 91%;
   top: -18%;
   width: 54.5%;
