@@ -33,6 +33,7 @@ export {
 } from "./Composer";
 export { Count, type CountProps } from "./Count";
 export { DECISION_CLEAR, DecisionEdges, DecisionKeys, DecisionRow } from "./Decision";
+export { DecisionMore } from "./DecisionMore";
 export { DiffView } from "./DiffView";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {
@@ -80,7 +81,9 @@ export { Icon, type IconName, type IconProps, type IconWeight } from "./Icon";
 export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps } from "./IconButton";
 export { IconTile, ROW_TILE, rowFace } from "./IconTile";
 export { InfoHint, type InfoHintOptions, useInfoHint } from "./InfoHint";
+export { type ChipLine, InlineChip } from "./InlineChip";
 export { InlineIcon } from "./InlineIcon";
+export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";

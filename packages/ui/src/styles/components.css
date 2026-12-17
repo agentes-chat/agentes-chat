@@ -3430,6 +3430,33 @@ html:not([data-pointer]) .ac-radio:focus-visible {
     top: calc(var(--space-3) + 0.5lh - 9px - var(--cap-mid));
   }
 }
+/* A picture to choose (`RadioPicture`): the picture on top in a 16:9 frame, its name under it; chosen, the check sits
+   on the picture's corner. */
+.ac-option--picture {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.ac-option__picture {
+  display: grid;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: calc(var(--radius-lg) - var(--space-2));
+}
+.ac-option--picture[data-state="checked"]::after {
+  content: "";
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    var(--ink)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8.5'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
 /* Nothing runs under the check: the title, and whatever sits on the right (a chip like "Em uso"). */
 .ac-option[aria-pressed="true"] .ac-option__title {
   padding-right: 22px;
@@ -4525,7 +4552,9 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   color: var(--ink);
   text-decoration: none;
 }
-.ac-list__row + .ac-list__row {
+/* Rows of a list, and an item list's (`.ac-itemrow`), stand apart by one hairline. */
+.ac-list__row + .ac-list__row,
+.ac-itemrow + .ac-itemrow {
   border-top: 1px solid var(--line);
 }
 /* A face line in a list (the name risen to its face's top, what ends that line risen with it): the rise takes the
@@ -7024,9 +7053,11 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
 }
 /*
  * A toggle that is on (`aria-pressed`) stays pushed in, hovered or not; a ghost one keeps its hover plate. Keyboard
- * focus still rings it.
+ * focus still rings it. A face of its own (a main action, a tinted one) keeps its face and its words while on, at rest,
+ * hovered and held: under the pointer its face came back beneath the well's ink, one tone on the other (Organize's
+ * "Done" on a board).
  */
-.ac-btn[aria-pressed="true"] {
+.ac-btn[aria-pressed="true"]:where(:not(.ac-btn--primary, .ac-btn--tint)) {
   background: var(--sunken);
   color: var(--ink);
   box-shadow:
@@ -9034,6 +9065,30 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
   + .ac-eventpill:not(:has(.ac-btn), .rq-open) {
   margin-top: calc(var(--msg-part-gap) + (var(--pill-line) - var(--control-h-sm)) / 2);
 }
+/* That line, with no bubble behind it, starts where the name does: in the face's lane on the bubbles' words' edge
+   (a grouped row, its name hidden, too), with the face on the name's line past the face. */
+.ac-msg[data-bubble-face]
+  > .ac-msg__body
+  > :is(.ac-msg__bubble-head, .ac-visually-hidden:first-child)
+  + .ac-eventpill:not(.rq-open),
+.ac-msg[data-bubble-face]
+  > .ac-msg__body
+  > :is(.ac-msg__bubble-head, .ac-visually-hidden:first-child)
+  + .ac-tools--away:not([data-open])
+  + .ac-eventpill:not(.rq-open) {
+  padding-inline-start: var(--bubble-x);
+}
+.ac-msg[data-look="bubbles"]:not([data-bubble-face])
+  > .ac-msg__body
+  > .ac-msg__bubble-head:has(> .ac-msg__avatar)
+  + .ac-eventpill:not(.rq-open),
+.ac-msg[data-look="bubbles"]:not([data-bubble-face])
+  > .ac-msg__body
+  > .ac-msg__bubble-head:has(> .ac-msg__avatar)
+  + .ac-tools--away:not([data-open])
+  + .ac-eventpill:not(.rq-open) {
+  padding-inline-start: calc(var(--space-1) + var(--name-face) + var(--space-2));
+}
 .ac-msg__bubble-head {
   --msg-byline-height: max(var(--name-face), var(--msg-line-tight));
   flex-wrap: nowrap;
@@ -9186,8 +9241,17 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
 .ac-msg[data-look="bubbles"] .ac-msg__text .md > :is(.code-card, .md__table):last-child {
   margin-bottom: calc(var(--bubble-x) - var(--space-2));
 }
+/* An address's pill has no plate on a bubble, where it made a third gray (ADR 0259): its words take a message link's
+   underline in its place, so it still reads as a link. Nothing pads it from the stop after it. */
 .ac-msg[data-look="bubbles"] .ac-msg__text .link-pill {
+  padding-right: 0;
   background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.ac-msg[data-look="bubbles"] .ac-msg__text .link-pill:hover {
+  text-decoration-color: currentColor;
 }
 .ac-msg--own[data-look="bubbles"]:not([data-tone="light"]) .ac-msg__text .md > :not(.md__table, .code-card) {
   --ink: var(--own-words);
@@ -9197,16 +9261,24 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
   --faint: var(--own-words);
   --line: color-mix(in srgb, var(--own-words) 20%, transparent);
   --line2: color-mix(in srgb, var(--own-words) 32%, transparent);
+  /* A link's underline: the page's gray faded into a colored bubble. */
+  --line-strong: color-mix(in srgb, var(--own-words) 50%, transparent);
 }
 .ac-msg--own[data-look="bubbles"]:not([data-tone="light"])
   .ac-msg__text
   :is(a, .ac-mention, code:not(pre code)):not(.md__table *) {
   color: var(--own-words);
 }
+/* A solid bubble of mine: a mention, code and a #channel's, a message's or a file's pill on a plate of its words, never
+   the page's (white words on white in the light theme). A service's logo in the words' color too: a brand's own (a
+   blue, a yellow) faded into the bubble. */
 .ac-msg--own[data-look="bubbles"]:not([data-tone="light"])
   .ac-msg__text
-  :is(.ac-mention, code:not(pre code)):not(.md__table *) {
+  :is(.ac-mention, code:not(pre code), .channel-ref:not(.link-pill)):not(.md__table *) {
   background: color-mix(in srgb, var(--own-words) 14%, transparent);
+}
+.ac-msg--own[data-look="bubbles"]:not([data-tone="light"]) .ac-msg__text .link-pill__mark {
+  background: var(--own-words);
 }
 .ac-msg--own[data-look="bubbles"] .ac-msg__text :is(.md__table, .code-card) {
   color: var(--ink);
@@ -16232,37 +16304,55 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 }
 
 /*
- * An item and whose it is (a call's action item, a task's criterion, a checklist line): its owner (`.ac-itemrow__by`, an
- * `ActorWho` or faces) ends the words' first line, never a line of its own under them, and the words past that line take
- * the row's whole width (a float, so a narrow row never squeezes them into a column beside the owner). The owner comes
- * first in the markup, as a float must. What else the item says (a due date) follows its words, muted.
- *   .ac-itemrow > .ac-itemrow__by, .ac-itemrow__text
+ * Items and whose each is (a call's action items and decisions, a recap's parts): one row an item with a hairline
+ * between rows, the words in the facts' size, and the owner (`.ac-itemrow__by`, an `ActorWho`) in one column at the
+ * rows' end that every row shares, so the faces line up, on the words' first line. A row with no owner leaves that
+ * cell empty. What else the item says (a due date) follows its words, muted.
+ *   .ac-itemlist > .ac-itemrow > .ac-itemrow__text, .ac-itemrow__by
  */
-.ac-itemrow {
-  container: ac-itemrow / inline-size;
-  display: flow-root;
-  min-width: 0;
+.ac-itemlist {
+  container: ac-itemlist / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(35%);
+  column-gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
   line-height: 20px;
+}
+.ac-itemrow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  min-width: 0;
+  padding-block: var(--space-2);
   overflow-wrap: anywhere;
 }
+.ac-itemrow:first-child {
+  padding-top: 0;
+}
+.ac-itemrow:last-child {
+  padding-bottom: 0;
+}
+.ac-itemrow__text {
+  grid-column: 1;
+  min-width: 0;
+}
 .ac-itemrow__by {
-  float: inline-end;
-  max-width: 45%;
-  margin-inline-start: var(--space-3);
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
   color: var(--muted);
-  font-size: var(--text-sm);
-  /* The words' 20px line: its baseline sits on theirs. */
-  line-height: inherit;
-  text-align: end;
 }
 /* A long name wraps at its spaces inside its own box, never past it, nor inside a word. */
 .ac-itemrow__by > .ac-who {
   white-space: normal;
   overflow-wrap: normal;
 }
-/* A narrow row (a phone, a side panel) keeps the words their width: the owner is its face, its name in its tip and
+/* A narrow list (a phone, a side panel) keeps the words their width: the owner is its face, its name in its tip and
    for screen readers. */
-@container ac-itemrow (max-width: 479px) {
+@container ac-itemlist (max-width: 479px) {
   .ac-itemrow__by > .ac-who > :not(.ac-avatar) {
     position: absolute;
     width: 1px;
@@ -16858,11 +16948,21 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   z-index: var(--z-raised);
   background: var(--screen-bg);
 }
+.ac-call-tile__video[data-hidden] {
+  visibility: hidden;
+}
 .ac-call-tile__backdrop > *,
 .ac-call-tile__video > * {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* An agent's camera (`AgentCamera`): pixel art scaled up crisp. */
+.ac-agent-camera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 /* An agent's sky (`CallTileSky`): the box its canvas fills and measures. */
 .ac-call-sky {
@@ -16943,6 +17043,183 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
+/* At work (thinking, a longer job): the agent's aura (`AgentAura`) along the tile's inner edge, wider than on a face and
+   moving in steps, as the pixel faces do. Its box sits the line's width in, so the line it draws outside reaches the
+   edge. */
+.ac-call-tile__aura {
+  --tile-aura: 4px;
+  position: absolute;
+  inset: var(--tile-aura);
+  z-index: var(--z-lifted);
+  border-radius: calc(var(--radius-section) - var(--tile-aura));
+  pointer-events: none;
+}
+/* On the agent's own sky its own tones barely show: a light line with a white light running round it, the tile's
+   labels' ink, reads on every agent's color in both themes. */
+.ac-call-tile__aura > .ac-aura,
+[data-theme="dark"] .ac-call-tile__aura > .ac-aura {
+  --aura-width: var(--tile-aura);
+  --aura-glow: var(--on-dark);
+  --aura-glow-alpha: 0.45;
+  --aura-sweep:
+    transparent 0deg, transparent 170deg, color-mix(in srgb, var(--on-dark) 60%, transparent) 290deg,
+    var(--on-dark) 360deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-call-tile__aura > .ac-aura,
+  [data-theme="dark"] .ac-call-tile__aura > .ac-aura {
+    --aura-glow-alpha: 0.85;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-call-tile__aura .ac-aura__light {
+    animation-timing-function: steps(40);
+  }
+}
+/* The top row: a raised hand at the start, the tile's ⋯ at the end. */
+.ac-call-tile__top {
+  position: absolute;
+  inset: var(--space-2) var(--space-2) auto;
+  z-index: var(--z-lifted);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+.ac-call-tile__top > * {
+  pointer-events: auto;
+}
+/* A raised hand's mark (`HandChip`), on a tile's corner and a roster's row: white in both themes, as a hand held up
+   reads on any camera or sky, the pixel hand in its owner's tones and its place in line. */
+.ac-hand-chip {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: calc(var(--space-1) * 1.5);
+  height: var(--space-6);
+  padding-inline: var(--space-2);
+  border-radius: 999px;
+  background: #fff;
+  color: #17181b;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--space-6);
+}
+.ac-hand-chip:not(:has(.ac-hand-chip__place)) {
+  padding-inline: var(--space-1);
+}
+/* On the capitals' middle, as `.ac-iconline` centres an icon on its line (half the chip's line without lh). */
+.ac-hand-chip__hand {
+  flex: none;
+  width: var(--space-4);
+  aspect-ratio: 12 / 11;
+  translate: 0 calc(12px - var(--cap-mid) - 50%);
+}
+.ac-hand-chip[data-size="sm"] .ac-hand-chip__hand {
+  translate: 0 calc(8px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .ac-hand-chip .ac-hand-chip__hand {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
+}
+/* A roster row's: at its marks' 16 height. */
+.ac-hand-chip[data-size="sm"] {
+  height: var(--space-4);
+  padding-inline: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: var(--space-4);
+}
+.ac-hand-chip[data-size="sm"] .ac-hand-chip__hand {
+  width: var(--space-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-hand-chip {
+    animation: ac-hand-chip-in 0.25s ease-out;
+  }
+}
+@keyframes ac-hand-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+/* The camera-off tile's raised hand (`HandFace`): the camera's pixel hand slides out from behind the face, stops by
+   the top of its head and bobs a pixel now and then; it slides back behind it as it comes down. */
+.ac-hand-face {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.ac-hand-face > :not(.ac-hand-face__hand) {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+.ac-hand-face__hand {
+  position: absolute;
+  z-index: var(--z-under);
+  left: 91%;
+  top: -18%;
+  width: 54.5%;
+  opacity: 0;
+  translate: -75% 60%;
+  transition:
+    translate 0.4s cubic-bezier(0.3, 1.25, 0.5, 1),
+    opacity 0.2s ease-out;
+}
+.ac-hand-face[data-up] .ac-hand-face__hand {
+  opacity: 1;
+  translate: 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-hand-face[data-up] .ac-hand-face__hand {
+    animation: ac-hand-bob 1.4s steps(1) 0.5s infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-hand-face__hand {
+    transition: none;
+  }
+}
+@keyframes ac-hand-bob {
+  50% {
+    transform: translateY(-9%);
+  }
+}
+/* The ⋯ on its dark glass, seen on a pointer's hover or focus, always on a touch screen and while its menu is open. */
+/* Controls laid over the call's faces (a tile's ⋯, a small window's own buttons): the tiles' dark label plate, so they
+   read on any sky or camera. */
+.ac-call-tile__actions,
+.ac-call-plate {
+  border-radius: var(--control-r-sm);
+  background: var(--call-label);
+  color: var(--on-dark);
+  backdrop-filter: blur(8px);
+}
+.ac-call-tile__actions .ac-btn,
+.ac-call-plate .ac-btn {
+  color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ac-call-tile__actions {
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
+  }
+  .ac-call-tile:hover .ac-call-tile__actions,
+  .ac-call-tile__actions:focus-within,
+  .ac-call-tile__actions:has([data-state="open"]) {
+    opacity: 1;
+  }
+}
+.ac-call-tile__silenced {
+  display: inline-grid;
+  color: var(--on-dark-soft);
+}
 /* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
    joining face still shows it waiting. */
 @container (max-width: 279px) {
@@ -17012,6 +17289,10 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   color: var(--danger);
   background: color-mix(in srgb, var(--danger) 14%, var(--raised));
 }
+.ac-call-controls .ac-btn[data-recording] {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, var(--raised));
+}
 .ac-call-controls .ac-call-controls__leave:is(:not(:disabled), .ac-btn--loading) {
   color: var(--on-dark);
   background: var(--call-end);
@@ -17045,6 +17326,68 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 }
 .ac-call-controls .ac-call-controls__leave:not(:disabled):hover {
   background: var(--call-end-hover);
+}
+
+/* A call being recorded (RecordingMark): a red dot breathing every 2 s, the word, the time in a box that keeps its
+   width. On a call's stage it sits on a dark glass so it reads over any camera or sky. */
+.ac-rec-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--danger) 12%, var(--raised));
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ac-rec-mark--sm {
+  min-height: 0;
+  padding-inline: var(--space-2);
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+.ac-rec-mark--dot {
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.ac-rec-mark__dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--danger) 22%, transparent);
+}
+.ac-rec-mark__time {
+  min-width: 4ch;
+  color: var(--ink-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-rec-mark {
+    animation: ac-rec-in var(--dur-base) ease-out both;
+  }
+  .ac-rec-mark__dot {
+    animation: ac-rec-breathe 2s ease-in-out infinite;
+  }
+}
+@keyframes ac-rec-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes ac-rec-breathe {
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 0 calc(var(--space-1) / 2) color-mix(in srgb, var(--danger) 10%, transparent);
+  }
 }
 
 /*
@@ -17119,4 +17462,42 @@ html[data-snap] .ac-winbtns--on-dark .ac-winbtn--max {
 .ac-winbtns--on-dark .ac-winbtn:not(.ac-winbtn--close):active,
 html[data-snap="press"] .ac-winbtns--on-dark .ac-winbtn--max {
   background: var(--on-dark-plate-strong);
+}
+
+/* A picture picker's choice (PictureTile): the picture fills a rounded tile at the camera's shape; the chosen one in
+   an ink ring; the one being applied under the kit's loader. */
+.ac-picture-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--line2);
+  cursor: pointer;
+  transition: box-shadow var(--dur-fast) var(--out);
+}
+.ac-picture-tile[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--raised),
+    0 0 0 4px var(--ink);
+}
+.ac-picture-tile:disabled {
+  cursor: default;
+}
+html:not([data-pointer]) .ac-picture-tile:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 4px;
+}
+.ac-picture-tile__busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
 }
