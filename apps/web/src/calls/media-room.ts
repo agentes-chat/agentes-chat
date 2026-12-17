@@ -30,6 +30,7 @@ import {
   type CallMediaHandlers,
   type CallMediaStatus,
   isMicBlocked,
+  savedAudio,
   savedBackground,
 } from "./media";
 
@@ -73,7 +74,14 @@ export async function connectRoom(join: CallJoinRoom, options: { on: CallMediaHa
   const { on } = options;
   // The room's own page-leave also listens to `beforeunload`, which a download's click fires while the page stays:
   // only the page really going (`pagehide`, below) lets go of the room.
-  const room = new Room({ adaptiveStream: true, dynacast: true, disconnectOnPageLeave: false });
+  const { input, output } = savedAudio();
+  const room = new Room({
+    adaptiveStream: true,
+    dynacast: true,
+    disconnectOnPageLeave: false,
+    ...(input ? { audioCaptureDefaults: { deviceId: input } } : {}),
+    ...(output ? { audioOutput: { deviceId: output } } : {}),
+  });
   const audio = new Map<string, HTMLMediaElement>();
   const meters = new Map<
     string,
@@ -274,6 +282,13 @@ export async function connectRoom(join: CallJoinRoom, options: { on: CallMediaHa
     },
     async setHand(up) {
       await room.localParticipant.setAttributes({ hand: handValue(up, Date.now()) }).finally(publish);
+    },
+    async setDevice(kind, deviceId) {
+      await room.switchActiveDevice(kind, deviceId ?? "default");
+    },
+    async rtt() {
+      const ms = room.localParticipant.engine.client.rtt;
+      return ms > 0 ? ms : null;
     },
     disconnect() {
       leaving = true;

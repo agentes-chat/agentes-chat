@@ -466,6 +466,14 @@ export {
 export { type UsageDay, type UsageDayPart, UsageDays, UsageSwatch } from "./components/UsageDays";
 export { VideoPlayer, type VideoPlayerLabels, type VideoPlayerProps } from "./components/VideoPlayer";
 export {
+  VoiceConnection,
+  type VoiceConnectionProps,
+  type VoiceConnectionState,
+  type VoiceDevice,
+  VoiceToggle,
+  type VoiceToggleProps,
+} from "./components/VoicePanel";
+export {
   stopVoicePlayback,
   VoicePlayer,
   type VoicePlayerLabels,

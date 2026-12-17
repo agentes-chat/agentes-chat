@@ -2290,6 +2290,7 @@
       "usageOverview.bar.hoursMinutes"
     ],
     "nl": [
+      "call.voice.camera",
       "call.page.chat",
       "call.page.agent",
       "agentPage.archive.groups.routines",
