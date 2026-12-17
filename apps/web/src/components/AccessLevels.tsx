@@ -6,6 +6,7 @@ import {
   useCatalog,
   useConnections,
   useCustomServers,
+  useWorkspaceApprovalsLevel,
 } from "@agenteschat/client";
 import {
   type AccessResource,
@@ -20,6 +21,7 @@ import {
   saveLevels,
   toolsAt,
 } from "@agenteschat/client/lib/access-levels";
+import { approvalsLevelOf, asksLine, sensitiveAsks } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConnectedItem, connectedItems, itemName } from "@agenteschat/client/lib/connected";
 import type { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -331,6 +333,7 @@ export function AccessMatrixSection() {
   const look = useRightHandLook();
   const admin = can(org, "manage_agents");
   const agents = useAgents(org.id);
+  const approvals = useWorkspaceApprovalsLevel(org.id);
   const list = (agents.data ?? []).filter((a) => managesAgent(a));
   const access = useAgentsAccess(list, admin);
   const items = useConnectedById();
@@ -374,7 +377,10 @@ export function AccessMatrixSection() {
           // and a lock on one says it asks (its tooltip too).
           text: (
             <>
-              {t("common.joinSentences", { a: t("access.matrixHow"), b: t("access.matrixHint") })}{" "}
+              {t("common.joinSentences", {
+                a: t("access.matrixHow"),
+                b: asksLine(t, t("access.matrixHint"), approvals),
+              })}{" "}
               <Link
                 className="ac-link"
                 to="/org/$orgId/settings/$section"
@@ -458,7 +464,7 @@ export function AccessMatrixSection() {
                         );
                       }
                       const level = pending[`${a.id}|${r.id}`] ?? levelOf(r);
-                      const asks = asksAt(r, level).length > 0;
+                      const asks = asksAt(r, level).length > 0 && sensitiveAsks(approvalsLevelOf(a));
                       const label = t(asks ? "access.cellAsks" : "access.cell", {
                         agent: a.name,
                         resource: name,

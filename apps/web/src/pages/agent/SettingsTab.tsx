@@ -643,6 +643,7 @@ export function AudienceEditor({ layout = "cards" }: { layout?: "cards" | "rows"
             ownerUserId={ownerUserId}
             ownerRoleId={ownerRoleId}
             agentName={agent.name}
+            agent={agent}
             idPrefix="agp-audience"
             onPlan={onPlan}
             everyRole

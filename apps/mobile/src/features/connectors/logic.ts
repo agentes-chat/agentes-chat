@@ -1,5 +1,12 @@
-import type { ConnectorCategory, ConnectorDef, CustomConnectStart, PluginRecipe } from "@agenteschat/client";
+import type {
+  ApprovalsLevel,
+  ConnectorCategory,
+  ConnectorDef,
+  CustomConnectStart,
+  PluginRecipe,
+} from "@agenteschat/client";
 import type { Level, LevelState } from "@agenteschat/client/lib/access-levels";
+import { askingCapability, sensitiveAsks } from "@agenteschat/client/lib/approvals-level";
 import { hiddenWithoutComposio } from "@agenteschat/client/lib/composio";
 import {
   CONNECTOR_MARK,
@@ -415,24 +422,27 @@ const safeId = (id: string) => id.replace(/[^a-zA-Z0-9]/g, "_");
 
 /**
  * What agents could do there, in plain words: our lines (`connectors.can.<id>`: "1", "2", "3", and "ask"
- * for what always asks approval, the same as the web), or else the service's scopes.
+ * for what asks approval, the same as the web), or else the service's scopes; what asks, at the workspace's level.
  */
 export function capabilityLines(
   tr: (key: string) => string,
   exists: (key: string) => boolean,
   def: Pick<ConnectorDef, "id" | "scopes">,
   scopeLabel: (scope: ConnectorDef["scopes"][number]) => string,
+  level: ApprovalsLevel | undefined,
 ): { text: string; asks: boolean; said?: boolean }[] {
   const base = `connectors.can.${safeId(def.id)}`;
   if (exists(`${base}.1`)) {
     const lines: { text: string; asks: boolean; said?: boolean }[] = (["1", "2", "3"] as const)
       .filter((n) => exists(`${base}.${n}`))
       .map((n) => ({ text: tr(`${base}.${n}`), asks: false }));
-    // Our own line for what asks already says it asks ("… sempre pedem sua aprovação"): `said`, nothing to add.
-    if (exists(`${base}.ask`)) lines.push({ text: tr(`${base}.ask`), asks: true, said: true });
+    // Our own line for what asks already says whether it asks ("… pedem sua aprovação"): `said`, nothing to add.
+    if (exists(`${base}.ask`)) {
+      lines.push({ ...askingCapability(tr as unknown as TFunction, tr(`${base}.ask`), level), said: true });
+    }
     return lines;
   }
-  return def.scopes.map((s) => ({ text: scopeLabel(s), asks: s.sensitive }));
+  return def.scopes.map((s) => ({ text: scopeLabel(s), asks: s.sensitive && sensitiveAsks(level) }));
 }
 
 /** The state an authorize URL carries (to recognize the answer the browser brings back). */

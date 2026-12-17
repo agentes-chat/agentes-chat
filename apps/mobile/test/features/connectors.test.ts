@@ -299,7 +299,7 @@ describe("connectors gallery", () => {
     expect(found.map((d) => d.id)).toEqual(["elevenlabs"]);
     const tr = pt as unknown as (k: string) => string;
     const exists = (k: string) => tr(k) !== k;
-    expect(capabilityLines(tr, exists, elevenlabs, () => "").map((l) => l.text)).toEqual([
+    expect(capabilityLines(tr, exists, elevenlabs, () => "", "risky").map((l) => l.text)).toEqual([
       "Ver agentes de voz e suas conversas",
       "Gerar fala e criar agentes de voz",
     ]);
@@ -314,7 +314,7 @@ describe("connectors gallery", () => {
     };
     const tr = (k: string) => words[k] ?? k;
     const exists = (k: string) => k in words;
-    expect(capabilityLines(tr, exists, def("github"), () => "")).toEqual([
+    expect(capabilityLines(tr, exists, def("github"), () => "", "risky")).toEqual([
       { text: "Ler código", asks: false },
       { text: "Abrir PRs", asks: false },
       { text: "Fazer merge", asks: true, said: true },
@@ -325,10 +325,11 @@ describe("connectors gallery", () => {
         { id: "sentry:issues.resolve", label: "Resolve issues", description: "", sensitive: true },
       ],
     });
-    expect(capabilityLines(tr, exists, sentry, (s) => s.label)).toEqual([
+    expect(capabilityLines(tr, exists, sentry, (s) => s.label, "risky")).toEqual([
       { text: "Read issues", asks: false },
       { text: "Resolve issues", asks: true },
     ]);
+    expect(capabilityLines(tr, exists, sentry, (s) => s.label, "never").map((l) => l.asks)).toEqual([false, false]);
   });
 
   test("Mailchimp and Ramp on the phone: found by what they do in the phone's language, their plain lines, what asks last", async () => {
@@ -343,14 +344,20 @@ describe("connectors gallery", () => {
     expect(searchConnectors(list, "reembolsos", shown).map((d) => d.id)).toEqual(["ramp"]);
     const tr = pt as unknown as (k: string) => string;
     const exists = (k: string) => tr(k) !== k;
-    expect(capabilityLines(tr, exists, mailchimp, () => "")).toEqual([
+    expect(capabilityLines(tr, exists, mailchimp, () => "", "risky")).toEqual([
       { text: "Ver públicos, campanhas e resultados", asks: false },
       { text: "Criar segmentos e rascunhos de campanha", asks: false },
       { text: "Emails de teste e agendamentos pedem sua aprovação", asks: true, said: true },
     ]);
-    expect(capabilityLines(tr, exists, ramp, () => "").map((l) => l.text)).toEqual([
+    expect(capabilityLines(tr, exists, ramp, () => "", "risky").map((l) => l.text)).toEqual([
       "Ver gastos, recibos e contas a pagar",
     ]);
+    // At "never" nothing asks: the line that promised it says agents act alone and where that changes.
+    expect(capabilityLines(tr, exists, mailchimp, () => "", "never").at(-1)).toEqual({
+      text: "Os agentes agem sem pedir sua aprovação. Mude isso em Configurações\u00a0›\u00a0Geral.",
+      asks: false,
+      said: true,
+    });
     expect(connectHow(mailchimp)).toBe("signIn");
   });
 

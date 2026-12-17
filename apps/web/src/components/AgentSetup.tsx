@@ -28,6 +28,7 @@ import {
 } from "@agenteschat/client/lib/access-levels";
 import { channelsAfter, sameAudience } from "@agenteschat/client/lib/agent-edit";
 import { ownerPatchOf, ownerValueOf, ownsAgentAs, ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
+import { actsAloneLine, approvalsLevelOf, sensitiveAsks } from "@agenteschat/client/lib/approvals-level";
 import {
   audienceModeKey,
   audienceModeTextKey,
@@ -827,7 +828,11 @@ function AppsDialog({
     <>
       <StepDialog
         title={t("agentSetup.apps.title", g)}
-        description={t("agentSetup.apps.desc")}
+        description={
+          sensitiveAsks(approvalsLevelOf(agent))
+            ? t("agentSetup.apps.desc")
+            : t("common.joinSentences", { a: t("agentSetup.firstRun.apps.read"), b: actsAloneLine(t, agent) })
+        }
         wide
         ok={count ? t("agentSetup.apps.ok", { count }) : t("agentSetup.apps.okNone")}
         busy={busy}
