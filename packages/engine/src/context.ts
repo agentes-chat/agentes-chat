@@ -2730,6 +2730,7 @@ async function machineAccessOf(db: Database, orgId: string, agent: { id: string;
   return {
     name: m.name,
     managed: m.kind === "managed",
+    os: m.os,
     own: ownFolderPath(m, agent),
     folders: m.access.folders.filter((f) => f.path !== shared && grantedTo(f, agent.id)).map((f) => f.path),
     tools: m.access.tools,
@@ -2816,6 +2817,7 @@ export function machineAccessText(a: {
   own?: string | null;
   folders: string[];
   tools: { claude: boolean; codex: boolean; commands: boolean };
+  os?: string | null;
 }) {
   const off = switchesOff(a.tools).map((s) => s.name);
   return [
@@ -2838,6 +2840,11 @@ export function machineAccessText(a: {
       : a.managed
         ? "sudo doesn't work on this computer."
         : "sudo and changes to the system (services, /etc, system packages) follow your approvals setting: run them with run_code, and they run or wait for a person's approval as it says. sudo works only if your user on that computer may use it.",
+    // A command that walks the disk makes macOS ask the person once per protected folder it reaches, as a burst of
+    // permission prompts in the agentes.chat app's name.
+    a.tools.commands && !a.managed && a.os === "darwin"
+      ? "On this Mac, look for files only inside your folders above, never from / or the home folder (`find /`, `find ~`, `du ~`): macOS asks the person to allow each private folder a command reaches (Desktop, Documents, Downloads, Photos, Music, network drives)."
+      : "",
   ]
     .filter(Boolean)
     .join("\n");

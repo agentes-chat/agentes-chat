@@ -971,6 +971,11 @@ describe("folders and tools on the machine (protocol 10)", () => {
     );
     const noCommands = machineAccessText({ ...own, tools: { claude: true, codex: true, commands: false } });
     expect(noCommands).not.toContain("your home");
+    // A person's Mac asks them for each private folder a command walks into.
+    const mac = { ...own, managed: false, os: "darwin", tools: { claude: true, codex: true, commands: true } };
+    expect(machineAccessText(mac)).toContain("never from / or the home folder");
+    expect(machineAccessText({ ...mac, os: "linux" })).not.toContain("never from /");
+    expect(machineAccessText({ ...mac, tools: { ...mac.tools, commands: false } })).not.toContain("never from /");
     const note = {
       body: "The owner allowed /x on MacBook.",
       meta: { machineAccess: { decision: "granted", path: "/x" } },
