@@ -8833,16 +8833,25 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
 }
 /* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
    a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. That room is the clock's: a
-   row opening with a card shows none in the opposite margin, where the card would cover all but its last digits (the
-   hidden head still reads the time). */
+   row opening with a card or an event line shows none in the opposite margin, where it would cover all but the clock's
+   last digits (the hidden head still reads the time). */
 @container ac-bubble (max-width: 359px) {
   .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
     --bubble-w: calc(100% - var(--space-2));
   }
-  .ac-msg__body > .ac-msgcard {
+  .ac-msg__body > :is(.ac-msgcard, .ac-eventpill) {
     --bubble-clear: var(--space-2);
   }
-  .ac-msg:has(> .ac-msg__body > .ac-msgcard:is(:first-child, .ac-visually-hidden + *)) > .ac-msg__bubble-time {
+  .ac-msg:has(> .ac-msg__body > :is(.ac-msgcard, .ac-eventpill):is(:first-child, .ac-visually-hidden + *))
+    > .ac-msg__bubble-time {
+    display: none;
+  }
+}
+/* On a touch screen a row opening with a line to press (a request's stand-in) keeps the row's width for its words, and
+   its clock, which only a long press shows, stays hidden. */
+@media (hover: none) {
+  .ac-msg[data-look="bubbles"]:has(> .ac-msg__body > .ac-bare:is(:first-child, .ac-visually-hidden + *))
+    > .ac-msg__bubble-time {
     display: none;
   }
 }
@@ -8851,7 +8860,7 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
    keeps the words' width. */
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own)
   > .ac-msg__body
-  > :is(.ac-msgcard, .ac-card, .ac-eventpill:not(.ac-msg__text + *, .rq-open)),
+  > :is(.ac-msgcard, .ac-card, .ac-eventpill:not(.ac-msg__text + *)),
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > :not(.ac-msgcard) > :is(.ac-msgcard, p) {
   max-width: min(var(--msg-card-w), 100% - var(--bubble-clear));
 }

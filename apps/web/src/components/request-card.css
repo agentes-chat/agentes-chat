@@ -1011,8 +1011,9 @@ html:not([data-pointer]) .rq__choice:focus-visible {
  * A request still waiting (RequestOpen): the same pill, its words in ink and what it asks for in a soft tint. Its why,
  * what it gives or a command sit under the frame, quiet, as plain lines (never a card).
  */
+/* In Bolhas it stops short of the clock in the row's margin (`--bubble-clear`, which only that look sets). */
 .rq-open {
-  max-width: var(--msg-card-w);
+  max-width: min(var(--msg-card-w), 100% - var(--bubble-clear, 0px));
 }
 .rq-open .rq__details {
   align-self: stretch;
