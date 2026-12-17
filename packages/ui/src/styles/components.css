@@ -17331,7 +17331,8 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 .ac-voice-conn[data-state="lost"] .ac-voice-conn__state {
   color: var(--danger);
 }
-/* The call's place, one line (its whole name in the tip): it opens the call, underlined on hover as a link is. */
+/* The call's place, wrapped whole when long (a channel's name can be one long word): it opens the call, underlined on
+   hover as a link is. */
 .ac-voice-conn__place {
   min-width: 0;
   padding: 0;
@@ -17342,9 +17343,7 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   font-size: var(--text-xs);
   line-height: 16px;
   text-align: start;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .ac-voice-conn__place:hover {

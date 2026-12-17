@@ -1119,7 +1119,7 @@ export const VoicePanelDeafened: StoryObj = screen(ENG, {
   },
 });
 
-/** Worst case: a long name beside the controls and a long channel name in the call's card, each cut with its tip. */
+/** Worst case: a long name beside the controls (cut, said whole in its tip) and a long channel name, wrapped in the call's card. */
 export const VoicePanelLongNames: StoryObj = screen(ENG, {
   state: (s) => {
     if (s.me) s.me.user = { ...s.me.user, name: "Maximiliana Bartholomew-Featherstonehaugh dos Santos" };
