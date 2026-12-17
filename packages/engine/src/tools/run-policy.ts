@@ -434,7 +434,7 @@ export const REFUSALS = {
   webhookCode:
     "A call to this routine's webhook started this run, and anyone holding that address could have written what it asks, so it can't run code or commands on your computer. Your approvals level is \"Nunca perguntar\", so nothing can wait for a person's yes here and it is refused instead (at the other levels it would ask). Say in your report (your reply, or hand_off in a routine's own run) what you'd run and why: a person on the team runs it, or asks you to. If only the team's own systems call this webhook (an alert, a deploy), say too that the routine's creator can turn on \"Vem de um sistema nosso\" in its webhook's settings: its runs then work like any routine's.",
   answerOnly:
-    "This run only answers: the question was asked in another conversation, and your run there does what was asked. Here you can read and reply, but not change, send or start anything. Say what you know; if something still needs doing, say so in your reply.",
+    "This run only answers: the question was asked in another conversation, and your run there does what was asked. Here you can read and reply, and change the restricted wiki page they asked about, but not change, send or start anything else. Say what you know; if something still needs doing, say so in your reply.",
   widgetToolOnly: "update_widget belongs to a widget's update run; in a conversation, use create_widget instead.",
 } as const;
 
@@ -518,7 +518,7 @@ export function toolPolicy(
   // A widget's refresh (ADR 0135 §5): reads and `update_widget`, nothing else.
   if (authority.kind === "routine" && authority.brief?.widget) return widgetRunPolicy(what, asks);
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
-  if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what);
+  if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what, tool);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
   if (what.kind === "directory" || what.kind === "pass" || what.kind === "self" || what.kind === "computer") {
     return ALLOW;
@@ -587,8 +587,12 @@ function widgetRunPolicy(what: ToolKind, asks: boolean): PolicyDecision {
   }
 }
 
-/** A run that only answers (`RunAuthority.answerOnly`): it reads and replies where it is, nothing else. */
-function answerOnlyPolicy(what: ToolKind): PolicyDecision {
+/**
+ * A run that only answers (`RunAuthority.answerOnly`): it reads and replies where it is, and edits a wiki page, which
+ * the tool allows only for one hidden where they asked (the channel's run can't open it there); nothing else.
+ */
+function answerOnlyPolicy(what: ToolKind, tool: PolicyTool): PolicyDecision {
+  if (tool.name === "update_wiki_page" && !tool.connectionId) return ALLOW;
   switch (what.kind) {
     case "directory":
     case "computer":

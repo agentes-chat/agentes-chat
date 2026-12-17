@@ -8,7 +8,7 @@ const { channels, messages } = schema;
 
 /** What the channel's run is told in place of the page: never its title or text. */
 export const RESTRICTED_HERE =
-  "Part of what was asked is restricted: not everyone in this conversation may see it, so its text isn't available to you here. The person who asked gets the whole answer in your DM with them, right away, and is notified there; that DM only answers, so anything they asked you to do is yours to do here. Here, answer only what you can without it, and don't say that it's restricted or that you're answering by DM. If nothing is left to do or answer here, pass. Don't guess what it says.";
+  "Part of what was asked is restricted: not everyone in this conversation may see it, so its text isn't available to you here. The person who asked gets the whole answer in your DM with them, right away, and is notified there; that DM only answers and makes a change they asked to that restricted part, so anything else they asked you to do is yours to do here. Here, answer only what you can without it, and don't say that it's restricted or that you're answering by DM. If nothing is left to do or answer here, pass. Don't guess what it says.";
 
 export interface HeldRun {
   orgId: string;
@@ -69,11 +69,12 @@ export async function sendHeldToDm(deps: { db: Database; pubsub?: PubSub }, run:
       notice: {
         kind: "agent_note",
         from: "the person in this DM",
-        text: `They asked this in ${asked.where ? `#${asked.where}` : "a conversation"}: "${asked.body}"\nThe answer uses restricted wiki content that not everyone there may see, so it comes here, where only you two read. Answer them in full, and only answer: your run where they asked does what they asked, so here you can read and reply but not change, send or start anything.`,
-        // `personId` makes this run theirs and answer-only (`messageRoot`).
+        text: `They asked this in ${asked.where ? `#${asked.where}` : "a conversation"}: "${asked.body}"\nThe answer uses restricted wiki content that not everyone there may see, so it comes here, where only you two read. Answer them in full. If they asked to change that restricted page, change it here; anything else they asked, your run where they asked does, so here you can't change, send or start anything else.`,
+        // `personId` makes this run theirs and answer-only, `heldIn` where the page is hidden (`messageRoot`).
         refs: {
           runId: run.runId,
           heldFrom: run.runId,
+          heldIn: run.channelId,
           personId: userId,
           ...(ownTyped(asked) ? {} : { relayed: "1" }),
         },
