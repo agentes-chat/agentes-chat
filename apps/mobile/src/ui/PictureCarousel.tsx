@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { IconButton } from "./IconButton";
+import { cardEdge } from "./palette";
 import { firstCarouselWidth, settledSlide, slideDraws } from "./picture-carousel";
 import { SPACE } from "./rhythm";
 import { useTheme } from "./theme";
@@ -27,7 +28,8 @@ export interface PictureCarouselProps {
  * One large picture at a time, of many (an agent's camera room, its eyes): the system's paging list, so a swipe
  * settles on one whole slide, with a chevron over each side for a tap (and a screen reader, which can't swipe). Where it
  * is shown is the caller's (`index`), so a filter beside it can move it too. As wide as its place; until it is laid
- * out, as wide as a screen's content, so it never opens as an empty gap.
+ * out, as wide as a screen's content, so it never opens as an empty gap. Its ground is a grouped list's card, so a
+ * picture that leaves room around it (an agent alone) still reads as one box on the grouped gray.
  */
 export function PictureCarousel({
   label,
@@ -39,7 +41,7 @@ export function PictureCarousel({
   slide,
   aspect = 9 / 16,
 }: PictureCarouselProps) {
-  const { colors, reducedMotion } = useTheme();
+  const { colors, reducedMotion, scheme } = useTheme();
   const screen = useWindowDimensions().width;
   const [width, setWidth] = useState(firstCarouselWidth(screen));
   const height = Math.round(width * aspect);
@@ -63,7 +65,7 @@ export function PictureCarousel({
   };
   return (
     <View
-      style={[styles.box, { height, backgroundColor: colors.sunken }]}
+      style={[styles.box, { height, backgroundColor: colors.raised }, cardEdge(scheme)]}
       onLayout={(e) => {
         const w = Math.round(e.nativeEvent.layout.width);
         if (w > 0 && w !== width) setWidth(w);
