@@ -1,5 +1,7 @@
 import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import { grantBrowserProfile, onSingleModeMachine } from "../browser/profiles";
+import type { ServedAgents } from "../connectors/mcp";
+import { onlyServesText } from "../team";
 import {
   ALL_TOOLS,
   BUILTIN_SCOPES,
@@ -92,9 +94,10 @@ export async function missingPermissions(ctx: Pick<ToolContext, "db" | "orgId" |
  * você", push); approving turns it on for the agent (a connector: all its
  * tools, sensitive ones still ask every time). Only those who give it access on the agent's page decide
  * (`decidingKeys` in approvals.ts), and the grant is theirs. Always listed (an
- * approved card still finds it once nothing is missing), with what is.
+ * approved card still finds it once nothing is missing), with what is. A connection whose key serves other agents
+ * (`servedAgents`) is refused before any card: approved, its tools would only fail.
  */
-export function createPermissionToolSource(): ToolSource {
+export function createPermissionToolSource(deps: { servedAgents?: ServedAgents } = {}): ToolSource {
   return {
     name: "permissions",
     async tools(ctx) {
@@ -122,6 +125,13 @@ export function createPermissionToolSource(): ToolSource {
         describe(input) {
           const id = String(input.permission ?? "");
           return { title: `Turn on: ${labels.get(id) ?? id}` };
+        },
+        async checkCall(input, c) {
+          const id = String(input.permission ?? "");
+          if (!deps.servedAgents || !id.startsWith("connector:")) return { ok: true };
+          const serves = await deps.servedAgents(c, id.slice("connector:".length));
+          if (!serves || serves.includes(c.agentId)) return { ok: true };
+          return { ok: false, message: `Not turned on: ${await onlyServesText(c, labels.get(id) ?? id, serves)}` };
         },
         async execute(input, c) {
           const id = String(input.permission ?? "");
