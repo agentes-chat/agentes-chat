@@ -149,6 +149,8 @@ describe("the recording view", () => {
         setCamera: async () => {},
         setScreen: async () => {},
         setBackground: async () => {},
+        previewCamera: async () => () => {},
+        setCameraDevice: async () => {},
         attachVideo: () => () => {},
         level: () => ({ current: 0.4 }),
         setVolume: () => {},

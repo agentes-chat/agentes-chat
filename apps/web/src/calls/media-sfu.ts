@@ -16,7 +16,15 @@ import { parseCaption, parseFaceEvent, rmsOfBytes } from "@agenteschat/client/li
 import { activityOf, type CallAgentActivity, marksOf } from "@agenteschat/client/lib/call-room";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { followLevel } from "@agenteschat/ui/agent/engine";
-import { type CallMedia, CallMediaError, type CallMediaOptions, isMicBlocked } from "./media";
+import type { CameraPreview } from "./camera-preview";
+import {
+  type CallMedia,
+  CallMediaError,
+  type CallMediaOptions,
+  isMicBlocked,
+  savedBackground,
+  savedCamera,
+} from "./media";
 
 /** How often voices' levels are measured (ms). */
 const LEVEL_EVERY_MS = 20;
@@ -279,6 +287,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     members();
   };
 
+  let preview: CameraPreview | null = null;
   const startVideo = async (name: "camera" | "screen", get: () => Promise<MediaStream>, layers: LayerSpec[]) => {
     const track = (await get()).getVideoTracks()[0];
     if (!track) throw new CallMediaError("connect");
@@ -296,6 +305,15 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     track.addEventListener("ended", () => {
       if (local[name] === track) void stopVideo(name);
     });
+  };
+  const startCamera = () => {
+    const deviceId = savedCamera();
+    return startVideo(
+      "camera",
+      () =>
+        navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, ...(deviceId ? { deviceId } : {}) } }),
+      CAMERA_LAYERS,
+    );
   };
   const stopVideo = async (name: "camera" | "screen") => {
     const track = local[name];
@@ -324,12 +342,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     async setCamera(next) {
       if (next === Boolean(local.camera)) return;
       // Off unpublishes, so the camera's light goes off too.
-      if (next)
-        await startVideo(
-          "camera",
-          () => navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } }),
-          CAMERA_LAYERS,
-        );
+      if (next) await startCamera();
       else await stopVideo("camera");
     },
     async setScreen(next) {
@@ -385,8 +398,28 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       };
     },
     level: levelRef,
-    // ponytail: a plain camera here; camera backgrounds run on the room media only (the choice stays saved).
-    async setBackground() {},
+    // ponytail: a plain camera here; camera backgrounds run on the room media only (the choice stays saved, and the
+    // preview shows it).
+    async setBackground(next) {
+      await preview?.setBackground(next);
+    },
+    async previewCamera(el) {
+      const { openCameraPreview } = await import("./camera-preview");
+      const mine = await openCameraPreview(el, savedCamera(), savedBackground());
+      preview = mine;
+      return () => {
+        if (preview === mine) preview = null;
+        mine.stop();
+      };
+    },
+    async setCameraDevice(deviceId) {
+      await preview?.setDevice(deviceId);
+      // ponytail: the session has no track swap, so a live camera goes off and back on with the new device.
+      if (local.camera) {
+        await stopVideo("camera");
+        await startCamera();
+      }
+    },
     setVolume(who, volume) {
       volumes.set(who, volume);
       const el = audio.get(who);
@@ -401,6 +434,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     disconnect() {
       if (leaving) return;
       leaving = true;
+      preview?.stop();
       cleanup();
       void s.close();
     },

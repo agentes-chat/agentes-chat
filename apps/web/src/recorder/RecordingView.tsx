@@ -181,6 +181,8 @@ function RecorderCalls({
       silence: () => {},
       setAgentCamera: () => {},
       setBackground: async () => {},
+      previewCamera: async () => () => {},
+      setCameraDevice: async () => {},
       stay: () => {},
       retryMic: () => {},
       clearEnded: () => {},

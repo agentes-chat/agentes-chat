@@ -38,6 +38,7 @@ const meta = {
         "calls/CameraCard.tsx",
         "calls/VoiceRoster.tsx",
         "calls/CallTile.tsx",
+        "calls/CameraPanel.tsx",
         "calls/CallButton.tsx",
         "calls/presence.tsx",
       ],
@@ -119,6 +120,41 @@ export const VoiceChannelEmpty: StoryObj = screen(ENG, {
 export const Stage: StoryObj = screen(ENG, {
   state: standup(speaking),
   play: async () => press("Join"),
+});
+
+/**
+ * The camera's chevron open over the controls: my preview for me alone while the camera is off, which camera, then
+ * the backgrounds (none, blurred, the product's pictures).
+ */
+export const CameraPanel: StoryObj = screen(ENG, {
+  state: standup(),
+  play: async () => {
+    await press("Join");
+    await press("Camera settings");
+    await dialogOpen("Camera settings");
+  },
+});
+
+/** A DM call beside its chat: two tiles, one under the other where the stage is taller than wide. */
+export const DmCallBesideChat: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: (s) => {
+    seedDm(s, { type: "agent", id: ADA_ID }, { ago: 3, body: "The 10:15 deploy failed at the migration step." });
+    s.voiceCalls = fakeVoiceCalls();
+    return s;
+  },
+  play: async () => {
+    await press("Call Ada");
+    // Beside the conversation on a wide screen, the stage as narrow as a docked call.
+    const page = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLElement>("main.call-page");
+        if (!el) throw new Error("no call page");
+        return el;
+      },
+      { timeout: 5000 },
+    );
+    await userEvent.click(await within(page).findByRole("button", { name: "Chat" }, { timeout: 5000 }));
+  },
 });
 
 /** The call's view the live-work story gives its file to, once the fake server has the file. */

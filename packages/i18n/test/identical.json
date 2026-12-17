@@ -2295,6 +2295,8 @@
       "usageOverview.bar.hoursMinutes"
     ],
     "nl": [
+      "call.camera.device",
+      "call.camera.numbered",
       "call.page.chat",
       "call.page.agent",
       "agentPage.archive.groups.routines",

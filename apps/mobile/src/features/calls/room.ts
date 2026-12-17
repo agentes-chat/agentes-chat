@@ -40,9 +40,14 @@ export interface RoomHandlers {
 /** A camera to draw: a track for the room's own view, or a stream's address for a plain video view. */
 export type VideoSource = { track: VideoTrack } | { streamURL: string };
 
+/** Which of the phone's cameras: the front (selfie) one or the back one. */
+export type CameraFacing = "user" | "environment";
+
 export interface RoomControl {
   setMic(on: boolean): Promise<void>;
   setCamera(on: boolean): Promise<void>;
+  /** The camera it uses: switched at once while it is on, and the one it turns on with next. */
+  setFacing(facing: CameraFacing): Promise<void>;
   setSpeaker(on: boolean): Promise<void>;
   /** A person's camera, or this phone's own. */
   videoOf(identity: string): VideoSource | null;
@@ -123,6 +128,7 @@ export async function connectRoom(url: string, token: string, mic: boolean, h: R
   if (mic) await room.localParticipant.setMicrophoneEnabled(true);
   h.onStatus("connected");
   members();
+  let facing: CameraFacing = "user";
   const cameraOf = (p: LocalParticipant | RemoteParticipant | undefined) =>
     (p?.getTrackPublication(Track.Source.Camera)?.videoTrack as VideoTrack | undefined) ?? null;
   return {
@@ -131,8 +137,12 @@ export async function connectRoom(url: string, token: string, mic: boolean, h: R
       members();
     },
     setCamera: async (on) => {
-      await room.localParticipant.setCameraEnabled(on);
+      await room.localParticipant.setCameraEnabled(on, { facingMode: facing });
       members();
+    },
+    setFacing: async (next) => {
+      facing = next;
+      await cameraOf(room.localParticipant)?.mediaStreamTrack.applyConstraints({ facingMode: next });
     },
     setSpeaker: routeToSpeaker,
     videoOf: (identity) => {

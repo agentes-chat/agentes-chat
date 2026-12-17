@@ -11,6 +11,7 @@ import { openMenu } from "./catalog";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, fakeBrowserOf, GENERAL_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
 import { type FakeRoom, fakeMediaRooms, fakeVoiceCalls, fakeVolumes } from "./fakes/calls";
+import { pick } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -507,36 +508,98 @@ describe("calls in a conversation", () => {
     expect(person("u:ana", {}, true)?.screenOn).toBe(true);
   });
 
-  test("the camera's background: a pick applies at once and is kept for the next calls", async () => {
+  /** A browser with two cameras (named, as after the camera was allowed) that can cut a person out. */
+  const withCameras = () => {
+    const devices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
     Object.defineProperty(window, "WebGL2RenderingContext", { configurable: true, value: function WebGL2() {} });
-    const state = withCall(seedState());
-    await open(state);
-    await click(screen().getByRole("button", { name: "Entrar" }));
-    await click(within(stage()).getByRole("button", { name: "Fundo" }));
-    const picker = screen().getByRole("dialog", { name: "Fundo" });
-    expect(picker.textContent).toContain("Aparece quando sua câmera está ligada.");
-    expect(within(picker).getByRole("button", { name: "Nenhum" }).getAttribute("aria-pressed")).toBe("true");
-    await click(within(picker).getByRole("button", { name: "Desfocar muito" }));
-    expect(state.voiceCalls?.room?.backgrounds).toEqual(["blur-strong"]);
-    expect(within(picker).getByRole("button", { name: "Desfocar muito" }).getAttribute("aria-pressed")).toBe("true");
-    expect(localStorage.getItem("agentes.call.background")).toBe("blur-strong");
-    expect(within(stage()).getByRole("button", { name: "Fundo" }).getAttribute("aria-pressed")).toBe("true");
-    localStorage.removeItem("agentes.call.background");
-    Reflect.deleteProperty(window, "WebGL2RenderingContext");
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: () => {},
+        enumerateDevices: async () => [
+          { kind: "videoinput", deviceId: "cam-built-in", label: "Built-in camera" },
+          { kind: "videoinput", deviceId: "cam-desk", label: "Desk camera" },
+          { kind: "audioinput", deviceId: "mic-1", label: "Microphone" },
+        ],
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      },
+    });
+    return () => {
+      if (devices) Object.defineProperty(navigator, "mediaDevices", devices);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+      Reflect.deleteProperty(window, "WebGL2RenderingContext");
+      localStorage.removeItem("agentes.call.background");
+      localStorage.removeItem("agentes.call.camera");
+    };
+  };
+  const cameraPanel = async () => {
+    await click(within(stage()).getByRole("button", { name: "Configurações da câmera" }));
+    return screen().getByRole("dialog", { name: "Configurações da câmera" });
+  };
+
+  test("the camera's chevron opens its panel: my preview for me alone, which camera, and the backgrounds", async () => {
+    const restore = withCameras();
+    try {
+      const state = withCall(seedState());
+      await open(state);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      // The camera and its chevron are one split control; the old background button is gone.
+      const split = stage().querySelector(".ac-call-controls__split");
+      expect(split?.querySelector('[aria-label="Desligar câmera"]')).not.toBeNull();
+      expect(split?.querySelector('[aria-label="Configurações da câmera"]')).not.toBeNull();
+      expect(within(stage()).queryByRole("button", { name: "Fundo" })).toBeNull();
+      const panel = await cameraPanel();
+      // Camera off: a preview of this device's own that nothing sends, said over it.
+      expect(state.voiceCalls?.room?.previews).toHaveLength(1);
+      expect(panel.textContent).toContain("Só você vê isto");
+      expect(panel.querySelector("video")).toBe(state.voiceCalls?.room?.previews?.[0] ?? null);
+      await pick(within(panel).getByRole("combobox", { name: "Câmera" }), "Desk camera");
+      expect(state.voiceCalls?.room?.cameras).toEqual(["cam-desk"]);
+      expect(localStorage.getItem("agentes.call.camera")).toBe("cam-desk");
+      expect(within(panel).getByRole("button", { name: "Nenhum" }).getAttribute("aria-pressed")).toBe("true");
+      await click(within(panel).getByRole("button", { name: "Desfocar muito" }));
+      expect(state.voiceCalls?.room?.backgrounds).toEqual(["blur-strong"]);
+      expect(within(panel).getByRole("button", { name: "Desfocar muito" }).getAttribute("aria-pressed")).toBe("true");
+      expect(localStorage.getItem("agentes.call.background")).toBe("blur-strong");
+      // Closed, the preview lets the camera go.
+      await act(async () => fireEvent.keyDown(panel, { key: "Escape" }));
+      await settle(4);
+      expect(state.voiceCalls?.room?.previews).toEqual([]);
+    } finally {
+      restore();
+    }
+  });
+
+  test("with the camera on the panel shows what the call sends, with no preview of its own", async () => {
+    const restore = withCameras();
+    try {
+      const state = withCall(seedState());
+      await open(state);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      await click(within(stage()).getByRole("button", { name: "Desligar câmera" }));
+      const panel = await cameraPanel();
+      expect(state.voiceCalls?.room?.previews ?? []).toHaveLength(0);
+      expect(panel.textContent).not.toContain("Só você vê isto");
+    } finally {
+      restore();
+    }
   });
 
   test("a browser that can't cut a person out says so and keeps the camera as it was", async () => {
-    Object.defineProperty(window, "WebGL2RenderingContext", { configurable: true, value: function WebGL2() {} });
-    const state = withCall(seedState(), { backgroundFails: true });
-    await open(state);
-    await click(screen().getByRole("button", { name: "Entrar" }));
-    await click(within(stage()).getByRole("button", { name: "Fundo" }));
-    const picker = screen().getByRole("dialog", { name: "Fundo" });
-    await click(within(picker).getByRole("button", { name: "Céu à noite" }));
-    expect(screen().getByText(/Este navegador não consegue trocar seu fundo/)).toBeTruthy();
-    expect(within(picker).getByRole("button", { name: "Nenhum" }).getAttribute("aria-pressed")).toBe("true");
-    expect(localStorage.getItem("agentes.call.background")).toBeNull();
-    Reflect.deleteProperty(window, "WebGL2RenderingContext");
+    const restore = withCameras();
+    try {
+      const state = withCall(seedState(), { backgroundFails: true });
+      await open(state);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      const panel = await cameraPanel();
+      await click(within(panel).getByRole("button", { name: "Céu à noite" }));
+      expect(screen().getByText(/Este navegador não consegue trocar seu fundo/)).toBeTruthy();
+      expect(within(panel).getByRole("button", { name: "Nenhum" }).getAttribute("aria-pressed")).toBe("true");
+      expect(localStorage.getItem("agentes.call.background")).toBeNull();
+    } finally {
+      restore();
+    }
   });
 
   test("a background kept from before that can't start here turns the camera on plain and says so", async () => {
@@ -550,10 +613,10 @@ describe("calls in a conversation", () => {
     Reflect.deleteProperty(window, "WebGL2RenderingContext");
   });
 
-  test("no background button where the browser can't draw one", async () => {
+  test("no camera chevron where the browser has no camera to open", async () => {
     await open(withCall(seedState()));
     await click(screen().getByRole("button", { name: "Entrar" }));
-    expect(within(stage()).queryByRole("button", { name: "Fundo" })).toBeNull();
+    expect(within(stage()).queryByRole("button", { name: "Configurações da câmera" })).toBeNull();
   });
 
   test("the header button starts the call; Invite asks the server for an agent", async () => {

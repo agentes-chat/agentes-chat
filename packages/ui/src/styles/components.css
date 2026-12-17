@@ -17263,6 +17263,20 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   justify-content: center;
   gap: var(--space-2);
 }
+/* The camera and its chevron, one split control: the two buttons share a border, the chevron narrower. */
+.ac-call-controls__split {
+  display: flex;
+}
+.ac-call-controls__split > .ac-btn:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.ac-call-controls__split > .ac-btn:last-child {
+  width: var(--space-6);
+  margin-inline-start: -1px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
 .ac-call-controls .ac-btn[data-off] {
   color: var(--danger);
   background: color-mix(in srgb, var(--danger) 14%, var(--raised));
