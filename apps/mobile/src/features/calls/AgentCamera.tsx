@@ -1,5 +1,13 @@
 import type { AgentColorName, Expression } from "@agenteschat/ui/agent/engine";
-import { drawOfficeLive, type OfficeView, officeMoment, officeScene, presence } from "@agenteschat/ui/camera/office";
+import {
+  drawOfficeLive,
+  type Office,
+  type OfficeView,
+  officeMoment,
+  officeScene,
+  presence,
+  wakeOnOffice,
+} from "@agenteschat/ui/camera/office";
 import { H, type Scene, sceneDrawing, W } from "@agenteschat/ui/camera/scenes";
 import { Canvas, createPicture, Picture, type SkPicture } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useState } from "react";
@@ -40,6 +48,17 @@ function layersOf(id: string): Layers {
   let l = recorded.get(id);
   if (!l) {
     l = record(sceneDrawing(id));
+    recorded.set(id, l);
+  }
+  return l;
+}
+
+/** Desk `who`'s camera of office `o` with everyone seated, recorded once per office and desk: no walk, no motion. */
+function seatedLayers(scene: Scene, o: Office, who: string): Layers {
+  const id = `${scene.id}|${who}|${o.desks.map((d) => `${d.who}:${d.color}`).join(",")}`;
+  let l = recorded.get(id);
+  if (!l) {
+    l = record(scene, (g) => drawOfficeLive(g, o, who, null, 0, 0, new Set()));
     recorded.set(id, l);
   }
   return l;
@@ -132,9 +151,12 @@ export function AgentCamera({
     if (width <= 0 || height <= 0) return null;
     const { k, ox, oy } = cameraFit(width, height);
     const moment = office ? officeMoment(office.office, office.walks, Date.now(), still) : null;
+    // The office is recorded again only while a walk is on; seated, it is one picture.
     const l =
       office && who && officeScn && moment
-        ? record(officeScn, (g) => drawOfficeLive(g, office.office, who, moment.walk, moment.now, 0, office.speaking))
+        ? moment.walk
+          ? record(officeScn, (g) => drawOfficeLive(g, office.office, who, moment.walk, moment.now, 0, office.speaking))
+          : seatedLayers(officeScn, office.office, who)
         : layersOf(drawing.id);
     const there: { rise: number; look?: number } =
       office && who && moment ? presence(office.office, who, moment.walk, moment.now) : { rise: 0 };
@@ -151,11 +173,13 @@ export function AgentCamera({
     const id = setInterval(() => setFrame((n) => n + 1), WALK_FRAME_MS);
     return () => clearInterval(id);
   }, [walking]);
+  // A walk whose start is still ahead (this clock behind the worker's), or a stay that ends with no word: draw then.
+  useEffect(() => (office ? wakeOnOffice(office, () => setFrame((n) => n + 1)) : undefined), [office]);
   if (!drawn) return null;
   const pictures = drawn;
   const there = drawn.there;
   const gone = there.rise >= 1;
-  const look: Gaze | undefined = there.look !== undefined ? "aside" : handUp ? "up" : gaze;
+  const look: Gaze | undefined = there.look !== undefined ? "aside" : handUp ? "hand" : gaze;
   return (
     <View style={[StyleSheet.absoluteFill, styles.room]} pointerEvents="none">
       <Canvas style={StyleSheet.absoluteFill}>

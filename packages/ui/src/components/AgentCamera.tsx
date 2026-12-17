@@ -3,7 +3,7 @@ import type { AgentColorName, EyeStyle } from "../agent/engine.js";
 import type { CameraFrame, CameraMode } from "../camera/draw";
 import { type HandMotion, handAfter } from "../camera/hand";
 import { watchCamera } from "../camera/live";
-import type { OfficeView } from "../camera/office";
+import { type OfficeView, wakeOnOffice } from "../camera/office";
 import { cx } from "../cx";
 
 export interface AgentCameraProps {
@@ -91,6 +91,8 @@ export function AgentCamera({
   useLayoutEffect(() => {
     watch.current?.changed();
   });
+  // A camera drawn only on change (reduced motion) still owes the office's timed changes: a walk starting, a stay ending.
+  useEffect(() => (office ? wakeOnOffice(office, () => watch.current?.changed()) : undefined), [office]);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;

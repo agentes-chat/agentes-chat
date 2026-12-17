@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MARK_SCENARIOS } from "@agenteschat/client/calls/testing";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import {
@@ -710,4 +712,16 @@ test("agents of one office group on office rooms share an office on the phone to
   expect(views.get("a:bruno")?.speaking.has("a:bruno")).toBe(true);
   expect(views.get("a:ada")?.walks).toEqual([walk]);
   expect(views.get("a:ada")?.clock0).toBe(1_000_000);
+});
+
+test("the phone's camera wakes for a walk's timed changes, records the office only while one is on, and looks at its hand", () => {
+  const src = (f: string) => readFileSync(join(import.meta.dir, "../../src", f), "utf8");
+  const camera = src("features/calls/AgentCamera.tsx");
+  expect(camera).toContain("wakeOnOffice(office, () => setFrame((n) => n + 1))");
+  expect(camera).toMatch(/moment\.walk\s*\?\s*record\(officeScn/);
+  expect(camera).toContain(': seatedLayers(officeScn, office.office, who)');
+  expect(camera).toContain('handUp ? "hand" : gaze');
+  expect(src("features/calls/parts.tsx")).toContain('tile.hand !== null && !tile.speaking ? "hand" : gaze');
+  // Up and to its right, as the web's camera-off tile (HAND_GAZE).
+  expect(src("agent/AgentAvatar.tsx")).toContain("hand: { look: [0.1, -0.1], turn: [0.35, -0.35] }");
 });

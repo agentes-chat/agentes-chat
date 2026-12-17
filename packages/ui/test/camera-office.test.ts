@@ -115,3 +115,34 @@ test("with reduced motion the asker stands at the other's desk until it starts b
   expect(back.walk).toBeNull();
   expect(officeMoment(o, [w], s(0.2), false).now).toBe(s(0.2));
 });
+
+test("a camera drawn on change wakes when a walk starts ahead of its clock and when a stay ends with no word", async () => {
+  const { officeMoment, officeWake } = await import("../src/camera/office");
+  const w: Walk = { from: ada, to: bruno, at, back: null };
+  const limit = s(STAY_MAX_S + RISE_S + WALK_S);
+  // The worker's clock is ahead of this device's: the walk starts in 3 s, not drawn yet.
+  expect(officeWake(o, [w], s(-3))).toBeGreaterThanOrEqual(3000);
+  expect(officeWake(o, [w], s(-3))).toBeLessThan(3100);
+  // Standing at the other's desk with reduced motion: the next change is sitting back down at the longest stay.
+  const wait = officeWake(o, [w], s(5)) as number;
+  expect(officeMoment(o, [w], s(5) + wait - 50, true).walk).toBe(w);
+  expect(s(5) + wait).toBeGreaterThanOrEqual(limit);
+  expect(officeMoment(o, [w], s(5) + wait, true).walk).toBeNull();
+  expect(officeWake(o, [w], limit + 1)).toBeNull();
+  expect(officeWake(o, [{ ...w, from: "a:elsewhere" }], s(-3))).toBeNull();
+});
+
+test("wakeOnOffice draws at each timed change and stops when told", async () => {
+  const { wakeOnOffice } = await import("../src/camera/office");
+  const now = Date.now();
+  const walks: Walk[] = [{ from: ada, to: bruno, at: now + 40, back: null }];
+  let drawn = 0;
+  const stop = wakeOnOffice({ office: o, walks }, () => drawn++);
+  await new Promise((r) => setTimeout(r, 120));
+  expect(drawn).toBe(1);
+  stop();
+  const stopped = wakeOnOffice({ office: o, walks: [{ ...walks[0], at: Date.now() + 30 } as Walk] }, () => drawn++);
+  stopped();
+  await new Promise((r) => setTimeout(r, 60));
+  expect(drawn).toBe(1);
+});

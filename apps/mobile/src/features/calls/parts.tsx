@@ -187,7 +187,7 @@ export function CallTile({
               size={size}
               mode={tile.atWork ? "think" : "idle"}
               aura={tile.atWork}
-              gaze={tile.hand !== null && !tile.speaking ? "up" : gaze}
+              gaze={tile.hand !== null && !tile.speaking ? "hand" : gaze}
               expression={expression}
             />
           </HandFace>

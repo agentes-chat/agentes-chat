@@ -187,11 +187,14 @@ export interface Figure {
   step: number;
 }
 
+const walkIn = (o: Office, w: Walk) =>
+  w.from !== w.to && o.desks.some((d) => d.who === w.from) && o.desks.some((d) => d.who === w.to);
+
 /** The walk playing in this office now, if any (the newest one that has not ended). */
 export function liveWalk(o: Office, walks: readonly Walk[], now: number): Walk | null {
   let best: Walk | null = null;
   for (const w of walks) {
-    if (!o.desks.some((d) => d.who === w.from) || !o.desks.some((d) => d.who === w.to) || w.from === w.to) continue;
+    if (!walkIn(o, w)) continue;
     const p = walkPhase(w, now).phase;
     if (p === "before" || p === "done") continue;
     if (!best || w.at > best.at) best = w;
@@ -210,6 +213,35 @@ export function officeMoment(o: Office, walks: readonly Walk[], now: number, sti
   return p === "rise" || p === "there" || p === "away"
     ? { walk, now: Math.max(now, walk.at + ARRIVE_S * 1000 + 1) }
     : { walk: null, now };
+}
+
+/**
+ * Milliseconds until the office's picture next changes with no event to say so, for a camera drawn only on change: a
+ * walk whose start is still ahead (this device's clock behind the worker's), or the asker sitting back down at the
+ * longest stay when no word came that the answer ended. Null: nothing is due. A few ms late, never early.
+ */
+export function officeWake(o: Office, walks: readonly Walk[], now: number): number | null {
+  let next = Number.POSITIVE_INFINITY;
+  for (const w of walks) {
+    if (!walkIn(o, w)) continue;
+    for (const t of [w.at, w.at + walkPhase(w, now).backAt * 1000]) if (t > now && t < next) next = t;
+  }
+  return Number.isFinite(next) ? Math.ceil(next - now) + 16 : null;
+}
+
+/** Calls `draw` at each of the office's timed changes (`officeWake`) from now on; returns what stops it. */
+export function wakeOnOffice(v: { office: Office; walks: readonly Walk[] }, draw: () => void): () => void {
+  let id: ReturnType<typeof setTimeout> | undefined;
+  const arm = () => {
+    const wait = officeWake(v.office, v.walks, Date.now());
+    if (wait !== null)
+      id = setTimeout(() => {
+        draw();
+        arm();
+      }, wait);
+  };
+  arm();
+  return () => clearTimeout(id);
 }
 
 /** Everyone in the office at `now` (ms): seated at their desks, unless a walk is playing. */
