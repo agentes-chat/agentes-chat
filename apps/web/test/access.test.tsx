@@ -64,6 +64,9 @@ describe("one level per connector and built-in area", () => {
     expect(toolsAt(github, "read").map((t) => t.name)).toEqual(["github_list_pull_requests"]);
     expect(asksAt(github, "read")).toEqual([]);
     expect(asksAt(github, "write").map((t) => t.name)).toEqual(["github_merge_pull_request"]);
+    // An agent that never asks: nothing it is given asks first.
+    expect(asksAt(github, "write", "never")).toEqual([]);
+    expect(asksAt(github, "write", "risky").map((t) => t.name)).toEqual(["github_merge_pull_request"]);
     expect(levelsOf(access)).toMatchObject({
       "connector:conn-gh": "none",
       "area:context": "write",

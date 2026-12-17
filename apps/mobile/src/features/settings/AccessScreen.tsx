@@ -8,7 +8,7 @@ import {
   levelWord,
   resourcesOf,
 } from "@agenteschat/client/lib/access-levels";
-import { approvalsLevelOf, asksLine, sensitiveAsks } from "@agenteschat/client/lib/approvals-level";
+import { asksLine } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { runCodeNote } from "@agenteschat/client/lib/brain";
 import { addsConnectors, can } from "@agenteschat/client/lib/permissions";
@@ -158,7 +158,7 @@ export function AccessScreen() {
                     const r = mine.find((x) => x.id === col.id);
                     if (!r) return <GroupedRow key={col.id} {...lead} label={name} value={t("access.level.none")} />;
                     const level = pending[`${a.id}|${r.id}`] ?? levelOf(r);
-                    const asks = asksAt(r, level).length > 0 && sensitiveAsks(approvalsLevelOf(a));
+                    const asks = asksAt(r, level, a.approvalsLevel).length > 0;
                     // Its CLI's own shell and files go with "Run code", its files alone with "Files only" (ADR 0252
                     // addendum), as the web's row says.
                     const shellNote = runCodeNote(t, col.area, a.brain?.kind, level);

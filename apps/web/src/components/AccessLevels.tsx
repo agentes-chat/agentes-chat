@@ -21,7 +21,7 @@ import {
   saveLevels,
   toolsAt,
 } from "@agenteschat/client/lib/access-levels";
-import { approvalsLevelOf, asksLine, sensitiveAsks } from "@agenteschat/client/lib/approvals-level";
+import { asksLine } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConnectedItem, connectedItems, itemName } from "@agenteschat/client/lib/connected";
 import type { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -464,7 +464,7 @@ export function AccessMatrixSection() {
                         );
                       }
                       const level = pending[`${a.id}|${r.id}`] ?? levelOf(r);
-                      const asks = asksAt(r, level).length > 0 && sensitiveAsks(approvalsLevelOf(a));
+                      const asks = asksAt(r, level, a.approvalsLevel).length > 0;
                       const label = t(asks ? "access.cellAsks" : "access.cell", {
                         agent: a.name,
                         resource: name,

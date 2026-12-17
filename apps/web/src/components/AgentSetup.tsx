@@ -868,7 +868,7 @@ function AppsDialog({
                   icon={<ResourceIcon resource={r} items={items} name={name} />}
                   name={name}
                   {...(personal ? { hint: t("connectors.personal.worksWhenAsked") } : {})}
-                  asks={asksAt(r, level(r)).map((x) => toolLabel(t, r, x))}
+                  asks={asksAt(r, level(r), agent.approvalsLevel).map((x) => toolLabel(t, r, x))}
                   levels={r.levels}
                   value={level(r)}
                   onChange={(l) => setLevelsDraft((d) => ({ ...d, [r.id]: l }))}
