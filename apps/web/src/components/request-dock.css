@@ -212,19 +212,17 @@
   opacity: 0;
   transition: opacity 120ms ease-out;
 }
-/* In Bolhas the words start inside their bubble: the icon where they start, the plate on the bubbles' edge. */
+/* In Bolhas the words start inside their bubble: the icon where they start, the plate on the bubbles' edge. Never
+   wider than a bubble, clear of the time the row shows in its margin on hover or a long press. */
 .rq-stub--bubbles {
+  max-width: min(100%, var(--bubble-w));
   margin-inline-start: 0;
   padding-inline: var(--bubble-x);
 }
-/* The plate only where a pointer hovers (a tap on a touch screen would leave it on), and in Bolhas never wider than a
-   bubble, clear of the time the row shows in its margin on hover. */
+/* The plate only where a pointer hovers (a tap on a touch screen would leave it on). */
 @media (hover: hover) {
   .rq-stub:hover {
     background: var(--msg-bubble, var(--raised));
-  }
-  .rq-stub--bubbles {
-    max-width: min(100%, var(--bubble-w));
   }
 }
 .rq-stub:hover .rq-stub__where,
