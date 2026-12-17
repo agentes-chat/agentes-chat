@@ -138,6 +138,7 @@ const handlersWith = (fx: Fixture, brain: Brain, online = true) =>
     brains: { claude_code: () => brain },
     machines: { status: async (id) => statusOf(id, online) },
     planLimitGraceMs: 50,
+    signInLookWaitMs: 200,
   });
 
 const ask = (fx: Fixture, body = "@dev oi") =>
@@ -716,6 +717,131 @@ for (const [cause, failure] of [
     expect(await movedLines(fx)).toHaveLength(0);
   });
 }
+
+const NOT_LOGGED_IN: BrainEvent = {
+  type: "error",
+  code: "not_logged_in",
+  message: "Please run /login",
+  retryable: false,
+};
+
+/**
+ * Its CLI refuses every turn on `refusing`; `report`: the runner then reports that account signed out, a moment after
+ * the refusal, as it does for a sign-in that ended. Any other account answers.
+ */
+function refusedOn(fx: Fixture, refusing: string, report: boolean, times = Number.POSITIVE_INFINITY) {
+  const seen: BrainTurn[] = [];
+  let refused = 0;
+  const brain: Brain = {
+    kind: "claude_code",
+    async *run(turn) {
+      seen.push({ ...turn, system: "", messages: [] });
+      if (turn.account?.id !== refusing || refused >= times) {
+        yield* answers;
+        return;
+      }
+      refused++;
+      if (report)
+        setTimeout(() => {
+          fx.db
+            .update(schema.machineAccounts)
+            .set({ status: "signed_out" })
+            .where(eq(schema.machineAccounts.id, refusing))
+            .then(
+              () => {},
+              () => {},
+            );
+        }, 100);
+      yield NOT_LOGGED_IN;
+    },
+  };
+  return { brain, seen };
+}
+
+const lookingFor = (fx: Fixture, brain: Brain) =>
+  createJobHandlers({
+    ...fx.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+    planLimitGraceMs: 50,
+    signInLookWaitMs: 2_000,
+  });
+
+/** Both accounts have answered before: a sign-in that never worked ends at once on its own. */
+async function bothWorked(fx: Fixture, account: (id: string, by: string, more?: object) => Promise<void>) {
+  await fx.db
+    .update(schema.machineAccounts)
+    .set({ lastSuccessAt: new Date() })
+    .where(eq(schema.machineAccounts.id, OWN1));
+  await account(OWN2, fx.owner.id, { lastSuccessAt: new Date() });
+}
+
+test("a sign-in that ended, found on the turn: once the runner reports it signed out, the run goes on with the next account", async () => {
+  const { fx, account } = await world();
+  await bothWorked(fx, account);
+  const { brain, seen } = refusedOn(fx, OWN1, true);
+  await ask(fx);
+  await drainOutbox(fx.db, lookingFor(fx, brain));
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN1, OWN2]);
+  const [run] = await runs(fx);
+  expect(run?.status).toBe("done");
+  expect(moveOf(run)).toMatchObject({ from: OWN1, to: OWN2 });
+  expect(switchOf(run)?.cause).toBe("signed_out");
+  expect(await movedLines(fx)).toHaveLength(0);
+});
+
+test("a routine's slot whose sign-in ended on its turn is done on the next account, in the same claim", async () => {
+  const { fx, account } = await world();
+  await bothWorked(fx, account);
+  const { brain, seen } = refusedOn(fx, OWN1, true);
+  await scheduledSlot(fx);
+  await drainOutbox(fx.db, lookingFor(fx, brain));
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN1, OWN2]);
+  const [run] = await runs(fx);
+  expect(run?.background).toBe(true);
+  expect(run?.status).toBe("done");
+  expect(switchOf(run)?.cause).toBe("signed_out");
+  // The slot's own ledger ends on its result, not `failed`: nothing waits for the routine's next time.
+  const [slot] = await fx.db.select().from(schema.routineRuns);
+  expect(["reported", "silent"]).toContain(slot?.status ?? "");
+});
+
+test("a passing refusal of the sign-in: the turn goes again on the same account, with no move", async () => {
+  const { fx, account } = await world();
+  await bothWorked(fx, account);
+  const { brain, seen } = refusedOn(fx, OWN1, false, 1);
+  await ask(fx);
+  await drainOutbox(fx.db, lookingFor(fx, brain));
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN1, OWN1]);
+  const [run] = await runs(fx);
+  expect(run?.status).toBe("done");
+  expect(moveOf(run)).toBeUndefined();
+});
+
+test("refused again while still signed in, the run fails on its own account as before", async () => {
+  const { fx, account } = await world();
+  await bothWorked(fx, account);
+  const { brain, seen } = refusedOn(fx, OWN1, false);
+  await ask(fx);
+  await drainOutbox(fx.db, lookingFor(fx, brain));
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN1, OWN1]);
+  const [run] = await runs(fx);
+  expect(run?.status).toBe("failed");
+  expect(runErrorDetail(run?.error)).toEqual({ errorCode: "run.no_ai" });
+  expect(moveOf(run)).toBeUndefined();
+});
+
+test("pinned to its account, a sign-in that ended on the turn fails the run at once, as before", async () => {
+  const { fx, account } = await world({ brainAccountPinned: true });
+  await bothWorked(fx, account);
+  const { brain, seen } = refusedOn(fx, OWN1, true);
+  await ask(fx);
+  await drainOutbox(fx.db, lookingFor(fx, brain));
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN1]);
+  const [run] = await runs(fx);
+  expect(run?.status).toBe("failed");
+  expect(moveOf(run)).toBeUndefined();
+});
 
 test("a turn the plan cut after it worked waits on its own account: a fresh session couldn't see what it did", async () => {
   const { fx, account } = await world();
