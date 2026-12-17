@@ -71,11 +71,14 @@ export function splitLastQuestion(text: string): { lead: string; question: strin
   const breaks = [...line.slice(0, line.lastIndexOf("?")).matchAll(/[.!?…]["'»”’)*_]*\s+/g)];
   const last = breaks.at(-1);
   const at = lineStart + (last ? (last.index ?? 0) + last[0].length : 0);
-  const question = body
+  const lifted = body
     .slice(at)
     .trim()
-    .replace(/^[*_~]+|[*_~]+$/g, "")
-    .trim();
+    .replace(/^[*_~]+/, "");
+  // A loop, not `[*_~]+$`: that regex goes quadratic on a long run of marks that isn't at the end.
+  let end = lifted.length;
+  while (end > 0 && "*_~".includes(lifted[end - 1] ?? "")) end--;
+  const question = lifted.slice(0, end).trim();
   // Its question sits before a closing code block: no sentence of its own to lift.
   if (!ASKS_AT_END.test(question)) return null;
   return { lead: body.slice(0, at).trim(), question };
