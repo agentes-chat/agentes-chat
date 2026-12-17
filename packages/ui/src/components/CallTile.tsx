@@ -113,11 +113,7 @@ export function CallTile({
       )}
       {(hand || actions) && (
         <div className="ac-call-tile__top">
-          {hand ? (
-            <HandChip label={hand} place={handPlace} color={handColor} />
-          ) : (
-            <span />
-          )}
+          {hand ? <HandChip label={hand} place={handPlace} color={handColor} /> : <span />}
           {actions && <span className="ac-call-tile__actions">{actions}</span>}
         </div>
       )}

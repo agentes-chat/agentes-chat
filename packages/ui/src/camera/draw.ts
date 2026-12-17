@@ -18,7 +18,7 @@ import {
 import { ORBIT_RING, orbitShades } from "../components/PixelSpinner";
 import { actorPad, drawHandBehind, type HandMotion, handGaze, handLevel } from "./hand";
 import type { G } from "./kit";
-import { drawOfficeLive, type Office, officeScene, presence, type Walk } from "./office";
+import { drawOfficeLive, liveWalk, type OfficeView, officeScene, presence } from "./office";
 import { type Head, type Out, REACTIONS, type Reaction, reactionOf } from "./reactions";
 import { H, type Layers, M, SCENE_DRAWINGS, type Scene, sceneDrawing, W } from "./scenes";
 
@@ -42,20 +42,7 @@ export interface CameraFrame {
   /** Its raised hand going up or down, `at` in ms of `performance.now()` (`./hand.ts`). */
   hand?: HandMotion | null;
   /** It sits in a shared office: drawn from its desk there, the others behind it (`./office.ts`). */
-  office?: OfficeSeat | null;
-}
-
-/** An agent's place in a shared office, and what the office is doing now. Times in ms since the epoch. */
-export interface OfficeSeat {
-  office: Office;
-  /** Its desk, an index of `office.desks`. */
-  desk: number;
-  /** The walk playing in the office, if any. */
-  walk: Walk | null;
-  /** When the call started: the office's clock, the same on every device. */
-  clock0: number;
-  /** Who in the office speaks now. */
-  speaking: ReadonlySet<string>;
+  office?: OfficeView | null;
 }
 
 /** The ids drawn here, for the test that holds them to `./catalog.ts`. */
@@ -263,7 +250,7 @@ export function drawCamera(canvas: HTMLCanvasElement, st: CameraFrame, still: bo
   // A shared office runs on the call's clock, so every camera in it, on every device, shows the same moment.
   const t = still ? 0 : seat ? (wall - seat.clock0) / 1000 : now() + st.seed * 17;
   const who = seat ? seat.office.desks[seat.desk]?.who : undefined;
-  const walk = seat && !still ? seat.walk : null;
+  const walk = seat && !still ? liveWalk(seat.office, seat.walks, wall) : null;
   const there: { rise: number; look?: number } = seat && who ? presence(seat.office, who, walk, wall) : { rise: 0 };
   const gone = there.rise >= 1;
   const k = Math.max(cw / W, ch / H);

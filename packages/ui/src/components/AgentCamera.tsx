@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { AgentColorName, EyeStyle } from "../agent/engine.js";
-import type { CameraFrame, CameraMode, OfficeSeat } from "../camera/draw";
+import type { CameraFrame, CameraMode } from "../camera/draw";
 import { type HandMotion, handAfter } from "../camera/hand";
 import { watchCamera } from "../camera/live";
+import type { OfficeView } from "../camera/office";
 import { cx } from "../cx";
 
 export interface AgentCameraProps {
@@ -24,7 +25,7 @@ export interface AgentCameraProps {
   /** Its hand is raised: the pixel hand comes up beside its head, and goes down when this turns false. */
   handUp?: boolean;
   /** It sits in a shared office with others in the call (`camera/office.ts`). */
-  office?: OfficeSeat | null;
+  office?: OfficeView | null;
   /** A still frame, never animated (a long list of previews). */
   still?: boolean;
   /** Device pixels per CSS pixel (1 by default: the art is 160×90). */

@@ -135,7 +135,6 @@ export {
 } from "./components/CallControls";
 export { CallTile, type CallTileProps, type CallTileState } from "./components/CallTile";
 export { CallTileSky } from "./components/CallTileSky";
-export { HandChip, HandFace, PixelHand } from "./components/PixelHand";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
 export { Carousel, type CarouselProps } from "./components/Carousel";
@@ -308,6 +307,7 @@ export {
 } from "./components/OptionList";
 export { PageHeader, type PageHeaderProps } from "./components/PageHeader";
 export { PictureTile } from "./components/PictureTile";
+export { HandChip, HandFace, PixelHand } from "./components/PixelHand";
 export {
   PixelDone,
   type PixelDoneProps,

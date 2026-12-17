@@ -687,6 +687,16 @@ export interface OfficeSeat {
   desk: number;
 }
 
+/** An agent's desk in a shared office and what the office is doing now, as its camera draws it. Times in ms. */
+export interface OfficeView extends OfficeSeat {
+  /** The walks the agents' faces say are on (`officeWalks`): the camera draws the one playing. */
+  walks: readonly Walk[];
+  /** When the call started: the office's clock, the same on every device. */
+  clock0: number;
+  /** Who in the office speaks now. */
+  speaking: ReadonlySet<string>;
+}
+
 /** Each agent that sits in a shared office, by identity, and its desk there. Two at least make an office. */
 export function callOffices(agents: readonly OfficeCandidate[]): Map<string, OfficeSeat> {
   const groups = new Map<string, OfficeCandidate[]>();
@@ -698,7 +708,7 @@ export function callOffices(agents: readonly OfficeCandidate[]): Map<string, Off
   for (const members of groups.values()) {
     if (members.length < 2) continue;
     const office = officeFor(members.map((m) => ({ who: m.identity, color: m.color })));
-    office.desks.forEach((d, desk) => seats.set(d.who, { office, desk }));
+    for (const [desk, d] of office.desks.entries()) seats.set(d.who, { office, desk });
   }
   return seats;
 }
