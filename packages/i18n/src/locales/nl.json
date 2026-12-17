@@ -14985,7 +14985,13 @@
       "appMissing": "Nog niet gemaakt",
       "appEvents": "De app mist gebeurtenissen",
       "appLine": "App van deze server",
-      "eventsLine": "Gebeurtenissen"
+      "eventsLine": "Gebeurtenissen",
+      "suggestions": "Suggesties",
+      "apps": "Apps",
+      "seeResults_one": "{{count}} resultaat bekijken",
+      "seeResults_other": "Alle {{count}} resultaten bekijken",
+      "results_one": "{{count}} resultaat voor “{{q}}”",
+      "results_other": "{{count}} resultaten voor “{{q}}”"
     },
     "howShort": {
       "oneClick": "Eén klik",
@@ -19928,7 +19934,7 @@
         "messages": "Berichten en meldingen",
         "ringing": "Overgaan",
         "calls": "Begin en einde van een gesprek",
-        "people": "Iemand komt in of verlaat een gesprek",
+        "people": "Iemand komt in een gesprek, verlaat het of steekt een hand op",
         "mic": "Dempen en weer aanzetten"
       }
     },
@@ -24082,6 +24088,7 @@
     "title": "Agentpakket",
     "install": "Pakket installeren",
     "review": "Inhoud controleren",
+    "reviewHint": "Vink uit wat je niet wilt en bewerk de agents voordat je installeert.",
     "decline": "Negeren",
     "installed": "{{name}} geïnstalleerd",
     "declined": "Pakket genegeerd. Er is niets geïnstalleerd.",
@@ -24098,7 +24105,19 @@
     "multiple": "Stuur één .agentes-pakket per bericht.",
     "conflict": "De naam ‘{{name}}’ is al in gebruik. Er is niets geïnstalleerd.",
     "changed": "Het pakket is gewijzigd. Stuur het opnieuw naar Lodi.",
-    "closed": "Dit pakket is al bevestigd of genegeerd."
+    "closed": "Dit pakket is al bevestigd of genegeerd.",
+    "agents": "Agents",
+    "bring": "{{name}} meenemen",
+    "showText": "Tekst van {{name}} tonen",
+    "edit": "Bewerken",
+    "done": "Klaar",
+    "name": "Naam",
+    "role": "Rol",
+    "instructions": "Instructies",
+    "skillsOf": "Skills: {{names}}",
+    "withBoard": "Komt met het bord",
+    "nobody": "Niemand toegewezen",
+    "onlyWith": "Alleen met {{name}}"
   },
   "publicLink": {
     "title": "Openbare link",

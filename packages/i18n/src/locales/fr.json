@@ -15465,7 +15465,15 @@
       "appMissing": "Pas encore créée",
       "appEvents": "Il manque des événements à l'application",
       "appLine": "Application de ce serveur",
-      "eventsLine": "Événements"
+      "eventsLine": "Événements",
+      "suggestions": "Suggestions",
+      "apps": "Applications",
+      "seeResults_one": "Voir {{count}} résultat",
+      "seeResults_many": "Voir les {{count}} résultats",
+      "seeResults_other": "Voir les {{count}} résultats",
+      "results_one": "{{count}} résultat pour « {{q}} »",
+      "results_many": "{{count}} résultats pour « {{q}} »",
+      "results_other": "{{count}} résultats pour « {{q}} »"
     },
     "howShort": {
       "oneClick": "Un clic",
@@ -20476,7 +20484,7 @@
         "messages": "Messages et alertes",
         "ringing": "Sonnerie",
         "calls": "Début et fin d’appel",
-        "people": "Quelqu’un rejoint ou quitte un appel",
+        "people": "Quelqu’un rejoint ou quitte un appel, ou lève la main",
         "mic": "Micro coupé et rétabli"
       }
     },
@@ -24709,6 +24717,7 @@
     "title": "Pack d’agents",
     "install": "Installer le pack",
     "review": "Vérifier le contenu",
+    "reviewHint": "Décochez ce que vous ne voulez pas et modifiez les agents avant d’installer.",
     "decline": "Ignorer",
     "installed": "Installation de {{name}} terminée",
     "declined": "Pack ignoré. Rien n’a été installé.",
@@ -24725,7 +24734,19 @@
     "multiple": "Envoyez un seul pack .agentes par message.",
     "conflict": "Le nom « {{name}} » est déjà utilisé. Rien n’a été installé.",
     "changed": "Le pack a changé. Renvoyez-le à Lodi.",
-    "closed": "Ce pack a déjà été confirmé ou ignoré."
+    "closed": "Ce pack a déjà été confirmé ou ignoré.",
+    "agents": "Agents",
+    "bring": "Inclure {{name}}",
+    "showText": "Voir le texte de {{name}}",
+    "edit": "Modifier",
+    "done": "Terminé",
+    "name": "Nom",
+    "role": "Rôle",
+    "instructions": "Instructions",
+    "skillsOf": "Compétences : {{names}}",
+    "withBoard": "Vient avec le tableau",
+    "nobody": "Sans responsable",
+    "onlyWith": "Uniquement avec {{name}}"
   },
   "publicLink": {
     "title": "Lien public",

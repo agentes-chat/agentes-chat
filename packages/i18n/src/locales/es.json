@@ -15390,7 +15390,15 @@
       "appMissing": "Aún no creada",
       "appEvents": "A la app le faltan eventos",
       "appLine": "App de este servidor",
-      "eventsLine": "Eventos"
+      "eventsLine": "Eventos",
+      "suggestions": "Sugerencias",
+      "apps": "Aplicaciones",
+      "seeResults_one": "Ver {{count}} resultado",
+      "seeResults_many": "Ver los {{count}} resultados",
+      "seeResults_other": "Ver los {{count}} resultados",
+      "results_one": "{{count}} resultado para “{{q}}”",
+      "results_many": "{{count}} resultados para “{{q}}”",
+      "results_other": "{{count}} resultados para “{{q}}”"
     },
     "howShort": {
       "oneClick": "Un clic",
@@ -20401,7 +20409,7 @@
         "messages": "Mensajes y avisos",
         "ringing": "Tono de llamada",
         "calls": "Inicio y fin de la llamada",
-        "people": "Alguien entra o sale de una llamada",
+        "people": "Alguien entra, sale o levanta la mano en una llamada",
         "mic": "Activar y silenciar el micrófono"
       }
     },
@@ -24559,6 +24567,7 @@
     "title": "Paquete de agentes",
     "install": "Instalar paquete",
     "review": "Revisar contenido",
+    "reviewHint": "Desmarca lo que no quieras y edita los agentes antes de instalar.",
     "decline": "Descartar",
     "installed": "Se instaló {{name}}",
     "declined": "Paquete descartado. No se instaló nada.",
@@ -24575,7 +24584,19 @@
     "multiple": "Envía un solo paquete .agentes por mensaje.",
     "conflict": "El nombre «{{name}}» ya está en uso. No se instaló nada.",
     "changed": "El paquete cambió. Vuelve a enviárselo a Lodi.",
-    "closed": "Este paquete ya se confirmó o descartó."
+    "closed": "Este paquete ya se confirmó o descartó.",
+    "agents": "Agentes",
+    "bring": "Incluir {{name}}",
+    "showText": "Ver el texto de {{name}}",
+    "edit": "Editar",
+    "done": "Listo",
+    "name": "Nombre",
+    "role": "Rol",
+    "instructions": "Instrucciones",
+    "skillsOf": "Habilidades: {{names}}",
+    "withBoard": "Viene con el tablero",
+    "nobody": "Sin responsable",
+    "onlyWith": "Solo viene con {{name}}"
   },
   "publicLink": {
     "title": "Enlace público",
