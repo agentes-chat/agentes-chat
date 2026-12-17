@@ -302,7 +302,12 @@ export function notificationHref(
   if (ROUTINE_TROUBLE.has(n.kind) || (n.kind === "routine_finished" && !s.messageId && !s.threadId))
     return routineHref(s.routineId);
   // Asking for one more browser profile: the agent's page, where its browsers are.
-  if (n.kind === "agent_unreached" || n.kind === "browser_profile_request" || n.kind === "desktop_taken")
+  if (
+    n.kind === "agent_unreached" ||
+    n.kind === "browser_profile_request" ||
+    n.kind === "desktop_taken" ||
+    n.kind === "audience_narrowed"
+  )
     return isSafeId(s.agentId) ? `/agent/${s.agentId}` : null;
   if (n.kind === "approval") return isSafeId(s.approvalId) ? `/approval/${s.approvalId}` : null;
   // A sign-in on another device: Conta, where a new password on the web ends every other session.
