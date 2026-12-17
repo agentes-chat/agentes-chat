@@ -130,7 +130,10 @@ export const RoutineScriptRuns: StoryObj = {
     prepare: scripted({}, SCRIPT_RUNS),
     play: openScripted(async () => {
       await userEvent.click(await page().findByRole("tab", { name: /^Runs/ }, { timeout: 5000 }));
-      await expect(await page().findByText("Done by habit, without AI", {}, { timeout: 5000 })).toBeVisible();
+      // Both runs the habit did alone carry the mark: its silence and its report.
+      const alone = await page().findAllByText("Done by habit, without AI", {}, { timeout: 5000 });
+      await expect(alone).toHaveLength(2);
+      await expect(alone[0]).toBeVisible();
     }),
   }),
   parameters: { layout: "fullscreen", ...scriptCovers },
