@@ -23,7 +23,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { SCREEN_X, SPACE } from "@/ui/rhythm";
+import { SPACE } from "@/ui/rhythm";
 import { useFailed } from "../routines/hooks";
 import { SettingsPage } from "../settings/parts";
 import { useDirectory, useOrgId } from "../shared/hooks";
@@ -206,6 +206,12 @@ export function CameraPickScreen({ agentId }: { agentId: string }) {
   const rooms = cameraRooms();
   const current = set.isPending ? (set.variables?.cameraScene ?? null) : agent ? voiceOf(agent).scene : null;
   const [index, setIndex] = useState(() => cameraRoomIndex(current));
+  // A screen opened before the directory has the agent moves to its room once, when the room first arrives.
+  const [arrived, setArrived] = useState(current);
+  if (arrived == null && current != null) {
+    setArrived(current);
+    setIndex(cameraRoomIndex(current));
+  }
   const sharing = (set.isPending ? set.variables?.shareOffice : undefined) ?? agent?.shareOffice !== false;
   const shown = rooms[index] ?? (rooms[0] as (typeof rooms)[number]);
   const inUse = shown.id === current;
@@ -289,7 +295,7 @@ export function CameraPickScreen({ agentId }: { agentId: string }) {
 }
 
 const styles = StyleSheet.create({
-  pick: { gap: SPACE[3], marginHorizontal: SCREEN_X, marginBottom: SPACE[6] },
+  pick: { gap: SPACE[3], marginBottom: SPACE[6] },
   about: { gap: SPACE[1] },
   center: { textAlign: "center" },
 });
