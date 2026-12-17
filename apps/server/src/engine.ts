@@ -312,6 +312,7 @@ export function buildEngine(o: EngineOptions) {
     keyWrapper: adapters.keyWrapper,
     keyWrappers,
     envKey: config.TYPESAFE_API_KEY,
+    baseURL: config.TYPESAFE_API_BASE,
     fetch: o.jevFetch,
   });
   // The small model that routes and judges on an organization's keys (ADR 0074): the deployment's own on a
@@ -333,6 +334,7 @@ export function buildEngine(o: EngineOptions) {
         createJevJudge({
           key: jevKey,
           gateway,
+          baseURL: config.TYPESAFE_API_BASE,
           timeoutMs: config.JEV_TIMEOUT_MS,
           visionModel: config.JEV_VISION_MODEL,
           fetch: o.jevFetch,
@@ -1119,7 +1121,14 @@ export function buildEngine(o: EngineOptions) {
       quietMs: o.routerQuietMs ?? ROUTER_QUIET_MS,
       // Jev first whenever the installation has its key, unless ROUTER_STRATEGY=llm.
       ...((config.ROUTER_STRATEGY ?? "jev") === "jev"
-        ? { jev: { key: jevKey, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
+        ? {
+            jev: {
+              key: jevKey,
+              baseURL: config.TYPESAFE_API_BASE,
+              timeoutMs: config.JEV_TIMEOUT_MS,
+              fetch: o.jevFetch,
+            },
+          }
         : {}),
     },
   };
