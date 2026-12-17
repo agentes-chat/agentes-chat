@@ -720,7 +720,7 @@ export function TokenDialog({ onClose }: { onClose: () => void }) {
           );
         }}
       >
-        <Locked when={createToken.isPending}>
+        <Locked when={createToken.isPending || signingIn}>
           <DialogBody className="apps-token">
             <Field label={t("apps.tokens.name")} id="apps-token-name">
               <Input
@@ -760,7 +760,7 @@ export function TokenDialog({ onClose }: { onClose: () => void }) {
           </DialogBody>
         </Locked>
         <DialogFooter>
-          <Button type="button" onClick={onClose}>
+          <Button type="button" onClick={onClose} disabled={signingIn}>
             {t("common.cancel")}
           </Button>
           {reauth ? (
