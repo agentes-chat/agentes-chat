@@ -105,14 +105,14 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const roles = useOwnerRoles();
   const hold = usePlanHold(orgId, org);
   const failed = useFailed();
-  const card = noAiCardOf(m.meta);
   // On a self-hosted server, the agent's owner may move it to a computer of theirs whose Claude Code or Codex is
   // signed in, in one press (`ownSignInElsewhere`), as on the web.
   const qc = useQueryClient();
   const edition = useEdition();
-  const owned = edition === "selfhost" && !!card && dir.agentById.get(card.agentId)?.ownerUserId === meId;
-  const computers = useAiAccounts(orgId, owned).data?.computers;
+  const ownerId = dir.agentById.get(noAiCardOf(m.meta)?.agentId ?? "")?.ownerUserId;
+  const computers = useAiAccounts(orgId, edition === "selfhost" && !!ownerId && ownerId === meId).data?.computers;
   const [moving, setMoving] = useState(false);
+  const card = noAiCardOf(m.meta);
   if (!card || m.author.type !== "agent") return null;
   if (card.standIn) return <StandInLine standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.

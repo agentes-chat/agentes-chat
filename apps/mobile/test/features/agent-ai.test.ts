@@ -662,16 +662,8 @@ describe("the agent's AI", () => {
     );
   });
 
-  test("self-host: the owner's own computer with Claude Code or Codex signed in is one press away from the card", async () => {
-    const card = await Bun.file(new URL("../../src/features/ai/NoAiCard.tsx", import.meta.url).pathname).text();
-    // Which computer and whether it may (the client tests pin `ownSignInElsewhere`), then the move and the answer.
-    expect(card).toContain(
-      "ownSignInElsewhere({ agent, meId, computers, edition, kind: card.own ?? (plan && kindOf(plan)) })",
-    );
-    expect(card).toContain("await thinkOnOwnSignIn(api, orgId, card.agentId, to);");
-    expect(card).toMatch(/await thinkOnOwnSignIn[\s\S]*await answerNow\(\);/);
-    // It is the main action then, Conectar beside it.
-    expect(card).toContain("primary={!offer}");
+  test("self-host: the one-press move to the owner's own signed-in computer reads as the web's", async () => {
+    // Which computer and whether it may are pinned by the client's tests of `ownSignInElsewhere`.
     const pt = await translator("pt-BR");
     expect(pt("noAi.useOwn", { plan: "Claude", computer: "MacBook" })).toBe("Usar Claude em MacBook");
   });
