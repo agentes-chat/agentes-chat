@@ -132,7 +132,7 @@ export function jevStateOf(status: number, body?: unknown, via: JevVia = "typesa
 }
 
 export interface JevCall {
-  /** TypeSafe's request: `model` is TypeSafe's name (`jev-latest`), renamed for OpenRouter. */
+  /** TypeSafe's request: `model` is TypeSafe's name (`jev-1.16.0`), renamed for OpenRouter. */
   body: { model: string } & Record<string, unknown>;
   timeoutMs: number;
   /** TypeSafe's own headers (`TypeSafe-Danger-Zone-Images`): OpenRouter sets what Jev needs itself. */

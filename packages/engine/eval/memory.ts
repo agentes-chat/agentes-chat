@@ -100,6 +100,7 @@ const strategies: Record<string, () => Strategy | null> = {
     if (!apiKey) return null;
     const judge = createJevJudge({
       key: apiKey,
+      model: process.env.JEV_MODEL,
       timeoutMs: 10_000,
       gateway: {
         recordExternalUsage: (async (u: { inputTokens: number }) => {

@@ -674,7 +674,12 @@ if (import.meta.main) {
   if (step === "jev") {
     const key = process.env.TYPESAFE_API_KEY;
     if (!key) throw new Error("TYPESAFE_API_KEY is missing (or run with --step llm)");
-    strategy = createJevRouterStrategy({ key, recordUsage: async () => {}, timeoutMs: 10_000 });
+    strategy = createJevRouterStrategy({
+      key,
+      model: process.env.JEV_MODEL,
+      recordUsage: async () => {},
+      timeoutMs: 10_000,
+    });
   } else {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error("ANTHROPIC_API_KEY is missing");
