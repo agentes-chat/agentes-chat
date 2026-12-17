@@ -2042,7 +2042,9 @@ at; on Linux add `extra_hosts: ["host.docker.internal:host-gateway"]` to its ser
 answers `POST /v1/systemone` works the same way. No key is sent and nothing is billed; on a computer
 without a GPU raise `JEV_TIMEOUT_MS`, since a slow answer hands the decision to the next step. To run it
 on Workers AI instead, set `JEV_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`
-(Workers AI read and edit); Cloudflare bills your account.
+(Workers AI read and edit); Cloudflare bills your account: US$ 0.038 per million tokens read with
+`clef-flash`, the default. Clef can't find things on a picture as Jev does, so with it agents look for
+what they need on a screen by its text alone.
 
 **Plans.** An agent can think with a Claude or ChatGPT subscription instead of a key, on a connected
 computer: Claude Code or Codex signs in there with the provider's own flow. Each account is a folder
