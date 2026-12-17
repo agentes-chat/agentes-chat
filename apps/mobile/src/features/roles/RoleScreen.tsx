@@ -5,16 +5,26 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { holdsAll, isEveryone, peopleWith, roleLock, roleName } from "@agenteschat/client/lib/roles";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type IconName, useToast } from "@/ui";
+import {
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  type HeaderAction,
+  type HeaderMenuItem,
+  type IconName,
+  rowFace,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { chooseAction, confirmAction, Gap, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { goBack, successHaptic } from "../shared/parts";
 import { OWNER_ROLE, tabValues } from "./logic";
 import { ask, CargoHead, CargoMark, Gone, rolesHref, useFail, useRolesData, Waiting } from "./parts";
 
-/** A cargo's page (P3; `owner`: the owners', W11). */
+/** A cargo's page (`owner`: the owners'). */
 export function RoleScreen({ roleId }: { roleId: string }) {
   const { t } = useTranslation();
   const { data, people, failed, error, retry } = useRolesData();
@@ -27,8 +37,9 @@ export function RoleScreen({ roleId }: { roleId: string }) {
 }
 
 /**
- * A cargo (P3): its mark, name and glance on top, a lock note when it reads only, then its tabs as rows (Permissões,
- * Canais, Agentes, Pessoas, Nome, cor e ícone) and what can be done with it. Todos has no people, copy or delete.
+ * A cargo: its name in the bar, its mark and glance on top, a lock note when it reads only, then its tabs as rows
+ * (Permissões, Canais, Agentes, Pessoas, Nome, cor e ícone) and what can be done with it. Todos has no people, copy or
+ * delete.
  */
 function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
   const { t, i18n } = useTranslation();
@@ -75,7 +86,6 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
             onPress: tab("people"),
           },
         ]),
-    { key: "l", icon: "pen", label: t("rolesPage.lookTitle"), onPress: tab("look") },
   ];
   const duplicate = () => {
     const copy = t("rolesPage.copyName", { name: role.name }).slice(0, 40);
@@ -107,9 +117,43 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
           onError: fail,
         }),
     });
+  // The role's look, inviting with it, copying and deleting it: secondary, in the bar's "…".
+  const choices: HeaderMenuItem[] = [
+    { label: t("rolesPage.lookTitle"), icon: "pen", sf: "pencil", onPress: tab("look") },
+    ...(invites
+      ? [
+          {
+            label: t("mobile.roles.inviteWith"),
+            icon: "person" as const,
+            sf: "person.badge.plus" as const,
+            onPress: () => router.push({ pathname: "/invite-people", params: { role: role.id } }),
+          },
+        ]
+      : []),
+    ...(mine
+      ? [
+          { label: t("rolesPage.duplicate"), icon: "copy" as const, sf: "doc.on.doc" as const, onPress: duplicate },
+          {
+            label: t("rolesPage.delete"),
+            icon: "trash" as const,
+            sf: "trash" as const,
+            destructive: true,
+            onPress: askDelete,
+          },
+        ]
+      : []),
+  ];
+  const more: HeaderAction = {
+    icon: "more",
+    sf: "ellipsis",
+    label: name,
+    disabled: busy,
+    onPress: () => chooseAction(name, choices, t("common.cancel")),
+    menu: choices,
+  };
   return (
-    <SettingsPage title={name} locked={busy}>
-      <CargoHead role={role} everyone={everyone} areas={data.areas} people={holders.length} />
+    <SettingsPage title={name} locked={busy} actions={[more]}>
+      <CargoHead role={role} people={holders.length} />
       {locked ? (
         <View style={styles.note}>
           <Note icon="lock">{t(`rolesPage.locked.${locked}`)}</Note>
@@ -122,28 +166,13 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
             key={r.key}
             icon={r.icon}
             label={r.label}
-            {...(r.value ? { value: r.value } : {})}
+            // A count at the row's end, as the settings' rows: every row one line, one height.
+            {...(r.value ? { value: r.value, figure: true } : {})}
             chevron
             onPress={r.onPress}
           />
         ))}
       </GroupedList>
-      {invites || mine ? (
-        <>
-          <Gap />
-          <GroupedList>
-            {invites ? (
-              <GroupedRow
-                icon="person"
-                label={t("mobile.roles.inviteWith")}
-                onPress={() => router.push({ pathname: "/invite-people", params: { role: role.id } })}
-              />
-            ) : null}
-            {mine ? <GroupedRow icon="copy" label={t("rolesPage.duplicate")} onPress={duplicate} /> : null}
-            {mine ? <GroupedRow icon="trash" danger label={t("rolesPage.delete")} onPress={askDelete} /> : null}
-          </GroupedList>
-        </>
-      ) : null}
     </SettingsPage>
   );
 }
@@ -154,7 +183,7 @@ const OWNER_ITEMS: { icon: IconName; key: "transfer" | "owners" | "delete" }[] =
   { icon: "trash", key: "delete" },
 ];
 
-/** The owners as a cargo (W11): what only they do, each explained behind its ⓘ, and who they are. */
+/** The owners as a cargo: what only they do, each explained behind its ⓘ, and who they are. */
 function OwnerScreen({ people }: { people: Person[] }) {
   const { t } = useTranslation();
   const fail = useFail();
@@ -230,7 +259,7 @@ function OwnerScreen({ people }: { people: Person[] }) {
         {owners.map((p) => (
           <GroupedRow
             key={p.userId}
-            leading={<Face who={{ type: "person", id: p.userId }} size={30} live={false} />}
+            leading={<Face who={{ type: "person", id: p.userId }} size={rowFace(30)} live={false} />}
             label={p.userId === viewer.userId ? `${p.name}${t("common.youSuffix")}` : p.name}
             sub={p.email}
             subLines={2}

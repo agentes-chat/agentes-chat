@@ -1,5 +1,5 @@
 import type { Channel, ChannelInput, OrgRole } from "@agenteschat/client";
-import { channelMembersQuery, keys, useApi, useChannelCategories, useChannels } from "@agenteschat/client";
+import { channelMembersQuery, keys, useAgentGroups, useApi, useChannels } from "@agenteschat/client";
 import { sameList } from "@agenteschat/client/lib/agent-edit";
 import { accessOf } from "@agenteschat/client/lib/channel-access";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SearchField, useToast } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SearchField, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { SettingsPage } from "../settings/parts";
@@ -45,9 +45,10 @@ function useSaveChannel() {
 }
 
 /**
- * A cargo's Canais (P6): which channels its people see, grouped as the sidebar, each saying who sees it now. A tap
- * follows W5: a public one asks who sees it (P6b), a limited one saves at once (asking first when people leave), an
- * invite-only one asks before it opens. #general and channels the viewer doesn't manage say why on a tap.
+ * A cargo's Canais: which channels its people see, grouped as the sidebar, each saying who sees it now. A tap
+ * (`channelIntent`): a public one asks who sees it (`ChannelWhoScreen`), a limited one saves at once (asking first when
+ * people leave), an invite-only one asks before it opens. #general and channels the viewer doesn't manage say why on a
+ * tap.
  */
 export function RoleChannelsScreen({ roleId }: { roleId: string }) {
   const { t } = useTranslation();
@@ -55,7 +56,7 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
   const fail = useFail();
   const { orgId, org, data, people, failed, error, retry, viewer } = useRolesData();
   const channels = useChannels(orgId);
-  const categories = useChannelCategories(orgId);
+  const sectors = useAgentGroups(orgId);
   const save = useSaveChannel();
   const api = useApi();
   const qc = useQueryClient();
@@ -78,7 +79,7 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
   const name = roleName(t, role);
   const locked = roleLock(org ?? { role: "member" }, role) !== null;
   const admin = !isEveryone(role) && role.permissions.includes("administrator");
-  const groups = channelGroups(channels.data, categories.data ?? [], query);
+  const groups = channelGroups(channels.data, sectors.data ?? [], query);
   const onlyGeneral = channels.data.every(isGeneral);
   const header = isEveryone(role) ? t("mobile.roles.channels.headerBase") : t("mobile.roles.channels.header", { name });
   const send = (channel: Channel, input: ChannelInput) =>
@@ -143,6 +144,18 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
   };
   return (
     <SettingsPage title={title} subtitle={name}>
+      {/* The search first under the title, as every list's. */}
+      {admin ? null : (
+        <View style={styles.search}>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("mobile.roles.channels.search")}
+            accessibilityLabel={t("mobile.roles.channels.search")}
+            returnKeyType="search"
+          />
+        </View>
+      )}
       <GroupedHeader hint={{ name: t("common.about", { label: header }), text: t("mobile.roles.channels.hint") }}>
         {header}
       </GroupedHeader>
@@ -152,16 +165,12 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
         </View>
       ) : (
         <>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t("mobile.roles.channels.search")}
-            accessibilityLabel={t("mobile.roles.channels.search")}
-            returnKeyType="search"
-          />
           {groups.map((g) => (
             <View key={g.id ?? "none"}>
-              <GroupedHeader>{g.name ?? t("mobile.roles.channels.ungrouped")}</GroupedHeader>
+              {/* Channels in no category, alone: the page's header above already names the list. */}
+              {groups.length === 1 && !g.id ? null : (
+                <GroupedHeader>{g.name ?? t("mobile.roles.channels.ungrouped")}</GroupedHeader>
+              )}
               <GroupedList>
                 {g.channels.map((c) => {
                   const fixed = isGeneral(c) || !managesChannel(c, viewer.userId, org);
@@ -171,10 +180,12 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
                       icon={c.visibility === "public" ? "hash" : "lock"}
                       label={`#${c.name}`}
                       labelLines={0}
-                      sub={channelAudienceLine(t, c, data.roles)}
+                      // #general can't be taken off: its line says why, where the others say who sees them.
+                      sub={isGeneral(c) ? t("mobile.roles.channels.general") : channelAudienceLine(t, c, data.roles)}
                       subLines={2}
                       media
                       checked={channelTicked(role, c)}
+                      many
                       faint={fixed}
                       disabled={locked || (save.isPending && save.variables?.channelId === c.id)}
                       onPress={() => void tap(c)}
@@ -210,7 +221,7 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
 }
 
 /**
- * Quem vê #canal (P6b), pushed with Salvar: Todos, only some cargos (which), or only who is added, as the channel's own
+ * Quem vê #canal, pushed with Salvar: Todos, only some cargos (which), or only who is added, as the channel's own
  * details say it. The line under it says who leaves, who stops seeing it, or that its history opens.
  */
 export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channelId: string }) {
@@ -239,11 +250,10 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
     !sameList(input.audienceRoleIds ?? [], now.mode === "roles" ? now.roleIds : []);
   const roles: OrgRole[] = sortRoles(data.roles.filter((r) => !isEveryone(r)));
   const memberIds = (members.data ?? []).filter((m) => m.type === "person").map((m) => m.id);
-  const choice = (mode: WhoSees["mode"], label: string, sub?: string) => (
+  const choice = (mode: WhoSees["mode"], label: string) => (
     <GroupedRow
       key={mode}
       label={label}
-      {...(sub ? { sub, subLines: 2 } : {})}
       checked={who.mode === mode}
       onPress={() => {
         tapHaptic();
@@ -278,9 +288,9 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
       ) : null}
       <GroupedHeader>{`#${channel.name}`}</GroupedHeader>
       <GroupedList>
-        {choice("public", t("rolesPage.everyoneName"), t("mobile.roles.channels.allSub"))}
+        {choice("public", t("rolesPage.everyoneName"))}
         {choice("roles", t("mobile.roles.someRoles"))}
-        {choice("private", t("mobile.roles.channels.invited"), t("mobile.roles.channels.invitedSub"))}
+        {choice("private", t("mobile.roles.channels.invited"))}
       </GroupedList>
       {who.mode === "roles" ? (
         <>
@@ -291,12 +301,13 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
               return (
                 <GroupedRow
                   key={r.id}
-                  leading={<CargoMark role={r} size={30} />}
+                  leading={<CargoMark role={r} size={rowFace(30)} />}
                   label={r.name}
                   labelLines={0}
                   sub={count ? t("rolesPage.people", { count }) : t("mobile.roles.nobody")}
                   media
                   checked={who.roleIds.has(r.id)}
+                  many
                   onPress={() => {
                     tapHaptic();
                     setEdit((e) => {
@@ -322,4 +333,5 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
+  search: { paddingTop: 10 },
 });

@@ -26,15 +26,16 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  IconButton,
   Locked,
   PersonAvatar,
+  rowFace,
   Text,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { CargoMark, RowBones } from "../roles/parts";
 import { Gap, SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList, copyText, Loaded, successHaptic } from "../shared/parts";
@@ -105,12 +106,13 @@ function Invites() {
     void links.refetch();
     void invitations.refetch();
   };
+  // The copy's word is copyText's to say (Android 13 and later say it themselves); a refusal is said everywhere.
   const copyWorkspaceLink = async () => {
     try {
       const link = await make.mutateAsync();
-      if (!(await copyText(link.url))) return;
+      const ok = await copyText(link.url, { confirm: () => toast({ title: t("common.copied") }) });
+      if (!ok) return toast({ title: t("mobile.app.failed"), icon: "x" });
       successHaptic();
-      toast({ title: t("common.copied") });
     } catch (e) {
       toast({ title: errorText(t, e, i18n.language), icon: "x" });
     }
@@ -126,7 +128,6 @@ function Invites() {
         resent={Boolean(resent[inv.id])}
         onResent={(id, until) => setResent((all) => ({ ...all, [id]: until }))}
       />,
-      { solid: true },
     );
   // How it came on one line, what its link gives on the next: each wraps whole, nothing cut.
   const request = (r: JoinRequest) => {
@@ -134,7 +135,7 @@ function Invites() {
     return (
       <GroupedRow
         key={r.id}
-        leading={<PersonAvatar name={r.name} size={30} />}
+        leading={<PersonAvatar name={r.name} size={rowFace(30)} />}
         label={r.name}
         labelLines={2}
         sub={requestLine(t, i18n.language, r, [])}
@@ -148,21 +149,16 @@ function Invites() {
   };
 
   return (
-    <SettingsPage title={title} right={<IconButton icon="plus" label={t("members.inviteTitle")} onPress={invite} />}>
+    <SettingsPage
+      title={title}
+      actions={[{ icon: "plus", sf: "plus", label: t("members.inviteTitle"), onPress: invite }]}
+      // A pull reads who waits, the links and the invitations sent again.
+      onRefresh={() => Promise.allSettled([requests.refetch(), links.refetch(), invitations.refetch()])}
+    >
       <MembersFullNote />
       {failedToLoad ? (
-        <>
-          <GroupedFooter>
-            {t("common.joinSentences", {
-              a: t("common.loadFailed"),
-              b: errorText(t, requests.error ?? links.error ?? invitations.error, i18n.language),
-            })}
-          </GroupedFooter>
-          <Gap />
-          <GroupedList>
-            <GroupedRow icon="replay" label={t("common.retry")} onPress={retry} />
-          </GroupedList>
-        </>
+        // A list that didn't load is not an empty one: what happened, and the way to ask again.
+        <LoadFailed onRetry={retry} />
       ) : !loaded ? (
         // The rows' shape while they load: nothing jumps when they come.
         <>
@@ -201,7 +197,7 @@ function Invites() {
                 <GroupedHeader>{`${t("invites.links")} · ${formatInt(i18n.language, linkList.length)}`}</GroupedHeader>
                 <GroupedList>
                   {linkList.map((l) => (
-                    <LinkRow key={l.id} link={l} onPress={() => sheet.open(<LinkSheet link={l} />, { solid: true })} />
+                    <LinkRow key={l.id} link={l} onPress={() => sheet.open(<LinkSheet link={l} />)} />
                   ))}
                 </GroupedList>
               </>
@@ -213,7 +209,7 @@ function Invites() {
                   {sent.map((inv) => (
                     <GroupedRow
                       key={inv.id}
-                      leading={<PersonAvatar name={inv.email} size={30} />}
+                      leading={<PersonAvatar name={inv.email} size={rowFace(30)} />}
                       label={inv.email}
                       labelLines={3}
                       sub={invitationLine(t, i18n.language, inv, roles, { resentUntil: resent[inv.id] })}
@@ -246,7 +242,7 @@ function LinkRow({ link, onPress }: { link: InviteLink; onPress: () => void }) {
   const line = linkLine(t, i18n.language, link, meId);
   return (
     <GroupedRow
-      {...(first ? { leading: <CargoMark role={first} size={30} /> } : {})}
+      {...(first ? { leading: <CargoMark role={first} size={rowFace(30)} /> } : {})}
       label={linkTitle(t, roles, link)}
       labelLines={0}
       sub={line}
@@ -296,13 +292,21 @@ function LinkSheet({ link }: { link: InviteLink }) {
           key: "copy",
           icon: "copy",
           label: t("members.copyLink"),
-          onPress: () =>
-            void copyText(url).then((ok) => {
-              if (!ok) return;
+          // A copy the system refused says so, as any button that did nothing would leave the person guessing. The
+          // app's word that it copied waits for the sheet to go, and only where the system says nothing (`copyText`).
+          onPress: () => {
+            let said = false;
+            void copyText(url, {
+              confirm: () => {
+                said = true;
+              },
+            }).then((ok) => {
               sheet.close();
+              if (!ok) return toast({ title: t("mobile.app.failed"), icon: "x" });
               successHaptic();
-              toast({ title: t("common.copied") });
-            }),
+              if (said) toast({ title: t("common.copied") });
+            });
+          },
         },
         {
           key: "share",

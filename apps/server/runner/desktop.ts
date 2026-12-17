@@ -349,6 +349,8 @@ interface Use {
   read?: string;
   /** A person took control during the `act` under way. */
   taken?: boolean;
+  /** Where the agent's pointer last went: a pause shows there. */
+  pointer?: Point;
 }
 
 /** Where an action lands: a point, and the element of the last look it is on. */
@@ -843,7 +845,7 @@ export class DesktopManager {
     let steps: HelperStep[];
     let spec = SETTLE;
     let ref: string | undefined;
-    // Where the pointer goes for it, for whoever watches (none for keys, a scroll, an app opening).
+    // Where the pointer goes for it, for whoever watches (none for keys, an app opening, a window brought forward).
     let goes: { point: Point; act: AgentPointerAct }[] = [];
     switch (a.kind) {
       case "click":
@@ -856,17 +858,20 @@ export class DesktopManager {
         const spot = await this.spot(use, a.at, a.kind);
         ref = spot.ref;
         steps = pointerSteps(a.kind, spot);
-        goes = [
-          { point: spot.point, act: a.kind === "hover" ? "move" : a.kind === "double_click" ? "double" : "click" },
-        ];
+        // A window brought forward moves no pointer, and its spot has no point (0, 0): the cursor stays where it is.
+        if (steps.some((s) => "click" in s || "move" in s)) {
+          goes = [
+            { point: spot.point, act: a.kind === "hover" ? "move" : a.kind === "double_click" ? "double" : "click" },
+          ];
+        }
         break;
       }
       case "drag": {
         const [from, to] = (await this.spots(use, [a.from, a.to], a.kind)) as [Spot, Spot];
         steps = [{ drag: [...from.point, ...to.point] }];
         goes = [
-          { point: from.point, act: "click" },
-          { point: to.point, act: "move" },
+          { point: from.point, act: "drag" },
+          { point: to.point, act: "drag" },
         ];
         break;
       }
@@ -900,6 +905,8 @@ export class DesktopManager {
         const clicks = Math.min(WHEEL_MAX, Math.max(1, Math.round(a.pixels / WHEEL_PIXELS)));
         const signed = a.direction === "up" || a.direction === "left" ? -clicks : clicks;
         const point = spot?.point ?? this.activeCenter(use);
+        // The wheel turns where the pointer goes first.
+        goes = [{ point, act: `scroll-${a.direction}` }];
         steps = [
           a.direction === "up" || a.direction === "down"
             ? { scroll: point, dy: signed }
@@ -917,11 +924,13 @@ export class DesktopManager {
         break;
       case "pause":
         steps = [{ pause: a.ms }];
+        if (use.pointer) goes = [{ point: use.pointer, act: "wait" }];
         break;
     }
     let settled: boolean | undefined;
     for (const g of goes) {
       const [x, y] = g.point;
+      use.pointer = g.point;
       this.opts.pointer?.(use.agent.id, { x, y, ...DESKTOP_SIZE, act: g.act });
     }
     if (steps.length > 0) settled = await this.input(use, steps, settle ? spec : null, ref);

@@ -13,6 +13,8 @@
 // `hang`: `{ command, ms }` makes that command take that long; `orphan`: `{ command, ms }` leaves a process holding
 // the output open that long, and never answers.
 // `typingMs`: a batch that presses keys or moves the pointer takes that long (a person can step in meanwhile).
+// `onScreen`: what an `eval` reading `screenX` answers, `[width, height, cornerX, cornerY]` (a headed window's page on
+// its desktop); without it, the page's size alone.
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 
 const argv = process.argv.slice(2);
@@ -182,8 +184,18 @@ switch (command) {
     out({ success: true, data: {} });
     break;
   case "tab":
-    // `tab <n>`: switch to a tab that is on `tabTo` (a link that opened a new tab).
-    if (/^\d+$/.test(args[0] ?? "") && state.tabTo) state.url = state.tabTo;
+    // Like the real one: a tab by id (`t2`) or label, never by position.
+    if (/^\d+$/.test(args.at(-1) ?? "")) {
+      out({
+        success: false,
+        error: "Expected a tab id like `t<N>` or a label; positional integers are not accepted",
+      });
+      break;
+    }
+    // Connects to a Chrome that only runs (`browser.warm`), which `stream status` never does.
+    state.open = true;
+    // `tab t2`: switch to a tab that is on `tabTo` (a link that opened a new tab).
+    if (args[0] === "t2" && state.tabTo) state.url = state.tabTo;
     // `tab t1`: the tab it holds comes to the front. `tab`: its tabs.
     if (args[0] === "t1" && !state.staysHidden) state.hidden = false;
     out({ success: true, data: args.length === 0 ? { tabs: [{ tabId: "t1", active: true }] } : {} });
@@ -270,13 +282,15 @@ switch (command) {
     out({
       success: true,
       data: {
-        result: args.join(" ").includes("innerWidth")
-          ? [1280, 800]
-          : args.at(-1) === "document.visibilityState"
-            ? state.hidden
-              ? "hidden"
-              : "visible"
-            : true,
+        result: args.join(" ").includes("screenX")
+          ? (state.onScreen ?? [1280, 800])
+          : args.join(" ").includes("innerWidth")
+            ? [1280, 800]
+            : args.at(-1) === "document.visibilityState"
+              ? state.hidden
+                ? "hidden"
+                : "visible"
+              : true,
         origin: state.url,
       },
     });

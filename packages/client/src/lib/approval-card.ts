@@ -1,6 +1,5 @@
 import type { Approval } from "../api/types";
-import { approveAlwaysOffered } from "./approval-kind";
-import { approvalOriginShort, approvalWhy } from "./approval-origin";
+import { aheadPhase, approvalEndedAt, approveAlwaysOffered } from "./approval-kind";
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/engine approvals.ts. */
 export const APPROVAL_REASON_MAX = 1000;
@@ -29,6 +28,18 @@ export function approveAllScope(items: readonly Approval[], now = Date.now()) {
   const waiting = items.filter((a) => a.status === "pending" && new Date(a.expiresAt).getTime() > now);
   const ids = waiting.filter((a) => a.canDecide).map((a) => a.id);
   return { ids, waiting: waiting.length, blocked: waiting.length - ids.length };
+}
+
+/**
+ * "Aprovar todos" / "Recusar todos" per agent, over every card (the inbox, the phone's list): each agent with at least
+ * two waiting requests this person may decide, its own requests in the order asked (what `approveAllScope` covers).
+ */
+export function approveAllByAgent(list: readonly Approval[], now = Date.now()) {
+  const byAgent = new Map<string, Approval[]>();
+  for (const a of [...list].sort(byAsked)) byAgent.set(a.agentId, [...(byAgent.get(a.agentId) ?? []), a]);
+  return [...byAgent.entries()]
+    .map(([agentId, items]) => ({ agentId, items, ids: approveAllScope(items, now).ids }))
+    .filter((g) => g.ids.length > 1);
 }
 
 /** A request past its deadline reads as expired, before the server's event says so. */
@@ -62,14 +73,20 @@ export function approvalCards(list: readonly Approval[]): Approval[][] {
  */
 export const RUNNING_FOR_MS = 15 * 60_000;
 
+/**
+ * How long a request waiting for a person may hold another run's approved action.
+ * Mirror: `STALE_HOLD_MS` in packages/engine approval-order.ts.
+ */
+export const STALE_HOLD_MS = 30 * 60_000;
+
 /** Where a request stands in its card's line (`approvalLine`). */
 export interface LinePlace {
   /** Its place among the card's requests in the order asked (1 = the first), and how many the card holds. */
   position: number;
   count: number;
-  /** Approved and not done yet: the request it still waits for (asked before it, or its own run's other one). */
+  /** Approved and not done yet: the request it still waits for (its own run's, or one its run was told about). */
   waitsOn: Approval | null;
-  /** `waitsOn`'s own place on the card (1 = the first): two requests of one kind tell apart by it ("1 de 2"). */
+  /** `waitsOn`'s own place on this card (1 = the first), null when it is on another card. */
   waitsOnAt: number | null;
   /** Approved and free to run since then: its decision, or the last request it waited for settling. */
   freeSince: string | null;
@@ -83,62 +100,82 @@ function settledAt(a: Approval): string | null {
 }
 
 /**
- * The order on one card (ADR 0182, the server's `approval-order.ts`): the agent's actions run in the order it asked,
- * whatever the order they were decided in. An approved action still to do waits for its own run's requests still
- * waiting for a person (the run goes on once all of them are decided), and for every request of another run asked
- * before its run's place (its earliest action still to do) that isn't settled: waiting for a person, or approved with
- * no result yet. Actions approved ahead and a mission's requests stand outside the line.
+ * The order of a card's requests (ADR 0182 and its addendum, the server's `approval-order.ts`): the agent's actions run
+ * in the order it asked, whatever the order they were decided in. An approved action still to do waits for its own
+ * run's requests still waiting for a person (the run goes on once all of them are decided), and for the other runs'
+ * requests its run was told already waited (`afterIds`) that aren't settled: waiting for a person (for less than
+ * `STALE_HOLD_MS`), or approved with no result yet. `known`: every request at hand (the org's list), where those may be;
+ * the card's own by default. Actions approved ahead and a mission's requests stand outside the line.
  */
-export function approvalLine(card: readonly Approval[]): Map<string, LinePlace> {
+export function approvalLine(
+  card: readonly Approval[],
+  known: readonly Approval[] = card,
+  now = Date.now(),
+): Map<string, LinePlace> {
   const items = [...card].sort(byAsked);
+  const all = [...new Map([...known, ...items].map((a) => [a.id, a])).values()].sort(byAsked);
   const lined = (a: Approval) => Boolean(a.runId) && !a.runAt;
   const toDo = (a: Approval) => a.status === "approved" && !a.executedAt && !a.result && lined(a);
+  const holds = (b: Approval) =>
+    (b.status === "pending" && now - Date.parse(b.createdAt) < STALE_HOLD_MS) || (b.status === "approved" && !b.result);
   const out = new Map<string, LinePlace>();
   items.forEach((a, i) => {
     let waitsOn: Approval | null = null;
     let freeSince: string | null = null;
     if (toDo(a)) {
-      const place = items.findIndex((x) => x.runId === a.runId && toDo(x));
-      // The first in the line it waits for: its own run's request still waiting, or another run's asked before it.
-      waitsOn =
-        items.find(
-          (b, j) =>
-            b.id !== a.id &&
-            lined(b) &&
-            (b.runId === a.runId
-              ? b.status === "pending"
-              : j < place && (b.status === "pending" || (b.status === "approved" && !b.result))),
-        ) ?? null;
+      const own = all.filter((b) => b.id !== a.id && lined(b) && b.runId === a.runId);
+      const after = new Set(all.filter((x) => x.runId === a.runId && toDo(x)).flatMap((x) => x.afterIds ?? []));
+      const before = all.filter((b) => after.has(b.id) && lined(b) && b.runId !== a.runId);
+      // The first in the line it waits for: its own run's request still waiting, or one its run was told about.
+      waitsOn = own.find((b) => b.status === "pending") ?? before.find(holds) ?? null;
       if (!waitsOn) {
-        const times = items
-          .filter((b, j) => b.id !== a.id && lined(b) && (j < place || b.runId === a.runId))
-          .map(settledAt)
-          .filter((x): x is string => x !== null);
+        const times = [...own, ...before].map(settledAt).filter((x): x is string => x !== null);
         freeSince = [a.decidedAt ?? a.createdAt, ...times].reduce((x, y) => (x > y ? x : y));
       }
     }
-    const waitsOnAt = waitsOn ? items.indexOf(waitsOn) + 1 : null;
-    out.set(a.id, { position: i + 1, count: items.length, waitsOn, waitsOnAt, freeSince });
+    const at = waitsOn ? items.indexOf(waitsOn) : -1;
+    out.set(a.id, { position: i + 1, count: items.length, waitsOn, waitsOnAt: at < 0 ? null : at + 1, freeSince });
   });
   return out;
 }
 
-/** `approvalLine` of every card in a list, by request id. */
-export function approvalLines(list: readonly Approval[]): Map<string, LinePlace> {
-  return new Map(approvalCards(list).flatMap((card) => [...approvalLine(card)]));
+/**
+ * A card's decided requests in runs that read as one line ("6 × Dismiss alert"): next to each other, with the same title
+ * (`titleOf`, as the card says it), outcome, decider, who they covered and the app they decided through, ended in the
+ * same minute. One that says more than how it ended (a refusal's reason, approved ahead, replaced, not run, waiting in
+ * line: `alone`) stands on its own.
+ */
+export function decidedRuns(
+  items: readonly Approval[],
+  titleOf: (a: Approval) => string,
+  alone: (a: Approval) => boolean = () => false,
+): Approval[][] {
+  const runs: Approval[][] = [];
+  let last: string | null = null;
+  for (const a of items) {
+    const ended = approvalEndedAt(a);
+    const single = !ended || a.reason || a.runAt || a.supersededById || a.result?.notRunAfter || alone(a);
+    const key = single
+      ? null
+      : JSON.stringify([
+          titleOf(a),
+          a.status,
+          a.decidedByUserId,
+          a.decidedForUserId,
+          a.decidedViaApp,
+          ended?.slice(0, 16),
+        ]);
+    const run = runs.at(-1);
+    if (key && key === last && run) run.push(a);
+    else runs.push([a]);
+    last = key;
+  }
+  return runs;
 }
 
-/**
- * What a request on a shared card says for itself: its why and where it came from, where they differ from the
- * card's lead request (one that joined from another turn or run keeps its own explanation).
- */
-export function itemOwnWords(a: Approval, lead: Approval) {
-  const why = approvalWhy(a);
-  const origin = approvalOriginShort(a);
-  return {
-    why: why && why !== approvalWhy(lead) ? why : null,
-    origin: origin && JSON.stringify(origin) !== JSON.stringify(approvalOriginShort(lead)) ? origin : null,
-  };
+/** `approvalLine` of every card in a list, by request id. */
+export function approvalLines(list: readonly Approval[], now = Date.now()): Map<string, LinePlace> {
+  return new Map(approvalCards(list).flatMap((card) => [...approvalLine(card, list, now)]));
 }
 
 /** "Aprovar sempre" on a shared card: once per kind, on the first request where it is offered. */
@@ -151,42 +188,9 @@ export function approveAlwaysOn(items: readonly Approval[]): Set<string> {
   return new Set(kinds.values());
 }
 
-// The same "Aprovar sempre" kind too: a SQL write (none offered) never folds among reads, its SQL hidden.
+// The same "Aprovar sempre" kind too: a SQL write (none offered) is never approved with reads.
 const kindOf = (a: Approval) => JSON.stringify([a.agentId, a.tool, a.title, a.connectorAccount, a.approveAlways]);
 const sameKind = (a: Approval, b: Approval) => kindOf(a) === kindOf(b);
-
-/**
- * A key for each run of `approvalRuns` that stays the same while its requests are decided one by one (its first id
- * doesn't), so an unfolded run stays open: its kind, and which run of that kind on the card (a lone request is its id;
- * one decided out of a run doesn't shift the count).
- */
-export function runKeys(runs: readonly Approval[][]): string[] {
-  const seen = new Map<string, number>();
-  return runs.map((run) => {
-    const [first] = run;
-    if (!first || run.length < 2) return first?.id ?? "";
-    const kind = kindOf(first);
-    const n = seen.get(kind) ?? 0;
-    seen.set(kind, n + 1);
-    return `${kind}#${n}`;
-  });
-}
-
-/**
- * A card's items as they are drawn: several waiting requests of one kind in a row (same agent, tool, action and
- * "Aprovar sempre" kind) come together as one run ("3 pedidos de Ada para Executar sql"), anything else stands alone. A run this person may decide
- * only one of stands apart again: "Aprovar todos" would cover just that one.
- */
-export function approvalRuns(items: readonly Approval[]): Approval[][] {
-  const runs: Approval[][] = [];
-  for (const a of items) {
-    const run = runs.at(-1);
-    const head = run?.[0];
-    if (run && head && a.status === "pending" && head.status === "pending" && sameKind(head, a)) run.push(a);
-    else runs.push([a]);
-  }
-  return runs.flatMap((run) => (run.length > 1 && approveAllScope(run).ids.length === 1 ? run.map((a) => [a]) : [run]));
-}
 
 /**
  * The other requests "Aprovar sempre" on `a` approves with it: those on its card that this person may decide and that
@@ -196,6 +200,18 @@ export function approvalRuns(items: readonly Approval[]): Approval[][] {
 export function approveAlwaysAlso(card: readonly Approval[], a: Approval): string[] {
   if (!a.approveAlways) return [];
   return card.filter((x) => x.id !== a.id && x.status === "pending" && x.canDecide && sameKind(x, a)).map((x) => x.id);
+}
+
+/**
+ * "Aprovar sempre" on the ⋯ at the foot of a card of several (ADR 0273, addendum of 2026-12-16): each kind offered,
+ * on its first request with the others of that kind it approves too (`approveAlwaysOn`, `approveAlwaysAlso`). None
+ * offered: the first request this person may decide, whose reason the faint "Aprovar sempre" says (`faint`).
+ */
+export function approveAlwaysKinds(items: readonly Approval[], now = Date.now()) {
+  const on = approveAlwaysOn(items);
+  const kinds = items.filter((a) => on.has(a.id)).map((a) => ({ approval: a, also: approveAlwaysAlso(items, a) }));
+  const decides = (a: Approval) => asOfNow(a, now).status === "pending" && a.canDecide;
+  return { kinds, faint: kinds.length > 0 ? null : (items.find(decides) ?? null) };
 }
 
 /**
@@ -263,3 +279,52 @@ export function digestRows(
   const shown = all || !folds ? rows : rows.slice(0, DIGEST_ROWS);
   return { rows: shown, hidden: rows.slice(shown.length).reduce((n, r) => n + r.count, 0), folds };
 }
+
+/**
+ * Where a request stands, for its review on the web and the phone. `queued`: approved, its turn not come yet (a
+ * request the agent asked before it on its card still waits or runs); `notRun`: approved, but one asked before it was
+ * refused or expired after that.
+ */
+export type ApprovalPhase =
+  | "waiting"
+  | "queued"
+  | "running"
+  | "scheduled"
+  | "done"
+  | "failed"
+  | "notRun"
+  | "refused"
+  | "expired"
+  | "canceled";
+
+/** `place`: where it stands on its card (`approvalLine`); without it, an approved one runs from its decision. */
+export function approvalPhase(a: Approval, now = Date.now(), place?: LinePlace): ApprovalPhase {
+  if (a.status === "pending") return "waiting";
+  if (a.status === "approved") {
+    if (a.result?.notRunAfter) return "notRun";
+    if (a.result) return a.result.ok ? "done" : "failed";
+    if (a.executedAt) return "done";
+    // Approved ahead: it waits for its time, when its routine's run does it.
+    if (aheadPhase(a) === "scheduled") return "scheduled";
+    if (place?.waitsOn) return "queued";
+    const since = place?.freeSince ?? a.decidedAt;
+    return now - (since ? new Date(since).getTime() : 0) < RUNNING_FOR_MS ? "running" : "done";
+  }
+  return a.status;
+}
+
+/** The `approvals.status.*` word of each phase. */
+export const PHASE_STATUS: Record<
+  Exclude<ApprovalPhase, "waiting">,
+  "approved" | "failed" | "refused" | "expired" | "running" | "canceled" | "scheduled" | "queued" | "notRun"
+> = {
+  queued: "queued",
+  notRun: "notRun",
+  running: "running",
+  scheduled: "scheduled",
+  done: "approved",
+  failed: "failed",
+  refused: "refused",
+  expired: "expired",
+  canceled: "canceled",
+};

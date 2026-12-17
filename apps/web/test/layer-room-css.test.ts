@@ -84,3 +84,31 @@ test("a popover's list under a head gives way to the window's room and scrolls t
     if (r.selectors.some((s) => /\.ac-tz__list(?![\w-])/.test(s)))
       expect(r.declarations.filter(([p]) => p === "max-height")).toEqual([]);
 });
+
+test("a list in a dialog's body has no box of its own: the body scrolls it, only when the window can't hold it", async () => {
+  const kit = await read(KIT);
+  expect(last(kit, ".ac-dialog__body", "overflow-y")).toBe("auto");
+  expect(last(kit, ".ac-dialog__body", "min-height")).toBe("0");
+  const css = await read("apps/web/src/components/arrival/arrival.css");
+  for (const list of [".arrival-have__scroll", ".arrival-picks"])
+    for (const p of ["max-height", "height", "overflow", "overflow-y"])
+      expect([list, p, last(css, list, p)]).toEqual([list, p, undefined]);
+});
+
+test("while the bulk bar shows, a list's room under its last row outranks the page's own bottom padding", async () => {
+  // Class-level weight (classes, attributes, pseudo-classes, `:has()` by its argument): all these selectors hold.
+  const weight = (s: string) => (s.match(/\.[\w-]+|\[[^\]]*\]|:(?!has\()[\w-]+/g) ?? []).length;
+  const room = rules(await read(KIT))
+    .filter((r) => r.declarations.some(([p, v]) => p.startsWith("padding") && v.includes("--bulkbar-room")))
+    .flatMap((r) => r.selectors);
+  // Only while a bar shows: with none, a list keeps its own bottom padding.
+  expect(room.length).toBeGreaterThan(0);
+  for (const s of room) expect(s).toStartWith(":root[data-bulkbar]");
+  const base = `${await read("apps/web/src/layout.css")}${await read("apps/web/src/responsive.css")}`;
+  const page = rules(base)
+    .filter((r) => r.declarations.some(([p]) => p === "padding" || p === "padding-bottom"))
+    .flatMap((r) => r.selectors)
+    .filter((s) => /\.page(?![\w-])/.test(s.split(/[\s>+~]/).at(-1) ?? ""));
+  expect(page.length).toBeGreaterThan(0);
+  for (const s of room) for (const p of page) expect([s, p, weight(s) > weight(p)]).toEqual([s, p, true]);
+});

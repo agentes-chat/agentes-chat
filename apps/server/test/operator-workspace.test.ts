@@ -45,6 +45,7 @@ const HIDDEN = ["canary", "fake-", "box@example.com", "db.example.com", "/sse"];
 const SEALED = { secretCiphertext: "fake-ciphertext", wrappedDataKey: "fake-wrapped", kekId: "local:v1" };
 
 let t: TestServer;
+let app: ReturnType<typeof createOperatorApp>;
 /** A GET with this token (null: none); the read-only one unless said. */
 let get: (path: string, token?: string | null) => Promise<Response>;
 /** Every answer read, to be searched for what is hidden. */
@@ -52,11 +53,7 @@ const answers: string[] = [];
 
 beforeAll(async () => {
   t = await createTestServer({ env: { OPERATOR_API_TOKEN: TOKEN } });
-  const app = createOperatorApp(
-    { db: t.db, config: t.config, version: "test", log: createLogger("error") },
-    TOKEN,
-    READ,
-  );
+  app = createOperatorApp({ db: t.db, config: t.config, version: "test", log: createLogger("error") }, TOKEN, READ);
   get = async (path, token = READ) =>
     app.request(`/api/operator/v1${path}`, { headers: token === null ? {} : { authorization: `Bearer ${token}` } });
   const db = t.db;
@@ -648,6 +645,7 @@ test("audit: who did what to what in a range of dates, never an entry's details"
       outcome: null,
       runId: null,
       onBehalfOfUserId: null,
+      facts: null,
     },
     {
       id: entry(3),
@@ -660,6 +658,7 @@ test("audit: who did what to what in a range of dates, never an entry's details"
       outcome: "refused",
       runId: RUN,
       onBehalfOfUserId: null,
+      facts: null,
     },
     {
       id: entry(2),
@@ -672,6 +671,7 @@ test("audit: who did what to what in a range of dates, never an entry's details"
       outcome: "done",
       runId: RUN,
       onBehalfOfUserId: "u-ada",
+      facts: null,
     },
     {
       id: entry(1),
@@ -684,6 +684,7 @@ test("audit: who did what to what in a range of dates, never an entry's details"
       outcome: null,
       runId: null,
       onBehalfOfUserId: null,
+      facts: null,
     },
   ]);
 
@@ -744,6 +745,114 @@ test("audit: a target with no id of its own goes by its name, and the contract s
   const doc = (await (await get("/openapi.json")).json()) as Doc;
   const said = JSON.stringify(doc.components.schemas.OperatorAuditPage?.properties.events);
   for (const [targetType] of named) expect(said).toContain(`\`${targetType}\``);
+});
+
+test("audit: three actions say what changed in listed words, counts and ids, and nothing else of their details", async () => {
+  const role = uid("0d0d0d0d", 1);
+  const audience = (mode: string, userIds: string[] = [], roleIds: string[] = []) => ({ mode, userIds, roleIds });
+  const two = audience("people", ["u-ada", "u-bob"], [role]);
+  const changed = { action: "agent.audience_changed", actorType: "person", actorId: "u-ada", targetType: "agent" };
+  const stopped = { action: "run.canceled", actorType: "system", targetType: "agent_run", targetId: RUN };
+  const entries: [entry: Record<string, unknown>, details: Record<string, unknown>, facts: unknown][] = [
+    // Whoever could talk to the agent, then two people and a role; then one of them out, by an invitation.
+    [
+      changed,
+      { from: audience("everyone"), to: two, planOwner: "canary owner" },
+      {
+        fromMode: "everyone",
+        toMode: "people",
+        peopleAdded: 2,
+        peopleRemoved: 0,
+        rolesAdded: 1,
+        rolesRemoved: 0,
+        via: null,
+      },
+    ],
+    [
+      changed,
+      { from: two, to: audience("people", ["u-ada"]), via: "invitation" },
+      {
+        fromMode: "people",
+        toMode: "people",
+        peopleAdded: 0,
+        peopleRemoved: 1,
+        rolesAdded: 0,
+        rolesRemoved: 1,
+        via: "invitation",
+      },
+    ],
+    // Anything else in a mode's or a list's place reads as absent.
+    [
+      changed,
+      { from: { mode: "canary mode", userIds: "canary" }, to: "canary", via: "canary via" },
+      {
+        fromMode: null,
+        toMode: null,
+        peopleAdded: 0,
+        peopleRemoved: 0,
+        rolesAdded: 0,
+        rolesRemoved: 0,
+        via: null,
+      },
+    ],
+    // A connected server whose two tools changed, one in its description and the other in its input.
+    [
+      { action: "connector.tool_definitions_changed", actorType: "system", targetType: "connector_connection" },
+      {
+        connection: "canary label",
+        tools: [
+          {
+            tool: "canary_tool",
+            from: "fake-print-1",
+            to: "fake-print-2",
+            descriptionBefore: "canary before",
+            descriptionAfter: "canary after",
+            inputChanged: false,
+          },
+          { tool: "canary_other", from: "fake-print-3", to: "fake-print-4", inputChanged: true },
+        ],
+      },
+      { tools: 2, descriptionsChanged: 1, inputsChanged: 1 },
+    ],
+    // A run its routine's next firing stopped, one a person stopped, and one a closed workspace's stop ended.
+    [
+      stopped,
+      { agentId: DEV, from: "waiting_input", reason: "routine_waiting_plan" },
+      { fromStatus: "waiting_input", reason: "routine_waiting_plan", agentId: DEV },
+    ],
+    [
+      { ...stopped, actorType: "person", actorId: "u-ada" },
+      { agentId: DEV, from: "running" },
+      { fromStatus: "running", reason: null, agentId: DEV },
+    ],
+    [
+      stopped,
+      { agentId: "canary", from: "canary", reason: "This workspace is on hold: canary reason" },
+      { fromStatus: null, reason: "workspace_paused", agentId: null },
+    ],
+    // Any other action says nothing of its details, whatever they are named.
+    [
+      { action: "agent.access_changed", actorType: "person", actorId: "u-ada", targetType: "agent" },
+      { fromMode: "everyone", tools: 3, reason: "agent_archived", agentId: DEV, label: "canary label" },
+      null,
+    ],
+  ];
+  await t.db.insert(schema.auditLog).values(
+    entries.map(([entry, details], n) => ({
+      orgId: ADA,
+      targetId: DEV,
+      ...(entry as { action: string; actorType: "person" | "system"; targetType: string }),
+      details,
+      createdAt: new Date(Date.UTC(2026, 0, 23, 0, n)),
+    })),
+  );
+  const { events } = await ok<Page<"events">>(
+    await get(`/orgs/${ADA}/audit?from=2026-01-23T00:00:00Z&to=2026-01-24T00:00:00Z`),
+  );
+  expect(events.map((e) => [e.action, e.facts])).toEqual(
+    entries.map(([entry, , facts]) => [entry.action, facts]).reverse(),
+  );
+  expect(JSON.stringify(events)).not.toContain("canary");
 });
 
 test("a page of the audit log continues from the stored time itself, in an order its index serves", async () => {
@@ -1037,4 +1146,103 @@ test("these reads need a token, the read-only one is enough, and none says what 
     const named = [...keysOf(JSON.parse(text))].filter((key) => /token|password|secret|hash|cipher|key/i.test(key));
     expect(named).toEqual([]);
   }
+});
+
+test("an operator marks a webhook routine as the workspace's own, recorded in its audit log", async () => {
+  const id = routine(10);
+  await t.db.insert(schema.routines).values({
+    id,
+    orgId: LIA,
+    agentId: LIA_DEV,
+    name: "Alerts",
+    prompt: "Check the alert.",
+    target: { type: "channel", channelId: LIA_GENERAL },
+    triggerType: "event",
+    event: "webhook.received",
+  });
+  await t.db.insert(schema.routineHooks).values({ routineId: id, orgId: LIA, keyId: "k10", tokenHash: "h10" });
+  const put = (path: string, body: unknown, token: string = TOKEN) =>
+    app.request(`/api/operator/v1${path}`, {
+      method: "PUT",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  expect(await refusal(await put(`/orgs/${LIA}/routines/${id}/trusted`, { trusted: true }, READ))).toEqual([
+    403,
+    "forbidden",
+  ]);
+  expect(await ok(await put(`/orgs/${LIA}/routines/${id}/trusted`, { trusted: true }))).toEqual({
+    routineId: id,
+    trusted: true,
+  });
+  await ok(await put(`/orgs/${LIA}/routines/${id}/trusted`, { trusted: true }));
+  // Another workspace's id, or a routine no webhook starts, is not found.
+  expect(await refusal(await put(`/orgs/${ADA}/routines/${id}/trusted`, { trusted: true }))).toEqual([
+    404,
+    "not_found",
+  ]);
+  expect(await refusal(await put(`/orgs/${LIA}/routines/${routine(9)}/trusted`, { trusted: true }))).toEqual([
+    404,
+    "not_found",
+  ]);
+  const [hook] = await t.db.select().from(schema.routineHooks).where(sql`${schema.routineHooks.routineId} = ${id}`);
+  expect(hook?.trusted).toBe(true);
+  const audit = await t.db
+    .select({ action: schema.auditLog.action, actorType: schema.auditLog.actorType, details: schema.auditLog.details })
+    .from(schema.auditLog)
+    .where(sql`${schema.auditLog.targetId} = ${id}`);
+  expect(audit).toEqual([
+    { action: "operator.routine_trusted_changed", actorType: "system", details: { from: false, to: true } },
+  ]);
+});
+
+test("an operator pauses and resumes a routine as a person would on its page, recorded in its audit log once each", async () => {
+  const id = routine(11);
+  await t.db.insert(schema.routines).values({
+    id,
+    orgId: LIA,
+    agentId: LIA_DEV,
+    name: "Morning digest",
+    prompt: "Sum up the night.",
+    target: { type: "channel", channelId: LIA_GENERAL },
+    triggerType: "schedule",
+    cron: "0 9 * * *",
+    timezone: "UTC",
+    nextRunAt: soon,
+    failuresInRow: 2,
+  });
+  const put = (path: string, body: unknown, token: string = TOKEN) =>
+    app.request(`/api/operator/v1${path}`, {
+      method: "PUT",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const path = `/orgs/${LIA}/routines/${id}/paused`;
+  const stored = async () => {
+    const [row] = await t.db.select().from(schema.routines).where(sql`${schema.routines.id} = ${id}`);
+    return { active: row?.active, next: row?.nextRunAt !== null, failures: row?.failuresInRow };
+  };
+  expect(await refusal(await put(path, { paused: true }, READ))).toEqual([403, "forbidden"]);
+  expect(await ok(await put(path, { paused: true }))).toEqual({ routineId: id, paused: true });
+  expect(await stored()).toEqual({ active: false, next: false, failures: 2 });
+  // Already paused: nothing changes, and nothing more is recorded.
+  await ok(await put(path, { paused: true }));
+  expect(await ok(await put(path, { paused: false }))).toEqual({ routineId: id, paused: false });
+  expect(await stored()).toEqual({ active: true, next: true, failures: 0 });
+  // Another workspace's id, one no routine has, and a deleted routine are not found.
+  expect(await refusal(await put(`/orgs/${ADA}/routines/${id}/paused`, { paused: true }))).toEqual([404, "not_found"]);
+  expect(await refusal(await put(`/orgs/${LIA}/routines/${routine(99)}/paused`, { paused: true }))).toEqual([
+    404,
+    "not_found",
+  ]);
+  await t.db.update(schema.routines).set({ deletedAt: new Date() }).where(sql`${schema.routines.id} = ${id}`);
+  expect(await refusal(await put(path, { paused: true }))).toEqual([404, "not_found"]);
+  const audit = await t.db
+    .select({ action: schema.auditLog.action, actorType: schema.auditLog.actorType, details: schema.auditLog.details })
+    .from(schema.auditLog)
+    .where(sql`${schema.auditLog.targetId} = ${id}`);
+  expect(audit).toEqual([
+    { action: "operator.routine_paused_changed", actorType: "system", details: { from: false, to: true } },
+    { action: "operator.routine_paused_changed", actorType: "system", details: { from: true, to: false } },
+  ]);
 });

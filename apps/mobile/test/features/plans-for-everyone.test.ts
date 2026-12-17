@@ -10,15 +10,18 @@ import { notificationHref } from "../../src/features/links/logic";
 
 const source = (path: string) => readFileSync(join(import.meta.dir, "../../src/features", path), "utf8");
 
-test("IA e uso: each row says who uses the plan, and its owner chooses in the row's details", () => {
-  const screen = source("usage/UsageScreen.tsx");
-  expect(screen).toContain("servesText(t, account)");
-  expect(screen).toContain("loginsText(t, account)");
-  expect(screen).toContain("{account.mine && account.accountId && account.serves ? (");
-  expect(screen).toContain("api.machines.setAccountServes(orgId, accountId, next)");
-  expect(screen).toContain('t("usageViews.serves.me")');
-  // Its note opens the usage screen, where the choice is.
-  expect(notificationHref({ kind: "plan_serves", source: { accountId: "a1" } })).toBe("/usage");
+test("IA e uso: an account opens its usage screen, where its owner chooses whom it serves", () => {
+  // From the account in AI accounts: Uso lists no accounts.
+  expect(source("ai/AiHubScreens.tsx")).toContain("openUsageAccount(used.key)");
+  expect(source("usage/UsageScreen.tsx")).not.toContain("servesText(t, account)");
+  // The choice is on the account's own screen, two rows with the one in force checked.
+  const detail = source("usage/UsageAccountScreen.tsx");
+  expect(detail).toContain("{account.mine && account.accountId && account.serves ? (");
+  expect(detail).toContain("api.machines.setAccountServes(orgId, accountId, next)");
+  expect(detail).toContain('t("usageViews.serves.me")');
+  expect(detail).toContain('checked={serves === "owner"}');
+  // Its note opens AI accounts, where the account and its usage screen are.
+  expect(notificationHref({ kind: "plan_serves", source: { accountId: "a1" } })).toBe("/ai-accounts");
 });
 
 test("Conta › E-mail: the code sent to the current address, then a link to the new one keeps the same account", () => {
@@ -28,7 +31,9 @@ test("Conta › E-mail: the code sent to the current address, then a link to the
   expect(page).toContain("api.account.changeEmail(withCode ? { newEmail, code } : { newEmail })");
   expect(page).not.toContain("authClient().changeEmail");
   expect(page).toContain('textContentType="oneTimeCode"');
-  expect(page).toContain('t("proof.resendIn", { time: formatTimeLeft(left) })');
+  // Resend, with its countdown on a clock of its own (only the button repaints each second).
+  expect(page).toContain("<ResendCode resendAt={sent.resendAt} disabled={sending} onPress={() => void ask(false)} />");
+  expect(source("settings/parts.tsx")).toContain('t("proof.resendIn", { time: formatTimeLeft(left) })');
   // Can't open that inbox: the same dialog on the website, where a sign-in again stands in for the code.
   expect(page).toContain('label={t("shell.email.cantOpen")}');
   expect(page).toContain("/settings/account?account=email`)");

@@ -1,4 +1,7 @@
+import { createMemoryPubSub } from "@agenteschat/adapters";
+import { schema } from "@agenteschat/db";
 import {
+  AUDIENCE_MODES,
   OPERATOR_ASK_KINDS,
   OPERATOR_AUDIT_ACTORS,
   OPERATOR_AUDIT_DAYS,
@@ -9,10 +12,13 @@ import {
   operatorAudit,
   operatorConnections,
   operatorRoutines,
+  SYSTEM_STOP_REASONS,
+  setRoutineHookTrusted,
+  setRoutinePausedByOperator,
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../http/errors";
-import { iso, json, OrgParams } from "../routes/app/context";
+import { body, iso, json, OrgParams, routineDepsOf } from "../routes/app/context";
 import type { OperatorDeps } from "./app";
 import { dated } from "./jobs";
 import { Next, paging, word } from "./lookups";
@@ -91,6 +97,45 @@ const AuditQuery = z.object({
   ...paging,
 });
 
+const AudienceMode = z.enum(AUDIENCE_MODES);
+
+const AuditFacts = z
+  .object({
+    fromMode: AudienceMode.nullable().optional().openapi({
+      description:
+        "`agent.audience_changed`: who could talk to the agent before (`everyone`, `people`: the ones listed, `owner`).",
+    }),
+    toMode: AudienceMode.nullable().optional().openapi({ description: "`agent.audience_changed`: and who can now." }),
+    peopleAdded: Count.optional().openapi({
+      description: "`agent.audience_changed`: how many people the list gained, never who.",
+    }),
+    peopleRemoved: Count.optional().openapi({ description: "`agent.audience_changed`: how many it lost." }),
+    rolesAdded: Count.optional().openapi({ description: "`agent.audience_changed`: how many roles the list gained." }),
+    rolesRemoved: Count.optional().openapi({ description: "`agent.audience_changed`: how many it lost." }),
+    via: z.enum(["invitation"]).nullable().optional().openapi({
+      description:
+        "`agent.audience_changed`: `invitation` when inviting someone made the change; null: someone saved it.",
+    }),
+    tools: Count.optional().openapi({
+      description:
+        "`connector.tool_definitions_changed`: how many of the connection's tools changed what they say of themselves, never which.",
+    }),
+    descriptionsChanged: Count.optional().openapi({
+      description: "`connector.tool_definitions_changed`: how many of them changed their description.",
+    }),
+    inputsChanged: Count.optional().openapi({
+      description: "`connector.tool_definitions_changed`: how many of them changed the input they take.",
+    }),
+    fromStatus: z.enum(schema.agentRunStatusEnum.enumValues).nullable().optional().openapi({
+      description: "`run.canceled`: the run's status when it was stopped.",
+    }),
+    reason: z.enum(SYSTEM_STOP_REASONS).nullable().optional().openapi({
+      description: "`run.canceled`: why the system stopped it, as a run's `canceled.reason`; null: a person did.",
+    }),
+    agentId: z.uuid().nullable().optional().openapi({ description: "`run.canceled`: the run's agent." }),
+  })
+  .nullable();
+
 const AuditPage = z
   .object({
     from: Time,
@@ -116,9 +161,13 @@ const AuditPage = z
           }),
           runId: z.uuid().nullable().openapi({ description: "An agent's: the run it happened in." }),
           onBehalfOfUserId: z.string().nullable().openapi({ description: "An agent's: the person behind that run." }),
+          facts: AuditFacts.openapi({
+            description:
+              "What the entry's details say in listed words, counts and ids, for three actions, each with its own keys: `agent.audience_changed`, `connector.tool_definitions_changed` and `run.canceled`. Null for every other action.",
+          }),
         }),
       )
-      .openapi({ description: "Never an entry's details." }),
+      .openapi({ description: "Never an entry's details, but the facts named in `facts`." }),
     next: Next,
   })
   .openapi("OperatorAuditPage");
@@ -245,10 +294,12 @@ const RoutinePage = z
 
 /**
  * What a workspace connected, recorded, asked and scheduled (ADR 0056, its addendum on them): states, codes and
- * times, never a credential, an audit entry's details, what was asked or answered, nor a routine's instructions.
+ * times, never a credential, an audit entry's details (but the facts it names), what was asked or answered, nor a
+ * routine's instructions.
  * All `GET`.
  */
-export function registerOperatorWorkspace(api: OpenAPIHono, { db }: OperatorDeps) {
+export function registerOperatorWorkspace(api: OpenAPIHono, deps: OperatorDeps) {
+  const { db } = deps;
   api.openapi(
     createRoute({
       method: "get",
@@ -279,7 +330,7 @@ export function registerOperatorWorkspace(api: OpenAPIHono, { db }: OperatorDeps
       tags,
       summary: "A workspace's audit log, newest first: who did what to what, never an entry's details",
       description:
-        "What people changed and what agents did, every entry as stored and without its details: those hold a tool's input and what a change was made of. A tool that writes an entry of its own beside its `tool.call` shows as two.",
+        "What people changed and what agents did, every entry as stored and without its details, which hold a tool's input and what a change was made of: never an entry's details, but the facts named here (`facts`). A tool that writes an entry of its own beside its `tool.call` shows as two.",
       request: { params: OrgParams, query: AuditQuery },
       responses: { 200: json(AuditPage), ...errors },
     }),
@@ -346,6 +397,58 @@ export function registerOperatorWorkspace(api: OpenAPIHono, { db }: OperatorDeps
         runs: r.runs.map((run) => ({ ...run, at: run.at.toISOString(), finishedAt: iso(run.finishedAt) })),
       }));
       return c.json({ routines: listed, next: page.next }, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "put",
+      path: "/orgs/{orgId}/routines/{routineId}/trusted",
+      tags,
+      summary: "Mark a webhook routine as called by the workspace's own systems, or not",
+      description:
+        "Trusted, its calls' runs are not fed by a webhook: they act as any routine's run, with its creator's authority and its agent's approvals level (code runs on its computer, the owner's MCP servers load). Off (every routine's default), they act for nobody. Recorded in the workspace's audit log as `operator.routine_trusted_changed` when it changes. 404: no webhook routine with this id in this workspace.",
+      request: {
+        params: OrgParams.extend({ routineId: z.uuid() }),
+        body: body(z.object({ trusted: z.boolean() })),
+      },
+      responses: {
+        200: json(z.object({ routineId: z.uuid(), trusted: z.boolean() }).openapi("OperatorRoutineTrusted")),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, routineId } = c.req.valid("param");
+      const done = await setRoutineHookTrusted(db, orgId, routineId, c.req.valid("json").trusted);
+      if (!done) return apiError(c, 404, "not_found", "No webhook routine with this id in this workspace");
+      return c.json(done, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "put",
+      path: "/orgs/{orgId}/routines/{routineId}/paused",
+      tags,
+      summary: "Pause or resume a routine",
+      description:
+        "As a person does on the routine's page: paused, it has no next run, its work in progress stops and what was approved ahead for it is withdrawn; resumed, it runs from its next slot and why it paused itself is cleared. For an outage, or a routine that harms its workspace. Recorded in the workspace's audit log as `operator.routine_paused_changed` when it changes. 404: no routine with this id in this workspace.",
+      request: {
+        params: OrgParams.extend({ routineId: z.uuid() }),
+        body: body(z.object({ paused: z.boolean() })),
+      },
+      responses: {
+        200: json(z.object({ routineId: z.uuid(), paused: z.boolean() }).openapi("OperatorRoutinePaused")),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, routineId } = c.req.valid("param");
+      // The app's own services where this process serves the app; else what a pause needs of the database alone.
+      const routines = deps.surface ? routineDepsOf(deps.surface) : { db, pubsub: deps.pubsub ?? createMemoryPubSub() };
+      const done = await setRoutinePausedByOperator(routines, orgId, routineId, c.req.valid("json").paused);
+      if (!done) return apiError(c, 404, "not_found", "No routine with this id in this workspace");
+      return c.json(done, 200);
     },
   );
 }

@@ -99,7 +99,7 @@ describe("the account menu", () => {
     expect(document.documentElement.hasAttribute("data-menu-overlay")).toBe(false);
     const head = menu.querySelector(".profile-menu__head");
     expect(head?.textContent).toContain("Walter");
-    expect(head?.textContent).toContain("@walter · Online");
+    expect(head?.textContent).toContain("@walter · Disponível");
     expect(head?.querySelector(".ac-presence")?.getAttribute("data-presence")).toBe("online");
     expect(names(within(menu).getAllByRole("menuitem"))).toEqual([
       "Trocar foto",
@@ -116,6 +116,26 @@ describe("the account menu", () => {
     await press("Escape");
     expect(screen().queryByRole("menu")).toBeNull();
     expect(document.activeElement === row).toBe(true);
+  });
+
+  test("Chat with us and Send feedback are in it, before Sair, and nowhere else in the sidebar", async () => {
+    await go(
+      seedState({
+        authConfig: { feedback: true, supportChat: { url: "https://chat.example.com", websiteToken: "t" } },
+      }),
+    );
+    const nav = document.getElementById("app-nav") as HTMLElement;
+    expect(within(nav).queryByText("Fale com a gente")).toBeNull();
+    expect(within(nav).queryByText("Enviar feedback")).toBeNull();
+    expect(within(nav).queryByText("Beta")).toBeNull();
+    const menu = await openMenu();
+    expect(names(within(menu).getAllByRole("menuitem")).slice(-3)).toEqual([
+      "Fale com a gente",
+      "Enviar feedback",
+      "Sair",
+    ]);
+    await click(within(menu).getByRole("menuitem", { name: "Enviar feedback" }));
+    expect(screen().getByRole("dialog", { name: "O que faltou, quebrou ou incomodou?" })).toBeTruthy();
   });
 
   test("Definir status: → opens how I appear (mine checked) and what I'm up to, ← goes back to the item", async () => {
@@ -247,7 +267,7 @@ describe("the account menu", () => {
     const head = (await openMenu()).querySelector(".profile-menu__head");
     // The name's capitals start at the face's top, as beside any face taller than its line.
     expect(head?.querySelector(".profile-card__name.ac-captop")?.textContent).toBe(long);
-    expect(head?.textContent).toContain("@maria.eduarda.vasconcelos.figueiredo · Online");
+    expect(head?.textContent).toContain("@maria.eduarda.vasconcelos.figueiredo · Disponível");
   });
 
   test("my name is in my profile: one Salvar saves it, and the directory shows it at once", async () => {

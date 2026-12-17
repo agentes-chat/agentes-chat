@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { MODEL_CATALOG } from "../src/catalog";
 import {
+  ANTIGRAVITY_MODELS,
+  antigravityTakesEffort,
   autoPlanModel,
   CODING_PLANS,
   claudeCodeModel,
@@ -63,9 +65,9 @@ describe("coding plans' models", () => {
     expect(aliases("kimi")).toEqual({ opus: "k3.1-pro", sonnet: "kimi-for-coding", haiku: "kimi-for-coding" });
     expect(ids("minimax")).toEqual(["MiniMax-M3.1-Flash[1m]"]);
     expect(aliases("opencode")).toEqual({ opus: "minimax-m3", sonnet: "minimax-m3", haiku: "claude-haiku-5-5" });
-    // All 31 of OpenCode Go's live list (2026-11-09). The ones that train on what they're sent say so, and those and
+    // All 32 of OpenCode Go's live list (2026-11-17). The ones that train on what they're sent say so, and those and
     // the free ones run only when chosen: "Automático" never picks one.
-    expect(ids("opencode")).toHaveLength(31);
+    expect(ids("opencode")).toHaveLength(32);
     for (const m of models("opencode").filter((m) => /contributor/.test(m.id)))
       expect(m.needs === "paidTraining" || m.needs === "freeTraining").toBe(true);
     for (const m of models("opencode").filter((m) => /free|contributor/.test(m.id))) expect(m.alias).toBeUndefined();
@@ -109,10 +111,10 @@ describe("coding plans' models", () => {
   });
 
   test("a model its plan prices at 0 is marked free; every other one isn't", () => {
-    // OpenCode Go's live list (2026-11-09) prices exactly these at 0. Zen's free tier (`*-free` on
+    // OpenCode Go's live list (2026-11-17) prices exactly these at 0. Zen's free tier (`*-free` on
     // opencode.ai/zen/v1/models, `big-pickle`) answers only the OpenCode CLI, so no plan here lists it.
     const free = PLAN_IDS.flatMap((p) => models(p).flatMap((m) => (m.free ? [m.id] : [])));
-    expect(free).toEqual(["longcat-2.5-free", "beam-free", "crouton-alpha-free", "iceman-contributor-free"]);
+    expect(free).toEqual(["longcat-2.5-free", "hy4-flash-free", "beam-free", "iceman-contributor-free"]);
     expect(ids("opencode")).not.toContain("deepseek-v4.1-flash-free");
     expect(ids("opencode")).toContain("deepseek-v4.1-flash");
     expect(ids("opencode")).toContain("glm-5.3-flash");
@@ -161,8 +163,9 @@ describe("coding plans' models", () => {
     const kimi = CODING_PLANS.kimi;
     expect(claudeCodeModel(kimi, "opus")).toBe("opus");
     expect(claudeCodeModel(kimi, "k3-256k")).toBe("k3-256k");
-    for (const other of ["glm-5.3", "claude-opus-5-5", "auto", undefined, 3])
+    for (const other of ["fable", "glm-5.3", "claude-opus-5-5", "auto", undefined, 3])
       expect(claudeCodeModel(kimi, other)).toBe("sonnet");
+    expect(claudeCodeModel(undefined, "fable")).toBe("fable");
     expect(claudeCodeModel(undefined, "haiku")).toBe("haiku");
     expect(claudeCodeModel(undefined, "claude-sonnet-4-5")).toBe("claude-sonnet-4-5");
     // Another plan's model kept while Claude thinks.
@@ -217,6 +220,25 @@ describe("a plan's public list of models", () => {
   };
 
   afterEach(() => learnPlanModels({ opencode: models("opencode") }));
+
+  test("the public plan carries limits and supported efforts, leaving Chat Completions transport fields out", () => {
+    const read = readPlanModels(go, {
+      data: [
+        listed("deepseek-v4.1-flash", "deepseek/v4.1", "Flash 1214", 1, {
+          limit: { context: 1_000_000, output: 384_000 },
+          capabilities: { reasoning: { effort: ["low", "high", "max"] } },
+          api: { "chat-completions": { compatibility: { reasoning_field: "reasoning_content" } } },
+        }),
+      ],
+    });
+    const flash = read.find((m) => m.id === "deepseek-v4.1-flash");
+    expect(flash).toMatchObject({
+      contextWindow: 1_000_000,
+      maxOutputTokens: 384_000,
+      efforts: ["low", "high", "max"],
+    });
+    expect(flash).not.toHaveProperty("reasoningContent");
+  });
 
   test("names, makers and prices come from the list, the table adds what only it knows", () => {
     const read = readPlanModels(go, list);
@@ -393,6 +415,7 @@ test("a model the plan's live list dropped: named, with the table's label; nothi
   try {
     expect(droppedPlanModel("opencode", gone.id)).toBeNull();
     learnPlanModels({ opencode: table.filter((m) => m.id !== gone.id) });
+    expect(droppedPlanModel("opencode", "fable")).toBeNull();
     expect(droppedPlanModel("opencode", gone.id)).toEqual(gone);
     expect(claudeCodeModel(planOf("opencode"), gone.id)).toBe("sonnet");
     learnPlanModels({ opencode: [...table.filter((m) => m.id !== gone.id), { id: "glm-9", label: "GLM-9" }] });
@@ -412,4 +435,15 @@ test("before this process has read the plan's live list, no model counts as drop
 console.log(JSON.stringify([droppedPlanModel("opencode", "glm-9"), droppedPlanModel("opencode", "hy3")]));`;
   const run = Bun.spawnSync([process.execPath, "-e", code]);
   expect(run.stdout.toString().trim()).toBe("[null,null]");
+});
+
+test("an Antigravity model takes an effort unless its slug names a level, or it is a Neon model or an Orchestrator", () => {
+  expect(antigravityTakesEffort("gemini-pro-orchestrator-neon")).toBe(false);
+  expect(antigravityTakesEffort("gemini-pro-orchestrator-argon")).toBe(false);
+  expect(antigravityTakesEffort("gemini-pro-orchestrator-g1")).toBe(false);
+  expect(antigravityTakesEffort("gemini-pro-orchestrator")).toBe(false);
+  expect(antigravityTakesEffort("gemini-4-neon")).toBe(false);
+  for (const m of ANTIGRAVITY_MODELS) expect(antigravityTakesEffort(m.id)).toBe(false);
+  expect(antigravityTakesEffort("gemini-4-argon")).toBe(true);
+  expect(antigravityTakesEffort(undefined)).toBe(true);
 });

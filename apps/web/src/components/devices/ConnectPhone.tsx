@@ -1,6 +1,5 @@
 import {
   type ComputerDevice,
-  type DeviceAudience,
   type PhoneDevice,
   useIphoneDevMode,
   useLookForPhones,
@@ -33,7 +32,6 @@ import {
   phoneLine,
   RUNNER_UPDATE_COMMAND,
   reasonText,
-  type StepState,
   tooOldVersion,
   useIphoneRestart,
   useStalled,
@@ -71,12 +69,15 @@ import { useTranslation } from "react-i18next";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useIsThisMac } from "@/components/ThisMac";
-import { thisMac } from "@/lib/desktop";
+import { desktopHasSettingsLayer, thisMac } from "@/lib/desktop";
+import { publicOrigin } from "@/lib/public-origin";
+import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { FlowFooter, type FlowProps } from "./flow";
 import { DevicePortrait } from "./parts";
 import { useDevices, useUpdatePhone, useWifiPairing } from "./queries";
-import { WhoPicker, WhoSelect } from "./WhoCanUse";
+import { ShareSwitch } from "./ShareSwitch";
+import { Step } from "./Step";
 
 /**
  * The iPhones on a Mac's Wi-Fi that already trust it, offered to who may manage the Mac: "Also on this Mac's Wi-Fi:
@@ -117,7 +118,7 @@ export function WifiIphoneOffer({ host, card = false }: { host: ComputerDevice; 
   );
   return card ? (
     <Card aria-labelledby="dv-pc-wifi">
-      <CardHeader id="dv-pc-wifi" icon="phone" title={t("devices.phonesHere")} />
+      <CardHeader id="dv-pc-wifi" title={t("devices.phonesHere")} />
       {list}
     </Card>
   ) : (
@@ -127,64 +128,6 @@ export function WifiIphoneOffer({ host, card = false }: { host: ComputerDevice; 
 
 /** While a phone flow is open, the list is asked every 2 s too: the phone may show up between events. */
 const PHONE_POLL_MS = 2000;
-
-/**
- * One step of a live checklist: its mark (a tick, the live orbit, an alert, or its number), title, one line, extras.
- * `open` given: the step folds to its title when not open, and its title opens it (`onOpen`); a done step shows its
- * extras when open. Without it, a done step hides them. `live`: the current step's mark spins (the computer watches).
- */
-function Step({
-  state,
-  title,
-  text,
-  children,
-  live = true,
-  open,
-  onOpen,
-}: {
-  state: StepState;
-  title: ReactNode;
-  text?: ReactNode;
-  children?: ReactNode;
-  live?: boolean;
-  open?: boolean;
-  onOpen?: () => void;
-}) {
-  const shut = open === false;
-  return (
-    <li
-      className="dv-step"
-      data-state={state}
-      data-shut={shut ? "" : undefined}
-      aria-current={state === "current" ? "step" : undefined}
-    >
-      <span className="dv-step__mark" aria-hidden="true">
-        {state === "done" ? (
-          <Icon name="check" size={14} />
-        ) : state === "current" && live ? (
-          <PixelSpinner size={14} />
-        ) : state === "needs" ? (
-          <Icon name="alert" size={14} />
-        ) : null}
-      </span>
-      <div className="dv-step__head">
-        {shut && onOpen ? (
-          <button type="button" className="dv-step__title dv-step__open" aria-expanded="false" onClick={onOpen}>
-            {title}
-          </button>
-        ) : (
-          <p className="dv-step__title">{title}</p>
-        )}
-        {text && !shut && (
-          <p className="dv-step__text" role={state === "current" ? "status" : undefined}>
-            {text}
-          </p>
-        )}
-      </div>
-      {children && !shut && (open || state !== "done") && <div className="dv-step__more">{children}</div>}
-    </li>
-  );
-}
 
 /** A tiny drawing of the phone's own setting row, the row to find ringed: a tap count or its switch. */
 function SettingRowDrawing({ title, sub, taps }: { title: string; sub: string; taps?: number }) {
@@ -381,8 +324,15 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
   const { t } = useTranslation();
   const { org } = useOrg();
   const computer = host.name;
-  // In the app on that very Mac, System Settings opens on the Local Network list from here.
+  // In the app on that very Mac, the Local Network permission is asked here, just in time (ADR 0265 §7): as the first
+  // pairing starts (once: after that the app opens System Settings, which a pairing shouldn't do by itself), and again
+  // from the failure it causes.
   const here = useIsThisMac(org.id, host.id);
+  useEffect(() => {
+    if (!mac || !here || !desktopHasSettingsLayer() || storage.get(STORAGE_KEYS.localNetworkAsked) === "1") return;
+    storage.set(STORAGE_KEYS.localNetworkAsked, "1");
+    void thisMac.localNetwork().catch(() => {});
+  }, [mac, here]);
   const p = pair.pairing;
   const localNetwork = mac && here && failedOnLocalNetwork(p);
   const found = p !== undefined && (p.state === "pairing" || p.state === "connecting" || p.state === "connected");
@@ -397,10 +347,11 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
   const code = pair.way === "code";
   return (
     <ol className="dv-steps">
+      {/* Done, a step's how-to goes, as a USB setup's folded steps do: its title says what was done. */}
       <Step
         state={found ? "done" : "waiting"}
         title={t("devices.android.devOptions")}
-        text={t("devices.android.devOptionsText")}
+        text={found ? undefined : t("devices.android.devOptionsText")}
       >
         <SettingRowDrawing
           title={t("devices.android.buildNumber")}
@@ -411,7 +362,7 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
       <Step
         state={found ? "done" : "waiting"}
         title={t("devices.wifiPair.wireless")}
-        text={t("devices.wifiPair.wirelessText")}
+        text={found ? undefined : t("devices.wifiPair.wirelessText")}
       >
         <UsbPrompt wifi />
       </Step>
@@ -436,7 +387,7 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
         {failed && (!code || localNetwork) && (
           <span className="dv-step__acts">
             {localNetwork && (
-              <Button size="sm" onClick={() => void thisMac.openLocalNetworkSettings().catch(() => {})}>
+              <Button size="sm" onClick={() => void thisMac.localNetwork().catch(() => {})}>
                 {t("devices.wifiPair.openLocalNetwork")}
               </Button>
             )}
@@ -622,7 +573,9 @@ export function AndroidFlow({
   );
   if (paired && host) return <PhoneConnected phone={paired} host={host} onClose={onClose} />;
   if (stage.kind === "ready" && host) return <PhoneConnected phone={stage.phone} host={host} onClose={onClose} />;
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  // The address the phone opens: this server's public one, never the loopback address of the computer that runs it
+  // (ADR 0265 §5).
+  const origin = typeof window === "undefined" ? "" : publicOrigin();
   const guide =
     host && PHONE_APP_IN_STORE.android
       ? `${origin}/org/${org.id}/settings/devices/android-setup?computer=${encodeURIComponent(host.id)}`
@@ -710,28 +663,25 @@ export function AndroidFlow({
   );
 }
 
-/** The phone showed up ready: its portrait and facts, its name and who can use it, saved on Done. */
+/**
+ * The phone showed up ready: its portrait and facts, whether the whole workspace may use it (saved at once), and its
+ * name, saved on Done.
+ */
 function PhoneConnected({ phone, host, onClose }: { phone: PhoneDevice; host: ComputerDevice; onClose: () => void }) {
   const { t } = useTranslation();
-  const { org, me } = useOrg();
+  const { org } = useOrg();
   const toast = useToast();
   const update = useUpdatePhone(org.id);
   const [name, setName] = useState(phone.name);
-  const [audience, setAudience] = useState<DeviceAudience>(
-    () => phone.audience ?? { mode: "owner", userIds: [], roleIds: [] },
-  );
-  const follows = phone.audience === null;
+  // Read from the list, which the switch's save patches at once; an iPhone follows its Mac's rule (null): no switch.
+  const audience = useDevices(org.id)
+    .data?.devices.flatMap((d) => d.phones)
+    .find((p) => p.id === phone.id)?.audience;
+  const failed = (err: unknown) => toast.show(errorText(t, err), "error");
   const done = () => {
     const clean = name.trim();
-    const input = {
-      ...(clean && clean !== phone.name ? { name: clean } : {}),
-      ...(!follows ? { audience } : {}),
-    };
-    if (Object.keys(input).length === 0) return onClose();
-    update.mutate(
-      { id: phone.id, ...input },
-      { onSuccess: onClose, onError: (err) => toast.show(errorText(t, err), "error") },
-    );
+    if (!clean || clean === phone.name) return onClose();
+    update.mutate({ id: phone.id, name: clean }, { onSuccess: onClose, onError: failed });
   };
   return (
     <>
@@ -747,17 +697,14 @@ function PhoneConnected({ phone, host, onClose }: { phone: PhoneDevice; host: Co
           <Field label={t("devices.name")} id="dv-phone-name" example={t("devices.nameHelp")}>
             <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
           </Field>
-          {!follows && (
-            <>
-              <Field
-                label={t("devices.who.title")}
-                id="dv-phone-who"
-                example={t("devices.who.phoneHint", { host: host.name })}
-              >
-                <WhoSelect value={audience} onChange={setAudience} />
-              </Field>
-              <WhoPicker value={audience} onChange={setAudience} ownerUserId={me.user.id} idPrefix="dv-phone" />
-            </>
+          {audience && phone.mayManage && (
+            <ShareSwitch
+              id="dv-phone-share"
+              audience={audience}
+              saving={update.isPending}
+              hint={t("devices.who.phoneHint", { host: host.name })}
+              onChange={(next) => update.mutate({ id: phone.id, audience: next }, { onError: failed })}
+            />
           )}
         </DialogBody>
       </Locked>
@@ -863,7 +810,7 @@ function XcodeFixActs({
   return (
     <span className="dv-step__acts">
       {fixButton(t(stage === "offer" ? "devices.iphone.xcodeFix.fix" : "common.retry"))}
-      <Button size="sm" onClick={onTerminal}>
+      <Button size="sm" variant="link" onClick={onTerminal}>
         {t("devices.iphone.xcodeFix.terminal")}
       </Button>
     </span>
@@ -1106,11 +1053,13 @@ export function IphoneFlow({
     uiAutomation:
       reason === "ui_not_authorized" ? t("devices.iphone.uiRefusedText") : t("devices.iphone.uiAutomationText"),
     helper:
-      reason === "helper_untrusted"
-        ? t("devices.iphone.helperUntrustedText")
-        : reason === "team_limit"
-          ? t("devices.iphone.teamLimitText")
-          : t("devices.iphone.helperText"),
+      reason === "ios_behind_xcode" && phone?.osVersion && sdk
+        ? t("devices.iphone.iosBehind", { ios: phone.osVersion, sdk })
+        : reason === "helper_untrusted"
+          ? t("devices.iphone.helperUntrustedText")
+          : reason === "team_limit"
+            ? t("devices.iphone.teamLimitText")
+            : t("devices.iphone.helperText"),
   };
   const more: Partial<Record<IphoneStep, ReactNode>> = {
     xcode:

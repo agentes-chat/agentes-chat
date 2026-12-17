@@ -11,8 +11,8 @@
 import {
   ACCESSORIES,
   ACCESSORY_CHECK,
-  ACCESSORY_PALETTE,
   AGENT_GRADIENTS,
+  accessoryInk,
   bodyTones,
   EYE_STYLES,
   EYE_X,
@@ -23,6 +23,8 @@ import {
 
 /** The ids, in the order the pickers show them; the first is the icon the apps ship with. */
 export const APP_ICON_IDS = ["night", "moon", "sky", "peekNight", "peekSky"];
+/** The icon the phone ships with (packages/client's `PHONE_APP_ICON`); the web and desktop ship the first. */
+export const PHONE_APP_ICON_ID = "peekNight";
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const by = (x, y) => BAYER[(x & 3) + (y & 3) * 4];
@@ -468,7 +470,7 @@ export const madeIcons = () =>
 const AG_WEARING = { x: 256, y: 416, s: 512, n: 16 };
 
 /** An accessory on the body's 16 cells (the engine's `drawAccessory`), its antenna's light off. */
-function accessory({ x, y, s }, name) {
+function accessory({ x, y, s }, name, dark) {
   const a = ACCESSORIES[name];
   const u = s / 16;
   const key = (gx, gy) => (gx + 64) * 4096 + gy + 64;
@@ -479,7 +481,7 @@ function accessory({ x, y, s }, name) {
       const gx = a.ox + i;
       const gy = a.oy + j;
       const ch = ACCESSORY_CHECK[raw] ? ACCESSORY_CHECK[raw][(gx + gy) & 1] : raw;
-      at.set(key(gx, gy), ch === "A" ? "#ff6b5e" : (ACCESSORY_PALETTE[ch] ?? "#000000"));
+      at.set(key(gx, gy), ch === "A" ? "#ff6b5e" : accessoryInk(ch, dark));
     }
   const color = (X, Y) => at.get(key(Math.floor((X - x) / u), Math.floor((Y - y) / u)));
   return { part: "accessory", mask: (X, Y) => color(X, Y) !== undefined, color };
@@ -502,7 +504,11 @@ export function madeScene({ sky, color, look, pose = "front" }) {
     sky === "night"
       ? [grid(32, nightAt(true)), cells(32, STARS)]
       : [grid(32, dayAt), shape(32, CLOUD_A, 3, 2, WHITE), shape(32, CLOUD_B, 26, 12, WHITE)];
-  return [...back, ...agent({ ...at, tones: bodyTones(color), ...eyes }), ...(wears ? [accessory(at, look)] : [])];
+  return [
+    ...back,
+    ...agent({ ...at, tones: bodyTones(color), ...eyes }),
+    ...(wears ? [accessory(at, look, sky === "night")] : []),
+  ];
 }
 
 /* ---------- The same scene for each place ---------- */
