@@ -6,12 +6,12 @@ import { modelInfo } from "@agenteschat/providers";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
-import { plainName } from "../chat-tools";
+import { findMember, plainName } from "../chat-tools";
 import { isConfidential, stubOf } from "../confidential";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { type CallMediaEvent, type CallRoomPushEvent, publishMessageCreated, publishUserEvent } from "../events";
-import { clockOf } from "../format";
+import { clockOf, firstName } from "../format";
 import type { ModelGateway, ServerModel } from "../gateway";
 import type { Judge } from "../judge";
 import { readableBody } from "../message-preview";
@@ -780,32 +780,31 @@ export async function voiceControl(
 }
 
 /**
- * Whom a name said aloud stands for in the workspace: a person or an agent whose whole name it is, else the only one
- * whose first name it is (case and accents aside). Nobody, or more than one, is said back as such.
+ * Whom a name said aloud stands for in the workspace: a person as `findMember` finds them (other spellings of a heard
+ * name too), or an agent by its name, @handle or first name. A whole name or handle wins over a first name; nobody, or
+ * more than one, is said back as such.
  */
 export async function callInvitee(db: BridgeDeps["db"], orgId: string, said: string) {
   const name = plainName(said);
   if (!name) throw new NotFoundError("Say whom to invite", "call.invitee_not_found");
   const [people, team] = await Promise.all([
+    findMember({ db, orgId }, said),
     db
-      .select({ id: users.id, name: users.name })
-      .from(organizationMembers)
-      .innerJoin(users, eq(users.id, organizationMembers.userId))
-      .where(and(eq(organizationMembers.orgId, orgId), accountInUse)),
-    db
-      .select({ id: agents.id, name: agents.name })
+      .select({ id: agents.id, name: agents.name, handle: agents.handle })
       .from(agents)
       .where(and(eq(agents.orgId, orgId), isNull(agents.archivedAt), isNull(agents.deletedAt))),
   ]);
   const all = [
-    ...people.map((p) => ({ kind: "person" as const, id: p.id, name: p.name })),
-    ...team.map((a) => ({ kind: "agent" as const, id: a.id, name: a.name })),
+    ...people.map((p) => ({ kind: "person" as const, id: p.userId, name: p.name, handle: p.handle })),
+    ...team
+      .filter((a) => [a.name, a.handle, firstName(a.name)].some((n) => plainName(n) === name))
+      .map((a) => ({ kind: "agent" as const, id: a.id, name: a.name, handle: a.handle })),
   ];
-  const whole = all.filter((x) => plainName(x.name) === name);
-  const first = whole.length ? whole : all.filter((x) => plainName(x.name).split(/\s+/)[0] === name);
-  const [only] = first;
-  if (first.length === 1 && only) return only;
-  if (first.length > 1)
+  const whole = all.filter((x) => plainName(x.name) === name || (x.handle && plainName(x.handle) === name));
+  const found = whole.length ? whole : all;
+  const [only] = found;
+  if (found.length === 1 && only) return only;
+  if (found.length > 1)
     throw new ConflictError(
       `More than one here is called ${said.trim()}: say their full name`,
       "call.invitee_ambiguous",

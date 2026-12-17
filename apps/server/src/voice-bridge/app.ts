@@ -240,8 +240,7 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
       responses: { 200: json(VoiceOk), ...errors },
     }),
     async (c) => {
-      const { name, ...input } = c.req.valid("json");
-      await voiceControl(calls, { ...input, name });
+      await voiceControl(calls, c.req.valid("json"));
       return c.json({ ok: true as const }, 200);
     },
   );

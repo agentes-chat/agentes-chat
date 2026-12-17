@@ -459,6 +459,8 @@ test("an agent moves the call's controls when someone asks it aloud, as that per
     .from(schema.callParticipants)
     .where(and(eq(schema.callParticipants.callId, s.callId), eq(schema.callParticipants.userId, s.ids.ana)));
   expect(rung?.state).toBe("ringing");
+  // A name heard with another spelling still finds them ("Anna" for "ana").
+  expect((await control(s.ids.owner, "invite", "Anna")).status).toBe(200);
   const nobody = await control(s.ids.owner, "invite", "Zelda");
   expect(nobody.status).toBe(404);
   expect(await code(nobody)).toBe("call.invitee_not_found");
