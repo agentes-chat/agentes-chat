@@ -235,6 +235,7 @@ const READS = new Set([
   // No scope (the help pages are public), so its name says it reads.
   "product_help",
   "list_dashboards",
+  "read_widget",
   "team_status",
   "phone_screenshot",
   "phone_logs",
@@ -315,6 +316,8 @@ const INTERNAL_BY_NAME: Readonly<Record<string, InternalArea>> = {
   // Boards and widgets for the person behind the run (ADR 0135 §10): private until the person widens them.
   create_dashboard: "dashboards",
   create_widget: "dashboards",
+  edit_widget: "dashboards",
+  refresh_widget: "dashboards",
   share_dashboard: "dashboards",
   // Its scope only says the agent may read the file: this sends it to an app.
   send_file_to_url: "drive",
@@ -375,6 +378,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
     tool.name === "set_status" ||
     tool.name === "withdraw_request" ||
     tool.name === "set_reply_style" ||
+    tool.name === "set_call_voice" ||
     tool.name === "commit_co_author" ||
     tool.name === "wait_for_device" ||
     tool.name === "ignore_usage_limit"

@@ -1297,6 +1297,19 @@
       }
     },
     /**
+     * A badge on a face never hangs past the foot of its conversation's row: a long list's rows contain their paint
+     * (`content-visibility: auto`), which cuts what leaves a row's box, as it cut a bubble face's badge under the last
+     * bubble. A row skipped before its first frame has nothing laid out in it yet: nothing a person sees.
+     */
+    rowbadge(out) {
+      for (const badge of document.querySelectorAll(".channel__messages > .ac-msg .ac-avatar__badge")) {
+        if (!seen(badge) || !badge.checkVisibility({ contentVisibilityAuto: true })) continue;
+        const row = badge.closest(".channel__messages > .ac-msg");
+        const px = badge.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom;
+        if (px > 0.5) out.push({ rule: "rowbadge", node: badge, el: sig(badge), box: sig(row), px: +px.toFixed(1) });
+      }
+    },
+    /**
      * A line inside a message (a stopped reply, a stand-in, a request) starts where the message's words start, and so
      * do its actions when they wrap under its sentence: only a line standing alone in the conversation is centred. A
      * line set to the end (an own bubble's tab) is its look's choice.
@@ -1323,6 +1336,34 @@
         }
       }
     },
+    /** An event immediately under a text bubble shares its speaker-side edge and the two small facing corners. */
+    pilljoin(out) {
+      for (const pill of document.querySelectorAll(
+        '.ac-msg[data-look="bubbles"] > .ac-msg__body > .ac-msg__text + .ac-eventpill',
+      )) {
+        const bubble = pill.previousElementSibling;
+        const frame = pill.querySelector(":scope > .ac-eventpill__frame");
+        if (!frame || !seen(frame) || !seen(bubble)) continue;
+        const own = pill.closest(".ac-msg").classList.contains("ac-msg--own");
+        const edge = own ? "right" : "left";
+        const side = own ? "Right" : "Left";
+        const offset = frame.getBoundingClientRect()[edge] - bubble.getBoundingClientRect()[edge];
+        const top = parseFloat(style(frame)[`borderTop${side}Radius`]);
+        const bottom = parseFloat(style(bubble)[`borderBottom${side}Radius`]);
+        const outer = parseFloat(style(frame)[`borderBottom${side}Radius`]);
+        if (Math.abs(offset) > 0.5 || top !== bottom || top >= outer)
+          out.push({
+            rule: "pilljoin",
+            node: frame,
+            el: sig(frame),
+            box: sig(bubble),
+            side: edge,
+            top,
+            bottom,
+            offset,
+          });
+      }
+    },
     /**
      * A box that scrolls for a few px: margins, a border or rounding past its edge show a scrollbar (and let the wheel
      * nudge it) over content that, to the eye, fits. The check keeps one only if it stays in a taller window
@@ -1347,14 +1388,17 @@
      * A square (a face, a tile, a picture or a box with a surface, 24 to 64px) leading a row, with words on three or more
      * lines beside it and nothing under it: it owns a column while the words are squeezed. Face, name and role go on one
      * line, the rest under them at the row's full width (MediaRow). A channel's or a thread's messages keep their face
-     * column. A conversation with no faces (`data-faces="false"`, a DM whose sides say who spoke) shows none at all.
+     * column. A conversation with no faces (`data-faces="false"`, a DM whose sides say who spoke) shows none at all. A
+     * file's card in the composer (`ComposerFile`) is one height whatever it holds: its picture is as tall as its three
+     * lines at most, the name cut in the middle to fit, so nothing beside it is squeezed.
      */
     squarecol(out) {
       for (const face of document.querySelectorAll("[data-faces='false'] .ac-msg__avatar")) {
         if (seen(face)) out.push({ rule: "squarecol", node: face, el: sig(face), box: placeOf(face), lines: 0 });
       }
       for (const row of document.body.querySelectorAll("*")) {
-        if (!seen(row) || row.matches(".ac-msg") || row.closest("svg") || !isRow(style(row))) continue;
+        if (!seen(row) || row.matches(".ac-msg, .ac-composer__file") || row.closest("svg") || !isRow(style(row)))
+          continue;
         const kids = flow(row);
         if (kids.length < 2) continue;
         const square = kids[0];
@@ -2216,14 +2260,17 @@
      * A picture taller than 1.25 lines leading two lines or more (an `.ac-faceline`, a face, a tile, a logo): the first
      * line's capitals start at its top within 1px. A pill on that line (or ending the row on it, `.ac-captail`) doesn't
      * rise: it never starts above the picture's top, and the name centres on it instead (measured in a MediaRow
-     * `--beside`, whose face box holds the picture).
+     * `--beside`, whose face box holds the picture, as a `--button` row's does).
      */
     captop(out) {
       for (const row of document.body.querySelectorAll("*")) {
         if (!seen(row) || row.closest("svg") || !isRow(style(row))) continue;
         const nodes = flowNodes(row);
         const wordsBeside = row.matches(".ac-mediarow--beside");
-        const pic = wordsBeside && nodes[0]?.nodeType === 1 ? nodes[0].firstElementChild : nodes[0];
+        // A MediaRow whose words stand beside its face (`--beside`) or a row that is one action (`--button`, whose name
+        // and role wrap beside the face): its face box holds the picture.
+        const faceBox = wordsBeside || row.matches(".ac-mediarow--button");
+        const pic = faceBox && nodes[0]?.nodeType === 1 ? nodes[0].firstElementChild : nodes[0];
         // A check's or a radio's look, in a row that is itself the button, leads as that control does: no picture.
         if (pic?.nodeType !== 1 || pic.matches(`${CONTROL},a,.ac-check,.ac-radio`)) continue;
         const tile =
@@ -2548,7 +2595,8 @@
           if (!k || k !== kind(b)) continue;
           const [ra, rb] = [plateOf(a), plateOf(b)];
           if (!sameLine(ra, rb)) continue;
-          const gap = rb.left - ra.right;
+          // In a reversed row (a request's main button first in its words, last on its right) the second comes first.
+          const gap = Math.max(rb.left - ra.right, ra.left - rb.right);
           const want = 8;
           if (Math.abs(gap - want) > 0.5)
             out.push({
@@ -2719,6 +2767,66 @@
         const end = bar.getBoundingClientRect().right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight);
         const free = end - last.getBoundingClientRect().right - parseFloat(style(last).marginRight);
         if (free > 1) out.push({ rule: "barend", node: last, el: sig(last), box: sig(bar), px: +free.toFixed(1) });
+      }
+    },
+    /**
+     * A count or a dot placed on an icon (a sidebar tile's, an icon button's) stands on the icon: one end of it centred
+     * within 4px of a corner of the icon's box. Out at the corner of a tile with no plate at rest, it floated off the
+     * icon it counts. One on a control with a plate (a round button, a chosen tile) stands on that plate and is left
+     * alone, as are a face's (no icon under it).
+     */
+    iconmark(out) {
+      const NEAR = 4;
+      for (const mark of document.querySelectorAll(".ac-count, .ac-countchip, .sidebar__tile-dot")) {
+        if (!seen(mark) || style(mark).position !== "absolute") continue;
+        const host = mark.offsetParent;
+        if (!host || host === document.body) continue;
+        const icon = [...host.querySelectorAll("svg.ac-icon")].find(
+          (s) => !mark.contains(s) && !s.closest(".ac-avatar") && seen(s),
+        );
+        if (!icon) continue;
+        let plated = false;
+        for (let p = icon.parentElement; p && !plated; p = p === host ? null : p.parentElement)
+          plated = hasSurface(style(p));
+        if (plated) continue;
+        const m = mark.getBoundingClientRect();
+        const i = icon.getBoundingClientRect();
+        const r = m.height / 2;
+        const ends = [m.left + r, m.right - r].map((x) => [x, m.top + r]);
+        const corners = [i.left, i.right].flatMap((x) => [i.top, i.bottom].map((y) => [x, y]));
+        const off = Math.min(...ends.flatMap(([x, y]) => corners.map(([cx, cy]) => Math.hypot(x - cx, y - cy))));
+        if (off > NEAR) out.push({ rule: "iconmark", node: mark, el: sig(mark), box: sig(host), px: +off.toFixed(1) });
+      }
+    },
+    /**
+     * A voice channel's tree (`.voice-roster` in calls.css) hangs from its row's speaker icon: the trunk's middle on the
+     * icon's middle and its top 3 below the icon, each within half a pixel. The trunk's top is a number in the CSS, not
+     * the row's height, so it has to follow the row on a phone or touch screen (36 tall) as on a desktop (32). Measured
+     * while a closed drawer hides it too: hidden, it is still laid out.
+     */
+    treetrunk(out) {
+      const GAP = 3;
+      for (const list of document.querySelectorAll(".voice-roster")) {
+        const row = list.querySelector(":scope > .voice-roster__row");
+        const prev = list.previousElementSibling;
+        const item = prev?.matches(".sidebar__item") ? prev : prev?.querySelector(":scope > .sidebar__item");
+        const icon = item?.querySelector(":scope > svg.ac-icon");
+        if (!row || !icon || style(list).display === "none" || style(icon).display === "none") continue;
+        const trunk = getComputedStyle(row, "::before");
+        const r = row.getBoundingClientRect();
+        const i = icon.getBoundingClientRect();
+        const x = r.left + row.clientLeft + parseFloat(trunk.left) + parseFloat(trunk.width) / 2;
+        const dx = x - (i.left + i.width / 2);
+        const dy = r.top + row.clientTop + parseFloat(trunk.top) - i.bottom - GAP;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
+          out.push({
+            rule: "treetrunk",
+            node: list,
+            el: sig(list),
+            box: sig(item),
+            dx: +dx.toFixed(2),
+            dy: +dy.toFixed(2),
+          });
       }
     },
     /**
@@ -2968,6 +3076,23 @@
         for (let t = walker.nextNode(); t; t = walker.nextNode())
           for (const r of textRange(t).getClientRects()) if (r.width > 0.5) tops.add(Math.round(r.top / 4));
         if (tops.size > 1) out.push({ rule: "nowrapmeta", node: el, el: sig(el), text });
+      }
+    },
+    /**
+     * A title and its count (`.ac-titlecount`: "Tarefas abertas 3"): one line at any width, the count whole beside the
+     * title. The title gives way first (an ellipsis); a count under its title, or cut, reads as a stray number.
+     */
+    titlecount(out) {
+      for (const el of document.querySelectorAll(".ac-titlecount")) {
+        if (!seen(el)) continue;
+        const kids = [...el.children].filter(seen);
+        const count = kids.at(-1);
+        if (kids.length < 2 || !count) continue;
+        const box = el.getBoundingClientRect();
+        const c = count.getBoundingClientRect();
+        const top = Math.min(...[...kids[0].getClientRects()].map((r) => r.top));
+        const cut = c.right > box.right + 0.5 || count.scrollWidth > count.clientWidth + 0.5;
+        if (Math.abs(c.top - top) > 2 || cut) out.push({ rule: "titlecount", node: el, el: sig(el), text: words(el) });
       }
     },
     /**
@@ -3403,6 +3528,56 @@
         const spill = el.scrollWidth - el.clientWidth;
         if (spill > 1 && spill > el.clientWidth)
           out.push({ rule: "collapse", node: el, el: sig(el), px: +el.clientWidth.toFixed(1), text: words(el) });
+      }
+    },
+    /**
+     * Rule 10: a conversation header's name and the words on its line beside it (a topic, a call's clock and count)
+     * share one baseline within 1 px. Pinned to one top, a smaller line beside the name sits high. Each one's baseline is
+     * read where its first words start; words a box hides (a topic wrapped out of sight) don't count.
+     */
+    headbase(out) {
+      const baseOf = (el) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+          acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+        });
+        const text = walk.nextNode();
+        if (!text) return null;
+        const probe = document.createElement("span");
+        probe.style.cssText = "display: inline-block; width: 0; height: 0";
+        text.parentNode.insertBefore(probe, text);
+        const y = probe.getBoundingClientRect().bottom;
+        probe.remove();
+        return y > el.getBoundingClientRect().bottom + 0.5 ? null : y;
+      };
+      for (const head of document.querySelectorAll(".channel__head-text")) {
+        if (!seen(head)) continue;
+        const [name, ...rest] = [...head.children].filter(seen);
+        const base = name && baseOf(name);
+        if (base == null) continue;
+        const foot = name.getBoundingClientRect().bottom;
+        for (const el of rest) {
+          if (el.getBoundingClientRect().top >= foot) continue;
+          const y = baseOf(el);
+          if (y != null && Math.abs(y - base) > 1)
+            out.push({ rule: "headbase", node: el, el: sig(el), box: sig(head), px: +(y - base).toFixed(1) });
+        }
+      }
+    },
+    /**
+     * A call's tile keeps the shape it is drawn to (16:9, or the shape the stage's fit gives it): squeezed by its row
+     * or column (a strip of small tiles that shrinks) it shows its face off-centre and cut.
+     */
+    ratio(out) {
+      for (const el of document.querySelectorAll(".call-tile-slot")) {
+        if (!seen(el)) continue;
+        const m = /^([\d.]+)\s*\/\s*([\d.]+)$/.exec(style(el).aspectRatio ?? "");
+        if (!m) continue;
+        const want = Number(m[1]) / Number(m[2]);
+        const r = el.getBoundingClientRect();
+        if (!(want > 0) || r.width < 4 || r.height < 4) continue;
+        const px = r.width / want - r.height;
+        if (Math.abs(px) / r.height > 0.02 && Math.abs(px) > 1)
+          out.push({ rule: "ratio", node: el, el: sig(el), px: +px.toFixed(1) });
       }
     },
     /**

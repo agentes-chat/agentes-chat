@@ -1311,12 +1311,14 @@ describe("the agent's screen in the computer dialog", () => {
     expect(page.requested).toEqual([]);
     expect(document.fullscreenElement).toBeNull();
     expect(classes()).toContain("is-full");
-    // The screen and the dock under it alone: anything else in the dialog (its head, its sky strip) is hidden by a
-    // class it really has, or it would take a row of the window.
+    // The screen and the dock under it alone, on the agent's night (ADR 0058 §19), which lies under them and takes no
+    // row: anything else in the dialog (its head, its sky strip) is hidden by a class it really has, or it would take a
+    // row of the window.
     expect(document.querySelector(".cmp-dialog > .cmp-dock-band > .cmp-dock")).not.toBeNull();
+    expect(document.querySelector(".cmp-dialog > canvas.ac-night")).not.toBeNull();
     const css = await Bun.file(new URL("../src/components/computer/computer.css", import.meta.url).pathname).text();
     const others = [...(document.querySelector(".cmp-dialog")?.children ?? [])].filter(
-      (el) => !el.matches(".cmp-body, .cmp-dock-band"),
+      (el) => !el.matches(".cmp-body, .cmp-dock-band, .ac-night"),
     );
     expect(others.length).toBeGreaterThan(1);
     for (const el of others) {
@@ -1957,6 +1959,21 @@ describe("watching offers control after deliberate interaction", () => {
     await settle(2);
     expect(prompt()).not.toBeNull();
   });
+  test("a press on the stage's ground round the screen asks nothing, a mouse's or a finger's", async () => {
+    await dialog(RUNNING, false, true);
+    await connected();
+    const ground = document.querySelector(".dsk-stage") as HTMLElement;
+    await act(async () => fireEvent.pointerDown(ground, { pointerType: "mouse", button: 0 }));
+    await act(async () => {
+      fireEvent.pointerDown(ground, { pointerType: "touch", clientX: 5, clientY: 5 });
+      fireEvent.pointerUp(ground, { pointerType: "touch", clientX: 5, clientY: 5 });
+    });
+    await settle(2);
+    expect(prompt()).toBeNull();
+    await press();
+    await settle(2);
+    expect(prompt()).not.toBeNull();
+  });
   test("the question stays through more clicks, on the screen and on its dim; Cancelar closes it", async () => {
     await dialog(RUNNING, false, true);
     await connected();
@@ -2171,6 +2188,35 @@ describe("a browser card's view of the screen (ADR 0058 §7)", () => {
     await settle(2);
     expect(root.querySelector(".dsk-ask")).toBeNull();
     expect(rfb().log).toEqual([]);
+  });
+
+  test("a card only peeks at the computer; a screen an agent shows in a call wakes it", async () => {
+    for (const wake of [false, true]) {
+      cleanup();
+      const b = await backend(RUNNING);
+      const peeks: (boolean | undefined)[] = [];
+      const status = b.api.desktop.status.bind(b.api.desktop);
+      b.api.desktop.status = (org, agent, seat, peek) => {
+        peeks.push(peek);
+        return status(org, agent, seat, peek);
+      };
+      await renderPage(
+        <DesktopView
+          preview
+          wake={wake}
+          agentId={ADA_ID}
+          name="Ada"
+          computer=""
+          edition="selfhost"
+          machine={null}
+          canTakeOver={false}
+        />,
+        { api: b.api, org: true, createSocket: b.sockets.factory },
+      );
+      await settle(6);
+      expect(peeks.length).toBeGreaterThan(0);
+      expect(peeks.every((p) => p === !wake)).toBe(true);
+    }
   });
 
   test("a close it can't wait out ends it at once: the card shows the frames, no socket opens again", async () => {

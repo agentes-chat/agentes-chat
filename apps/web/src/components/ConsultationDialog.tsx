@@ -17,12 +17,12 @@ import {
 import { dayLabel, firstName, joinNames, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { buildTimeline } from "@agenteschat/client/lib/timeline";
-import { Button, cx, DayDivider, Dialog, DialogFooter, Icon, Segmented } from "@agenteschat/ui";
+import { Button, cx, DayDivider, Dialog, DialogFooter, EmptyState, Icon, Segmented } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { anchorsScroll } from "@/chat/anchor";
+import { anchorsScroll, markNewest } from "@/chat/anchor";
 import { MessageBody } from "@/chat/MessageBody";
 import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
 import { consultLineLabel } from "@/components/ConsultGroup";
@@ -109,6 +109,10 @@ export function ConsultationDialog({
     setWholeOf(consultationId);
     if (all.isError) void all.refetch();
   };
+  const scroller = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (scroller.current) markNewest(scroller.current);
+  });
   // What came before lands above: the exchange keeps its place.
   const exchangeTop = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -282,6 +286,7 @@ export function ConsultationDialog({
           />
         )}
         <section
+          ref={scroller}
           className="channel__messages consult-dialog__list"
           // Its rows are drawn whole where the browser can't hold the place (layout.css): it never marks them sized.
           data-manual-anchor={anchorsScroll() ? undefined : ""}
@@ -289,7 +294,11 @@ export function ConsultationDialog({
         >
           {query.isLoading && <LoadingConversation />}
           {query.isError && !query.data && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
-          {query.isSuccess && !query.data && <p className="thread-origin">{t("chat.consultPanel.missing")}</p>}
+          {query.isSuccess && !query.data && (
+            <EmptyState size="panel" title={t("chat.consultPanel.missing")}>
+              {t("chat.consultPanel.missingWhy")}
+            </EmptyState>
+          )}
           {Boolean(query.data?.others) && !whole && (
             <div className="consult-dialog__whole">
               <Button variant="quiet" size="sm" loading={all.isFetching} onClick={openWhole}>

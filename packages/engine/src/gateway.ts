@@ -67,7 +67,7 @@ import {
 import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
 import { caches } from "./cache";
-import { decryptCredential, loadListedModels, usableCredentialRow } from "./credentials";
+import { decryptCredential, loadListedModels, modelInfoFor, usableCredentialRow } from "./credentials";
 import { loadEndpointModels } from "./endpoints";
 import { BudgetExceededError, MissingCredentialError, NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
@@ -545,8 +545,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
    */
   async function infoFor(orgId: string, model: string, key: Key): Promise<ModelInfo> {
     if (isCustomModel(model)) {
-      await loadEndpointModels(db, orgId);
-      const own = customModelOf(orgId, model);
+      const own = await modelInfoFor(db, model, orgId);
       if (own) return own;
       throw new ValidationError(
         "This model was removed from its endpoint. Pick another model in the agent's settings.",
@@ -620,13 +619,15 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     const at = limitKey(key, model);
     // Also for a model its row knows: a refusal may have said the row is wrong for this key.
     await loadLimit(at, key, model);
-    if (!info.maxOutputTokens && !learnedLimits.has(at) && provider.outputLimit) {
+    if (!info.endpointListed && !info.maxOutputTokens && !learnedLimits.has(at) && provider.outputLimit) {
       const told = await provider
         .outputLimit(model, { apiKey: key.apiKey, ...(key.endpoint ? { endpoint: key.endpoint } : {}) })
         .catch(() => null);
       await learnLimit(at, key, model, told);
     }
-    return Math.min(maxTokens, info.maxOutputTokens ?? maxTokens, learnedLimits.get(at) ?? maxTokens);
+    const fallback =
+      info.endpointListed && info.contextWindow ? Math.max(1, Math.floor(info.contextWindow / 4)) : maxTokens;
+    return Math.min(maxTokens, info.maxOutputTokens ?? fallback, learnedLimits.get(at) ?? maxTokens);
   }
 
   /**
@@ -1578,12 +1579,18 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      * recorded like every call, with its kind and provider, billed to the server's own key (`platform`).
      */
     async recordExternalUsage(input: {
+      /** The row's own id, given by a caller that may report the same usage twice: the second is a no-op. */
+      id?: string;
       orgId: string;
       /** The agent and run the call was for (recorded, not billed to its budget). */
       agentId?: string | null;
       runId?: string;
-      /** `agent`: a tool's own service for an agent's run (web search), never billed to its budget. */
-      kind: "router" | "agent";
+      /**
+       * `agent`: a tool's own service for an agent's run (web search), never billed to its budget. `voice`: a call's
+       * hosted voice, billed to the workspace like its spoken answers and counted by the voice service's own cap,
+       * never by the platform AI's.
+       */
+      kind: "router" | "agent" | "voice";
       provider: string;
       model: string;
       /** What was asked for, when it isn't the model: a Jev call's judgment (`auto_model`), so spend per judgment shows. */
@@ -1595,6 +1602,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const [row] = await db
         .insert(usageRecords)
         .values({
+          ...(input.id ? { id: input.id } : {}),
           orgId: input.orgId,
           agentId: input.agentId ?? null,
           runId: input.runId,
@@ -1606,9 +1614,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           inputTokens: input.inputTokens,
           outputTokens: input.outputTokens,
           costNanoUsd: input.costNanoUsd,
-          billedTo: "platform",
+          billedTo: input.kind === "voice" ? "org" : "platform",
           createdAt: now(),
         })
+        .onConflictDoNothing({ target: usageRecords.id })
         .returning({ id: usageRecords.id });
       return row?.id ?? null;
     },

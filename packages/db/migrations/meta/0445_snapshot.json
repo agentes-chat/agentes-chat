@@ -1,5 +1,5 @@
 {
-  "id": "4c0a29a4-7d85-470f-b367-58f4b10f585e",
+  "id": "d56bd3f1-ed73-461f-bf88-5cffb9176dbe",
   "prevId": "a2d8c15d-3410-47cf-86d4-42dd54b7d3ab",
   "version": "7",
   "dialect": "postgresql",
@@ -13950,12 +13950,6 @@
         },
         "signed_in_at": {
           "name": "signed_in_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "missing_since": {
-          "name": "missing_since",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -29094,6 +29088,12 @@
         "client_vitals": {
           "name": "client_vitals",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "machine_hellos_busy": {
+          "name": "machine_hellos_busy",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         }
