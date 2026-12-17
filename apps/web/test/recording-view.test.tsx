@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -8,7 +9,7 @@ import type { CallMember } from "@agenteschat/client/lib/call-store";
 // @ts-expect-error @babel/core ships no types
 import { transformSync } from "@babel/core";
 import { act, cleanup, render } from "@testing-library/react";
-import reactCompiler from "babel-plugin-react-compiler";
+import { reactCompilerPreset } from "@vitejs/plugin-react";
 import { I18nextProvider } from "react-i18next";
 import { CallMediaContext, type ConnectCallMedia } from "@/calls/media";
 import { createI18n } from "@/i18n";
@@ -107,18 +108,26 @@ const members: CallMember[] = [
   })),
 ];
 
+/** A recorder file as the production build compiles it (vite.config.ts): TSX parsed as written, then the React Compiler. */
+function built(file: string): string {
+  const path = new URL(`../src/recorder/${file}`, import.meta.url).pathname;
+  return transformSync(readFileSync(path, "utf8"), {
+    filename: path,
+    babelrc: false,
+    configFile: false,
+    parserOpts: { plugins: ["typescript", "jsx"] },
+    presets: [reactCompilerPreset().preset],
+  })?.code;
+}
+
 describe("the recording view", () => {
-  test("as built, the page seeds the people and agents before it draws them", async () => {
+  test("as built, the page seeds the people and agents before it draws them", () => {
     // The compiler drops a hook's side effect whose value is unused: the seeding lives in the boot, outside React.
-    const path = new URL("../src/recorder/boot.tsx", import.meta.url).pathname;
-    const js = new Bun.Transpiler({ loader: "tsx" }).transformSync(await Bun.file(path).text());
-    const built: string = transformSync(js, {
-      filename: path.replace(/\.tsx$/, ".js"),
-      babelrc: false,
-      configFile: false,
-      plugins: [[reactCompiler, {}]],
-    })?.code;
-    expect(built).toMatch(/seedRecorderSession\(queryClient, api, s\);\s+view\.render\(/);
+    const view = built("RecordingView.tsx");
+    const root = view.slice(view.indexOf("export function RecordingViewRoot(")).split("\n}\n")[0];
+    expect(root).toContain("_c("); // compiled: its values sit in the compiler's memo cache
+    expect(root).not.toContain("seedRecorderSession");
+    expect(built("boot.tsx")).toMatch(/seedRecorderSession\(queryClient, api, s\);\s+view\.render\(/);
   });
 
   test("the call's real stage with no controls, the mark, every member, and no request outside the recorder's routes", async () => {
