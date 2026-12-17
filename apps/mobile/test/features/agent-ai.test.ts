@@ -1100,9 +1100,11 @@ describe("the agent's AI", () => {
     expect(flow).toMatch(
       /: noAnswer\s*\?\s*\(startFailed \?\? t\("agentPage\.work\.brain\.add\.startFailed", \{ computer \}\)\)/,
     );
-    // A sign-in the computer refused says why as the web does (`loginStartErrorText`, the client's tests pin it): Claude's login
-    // it can't run yet says to wait, never that it didn't answer.
-    expect(flow).toContain("setStartFailed(loginStartErrorText(t, error, computer));");
+    // A sign-in the computer refused says why as the web does (`loginStartFailure`, the client's tests pin it): a CLI that
+    // isn't installed says so, Claude's login it can't run yet says to wait, never that it didn't answer.
+    expect(flow).toContain(
+      "loginStartFailure(t, error, { brand: plan?.label ?? t(`aiAccounts.connect.${kind}`), computer })",
+    );
     expect((await translator("pt-BR"))("agentPage.work.brain.add.notReady", { computer: "Mac" })).toBe(
       "O Mac ainda está se preparando para o login do Claude para todos os agentes. Tente de novo em alguns minutos.",
     );

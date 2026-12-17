@@ -151,7 +151,7 @@
     },
     "apps/server": {
       "name": "@agenteschat/server",
-      "version": "0.1.29",
+      "version": "0.1.30",
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
         "@agenteschat/analytics": "workspace:*",

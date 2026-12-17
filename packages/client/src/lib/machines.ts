@@ -17,7 +17,7 @@ import type {
   MachineToolName,
 } from "../api/types";
 import { maintenanceShort } from "./computer-maintenance";
-import { errorCode, errorText, sendWaits } from "./errors";
+import { errorCode, errorText, loginStartErrorText, sendWaits } from "./errors";
 import { formatBytes } from "./files";
 import { clockAt, firstName } from "./format";
 
@@ -644,6 +644,15 @@ export function loginFailureLine(code: string | null | undefined) {
     key: worded ? (`agentPage.work.brain.add.why.${worded}` as const) : ("agentPage.work.brain.add.failed" as const),
     detail: worded === "cli_exit" || worded === "not_signed_in_after_login" || worded === "sandbox",
   };
+}
+
+/**
+ * Why a sign-in didn't start (`beginAccountLogin` threw), in the person's words: the CLI isn't on the computer and it
+ * couldn't fetch it (`machine.tool_missing`), else `loginStartErrorText`'s line. `brand`: the provider or the plan.
+ */
+export function loginStartFailure(t: TFunction, error: unknown, words: { brand: string; computer: string }): string {
+  if (errorCode(error) === "machine.tool_missing") return t("agentPage.work.brain.add.why.not_installed", words);
+  return loginStartErrorText(t, error, words.computer);
 }
 
 /** What starts a sign-in on the computer (`beginAccountLogin`'s options). */
