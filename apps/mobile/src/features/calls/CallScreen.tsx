@@ -72,6 +72,7 @@ import {
   setAgentCamera,
   setCamera,
   setCaptions,
+  setDeafened,
   setHand,
   setMic,
   setSpeaker,
@@ -493,6 +494,11 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
           label: handUp ? t("call.tile.lowerHand") : t("call.raiseHand"),
           leading: { kind: "icon", name: "hand" },
         },
+        {
+          key: "deafen",
+          label: session.deafened ? t("call.voice.undeafen") : t("call.voice.deafen"),
+          leading: { kind: "icon", name: session.deafened ? "sound" : "mute" },
+        },
         { key: "invite", label: t("mobile.phoneCall.inviteAgent"), leading: { kind: "icon", name: "plus" } },
         ...(hasAgent
           ? [
@@ -517,6 +523,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       ],
     });
     if (key === "hand") void setHand(!handUp);
+    if (key === "deafen") void setDeafened(!session.deafened);
     if (key === "record") record.toggle();
     if (key === "invite") void invite();
     if (key === "captions") setCaptions(!session.captions);
