@@ -1,5 +1,6 @@
 import type { Database, schema } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
+import type { RunAuthority } from "../authority";
 import type { CodeSessionContext } from "../code-sessions";
 import type { OutcomeKind } from "../context/outcomes";
 import type { JsonSchema } from "./json-schema";
@@ -327,8 +328,18 @@ export type CallCheck =
   | { ok: true; data?: Record<string, unknown> }
   | { ok: false; message: string; data?: Record<string, unknown> };
 
+/**
+ * What the Tool Gateway read of the run for this listing or call, handed to every source: a source that needs it
+ * reads it here instead of the database. `authority`: who is behind the run (`runAuthorityById`), the same promise the
+ * gateway awaits, so a source waits on nothing more.
+ */
+export interface ListedFor {
+  authority: Promise<RunAuthority | null>;
+}
+
 /** Supplies tools for a run. The gateway filters them by the agent's scopes. */
 export interface ToolSource {
   readonly name: string;
-  tools(ctx: ToolContext): Promise<ToolDefinition[]>;
+  /** `run`: unset only where the gateway reads no authority (an approved action's call). */
+  tools(ctx: ToolContext, run?: ListedFor): Promise<ToolDefinition[]>;
 }

@@ -49,6 +49,8 @@ export async function scriptContext(
   db: Executor,
   input: { orgId: string; runId: string; brief: RoutineBrief },
 ): Promise<string> {
+  // Only a firing its script could have done first (`runRoutineScript`): any other reads nothing.
+  if (!scriptableBrief(input.brief)) return "";
   const trail = await handedOver(db, input.orgId, input.runId);
   // A widget's script does its updates: the same words, said of an update.
   const [firing, routine] = input.brief.widget ? ["update", "widget"] : ["firing", "routine"];

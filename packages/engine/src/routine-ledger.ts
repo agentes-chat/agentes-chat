@@ -18,7 +18,7 @@ import { enqueue } from "./outbox";
 import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive";
 import { startGatheredRun } from "./routine-events";
 import { releaseHookCalls, WEBHOOK_EVENT } from "./routine-hooks";
-import { settleFiring } from "./routine-scripts/store";
+import { type ScriptLineOfRun, settleFiring } from "./routine-scripts/store";
 import { pauseRoutine, ROUTINE_FATIGUE_LIMIT, routineJobAlive } from "./routine-state";
 import { type AgentRun, canceledBy, runErrorDetail } from "./runs";
 
@@ -334,9 +334,17 @@ async function finishRoutineRow(deps: LedgerDeps, ref: RoutineRunRef, end: Routi
         isNull(routineRuns.finishedAt),
       ),
     )
-    .returning({ status: routineRuns.status, code: routineRuns.code, event: routineRuns.event });
+    .returning({
+      status: routineRuns.status,
+      code: routineRuns.code,
+      event: routineRuns.event,
+      // What a script did beside it (ADR 0317 §3), for its settling to read nothing again.
+      script: routineRuns.script,
+      agentRunId: routineRuns.agentRunId,
+    });
   if (!row) return null;
-  await afterRoutineRunEnded(deps, { ...ref, status: row.status, code: row.code, event: row.event });
+  const line = { script: row.script, agentRunId: row.agentRunId };
+  await afterRoutineRunEnded(deps, { ...ref, status: row.status, code: row.code, event: row.event, line });
   return row;
 }
 
@@ -363,7 +371,13 @@ export async function endRoutineRun(
  */
 export async function afterRoutineRunEnded(
   deps: LedgerDeps,
-  ended: RoutineRunRef & { status: string; code: string | null; event: Record<string, unknown> | null },
+  ended: RoutineRunRef & {
+    status: string;
+    code: string | null;
+    event: Record<string, unknown> | null;
+    /** Its script line as the statement that ended it returned it (`settleFiring`); without it, read again. */
+    line?: ScriptLineOfRun;
+  },
 ) {
   const { db } = deps;
   try {

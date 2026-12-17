@@ -58,12 +58,13 @@ export function scriptableRoutine(
 }
 
 /**
- * A firing a script may serve or be written in: nothing but its routine's schedule (or a person's click) behind it. A
- * widget's only on its schedule: its first build and a person's "Update now" are the agent's.
+ * A firing a script may serve or be written in: its people allowing scripts as it fired (`RoutineBrief.scripts`), and
+ * nothing but its routine's schedule (or a person's click) behind it. A widget's only on its schedule: its first build
+ * and a person's "Update now" are the agent's. Read from the brief alone: a firing with scripts off reads nothing.
  */
 export const scriptableBrief = (brief: RoutineBrief | null, triggers: readonly string[] = ["schedule"]) =>
   Boolean(
-    brief &&
+    brief?.scripts &&
       (brief.widget ? brief.trigger === "schedule" : triggers.includes(brief.trigger)) &&
       !brief.toDrive &&
       !brief.webhook &&

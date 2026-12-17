@@ -73,9 +73,11 @@ a script's silence hands the firing to the agent, whose final text is then the r
 Only a routine whose people turned habits on (§5: off by default) that fires on a schedule (no event, no webhook, no
 Drive document, no reminder; a widget's on the terms of §6) whose agent is still its agent may get one, and only from
 its own run: `propose_routine_script { code,
-summary }`, offered only in the firing it is asked in (below, listed from that firing's start) and in a firing its
-active script handed over or failed (to write a better one). Every other firing lists exactly the tools it did before
-scripts, so its agent works as it did. The agent writes it at the end of a good firing, when it has just done the work
+summary }`, offered only in the firing it is asked in (below) and in a firing its active script handed over or failed
+(to write a better one). The executor decides it once as the firing starts, after its script's turn, and keeps it on
+the run's steps (`scriptOffer`): every listing of that run's tools, a computer brain's calls included, lists it from
+there, from the first turn to the question's. Every other firing lists exactly the tools it did before scripts, so its
+agent works as it did. The agent writes it at the end of a good firing, when it has just done the work
 by hand. On a routine that fires at least five times a week, once a firing's work is done (its record kept, before the
 run ends), the run is asked in a turn of its own, in the same session, whether a script can do these firings: it
 writes one or says why not, and what it says is no part of the firing's record. Asked inside the firing's prompt
@@ -147,7 +149,11 @@ new, and a script that does a routine's work in the agent's place is a change pe
 routine, and can watch, before it is the default; a feature flag per workspace was weighed and left out, since the
 switch already lets habits come gradually. On, the next firing may ask, whatever the agent answered before. Off, its
 habit retires at once, tested or doing the firings (`off`), no script runs, the agent is never asked for one and its
-tool is never listed. A trial that passes as the switch goes off is not saved: `saveScript` locks the routine's row
+tool is never listed. Off costs nothing either: the switch travels in the firing's brief (`RoutineBrief.scripts`), read
+with the routine as it fires, and every check of the run (its script's turn, its tool's listing on every call, the
+question's lock, what a script handed over) reads it there first. The Tool Gateway hands its sources the authority it
+reads for each listing and call anyway, brief included (`ListedFor`), and the statement that ends a routine run returns
+its script line for the settling, so a firing with the switch off sends the database nothing for habits. A trial that passes as the switch goes off is not saved: `saveScript` locks the routine's row
 first, so the switch either comes before it or retires what it saved. The switch shows where a habit fits (a routine
 of a kind that takes one, firing five times a week or more by its schedule, paused too, a widget's only on a widget a
 script may redo) or while the routine has one. Who only reads a routine sees its habit, never the switch. A habit
@@ -192,5 +198,5 @@ server) or a write keep the agent, as do widgets whose update needs judgment eac
 alert, a read with the browser); a widget a script updates costs no tokens on its scheduled updates. Each server
 carries a 0.5 MB WebAssembly module more, loaded on first use. A routine whose people turned habits on and has none pays
 one short turn every 14 days for the question, in a warm session; with the switch off, as it starts, nothing changes
-for a routine until someone turns it on. A judge's question is asked only where a trial, a
+for a routine until someone turns it on, its runs' reads included (§5). A judge's question is asked only where a trial, a
 firing in shadow or a recheck posted a message that code can't match with the agent's, so a few times a script.

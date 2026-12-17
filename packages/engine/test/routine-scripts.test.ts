@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { countQueries, eq, schema } from "@agenteschat/db";
+import { issuedBy } from "@agenteschat/db/testing";
 import { type ModelRequest, ProviderError, systemText } from "@agenteschat/providers";
 import {
   addChannelMember,
+  createRoutineScriptToolSource,
   createWebToolSource,
   drainOutbox,
   firingMode,
@@ -15,12 +17,16 @@ import {
   queueRoutineRun,
   RETIRE_AFTER_FAILURES,
   type RoutineInput,
+  runAuthorityById,
   saveScript,
+  toolsForRun,
   undoRoutineScript,
   updateRoutine,
 } from "../src";
+import type { RunAuthority } from "../src/authority";
 import type { createFakeJudge } from "../src/judge";
 import { REFUSALS, scriptAnswerAllows, toolKind } from "../src/tools/run-policy";
+import type { ToolContext } from "../src/tools/types";
 import { addMember, type Fixture, setup } from "./fixtures";
 import {
   channelRoutine,
@@ -481,6 +487,85 @@ test("habits are off by default: its agent does every firing, unasked, until a p
   await s.fire();
   expect(await s.script()).toMatchObject({ status: "shadow" });
   expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeInstanceOf(Date);
+});
+
+/** What only habits send the database: their table, their marks on a run's steps, their settling's and turn's reads. */
+const HABIT_STATEMENTS = [
+  /"routine_scripts"/,
+  /\? 'routineScript'/,
+  /\? 'scriptOffer'/,
+  /\? 'scriptAsked'/,
+  /select "script", "agent_run_id" from "routine_runs"/,
+  /from "routines" inner join "routine_runs"/,
+];
+const habitStatements = (issued: string[]) => issued.filter((q) => HABIT_STATEMENTS.some((p) => p.test(q)));
+
+test("habits off: a firing and its tool calls send the database nothing of habits; on, the same firing does", async () => {
+  const s = await scripted({}, false);
+  // The agent reports through `hand_off`: a tool call through the gateway, besides the listing every run makes.
+  plan = { news: "O plano Pro custa R$ 100,00." };
+  const off = await issuedBy(() => s.fire());
+  expect(habitStatements(off)).toEqual([]);
+  expect(await messagesIn(f, f.general.id)).toHaveLength(1);
+
+  // On, the same firing reads what habits need: what proves the list above names them.
+  await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, s.routine.id));
+  const on = await issuedBy(() => s.fire());
+  for (const pattern of HABIT_STATEMENTS.slice(0, 4)) expect(on.some((q) => pattern.test(q))).toBe(true);
+  expect(on.some((q) => HABIT_STATEMENTS[5]?.test(q))).toBe(true);
+});
+
+test("its tool lists itself from its firing's offer: nothing read where habits are off, one read where on", async () => {
+  const s = await scripted({}, false);
+  const source = createRoutineScriptToolSource({ tools: () => f.tools, judge: f.context.judge });
+  const listed = async (runId: string, by: RunAuthority | null | "none") => {
+    const ctx: ToolContext = {
+      db: f.db,
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      runId,
+      channelId: f.general.id,
+      threadRootId: "",
+      triggerMessageId: "",
+      background: by !== null && by !== "none" && by.kind === "routine",
+    };
+    const run = by === "none" ? undefined : { authority: Promise.resolve(by) };
+    const { result, queries } = await countQueries(() => source.tools(ctx, run));
+    return { tools: result.map((t) => t.name), queries };
+  };
+  const authorityOf = async (runId: string) => runAuthorityById(f.db, f.org.id, runId);
+
+  const off = await s.fire();
+  const offRun = off.agentRunId ?? "";
+  expect(await listed(offRun, await authorityOf(offRun))).toEqual({ tools: [], queries: 0 });
+  // A person's run, and an approved action's call (no authority read): nothing either.
+  expect(await listed(offRun, { kind: "person", personId: f.owner.id })).toEqual({ tools: [], queries: 0 });
+  expect(await listed(offRun, "none")).toEqual({ tools: [], queries: 0 });
+
+  // On: the firing asked (its offer on its steps) lists it with one read; the next, not asked, reads the same once.
+  await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, s.routine.id));
+  const asked = await s.fire();
+  const askedRun = asked.agentRunId ?? "";
+  expect(await listed(askedRun, await authorityOf(askedRun))).toEqual({ tools: [PROPOSE_SCRIPT_TOOL], queries: 1 });
+  const next = await s.fire();
+  const nextRun = next.agentRunId ?? "";
+  expect(await listed(nextRun, await authorityOf(nextRun))).toEqual({ tools: [], queries: 1 });
+});
+
+test("a computer brain's calls see the same offer: its firing lists the habit's tool, an ordinary firing doesn't", async () => {
+  const s = await scripted({}, false);
+  const bridged = async (runId: string) =>
+    (await toolsForRun(f.jobDeps, { orgId: f.org.id, agentId: f.agent.id, runId, machineId: "m-1" })).map(
+      (t) => t.name,
+    );
+  const off = await s.fire();
+  expect(await bridged(off.agentRunId ?? "")).not.toContain(PROPOSE_SCRIPT_TOOL);
+  expect(await bridged(off.agentRunId ?? "")).toContain("hand_off");
+  await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, s.routine.id));
+  const asked = await s.fire();
+  expect(await bridged(asked.agentRunId ?? "")).toContain(PROPOSE_SCRIPT_TOOL);
+  const next = await s.fire();
+  expect(await bridged(next.agentRunId ?? "")).not.toContain(PROPOSE_SCRIPT_TOOL);
 });
 
 test("a habit fits a routine that fires five times a week or more, of a kind that takes one, paused or not", async () => {

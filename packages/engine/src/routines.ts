@@ -113,7 +113,7 @@ import {
 import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
-import { latestScript, retireScript } from "./routine-scripts/store";
+import { latestScript, NO_SCRIPT_LINE, retireScript, scriptableKind } from "./routine-scripts/store";
 import {
   habitFits,
   latestScripts,
@@ -2872,7 +2872,14 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
       });
     }
     await ran();
-    await afterRoutineRunEnded(deps, { ...ref, status: "reported", code: "reminder_sent", event: null });
+    // A reminder has no script beside it (ADR 0317): nothing to settle, nothing read for it.
+    await afterRoutineRunEnded(deps, {
+      ...ref,
+      status: "reported",
+      code: "reminder_sent",
+      event: null,
+      line: NO_SCRIPT_LINE,
+    });
     return;
   }
 
@@ -2954,6 +2961,8 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
+    // The habit's switch, read here with the routine (ADR 0317 §5): its run reads it from the brief alone.
+    ...(routine.scriptsAllowed && scriptableKind(routine) ? { scripts: true as const } : {}),
   };
   // The widget shows it is being redone (its last data stays on screen).
   if (widget) await widgetRunStarting(deps, routine.orgId, widget.widgetId);

@@ -134,6 +134,7 @@ import {
 import {
   type AheadOutcome,
   type AheadRequest,
+  type ListedFor,
   SCRIPT_RESULT_CHARS,
   type ToolContext,
   type ToolDefinition,
@@ -795,13 +796,18 @@ export function createToolGateway(deps: {
 }) {
   const now = deps.now ?? (() => new Date());
 
-  async function allTools(ctx: ToolContext) {
+  /**
+   * Every source's tools, by name. `authority`: who is behind the run, as this listing or call reads it anyway, handed
+   * to the sources (`ListedFor`) so none reads the run again.
+   */
+  async function allTools(ctx: ToolContext, authority?: Promise<RunAuthority | null>) {
     const byName = new Map<string, ToolDefinition>();
+    const run: ListedFor | undefined = authority ? { authority } : undefined;
     // Sources are independent reads: all run at once, and the merge below keeps their order.
     const timed = async (source: ToolSource) => {
       const started = Date.now();
       try {
-        return await source.tools(ctx);
+        return await source.tools(ctx, run);
       } finally {
         const ms = Date.now() - started;
         if (ms > SLOW_TOOL_SOURCE_MS) ctx.slowSource?.(source.name, ms);
@@ -846,7 +852,7 @@ export function createToolGateway(deps: {
   ): Promise<ToolDefinition[]> {
     const [keys, all, [level, rules], decides] = await Promise.all([
       grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId),
-      known ?? allTools(ctx),
+      known ?? allTools(ctx, Promise.resolve(authority)),
       levelAndWholeToolRules(ctx, Boolean(authority)),
       creatorDecides(ctx, authority),
     ]);
@@ -1019,7 +1025,7 @@ export function createToolGateway(deps: {
     if (authority?.kind !== "person") return no("Only a person's request can have an action approved ahead.");
     // An approval asked ahead stands until its time (ADR 0250): only for a request the person typed in our apps.
     if (authority.relayed) return no(relayedRefusal().content);
-    const tool = (await allTools(ctx)).get(request.tool.trim());
+    const tool = (await allTools(ctx, Promise.resolve(authority))).get(request.tool.trim());
     if (!tool)
       return no(`No tool named "${request.tool}": use its exact name (a big connector's find_tools gives it).`);
     const input = takeWhy(tool.inputSchema, request.input).input;
@@ -1595,10 +1601,12 @@ export function createToolGateway(deps: {
     async invoke(ctx: ToolContext, raw: ToolCall, expectedWidgetRead?: string): Promise<InvokeResult> {
       // The model's arguments land in jsonb and text columns (steps, approvals, the audit): a NUL would fail them.
       const requested = { ...raw, input: pgSafeJson(raw.input) };
-      // Who is behind the run decides what it may do: listing already hid refused tools, this is the call.
+      // Who is behind the run decides what it may do: listing already hid refused tools, this is the call. Read once,
+      // for the sources too.
+      const behind = authorityOf(ctx);
       const [all, authority, level, sealed] = await Promise.all([
-        allTools(ctx),
-        authorityOf(ctx),
+        allTools(ctx, behind),
+        behind,
         approvalsLevelOf(ctx.db, ctx.orgId, ctx.agentId),
         ctx.runId ? runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null,
       ]);
@@ -1853,8 +1861,14 @@ export function createToolGateway(deps: {
         );
       }
       // Its firing's work done, a routine's run asked about its script answers only that (ADR 0317 §1): every brain's
-      // calls come here, so nothing it does then acts outside its firing's record.
-      if (authority?.kind === "routine" && !scriptAnswerAllows(tool) && (await askedForScript(ctx))) {
+      // calls come here, so nothing it does then acts outside its firing's record. Only a firing its people allow
+      // scripts in (`RoutineBrief.scripts`) is ever asked: any other reads nothing for it.
+      if (
+        authority?.kind === "routine" &&
+        authority.brief?.scripts &&
+        !scriptAnswerAllows(tool) &&
+        (await askedForScript(ctx))
+      ) {
         return finish(
           { content: REFUSALS.scriptAnswer, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
           "refused",

@@ -393,7 +393,7 @@ import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingFor
 import { closeRoutineRun, type RoutineRunEnd, recordRoutineReportMessage, routineFailureEnd } from "./routine-ledger";
 import { scriptAsk } from "./routine-scripts/context";
 import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
-import { PROPOSE_SCRIPT_TOOL } from "./routine-scripts/tool";
+import { PROPOSE_SCRIPT_TOOL, scriptOffer } from "./routine-scripts/tool";
 import {
   ACTIVE_RUN_STATUSES,
   personAmong,
@@ -2348,6 +2348,12 @@ async function executeRunInner(
       },
     );
     if (fired.done) return finishBackground(fired.record);
+  }
+  // Whether this firing may write its routine's script (ADR 0317 §1), decided once now, after its script's turn: kept on
+  // its steps, where every listing of its tools reads it, a computer brain's too. With scripts off it reads nothing.
+  if (scheduled && agent && !agent.archivedAt && deps.tools) {
+    const offer = await scriptOffer(ctx, scheduled).catch(() => null);
+    if (offer) await addRunStep(db, run, "context", { scriptOffer: offer }).catch(() => {});
   }
   // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
   // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043).

@@ -338,6 +338,15 @@ export async function recordFiring(
   });
 }
 
+/** A routine run's script line and its agent run, as the statement that ended the routine run returned them. */
+export interface ScriptLineOfRun {
+  script: RoutineRunScript | null;
+  agentRunId: string | null;
+}
+
+/** The line of a routine run no script ran beside (a reminder's): nothing to settle. */
+export const NO_SCRIPT_LINE: ScriptLineOfRun = { script: null, agentRunId: null };
+
 /** What settling a shadow or recheck firing did to the script. */
 export interface Settled {
   verdict: "agreed" | "disagreed" | null;
@@ -358,20 +367,23 @@ export interface Settled {
  * update proves nothing. An escalation, a failure (its own count, `recordFiring`) and an agent that didn't finish
  * (failed, stopped, skipped) prove nothing either way. `PROMOTE_AFTER` agreements promote a shadow script; an
  * agreeing recheck confirms an active one. Each firing is settled once: its verdict is written on the routine run
- * first, and the script's data or message leave it then.
+ * first, and the script's data or message leave it then. `line`: the routine run's script and agent run as the
+ * statement that ended it returned them; without it they are read here.
  */
 export async function settleFiring(
   deps: { db: Database; judge?: Judge | null },
-  ended: { orgId: string; routineRunId: string; status: string },
+  ended: { orgId: string; routineRunId: string; status: string; line?: ScriptLineOfRun },
   now = new Date(),
 ): Promise<Settled> {
   const { db } = deps;
   const none: Settled = { verdict: null, promoted: null, retired: null };
-  // Most routine runs had no script beside them: one plain read, no transaction.
-  const [peek] = await db
-    .select({ script: routineRuns.script, agentRunId: routineRuns.agentRunId })
-    .from(routineRuns)
-    .where(and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId)));
+  // Most routine runs had no script beside them: nothing more is read for them, nor any transaction opened.
+  const [peek] = ended.line
+    ? [ended.line]
+    : await db
+        .select({ script: routineRuns.script, agentRunId: routineRuns.agentRunId })
+        .from(routineRuns)
+        .where(and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId)));
   if (!peek?.script || peek.script.verdict || peek.script.mode === "active") return none;
   const { message: held } = peek.script;
   const said: ReportVerdict =

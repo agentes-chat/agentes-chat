@@ -28,7 +28,7 @@ import { firingWidget, ownUpdate, type ScriptWidget, shownBefore, widgetData, wi
  * agent's own update of that firing: its data must be the same. Three tries a run.
  */
 
-const { routines, agentRuns, agentRunSteps } = schema;
+const { routines, agentRunSteps } = schema;
 
 export const PROPOSE_SCRIPT_TOOL = "propose_routine_script";
 export const TRIES_PER_RUN = 3;
@@ -74,11 +74,12 @@ interface ScriptRoutine {
 
 /**
  * The routine a run may write a script for: a scheduled routine's own firing (scheduled or run by hand; a widget's on
- * its schedule only).
+ * its schedule only), its people allowing scripts as it fired. `given`: the firing's brief, when the caller holds it.
  */
-async function routineOfScript(ctx: ToolContext): Promise<ScriptRoutine | null> {
+async function routineOfScript(ctx: ToolContext, given?: RoutineBrief): Promise<ScriptRoutine | null> {
   if (!ctx.background || !ctx.runId || ctx.confidential) return null;
-  const brief = await routineBriefOfRun(ctx.db, { orgId: ctx.orgId, triggerMessageId: ctx.triggerMessageId });
+  const brief =
+    given ?? (await routineBriefOfRun(ctx.db, { orgId: ctx.orgId, triggerMessageId: ctx.triggerMessageId }));
   if (!brief || !scriptableBrief(brief, ["schedule", "manual"])) return null;
   const [routine] = await ctx.db
     .select()
@@ -106,26 +107,51 @@ async function refusal(ctx: ToolContext, routine: ScriptRoutine): Promise<string
 }
 
 /**
- * Whether this run is offered the tool (ADR 0317 §3), so that a routine's ordinary firing lists exactly what it did
+ * Whether this firing is offered the tool (ADR 0317 §3), so that a routine's ordinary firing lists exactly what it did
  * before scripts: a firing its active script handed over or failed (to write a better one, as `scriptContext` tells it;
  * the script may have been retired by that very failure), or, on a routine with none, the firing its agent is asked in
- * (`askable` as it starts; the run that claimed the question keeps it while it answers). Never while a script proves
- * itself: the agent's firing is the measure. A widget a script may not redo is never offered one.
+ * (`askable` as it starts). Never while a script proves itself: the agent's firing is the measure. A widget a script
+ * may not redo is never offered one.
  */
 async function offeredIn(ctx: ToolContext, routine: ScriptRoutine): Promise<boolean> {
   if (routine.widget && !routine.widget.eligible) return false;
   if (routine.live && routine.live.status !== "active") return false;
   if ((await handedOver(ctx.db, ctx.orgId, ctx.runId)) !== null) return true;
   if (routine.live) return false;
-  if (await askable(ctx.db, routine.routine, new Date())) return true;
-  const asked = routine.routine.scriptAskedAt;
-  if (!asked) return false;
-  const [run] = await ctx.db
-    .select({ startedAt: agentRuns.startedAt })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, ctx.runId)));
-  // Routines run one firing at a time: a question claimed since this run started is this run's.
-  return Boolean(run?.startedAt && asked.getTime() >= run.startedAt.getTime());
+  return askable(ctx.db, routine.routine, new Date());
+}
+
+/** Which tool a firing is offered: a routine's, or a widget's (its own words). */
+export type ScriptOffer = "routine" | "widget";
+
+/**
+ * Whether this firing is offered the tool, and which (`offeredIn`, then `refusal`), decided by the executor once as the
+ * firing starts, after its script's turn (`runRoutineScript`), and kept on its steps (`scriptOffer`) for the whole run,
+ * the question's turn included: every listing and call after that reads the step, a computer brain's too. A firing its
+ * people allow no script in (`RoutineBrief.scripts`) reads nothing here.
+ */
+export async function scriptOffer(ctx: ToolContext, brief: RoutineBrief): Promise<ScriptOffer | null> {
+  const routine = await routineOfScript(ctx, brief);
+  if (!routine || !(await offeredIn(ctx, routine))) return null;
+  if ((await refusal(ctx, routine)) !== null) return null;
+  return routine.widget ? "widget" : "routine";
+}
+
+/** This firing's offer as its steps keep it (`scriptOffer`): null when it has none. */
+async function offerOf(ctx: ToolContext): Promise<ScriptOffer | null> {
+  const [step] = await ctx.db
+    .select({ offer: sql<string | null>`${agentRunSteps.data}->>'scriptOffer'` })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.orgId, ctx.orgId),
+        eq(agentRunSteps.runId, ctx.runId),
+        eq(agentRunSteps.kind, "context"),
+        sql`${agentRunSteps.data} ? 'scriptOffer'`,
+      ),
+    )
+    .limit(1);
+  return step?.offer === "routine" || step?.offer === "widget" ? step.offer : null;
 }
 
 /** Calls of this tool in this run so far, the current one included (the gateway records a call before it runs). */
@@ -393,11 +419,18 @@ export function createRoutineScriptToolSource(deps: {
   };
   return {
     name: PROPOSE_SCRIPT_TOOL,
-    tools: async (ctx) => {
-      const routine = await routineOfScript(ctx).catch(() => null);
-      if (!routine || !(await offeredIn(ctx, routine).catch(() => false))) return [];
-      if ((await refusal(ctx, routine).catch(() => "unknown")) !== null) return [];
-      return [routine.widget ? forWidget : tool];
+    /**
+     * Listed in the firing the executor offered it in (`scriptOffer`) and nowhere else. The brief comes with the
+     * gateway's own read of the run (`ListedFor`): a run that isn't a firing its people allow scripts in lists nothing
+     * and reads nothing, on every listing and call. Without that read (an approved action's call), never: nobody
+     * approves this tool.
+     */
+    tools: async (ctx, run) => {
+      if (!run || !ctx.background || !ctx.runId || ctx.confidential) return [];
+      const authority = await run.authority.catch(() => null);
+      if (authority?.kind !== "routine" || !scriptableBrief(authority.brief, ["schedule", "manual"])) return [];
+      const offer = await offerOf(ctx).catch(() => null);
+      return offer === "widget" ? [forWidget] : offer === "routine" ? [tool] : [];
     },
   };
 }
