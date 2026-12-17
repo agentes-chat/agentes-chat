@@ -438,6 +438,10 @@
   max-width: var(--msg-card-w);
   margin-top: var(--space-2);
 }
+/* In Bolhas, in someone else's message, it stops short of the clock in the row's margin, as the kit's cards. */
+:where(article[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body) > .call-recap {
+  max-width: min(var(--msg-card-w), 100% - var(--bubble-clear));
+}
 
 /* "Writing the recap" and "couldn't be written": one quiet line where the items will be. */
 .call-recap__state {

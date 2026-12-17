@@ -8857,11 +8857,15 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
 }
 /* Someone else's cards, event lines and a stack's lines stop short of the clock in the opposite margin, as the words'
    bubbles do: straight in the message, or one step down in a stack (the right hand's approvals). A tab under the words
-   keeps the words' width. */
+   keeps the words' width. The limit is the parent's width less the clock's room, so a part that already has its own
+   width (a voice note, a tool fold, link previews) is limited itself, never again inside. */
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own)
   > .ac-msg__body
-  > :is(.ac-msgcard, .ac-card, .ac-eventpill:not(.ac-msg__text + *)),
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > :not(.ac-msgcard) > :is(.ac-msgcard, p) {
+  > :is(.ac-msgcard, .ac-card, .ac-voice, .ac-tools--quiet, .ac-eventpill:not(.ac-msg__text + *)),
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own)
+  > .ac-msg__body
+  > :not(.ac-msgcard, .ac-card, .ac-voice, .ac-tools, .link-previews)
+  > :is(.ac-msgcard, p) {
   max-width: min(var(--msg-card-w), 100% - var(--bubble-clear));
 }
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text {

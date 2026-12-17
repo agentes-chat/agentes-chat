@@ -10,6 +10,10 @@
   max-width: var(--msg-card-w);
   box-sizing: border-box;
 }
+/* In Bolhas, straight in someone else's message, it stops short of the clock in the row's margin, as the kit's cards. */
+:where(article[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body) > :is(.ag-rc, .ag-rcg) {
+  max-width: min(var(--msg-card-w), 100% - var(--bubble-clear));
+}
 /* A card's gap from the words above it, as every card in a message has (the kit's `--msg-card-gap`). */
 .ac-msg.ac-msg .ac-msg__body > :is(.ac-msg__text, .ac-msg-media) ~ .ag-rcs {
   margin-top: var(--msg-card-gap);
