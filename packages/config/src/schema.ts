@@ -197,9 +197,10 @@ export const envVars = {
     section: "Server",
   },
   SHUTDOWN_RUN_DRAIN_MS: {
-    schema: z.coerce.number().int().min(0).max(60_000).optional(),
+    // At most 20 s: with the 5 s checkpoint grace after it the stop fits the desktop app's 25 s kill timeout, and with SHUTDOWN_DELAY_MS (5 s at most) too, docker-compose's 40 s stop grace.
+    schema: z.coerce.number().int().min(0).max(20_000).optional(),
     description:
-      "On SIGTERM, how long agents' runs in progress get to finish before they are checkpointed and handed back (they resume from there when the server is up again, here or on another instance). Unset: 20000, or 2000 when `INSTALL_MODE` is `desktop`, where nothing serves meanwhile and the person waits for the app to open again.",
+      "On SIGTERM, how long agents' runs in progress get to finish before they are checkpointed and handed back (they resume from there when the server is up again, here or on another instance). At most 20000. Unset: 20000, or 2000 when `INSTALL_MODE` is `desktop`, where nothing serves meanwhile and the person waits for the app to open again.",
     section: "Server",
   },
   LOAD_SHED_EVENT_LOOP_MS: {
