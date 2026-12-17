@@ -225,6 +225,7 @@ export const askersOf = (n: Pick<AppNotification, "count" | "latest">) => ({
 export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   if (n.kind === "computer_ready") return "computerSetup.notification.ready" as const;
   if (n.kind === "composio_limit") return "connectors.composio.limitNotice" as const;
+  if (n.kind === "platform_ai_refused") return "billing.platformAiRefused" as const;
   if (n.kind === "computer_disk_full") return "machines.shared.diskFullNotice" as const;
   if (n.kind === "computer_no_chrome") return "machines.chromeMissingNotice" as const;
   if (n.kind === "agents_no_internet")
@@ -282,6 +283,11 @@ export const TEAM_WATCH_CAUSES = [
   "budget_out",
   "budget_low",
   "computer",
+  // Where the team trips over itself (`team-friction.ts`).
+  "access_gap",
+  "always_candidate",
+  "routines_orphaned",
+  "plan_limit",
 ] as const;
 export type TeamWatchCause = (typeof TEAM_WATCH_CAUSES)[number];
 
@@ -296,6 +302,10 @@ const TEAM_WATCH_ACT = {
   budget_out: "budget",
   budget_low: "budget",
   computer: "computer",
+  access_gap: "access",
+  always_candidate: "approvals",
+  routines_orphaned: "routines",
+  plan_limit: "plan",
 } as const satisfies Record<TeamWatchCause, string>;
 
 /**
@@ -497,8 +507,22 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // budget it is, the computer.
   const found = teamWatchOf(n);
   if (found) {
-    if (found.cause === "sign_in" || found.cause === "sign_in_soon" || found.cause === "sign_in_hold")
+    if (
+      found.cause === "sign_in" ||
+      found.cause === "sign_in_soon" ||
+      found.cause === "sign_in_hold" ||
+      found.cause === "plan_limit"
+    )
       return { to: "/org/$orgId/settings/$section", params: { section: "usage" } };
+    // The team rubbing: one agent's opens its page (access, approvals); a dashboard's stopped routines, the routines;
+    // a wall several agents hit, the connections.
+    if (found.cause === "routines_orphaned") return { to: "/org/$orgId/routines" };
+    if (found.cause === "access_gap" || found.cause === "always_candidate") {
+      if (s.agentId) return { to: "/org/$orgId/agents/$agentId", params: { agentId: s.agentId } };
+      return found.cause === "access_gap"
+        ? { to: "/org/$orgId/settings/$section", params: { section: "connectors" } }
+        : { to: "/org/$orgId/approvals" };
+    }
     if (found.cause === "budget_out" || found.cause === "budget_low")
       return s.agentId
         ? { to: "/org/$orgId/agents/$agentId", params: { agentId: s.agentId } }
@@ -545,6 +569,8 @@ export function openTarget(n: AppNotification): OpenTarget | null {
         : null;
   // The month's Composio calls are counted in Uso.
   if (n.kind === "composio_limit") return { to: "/org/$orgId/settings/$section", params: { section: "usage" } };
+  // Small decisions refused past the platform AI (ADR 0079): Plano e cobrança, where it is raised.
+  if (n.kind === "platform_ai_refused") return { to: "/org/$orgId/settings/$section", params: { section: "billing" } };
   // A person's limit (ADR 0141): who decides opens that person's month in Uso › Pessoas; the person, Seu uso.
   if (n.kind === "usage_limit") {
     const theirs = n.latest.statusTo === "reached" || n.latest.statusTo === "request";

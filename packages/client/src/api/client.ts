@@ -114,7 +114,10 @@ import type {
   ApprovalRule,
   ApprovalsLevel,
   AppsList,
+  ArchiveChoices,
   ArchivedChannel,
+  ArchiveHandover,
+  ArchiveImpact,
   Artifact,
   ArtifactAccess,
   ArtifactContent,
@@ -970,6 +973,8 @@ export interface ApiClient {
     update(orgId: string, groupId: string, patch: AgentGroupPatch): Promise<AgentGroup[]>;
     /** Its agents go back to no group. */
     remove(orgId: string, groupId: string): Promise<AgentGroup[]>;
+    /** Its agents and channels move to the end of `into`'s, and it is deleted. */
+    merge(orgId: string, groupId: string, into: string): Promise<AgentGroup[]>;
     /** Into a group at `index` among its agents (the end without one), or out of any (`groupId` null). */
     move(orgId: string, agentId: string, input: { groupId: string | null; index?: number }): Promise<AgentGroup[]>;
   };
@@ -1046,7 +1051,10 @@ export interface ApiClient {
     closeSetup(orgId: string, agentId: string): Promise<Agent>;
     /** The mailboxes saving `audience` would take from it (others gave them), taking nothing: ask before widening. */
     mailLoss(orgId: string, agentId: string, audience: AgentAudience): Promise<ForeignMailbox[]>;
-    archive(orgId: string, agentId: string): Promise<void>;
+    /** With `choices` (the archive dialog), other agents take over what depends on it; without, an older server's way. */
+    archive(orgId: string, agentId: string, choices?: ArchiveChoices): Promise<ArchiveHandover | null>;
+    /** What depends on it, for the archive dialog (who manages it). */
+    archiveImpact(orgId: string, agentId: string): Promise<ArchiveImpact>;
     /** An archived agent back in the team (who manages agents); never a deleted one. */
     unarchive(orgId: string, agentId: string): Promise<void>;
     /** Deletes it for good (ADR 0082): owners and admins, archived or not. */

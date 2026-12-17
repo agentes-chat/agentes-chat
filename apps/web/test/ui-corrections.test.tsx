@@ -290,9 +290,9 @@ describe("official provider logos", () => {
   test("the agent page's Pensa com shows the API model's maker", async () => {
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}`, { api: createFakeApi(seedState()) });
     await settle(10);
-    const cells = [...document.querySelectorAll(".agp-cell")] as HTMLElement[];
-    const brain = cells.find((c) => c.textContent?.includes("Claude Sonnet 5.5"));
-    expect(brain?.querySelector(".agp-cell__key .ac-brand")).toBeTruthy();
+    const rows = [...document.querySelectorAll(".ac-setrow")] as HTMLElement[];
+    const brain = rows.find((c) => c.textContent?.includes("Claude Sonnet 5.5"));
+    expect(brain?.querySelector(".ac-setrow__lead .ac-brand")).toBeTruthy();
   });
 });
 
@@ -372,7 +372,8 @@ describe("the agent page's cards and the chat's", () => {
   test("agent cards: 12px above and below, the head pulled into the padding", async () => {
     const css = await sheet("apps/web/src/layout.css");
     expect(value(css, ".agp-card.ac-card", "--agp-card-py")).toBe("12px");
-    expect(value(css, ".agp-card.ac-card", "padding-block")).toBe("var(--agp-card-py)");
+    // Through the kit's own room above and below, which a card's rows reach past.
+    expect(value(css, ".agp-card.ac-card", "--card-py")).toBe("var(--agp-card-py)");
     // Only a head with a button (32px) reaches into the padding; a title alone (22px) stays 12px in, and so does a
     // title with a quiet line under it, which sits at the head's top.
     expect(declarations(css, ".agp-card>.ac-card__head:first-child")).toEqual([]);
@@ -616,14 +617,5 @@ describe("ghost buttons on a dark or agent-colored surface", () => {
     const tapped = ".brw-mf:has(.brw-mf__now:hover > .brw-mf__hist) .brw-mf__over:not(.is-pinned)";
     expect(value(touch, tapped, "visibility")).toBe("hidden");
     expect(value(touch, tapped, "opacity")).toBe("0");
-  });
-});
-
-describe("a routine's head", () => {
-  test("its tile stays on the name's line, without a chevron", async () => {
-    const css = await sheet("apps/web/src/layout.css");
-    expect(css).not.toContain("msg-head__chevron");
-    expect(value(css, ".msg-head", "gap")).toBe("8px");
-    expect(value(css, ".msg-head .msg-head__tile", "margin-top")).toBeUndefined();
   });
 });

@@ -21,6 +21,7 @@ import type {
   ApprovalCovers,
   ApprovalRule,
   ArchivedChannel,
+  ArchiveImpact,
   AuditRow,
   AuthConfig,
   Availability,
@@ -661,6 +662,8 @@ export interface FakeState {
   former?: FormerAgent[];
   /** Agents archived here, as they were: `agents.unarchive` puts them back in the team. */
   archivedAgents?: Agent[];
+  /** What depends on an agent, for its archive dialog: every agent the same; none set, nothing depends on it. */
+  archiveImpact?: ArchiveImpact | null;
   /** The archived channels the viewer may bring back (`chat.archived`). */
   archivedChannels?: ArchivedChannel[];
   channels: Channel[];
@@ -775,6 +778,7 @@ export interface FakeState {
     channelId: string;
     with: { type: "person" | "agent"; id: string; name: string; handle: string | null };
     unread?: number;
+    lastReadAt?: string | null;
     everRead?: boolean;
     openedAt?: string;
   }[];
@@ -1808,6 +1812,15 @@ function presenceOf(state: FakeState, userId: string): Pick<Person, "online" | "
 export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   const log = (method: string, ...args: unknown[]): void => {
     state.calls.push({ method, args });
+  };
+  /**
+   * A waiting request as the server reads it now (`alwaysOffOf`): one that offers "Aprovar sempre" is off with `level`
+   * while its agent always asks, whatever it was when it asked; a reason of the reader's own comes first.
+   */
+  const offNow = <A extends Approval>(a: A): A => {
+    if (a.status !== "pending" || !a.approveAlways || (a.approveAlwaysOff && a.approveAlwaysOff !== "level")) return a;
+    const always = state.agents.find((x) => x.id === a.agentId)?.approvalsLevel === "always";
+    return { ...a, approveAlwaysOff: always ? "level" : null };
   };
   const requireMe = () => {
     if (!state.me) throw new ApiError(401, "unauthorized", "Sign in to continue");
@@ -3269,6 +3282,15 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         for (const c of state.channels) if (c.groupId === groupId) c.groupId = null;
         return structuredClone(state.agentGroups);
       },
+      merge: async (orgId, groupId, into) => {
+        state.calls.push({ method: "agentGroups.merge", args: [orgId, groupId, into] });
+        const from = (state.agentGroups ?? []).find((g) => g.id === groupId);
+        state.agentGroups = (state.agentGroups ?? [])
+          .filter((g) => g.id !== groupId)
+          .map((g) => (g.id === into ? { ...g, agentIds: [...g.agentIds, ...(from?.agentIds ?? [])] } : g));
+        for (const c of state.channels) if (c.groupId === groupId) c.groupId = into;
+        return structuredClone(state.agentGroups);
+      },
       move: async (orgId, agentId, input) => {
         state.calls.push({ method: "agentGroups.move", args: [orgId, agentId, input] });
         state.agentGroups = moveInGroups(state.agentGroups ?? [], agentId, input.groupId, input.index);
@@ -3683,16 +3705,33 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return state.mailLoss?.[agentId] ?? [];
       },
       // Out of the team, kept to come back: Desfazer puts it back where it was.
-      archive: async (orgId, agentId) => {
-        log("agents.archive", orgId, agentId);
+      archiveImpact: async (orgId, agentId) => {
+        log("agents.archiveImpact", orgId, agentId);
+        if (state.archiveImpact === null) throw new Error("no archive impact");
+        return (
+          state.archiveImpact ?? {
+            routines: { count: 0, names: [] },
+            widgets: { count: 0, boards: [] },
+            tasks: { count: 0, items: [] },
+            channels: { count: 0, leads: [], answers: [] },
+            approvals: { count: 0 },
+            surfaces: [],
+            successors: state.agents.filter((a) => a.id !== agentId).map((a) => a.id),
+            suggested: null,
+          }
+        );
+      },
+      archive: async (orgId, agentId, choices) => {
+        log("agents.archive", orgId, agentId, ...(choices ? [choices] : []));
         const was = state.agents.find((a) => a.id === agentId);
-        if (!was) return;
+        if (!was) return null;
         state.archivedAgents = [...(state.archivedAgents ?? []).filter((a) => a.id !== agentId), was];
         state.agents = state.agents.filter((a) => a.id !== agentId);
         state.former = [
           ...(state.former ?? []).filter((a) => a.id !== agentId),
           { id: was.id, name: was.name, role: was.role, appearance: was.appearance ?? null, deleted: false },
         ];
+        return choices ? { routines: 0, routinesKept: 0, tasks: 0, channels: 0 } : null;
       },
       unarchive: async (orgId, agentId) => {
         log("agents.unarchive", orgId, agentId);
@@ -4422,11 +4461,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
     },
     chat: {
-      // Each with its first agents and how many it has, as the server lists them (a group conversation's face).
+      // The first four ids of each kind, excluding the reader, and the complete counts.
       channels: async () =>
         state.channels.map((c) => {
-          const agents = (state.channelMembers[c.id] ?? []).filter((m) => m.type === "agent").map((m) => m.id);
-          return { ...c, agentIds: agents.slice(0, 4), agentCount: agents.length };
+          const members = state.channelMembers[c.id] ?? [];
+          const agents = members.filter((m) => m.type === "agent").map((m) => m.id);
+          const people = members.filter((m) => m.type === "person" && m.id !== state.me?.user.id).map((m) => m.id);
+          return {
+            ...c,
+            agentIds: agents.slice(0, 4),
+            agentCount: agents.length,
+            personIds: people.slice(0, 4),
+            personCount: people.length,
+          };
         }),
       createChannel: async (orgId, input) => {
         log("chat.createChannel", orgId, input);
@@ -4754,26 +4801,29 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     approvals: {
       list: async (_orgId, filter = {}) => {
         log("approvals.list", filter);
-        const all = structuredClone(state.approvals).filter(
-          (a) =>
-            (!filter.agentId || a.agentId === filter.agentId) &&
-            (!filter.messageId || a.messageId === filter.messageId) &&
-            (!filter.status || (filter.status === "pending") === (a.status === "pending")),
-        );
+        const all = structuredClone(state.approvals)
+          .map(offNow)
+          .filter(
+            (a) =>
+              (!filter.agentId || a.agentId === filter.agentId) &&
+              (!filter.messageId || a.messageId === filter.messageId) &&
+              (!filter.status || (filter.status === "pending") === (a.status === "pending")),
+          );
         if (filter.messageId || state.approvalsWindow === undefined) return all;
         return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, state.approvalsWindow);
       },
       get: async (_orgId, id) => {
         const a = state.approvals.find((x) => x.id === id);
         if (!a) throw new ApiError(404, "not_found", "Approval not found");
-        return structuredClone(a);
+        return offNow(structuredClone(a));
       },
       approve: async (orgId, approvalId, reason, always, via) => {
         if (via) log("via", via);
         if (!always) return decide(orgId, approvalId, "approved", reason);
         const a = state.approvals.find((x) => x.id === approvalId);
         const kind = a?.approveAlways;
-        if (!a || !kind)
+        // The server refuses it where it says why it's off for this person too (ADR 0273, addendum of 2026-12-16).
+        if (!a || !kind || offNow(a).approveAlwaysOff)
           throw new ApiError(409, "approval.always_unavailable", "This request can't be approved for good");
         const decided = await decide(orgId, approvalId, "approved", reason, true);
         const mine = state.approvalRules?.[a.agentId] ?? [];
