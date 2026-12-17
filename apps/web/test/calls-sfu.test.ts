@@ -383,6 +383,24 @@ describe("camera backgrounds on the forwarding unit's media (web)", () => {
     expect(cutouts[0]?.stopped).toBe(true);
   });
 
+  test("a camera turned off while its cut-out still loads never goes out", async () => {
+    localStorage.setItem(CALL_BACKGROUND_KEY, "blur-strong");
+    let draw = () => {};
+    cutoutReady = new Promise((resolve) => {
+      draw = resolve;
+    });
+    const { server, media } = await join([]);
+    const on = media.setCamera(true);
+    await settle();
+    await media.setCamera(false);
+    draw();
+    await on;
+    expect(server.requests.filter((r) => r.op === "publish")).toHaveLength(0);
+    expect(made.find((t) => t.id === "my-camera")?.stopped).toBe(true);
+    expect(cutouts[0]?.stopped).toBe(true);
+    media.disconnect();
+  });
+
   test("a cut-out that can't start turns the camera on plain and says so", async () => {
     localStorage.setItem(CALL_BACKGROUND_KEY, "sky");
     cutoutFails = true;

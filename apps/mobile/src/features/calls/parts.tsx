@@ -210,7 +210,7 @@ export function CallTile({
         <Text variant="label" numberOfLines={2}>
           {silenced ? <InlineIcon name="mute" variant="label" color={colors.muted} /> : null}
           {micOff ? <InlineIcon name="micOff" variant="label" color={colors.muted} /> : null}
-          {cameraOn ? <InlineIcon name="camera" variant="label" color={colors.muted} /> : null}
+          {cameraOn ? <InlineIcon name="video" variant="label" color={colors.muted} /> : null}
           {name}
         </Text>
         {chip ? (

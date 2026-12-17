@@ -217,6 +217,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   local.mic = await getMic().catch(() => undefined);
 
   let background = savedBackground();
+  /** My last camera choice: a camera still starting (its cut-out loading) that I turned off meanwhile never goes out. */
+  let cameraWanted = false;
   /** The background's cut-out on my live camera; it goes with the camera's track and comes back with the next one. */
   let cutout: Cutout | null = null;
   /** What my camera sends and my own tile shows. */
@@ -309,6 +311,11 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
             return null;
           })
         : null;
+    if (name === "camera" && (!cameraWanted || local.camera)) {
+      track.stop();
+      void cut?.stop().catch(() => {});
+      return;
+    }
     try {
       await s.publish(name, cut?.track ?? track, layers);
     } catch (error) {
@@ -351,6 +358,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       sendState({ mic: next });
     },
     async setCamera(next) {
+      cameraWanted = next;
       if (next === Boolean(local.camera)) return;
       // Off unpublishes, so the camera's light goes off too.
       if (next)
