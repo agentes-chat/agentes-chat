@@ -9119,6 +9119,11 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
 .ac-msg--own .ac-msg__bubble-time {
   inset-inline: var(--msg-inline) auto;
 }
+/* A row with nothing in it yet (a card still loading) has no line to time: its clock would hang past the row, and the
+   last row in the list would scroll the list by what hangs. */
+.ac-msg:not(:has(> .ac-msg__body > :not(.ac-visually-hidden, .ac-msg__bubble-end))) > .ac-msg__bubble-time {
+  display: none;
+}
 .ac-msg__bubble-time .ac-msg__time {
   font-size: var(--text-xs);
   color: var(--muted);
