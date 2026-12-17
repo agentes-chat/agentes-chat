@@ -13,6 +13,7 @@ import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
 import { callOffices, type OfficeView, officeWalks, type Walk } from "@agenteschat/ui/camera/office";
 import type { RippleMode } from "@agenteschat/ui/sky/ripples";
+import type { Gaze } from "@/agent/AgentAvatar";
 import { videoClock } from "../files/logic";
 import type {
   AgentRoomState,
@@ -335,6 +336,11 @@ export function previewLang(locale: string): "en" | "pt" | "es" {
 export function gazeOf(to: string | null, viewer: string, self: string): "you" | "aside" | undefined {
   if (!to || to === self) return undefined;
   return to === viewer ? "you" : "aside";
+}
+
+/** Where a face looks: at its raised hand, up and to its right as on the web, while it waits to speak. */
+export function faceGaze(handUp: boolean, speaking: boolean, gaze: Gaze | undefined): Gaze | undefined {
+  return handUp && !speaking ? "hand" : gaze;
 }
 
 /** A face event read from a data packet's bytes as text; null for anything else. */

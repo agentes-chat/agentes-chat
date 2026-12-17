@@ -1,23 +1,17 @@
 import type { AgentColorName, Expression } from "@agenteschat/ui/agent/engine";
-import {
-  drawOfficeLive,
-  type Office,
-  type OfficeView,
-  officeMoment,
-  officeScene,
-  presence,
-  wakeOnOffice,
-} from "@agenteschat/ui/camera/office";
-import { H, type Scene, sceneDrawing, W } from "@agenteschat/ui/camera/scenes";
+import { type OfficeView, officeMoment, officeScene, presence, wakeOnOffice } from "@agenteschat/ui/camera/office";
+import { H, sceneDrawing, W } from "@agenteschat/ui/camera/scenes";
 import { Canvas, createPicture, Picture, type SkPicture } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { Gaze } from "@/agent/AgentAvatar";
-import { type CompiledOp, compile, RecordingContext } from "@/agent/recorder";
+import type { CompiledOp } from "@/agent/recorder";
 import { replay } from "@/agent/skia-ctx";
 import { useReducedMotion } from "@/ui";
 import { AgentFace } from "../shared/Face";
+import { cameraLayers } from "./camera-layers";
 import { HandFace } from "./hand";
+import { faceGaze } from "./logic";
 
 /**
  * An agent's camera on the phone: its room as two still pictures (what is behind it, and the desk in front) with its
@@ -27,42 +21,6 @@ import { HandFace } from "./hand";
 
 /** Grid rows of the agent's body (46 of the room's 90), as the web's camera. */
 const BODY = 46;
-
-type Layers = { back: CompiledOp[]; front: CompiledOp[] };
-const recorded = new Map<string, Layers>();
-
-/** A room's still layers as drawing commands; `between` draws on the far layer before the middle one. */
-function record(scene: Scene, between?: (g: CanvasRenderingContext2D) => void): Layers {
-  const back = new RecordingContext();
-  const g = back as unknown as CanvasRenderingContext2D;
-  scene.far(g);
-  between?.(g);
-  scene.mid(g);
-  const front = new RecordingContext();
-  scene.front(front as unknown as CanvasRenderingContext2D);
-  return { back: compile(back.commands), front: compile(front.commands) };
-}
-
-/** A room's still layers, recorded once per room. */
-function layersOf(id: string): Layers {
-  let l = recorded.get(id);
-  if (!l) {
-    l = record(sceneDrawing(id));
-    recorded.set(id, l);
-  }
-  return l;
-}
-
-/** Desk `who`'s camera of office `o` with everyone seated, recorded once per office and desk: no walk, no motion. */
-function seatedLayers(scene: Scene, o: Office, who: string): Layers {
-  const id = `${scene.id}|${who}|${o.desks.map((d) => `${d.who}:${d.color}`).join(",")}`;
-  let l = recorded.get(id);
-  if (!l) {
-    l = record(scene, (g) => drawOfficeLive(g, o, who, null, 0, 0, new Set()));
-    recorded.set(id, l);
-  }
-  return l;
-}
 
 /** How often a shared office is drawn again while someone walks across it: a light 8 frames a second. */
 const WALK_FRAME_MS = 125;
@@ -151,13 +109,10 @@ export function AgentCamera({
     if (width <= 0 || height <= 0) return null;
     const { k, ox, oy } = cameraFit(width, height);
     const moment = office ? officeMoment(office.office, office.walks, Date.now(), still) : null;
-    // The office is recorded again only while a walk is on; seated, it is one picture.
-    const l =
-      office && who && officeScn && moment
-        ? moment.walk
-          ? record(officeScn, (g) => drawOfficeLive(g, office.office, who, moment.walk, moment.now, 0, office.speaking))
-          : seatedLayers(officeScn, office.office, who)
-        : layersOf(drawing.id);
+    const l = cameraLayers(
+      drawing,
+      office && who && moment ? { view: office, who, walk: moment.walk, now: moment.now } : undefined,
+    );
     const there: { rise: number; look?: number } =
       office && who && moment ? presence(office.office, who, moment.walk, moment.now) : { rise: 0 };
     return {
@@ -179,7 +134,7 @@ export function AgentCamera({
   const pictures = drawn;
   const there = drawn.there;
   const gone = there.rise >= 1;
-  const look: Gaze | undefined = there.look !== undefined ? "aside" : handUp ? "hand" : gaze;
+  const look: Gaze | undefined = there.look !== undefined ? "aside" : faceGaze(handUp, false, gaze);
   return (
     <View style={[StyleSheet.absoluteFill, styles.room]} pointerEvents="none">
       <Canvas style={StyleSheet.absoluteFill}>

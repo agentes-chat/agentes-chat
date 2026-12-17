@@ -13,7 +13,7 @@ import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { AgentCamera, reactionFace } from "./AgentCamera";
 import { HandChip, HandFace } from "./hand";
-import { gazeOf, rippleModeOf, type Tile } from "./logic";
+import { faceGaze, gazeOf, rippleModeOf, type Tile } from "./logic";
 import { type FaceState, videoOf, watchVideo } from "./session";
 
 /** A round call control: 56 across, its words under it; on while `on` (it keeps its plate), red for leaving. */
@@ -187,7 +187,7 @@ export function CallTile({
               size={size}
               mode={tile.atWork ? "think" : "idle"}
               aura={tile.atWork}
-              gaze={tile.hand !== null && !tile.speaking ? "hand" : gaze}
+              gaze={faceGaze(tile.hand !== null, tile.speaking, gaze)}
               expression={expression}
             />
           </HandFace>

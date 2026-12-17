@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { MARK_SCENARIOS } from "@agenteschat/client/calls/testing";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
+import { type OfficeView, officeFor, officeScene } from "@agenteschat/ui/camera/office";
+import { cameraLayers } from "../../src/features/calls/camera-layers";
 import {
   activityDue,
   answerHref,
@@ -19,6 +19,7 @@ import {
   captionsAfter,
   endTellsServer,
   faceEventOf,
+  faceGaze,
   gazeOf,
   IDLE_LEAVE_MS,
   IDLE_PROMPT_MS,
@@ -714,14 +715,20 @@ test("agents of one office group on office rooms share an office on the phone to
   expect(views.get("a:ada")?.clock0).toBe(1_000_000);
 });
 
-test("the phone's camera wakes for a walk's timed changes, records the office only while one is on, and looks at its hand", () => {
-  const src = (f: string) => readFileSync(join(import.meta.dir, "../../src", f), "utf8");
-  const camera = src("features/calls/AgentCamera.tsx");
-  expect(camera).toContain("wakeOnOffice(office, () => setFrame((n) => n + 1))");
-  expect(camera).toMatch(/moment\.walk\s*\?\s*record\(officeScn/);
-  expect(camera).toContain(": seatedLayers(officeScn, office.office, who)");
-  expect(camera).toContain('handUp ? "hand" : gaze');
-  expect(src("features/calls/parts.tsx")).toContain('tile.hand !== null && !tile.speaking ? "hand" : gaze');
-  // Up and to its right, as the web's camera-off tile (HAND_GAZE).
-  expect(src("agent/AgentAvatar.tsx")).toContain("hand: { look: [0.1, -0.1], turn: [0.35, -0.35] }");
+test("a face with its hand up looks at the hand until it speaks", () => {
+  expect(faceGaze(true, false, "you")).toBe("hand");
+  expect(faceGaze(true, true, "you")).toBe("you");
+  expect(faceGaze(false, false, "aside")).toBe("aside");
+});
+
+test("an office camera is recorded once while everyone sits, and again for each moment of a walk", () => {
+  const office = officeFor(["a:ada", "a:bruno"].map((who) => ({ who, color: "sky" as const })));
+  const view: OfficeView = { office, desk: 0, walks: [], clock0: 0, speaking: new Set() };
+  const scene = officeScene(view.office, view.desk);
+  const seated = cameraLayers(scene, { view, who: office.desks[0]?.who as string, walk: null, now: 1 });
+  expect(cameraLayers(scene, { view, who: office.desks[0]?.who as string, walk: null, now: 2 })).toBe(seated);
+  const walk = { from: "a:ada", to: "a:bruno", at: 0, back: null };
+  const moving = cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 });
+  expect(cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 })).not.toBe(moving);
+  expect(moving.back.length).toBeGreaterThan(0);
 });
