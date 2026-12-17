@@ -204,7 +204,7 @@ describe("conversations load fast", () => {
 
   test("wheeling up where the list can't scroll further, the rows above come and then the page before, with no scroll", async () => {
     const state = seedState();
-    state.messages = [...history(130), ...state.messages];
+    state.messages = [...history(230), ...state.messages];
     const api = createFakeApi(state);
     const pages: { before?: string }[] = [];
     const real = api.chat.messages;
@@ -222,8 +222,19 @@ describe("conversations load fast", () => {
         await act(async () => fireEvent.wheel(list, { deltaY: -60 }));
         await settle(2);
       }
-      expect(list.querySelector('[data-message-id="h-30"]')).not.toBeNull();
-      expect(pages.at(-1)?.before).toBe(history(130)[30]?.createdAt);
+      expect(list.querySelector('[data-message-id="h-130"]')).not.toBeNull();
+      expect(pages.at(-1)?.before).toBe(history(230)[130]?.createdAt);
+      await settle(6);
+      // A wheel and the scroll it brings, in one frame: one page asked for, not one each.
+      await act(async () => {
+        fireEvent.wheel(list, { deltaY: -60 });
+        fireEvent.scroll(list, { target: { scrollTop: 0 } });
+      });
+      await settle(6);
+      expect(pages.filter((p) => p.before).map((p) => p.before)).toEqual([
+        history(230)[130]?.createdAt,
+        history(230)[80]?.createdAt,
+      ]);
     } finally {
       ownLayout();
     }
