@@ -185,7 +185,7 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
                 </MenuItem>
               )}
               {/* Not starting: why is in the details and the logs. */}
-              {local.phase === "failing" && (
+              {(local.phase === "failing" || local.phase === "foreign") && (
                 <MenuItem icon="drive" onSelect={() => void host.revealFolder(logsFolder(local.dir)).catch(() => {})}>
                   {t("desktop.server.showLogs")}
                 </MenuItem>
