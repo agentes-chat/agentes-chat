@@ -47,7 +47,7 @@ import {
 } from "@agenteschat/client/lib/errors";
 import { feedbackOfferOf } from "@agenteschat/client/lib/feedback-offer";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { handedTasksOf, issueWorkOf } from "@agenteschat/client/lib/issues";
+import { chippedTasksOf, issueWorkOf } from "@agenteschat/client/lib/issues";
 import { workContinuable, workIsOver } from "@agenteschat/client/lib/long-work";
 import { brainUnavailableOf, messageToolOff } from "@agenteschat/client/lib/machine-outages";
 import { isMediaAfterReply, messageMediaOf } from "@agenteschat/client/lib/media";
@@ -111,7 +111,7 @@ import { AppMark } from "@/ui/AppMark";
 import { Shake } from "@/ui/auth/Shake";
 import { router } from "@/ui/navigation";
 import { RADIUS } from "@/ui/radius";
-import { SPACE } from "@/ui/rhythm";
+import { BUBBLE_X, SPACE } from "@/ui/rhythm";
 import { InstructionProposals } from "../agents/InstructionProposalCard";
 import { ProposalCard } from "../agents/ProposalCard";
 import { CostlyProposalCard } from "../ai/CostlyProposalCard";
@@ -164,6 +164,7 @@ import {
   artifactsOf,
   BUBBLE_FACE_SIZE,
   BUBBLES_EDGE,
+  bareLineInset,
   bubbleAt,
   bubbleFaceAt,
   bubbleInk,
@@ -172,6 +173,7 @@ import {
   chatTimeOf,
   consultationsOf,
   DOUBLE_TAP_MS,
+  HEADING_FACE,
   hangsUnder,
   incomingFill,
   MSG_AVATAR,
@@ -293,6 +295,8 @@ interface RowProps {
   /** The works its run handed over whose cards it draws, and its run's questions drawn elsewhere (`placeConsults`). */
   works?: readonly WorkView[] | undefined;
   elsewhere?: string | undefined;
+  /** Its tasks a hand-off card here follows, space-joined: they draw no chip (`chippedTasksOf`). */
+  linedTasks?: string | undefined;
   /** The exchanges right above that its first hand-off card stands for. */
   before?: readonly ConsultPairItem[] | undefined;
 }
@@ -316,6 +320,7 @@ function RowBody({
   aboveThread = false,
   works,
   elsewhere,
+  linedTasks,
   before,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
@@ -444,6 +449,8 @@ function RowBody({
   // Each question is one card here: not in this one when its work's card or the answer far below has it.
   const left = elsewhere?.split(" ");
   const paired = left ? consults.filter((c) => !left.includes(c.id)) : consults;
+  // A task it handed on whose work has its card here: that card is the task, not a chip too.
+  const tasks = isAgent ? chippedTasksOf(meta, new Set(linedTasks?.split(" "))) : [];
   // The agents it asked first: the talk line before the reply (its face and name again under it).
   const pairRow = isAgent && m.author.id && paired.length > 0;
   const grouped = groupedIn && !pairRow;
@@ -1161,14 +1168,13 @@ function RowBody({
   const speaker =
     bubbled && nameLine ? (
       <View style={[lookRows.bubbleHead, faceLane && lookRows.bubbleLabel]}>
-        {placement === "heading" ? face(21) : null}
+        {placement === "heading" ? face(HEADING_FACE) : null}
         <View style={lookRows.bubbleAuthor}>{who(true)}</View>
       </View>
     ) : null;
   // A stopped reply with no words: its line is the first thing under the name (or a bubble's byline), where the words
   // would start.
-  const stopUnderName =
-    nameLine &&
+  const stopFirst =
     !compact &&
     !inBubble &&
     !words &&
@@ -1182,6 +1188,9 @@ function RowBody({
     !(voiceOf(meta) && !voiced) &&
     !(isAgent && (meta?.speedFallback === true || standIn)) &&
     !spilled;
+  const stopUnderName = nameLine && stopFirst;
+  // In Bolhas that line, with no bubble behind it, starts where the name does (a grouped row's where its turn's words do).
+  const stopInset = bubbled && stopFirst ? bareLineInset(placement, nameLine, BUBBLE_X) : 0;
   const nameOrWords = Boolean(inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || words);
   return (
     <>
@@ -1350,6 +1359,7 @@ function RowBody({
                       <StoppedLine
                         message={m}
                         runId={m.agentRunId}
+                        inset={stopInset}
                         stopped={
                           stopped ?? {
                             byUserId: null,
@@ -1365,7 +1375,7 @@ function RowBody({
                   {receipts.length
                     ? cardAt(<Receipts message={m} list={receipts} onTap={onTap} onLongPress={press} />, 0)
                     : null}
-                  {isAgent && handedTasksOf(meta).length > 0 ? <HandedTaskChips message={m} /> : null}
+                  {tasks.length > 0 ? <HandedTaskChips tasks={tasks} /> : null}
                   {isAgent && viewRefsOf(meta).length > 0 ? <ViewChips message={m} /> : null}
                   {isAgent && teamChecksOf(meta, m.author.id).length > 0 ? <TeamChecks message={m} /> : null}
                   {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
@@ -1428,6 +1438,7 @@ function RowBody({
                             key={`${question.id}:${question.status}`}
                             question={question}
                             asker={helping ? (agent?.name ?? name) : undefined}
+                            why={typeof meta?.why === "string" ? meta.why : undefined}
                           />
                         ),
                         requestIndex + (approvalId ? 1 : 0),
@@ -1547,9 +1558,12 @@ function StoppedLine({
   runId,
   stopped,
   limit,
+  inset = 0,
 }: {
   message: Message;
   runId: string;
+  /** From the words' edge to where the name starts, when no bubble is behind the line (Bolhas). */
+  inset?: number;
   stopped: ReplyStop & { continuedRunId: string | null };
   /**
    * It ended at its step limit, or because it got stuck, or its long work failed on its AI provider (the end's text
@@ -1621,7 +1635,7 @@ function StoppedLine({
     // refusal) and goes once the work picked up.
     if (continued || !(open || busy)) return null;
     return (
-      <View style={styles.stopped}>
+      <View style={[styles.stopped, inset ? { paddingLeft: inset } : null]}>
         <Button
           variant="secondary"
           size="sm"
@@ -1634,7 +1648,7 @@ function StoppedLine({
   }
   const agentName = dir.nameOf(m.author) || t("channel.unknownAgent");
   return (
-    <View style={styles.stopped}>
+    <View style={[styles.stopped, inset ? { paddingLeft: inset } : null]}>
       <StopPill
         agent={agentName}
         notice={stop?.notice}
