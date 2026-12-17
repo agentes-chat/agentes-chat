@@ -652,6 +652,7 @@ export function TokenDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [reauth, setReauth] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const qc = useQueryClient();
   const signInAgain = useSignInAgain(qc.getQueryData<Me | null>(keys.me)?.user.email ?? "");
   if (secret) {
@@ -763,7 +764,16 @@ export function TokenDialog({ onClose }: { onClose: () => void }) {
             {t("common.cancel")}
           </Button>
           {reauth ? (
-            <Button type="button" variant="primary" onClick={() => void signInAgain()}>
+            <Button
+              type="button"
+              variant="primary"
+              loading={signingIn}
+              disabled={signingIn}
+              onClick={() => {
+                setSigningIn(true);
+                signInAgain().catch(() => setSigningIn(false));
+              }}
+            >
               {t("proof.signInButton")}
             </Button>
           ) : (
