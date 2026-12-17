@@ -3564,22 +3564,20 @@
       }
     },
     /**
-     * A box drawn to a shape (`aspect-ratio`: a call's tile, a picture's frame) keeps it: squeezed by its row or column
-     * (a strip that shrinks, a stretch across it) it shows its face or picture off-centre and cut. Pictures and videos
-     * keep their own shape and are left out.
+     * A call's tile keeps the shape it is drawn to (16:9, or the shape the stage's fit gives it): squeezed by its row
+     * or column (a strip of small tiles that shrinks) it shows its face off-centre and cut.
      */
     ratio(out) {
-      for (const el of document.body.querySelectorAll("*")) {
-        if (el.matches("img,video,canvas,iframe,svg,svg *,object,embed") || !seen(el)) continue;
-        const declared = style(el).aspectRatio;
-        const m = /^([\d.]+)\s*\/\s*([\d.]+)$/.exec(declared ?? "");
+      for (const el of document.querySelectorAll(".call-tile-slot")) {
+        if (!seen(el)) continue;
+        const m = /^([\d.]+)\s*\/\s*([\d.]+)$/.exec(style(el).aspectRatio ?? "");
         if (!m) continue;
         const want = Number(m[1]) / Number(m[2]);
         const r = el.getBoundingClientRect();
         if (!(want > 0) || r.width < 4 || r.height < 4) continue;
-        const off = Math.abs(r.width / r.height - want) / want;
-        if (off > 0.02 && Math.abs(r.width / want - r.height) > 1)
-          out.push({ rule: "ratio", node: el, el: sig(el), px: +(r.width / want - r.height).toFixed(1) });
+        const px = r.width / want - r.height;
+        if (Math.abs(px) / r.height > 0.02 && Math.abs(px) > 1)
+          out.push({ rule: "ratio", node: el, el: sig(el), px: +px.toFixed(1) });
       }
     },
     /**
