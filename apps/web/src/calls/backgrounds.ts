@@ -62,6 +62,13 @@ export function artUrl(background: Extract<CallBackground, { kind: "art" }>): Pr
   return url;
 }
 
+/** A camera track that holds its own cut-out (livekit-client's local video track). */
+export interface CameraTrack {
+  getProcessor(): unknown;
+  setProcessor(processor: BackgroundProcessorWrapper): Promise<void>;
+  stopProcessor(): Promise<void>;
+}
+
 const modeOf = async (background: Exclude<CallBackground, { kind: "off" }>) =>
   background.kind === "blur"
     ? ({ mode: "background-blur", blurRadius: background.radius } as const)
@@ -81,6 +88,17 @@ export async function processorFor(
       throw new BackgroundError(error);
     });
   return processor;
+}
+
+/** Puts `background` behind the person on this camera track, switching in place when one is on already. */
+export async function applyBackground(track: CameraTrack, background: CallBackground): Promise<void> {
+  const current = track.getProcessor() as BackgroundProcessorWrapper | undefined;
+  if (background.kind === "off") {
+    if (current) await track.stopProcessor();
+    return;
+  }
+  if (current) return current.switchTo(await modeOf(background));
+  await track.setProcessor(await processorFor(background));
 }
 
 /** How long a new cut-out gets to draw its first picture before the camera stays plain. */
