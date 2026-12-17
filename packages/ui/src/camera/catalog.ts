@@ -679,6 +679,10 @@ let byId: Map<string, CameraSceneMeta> | undefined;
 const scenesById = () => (byId ??= new Map(CAMERA_SCENES.map((s) => [s.id, s])));
 export const cameraSceneMeta = (id: string | null | undefined) => (id ? scenesById().get(id) : undefined);
 export const isCameraScene = (id: unknown): id is string => typeof id === "string" && scenesById().has(id);
+/** Every room in the pickers' order: by kind, in `CAMERA_KINDS`'s order. Built on first use, as `scenesById`. */
+let inOrder: readonly CameraSceneMeta[] | undefined;
+export const cameraRooms = () =>
+  (inOrder ??= CAMERA_KINDS.flatMap((kind) => CAMERA_SCENES.filter((s) => s.kind === kind)));
 /** A room at home: the first homes and every home setup. */
 export const isHomeKind = (kind: CameraKind) => kind === "home" || kind.startsWith("home-");
 /** An office room: agents in one call whose rooms are offices may share one (`../camera/office.ts`). */

@@ -732,3 +732,20 @@ test("an office camera is recorded once while everyone sits, and again for each 
   expect(cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 })).not.toBe(moving);
   expect(moving.back.length).toBeGreaterThan(0);
 });
+
+test("the camera's room screen: one room at a time from the one in use, no list of checked rows, no empty preview", async () => {
+  const src = (path: string) => Bun.file(new URL(path, import.meta.url).pathname).text();
+  const screen = await src("../../src/features/calls/VoiceSection.tsx");
+  const pick = screen.slice(screen.indexOf("export function CameraPickScreen"));
+  expect(pick).toContain("<PictureCarousel");
+  expect(pick).toContain("useState(() => Math.max(0, rooms.findIndex((s) => s.id === current)))");
+  expect(pick).toContain('label={inUse ? t("agentPage.camera.inUse") : t("agentPage.camera.use")}');
+  expect(pick).not.toContain("checked={");
+  // The preview held an empty 16:9 box until it was laid out: the carousel starts as wide as a screen's content.
+  expect(pick).not.toContain("width > 0 ?");
+  const carousel = await src("../../src/ui/PictureCarousel.tsx");
+  expect(carousel).toContain("useState(screen - 2 * SCREEN_X)");
+  expect(carousel).toContain("pagingEnabled");
+  // Only the room shown and its neighbours draw.
+  expect(carousel).toContain("slide(item, Math.abs(item - index) <= 1, width, height)");
+});
