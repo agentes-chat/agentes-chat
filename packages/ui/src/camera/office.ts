@@ -199,6 +199,19 @@ export function liveWalk(o: Office, walks: readonly Walk[], now: number): Walk |
   return best;
 }
 
+/**
+ * The walk to draw and the moment to draw it at. With reduced motion there are no steps: the asker stands at the
+ * other's desk from the moment it sets off until it starts back, then sits at its own again.
+ */
+export function officeMoment(o: Office, walks: readonly Walk[], now: number, still: boolean) {
+  const walk = liveWalk(o, walks, now);
+  if (!walk || !still) return { walk, now };
+  const p = walkPhase(walk, now).phase;
+  return p === "rise" || p === "there" || p === "away"
+    ? { walk, now: Math.max(now, walk.at + ARRIVE_S * 1000 + 1) }
+    : { walk: null, now };
+}
+
 /** Everyone in the office at `now` (ms): seated at their desks, unless a walk is playing. */
 export function figures(o: Office, w: Walk | null, now: number): Figure[] {
   const from = w ? o.desks.find((d) => d.who === w.from) : undefined;

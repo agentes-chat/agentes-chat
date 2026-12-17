@@ -104,3 +104,14 @@ test("a raised hand goes up, comes down, and holds still with reduced motion", (
   expect(handLevel(handAfter(undefined, true, 5000), 5000)).toBe(1);
   expect(handAfter(undefined, false, 5000)).toBeNull();
 });
+
+test("with reduced motion the asker stands at the other's desk until it starts back, never midway", async () => {
+  const { officeMoment } = await import("../src/camera/office");
+  const w: Walk = { from: ada, to: bruno, at, back: null };
+  const early = officeMoment(o, [w], s(0.2), true);
+  expect(early.walk).toBe(w);
+  expect(figures(o, early.walk, early.now).find((f) => f.who === ada)?.pose).toBe("stand");
+  const back = officeMoment(o, [{ ...w, back: s(9) }], s(10), true);
+  expect(back.walk).toBeNull();
+  expect(officeMoment(o, [w], s(0.2), false).now).toBe(s(0.2));
+});

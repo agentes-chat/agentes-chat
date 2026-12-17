@@ -18,7 +18,7 @@ import {
 import { ORBIT_RING, orbitShades } from "../components/PixelSpinner";
 import { actorPad, drawHandBehind, type HandMotion, handGaze, handLevel } from "./hand";
 import type { G } from "./kit";
-import { drawOfficeLive, liveWalk, type OfficeView, officeScene, presence } from "./office";
+import { drawOfficeLive, type OfficeView, officeMoment, officeScene, presence } from "./office";
 import { type Head, type Out, REACTIONS, type Reaction, reactionOf } from "./reactions";
 import { H, type Layers, M, SCENE_DRAWINGS, type Scene, sceneDrawing, W } from "./scenes";
 
@@ -250,8 +250,9 @@ export function drawCamera(canvas: HTMLCanvasElement, st: CameraFrame, still: bo
   // A shared office runs on the call's clock, so every camera in it, on every device, shows the same moment.
   const t = still ? 0 : seat ? (wall - seat.clock0) / 1000 : now() + st.seed * 17;
   const who = seat ? seat.office.desks[seat.desk]?.who : undefined;
-  const walk = seat && !still ? liveWalk(seat.office, seat.walks, wall) : null;
-  const there: { rise: number; look?: number } = seat && who ? presence(seat.office, who, walk, wall) : { rise: 0 };
+  const moment = seat ? officeMoment(seat.office, seat.walks, wall, still) : { walk: null, now: wall };
+  const there: { rise: number; look?: number } =
+    seat && who ? presence(seat.office, who, moment.walk, moment.now) : { rise: 0 };
   const gone = there.rise >= 1;
   const k = Math.max(cw / W, ch / H);
   const ox = (cw - W * k) / 2;
@@ -269,7 +270,7 @@ export function drawCamera(canvas: HTMLCanvasElement, st: CameraFrame, still: bo
     l[key] = wg;
   }
   if (!still) sc.live?.(l, t, st.mode === "speaking" ? (st.level?.current ?? 0) : 0);
-  if (seat && who) drawOfficeLive(l.far, seat.office, who, walk, wall, t, seat.speaking);
+  if (seat && who) drawOfficeLive(l.far, seat.office, who, moment.walk, moment.now, t, seat.speaking);
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, cw, ch);
   const layer = (c: HTMLCanvasElement, depth: number) =>
