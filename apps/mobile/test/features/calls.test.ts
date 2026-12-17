@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MARK_SCENARIOS } from "@agenteschat/client/calls/testing";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { type OfficeView, officeFor, officeScene } from "@agenteschat/ui/camera/office";
@@ -731,4 +733,16 @@ test("an office camera is recorded once while everyone sits, and again for each 
   const moving = cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 });
   expect(cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 })).not.toBe(moving);
   expect(moving.back.length).toBeGreaterThan(0);
+});
+
+describe("my words on their way", () => {
+  test("my caption line waits with the voice's bars, never a loader", () => {
+    const screen = readFileSync(join(import.meta.dir, "../../src/features/calls/CallScreen.tsx"), "utf8");
+    const pending = screen.slice(
+      screen.indexOf('t("call.captionPending")'),
+      screen.indexOf("</View>\n            ) : null}"),
+    );
+    expect(pending).toContain("<RecordingBars");
+    expect(screen).not.toContain("InkOrbit");
+  });
 });
