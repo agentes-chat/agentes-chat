@@ -12,12 +12,13 @@ export { listedEffort, REASONING_EFFORTS } from "./model-limits";
  * 1-hour writes cost `LONG_CACHE_WRITE` × input.
  * Update this table when prices change: usage records store the computed cost,
  * so history is never repriced.
- * New models: the `model-catalog` workflow (`scripts/model-catalog.ts`) reads
- * OpenRouter's public model list daily and opens one draft pull request,
- * "Catalog: new models", adding a row for each model a provider here gained,
- * with the list's prices and window and no tier or `recommended`. A person
- * checks each row on the provider's own pages before merging; a model not to
- * carry goes in the script's `IGNORED`.
+ * New models: a workspace's own key lists its provider's models live
+ * (`LISTED_PROVIDERS`), priced by estimate until a row lands here. The
+ * `model-catalog` workflow reads OpenRouter's public list weekly and keeps one
+ * issue, "Catalog: new models", naming the rows missing; `bun
+ * scripts/model-catalog.ts` adds them with the list's prices and window and no
+ * tier or `recommended`. A person checks each row on the provider's own pages
+ * before merging; a model not to carry goes in the script's `IGNORED`.
  */
 export interface TokenPrices {
   input: number;
@@ -877,6 +878,7 @@ export const OLDER_MODEL_LINES: Partial<Record<ProviderId, readonly string[]>> =
   openai: ["gpt-3", "gpt-4", "gpt-4o", "gpt-5", "o1", "o3", "o4"],
   gemini: ["gemini-1", "gemini-2"],
   moonshot: ["kimi-k1", "kimi-k2"],
+  zai: ["glm-3", "glm-4"],
 };
 
 export const isOlderModelLine = (provider: ProviderId, id: string) =>
