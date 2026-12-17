@@ -16,3 +16,9 @@ export const settledSlide = (offset: number, width: number, count: number) =>
 
 /** Whether slide `i` draws: the one shown or one beside it, so a swipe never reveals an empty slide. */
 export const slideDraws = (i: number, shown: number) => Math.abs(i - shown) <= 1;
+
+/**
+ * Whether what is in use just arrived: a carousel opened before it was known (a cold deep link) moves to it once, then
+ * stays where the person put it.
+ */
+export const firstArrival = <T>(seen: T | null | undefined, now: T | null | undefined) => seen == null && now != null;

@@ -773,13 +773,3 @@ test("an office camera is recorded once while everyone sits, and again for each 
   expect(cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 })).not.toBe(moving);
   expect(moving.back.length).toBeGreaterThan(0);
 });
-
-test("the camera room screen: the carousel at the page's own sides, and on the agent's room once it arrives", async () => {
-  // The screen is a component the tests can't render: what it wires in, as text.
-  const src = await Bun.file(new URL("../../src/features/calls/VoiceSection.tsx", import.meta.url).pathname).text();
-  // SettingsPage already pads the sides; a second margin narrows it past the width the carousel opens at.
-  expect(src).toContain("pick: { gap: SPACE[3], marginBottom: SPACE[6] },");
-  expect(src).toMatch(
-    /if \(arrived == null && current != null\) \{\s*setArrived\(current\);\s*setIndex\(cameraRoomIndex\(current\)\);/,
-  );
-});

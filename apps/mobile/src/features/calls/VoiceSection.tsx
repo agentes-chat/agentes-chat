@@ -23,6 +23,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { firstArrival } from "@/ui/picture-carousel";
 import { SPACE } from "@/ui/rhythm";
 import { useFailed } from "../routines/hooks";
 import { SettingsPage } from "../settings/parts";
@@ -206,9 +207,8 @@ export function CameraPickScreen({ agentId }: { agentId: string }) {
   const rooms = cameraRooms();
   const current = set.isPending ? (set.variables?.cameraScene ?? null) : agent ? voiceOf(agent).scene : null;
   const [index, setIndex] = useState(() => cameraRoomIndex(current));
-  // A screen opened before the directory has the agent moves to its room once, when the room first arrives.
   const [arrived, setArrived] = useState(current);
-  if (arrived == null && current != null) {
+  if (firstArrival(arrived, current)) {
     setArrived(current);
     setIndex(cameraRoomIndex(current));
   }
