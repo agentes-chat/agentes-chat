@@ -77,6 +77,15 @@ async function leave(app: Awaited<ReturnType<typeof open>>, el: HTMLElement) {
   el.scrollTop = 0;
 }
 
+/** #engenharia with 40 messages, the last 30 unread. */
+function unreadEng() {
+  const state = seedState();
+  for (let i = 0; i < 40; i++) state.messages.push(line(ENG_ID, i, Date.now() - (40 - i) * 60_000));
+  const eng = state.channels.find((c) => c.id === ENG_ID);
+  if (eng) Object.assign(eng, { unreadCount: 30, lastReadAt: new Date(Date.now() - 31 * 60_000).toISOString() });
+  return state;
+}
+
 describe("back in a conversation kept open", () => {
   test("opened with nothing unread: at its end", async () => {
     const app = await open();
@@ -130,12 +139,27 @@ describe("back in a conversation kept open", () => {
     expect(atEnd(el)).toBe(true);
   });
 
+  test("opened at the Novas line, read part of the way down: the same place", async () => {
+    const app = await open(unreadEng());
+    await app.go(ENG_ID);
+    const el = layout();
+    const top = el.scrollTop + 200;
+    await act(async () => {
+      fireEvent.wheel(el, { deltaY: 120 });
+      el.scrollTop = top;
+      fireEvent.scroll(el);
+    });
+    await settle(10);
+    expect(atEnd(el)).toBe(false);
+    await app.go(GENERAL_ID);
+    el.scrollTop = 0;
+    await app.go(ENG_ID);
+    expect(list()).toBe(el);
+    expect(el.scrollTop).toBe(top);
+  });
+
   test("opened at the Novas line and left without scrolling up: at the end, the line read", async () => {
-    const state = seedState();
-    for (let i = 0; i < 40; i++) state.messages.push(line(ENG_ID, i, Date.now() - (40 - i) * 60_000));
-    const eng = state.channels.find((c) => c.id === ENG_ID);
-    if (eng) Object.assign(eng, { unreadCount: 30, lastReadAt: new Date(Date.now() - 31 * 60_000).toISOString() });
-    const app = await open(state);
+    const app = await open(unreadEng());
     await app.go(ENG_ID);
     const el = layout();
     expect(document.querySelector(".channel__unread")?.nextElementSibling?.getAttribute("data-message-id")).toBe(

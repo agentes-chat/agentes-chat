@@ -1887,8 +1887,9 @@ function ChannelView({
   // Opened at a message: not pinned to the bottom until the person scrolls down.
   const [opensAtEnd] = useState(() => !focusMessageId && !readFrom);
   const stick = useRef(opensAtEnd);
-  // The person scrolled up themselves since the list last reached its end (a wheel, a finger, the scrollbar, a key).
-  const scrolledUp = useRef(false);
+  // The person moved the list away from its end themselves since it last reached there (a wheel, a finger, the
+  // scrollbar, a key; up, or down through what they had not read yet).
+  const movedByPerson = useRef(false);
   const lastScrollTop = useRef<number | null>(null);
   // A smooth scroll in progress: its intermediate positions don't mean "the person scrolled up".
   const autoScrollUntil = useRef(0);
@@ -1962,7 +1963,7 @@ function ChannelView({
   // Scrolling up always lets go at once: no waiting to leave the "near bottom" band or for a glide to end.
   const letGo = () => {
     stick.current = false;
-    scrolledUp.current = true;
+    movedByPerson.current = true;
     autoScrollUntil.current = 0;
     trimPending.current?.();
     // The rows drawn stay while the person reads up there: new messages below take none away above.
@@ -2108,10 +2109,10 @@ function ChannelView({
       qc.getQueryData<DirectMessage[]>(keys.dms(org.id))?.find((d) => d.channelId === channel.id)
     )?.lastMessage?.id ?? qc.getQueryData<MessageType[]>(keys.messages(org.id, channel.id))?.at(-1)?.id;
   // Back in a conversation the pool kept (`<Activity>`, whose `display: none` resets `scrollTop` to 0): where the
-  // person left it only when they scrolled up to read there and nothing came since. A place a landing chose (the
-  // "Novas" line, a thread's root) was read, and all above it: back at the end then, or at the new "Novas" line.
-  // `null` on mounting. Kept a microtask after the cleanup: StrictMode's second run of a mount comes in the same task,
-  // and isn't a return.
+  // person left it only when they scrolled there themselves (or a long answer is held at its start) and nothing came
+  // since. A place a landing chose (the "Novas" line, a thread's root) was read, and all above it: back at the end
+  // then, or at the new "Novas" line. `null` on mounting. Kept a microtask after the cleanup: StrictMode's second run
+  // of a mount comes in the same task, and isn't a return.
   const savedActivityScroll = useRef<{ top: number; newest: string | undefined } | "end" | null>(null);
   const toBottomRef = useRef<() => void>(() => {});
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mounting and on every reveal, with what refs hold then
@@ -2123,12 +2124,15 @@ function ChannelView({
     if (el && saved && !stick.current) {
       if (saved !== "end" && saved.newest === newestLine()) el.scrollTop = saved.top;
       else {
-        scrolledUp.current = false;
+        movedByPerson.current = false;
         toBottomRef.current();
       }
     }
     return () => {
-      const left = el && scrolledUp.current && !stick.current ? { top: el.scrollTop, newest: newestLine() } : "end";
+      const left =
+        el && (movedByPerson.current || holdingRef.current) && !stick.current
+          ? { top: el.scrollTop, newest: newestLine() }
+          : "end";
       autoScrollUntil.current = 0;
       queueMicrotask(() => {
         savedActivityScroll.current = left;
@@ -2251,7 +2255,7 @@ function ChannelView({
       } else el.scrollTop = el.scrollHeight;
     }
     stick.current = true;
-    scrolledUp.current = false;
+    movedByPerson.current = false;
     setHold(false);
     clearUnseen();
   };
@@ -3495,9 +3499,9 @@ function ChannelView({
                               if (near && !stick.current && !(byPerson && movedDown)) return;
                               stick.current = near;
                               if (near) {
-                                scrolledUp.current = false;
+                                movedByPerson.current = false;
                                 clearUnseen();
-                              }
+                              } else movedByPerson.current = true;
                               // The person reached the end by themselves: the answer was read, the hold is over.
                               if (near && byPerson) {
                                 markRead();
