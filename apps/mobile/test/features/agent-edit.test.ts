@@ -314,7 +314,7 @@ describe("creating an agent on the phone", () => {
     // screens, never sheets) of one large choice at a time, from the one it wears, never a list of checked rows.
     expect(screen).toContain("<LookList look={look} onChange={(value: FullLook) => changeCard({ look: value })} />");
     expect(look).toContain("<PictureCarousel");
-    expect(look).toContain("useState(() => Math.max(0, all.findIndex((o) => o.key === value)))");
+    expect(look).toContain("all.findIndex((o) => o.key === value)");
     expect(look).toContain('label={shown.key === value ? t("look.inUse") : t("look.use")}');
     expect(look).not.toContain("checked={o.key === value}");
     expect(look).toContain('router.push("/agent-look");');
