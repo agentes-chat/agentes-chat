@@ -10495,6 +10495,9 @@
       "shadowLine": "{{name}} a créé cette habitude pour faire la routine sans IA : {{agreed}} exécutions sur {{needed}} concordent pour l'instant",
       "activeTitle": "Devenue une habitude",
       "activeLine": "Sans IA depuis le {{date}} : en a fait {{finished}} seul et en a passé {{escalated}} à {{name}}",
+      "activeLineAlone": "Sans IA depuis le {{date}} : en a fait {{finished}} seul",
+      "activeLineHanded": "Sans IA depuis le {{date}} : en a passé {{escalated}} à {{name}}",
+      "activeLineSince": "Sans IA depuis le {{date}}",
       "retiredTitle": "De retour chez {{name}}",
       "retired": {
         "failing": "L'habitude a échoué, elle s'est donc arrêtée",
@@ -10503,6 +10506,7 @@
         "agent_changed": "La routine a changé d'agent, l'habitude s'est donc arrêtée",
         "replaced": "Une habitude plus récente a pris sa place",
         "undone": "Quelqu'un l'a rendue à son agent",
+        "off": "Les habitudes ont été désactivées pour cette routine",
         "other": "L'habitude s'est arrêtée"
       },
       "run": {
@@ -10524,7 +10528,10 @@
       "stopTest": "Arrêter l'essai",
       "stopTestTitle": "Arrêter l'essai de l'habitude de « {{name}} » ?",
       "stopTestBody": "{{agent}} continue de faire chaque exécution, avec l'IA, et n'en fait pas une habitude pendant 30 jours.",
-      "testStopped": "Essai de l'habitude arrêté."
+      "testStopped": "Essai de l'habitude arrêté.",
+      "allow": "Peut devenir une habitude",
+      "allowOn": "Quand le travail se répète de la même façon, {{name}} peut écrire du code qui fait la routine sans IA.",
+      "allowOff": "{{name}} fait chaque exécution avec l'IA."
     }
   },
   "missions": {

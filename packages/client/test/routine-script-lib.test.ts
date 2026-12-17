@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
-import type { RoutineScript } from "../src/api/types";
-import { doneByScript, routineScriptWords, runScriptLine } from "../src/lib/routine-script";
+import type { Routine, RoutineScript } from "../src/api/types";
+import { doneByScript, habitShown, routineScriptWords, runScriptLine } from "../src/lib/routine-script";
 
 /** ADR 0317: a routine's script in words, on its page and on each run. */
 
@@ -47,6 +47,20 @@ describe("a routine's script on its page", () => {
     expect(words.line).toMatch(/^Without AI since .*3.*: did 12 alone and handed 1 to Lia$/);
   });
 
+  test("active: a count still at zero is left unsaid", () => {
+    const line = (finished: number, escalated: number) =>
+      routineScriptWords(
+        pt,
+        script({ status: "active", promotedAt: "2026-12-03T12:00:00Z", finished, escalated }),
+        "Clara",
+        "pt-BR",
+      ).line;
+    expect(line(5, 0)).toMatch(/^Sem IA desde .*3.*: fez 5 sozinho$/);
+    expect(line(0, 2)).toMatch(/^Sem IA desde .*3.*: passou 2 a Clara$/);
+    expect(line(0, 0)).toMatch(/^Sem IA desde .*3[^:]*$/);
+    expect(line(5, 2)).toMatch(/: fez 5 sozinho e passou 2 a Clara$/);
+  });
+
   test("retired: back with the agent, and why, with a word for a reason it doesn't know", () => {
     const retired = (reason: string) =>
       routineScriptWords(
@@ -58,7 +72,50 @@ describe("a routine's script on its page", () => {
     expect(retired("undone")).toEqual({ title: "Back with Lia", line: "Someone sent it back to its agent" });
     expect(retired("disagreed").line).toBe("The habit didn't do a run as Lia did, so it stopped");
     expect(retired("failing").line).toBe("The habit failed, so it stopped");
+    expect(retired("off").line).toBe("Habits were turned off for this routine");
     expect(retired("from_the_future").line).toBe("The habit stopped");
+  });
+});
+
+describe("what a routine's page shows of its habit", () => {
+  type Shown = Pick<Routine, "script" | "scriptsAllowed" | "scriptable" | "canManage">;
+  const page = (over: Partial<Shown> = {}): Shown => ({
+    script: null,
+    scriptsAllowed: true,
+    scriptable: true,
+    canManage: true,
+    ...over,
+  });
+
+  test("its switch, for who changes a routine a habit fits, and its state while habits are allowed", () => {
+    expect(habitShown(page())).toEqual({ script: null, toggle: true, allowed: true });
+    const testing = script();
+    expect(habitShown(page({ script: testing }))).toEqual({ script: testing, toggle: true, allowed: true });
+    // Off: no state, whatever went before; the switch says it.
+    expect(habitShown(page({ script: testing, scriptsAllowed: false }))).toEqual({
+      script: null,
+      toggle: true,
+      allowed: false,
+    });
+  });
+
+  test("nothing where no habit fits, and to who only reads the routine only a habit or that habits are off", () => {
+    expect(habitShown(page({ scriptable: false }))).toBeNull();
+    // A habit it has keeps its switch where it no longer fits (its schedule slowed down).
+    expect(habitShown(page({ scriptable: false, script: script() }))?.toggle).toBe(true);
+    expect(habitShown(page({ canManage: false }))).toBeNull();
+    expect(habitShown(page({ canManage: false, script: script() }))).toMatchObject({ toggle: false });
+    expect(habitShown(page({ canManage: false, scriptsAllowed: false }))).toEqual({
+      script: null,
+      toggle: false,
+      allowed: false,
+    });
+  });
+
+  test("an older server, without the switch: the state alone", () => {
+    const older = page({ scriptsAllowed: undefined, scriptable: undefined });
+    expect(habitShown(older)).toBeNull();
+    expect(habitShown({ ...older, script: script() })).toEqual({ script: script(), toggle: false, allowed: true });
   });
 });
 

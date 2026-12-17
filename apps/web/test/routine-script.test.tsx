@@ -65,7 +65,10 @@ const routine = (over: Partial<Routine> = {}): Routine => ({
   ...over,
 });
 
-/** Rotinas on the fake backend with this routine; sending its script back is recorded and answered as the server does. */
+/**
+ * Rotinas on the fake backend with this routine; sending its script back and its switch are recorded and answered as
+ * the server does.
+ */
 async function open(r: Routine, runs: RoutineRun[] = []) {
   const base = createFakeApi(seedState());
   const calls: string[] = [];
@@ -81,6 +84,15 @@ async function open(r: Routine, runs: RoutineRun[] = []) {
         calls.push(`undoScript:${id}`);
         if (r.script)
           r.script = { ...r.script, status: "retired", retired: { reason: "undone", at: ago(0), byUserId: null } };
+        return structuredClone(r);
+      },
+      update: async (_orgId, id, patch) => {
+        calls.push(`update:${id}:${JSON.stringify(patch)}`);
+        // Off, its habit retires and is shown no more: the switch says it.
+        if (patch.scriptsAllowed !== undefined) {
+          r.scriptsAllowed = patch.scriptsAllowed;
+          if (!patch.scriptsAllowed) r.script = null;
+        }
         return structuredClone(r);
       },
     },
@@ -163,6 +175,48 @@ describe("a routine's script on its page", () => {
   test("a routine without a script has no section", async () => {
     const { panel } = await open(routine({ script: null }));
     expect(within(panel).queryByRole("region", { name: "Hábito" })).toBeNull();
+  });
+});
+
+describe("Pode virar hábito", () => {
+  const fits = { scriptsAllowed: true, scriptable: true } as const;
+
+  test("a routine a habit fits, with none yet: the switch on, and what it allows its agent", async () => {
+    const { panel } = await open(routine({ ...fits, script: null }));
+    const box = section(panel);
+    expect(within(box).getByRole("switch", { name: "Pode virar hábito" }).getAttribute("aria-checked")).toBe("true");
+    expect(box.textContent).toContain("Quando o trabalho se repete do mesmo jeito, Atlas pode escrever um código");
+  });
+
+  test("turned off: its habit stops at once and its agent does every run; on again, it may make one", async () => {
+    const { calls, panel } = await open(routine(fits));
+    await click(within(section(panel)).getByRole("switch", { name: "Pode virar hábito" }));
+    await settle(6);
+    expect(calls).toEqual(['update:rt-sentry:{"scriptsAllowed":false}']);
+    const off = section(screen().getByRole("dialog", { name: "Erros do Sentry" }));
+    expect(off.textContent).not.toContain("Virou hábito");
+    expect(off.textContent).toContain("Atlas faz todas as execuções com IA.");
+    expect(within(off).queryByRole("button", { name: "Voltar ao agente" })).toBeNull();
+    const toggle = within(off).getByRole("switch", { name: "Pode virar hábito" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    await click(toggle);
+    await settle(6);
+    expect(calls.at(-1)).toBe('update:rt-sentry:{"scriptsAllowed":true}');
+    const on = within(section(screen().getByRole("dialog", { name: "Erros do Sentry" }))).getByRole("switch", {
+      name: "Pode virar hábito",
+    });
+    expect(on.getAttribute("aria-checked")).toBe("true");
+  });
+
+  test("who only reads the routine reads that habits are off, with no switch; where none fits, nothing", async () => {
+    const reader = await open(routine({ ...fits, scriptsAllowed: false, canManage: false, script: null }));
+    const box = section(reader.panel);
+    expect(box.textContent).toContain("Atlas faz todas as execuções com IA.");
+    expect(within(box).queryByRole("switch")).toBeNull();
+    cleanup();
+    const weekly = await open(routine({ scriptsAllowed: true, scriptable: false, script: null }));
+    expect(within(weekly.panel).queryByRole("region", { name: "Hábito" })).toBeNull();
   });
 });
 

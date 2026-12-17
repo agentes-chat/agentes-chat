@@ -140,6 +140,16 @@ how often it went to the agent, and the script's own description and code to the
 instructions (ADR 0053 §9); everyone else sees its outcomes. Whoever may edit the routine can send it back to the
 agent. Each run of its history says whether the habit did it alone.
 
+Whoever may edit the routine can also keep it from ever becoming a habit: "Pode virar hábito" ("Can become a habit"),
+on by default (`routines.scripts_allowed`), a widget's routine's too. Off, its habit retires at once, tested or doing
+the firings (`off`), no script runs, the agent is never asked for one and its tool is never listed. A trial that
+passes as the switch goes off is not saved: `saveScript` locks the routine's row first, so the switch either comes
+before it or retires what it saved. On again, the next firing may ask, whatever the agent answered before. The
+switch shows where a habit fits (a routine of a kind that takes one, firing five times a week or more by its schedule,
+paused too, a widget's only on a widget a script may redo) or while the routine has one. Who only reads the routine
+reads that habits are off. A habit retired as `off` is not shown as one that went back to the agent: the switch says
+it.
+
 ### 6. Widgets
 
 A widget's routine (ADR 0135 §4) can have a script too. It ends in `update(data, summary)` (the widget's new data and

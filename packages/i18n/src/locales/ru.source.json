@@ -24535,6 +24535,15 @@
   "routines.script.activeLine": {
     "value": "Without AI since {{date}}: did {{finished}} alone and handed {{escalated}} to {{name}}"
   },
+  "routines.script.activeLineAlone": {
+    "value": "Without AI since {{date}}: did {{finished}} alone"
+  },
+  "routines.script.activeLineHanded": {
+    "value": "Without AI since {{date}}: handed {{escalated}} to {{name}}"
+  },
+  "routines.script.activeLineSince": {
+    "value": "Without AI since {{date}}"
+  },
   "routines.script.retiredTitle": {
     "value": "Back with {{name}}"
   },
@@ -24555,6 +24564,9 @@
   },
   "routines.script.retired.undone": {
     "value": "Someone sent it back to its agent"
+  },
+  "routines.script.retired.off": {
+    "value": "Habits were turned off for this routine"
   },
   "routines.script.retired.other": {
     "value": "The habit stopped"
@@ -24612,6 +24624,15 @@
   },
   "routines.script.testStopped": {
     "value": "Habit test stopped."
+  },
+  "routines.script.allow": {
+    "value": "Can become a habit"
+  },
+  "routines.script.allowOn": {
+    "value": "When the work repeats the same way, {{name}} can write code that does the routine without AI."
+  },
+  "routines.script.allowOff": {
+    "value": "{{name}} does every run with AI."
   },
   "missions.chip": {
     "value": "Mission · {{done}} of {{count}}"

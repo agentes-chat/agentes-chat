@@ -9821,6 +9821,9 @@
       "shadowLine": "{{name}} 养成了这个习惯，让这项例行工作不用 AI 也能完成：目前 {{needed}} 次中有 {{agreed}} 次一致",
       "activeTitle": "已成为习惯",
       "activeLine": "自 {{date}} 起无需 AI：独自完成 {{finished}} 次，交给 {{name}} {{escalated}} 次",
+      "activeLineAlone": "自 {{date}} 起无需 AI：独自完成 {{finished}} 次",
+      "activeLineHanded": "自 {{date}} 起无需 AI：交给 {{name}} {{escalated}} 次",
+      "activeLineSince": "自 {{date}} 起无需 AI",
       "retiredTitle": "已交回 {{name}}",
       "retired": {
         "failing": "习惯失败了，因此已停止",
@@ -9829,6 +9832,7 @@
         "agent_changed": "例行工作换了智能体，因此习惯已停止",
         "replaced": "一个更新的习惯取代了它",
         "undone": "有人把它交回给了智能体",
+        "off": "此例行工作的习惯已关闭",
         "other": "习惯已停止"
       },
       "run": {
@@ -9850,7 +9854,10 @@
       "stopTest": "停止测试",
       "stopTestTitle": "停止测试“{{name}}”的习惯？",
       "stopTestBody": "{{agent}} 会继续用 AI 完成每次运行，并在 30 天内不再养成习惯。",
-      "testStopped": "已停止测试习惯。"
+      "testStopped": "已停止测试习惯。",
+      "allow": "可以成为习惯",
+      "allowOn": "当工作以相同方式重复时，{{name}} 可以编写代码，不用 AI 完成这项例行工作。",
+      "allowOff": "{{name}} 每次运行都用 AI 完成。"
     }
   },
   "missions": {

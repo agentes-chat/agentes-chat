@@ -10097,6 +10097,9 @@
       "shadowLine": "{{name}}, rutini yapay zeka olmadan yapmak için bu alışkanlığı edindi: şimdiye kadar {{needed}} çalıştırmadan {{agreed}} tanesi eşleşti",
       "activeTitle": "Alışkanlığa dönüştü",
       "activeLine": "{{date}} tarihinden beri yapay zeka yok: {{finished}} tanesini tek başına yaptı, {{escalated}} tanesini {{name}} ajanına devretti",
+      "activeLineAlone": "{{date}} tarihinden beri yapay zeka yok: {{finished}} tanesini tek başına yaptı",
+      "activeLineHanded": "{{date}} tarihinden beri yapay zeka yok: {{escalated}} tanesini {{name}} ajanına devretti",
+      "activeLineSince": "{{date}} tarihinden beri yapay zeka yok",
       "retiredTitle": "Yeniden {{name}} ajanında",
       "retired": {
         "failing": "Alışkanlık başarısız oldu, bu yüzden durdu",
@@ -10105,6 +10108,7 @@
         "agent_changed": "Rutinin ajanı değişti, bu yüzden alışkanlık durdu",
         "replaced": "Yerini daha yeni bir alışkanlık aldı",
         "undone": "Biri onu ajanına geri verdi",
+        "off": "Bu rutin için alışkanlıklar kapatıldı",
         "other": "Alışkanlık durdu"
       },
       "run": {
@@ -10126,7 +10130,10 @@
       "stopTest": "Denemeyi durdur",
       "stopTestTitle": "“{{name}}” alışkanlığının denemesi durdurulsun mu?",
       "stopTestBody": "{{agent}} her çalıştırmayı yapay zekayla yapmaya devam eder ve 30 gün boyunca bunu alışkanlık hâline getirmez.",
-      "testStopped": "Alışkanlık denemesi durduruldu."
+      "testStopped": "Alışkanlık denemesi durduruldu.",
+      "allow": "Alışkanlığa dönüşebilir",
+      "allowOn": "İş aynı şekilde tekrarlandığında {{name}}, rutini yapay zeka olmadan yapan bir kod yazabilir.",
+      "allowOff": "{{name}} her çalıştırmayı yapay zekayla yapar."
     }
   },
   "missions": {

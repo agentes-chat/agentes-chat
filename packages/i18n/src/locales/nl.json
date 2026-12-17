@@ -10192,6 +10192,9 @@
       "shadowLine": "{{name}} maakte deze gewoonte om de routine zonder AI te doen: {{agreed}} van {{needed}} runs kwamen tot nu toe overeen",
       "activeTitle": "Een gewoonte geworden",
       "activeLine": "Zonder AI sinds {{date}}: deed er {{finished}} alleen en gaf er {{escalated}} aan {{name}}",
+      "activeLineAlone": "Zonder AI sinds {{date}}: deed er {{finished}} alleen",
+      "activeLineHanded": "Zonder AI sinds {{date}}: gaf er {{escalated}} aan {{name}}",
+      "activeLineSince": "Zonder AI sinds {{date}}",
       "retiredTitle": "Terug bij {{name}}",
       "retired": {
         "failing": "De gewoonte faalde, dus ze is gestopt",
@@ -10200,6 +10203,7 @@
         "agent_changed": "De routine kreeg een andere agent, dus de gewoonte is gestopt",
         "replaced": "Een nieuwere gewoonte nam haar plaats in",
         "undone": "Iemand gaf hem terug aan de agent",
+        "off": "Gewoontes zijn uitgezet voor deze routine",
         "other": "De gewoonte is gestopt"
       },
       "run": {
@@ -10221,7 +10225,10 @@
       "stopTest": "Test stoppen",
       "stopTestTitle": "De test van de gewoonte van “{{name}}” stoppen?",
       "stopTestBody": "{{agent}} blijft elke run zelf doen, met AI, en maakt er 30 dagen geen gewoonte van.",
-      "testStopped": "Test van de gewoonte gestopt."
+      "testStopped": "Test van de gewoonte gestopt.",
+      "allow": "Kan een gewoonte worden",
+      "allowOn": "Als het werk zich op dezelfde manier herhaalt, kan {{name}} code schrijven die de routine zonder AI doet.",
+      "allowOff": "{{name}} doet elke run met AI."
     }
   },
   "missions": {

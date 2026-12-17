@@ -1,5 +1,5 @@
 {
-  "id": "ec8d9d60-8811-406a-98e6-7c9564ae8057",
+  "id": "853c86c3-7267-46fc-b047-812d82b1307f",
   "prevId": "30338928-b212-4051-9a24-5b9ac841487f",
   "version": "7",
   "dialect": "postgresql",
@@ -35074,6 +35074,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "scripts_allowed": {
+          "name": "scripts_allowed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "next_run_at": {
           "name": "next_run_at",

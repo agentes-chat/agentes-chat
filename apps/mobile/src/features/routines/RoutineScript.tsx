@@ -21,40 +21,46 @@ const SEND_BACK = {
 } as const;
 
 /**
- * A routine's script on its screen (ADR 0317), the web's section on the phone: what it is now (tested beside its
- * agent, doing the runs without AI, or back with the agent and why), an ⓘ that says what a script is, its code in a
- * sheet for who reads the routine's instructions and, for who changes the routine, the way back, asked first:
- * "Voltar ao agente" while it does the runs, "Parar o teste" while it is tested. `title`: the routine's, `agent`: its
- * agent's name.
+ * A routine's script on its screen (ADR 0317), its habit in people's words, the web's section on the phone: what it is
+ * now (tested beside its agent, doing the runs without AI, or back with the agent and why), an ⓘ that says what a
+ * habit is, its code in a sheet for who reads the routine's instructions and, for who changes the routine, the way
+ * back, asked first ("Voltar ao agente" while it does the runs, "Parar o teste" while it is tested), then the switch
+ * that allows habits at all, "Pode virar hábito" (`scriptChoices`). `title`: the routine's, `agent`: its agent's name.
  */
 export function RoutineScriptSection({ routine: r, title, agent }: { routine: Routine; title: string; agent: string }) {
   const { t, i18n } = useTranslation();
   const controls = useRoutineControls(r);
   const [reading, setReading] = useState(false);
-  const script = r.script;
   const choices = scriptChoices(r);
-  if (!script || !choices) return null;
-  const words = routineScriptWords(t, script, agent, i18n.language);
-  const back = choices.back;
+  if (!choices) return null;
+  const { script, back } = choices;
+  const words = script ? routineScriptWords(t, script, agent, i18n.language) : null;
   return (
     <>
+      {/* The ⓘ says what a habit is beside one; before there is one, the switch's line says it. */}
       <GroupedHeader
-        hint={{
-          name: t("common.about", { label: t("routines.script.title") }),
-          text: t("routines.script.hint", { needed: script.needed }),
-        }}
+        {...(script
+          ? {
+              hint: {
+                name: t("common.about", { label: t("routines.script.title") }),
+                text: t("routines.script.hint", { needed: script.needed }),
+              },
+            }
+          : {})}
       >
         {t("routines.script.title")}
       </GroupedHeader>
       <GroupedList>
-        <GroupedRow
-          icon={SCRIPT_ICON[script.status]}
-          label={words.title}
-          labelLines={0}
-          sub={words.line}
-          subLines={0}
-          media
-        />
+        {script && words ? (
+          <GroupedRow
+            icon={SCRIPT_ICON[script.status]}
+            label={words.title}
+            labelLines={0}
+            sub={words.line}
+            subLines={0}
+            media
+          />
+        ) : null}
         {choices.read ? (
           <GroupedRow icon="code" label={t("routines.script.see")} chevron onPress={() => setReading(true)} />
         ) : null}
@@ -76,8 +82,20 @@ export function RoutineScriptSection({ routine: r, title, agent }: { routine: Ro
             }
           />
         ) : null}
+        {choices.toggle ? (
+          <GroupedRow
+            label={t("routines.script.allow")}
+            sub={t(choices.allowed ? "routines.script.allowOn" : "routines.script.allowOff", { name: agent })}
+            subLines={0}
+            toggle={choices.allowed}
+            disabled={controls.action.isPending}
+            onPress={() => controls.allowHabits(!choices.allowed)}
+          />
+        ) : choices.allowed ? null : (
+          <GroupedRow label={t("routines.script.allowOff", { name: agent })} labelLines={0} />
+        )}
       </GroupedList>
-      {choices.read ? (
+      {choices.read && script ? (
         <ScriptCode
           routine={r}
           title={title}

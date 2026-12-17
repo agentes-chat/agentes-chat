@@ -16,7 +16,7 @@ import type {
 } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/client/lib/routine-github";
-import { doneByScript } from "@agenteschat/client/lib/routine-script";
+import { doneByScript, type HabitShown, habitShown } from "@agenteschat/client/lib/routine-script";
 import {
   hasFired,
   isEventDriven,
@@ -241,19 +241,32 @@ export const SCRIPT_ICON: Record<RoutineScript["status"], IconName> = {
   retired: "undo",
 };
 
+/** What the routine's habit offers me on its screen (`scriptChoices`). */
+export interface ScriptChoices extends HabitShown {
+  /** Its code, for who reads the routine's instructions (the server leaves the summary out for anyone else). */
+  read: boolean;
+  /**
+   * For who changes the routine, the way back: "Parar o teste" while it is tested beside the agent, "Voltar ao
+   * agente" while it does the runs, none once it went back.
+   */
+  back: "stopTest" | "undo" | null;
+}
+
 /**
- * What the routine's script offers me on its screen: its code, for who reads the routine's instructions (the server
- * leaves the summary out for anyone else); and, for who changes the routine, the way back, "Parar o teste" while it
- * is tested beside the agent, "Voltar ao agente" while it does the runs, none once it went back. Null with no script.
+ * What the routine's habit offers me on its screen, the web's rule (`habitShown`): its state while habits are
+ * allowed, with its code and the way back; the switch "Pode virar hábito" for who changes the routine where a habit
+ * fits it or it has one; to anyone else, that habits are off. Null for nothing at all.
  */
 export function scriptChoices(
-  r: Pick<Routine, "script" | "canManage">,
-): { read: boolean; back: "stopTest" | "undo" | null } | null {
-  const s = r.script;
-  if (!s) return null;
+  r: Pick<Routine, "script" | "scriptsAllowed" | "scriptable" | "canManage">,
+): ScriptChoices | null {
+  const shown = habitShown(r);
+  if (!shown) return null;
+  const s = shown.script;
   return {
-    read: s.summary !== null,
-    back: !r.canManage || s.status === "retired" ? null : s.status === "shadow" ? "stopTest" : "undo",
+    ...shown,
+    read: s !== null && s.summary !== null,
+    back: !s || !r.canManage || s.status === "retired" ? null : s.status === "shadow" ? "stopTest" : "undo",
   };
 }
 

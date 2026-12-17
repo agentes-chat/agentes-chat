@@ -10446,6 +10446,9 @@
       "shadowLine": "{{name}} creó este hábito para hacer la rutina sin IA: {{agreed}} de {{needed}} ejecuciones coincidieron hasta ahora",
       "activeTitle": "Se volvió un hábito",
       "activeLine": "Sin IA desde el {{date}}: hizo {{finished}} solo y pasó {{escalated}} a {{name}}",
+      "activeLineAlone": "Sin IA desde el {{date}}: hizo {{finished}} solo",
+      "activeLineHanded": "Sin IA desde el {{date}}: pasó {{escalated}} a {{name}}",
+      "activeLineSince": "Sin IA desde el {{date}}",
       "retiredTitle": "De vuelta con {{name}}",
       "retired": {
         "failing": "El hábito falló, así que se detuvo",
@@ -10454,6 +10457,7 @@
         "agent_changed": "La rutina cambió de agente, así que el hábito se detuvo",
         "replaced": "Un hábito más nuevo ocupó su lugar",
         "undone": "Alguien la devolvió a su agente",
+        "off": "Se desactivaron los hábitos en esta rutina",
         "other": "El hábito se detuvo"
       },
       "run": {
@@ -10475,7 +10479,10 @@
       "stopTest": "Detener la prueba",
       "stopTestTitle": "¿Detener la prueba del hábito de “{{name}}”?",
       "stopTestBody": "{{agent}} sigue haciendo cada ejecución, con IA, y no crea ningún hábito durante 30 días.",
-      "testStopped": "Prueba del hábito detenida."
+      "testStopped": "Prueba del hábito detenida.",
+      "allow": "Puede volverse un hábito",
+      "allowOn": "Cuando el trabajo se repite igual, {{name}} puede escribir código que hace la rutina sin IA.",
+      "allowOff": "{{name}} hace cada ejecución con IA."
     }
   },
   "missions": {

@@ -16,6 +16,7 @@ import {
   retireScript,
   type ScriptMode,
   type ScriptOutcome,
+  scriptableKind,
 } from "./store";
 import { firingWidget, widgetData } from "./widget";
 
@@ -36,21 +37,23 @@ export interface ScriptDeps {
 }
 
 /**
- * What a routine must be for a script: on a schedule, reporting in a conversation or redoing a widget (which must be
- * one a script may redo, `firingWidget`), its agent the one running it.
+ * What a routine must be for a script: of a kind that takes one (`scriptableKind`; a widget one a script may redo,
+ * `firingWidget`), on, its agent the one running it, and its people allowing habits (`scripts_allowed`): off, no
+ * script runs, none is asked for and the tool isn't listed.
  */
 export function scriptableRoutine(
-  routine: Pick<typeof routines.$inferSelect, "triggerType" | "target" | "active" | "deletedAt" | "agentId">,
+  routine: Pick<
+    typeof routines.$inferSelect,
+    "triggerType" | "target" | "active" | "deletedAt" | "agentId" | "scriptsAllowed"
+  >,
   agentId: string,
 ): boolean {
-  const target = routine.target as { type?: unknown; reminder?: unknown };
   return (
-    routine.triggerType === "schedule" &&
+    scriptableKind(routine) &&
     routine.active &&
     !routine.deletedAt &&
     routine.agentId === agentId &&
-    target.type !== "artifact" &&
-    target.reminder !== true
+    routine.scriptsAllowed
   );
 }
 

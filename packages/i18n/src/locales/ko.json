@@ -9775,6 +9775,9 @@
       "shadowLine": "{{name}}이(가) 이 루틴을 AI 없이 하려고 만든 습관이에요. 지금까지 {{needed}}번 중 {{agreed}}번 일치했어요",
       "activeTitle": "습관이 됨",
       "activeLine": "{{date}}부터 AI 없이: {{finished}}번은 혼자 끝냈고 {{escalated}}번은 {{name}}에게 넘겼어요",
+      "activeLineAlone": "{{date}}부터 AI 없이: {{finished}}번은 혼자 끝냈어요",
+      "activeLineHanded": "{{date}}부터 AI 없이: {{escalated}}번은 {{name}}에게 넘겼어요",
+      "activeLineSince": "{{date}}부터 AI 없이",
       "retiredTitle": "다시 {{name}}이(가) 맡아요",
       "retired": {
         "failing": "습관이 실패해서 멈췄어요",
@@ -9783,6 +9786,7 @@
         "agent_changed": "루틴의 에이전트가 바뀌어서 습관이 멈췄어요",
         "replaced": "더 새로운 습관으로 바뀌었어요",
         "undone": "누군가 에이전트에게 돌려줬어요",
+        "off": "이 루틴에서 습관을 껐어요",
         "other": "습관이 멈췄어요"
       },
       "run": {
@@ -9804,7 +9808,10 @@
       "stopTest": "테스트 중지",
       "stopTestTitle": "“{{name}}”의 습관 테스트를 중지할까요?",
       "stopTestBody": "{{agent}}이(가) 계속 AI로 모든 실행을 맡고, 30일 동안 습관으로 만들지 않아요.",
-      "testStopped": "습관 테스트를 중지했어요."
+      "testStopped": "습관 테스트를 중지했어요.",
+      "allow": "습관이 될 수 있음",
+      "allowOn": "작업이 같은 방식으로 반복되면 {{name}}이(가) AI 없이 루틴을 처리하는 코드를 작성할 수 있어요.",
+      "allowOff": "{{name}}이(가) AI로 모든 실행을 맡아요."
     }
   },
   "missions": {

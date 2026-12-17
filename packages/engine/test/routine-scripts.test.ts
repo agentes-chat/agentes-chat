@@ -15,6 +15,7 @@ import {
   queueRoutineRun,
   RETIRE_AFTER_FAILURES,
   type RoutineInput,
+  saveScript,
   undoRoutineScript,
   updateRoutine,
 } from "../src";
@@ -395,6 +396,81 @@ test("its readers read the script's code, and who may change the routine sends i
   await f.db.update(schema.routineScripts).set({ retiredAt: new Date(Date.now() - 31 * DAY) });
   await s.fire();
   expect(lastTools()).toContain(PROPOSE_SCRIPT_TOOL);
+});
+
+test("habits turned off: the habit stops at once, nothing runs in the agent's place, nor is it asked; on, it is", async () => {
+  const s = await scripted();
+  await s.promoted();
+  expect(await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id)).toMatchObject({
+    scriptsAllowed: true,
+    scriptable: true,
+    script: { status: "active" },
+  });
+  // Who only reads the routine may not turn them off.
+  const ana = await addMember(f.db, f.org.id, "member", "Ana");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: ana.id });
+  expect(
+    updateRoutine(routineDeps(f), ana.id, f.org.id, s.routine.id, { scriptsAllowed: false }),
+  ).rejects.toMatchObject({ code: "routine.editor_only" });
+
+  const off = await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { scriptsAllowed: false });
+  // The switch says it: the habit it retired is not shown.
+  expect(off).toMatchObject({ scriptsAllowed: false, scriptable: true, script: null });
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "off", retiredByUserId: f.owner.id });
+  // No edit of its work: the audit has the switch and nothing else.
+  const updated = (await f.db.select().from(schema.auditLog)).filter((a) => a.action === "routine.updated");
+  expect(updated.at(-1)?.details).toEqual({ before: { scriptsAllowed: true }, after: { scriptsAllowed: false } });
+
+  // Its agent does every firing with the tools it always had, and is never asked, even with its question long past.
+  await f.db.update(schema.routines).set({ scriptAskedAt: null });
+  for (let i = 0; i < 2; i++) {
+    const turns = routineCalls().length;
+    const run = await s.fire();
+    expect(run).toMatchObject({ status: "silent", summary: "Nada novo.", script: null });
+    expect(routineCalls().length).toBe(turns + 1);
+    expect(lastRead()).not.toContain(ASKED);
+    expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+  }
+  expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeNull();
+  // A trial that passed as they were turned off is saved no more.
+  const proposal = {
+    orgId: f.org.id,
+    routineId: s.routine.id,
+    agentId: f.agent.id,
+    code: SCRIPT,
+    summary: "Avisa quando o preço do plano Pro muda.",
+    tools: ["web_fetch"],
+    state: {},
+    sourceRunId: crypto.randomUUID(),
+  };
+  expect(await saveScript(f.db, proposal)).toBeNull();
+
+  // On again: the next firing asks for one, and the habit it writes is tested beside the agent as ever.
+  const on = await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { scriptsAllowed: true });
+  expect(on).toMatchObject({ scriptsAllowed: true, script: null });
+  plan = { answer: [SCRIPT] };
+  await s.fire();
+  expect(lastRead()).toContain("Your last script for it was retired: a person turned scripts off for it");
+  expect(await s.script()).toMatchObject({ status: "shadow", retiredReason: null });
+  expect((await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id)).script).toMatchObject({ status: "shadow" });
+});
+
+test("a habit fits a routine that fires five times a week or more, of a kind that takes one, paused or not", async () => {
+  const s = await scripted({ trigger: { type: "schedule", phrase: "toda segunda às 9h" } });
+  const view = () => getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id);
+  expect(await view()).toMatchObject({ scriptsAllowed: true, scriptable: false, script: null });
+  const daily = { type: "schedule", phrase: "todo dia às 9h" } as const;
+  await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { trigger: daily });
+  expect((await view()).scriptable).toBe(true);
+  // Paused, it still fits: its switch stays where it was.
+  await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { active: false });
+  expect((await view()).scriptable).toBe(true);
+  // A reminder never does.
+  await f.db
+    .update(schema.routines)
+    .set({ target: { type: "channel", channelId: f.general.id, reminder: true } })
+    .where(eq(schema.routines.id, s.routine.id));
+  expect((await view()).scriptable).toBe(false);
 });
 
 test("an active script hands its agent the firing it can't decide and the ones it fails, with why", async () => {

@@ -63,3 +63,10 @@ export const scripted =
     };
     api.routines.script = async () => ({ ...script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS });
   };
+
+/** "Today's Sentry errors" with habits turned off ("Pode virar hábito"): no habit, its agent does every run. */
+export const habitsOff = (api: ApiClient) => {
+  const { list } = api.routines;
+  api.routines.list = async (orgId) =>
+    (await list(orgId)).map((r) => (r.name === SCRIPTED ? { ...r, scriptsAllowed: false, script: null } : r));
+};

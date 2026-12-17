@@ -7274,12 +7274,14 @@ export function useRoutineAction(orgId: string) {
         return [edit<Routine[]>(key, switched)];
       }
       if (action.type !== "update") return [];
-      const { name, prompt, active, ownActions } = action.patch;
+      const { name, prompt, active, ownActions, scriptsAllowed } = action.patch;
       const patch = {
         ...(name !== undefined ? { name } : {}),
         ...(prompt !== undefined ? { prompt } : {}),
         ...(active !== undefined ? { active } : {}),
         ...(ownActions !== undefined ? { ownActions } : {}),
+        // "Pode virar hábito" (ADR 0317): off hides its habit at once, as the server retires it.
+        ...(scriptsAllowed !== undefined ? { scriptsAllowed } : {}),
       };
       return [edit<Routine[]>(key, patchIn<Routine>(action.id, patch))];
     }),

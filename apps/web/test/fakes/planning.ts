@@ -112,6 +112,8 @@ const routineDefaults = (): Pick<
   | "lastRun"
   | "recentRuns"
   | "usage"
+  | "scriptsAllowed"
+  | "scriptable"
 > => ({
   access: "read",
   report: "when_new",
@@ -126,6 +128,9 @@ const routineDefaults = (): Pick<
   lastRun: null,
   recentRuns: [],
   usage: { runs: 0, tokens: 0, costNanoUsd: 0, billedTo: "api" },
+  // Habits allowed, as by default (ADR 0317); only a routine that fires most days has room for one.
+  scriptsAllowed: true,
+  scriptable: false,
 });
 
 /** A finished run of the new shape. */
@@ -426,6 +431,8 @@ export function createMockPlanning(
       name: "Erros do Sentry do dia",
       agentId: agent(1).id,
       trigger: sched("dias úteis às 18h"),
+      // Every weekday: a habit fits it.
+      scriptable: true,
     });
     const pr = routine({
       name: "Revisar PR aberto",
@@ -940,6 +947,11 @@ export function createMockPlanning(
         if (patch.target !== undefined) r.target = patch.target;
         if (patch.report !== undefined) r.report = patch.report;
         if (patch.ownActions !== undefined) r.ownActions = patch.ownActions;
+        if (patch.scriptsAllowed !== undefined) {
+          r.scriptsAllowed = patch.scriptsAllowed;
+          // Off, its habit stops at once and is shown no more: the switch says it (ADR 0317).
+          if (!patch.scriptsAllowed) r.script = null;
+        }
         if (patch.active !== undefined) setActive(r, patch.active);
         if (patch.trigger?.type === "schedule") r.trigger = scheduleOf(patch.trigger);
         else if (patch.trigger?.type === "once")

@@ -115,6 +115,7 @@ import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
 import { latestScript, retireScript } from "./routine-scripts/store";
 import {
+  habitFits,
   latestScripts,
   type RoutineRunScriptMark,
   type RoutineScriptDetail,
@@ -123,6 +124,7 @@ import {
   scriptDetailOf,
   scriptViewOf,
 } from "./routine-scripts/views";
+import { scriptableWidget } from "./routine-scripts/widget";
 import { pauseRoutine, personCanPost, type RoutinePausedReason } from "./routine-state";
 import {
   cronToRule,
@@ -166,6 +168,7 @@ const {
   webhookEndpoints,
   dashboards,
   dashboardWidgets,
+  dashboardWidgetRecipes,
   connectorConnections,
 } = schema;
 
@@ -431,6 +434,13 @@ export interface RoutineView {
    * null when it has none. Its description only for who reads its instructions.
    */
   script: RoutineScriptView | null;
+  /**
+   * Whether its agent may make it a habit (`routines.scripts_allowed`, on by default): off, its habit retired at once
+   * and its agent does every firing, never asked for one (ADR 0317 §5).
+   */
+  scriptsAllowed: boolean;
+  /** A habit fits it, allowed or not (`habitFits`): its page shows the switch then, or while it has one. */
+  scriptable: boolean;
 }
 
 export interface RoutineInput {
@@ -1099,11 +1109,31 @@ async function views(
   const widgetIds = [...new Set(rows.map(widgetIdOf).filter(Boolean))];
   const widgetRows = await lookup(widgetIds, () =>
     db
-      .select({ id: dashboardWidgets.id, dashboardId: dashboardWidgets.dashboardId, title: dashboardWidgets.title })
+      .select({
+        id: dashboardWidgets.id,
+        dashboardId: dashboardWidgets.dashboardId,
+        title: dashboardWidgets.title,
+        // Whether a script may redo it (`scriptableWidget`): its block isn't read for a list, only whether it has one.
+        draft: dashboardWidgets.draft,
+        alertEnabled: dashboardWidgets.alertEnabled,
+        kind: dashboardWidgets.kind,
+        format: dashboardWidgets.format,
+        shaped: sql<boolean>`${dashboardWidgets.spec} is not null`,
+        recipe: dashboardWidgetRecipes.widgetId,
+      })
       .from(dashboardWidgets)
+      .leftJoin(dashboardWidgetRecipes, eq(dashboardWidgetRecipes.widgetId, dashboardWidgets.id))
       .where(and(eq(dashboardWidgets.orgId, orgId), inArray(dashboardWidgets.id, widgetIds))),
   );
-  const widgetById = new Map(widgetRows.map((w) => [w.id, w]));
+  const widgetById = new Map(
+    widgetRows.map((w) => [
+      w.id,
+      {
+        shown: { id: w.id, dashboardId: w.dashboardId, title: w.title },
+        redoable: scriptableWidget({ ...w, spec: w.shaped ? {} : null }, w.recipe !== null),
+      },
+    ]),
+  );
   const week = new Map<string, { status: string; runs: number; started: number }[]>();
   for (const w of weekRows) {
     const entry = { status: w.status, runs: Number(w.runs), started: Number(w.started) };
@@ -1218,6 +1248,8 @@ async function views(
     const theirs = !personal || personal === viewerId;
     const blank = source && !(personal ? theirs : right.reads);
     const hidden = source && !theirs && (model || !right.readsServices);
+    // A widget's routine (ADR 0135 §4): its widget, null once gone; undefined for any other routine.
+    const widget = targetOf(r).type === "widget" ? (widgetById.get(widgetIdOf(r)) ?? null) : undefined;
     return {
       id: r.id,
       name: r.name,
@@ -1269,8 +1301,10 @@ async function views(
         billedTo: billedTo(used, kind),
       },
       ahead: right.reads ? (ahead.get(r.id) ?? []).map((a) => ({ ...a, canCancel: right.cancelsAhead })) : [],
-      ...(targetOf(r).type === "widget" ? { widget: widgetById.get(widgetIdOf(r)) ?? null } : {}),
+      ...(widget !== undefined ? { widget: widget?.shown ?? null } : {}),
       script: scriptViewOf(scripts.get(r.id), right.reads || right.publicPrompt, now),
+      scriptsAllowed: r.scriptsAllowed,
+      scriptable: habitFits(r, now, widget === undefined || Boolean(widget?.redoable)),
     };
   });
 }
@@ -1914,6 +1948,11 @@ export interface RoutinePatch {
    * approvals; any editor may take them away.
    */
   ownActions?: string[];
+  /**
+   * Whether its agent may make it a habit (ADR 0317 §5), a widget's routine's too: off retires its habit at once;
+   * on again, its next firing may ask its agent for one.
+   */
+  scriptsAllowed?: boolean;
 }
 
 /**
@@ -1977,6 +2016,11 @@ export async function updateRoutine(
   }
   if (patch.access !== undefined) set.access = routineAccessOf(patch.access);
   if (patch.report !== undefined) set.report = routineReportOf(patch.report);
+  if (patch.scriptsAllowed !== undefined && patch.scriptsAllowed !== current.scriptsAllowed) {
+    set.scriptsAllowed = patch.scriptsAllowed;
+    // Allowed again: its next firing may ask its agent for a habit, whatever it answered before.
+    if (patch.scriptsAllowed) set.scriptAskedAt = null;
+  }
   if (patch.ownActions !== undefined) {
     const ownActions = ownActionsOf(patch.ownActions);
     if (JSON.stringify(ownActions) !== JSON.stringify(current.ownActions)) {
@@ -2071,7 +2115,7 @@ export async function updateRoutine(
           : null;
   }
   const hooks = patch.trigger?.type === "webhook" || patch.trigger?.type === "connector" ? hooksOf(deps) : null;
-  const changed = Object.keys(set).filter((k) => k !== "nextRunAt") as (keyof typeof set)[];
+  const changed = Object.keys(set).filter((k) => k !== "nextRunAt" && k !== "scriptAskedAt") as (keyof typeof set)[];
   if (changed.length === 0 && set.nextRunAt === undefined) {
     const [view] = await views(db, [current], actorId, deps.hooks);
     return view as RoutineView;
@@ -2082,6 +2126,10 @@ export async function updateRoutine(
     .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
     .returning();
   if (!row) throw new NotFoundError("Routine not found");
+  // Habits turned off: its habit retires at once, tested or doing the firings (ADR 0317 §5). The row is written
+  // first, so a proposal saved meanwhile is either refused (`saveScript`) or retired here.
+  if (current.scriptsAllowed && !row.scriptsAllowed)
+    await retireScript(db, { orgId, routineId: row.id, reason: "off", byUserId: actorId });
   // Its script's source changed: the script retires at once, and a later firing may write another (ADR 0317 §4).
   const sourceChanged =
     row.prompt !== current.prompt ||

@@ -1,5 +1,12 @@
 import { and, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
-import { PROMOTE_AFTER, type RoutineRunScript, type RoutineScriptRow } from "./store";
+import {
+  firingsPerWeek,
+  PROMOTE_AFTER,
+  type RoutineRunScript,
+  type RoutineScriptRow,
+  SCRIPT_INVITE_PER_WEEK,
+  scriptableKind,
+} from "./store";
 
 /**
  * What the apps see of a routine's script (ADR 0317 §5): on the routine, whether it runs as a script, since when, how
@@ -7,7 +14,7 @@ import { PROMOTE_AFTER, type RoutineRunScript, type RoutineScriptRow } from "./s
  * own; on each run, whether the script did it.
  */
 
-const { routineScripts } = schema;
+const { routineScripts, routines } = schema;
 
 /** How long a retired script stays on its routine's page, saying why it went. */
 export const RETIRED_SHOWN_MS = 7 * 86_400_000;
@@ -62,13 +69,33 @@ export async function latestScripts(
 
 const STATUSES: readonly RoutineScriptView["status"][] = ["shadow", "active", "retired"];
 
-/** A routine's script as its page shows it: live, or retired in the last `RETIRED_SHOWN_MS`; else null. */
+/**
+ * Whether a habit fits the routine (ADR 0317 §5), allowed or not: of a kind that takes one, firing at least
+ * `SCRIPT_INVITE_PER_WEEK` times a week by its schedule (paused too), a widget's only on a widget a script may redo.
+ * Its page shows the switch that allows one then, and while it has one.
+ */
+export function habitFits(
+  routine: Pick<typeof routines.$inferSelect, "triggerType" | "target" | "rule" | "cron" | "timezone">,
+  now: Date,
+  widgetRedoable = true,
+): boolean {
+  return (
+    scriptableKind(routine) &&
+    widgetRedoable &&
+    firingsPerWeek(routine, now, SCRIPT_INVITE_PER_WEEK) >= SCRIPT_INVITE_PER_WEEK
+  );
+}
+
+/**
+ * A routine's script as its page shows it: live, or retired in the last `RETIRED_SHOWN_MS`; else null. One retired
+ * because its people turned habits off is not shown: the switch says it.
+ */
 export function scriptViewOf(
   row: RoutineScriptRow | null | undefined,
   readsInstructions: boolean,
   now = new Date(),
 ): RoutineScriptView | null {
-  if (!row) return null;
+  if (!row || row.retiredReason === "off") return null;
   const status = STATUSES.find((s) => s === row.status) ?? "retired";
   if (status === "retired" && (!row.retiredAt || now.getTime() - row.retiredAt.getTime() > RETIRED_SHOWN_MS))
     return null;

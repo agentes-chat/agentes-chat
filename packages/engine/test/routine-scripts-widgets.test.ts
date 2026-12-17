@@ -10,6 +10,7 @@ import {
   createWebToolSource,
   type DashboardDeps,
   drainOutbox,
+  getRoutineView,
   getWidget,
   insertWidget,
   namedTools,
@@ -19,6 +20,7 @@ import {
   RETIRE_AFTER_FAILURES,
   saveDashboardLayout,
   saveScript,
+  updateRoutine,
   updateWidget,
 } from "../src";
 import { NUMBER_TOLERANCE, widgetDataDiff, widgetFingerprint } from "../src/routine-scripts/widget";
@@ -233,6 +235,7 @@ async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean } = {}) 
       sourceRunId: crypto.randomUUID(),
       widgetFingerprint: widgetFingerprint(row),
     });
+    if (!saved) throw new Error("habits are off");
     if (status === "active")
       await f.db
         .update(routineScripts)
@@ -433,6 +436,32 @@ test("an alert turned on retires a widget's script: whether to alert is the agen
   expect(alerting.turns).toBe(3);
   expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "edited" });
   expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+});
+
+test("a widget's routine turns habits off too: its script retires, and its updates are the agent's, unasked", async () => {
+  const s = await widgetWith();
+  await s.promoted();
+  const view = () => getRoutineView(f.db, f.owner.id, f.org.id, s.routineId);
+  expect(await view()).toMatchObject({ scriptsAllowed: true, scriptable: true, script: { status: "active" } });
+  // The switch is changed on the routine, as pausing it is: the rest is the widget's.
+  const off = await updateRoutine(s.deps, f.owner.id, f.org.id, s.routineId, { scriptsAllowed: false });
+  expect(off).toMatchObject({ scriptsAllowed: false, script: null });
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "off" });
+  await f.db.update(schema.routines).set({ scriptAskedAt: null });
+  const update = await s.fire();
+  expect(update.run.script).toBeNull();
+  expect(update.updates[0]?.agentRunId).toBe(update.run.agentRunId);
+  expect(update.turns).toBe(3);
+  expect(lastRead()).not.toContain(ASKED);
+  expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+});
+
+test("a widget a script may not redo has no room for a habit: its routine shows no switch", async () => {
+  const alerting = await widgetWith("rank", { alert: true });
+  expect(await getRoutineView(f.db, f.owner.id, f.org.id, alerting.routineId)).toMatchObject({
+    scriptsAllowed: true,
+    scriptable: false,
+  });
 });
 
 test("a widget handed to another agent goes back to an agent: the script was the other one's", async () => {

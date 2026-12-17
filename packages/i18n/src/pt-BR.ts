@@ -10910,6 +10910,9 @@ export const ptBR = {
         "{{name}} criou este hábito para fazer a rotina sem IA: {{agreed}} de {{needed}} execuções bateram até agora",
       activeTitle: "Virou hábito",
       activeLine: "Sem IA desde {{date}}: fez {{finished}} sozinho e passou {{escalated}} a {{name}}",
+      activeLineAlone: "Sem IA desde {{date}}: fez {{finished}} sozinho",
+      activeLineHanded: "Sem IA desde {{date}}: passou {{escalated}} a {{name}}",
+      activeLineSince: "Sem IA desde {{date}}",
       retiredTitle: "De volta com {{name}}",
       retired: {
         failing: "O hábito falhou, então parou",
@@ -10918,6 +10921,7 @@ export const ptBR = {
         agent_changed: "A rotina mudou de agente, então o hábito parou",
         replaced: "Um hábito mais novo tomou o lugar dele",
         undone: "Alguém devolveu a rotina ao agente",
+        off: "Os hábitos foram desligados nesta rotina",
         other: "O hábito parou",
       },
       run: {
@@ -10940,6 +10944,9 @@ export const ptBR = {
       stopTestTitle: "Parar o teste do hábito de “{{name}}”?",
       stopTestBody: "{{agent}} continua fazendo todas as execuções, com IA, e não cria hábito por 30 dias.",
       testStopped: "Teste do hábito parado.",
+      allow: "Pode virar hábito",
+      allowOn: "Quando o trabalho se repete do mesmo jeito, {{name}} pode escrever um código que faz a rotina sem IA.",
+      allowOff: "{{name}} faz todas as execuções com IA.",
     },
   },
   missions: {

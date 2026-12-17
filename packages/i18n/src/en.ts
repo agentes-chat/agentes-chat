@@ -11180,6 +11180,12 @@ export const en = {
       activeTitle: "Became a habit",
       /** `date`: when it took over. `finished`: runs it did alone. `escalated`: the ones it handed to the agent. */
       activeLine: "Without AI since {{date}}: did {{finished}} alone and handed {{escalated}} to {{name}}",
+      /** `activeLine` before it handed any run to the agent. */
+      activeLineAlone: "Without AI since {{date}}: did {{finished}} alone",
+      /** `activeLine` before it did any run alone. */
+      activeLineHanded: "Without AI since {{date}}: handed {{escalated}} to {{name}}",
+      /** `activeLine` before its first run. */
+      activeLineSince: "Without AI since {{date}}",
       /** A habit that stopped in the last 7 days. */
       retiredTitle: "Back with {{name}}",
       /** Why it stopped, under `retiredTitle`. */
@@ -11190,6 +11196,7 @@ export const en = {
         agent_changed: "The routine changed agent, so the habit stopped",
         replaced: "A newer habit took its place",
         undone: "Someone sent it back to its agent",
+        off: "Habits were turned off for this routine",
         other: "The habit stopped",
       },
       /** What a run's habit did, on the run in the routine's history. */
@@ -11218,6 +11225,12 @@ export const en = {
       stopTestTitle: "Stop testing the habit of “{{name}}”?",
       stopTestBody: "{{agent}} keeps doing every run, with AI, and won't make a habit of it for 30 days.",
       testStopped: "Habit test stopped.",
+      /** The switch on a routine a habit fits, on by default: off, its agent does every run and is never asked for one. */
+      allow: "Can become a habit",
+      /** Under `allow` while it is on. `name`: the routine's agent. */
+      allowOn: "When the work repeats the same way, {{name}} can write code that does the routine without AI.",
+      /** Under `allow` while it is off. */
+      allowOff: "{{name}} does every run with AI.",
     },
   },
   missions: {

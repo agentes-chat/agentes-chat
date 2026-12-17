@@ -24,6 +24,7 @@ const RETIRED_WHY: Record<RetireReason, string> = {
   agent_changed: "the routine changed agent",
   replaced: "a newer one took its place",
   undone: "a person sent the routine back to you",
+  off: "a person turned scripts off for it, and has allowed them again since",
 };
 
 /** Why a widget's last script went, in the agent's words. */

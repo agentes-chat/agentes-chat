@@ -1,13 +1,48 @@
 import type { TFunction } from "i18next";
-import type { RoutineRunScript, RoutineScript } from "../api/types";
+import type { Routine, RoutineRunScript, RoutineScript } from "../api/types";
 import { formatShortDate } from "./format";
 
 /*
- * A routine's script in words (ADR 0317), for the web and the phone alike: its title and line on the routine's page,
- * why it went back to the agent, and what it did on each run.
+ * A routine's script in words (ADR 0317), for the web and the phone alike: what its page shows of it, its title and
+ * line there, why it went back to the agent, and what it did on each run. People call it the routine's habit.
  */
 
-const RETIRED = ["failing", "disagreed", "edited", "agent_changed", "replaced", "undone"] as const;
+const RETIRED = ["failing", "disagreed", "edited", "agent_changed", "replaced", "undone", "off"] as const;
+
+/** What a routine's page shows of its habit. */
+export interface HabitShown {
+  /** Its state (tested, doing the runs, back with the agent lately), while habits are allowed. */
+  script: RoutineScript | null;
+  /** "Pode virar hábito", for who may change the routine, where a habit fits it or it has one. */
+  toggle: boolean;
+  /** Whether its agent may make it a habit (on by default, and from an older server). */
+  allowed: boolean;
+}
+
+/**
+ * What a routine's page shows of its habit (ADR 0317 §5): its state while habits are allowed; the switch that allows
+ * them, for who may change the routine, where a habit fits it (`scriptable`) or it has one; and, to anyone else, that
+ * they are off. Null for nothing at all. An older server, without the switch, shows the state alone.
+ */
+export function habitShown(
+  r: Pick<Routine, "script" | "scriptsAllowed" | "scriptable" | "canManage">,
+): HabitShown | null {
+  const allowed = r.scriptsAllowed !== false;
+  const script = allowed ? (r.script ?? null) : null;
+  const toggle =
+    r.canManage && r.scriptsAllowed !== undefined && (!allowed || Boolean(r.script) || r.scriptable === true);
+  return script || toggle || !allowed ? { script, toggle, allowed } : null;
+}
+
+/** The active line by what it did so far: no zero is said ("passou 0 a Clara"). */
+const activeLineKey = (s: Pick<RoutineScript, "finished" | "escalated">) =>
+  s.finished > 0
+    ? s.escalated > 0
+      ? "routines.script.activeLine"
+      : "routines.script.activeLineAlone"
+    : s.escalated > 0
+      ? "routines.script.activeLineHanded"
+      : "routines.script.activeLineSince";
 
 /** The routine's script as its page says it. `agent`: its agent's name. */
 export function routineScriptWords(
@@ -24,7 +59,7 @@ export function routineScriptWords(
   if (script.status === "active")
     return {
       title: t("routines.script.activeTitle"),
-      line: t("routines.script.activeLine", {
+      line: t(activeLineKey(script), {
         name: agent,
         date: formatShortDate(locale, script.promotedAt ?? script.createdAt),
         finished: script.finished,

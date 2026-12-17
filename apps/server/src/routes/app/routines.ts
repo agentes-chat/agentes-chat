@@ -262,7 +262,7 @@ const RoutineScriptFields = {
     .object({
       reason: z.string().openapi({
         description:
-          "`failing`, `disagreed`, `edited`, `agent_changed`, `replaced` or `undone` (a person sent the routine back to its agent): the app translates it.",
+          "`failing`, `disagreed`, `edited`, `agent_changed`, `replaced`, `undone` (a person sent the routine back to its agent) or `off` (its people turned habits off; never shown on the routine): the app translates it.",
       }),
       at: z.string(),
       byUserId: z.string().nullable(),
@@ -455,6 +455,14 @@ const Routine = z
     script: RoutineScript.nullable().openapi({
       description:
         "Its script (ADR 0317): written and proved by its agent, it does the scheduled firings with no AI. Null without one.",
+    }),
+    scriptsAllowed: z.boolean().openapi({
+      description:
+        "Its agent may make it a habit, a script (on by default). Off: its habit retired at once, and its agent does every firing and is never asked for one.",
+    }),
+    scriptable: z.boolean().openapi({
+      description:
+        "A habit fits it, allowed or not: on a schedule that fires 5 times a week or more, reporting in a conversation or redoing a widget a script may redo.",
     }),
     lastRun: RoutineRun.nullable(),
     recentRuns: z.array(RoutineRun).openapi({ description: "The last runs, newest first (at most 14)." }),
@@ -843,6 +851,10 @@ export function routineRoutes(deps: AppDeps) {
             ownActions: OwnActions.optional().openapi({
               description:
                 "Replaces the list. Adding an action takes its creator, when they decide the agent's approvals; any of its editors may take actions away.",
+            }),
+            scriptsAllowed: z.boolean().optional().openapi({
+              description:
+                "Whether its agent may make it a habit (ADR 0317), a widget's routine's too: `false` retires its habit at once; `true` again lets its next firing ask for one.",
             }),
           }),
         ),

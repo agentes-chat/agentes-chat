@@ -239,7 +239,7 @@ export function createRoutineScriptToolSource(deps: {
       if (!routine)
         return {
           content:
-            "Only a routine on a schedule, reporting in a conversation, gets a script, and only from its own run.",
+            "Only a routine on a schedule, reporting in a conversation, gets a script, from its own run and while its people allow one: do this firing as always.",
           isError: true,
         };
       if (routine.live?.sourceRunId === ctx.runId)
@@ -368,6 +368,13 @@ export function createRoutineScriptToolSource(deps: {
         sourceRunId: ctx.runId,
         widgetFingerprint: widget?.fingerprint ?? null,
       });
+      // Its people turned habits off while the trial ran: the routine stays its agent's.
+      if (!saved)
+        return {
+          content: `A person turned scripts off for this ${widget ? "widget" : "routine"} meanwhile: nothing was saved and it stays yours. Write no other, and finish as always.`,
+          isError: true,
+          data: { script: "off" },
+        };
       const firings = widget ? "scheduled updates" : "scheduled firings";
       return {
         content: [

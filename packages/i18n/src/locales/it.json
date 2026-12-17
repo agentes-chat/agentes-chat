@@ -10511,6 +10511,9 @@
       "shadowLine": "{{name}} ha creato questa abitudine per fare la routine senza IA: finora coincidono {{agreed}} esecuzioni su {{needed}}",
       "activeTitle": "Diventata un'abitudine",
       "activeLine": "Senza IA dal {{date}}: ne ha fatte {{finished}} da solo e ne ha passate {{escalated}} a {{name}}",
+      "activeLineAlone": "Senza IA dal {{date}}: ne ha fatte {{finished}} da solo",
+      "activeLineHanded": "Senza IA dal {{date}}: ne ha passate {{escalated}} a {{name}}",
+      "activeLineSince": "Senza IA dal {{date}}",
       "retiredTitle": "Di nuovo con {{name}}",
       "retired": {
         "failing": "L'abitudine ha fallito, quindi si è fermata",
@@ -10519,6 +10522,7 @@
         "agent_changed": "La routine ha cambiato agente, quindi l'abitudine si è fermata",
         "replaced": "Un'abitudine più recente ha preso il suo posto",
         "undone": "Qualcuno l'ha restituita al suo agente",
+        "off": "Le abitudini sono state disattivate per questa routine",
         "other": "L'abitudine si è fermata"
       },
       "run": {
@@ -10540,7 +10544,10 @@
       "stopTest": "Ferma la prova",
       "stopTestTitle": "Fermare la prova dell'abitudine di “{{name}}”?",
       "stopTestBody": "{{agent}} continua a fare ogni esecuzione, con l'IA, e non ne fa un'abitudine per 30 giorni.",
-      "testStopped": "Prova dell'abitudine fermata."
+      "testStopped": "Prova dell'abitudine fermata.",
+      "allow": "Può diventare un'abitudine",
+      "allowOn": "Quando il lavoro si ripete allo stesso modo, {{name}} può scrivere codice che fa la routine senza IA.",
+      "allowOff": "{{name}} fa ogni esecuzione con l'IA."
     }
   },
   "missions": {

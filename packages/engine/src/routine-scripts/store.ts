@@ -37,26 +37,38 @@ export const RETIRE_REASONS = [
   "replaced",
   /** A person sent the routine back to its agent. */
   "undone",
+  /** A person turned habits off for its routine (`routines.scripts_allowed`): it never has one while they are. */
+  "off",
 ] as const;
 export type RetireReason = (typeof RETIRE_REASONS)[number];
 
 const DAY = 86_400_000;
 
-/** How many times a schedule fires in the week after `now` (at most 200). */
+/** How many times a schedule fires in the week after `now`, counted up to `most` (200). */
 export function firingsPerWeek(
   r: { rule: Record<string, unknown> | null; cron: string | null; timezone: string | null },
   now: Date,
+  most = 200,
 ): number {
   const to = new Date(now.getTime() + 7 * DAY);
-  if (r.rule) return ruleOccurrences(r.rule as unknown as ScheduleRule, now, to, 200).length;
+  if (r.rule) return ruleOccurrences(r.rule as unknown as ScheduleRule, now, to, most).length;
   if (!r.cron) return 0;
   let n = 0;
   let at = nextCronTime(r.cron, r.timezone ?? "UTC", now);
-  while (at && at < to && n < 200) {
+  while (at && at < to && n < most) {
     n++;
     at = nextCronTime(r.cron, r.timezone ?? "UTC", at);
   }
   return n;
+}
+
+/**
+ * Whether a routine's kind takes a script (ADR 0317 §3): on a schedule, reporting in a conversation or redoing a
+ * widget, never a reminder nor a file's routine.
+ */
+export function scriptableKind(routine: Pick<typeof routines.$inferSelect, "triggerType" | "target">): boolean {
+  const target = routine.target as { type?: unknown; reminder?: unknown };
+  return routine.triggerType === "schedule" && target.type !== "artifact" && target.reminder !== true;
 }
 
 /** After a person sent the routine back to its agent, how long it stays the agent's: no script, nor an invitation. */
@@ -140,7 +152,11 @@ export async function latestScript(db: Executor, orgId: string, routineId: strin
   return row ?? null;
 }
 
-/** A proposal that passed its trial: in shadow, the live script before it retired as `replaced`, in one transaction. */
+/**
+ * A proposal that passed its trial: in shadow, the live script before it retired as `replaced`, in one transaction.
+ * Null when its routine's people turned habits off meanwhile: the routine's row is locked first, so a switch turned off
+ * either comes before (and nothing is saved) or after (and `updateRoutine` retires what this saved).
+ */
 export async function saveScript(
   db: Database,
   input: {
@@ -156,8 +172,14 @@ export async function saveScript(
     widgetFingerprint?: string | null;
   },
   now = new Date(),
-): Promise<RoutineScriptRow> {
+): Promise<RoutineScriptRow | null> {
   return db.transaction(async (tx) => {
+    const [routine] = await tx
+      .select({ allowed: routines.scriptsAllowed })
+      .from(routines)
+      .where(and(eq(routines.orgId, input.orgId), eq(routines.id, input.routineId)))
+      .for("update");
+    if (!routine?.allowed) return null;
     await tx
       .update(routineScripts)
       .set({ status: "retired", retiredReason: "replaced", retiredAt: now, updatedAt: now })

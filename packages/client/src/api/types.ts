@@ -5554,10 +5554,17 @@ export interface Routine {
    * absent from older servers.
    */
   script?: RoutineScript | null;
+  /**
+   * Whether its agent may make it a habit (on by default): off, its habit retired and its agent does every run, never
+   * asked for one. Absent from older servers.
+   */
+  scriptsAllowed?: boolean;
+  /** A habit fits it, allowed or not: its page shows the switch then. Absent from older servers. */
+  scriptable?: boolean;
 }
 
 /** Why a routine's script was retired; an unknown code reads as a plain retirement. */
-export type RoutineScriptRetired = "failing" | "disagreed" | "edited" | "agent_changed" | "replaced" | "undone";
+export type RoutineScriptRetired = "failing" | "disagreed" | "edited" | "agent_changed" | "replaced" | "undone" | "off";
 
 /** A routine's script (ADR 0317), as its page shows it. */
 export interface RoutineScript {
@@ -5694,6 +5701,8 @@ export type RoutinePatch = Partial<Omit<RoutineInput, "name">> & {
   active?: boolean;
   /** Replaces its own actions: taking one away is what undoes "Sempre nesta rotina". */
   ownActions?: string[];
+  /** "Pode virar hábito" (ADR 0317): off retires its habit at once; on again, its agent may be asked for one. */
+  scriptsAllowed?: boolean;
 };
 
 /** Natural language → cron, in the workspace time zone (the backend decides). */

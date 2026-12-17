@@ -9778,6 +9778,9 @@
       "shadowLine": "{{name}}がルーティンをAIなしで行うために作った習慣です。これまでに{{needed}}回中{{agreed}}回が一致しています",
       "activeTitle": "習慣になりました",
       "activeLine": "{{date}}からAIなし：{{finished}}回を単独でこなし、{{escalated}}回を{{name}}に引き継ぎました",
+      "activeLineAlone": "{{date}}からAIなし：{{finished}}回を単独でこなしました",
+      "activeLineHanded": "{{date}}からAIなし：{{escalated}}回を{{name}}に引き継ぎました",
+      "activeLineSince": "{{date}}からAIなし",
       "retiredTitle": "{{name}}の担当に戻りました",
       "retired": {
         "failing": "習慣が失敗したため停止しました",
@@ -9786,6 +9789,7 @@
         "agent_changed": "ルーティンのエージェントが変わったため、習慣は停止しました",
         "replaced": "新しい習慣に置き換わりました",
         "undone": "誰かがエージェントに戻しました",
+        "off": "このルーティンでは習慣がオフになりました",
         "other": "習慣は停止しました"
       },
       "run": {
@@ -9807,7 +9811,10 @@
       "stopTest": "テストをやめる",
       "stopTestTitle": "「{{name}}」の習慣のテストをやめますか？",
       "stopTestBody": "{{agent}}は引き続きAIで毎回実行し、30日間は習慣にしません。",
-      "testStopped": "習慣のテストをやめました。"
+      "testStopped": "習慣のテストをやめました。",
+      "allow": "習慣化を許可",
+      "allowOn": "同じやり方で作業が繰り返されると、{{name}}がAIなしでルーティンをこなすコードを書けます。",
+      "allowOff": "{{name}}がAIで毎回実行します。"
     }
   },
   "missions": {

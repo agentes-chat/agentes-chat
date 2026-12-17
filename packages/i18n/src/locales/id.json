@@ -9814,11 +9814,14 @@
     "detailsHidden": "Hanya pembuatnya, pemilik agen, yang bisa mengedit agen, admin, dan orang di percakapan itu yang melihat ini.",
     "script": {
       "title": "Kebiasaan",
-      "hint": "Kode yang ditulis agennya untuk menjalankan rutinitas ini tanpa AI. Skrip mengambil alih setelah cocok dengan agen {{needed}} kali berturut-turut, dan mengembalikan setiap jalannya yang tidak bisa ia putuskan.",
+      "hint": "Kode yang ditulis agennya untuk menjalankan rutinitas ini tanpa AI. Kode ini mengambil alih setelah cocok dengan agen {{needed}} kali berturut-turut, dan mengembalikan setiap jalannya yang tidak bisa ia putuskan.",
       "shadowTitle": "Menguji kebiasaan",
       "shadowLine": "{{name}} membuat kebiasaan ini untuk menjalankan rutinitas tanpa AI: sejauh ini {{agreed}} dari {{needed}} jalannya cocok",
       "activeTitle": "Menjadi kebiasaan",
       "activeLine": "Tanpa AI sejak {{date}}: menyelesaikan {{finished}} sendiri dan menyerahkan {{escalated}} ke {{name}}",
+      "activeLineAlone": "Tanpa AI sejak {{date}}: menyelesaikan {{finished}} sendiri",
+      "activeLineHanded": "Tanpa AI sejak {{date}}: menyerahkan {{escalated}} ke {{name}}",
+      "activeLineSince": "Tanpa AI sejak {{date}}",
       "retiredTitle": "Kembali ke {{name}}",
       "retired": {
         "failing": "Kebiasaannya gagal, jadi dihentikan",
@@ -9827,6 +9830,7 @@
         "agent_changed": "Rutinitasnya ganti agen, jadi kebiasaannya dihentikan",
         "replaced": "Kebiasaan yang lebih baru menggantikannya",
         "undone": "Seseorang mengembalikannya ke agennya",
+        "off": "Kebiasaan dimatikan untuk rutinitas ini",
         "other": "Kebiasaannya dihentikan"
       },
       "run": {
@@ -9848,7 +9852,10 @@
       "stopTest": "Hentikan pengujian",
       "stopTestTitle": "Hentikan pengujian kebiasaan “{{name}}”?",
       "stopTestBody": "{{agent}} tetap mengerjakan setiap jalannya, dengan AI, dan tidak membuat kebiasaan selama 30 hari.",
-      "testStopped": "Pengujian kebiasaan dihentikan."
+      "testStopped": "Pengujian kebiasaan dihentikan.",
+      "allow": "Bisa menjadi kebiasaan",
+      "allowOn": "Saat pekerjaannya berulang dengan cara yang sama, {{name}} bisa menulis kode yang menjalankan rutinitas ini tanpa AI.",
+      "allowOff": "{{name}} mengerjakan setiap jalannya dengan AI."
     }
   },
   "missions": {
