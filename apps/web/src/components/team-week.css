@@ -316,7 +316,7 @@ label.tw__mark {
 .tw__kpi-move {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
   font-weight: 600;
 }
 .tw__kpi-move[data-good] {
@@ -342,39 +342,16 @@ label.tw__mark {
   flex: none;
   margin-block: calc((var(--tw-face) - var(--control-h-sm)) / 2) 0;
 }
-/* "Seu time": one closed line under a hairline, the team's rows inside it on the card's edge. Its hover plate reaches
-   a step past the words on each side; the hairline stays on the items' edges. */
-.tw__team.ac-disclosure--row {
-  --tw-face: var(--space-6);
-  container-type: normal;
-  position: relative;
-  margin: var(--space-3) calc(-1 * var(--space-2)) 0;
-  padding-top: var(--space-1);
-}
-.tw__team::before {
-  content: "";
-  position: absolute;
-  inset: 0 var(--space-2) auto;
-  border-top: 1px solid var(--line);
-}
-.tw__team > .ac-foldrow__head.ac-mediarow {
-  column-gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-}
-.tw__team-t {
-  font-weight: 600;
-  margin-inline-end: var(--space-2);
+/* "Seu time": the kit's fold, set apart from the items by space alone; its count of what to look at quiet beside the
+   name. */
+.tw__team {
+  margin-top: var(--space-4);
 }
 .tw__team-more {
+  margin-inline-start: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.tw__team > .ac-disclosure__body {
-  padding: var(--space-2) var(--space-2) 0;
-}
-.tw__team > .ac-disclosure__body > .rq__foot {
-  margin-top: var(--space-3);
+  font-weight: 400;
 }
 /* Settings › Lodi: the card's day and hour beside its name, before the row's switch. */
 .rh-set__week {

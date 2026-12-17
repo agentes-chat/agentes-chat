@@ -18,6 +18,7 @@ import { reviewWords } from "@agenteschat/client/lib/proposals";
 import { isRightHand, RIGHT_HAND_DEFAULT } from "@agenteschat/client/lib/right-hand";
 import { type TeamWeekPeriod, teamWeekOn, teamWeekWhen } from "@agenteschat/client/lib/right-hand-prefs";
 import {
+  hourText,
   kpiGood,
   kpiValueText,
   markedAtFirst,
@@ -44,7 +45,20 @@ import {
   teamWeekSectionKey,
   teamWeekTitleKey,
 } from "@agenteschat/client/lib/team-week";
-import { Button, Checkbox, cx, Disclosure, Icon, type IconName, MessageLookContext, Popover } from "@agenteschat/ui";
+import {
+  Button,
+  Checkbox,
+  cx,
+  Disclosure,
+  Icon,
+  type IconName,
+  MenuItem,
+  MenuRadioGroup,
+  MenuSub,
+  MessageLookContext,
+  MoreMenu,
+  Popover,
+} from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useContext, useId, useState } from "react";
@@ -386,14 +400,9 @@ function MorningNote({
           {note.team.length > 0 && (
             <Disclosure
               className="tw__team"
-              face={
-                <span className="tw__kind" aria-hidden="true">
-                  <Icon name="audiencePeople" size={16} />
-                </span>
-              }
               summary={
                 <>
-                  <span className="tw__team-t">{t("teamWeek.team.title")}</span>
+                  {t("teamWeek.team.title")}
                   {toLook > 0 && <span className="tw__team-more">{t("teamWeek.team.more", { count: toLook })}</span>}
                 </>
               }
@@ -426,7 +435,7 @@ function KpiHead({ row }: { row: Extract<TeamWeekRow, { kind: "kpi" }> }) {
   );
 }
 
-/** The note's "…": when it comes, changed in place. */
+/** The note's "…": when it comes (its hour, in a submenu) and stopping it, in the kit's ⋯ menu. */
 function NoteSchedule() {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -434,24 +443,26 @@ function NoteSchedule() {
   const set = useSetTeamWeekPrefs(org.id);
   const toast = useToast();
   if (!prefs) return null;
+  const locale = i18n.language;
+  const on = teamWeekOn(prefs, "day", can(org, "administrator"));
+  const save = (patch: Parameters<typeof set.mutate>[0]) =>
+    set.mutate(patch, { onError: (e) => toast.show(errorText(t, e), "error") });
   return (
-    <Popover
-      label={t("teamWeek.schedule.title")}
-      side="bottom"
-      align="end"
-      trigger={<Button variant="ghost" size="sm" iconOnly icon="more" aria-label={t("common.more")} />}
-    >
-      <div className="tw__schedule">
-        <TeamWeekSchedule
-          period="day"
-          prefs={prefs}
-          admin={can(org, "administrator")}
-          locale={i18n.language}
-          busy={set.isPending}
-          onChange={(patch) => set.mutate(patch, { onError: (e) => toast.show(errorText(t, e), "error") })}
-        />
-      </div>
-    </Popover>
+    <MoreMenu label={t("teamWeek.schedule.title")}>
+      {on && (
+        <MenuSub icon="clock" label={teamWeekWhen(t, locale, prefs, "day")}>
+          <MenuRadioGroup
+            label={t("teamWeek.schedule.hour")}
+            value={String(prefs.dayHour)}
+            onValueChange={(v) => save({ dayHour: Number(v) })}
+            options={Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourText(locale, h) }))}
+          />
+        </MenuSub>
+      )}
+      <MenuItem icon={on ? "pause" : "bell"} disabled={set.isPending} onSelect={() => save({ dayOff: on })}>
+        {t(on ? "teamWeek.schedule.stop" : "teamWeek.schedule.start")}
+      </MenuItem>
+    </MoreMenu>
   );
 }
 

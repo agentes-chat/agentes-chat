@@ -231,6 +231,35 @@ test("the morning note: what was answered says so; what is stuck waits under Seu
   expect(s.calls.some((c) => c.method === "orgs.actOnTeamWeek")).toBe(false);
 });
 
+test("the morning note's ⋯ is the kit's menu: its hour in a submenu, and stopping it", async () => {
+  const s = lodiWeek(card({ period: "day", rows: [] }));
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Resumo do dia" });
+  const more = within(group).getByRole("button", { name: "Quando chega" });
+  expect(more.classList.contains("ac-more")).toBe(true);
+  const keys = async (el: HTMLElement, key: string) => {
+    el.focus();
+    await act(async () => {
+      fireEvent.keyDown(el, { key });
+      fireEvent.keyUp(el, { key });
+    });
+    await settle(2);
+  };
+  await keys(more, "Enter");
+  const menu = screen.getByRole("menu", { name: "Quando chega" });
+  await keys(within(menu).getByRole("menuitem", { name: /^Todo dia às/ }), "ArrowRight");
+  const hours = screen.getAllByRole("menu").at(-1) as HTMLElement;
+  expect(within(hours).getAllByRole("menuitemradio")).toHaveLength(24);
+  await click(within(hours).getAllByRole("menuitemradio")[7] as HTMLElement);
+  expect(s.calls.find((c) => c.method === "orgs.setTeamWeek")?.args).toEqual([ORG_ID, { dayHour: 7 }]);
+  await keys(within(group).getByRole("button", { name: "Quando chega" }), "Enter");
+  await click(
+    within(screen.getByRole("menu", { name: "Quando chega" })).getByRole("menuitem", { name: "Parar de receber" }),
+  );
+  expect(s.calls.filter((c) => c.method === "orgs.setTeamWeek").at(-1)?.args).toEqual([ORG_ID, { dayOff: true }]);
+});
+
 test("what still waits on the person is an item with the agent's face and exactly one button, which opens what waits", async () => {
   const s = lodiWeek(
     card({
