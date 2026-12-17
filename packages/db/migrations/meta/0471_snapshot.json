@@ -1,6 +1,6 @@
 {
-  "id": "f518af9a-0be5-4b62-aef8-08081646d655",
-  "prevId": "2308a18b-47fa-4b37-b8ef-d4bd4d495b25",
+  "id": "bd0ff3ac-e4a9-4002-b51f-c48b92a5b20a",
+  "prevId": "6f2ee2e7-df84-4e32-8522-e0aaddb47f36",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -536,6 +536,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "share_office": {
+          "name": "share_office",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "created_at": {
           "name": "created_at",
