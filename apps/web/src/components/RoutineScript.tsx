@@ -39,11 +39,7 @@ export function RoutineScriptSection({ routine: r, title, agent }: { routine: Ro
   return (
     <DetailsSection title={t("routines.script.title")}>
       {shown.script && <ScriptState routine={r} script={shown.script} title={title} agent={agent} />}
-      {shown.toggle ? (
-        <HabitSwitch routine={r} allowed={shown.allowed} agent={agent} />
-      ) : (
-        !shown.allowed && <p className="small muted">{t("routines.script.allowOff", { name: agent })}</p>
-      )}
+      {shown.toggle && <HabitSwitch routine={r} allowed={shown.allowed} agent={agent} />}
     </DetailsSection>
   );
 }
@@ -111,8 +107,9 @@ function ScriptState({
 }
 
 /**
- * "Pode virar hábito", on by default: off, its habit stops at once (tested or doing the runs) and its agent does every
- * run, never asked for one; on again, a later run may ask. The line under it says which, with the agent's name.
+ * "Pode virar hábito", off by default while habits are tried out: on, a later run may ask its agent for one; off, its
+ * habit stops at once (tested or doing the runs) and its agent does every run, never asked. The line under it says
+ * what turning it on lets the agent do.
  */
 function HabitSwitch({ routine: r, allowed, agent }: { routine: Routine; allowed: boolean; agent: string }) {
   const { t } = useTranslation();
@@ -123,7 +120,7 @@ function HabitSwitch({ routine: r, allowed, agent }: { routine: Routine; allowed
     <SettingRow
       id={`routine-habit-${r.id}`}
       title={t("routines.script.allow")}
-      sub={t(allowed ? "routines.script.allowOn" : "routines.script.allowOff", { name: agent })}
+      sub={t("routines.script.allowLine", { name: agent })}
     >
       <Switch
         checked={allowed}

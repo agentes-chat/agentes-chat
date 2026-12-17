@@ -24628,11 +24628,8 @@
   "routines.script.allow": {
     "value": "Can become a habit"
   },
-  "routines.script.allowOn": {
+  "routines.script.allowLine": {
     "value": "When the work repeats the same way, {{name}} can write code that does the routine without AI."
-  },
-  "routines.script.allowOff": {
-    "value": "{{name}} does every run with AI."
   },
   "missions.chip": {
     "value": "Mission · {{done}} of {{count}}"

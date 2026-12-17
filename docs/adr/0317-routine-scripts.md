@@ -70,8 +70,9 @@ a script's silence hands the firing to the agent, whose final text is then the r
 
 ### 3. How a script is born and proved
 
-Only a routine that fires on a schedule (no event, no webhook, no Drive document, no reminder; a widget's on the
-terms of §6) whose agent is still its agent may get one, and only from its own run: `propose_routine_script { code,
+Only a routine whose people turned habits on (§5: off by default) that fires on a schedule (no event, no webhook, no
+Drive document, no reminder; a widget's on the terms of §6) whose agent is still its agent may get one, and only from
+its own run: `propose_routine_script { code,
 summary }`, offered only in the firing it is asked in (below, listed from that firing's start) and in a firing its
 active script handed over or failed (to write a better one). Every other firing lists exactly the tools it did before
 scripts, so its agent works as it did. The agent writes it at the end of a good firing, when it has just done the work
@@ -140,15 +141,17 @@ how often it went to the agent, and the script's own description and code to the
 instructions (ADR 0053 §9); everyone else sees its outcomes. Whoever may edit the routine can send it back to the
 agent. Each run of its history says whether the habit did it alone.
 
-Whoever may edit the routine can also keep it from ever becoming a habit: "Pode virar hábito" ("Can become a habit"),
-on by default (`routines.scripts_allowed`), a widget's routine's too. Off, its habit retires at once, tested or doing
-the firings (`off`), no script runs, the agent is never asked for one and its tool is never listed. A trial that
-passes as the switch goes off is not saved: `saveScript` locks the routine's row first, so the switch either comes
-before it or retires what it saved. On again, the next firing may ask, whatever the agent answered before. The
-switch shows where a habit fits (a routine of a kind that takes one, firing five times a week or more by its schedule,
-paused too, a widget's only on a widget a script may redo) or while the routine has one. Who only reads the routine
-reads that habits are off. A habit retired as `off` is not shown as one that went back to the agent: the switch says
-it.
+A routine becomes a habit only where its people want it: "Pode virar hábito" ("Can become a habit"), on the routine's
+page for whoever may edit it (`routines.scripts_allowed`), a widget's routine's too, is off by default. Habits are
+new, and a script that does a routine's work in the agent's place is a change people should choose routine by
+routine, and can watch, before it is the default; a feature flag per workspace was weighed and left out, since the
+switch already lets habits come gradually. On, the next firing may ask, whatever the agent answered before. Off, its
+habit retires at once, tested or doing the firings (`off`), no script runs, the agent is never asked for one and its
+tool is never listed. A trial that passes as the switch goes off is not saved: `saveScript` locks the routine's row
+first, so the switch either comes before it or retires what it saved. The switch shows where a habit fits (a routine
+of a kind that takes one, firing five times a week or more by its schedule, paused too, a widget's only on a widget a
+script may redo) or while the routine has one. Who only reads a routine sees its habit, never the switch. A habit
+retired as `off` is not shown as one that went back to the agent: the switch says it.
 
 ### 6. Widgets
 
@@ -187,6 +190,7 @@ text as data only: it cannot be talked into anything. A script can be wrong abou
 recheck bound how long. Routines whose work needs a computer's own tools (a browser, a local repository, a local MCP
 server) or a write keep the agent, as do widgets whose update needs judgment each time (a note worded afresh, an
 alert, a read with the browser); a widget a script updates costs no tokens on its scheduled updates. Each server
-carries a 0.5 MB WebAssembly module more, loaded on first use. A routine that could have a script and has none pays
-one short turn every 14 days for the question, in a warm session. A judge's question is asked only where a trial, a
+carries a 0.5 MB WebAssembly module more, loaded on first use. A routine whose people turned habits on and has none pays
+one short turn every 14 days for the question, in a warm session; with the switch off, as it starts, nothing changes
+for a routine until someone turns it on. A judge's question is asked only where a trial, a
 firing in shadow or a recheck posted a message that code can't match with the agent's, so a few times a script.

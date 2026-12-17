@@ -113,7 +113,7 @@ const lastTools = () =>
 const reportJudgments = () =>
   (f.context.judge as ReturnType<typeof createFakeJudge>).calls.filter((c) => c.kind === "routine_script_report");
 
-async function scripted(input: Partial<RoutineInput> = {}) {
+async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
   const page = { body: priced("100,00"), fail: false, type: "text/html" };
   f = await setup({
     handOff: true,
@@ -162,6 +162,9 @@ async function scripted(input: Partial<RoutineInput> = {}) {
     prompt: "Veja o preço do plano Pro e avise quando mudar.",
     ...input,
   });
+  // Off by default while habits are tried out (ADR 0317 §5): a person turned them on.
+  if (allowed)
+    await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, routine.id));
   let slot = 0;
   /** One scheduled firing (each a minute after the last, all in the past hour), run to its end. */
   const fire = async () => {
@@ -453,6 +456,31 @@ test("habits turned off: the habit stops at once, nothing runs in the agent's pl
   expect(lastRead()).toContain("Your last script for it was retired: a person turned scripts off for it");
   expect(await s.script()).toMatchObject({ status: "shadow", retiredReason: null });
   expect((await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id)).script).toMatchObject({ status: "shadow" });
+});
+
+test("habits are off by default: its agent does every firing, unasked, until a person turns them on", async () => {
+  const s = await scripted({}, false);
+  expect(await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id)).toMatchObject({
+    scriptsAllowed: false,
+    scriptable: true,
+    script: null,
+  });
+  for (let i = 0; i < 2; i++) {
+    const run = await s.fire();
+    expect(run).toMatchObject({ status: "silent", summary: "Nada novo.", script: null });
+    expect(lastRead()).not.toContain(ASKED);
+    expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+  }
+  expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeNull();
+  expect(await s.script()).toBeUndefined();
+
+  // Turned on, the next firing asks, and the habit it writes is tested beside the agent.
+  const on = await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { scriptsAllowed: true });
+  expect(on).toMatchObject({ scriptsAllowed: true, script: null });
+  plan = { answer: [SCRIPT] };
+  await s.fire();
+  expect(await s.script()).toMatchObject({ status: "shadow" });
+  expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeInstanceOf(Date);
 });
 
 test("a habit fits a routine that fires five times a week or more, of a kind that takes one, paused or not", async () => {

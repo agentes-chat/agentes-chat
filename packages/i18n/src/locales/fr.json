@@ -10530,8 +10530,7 @@
       "stopTestBody": "{{agent}} continue de faire chaque exécution, avec l'IA, et n'en fait pas une habitude pendant 30 jours.",
       "testStopped": "Essai de l'habitude arrêté.",
       "allow": "Peut devenir une habitude",
-      "allowOn": "Quand le travail se répète de la même façon, {{name}} peut écrire du code qui fait la routine sans IA.",
-      "allowOff": "{{name}} fait chaque exécution avec l'IA."
+      "allowLine": "Quand le travail se répète de la même façon, {{name}} peut écrire du code qui fait la routine sans IA."
     }
   },
   "missions": {

@@ -128,8 +128,8 @@ const routineDefaults = (): Pick<
   lastRun: null,
   recentRuns: [],
   usage: { runs: 0, tokens: 0, costNanoUsd: 0, billedTo: "api" },
-  // Habits allowed, as by default (ADR 0317); only a routine that fires most days has room for one.
-  scriptsAllowed: true,
+  // Habits off, as by default while they are tried out (ADR 0317); only a routine that fires most days has room for one.
+  scriptsAllowed: false,
   scriptable: false,
 });
 

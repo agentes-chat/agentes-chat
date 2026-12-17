@@ -9854,8 +9854,7 @@
       "stopTestBody": "{{agent}} tetap mengerjakan setiap jalannya, dengan AI, dan tidak membuat kebiasaan selama 30 hari.",
       "testStopped": "Pengujian kebiasaan dihentikan.",
       "allow": "Bisa menjadi kebiasaan",
-      "allowOn": "Saat pekerjaannya berulang dengan cara yang sama, {{name}} bisa menulis kode yang menjalankan rutinitas ini tanpa AI.",
-      "allowOff": "{{name}} mengerjakan setiap jalannya dengan AI."
+      "allowLine": "Saat pekerjaannya berulang dengan cara yang sama, {{name}} bisa menulis kode yang menjalankan rutinitas ini tanpa AI."
     }
   },
   "missions": {

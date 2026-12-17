@@ -458,7 +458,7 @@ const Routine = z
     }),
     scriptsAllowed: z.boolean().openapi({
       description:
-        "Its agent may make it a habit, a script (on by default). Off: its habit retired at once, and its agent does every firing and is never asked for one.",
+        "Its agent may make it a habit, a script: off by default while habits are tried out, a person turns it on. Off: no habit (one it had retires at once), and its agent does every firing and is never asked for one.",
     }),
     scriptable: z.boolean().openapi({
       description:
@@ -854,7 +854,7 @@ export function routineRoutes(deps: AppDeps) {
             }),
             scriptsAllowed: z.boolean().optional().openapi({
               description:
-                "Whether its agent may make it a habit (ADR 0317), a widget's routine's too: `false` retires its habit at once; `true` again lets its next firing ask for one.",
+                "Whether its agent may make it a habit (ADR 0317), a widget's routine's too (off by default): `true` lets its next firing ask for one, `false` retires its habit at once.",
             }),
           }),
         ),

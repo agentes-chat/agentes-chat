@@ -56,7 +56,9 @@ export const scripted =
       ...over,
     };
     const { list, runs } = api.routines;
-    api.routines.list = async (orgId) => (await list(orgId)).map((r) => (r.name === SCRIPTED ? { ...r, script } : r));
+    // A habit means its people turned habits on (off by default).
+    api.routines.list = async (orgId) =>
+      (await list(orgId)).map((r) => (r.name === SCRIPTED ? { ...r, scriptsAllowed: true, script } : r));
     api.routines.runs = async (orgId, id) => {
       const mine = (await list(orgId)).find((r) => r.name === SCRIPTED);
       return ownRuns && id === mine?.id ? ownRuns : runs(orgId, id);
@@ -64,9 +66,9 @@ export const scripted =
     api.routines.script = async () => ({ ...script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS });
   };
 
-/** "Today's Sentry errors" with habits turned off ("Pode virar hábito"): no habit, its agent does every run. */
-export const habitsOff = (api: ApiClient) => {
+/** "Today's Sentry errors" with habits turned on ("Pode virar hábito"), none written yet: a later run asks its agent. */
+export const habitsOn = (api: ApiClient) => {
   const { list } = api.routines;
   api.routines.list = async (orgId) =>
-    (await list(orgId)).map((r) => (r.name === SCRIPTED ? { ...r, scriptsAllowed: false, script: null } : r));
+    (await list(orgId)).map((r) => (r.name === SCRIPTED ? { ...r, scriptsAllowed: true, script: null } : r));
 };

@@ -62,6 +62,9 @@ const routine = (over: Partial<Routine> = {}): Routine => ({
   recentRuns: [],
   usage: { runs: 0, tokens: 0, costNanoUsd: 0, billedTo: "api" },
   script: script(),
+  // Its people turned habits on (off by default); it fires every day, so one fits it.
+  scriptsAllowed: true,
+  scriptable: true,
   ...over,
 });
 
@@ -172,30 +175,27 @@ describe("a routine's script on its page", () => {
     ).toEqual(["Sobre Hábito"]);
   });
 
-  test("a routine without a script has no section", async () => {
-    const { panel } = await open(routine({ script: null }));
+  test("a routine no habit fits, without one, has no section", async () => {
+    const { panel } = await open(routine({ script: null, scriptable: false }));
     expect(within(panel).queryByRole("region", { name: "Hábito" })).toBeNull();
   });
 });
 
 describe("Pode virar hábito", () => {
-  const fits = { scriptsAllowed: true, scriptable: true } as const;
-
-  test("a routine a habit fits, with none yet: the switch on, and what it allows its agent", async () => {
-    const { panel } = await open(routine({ ...fits, script: null }));
+  test("a routine a habit fits, as every new one is: the switch off, and what turning it on lets its agent do", async () => {
+    const { panel } = await open(routine({ scriptsAllowed: false, script: null }));
     const box = section(panel);
-    expect(within(box).getByRole("switch", { name: "Pode virar hábito" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(box).getByRole("switch", { name: "Pode virar hábito" }).getAttribute("aria-checked")).toBe("false");
     expect(box.textContent).toContain("Quando o trabalho se repete do mesmo jeito, Atlas pode escrever um código");
   });
 
   test("turned off: its habit stops at once and its agent does every run; on again, it may make one", async () => {
-    const { calls, panel } = await open(routine(fits));
+    const { calls, panel } = await open(routine());
     await click(within(section(panel)).getByRole("switch", { name: "Pode virar hábito" }));
     await settle(6);
     expect(calls).toEqual(['update:rt-sentry:{"scriptsAllowed":false}']);
     const off = section(screen().getByRole("dialog", { name: "Erros do Sentry" }));
     expect(off.textContent).not.toContain("Virou hábito");
-    expect(off.textContent).toContain("Atlas faz todas as execuções com IA.");
     expect(within(off).queryByRole("button", { name: "Voltar ao agente" })).toBeNull();
     const toggle = within(off).getByRole("switch", { name: "Pode virar hábito" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
@@ -209,11 +209,9 @@ describe("Pode virar hábito", () => {
     expect(on.getAttribute("aria-checked")).toBe("true");
   });
 
-  test("who only reads the routine reads that habits are off, with no switch; where none fits, nothing", async () => {
-    const reader = await open(routine({ ...fits, scriptsAllowed: false, canManage: false, script: null }));
-    const box = section(reader.panel);
-    expect(box.textContent).toContain("Atlas faz todas as execuções com IA.");
-    expect(within(box).queryByRole("switch")).toBeNull();
+  test("who only reads the routine sees nothing of habits off; where none fits, nobody does", async () => {
+    const reader = await open(routine({ scriptsAllowed: false, canManage: false, script: null }));
+    expect(within(reader.panel).queryByRole("region", { name: "Hábito" })).toBeNull();
     cleanup();
     const weekly = await open(routine({ scriptsAllowed: true, scriptable: false, script: null }));
     expect(within(weekly.panel).queryByRole("region", { name: "Hábito" })).toBeNull();

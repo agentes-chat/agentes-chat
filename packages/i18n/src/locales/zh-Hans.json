@@ -9856,8 +9856,7 @@
       "stopTestBody": "{{agent}} 会继续用 AI 完成每次运行，并在 30 天内不再养成习惯。",
       "testStopped": "已停止测试习惯。",
       "allow": "可以成为习惯",
-      "allowOn": "当工作以相同方式重复时，{{name}} 可以编写代码，不用 AI 完成这项例行工作。",
-      "allowOff": "{{name}} 每次运行都用 AI 完成。"
+      "allowLine": "当工作以相同方式重复时，{{name}} 可以编写代码，不用 AI 完成这项例行工作。"
     }
   },
   "missions": {

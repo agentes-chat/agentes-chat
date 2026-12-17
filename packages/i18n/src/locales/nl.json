@@ -10227,8 +10227,7 @@
       "stopTestBody": "{{agent}} blijft elke run zelf doen, met AI, en maakt er 30 dagen geen gewoonte van.",
       "testStopped": "Test van de gewoonte gestopt.",
       "allow": "Kan een gewoonte worden",
-      "allowOn": "Als het werk zich op dezelfde manier herhaalt, kan {{name}} code schrijven die de routine zonder AI doet.",
-      "allowOff": "{{name}} doet elke run met AI."
+      "allowLine": "Als het werk zich op dezelfde manier herhaalt, kan {{name}} code schrijven die de routine zonder AI doet."
     }
   },
   "missions": {

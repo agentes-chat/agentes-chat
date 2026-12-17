@@ -15,23 +15,22 @@ export interface HabitShown {
   script: RoutineScript | null;
   /** "Pode virar hábito", for who may change the routine, where a habit fits it or it has one. */
   toggle: boolean;
-  /** Whether its agent may make it a habit (on by default, and from an older server). */
+  /** Whether its agent may make it a habit: off by default while habits are tried out. */
   allowed: boolean;
 }
 
 /**
- * What a routine's page shows of its habit (ADR 0317 §5): its state while habits are allowed; the switch that allows
- * them, for who may change the routine, where a habit fits it (`scriptable`) or it has one; and, to anyone else, that
- * they are off. Null for nothing at all. An older server, without the switch, shows the state alone.
+ * What a routine's page shows of its habit (ADR 0317 §5): its state while habits are allowed, and the switch that
+ * allows them, off by default, for who may change the routine where a habit fits it (`scriptable`) or it has one.
+ * Null for nothing at all: who only reads a routine without a habit sees none of it.
  */
 export function habitShown(
   r: Pick<Routine, "script" | "scriptsAllowed" | "scriptable" | "canManage">,
 ): HabitShown | null {
-  const allowed = r.scriptsAllowed !== false;
+  const allowed = r.scriptsAllowed === true;
   const script = allowed ? (r.script ?? null) : null;
-  const toggle =
-    r.canManage && r.scriptsAllowed !== undefined && (!allowed || Boolean(r.script) || r.scriptable === true);
-  return script || toggle || !allowed ? { script, toggle, allowed } : null;
+  const toggle = r.canManage && r.scriptsAllowed !== undefined && (script !== null || r.scriptable === true);
+  return script || toggle ? { script, toggle, allowed } : null;
 }
 
 /** The active line by what it did so far: no zero is said ("passou 0 a Clara"). */

@@ -10187,8 +10187,7 @@
       "stopTestBody": "{{agent}} erledigt weiter jede Ausführung, mit KI, und macht 30 Tage lang keine Gewohnheit daraus.",
       "testStopped": "Test der Gewohnheit beendet.",
       "allow": "Kann zur Gewohnheit werden",
-      "allowOn": "Wenn sich die Arbeit gleich wiederholt, kann {{name}} Code schreiben, der die Routine ohne KI erledigt.",
-      "allowOff": "{{name}} erledigt jede Ausführung mit KI."
+      "allowLine": "Wenn sich die Arbeit gleich wiederholt, kann {{name}} Code schreiben, der die Routine ohne KI erledigt."
     }
   },
   "missions": {

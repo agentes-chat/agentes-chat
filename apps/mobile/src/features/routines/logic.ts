@@ -254,8 +254,8 @@ export interface ScriptChoices extends HabitShown {
 
 /**
  * What the routine's habit offers me on its screen, the web's rule (`habitShown`): its state while habits are
- * allowed, with its code and the way back; the switch "Pode virar hábito" for who changes the routine where a habit
- * fits it or it has one; to anyone else, that habits are off. Null for nothing at all.
+ * allowed, with its code and the way back, and the switch "Pode virar hábito" (off by default) for who changes the
+ * routine where a habit fits it or it has one. Null for nothing at all.
  */
 export function scriptChoices(
   r: Pick<Routine, "script" | "scriptsAllowed" | "scriptable" | "canManage">,

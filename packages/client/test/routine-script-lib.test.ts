@@ -79,43 +79,40 @@ describe("a routine's script on its page", () => {
 
 describe("what a routine's page shows of its habit", () => {
   type Shown = Pick<Routine, "script" | "scriptsAllowed" | "scriptable" | "canManage">;
+  /** A routine a habit fits, as a new one is: habits off. */
   const page = (over: Partial<Shown> = {}): Shown => ({
     script: null,
-    scriptsAllowed: true,
+    scriptsAllowed: false,
     scriptable: true,
     canManage: true,
     ...over,
   });
 
-  test("its switch, for who changes a routine a habit fits, and its state while habits are allowed", () => {
-    expect(habitShown(page())).toEqual({ script: null, toggle: true, allowed: true });
+  test("its switch, off by default, for who changes a routine a habit fits, and its state once habits are on", () => {
+    expect(habitShown(page())).toEqual({ script: null, toggle: true, allowed: false });
+    expect(habitShown(page({ scriptsAllowed: true }))).toEqual({ script: null, toggle: true, allowed: true });
     const testing = script();
-    expect(habitShown(page({ script: testing }))).toEqual({ script: testing, toggle: true, allowed: true });
-    // Off: no state, whatever went before; the switch says it.
-    expect(habitShown(page({ script: testing, scriptsAllowed: false }))).toEqual({
-      script: null,
+    expect(habitShown(page({ scriptsAllowed: true, script: testing }))).toEqual({
+      script: testing,
       toggle: true,
-      allowed: false,
+      allowed: true,
     });
+    // Turned off: no state, whatever went before; the switch says it.
+    expect(habitShown(page({ script: testing }))).toEqual({ script: null, toggle: true, allowed: false });
   });
 
-  test("nothing where no habit fits, and to who only reads the routine only a habit or that habits are off", () => {
+  test("nothing where no habit fits; who only reads the routine sees its habit alone, never the switch", () => {
     expect(habitShown(page({ scriptable: false }))).toBeNull();
+    expect(habitShown(page({ scriptable: false, scriptsAllowed: true }))).toBeNull();
     // A habit it has keeps its switch where it no longer fits (its schedule slowed down).
-    expect(habitShown(page({ scriptable: false, script: script() }))?.toggle).toBe(true);
+    expect(habitShown(page({ scriptable: false, scriptsAllowed: true, script: script() }))?.toggle).toBe(true);
     expect(habitShown(page({ canManage: false }))).toBeNull();
-    expect(habitShown(page({ canManage: false, script: script() }))).toMatchObject({ toggle: false });
-    expect(habitShown(page({ canManage: false, scriptsAllowed: false }))).toEqual({
-      script: null,
+    expect(habitShown(page({ canManage: false, scriptsAllowed: true }))).toBeNull();
+    expect(habitShown(page({ canManage: false, scriptsAllowed: true, script: script() }))).toEqual({
+      script: script(),
       toggle: false,
-      allowed: false,
+      allowed: true,
     });
-  });
-
-  test("an older server, without the switch: the state alone", () => {
-    const older = page({ scriptsAllowed: undefined, scriptable: undefined });
-    expect(habitShown(older)).toBeNull();
-    expect(habitShown({ ...older, script: script() })).toEqual({ script: script(), toggle: false, allowed: true });
   });
 });
 

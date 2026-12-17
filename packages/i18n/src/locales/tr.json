@@ -10132,8 +10132,7 @@
       "stopTestBody": "{{agent}} her çalıştırmayı yapay zekayla yapmaya devam eder ve 30 gün boyunca bunu alışkanlık hâline getirmez.",
       "testStopped": "Alışkanlık denemesi durduruldu.",
       "allow": "Alışkanlığa dönüşebilir",
-      "allowOn": "İş aynı şekilde tekrarlandığında {{name}}, rutini yapay zeka olmadan yapan bir kod yazabilir.",
-      "allowOff": "{{name}} her çalıştırmayı yapay zekayla yapar."
+      "allowLine": "İş aynı şekilde tekrarlandığında {{name}}, rutini yapay zeka olmadan yapan bir kod yazabilir."
     }
   },
   "missions": {

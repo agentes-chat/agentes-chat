@@ -259,8 +259,11 @@ export const routines = pgTable(
     failuresInRow: integer().notNull().default(0),
     /** When its agent was last asked to write its script (ADR 0317): not again for a while; an edit of its work clears it. */
     scriptAskedAt: timestamp({ withTimezone: true }),
-    /** Whether it may become a habit, a script its agent wrote that does its work without AI (ADR 0317): off, it has none. */
-    scriptsAllowed: boolean().notNull().default(true),
+    /**
+     * Whether it may become a habit, a script its agent wrote that does its work without AI (ADR 0317 §5): off by
+     * default while habits are tried out, a person turns it on; off, it has none.
+     */
+    scriptsAllowed: boolean().notNull().default(false),
     nextRunAt: timestamp({ withTimezone: true }),
     lastRunAt: timestamp({ withTimezone: true }),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),

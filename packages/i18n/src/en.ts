@@ -11225,12 +11225,10 @@ export const en = {
       stopTestTitle: "Stop testing the habit of “{{name}}”?",
       stopTestBody: "{{agent}} keeps doing every run, with AI, and won't make a habit of it for 30 days.",
       testStopped: "Habit test stopped.",
-      /** The switch on a routine a habit fits, on by default: off, its agent does every run and is never asked for one. */
+      /** The switch on a routine a habit fits, off by default. On, its agent may be asked for one. Off, it does every run. */
       allow: "Can become a habit",
-      /** Under `allow` while it is on. `name`: the routine's agent. */
-      allowOn: "When the work repeats the same way, {{name}} can write code that does the routine without AI.",
-      /** Under `allow` while it is off. */
-      allowOff: "{{name}} does every run with AI.",
+      /** Under `allow`, on or off: what turning it on lets the agent do. `name`: the routine's agent. */
+      allowLine: "When the work repeats the same way, {{name}} can write code that does the routine without AI.",
     },
   },
   missions: {

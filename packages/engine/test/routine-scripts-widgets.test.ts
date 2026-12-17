@@ -92,7 +92,7 @@ const lastTools = () =>
 
 type Kind = "rank" | "kpi" | "text";
 
-async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean } = {}) {
+async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean; allowed?: boolean } = {}) {
   const shop = {
     sales: [
       { produto: "Pro", total: 12 },
@@ -191,6 +191,9 @@ async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean } = {}) 
     createdByUserId: f.owner.id,
   });
   const routineId = w.routineId ?? "";
+  // Off by default while habits are tried out (ADR 0317 §5), a widget's routine too: a person turned them on.
+  if (extra.allowed !== false)
+    await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, routineId));
   let slot = 0;
   /** One firing (scheduled by default, each a minute after the last, all in the past hour), run to its end. */
   const fire = async (trigger: "schedule" | "manual" = "schedule") => {
@@ -454,6 +457,21 @@ test("a widget's routine turns habits off too: its script retires, and its updat
   expect(update.turns).toBe(3);
   expect(lastRead()).not.toContain(ASKED);
   expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+});
+
+test("a widget's routine is off by default too: its updates are its agent's, unasked", async () => {
+  const s = await widgetWith("rank", { allowed: false });
+  expect(await getRoutineView(f.db, f.owner.id, f.org.id, s.routineId)).toMatchObject({
+    scriptsAllowed: false,
+    scriptable: true,
+    script: null,
+  });
+  const update = await s.fire();
+  expect(update.run.script).toBeNull();
+  expect(update.updates[0]?.agentRunId).toBe(update.run.agentRunId);
+  expect(lastRead()).not.toContain(ASKED);
+  expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+  expect(await s.script()).toBeUndefined();
 });
 
 test("a widget a script may not redo has no room for a habit: its routine shows no switch", async () => {

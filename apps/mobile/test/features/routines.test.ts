@@ -169,10 +169,12 @@ describe("its script (ADR 0317)", () => {
   });
 
   test("its code for who reads the routine; the way back for who changes it, by what the script is doing", () => {
-    expect(scriptChoices(routine({ id: "a" }))).toBeNull();
-    expect(scriptChoices(routine({ id: "a", script: script() }))).toMatchObject({ read: true, back: "undo" });
+    /** A routine whose people turned habits on (off by default). */
+    const choices = (over: Partial<Routine> = {}) => scriptChoices(routine({ id: "a", scriptsAllowed: true, ...over }));
+    expect(choices()).toBeNull();
+    expect(choices({ script: script() })).toMatchObject({ read: true, back: "undo" });
     // While it is tested beside the agent, the way back stops the test.
-    expect(scriptChoices(routine({ id: "a", script: script({ status: "shadow", promotedAt: null }) }))).toMatchObject({
+    expect(choices({ script: script({ status: "shadow", promotedAt: null }) })).toMatchObject({
       read: true,
       back: "stopTest",
     });
@@ -181,39 +183,24 @@ describe("its script (ADR 0317)", () => {
       status: "retired",
       retired: { reason: "failing", at: NOW.toISOString(), byUserId: null },
     });
-    expect(scriptChoices(routine({ id: "a", script: retired }))).toMatchObject({ read: true, back: null });
+    expect(choices({ script: retired })).toMatchObject({ read: true, back: null });
     // Who only reads the routine never sends it back; who may not read its instructions never sees the code.
-    expect(scriptChoices(routine({ id: "a", canManage: false, script: script() }))).toMatchObject({
-      read: true,
-      back: null,
-    });
-    expect(scriptChoices(routine({ id: "a", canSeeDetails: false, script: script({ summary: null }) }))).toMatchObject({
+    expect(choices({ canManage: false, script: script() })).toMatchObject({ read: true, back: null });
+    expect(choices({ canSeeDetails: false, script: script({ summary: null }) })).toMatchObject({
       read: false,
       back: "undo",
     });
   });
 
-  test("Pode virar hábito: the switch where a habit fits; off, no habit and nothing to send back", () => {
-    const fits = { id: "a", scriptsAllowed: true, scriptable: true } as const;
-    expect(scriptChoices(routine(fits))).toEqual({
-      script: null,
-      toggle: true,
-      allowed: true,
-      read: false,
-      back: null,
-    });
-    expect(scriptChoices(routine({ ...fits, scriptsAllowed: false, script: script() }))).toEqual({
-      script: null,
-      toggle: true,
-      allowed: false,
-      read: false,
-      back: null,
-    });
-    // Who only reads it reads that habits are off, with no switch.
-    expect(scriptChoices(routine({ ...fits, canManage: false, scriptsAllowed: false }))).toMatchObject({
-      toggle: false,
-      allowed: false,
-    });
+  test("Pode virar hábito, off by default: the switch where a habit fits; off, no habit and nothing to send back", () => {
+    const fits = { id: "a", scriptsAllowed: false, scriptable: true } as const;
+    const none = { script: null, read: false, back: null };
+    expect(scriptChoices(routine(fits))).toEqual({ ...none, toggle: true, allowed: false });
+    expect(scriptChoices(routine({ ...fits, scriptsAllowed: true }))).toEqual({ ...none, toggle: true, allowed: true });
+    // Turned off with a habit: none shown, nothing to send back.
+    expect(scriptChoices(routine({ ...fits, script: script() }))).toEqual({ ...none, toggle: true, allowed: false });
+    // Who only reads it sees nothing of habits off; where none fits, neither does anyone.
+    expect(scriptChoices(routine({ ...fits, canManage: false }))).toBeNull();
     expect(scriptChoices(routine({ ...fits, scriptable: false }))).toBeNull();
   });
 

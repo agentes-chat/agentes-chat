@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { meWithRole } from "../../test/fake-api";
 import { ORG_ID, screen } from "../app";
-import { habitsOff, SCRIPT_RUNS, SCRIPTED, scripted } from "./routine-script";
+import { habitsOn, SCRIPT_RUNS, SCRIPTED, scripted } from "./routine-script";
 
 const meta = {
   title: "Web/Work/Routines",
@@ -73,24 +73,24 @@ export const RoutineTestingAScript: StoryObj = {
   parameters: { layout: "fullscreen", ...scriptCovers },
 };
 
-/** A routine a habit fits, with none yet: its switch on, and what it allows its agent. */
+/** A routine a habit fits, as every new one is: its switch off, and what turning it on lets its agent do. */
 export const RoutineMayBecomeAHabit: StoryObj = {
   ...screen(path, {
     play: openScripted(async () => {
-      await expect(await page().findByRole("switch", { name: "Can become a habit" }, { timeout: 5000 })).toBeChecked();
+      await expect(
+        await page().findByRole("switch", { name: "Can become a habit" }, { timeout: 5000 }),
+      ).not.toBeChecked();
     }),
   }),
   parameters: { layout: "fullscreen", ...scriptCovers },
 };
 
-/** Habits turned off: no habit, and its agent does every run with AI. */
-export const RoutineHabitsOff: StoryObj = {
+/** Habits turned on, none written yet: its agent is asked after a later run. */
+export const RoutineHabitsOn: StoryObj = {
   ...screen(path, {
-    prepare: habitsOff,
+    prepare: habitsOn,
     play: openScripted(async () => {
-      await expect(
-        await page().findByRole("switch", { name: "Can become a habit" }, { timeout: 5000 }),
-      ).not.toBeChecked();
+      await expect(await page().findByRole("switch", { name: "Can become a habit" }, { timeout: 5000 })).toBeChecked();
     }),
   }),
   parameters: { layout: "fullscreen", ...scriptCovers },

@@ -35080,7 +35080,7 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": true
+          "default": false
         },
         "next_run_at": {
           "name": "next_run_at",

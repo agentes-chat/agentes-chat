@@ -10481,8 +10481,7 @@
       "stopTestBody": "{{agent}} sigue haciendo cada ejecución, con IA, y no crea ningún hábito durante 30 días.",
       "testStopped": "Prueba del hábito detenida.",
       "allow": "Puede volverse un hábito",
-      "allowOn": "Cuando el trabajo se repite igual, {{name}} puede escribir código que hace la rutina sin IA.",
-      "allowOff": "{{name}} hace cada ejecución con IA."
+      "allowLine": "Cuando el trabajo se repite igual, {{name}} puede escribir código que hace la rutina sin IA."
     }
   },
   "missions": {

@@ -5555,7 +5555,7 @@ export interface Routine {
    */
   script?: RoutineScript | null;
   /**
-   * Whether its agent may make it a habit (on by default): off, its habit retired and its agent does every run, never
+   * Whether its agent may make it a habit (off by default): off, its habit retired and its agent does every run, never
    * asked for one. Absent from older servers.
    */
   scriptsAllowed?: boolean;
@@ -5701,7 +5701,7 @@ export type RoutinePatch = Partial<Omit<RoutineInput, "name">> & {
   active?: boolean;
   /** Replaces its own actions: taking one away is what undoes "Sempre nesta rotina". */
   ownActions?: string[];
-  /** "Pode virar hábito" (ADR 0317): off retires its habit at once; on again, its agent may be asked for one. */
+  /** "Pode virar hábito" (ADR 0317): on, its agent may be asked for one; off retires its habit at once. */
   scriptsAllowed?: boolean;
 };
 

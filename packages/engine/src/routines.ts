@@ -435,7 +435,7 @@ export interface RoutineView {
    */
   script: RoutineScriptView | null;
   /**
-   * Whether its agent may make it a habit (`routines.scripts_allowed`, on by default): off, its habit retired at once
+   * Whether its agent may make it a habit (`routines.scripts_allowed`, off by default): off, its habit retired at once
    * and its agent does every firing, never asked for one (ADR 0317 §5).
    */
   scriptsAllowed: boolean;
@@ -1950,7 +1950,7 @@ export interface RoutinePatch {
   ownActions?: string[];
   /**
    * Whether its agent may make it a habit (ADR 0317 §5), a widget's routine's too: off retires its habit at once;
-   * on again, its next firing may ask its agent for one.
+   * on, its next firing may ask its agent for one.
    */
   scriptsAllowed?: boolean;
 }
@@ -2018,7 +2018,7 @@ export async function updateRoutine(
   if (patch.report !== undefined) set.report = routineReportOf(patch.report);
   if (patch.scriptsAllowed !== undefined && patch.scriptsAllowed !== current.scriptsAllowed) {
     set.scriptsAllowed = patch.scriptsAllowed;
-    // Allowed again: its next firing may ask its agent for a habit, whatever it answered before.
+    // Allowed: its next firing may ask its agent for a habit, whatever it answered before.
     if (patch.scriptsAllowed) set.scriptAskedAt = null;
   }
   if (patch.ownActions !== undefined) {

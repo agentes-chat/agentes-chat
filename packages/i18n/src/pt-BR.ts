@@ -10945,8 +10945,8 @@ export const ptBR = {
       stopTestBody: "{{agent}} continua fazendo todas as execuções, com IA, e não cria hábito por 30 dias.",
       testStopped: "Teste do hábito parado.",
       allow: "Pode virar hábito",
-      allowOn: "Quando o trabalho se repete do mesmo jeito, {{name}} pode escrever um código que faz a rotina sem IA.",
-      allowOff: "{{name}} faz todas as execuções com IA.",
+      allowLine:
+        "Quando o trabalho se repete do mesmo jeito, {{name}} pode escrever um código que faz a rotina sem IA.",
     },
   },
   missions: {

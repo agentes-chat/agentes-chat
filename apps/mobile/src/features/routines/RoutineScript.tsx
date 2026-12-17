@@ -85,15 +85,13 @@ export function RoutineScriptSection({ routine: r, title, agent }: { routine: Ro
         {choices.toggle ? (
           <GroupedRow
             label={t("routines.script.allow")}
-            sub={t(choices.allowed ? "routines.script.allowOn" : "routines.script.allowOff", { name: agent })}
+            sub={t("routines.script.allowLine", { name: agent })}
             subLines={0}
             toggle={choices.allowed}
             disabled={controls.action.isPending}
             onPress={() => controls.allowHabits(!choices.allowed)}
           />
-        ) : choices.allowed ? null : (
-          <GroupedRow label={t("routines.script.allowOff", { name: agent })} labelLines={0} />
-        )}
+        ) : null}
       </GroupedList>
       {choices.read && script ? (
         <ScriptCode
