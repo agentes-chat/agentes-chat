@@ -7509,6 +7509,8 @@ export interface ThreadInfo {
    * `thread.updated` events (it is per person).
    */
   unread?: number;
+  firstUnreadId?: string | null;
+  unreadMentionIds?: string[];
   /** The thread's mission, in short (details: `GET …/threads/{id}/mission`). */
   mission?: ThreadMissionSummary | null;
   createdAt: string;
@@ -8973,6 +8975,8 @@ export interface NotificationSource {
 
 /** What the card shows (plain text; only @mentions are highlighted). */
 export interface NotificationLatest {
+  /** The author explicitly replied to the recipient. */
+  directReply?: boolean;
   /** The recipient was explicitly mentioned in this DM. */
   mentioned?: boolean;
   /** Snippet of the latest message, comment, question or summary (≤ 280 chars); an approval's why. */
@@ -9127,9 +9131,22 @@ export interface AuditQuery {
 }
 
 /** `done`: "Concluídas", what I marked done in the last 30 days, the latest first (not counted). */
-export type NotificationFilter = "all" | "mentions" | "waiting" | "unread" | "reactions" | "updates" | "done";
+export type NotificationFilter =
+  | "forYou"
+  | "following"
+  | "snoozed"
+  | "all"
+  | "mentions"
+  | "waiting"
+  | "unread"
+  | "reactions"
+  | "updates"
+  | "done";
 
-export type NotificationCounts = Record<Exclude<NotificationFilter, "done">, number>;
+export type NotificationCounts = Record<
+  Exclude<NotificationFilter, "done" | "forYou" | "following" | "snoozed">,
+  number
+>;
 
 /** `GET …/notifications`: visible ones (not done, not snoozed), waiting first, then newest. */
 export interface NotificationPage {
@@ -9229,6 +9246,7 @@ export type SidebarToolsMode = "list" | "compact" | "section";
 /** A block of a team's sidebar panel (`SIDEBAR_BLOCKS`, packages/engine/src/sidebar-items.ts). */
 export type SidebarBlock = "tools" | "favorites" | "channels" | "alerts" | "dms" | "others";
 /** How my sidebar shows the agents, my Favoritos and my channel sections, in one workspace (`GET …/me/sidebar/view`). */
+export type FavoriteChange = { key: string; action: "add" | "remove" | "move"; before?: string | null };
 export interface SidebarView {
   agentSort: AgentSort;
   /** The pins of before Favoritos: read only to start `favorites` (`favoritesOf`). */
@@ -9283,6 +9301,7 @@ export type IssueCardField = "project" | "assignee" | "priority" | "due" | "crit
 export type IssueListColumn = "title" | IssueCardField;
 
 export interface NotificationCount {
+  attention?: number;
   unread: number;
   waiting: number;
 }

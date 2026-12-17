@@ -177,6 +177,7 @@ import type {
   EndpointModel,
   ExternalAgentInput,
   ExternalWebhookInput,
+  FavoriteChange,
   FileConversation,
   FileConversationRef,
   FirstAgentStartInput,
@@ -4825,7 +4826,19 @@ export function useSetChatPrefs(orgId: string) {
         ? {
             ...me,
             organizations: me.organizations.map((o) =>
-              o.id === orgId ? { ...o, chatPrefs: { ...o.chatPrefs, ...patch } } : o,
+              o.id === orgId
+                ? {
+                    ...o,
+                    chatPrefs: {
+                      ...o.chatPrefs,
+                      ...patch,
+                      ...(patch.tracking ? { tracking: { ...o.chatPrefs?.tracking, ...patch.tracking } } : {}),
+                      ...(patch.channelViews
+                        ? { channelViews: { ...o.chatPrefs?.channelViews, ...patch.channelViews } }
+                        : {}),
+                    },
+                  }
+                : o,
             ),
           }
         : me,
@@ -4841,7 +4854,10 @@ export function useSetChatPrefs(orgId: string) {
     onError: (_e, _patch, ctx) => {
       if (ctx?.before !== undefined) qc.setQueryData(keys.me, ctx.before);
     },
-    onSuccess: put,
+    onSuccess: (prefs, patch) => {
+      putChatPrefs(qc, orgId, prefs);
+      if (patch.tracking) void qc.invalidateQueries({ queryKey: keys.notifications(orgId) });
+    },
   });
 }
 
@@ -8725,7 +8741,31 @@ export const channelThreadsQuery = (api: ApiClient, orgId: string, channelId: st
 
 export function useChannelThreads(orgId: string, channelId: string, tab: "all" | "archived", enabled = true) {
   const api = useApi();
-  return useQuery({ ...channelThreadsQuery(api, orgId, channelId, tab), enabled });
+  const first = useQuery({ ...channelThreadsQuery(api, orgId, channelId, tab), enabled });
+  const cursor = first.data?.nextCursor;
+  const tail = useInfiniteQuery({
+    queryKey: ["org", orgId, "threads", "more", channelId, tab, cursor],
+    enabled: false,
+    initialPageParam: cursor ?? "",
+    queryFn: ({ pageParam }) => api.threads.inChannel(orgId, channelId, { tab, limit: 100, cursor: pageParam }),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+  const data = useMemo(() => {
+    if (!first.data || !cursor || !tail.data || tail.dataUpdatedAt < first.dataUpdatedAt || tail.isError)
+      return first.data;
+    const rows = new Map(first.data.threads.map((r) => [r.id, r]));
+    for (const page of tail.data.pages) for (const row of page.threads) if (!rows.has(row.id)) rows.set(row.id, row);
+    return { threads: [...rows.values()], nextCursor: tail.data.pages.at(-1)?.nextCursor ?? null };
+  }, [first.data, first.dataUpdatedAt, cursor, tail.data, tail.dataUpdatedAt, tail.isError]);
+  return {
+    ...first,
+    data,
+    loadingMore: tail.isFetching,
+    more: () => {
+      if (enabled && cursor && !tail.isFetching)
+        void (tail.data && data === first.data ? tail.refetch() : tail.fetchNextPage());
+    },
+  };
 }
 
 /** A top-level message some channel's cache already holds (its first page or the older ones). */
@@ -8984,15 +9024,20 @@ export function useThreadMutation(orgId: string) {
 type QC = ReturnType<typeof useQueryClient>;
 
 /** One filter's list (pages of 50), with the counts of every filter on the first page. */
-export function useNotifications(orgId: string, filter: NotificationFilter) {
+export function useNotifications(orgId: string, filter: NotificationFilter, scope = "") {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: keys.notificationList(orgId, filter),
+    queryKey: scope ? [...keys.notificationList(orgId, filter), scope] : keys.notificationList(orgId, filter),
     queryFn: ({ pageParam }) =>
-      api.notifications.list(orgId, { filter, limit: 50, ...(pageParam ? { cursor: pageParam } : {}) }),
+      api.notifications.list(orgId, {
+        ...(scope ? { scope } : {}),
+        filter,
+        limit: 50,
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
     initialPageParam: "",
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    placeholderData: (prev) => prev,
+    placeholderData: (prev, q) => (q?.queryKey[1] === orgId && (q.queryKey[5] ?? "") === scope ? prev : undefined),
     staleTime: 30_000,
   });
 }
@@ -9226,7 +9271,7 @@ export const useSidebarView = (orgId: string, enabled = true): SidebarView => {
 };
 
 /**
- * Changes my sidebar view: the sidebar changes at once and the whole view goes to the server, one request at a time,
+ * Changes my sidebar view: the sidebar changes at once and only changed fields go to the server, one request at a time,
  * so the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo
  * each other; a refusal brings back what the server keeps.
  */
@@ -9238,7 +9283,8 @@ export function useSetSidebarView(orgId: string) {
   const save = useMutation({
     mutationKey,
     scope: { id: `sidebar-view:${orgId}` },
-    mutationFn: (view: SidebarView) => api.orgs.setSidebarView(orgId, view),
+    mutationFn: ({ view, favorite }: { view: Partial<SidebarView>; favorite: FavoriteChange | undefined }) =>
+      api.orgs.setSidebarView(orgId, view, favorite),
     onError: () => {
       if (qc.isMutating({ mutationKey }) > 1) return;
       void qc.invalidateQueries({ queryKey: key });
@@ -9247,11 +9293,18 @@ export function useSetSidebarView(orgId: string) {
       if (qc.isMutating({ mutationKey }) <= 1) qc.setQueryData(key, view);
     },
   });
-  return (change: (now: SidebarView) => SidebarView) => {
+  return (change: (now: SidebarView) => SidebarView, favorite?: FavoriteChange) => {
     void qc.cancelQueries({ queryKey: key });
-    const next = change(qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT);
+    const current = qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT;
+    const next = change(current);
+    const view = Object.fromEntries(
+      Object.entries(next).filter(
+        ([field, value]) => field !== "favorites" && field !== "pins" && value !== current[field as keyof SidebarView],
+      ),
+    );
+    if (!favorite && !Object.keys(view).length) return;
     qc.setQueryData(key, next);
-    save.mutate(next);
+    save.mutate({ view, favorite });
   };
 }
 
@@ -9347,7 +9400,9 @@ function moveCount(qc: QC, orgId: string, before: AppNotification | undefined, a
   const delta = (f: "unread" | "waiting") =>
     (after && matchesFilter(after, f) ? 1 : 0) - (before && matchesFilter(before, f) ? 1 : 0);
   qc.setQueryData<NotificationCount>(keys.notificationCount(orgId), (c) =>
-    c ? { unread: Math.max(0, c.unread + delta("unread")), waiting: Math.max(0, c.waiting + delta("waiting")) } : c,
+    c
+      ? { ...c, unread: Math.max(0, c.unread + delta("unread")), waiting: Math.max(0, c.waiting + delta("waiting")) }
+      : c,
   );
 }
 
@@ -9356,6 +9411,10 @@ export function cacheNotification(qc: QC, orgId: string, item: AppNotification) 
   const before = knownNotification(qc, orgId, item.id);
   for (const [key, data] of listCaches(qc, orgId)) {
     if (!data) continue;
+    if (key[5]) {
+      void qc.invalidateQueries({ queryKey: key, exact: true });
+      continue;
+    }
     const filter = key[4] as NotificationFilter;
     qc.setQueryData<NotificationPages>(key, upsertInPages(data, filter, item, before));
   }
@@ -9401,10 +9460,11 @@ export function applyNotificationEvent(qc: QC, orgId: string, event: Notificatio
       void qc.cancelQueries({ queryKey: [...keys.notifications(orgId), "list"] });
     }
     dropNotification(qc, orgId, event.id, !event.deleted);
+    if (!event.deleted) void qc.invalidateQueries({ queryKey: keys.notificationList(orgId, "snoozed") });
     // Marked done on another device: "Concluídas" gains it (one auto-resolved changes nothing there).
     void qc.invalidateQueries({ queryKey: keys.notificationList(orgId, "done") }, { cancelRefetch: false });
   } else {
-    const count = { unread: event.unread, waiting: event.waiting };
+    const count = { unread: event.unread, waiting: event.waiting, attention: event.attention };
     qc.setQueryData<NotificationCount>(keys.notificationCount(orgId), count);
     for (const [key, data] of listCaches(qc, orgId))
       if (data) qc.setQueryData<NotificationPages>(key, withServerCounts(data, count.unread, count.waiting));
@@ -9936,7 +9996,13 @@ export function useMarkAllThreadsRead(orgId: string) {
       qc.setQueryData<UnreadThreads>(keys.unreadThreads(orgId), (n) => (n === undefined ? n : { ...n, count: 0 }));
       qc.setQueriesData<InfiniteData<ThreadPage>>({ queryKey: [...keys.threads(orgId), "list"] }, (data) =>
         data
-          ? { ...data, pages: data.pages.map((p) => ({ ...p, threads: p.threads.map((t) => ({ ...t, unread: 0 })) })) }
+          ? {
+              ...data,
+              pages: data.pages.map((p) => ({
+                ...p,
+                threads: p.threads.map((t) => ({ ...t, unread: 0, firstUnreadId: null, unreadMentionIds: [] })),
+              })),
+            }
           : data,
       );
     },
@@ -9945,7 +10011,9 @@ export function useMarkAllThreadsRead(orgId: string) {
 }
 
 function clearThreadUnread(qc: QueryClient, orgId: string, threadId: string) {
-  qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, threadId), (t) => (t ? { ...t, unread: 0 } : t));
+  qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, threadId), (t) =>
+    t ? { ...t, unread: 0, firstUnreadId: null, unreadMentionIds: [] } : t,
+  );
 }
 
 /**
@@ -10175,8 +10243,10 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     for (const queryKey of [keys.channels(orgId), keys.dms(orgId)])
       if (after || qc.isFetching({ queryKey }) > 0) void qc.invalidateQueries({ queryKey });
   } else if (e.type === "channel.muted") setMuted(qc, orgId, e.channelId, e.muted);
-  else if (e.type === "chat.prefs") putChatPrefs(qc, orgId, e.chatPrefs);
-  else if (e.type === "thread.read") {
+  else if (e.type === "chat.prefs") {
+    putChatPrefs(qc, orgId, e.chatPrefs);
+    void qc.invalidateQueries({ queryKey: keys.notifications(orgId), predicate: (q) => q.queryKey[5] === "tracked" });
+  } else if (e.type === "thread.read") {
     clearThreadUnread(qc, orgId, e.threadId);
     refreshThreadUnread(qc, orgId);
   } else if (e.type === "surface_link.changed") void qc.invalidateQueries({ queryKey: keys.surfaceLinks });

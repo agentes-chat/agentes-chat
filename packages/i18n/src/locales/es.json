@@ -6686,6 +6686,9 @@
   },
   "home": {
     "layout": {
+      "overview": "Hoy",
+      "dueToday": "Vencen hoy",
+      "remaining": "Eventos restantes",
       "customize": "Personalizar",
       "ask": "Preguntar a un agente",
       "waiting": "Requiere tu atención",
@@ -6757,6 +6760,8 @@
     "firstRun": "Primeros pasos · {{done}} de {{total}}"
   },
   "notifications": {
+    "showActivity": "Mostrar toda la actividad ({{total}})",
+    "hideActivity": "Mostrar menos",
     "title": "Bandeja de entrada",
     "planLent": {
       "takeBack": "Recuperar",
@@ -6822,6 +6827,24 @@
       "all": "Todas",
       "mentions": "Menciones",
       "updates": "Novedades",
+      "scope": "Filtrar por origen",
+      "tracked": "Esperando respuesta",
+      "track": "Esperar respuesta",
+      "untrack": "Dejar de esperar",
+      "nextPending": "Siguiente pendiente",
+      "documents": "Documentos recientes",
+      "prioritiesToday": "Prioridades",
+      "briefPrompt": "Resume mi día, prioridades, reuniones y decisiones pendientes. Usa solo fuentes a las que tenga acceso ahora, cita enlaces, señala lo que falta y no ejecutes acciones.",
+      "brief": "Resumen diario",
+      "delegated": "Trabajo delegado",
+      "nextMention": "Siguiente mención",
+      "activity": "Ver actividad",
+      "firstReply": "Primera respuesta sin leer",
+      "messages": "Mensajes",
+      "conversations": "Conversaciones",
+      "forYou": "Para ti",
+      "following": "Siguiendo",
+      "snoozed": "Pospuestos",
       "needsAction": "Requiere acción",
       "waiting": "Te esperan",
       "unread": "Sin leer",

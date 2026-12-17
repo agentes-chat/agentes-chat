@@ -7316,6 +7316,9 @@ export const en = {
   },
   home: {
     layout: {
+      overview: "Today",
+      dueToday: "Due today",
+      remaining: "Remaining events",
       customize: "Customize",
       ask: "Ask an agent",
       waiting: "Needs your attention",
@@ -7372,6 +7375,8 @@ export const en = {
     firstRun: "First steps · {{done}} of {{total}}",
   },
   notifications: {
+    showActivity: "Show all activity ({{total}})",
+    hideActivity: "Show less",
     title: "Inbox",
     /** "Tirar de volta" on `plan_lent`: the person's plan leaves the agent someone else gave it to, or all of them. */
     planLent: {
@@ -7432,6 +7437,25 @@ export const en = {
       all: "All",
       mentions: "Mentions",
       updates: "Updates",
+      scope: "Filter by source",
+      tracked: "Awaiting reply",
+      track: "Wait for a reply",
+      untrack: "Stop waiting",
+      nextPending: "Next pending",
+      documents: "Recent documents",
+      prioritiesToday: "Priorities",
+      briefPrompt:
+        "Summarize my day, priorities, meetings and pending decisions. Use only sources I can access now, cite links, highlight gaps and do not take actions.",
+      brief: "Daily briefing",
+      delegated: "Delegated work",
+      nextMention: "Next mention",
+      activity: "View activity",
+      firstReply: "First unread reply",
+      messages: "Messages",
+      conversations: "Conversations",
+      forYou: "For you",
+      following: "Following",
+      snoozed: "Snoozed",
       needsAction: "Needs action",
       waiting: "Waiting on you",
       unread: "Unread",

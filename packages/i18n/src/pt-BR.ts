@@ -6998,6 +6998,9 @@ export const ptBR = {
   },
   home: {
     layout: {
+      overview: "Hoje",
+      dueToday: "Vencem hoje",
+      remaining: "Eventos restantes",
       customize: "Personalizar",
       ask: "Perguntar a um agente",
       waiting: "Requer sua atenção",
@@ -7056,6 +7059,8 @@ export const ptBR = {
     firstRun: "Primeiros passos · {{done}} de {{total}}",
   },
   notifications: {
+    showActivity: "Mostrar toda a atividade ({{total}})",
+    hideActivity: "Mostrar menos",
     title: "Caixa de entrada",
     /** "Tirar de volta" on `plan_lent`: the person's plan leaves the agent someone else gave it to, or all of them. */
     planLent: {
@@ -7117,6 +7122,25 @@ export const ptBR = {
       all: "Tudo",
       mentions: "Menções",
       updates: "Atualizações",
+      scope: "Filtrar por origem",
+      tracked: "Aguardando resposta",
+      track: "Aguardar resposta",
+      untrack: "Parar de aguardar",
+      nextPending: "Próxima pendência",
+      documents: "Documentos recentes",
+      prioritiesToday: "Prioridades",
+      briefPrompt:
+        "Resuma meu dia, prioridades, reuniões e decisões pendentes. Use apenas fontes a que tenho acesso agora, cite links, indique lacunas e não execute ações.",
+      brief: "Resumo diário",
+      delegated: "Trabalho delegado",
+      nextMention: "Próxima menção",
+      activity: "Ver atividade",
+      firstReply: "Primeira resposta não lida",
+      messages: "Mensagens",
+      conversations: "Conversas",
+      forYou: "Para você",
+      following: "Seguindo",
+      snoozed: "Adiadas",
       needsAction: "Requer ação",
       waiting: "Esperando você",
       unread: "Não lidas",

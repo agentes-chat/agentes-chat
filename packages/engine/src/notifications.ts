@@ -370,7 +370,18 @@ export const NOTIFICATION_KINDS = [
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** `done`: "Concluídas", what the person marked done in the last `DONE_KEPT_MS`, the latest first (not counted). */
-export const NOTIFICATION_FILTERS = ["all", "mentions", "waiting", "unread", "reactions", "updates", "done"] as const;
+export const NOTIFICATION_FILTERS = [
+  "forYou",
+  "following",
+  "snoozed",
+  "all",
+  "mentions",
+  "waiting",
+  "unread",
+  "reactions",
+  "updates",
+  "done",
+] as const;
 export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number];
 
 export interface NotificationActor {
@@ -442,6 +453,8 @@ export interface NotificationSource {
 }
 
 export interface NotificationLatest {
+  /** The author explicitly replied to the recipient. */
+  directReply?: boolean;
   /** The recipient was explicitly mentioned in this DM. */
   mentioned?: boolean;
   /** A mention in a DM reply that only the mentions-and-requests setting makes into an alert. */
@@ -928,7 +941,7 @@ export async function resolveNotifications(
     userIds?: string[];
     kind?: NotificationKind;
     /** Rows about this conversation (`source.channelId`, and `source.threadId` when given), whatever their group. */
-    place?: { channelId: string; threadId?: string };
+    place?: { channelId: string; threadId?: string | null };
   },
 ): Promise<number> {
   if (!match.groupKey && !match.groupKeyPrefix && !match.ids?.length && !match.place) return 0;
@@ -946,7 +959,11 @@ export async function resolveNotifications(
         match.userIds ? inArray(notifications.userId, match.userIds) : undefined,
         match.kind ? eq(notifications.kind, match.kind) : undefined,
         match.place ? sql`${notifications.source}->>'channelId' = ${match.place.channelId}` : undefined,
-        match.place?.threadId ? sql`${notifications.source}->>'threadId' = ${match.place.threadId}` : undefined,
+        match.place?.threadId === null
+          ? sql`${notifications.source}->>'threadId' is null`
+          : match.place?.threadId
+            ? sql`${notifications.source}->>'threadId' = ${match.place.threadId}`
+            : undefined,
       ),
     )
     .returning({ id: notifications.id, userId: notifications.userId });
@@ -994,7 +1011,10 @@ export async function readConversationNotifications(
         place.threadId
           ? or(
               and(inArray(notifications.kind, SAID_HERE), sql`${threadId} = ${place.threadId}`),
-              and(eq(notifications.kind, "thread_reply"), eq(notifications.groupKey, `thread:${place.threadId}`)),
+              and(
+                eq(notifications.kind, "thread_reply"),
+                or(sql`${threadId} = ${place.threadId}`, eq(notifications.groupKey, `thread:${place.threadId}`)),
+              ),
             )
           : and(inArray(notifications.kind, SAID_HERE), sql`${threadId} is null`),
       ),
@@ -1390,8 +1410,19 @@ function visible(orgId: string, userId: string, now: Date): SQL {
 /** The inbox's own rule for what a person sees, for the lists built on it (`waiting.ts`). */
 export const inboxVisible = visible;
 
+function directSignal() {
+  return or(
+    inArray(notifications.kind, [...MENTION_KINDS, "issue_assigned", "run_failed", "agent_unreached"]),
+    sql`${notifications.latest}->>'directReply' = 'true'`,
+    sql`${notifications.latest}->>'mentioned' = 'true'`,
+  );
+}
 function filterSql(filter: NotificationFilter): SQL | undefined {
   switch (filter) {
+    case "forYou":
+      return and(sql`${notifications.kind} <> 'proposal_waiting'`, or(eq(notifications.waiting, true), directSignal()));
+    case "following":
+      return and(eq(notifications.waiting, false), sql`not coalesce(${directSignal()}, false)`);
     case "mentions":
       return inArray(notifications.kind, MENTION_KINDS);
     case "updates":
@@ -1467,7 +1498,7 @@ export async function listNotifications(
   deps: NotificationDeps,
   userId: string,
   orgId: string,
-  options: { filter?: NotificationFilter; cursor?: string | null; limit?: number } = {},
+  options: { scope?: string; filter?: NotificationFilter; cursor?: string | null; limit?: number } = {},
 ): Promise<{ items: NotificationView[]; counts: NotificationCounts; nextCursor: string | null }> {
   const { db } = deps;
   await requirePermission(db, userId, orgId, "read");
@@ -1476,6 +1507,17 @@ export async function listNotifications(
   if (!NOTIFICATION_FILTERS.includes(filter)) throw new ValidationError("Unknown filter");
   const limit = Math.max(1, Math.min(options.limit ?? 50, MAX_PAGE));
   const after = options.cursor ? decodeCursor(options.cursor) : null;
+  // Narrow the authorized inbox before pagination. No channel or actor lookup is needed here.
+  const scope = options.scope;
+  const subset = !scope
+    ? undefined
+    : scope === "threads"
+      ? sql`${notifications.source}->>'threadId' is not null`
+      : scope.startsWith("channel:")
+        ? sql`${notifications.source}->>'channelId' = ${scope.slice(8)}`
+        : scope === "tracked"
+          ? sql`exists(select 1 from ${schema.organizationMembers} pref where pref.org_id=${orgId} and pref.user_id=${userId} and pref.chat_prefs->'tracking'->>${notifications.id}::text='true')`
+          : sql`${notifications.actors} @> ${JSON.stringify([{ type: scope.split(":")[0], ...(scope.includes(":") ? { id: scope.slice(scope.indexOf(":") + 1) } : {}) }])}::jsonb`;
   const done = filter === "done";
   const [rows, counts] = await Promise.all([
     done
@@ -1484,6 +1526,7 @@ export async function listNotifications(
           .from(notifications)
           .where(
             and(
+              subset,
               doneByMe(orgId, userId, now),
               after
                 ? sql`(${notifications.doneAt}, ${notifications.id}) < (${after[1].toISOString()}::timestamptz, ${after[2]}::uuid)`
@@ -1497,7 +1540,16 @@ export async function listNotifications(
           .from(notifications)
           .where(
             and(
-              visible(orgId, userId, now),
+              filter === "snoozed"
+                ? and(
+                    eq(notifications.orgId, orgId),
+                    eq(notifications.userId, userId),
+                    isNull(notifications.doneAt),
+                    gt(notifications.snoozedUntil, now),
+                    stillDecides(orgId, userId),
+                  )
+                : visible(orgId, userId, now),
+              subset,
               filterSql(filter),
               after
                 ? sql`(${notifications.waiting}::int, ${notifications.updatedAt}, ${notifications.id}) < (${after[0]}::int, ${after[1].toISOString()}::timestamptz, ${after[2]}::uuid)`
@@ -1517,11 +1569,37 @@ export async function listNotifications(
   };
 }
 
-/** The badge: unread and waiting, over the visible inbox. */
+/** Match the client conversationKey across the entire inbox, including unloaded pages.
+ * An outstanding decision still needs attention after its message has been read. */
+async function badgeCounts(db: Database, orgId: string, userId: string, now: Date) {
+  const s = notifications.source;
+  const key = sql`case
+    when ${notifications.kind} = 'catch_up_closed' then 'notice:' || ${notifications.id}
+    else coalesce('thread:' || (${s}->>'threadId'), 'issue:' || (${s}->>'issueId'),
+      'dm:' || (${s}->>'dmId'), case when ${s}->>'channelId' is not null then 'thread:' || (${s}->>'messageId') end,
+      'notice:' || ${notifications.id}) end`;
+  const attention = and(
+    sql`${notifications.kind} <> 'proposal_waiting'`,
+    or(eq(notifications.waiting, true), and(isNull(notifications.readAt), directSignal())),
+  );
+  const [row] = await db
+    .select({
+      unread: sql<number>`(count(*) filter (where ${notifications.readAt} is null))::int`,
+      waiting: sql<number>`(count(*) filter (where ${notifications.waiting}))::int`,
+      attention: sql<number>`(count(distinct ${key}) filter (where ${attention}))::int`,
+    })
+    .from(notifications)
+    .where(visible(orgId, userId, now));
+  return {
+    unread: Number(row?.unread ?? 0),
+    waiting: Number(row?.waiting ?? 0),
+    attention: Number(row?.attention ?? 0),
+  };
+}
+
 export async function notificationCounts(deps: NotificationDeps, userId: string, orgId: string) {
   await requirePermission(deps.db, userId, orgId, "read");
-  const c = await countsOf(deps.db, orgId, userId, nowOf(deps));
-  return { unread: c.unread, waiting: c.waiting };
+  return badgeCounts(deps.db, orgId, userId, nowOf(deps));
 }
 
 /**
@@ -1546,10 +1624,11 @@ async function publishCounts(deps: NotificationDeps, orgId: string, userId: stri
   // What waits on them moved (a request made, answered, dismissed, snoozed): their phone's Live Activity too (ADR 0210).
   await queueLiveActivity(deps.db, userId).catch(() => {});
   if (!deps.pubsub) return;
-  const c = await countsOf(deps.db, orgId, userId, nowOf(deps)).catch(() => null);
+  const c = await badgeCounts(deps.db, orgId, userId, nowOf(deps)).catch(() => null);
   if (c)
     await publishUserEvent(deps.pubsub, orgId, userId, {
       type: "notification.counts",
+      attention: c.attention,
       unread: c.unread,
       waiting: c.waiting,
     });
@@ -1691,7 +1770,7 @@ export async function markAllNotificationsRead(
   await requirePermission(deps.db, userId, orgId, "read");
   if (!NOTIFICATION_FILTERS.includes(filter)) throw new ValidationError("Unknown filter");
   // What is done is out of the inbox: nothing there to mark.
-  if (filter === "done") return { ids: [] };
+  if (filter === "done" || filter === "snoozed") return { ids: [] };
   const now = nowOf(deps);
   const rows = await deps.db
     .update(notifications)
@@ -1714,7 +1793,7 @@ export async function markAllNotificationsDone(
 ): Promise<{ ids: string[] }> {
   await requirePermission(deps.db, userId, orgId, "read");
   if (!NOTIFICATION_FILTERS.includes(filter)) throw new ValidationError("Unknown filter");
-  if (filter === "done" || filter === "waiting") return { ids: [] };
+  if (filter === "done" || filter === "snoozed" || filter === "waiting") return { ids: [] };
   const now = nowOf(deps);
   const rows = await deps.db
     .update(notifications)

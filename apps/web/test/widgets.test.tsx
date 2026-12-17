@@ -146,6 +146,21 @@ const savedWidgets = (state: FakeState) =>
     .widgets;
 
 describe("My Home as a mural (ADR 0135)", () => {
+  test("a personal order of fixed tiles survives even without custom widgets", async () => {
+    const api = createFakeApi(seedState());
+    const fake = fakeDashboardsOf.get(api) as FakeDashboards;
+    fake.addBoard({
+      kind: "home",
+      tiles: [
+        { key: "working", position: 0, w: 4, h: 3 },
+        { key: "waiting", position: 3, w: 4, h: 3 },
+      ],
+    });
+    await renderApp(`/org/${ORG_ID}/home`, { api });
+    await settle(8);
+    expect(order()).toEqual(["working", "waiting"]);
+  });
+
   test("Waiting on you and Working now are fixed tiles among my widgets, in the board's order", async () => {
     const { sales, orders, builds } = await open(`/org/${ORG_ID}/home`);
     expect(order()).toEqual(["waiting", sales.id, orders.id, "working", builds.id]);
@@ -880,7 +895,7 @@ describe("a board's notices in Waiting on you", () => {
 
   test("in the inbox too: where it is from on its row, and the request decided in the open item", async () => {
     const s = noticed();
-    const { state } = await open(`/org/${ORG_ID}/notifications`, s);
+    const { state } = await open(`/org/${ORG_ID}/notifications?filter=all`, s);
     const row = document.querySelector('[data-n="n-proposal"]') as HTMLElement;
     expect(row.textContent).toContain("Ada quer publicar um painel");
     expect(row.textContent).toContain("Painel");

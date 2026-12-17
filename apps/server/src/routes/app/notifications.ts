@@ -86,6 +86,7 @@ const Notification = z
     count: z.number().int(),
     source: NotificationSource,
     latest: z.object({
+      directReply: z.boolean().optional(),
       mentioned: z.boolean().optional(),
       text: z.string().optional(),
       title: z.string().optional(),
@@ -235,6 +236,11 @@ export function notificationRoutes(deps: AppDeps) {
       request: {
         params: OrgParams,
         query: z.object({
+          scope: z
+            .string()
+            .max(180)
+            .regex(/^(threads|tracked|channel:[\w-]+|(?:user|agent)(?::[\w-]+)?)$/)
+            .optional(),
           filter: Filter.optional(),
           cursor: z.string().max(400).optional(),
           limit: z.coerce.number().int().min(1).max(100).optional(),
@@ -260,7 +266,10 @@ export function notificationRoutes(deps: AppDeps) {
       security,
       summary: "Unread and waiting (the sidebar badge)",
       request: { params: OrgParams },
-      responses: { 200: json(z.object({ unread: z.number().int(), waiting: z.number().int() })), ...errors },
+      responses: {
+        200: json(z.object({ unread: z.number().int(), waiting: z.number().int(), attention: z.number().int() })),
+        ...errors,
+      },
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");

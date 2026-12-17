@@ -9,9 +9,10 @@ import { accountablePerson, runAuthorityById } from "./authority";
 import { autonomyNoteFor, proposalCardOf } from "./brakes";
 import { readableChannelIds } from "./channels";
 import { codeSessionOfChannel } from "./code-sessions";
-import { confidentialThreadSql, isConfidential } from "./confidential";
+import { confidentialThreadSql, isConfidential, threadIsConfidential } from "./confidential";
 import { followThread, threadFollowChoices } from "./follows";
 import { type Assignee, assigneesOfIssue } from "./issue-assignees";
+import type { IssueSource } from "./issues";
 import { fileOfConversation } from "./live/conversation";
 import { type TaskEnd, taskEndLine } from "./machine-task-text";
 import { isMediaAfterReply } from "./media";
@@ -338,6 +339,37 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     message.mentionedUserIds.filter((u) => !done.has(u)),
   );
   const labelSource = message.threadId && !file ? { labelMessageId: message.threadId } : {};
+  // The reply reference was resolved by the server when the message was written.
+  // Only follow within the authorized audience. Explicit unfollows win on conflict.
+  const quoted = (meta.replyTo as { author?: { type: string; id: string } } | undefined)?.author;
+  const direct =
+    quoted?.type === "person" && !done.has(quoted.id) && !mentioned.includes(quoted.id)
+      ? await inChannel(deps, message.channelId, [quoted.id])
+      : [];
+  if (channel.kind === "channel" && !meta.viaRoutine && !isConfidential(meta)) {
+    const assigned = (meta.forum as { assigneeId?: string } | undefined)?.assigneeId;
+    const recipients = assigned ? await inChannel(deps, message.channelId, [assigned]) : [];
+    if (authorUser && message.mentionedAgentIds.length) recipients.push(authorUser);
+    await followThread(
+      db,
+      orgId,
+      message.channelId,
+      message.threadId ?? message.id,
+      [...mentioned, ...direct, ...recipients].filter((id) => !audience || audience.has(id)),
+    );
+  }
+  if (direct.length) {
+    await tell({
+      orgId,
+      userIds: direct,
+      kind: "thread_reply",
+      groupKey: `direct_reply:${message.id}`,
+      actor,
+      source: { ...where, ...labelSource, label },
+      latest: { ...latest, directReply: true },
+    });
+    for (const id of direct) done.add(id);
+  }
   if (mentioned.length > 0) {
     await tell({
       orgId,
@@ -775,9 +807,43 @@ export async function notifyIssueChanged(
     });
   }
   if (joined.length > 0) {
+    const readers = await taskReadersAmong(deps.db, issue.id, joined);
+    const source = issue.source as IssueSource;
+    if (readers.length && source.type === "message" && !issue.restricted) {
+      const [origin] = await deps.db
+        .select({ id: messages.id, threadId: messages.threadId, meta: messages.meta, audience: messages.audience })
+        .from(messages)
+        .innerJoin(channels, eq(channels.id, messages.channelId))
+        .where(
+          and(
+            eq(messages.orgId, issue.orgId),
+            eq(messages.channelId, source.channelId),
+            eq(messages.id, source.messageId),
+            isNull(messages.deletedAt),
+            eq(channels.kind, "channel"),
+            isNull(channels.archivedAt),
+          ),
+        );
+      if (origin && !origin.audience && !isConfidential(origin.meta)) {
+        const root = origin.threadId ?? origin.id;
+        if (!(await threadIsConfidential(deps.db, issue.orgId, root))) {
+          const members = await deps.db
+            .select({ id: channelMembers.userId })
+            .from(channelMembers)
+            .where(and(eq(channelMembers.channelId, source.channelId), inArray(channelMembers.userId, readers)));
+          await followThread(
+            deps.db,
+            issue.orgId,
+            source.channelId,
+            root,
+            members.flatMap((m) => (m.id ? [m.id] : [])),
+          );
+        }
+      }
+    }
     await notify(deps, {
       orgId: issue.orgId,
-      userIds: await taskReadersAmong(deps.db, issue.id, joined),
+      userIds: readers,
       kind: "issue_assigned",
       groupKey: `issue_assigned:${issue.id}:${at}`,
       actor: issueActor(actor),

@@ -52,7 +52,7 @@ import { agentLine, useAgentPresence } from "@/hooks/usePresence";
 import { TYPED_VALUES } from "@/i18n";
 import { lookOf } from "@/lib/look";
 import { RECENT_ICON } from "@/lib/recents";
-import { HomeSections, MyTasks, UpcomingEvents } from "./HomeSections";
+import { FavoriteChannels, HomeSections, MyTasks, Overview, UpcomingEvents } from "./HomeSections";
 import "./home.css";
 // Its "Para você" draws the inbox's rows (Face, SystemFace, the calm card).
 import "./notifications.css";
@@ -77,6 +77,7 @@ export function HomePage() {
   const active = useMissionList(org.id, { status: "active" });
   const routines = useRoutines(org.id);
   const dms = useDms(org.id);
+  const briefing = useRef<HTMLTextAreaElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
 
   const listed = (id: string) => listsAgent(org, dir.agentById.get(id));
@@ -212,9 +213,7 @@ export function HomePage() {
                 <Icon name="chevronRight" size={14} />
               </Link>
             </>
-          ) : (
-            loaded && summary
-          )
+          ) : null
         }
         actions={
           <>
@@ -227,8 +226,10 @@ export function HomePage() {
       />
 
       <div className="home-cards">
-        <HomeSections key={org.id + me.user.id} editing={customizing}>
+        <HomeSections board={mural.own} keepTiles={mural.keepTiles} key={org.id + me.user.id} editing={customizing}>
           {{
+            favorites: <FavoriteChannels />,
+            overview: <Overview now={now} working={runs.data ? working.length : undefined} />,
             ask: askable.length > 0 && !org.deletion && <AskAgent agents={askable} composer={composer} />,
             waiting: waitingCount > 0 && (
               <div className="home-sec">
@@ -246,15 +247,28 @@ export function HomePage() {
             ),
             tasks: <MyTasks />,
             events: <UpcomingEvents now={now} />,
-            widgets: (separate, hidden) => (
+            widgets: (separate, hidden, native) => (
               <HomeMural
                 orgId={org.id}
                 mural={mural}
+                native={native}
                 separate={separate}
                 hidden={hidden}
                 waiting={attention}
                 working={activeWork}
               />
+            ),
+            documents: <Continue now={now} filesOnly />,
+            brief: askable.some(isRightHand) && (
+              <div className="home-sec">
+                <BoardTile organize={null} title={t("notifications.filter.brief")}>
+                  <AskAgent
+                    composer={briefing}
+                    agents={askable.filter(isRightHand)}
+                    initial={t("notifications.filter.briefPrompt")}
+                  />
+                </BoardTile>
+              </div>
             ),
             recent: <Continue now={now} />,
             results: done.length > 0 && (
@@ -279,13 +293,21 @@ export function HomePage() {
 }
 
 /** "Peça a um agente": the message goes to the agent's DM, which opens with it sent. */
-function AskAgent({ agents, composer }: { agents: Agent[]; composer: RefObject<HTMLTextAreaElement | null> }) {
+function AskAgent({
+  agents,
+  composer,
+  initial = "",
+}: {
+  initial?: string;
+  agents: Agent[];
+  composer: RefObject<HTMLTextAreaElement | null>;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
   const ask = useSendDm(org.id);
   const [picked, setPicked] = useState<string | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial);
   const agent = agents.find((a) => a.id === picked) ?? agents[0];
   if (!agent) return null;
   const g = agentGrammar(agent.name);
@@ -390,15 +412,15 @@ const CONTINUE_ROWS = 3;
  * "Continuar de onde parou": where I was last, on any device (a thread, a DM, a task's chat…), so a person who moves
  * from the phone to the computer finds it first thing. Hidden until there is a place.
  */
-function Continue({ now }: { now: number }) {
+function Continue({ now, filesOnly = false }: { now: number; filesOnly?: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const places = useRecents(org.id).data ?? [];
+  const places = (useRecents(org.id).data ?? []).filter((p) => !filesOnly || p.kind === "file");
   if (places.length === 0) return null;
   return (
     <div className="home-sec">
       <BoardTile
-        title={t("recents.title")}
+        title={filesOnly ? t("notifications.filter.documents") : t("recents.title")}
         organize={null}
         horizon={false}
         action={

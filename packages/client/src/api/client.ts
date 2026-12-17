@@ -201,6 +201,7 @@ import type {
   ExternalAgentWithToken,
   ExternalTestWakeResult,
   ExternalWebhookInput,
+  FavoriteChange,
   FeedbackFile,
   FeedbackInput,
   FeedbackOffer,
@@ -866,7 +867,7 @@ export interface ApiClient {
      */
     boot?(orgId: string, parts?: readonly WorkspaceBootPart[]): Promise<WorkspaceBoot>;
     /** Replaces my sidebar view here; answers with what the server kept. */
-    setSidebarView(orgId: string, view: SidebarView): Promise<SidebarView>;
+    setSidebarView(orgId: string, view: Partial<SidebarView>, favorite?: FavoriteChange): Promise<SidebarView>;
     /** My profile photo: a square image (JSON only: base64), already cropped. */
     /** `portrait`: the recipe of a portrait drawn in the app; it comes back on the address as a `#px=` fragment. */
     setAvatar(
@@ -2378,7 +2379,7 @@ export interface ApiClient {
     /** Visible ones (not done, not snoozed), waiting first, then the newest; counts for every filter. */
     list(
       orgId: string,
-      query?: { filter?: NotificationFilter; cursor?: string; limit?: number },
+      query?: { scope?: string; filter?: NotificationFilter; cursor?: string; limit?: number },
     ): Promise<NotificationPage>;
     /** The sidebar badge. */
     count(orgId: string): Promise<NotificationCount>;
