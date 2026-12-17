@@ -1,6 +1,8 @@
+import { createRequire } from "node:module";
 import variant from "@jitl/quickjs-wasmfile-release-sync";
 import {
   newQuickJSWASMModuleFromVariant,
+  newVariant,
   type QuickJSContext,
   type QuickJSDeferredPromise,
   type QuickJSHandle,
@@ -8,11 +10,12 @@ import {
 } from "quickjs-emscripten-core";
 
 /**
- * The interpreter a routine's script runs in (ADR 0317 §1): QuickJS compiled to WebAssembly, inside this process,
- * one runtime per firing. The script sees nothing but what `runScript` hands it: one function per tool it may call,
- * its state, a fixed choice from the judge, a log and the firing's times. No network, file system, timer or host
- * object; every way out is a call the host decides. CPU time, memory, stack, wall time, calls, answer size and state
- * size are all bounded, and breaking a bound ends the firing as a failure, never as "nothing new".
+ * The interpreter a routine's script runs in (ADR 0317 §1): QuickJS compiled to WebAssembly, inside this process, an
+ * interpreter of its own per firing (`newInterpreter`). The script sees nothing but what `runScript` hands it: one
+ * function per tool it may call, its state, a fixed choice from the judge, a log and the firing's times. No network,
+ * file system, timer or host object; every way out is a call the host decides. CPU time (in all and at a stretch),
+ * memory, stack, wall time, calls, answer size and state size are all bounded, and breaking a bound ends the firing as
+ * a failure, never as "nothing new".
  *
  * The script is untrusted: whatever it does inside the interpreter changes only its own outcome, which the host
  * checks again. The host keeps three rules so it can't do more: every entry into the interpreter is timed against
@@ -27,8 +30,15 @@ export const SCRIPT_LIMITS = {
   summaryChars: 400,
   /** Interpreter time across the firing, tool calls not counted. */
   cpuMs: 1_000,
+  /**
+   * Interpreter time without a break. It runs on the thread that serves every request of this process, which waits
+   * on it meanwhile: never longer than the 100 ms at which the server counts its loop late. A heavy script (six pages
+   * of a 50,000-character answer, filtered, sorted and compared) works about 25 ms at a stretch at most.
+   */
+  sliceMs: 100,
   /** The whole firing, tool calls included. */
   wallMs: 120_000,
+  /** What the interpreter's memory may grow past its start (`START_BYTES`): it can't grow further. */
   memoryBytes: 32 * 1024 * 1024,
   /** Well inside the WebAssembly module's own 5 MiB stack, so QuickJS stops first. */
   stackBytes: 512 * 1024,
@@ -148,15 +158,42 @@ export interface ScriptRun {
   ms: number;
 }
 
-let quickjs: Promise<QuickJSWASMModule> | null = null;
-/** The WebAssembly module, loaded once per process on first use. */
-const loadQuickJs = () => {
-  quickjs ??= newQuickJSWASMModuleFromVariant(variant).catch((error) => {
-    quickjs = null;
-    throw error;
-  });
-  return quickjs;
+/** A WebAssembly page. */
+const PAGE = 65_536;
+/** The memory the interpreter's build starts with (Emscripten's 16 MiB, its 5 MiB stack included). */
+const START_BYTES = 16 * 1024 * 1024;
+
+let compiled: Promise<WebAssembly.Module> | null = null;
+/**
+ * The interpreter's WebAssembly, compiled once per process on first use, its file read in its package (which the
+ * native build keeps beside its bundle, as resvg's).
+ */
+const compiledQuickJs = () => {
+  compiled ??= Bun.file(createRequire(import.meta.url).resolve("@jitl/quickjs-wasmfile-release-sync/wasm"))
+    .arrayBuffer()
+    .then((bytes) => WebAssembly.compile(bytes))
+    .catch((error) => {
+      compiled = null;
+      throw error;
+    });
+  return compiled;
 };
+
+/**
+ * An interpreter of its own for one firing or one check: an instance of the compiled module in a memory that can't
+ * grow past `memoryBytes` beyond its start, dropped with everything in it once the firing ends (about 1.5 ms to make,
+ * 0.4 MB while it lives). QuickJS's own memory limit can't be the bound: this build can't read a block's size
+ * (`malloc_usable_size` is missing under Emscripten), so it counts allocations, not bytes, and a script making long
+ * strings once grew a module all firings shared past 300 MiB under a 32 MiB limit, memory WebAssembly never gives
+ * back. Its own instance also keeps what one firing breaks (an abort, a runtime QuickJS won't free) from all others.
+ */
+function newInterpreter(): Promise<QuickJSWASMModule> {
+  const wasmMemory = new WebAssembly.Memory({
+    initial: START_BYTES / PAGE,
+    maximum: (START_BYTES + SCRIPT_LIMITS.memoryBytes) / PAGE,
+  });
+  return newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmModule: compiledQuickJs, wasmMemory }));
+}
 
 /**
  * Runs inside the interpreter before the script: takes the host's functions off the global object, keeps its own
@@ -365,13 +402,12 @@ export async function checkScript(code: string): Promise<void> {
   if (!code.trim()) throw new ScriptError("script.invalid", "The script is empty.");
   if (code.length > SCRIPT_LIMITS.codeChars)
     throw new ScriptError("script.invalid", `The script is longer than ${SCRIPT_LIMITS.codeChars} characters.`);
-  const qjs = await loadQuickJs();
+  const qjs = await newInterpreter();
   const rt = qjs.newRuntime();
   try {
-    rt.setMemoryLimit(SCRIPT_LIMITS.memoryBytes);
     rt.setMaxStackSize(SCRIPT_LIMITS.stackBytes);
-    const deadline = Date.now() + 250;
-    rt.setInterruptHandler(() => Date.now() > deadline);
+    const deadline = performance.now() + SCRIPT_LIMITS.sliceMs;
+    rt.setInterruptHandler(() => performance.now() > deadline);
     const ctx = rt.newContext();
     try {
       moduleMain(ctx, code).dispose();
@@ -450,8 +486,8 @@ function handedAnswer(answer: ScriptAnswer, limit: number) {
 const ANSWER_CHARS = 256_000;
 
 /**
- * Runtimes QuickJS refused to free since the process started: a handle left open, which the module survives but
- * leaks. Always 0 unless something here is wrong; tests hold it.
+ * Runtimes QuickJS refused to free since the process started (a handle left open): their interpreter goes with them,
+ * but it means something here is wrong. Always 0; tests hold it.
  */
 export const sandboxHealth = { disposeFailures: 0 };
 
@@ -477,7 +513,7 @@ export async function runScript(
     return error;
   };
   if (host.signal?.aborted) throw failed(new ScriptError("script.stopped", "The run was stopped."));
-  const qjs = await loadQuickJs();
+  const qjs = await newInterpreter();
   const rt = qjs.newRuntime();
   let choices = 0;
   let cpuUsed = 0;
@@ -508,12 +544,21 @@ export async function runScript(
     endWith(broke);
     return broke;
   };
-  rt.setMemoryLimit(SCRIPT_LIMITS.memoryBytes);
   rt.setMaxStackSize(SCRIPT_LIMITS.stackBytes);
   rt.setInterruptHandler(() => {
     // Nothing of the script may run outside a timed entry, nor after the firing was ended.
     if (broke || depth === 0) return true;
-    if (cpuUsed + (performance.now() - sliceStart) > SCRIPT_LIMITS.cpuMs) {
+    const slice = performance.now() - sliceStart;
+    if (slice > SCRIPT_LIMITS.sliceMs) {
+      breakWith(
+        new ScriptError(
+          "script.limit",
+          `The script worked over ${SCRIPT_LIMITS.sliceMs} ms without a break, which the server can't wait for: do less between its calls.`,
+        ),
+      );
+      return true;
+    }
+    if (cpuUsed + slice > SCRIPT_LIMITS.cpuMs) {
       breakWith(new ScriptError("script.limit", `The script ran past ${SCRIPT_LIMITS.cpuMs} ms of its own time.`));
       return true;
     }

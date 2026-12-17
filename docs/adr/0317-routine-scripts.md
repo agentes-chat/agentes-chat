@@ -51,7 +51,12 @@ after a call that failed, even one the script caught: that firing escalates, its
 
 It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
 network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,
-calls at once, answer size and state size. Its code is read by nothing but the interpreter. Whatever the script does
+calls at once, answer size and state size. Each firing gets an interpreter of its own, an instance of the module
+compiled once, in a memory that can't grow past 32 MiB beyond its start and goes with the firing: QuickJS's own
+memory limit counts allocations, not bytes, in this build, and a memory all firings shared would keep its largest
+size, which WebAssembly never gives back, and what one firing broke. The script runs on the thread that serves
+every request, so besides its second of CPU in all it never works more than 100 ms without a break. Its code is
+read by nothing but the interpreter. Whatever the script does
 inside the interpreter changes only its own outcome, which the server checks again; the server keeps three rules so
 it can do no more: every entry into the interpreter is timed against the CPU budget (anything that runs outside a
 timed entry is stopped), answers go in as JSON and come out as text, never as objects, and every handle a firing

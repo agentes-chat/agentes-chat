@@ -217,7 +217,7 @@ export default async function ({ tools, state, report, silent, escalate, ai, now
 - state: an object you change in place, kept between firings that end well. It starts as this trial leaves it.
 - End with report(message) (posted as-is where the routine reports, as your hand_off would), silent(note) (nothing new: the note is the record) or escalate(reason, facts) (this firing needs you: you run with them).
 - ai.choose(question, choices, facts): one fixed choice from a small judge, for what a rule can't decide.
-- console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU and ${SCRIPT_LIMITS.calls} calls a firing.
+- console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU (${SCRIPT_LIMITS.sliceMs} ms at most between calls), ${SCRIPT_LIMITS.memoryBytes / 2 ** 20} MiB and ${SCRIPT_LIMITS.calls} calls a firing.
 It runs once now as a trial, its reads real and its message held back: if you posted on this firing and it reports, its message must say what yours said (the same facts and numbers; its state starts empty, so only what memory of earlier firings gives may differ), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled firings and takes over once it agreed with you each time: silent when you were, and saying what you posted when you posted; a difference or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
 
 /** A widget's description (ADR 0317, widgets): the same tool, its script ending in the widget's update. */
@@ -237,7 +237,7 @@ export default async function ({ tools, state, update, escalate, ai, shown, now,
 - state: an object you change in place, kept between updates that end well. It starts as this trial leaves it.
 - End with update(data, summary) (the widget's new data, of its kind, exactly as you give update_widget, and a one-line summary for its history) or escalate(reason, facts) (this update needs you: you run with them).
 - ai.choose(question, choices, facts): one fixed choice from a small judge, for what a rule can't decide.
-- console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU and ${SCRIPT_LIMITS.calls} calls an update.
+- console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU (${SCRIPT_LIMITS.sliceMs} ms at most between calls), ${SCRIPT_LIMITS.memoryBytes / 2 ** 20} MiB and ${SCRIPT_LIMITS.calls} calls an update.
 It runs once now as a trial, its reads real and its data held back: they must be the data you just gave update_widget (the same words, any note included, the same numbers to within half a percent), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled updates and takes over once its data matched yours each time; a difference or a failure sends the widget back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
 
 export function createRoutineScriptToolSource(deps: {

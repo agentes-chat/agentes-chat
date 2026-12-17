@@ -318,18 +318,24 @@ test("its state must stay small plain JSON", async () => {
   expect(big.code).toBe("script.state");
 });
 
+/** Fills its memory with long strings, as fast as it can: QuickJS's own limit counted these blocks, never their bytes. */
+const FILL = "export default async () => { const xs = []; for (;;) xs.push('x'.repeat(1e5) + xs.length); };";
+
 test("time, memory, stack and calls are bounded", async () => {
   const { host } = hostOf({ list_issues: () => issues([1]) });
   const loop = await failure(runScript("export default async () => { while (true) {} };", { state: {}, times, host }));
   expect(loop.code).toBe("script.limit");
-  const memory = await failure(
-    runScript("export default async () => { const xs = []; for (;;) xs.push(new Array(1e5).fill(1)); };", {
-      state: {},
-      times,
-      host,
-    }),
-  );
-  expect(memory.code).toBe("script.limit");
+  // Out of memory itself, long before any time limit.
+  for (const code of [
+    FILL,
+    "export default async () => { const xs = []; for (;;) xs.push(new Array(1e5).fill(1)); };",
+  ]) {
+    const started = performance.now();
+    const memory = await failure(runScript(code, { state: {}, times, host }));
+    expect(memory.code).toBe("script.limit");
+    expect(memory.message).toContain("out of memory");
+    expect(performance.now() - started).toBeLessThan(SCRIPT_LIMITS.cpuMs);
+  }
   const stack = await failure(
     runScript("export default async () => { const f = () => f(); return f(); };", { state: {}, times, host }),
   );
@@ -348,6 +354,56 @@ test("time, memory, stack and calls are bounded", async () => {
     host,
   });
   expect(after.ending).toEqual({ kind: "silent", note: "still here" });
+});
+
+test("each firing has a memory of its own: one that fills it leaves the others and the next theirs", async () => {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const { host } = hostOf({
+    list_issues: async () => {
+      await answered;
+      return issues([1]);
+    },
+  });
+  // About 24 MiB, more than a shared memory would leave once another firing filled it.
+  const HOLD = `export default async ({ tools, silent }) => {
+    const keep = [];
+    for (let i = 0; i < 240; i++) keep.push("x".repeat(1e5) + i);
+    await tools.list_issues();
+    return silent(String(keep.length));
+  };`;
+  const holding = runScript(HOLD, { state: {}, times, host });
+  const filled = await failure(runScript(FILL, { state: {}, times, host }));
+  expect(filled.message).toContain("out of memory");
+  answer();
+  expect((await holding).ending).toEqual({ kind: "silent", note: "240" });
+  expect((await runScript(HOLD, { state: {}, times, host })).ending).toEqual({ kind: "silent", note: "240" });
+});
+
+test("a script never holds the server's thread long at a stretch, nor too long in all", async () => {
+  const { host } = hostOf({ list_issues: () => issues([1]) });
+  const busy = (ms: number) =>
+    runScript(
+      `export default async ({ tools }) => {
+        for (;;) {
+          const t = Date.now();
+          while (Date.now() - t < ${ms}) {}
+          await tools.list_issues();
+        }
+      };`,
+      { state: {}, times, host },
+    );
+  const started = performance.now();
+  const stretch = await failure(busy(SCRIPT_LIMITS.sliceMs * 3));
+  expect(stretch.code).toBe("script.limit");
+  expect(stretch.message).toContain(`${SCRIPT_LIMITS.sliceMs} ms without a break`);
+  expect(performance.now() - started).toBeLessThan(SCRIPT_LIMITS.sliceMs * 3);
+  // Stretches under it, the firing's own time still runs out.
+  const total = await failure(busy(SCRIPT_LIMITS.sliceMs * 0.8));
+  expect(total.code).toBe("script.limit");
+  expect(total.message).toContain(`${SCRIPT_LIMITS.cpuMs} ms of its own time`);
 });
 
 test("calls go out a few at a time", async () => {
