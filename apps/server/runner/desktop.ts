@@ -51,6 +51,7 @@ import {
   windowKey,
 } from "./desktop-tree";
 import { RunnerError } from "./errors";
+import { DESKTOP_USE_APT_PACKAGES } from "./install-script";
 import { readLines } from "./lines";
 import { isAbsoluteRequest, resolveInRoots, resolveInWorkspace } from "./paths";
 import { KeyedQueue } from "./queue";
@@ -79,7 +80,7 @@ import { KeyedQueue } from "./queue";
 const NEEDS_LINUX = "Desktop use runs on Linux computers with the agents' desktops only";
 const RUNNER_USER =
   "Desktop use needs each agent to work as its own user on this computer (system mode): here every agent works as the runner's own user";
-const INSTALL = "sudo apt install --no-install-recommends python3 python3-gi python3-xlib xdotool scrot at-spi2-core";
+const INSTALL = `sudo apt install --no-install-recommends ${DESKTOP_USE_APT_PACKAGES.join(" ")}`;
 /** The command in backticks: the computer's page shows it to copy (`commandInReason`). */
 const installReason = (missing: readonly string[]) =>
   `Install what desktop use needs: \`${INSTALL}\` (missing: ${missing.join(", ")})`;
