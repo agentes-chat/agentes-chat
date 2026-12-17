@@ -313,6 +313,7 @@ export function buildEngine(o: EngineOptions) {
     keyWrappers,
     envKey: config.TYPESAFE_API_KEY,
     fetch: o.jevFetch,
+    baseURL: config.JEV_BASE_URL,
   });
   // The small model that routes and judges on an organization's keys (ADR 0074): the deployment's own on a
   // Claude or an OpenAI key, the catalog's routing pick on the others.
@@ -336,6 +337,7 @@ export function buildEngine(o: EngineOptions) {
           timeoutMs: config.JEV_TIMEOUT_MS,
           visionModel: config.JEV_VISION_MODEL,
           fetch: o.jevFetch,
+          baseURL: config.JEV_BASE_URL,
         }),
       ),
       llmJudge,
@@ -1119,7 +1121,7 @@ export function buildEngine(o: EngineOptions) {
       quietMs: o.routerQuietMs ?? ROUTER_QUIET_MS,
       // Jev first whenever the installation has its key, unless ROUTER_STRATEGY=llm.
       ...((config.ROUTER_STRATEGY ?? "jev") === "jev"
-        ? { jev: { key: jevKey, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
+        ? { jev: { key: jevKey, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch, baseURL: config.JEV_BASE_URL } }
         : {}),
     },
   };

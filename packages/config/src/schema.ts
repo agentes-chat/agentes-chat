@@ -487,6 +487,16 @@ export const envVars = {
     section: "Agents",
     secret: true,
   },
+  JEV_BASE_URL: {
+    schema: z
+      .string()
+      .refine(isOrigin, "must be an https origin such as https://api.typesafe.ai, with no path")
+      .default("https://api.typesafe.ai"),
+    description:
+      "Where every call to TypeSafe's Jev goes (picking who answers, judgments, screens, the key check). The default may process requests in the US, the EU or Asia-Pacific. `https://api.us.typesafe.ai` keeps processing in the US for 10% more per token, and the usage recorded for Jev counts that price. An OpenRouter key goes to OpenRouter whatever this says.",
+    section: "Agents",
+    example: "https://api.us.typesafe.ai",
+  },
   JEV_TIMEOUT_MS: {
     schema: z.coerce.number().int().min(200).max(30_000).default(2000),
     description:

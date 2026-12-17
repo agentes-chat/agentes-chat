@@ -974,6 +974,7 @@ ones a self-hosted instance usually touches:
 | `PROBLEM_REPORT_URL` | `https://telemetry.agentes.chat/v1/problem-report` | Where **Send a report** sends a report someone chose to send. `off`: it only copies it (Optional services and what they receive). |
 | `FEEDBACK_RELAY` | `true` | The apps' feedback form sends what a person writes to the agentes.chat team. `false`: no form (Optional services and what they receive). |
 | `TYPESAFE_API_KEY` | | Your TypeSafe key for Jev, or an OpenRouter key (`sk-or-…`) to call the same Jev through OpenRouter (AI: plans and keys). Wins over the key added in Settings → AI and usage. |
+| `JEV_BASE_URL` | `https://api.typesafe.ai` | Where Jev's calls go with a TypeSafe key. The default may process in the US, the EU or Asia-Pacific; `https://api.us.typesafe.ai` keeps processing in the US for 10% more per token, and Jev's recorded cost counts that price. Most servers keep the default. |
 | `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET` | | Your Composio project: Gmail and Outlook mailboxes and the services connected through Composio (below). |
 | `COMPOSIO_AUTH_CONFIGS`, `COMPOSIO_CALLS_PER_MONTH` | `0` for the cap (none) | Auth configs of your own per toolkit (`googledrive=ac_…`), and the Composio calls a workspace may make per month. |
 
@@ -2027,7 +2028,8 @@ memory spots repeats said in other words, and agents find buttons from a descrip
 screenshots. The person who set up the server adds the key in **Settings → AI and usage** (the setup
 asks once), or puts it in `.env` as `TYPESAFE_API_KEY`, which wins. It is stored encrypted like
 provider keys and never sent back to a browser. TypeSafe bills your account: US$ 0.042 per million
-tokens read, about US$ 0.0001 per routed message. An OpenRouter key (`sk-or-…`) works too: the same
+tokens read, about US$ 0.0001 per routed message (10% more with `JEV_BASE_URL=https://api.us.typesafe.ai`,
+which keeps processing in the US). An OpenRouter key (`sk-or-…`) works too: the same
 Jev, called and billed through OpenRouter at the same price, and the open workspace's OpenRouter key
 can turn it on with one press. Without it, see https://agentes.chat/docs/jev#without.
 

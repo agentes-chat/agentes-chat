@@ -17,7 +17,7 @@ import {
 
 /**
  * TypeSafe Jev (System One) as a router strategy (docs/adr/0013-router.md):
- * one request to `POST https://api.typesafe.ai/v1/systemone` with the
+ * one request to `POST <JEV_BASE_URL>/v1/systemone` with the
  * conversation as `state` and, in parallel, one Noul per candidate ("should
  * <agent> answer?"), a Noul for "does this need any agent?", and, with two or
  * more candidates, a Noul for "is it for every agent?", a Choice over the
@@ -45,16 +45,24 @@ export interface JevUsage {
  * (docs.typesafe.ai/models, 2026-10). In nano-USD per token like the catalog (USD per million × 1000): 42.
  */
 export const JEV_NANO_USD_PER_INPUT_TOKEN = 42;
-export const jevCostNanoUsd = (inputTokens: number) => Math.round(inputTokens * JEV_NANO_USD_PER_INPUT_TOKEN);
+/**
+ * TypeSafe's US-only address (`JEV_BASE_URL=https://api.us.typesafe.ai`) costs 10% more per token than the default
+ * `api.typesafe.ai`, which may also process in the EU or Asia-Pacific from mid-January 2027 (TypeSafe, 2026-12).
+ */
+export const JEV_US_PRICE_FACTOR = 1.1;
+const US_ONLY = /^https?:\/\/api\.us\.typesafe\.ai(?:[:/]|$)/;
+export const jevPriceFactor = (baseURL?: string) => (baseURL && US_ONLY.test(baseURL) ? JEV_US_PRICE_FACTOR : 1);
+export const jevCostNanoUsd = (inputTokens: number, baseURL?: string) =>
+  Math.round(inputTokens * JEV_NANO_USD_PER_INPUT_TOKEN * jevPriceFactor(baseURL));
 
 /**
  * What a Jev call cost: OpenRouter's charge for it (`usage.cost`, in USD, as its models' calls record it, ADR 0087
- * §6), else Jev's price for its input tokens (TypeSafe reports no cost).
+ * §6), else Jev's price at `baseURL` for its input tokens (TypeSafe reports no cost).
  */
-export const jevCostOf = (usage?: { input_tokens?: number; cost?: unknown }) =>
+export const jevCostOf = (usage?: { input_tokens?: number; cost?: unknown }, baseURL?: string) =>
   typeof usage?.cost === "number" && Number.isFinite(usage.cost) && usage.cost >= 0
     ? usdToNanoUsd(usage.cost)
-    : jevCostNanoUsd(usage?.input_tokens ?? 0);
+    : jevCostNanoUsd(usage?.input_tokens ?? 0, baseURL);
 
 const NONE = "none";
 
@@ -207,7 +215,7 @@ export function createJevRouterStrategy(options: {
           model: body.model ?? options.model ?? "jev-latest",
           inputTokens: body.usage?.input_tokens ?? 0,
           outputTokens: body.usage?.output_tokens ?? 0,
-          costNanoUsd: jevCostOf(body.usage),
+          costNanoUsd: jevCostOf(body.usage, options.baseURL),
         })
         .catch(() => {});
       const answers = body.answers ?? {};

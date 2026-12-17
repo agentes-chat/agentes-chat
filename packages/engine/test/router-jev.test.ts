@@ -253,6 +253,66 @@ describe("Jev's questions", () => {
   });
 });
 
+describe("JEV_BASE_URL", () => {
+  const US = "https://api.us.typesafe.ai";
+
+  test("the US-only address costs 10% more; OpenRouter's own charge and other addresses stay as they are", () => {
+    expect(jevCostOf({ input_tokens: 1000 }, US)).toBe(46_200);
+    expect(jevCostOf({ input_tokens: 1000 }, `${US}/`)).toBe(46_200);
+    expect(jevCostOf({ input_tokens: 1000 }, "https://api.typesafe.ai")).toBe(42_000);
+    expect(jevCostOf({ input_tokens: 1000 }, "https://api.us.typesafe.ai.example.com")).toBe(42_000);
+    expect(jevCostOf({ input_tokens: 476, cost: 0.000019992 }, US)).toBe(19_992);
+  });
+
+  test("the router and the judge call it, and record its price", async () => {
+    const urls: string[] = [];
+    const costs: number[] = [];
+    const jev = fakeJev(() => ({ nouls: {}, needs: 0.05 }));
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      urls.push(String(url));
+      return jev.fetcher(url, init);
+    }) as unknown as typeof fetch;
+    await createJevRouterStrategy({
+      key: "k",
+      baseURL: US,
+      fetch: fetcher,
+      recordUsage: async (u) => {
+        costs.push(u.costNanoUsd);
+      },
+    }).decide({
+      orgId: "o",
+      channel: { id: "c", name: "geral", topic: "" },
+      message: { id: "m", author: "ana", body: "boa noite pessoal" },
+      thread: [],
+      candidates: [cand("dev")],
+      authorUserId: "u",
+    });
+    const judge = createJevJudge({
+      key: "k",
+      baseURL: US,
+      fetch: (async (url: string) => {
+        urls.push(String(url));
+        return Response.json({ answers: { x: { type: "noul", noul: 1 } }, usage: { input_tokens: 1200 } });
+      }) as unknown as typeof fetch,
+      gateway: {
+        recordExternalUsage: async (u) => {
+          costs.push(u.costNanoUsd ?? -1);
+          return null;
+        },
+      },
+    });
+    await judge.ask({
+      orgId: "o",
+      kind: "test",
+      state: { s: 1 },
+      questions: { x: { type: "noul", instructions: "i", criteria: { true: "t", false: "f" } } },
+    });
+    expect(urls).toEqual([`${US}/v1/systemone`, `${US}/v1/systemone`]);
+    expect(costs).toEqual([jevCostOf({ input_tokens: 1200 }, US), jevCostOf({ input_tokens: 1200 }, US)]);
+    expect(costs[0]).toBe(Math.round(1200 * 42 * 1.1));
+  });
+});
+
 describe("who a message speaks to", () => {
   const ada = { ...cand("ada"), name: "Ada", role: "Engenharia" };
   const theo = { ...cand("theo"), name: "Theo" };

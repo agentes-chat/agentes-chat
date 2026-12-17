@@ -245,6 +245,11 @@ describe("Jev's key (--typesafe-key)", () => {
       }) as typeof fetch;
     expect(await checkJevKey("ts_live_9f2c", answer(200))).toBe("ok");
     expect(seen).toEqual([{ url: "https://api.typesafe.ai/v1/systemone", auth: "Bearer ts_live_9f2c" }]);
+    // JEV_BASE_URL in .env: the check asks there, as the server will.
+    seen.length = 0;
+    expect(await checkJevKey("ts_live_9f2c", answer(200), "https://api.us.typesafe.ai")).toBe("ok");
+    expect(seen).toEqual([{ url: "https://api.us.typesafe.ai/v1/systemone", auth: "Bearer ts_live_9f2c" }]);
+    seen.length = 0;
     expect(await checkJevKey("ts_live_9f2c", answer(401))).toBe("invalid");
     expect(await checkJevKey("ts_live_9f2c", answer(402))).toBe("no_credit");
     for (const status of [429, 529, 422, "offline"] as const)

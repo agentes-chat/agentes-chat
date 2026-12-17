@@ -194,7 +194,7 @@ export function createJevJudge(options: {
         requestedModel: request.kind,
         inputTokens,
         outputTokens: body.usage?.output_tokens ?? 0,
-        costNanoUsd: jevCostOf(body.usage),
+        costNanoUsd: jevCostOf(body.usage, options.baseURL),
       })
       .catch(() => {});
     const out: Record<string, JudgeAnswer> = {};

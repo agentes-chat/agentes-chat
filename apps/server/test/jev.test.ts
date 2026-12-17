@@ -250,3 +250,10 @@ test("an OpenRouter key, pasted or the workspace's own, calls Jev through OpenRo
   );
   expect(await (await owner("/api/app/jev")).json()).toMatchObject({ via: "openrouter", hint: "3c4d" });
 });
+
+test("JEV_BASE_URL: a TypeSafe key is checked there, an OpenRouter key still goes to OpenRouter", async () => {
+  const { owner, ts } = await server({ env: { JEV_BASE_URL: "https://api.us.typesafe.ai" } });
+  expect((await owner("/api/app/jev", { method: "PUT", json: { apiKey: SECRET_KEY } })).status).toBe(200);
+  expect((await owner("/api/app/jev", { method: "PUT", json: { apiKey: "sk-or-v1-pasted_1a2b" } })).status).toBe(200);
+  expect(ts.urls).toEqual(["https://api.us.typesafe.ai/v1/systemone", "https://openrouter.ai/api/alpha/decisions"]);
+});

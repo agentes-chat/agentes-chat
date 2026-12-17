@@ -772,9 +772,13 @@ export type JevCheck = "ok" | "invalid" | "no_credit" | "unchecked";
 
 /**
  * One tiny call (about 50 tokens), as the server's check: only a real call says a key has no credit. An OpenRouter key
- * asks the same Jev through OpenRouter's Decisions route.
+ * asks the same Jev through OpenRouter's Decisions route; a TypeSafe key asks at `JEV_BASE_URL` when .env sets it.
  */
-export async function checkJevKey(key: string, fetchFn: typeof fetch = fetch): Promise<JevCheck> {
+export async function checkJevKey(
+  key: string,
+  fetchFn: typeof fetch = fetch,
+  baseURL = "https://api.typesafe.ai",
+): Promise<JevCheck> {
   const question = {
     type: "noul",
     instructions: "Is the state the word ok?",
@@ -783,7 +787,7 @@ export async function checkJevKey(key: string, fetchFn: typeof fetch = fetch): P
   const openRouter = throughOpenRouter(key);
   try {
     const res = await fetchFn(
-      openRouter ? "https://openrouter.ai/api/alpha/decisions" : "https://api.typesafe.ai/v1/systemone",
+      openRouter ? "https://openrouter.ai/api/alpha/decisions" : `${baseURL.replace(/\/$/, "")}/v1/systemone`,
       {
         method: "POST",
         headers: {

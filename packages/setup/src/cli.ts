@@ -757,7 +757,12 @@ async function run(opts: Options, ui: Ui, image: boolean): Promise<Result> {
   const requirements = await chooseRequirements(opts, ui, checks, asked);
   const telemetry = await chooseTelemetry(opts, ui, content, asked, entries);
   // Checked with TypeSafe before anything is written: a key it refuses stops the setup here.
-  const jev = await jevStep({ flag: opts.typesafeKey, content, dryRun: opts.dryRun, check: (key) => checkJevKey(key) });
+  const jev = await jevStep({
+    flag: opts.typesafeKey,
+    content,
+    dryRun: opts.dryRun,
+    check: (key) => checkJevKey(key, fetch, envValue(content, "JEV_BASE_URL") || undefined),
+  });
   if ("problem" in jev) throw new SetupError(jev.problem);
   Object.assign(entries, jev.entries);
   if (jev.said?.ok) ui.ok(jev.said.text);
