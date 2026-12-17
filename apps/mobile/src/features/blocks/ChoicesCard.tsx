@@ -161,7 +161,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
                         key={o.label}
                         disabled={answer.isPending}
                         onPress={() => update(i, toggleOption(row, j, item.multiple))}
-                        style={[
+                        contentStyle={[
                           styles.formOption,
                           { backgroundColor: checked ? c.sunken : c.raised, borderColor: checked ? c.ink : c.line },
                         ]}
