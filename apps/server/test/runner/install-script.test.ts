@@ -44,7 +44,7 @@ import {
   withoutTrailingSlashes,
 } from "../../runner/install-script";
 import { launchdPlist, systemdUnit, windowsTaskCommand } from "../../runner/service";
-import { removeDirs, tempDir } from "./helpers";
+import { installerPath, removeDirs, tempDir } from "./helpers";
 
 const dirs: string[] = [];
 afterEach(() => removeDirs(dirs));
@@ -347,7 +347,7 @@ test.skipIf(process.platform === "win32")(
       input: installScript(`file://${site}`),
       env: {
         ...process.env,
-        PATH: `${path.dirname(process.execPath)}:${process.env.PATH}`,
+        PATH: installerPath(dirs),
         AGENTES_RUNNER_HOME: path.join(dir, "home"),
       },
       encoding: "utf8",
@@ -377,7 +377,7 @@ test.skipIf(process.platform === "win32")(
       stderr: "pipe",
       env: {
         ...process.env,
-        PATH: `${path.dirname(process.execPath)}:${process.env.PATH}`,
+        PATH: installerPath(dirs),
         AGENTES_RUNNER_HOME: path.join(dir, "home"),
       },
       // A process group of its own, which the interrupt stays in.
@@ -429,8 +429,7 @@ test.skipIf(process.platform === "win32")("--enroll-file reaches pair, also in a
   const install = (...args: string[]) =>
     spawnSync("sh", ["-s", "--", ...args, "--no-service"], {
       input: installScript(`file://${site}`),
-      // The test's own Bun first: it has Bun.Terminal, so the installer fetches none.
-      env: { ...process.env, PATH: `${path.dirname(process.execPath)}:${process.env.PATH}`, AGENTES_RUNNER_HOME: home },
+      env: { ...process.env, PATH: installerPath(dirs), AGENTES_RUNNER_HOME: home },
       encoding: "utf8",
     });
 
@@ -1250,7 +1249,7 @@ test.skipIf(process.platform === "win32")(
         input: text,
         env: {
           ...process.env,
-          PATH: `${path.dirname(process.execPath)}:${process.env.PATH}`,
+          PATH: installerPath(dirs),
           AGENTES_RUNNER_HOME: home,
         },
         encoding: "utf8",
