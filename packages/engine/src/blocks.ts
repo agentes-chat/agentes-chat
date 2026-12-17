@@ -770,7 +770,7 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
   const askChoices: ToolDefinition = {
     name: ASK_CHOICES_TOOL,
     description:
-      'Ask the person to pick between a few clear options, as a questionnaire (always set multiple:false for single selection), instead of writing "you have two options: 1… 2…" in your reply. Use it for a short decision between options you can name: which way to go, which fix, now or later. Several related decisions can go in one card (questions, up to 5), each taking a written answer too: never add an "Other" option. Use multiple:true for checkboxes, optional:true for skippable questions and options:[] for free text. Each question also accepts additional text. Never for a secret (request_secret) or an approval of a sensitive action (that action asks by itself). Their pick or written answer reaches you as their next message. To stop mid-work for an answer, use ask_user instead. After calling, write at most one short line around it and end your turn: don\'t repeat the options in your text.',
+      'Ask up to 5 related questions in one card. Give 2-6 options (single by default, multiple:true for checkboxes) or [] for text alone. Each accepts text too, so omit "Other". Use optional:true to allow skipping. Never collect secrets (request_secret) or approvals. To pause mid-work use ask_user. Otherwise end with at most one short line. Their answers arrive as their next message.',
     scope: "",
     inputSchema: {
       type: "object",
