@@ -3414,9 +3414,11 @@ function ChannelView({
                               if (e.deltaY < 0) {
                                 markUpGesture();
                                 letGo();
-                                // A list too short to scroll sends no scroll: the wheel brings the rows above itself.
+                                // A list that can't scroll further up sends no scroll: too short to scroll, or already
+                                // where the wheel takes it when the rows above land without moving it. The wheel brings
+                                // the rows above itself, and once every row is drawn, the page before.
                                 const el = e.currentTarget;
-                                if (firstRow > 0 && el.scrollTop <= el.clientHeight * PAGE_AHEAD_SCREENS) revealAbove();
+                                if (el.scrollTop <= el.clientHeight * PAGE_AHEAD_SCREENS && !revealAbove()) loadOlder();
                               } else markGesture();
                             }}
                             onTouchMove={() => {
