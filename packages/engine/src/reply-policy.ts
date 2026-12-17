@@ -170,7 +170,9 @@ export function replyPolicyFor(
   options: { followUp?: boolean; answerOwed?: boolean; catchUp?: boolean; moot?: boolean } = {},
 ): ReplyPolicy {
   const policy = whoAnswers(run, trigger, options);
-  const asks = policy.mayPass ? passedOnAsks(trigger) : [];
+  // A moot request (`withMootRequest`): its own newer run took the conversation over and answers the person, so owing
+  // the asks here too would answer them twice.
+  const asks = policy.mayPass && !options.moot ? passedOnAsks(trigger) : [];
   return asks.length > 0 ? { ...policy, asks } : policy;
 }
 
