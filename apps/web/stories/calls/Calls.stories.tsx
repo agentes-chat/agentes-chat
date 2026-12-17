@@ -1088,11 +1088,11 @@ export const VoicePanel: StoryObj = screen(ENG, {
   play: openNav,
 });
 
-/** The microphone's chevron: its devices, the system's first (the browser names none until a call asks for the mic). */
+/** In the call, the microphone's chevron: its devices, the system's first. */
 export const VoicePanelDevices: StoryObj = screen(ENG, {
   state: standup(),
   play: async () => {
-    await openNav();
+    await joinWithDrawer();
     await openMenu("Microphone options");
   },
 });
