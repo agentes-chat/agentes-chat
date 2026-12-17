@@ -959,6 +959,22 @@ const CALLS: Shot[] = [
     `/call/${CALL_STAGE_ID}`,
     "sheet",
   ),
+  inWorld("call-hands")(
+    "Chat",
+    "Call",
+    "Raised hands: the pixel hand on camera, camera off and a person, each with its place in line",
+    "(app)/call/[callId].tsx",
+    `/call/${CALL_STAGE_ID}`,
+    "sheet",
+  ),
+  inWorld("call-office")(
+    "Chat",
+    "Call",
+    "A shared office: Ada at Atlas's desk, her own chair empty",
+    "(app)/call/[callId].tsx",
+    `/call/${CALL_STAGE_ID}`,
+    "sheet",
+  ),
   inWorld("call-work")(
     "Chat",
     "Call",

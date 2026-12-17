@@ -25,6 +25,7 @@ import {
   liveCallIn,
   mayMakeTasks,
   offersCall,
+  officeViewsOf,
   phoneCallsShape,
   previewLang,
   type RoomMember,
@@ -354,6 +355,9 @@ describe("faces and captions", () => {
     expect(faceEventOf('{"k":"gaze","to":null}')).toEqual({ k: "gaze", to: null });
     expect(faceEventOf('{"k":"react","r":"laugh"}')).toEqual({ k: "react", r: "laugh" });
     expect(faceEventOf('{"k":"react","r":"dance"}')).toBeNull();
+    expect(faceEventOf('{"k":"walk","to":"a:bruno","at":5}')).toEqual({ k: "walk", to: "a:bruno", at: 5 });
+    expect(faceEventOf('{"k":"walk","to":null,"at":9}')).toEqual({ k: "walk", to: null, at: 9 });
+    expect(faceEventOf('{"k":"walk","to":"u:ana","at":9}')).toBeNull();
     expect(faceEventOf('{"k":"expr","e":"angry","ms":1}')).toBeNull();
     expect(faceEventOf("not json")).toBeNull();
     expect(captionOf('{"id":"1","speaker":"a:ada","text":"Hi","final":true,"lang":"en"}')?.final).toBe(true);
@@ -672,4 +676,38 @@ test("my own hand on the sfu media shows on my tile from this phone", () => {
     activity: {},
   });
   expect(me?.marks.hand).toBe(1_765_000_000_000);
+});
+
+test("agents of one office group on office rooms share an office on the phone too; the rest keep their rooms", () => {
+  const call: CallView = {
+    id: "c1",
+    channelId: "ch",
+    kind: "channel",
+    state: "live",
+    startedAt: new Date(1_000_000).toISOString(),
+    endedAt: null,
+    endReason: null,
+    participants: [
+      { kind: "agent", id: "ada", state: "in", voice: "on", office: "g" },
+      { kind: "agent", id: "bruno", state: "in", voice: "on", office: "g" },
+      { kind: "agent", id: "clara", state: "in", voice: "on", office: null },
+    ],
+  };
+  const room = ["a:ada", "a:bruno", "a:clara"].map((identity) => ({
+    identity,
+    speaking: identity === "a:bruno",
+    mic: true,
+    camera: false,
+    attributes: {},
+    marks: NO_MARKS,
+  })) as RoomMember[];
+  const tiles = tilesOf(call, room, "me");
+  const scenes: Record<string, string> = { ada: "open", bruno: "tidy", clara: "cowork" };
+  const walk = { from: "a:ada", to: "a:bruno", at: 2_000_000, back: null };
+  const views = officeViewsOf(tiles, (x) => ({ scene: scenes[x.id], color: "sky" }), [walk], 1_000_000);
+  expect([...views.keys()].sort()).toEqual(["a:ada", "a:bruno"]);
+  expect(views.get("a:ada")?.office).toBe(views.get("a:bruno")?.office as never);
+  expect(views.get("a:bruno")?.speaking.has("a:bruno")).toBe(true);
+  expect(views.get("a:ada")?.walks).toEqual([walk]);
+  expect(views.get("a:ada")?.clock0).toBe(1_000_000);
 });
