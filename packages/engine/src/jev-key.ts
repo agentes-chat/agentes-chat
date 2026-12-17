@@ -67,6 +67,8 @@ export interface JevKey {
   key(): Promise<string | null>;
   /** Whether a call now would get a key. */
   usable(): boolean;
+  /** Whether a call now would get a key and who answers reads Jev's images and `box` questions. */
+  sees(): boolean;
   /** How a call went. `key`: the one it was made with, so an answer for a key replaced since is dropped. */
   report(state: JevState, retryAfterMs?: number, key?: string): void;
   view(): Promise<JevKeyView>;
@@ -155,9 +157,10 @@ export type JevProvider = "typesafe" | "cloudflare" | "local";
 export interface JevEndpoint {
   /** Recorded as the usage rows' provider. */
   provider: JevProvider;
-  /** For text questions, and for images and Box questions. */
+  /** For text questions. */
   model: string;
-  visionModel: string;
+  /** For images (`assets`) and `box` questions. Null: it reads neither the way Jev does, and none is sent. */
+  visionModel: string | null;
   /** Where a request for `model` goes (TypeSafe's own API; an OpenRouter key goes to OpenRouter instead). */
   url(model: string): string;
   /** No key to send: a server of one's own. */
@@ -173,9 +176,12 @@ export interface JevEndpoint {
  * (docs.typesafe.ai/models, 2026-10). In nano-USD per token like the catalog (USD per million × 1000): 42.
  */
 export const JEV_NANO_USD_PER_INPUT_TOKEN = 42;
-// ponytail: Clef on Workers AI at $0.24 per million input tokens as reported in 2026-12, one price for
-// both sizes. Read it from Cloudflare's answer if it ever reports cost.
-const CLEF_NANO_USD_PER_INPUT_TOKEN = 240;
+/**
+ * The decision models Workers AI runs, each with its price in nano-USD per input token (output is free):
+ * developers.cloudflare.com/workers-ai/platform/pricing, 2026-12. It refuses any other name. `packages/config` checks
+ * `JEV_MODEL` against the same names at boot.
+ */
+export const CLEF_MODELS: Record<string, number> = { "clef-flash": 38, clef: 240, "clef-2": 240, "clef-omni": 150 };
 
 /** Ollama's address on the same machine: it serves Clef's decisions at `/v1/systemone`. */
 export const LOCAL_JEV_URL = "http://localhost:11434";
@@ -191,24 +197,24 @@ export function jevEndpoint(o: {
   const provider = o.provider ?? "typesafe";
   const base = (o.baseURL ?? (provider === "local" ? LOCAL_JEV_URL : "https://api.typesafe.ai")).replace(/\/+$/, "");
   const model = o.model ?? (provider === "typesafe" ? "jev-latest" : provider === "cloudflare" ? "clef-flash" : "clef");
-  // Clef reads images with the same model; Jev's images are a preview release of their own.
-  const visionModel = o.visionModel ?? (provider === "typesafe" ? "jev-preview" : model);
   if (provider === "cloudflare") {
     const account = o.accountId ?? "";
     return {
       provider,
       model,
-      visionModel,
+      // Clef takes pictures as `images`, not Jev's `assets`, and has no `box` question, which finding a target needs.
+      visionModel: null,
       keyless: false,
       server: account,
-      nanoUsdPerInputToken: CLEF_NANO_USD_PER_INPUT_TOKEN,
+      nanoUsdPerInputToken: CLEF_MODELS[model] ?? 0,
       url: (m) => `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/cloudflare/${m}`,
     };
   }
   return {
     provider,
     model,
-    visionModel,
+    // Jev's images are a preview release of their own. A server of one's own has them only where it says so.
+    visionModel: o.visionModel ?? (provider === "typesafe" ? "jev-preview" : null),
     keyless: provider === "local",
     server: provider === "local" ? base : null,
     nanoUsdPerInputToken: provider === "local" ? 0 : JEV_NANO_USD_PER_INPUT_TOKEN,
@@ -360,6 +366,7 @@ function cleanChoice(c: JevServerChoice): JevServerChoice {
     const apiToken = c.apiToken.trim();
     if (!ACCOUNT_ID.test(accountId)) throw bad("A Cloudflare account ID is 32 letters and numbers.");
     if (!KEY_SHAPE.test(apiToken)) throw bad("Cloudflare didn't accept this token.");
+    if (model && !Object.hasOwn(CLEF_MODELS, model)) throw bad("Cloudflare has no decision model with this name.");
     return { provider: "cloudflare", accountId, apiToken, ...(model ? { model } : {}) };
   }
   let url: URL;
@@ -472,13 +479,16 @@ export function createJevKey(deps: {
     else if (s === "down" && ++downs >= DOWNS_TO_SKIP) skipUntil = t + DOWN_SKIP_MS;
   }
 
+  const usable = () => current() !== null && now() >= skipUntil;
+
   return {
     ready: () => initial,
     async key() {
       await refresh();
       return now() < skipUntil ? null : current();
     },
-    usable: () => current() !== null && now() >= skipUntil,
+    usable,
+    sees: () => usable() && endpointNow().visionModel !== null,
     report,
     async endpoint() {
       await refresh();

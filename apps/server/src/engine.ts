@@ -364,8 +364,8 @@ export function buildEngine(o: EngineOptions) {
     o.intents === undefined
       ? createLlmIntentWriter({ gateway, resolveModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels) })
       : (o.intents ?? undefined);
-  // Screenshots go only to Jev's vision model: with a fake judge (tests) nothing looks at them.
-  const vision = o.judge ? undefined : () => jevKey.usable();
+  // Screenshots go only to Jev's vision model, which Clef has none of: with a fake judge (tests) nothing looks at them.
+  const vision = o.judge ? undefined : () => jevKey.sees();
   // Nothing is judged for a workspace on hold or suspended: Jev bills the server, not the workspace.
   context.judge = standingJudge(db, context.judge);
   // The agents' conversation layer: a fast reply on the org's cheap model while a task works or waits.

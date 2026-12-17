@@ -147,7 +147,7 @@ export function createJevJudge(options: {
   endpoint?: JevEndpoint;
   model?: string;
   timeoutMs?: number;
-  /** For images and `box` (the endpoint's: `jev-preview` on TypeSafe, where images are a preview feature). */
+  /** For images and `box` (the endpoint's: `jev-preview` on TypeSafe, none on Clef, which then isn't asked). */
   visionModel?: string;
   /** Images make a request bigger and slower: its own timeout (default 6 s). */
   visionTimeoutMs?: number;
@@ -156,6 +156,8 @@ export function createJevJudge(options: {
   const call = async (request: JudgeRequest, vision: boolean): Promise<Record<string, JudgeAnswer>> => {
     const endpoint = await jevEndpointOf(options.key, options.endpoint);
     const model = vision ? (options.visionModel ?? endpoint.visionModel) : (options.model ?? endpoint.model);
+    // Refused before anything leaves, so the caller does what it does without Jev's images.
+    if (model === null) throw new Error(`judge: ${endpoint.provider} answers no images or boxes`);
     const assets = Object.fromEntries(
       Object.entries(request.images ?? {}).map(([key, image]) => [
         key,

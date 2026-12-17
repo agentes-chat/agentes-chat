@@ -495,15 +495,51 @@ describe("Clef behind Jev's questions (ADR 0314)", () => {
     expect(cf.seen[0]?.auth).toBe("Bearer cf_token_abcd");
     expect(cf.seen[0]?.body).toMatchObject({ model: "clef-flash", state: { x: 1 } });
     expect(usage).toEqual([
-      expect.objectContaining({ provider: "cloudflare", model: "clef-flash", costNanoUsd: 240_000 }),
+      expect.objectContaining({ provider: "cloudflare", model: "clef-flash", costNanoUsd: 38_000 }),
     ]);
+    expect(jevEndpoint({ provider: "cloudflare", model: "clef" }).nanoUsdPerInputToken).toBe(240);
     expect(await key.view()).toMatchObject({ source: "env", via: null, hint: "abcd", state: "ok" });
   });
 
-  test("a local server: no key sent, free, images on the same model without TypeSafe's header", async () => {
+  const picture = {
+    kind: "test",
+    state: { shot: "<img>" },
+    images: { "<img>": { data: "AAAA", format: "png" as const } },
+    questions: { where: { type: "box" as const, instructions: "The Save button" } },
+  };
+
+  test("Clef answers no images or boxes: nothing is sent, and the key says it doesn't see", async () => {
+    f = await setup();
+    for (const provider of ["cloudflare", "local"] as const) {
+      // JEV_VISION_MODEL changes nothing on Cloudflare.
+      const visionModel = provider === "cloudflare" ? "clef" : undefined;
+      const endpoint = jevEndpoint({ provider, accountId: "a".repeat(32), visionModel });
+      const clef = server({ answers: {} });
+      const key = createJevKey({
+        db: f.db,
+        keyWrapper: f.keyWrapper,
+        keyWrappers: [f.keyWrapper],
+        envKey: "cf_token_abcd",
+        endpoint,
+      });
+      await key.ready();
+      expect([key.usable(), key.sees()]).toEqual([true, false]);
+      const judge = createJevJudge({ key, gateway, fetch: clef.fetch });
+      await expect(judge.ask({ orgId: f.org.id, ...picture })).rejects.toThrow("no images or boxes");
+      // A picture with no box either: Clef reads it in another field.
+      await expect(judge.ask({ orgId: f.org.id, ...picture, questions: { ok: noul } })).rejects.toThrow(
+        "no images or boxes",
+      );
+      expect(clef.seen).toEqual([]);
+    }
+    const typesafe = jevKey(server({}).fetch, "ts_env_key_abcd");
+    expect(typesafe.sees()).toBe(true);
+  });
+
+  test("a local server: no key sent, free, and images only where JEV_VISION_MODEL names a model for them", async () => {
     f = await setup();
     usage.length = 0;
-    const endpoint = jevEndpoint({ provider: "local", baseURL: "http://ollama:11434/" });
+    const endpoint = jevEndpoint({ provider: "local", baseURL: "http://ollama:11434/", visionModel: "seer" });
     const local = server({
       answers: { ok: { noul: 0.2 }, where: { box: { top: 0.1, bottom: 0.2, left: 0.3, right: 0.4 } } },
     });
@@ -513,16 +549,11 @@ describe("Clef behind Jev's questions (ADR 0314)", () => {
     expect(await key.view()).toMatchObject({ source: "env", via: null, hint: null, state: "ok" });
     const judge = createJevJudge({ key, gateway, endpoint, fetch: local.fetch });
     await judge.ask({ orgId: f.org.id, kind: "test", state: { x: 1 }, questions: { ok: noul } });
-    await judge.ask({
-      orgId: f.org.id,
-      kind: "test",
-      state: { shot: "<img>" },
-      images: { "<img>": { data: "AAAA", format: "png" } },
-      questions: { where: { type: "box", instructions: "The Save button" } },
-    });
+    expect(key.sees()).toBe(true);
+    await judge.ask({ orgId: f.org.id, ...picture });
     expect(local.seen.map((r) => [r.url, r.auth, r.body.model])).toEqual([
       ["http://ollama:11434/v1/systemone", null, "clef"],
-      ["http://ollama:11434/v1/systemone", null, "clef"],
+      ["http://ollama:11434/v1/systemone", null, "seer"],
     ]);
     expect(local.seen[1]?.headers.get("TypeSafe-Danger-Zone-Images")).toBeNull();
     expect(usage.map((u) => [u.provider, u.costNanoUsd])).toEqual([
@@ -612,6 +643,11 @@ describe("another server chosen in Settings (ADR 0314)", () => {
     const cf = decisions();
     const key = jevKey(cf.fetch);
     await key.ready();
+    const choice = { provider: "cloudflare" as const, accountId: account, apiToken: "cf_token_wxyz" };
+    await expect(key.saveServer({ ...choice, model: "jev-latest" }, f.owner.id)).rejects.toMatchObject({
+      code: "jev_server_invalid",
+    });
+    expect(cf.seen).toEqual([]);
     expect(
       await key.saveServer(
         { provider: "cloudflare", accountId: account.toUpperCase(), apiToken: "cf_token_wxyz" },
