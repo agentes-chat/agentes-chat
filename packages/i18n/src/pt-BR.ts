@@ -15943,6 +15943,13 @@ export const ptBR = {
       appEvents: "Faltam eventos no app",
       appLine: "App deste servidor",
       eventsLine: "Eventos",
+      /** The store's search (addendum of 2026-12-17): its suggestions, their groups, the last row, the results. */
+      suggestions: "Sugestões",
+      apps: "Apps",
+      seeResults_one: "Ver {{count}} resultado",
+      seeResults_other: "Ver os {{count}} resultados",
+      results_one: "{{count}} resultado para “{{q}}”",
+      results_other: "{{count}} resultados para “{{q}}”",
     },
     howShort: {
       oneClick: "Um clique",
@@ -20741,7 +20748,7 @@ export const ptBR = {
         messages: "Mensagens e avisos",
         ringing: "Toque de chamada",
         calls: "Início e fim da chamada",
-        people: "Alguém entra ou sai da chamada",
+        people: "Alguém entra, sai ou levanta a mão na chamada",
         mic: "Microfone ligado e desligado",
       },
     },

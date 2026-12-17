@@ -15475,7 +15475,15 @@
       "appMissing": "Pas encore créée",
       "appEvents": "Il manque des événements à l'application",
       "appLine": "Application de ce serveur",
-      "eventsLine": "Événements"
+      "eventsLine": "Événements",
+      "suggestions": "Suggestions",
+      "apps": "Applications",
+      "seeResults_one": "Voir {{count}} résultat",
+      "seeResults_many": "Voir les {{count}} résultats",
+      "seeResults_other": "Voir les {{count}} résultats",
+      "results_one": "{{count}} résultat pour « {{q}} »",
+      "results_many": "{{count}} résultats pour « {{q}} »",
+      "results_other": "{{count}} résultats pour « {{q}} »"
     },
     "howShort": {
       "oneClick": "Un clic",
@@ -20486,7 +20494,7 @@
         "messages": "Messages et alertes",
         "ringing": "Sonnerie",
         "calls": "Début et fin d’appel",
-        "people": "Quelqu’un rejoint ou quitte un appel",
+        "people": "Quelqu’un rejoint ou quitte un appel, ou lève la main",
         "mic": "Micro coupé et rétabli"
       }
     },

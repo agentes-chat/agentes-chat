@@ -14397,7 +14397,11 @@
       "appMissing": "尚未创建",
       "appEvents": "应用缺少事件",
       "appLine": "这个服务器的应用",
-      "eventsLine": "事件"
+      "eventsLine": "事件",
+      "suggestions": "建议",
+      "apps": "应用",
+      "seeResults_other": "查看全部 {{count}} 个结果",
+      "results_other": "“{{q}}”的 {{count}} 个结果"
     },
     "howShort": {
       "oneClick": "一键",
@@ -19270,7 +19274,7 @@
         "messages": "消息和提醒",
         "ringing": "来电铃声",
         "calls": "通话开始和结束",
-        "people": "有人加入或离开通话",
+        "people": "有人加入、离开通话或举手",
         "mic": "静音和取消静音"
       }
     },

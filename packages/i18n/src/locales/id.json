@@ -14385,7 +14385,11 @@
       "appMissing": "Belum dibuat",
       "appEvents": "Aplikasi kekurangan event",
       "appLine": "Aplikasi server ini",
-      "eventsLine": "Event"
+      "eventsLine": "Event",
+      "suggestions": "Saran",
+      "apps": "Aplikasi",
+      "seeResults_other": "Lihat {{count}} hasil",
+      "results_other": "{{count}} hasil untuk “{{q}}”"
     },
     "howShort": {
       "oneClick": "Satu klik",
@@ -19258,7 +19262,7 @@
         "messages": "Pesan dan pemberitahuan",
         "ringing": "Dering",
         "calls": "Awal dan akhir panggilan",
-        "people": "Seseorang masuk atau keluar dari panggilan",
+        "people": "Seseorang masuk, keluar, atau mengangkat tangan di panggilan",
         "mic": "Bisukan dan nyalakan mikrofon"
       }
     },

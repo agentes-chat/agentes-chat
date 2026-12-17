@@ -14931,7 +14931,13 @@
       "appMissing": "Noch nicht erstellt",
       "appEvents": "Der App fehlen Ereignisse",
       "appLine": "App dieses Servers",
-      "eventsLine": "Ereignisse"
+      "eventsLine": "Ereignisse",
+      "suggestions": "Vorschläge",
+      "apps": "Apps",
+      "seeResults_one": "{{count}} Ergebnis ansehen",
+      "seeResults_other": "Alle {{count}} Ergebnisse ansehen",
+      "results_one": "{{count}} Ergebnis für „{{q}}“",
+      "results_other": "{{count}} Ergebnisse für „{{q}}“"
     },
     "howShort": {
       "oneClick": "Ein Klick",
@@ -19874,7 +19880,7 @@
         "messages": "Nachrichten und Hinweise",
         "ringing": "Klingeln",
         "calls": "Beginn und Ende eines Anrufs",
-        "people": "Jemand tritt einem Anruf bei oder verlässt ihn",
+        "people": "Jemand tritt einem Anruf bei, verlässt ihn oder hebt die Hand",
         "mic": "Stummschalten und wieder einschalten"
       }
     },
