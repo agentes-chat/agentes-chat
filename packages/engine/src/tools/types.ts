@@ -48,7 +48,8 @@ export interface ToolContext {
   bridge?: { machineId: string; taskId?: string };
   /**
    * The run waits on a card its computer brain's call posted this turn (`BridgeIdentity.askOnly`): a call that needs an
-   * approval joins that card, any other (a question or a secret's ask included) is refused, never run.
+   * approval joins that card, and the notebook, memory and follow-up tools still run (`keepsPlan` in gateway.ts); any
+   * other (a question or a secret's ask included) is refused, never run.
    */
   askOnly?: boolean;
   /**
@@ -61,6 +62,8 @@ export interface ToolContext {
    * do is the run policy's (`run-policy.ts`), read from who is behind the run, never from this flag.
    */
   background?: boolean;
+  /** Only the executor sets this on a verified scheduled update. It never comes from tool arguments. */
+  widgetReplay?: { fingerprint: string; updatedAt: Date; alerting: boolean };
   /**
    * The call runs because a person approved it (`executeApproved`): the computer runs its command even
    * when its command policy would hold it. Never set from a call's input.
@@ -82,6 +85,8 @@ export interface ToolContext {
    * of the program on a computer. A server the operator listed is told (`callerStatement`, ADR 0181).
    */
   thinksWith?: string;
+  /** Selected by the executor for plain text summaries when the workspace only has a custom endpoint. */
+  summaryFallback?: string;
   /**
    * Set by the gateway and the executor, never from a call's input: the run's thread holds a confidential result
    * (ADR 0190), so what it posts goes under the message that asked it (`replyThreadOf`).

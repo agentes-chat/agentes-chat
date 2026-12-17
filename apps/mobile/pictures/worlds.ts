@@ -3,6 +3,7 @@ import {
   type AiAccounts,
   type ApiClient,
   ApiError,
+  type AppNotification,
   type Approval,
   type BrowserProfile,
   type CodeSession,
@@ -17,14 +18,38 @@ import {
   type VaultItemDetail,
   type VaultOverview,
 } from "@agenteschat/client";
+import { type CallMarks, MY_SPEECH_IDLE, NO_MARKS } from "@agenteschat/client/lib/call-room";
 import type { AppLocale } from "@agenteschat/i18n/locale";
-import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } from "@agenteschat/live";
+import {
+  agentClientId,
+  colIds,
+  renameSheet,
+  rowIds,
+  SYSTEM,
+  setValues,
+  sheetIds,
+  sheetLocale,
+  writeDocument,
+} from "@agenteschat/live";
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
-import { bundle, installedStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import {
+  bundle,
+  installedStudio,
+  installedVideo,
+  largerStudio,
+  packageStory,
+  studioApps,
+  studioVideo,
+} from "../../web/stories/chat/agent-package";
+import { views as landscapes, report } from "../../web/stories/chat/album";
+import { dailySummary } from "../../web/stories/chat/daily-summary";
+import { channelEvents } from "../../web/stories/chat/events";
+import { groupFaces } from "../../web/stories/chat/group-faces";
 import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
+import { stoppedReplies } from "../../web/stories/chat/stopped";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import { codeSession, codeTerminals } from "../../web/test/code-session-fixture";
 import {
@@ -47,6 +72,7 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
+import { bubbleAlbum, bubbleFiles, bubbleRequests, bubbleTallPhoto, bubbleWork } from "./bubbles";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's
@@ -55,6 +81,8 @@ import { notification } from "../../web/test/fakes/notifications";
  */
 export type World = {
   signedIn: boolean;
+  /** Offline gallery images for this screenshot, keyed by fixed attachment id. */
+  gallery?: { pictures: Record<string, string>; channelId?: string; note?: { id: string; name: string; text: string } };
   /** The fake's own sample files, wiki pages, skills and routines; off: none. */
   samples?: boolean;
   /** Changes the seeded (English) state; its return value replaces it. */
@@ -63,6 +91,8 @@ export type World = {
   prepare?: (api: ApiClient) => void;
   /** Frames pushed on the first socket once it is open (an agent at work: `agent.run`). */
   live?: (socket: FakeSocket) => void;
+  /** A notice that arrives while reading a different conversation. */
+  notice?: AppNotification;
   /**
    * What the world adds through the fake's own api before any screen reads it, and fixed ids for what the fake names
    * as it seeds (`mockId`: a name that changes with the order screens first read things): each key stands for the id
@@ -133,6 +163,21 @@ export function timingDm(state: FakeState) {
       createdAt: ago((32 - i) / 3),
     });
   }
+}
+
+/** The first picture has a generated filename. The last, a tall screenshot, is past the mosaic's visible tiles. */
+const { sunrise, ...otherViews } = landscapes;
+export const GALLERY = { "image-20261204172356-847206": sunrise, ...otherViews, ...report };
+
+function galleryConversation(state: FakeState) {
+  const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "Pode mandar as capas e o relatório?" });
+  const artifacts = Object.keys(GALLERY).map((id) => ({ id, title: `${id}.png`, version: 1 }));
+  state.messages.push(
+    lineOf("gallery", channelId, { type: "person", id: "u-walter" }, "Qual capa você prefere?", 1, {
+      meta: { artifacts },
+    }),
+  );
+  return state;
 }
 
 /** A file whose bytes are local, so holding, exporting and cancelling work with no real server or account. */
@@ -887,6 +932,7 @@ function workApi(api: ApiClient, phone = true) {
     ],
   } as unknown as NonNullable<ApiClient["browserProfiles"]>;
   const boards = fakeDashboardsOf.get(api);
+  if (boards) boards.defaultDashboardId = BOARD_ID;
   boards?.addBoard({
     id: BOARD_ID,
     title: "Acme today",
@@ -1433,19 +1479,168 @@ const limits = (ownFirst: boolean): World => {
   };
 };
 
+/**
+ * What a call-stage picture changes: each member's marks (hands, cameras), the agents' office groups, faces (walks)
+ * and rooms.
+ */
+interface StageTweaks {
+  marks?: Record<string, Partial<CallMarks>>;
+  offices?: Record<string, string>;
+  faces?: (now: number) => Record<string, unknown>;
+  rooms?: Record<string, string>;
+  speaking?: string;
+}
+
+/** On the stage, connected: the clock reads six minutes from the start, drawn once for the picture. */
+const callStageWorld = (tweaks: StageTweaks = {}): World => ({
+  ...callsWorld,
+  state: (state) => {
+    const s = callsWorld.state?.(state) ?? state;
+    if (!s.agents.some((a) => a.id === LODI_ID)) withRightHand(s);
+    for (const a of s.agents) if (tweaks.rooms?.[a.id]) a.cameraScene = tweaks.rooms[a.id];
+    return s;
+  },
+  prepare: (api) => {
+    callsWorld.prepare?.(api);
+    const participants = [
+      { kind: "person", id: "u-walter", state: "in", voice: null },
+      { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
+      { kind: "agent", id: ATLAS_ID, state: "in", voice: "on" },
+      { kind: "agent", id: LODI_ID, state: "in", voice: "on" },
+      { kind: "person", id: "u-joao", state: "in", voice: null },
+    ] as const;
+    const stage = {
+      id: CALL_STAGE_ID,
+      channelId: ENG_ID,
+      kind: "channel" as const,
+      state: "live" as const,
+      startedAt: ago(6),
+      endedAt: null,
+      endReason: null,
+      participants: participants.map((p) => ({ ...p, office: tweaks.offices?.[p.id] ?? null })),
+    };
+    api.calls.get = async () => stage;
+    const marks = (identity: string) => ({ ...NO_MARKS, ...tweaks.marks?.[identity] });
+    const agent = (id: string, state: string, speaking = false) => ({
+      identity: `a:${id}`,
+      speaking: tweaks.speaking ? tweaks.speaking === `a:${id}` : speaking,
+      mic: true,
+      camera: false,
+      attributes: {
+        state: tweaks.speaking ? (tweaks.speaking === `a:${id}` ? "speaking" : "listening") : state,
+        voice: "on",
+      },
+      marks: marks(`a:${id}`),
+    });
+    const now = Date.now();
+    // Required here, in the app: the catalog's scripts read these worlds outside React Native.
+    const { showCallForPictures } =
+      require("../src/features/calls/session") as typeof import("../src/features/calls/session");
+    showCallForPictures({
+      orgId: ORG_ID,
+      callId: CALL_STAGE_ID,
+      channelId: ENG_ID,
+      me: "u:u-walter",
+      startedAt: now - 6 * 60_000,
+      status: "connected",
+      droppedAt: null,
+      end: null,
+      members: [
+        {
+          identity: "u:u-walter",
+          speaking: false,
+          mic: true,
+          camera: false,
+          attributes: {},
+          marks: marks("u:u-walter"),
+        },
+        agent(ADA_ID, "speaking", true),
+        agent(ATLAS_ID, "thinking"),
+        agent(LODI_ID, "listening"),
+        { identity: "u:u-joao", speaking: false, mic: false, camera: false, attributes: {}, marks: marks("u:u-joao") },
+      ],
+      mic: true,
+      camera: false,
+      speaker: true,
+      captions: false,
+      captionLines: [],
+      faces: (tweaks.faces?.(now) ?? {}) as never,
+      lastActiveAt: now,
+      idle: "awake",
+      micBlocked: false,
+      silenced: [],
+      mySpeech: MY_SPEECH_IDLE,
+    });
+  },
+});
+
+/** The live sheet Ada works in on the call's stage (`call-work`), her selection on next month's number: its id. */
+async function forecastInCall(api: ApiClient): Promise<string | null> {
+  const live = fakeLiveOf.get(api);
+  if (!live) return null;
+  const file = await live.addFile(ORG_ID, {
+    kind: "spreadsheet",
+    title: "Q4 forecast",
+    init: (y) => {
+      const first = sheetIds(y)[0] as string;
+      renameSheet(y, first, "Forecast", SYSTEM);
+      setValues(
+        y,
+        { sheet: first, row: 0, col: 0 },
+        [
+          ["Plan", "Seats", "Price", "MRR"],
+          ["Starter", "412", "12", "4944"],
+          ["Team", "238", "29", "6902"],
+          ["Business", "61", "79", "4819"],
+          ["Enterprise", "9", "420", "3780"],
+          ["Total", "720", "", "20445"],
+          ["", "", "", ""],
+          ["Next month", "", "", "22101"],
+        ],
+        sheetLocale("en-US"),
+        SYSTEM,
+      );
+    },
+  });
+  const doc = live.server.file(file.id).doc;
+  const sheet = sheetIds(doc)[0] as string;
+  const row = rowIds(doc, sheet)[7] as string;
+  const col = colIds(doc, sheet)[3] as string;
+  live.server.setPeer(file.id, agentClientId("run-1", ADA_ID), {
+    user: { kind: "agent", id: ADA_ID },
+    mode: "editing",
+    sel: { sheet: { sheet, r1: row, c1: col, r2: row, c2: col } },
+  });
+  return file.id;
+}
+
 /** The calls' made-up ids: one ringing for Walter (Atlas calls), one on in Ada's DM that Walter hasn't joined. */
 export const CALL_RINGING_ID = "call-ringing";
 export const CALL_LIVE_ID = "call-live";
+/** A call Walter is in, in #eng: Ada speaking, Atlas thinking, Lodi listening, João beside him. */
+export const CALL_STAGE_ID = "call-stage";
 
 /**
- * Calls on (ADR 0297): Atlas calling Walter, a call on in Ada's DM with João in it, a recap Lodi posted in #eng after
- * a standup with its action items, and the voices an agent may take. The made-up workspace's server has no calls, so
+ * Calls on (ADR 0297): Atlas calling Walter, a call on in Ada's DM with João in it, the voice time used up and a recap
+ * in #eng after a long-named standup with its action items (both posted with no sender), and the voices an agent may
+ * take. The made-up workspace's server has no calls, so
  * the world hands the app the calls' answers itself.
  */
 const callsWorld: World = {
   signedIn: true,
   state: (state) => {
     team(state);
+    state.messages.push({
+      id: "m-capped",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: LODI_ID },
+      body: "Voice time for this month is used up.",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago(9),
+      meta: { bodyCode: "call_voice_capped", bodyParams: { date: "2027-01-01" } },
+    });
     state.messages.push({
       id: "m-recap",
       channelId: ENG_ID,
@@ -1461,7 +1656,7 @@ const callsWorld: World = {
         callRecap: {
           v: 1,
           callId: "call-standup",
-          title: "Standup",
+          title: "Standup with the infrastructure and mobile teams",
           startedAt: ago(17),
           endedAt: ago(3),
           durationMs: 14 * 60_000,
@@ -1469,6 +1664,7 @@ const callsWorld: World = {
             { kind: "person", id: "u-walter", name: "Walter" },
             { kind: "agent", id: ADA_ID, name: "Ada" },
             { kind: "agent", id: ATLAS_ID, name: "Atlas" },
+            { kind: "person", id: "u-joao", name: "João" },
           ],
           actionItems: [
             {
@@ -1480,10 +1676,10 @@ const callsWorld: World = {
             },
             {
               id: "i2",
-              text: "Retry the deploy after the fix",
+              text: "Retry the deploy after the fix and post what the migration step logged",
               owner: { kind: "agent", id: ATLAS_ID },
-              due: null,
-              taskNumber: null,
+              due: "Friday",
+              taskNumber: 129,
             },
             {
               id: "i3",
@@ -1521,8 +1717,9 @@ const callsWorld: World = {
       { kind: "agent", id: ATLAS_ID, state: "in", voice: "on" },
       { kind: "person", id: "u-walter", state: "ringing", voice: null },
     ]);
+    // João's device told the server his microphone is off and he shares his screen: the strip's faces show it.
     const live = view(CALL_LIVE_ID, DM_ADA_ID, [
-      { kind: "person", id: "u-joao", state: "in", voice: null },
+      { kind: "person", id: "u-joao", state: "in", voice: null, micOn: false, cameraOn: false, screenOn: true },
       { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
     ]);
     const voices = [
@@ -1537,12 +1734,18 @@ const callsWorld: World = {
       calls: {
         available: async () => ({ available: true }),
         live: async () => [live],
+        // Ada and João in her DM's call: a DM is never named, so their lines say "In a call".
+        presence: async () => [
+          { kind: "person", id: "u-joao", channelId: null },
+          { kind: "agent", id: ADA_ID, channelId: null },
+        ],
         get: async (_orgId: string, callId: string) => (callId === CALL_RINGING_ID ? ringing : live),
         start: async () => ({ call: live, join: { url: "", token: "", expiresAt: ago(-10) } }),
         token: async () => ({ url: "", token: "", expiresAt: ago(-10) }),
         leave: nothing,
         decline: nothing,
         activity: nothing,
+        media: nothing,
         addAgent: async () => live,
         removeAgent: nothing,
         transcript: async () => ({ items: [] }),
@@ -1552,6 +1755,80 @@ const callsWorld: World = {
         setAgentVoice: nothing,
       },
     });
+  },
+};
+
+/**
+ * The calls' world with its recap card in another state, the items not written yet. A card writing ends now (the
+ * clock's): one writing long after its call reads as failed.
+ */
+const recapAs = (state: "writing" | "failed"): World => ({
+  ...callsWorld,
+  state: (st) => {
+    const s = callsWorld.state?.(st) ?? st;
+    const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as Record<string, unknown> | undefined;
+    const endedAt = state === "writing" ? new Date().toISOString() : ago(3);
+    if (card) Object.assign(card, { state, endedAt, actionItems: [], decisions: [], sections: [] });
+    return s;
+  },
+});
+
+/**
+ * A call's recording card in #eng after the standup's recap (R6-1): saving, saved and playable (the made-up workspace
+ * has no video bytes, so the video shows as its file), or failed with its cause.
+ */
+const recordingAs = (state: "processing" | "ready" | "failed"): World => ({
+  ...callsWorld,
+  state: (st) => {
+    const s = callsWorld.state?.(st) ?? st;
+    s.messages.push({
+      id: `m-recording-${state}`,
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: LODI_ID },
+      body: "Call recording",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago(2),
+      meta: {
+        bodyCode: "call_recording",
+        bodyParams: { name: "Walter" },
+        callRecording: {
+          v: 1,
+          recordingId: "rec-standup",
+          callId: "call-standup",
+          title: "Standup with the infrastructure and mobile teams",
+          by: { kind: "person", id: "u-walter", name: "Walter" },
+          startedAt: ago(16),
+          endedAt: ago(3),
+          durationMs: 13 * 60_000,
+          state,
+          artifactId: state === "ready" ? "a-recording" : null,
+          size: state === "ready" ? 96 * 1024 * 1024 : null,
+          width: state === "ready" ? 1920 : null,
+          height: state === "ready" ? 1080 : null,
+          reason: state === "failed" ? "upload" : null,
+        },
+      },
+    });
+    return s;
+  },
+});
+
+/** Ada's DM call, recording for two minutes: the strip over the composer shows the red dot. */
+const recordingLive: World = {
+  ...callsWorld,
+  prepare: (api) => {
+    callsWorld.prepare?.(api);
+    const recording = {
+      id: "rec-live",
+      startedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+      state: "recording" as const,
+    };
+    const live = api.calls.live;
+    api.calls.live = async (orgId) => (await live(orgId)).map((c) => ({ ...c, recording }));
+    const get = api.calls.get;
+    api.calls.get = async (orgId, callId) => ({ ...(await get(orgId, callId)), recording });
   },
 };
 
@@ -1623,14 +1900,129 @@ const dayGreetingWorld: World = {
 };
 
 export const WORLDS: Record<string, World> = {
+  "bubble-requests": bubbleRequests,
+  "bubble-work": bubbleWork,
+  "bubble-files": bubbleFiles,
+  "bubble-album": bubbleAlbum,
+  "bubble-tall-photo": bubbleTallPhoto,
+  notice: {
+    signedIn: true,
+    notice: notification({
+      id: "n-mention",
+      kind: "mention",
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-1" },
+      latest: { text: "The report is ready. Can you check the numbers before I share it with the team?" },
+      updatedAt: ago(1),
+    }),
+  },
+  "notice-question": {
+    signedIn: true,
+    locale: "pt-BR",
+    notice: notification({
+      id: QUESTION_ID,
+      kind: "agent_question",
+      waiting: true,
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-report", questionId: "q-report" },
+      latest: {
+        text: "Quando devo enviar o relatório?",
+        suggestions: ["Enviar agora", "Esperar a equipe conferir os números amanhã de manhã"],
+      },
+      updatedAt: ago(1),
+    }),
+  },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
+  "call-stage": callStageWorld(),
+  // Raised hands, the pixel hand: Ada on camera first in line, Atlas with its camera off second, João third.
+  "call-hands": callStageWorld({
+    speaking: "u:u-walter",
+    marks: {
+      [`a:${ADA_ID}`]: { hand: 1 },
+      [`a:${ATLAS_ID}`]: { hand: 2, camera: false },
+      "u:u-joao": { hand: 3 },
+    },
+  }),
+  // The shared office: Ada and Atlas share the channel and work from office rooms; Ada walked over to Atlas's desk.
+  "call-office": callStageWorld({
+    rooms: { [ADA_ID]: "open", [ATLAS_ID]: "tidy" },
+    offices: { [ADA_ID]: ADA_ID, [ATLAS_ID]: ADA_ID },
+    speaking: `a:${ATLAS_ID}`,
+    faces: (now) => ({
+      [`a:${ADA_ID}`]: {
+        gaze: null,
+        nodAt: 0,
+        happyUntil: 0,
+        walk: { to: `a:${ATLAS_ID}`, at: now - 6000, back: null },
+      },
+    }),
+  }),
+  // Live work (B10): Ada edits the forecast in the call; it takes the stage, following her, the people in a strip.
+  "call-work": {
+    ...callStageWorld(),
+    prepare: (api) => {
+      callStageWorld().prepare?.(api);
+      // The call's answer waits for the file the fake makes: its id is the fake's own, never shown.
+      const file = forecastInCall(api);
+      const get = api.calls.get;
+      api.calls.get = async (...args) => {
+        const made = await file;
+        return { ...(await get(...args)), work: made ? { agentId: ADA_ID, fileId: made, kind: "spreadsheet" } : null };
+      };
+    },
+  },
+  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
+  "calls-free": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+      return s;
+    },
+  },
+  // The recap's card the moment its call ended (writing), and one its job gave up on: the transcript a tap away.
+  "calls-recap-writing": recapAs("writing"),
+  "calls-recap-failed": recapAs("failed"),
+  // The stage above while the call records for two minutes: the mark beside the call's clock.
+  "call-stage-recording": {
+    signedIn: true,
+    state: (state) => WORLDS["call-stage"]?.state?.(state),
+    prepare: (api) => {
+      WORLDS["call-stage"]?.prepare?.(api);
+      const recording = {
+        id: "rec-live",
+        startedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+        state: "recording" as const,
+      };
+      const get = api.calls.get;
+      api.calls.get = async (orgId, callId) => ({ ...(await get(orgId, callId)), recording });
+    },
+  },
+  // A recording's card saving, saved and failed; a call recording now (the strip's dot).
+  "calls-recording-saving": recordingAs("processing"),
+  "calls-recording-ready": recordingAs("ready"),
+  "calls-recording-failed": recordingAs("failed"),
+  "calls-recording-live": recordingLive,
   "agent-status": statusWorld,
+  "group-faces": { signedIn: true, state: (state) => groupFaces(state) },
   grouped: { signedIn: true, state: groupedMessages },
+  events: { signedIn: true, state: channelEvents },
+  gallery: {
+    signedIn: true,
+    state: galleryConversation,
+    locale: "pt-BR",
+    gallery: { pictures: GALLERY, channelId: DM_ADA_ID },
+  },
+  stopped: { signedIn: true, state: stoppedReplies },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
+  "daily-summary": { signedIn: true, state: dailySummary },
   "package-review": { signedIn: true, ...packageStory(bundle) },
+  "package-large": { signedIn: true, ...packageStory(largerStudio) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },
   "package-installed": { signedIn: true, ...packageStory(installedStudio) },
+  "package-plugin": { signedIn: true, ...packageStory(studioVideo) },
+  "package-plugin-installed": { signedIn: true, ...packageStory(installedVideo) },
   "published-file": publishedFile("2027-04-05T15:00:00.000Z"),
   "published-until-revoked": publishedFile(null),
   /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */
@@ -1677,6 +2069,43 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   work: workWorld,
+  /**
+   * #eng with three requests waiting for Walter (Ada's merge, Atlas's deploy, Ada's email): the dock above the composer
+   * stacks them, each message keeping a stub that brings its request forward.
+   */
+  dock: {
+    ...workWorld,
+    state: (state) => {
+      const s = work(state);
+      const at = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+      const post = (id: string, approvalId: string, title: string, agentId: string, minutes: number) => {
+        const a = s.approvals.find((x) => x.id === approvalId);
+        if (!a) return;
+        Object.assign(a, { messageId: id, threadId: null, status: "pending", canDecide: true, createdAt: at(minutes) });
+        s.messages.push({
+          id,
+          channelId: ENG_ID,
+          threadId: null,
+          author: { type: "agent", id: agentId },
+          body: `Approval request: ${title}`,
+          mentionedAgentIds: [],
+          agentRunId: a.runId,
+          meta: { approvalId, bodyCode: "approval_request", bodyParams: { title } },
+          createdAt: at(minutes),
+        } as (typeof s.messages)[number]);
+      };
+      post("msg-deploy", "ap-deploy", "Run deploy workflow", ATLAS_ID, 40);
+      post("msg-email", EMAIL_APPROVAL_ID, "Send the weekly report to Bento", ADA_ID, 30);
+      // On a running clock (a build to film it in), #eng and its requests are as recent as on the frozen one: an
+      // approval over a day old no longer waits. Frozen, the shift is nothing.
+      const shift = Date.now() - NOW.getTime();
+      const moved = (t: string) => new Date(Date.parse(t) + shift).toISOString();
+      for (const m of s.messages) if (m.channelId === ENG_ID) m.createdAt = moved(m.createdAt);
+      for (const a of s.approvals)
+        if (a.channelId === ENG_ID) Object.assign(a, { createdAt: moved(a.createdAt), expiresAt: moved(a.expiresAt) });
+      return s;
+    },
+  },
   member: { ...workWorld, state: member, prepare: memberApi, made: memberMade },
   worst: { ...workWorld, state: worst },
   "worst-de": { ...workWorld, state: worst, locale: "de" },

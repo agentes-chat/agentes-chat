@@ -430,6 +430,17 @@ export const approvalLetterTo = (t: TFunction, letter: NonNullable<ReturnType<ty
   letter.to ? t("approval.email.toList", { to: letter.to }) : letter.reply ? t("approval.email.toSender") : "";
 
 /**
+ * What an agent's own request (`request_approval`, ADR 0126) will do once approved, in its words: its `details` (a
+ * mission's `detail`). Its card says it as the request itself, under the agent's why, never as a tool's values. Null
+ * for any other tool, and when it said nothing more.
+ */
+export function ownRequestWords(approval: Pick<Approval, "tool" | "params">): string | null {
+  if (approval.tool !== "request_approval") return null;
+  const p = approval.params ?? {};
+  return sentText((say(p.details) || say(p.detail)).trim()) || null;
+}
+
+/**
  * Its values in words, label and value ("Issue id", "ACME-177"), one level into objects: a value inside one says
  * which ("Filter › Status"), except a run-by-name call's `arguments`, which are the values of the tool it runs. Lists
  * keep them short (`long: false`, at most `max`): without ids (a UUID says nothing to a person) and,
@@ -467,6 +478,9 @@ function readValues(
   // The public link's reviewed name, count, duration and replacement warning sit on the card.
   // Only the technical disclosure needs the internal ids and the digest.
   if (approval.tool === "request_public_link") return { values: [], whole: false };
+  // An agent's own request (ADR 0126) is no tool's action: its title (`summary`) and its words (`ownRequestWords`) say
+  // all it holds, never as a tool's values with their keys for labels.
+  if (approval.tool === "request_approval") return { values: [], whole: true };
   const ran = innerTool(approval);
   const letter = !long && approvalLetter(approval);
   // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
@@ -605,6 +619,46 @@ export function approveAlwaysHint(
           ? "approval.always.noteCommand"
           : "approval.always.note";
   return t(key, { ...agentGrammar(agentName), actions: approveAlwaysWords(t, approval), target: target ?? "" });
+}
+
+/** Covers its kind with any values from now on, and no narrower: what "Aprovar sempre: <request>" can say in a line. */
+const coversAnyValue = (kind: Approval["approveAlways"]) =>
+  !!kind &&
+  !kind.routineId &&
+  kind.tool !== COMMAND_RULE_TOOL &&
+  plainGitTool(kind.tool) !== BRANCH_PUSH &&
+  sqlReadsTarget(kind.actions[0]) === null;
+
+/**
+ * Under "Aprovar sempre: <request>" on the ⋯ at the foot of a card of several (ADR 0273, addendum of 2026-12-16): how
+ * many of its requests it approves now (`also` the others of that kind), and that the next run unasked with any values.
+ * A narrower kind (one branch, one project's reads, a command, a routine) says exactly what, as on a card of one.
+ */
+export function approveAlwaysSeveralHint(
+  t: TFunction,
+  approval: Pick<Approval, "approveAlways"> & Partial<Pick<Approval, "origin">>,
+  also: number,
+  agentName: string,
+) {
+  return coversAnyValue(approval.approveAlways)
+    ? t("approval.always.several", { count: also + 1 })
+    : approveAlwaysHint(t, approval, agentName);
+}
+
+/**
+ * Why "Aprovar sempre" is off on a request for this person, said beside it faint (ADR 0273, addendum of 2026-12-16); null
+ * where it is offered. A server from before the reason was kept says nothing: not offered there is this time only.
+ */
+export function approveAlwaysOffWhy(
+  t: TFunction,
+  approval: Pick<Approval, "approveAlways" | "approveAlwaysOff"> & Partial<Pick<Approval, "approvers">>,
+  agentName: string,
+) {
+  const off = approval.approveAlwaysOff ?? (approval.approveAlways ? null : "once");
+  if (!off) return null;
+  const label = approval.approvers?.label;
+  if (off === "named") return label ? t("approval.always.off.named", { label }) : t("approval.always.off.once");
+  return t(`approval.always.off.${off}`, { name: agentName });
 }
 
 /** Where a rule applies, for its list: the connection's name, or the agent's computer for a command. */

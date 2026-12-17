@@ -54,21 +54,24 @@ describe("buttons and kbd", () => {
     expect(narrow).toMatch(/\.ac-mo__kbd \{\s*display: none;/);
   });
 
-  test("a Button that toggles stays pushed in while on (aria-pressed), hovered or not; a ghost one keeps its plate", async () => {
+  test("a Button that toggles stays pushed in while on (aria-pressed), hovered or not; a ghost one keeps its plate, a main or tinted one its own face", async () => {
     render(<Button aria-pressed>Teclado</Button>);
     expect(body().getByRole("button", { name: "Teclado" }).getAttribute("aria-pressed")).toBe("true");
     const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
     const rule = (selector: string) =>
       new RegExp(`(^|\\n)${selector.replace(/[.[\]()"=]/g, "\\$&")} \\{([^}]*)\\}`).exec(css)?.[2] ?? "";
-    const pressed = rule('.ac-btn[aria-pressed="true"]');
+    // The well is the plain faces': under the pointer a main action's face came back beneath the well's ink, one tone
+    // on the other. `:where` keeps the rule at the hover's weight.
+    const well = '.ac-btn[aria-pressed="true"]:where(:not(.ac-btn--primary, .ac-btn--tint))';
+    const pressed = rule(well);
     expect(pressed).toContain("background: var(--sunken)");
     expect(pressed).toContain("color: var(--ink)");
     expect(pressed).toContain("inset 0 0 0 1px var(--line)");
     expect(rule('.ac-btn--ghost[aria-pressed="true"]')).toContain("background: var(--plate)");
     // At the hover's weight, after it, so a pressed button stays pushed in under the pointer; before the focus ring.
     const at = (selector: string) => css.lastIndexOf(`\n${selector} {`);
-    expect(at(".ac-btn:hover")).toBeLessThan(at('.ac-btn[aria-pressed="true"]'));
-    expect(at('.ac-btn[aria-pressed="true"]')).toBeLessThan(at("html:not([data-pointer]) .ac-btn:focus-visible"));
+    expect(at(".ac-btn:hover")).toBeLessThan(at(well));
+    expect(at(well)).toBeLessThan(at("html:not([data-pointer]) .ac-btn:focus-visible"));
   });
 
   test("Kbd is a <kbd>", () => {
@@ -494,6 +497,52 @@ describe("command palette", () => {
     expect(filterPalette(options, "ada model").map((i) => i.key)).toEqual(["t2"]);
     expect(filterPalette(options, "instructions").map((i) => i.key)).toEqual(["t1"]);
   });
+  test("long results grow on scroll, wrap by keyboard and search past the mounted rows", () => {
+    const chosen: number[] = [];
+    const channels: PaletteItem[] = Array.from({ length: 200 }, (_, i) => ({
+      key: String(i),
+      label: `Canal ${i}`,
+      group: "Canais",
+      mark: i === 199 ? <span>#</span> : null,
+      onSelect: () => chosen.push(i),
+    }));
+    render(
+      <CommandPalette
+        open
+        onOpenChange={() => {}}
+        items={channels}
+        label="Ir para"
+        placeholder="Buscar"
+        listLabel="Resultados"
+        emptyText={() => "Nada"}
+      />,
+    );
+    const input = body().getByRole("combobox");
+    const list = body().getByRole("listbox");
+    const options = () => list.querySelectorAll('[role="option"]');
+    const first = options().length;
+    expect(first).toBeGreaterThan(1);
+    expect(first).toBeLessThan(channels.length);
+    expect(list.hasAttribute("data-has-marks")).toBe(true);
+    expect(options()[0]?.getAttribute("aria-setsize")).toBe(String(channels.length));
+    Object.defineProperty(list, "clientHeight", { configurable: true, value: 400 });
+    Object.defineProperty(list, "scrollHeight", { configurable: true, value: 1400 });
+    fireEvent.scroll(list, { target: { scrollTop: 800 } });
+    expect(options().length).toBeGreaterThan(first);
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    const active = document.getElementById(input.getAttribute("aria-activedescendant") ?? "");
+    expect(active?.getAttribute("aria-posinset")).toBe(String(channels.length));
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(chosen).toEqual([199]);
+    fireEvent.change(input, { target: { value: "Canal 188" } });
+    expect(list.scrollTop).toBe(0);
+    expect(options()).toHaveLength(1);
+    expect(options()[0]?.textContent).toContain("Canal 188");
+    expect(list.hasAttribute("data-has-marks")).toBe(false);
+    fireEvent.change(input, { target: { value: "" } });
+    expect(options()).toHaveLength(first);
+  });
+
   test("type, arrows, Enter goes; the query-built item comes last; nothing → empty text", async () => {
     picked.length = 0;
     let open = true;

@@ -12,10 +12,12 @@ import {
   allowsPrivateEndpoints,
   applyAgentSetup,
   archiveAgent,
+  archiveImpact,
   askAgentProposal,
   audienceMailLoss,
   audienceOf,
   budgetPercent,
+  cameraScenes,
   cancelUsageQueue,
   canTalkTo,
   canViewCost,
@@ -54,6 +56,7 @@ import {
   listsAgentTo,
   listTeamTemplates,
   type Membership,
+  mergeAgentGroups,
   modelListOrgsOf,
   moveAgentToGroup,
   NEW_AGENT_DEFAULTS,
@@ -68,6 +71,7 @@ import {
   publishAgentsChanged,
   publishMachineAgentsChanged,
   removeCredentialCopies,
+  requireAgentManager,
   requirePermission,
   reviewAgentPackage,
   revokeCredential,
@@ -90,6 +94,7 @@ import {
 } from "@agenteschat/engine";
 import { contextWindowOf, nanoUsdToUsd, pricesAt, usdToNanoUsd } from "@agenteschat/providers";
 import { learnedPlanModels } from "@agenteschat/providers/plans";
+import { isCameraScene } from "@agenteschat/ui/camera/catalog";
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   type AppDeps,
@@ -150,6 +155,28 @@ export const endpointChecks = (deps: AppDeps, userId: string, orgId: string, cre
   const gateway = deps.extras?.context?.gateway;
   return gateway ? checkEndpoint(deps.db, gateway, userId, orgId, credentialId) : Promise.resolve([]);
 };
+
+/** `GET …/agents` as this person reads it: the recording view draws the same tiles from it. */
+export async function agentList(db: AppDeps["db"], actor: string, orgId: string) {
+  const list = await listAgents(db, actor, orgId);
+  const [seesCost, budgets, brains, viewer, old, rooms] = await Promise.all([
+    canViewCost(db, actor, orgId),
+    agentBudgetsThisMonth(db, orgId),
+    agentBrainLines(db, actor, orgId, list),
+    getMembership(db, actor, orgId),
+    oldHandlesByAgent(db, orgId),
+    cameraScenes(db, orgId),
+  ]);
+  const percent = (id: string) => {
+    const b = budgets.get(id);
+    return b ? budgetPercent(b.spentNanoUsd, b.budgetNanoUsd) : 0;
+  };
+  return list.map((a) => ({
+    ...toAgent(a, actor, seesCost, percent(a.id), brains.get(a.id), viewer),
+    cameraScene: rooms.get(a.id) ?? null,
+    previousHandles: old.get(a.id) ?? [],
+  }));
+}
 
 /** An agent as this person may see it: its budget is money, so admins only (`seesCost`). */
 const toAgent = (
@@ -225,6 +252,14 @@ const AgentFields = z.object({
   }),
   callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
     description: "How lively its face is in calls (ADR 0298). Who edits its instructions may change it.",
+  }),
+  cameraScene: z.string().max(64).refine(isCameraScene, "Not a camera room").nullable().optional().openapi({
+    description:
+      "The room its camera shows in calls: an id of the camera rooms. Null: its default room again. Who edits its instructions may change it.",
+  }),
+  shareOffice: z.boolean().optional().openapi({
+    description:
+      "In a call, it shares an office with teammates whose rooms are offices too. Who edits its instructions may change it.",
   }),
   brakes: AgentBrakes.partial().optional().openapi({
     description: "Its autonomy brakes (ADR 0131); the fields given change, the rest stay. Needs `manage_agents`.",
@@ -443,6 +478,11 @@ export function agentRoutes(deps: AppDeps) {
         200: json(
           z.object({
             agents: z.array(z.record(z.string(), z.unknown())),
+            mcps: z.array(z.record(z.string(), z.unknown())).optional(),
+            plugins: z
+              .array(z.object({ plugin: z.string(), agent: z.string(), why: z.string() }))
+              .optional()
+              .openapi({ description: "Plugins asked for, each on one agent by handle (ADR 0301, 2026-12-15)." }),
             skills: z.array(z.record(z.string(), z.unknown())),
             wiki: z.array(z.record(z.string(), z.unknown())),
             board: z.record(z.string(), z.unknown()).optional(),
@@ -742,28 +782,7 @@ export function agentRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const actor = c.get("user").id;
-      const list = await listAgents(db, actor, orgId);
-      const [seesCost, budgets, brains, viewer, old] = await Promise.all([
-        canViewCost(db, actor, orgId),
-        agentBudgetsThisMonth(db, orgId),
-        agentBrainLines(db, actor, orgId, list),
-        getMembership(db, actor, orgId),
-        oldHandlesByAgent(db, orgId),
-      ]);
-      const percent = (id: string) => {
-        const b = budgets.get(id);
-        return b ? budgetPercent(b.spentNanoUsd, b.budgetNanoUsd) : 0;
-      };
-      return c.json(
-        {
-          agents: list.map((a) => ({
-            ...toAgent(a, actor, seesCost, percent(a.id), brains.get(a.id), viewer),
-            previousHandles: old.get(a.id) ?? [],
-          })),
-        },
-        200,
-      );
+      return c.json({ agents: await agentList(db, c.get("user").id, orgId) }, 200);
     },
   );
 
@@ -1716,15 +1735,17 @@ export function agentRoutes(deps: AppDeps) {
         await publishMachineAgentsChanged(adapters.pubsub, orgId);
       }
       const aiBefore = was ? aiBeforeOwnerChange(was, agent) : null;
-      const [seesCost, brains, viewer, old] = await Promise.all([
+      const [seesCost, brains, viewer, old, rooms] = await Promise.all([
         canViewCost(db, actor, orgId),
         agentBrainLines(db, actor, orgId, [agent]),
         getMembership(db, actor, orgId),
         oldHandlesByAgent(db, orgId),
+        cameraScenes(db, orgId),
       ]);
       return c.json(
         {
           ...toAgent(agent, actor, seesCost, undefined, brains.get(agent.id), viewer),
+          cameraScene: rooms.get(agent.id) ?? null,
           previousHandles: old.get(agent.id) ?? [],
           ...(aiBefore ? { aiBefore } : {}),
         },
@@ -1849,6 +1870,98 @@ export function agentRoutes(deps: AppDeps) {
       await archiveAgent(db, actor, orgId, agentId, adapters.pubsub);
       await publishMachineAgentsChanged(adapters.pubsub, orgId);
       return c.body(null, 204);
+    },
+  );
+
+  const Successor = z.uuid().nullable().optional();
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/agents/{agentId}/archive-impact",
+      tags,
+      security,
+      summary: "What depends on an agent, for its archive dialog (who manages it)",
+      description:
+        "Each group its archive leaves (routines on, widgets, open tasks, channels it leads or answers in without a mention, requests waiting for a person, Telegram and WhatsApp), counted with a few names anyone in the workspace may read, and the agents the caller may hand them to, the suggested one first.",
+      request: { params: AgentParams },
+      responses: {
+        200: {
+          description: "The groups and who may take over",
+          content: {
+            "application/json": {
+              schema: z.object({
+                routines: z.object({ count: z.number().int(), names: z.array(z.string()) }),
+                widgets: z.object({ count: z.number().int(), boards: z.array(z.string()) }),
+                tasks: z.object({
+                  count: z.number().int(),
+                  items: z.array(z.object({ number: z.number().int(), title: z.string() })),
+                }),
+                channels: z.object({
+                  count: z.number().int(),
+                  leads: z.array(z.string()),
+                  answers: z.array(z.string()),
+                }),
+                approvals: z.object({ count: z.number().int() }),
+                surfaces: z.array(z.object({ plugin: z.string(), account: z.string().nullable() })),
+                successors: z.array(z.uuid()),
+                suggested: z.uuid().nullable(),
+              }),
+            },
+          },
+        },
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const actor = c.get("user").id;
+      const { membership } = await requireAgentManager(db, actor, orgId, agentId);
+      return c.json(await archiveImpact(db, actor, orgId, agentId, membership), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agents/{agentId}/archive",
+      tags,
+      security,
+      summary: "Archive an agent, handing what depends on it to other agents (who manages it)",
+      description:
+        "`routines`, `tasks`, `channels`: the agent that takes each over, or null to leave it as an archive always did (routines paused, tasks unassigned, channels with no one new). Its requests waiting for a person are canceled. A routine the new agent can't run stays paused (`routinesKept`). Undo with `…/unarchive`, which gives back the tasks it left unassigned.",
+      request: {
+        params: AgentParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({ routines: Successor, tasks: Successor, channels: Successor }),
+            },
+          },
+        },
+      },
+      responses: {
+        200: {
+          description: "What was handed over",
+          content: {
+            "application/json": {
+              schema: z.object({
+                routines: z.number().int(),
+                routinesKept: z.number().int(),
+                tasks: z.number().int(),
+                channels: z.number().int(),
+              }),
+            },
+          },
+        },
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const choices = c.req.valid("json");
+      const done = await archiveAgent(db, c.get("user").id, orgId, agentId, adapters.pubsub, false, choices);
+      await publishMachineAgentsChanged(adapters.pubsub, orgId);
+      return c.json(done ?? { routines: 0, routinesKept: 0, tasks: 0, channels: 0 }, 200);
     },
   );
 
@@ -1982,6 +2095,24 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, groupId } = c.req.valid("param");
       return c.json({ groups: await deleteAgentGroup(groups, c.get("user").id, orgId, groupId) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agent-groups/{groupId}/merge",
+      tags,
+      security,
+      summary:
+        "Merge a group into another: its agents and channels move to the end of `into`'s, and it is deleted (who manages every agent in it)",
+      request: { params: GroupParams, body: body(z.object({ into: z.uuid() })) },
+      responses: { 200: json(Groups), ...errors },
+    }),
+    async (c) => {
+      const { orgId, groupId } = c.req.valid("param");
+      const { into } = c.req.valid("json");
+      return c.json({ groups: await mergeAgentGroups(groups, c.get("user").id, orgId, groupId, into) }, 200);
     },
   );
 
