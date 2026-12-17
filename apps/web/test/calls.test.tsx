@@ -25,8 +25,9 @@ const click = async (el: HTMLElement, rounds = 8) => {
   await settle(rounds);
 };
 const open = async (state: State) => {
-  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+  const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(6);
+  return r;
 };
 
 /** #eng as a voice channel: its page shows the whole call. */
@@ -72,6 +73,11 @@ const callPage = () => {
   if (!el) throw new Error("no call page");
   return within(el);
 };
+/** Out of the call (left, ended, taken out): back on its conversation, which says why at its top. */
+const conversation = () => {
+  expect(document.querySelector("main.call-page")).toBeNull();
+  return screen();
+};
 /** Back to #eng's conversation from the sidebar. */
 const toEng = async () => {
   const link = document.querySelector<HTMLElement>(`nav a[href$="/c/${ENG_ID}"]`);
@@ -94,7 +100,7 @@ describe("calls in a conversation", () => {
         { id: "k1", speaker: `a:${ADA_ID}`, text: "O deploy das 10h falhou na migração.", final: true, lang: "pt" },
       ],
     });
-    await open(state);
+    const r = await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
     const room = stage();
     expect(room.textContent).toContain("Ada");
@@ -109,7 +115,9 @@ describe("calls in a conversation", () => {
     // Each line leads with its speaker's face, beside the name that says who it is.
     expect(captions.querySelector(".call-captions__line > .ac-avatar")).not.toBeNull();
     await click(within(room).getByRole("button", { name: "Sair" }));
-    expect(callPage().getByText("Você saiu da chamada.")).toBeTruthy();
+    // Never a page with the notice alone in its middle: the conversation, in place of the call's page.
+    expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    expect(conversation().getByText("Você saiu da chamada.")).toBeTruthy();
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
   });
 
@@ -117,10 +125,10 @@ describe("calls in a conversation", () => {
     const state = withCall(seedState(), { moved: true });
     await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
-    expect(callPage().getByText("Você entrou nesta chamada em outro dispositivo.")).toBeTruthy();
+    expect(conversation().getByText("Você entrou nesta chamada em outro dispositivo.")).toBeTruthy();
     expect(screen().queryByRole("region", { name: "A chamada" })).toBeNull();
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(false);
-    await click(callPage().getByRole("button", { name: "Entrar aqui" }));
+    await click(conversation().getByRole("button", { name: "Entrar aqui" }));
     expect(state.calls.filter((c) => c.method === "calls.start")).toHaveLength(2);
   });
 
@@ -167,17 +175,14 @@ describe("calls in a conversation", () => {
     expect(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Parar de falar" })).toBeTruthy();
   });
 
-  test("the sidebar's call panel follows me anywhere: where, how long, who, the controls, and back to the call", async () => {
+  test("away from the call the sidebar has no call panel of its own: the small window carries the call", async () => {
     await open(withCall(seedState()));
     await click(screen().getByRole("button", { name: "Entrar" }));
     const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
     await click(within(nav).getByRole("link", { name: /general/ }));
-    const dock = within(nav).getByRole("region", { name: "Na chamada" });
-    expect(dock.textContent).toContain("eng");
-    for (const name of ["Silenciar", "Desligar câmera", "Levantar a mão", "Sair"])
-      expect(within(dock).getByRole("button", { name })).toBeTruthy();
-    await click(within(dock).getByRole("button", { name: /eng/ }));
-    expect(stage().textContent).toContain("Ada");
+    expect(within(nav).queryByRole("region", { name: "Na chamada" })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: "Sair" })).toBeNull();
+    expect(document.querySelector(".call-mini")).toBeTruthy();
   });
 
   test("raised hands show on their tiles with their place in line, and an agent stopped from speaking", async () => {
@@ -259,13 +264,13 @@ describe("calls in a conversation", () => {
   test("let go by the media server: taken out says so; my other device taking the seat is no removal", async () => {
     await open(withCall(seedState(), { letGo: "out" }));
     await click(screen().getByRole("button", { name: "Entrar" }));
-    expect(callPage().getByText("Tiraram você da chamada.")).toBeTruthy();
+    expect(conversation().getByText("Tiraram você da chamada.")).toBeTruthy();
     cleanup();
     await open(withCall(seedState(), { letGo: "seat" }));
     await click(screen().getByRole("button", { name: "Entrar" }));
-    expect(callPage().queryByText("Tiraram você da chamada.")).toBeNull();
-    expect(callPage().getByText("Você entrou nesta chamada em outro dispositivo.")).toBeTruthy();
-    expect(callPage().getByRole("button", { name: "Entrar aqui" })).toBeTruthy();
+    expect(conversation().queryByText("Tiraram você da chamada.")).toBeNull();
+    expect(conversation().getByText("Você entrou nesta chamada em outro dispositivo.")).toBeTruthy();
+    expect(conversation().getByRole("button", { name: "Entrar aqui" })).toBeTruthy();
   });
 
   test("an agent at work wears its aura round the whole tile, with its words", async () => {
@@ -276,7 +281,7 @@ describe("calls in a conversation", () => {
     expect(tile?.textContent).toContain("Trabalhando");
   });
 
-  test("while I speak, my caption line waits with my face and the loader", async () => {
+  test("while I speak, my caption line waits with my face and the voice's bars, never a loader", async () => {
     await open(withCall(seedState(), { speakingLater: ["u:u-walter"] }));
     await click(screen().getByRole("button", { name: "Entrar" }));
     await settle(4);
@@ -284,7 +289,9 @@ describe("calls in a conversation", () => {
     const line = captions.querySelector<HTMLElement>(".call-captions__line[data-pending]");
     expect(line?.textContent).toContain("Você");
     expect(line?.querySelector(".ac-avatar")).not.toBeNull();
-    expect(line?.querySelector("canvas")).not.toBeNull();
+    expect(line?.querySelector(".ac-typing__bars")).not.toBeNull();
+    expect(line?.querySelector(".ac-pixspin")).toBeNull();
+    expect(line?.textContent).toContain("Anotando o que você diz");
   });
 
   test("the call ending for everyone ends it here too, from its conversation's events", async () => {
@@ -317,6 +324,8 @@ describe("calls in a conversation", () => {
     const tile = () => stage().querySelector(`[data-call-identity="a:${ADA_ID}"]`) as HTMLElement;
     expect(within(tile()).getByRole("img", { name: "Câmera de Ada: Farol" })).toBeTruthy();
     expect(tile().querySelector(".ac-call-sky")).toBeNull();
+    // Its camera, face picture or screen never gives the right click to the browser's own menu.
+    expect(tile().hasAttribute("data-own-menu")).toBe(true);
     const menu = async () => {
       const face = tile().querySelector(".ac-call-tile") as HTMLElement;
       await act(async () => void fireEvent.contextMenu(face, { clientX: 40, clientY: 60 }));
@@ -784,6 +793,15 @@ describe("the call's recap", () => {
     expect(card.textContent).toContain("14 minutos");
     expect(card.textContent).toContain("Tentar a migração de novo");
     expect(card.textContent).toContain("O lançamento do iOS espera os novos ícones.");
+    // Each item and each decision is its own row in a list (a hairline between rows), the owner in the column after
+    // the words.
+    const rows = [...card.querySelectorAll(".ac-itemlist > .ac-itemrow")];
+    expect(rows.map((r) => r.querySelector(".ac-itemrow__text")?.textContent)).toEqual([
+      "Tentar a migração de novo",
+      "O lançamento do iOS espera os novos ícones.",
+    ]);
+    expect(rows[0]?.lastElementChild?.className).toBe("ac-itemrow__by");
+    expect(rows[0]?.lastElementChild?.textContent).toContain("Ada");
     await click(within(card).getByRole("button", { name: "Criar tarefas" }));
     expect(state.calls.some((c) => c.method === "calls.makeTasks")).toBe(true);
     await click(within(card).getByRole("button", { name: "Abrir o resumo" }));
