@@ -2,7 +2,7 @@ import type { Agent } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { listedVoiceId } from "@agenteschat/client/lib/call-card";
 import { cameraSceneName } from "@agenteschat/client/lib/camera";
-import { CAMERA_KINDS, cameraRooms, cameraSceneMeta } from "@agenteschat/ui/camera/catalog";
+import { CAMERA_KINDS, cameraRoomIndex, cameraRooms, cameraSceneMeta } from "@agenteschat/ui/camera/catalog";
 import { type AudioPlayer, createAudioPlayer } from "expo-audio";
 import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
@@ -205,12 +205,7 @@ export function CameraPickScreen({ agentId }: { agentId: string }) {
   const set = useSetAgentVoice(agentId);
   const rooms = cameraRooms();
   const current = set.isPending ? (set.variables?.cameraScene ?? null) : agent ? voiceOf(agent).scene : null;
-  const [index, setIndex] = useState(() =>
-    Math.max(
-      0,
-      rooms.findIndex((s) => s.id === current),
-    ),
-  );
+  const [index, setIndex] = useState(() => cameraRoomIndex(current));
   const sharing = (set.isPending ? set.variables?.shareOffice : undefined) ?? agent?.shareOffice !== false;
   const shown = rooms[index] ?? (rooms[0] as (typeof rooms)[number]);
   const inUse = shown.id === current;

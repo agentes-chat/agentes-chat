@@ -77,6 +77,7 @@ export {
   type CameraKind,
   type CameraReaction,
   type CameraSceneMeta,
+  cameraRoomIndex,
   cameraRooms,
   cameraSceneMeta,
   defaultCameraScenes,

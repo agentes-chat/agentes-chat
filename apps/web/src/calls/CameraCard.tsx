@@ -6,6 +6,7 @@ import {
   CAMERA_KINDS,
   Card,
   CardHeader,
+  cameraRoomIndex,
   cameraRooms,
   PictureCarousel,
   Select,
@@ -30,12 +31,7 @@ export function CameraCard({ agent, editable }: { agent: Agent; editable: boolea
   const update = useUpdateAgent(org.id, agent.id);
   const rooms = cameraRooms();
   const current = update.isPending ? (update.variables?.cameraScene ?? agent.cameraScene) : agent.cameraScene;
-  const [index, setIndex] = useState(() =>
-    Math.max(
-      0,
-      rooms.findIndex((s) => s.id === current),
-    ),
-  );
+  const [index, setIndex] = useState(() => cameraRoomIndex(current));
   if (!calls?.available) return null;
   const look = lookOf(agent);
   const busy = !editable || update.isPending;

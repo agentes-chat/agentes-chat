@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { IconButton } from "./IconButton";
-import { SCREEN_X, SPACE } from "./rhythm";
+import { firstCarouselWidth, settledSlide, slideDraws } from "./picture-carousel";
+import { SPACE } from "./rhythm";
 import { useTheme } from "./theme";
 
 export interface PictureCarouselProps {
@@ -40,7 +41,7 @@ export function PictureCarousel({
 }: PictureCarouselProps) {
   const { colors, reducedMotion } = useTheme();
   const screen = useWindowDimensions().width;
-  const [width, setWidth] = useState(screen - 2 * SCREEN_X);
+  const [width, setWidth] = useState(firstCarouselWidth(screen));
   const height = Math.round(width * aspect);
   const list = useRef<FlatList<number>>(null);
   // The slide the list is on: a swipe moves it before `index` hears of it, so following `index` then is no scroll.
@@ -83,7 +84,7 @@ export function PictureCarousel({
         showsHorizontalScrollIndicator={false}
         extraData={`${width}:${index}`}
         onMomentumScrollEnd={(e) => {
-          const to = clamp(Math.round(e.nativeEvent.contentOffset.x / width));
+          const to = settledSlide(e.nativeEvent.contentOffset.x, width, count);
           at.current = to;
           if (to !== index) onIndex(to);
         }}
@@ -93,7 +94,7 @@ export function PictureCarousel({
             accessibilityElementsHidden={item !== index}
             importantForAccessibility={item === index ? "auto" : "no-hide-descendants"}
           >
-            {slide(item, Math.abs(item - index) <= 1, width, height)}
+            {slide(item, slideDraws(item, index), width, height)}
           </View>
         )}
       />
