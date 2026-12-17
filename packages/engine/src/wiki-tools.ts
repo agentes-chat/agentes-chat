@@ -21,7 +21,7 @@ import {
   wikiIndex,
   wikiPageHeld,
 } from "./wiki";
-import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
+import { RESTRICTED_HERE, RESTRICTED_NOT_HERE, sendHeldToDm } from "./wiki-dm";
 import { inWorkspaceWords } from "./workspace-mode";
 
 /** `search_wiki` as a personal workspace's agents read it (ADR 0159). */
@@ -100,6 +100,10 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
     return { type: "agent", agentId: ctx.agentId, requestedByUserId: userId, channelId: ctx.channelId };
   }
 
+  /** What a run is told of a page kept from its conversation only (ADR 0023 addendum), never a bare "not found". */
+  const heldNote = async (ctx: ToolContext) =>
+    (await sendHeldToDm({ db: ctx.db, pubsub: deps.pubsub }, heldRun(ctx))) ? RESTRICTED_HERE : RESTRICTED_NOT_HERE;
+
   const pageFailed = async (error: unknown, ctx: ToolContext, ref: string): Promise<ToolOutput> =>
     error instanceof NotFoundError && (await wikiHiddenHere(ctx.db, await wikiActorOfCall(ctx), ctx.orgId, { ref }))
       ? { content: WIKI_PAGE_HIDDEN_HERE, isError: true }
@@ -147,8 +151,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
         try {
           const actor = await wikiActorOfCall(ctx);
           const { pages, held } = await searchWikiForRun(wiki(ctx), actor, ctx.orgId, str(input.query), 8);
-          const note =
-            held && (await sendHeldToDm({ db: ctx.db, pubsub: deps.pubsub }, heldRun(ctx))) ? RESTRICTED_HERE : "";
+          const note = held ? await heldNote(ctx) : "";
           if (pages.length === 0) return { content: note || "No wiki pages match." };
           return {
             content: [
