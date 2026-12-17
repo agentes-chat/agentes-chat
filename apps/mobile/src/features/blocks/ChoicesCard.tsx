@@ -17,8 +17,8 @@ import { MAX_MESSAGE_LENGTH, tooLongRefusal } from "@agenteschat/client/lib/mess
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Button, Text, useToast } from "@/ui";
+import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { Button, PressScale, Text, useToast } from "@/ui";
 import { AskButtons, AskCard, AskFoot } from "../chat/asks";
 import { AskChoices, type AskOption } from "../chat/cards";
 import { markName } from "../chat/logic";
@@ -152,7 +152,10 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
                   {item.options.map((o, j) => {
                     const checked = row.selected.includes(j);
                     return (
-                      <Pressable
+                      <PressScale
+                        to={0.98}
+                        fill={false}
+                        accessibilityLabel={[o.label, o.description].filter(Boolean).join(", ")}
                         accessibilityRole={item.multiple ? "checkbox" : "radio"}
                         accessibilityState={{ checked }}
                         key={o.label}
@@ -172,7 +175,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
                             </Text>
                           )}
                         </View>
-                      </Pressable>
+                      </PressScale>
                     );
                   })}
                   <TextInput

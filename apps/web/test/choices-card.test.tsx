@@ -272,8 +272,15 @@ test("a mixed form waits for Send, accepts notes and leaves optional fields blan
   });
   const send = document.querySelector(".rq__foot button[type=submit]") as HTMLButtonElement;
   expect(send.disabled).toBe(true);
-  const checks = document.querySelectorAll<HTMLInputElement>(".choices-form input[type=checkbox]");
+  const checks = document.querySelectorAll<HTMLButtonElement>(".choices-form [role=checkbox]");
   expect(checks.length).toBe(2);
+  const radios = document.querySelectorAll<HTMLButtonElement>(".choices-form [role=radio]");
+  expect(radios.length).toBe(2);
+  for (const radio of radios) await act(async () => fireEvent.click(radio));
+  expect([...radios].map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+  await act(async () =>
+    fireEvent.click(document.querySelector(".choices-form button[type=button]:not([role])") as HTMLElement),
+  );
   for (const el of checks) await act(async () => fireEvent.click(el));
   const notes = document.querySelectorAll<HTMLTextAreaElement>(".choices-form textarea");
   expect(notes.length).toBe(3);
