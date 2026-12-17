@@ -501,7 +501,19 @@ export const envVars = {
   JEV_MODEL: {
     schema: jevModel,
     description:
-      "Jev release for picking who answers and for its judgments (memory, stops, hand-offs). Pinned so a new release never changes them unannounced; set it to roll back to another release without a new version. Default: jev-1.16.0.",
+      "Jev release for its judgments (stops, hand-offs, what a message asks, catching up), except picking who answers (JEV_ROUTER_MODEL) and memory (JEV_MEMORY_MODEL). Pinned so a new release never changes them unannounced; set it to roll back to another release without a new version. Default: jev-1.16.0.",
+    section: "Agents",
+  },
+  JEV_ROUTER_MODEL: {
+    schema: jevModel,
+    description:
+      "Jev release for picking who answers a message nobody @mentioned. Pinned apart from JEV_MODEL: it moves only after the router eval scores a release at least as well. Default: jev-1.14.0.",
+    section: "Agents",
+  },
+  JEV_MEMORY_MODEL: {
+    schema: jevModel,
+    description:
+      "Jev release for how a new memory relates to the ones already saved (same, updates, contradicts...). Pinned apart from JEV_MODEL: it moves only after the memory eval scores a release at least as well. Default: jev-1.14.0.",
     section: "Agents",
   },
   JEV_VISION_MODEL: {

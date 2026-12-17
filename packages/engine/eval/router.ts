@@ -14,7 +14,7 @@
  *
  *   bun --env-file=.env packages/engine/eval/router.ts [--step jev|llm] [--only id,id]
  *
- * Needs `TYPESAFE_API_KEY` (Jev, as in production) or, with `--step llm`, `ANTHROPIC_API_KEY` for the small
+ * Needs `TYPESAFE_API_KEY` (Jev, as in production; `JEV_ROUTER_MODEL` scores another release than the pinned one) or, with `--step llm`, `ANTHROPIC_API_KEY` for the small
  * model (`EVAL_LLM_MODEL`, default claude-haiku-5-5).
  */
 import { eq, schema } from "@agenteschat/db";
@@ -676,7 +676,7 @@ if (import.meta.main) {
     if (!key) throw new Error("TYPESAFE_API_KEY is missing (or run with --step llm)");
     strategy = createJevRouterStrategy({
       key,
-      model: process.env.JEV_MODEL,
+      model: process.env.JEV_ROUTER_MODEL,
       recordUsage: async () => {},
       timeoutMs: 10_000,
     });
