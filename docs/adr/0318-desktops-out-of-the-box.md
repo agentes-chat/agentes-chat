@@ -1,4 +1,4 @@
-# 0311. The agents' desktops out of the box on Linux
+# 0318. The agents' desktops out of the box on Linux
 
 - Status: Accepted
 - Date: 2026-12-16
@@ -31,7 +31,9 @@ saw an agent's screen.
   it, never a test's.
 - **Switch.** The desktop switch (`access.tools.desktop`) that nobody chose comes on once the desktops can run.
   One turned off (`tools disable desktop`, `--no-desktop`, or the server reducing access) stays off and keeps
-  the runner from installing anything: stored access keeps `desktop: false` instead of dropping it.
+  the runner from installing anything: stored access keeps `desktop: false` instead of dropping it. A computer
+  installed with `--no-pair --no-desktop` keeps that "off" in its config before it is connected
+  (`tools disable desktop` works unpaired for the desktop alone), and its first `pair` keeps it.
 - **Other distributions.** Without apt nothing is installed: the installer and the computer's page name the
   packages by Debian's names for that distribution's own package manager, and the runner sees them within a
   minute of their install (its once-a-minute look).
@@ -42,3 +44,5 @@ saw an agent's screen.
   root or with a passwordless `sudo`. Everywhere else the page shows exactly one command.
 - The first start after the install may take a few minutes of apt while the page says Installing. An apt
   failure is not retried until the runner starts again.
+- A computer whose desktop was turned off under an older runner, whose parser dropped `desktop: false`, and whose
+  access was written again since, reads as "never chosen": its desktop comes on once its packages are there.

@@ -353,7 +353,11 @@ export function configFromGrant(
     exec: tools.commands,
     ...(grant.org.id ? { orgId: grant.org.id } : {}),
     ...(grant.org.name ? { orgName: grant.org.name } : {}),
-    access: same && prev?.access ? prev.access : { folders: [], tools },
+    // A desktop turned off before pairing (the installer's `--no-pair --no-desktop`) stays off.
+    access:
+      same && prev?.access
+        ? prev.access
+        : { folders: [], tools: prev?.access?.tools.desktop === false ? { ...tools, desktop: false } : tools },
     ...(same && prev?.services?.length ? { services: prev.services } : {}),
     ...(same && prev?.paused ? { paused: prev.paused } : {}),
   };
@@ -2626,10 +2630,16 @@ export class RunnerDaemon implements RequestObserver {
    */
   private desktopsOutOfBox() {
     const chosen = this.stored?.access?.tools.desktop;
-    if (chosen === false) return;
+    if (!this.opts.installDesktops || chosen === false) return;
     if (this.desktops.info().available) {
       if (chosen === undefined) this.writeAccess(setTool(this.access(), "desktop", true));
-    } else if (this.opts.installDesktops) void this.desktops.installMissing(() => this.screensLook());
+    } else {
+      this.desktops
+        .installMissing(() => this.screensLook())
+        .catch((e) =>
+          this.opts.log(`installing the agents' desktops failed: ${e instanceof Error ? e.message : String(e)}`),
+        );
+    }
   }
 
   /** The desktops became available (or not) since `hello`: a new one tells the server, which reads them nowhere else. */

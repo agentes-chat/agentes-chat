@@ -395,8 +395,8 @@ connect() {
     if [ "$PAIRED" -eq 130 ]; then exit 130; fi
     [ "$PAIRED" -eq 0 ] || die "connecting this computer failed"
   fi
-  # --no-desktop: the tool off too, so the runner never installs the desktops itself (a computer not connected yet has
-  # no settings to keep it in).
+  # --no-desktop: the tool off too, so the runner never installs the desktops itself. With --no-pair it is kept in this
+  # home's config, and the later pair keeps it.
   if [ "$DESKTOP" -eq 0 ] && "$LAUNCHER" tools disable desktop >/dev/null 2>&1; then
     t_step "The agents' desktops stay off (agentes-runner tools enable desktop turns them on)"
   fi

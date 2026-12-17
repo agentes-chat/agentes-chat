@@ -22907,7 +22907,7 @@
       "ready": "Bereit",
       "off": "Aus",
       "unavailable": "Muss eingerichtet werden",
-      "installing": "Installiert",
+      "installing": "Wird installiert",
       "offHelp": "Aktiviere die Bildschirme und Befehle auf diesem Computer:",
       "offOne": "Dieser Computer braucht Bildschirm und Befehle eingeschaltet.",
       "agent": "{{name}} kann auf {{computer}} noch keine Apps auf seinem Bildschirm nutzen.",
