@@ -719,7 +719,7 @@ test("the phone's camera wakes for a walk's timed changes, records the office on
   const camera = src("features/calls/AgentCamera.tsx");
   expect(camera).toContain("wakeOnOffice(office, () => setFrame((n) => n + 1))");
   expect(camera).toMatch(/moment\.walk\s*\?\s*record\(officeScn/);
-  expect(camera).toContain(': seatedLayers(officeScn, office.office, who)');
+  expect(camera).toContain(": seatedLayers(officeScn, office.office, who)");
   expect(camera).toContain('handUp ? "hand" : gaze');
   expect(src("features/calls/parts.tsx")).toContain('tile.hand !== null && !tile.speaking ? "hand" : gaze');
   // Up and to its right, as the web's camera-off tile (HAND_GAZE).
