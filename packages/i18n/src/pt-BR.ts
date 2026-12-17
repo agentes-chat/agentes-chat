@@ -7191,7 +7191,7 @@ export const ptBR = {
         "h-stairs": "Mesa embaixo da escada",
         "h-dorm": "Quarto de república com beliche",
         "h-sofa": "Notebook no sofá",
-        "h-parent": "Mesa com brinquedos das crianças",
+        "h-parent": "Mesa cheia de brinquedos",
         "h-dog": "Mesa com a caminha do cachorro",
         "h-cat": "Gato em cima da mesa",
         "h-shed": "Edícula no fundo do quintal",

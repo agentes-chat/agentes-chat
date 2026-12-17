@@ -17071,12 +17071,20 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 .ac-hand-chip:not(:has(.ac-hand-chip__place)) {
   padding-inline: var(--space-1);
 }
-/* On the capitals' middle, as `.ac-iconline` centres an icon on its line. */
+/* On the capitals' middle, as `.ac-iconline` centres an icon on its line (half the chip's line without lh). */
 .ac-hand-chip__hand {
   flex: none;
   width: var(--space-4);
   aspect-ratio: 12 / 11;
-  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  translate: 0 calc(12px - var(--cap-mid) - 50%);
+}
+.ac-hand-chip[data-size="sm"] .ac-hand-chip__hand {
+  translate: 0 calc(8px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .ac-hand-chip .ac-hand-chip__hand {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
 }
 /* A roster row's: at its marks' 16 height. */
 .ac-hand-chip[data-size="sm"] {
