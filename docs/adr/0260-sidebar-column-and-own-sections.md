@@ -196,12 +196,16 @@ sector. Whoever listed them apart on the web still found every agent in Mensagen
 2. **A sector's part is like a section's.** It opens and closes, remembered on the phone (`sector:<id>`); closed, it
    keeps the agents at work or that wrote to the person in sight, with one count. Agentes, like Canais and Mensagens
    diretas, keeps nothing in sight when closed.
-3. **Where the phone changes it.** Você › Personalizar Conversas, while Conversas shows Seções, has "Agentes na lista"
-   (Com as pessoas, Separados), the web's words and the web's setting: saved on the server, so it changes the web's
-   sidebar too. "Voltar ao padrão" puts back only what is kept on the phone.
+3. **Changed where the list is.** Conversas' view menu offers Setores after Recentes and Seções once the person sees a
+   sector: Seções with the agents apart. Picking Setores saves `sections`, picking Seções saves `dms`, Recentes changes
+   nothing; with no sector to show Setores isn't offered and Seções leaves the setting as it is
+   (`homeViewChoices`, `homeViewChoiceOf`, `pickHomeView`). The web's sidebar has the same choice in Mensagens diretas'
+   ⋯ (and Agentes' ⋯, apart), after "Mostrar", besides Aparência. It is one setting on the server, so changing it on one
+   device changes the other's list too. It was first in Você › Personalizar Conversas, two screens away and off by
+   default, where someone looking for the sectors didn't find it.
 
-Code: phone `features/chats/logic.ts` (`sectorSections`, its `sectors`), `ChatsScreen.tsx`,
-`features/me/HomeLayoutPage.tsx`.
+Code: phone `features/chats/logic.ts` (`sectorSections`, its `sectors`; the view menu's choices), `ChatsScreen.tsx`,
+`features/me/HomeLayoutPage.tsx` (its list named as the view menu's check); web `Sidebar.tsx` (`listMenu`).
 
 ## Addendum (2026-12-17): the foot is a voice panel across the whole sidebar
 
