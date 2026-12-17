@@ -164,6 +164,7 @@ changes nothing, since it could take access away by saying so.
   it and names the agents the key serves that the person behind the run can reach, so the agent hands the task to one
   of them (`ask_agent`, `tell_agent`); "another agent" when it can reach none (`onlyServesText`, `team.ts`).
 - An agent that already holds the connection (a grant from before, or one made while the listing was cold) never
-  reaches the server: its call is refused with the same words, its grants on that connection are removed, and the
-  removal is in the audit log (`agent.access_changed`, `reason: "key_serves_other_agents"`).
+  reaches the server, nor asks a person first: its call is refused in the tool's `checkCall` with the same words,
+  its grants on that connection are removed, and the removal is in the audit log (`agent.access_changed`,
+  `reason: "key_serves_other_agents"`).
 - A server that declares nothing is served as before.

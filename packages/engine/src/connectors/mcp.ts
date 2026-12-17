@@ -742,8 +742,14 @@ export function createConnectorToolSource(
               .join(" · ")}`,
           };
         },
+        // Before any approval card: a sensitive call would otherwise ask a person, then fail at the server.
+        ...(serves
+          ? {
+              checkCall: async (_input: Record<string, unknown>, ctx: ToolContext) =>
+                serves.includes(ctx.agentId) ? { ok: true as const } : unserved(connection, named, serves, ctx),
+            }
+          : {}),
         execute: async (input, ctx) => {
-          if (serves && !serves.includes(ctx.agentId)) return unserved(connection, named, serves, ctx);
           // Never through Composio: no server at its address ever reads a request of ours.
           const meta = composio ? undefined : await callerStatement(connection, ctx);
           let args = input;
@@ -841,9 +847,9 @@ export function createConnectorToolSource(
         runId: ctx.runId || null,
       });
     return {
-      content: `${await onlyServesText(ctx, named, serves)}${removed.length > 0 ? " Your access to it was removed." : ""}`,
-      isError: true,
-      data: { connector: "custom", serverId: connection.id, isError: true },
+      ok: false as const,
+      message: `${await onlyServesText(ctx, named, serves)}${removed.length > 0 ? " Your access to it was removed." : ""}`,
+      data: { connector: "custom", serverId: connection.id, refusal: "key_serves_other_agents" },
     };
   }
 
