@@ -116,7 +116,7 @@ export function CallControls({
             onClick={onMute}
           />
           {onCamera && afterCamera ? (
-            <div className="ac-call-controls__split">
+            <div className="ac-split ac-call-controls__split">
               {camera}
               {afterCamera}
             </div>

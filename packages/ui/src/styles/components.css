@@ -17293,7 +17293,7 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 }
 .ac-call-controls__split > .ac-btn:last-child {
   width: var(--space-6);
-  margin-inline-start: -1px;
+  border-inline-start-width: 0;
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
