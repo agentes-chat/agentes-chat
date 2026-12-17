@@ -135,8 +135,8 @@ export const CameraPanel: StoryObj = screen(ENG, {
 });
 
 /**
- * A DM call on its page, Ada in it: beside the chat on a wide screen (the stage about 560 wide, tiles side by side); on
- * a phone-wide page the stage is taller than wide, so the two tiles stack one under the other.
+ * A DM call on its page, Ada in it, beside the chat on a wide screen: the stage is taller than wide there and on a
+ * phone-wide page, so the two tiles stack one under the other.
  */
 export const DmCallBesideChat: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
   state: (s) => {
