@@ -3,6 +3,7 @@
  * `call.*` events. The media itself goes to the media server named in a join answer, never through core.
  */
 
+import type { CallMarks } from "../lib/call-room";
 import type { CallAgentActivity } from "../lib/call-store";
 
 export type CallKind = "dm" | "channel";
@@ -31,6 +32,11 @@ export interface CallParticipant extends CallMediaState {
   id: string;
   state: CallParticipantState;
   voice: CallVoice | null;
+  /**
+   * Agents only: its office group. Agents of one group whose rooms are offices sit in one office on camera
+   * (`callOffices`); null keeps its own room. Absent from an older server: none.
+   */
+  office?: string | null;
 }
 
 /** An agent's live file on the call's stage: everyone in the call sees it there, following the agent. */
@@ -106,6 +112,8 @@ export interface CallMediaList {
   version: number;
   members: string[];
   tracks: CallTrack[];
+  /** Each one's marks (a raised hand, an agent quieted, on its screen or camera), read with `marksOf`. */
+  marks?: Record<string, Partial<CallMarks>>;
 }
 
 export type MediaRequest =
@@ -122,7 +130,17 @@ export type MediaRequest =
   | { op: "answer"; sessionId: string; answer: Sdp }
   | { op: "unsubscribe"; sessionId: string; mids: string[] }
   | { op: "layer"; sessionId: string; mid: string; layer: Layer }
-  | { op: "state"; sessionId: string; mic: boolean; camera: boolean; screen: boolean }
+  | {
+      op: "state";
+      sessionId: string;
+      mic: boolean;
+      camera: boolean;
+      screen: boolean;
+      /** My raised hand (when it went up, ms), null while down. */
+      hand?: number | null;
+    }
+  /** Turns an agent's camera on or off for everyone in the call. */
+  | { op: "agent_camera"; sessionId: string; agentId: string; on: boolean }
   | { op: "close"; sessionId?: string };
 
 export type MediaResponse =
@@ -134,7 +152,7 @@ export type MediaResponse =
       tracks: { identity: string; name: TrackName; mid: string | null; error?: string }[];
     }
   | ({ op: "state" } & CallMediaList)
-  | { op: "answer" | "unsubscribe" | "layer" | "close" };
+  | { op: "answer" | "unsubscribe" | "layer" | "agent_camera" | "close" };
 
 /** An agent's face, caption or activity, relayed by core (`call.room`); `face` and `caption` as in `lib/call-faces`. */
 export type CallRoomEvent =
