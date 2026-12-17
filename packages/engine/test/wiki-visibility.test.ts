@@ -19,12 +19,14 @@ import {
   resolveWikiTargets,
   restoreWikiPage,
   retrieveWikiForRun,
+  runAuthorityById,
   searchForUser,
   searchWiki,
   setWikiFolderAudience,
   setWikiPageAudience,
   suggestWikiPages,
   type ToolContext,
+  toolPolicy,
   topWikiReads,
   updateWikiPage,
   ValidationError,
@@ -303,6 +305,16 @@ describe("agents with a restricted page", () => {
     // That run acts for Ana, and there the page is there.
     const inDm = { ...ctx, channelId: dm.id, runId: (woken as { id: string }).id };
     expect(await personBehindCall(inDm)).toBe(ana.id);
+    // It only answers: the channel's run does what was asked, so the two never both act on one request.
+    const write = tools.find((t) => t.name === "update_wiki_page");
+    if (!write) throw new Error("update_wiki_page missing");
+    const dmRun = await runAuthorityById(f.db, f.org.id, inDm.runId);
+    expect(dmRun).toMatchObject({ kind: "person", personId: ana.id, answerOnly: true });
+    expect(toolPolicy(dmRun, write).action).toBe("refuse");
+    expect(toolPolicy(dmRun, read).action).toBe("allow");
+    const channelRun = await runAuthorityById(f.db, f.org.id, ctx.runId as string);
+    expect(channelRun).toEqual({ kind: "person", personId: ana.id });
+    expect(toolPolicy(channelRun, write).action).toBe("allow");
     expect((await read.execute({ page: "margens" }, inDm)).content).toContain("40%");
     // Bia: no line, no DM, the page isn't there.
     const hers = await askIn(bia.id);
