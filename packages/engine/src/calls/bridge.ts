@@ -6,6 +6,7 @@ import { modelInfo } from "@agenteschat/providers";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
+import { plainName } from "../chat-tools";
 import { isConfidential, stubOf } from "../confidential";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
@@ -26,12 +27,14 @@ import {
   type CallsDeps,
   callRoomTitle,
   endCall,
+  inviteAgent,
+  invitePerson,
   personLeft,
   publishCall,
   setCallMedia,
 } from "./calls";
 import { agentCamera } from "./camera";
-import { applyRecordingEvent, liveRecordingOf } from "./recordings";
+import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
   parseWho,
@@ -743,6 +746,71 @@ export async function voiceHandoff(
   );
   await publishDelivery(deps.pubsub, delivered);
   return { messageId: delivered.message.id };
+}
+
+export type VoiceControlAction = "record" | "stop_recording" | "invite";
+
+/**
+ * A call control an agent moves when someone in the call asks it to: start or stop the recording, or ring someone into
+ * the call. It acts as the person who asked (`speaker`), with that person's permissions, so an agent never does in a
+ * call what the person couldn't do there themselves. Starting a recording that is already on, or stopping one that is
+ * off, is done already.
+ */
+export async function voiceControl(
+  deps: BridgeDeps,
+  input: { callId: string; agentId: string; speaker: string; action: VoiceControlAction; name?: string | undefined },
+) {
+  const { call } = await liveCallWith(deps, input.callId, input.agentId);
+  const who = identityOf(input.speaker);
+  if (who?.kind !== "person") throw new ForbiddenError("Only a person's ask moves the call's controls", "call.speaker");
+  if (input.action === "record") {
+    await startRecording(deps, who.id, call.orgId, call.id, { captions: true, theme: "dark" }).catch((error) => {
+      if (!(error instanceof ConflictError && error.code === "recording.already")) throw error;
+    });
+    return;
+  }
+  if (input.action === "stop_recording") {
+    const live = await liveRecordingOf(deps.db, call.id);
+    if (live) await stopRecording(deps, who.id, call.orgId, call.id, live.id);
+    return;
+  }
+  const target = await callInvitee(deps.db, call.orgId, input.name ?? "");
+  if (target.kind === "agent") await inviteAgent(deps, who.id, call.orgId, call.id, target.id);
+  else await invitePerson(deps, who.id, call.orgId, call.id, target.id);
+}
+
+/**
+ * Whom a name said aloud stands for in the workspace: a person or an agent whose whole name it is, else the only one
+ * whose first name it is (case and accents aside). Nobody, or more than one, is said back as such.
+ */
+export async function callInvitee(db: BridgeDeps["db"], orgId: string, said: string) {
+  const name = plainName(said);
+  if (!name) throw new NotFoundError("Say whom to invite", "call.invitee_not_found");
+  const [people, team] = await Promise.all([
+    db
+      .select({ id: users.id, name: users.name })
+      .from(organizationMembers)
+      .innerJoin(users, eq(users.id, organizationMembers.userId))
+      .where(and(eq(organizationMembers.orgId, orgId), accountInUse)),
+    db
+      .select({ id: agents.id, name: agents.name })
+      .from(agents)
+      .where(and(eq(agents.orgId, orgId), isNull(agents.archivedAt), isNull(agents.deletedAt))),
+  ]);
+  const all = [
+    ...people.map((p) => ({ kind: "person" as const, id: p.id, name: p.name })),
+    ...team.map((a) => ({ kind: "agent" as const, id: a.id, name: a.name })),
+  ];
+  const whole = all.filter((x) => plainName(x.name) === name);
+  const first = whole.length ? whole : all.filter((x) => plainName(x.name).split(/\s+/)[0] === name);
+  const [only] = first;
+  if (first.length === 1 && only) return only;
+  if (first.length > 1)
+    throw new ConflictError(
+      `More than one here is called ${said.trim()}: say their full name`,
+      "call.invitee_ambiguous",
+    );
+  throw new NotFoundError(`Nobody here is called ${said.trim()}`, "call.invitee_not_found");
 }
 
 /** The name of a shared screen's picture handed over with work said out loud. */
