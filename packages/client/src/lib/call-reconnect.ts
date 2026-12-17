@@ -110,6 +110,12 @@ export function startRejoin(o: {
   };
 }
 
+/**
+ * The media library's signal gone this long, its audio and video still flowing, shows Reconnecting: who joins, speaks
+ * or raises a hand no longer arrives. A shorter blip heals unseen.
+ */
+export const SIGNAL_GRACE_MS = 3_000;
+
 /** A blip shorter than this makes no sound: most drops heal in well under a second. */
 export const CALL_DOWN_GRACE_MS = 1_000;
 /** The soft "still trying" sound, after the call-down's own, then again every few seconds while it tries. */

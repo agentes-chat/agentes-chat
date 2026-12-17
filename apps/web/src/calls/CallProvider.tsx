@@ -193,6 +193,8 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   /** Each room this tab connects gets the next number: a room let go of can't move the call any more. */
   const generation = useRef(0);
   const onMediaStatus = useRef<(status: CallMediaStatus) => void>(() => {});
+  /** The media's own last word was Reconnecting: the browser back online doesn't end the drop by itself. */
+  const mediaDown = useRef(false);
   /** The call's media listens to my user events through here, whatever socket carries them now. */
   const callEvents = useMemo(() => new Set<(event: { type: string }) => void>(), []);
   const idle = useRef<CallIdleState>(callIdleStart(Date.now()));
@@ -316,6 +318,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           return;
         }
         media.current = handle;
+        mediaDown.current = false;
         store.set({ status: "connected" });
         void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
         await handle.setMic(true).catch((error) => store.set({ micOn: false, problem: problemOf(error) }));
@@ -363,6 +366,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         },
         onBack: () => {
           rejoiner.current = null;
+          mediaDown.current = false;
           store.set({ status: "connected", droppedAt: null });
         },
         onOver: () => finish("ended"),
@@ -378,8 +382,12 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   onMediaStatus.current = (status) => {
     const now = store.get();
     if (status === "reconnecting") {
+      mediaDown.current = true;
       if (now.status === "connected") store.set({ status: "reconnecting", droppedAt: Date.now() });
     } else if (status === "connected") {
+      mediaDown.current = false;
+      // The browser still offline: the call shows Reconnecting until it's back (`online` below).
+      if (navigator.onLine === false) return;
       store.set({ status: "connected", droppedAt: null });
     } else if (status === "ended" || status === "moved") {
       finish(status);
@@ -414,17 +422,28 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     }
   };
 
-  // Back online: the next try goes at once instead of waiting out its backoff.
-  const status = useCallSnapshot(store, (s) => s.status);
+  const callId = useCallSnapshot(store, (s) => s.callId);
+  // The browser offline: Reconnecting at once, though the media may not have noticed yet. Back online: a rejoin
+  // tries at once instead of waiting out its backoff, and a call whose media held on is back.
   useEffect(() => {
-    if (status !== "reconnecting") return;
-    const now = () => rejoiner.current?.now();
-    window.addEventListener("online", now);
-    return () => window.removeEventListener("online", now);
-  }, [status]);
+    if (!callId) return;
+    const offline = () => {
+      if (store.get().status === "connected") store.set({ status: "reconnecting", droppedAt: Date.now() });
+    };
+    const online = () => {
+      if (rejoiner.current) rejoiner.current.now();
+      else if (store.get().status === "reconnecting" && !mediaDown.current)
+        store.set({ status: "connected", droppedAt: null });
+    };
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    return () => {
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
+    };
+  }, [callId, store]);
 
   // Holds the tab on its version while in a call: an update's reload would drop it.
-  const callId = useCallSnapshot(store, (s) => s.callId);
   useEffect(() => (callId ? holdReload() : undefined), [callId]);
   // Signing out or leaving the workspace's pages ends the call here: never a microphone left on with no screen.
   const leaveRef = useRef(leave);
