@@ -5,11 +5,14 @@ setupDom();
 
 import { type CallView, createRecorderClient, type RecorderSession } from "@agenteschat/client";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
+// @ts-expect-error @babel/core ships no types
+import { transformSync } from "@babel/core";
 import { act, cleanup, render } from "@testing-library/react";
+import reactCompiler from "babel-plugin-react-compiler";
 import { I18nextProvider } from "react-i18next";
 import { CallMediaContext, type ConnectCallMedia } from "@/calls/media";
 import { createI18n } from "@/i18n";
-import { RecordingViewRoot, recorderQueryClient } from "@/recorder/RecordingView";
+import { RecordingViewRoot, recorderApi, recorderQueryClient, seedRecorderSession } from "@/recorder/RecordingView";
 import { screen, settle } from "./render";
 
 afterEach(() => {
@@ -23,12 +26,14 @@ const people = [
   { id: "u-ana", name: "Ana Example", image: null },
   { id: "u-bo", name: "Bo Example", image: null },
 ];
+const SCENES = ["attic", "lounge", null];
 const agents = ["Ada", "Atlas", "Iris"].map((name, i) => ({
   id: `00000000-0000-4000-8000-0000000000a${i + 1}`,
   name,
   handle: name.toLowerCase(),
   role: "Dev",
   appearance: { color: ["sky", "mint", "rose"][i] },
+  cameraScene: SCENES[i],
 }));
 
 const call: CallView = {
@@ -59,7 +64,7 @@ const session: RecorderSession = {
   join: { url: "wss://media.example.com", token: "recorder-token", expiresAt: "2026-12-15T13:00:00.000Z" },
 };
 
-/** The room: Ana on camera, Bo sharing a screen, three agents, Ada speaking. */
+/** The room: Ana on camera, Bo sharing a screen, three agents, Ada speaking; Ada and Atlas in their own rooms. */
 const members: CallMember[] = [
   {
     identity: "u:u-ana",
@@ -93,7 +98,7 @@ const members: CallMember[] = [
     id: a.id,
     speaking: i === 0,
     micOn: true,
-    cameraOn: false,
+    cameraOn: i < 2,
     screenOn: false,
     activity: i === 0 ? "speaking" : i === 1 ? "thinking" : "listening",
     voice: "on",
@@ -103,6 +108,19 @@ const members: CallMember[] = [
 ];
 
 describe("the recording view", () => {
+  test("as built, the page seeds the people and agents before it draws them", async () => {
+    // The compiler drops a hook's side effect whose value is unused: the seeding lives in the boot, outside React.
+    const path = new URL("../src/recorder/boot.tsx", import.meta.url).pathname;
+    const js = new Bun.Transpiler({ loader: "tsx" }).transformSync(await Bun.file(path).text());
+    const built: string = transformSync(js, {
+      filename: path.replace(/\.tsx$/, ".js"),
+      babelrc: false,
+      configFile: false,
+      plugins: [[reactCompiler, {}]],
+    })?.code;
+    expect(built).toMatch(/seedRecorderSession\(queryClient, api, s\);\s+view\.render\(/);
+  });
+
   test("the call's real stage with no controls, the mark, every member, and no request outside the recorder's routes", async () => {
     const asked: string[] = [];
     const browserFetch = globalThis.fetch;
@@ -136,6 +154,9 @@ describe("the recording view", () => {
       // The events stay open, saying nothing, for the whole test.
       return new Response(new ReadableStream({ start: () => {} }), { status: 200 });
     });
+    const queryClient = recorderQueryClient();
+    const api = recorderApi(client);
+    seedRecorderSession(queryClient, api, session);
     try {
       render(
         <I18nextProvider i18n={createI18n("en")}>
@@ -143,7 +164,8 @@ describe("the recording view", () => {
             <RecordingViewRoot
               session={session}
               client={client}
-              queryClient={recorderQueryClient()}
+              api={api}
+              queryClient={queryClient}
               onSession={() => {}}
             />
           </CallMediaContext.Provider>
@@ -158,6 +180,15 @@ describe("the recording view", () => {
       for (const name of ["Ana Example", "Bo Example", "Ada", "Atlas", "Iris"])
         expect(view?.textContent).toContain(name);
       expect(view?.textContent).not.toContain("You");
+      expect(view?.textContent).not.toContain("Person");
+      // Each agent with its camera on in its own room.
+      const rooms = [...document.querySelectorAll("[aria-label*=\"'s camera: \"]")].map((el) =>
+        el.getAttribute("aria-label"),
+      );
+      expect(rooms).toHaveLength(2);
+      expect(rooms[0]).toStartWith("Ada's camera: ");
+      expect(rooms[1]).toStartWith("Atlas's camera: ");
+      expect(rooms[0]?.split(": ")[1]).not.toBe(rooms[1]?.split(": ")[1]);
       expect(view?.textContent).toContain("Bo Example is sharing the screen");
       // The recording mark, as everyone in the call sees it.
       expect(view?.querySelector(".ac-rec-mark")?.textContent).toContain("Recording");
