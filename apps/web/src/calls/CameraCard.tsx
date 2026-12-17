@@ -95,15 +95,17 @@ export function CameraCard({ agent, editable }: { agent: Agent; editable: boolea
             <strong>{name}</strong>
             <span>{t("agentPage.camera.position", { n: index + 1, total: rooms.length })}</span>
           </div>
-          <Button
-            variant={inUse ? "default" : "primary"}
-            icon={inUse ? "check" : undefined}
-            disabled={inUse || busy}
-            loading={update.isPending && update.variables?.cameraScene === shown.id}
-            onClick={() => update.mutate({ cameraScene: shown.id })}
-          >
-            {inUse ? t("agentPage.camera.inUse") : t("agentPage.camera.use")}
-          </Button>
+          <div className="camera-pick__use">
+            <Button
+              variant={inUse ? "default" : "primary"}
+              icon={inUse ? "check" : undefined}
+              disabled={inUse || busy}
+              loading={update.isPending && update.variables?.cameraScene === shown.id}
+              onClick={() => update.mutate({ cameraScene: shown.id })}
+            >
+              {inUse ? t("agentPage.camera.inUse") : t("agentPage.camera.use")}
+            </Button>
+          </div>
         </div>
       </div>
     </Card>

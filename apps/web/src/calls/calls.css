@@ -929,7 +929,9 @@
   gap: var(--space-3);
   min-width: 0;
 }
-.camera-pick__about > .ac-btn {
+/* The button's own box: at the column's foot beside the preview, the card's width (and the button with it) on a phone. */
+.camera-pick__use {
+  display: grid;
   margin-top: auto;
 }
 .camera-pick__name {
@@ -946,7 +948,7 @@
   .camera-pick__pics {
     max-width: none;
   }
-  .camera-pick__about > .ac-btn {
+  .camera-pick__use {
     align-self: stretch;
   }
 }
