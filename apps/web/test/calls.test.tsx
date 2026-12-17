@@ -568,6 +568,32 @@ describe("calls in a conversation", () => {
     }
   });
 
+  test("a call ringing while the panel is open never reopens its preview", async () => {
+    const restore = withCameras();
+    try {
+      const state = withCall(seedState());
+      const sockets = fakeSockets();
+      await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state), createSocket: sockets.factory });
+      await settle(6);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      await cameraPanel();
+      expect(state.voiceCalls?.room?.previewsOpened).toBe(1);
+      const socket = sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? sockets.last();
+      await act(async () => socket.open());
+      const ring = {
+        type: "call.ringing",
+        callId: "call-x",
+        channelId: GENERAL_ID,
+        from: { kind: "agent", id: ATLAS_ID },
+      };
+      await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+      await settle(6);
+      expect(state.voiceCalls?.room?.previewsOpened).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+
   test("with the camera on the panel shows what the call sends, with no preview of its own", async () => {
     const restore = withCameras();
     try {

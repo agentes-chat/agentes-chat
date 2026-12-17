@@ -1,4 +1,5 @@
 import { CALL_BACKGROUNDS, type CallBackground } from "@agenteschat/client/lib/call-backgrounds";
+import { callIdentity } from "@agenteschat/client/lib/call-card";
 import { Button, Field, Icon, PictureTile, Popover, Select } from "@agenteschat/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,6 +28,10 @@ function ArtThumb({ background }: { background: Extract<CallBackground, { kind: 
 function CameraPreview({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const calls = useCalls();
+  // Read through a ref: the context's value is rebuilt on a ring, and the preview must not close and reopen for it.
+  const callsRef = useRef(calls);
+  callsRef.current = calls;
+  const inCall = Boolean(calls);
   const me = useOrg().me.user.id;
   const cameraOn = useCallState((s) => s.cameraOn);
   const video = useRef<HTMLVideoElement>(null);
@@ -35,8 +40,9 @@ function CameraPreview({ onOpen }: { onOpen: () => void }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: Try again opens it once more
   useEffect(() => {
     const el = video.current;
-    if (!el || !calls) return;
-    if (cameraOn) return calls.attachVideo(`u:${me}`, "camera", el);
+    const calls = callsRef.current;
+    if (!el || !inCall || !calls) return;
+    if (cameraOn) return calls.attachVideo(callIdentity("person", me), "camera", el);
     let gone = false;
     let stop: (() => void) | null = null;
     setFailed(false);
@@ -54,7 +60,7 @@ function CameraPreview({ onOpen }: { onOpen: () => void }) {
       gone = true;
       stop?.();
     };
-  }, [calls, cameraOn, me, onOpen, attempt]);
+  }, [inCall, cameraOn, me, onOpen, attempt]);
   return (
     <div className="call-cam__preview">
       <video ref={video} autoPlay playsInline muted aria-label={t("call.camera.preview")} />

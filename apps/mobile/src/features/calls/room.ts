@@ -5,6 +5,7 @@ import { registerGlobals } from "@livekit/react-native";
 import {
   DisconnectReason,
   type LocalParticipant,
+  type LocalVideoTrack,
   type Participant,
   type RemoteParticipant,
   Room,
@@ -142,7 +143,8 @@ export async function connectRoom(url: string, token: string, mic: boolean, h: R
     },
     setFacing: async (next) => {
       facing = next;
-      await cameraOf(room.localParticipant)?.mediaStreamTrack.applyConstraints({ facingMode: next });
+      // Restarted, not applyConstraints: the library reopens a camera turned off and on with its own saved constraints.
+      await (cameraOf(room.localParticipant) as LocalVideoTrack | null)?.restartTrack({ facingMode: next });
     },
     setSpeaker: routeToSpeaker,
     videoOf: (identity) => {

@@ -134,25 +134,31 @@ export const CameraPanel: StoryObj = screen(ENG, {
   },
 });
 
-/** A DM call beside its chat: two tiles, one under the other where the stage is taller than wide. */
+/**
+ * A DM call on its page, Ada in it: beside the chat on a wide screen (the stage about 560 wide, tiles side by side); on
+ * a phone-wide page the stage is taller than wide, so the two tiles stack one under the other.
+ */
 export const DmCallBesideChat: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
   state: (s) => {
-    seedDm(s, { type: "agent", id: ADA_ID }, { ago: 3, body: "The 10:15 deploy failed at the migration step." });
-    s.voiceCalls = fakeVoiceCalls();
+    const dm = seedDm(
+      s,
+      { type: "agent", id: ADA_ID },
+      { ago: 3, body: "The 10:15 deploy failed at the migration step." },
+    );
+    s.voiceCalls = fakeVoiceCalls({
+      live: [{ ...call(dm, []), participants: [{ kind: "agent", id: ADA_ID, state: "in", voice: "on" }] }],
+    });
     return s;
   },
   play: async () => {
     await press("Call Ada");
-    // Beside the conversation on a wide screen, the stage as narrow as a docked call.
-    const page = await waitFor(
+    await waitFor(
       () => {
-        const el = document.querySelector<HTMLElement>("main.call-page");
-        if (!el) throw new Error("no call page");
-        return el;
+        if (document.querySelectorAll("main.call-page .ac-call-tile").length !== 2)
+          throw new Error("not two tiles yet");
       },
       { timeout: 5000 },
     );
-    await userEvent.click(await within(page).findByRole("button", { name: "Chat" }, { timeout: 5000 }));
   },
 });
 
