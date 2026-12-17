@@ -5,8 +5,8 @@
 import type {
   Agent,
   AgentQuestion,
-  ArtifactRef,
   Channel,
+  DirectMessage,
   HeldPlace,
   LiveSelection,
   Member,
@@ -108,7 +108,7 @@ import { type FoundKey, looksLikeApiKey } from "@agenteschat/client/lib/api-key-
 import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { canTalk, planKeepsOut, unavailableNotice } from "@agenteschat/client/lib/audience";
-import { callRecapOf } from "@agenteschat/client/lib/call-card";
+import { callRecapOf, callRecordingOf } from "@agenteschat/client/lib/call-card";
 import { accessInput, accessOf, accessValid, type ChannelAccess } from "@agenteschat/client/lib/channel-access";
 import { channelRefsOf } from "@agenteschat/client/lib/channel-refs";
 import {
@@ -143,7 +143,6 @@ import {
 } from "@agenteschat/client/lib/errors";
 import { everyoneWord, isEveryoneMention, mentionsReader, offersEveryone } from "@agenteschat/client/lib/everyone";
 import { feedbackOfferFor } from "@agenteschat/client/lib/feedback-offer";
-import { fileIcon, fitsUpload, formatBytes, MAX_UPLOAD_MB, previewKind } from "@agenteschat/client/lib/files";
 import { dayLabel, formatClock, formatFullDate, formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
@@ -167,7 +166,13 @@ import {
   taskNoticeOf,
 } from "@agenteschat/client/lib/missions";
 import { noAiCardOf } from "@agenteschat/client/lib/no-ai";
-import { isTalkerReply, noticeOf, routineReportText, talkerWaited } from "@agenteschat/client/lib/notices";
+import {
+  isSystemLine,
+  isTalkerReply,
+  noticeOf,
+  routineReportText,
+  talkerWaited,
+} from "@agenteschat/client/lib/notices";
 import { brainUnavailableOf, isOfflineNotice } from "@agenteschat/client/lib/outages";
 import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@agenteschat/client/lib/permissions";
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
@@ -194,7 +199,7 @@ import { buildTimeline, lastPostedId, mergeTimeline, type TimelineItem } from "@
 import { usageWaitOf } from "@agenteschat/client/lib/usage-pause";
 import { appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/via";
 import { listedText, micShown, voiceOf } from "@agenteschat/client/lib/voice";
-import { waitingAway, waitingNotification } from "@agenteschat/client/lib/waiting";
+import { waitingAway, waitingBarOf, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -207,7 +212,6 @@ import {
   CloseButton,
   Composer,
   type ComposerCommand,
-  ComposerFile,
   type ComposerFormatLabels,
   type ComposerProps,
   type ComposerVoice,
@@ -224,7 +228,6 @@ import {
   type FormatKind,
   focusAtEnd,
   Icon,
-  type IconName,
   Input,
   isIdHandle,
   Locked,
@@ -278,7 +281,17 @@ import { useApi } from "@/api/context";
 import { useInCall } from "@/calls/CallProvider";
 import { ConversationCall } from "@/calls/ConversationCall";
 import { RecapCard } from "@/calls/RecapCard";
-import { anchorShift, anchorsScroll, listMover, markDrawn, type RowResize, topInList } from "@/chat/anchor";
+import { RecordingCard } from "@/calls/RecordingCard";
+import {
+  anchorOnScreen,
+  anchorShift,
+  anchorsScroll,
+  listMover,
+  markDrawn,
+  markNewest,
+  type RowResize,
+  topInList,
+} from "@/chat/anchor";
 import { tokenizeBody } from "@/chat/body";
 import { ChatMedia } from "@/chat/ChatMedia";
 import { ChatVoice, voicePlays } from "@/chat/ChatVoice";
@@ -287,7 +300,7 @@ import { LinkPreviews } from "@/chat/LinkPreviews";
 import { LongDraftNotice } from "@/chat/LongDraftNotice";
 import { useConversationLook, useConversationWallpaper } from "@/chat/look";
 import { MessageBody } from "@/chat/MessageBody";
-import { readingLanding } from "@/chat/reading";
+import { firstTimelineRow, READING_TOP_PAD, readingLanding } from "@/chat/reading";
 import {
   blockRowByRun,
   nextSlots,
@@ -308,7 +321,6 @@ import { AgentPanelContext, AgentPanelShownContext, useOpenAgentPanel } from "@/
 import { AgentSidebar } from "@/components/agents/AgentSidebar";
 import { ModelStandInLine } from "@/components/ai/ModelPicker";
 import { hasMediaCaption } from "@/components/artifacts/album";
-import { objectUrls } from "@/components/artifacts/FileView";
 import { ImageMaking } from "@/components/artifacts/ImageMaking";
 import { MessageFileCards } from "@/components/artifacts/MessageFileCards";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
@@ -336,6 +348,7 @@ import {
   StopPill,
   StopsProvider,
   SurfaceViaMark,
+  SystemLine,
   stopsOf,
   UnshownLine,
   useStopMovedOn,
@@ -379,7 +392,6 @@ import { HandedTaskChips, IssueTakenLine, IssueWorkCard, ViewChips } from "@/com
 import { ArrivalCard, useArrival } from "@/components/invite/Arrival";
 import { InviteOfferRow, useInviteDialog, useInviteOffer } from "@/components/invite/InviteDialog";
 import { useLeaveChannelWithUndo } from "@/components/LeaveChannelDialog";
-import { useUploadFailed } from "@/components/Limits";
 import { CodePanel, lastCodeCall } from "@/components/LiveCode";
 import { ErrorState, LoadingConversation } from "@/components/Loading";
 import { LivePresenceScope } from "@/components/live/LiveCover";
@@ -425,7 +437,7 @@ import { AuthorStatus } from "@/components/Presence";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { QuoteSelection } from "@/components/QuoteSelection";
 import { ReachLines } from "@/components/ReachLines";
-import { MessageReactions, useEmojiLabels, useMessageReactions } from "@/components/Reactions";
+import { ConversationEmojiLabels, MessageReactions, useEmojiLabels, useMessageReactions } from "@/components/Reactions";
 import {
   type AskRegistry,
   AskRegistryProvider,
@@ -476,6 +488,7 @@ import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark, WorkingStack } from "@/components/WorkingLine";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
+import { MAX_ATTACHMENTS, type PendingFile, useComposerFiles } from "@/hooks/useComposerFiles";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useDmSidebar, useMembersColumn } from "@/hooks/useMembersColumn";
@@ -483,12 +496,13 @@ import { useMentionSearch } from "@/hooks/useMentionSearch";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useAgentLines } from "@/hooks/usePresence";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
-import { useHeaderSearch } from "@/hooks/useWorkspaceSearch";
+import { useSearchCarry } from "@/hooks/useWorkspaceSearch";
 import { TYPED_VALUES } from "@/i18n";
+import { queryVisible } from "@/lib/activity-dom";
 import { onAgentPanel, takeAgentPanel } from "@/lib/agent-panel-ask";
 import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
 import { inTextField, selectingIn } from "@/lib/context-menu";
-import { desktopPlatform, thisMac, useDocumentTitle } from "@/lib/desktop";
+import { desktopPlatform, thisMac } from "@/lib/desktop";
 import { reportError } from "@/lib/error-reports";
 import { holdOnScreen } from "@/lib/island";
 import { composes, typingInField } from "@/lib/keys";
@@ -503,6 +517,7 @@ import {
   useFilePanel,
   useThreadPanel,
 } from "@/lib/open-param";
+import { usePageTitle } from "@/lib/page-title";
 import { reportPainted } from "@/lib/perf";
 import { hydrateSavedChat } from "@/lib/snapshot-store";
 import { useToast } from "@/lib/toast";
@@ -647,6 +662,8 @@ const GESTURE_MS = 1500;
 const IDLE_CATCH_UP_MS = 20_000;
 /** Older messages per scroll-up page. */
 const OLDER_PAGE = 50;
+/** Rows drawn above the ones on screen each time the person nears them (`revealAbove`). */
+const REVEAL_ROWS = 25;
 /** Messages a conversation pinned to its end keeps (`trimNow`): older ones come back as pages on scrolling up. */
 export const MESSAGES_KEPT = 300;
 /** Trimmed once this many more came, not at each one: every trim draws the conversation again. */
@@ -660,27 +677,14 @@ export const trimming = {
 };
 /** Older pages a channel already loaded, whether there are no more, and the message they lead into (`joins`). */
 type OlderPages = { pages: MessageType[]; done: boolean; joins?: string };
-/** Same limit as the server (`MAX_MESSAGE_ATTACHMENTS`). */
-const MAX_ATTACHMENTS = 10;
-
-/** A file picked for the next message: uploading, uploaded (with its Drive ref) or failed. */
-interface PendingFile {
-  key: string;
-  name: string;
-  icon: IconName;
-  size: number;
-  /** An image's local thumbnail (an object URL, revoked when the file leaves the composer). */
-  preview?: string;
-  status: "uploading" | "done" | "failed";
-  /** The share sent so far, 0 to 1, once the upload reports it. */
-  progress?: number;
-  ref?: ArtifactRef;
-}
-
 /** Scrolls to a message on screen and gives it the soft highlight; false when it isn't there. */
 function highlightMessage(scroller: HTMLElement | null, messageId: string) {
   const el = scroller?.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
   if (!el) return false;
+  // The rows that just landed are laid out before the scroll. When the scroll is what lays them out first, Chromium's
+  // scroll anchoring doesn't hold the message as the rows above it are drawn in the next frame: the list shows rows far
+  // above it until the second centering below jumps back (the Layout shifts check, `open-at-message`).
+  void scroller?.scrollHeight;
   el.scrollIntoView?.({ block: "center" });
   // Rows off screen are laid out at an estimated height until drawn (`content-visibility`): once the
   // ones around it are drawn, center it again. They are drawn by the next frame's rendering, which runs
@@ -830,11 +834,9 @@ export function ChannelPage({
   // A DM's link (a message link copied there) names its channel: the DM's own page opens it, at the message.
   const dms = useDms(org.id);
   const dm = channel ? undefined : dms.data?.find((d) => d.channelId === channelId);
-  // "#loja · Acme": the window's name in the app (Window menu, Mission Control), the tab's in a browser.
-  // A personal workspace's group conversation goes by its name as written (ADR 0159).
-  useDocumentTitle(
-    channel && !fallback && !thread ? `${isPersonal(org) ? "" : "#"}${channel.name} · ${org.name}` : undefined,
-  );
+  // "#loja · Acme": the tab's title, the window's name in the app (Window menu, Mission Control). A personal
+  // workspace's group conversation goes by its name as written (ADR 0159). A DM's and a thread's pages name their own.
+  usePageTitle(channel && !fallback && !thread ? [`${isPersonal(org) ? "" : "#"}${channel.name}`] : null);
 
   if (channels.isPending && !fallback) return <ChannelSkeleton />;
   if (dm) {
@@ -1102,6 +1104,8 @@ function ChannelView({
         .filter((r) => isStoppable(r) && !r.stopping && mayStop(r))
         .at(-1)
     : undefined;
+  const escStopRef = useRef({ stopTarget, stopRun, panel: Boolean(chrome?.panel) });
+  escStopRef.current = { stopTarget, stopRun, panel: Boolean(chrome?.panel) };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || draft.get().trim()) return;
@@ -1110,17 +1114,18 @@ function ChannelView({
       if (typingInField(e.target)) return;
       // An Esc from a panel is that panel's, and one from the conversation beside a thread isn't the thread's.
       const inPanel = e.target instanceof Element && Boolean(e.target.closest(".thread-panel"));
-      if (!stopTarget || inPanel !== Boolean(chrome?.panel)) return;
+      const { stopTarget: target, stopRun: stop, panel: isPanel } = escStopRef.current;
+      if (!target || inPanel !== isPanel) return;
       e.preventDefault();
-      stopRun(stopTarget);
+      stop(target);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [draft]);
   // "Ir para" from another conversation's results: they stay open here.
-  const headerSearch = useHeaderSearch();
+  const carry = useSearchCarry();
   const [carried] = useState(() => {
-    const search = headerSearch?.carry.current;
+    const search = carry?.current;
     return search?.channelId === channel.id && !thread ? search : null;
   });
   // The thread open in the panel beside the channel ("Responder", a thread's line); `reply`: to its composer.
@@ -1146,7 +1151,6 @@ function ChannelView({
   const [searchOpen, setSearchOpen] = useState(Boolean(carried));
   // The thread a hit opened: it goes over the results, where any other thread takes their place.
   const hitThread = useRef(carried?.thread);
-  const carry = headerSearch?.carry;
   // Sync carried search results when a pooled `<Activity>` conversation re-activates (or clear stale ones on return).
   useEffect(() => {
     if (thread || !carry) return;
@@ -1207,7 +1211,7 @@ function ChannelView({
   }, [setAgentPlace]);
   // The conversation stays in use beside the page: what would take the panel's place asks first over unsaved edits.
   const profileKeeps = useCallback(() => {
-    if (!document.querySelector(".thread-panel [data-dirty]")) return false;
+    if (!queryVisible(".thread-panel [data-dirty]")) return false;
     askProfileClose();
     return true;
   }, [askProfileClose]);
@@ -1323,7 +1327,9 @@ function ChannelView({
   const columnMoved = useRef(0);
   const pageRef = useCallback((el: HTMLElement | null) => {
     root.current = el;
-    setPage(el);
+    // Activity detaches refs while hidden, including the docked portal's. Keep its host so revealing
+    // a conversation restores both sheets in one commit, with the details still scrolled into place.
+    if (el) setPage(el);
   }, []);
   // Opened from a sidebar row's "Adicionar pessoas ou agentes": straight to adding, and closing that closes it all.
   const [addFirst, setAddFirst] = useState(false);
@@ -1550,6 +1556,8 @@ function ChannelView({
   // Counts the times the pages above were replaced (the round button, a trim, the page around a message): a page asked
   // for before then is dropped as it lands, as nothing there joins it.
   const olderEpoch = useRef(0);
+  // A page asked for, until it answers: a wheel and the scroll it brings, in one frame, both read the state still idle.
+  const olderAsked = useRef(false);
   // Going to a message shows the page around it (`older`, with the newer pages read below it): joined to the latest
   // page where they meet, else on its own (`gap`), newer pages coming as the person scrolls down until they reach it.
   // Decided against the latest page as it is now: a saved copy that showed first gives way to the server's page, which
@@ -1573,14 +1581,19 @@ function ChannelView({
   };
   // An older page's rows on their way (`loadOlder`'s transition): a commit before theirs keeps the anchor for them.
   const olderComing = useRef(false);
-  // Opening at its end, a conversation draws its last rows first and the rest in a transition (`Timeline`), which a slow
-  // machine finishes seconds later. Whoever scrolls up before then gets them at once (`letGo`), held as older pages are:
-  // landing later, they would come in above what the person reached, unheld at the list's very top (Chromium doesn't
-  // anchor there, Safari nowhere).
+  // Opening at its end, a conversation draws its last rows, and those above as the person scrolls up to them
+  // (`revealAbove`). Every row at once: going to a message among those not drawn yet (`jumpTo`), older pages, or a list
+  // with no layout to read.
   const [drawAll, setDrawAll] = useState(false);
+  // The first row drawn, by its key, once the person scrolled up or rows above came: new messages below move nothing
+  // above what they read. Until then, the last rows (`firstTimelineRow`), which move down as new messages come.
+  const [drawnTop, setDrawnTop] = useState<string | null>(null);
+  // Rows above on their way (`revealAbove`'s transition), by the key they start at: a commit before theirs keeps the
+  // anchor for them.
+  const revealTo = useRef<string | null>(null);
   const loadOlder = (limit = OLDER_PAGE) => {
     // A thread view loads its whole conversation at once.
-    if (thread || olderState !== "idle" || !messages.data) return;
+    if (thread || olderState !== "idle" || olderAsked.current || !messages.data) return;
     const oldest = above[0] ?? messages.data[0];
     // A latest page shorter than a page starts the conversation (`startLoaded`), or is a saved copy's newest messages:
     // nothing to read above it either way, and the server's full page, once in, reads on.
@@ -1588,9 +1601,13 @@ function ChannelView({
     const epoch = olderEpoch.current;
     const joined = older.length === 0 ? oldest.createdAt : joins;
     if (opensAtEnd && !drawAll) setDrawAll(true);
+    olderAsked.current = true;
     setOlderState("loading");
     api.chat
       .messages(org.id, channel.id, { before: oldest.createdAt, limit, onCards: cardsInto(qc, org.id) })
+      .finally(() => {
+        if (epoch === olderEpoch.current) olderAsked.current = false;
+      })
       .then((page) => {
         if (epoch !== olderEpoch.current) return;
         keepPlace();
@@ -1615,6 +1632,7 @@ function ChannelView({
   /** The pages above leave (back to the latest page, a trim): a page on its way for them is dropped (`olderEpoch`). */
   const dropOlder = () => {
     olderEpoch.current += 1;
+    olderAsked.current = false;
     setOlder([]);
     setJoins(undefined);
     setAroundPage(false);
@@ -1651,21 +1669,29 @@ function ChannelView({
       .catch(() => undefined)
       .finally(() => setNewerLoading(false));
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when older rows were prepended, or the rest drawn at once
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when older rows were prepended, or more rows drawn above
   useLayoutEffect(() => {
     const el = scroller.current;
     const a = anchor.current;
-    // `loadOlder`'s transition ends the loading as its rows land.
+    // `loadOlder`'s transition ends the loading as its rows land, and `revealAbove`'s as its rows do.
     if (olderState !== "loading") olderComing.current = false;
+    if (revealTo.current === drawnTop) revealTo.current = null;
+    // Rows that came above a list pinned to its end: it stays there (Safari doesn't anchor).
+    if (stick.current && !a) {
+      if (el && drawnTop !== null) followRef.current();
+      return;
+    }
     if (!el || !a) return;
     anchor.current = null;
-    // Other rows drawn first (the rest at once, on the first scroll up): theirs are held from the row's place now.
-    if (olderComing.current && a.row.isConnected) anchor.current = { row: a.row, top: topInList(el, a.row) };
-    // Scroll anchoring already moved a list that isn't at its very top (Chromium, measured: also when only read here).
-    if (anchorsScroll() && el.scrollTop > 0) return;
+    // Other rows drawn first (every row at once): theirs are held from the row's place now.
+    if ((olderComing.current || revealTo.current !== null) && a.row.isConnected)
+      anchor.current = { row: a.row, top: topInList(el, a.row) };
+    // Scroll anchoring already moved a list that isn't at its very top (Chromium, measured: also when only read here),
+    // where a row on screen let it: rows drawn above right as the list reached them have none (`anchorOnScreen`).
+    if (anchorsScroll() && el.scrollTop > 0 && anchorOnScreen(el)) return;
     // By what came above, not back to where the list was: the person may have scrolled on since the page was asked for.
     if (a.row.isConnected) listMover(el).by(topInList(el, a.row) - a.top);
-  }, [older, drawAll]);
+  }, [older, drawAll, drawnTop]);
   // Older pages reached the conversation's first message (or it has no older ones): what stands above that message, a
   // group's cover or a DM's intro, shows only then. Shown sooner, older messages would land under it, and the list,
   // holding it in place, would push what the person reads down by a page.
@@ -1815,6 +1841,10 @@ function ChannelView({
   // Newest at the bottom: follow new messages and streaming text while the person is at the
   // bottom; if they scrolled up, the round button at the top right leads back instead of jumping.
   const scroller = useRef<HTMLElement>(null);
+  // Before measuring a scroll destination, including the first reveal of a pooled list.
+  useLayoutEffect(() => {
+    if (scroller.current) markNewest(scroller.current);
+  });
   // More than a screen above the end: the round button shows even with nothing new below. Never while pinned to
   // the end, so it stays gone while its own click glides down.
   const [far, setFar] = useState(false);
@@ -1830,16 +1860,25 @@ function ChannelView({
       setFar(!farPinned.current && screenAboveEnd(el.scrollHeight - el.scrollTop - el.clientHeight, el.clientHeight));
     });
   };
-  useEffect(() => () => cancelAnimationFrame(farFrame.current), []);
+  useLayoutEffect(
+    () => () => {
+      cancelAnimationFrame(farFrame.current);
+      farFrame.current = 0;
+    },
+    [],
+  );
   const datePill = useRef<DatePillHandle>(null);
   // "Última mensagem lida" with something unread: it opens at the "Novas" line, kept as it was on opening because
   // reading moves it. Threads open at their end. Re-evaluated when a pooled `<Activity>` conversation re-activates.
   const dmRead = useDms(org.id).data?.find((d) => d.channelId === channel.id);
   const computeReadFrom = () => {
-    const unread = channel.unreadCount ?? dmRead?.unread ?? 0;
-    return !thread && !focusMessageId && !adjustThreadId && opensAtLastRead(org.chatPrefs, unread)
-      ? { at: channel.lastReadAt ?? dmRead?.lastReadAt }
-      : null;
+    if (thread || focusMessageId || adjustThreadId) return null;
+    // Activity reconnects layout effects before a sleeping query observer catches up. Use the latest
+    // unread boundary from the sidebar's cache before this visit marks the conversation read.
+    const current = qc.getQueryData<Channel[]>(keys.channels(org.id))?.find((c) => c.id === channel.id) ?? channel;
+    const dm = qc.getQueryData<DirectMessage[]>(keys.dms(org.id))?.find((d) => d.channelId === channel.id) ?? dmRead;
+    const unread = current.unreadCount ?? dm?.unread ?? 0;
+    return opensAtLastRead(org.chatPrefs, unread) ? { at: current.lastReadAt ?? dm?.lastReadAt } : null;
   };
   const [readFrom, setReadFrom] = useState(computeReadFrom);
   const computeReadFromRef = useRef(computeReadFrom);
@@ -1883,6 +1922,10 @@ function ChannelView({
     // and a glide down waits for frames: a pinned list stays short of its end there.
     if (thread || gap || olderState === "loading" || !stick.current || (el && !document.hidden && !nearBottom(el)))
       return;
+    // The rows drawn above go too: the last ones are drawn again, the others as the person scrolls up to them.
+    revealTo.current = null;
+    anchor.current = null;
+    setDrawnTop(null);
     if (older.length > 0) dropOlder();
     qc.setQueryData<MessageType[]>(keys.messages(org.id, channel.id), (list) =>
       list && list.length > MESSAGES_KEPT ? list.slice(-MESSAGES_KEPT) : list,
@@ -1919,10 +1962,9 @@ function ChannelView({
     stick.current = false;
     autoScrollUntil.current = 0;
     trimPending.current?.();
-    if (opensAtEnd && !drawAll) {
-      keepPlace();
-      setDrawAll(true);
-    }
+    // The rows drawn stay while the person reads up there: new messages below take none away above.
+    const top = lazyRows ? timeline[firstRow]?.key : undefined;
+    if (top !== undefined && drawnTop === null) setDrawnTop((now) => now ?? top);
   };
   // Long answers open at their start: rows by someone else (`data-read-id`; an agent's is the run's
   // id, shared by the live row and its final message) that already landed, and whether one is held
@@ -2023,7 +2065,9 @@ function ChannelView({
     // Rows there while the conversation opens were already read: it opens at the end.
     const opening = !readyAt.current || Date.now() - readyAt.current < 1500;
     if (row && id && opening) landed.current.add(id);
-    else if (row && id && !landed.current.has(id)) {
+    // Short replies always land at the end. Only a tall one needs its position in the list. Include
+    // the boundary since offsetHeight rounds a fractional line height to the nearest pixel.
+    else if (row && id && !landed.current.has(id) && row.offsetHeight + READING_TOP_PAD >= el.clientHeight) {
       const box = el.getBoundingClientRect();
       const rect = row.getBoundingClientRect();
       const land = readingLanding({
@@ -2059,18 +2103,16 @@ function ChannelView({
   const savedActivityScroll = useRef<number | null>(null);
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el) {
-      if (stick.current) el.scrollTop = el.scrollHeight;
-      else if (savedActivityScroll.current !== null) el.scrollTop = savedActivityScroll.current;
-    }
+    // The rows' layout effect below already pins the end on every reveal.
+    if (el && !stick.current && savedActivityScroll.current !== null) el.scrollTop = savedActivityScroll.current;
     return () => {
-      const node = scroller.current;
-      savedActivityScroll.current = node && !stick.current ? node.scrollTop : null;
+      savedActivityScroll.current = el && !stick.current ? el.scrollTop : null;
+      autoScrollUntil.current = 0;
     };
   }, []);
   // Listening before the first paint: it draws the rows then on screen.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the list only exists for members; re-attach when it appears
-  useLayoutEffect(() => (scroller.current ? markDrawn(scroller.current) : undefined), [isMember]);
+  useLayoutEffect(() => (scroller.current && anchorsScroll() ? markDrawn(scroller.current) : undefined), [isMember]);
   // Pinned to the bottom: anything that grows (an agent's words, images, cards, the skeleton turning
   // into messages, fonts, or `content-visibility: auto` rows expanding on first layout) keeps the latest
   // message in view before the first paint (`useLayoutEffect`, not passive `useEffect`).
@@ -2125,22 +2167,22 @@ function ChannelView({
           resized.push({ top: target.getBoundingClientRect().top - listTop, before, after });
       }
       // Marking a row enables content-visibility on WebKit. Finish measuring the batch before any style changes.
-      for (const row of first) row.dataset.sized = "";
+      for (const row of first) if (row.dataset.sized === undefined) row.dataset.sized = "";
       if (resized.length) move.by(anchorShift(resized, scrollTop));
     };
     // What stands above the list folding away (the day's greeting, a bar) moves its top edge up: read further up, the
     // words on screen stay where they are. Only up: what appears above it as the conversation opens is where the
     // opening lands it. Pinned to the end, `pin` keeps the newest message in place.
     // In the page's own terms: the window moving (Safari pushing the page up for the keyboard) folds nothing.
-    const edge = () => el.getBoundingClientRect().top + window.scrollY;
-    let top = edge();
+    let top: number | undefined;
     const keep = () => {
-      const now = edge();
-      if (now < top && !stick.current && Date.now() >= autoScrollUntil.current) move.by(now - top);
+      const now = el.getBoundingClientRect().top + window.scrollY;
+      if (top !== undefined && now < top && !stick.current && Date.now() >= autoScrollUntil.current) move.by(now - top);
       top = now;
     };
     const ro = new ResizeObserver((entries) => {
-      keep();
+      // The first delivery includes the list. A message growing inside it does not move its top edge.
+      if (!entries.length || entries.some((entry) => entry.target === el)) keep();
       hold(entries);
       pin();
     });
@@ -2151,7 +2193,12 @@ function ChannelView({
       typeof MutationObserver === "undefined"
         ? null
         : new MutationObserver((records) => {
-            for (const r of records) for (const n of Array.from(r.addedNodes)) if (n instanceof Element) ro.observe(n);
+            // A live block can draw a row without rendering the page.
+            markNewest(el);
+            for (const r of records) {
+              for (const n of Array.from(r.addedNodes)) if (n instanceof Element) ro.observe(n);
+              for (const n of Array.from(r.removedNodes)) if (n instanceof Element) ro.unobserve(n);
+            }
           });
     mo?.observe(el, { childList: true });
     return () => {
@@ -2203,7 +2250,11 @@ function ChannelView({
     );
     previousSlots.current = slotsKey;
     if (scroller.current) measureFar(scroller.current);
-    if (stick.current) follow((newRow || newBlock) && settled);
+    if (stick.current) {
+      if ((newRow || newBlock) && settled) follow(true);
+      // A cache refresh or a page arriving also needs to pin, but only once per commit, and never mid-glide.
+      else if (Date.now() >= autoScrollUntil.current) follow();
+    }
     // Holding a long answer at its start: "Fim da resposta" already leads to what comes after it.
     else if (!holdingRef.current) {
       const landed = gone.size > 0 ? landedKey(timeline, blockRowByRun(timeline, new Set()), gone, keysBefore) : null;
@@ -2222,7 +2273,7 @@ function ChannelView({
       }
       if (newBlock) setUnseenRun(true);
     }
-  }, [lastKey, slotsKey]);
+  }, [lastKey, slotsKey, messages.dataUpdatedAt, timeline.length]);
 
   // A block's row draws only once it has something to show (`RunBlock`, `rowShows`): then what is on screen is measured
   // again.
@@ -2261,7 +2312,11 @@ function ChannelView({
   const seeWaiting = (item: WaitingItem) => {
     const { messageId, threadId } = item.source;
     if (messageId && (!threadId || threadId === thread?.id)) jumpTo(messageId);
-    else openNotification(waitingNotification(item), org.id);
+    // In one of this conversation's threads: that thread beside it, at the request, as a reply's "Ver" opens it.
+    else if (messageId && threadId && !thread && item.source.channelId === channel.id) {
+      setSearchOpen(false);
+      setPanel({ id: threadId, reply: false, focus: messageId });
+    } else openNotification(waitingOpen(item), org.id);
   };
   // A DM with an agent: its tasks (ADR 0128), a pill in the header while it has any, opening them in the side panel.
   const tasksAgentId = chrome?.dmAgentId && !thread ? chrome.dmAgentId : null;
@@ -2441,13 +2496,6 @@ function ChannelView({
     return true;
   }
 
-  // Any new page of data (first load, refetch, cache → server) re-pins while at the bottom,
-  // without waiting for observers (some environments have none).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the data changes
-  useLayoutEffect(() => {
-    if (stick.current && Date.now() >= autoScrollUntil.current) follow();
-  }, [messages.dataUpdatedAt, timeline.length]);
-
   // `?m=` (or a quote clicked): the message on screen, or the page around it read from the server at any distance;
   // scrolled to and lit once.
   const [focusTarget, setFocusTarget] = useState(focusMessageId);
@@ -2455,10 +2503,56 @@ function ChannelView({
   // The target whose page was asked for, and whether it came.
   const [around, setAround] = useState<{ id: string; done: boolean } | null>(null);
   const jumping = useRef(false);
+  // A jump the app made on its own (to an unread thread's root): its target may be a row the conversation never draws
+  // (an agent-only notice is a thread's root), so not finding it is no news to the person.
+  const quietJump = useRef(false);
   const found = focusTarget ? timeline.some((i) => i.kind === "message" && i.message.id === focusTarget) : false;
   // Opened at a message the rows don't hold yet (a saved copy's newest 50, a latest page short of it): they wait as the
   // skeleton, then show landed at it, never first somewhere else to jump from. A jump from here keeps them.
   const seeking = serverRead && !focusDone && !found && !jumping.current;
+  const rowsReady = serverRead && !repliesPending && !introPending && !seeking;
+  // A conversation opening at its end draws its last rows (`firstTimelineRow`), and those above only as the person
+  // scrolls up to them, `REVEAL_ROWS` at a time (`revealAbove`): a hundred rows drawn at once held the page still, and a
+  // conversation kept in the background (`ConversationOutlet`) runs the effects of every row it drew each time it shows
+  // again. A request waiting on the viewer stays drawn, with every row below it: its card is what the bar over the
+  // composer and the dock read.
+  const lazyRows = opensAtEnd && !drawAll && older.length === 0;
+  const waitingRow = useMemo(() => {
+    const ids = new Set(
+      (waitingOnMe ?? []).flatMap((w) =>
+        w.source.channelId === channel.id && w.source.messageId ? [w.source.messageId] : [],
+      ),
+    );
+    const at = ids.size === 0 ? -1 : timeline.findIndex((i) => i.kind === "message" && ids.has(i.message.id));
+    return at === -1 ? timeline.length : at;
+  }, [waitingOnMe, channel.id, timeline]);
+  // The first row drawn gone (deleted, or trimmed away): every row left.
+  const drawnAt = drawnTop === null ? firstTimelineRow(timeline) : timeline.findIndex((i) => i.key === drawnTop);
+  const firstRow = lazyRows ? Math.min(Math.max(drawnAt, 0), waitingRow) : 0;
+  /**
+   * `REVEAL_ROWS` more rows above the drawn ones, drawn in the background and held in place as they land (`hold`; a list
+   * pinned to its end stays there instead). False when every row is drawn: the page before is next.
+   */
+  const revealAbove = (hold = true) => {
+    if (firstRow === 0) return false;
+    if (revealTo.current !== null) return true;
+    const top = timeline[Math.max(0, firstRow - REVEAL_ROWS)]?.key;
+    if (top === undefined) return false;
+    if (hold) keepPlace();
+    revealTo.current = top;
+    startTransition(() => setDrawnTop(top));
+    return true;
+  };
+  // Rows too short to fill the screen above the newest get more at once: nothing would scroll to bring them, and the
+  // conversation would look as if it began there. A list with no layout to read (a test's page) gets every row.
+  const rowsAbove = firstRow > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: checked as the rows drawn change, and once there are rows above them
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || !rowsReady || !rowsAbove) return;
+    if (el.clientHeight === 0) setDrawAll(true);
+    else if (stick.current && el.scrollHeight - el.clientHeight < el.clientHeight) revealAbove(false);
+  }, [rowsReady, drawnTop, rowsAbove]);
   // Before paint: the rows show at the message in the frame they first draw.
   // biome-ignore lint/correctness/useExhaustiveDependencies: steps while the timeline grows
   useLayoutEffect(() => {
@@ -2485,15 +2579,19 @@ function ChannelView({
         error === undefined || (error instanceof ApiError && error.status === 404)
           ? t("channel.jumpMissing")
           : errorText(t, error);
+      const pressed = jumping.current && !quietJump.current;
+      const quiet = jumping.current && quietJump.current;
+      jumping.current = false;
+      quietJump.current = false;
       // Pressed from here: the person stays where they were.
-      if (jumping.current) {
-        jumping.current = false;
+      if (pressed) {
         toast.show(text, "error");
         return;
       }
+      // Opened at it, or the app's own landing: back at the end, out of the page read around it.
       stick.current = true;
       toBottom();
-      toast.show(text, "error");
+      if (!quiet) toast.show(text, "error");
     };
     // A page read around it that still doesn't show it: deleted or not visible.
     if (around?.id === focusTarget && around.done) {
@@ -2536,7 +2634,8 @@ function ChannelView({
       .catch(missing);
   }, [found, focusDone, focusTarget, serverRead, introPending, around, messages.isFetching]);
   /** A quote was clicked: the original on screen, or paged in like `?m=`. */
-  const jumpTo = (messageId: string) => {
+  const jumpTo = (messageId: string, quiet = false) => {
+    quietJump.current = quiet;
     if (highlightMessage(scroller.current, messageId)) {
       stick.current = false;
       if (!panel) setSearchOpen(false);
@@ -2546,6 +2645,8 @@ function ChannelView({
     setAround(null);
     setFocusTarget(messageId);
     setFocusDone(false);
+    // One of the rows above the ones drawn (`revealAbove`): all of them, and the focus below lights it once they are.
+    setDrawAll(true);
   };
   // Opened with something unread that isn't at its end: a reply in a thread, one line under its root, maybe far
   // above. That root comes into view, highlighted, instead of an end with nothing new. Once, with what was unread
@@ -2563,7 +2664,7 @@ function ChannelView({
     // A thread made from a range has no root in the conversation (its marker stands there).
     const threads = (openThreads.data?.threads ?? []).filter((x) => !x.context);
     const root = unreadThreadRootId(channelList.visible, threads, openedUnread.at, me.user.id);
-    if (root) jumpTo(root);
+    if (root) jumpTo(root, true);
   }, [serverRead, openThreads.isSuccess, openThreads.isFetching, channelList]);
   // A message link to this same conversation (a pill) changes only `?m=`: the page stays, so jump to it.
   const linked = useRef(focusMessageId);
@@ -2588,54 +2689,12 @@ function ChannelView({
   }, [inPanel]);
 
   // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them.
-  const [files, setFiles] = useState<PendingFile[]>([]);
+  const composerFiles = useComposerFiles(channel.id, () => composer.current?.focus());
+  const files = composerFiles.items;
+  const addFiles = composerFiles.onFiles;
+  const dropFiles = composerFiles.drop;
   // The box's files a voice take carried, by their uploaded ids: "Apagar gravação" puts them back.
   const sentWithVoice = useRef(new Map<string, PendingFile>());
-  const uploadFailed = useUploadFailed();
-  // Thumbnails are object URLs: freed when a file leaves the composer and when the page goes.
-  const previews = useRef(new Set<string>());
-  const dropFiles = (keep: (f: PendingFile) => boolean) => {
-    for (const f of files) {
-      if (keep(f) || !f.preview) continue;
-      objectUrls.revoke(f.preview);
-      previews.current.delete(f.preview);
-    }
-    setFiles((prev) => prev.filter(keep));
-  };
-  useEffect(() => {
-    const urls = previews.current;
-    return () => {
-      for (const url of urls) objectUrls.revoke(url);
-      urls.clear();
-    };
-  }, []);
-  const addFiles = (list: File[]) => {
-    const room = MAX_ATTACHMENTS - files.length;
-    if (list.length > room) toast.show(t("channel.tooManyFiles", { max: MAX_ATTACHMENTS }), "error");
-    for (const file of list.slice(0, Math.max(0, room))) {
-      if (!fitsUpload(file)) {
-        toast.show(t("files.tooLarge", { name: file.name, max: MAX_UPLOAD_MB }), "error");
-        continue;
-      }
-      const key = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const update = (patch: Partial<PendingFile>) =>
-        setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
-      const preview = previewKind(file.type) === "image" ? (objectUrls.create(file) ?? undefined) : undefined;
-      if (preview) previews.current.add(preview);
-      setFiles((prev) => [
-        ...prev,
-        { key, name: file.name, icon: fileIcon(file.name, file.type), size: file.size, preview, status: "uploading" },
-      ]);
-      api.artifacts
-        .upload(org.id, file, { channelId: channel.id }, { onProgress: (progress) => update({ progress }) })
-        .then((saved) => update({ status: "done", ref: { id: saved.id, version: saved.version, title: saved.title } }))
-        .catch((error) => {
-          update({ status: "failed" });
-          uploadFailed(error);
-        });
-    }
-    composer.current?.focus();
-  };
   const canAttach =
     isMember &&
     !adjustThreadId &&
@@ -2679,8 +2738,7 @@ function ChannelView({
     addFiles([new File([draft.get()], t("channel.tooLong.fileName"), { type: "text/plain" })]);
     setDraft("");
   };
-  const attached = files.flatMap((f) => (f.status === "done" && f.ref ? [f.ref] : []));
-  const uploading = files.some((f) => f.status === "uploading");
+  const { attached, uploading } = composerFiles;
 
   // A key pasted in the message: nothing goes out until the person chooses (`KeyGuardDialog`).
   const [keyAsk, setKeyAsk] = useState<{ text: string; found: FoundKey; interrupt?: boolean } | null>(null);
@@ -3011,16 +3069,18 @@ function ChannelView({
     loadOlder();
   }, [adjustFirst, adjustFound, serverRead, olderState, older.length]);
   // Esc leaves the selection (back to the thread).
+  const adjustCancelRef = useRef(adjust.cancel);
+  adjustCancelRef.current = adjust.cancel;
   useEffect(() => {
     if (!adjusting) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.querySelector(OPEN_LAYER)) return;
-      adjust.cancel();
+      adjustCancelRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [adjusting]);
 
   // The rows read these through context: the value stays the same object across renders (a keystroke
   // in the composer must not redraw every message); each call reaches this render's handlers.
@@ -3060,13 +3120,14 @@ function ChannelView({
     editUnsent: (local) => {
       if (voiceOf(local.meta)) {
         dropLocalVoice(qc, org.id, channel.id, local.clientId ?? "");
-        // What was attached to the take comes back to the box too (thumbnails as icons: theirs were freed).
-        const back = artifactRefs(local.meta).flatMap((ref) => {
-          const f = sentWithVoice.current.get(ref.id);
-          sentWithVoice.current.delete(ref.id);
-          return f ? [{ ...f, preview: undefined }] : [];
-        });
-        if (back.length > 0) setFiles((now) => [...back, ...now]);
+        // What was attached to the take comes back to the box too.
+        composerFiles.putBack(
+          artifactRefs(local.meta).flatMap((ref) => {
+            const f = sentWithVoice.current.get(ref.id);
+            sentWithVoice.current.delete(ref.id);
+            return f ? [f] : [];
+          }),
+        );
       }
       qc.setQueryData<MessageType[]>(keys.messages(org.id, channel.id), (list) =>
         list?.filter((m) => m.id !== local.id),
@@ -3204,8 +3265,11 @@ function ChannelView({
   // The column needs `page`, so it comes one commit after the mount: re-pin in the commit that narrows the list, not a
   // resize later.
   const columnShown = columnDocked && Boolean(page);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-pins when the column beside the list comes or goes
+  const lastColumnShown = useRef(columnShown);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-pins only when the column beside the list changes
   useLayoutEffect(() => {
+    if (lastColumnShown.current === columnShown) return;
+    lastColumnShown.current = columnShown;
     if (stick.current && Date.now() >= autoScrollUntil.current) follow();
   }, [columnShown]);
   const sideColumn =
@@ -3329,6 +3393,7 @@ function ChannelView({
                         {olderState !== "loading" && <DatePill scroller={scroller} ref={datePill} />}
                         <RowsProvider
                           asks={askRegistry}
+                          emoji={emojiPicker}
                           dock={dockOn ? requestDock : null}
                           stop={stopTarget?.runId}
                           drawn={rowDrawn}
@@ -3346,7 +3411,9 @@ function ChannelView({
                             data-look={look.style}
                             data-faces={look.faces ? undefined : "false"}
                             data-wallpaper={wallpaper?.wallpaper.kind}
-                            data-manual-anchor={anchorsScroll() ? undefined : ""}
+                            data-manual-anchor={
+                              anchorsScroll() ? undefined : timeline.length <= MESSAGES_PAGE + OLDER_PAGE ? "page" : ""
+                            }
                             aria-label={t("channel.messages")}
                             aria-live="polite"
                             aria-relevant="additions"
@@ -3355,6 +3422,11 @@ function ChannelView({
                               if (e.deltaY < 0) {
                                 markUpGesture();
                                 letGo();
+                                // A list that can't scroll further up sends no scroll: too short to scroll, or already
+                                // where the wheel takes it when the rows above land without moving it. The wheel brings
+                                // the rows above itself, and once every row is drawn, the page before.
+                                const el = e.currentTarget;
+                                if (el.scrollTop <= el.clientHeight * PAGE_AHEAD_SCREENS && !revealAbove()) loadOlder();
                               } else markGesture();
                             }}
                             onTouchMove={() => {
@@ -3378,7 +3450,7 @@ function ChannelView({
                               const ahead = e.currentTarget.clientHeight * PAGE_AHEAD_SCREENS;
                               // Where the person reads, a shift held during a fling included: else each page landing asks for the next.
                               const readTop = e.currentTarget.scrollTop + listMover(e.currentTarget).held;
-                              if (byPerson && readTop <= ahead) loadOlder();
+                              if (byPerson && readTop <= ahead && !revealAbove()) loadOlder();
                               if (upByPerson && previousTop !== null && e.currentTarget.scrollTop < previousTop) {
                                 letGo();
                                 return;
@@ -3503,8 +3575,7 @@ function ChannelView({
                                   dmPersonId={thread ? undefined : chrome?.dmPersonId}
                                   consultGroups={consultGroups}
                                   seenId={thread ? null : seenId}
-                                  progressive={opensAtEnd}
-                                  drawAll={drawAll || older.length > 0}
+                                  from={repliesPending || introPending || seeking ? 0 : firstRow}
                                   openThreadId={panel?.id ?? null}
                                 />
                                 {repliesPending && (
@@ -3667,30 +3738,7 @@ function ChannelView({
                                       aboutBar
                                     )
                                   }
-                                  attachments={
-                                    files.length > 0
-                                      ? files.map((f) => (
-                                          <ComposerFile
-                                            key={f.key}
-                                            name={f.name}
-                                            icon={f.icon}
-                                            preview={f.preview}
-                                            detail={formatBytes(i18n.language, f.size)}
-                                            status={f.status}
-                                            progress={f.progress}
-                                            statusLabel={
-                                              f.status === "uploading"
-                                                ? t("channel.uploading")
-                                                : f.status === "failed"
-                                                  ? t("channel.uploadFailed")
-                                                  : undefined
-                                            }
-                                            removeLabel={t("channel.removeFile", { name: f.name })}
-                                            onRemove={() => dropFiles((x) => x.key !== f.key)}
-                                          />
-                                        ))
-                                      : undefined
-                                  }
+                                  attachments={composerFiles.attachments}
                                   onFiles={canAttach ? addFiles : undefined}
                                   canSendEmpty={attached.length > 0}
                                   format={formatLabels}
@@ -4006,9 +4054,6 @@ function Parts({ resetKey, children }: { resetKey: unknown; children: ReactNode 
  * keyed list: an answer seen live is drawn under its block's key, so the final message takes a drawn block's place
  * without a remount. Memoized: a run's events don't re-render it.
  */
-/** The rows a conversation opening at its end draws first: enough to fill a tall screen without mounting 100 rows on click. */
-const FIRST_ROWS = 20;
-
 const Timeline = memo(function Timeline({
   items,
   ready,
@@ -4020,8 +4065,7 @@ const Timeline = memo(function Timeline({
   dmPersonId,
   consultGroups,
   seenId = null,
-  progressive = false,
-  drawAll = false,
+  from = 0,
   openThreadId = null,
 }: {
   items: ReturnType<typeof buildTimeline>;
@@ -4042,21 +4086,12 @@ const Timeline = memo(function Timeline({
   consultGroups: ConsultGroups;
   /** My message they read last: their face is its receipt. */
   seenId?: string | null;
-  /** It opens at its end: the last rows are drawn first, the ones above them right after (`FIRST_ROWS`). */
-  progressive?: boolean;
-  /** Every row now, the transition or not: the person scrolled up (`letGo`). */
-  drawAll?: boolean;
+  /** The first row drawn: a conversation opening at its end draws the rows above its last ones as the person nears them. */
+  from?: number;
   /** The thread open in the panel beside the channel: only its line reads it (`OpenThreadContext`). */
   openThreadId?: string | null;
 }) {
   const { t, i18n } = useTranslation();
-  // A conversation opening at its end shows its last rows: they are drawn first and the rest in a transition, which
-  // yields to the page, instead of a hundred rows in one task that holds the page still for most of a second.
-  const [whole, setWhole] = useState(!progressive);
-  useEffect(() => {
-    if (!whole && ready) startTransition(() => setWhole(true));
-  }, [whole, ready]);
-  const from = whole || drawAll ? 0 : Math.max(0, items.length - FIRST_ROWS);
   const models = useModels();
   const modelLabels = useMemo(
     () => new Map((models.data?.models ?? []).map((m) => [m.id, m.label] as const)),
@@ -4114,6 +4149,8 @@ const Timeline = memo(function Timeline({
       if (fold?.fold === "line") return <ConsultAnswerLine key={key} message={m} consultation={fold.consultation} />;
       return <NoticeLine key={key} message={m} />;
     }
+    // What the workspace posts itself (a call's recap, the voice time used up): no sender, whoever it is stored as.
+    if (isSystemLine(m.meta)) return <SystemLine key={key} message={m} />;
     // A mission's automatic lines (the plan changed, the computer went offline, a task ended): not a voice.
     if (missionPlanChangeOf(m.meta)) return <MissionPlanChangeLine key={key} message={m} />;
     if (taskNoticeOf(m.meta)) return <TaskNoticeLine key={key} message={m} />;
@@ -4571,12 +4608,13 @@ const RowStopContext = createContext<string | undefined>(undefined);
 const RowDrawnContext = createContext<(() => void) | undefined>(undefined);
 
 /**
- * What the conversation's rows read from their view: the requests' registry, which row stops, "a row drew", which
- * place the right hand's cards in them show (`seat`: its work here is on that one, not on the viewer's own) and
- * whether it is a code session's (`code`: the agents' work always shows, ADR 0215).
+ * Rows share the request registry and dock, emoji labels, the run they can stop and a callback to report a draw.
+ * The seat tells the right hand's cards where it works in this conversation. In code sessions, the agents' work
+ * always shows (ADR 0215).
  */
 function RowsProvider({
   asks,
+  emoji,
   dock,
   stop,
   drawn,
@@ -4585,6 +4623,7 @@ function RowsProvider({
   children,
 }: {
   asks: AskRegistry;
+  emoji: ReturnType<typeof useEmojiLabels>;
   /** Null: the person keeps requests in their messages (`chatPrefs.dockRequests`). */
   dock: RequestDock | null;
   stop: string | undefined;
@@ -4599,7 +4638,9 @@ function RowsProvider({
         <AskRegistryProvider value={asks}>
           <RequestDockProvider value={dock}>
             <RowDrawnContext.Provider value={drawn}>
-              <RowStopContext.Provider value={stop}>{children}</RowStopContext.Provider>
+              <RowStopContext.Provider value={stop}>
+                <ConversationEmojiLabels.Provider value={emoji}>{children}</ConversationEmojiLabels.Provider>
+              </RowStopContext.Provider>
             </RowDrawnContext.Provider>
           </RequestDockProvider>
         </AskRegistryProvider>
@@ -4962,6 +5003,8 @@ function ActivityBar({
   const askName = ask ? (dir.anyAgent(ask.agentId)?.name ?? t("channel.unknownAgent")) : "";
   const away = ask ? undefined : waiting[0];
   const awayAgent = away?.asker?.type === "agent" ? dir.anyAgent(away.asker.id) : undefined;
+  // Who asks it and for what, as for a card out of view; counted only when nothing says it.
+  const awayBar = away && awayAgent ? waitingBarOf(away) : null;
   // People typing or recording: their words and marks, no faces (the agents' working row is the agents' own).
   const typing = !ask && !away && people.length > 0;
   // Nobody at work and nothing waiting on the reader: the soonest return rests in the same box (ADR 0037 addendum).
@@ -5010,8 +5053,29 @@ function ActivityBar({
           )}
           <WaitMark />
           <span className="ac-typing__text">
-            <b>{t("ask.bar.here", { count: waiting.length })}</b>
+            {awayBar && awayAgent ? (
+              <>
+                {/* What it asks is the agent's own text: shown as written, never read as markup. */}
+                <Trans
+                  i18nKey={`ask.bar.${awayBar.kind}` as const}
+                  values={{ name: awayAgent.name, what: awayBar.what }}
+                  components={{ b: <b /> }}
+                  {...TYPED_VALUES}
+                />
+                {awayBar.what && (
+                  <>
+                    <span className="ac-typing__about-dot"> · </span>
+                    {awayBar.what}
+                  </>
+                )}
+              </>
+            ) : (
+              <b>{t("ask.bar.here", { count: waiting.length })}</b>
+            )}
           </span>
+          {awayBar && waiting.length > 1 && (
+            <span className="ac-typing__more">{t("ask.bar.more", { count: waiting.length - 1 })}</span>
+          )}
           <span className="ac-typing__sep" aria-hidden="true" />
           <button type="button" className="ac-typing__see" onClick={() => onSeeWaiting(away)}>
             {t("ask.bar.see")}
@@ -5387,6 +5451,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   // A voice message is its recording: the player, under the text typed beside it if any (ADR 0100).
   const voice = useMemo(() => voiceOf(m.meta), [m.meta]);
   const callRecap = useMemo(() => callRecapOf(m.meta), [m.meta]);
+  const callRecording = useMemo(() => callRecordingOf(m.meta), [m.meta]);
   // The one an agent adds after its own reply: a message of its own, not a reply (no feedback, no run's cards).
   const mediaAfter = isMediaAfterReply(m.meta);
   // The run this message answers for (its steps, its browser, the questions it asked): none for that one.
@@ -5503,6 +5568,7 @@ export const TimelineMessage = memo(function TimelineMessage({
       !approvalId &&
       // A call's recap card is titled with the call: "Call recap: Standup" above it would say it twice.
       !callRecap &&
+      !callRecording &&
       // A secret request's card names the key itself: its fallback text ("Theo asked for a key") is for pushes.
       !secretRequest &&
       !issueWork &&
@@ -5758,7 +5824,7 @@ export const TimelineMessage = memo(function TimelineMessage({
           ) : undefined
         }
         menu={
-          barred && menu.touch.length > 0
+          barred && menu.touch
             ? { label: t("channel.actions", { name }), items: <MenuEntries entries={menu.touch} /> }
             : undefined
         }
@@ -5844,6 +5910,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {bodyShown && !m.local && <LinkPreviews body={shownBody} messageId={m.id} />}
               {voice && !voiceInBubble && <ChatVoice message={m} voice={voice} />}
               {callRecap && <RecapCard message={m} card={callRecap} />}
+              {callRecording && <RecordingCard message={m} card={callRecording} />}
               {m.author.type === "agent" && meta.speedFallback === true && <SpeedFallbackLine agent={agent} />}
               {m.author.type === "agent" && standIn && <ModelStandInLine text={standIn} agent={agent} meta={meta} />}
               {spilled && <SpilledLine text={spilled} />}
@@ -5961,7 +6028,13 @@ export const TimelineMessage = memo(function TimelineMessage({
               ) : (
                 usageWait && !usageWait.canceled && !usageWait.ended && <UsageWaitCancel message={m} wait={usageWait} />
               )}
-              {question && <QuestionCard question={question} asker={helping ? name : undefined} />}
+              {question && (
+                <QuestionCard
+                  question={question}
+                  asker={helping ? name : undefined}
+                  why={typeof meta.why === "string" ? meta.why : undefined}
+                />
+              )}
               {secretRequest &&
                 (secretRequest.items ? (
                   <SecretItemsCard request={secretRequest} runId={m.agentRunId} />

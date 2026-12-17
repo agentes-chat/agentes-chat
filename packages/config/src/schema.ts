@@ -1436,7 +1436,7 @@ export const envVars = {
   VOICE_REPLY_URL: {
     schema: z.url().optional(),
     description:
-      "The calls' reply model (ADR 0298): the base address of an endpoint speaking `VOICE_REPLY_STYLE`'s API that agents' spoken answers in calls and the calls' recaps use, ahead of the workspace's own models, so a workspace with no API key of its own can still talk in a call. Only calls use it: never routing, agents' runs or anything else, and workspaces are never offered it. Each call goes through the Model Gateway and is recorded with the workspace and the agent at `VOICE_REPLY_PRICES`. On agentes.chat Cloud it must be a public https address, like workspaces' own endpoints. Needs `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES`. Unset (default): calls use the workspace's own models.",
+      "The calls' reply model (ADR 0298): the base address of an endpoint speaking `VOICE_REPLY_STYLE`'s API that agents' spoken answers in calls, the choice of who answers each turn (`VOICE_WHO_MODEL`) and the calls' recaps use, ahead of the workspace's own models, so a workspace with no API key of its own can still talk in a call. Only calls use it: never the chat's routing, agents' runs or anything else, and workspaces are never offered it. Each call goes through the Model Gateway and is recorded with the workspace and the agent at `VOICE_REPLY_PRICES`. On agentes.chat Cloud it must be a public https address, like workspaces' own endpoints. Needs `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES`. Unset (default): calls use the workspace's own models.",
     section: "Chat",
     example: "https://api.example.com/v1",
   },
@@ -1463,18 +1463,25 @@ export const envVars = {
     schema: z
       .string()
       .regex(
-        /^\s*\d+(\.\d+)?\s*,\s*\d+(\.\d+)?\s*$/,
-        "must be two prices in US dollars per million tokens, input then output, such as 0.1,0.4",
+        /^\s*\d+(\.\d+)?\s*,\s*\d+(\.\d+)?\s*(,\s*\d+(\.\d+)?\s*,\s*\d+(\.\d+)?\s*)?$/,
+        "must be two prices in US dollars per million tokens, input then output, such as 0.1,0.4, or four with a cache read and a cache write after them, such as 0.1,0.4,0.01,0.125",
       )
       .transform((value) => {
-        const [input = 0, output = 0] = value.split(",").map(Number);
-        return { input, output };
+        const [input = 0, output = 0, cacheRead, cacheWrite] = value.split(",").map(Number);
+        return { input, output, ...(cacheRead === undefined ? {} : { cacheRead, cacheWrite }) };
       })
       .optional(),
     description:
-      "What the calls' reply model costs, in US dollars per million tokens: input, then output, comma-separated. Its calls' usage is recorded at these prices. Only with `VOICE_REPLY_URL`.",
+      "What the calls' reply model costs, in US dollars per million tokens: input, then output, then optionally a cache read and a cache write, comma-separated. Its calls' usage is recorded at these prices. Without the cache prices, the `anthropic` style records a cache read at a tenth of the input price and a cache write at 1.25 times it (that API's 5-minute cache), and the `openai` style both at the input price. Only with `VOICE_REPLY_URL`.",
     section: "Chat",
     example: "0.1,0.4",
+  },
+  VOICE_WHO_MODEL: {
+    schema: z.enum(["reply", "router"]).optional(),
+    description:
+      "Which model decides who answers each person's turn in a call (ADR 0298): `reply`, the calls' reply model (`VOICE_REPLY_*`, else the workspace's small model), or `router`, the router's fast judge. Each decision goes through the Model Gateway, recorded as router usage with the workspace and the agent. No answer in time means no agent answers that turn. Default: `reply`. `router` needs a calibrated router judge.",
+    section: "Chat",
+    example: "reply",
   },
   SURFACE_NAME: {
     schema: z.string().trim().min(1).max(32).optional(),

@@ -111,6 +111,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useInboxWaiting } from "@/hooks/useInboxWaiting";
 import { matchesNow } from "@/hooks/useMatchMedia";
 import { lookOf } from "@/lib/look";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import {
   ApprovalLinesProvider,
@@ -202,6 +203,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   else if (n.kind === "join_request") [icon, label] = ["mail", t("settings.section.invites")];
   else if (n.kind === "invitation_accepted") [icon, label] = ["members", t("notifications.source.members")];
   else if (n.kind === "composio_limit") [icon, label] = ["wallet", t("notifications.source.usage")];
+  else if (n.kind === "platform_ai_refused") [icon, label] = ["wallet", t("settings.section.billing")];
   else if (n.kind === "skill_update") [icon, label] = ["book", t("skills.title")];
   // What agents applied themselves (ADR 0219): their history is Agent improvements.
   else if (n.kind === "proposal_applied") [icon, label] = ["bulb", t("proposals.title")];
@@ -1322,14 +1324,8 @@ export function NotificationsPage({
   const waitingTotal = useInboxWaiting(org.id, counts?.waiting);
   const nothing = filter === "all" && !linked && list.isSuccess && (counts?.all ?? 0) === 0 && items.length === 0;
 
-  // The tab says how many are unread.
-  useEffect(() => {
-    const previous = document.title;
-    document.title = unreadTotal ? t("notifications.docTitleUnread", { count: unreadTotal }) : title;
-    return () => {
-      document.title = previous;
-    };
-  }, [unreadTotal, t, title]);
+  // The tab says how many are unread: "(3) Caixa de entrada · Acme".
+  usePageTitle([unreadTotal ? t("notifications.docTitleUnread", { count: unreadTotal }) : title]);
 
   // The first item opens by itself beside the list: what waits on me first. Where the screen shows one of the two,
   // the list stays until the person picks.

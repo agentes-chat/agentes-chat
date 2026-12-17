@@ -2,12 +2,17 @@ import type {
   ActiveRun,
   Agent,
   AgentQuestion,
+  AgentStepEvent,
+  AgentToolEvent,
+  AgentToolOutputEvent,
+  AgentToolProgressEvent,
   ApiClient,
   BlockState,
   BudgetEvent,
   ChannelEvent,
   IssueColumn,
   MachineTask,
+  Member,
   MemoryUpdate,
   Message,
   RelayEvent,
@@ -59,6 +64,7 @@ import {
   cacheTask,
   cacheTeamCard,
   callRecapUpdateOf,
+  callRecordingUpdateOf,
   catchUpChannel,
   consultSeeds,
   createBrowserLiveConnection,
@@ -205,6 +211,20 @@ function dropMemoryCards(
   return kept.length === list.length ? memory : { ...memory, [channelId]: kept };
 }
 
+// These can arrive in bursts. The store still records every event in order, and the next non-streaming
+// change (an answer, failure, question or approval) flushes the latest state immediately.
+const streamed = new Set<
+  (ChannelEvent | AgentStepEvent | AgentToolEvent | AgentToolOutputEvent | AgentToolProgressEvent)["type"]
+>([
+  "agent.delta",
+  "agent.tool.output",
+  "agent.step",
+  "agent.tool",
+  "agent.tool.progress",
+  "user.typing",
+  "agent.typing",
+]);
+
 export function createStreamsStore(
   initial: StreamsState = emptyStreams,
   now: () => number = () => Date.now(),
@@ -294,7 +314,6 @@ export function createStreamsStore(
               [(event as unknown as RunContinuedEvent).runId]: (event as unknown as RunContinuedEvent).newRunId,
             }
           : state.continued;
-      const streaming = event.type === "agent.delta" || event.type === ("agent.tool.output" as string);
       let streams = applyChannelEvent(state.streams, event, now());
       // Tentar de novo: a new run took a message whose run failed (the server deleted that one), so its failed row goes
       // and only the new run's shows.
@@ -321,7 +340,7 @@ export function createStreamsStore(
           ),
           typing,
         },
-        streaming,
+        streamed.has(event.type),
       );
     },
     /**
@@ -581,7 +600,9 @@ export function RealtimeProvider({
         inDesktopApp()
       ) {
         const agentName = (id: string) => qc.getQueryData<Agent[]>(keys.agents(orgId))?.find((a) => a.id === id)?.name;
-        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName);
+        const personName = (id: string) =>
+          qc.getQueryData<Member[]>(keys.members(orgId))?.find((m) => m.userId === id)?.name;
+        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName, personName);
         if (notice)
           void thisMac
             .notify(
@@ -589,6 +610,7 @@ export function RealtimeProvider({
               notice.body,
               notice.path,
               notice.phoneId ? { orgId, phoneId: notice.phoneId } : undefined,
+              notice.ring,
             )
             .catch(() => {});
       }
@@ -923,6 +945,8 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       applyCallEvent(qc, orgId, event);
       const recap = callRecapUpdateOf(event);
       if (recap) cacheMessageMeta(qc, orgId, recap.channelId, recap.messageId, () => ({ callRecap: recap.recap }));
+      const rec = callRecordingUpdateOf(event);
+      if (rec) cacheMessageMeta(qc, orgId, rec.channelId, rec.messageId, () => ({ callRecording: rec.recording }));
       if (event.type === "poll.updated") qc.setQueryData(keys.poll(orgId, event.poll.id), event.poll);
       if (event.type === "block.state") {
         const { block } = event;
