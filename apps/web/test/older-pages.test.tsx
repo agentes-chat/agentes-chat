@@ -139,6 +139,36 @@ describe("older pages above a latest page read whole", () => {
     expect(shown()).toEqual([280, 429]);
   }, 15_000);
 
+  test("resting near the top, a wheel up that moves nothing still brings the rows above, then the page before", async () => {
+    const c = longChannel(400);
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: c.api });
+    await settle(10);
+    const list = layout();
+    // 20 px from the top and held there, as rows drawn above land under a list that stays put: no scroll comes.
+    list.scrollTop = 20;
+    for (let i = 0; i < 5 && !c.reads.includes("before"); i++) {
+      await act(async () => fireEvent.wheel(list, { deltaY: -120 }));
+      await settle(10);
+    }
+    expect(c.reads.filter((read) => read === "before")).toHaveLength(1);
+    expect(shown()).toEqual([250, 399]);
+  }, 15_000);
+
+  test("a wheel and a scroll up in the same frame ask for the page before once", async () => {
+    const c = longChannel(400);
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: c.api });
+    await settle(10);
+    const list = layout();
+    await act(async () => {
+      fireEvent.wheel(list, { deltaY: -120 });
+      list.scrollTop = 0;
+      fireEvent.scroll(list);
+    });
+    await settle(10);
+    expect(c.reads.filter((read) => read === "before")).toHaveLength(1);
+    expect(shown()).toEqual([250, 399]);
+  }, 15_000);
+
   test("read up there when the latest page is read whole past them: they stay, apart, and scrolling down joins them", async () => {
     const c = longChannel(400);
     const { services } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: c.api });

@@ -1588,9 +1588,11 @@ function ChannelView({
   // Rows above on their way (`revealAbove`'s transition), by the key they start at: a commit before theirs keeps the
   // anchor for them.
   const revealTo = useRef<string | null>(null);
+  // The epoch an older page is on its way for: a wheel and a scroll in one frame both read `olderState` as idle.
+  const olderAsked = useRef<number | null>(null);
   const loadOlder = (limit = OLDER_PAGE) => {
     // A thread view loads its whole conversation at once.
-    if (thread || olderState !== "idle" || !messages.data) return;
+    if (thread || olderState !== "idle" || !messages.data || olderAsked.current === olderEpoch.current) return;
     const oldest = above[0] ?? messages.data[0];
     // A latest page shorter than a page starts the conversation (`startLoaded`), or is a saved copy's newest messages:
     // nothing to read above it either way, and the server's full page, once in, reads on.
@@ -1599,8 +1601,12 @@ function ChannelView({
     const joined = older.length === 0 ? oldest.createdAt : joins;
     if (opensAtEnd && !drawAll) setDrawAll(true);
     setOlderState("loading");
+    olderAsked.current = epoch;
     api.chat
       .messages(org.id, channel.id, { before: oldest.createdAt, limit, onCards: cardsInto(qc, org.id) })
+      .finally(() => {
+        if (olderAsked.current === epoch) olderAsked.current = null;
+      })
       .then((page) => {
         if (epoch !== olderEpoch.current) return;
         keepPlace();
@@ -3414,9 +3420,11 @@ function ChannelView({
                               if (e.deltaY < 0) {
                                 markUpGesture();
                                 letGo();
-                                // A list too short to scroll sends no scroll: the wheel brings the rows above itself.
+                                // A list too short to scroll sends no scroll, nor one resting near its top as rows
+                                // drawn above land under it: the wheel brings those rows itself, then the page before.
                                 const el = e.currentTarget;
-                                if (firstRow > 0 && el.scrollTop <= el.clientHeight * PAGE_AHEAD_SCREENS) revealAbove();
+                                const readTop = el.scrollTop + listMover(el).held;
+                                if (readTop <= el.clientHeight * PAGE_AHEAD_SCREENS && !revealAbove()) loadOlder();
                               } else markGesture();
                             }}
                             onTouchMove={() => {
