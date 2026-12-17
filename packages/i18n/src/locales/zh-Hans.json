@@ -14432,7 +14432,11 @@
       "appMissing": "尚未创建",
       "appEvents": "应用缺少事件",
       "appLine": "这个服务器的应用",
-      "eventsLine": "事件"
+      "eventsLine": "事件",
+      "suggestions": "建议",
+      "apps": "应用",
+      "seeResults_other": "查看全部 {{count}} 个结果",
+      "results_other": "“{{q}}”的 {{count}} 个结果"
     },
     "howShort": {
       "oneClick": "一键",
@@ -19306,7 +19310,7 @@
         "messages": "消息和提醒",
         "ringing": "来电铃声",
         "calls": "通话开始和结束",
-        "people": "有人加入或离开通话",
+        "people": "有人加入、离开通话或举手",
         "mic": "静音和取消静音"
       }
     },
@@ -23382,6 +23386,7 @@
     "title": "智能体包",
     "install": "安装此包",
     "review": "查看内容",
+    "reviewHint": "取消勾选不需要的内容，并在安装前编辑智能体。",
     "decline": "忽略",
     "installed": "已安装 {{name}}",
     "declined": "已忽略此包，未安装任何内容。",
@@ -23398,7 +23403,19 @@
     "multiple": "每条消息请只发送一个 .agentes 包。",
     "conflict": "名称“{{name}}”已被占用。未安装任何内容。",
     "changed": "包已更改，请重新发送给 Lodi。",
-    "closed": "此包已确认或已忽略。"
+    "closed": "此包已确认或已忽略。",
+    "agents": "智能体",
+    "bring": "包含 {{name}}",
+    "showText": "查看 {{name}} 的文本",
+    "edit": "编辑",
+    "done": "完成",
+    "name": "名称",
+    "role": "角色",
+    "instructions": "指令",
+    "skillsOf": "技能：{{names}}",
+    "withBoard": "随看板一起添加",
+    "nobody": "无负责人",
+    "onlyWith": "仅随 {{name}} 一起添加"
   },
   "publicLink": {
     "title": "公开链接",
@@ -23897,7 +23914,7 @@
         "word": "BETA",
         "left_other": "还剩 {{count}} 件事。",
         "noAi": "{{name}} 还没有可以用来思考的 AI。连接一个，第一项成果就会开始。",
-        "feedback": "在侧边栏底部的{{where}}告诉我们还缺什么。",
+        "feedback": "在点击你的名字打开的菜单中，通过{{where}}告诉我们还缺什么。",
         "delivery": {
           "done": "{{name}} 的第一项成果已完成",
           "working": "{{name}} 还在工作",
@@ -23946,7 +23963,6 @@
     "failed": "聊天未能打开"
   },
   "feedback": {
-    "mark": "Beta",
     "open": "发送反馈",
     "ask": "缺了什么、哪里坏了，或者哪里让你不顺手？",
     "goesCloud": "你写的内容会通过邮件发给 agentes.chat 团队，团队可能会使用 AI 助手来查看。",

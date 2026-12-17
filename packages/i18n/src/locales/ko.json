@@ -14357,7 +14357,11 @@
       "appMissing": "아직 만들어지지 않음",
       "appEvents": "앱에 이벤트가 빠져 있어요",
       "appLine": "이 서버의 앱",
-      "eventsLine": "이벤트"
+      "eventsLine": "이벤트",
+      "suggestions": "제안",
+      "apps": "앱",
+      "seeResults_other": "결과 {{count}}개 모두 보기",
+      "results_other": "“{{q}}” 검색 결과 {{count}}개"
     },
     "howShort": {
       "oneClick": "클릭 한 번",
@@ -19229,7 +19233,7 @@
         "messages": "메시지와 알림",
         "ringing": "벨소리",
         "calls": "통화 시작과 종료",
-        "people": "누군가 통화에 들어오거나 나갈 때",
+        "people": "누군가 통화에 들어오거나 나가거나 손을 들 때",
         "mic": "음소거와 음소거 해제"
       }
     },
@@ -23190,6 +23194,7 @@
     "title": "에이전트 패키지",
     "install": "패키지 설치",
     "review": "내용 확인",
+    "reviewHint": "원하지 않는 항목은 체크를 해제하고, 설치하기 전에 에이전트를 편집하세요.",
     "decline": "거절",
     "installed": "{{name}} 설치 완료",
     "declined": "패키지를 거절했습니다. 설치된 항목이 없습니다.",
@@ -23206,7 +23211,19 @@
     "multiple": "메시지 하나에 .agentes 패키지 하나만 보내세요.",
     "conflict": "‘{{name}}’ 이름을 이미 사용 중입니다. 설치된 항목이 없습니다.",
     "changed": "패키지가 변경되었습니다. Lodi에게 다시 보내세요.",
-    "closed": "이미 확인하거나 거절한 패키지입니다."
+    "closed": "이미 확인하거나 거절한 패키지입니다.",
+    "agents": "에이전트",
+    "bring": "{{name}} 포함",
+    "showText": "{{name}} 텍스트 보기",
+    "edit": "편집",
+    "done": "완료",
+    "name": "이름",
+    "role": "역할",
+    "instructions": "지침",
+    "skillsOf": "스킬: {{names}}",
+    "withBoard": "보드와 함께 추가됨",
+    "nobody": "담당자 없음",
+    "onlyWith": "{{name}} 포함 시에만"
   },
   "publicLink": {
     "title": "공개 링크",
@@ -23705,7 +23722,7 @@
         "word": "BETA",
         "left_other": "{{count}}가지만 남았어요.",
         "noAi": "{{name}}에게는 아직 생각할 AI가 없어요. AI를 연결하면 첫 결과물을 시작해요.",
-        "feedback": "부족한 점은 사이드바 맨 아래 {{where}}에서 알려 주세요.",
+        "feedback": "부족한 점은 내 이름을 누르면 열리는 메뉴의 {{where}}에서 알려 주세요.",
         "delivery": {
           "done": "{{name}}의 첫 결과물이 준비됐어요",
           "working": "{{name}}은(는) 아직 작업 중이에요",
@@ -23754,7 +23771,6 @@
     "failed": "채팅을 열지 못했어요"
   },
   "feedback": {
-    "mark": "Beta",
     "open": "피드백 보내기",
     "ask": "무엇이 부족했거나, 고장 났거나, 불편했나요?",
     "goesCloud": "작성한 내용은 이메일로 agentes.chat 팀에 전달되며, 팀이 내용을 살펴볼 때 AI 어시스턴트를 사용할 수 있어요.",

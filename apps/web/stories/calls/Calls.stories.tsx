@@ -27,7 +27,6 @@ const meta = {
       files: [
         "calls/CallOverlays.tsx",
         "calls/CallPage.tsx",
-        "calls/CallDock.tsx",
         "calls/CallStage.tsx",
         "calls/CallWork.tsx",
         "calls/ConversationCall.tsx",
@@ -121,6 +120,11 @@ export const Stage: StoryObj = screen(ENG, {
   play: async () => press("Join"),
 });
 
+/** A person's uploaded photo, wider than tall like most: its tile still shows it whole in the middle. */
+const PHOTO = `data:image/svg+xml;base64,${btoa(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#9bb7c9"/><circle cx="200" cy="120" r="56" fill="#e8b58f"/><path d="M96 300c8-70 52-104 104-104s96 34 104 104z" fill="#3d5a73"/></svg>',
+)}`;
+
 /** The call's view the live-work story gives its file to, once the fake server has the file. */
 let workCall: CallView | null = null;
 
@@ -132,9 +136,12 @@ export const LiveWork: StoryObj = screen(ENG, {
   state: (s: FakeState) => {
     const eng = s.channels.find((c) => c.id === ENG_ID);
     if (eng) eng.voice = true;
+    const joao = s.members.find((m) => m.userId === "u-joao");
+    if (joao) joao.image = PHOTO;
     workCall = call(ENG_ID, [ADA_ID, ATLAS_ID], [{ kind: "person", id: "u-joao", state: "in", voice: null }]);
     s.voiceCalls = fakeVoiceCalls({
       room: {
+        micOff: ["u:u-joao"],
         speaking: [`a:${ADA_ID}`],
         activity: { [`a:${ADA_ID}`]: "working" },
         captions: [
@@ -952,12 +959,12 @@ const recorded =
     return s;
   };
 
-/** Recording: the red mark over the tiles' top left, with its clock, and the bar's Record pressed (Stop recording). */
+/** Recording: the red mark in the call's header with its clock, and the bar's Record pressed (Stop recording). */
 export const Recording: StoryObj = screen(ENG, {
   state: recorded(speaking),
   play: async () => {
     await press("Join");
-    await onPage(".call-stage .ac-rec-mark");
+    await onPage(".call-page__facts .ac-rec-mark");
   },
 });
 

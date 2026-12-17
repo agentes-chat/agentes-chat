@@ -15980,6 +15980,13 @@ export const ptBR = {
       appEvents: "Faltam eventos no app",
       appLine: "App deste servidor",
       eventsLine: "Eventos",
+      /** The store's search (addendum of 2026-12-17): its suggestions, their groups, the last row, the results. */
+      suggestions: "Sugestões",
+      apps: "Apps",
+      seeResults_one: "Ver {{count}} resultado",
+      seeResults_other: "Ver os {{count}} resultados",
+      results_one: "{{count}} resultado para “{{q}}”",
+      results_other: "{{count}} resultados para “{{q}}”",
     },
     howShort: {
       oneClick: "Um clique",
@@ -20779,7 +20786,7 @@ export const ptBR = {
         messages: "Mensagens e avisos",
         ringing: "Toque de chamada",
         calls: "Início e fim da chamada",
-        people: "Alguém entra ou sai da chamada",
+        people: "Alguém entra, sai ou levanta a mão na chamada",
         mic: "Microfone ligado e desligado",
       },
     },
@@ -25292,6 +25299,7 @@ export const ptBR = {
     title: "Pacote de agentes",
     install: "Instalar pacote",
     review: "Conferir conteúdo",
+    reviewHint: "Desmarque o que não quiser e edite os agentes antes de instalar.",
     decline: "Descartar",
     installed: "{{name}} instalado",
     declined: "Pacote descartado. Nada foi instalado.",
@@ -25309,6 +25317,18 @@ export const ptBR = {
     conflict: "O nome “{{name}}” já está em uso. Nada foi instalado.",
     changed: "O pacote mudou. Envie-o novamente ao Lodi.",
     closed: "Este pacote já foi confirmado ou descartado.",
+    agents: "Agentes",
+    bring: "Incluir {{name}}",
+    showText: "Ver o texto de {{name}}",
+    edit: "Editar",
+    done: "Pronto",
+    name: "Nome",
+    role: "Função",
+    instructions: "Instruções",
+    skillsOf: "Skills: {{names}}",
+    withBoard: "Vem com o quadro",
+    nobody: "Sem responsável",
+    onlyWith: "Só vem com {{name}}",
   },
   publicLink: {
     title: "Link público",
@@ -25809,7 +25829,7 @@ export const ptBR = {
         left_other: "Faltam {{count}} coisas.",
         noAi: "O {{name}} ainda não tem uma IA para pensar. Conecte uma para a primeira entrega começar.",
         noAi_female: "A {{name}} ainda não tem uma IA para pensar. Conecte uma para a primeira entrega começar.",
-        feedback: "Conte o que faltar em {{where}}, no fim da barra lateral.",
+        feedback: "Conte o que faltar em {{where}}, no menu que abre no seu nome.",
         /** The first agent's first delivery, the list's first row (`useFirstDelivery`). */
         delivery: {
           done: "A primeira entrega do {{name}} está pronta",
@@ -25865,9 +25885,8 @@ export const ptBR = {
     open: "Fale com a gente",
     failed: "O chat não abriu",
   },
-  /** The feedback form behind the Beta mark (ADR 0160): what the person writes goes by email. */
+  /** The feedback form, from the person's menu (ADR 0160): what the person writes goes by email. */
   feedback: {
-    mark: "Beta",
     open: "Enviar feedback",
     ask: "O que faltou, quebrou ou incomodou?",
     goesCloud:

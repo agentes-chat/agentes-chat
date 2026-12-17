@@ -566,6 +566,9 @@ const PLAIN_LINE = new Set([
   "call.speaker",
   "call.who_failed",
   "call.who_off",
+  // A name an agent was asked aloud to invite: only the voice service meets these, and the agent says the line.
+  "call.invitee_ambiguous",
+  "call.invitee_not_found",
   // Recording a call: the recorder and the voice service meet the token, upload and size codes on their own routes;
   // `recording.already` is adopted by the app as the live recording; a stopped one is gone from the bar.
   "recording.already",
@@ -684,6 +687,9 @@ const PLAIN_LINE = new Set([
   // package is in, and only on the rows the package asked for (`packagePluginRows`).
   "agent_package.not_installed",
   "agent_package.plugin",
+  // What the sender leaves out and edits in the review (ADR 0301, addendum of 2026-12-17): the review sends only what
+  // the package holds and keeps the last agent's box, so other choices are a client fault.
+  "agent_package.choices",
   // Every "Responde a" picker and drag offers only what `mayReportTo` allows, the server's own rules.
   "agent.reports_to",
   "agent_proposal.yours",

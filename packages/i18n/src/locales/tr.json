@@ -14890,7 +14890,13 @@
       "appMissing": "Henüz oluşturulmadı",
       "appEvents": "Uygulamada eksik olaylar var",
       "appLine": "Bu sunucunun uygulaması",
-      "eventsLine": "Olaylar"
+      "eventsLine": "Olaylar",
+      "suggestions": "Öneriler",
+      "apps": "Uygulamalar",
+      "seeResults_one": "{{count}} sonucu gör",
+      "seeResults_other": "{{count}} sonucun tümünü gör",
+      "results_one": "“{{q}}” için {{count}} sonuç",
+      "results_other": "“{{q}}” için {{count}} sonuç"
     },
     "howShort": {
       "oneClick": "Tek tık",
@@ -19834,7 +19840,7 @@
         "messages": "Mesajlar ve uyarılar",
         "ringing": "Zil sesi",
         "calls": "Aramanın başlaması ve bitmesi",
-        "people": "Biri aramaya katıldığında veya ayrıldığında",
+        "people": "Biri aramaya katıldığında, ayrıldığında veya el kaldırdığında",
         "mic": "Sesi kapatma ve açma"
       }
     },
@@ -23867,6 +23873,7 @@
     "title": "Ajan paketi",
     "install": "Paketi yükle",
     "review": "İçeriği incele",
+    "reviewHint": "İstemediklerinizin işaretini kaldırın ve yüklemeden önce ajanları düzenleyin.",
     "decline": "Reddet",
     "installed": "{{name}} yüklendi",
     "declined": "Paket reddedildi. Hiçbir şey yüklenmedi.",
@@ -23883,7 +23890,19 @@
     "multiple": "Her mesajda bir .agentes paketi gönderin.",
     "conflict": "“{{name}}” adı zaten kullanılıyor. Hiçbir şey yüklenmedi.",
     "changed": "Paket değişti. Lodi’ye tekrar gönderin.",
-    "closed": "Bu paket zaten onaylandı veya reddedildi."
+    "closed": "Bu paket zaten onaylandı veya reddedildi.",
+    "agents": "Ajanlar",
+    "bring": "Dahil et: {{name}}",
+    "showText": "Metni göster: {{name}}",
+    "edit": "Düzenle",
+    "done": "Bitti",
+    "name": "Ad",
+    "role": "Rol",
+    "instructions": "Talimatlar",
+    "skillsOf": "Beceriler: {{names}}",
+    "withBoard": "Panoyla birlikte gelir",
+    "nobody": "Atanan kimse yok",
+    "onlyWith": "Yalnızca {{name}} ile"
   },
   "publicLink": {
     "title": "Herkese açık bağlantı",
@@ -24385,7 +24404,7 @@
         "left_one": "Yalnızca bir şey kaldı.",
         "left_other": "{{count}} şey kaldı.",
         "noAi": "{{name}} ajanının henüz düşünmek için bir yapay zekası yok. İlk teslimatın başlaması için bir tane bağlayın.",
-        "feedback": "Eksik olanı kenar çubuğunun en altındaki {{where}} bölümünden bize söyleyin.",
+        "feedback": "Eksik olanı adınızdan açılan menüdeki {{where}} bölümünden bize söyleyin.",
         "delivery": {
           "done": "{{name}} ajanının ilk teslimatı hazır",
           "working": "{{name}} hâlâ çalışıyor",
@@ -24437,7 +24456,6 @@
     "failed": "Sohbet açılmadı"
   },
   "feedback": {
-    "mark": "Beta",
     "open": "Geri bildirim gönder",
     "ask": "Ne eksikti, ne bozuldu ya da ne rahatsız etti?",
     "goesCloud": "Yazdıklarınız e-postayla agentes.chat ekibine gider. Ekip, incelemek için bir yapay zeka asistanı kullanabilir.",

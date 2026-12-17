@@ -14420,7 +14420,11 @@
       "appMissing": "Belum dibuat",
       "appEvents": "Aplikasi kekurangan event",
       "appLine": "Aplikasi server ini",
-      "eventsLine": "Event"
+      "eventsLine": "Event",
+      "suggestions": "Saran",
+      "apps": "Aplikasi",
+      "seeResults_other": "Lihat {{count}} hasil",
+      "results_other": "{{count}} hasil untuk “{{q}}”"
     },
     "howShort": {
       "oneClick": "Satu klik",
@@ -19294,7 +19298,7 @@
         "messages": "Pesan dan pemberitahuan",
         "ringing": "Dering",
         "calls": "Awal dan akhir panggilan",
-        "people": "Seseorang masuk atau keluar dari panggilan",
+        "people": "Seseorang masuk, keluar, atau mengangkat tangan di panggilan",
         "mic": "Bisukan dan nyalakan mikrofon"
       }
     },
@@ -23301,6 +23305,7 @@
     "title": "Paket agen",
     "install": "Instal paket",
     "review": "Periksa isi",
+    "reviewHint": "Hapus centang yang tidak diperlukan dan edit agen sebelum menginstal.",
     "decline": "Abaikan",
     "installed": "{{name}} diinstal",
     "declined": "Paket diabaikan. Tidak ada yang diinstal.",
@@ -23317,7 +23322,19 @@
     "multiple": "Kirim satu paket .agentes per pesan.",
     "conflict": "Nama “{{name}}” sudah digunakan. Tidak ada yang diinstal.",
     "changed": "Paket berubah. Kirim lagi ke Lodi.",
-    "closed": "Paket ini sudah dikonfirmasi atau diabaikan."
+    "closed": "Paket ini sudah dikonfirmasi atau diabaikan.",
+    "agents": "Agen",
+    "bring": "Sertakan {{name}}",
+    "showText": "Lihat teks {{name}}",
+    "edit": "Edit",
+    "done": "Selesai",
+    "name": "Nama",
+    "role": "Peran",
+    "instructions": "Instruksi",
+    "skillsOf": "Skill: {{names}}",
+    "withBoard": "Ikut bersama papan",
+    "nobody": "Tanpa penanggung jawab",
+    "onlyWith": "Hanya bersama {{name}}"
   },
   "publicLink": {
     "title": "Tautan publik",
@@ -23816,7 +23833,7 @@
         "word": "BETA",
         "left_other": "Tinggal {{count}} hal lagi.",
         "noAi": "{{name}} belum punya AI untuk berpikir. Hubungkan satu agar hasil kerja pertama bisa dimulai.",
-        "feedback": "Ceritakan apa yang kurang lewat {{where}}, di bagian bawah bilah samping.",
+        "feedback": "Ceritakan apa yang kurang lewat {{where}}, di menu yang terbuka dari nama Anda.",
         "delivery": {
           "done": "Hasil kerja pertama {{name}} sudah siap",
           "working": "{{name}} masih bekerja",
@@ -23865,7 +23882,6 @@
     "failed": "Chat tidak terbuka"
   },
   "feedback": {
-    "mark": "Beta",
     "open": "Kirim masukan",
     "ask": "Apa yang kurang, rusak, atau mengganggu?",
     "goesCloud": "Yang kamu tulis dikirim lewat email ke tim agentes.chat, yang mungkin memakai asisten AI untuk memeriksanya.",

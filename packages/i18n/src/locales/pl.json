@@ -16083,7 +16083,17 @@
       "appMissing": "Jeszcze nie utworzona",
       "appEvents": "Aplikacji brakuje zdarzeń",
       "appLine": "Aplikacja tego serwera",
-      "eventsLine": "Zdarzenia"
+      "eventsLine": "Zdarzenia",
+      "suggestions": "Podpowiedzi",
+      "apps": "Aplikacje",
+      "seeResults_one": "Zobacz {{count}} wynik",
+      "seeResults_few": "Zobacz {{count}} wyniki",
+      "seeResults_many": "Zobacz {{count}} wyników",
+      "seeResults_other": "Zobacz {{count}} wyniku",
+      "results_one": "{{count}} wynik dla „{{q}}”",
+      "results_few": "{{count}} wyniki dla „{{q}}”",
+      "results_many": "{{count}} wyników dla „{{q}}”",
+      "results_other": "{{count}} wyniku dla „{{q}}”"
     },
     "howShort": {
       "oneClick": "Jedno kliknięcie",
@@ -21168,7 +21178,7 @@
         "messages": "Wiadomości i powiadomienia",
         "ringing": "Dzwonek",
         "calls": "Początek i koniec rozmowy",
-        "people": "Ktoś dołącza do rozmowy lub z niej wychodzi",
+        "people": "Ktoś dołącza do rozmowy, wychodzi z niej lub podnosi rękę",
         "mic": "Wyciszanie i włączanie mikrofonu"
       }
     },
@@ -25441,6 +25451,7 @@
     "title": "Pakiet agentów",
     "install": "Zainstaluj pakiet",
     "review": "Sprawdź zawartość",
+    "reviewHint": "Odznacz to, czego nie chcesz, i edytuj agentów przed instalacją.",
     "decline": "Odrzuć",
     "installed": "Zainstalowano {{name}}",
     "declined": "Odrzucono pakiet. Nic nie zainstalowano.",
@@ -25457,7 +25468,19 @@
     "multiple": "Wyślij jeden pakiet .agentes w każdej wiadomości.",
     "conflict": "Nazwa „{{name}}” jest już zajęta. Nic nie zainstalowano.",
     "changed": "Pakiet się zmienił. Wyślij go ponownie do Lodi.",
-    "closed": "Ten pakiet został już zatwierdzony lub odrzucony."
+    "closed": "Ten pakiet został już zatwierdzony lub odrzucony.",
+    "agents": "Agenci",
+    "bring": "Uwzględnij: {{name}}",
+    "showText": "Pokaż tekst: {{name}}",
+    "edit": "Edytuj",
+    "done": "Gotowe",
+    "name": "Nazwa",
+    "role": "Rola",
+    "instructions": "Instrukcje",
+    "skillsOf": "Umiejętności: {{names}}",
+    "withBoard": "Razem z tablicą",
+    "nobody": "Nieprzypisane",
+    "onlyWith": "Tylko z agentem {{name}}"
   },
   "publicLink": {
     "title": "Link publiczny",
@@ -25965,7 +25988,7 @@
         "left_many": "Zostało {{count}} rzeczy.",
         "left_other": "Zostało {{count}} rzeczy.",
         "noAi": "Agent {{name}} nie ma jeszcze AI do myślenia. Podłącz ją, a ruszy pierwsza realizacja.",
-        "feedback": "Powiedz nam, czego brakuje, przez {{where}} na dole paska bocznego.",
+        "feedback": "Powiedz nam, czego brakuje, przez {{where}} w menu otwieranym z Twojej nazwy.",
         "delivery": {
           "done": "Pierwsza realizacja agenta {{name}} jest gotowa",
           "done_female": "Pierwsza realizacja agentki {{name}} jest gotowa",
@@ -26024,7 +26047,6 @@
     "failed": "Czat się nie otworzył"
   },
   "feedback": {
-    "mark": "Beta",
     "open": "Wyślij opinię",
     "ask": "Czego zabrakło, co się zepsuło albo przeszkadzało?",
     "goesCloud": "To, co napiszesz, trafi e-mailem do zespołu agentes.chat, który może skorzystać z asystenta AI, żeby się temu przyjrzeć.",

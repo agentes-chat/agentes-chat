@@ -36551,6 +36551,24 @@
   "connectors.store.eventsLine": {
     "value": "Events"
   },
+  "connectors.store.suggestions": {
+    "value": "Suggestions"
+  },
+  "connectors.store.apps": {
+    "value": "Apps"
+  },
+  "connectors.store.seeResults": {
+    "value": {
+      "one": "See {{count}} result",
+      "other": "See all {{count}} results"
+    }
+  },
+  "connectors.store.results": {
+    "value": {
+      "one": "{{count}} result for “{{q}}”",
+      "other": "{{count}} results for “{{q}}”"
+    }
+  },
   "connectors.howShort.oneClick": {
     "value": "One click"
   },
@@ -48734,7 +48752,7 @@
     "value": "Call start and end"
   },
   "settings.sounds.group.people": {
-    "value": "Someone joins or leaves a call"
+    "value": "Someone joins, leaves or raises their hand in a call"
   },
   "settings.sounds.group.mic": {
     "value": "Mute and unmute"
@@ -58373,6 +58391,9 @@
   "agentPackage.review": {
     "value": "Review contents"
   },
+  "agentPackage.reviewHint": {
+    "value": "Uncheck what you don't want and edit the agents before installing."
+  },
   "agentPackage.decline": {
     "value": "Dismiss"
   },
@@ -58423,6 +58444,42 @@
   },
   "agentPackage.closed": {
     "value": "This package was already confirmed or dismissed."
+  },
+  "agentPackage.agents": {
+    "value": "Agents"
+  },
+  "agentPackage.bring": {
+    "value": "Include {{name}}"
+  },
+  "agentPackage.showText": {
+    "value": "Show the text of {{name}}"
+  },
+  "agentPackage.edit": {
+    "value": "Edit"
+  },
+  "agentPackage.done": {
+    "value": "Done"
+  },
+  "agentPackage.name": {
+    "value": "Name"
+  },
+  "agentPackage.role": {
+    "value": "Role"
+  },
+  "agentPackage.instructions": {
+    "value": "Instructions"
+  },
+  "agentPackage.skillsOf": {
+    "value": "Skills: {{names}}"
+  },
+  "agentPackage.withBoard": {
+    "value": "Comes with the board"
+  },
+  "agentPackage.nobody": {
+    "value": "No one assigned"
+  },
+  "agentPackage.onlyWith": {
+    "value": "Only with {{name}}"
   },
   "publicLink.title": {
     "value": "Public link"
@@ -59442,7 +59499,7 @@
     "value": "{{name}} has no AI to think with yet. Connect one so its first delivery can start."
   },
   "arrival.welcome.ready.feedback": {
-    "value": "Tell us what's missing in {{where}}, at the bottom of the sidebar."
+    "value": "Tell us what's missing in {{where}}, in the menu that opens from your name."
   },
   "arrival.welcome.ready.delivery.done": {
     "value": "{{name}}'s first delivery is ready"
@@ -59555,9 +59612,6 @@
   },
   "supportChat.failed": {
     "value": "The chat didn't open"
-  },
-  "feedback.mark": {
-    "value": "Beta"
   },
   "feedback.open": {
     "value": "Send feedback"

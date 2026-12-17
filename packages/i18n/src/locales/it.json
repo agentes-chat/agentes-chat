@@ -15534,7 +15534,15 @@
       "appMissing": "Non ancora creata",
       "appEvents": "All'app mancano degli eventi",
       "appLine": "App di questo server",
-      "eventsLine": "Eventi"
+      "eventsLine": "Eventi",
+      "suggestions": "Suggerimenti",
+      "apps": "App",
+      "seeResults_one": "Vedi {{count}} risultato",
+      "seeResults_many": "Vedi tutti i {{count}} risultati",
+      "seeResults_other": "Vedi tutti i {{count}} risultati",
+      "results_one": "{{count}} risultato per “{{q}}”",
+      "results_many": "{{count}} risultati per “{{q}}”",
+      "results_other": "{{count}} risultati per “{{q}}”"
     },
     "howShort": {
       "oneClick": "Un clic",
@@ -20546,7 +20554,7 @@
         "messages": "Messaggi e avvisi",
         "ringing": "Squillo",
         "calls": "Inizio e fine della chiamata",
-        "people": "Qualcuno entra o esce da una chiamata",
+        "people": "Qualcuno entra, esce o alza la mano in una chiamata",
         "mic": "Microfono disattivato e riattivato"
       }
     },
@@ -24775,6 +24783,7 @@
     "title": "Pacchetto di agenti",
     "install": "Installa pacchetto",
     "review": "Controlla contenuto",
+    "reviewHint": "Togli la spunta a ciò che non vuoi e modifica gli agenti prima di installare.",
     "decline": "Scarta",
     "installed": "{{name}} installato",
     "declined": "Pacchetto scartato. Non è stato installato nulla.",
@@ -24791,7 +24800,19 @@
     "multiple": "Invia un solo pacchetto .agentes per messaggio.",
     "conflict": "Il nome «{{name}}» è già in uso. Non è stato installato nulla.",
     "changed": "Il pacchetto è cambiato. Invialo di nuovo a Lodi.",
-    "closed": "Questo pacchetto è già stato confermato o scartato."
+    "closed": "Questo pacchetto è già stato confermato o scartato.",
+    "agents": "Agenti",
+    "bring": "Includi {{name}}",
+    "showText": "Mostra il testo di {{name}}",
+    "edit": "Modifica",
+    "done": "Fatto",
+    "name": "Nome",
+    "role": "Ruolo",
+    "instructions": "Istruzioni",
+    "skillsOf": "Skill: {{names}}",
+    "withBoard": "Arriva con la bacheca",
+    "nobody": "Senza responsabile",
+    "onlyWith": "Solo con {{name}}"
   },
   "publicLink": {
     "title": "Link pubblico",
@@ -25295,7 +25316,7 @@
         "left_one": "Manca solo una cosa.",
         "left_other": "Mancano {{count}} cose.",
         "noAi": "{{name}} non ha ancora un'IA per pensare. Collegane una perché la prima consegna cominci.",
-        "feedback": "Dicci cosa manca in {{where}}, in fondo alla barra laterale.",
+        "feedback": "Dicci cosa manca in {{where}}, nel menu che si apre dal tuo nome.",
         "delivery": {
           "done": "La prima consegna di {{name}} è pronta",
           "working": "{{name}} sta ancora lavorando",
@@ -25347,7 +25368,6 @@
     "failed": "La chat non si è aperta"
   },
   "feedback": {
-    "mark": "Beta",
     "open": "Invia feedback",
     "ask": "Cosa è mancato, si è rotto o ha dato fastidio?",
     "goesCloud": "Quello che scrivi arriva via email al team di agentes.chat, che può usare un assistente IA per esaminarlo.",
