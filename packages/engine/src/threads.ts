@@ -133,7 +133,10 @@ export interface ThreadInfo {
    * is: what works for this thread from two agents' DM counts here (ADR 0084 addendum of 2026-11-13).
    */
   working: boolean;
-  /** An agent asked something here and the actor took part, or an approval here waits for the actor's decision. */
+  /**
+   * An agent asked something here and the actor took part, an approval here waits for the actor's decision, or an agent
+   * asked the actor for help on its screen with a card here.
+   */
   needsYou: boolean;
   /**
    * What the work here waits on when nothing of it runs (and nothing waits on the actor): someone's approval, someone's
@@ -1260,6 +1263,13 @@ async function queryThreads(
               and aq.channel_id = root.channel_id and aq.thread_id = root.id and aq.status = 'open'
               and aq.expires_at > now()
               and (aq.requested_for_user_id = ${userId} or (aq.requested_for_user_id is null and ${participated}))
+            union all
+            -- Help on an agent's screen whose card is a reply here, while nobody took control (as open-requests.ts reads it).
+            select bh.created_at from ${schema.browserHandoffs} bh
+            join ${messages} hm on hm.org_id = bh.org_id and hm.id = bh.id and hm.thread_id = root.id
+            where bh.org_id = ${orgId}::uuid and bh.kind = 'ask' and bh.expires_at > now()
+              and (bh.status = 'pending' or (bh.status = 'active' and bh.controller_user_id is null))
+              and (bh.requested_for_user_id = ${userId} or (bh.requested_for_user_id is null and ${participated}))
             union all
             -- Whom it was asked of, as its inbox item (askedOfSql): the people it names, the agent's owner, a cover;
             -- the admins only for an agent nobody answers for.

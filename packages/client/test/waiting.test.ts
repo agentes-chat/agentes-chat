@@ -26,6 +26,20 @@ test("only this conversation's items whose card isn't loaded count; a thread's v
   expect(waitingAway(undefined, "c1", null, loaded)).toEqual([]);
 });
 
+test("in my DM with an agent, what that agent asks me in another conversation counts too", () => {
+  const items = [
+    item("task", { channelId: "task-c", threadId: "task-root", messageId: "m-task" }),
+    { ...item("browser", { channelId: "c9", messageId: "m-browser" }), kind: "browser_handoff" as const },
+    { ...item("other-agent", { channelId: "task-c", messageId: "m-x" }), asker: { type: "agent" as const, id: "a2" } },
+    item("here-loaded", { channelId: "dm", messageId: "m-loaded" }),
+  ];
+  const loaded = new Set(["m-loaded"]);
+  expect(waitingAway(items, "dm", null, loaded, "a1").map((i) => i.id)).toEqual(["task", "browser"]);
+  // Not in a DM with it, nor in one of the DM's threads.
+  expect(waitingAway(items, "dm", null, loaded)).toEqual([]);
+  expect(waitingAway(items, "dm", "t1", loaded, "a1")).toEqual([]);
+});
+
 test("an item opens as its inbox row: same id, kind, asker and source", () => {
   const n = waitingNotification(item("q", { channelId: "c1", messageId: "m1", questionId: "q1" }));
   expect(n).toMatchObject({

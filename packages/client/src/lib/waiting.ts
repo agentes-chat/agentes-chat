@@ -3,19 +3,22 @@ import type { AppNotification, NotificationKind, WaitingItem } from "../api/type
 /**
  * What waits on me in this conversation with its card not on the loaded timeline (older than what is loaded, or in
  * one of its threads): the cards that are loaded speak for themselves. In a thread's view, only that thread's.
+ * `dmAgentId`, in my DM with an agent: also what that agent asks me anywhere else (a task's conversation, a channel),
+ * where its work went from here: the person reads this DM, not that conversation.
  */
 export function waitingAway(
   items: readonly WaitingItem[] | undefined,
   channelId: string,
   threadId: string | null,
   loaded: ReadonlySet<string>,
+  dmAgentId?: string | null,
 ): WaitingItem[] {
-  return (items ?? []).filter(
-    (i) =>
-      i.source.channelId === channelId &&
-      typeof i.source.messageId === "string" &&
-      !loaded.has(i.source.messageId) &&
-      (threadId === null || i.source.threadId === threadId),
+  return (items ?? []).filter((i) =>
+    i.source.channelId === channelId
+      ? typeof i.source.messageId === "string" &&
+        !loaded.has(i.source.messageId) &&
+        (threadId === null || i.source.threadId === threadId)
+      : Boolean(dmAgentId) && threadId === null && i.asker?.type === "agent" && i.asker.id === dmAgentId,
   );
 }
 
