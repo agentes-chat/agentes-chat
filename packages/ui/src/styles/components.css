@@ -9983,7 +9983,7 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
 }
 @media (prefers-reduced-motion: no-preference) {
   .ac-composer__mic[data-starting] {
-    animation: ac-pixstop-breathe 1600ms ease-in-out infinite;
+    animation: ac-pixstop-breathe 1.6s ease-in-out infinite;
   }
 }
 
