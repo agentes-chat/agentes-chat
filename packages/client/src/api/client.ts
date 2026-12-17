@@ -2462,6 +2462,7 @@ export interface ApiClient {
       picks: number[],
       clientId: string,
       others?: (string | null)[],
+      selections?: number[][],
     ): Promise<{ choices: Choices; messageId: string }>;
     versions(orgId: string, id: string): Promise<ArtifactVersion[]>;
     /** Short-lived signed URL for the stored file. */

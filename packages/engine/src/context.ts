@@ -284,7 +284,7 @@ export const PLAIN_WORDS_LINE =
  * que eu…?". Read when `ask_choices` is listed.
  */
 export const ASK_CHOICES_LINE =
-  "- When you end by asking the person to pick between a few clear options (which way to go, now or later, A or B), don't write them as a numbered list: put them on a card with ask_choices, one short line around it, and end your turn. Their pick comes back as their message. Never for an open question, a secret or an approval.";
+  "- When you end by asking the person to pick between options, put them on a card with ask_choices instead of listing options. Use multiple:true for checkboxes, optional:true to allow skipping, options:[] for open text. End your turn. Never ask for secrets or approvals this way.";
 
 /**
  * The conversation goes back further than its history shows (its window was cut): a fresh session or a long DM

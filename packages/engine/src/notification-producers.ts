@@ -245,7 +245,11 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
   const owners = !behind && !card?.forUserId && stoppedAt ? await agentOwners(deps, stoppedAt) : [];
   // The autonomy brakes' proposal card, digest and loop stop (ADR 0131) are for the person they name. One that names
   // nobody because a role answers for its agent is for whoever holds that role now.
-  const named = behind ?? card?.forUserId ?? proposalCardOf(meta)?.forUserId ?? autonomyNoteFor(meta);
+  const requester =
+    message.authorType === "agent" && meta.external && typeof meta.questionRequester === "string"
+      ? meta.questionRequester
+      : null;
+  const named = behind ?? requester ?? card?.forUserId ?? proposalCardOf(meta)?.forUserId ?? autonomyNoteFor(meta);
   const braked =
     !named && owners.length === 0 && message.authorAgentId && (proposalCardOf(meta) || meta.autonomyNote)
       ? await agentOwners(deps, message.authorAgentId)

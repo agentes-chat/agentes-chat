@@ -2073,9 +2073,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       vote: (orgId, id, options) =>
         request<Poll>(`${org(orgId)}/polls/${enc(id)}/vote`, { method: "PUT", json: { options } }),
       choices: (orgId, id) => request<Choices>(`${org(orgId)}/choices/${enc(id)}`),
-      answerChoices: (orgId, id, picks, clientId, others) =>
+      answerChoices: (orgId, id, picks, clientId, others, selections) =>
         request<{ choices: Choices; messageId: string }>(`${org(orgId)}/choices/${enc(id)}/answer`, {
-          json: { picks, clientId, ...(others ? { others } : {}) },
+          json: { picks, clientId, selections, ...(others ? { others } : {}) },
         }),
       versions: async (orgId, id) =>
         (await request<{ versions: ArtifactVersion[] }>(`${org(orgId)}/artifacts/${enc(id)}/versions`)).versions,

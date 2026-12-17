@@ -378,9 +378,26 @@ describe("/mcp as the agent", () => {
     expect((await invoke("get_message", { ...ref, message_id: other.id })).isError).toBe(true);
     const download = { ...ref, message_id: root.id, attachment_id: file.id, version: 1 };
     expect((await invoke("download_attachment", download)).data.next_offset).toBeNull();
-    const report = { message_id: ask.id, text: "Report", idempotency_key: "final" };
-    expect((await invoke("reply_to_message", report)).data.message.thread_root_id).toBe(root.id);
+    const report = {
+      message_id: ask.id,
+      text: "Report",
+      idempotency_key: "final",
+      questionnaire: { title: "Feedback", questions: [{ question: "Any comments?", options: [] }] },
+    };
+    const got = await invoke("reply_to_message", report);
+    expect(got.isError, got.text).toBe(false);
+    expect(got.data.message.thread_root_id).toBe(root.id);
     expect((await invoke("reply_to_message", report)).data.duplicate).toBe(true);
+    const cards = await t.db.select().from(schema.artifacts).where(eq(schema.artifacts.kind, "choices"));
+    expect(cards).toMatchObject([{ threadId: root.id, createdById: agentId }]);
+    const reply = await b(`/api/app/organizations/${orgId}/choices/${cards[0]?.id}/answer`, {
+      json: { picks: [0], selections: [[]], others: ["Continue tomorrow"] },
+    });
+    expect(reply.status).toBe(200);
+    const { messageId } = (await reply.json()) as { messageId: string };
+    await t.drain();
+    const [answered] = await t.db.select().from(w).where(eq(w.messageId, messageId));
+    expect(answered?.agentId).toBe(agentId);
     await t.db.update(schema.artifacts).set({ agentBase: "none" }).where(eq(schema.artifacts.id, file.id));
     expect((await invoke("download_attachment", download)).isError).toBe(true);
     expect((await invoke("reply_to_message", { ...report, idempotency_key: "late" })).isError).toBe(true);
