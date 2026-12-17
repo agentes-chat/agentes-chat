@@ -110,8 +110,11 @@ export interface AgentDraft {
    * (`offerableChannels`).
    */
   channelIds: string[];
-  /** Its access to the workspace's connections (connected apps). */
-  access: { connectionId: string; level: "read" | "write" }[];
+  /**
+   * Its access to the workspace's connections (connected apps). `auto`: a line its proposer didn't name, listed because
+   * every new agent starts with it (`createAgent`).
+   */
+  access: { connectionId: string; level: "read" | "write"; auto?: true }[];
   /** Mailboxes of the person who asked (ADR 0038): only a mailbox's owner gives an agent access to it. */
   mail?: ProposedMailbox[];
   /** A routine of its own, created with it (none on cards from before routines came with proposals). */
@@ -561,9 +564,11 @@ export async function checkAgentDraft(
     else if (box) mail.set(box.id, { accountId: box.id, address: box.address, level, ownerUserId: box.ownerUserId });
     else throw new ValidationError(`No connected app or mailbox "${asked}". ${offerText(offer)}`);
   }
-  // Every app it doesn't name comes at "Ler e escrever", as every agent has it (`createAgent`): listed on the card, so
-  // the person sees all it gets before creating it.
-  for (const app of offer.apps) if (!access.has(app.id)) access.set(app.id, "write");
+  // Every app it doesn't name comes at "Ler e escrever" when an admin creates it (`createAgent`): listed on the card, so
+  // the person sees all it gets before creating it. A member's agent gets none of them, so their card doesn't list them.
+  const auto = new Set<string>();
+  if (!at.personId || can(await getMembership(db, at.personId, orgId), "manage_agents"))
+    for (const app of offer.apps) if (!access.has(app.id)) auto.add(app.id);
   const later: string[] = [];
   for (const raw of list(input.connect_later)) {
     const asked = str(raw).toLowerCase();
@@ -590,7 +595,10 @@ export async function checkAgentDraft(
     instructions,
     appearance,
     channelIds,
-    access: [...access].map(([connectionId, level]) => ({ connectionId, level })),
+    access: [
+      ...[...access].map(([connectionId, level]) => ({ connectionId, level })),
+      ...[...auto].map((connectionId) => ({ connectionId, level: "write" as const, auto: true as const })),
+    ],
     mail: [...mail.values()],
     routine: routine && { ...routine, reportsIn: offer.here?.id ?? null },
     ...(hello ? { hello } : {}),
@@ -967,7 +975,7 @@ export async function createProposedAgent(
         setup: { role: null, hello: draft.hello ?? null, apps: laterApps(draft) },
       },
       NEW_AGENT_DEFAULTS,
-      { via: found.proposedBy, pubsub: deps.pubsub },
+      { via: found.proposedBy, pubsub: deps.pubsub, noApps: !!delegated },
     );
     if (draft.appearance) agent = await setAgentAppearance(deps.db, userId, orgId, agent.id, draft.appearance, deps);
   } catch (error) {
@@ -976,6 +984,7 @@ export async function createProposedAgent(
   }
   const given = await giveLines(deps, userId, found.message, agent, draft, {
     apiOnly: !!delegated,
+    noApps: !!delegated,
     made: [...(audience ? [settingKey({ field: "audience" })] : []), ...(approvals ? ["approvals"] : [])],
   });
   const card: AgentProposalCard = {
@@ -1198,7 +1207,7 @@ async function giveLines(
   message: Message,
   agent: Agent,
   draft: AgentDraft,
-  { apiOnly = false, made = [] as string[] } = {},
+  { apiOnly = false, noApps = false, made = [] as string[] } = {},
 ) {
   const { db } = deps;
   const orgId = message.orgId;
@@ -1229,7 +1238,10 @@ async function giveLines(
         )
       : null;
   const channelIds = joined?.ok ? draft.channelIds : [];
-  const apps = await attempt(() => giveApps(db, userId, orgId, agent.id, draft.access));
+  // The right hand gives no apps (ADR 0139 §2): they wait on the card for the person.
+  const apps = noApps
+    ? { ok: true as const, value: { given: [] as string[], opened: [] as string[] } }
+    : await attempt(() => giveApps(db, userId, orgId, agent.id, draft.access));
   const connectionIds = apps.ok ? apps.value.given : [];
   const mailAccountIds: string[] = [];
   // Only a mailbox's owner gives an agent access to it.

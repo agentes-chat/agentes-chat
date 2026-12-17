@@ -325,7 +325,7 @@ describe("propose_agent", () => {
     // The account it doesn't name comes too, at write, as every agent has it: listed so the card shows it.
     expect(await accessFor("stripe (loja b)")).toEqual([
       { connectionId: loja.id, level: "read" },
-      { connectionId: acme.id, level: "write" },
+      { connectionId: acme.id, level: "write", auto: true },
     ]);
     expect(await accessFor("jira")).toContain(
       'No connected app or mailbox "jira". Channels you can name here: #general. Connected apps: "Stripe (Acme)", "Stripe (Loja B)".',
@@ -815,11 +815,16 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
     const out = await propose(f, ctx, { ...CAIO, access: [{ connector: "github", level: "read" }] });
     const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
     // The card lists every app it gets before anyone creates it.
-    expect((await cardOf(f, id)).params.draft.access).toEqual([
-      { connectionId: github.id, level: "read" },
-      { connectionId: linear.id, level: "write" },
-      { connectionId: server.id, level: "write" },
-    ]);
+    // (Apps connected in the same instant come in any order.)
+    const listed = (await cardOf(f, id)).params.draft.access;
+    expect(listed).toHaveLength(3);
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        { connectionId: github.id, level: "read" },
+        { connectionId: linear.id, level: "write", auto: true },
+        { connectionId: server.id, level: "write", auto: true },
+      ]),
+    );
     const made = await createProposedAgent(
       { db: f.db, pubsub: f.pubsub, gateway: f.gateway },
       f.owner.id,
@@ -839,7 +844,20 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
         .from(schema.messages)
         .where(sql`${schema.messages.meta}->'notice'->>'kind' = 'proposal_result'`)
     ).map((m) => m.meta.notice as { text: string });
-    expect(notice?.text).toContain("reads GitHub, reads and writes Linear");
+    for (const got of ["reads GitHub", "reads and writes Linear", "reads and writes Acme Tools"])
+      expect(notice?.text).toContain(got);
+
+    // A member's agent starts with none of the team's apps: their card lists only what was named.
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const hers = await propose(f, await runFor(f, bia.id, "cria um agente que lê o GitHub"), {
+      ...CAIO,
+      handle: "caio-dela",
+      access: [{ connector: "github", level: "read" }],
+      also_new: true,
+    });
+    expect(hers.isError ? hers.content : null).toBeNull();
+    const herId = (hers.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    expect((await cardOf(f, herId)).params.draft.access).toEqual([{ connectionId: github.id, level: "read" }]);
   });
 
   test("an admin who doesn't own the mailbox, a member who can't give apps: what waits, and for whom", async () => {

@@ -1288,7 +1288,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                       }
                       onValueChange={(l) => {
                         if (l === "none") {
-                          setLevels(presetLevels("custom", connectedList));
+                          setLevels(Object.fromEntries(connectedList.map((i) => [i.id, "none" as Level])));
                           setMailLevels({});
                         } else if (l === "read") {
                           setLevels(Object.fromEntries(connectedList.map((i) => [i.id, "read" as Level])));

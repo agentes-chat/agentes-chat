@@ -336,17 +336,21 @@ export async function checkTeam(
       agents: named,
     };
   });
-  const apps = await deps.db
-    .select({ label: connectorConnections.label })
-    .from(connectorConnections)
-    .where(
-      and(
-        eq(connectorConnections.orgId, at.orgId),
-        isNull(connectorConnections.revokedAt),
-        isNull(connectorConnections.ownerUserId),
-      ),
-    )
-    .orderBy(connectorConnections.createdAt);
+  // A member's agents start with none of them (`createAgent`): their card doesn't list them.
+  const admin = !at.personId || can(await getMembership(deps.db, at.personId, at.orgId), "manage_agents");
+  const apps = !admin
+    ? []
+    : await deps.db
+        .select({ label: connectorConnections.label })
+        .from(connectorConnections)
+        .where(
+          and(
+            eq(connectorConnections.orgId, at.orgId),
+            isNull(connectorConnections.revokedAt),
+            isNull(connectorConnections.ownerUserId),
+          ),
+        )
+        .orderBy(connectorConnections.createdAt);
   return {
     lead: str(input.lead).slice(0, 300),
     agents: team,

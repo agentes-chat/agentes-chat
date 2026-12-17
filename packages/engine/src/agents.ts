@@ -346,7 +346,15 @@ export async function createAgent(
    * `via`: the agent whose card it was created from (the audit's "via"). `asksAlways`: it asks a person before every
    * tool call, whoever creates it: asking more is never wider, so this needs no `manage_agents` (an import's own level).
    */
-  options: { remember?: boolean; via?: string; pubsub?: PubSub; asksAlways?: boolean; fromPackage?: boolean } = {},
+  options: {
+    remember?: boolean;
+    via?: string;
+    pubsub?: PubSub;
+    asksAlways?: boolean;
+    fromPackage?: boolean;
+    /** None of the team's apps: the right hand creating it for a person (ADR 0139 §2: never an agent with apps). */
+    noApps?: boolean;
+  } = {},
 ): Promise<Agent> {
   const membership = await requirePermission(db, actorId, orgId, "create_agents");
   const { autonomy, audienceMode, audience, editors, appearance, setup, approvalsLevel, ...fields } = input;
@@ -405,7 +413,7 @@ export async function createAgent(
   // give access (ADR 0085 §5): a member's agent starts with their own connections alone. A personal workspace's also
   // gets its calendar (ADR 0159 §3a). Sensitive tools still ask a person on every call; mail, databases and the
   // computer keep their own switches.
-  const givesApps = !options.fromPackage && can(membership, "manage_agents");
+  const givesApps = !options.fromPackage && !options.noApps && can(membership, "manage_agents");
   const broad = givesApps && personal;
   let agent: Agent;
   try {

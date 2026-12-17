@@ -776,9 +776,11 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           ),
         );
       // Every connected app comes on with it (`createAgent`): a catalog app the card doesn't give goes to none, as the
-      // web's card does.
+      // web's card does, and so does any app the card holds at none (a custom server a proposal listed, turned off).
       const grants = Object.fromEntries([
-        ...(managesAgents ? items.filter((i) => i.def && !i.custom).map((i) => [`connector:${i.id}`, "none"]) : []),
+        ...(managesAgents
+          ? items.filter((i) => (i.def && !i.custom) || i.id in apps).map((i) => [`connector:${i.id}`, "none"])
+          : []),
         ...granted.map((i) => [`connector:${i.id}`, apps[i.id] as Level]),
       ]) as Record<string, Level>;
       if (Object.keys(grants).length > 0) await savePart(failures, () => saveLevels(api, orgId, agent.id, grants));
