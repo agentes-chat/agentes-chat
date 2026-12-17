@@ -887,7 +887,7 @@ describe("Jev strategy end to end", () => {
 
     const req = jev.requests[0];
     expect(req?.headers.get("authorization")).toBe("Bearer ts_secret");
-    expect(req?.body).toMatchObject({ model: "jev-latest" });
+    expect(req?.body).toMatchObject({ model: "jev-1.16.0" });
     expect(Object.keys((req?.body.questions as object) ?? {}).sort()).toEqual([
       "addressee",
       "agent_0",

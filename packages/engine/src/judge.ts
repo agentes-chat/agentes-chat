@@ -4,7 +4,7 @@ import { isConfidentialRun } from "./confidential";
 import { sha256 } from "./crypto";
 import { cutText } from "./format";
 import type { ModelGateway } from "./gateway";
-import { callJev, type JevKeySource } from "./jev-key";
+import { callJev, DEFAULT_JEV_MODEL, type JevKeySource } from "./jev-key";
 import { firstWord, fold, namesIn } from "./names-in";
 import { jevCostOf } from "./router-jev";
 
@@ -146,14 +146,14 @@ export function createJevJudge(options: {
   baseURL?: string;
   model?: string;
   timeoutMs?: number;
-  /** For images and `box` (`jev-preview` by default: images are a preview feature there). */
+  /** For images and `box`; the header below turns them on for each request. */
   visionModel?: string;
   /** Images make a request bigger and slower: its own timeout (default 6 s). */
   visionTimeoutMs?: number;
   fetch?: typeof fetch;
 }): Judge {
   const call = async (request: JudgeRequest, vision: boolean): Promise<Record<string, JudgeAnswer>> => {
-    const model = vision ? (options.visionModel ?? "jev-preview") : (options.model ?? "jev-latest");
+    const model = (vision ? options.visionModel : options.model) ?? DEFAULT_JEV_MODEL;
     const assets = Object.fromEntries(
       Object.entries(request.images ?? {}).map(([key, image]) => [
         key,

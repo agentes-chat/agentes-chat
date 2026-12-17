@@ -27,11 +27,22 @@ export type JevVia = "typesafe" | "openrouter";
 export const jevViaOf = (key: string): JevVia => (key.startsWith("sk-or-") ? "openrouter" : "typesafe");
 
 /**
+ * The Jev release every call asks for unless `JEV_MODEL` / `JEV_VISION_MODEL` say otherwise: pinned, not an alias,
+ * so a new release never changes judgments unannounced. 1.16 is an LTSafe release (available through
+ * at least 2028-12-16, 12 months' notice before retiring; docs.typesafe.ai/models, 2026-12). Change it only after
+ * `bun run eval:turn-end` and `eval:browser:micro` score the new one at least as well (`JEV_MODEL=<id>` on both).
+ */
+export const DEFAULT_JEV_MODEL = "jev-1.16.0";
+
+/**
  * Jev's name on OpenRouter: the aliases go to `~typesafe/jev-latest`, which also answers images and boxes there
- * (OpenRouter has no preview alias); a release such as `jev-1.14` to `typesafe/jev-1.14`.
+ * (OpenRouter has no preview alias); a release by its minor version, without the patch (`jev-1.16.0` to
+ * `typesafe/jev-1.16`, the only versioned names OpenRouter lists).
  */
 export const openRouterJevModel = (model: string) =>
-  model === "jev-latest" || model === "jev-preview" ? "~typesafe/jev-latest" : `typesafe/${model}`;
+  model === "jev-latest" || model === "jev-preview"
+    ? "~typesafe/jev-latest"
+    : `typesafe/${model.replace(/^(jev-\d+\.\d+)\.\d+$/, "$1")}`;
 
 const OPENROUTER_URL = "https://openrouter.ai";
 /** OpenRouter's attribution: the product, never a self-hosted server's own address (as for its models, ADR 0087 §5). */
@@ -195,7 +206,7 @@ export async function checkJevKey(
   const r = await systemOne(apiKey, {
     ...o,
     timeoutMs: CHECK_TIMEOUT_MS,
-    body: { model: "jev-latest", state: "ok", questions: { ok: question } },
+    body: { model: DEFAULT_JEV_MODEL, state: "ok", questions: { ok: question } },
   });
   return r.state ?? "unchecked";
 }

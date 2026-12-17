@@ -117,6 +117,6 @@ On every write through `consolidateItem` (people, agents, reflection) and in the
 ## Consequences
 
 - Better than today on duplicates, contradictions and prompt noise, at a cost that is a rounding error next to the agent's own model call (a consolidation judgment is ~1–3k input tokens, about US$0.0001).
-- A second external dependency on the memory path. It's mitigated by the fallbacks, but Jev quality and latency are now product quality, so the live eval runs again whenever `jev-latest` moves (`jev-preview` is tried there first).
+- A second external dependency on the memory path. It's mitigated by the fallbacks, but Jev quality and latency are now product quality, so Jev is pinned to a release (`DEFAULT_JEV_MODEL`, `jev-1.16.0` since 2026-12-17; `JEV_MODEL` and `JEV_VISION_MODEL` override it) and the live evals run on a new release (`JEV_MODEL=<id>`) before the pin moves.
 - More memory content goes to TypeSafe, on top of the router messages already sent (`SELF_HOSTING.md` lists what it receives).
 - Self-host keeps working without Jev. Each point runs on its fallback, which is today's behavior.
