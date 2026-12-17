@@ -180,7 +180,7 @@ export const CAMERA_SCENES: readonly CameraSceneMeta[] = [
     kind: "home-bright",
     tags: ["design", "product"],
     name: "Scandinavian birch desk",
-    line: "White walls, a birch desk, a paper pendant lamp and snow falling past a tall window.",
+    line: "White walls, a birch desk, a paper pendant lamp and a tall window with snow falling past it.",
   },
   {
     id: "h-stand",
@@ -257,7 +257,7 @@ export const CAMERA_SCENES: readonly CameraSceneMeta[] = [
     kind: "home-small",
     tags: ["assistant", "sales"],
     name: "Small-apartment corner",
-    line: "A desk squeezed between the bed and the clothes rail, a mirror, a framed print and a radiator under the window.",
+    line: "A desk squeezed between the bed and the clothes rail, a mirror, a framed print and the radiator under the window ticking.",
   },
   {
     id: "h-cloffice",

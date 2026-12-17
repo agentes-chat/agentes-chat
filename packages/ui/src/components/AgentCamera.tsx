@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { AgentColorName, EyeStyle } from "../agent/engine.js";
-import type { CameraFrame, CameraMode } from "../camera/draw";
+import type { CameraFrame, CameraMode, OfficeSeat } from "../camera/draw";
+import { type HandMotion, handAfter } from "../camera/hand";
 import { watchCamera } from "../camera/live";
 import { cx } from "../cx";
 
@@ -20,6 +21,10 @@ export interface AgentCameraProps {
   nodAmp?: number;
   /** The reaction to play, also on mount: a new `key` plays it again. Pass it only while it is new. */
   reaction?: { id: string; key: number } | null;
+  /** Its hand is raised: the pixel hand comes up beside its head, and goes down when this turns false. */
+  handUp?: boolean;
+  /** It sits in a shared office with others in the call (`camera/office.ts`). */
+  office?: OfficeSeat | null;
   /** A still frame, never animated (a long list of previews). */
   still?: boolean;
   /** Device pixels per CSS pixel (1 by default: the art is 160×90). */
@@ -52,6 +57,8 @@ export function AgentCamera({
   nodKey = 0,
   nodAmp = 0.15,
   reaction = null,
+  handUp = false,
+  office = null,
   still = false,
   res,
   label,
@@ -65,6 +72,8 @@ export function AgentCamera({
   const played = useRef<{ key: number; at?: { id: string; t0: number } }>({ key: Number.NaN });
   if (reaction && reaction.key !== played.current.key)
     played.current = { key: reaction.key, at: { id: reaction.id, t0: now() } };
+  const hand = useRef<HandMotion | null | undefined>(undefined);
+  hand.current = handAfter(hand.current, handUp, performance.now());
   frame.current = {
     scene,
     color,
@@ -75,6 +84,8 @@ export function AgentCamera({
     gaze,
     nod: nod.current.at,
     react: played.current.at,
+    hand: hand.current,
+    office,
   };
   useLayoutEffect(() => {
     watch.current?.changed();
