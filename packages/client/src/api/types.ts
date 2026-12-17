@@ -4907,6 +4907,8 @@ export type ArtifactLiveContent =
 
 /** One question of a choice card (ADR 0124): its options show as 1, 2, 3…, then "Outra resposta". */
 export interface ChoiceQuestion {
+  multiple?: boolean;
+  optional?: boolean;
   question: string;
   options: { label: string; description?: string }[];
 }

@@ -1,6 +1,12 @@
-import type { PubSub, RateLimiter } from "@agenteschat/adapters";
+import type { BlobStoreResolver, PubSub, RateLimiter } from "@agenteschat/adapters";
 import { retryInSeconds } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, gt, inArray, isNull, lt, ne, schema, sql } from "@agenteschat/db";
+import {
+  ARTIFACT_BLOB_CLEANUP_JOB,
+  blobLocationFor,
+  type ChoiceQuestion,
+  createExternalQuestionnaire,
+} from "../artifacts";
 import { lockAudience } from "../consultation-origins";
 import { EXTERNAL_ANSWER_JOB, pendingConsultationFor } from "../consultations";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
@@ -30,6 +36,7 @@ const HIDDEN_TEXT = /(?![\n\t])[\p{Cc}\p{Cf}]/gu;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ExternalTrafficDeps {
+  blobs?: BlobStoreResolver;
   db: Database;
   pubsub: PubSub;
   rateLimiter: RateLimiter;
@@ -360,6 +367,7 @@ export async function readExternalConversation(
 }
 
 export interface ExternalPostInput {
+  questionnaire?: { title: string; questions: ChoiceQuestion[] };
   approval?: Proposal;
   actions?: { label: string; url: string }[];
   /** Where to post; taken from `replyTo` when that is given. */
@@ -472,7 +480,11 @@ export async function postAsExternalAgent(
   }
   await consumePost(deps.rateLimiter, p.agentId);
   const conversationId = channelId;
-  const posted = await deps.db.transaction(async (tx) => {
+  // Resolve storage before taking the transaction lock. The resolver uses its own connection.
+  const location =
+    input.questionnaire && deps.blobs ? await blobLocationFor({ blobs: deps.blobs }, p.orgId, true) : null;
+  let registered: Awaited<ReturnType<typeof createExternalQuestionnaire>> | undefined;
+  const posting = deps.db.transaction(async (tx) => {
     if (answering || invitation || input.replyTo) await lockAudience(tx, p.orgId);
     let source: { id: string; sources: NonNullable<typeof externalAgentWakes.$inferSelect.contextSources> } | undefined;
     if (input.replyTo) {
@@ -529,6 +541,39 @@ export async function postAsExternalAgent(
       if (!claimed && proposal) throw new ConflictError("This key is already in use");
       if (!claimed) return null;
     }
+    const cardId = input.questionnaire ? Bun.randomUUIDv7() : null;
+    let formMeta = {};
+    if (input.questionnaire) {
+      if (!input.replyTo || !key || !location || answering || input.approval || input.actions?.length)
+        throw new ValidationError("A questionnaire requires a keyed human reply without actions");
+      const target = await replyTargetOf(tx as Database, p, input.replyTo);
+      if (target.channelId !== conversationId || target.threadId !== threadId) throw new ForbiddenError();
+      const [human] = await tx
+        .select({ id: messages.authorUserId })
+        .from(messages)
+        .where(and(eq(messages.orgId, p.orgId), eq(messages.id, input.replyTo), eq(messages.authorType, "person")));
+      if (!human?.id) throw new ForbiddenError();
+      formMeta = {
+        artifacts: [{ id: cardId, version: 1, title: input.questionnaire.title }],
+        questionRequester: human.id,
+      };
+    }
+    if (cardId && input.questionnaire && location && key) {
+      registered = await createExternalQuestionnaire(
+        { db: tx as Database, blobs: { forOrg: async () => location, forConfig: async () => location.store } },
+        { type: "agent", agentId: p.agentId, channelId: conversationId, threadId },
+        p.orgId,
+        {
+          id: cardId,
+          key,
+          title: input.questionnaire.title,
+          content: {
+            kind: "choices",
+            questions: input.questionnaire.questions.map((q) => ({ ...q, multiple: q.multiple ?? false })),
+          },
+        },
+      );
+    }
     const out = await insertMessageWithRuns(
       tx,
       {
@@ -544,6 +589,7 @@ export async function postAsExternalAgent(
         },
         body: text,
         meta: {
+          ...formMeta,
           ...(proposal ? { approval: proposal.meta } : {}),
           external: {
             ...(invitation ? { invocation: invitation } : {}),
@@ -574,6 +620,19 @@ export async function postAsExternalAgent(
         dedupeKey: `${EXTERNAL_ANSWER_JOB}:${out.message.id}`,
       });
     return out;
+  });
+  const posted = await posting.catch(async (error: unknown) => {
+    // The enclosing message transaction may roll back after the artifact savepoint.
+    // Check for a live reference before deleting, even when COMMIT was ambiguous.
+    if (registered)
+      await enqueue(deps.db, {
+        orgId: p.orgId,
+        kind: ARTIFACT_BLOB_CLEANUP_JOB,
+        payload: registered,
+        dedupeKey: `${ARTIFACT_BLOB_CLEANUP_JOB}:${registered.artifactId}:${registered.key}`,
+        runAt: new Date(Date.now() + 600000),
+      }).catch(() => {});
+    throw error;
   });
   if (!posted) {
     const winner = key ? await claimOf(deps.db, p, key) : null;

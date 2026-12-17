@@ -6593,8 +6593,8 @@ export const useAnswerChoices = (orgId: string, id: string) => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ picks, others }: ChoiceAnswer) =>
-      api.artifacts.answerChoices(orgId, id, picks, newClientId(), others),
+    mutationFn: ({ picks, others, selections }: ChoiceAnswer) =>
+      api.artifacts.answerChoices(orgId, id, picks, newClientId(), others, selections),
     onSuccess: (out) => qc.setQueryData(keys.choices(orgId, id), out.choices),
     // The card says it itself, and says nothing when someone answered first.
     meta: { silent: true },

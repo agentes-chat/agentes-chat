@@ -137,7 +137,7 @@ export async function surfaceQuestionOf(
     if (!card || !artifactDeps) return null;
     if (card.content.kind === "choices") {
       const [only, ...more] = card.content.questions;
-      if (!only || more.length > 0) return null;
+      if (!only || only.multiple || !only.options.length || more.length > 0) return null;
       if ((await getChoices(artifactDeps, userId, orgId, asked.id)).answer) return null;
       return { title: only.question, options: indexed(only.options.map((o) => o.label)) };
     }
@@ -297,7 +297,7 @@ export async function answerSurfaceQuestion(
     const artifactDeps = { ...deps.artifacts, pubsub: deps.pubsub };
     if (card.content.kind === "choices") {
       const [only, ...more] = card.content.questions;
-      if (!only || more.length > 0) throw gone();
+      if (!only || only.multiple || !only.options.length || more.length > 0) throw gone();
       try {
         await answerChoices({ ...deps, ...artifactDeps }, userId, orgId, asked.id, {
           picks: [pick(input.option, only.options.length)],

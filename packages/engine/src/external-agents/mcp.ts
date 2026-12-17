@@ -108,10 +108,34 @@ const interimField = z
   .describe(
     'true: a progress message before your answer ("Checking the ticket…"). It shows as any message, but people keep seeing that you are answering, for 2 more minutes. Default false: this is your answer.',
   );
+const questionnaire = z
+  .strictObject({
+    title: z.string().trim().min(1).max(120),
+    questions: z
+      .array(
+        z.strictObject({
+          question: z.string().trim().min(1).max(300),
+          multiple: z.boolean().optional(),
+          optional: z.boolean().optional(),
+          options: z
+            .array(
+              z.strictObject({ label: z.string().trim().min(1).max(120), description: z.string().max(200).optional() }),
+            )
+            .max(6),
+        }),
+      )
+      .min(1)
+      .max(5),
+  })
+  .optional()
+  .describe(
+    "Ask related questions in one card. Supply a stable idempotency_key. Use 2-6 options, multiple for checkboxes, optional to allow skipping, [] for text only. Every question accepts text. Wait for the user's message. Never for secrets or approvals.",
+  );
 const replyInput = z
   .object({
     wake_id: wake_id.optional(),
     message_id: z.uuid().describe("The message you answer"),
+    questionnaire,
     approval: approvalSchema
       .optional()
       .describe(
@@ -515,7 +539,7 @@ export function buildExternalAgentMcpServer(deps: ExternalMcpDeps, p: ExternalAg
       {
         title: "Update an EducUp OS request",
         description:
-          "Verified personal T3 only. Use the original human message_id. During the first turn use interim=true only for distinct progress. After the automatic answer, send questions and results here. Reuse the same key for retries.",
+          "Verified personal T3 only. Use the original human message_id. During the first turn use interim=true only for distinct progress. After the automatic answer, send questions and results here. Use questionnaire for interactive questions. Reuse the same key for retries.",
         input: replyInput
           .omit({ actions: true, approval: true })
           .extend({ idempotency_key: z.string().trim().min(1).max(64) }),
@@ -575,7 +599,7 @@ export function buildExternalAgentMcpServer(deps: ExternalMcpDeps, p: ExternalAg
         {
           title: "Reply to a message",
           description:
-            "Posts an answer as this agent where the message is: in its thread, or under it in a channel, or in the direct message.",
+            "Use questionnaire for interactive questions with a stable idempotency_key. Posts an answer as this agent where the message is: in its thread, or under it in a channel, or in the direct message.",
           input: replyInput,
           readOnly: false,
         },
@@ -586,6 +610,7 @@ export function buildExternalAgentMcpServer(deps: ExternalMcpDeps, p: ExternalAg
           return postAsExternalAgent(deps, p, {
             replyTo: args.message_id,
             actions: args.actions,
+            questionnaire: args.questionnaire,
             approval: args.approval,
             text: args.text,
             idempotencyKey: args.idempotency_key ?? null,

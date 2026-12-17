@@ -8,9 +8,11 @@ import {
   choiceReplyRows,
   choiceSummary,
   emptyDraft,
+  formAnswer,
   moveStep,
   otherChoice,
   pickChoice,
+  toggleOption,
 } from "../src/lib/choices";
 
 const Q = [
@@ -85,4 +87,24 @@ test("someone answering first is told apart from a failed pick", () => {
   expect(answeredFirst(new ApiError(409, "choices.answered", "x"))).toBe(true);
   expect(answeredFirst(new ApiError(500, "internal", "x"))).toBe(false);
   expect(answeredFirst(new Error("offline"))).toBe(false);
+});
+
+test("forms support replacing, clearing, and combining selections with text", () => {
+  const blank = { selected: [], text: "" };
+  const first = toggleOption(blank, 0);
+  expect(toggleOption(first, 1).selected).toEqual([1]);
+  expect(toggleOption(first, 0)).toEqual(blank);
+  const both = toggleOption({ ...first, text: " note " }, 1, true);
+  const options = [{ label: "A" }, { label: "B" }];
+  const questions = [
+    { question: "Which?", multiple: true, options },
+    { question: "Why?", optional: true, options: [] },
+  ];
+  expect(formAnswer(questions, [blank, blank])).toBeNull();
+  expect(formAnswer(questions, [both, blank])).toEqual({
+    picks: [0, 0],
+    selections: [[0, 1], []],
+    others: ["note", null],
+  });
+  expect(formAnswer(questions, [{ ...blank, text: "another" }, blank])?.others).toEqual(["another", null]);
 });

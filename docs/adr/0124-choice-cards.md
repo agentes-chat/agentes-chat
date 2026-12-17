@@ -51,3 +51,13 @@ Approved as recommended:
 - **Extend `ask_user`.** It would hold the run up to a day for what is really the end of a reply, and its answer isn't a message in the conversation.
 - **A live block with `<ac-choice>`.** A page in a frame could make the pick itself, and every brain would pay for the kit manual to draw buttons.
 - **The answer in the message's meta instead of a table.** Two people clicking at once both win, and the card would need its message id to answer.
+
+## 2026-12-16. Questionnaires in chat
+
+New cards use explicit submission. Each question takes one choice, multiple choices (`multiple: true`) or text alone (`options: []`). A person can always add text or answer entirely in their own words. A question marked `optional` can be skipped. At least one answer is required. Dismissing the card only hides it locally. Old cards retain the keyboard flow described above.
+
+Native agents use `ask_choices`. External agents with permission to reply use `reply_to_message` with a stable `idempotency_key` and a `questionnaire` containing a title and questions. A question has `question` and `options`, each option has a label and optional description. An example is `{"title":"Release","questions":[{"question":"Which clients?","multiple":true,"options":[{"label":"Android"},{"label":"iOS"}]},{"question":"Notes?","options":[],"optional":true}]}`. A form never grants approval or collects secrets.
+
+The external card is a conversation-only attachment of a human-directed reply. Under the audience lock its pending post claim must match the organization, author, channel and thread. The card and post commit together. A failed outer transaction schedules a reference check before blob cleanup. Ordinary file delivery still requires its own authorization.
+
+The server resolves selected indexes against stored labels. Combined selections and notes use the existing written-answer slot. The first accepted submission produces one person-authored message in the card's conversation, routed only to its agent. Skipped questions are omitted. Editing that message does not reopen the card.

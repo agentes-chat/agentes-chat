@@ -7,6 +7,7 @@ import { issuedBy } from "@agenteschat/db/testing";
 import {
   allowOutbound,
   allowPrivateOutbound,
+  answerChoices,
   authenticateExternalAgent,
   callbackFetch,
   clearCaches,
@@ -258,6 +259,44 @@ describe("the hand-off", () => {
 });
 
 describe("posting as the agent", () => {
+  test("a keyed external questionnaire posts once and routes the answer only to its author", async () => {
+    const { principal, agentId } = await made();
+    const asked = await say("@grok choose");
+    const deps = { ...traffic(), blobs: f.artifactDeps.blobs };
+    const input = {
+      replyTo: asked.id,
+      text: "Decide",
+      idempotencyKey: "questions",
+      questionnaire: {
+        title: "Scope",
+        questions: [
+          { question: "Where?", multiple: true, options: [{ label: "Web" }, { label: "Android" }] },
+          { question: "When?", options: [], optional: true },
+        ],
+      },
+    };
+    await expect(postAsExternalAgent(deps, { ...principal, scopes: ["read"] }, input)).rejects.toThrow();
+    const out = await postAsExternalAgent(deps, principal, input);
+    expect((await postAsExternalAgent(deps, principal, input)).message.id).toBe(out.message.id);
+    const rows = await f.db.select().from(schema.artifacts);
+    expect(rows).toHaveLength(1);
+    const id = rows[0]?.id ?? "";
+    const answer = (selected: number[]) =>
+      answerChoices(deps, f.owner.id, f.org.id, id, {
+        picks: [0, 0],
+        selections: [selected, []],
+        others: ["Also @dev", null],
+      });
+    await expect(answer([0, 0])).rejects.toThrow();
+    await expect(answer([4])).rejects.toThrow();
+    const { message } = await answer([0, 1]);
+    expect(message.threadId).toBe(asked.id);
+    expect(message.body).toContain("Web, Android\nAlso @dev");
+    expect(message.body).not.toContain("When?");
+    expect(message.mentionedAgentIds).toEqual([agentId]);
+    await expect(answer([1])).rejects.toThrow();
+  });
+
   test("an answer to a wake carries its hop and stretch; in a channel it goes under the message", async () => {
     const { agentId, principal } = await made();
     const asked = await say("@grok what's new?");

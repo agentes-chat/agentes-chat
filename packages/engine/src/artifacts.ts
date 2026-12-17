@@ -231,6 +231,8 @@ export type ArtifactContent =
  * written answer (picked as the index past the last option).
  */
 export interface ChoiceQuestion {
+  multiple?: boolean;
+  optional?: boolean;
   question: string;
   options: { label: string; description?: string }[];
 }
@@ -464,13 +466,20 @@ export function validateContent(raw: unknown): TextContent {
             throw tooBig("option");
           return description ? { label, description } : { label };
         });
-        if (options.length < 2 || options.length > L.choiceOptions)
-          throw new ValidationError(`a question takes 2 to ${L.choiceOptions} options`);
+        if (!Array.isArray(q.options) || options.length === 1 || options.length > L.choiceOptions)
+          throw new ValidationError(`a question takes zero or 2 to ${L.choiceOptions} options`);
         if (new Set(options.map((o) => o.label)).size !== options.length)
           throw new ValidationError("options must differ");
         const named = options.filter((o) => !OTHER_OPTION.test(o.label));
-        return { question, options: named.length > 0 ? named : options };
+        return {
+          question,
+          ...(typeof q.multiple === "boolean" ? { multiple: q.multiple } : {}),
+          ...(q.optional === true ? { optional: true } : {}),
+          options: named.length > 0 ? named : options,
+        };
       });
+      if (new Set(questions.map((q) => q.question)).size !== questions.length)
+        throw new ValidationError("questions must differ");
       return { kind: "choices", questions };
     }
     case "diagram": {
@@ -1870,6 +1879,7 @@ async function insertArtifact(
     stored: Stored;
     signal?: AbortSignal;
     note?: string | null;
+    externalQuestionKey?: string;
     /** Whose file it is, when not the actor's (an imported agent's own files); the audit keeps the actor. */
     author?: ArtifactAuthor;
     /** Its id, chosen before (a live file's pictures are stored under it first). */
@@ -1898,9 +1908,38 @@ async function insertArtifact(
     userIds: sharing.userIds,
     roleIds: sharing.roleIds,
   };
+  // An external form is part of an already authorized external reply, never a Drive write.
+  // Its post and immutable choices commit together under the same audience lock.
+  const deliveryRefusal = async (tx: Executor, writer: Extract<ArtifactActor, { type: "agent" }>) => {
+    if (!input.externalQuestionKey) return fileDeliveryRefusal(tx, writer, orgId, place);
+    if (
+      input.kind !== "choices" ||
+      input.inDrive !== false ||
+      input.sharing ||
+      input.folderId ||
+      writer.runId ||
+      !input.channelId
+    )
+      return fileAudienceError();
+    const m = schema.externalAgentPosts;
+    const [claim] = await tx
+      .select({ agent: m.agentId })
+      .from(m)
+      .where(
+        and(
+          eq(m.orgId, orgId),
+          eq(m.agentId, writer.agentId),
+          eq(m.key, input.externalQuestionKey),
+          eq(m.target, `${input.channelId}/${input.threadId ?? ""}`),
+          isNull(m.messageId),
+        ),
+      );
+    if (!claim) return fileAudienceError();
+    return null;
+  };
   // A held run's file is refused before any byte is stored (ADR 0283 §5); checked again under the lock below.
   if (actor.type === "agent") {
-    const early = await fileDeliveryRefusal(db, actor, orgId, place);
+    const early = await deliveryRefusal(db, actor);
     if (early) throw early;
   }
   const carried = await reachedProducersOf(db, input.carryFrom ?? []);
@@ -1924,7 +1963,7 @@ async function insertArtifact(
     signal?.throwIfAborted();
     // A file is a delivery (ADR 0283 §5): its readers stay within the audience a held run kept. First statement.
     if (actor.type === "agent") {
-      const refusal = await fileDeliveryRefusal(tx, actor, orgId, place);
+      const refusal = await deliveryRefusal(tx, actor);
       if (refusal) throw refusal;
     }
     if (carried.length > 0) {
@@ -2187,6 +2226,28 @@ async function createDocument(
  * What an agent shows in its conversation (ADR 0113): a live block or a poll. Stored like any file, for its channel's
  * visibility, versions and the card on the message, but out of the Drive and of search. Runs apart like a page.
  */
+export async function createExternalQuestionnaire(
+  deps: ArtifactDeps,
+  actor: Extract<ArtifactActor, { type: "agent" }>,
+  orgId: string,
+  input: { id: string; key: string; title: string; content: Extract<ArtifactContent, { kind: "choices" }> },
+) {
+  const place = await placeNew(deps.db, actor, orgId, input);
+  const content = validateContent(input.content);
+  if (content.kind !== "choices") throw new ForbiddenError();
+  const { blob } = await insertArtifact(deps, actor, orgId, {
+    ...place,
+    id: input.id,
+    externalQuestionKey: input.key,
+    kind: "choices",
+    untrusted: true,
+    inDrive: false,
+    excerpt: excerptOf(content),
+    stored: encode(content),
+  });
+  return { artifactId: input.id, key: blob.key, storageConfigId: blob.storageConfigId };
+}
+
 export async function createConversationArtifact(
   deps: ArtifactDeps,
   actor: Extract<ArtifactActor, { type: "agent" }>,

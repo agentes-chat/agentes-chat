@@ -45,6 +45,7 @@ export async function replyFromT3(
   p: ExternalAgentPrincipal,
   args: {
     message_id: string;
+    questionnaire?: import("./traffic").ExternalPostInput["questionnaire"];
     text: string;
     interim?: boolean;
     idempotency_key: string;
@@ -61,7 +62,13 @@ export async function replyFromT3(
   return postAsExternalAgent(
     deps,
     p,
-    { replyTo: args.message_id, text: args.text, interim: args.interim, idempotencyKey: key },
+    {
+      replyTo: args.message_id,
+      questionnaire: args.questionnaire,
+      text: args.text,
+      interim: args.interim,
+      idempotencyKey: key,
+    },
     async (tx) => {
       const [current] = await tx.select().from(b).where(bindingWhere(initial.binding)).for("update");
       if (!current) throw missing();
