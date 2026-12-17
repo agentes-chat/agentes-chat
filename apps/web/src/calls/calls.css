@@ -22,6 +22,11 @@
   flex-wrap: wrap;
   align-items: baseline;
 }
+/* The name's words give the title its baseline: alone in baseline alignment they keep their place, and the icon
+   before them, which has no baseline of its own, no longer lends its foot as the title's. */
+.call-page__title > :last-child {
+  align-self: baseline;
+}
 .call-page__facts {
   display: flex;
   flex-wrap: wrap;
