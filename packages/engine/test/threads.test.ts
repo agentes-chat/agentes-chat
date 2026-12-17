@@ -16,6 +16,7 @@ import {
   listMessages,
   listThreads,
   moveContextIntoThread,
+  notifyBrowserHandoff,
   openDm,
   postPersonMessage,
   reopenThread,
@@ -380,16 +381,24 @@ test("an agent's request for help on its screen, its card in the thread, needs w
   });
   const [machine] = await f.db.insert(schema.machines).values({ orgId: f.org.id, name: "Mac" }).returning();
   if (!machine) throw new Error("no machine");
-  await f.db.insert(schema.browserHandoffs).values({
-    id: card.id,
-    orgId: f.org.id,
-    agentId: f.agent.id,
-    machineId: machine.id,
-    kind: "ask",
-    instructions: "sign in to the registrar",
-    requestedForUserId: f.owner.id,
-    expiresAt: new Date(Date.now() + 3_600_000),
-  });
+  // Nobody in particular asked (several may drive the screen): it goes to whom its inbox item went, never to every
+  // participant.
+  const [handoff] = await f.db
+    .insert(schema.browserHandoffs)
+    .values({
+      id: card.id,
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      machineId: machine.id,
+      kind: "ask",
+      instructions: "sign in to the registrar",
+      requestedForUserId: null,
+      expiresAt: new Date(Date.now() + 3_600_000),
+    })
+    .returning();
+  if (!handoff) throw new Error("no handoff");
+  expect(await listed(f.owner.id, { needsYou: true })).toEqual([]);
+  await notifyBrowserHandoff(f, handoff, { channelId: f.general.id, threadId: root.id }, [f.owner.id]);
   expect(await listed(f.owner.id, { needsYou: true })).toEqual([root.id]);
   expect((await getThread(f.db, f.owner.id, f.org.id, root.id)).needsYou).toBe(true);
   expect(await listed(bia.id, { needsYou: true })).toEqual([]);

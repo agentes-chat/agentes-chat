@@ -87,5 +87,6 @@ the person reads their DM with that agent, where the line counted nothing.
   what that agent asks the person anywhere else (`waitingAway` with `dmAgentId`), and "See" opens it where its card is
   (`waitingOpen`: its message in its thread, or the agent's computer for help on its screen). Web and phone alike.
 - **Help on a screen lights a thread.** A thread whose reply is the card of an agent's pending request for help on its
-  screen (`browser_ask_person`, nobody in control yet) needs whom it asked, as a question or an approval there does:
-  its line under the root, its chip and the Threads page's "Esperando você" say so.
+  screen (`browser_ask_person`, nobody in control yet) needs whom it asked (whom its inbox item went to: who may drive
+  that screen), as a question or an approval there does: its line under the root, its chip and the Threads page's
+  "Esperando você" say so.

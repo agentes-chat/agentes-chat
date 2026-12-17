@@ -1265,11 +1265,14 @@ async function queryThreads(
               and (aq.requested_for_user_id = ${userId} or (aq.requested_for_user_id is null and ${participated}))
             union all
             -- Help on an agent's screen whose card is a reply here, while nobody took control (as open-requests.ts reads it).
+            -- Whom it asks is whom its inbox item went to (notifyBrowserHandoff: may drive that screen, own_browsers).
             select bh.created_at from ${schema.browserHandoffs} bh
             join ${messages} hm on hm.org_id = bh.org_id and hm.id = bh.id and hm.thread_id = root.id
             where bh.org_id = ${orgId}::uuid and bh.kind = 'ask' and bh.expires_at > now()
               and (bh.status = 'pending' or (bh.status = 'active' and bh.controller_user_id is null))
-              and (bh.requested_for_user_id = ${userId} or (bh.requested_for_user_id is null and ${participated}))
+              and exists (select 1 from ${schema.notifications} bn where bn.org_id = bh.org_id
+                and bn.group_key = 'browser_handoff:' || bh.id::text and bn.user_id = ${userId}
+                and bn.waiting and bn.done_at is null)
             union all
             -- Whom it was asked of, as its inbox item (askedOfSql): the people it names, the agent's owner, a cover;
             -- the admins only for an agent nobody answers for.
