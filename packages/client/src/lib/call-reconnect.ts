@@ -116,6 +116,21 @@ export function startRejoin(o: {
  */
 export const SIGNAL_GRACE_MS = 3_000;
 
+/**
+ * What a connected or reconnecting call shows once the network or its media changed: Reconnecting while the device is
+ * offline or the media says it's down, connected again once neither holds; null for no change (any other state, a
+ * rejoin's or a final one, is not this to move).
+ */
+export function dropShown(
+  status: string,
+  o: { offline: boolean; mediaDown: boolean },
+): "connected" | "reconnecting" | null {
+  const down = o.offline || o.mediaDown;
+  if (status === "connected" && down) return "reconnecting";
+  if (status === "reconnecting" && !down) return "connected";
+  return null;
+}
+
 /** A blip shorter than this makes no sound: most drops heal in well under a second. */
 export const CALL_DOWN_GRACE_MS = 1_000;
 /** The soft "still trying" sound, after the call-down's own, then again every few seconds while it tries. */

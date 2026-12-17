@@ -21,7 +21,13 @@ import {
   callIdleStage,
   callIdleStart,
 } from "@agenteschat/client/lib/call-idle";
-import { type Rejoiner, rejoinIsOver, startReconnectSounds, startRejoin } from "@agenteschat/client/lib/call-reconnect";
+import {
+  dropShown,
+  type Rejoiner,
+  rejoinIsOver,
+  startReconnectSounds,
+  startRejoin,
+} from "@agenteschat/client/lib/call-reconnect";
 import { HAND_SPEECH_MS, handComesDown, mySpeechCaptioned, takenOut } from "@agenteschat/client/lib/call-room";
 import { callMediaReporter } from "@agenteschat/client/lib/call-roster";
 import {
@@ -195,6 +201,10 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   const onMediaStatus = useRef<(status: CallMediaStatus) => void>(() => {});
   /** The media's own last word was Reconnecting: the browser back online doesn't end the drop by itself. */
   const mediaDown = useRef(false);
+  /** The browser said it went offline: the call shows Reconnecting, whatever the media says, until it's back. */
+  const offline = useRef(false);
+  /** Reconnecting or connected, from the network and the media's own last word (`dropShown`). */
+  const showDrop = useRef(() => {});
   /** The call's media listens to my user events through here, whatever socket carries them now. */
   const callEvents = useMemo(() => new Set<(event: { type: string }) => void>(), []);
   const idle = useRef<CallIdleState>(callIdleStart(Date.now()));
@@ -379,16 +389,17 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     [api, connectMedia, finish, orgId, store],
   );
 
+  showDrop.current = () => {
+    const next = dropShown(store.get().status, { offline: offline.current, mediaDown: mediaDown.current });
+    if (next === "reconnecting") store.set({ status: "reconnecting", droppedAt: Date.now() });
+    else if (next === "connected") store.set({ status: "connected", droppedAt: null });
+  };
+
   onMediaStatus.current = (status) => {
     const now = store.get();
-    if (status === "reconnecting") {
-      mediaDown.current = true;
-      if (now.status === "connected") store.set({ status: "reconnecting", droppedAt: Date.now() });
-    } else if (status === "connected") {
-      mediaDown.current = false;
-      // The browser still offline: the call shows Reconnecting until it's back (`online` below).
-      if (navigator.onLine === false) return;
-      store.set({ status: "connected", droppedAt: null });
+    if (status === "reconnecting" || status === "connected") {
+      mediaDown.current = status === "reconnecting";
+      showDrop.current();
     } else if (status === "ended" || status === "moved") {
       finish(status);
     } else if (status === "removed") {
@@ -427,21 +438,23 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   // tries at once instead of waiting out its backoff, and a call whose media held on is back.
   useEffect(() => {
     if (!callId) return;
-    const offline = () => {
-      if (store.get().status === "connected") store.set({ status: "reconnecting", droppedAt: Date.now() });
+    offline.current = navigator.onLine === false;
+    const goOffline = () => {
+      offline.current = true;
+      showDrop.current();
     };
-    const online = () => {
+    const goOnline = () => {
+      offline.current = false;
       if (rejoiner.current) rejoiner.current.now();
-      else if (store.get().status === "reconnecting" && !mediaDown.current)
-        store.set({ status: "connected", droppedAt: null });
+      else showDrop.current();
     };
-    window.addEventListener("offline", offline);
-    window.addEventListener("online", online);
+    window.addEventListener("offline", goOffline);
+    window.addEventListener("online", goOnline);
     return () => {
-      window.removeEventListener("offline", offline);
-      window.removeEventListener("online", online);
+      window.removeEventListener("offline", goOffline);
+      window.removeEventListener("online", goOnline);
     };
-  }, [callId, store]);
+  }, [callId]);
 
   // Holds the tab on its version while in a call: an update's reload would drop it.
   useEffect(() => (callId ? holdReload() : undefined), [callId]);
