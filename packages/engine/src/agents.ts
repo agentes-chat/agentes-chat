@@ -400,10 +400,13 @@ export async function createAgent(
   const brainAuto = isAutoModel(values.model) ? { brainModel: AUTO_MODEL, brainEffort: AUTO_MODEL } : {};
   // One still being prepared gives itself to the agents with none when it is ready.
   const home = await workspaceHomeId(db, orgId);
-  // A personal workspace's agent starts with broad access (ADR 0159 §3a): every app connected there and its
-  // calendar. Only from someone who may give access, so a family member's own agent starts as a team's does.
-  // Sensitive tools still ask a person on every call; mail, databases and the computer keep their own switches.
-  const broad = !options.fromPackage && personal && can(membership, "manage_agents");
+  // A new agent starts with every app the team connected, as each agent already there got it when it was connected
+  // (`grantInitialAccess`): without them its first use of each would be a "Turn on" card. Only from someone who may
+  // give access (ADR 0085 §5): a member's agent starts with their own connections alone. A personal workspace's also
+  // gets its calendar (ADR 0159 §3a). Sensitive tools still ask a person on every call; mail, databases and the
+  // computer keep their own switches.
+  const givesApps = !options.fromPackage && can(membership, "manage_agents");
+  const broad = givesApps && personal;
   let agent: Agent;
   try {
     // One transaction: a value refused on the way (a role of its audience that isn't the workspace's) makes no agent.
@@ -461,7 +464,7 @@ export async function createAgent(
             ["context", "memory", "issues", "drive", "skills", "wiki"].includes(scope.split(":")[0] ?? ""),
         ).map((scope) => ({ connectionId: null, scope })),
       );
-      if (broad) {
+      if (givesApps) {
         const apps = await tx
           .select({ id: connectorConnections.id })
           .from(connectorConnections)
@@ -477,7 +480,7 @@ export async function createAgent(
           orgId,
           made.id,
           [
-            ...PERSONAL_AGENT_SCOPES.map((scope) => ({ connectionId: null, scope })),
+            ...(broad ? PERSONAL_AGENT_SCOPES : []).map((scope) => ({ connectionId: null, scope })),
             ...apps.map((c) => ({ connectionId: c.id, scope: CONNECTOR_ALL })),
           ],
           actorId,

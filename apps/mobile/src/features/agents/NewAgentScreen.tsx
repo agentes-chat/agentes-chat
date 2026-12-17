@@ -775,7 +775,12 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
             joined.map((ch) => ({ channelId: ch.id })),
           ),
         );
-      const grants = Object.fromEntries(granted.map((i) => [`connector:${i.id}`, apps[i.id] as Level]));
+      // Every connected app comes on with it (`createAgent`): a catalog app the card doesn't give goes to none, as the
+      // web's card does.
+      const grants = Object.fromEntries([
+        ...(managesAgents ? items.filter((i) => i.def && !i.custom).map((i) => [`connector:${i.id}`, "none"]) : []),
+        ...granted.map((i) => [`connector:${i.id}`, apps[i.id] as Level]),
+      ]) as Record<string, Level>;
       if (Object.keys(grants).length > 0) await savePart(failures, () => saveLevels(api, orgId, agent.id, grants));
       const list = library.data ?? [];
       if (list.length > 0)

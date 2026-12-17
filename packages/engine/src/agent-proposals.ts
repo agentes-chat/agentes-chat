@@ -561,6 +561,9 @@ export async function checkAgentDraft(
     else if (box) mail.set(box.id, { accountId: box.id, address: box.address, level, ownerUserId: box.ownerUserId });
     else throw new ValidationError(`No connected app or mailbox "${asked}". ${offerText(offer)}`);
   }
+  // Every app it doesn't name comes at "Ler e escrever", as every agent has it (`createAgent`): listed on the card, so
+  // the person sees all it gets before creating it.
+  for (const app of offer.apps) if (!access.has(app.id)) access.set(app.id, "write");
   const later: string[] = [];
   for (const raw of list(input.connect_later)) {
     const asked = str(raw).toLowerCase();
@@ -1082,8 +1085,8 @@ async function makeRoutine(
 
 /**
  * The new agent's apps at their levels, in one save through the access API's own rule (giving access: an admin). An
- * app the lines don't name starts at "Ler e escrever", as every agent got it when it was connected
- * (`grantInitialAccess`); a custom server's account starts with none, as on the new-agent page (`presetLevels`).
+ * app the lines don't name, a custom server's account too, keeps the "Ler e escrever" `createAgent` gave it, as every
+ * agent got it when it was connected (`grantInitialAccess`): this save replaces the agent's grants.
  */
 export async function giveApps(
   db: Database,
@@ -1113,7 +1116,7 @@ export async function giveApps(
     else for (const scope of readScopesOf(c)) input.scopes.push({ connectionId: c.connectionId, scope });
     given.push(c.connectionId);
   }
-  const opened = catalog.filter((c) => !c.custom && !given.includes(c.connectionId));
+  const opened = catalog.filter((c) => !given.includes(c.connectionId));
   for (const c of opened) {
     input.connectors[c.connectionId] = true;
     given.push(c.connectionId);

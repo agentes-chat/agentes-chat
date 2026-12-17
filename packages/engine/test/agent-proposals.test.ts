@@ -322,7 +322,11 @@ describe("propose_agent", () => {
     expect(await accessFor("Stripe")).toContain(
       '"stripe" is connected more than once: name one of "Stripe (Acme)", "Stripe (Loja B)".',
     );
-    expect(await accessFor("stripe (loja b)")).toEqual([{ connectionId: loja.id, level: "read" }]);
+    // The account it doesn't name comes too, at write, as every agent has it: listed so the card shows it.
+    expect(await accessFor("stripe (loja b)")).toEqual([
+      { connectionId: loja.id, level: "read" },
+      { connectionId: acme.id, level: "write" },
+    ]);
     expect(await accessFor("jira")).toContain(
       'No connected app or mailbox "jira". Channels you can name here: #general. Connected apps: "Stripe (Acme)", "Stripe (Loja B)".',
     );
@@ -802,13 +806,20 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
     );
   });
 
-  test("Criar: an app the proposal doesn't name starts at Ler e escrever, as every agent has it; the agent hears it", async () => {
+  test("Criar: an app the proposal doesn't name, a custom server too, is on its card and starts at Ler e escrever, as every agent has it; the agent hears it", async () => {
     f = await setup();
     const github = await connect(f, "github", "GitHub");
     const linear = await connect(f, "linear", "Linear");
+    const server = await connect(f, `custom:${crypto.randomUUID()}`, "Acme Tools", "acme_tools");
     const ctx = await runFor(f, f.owner.id, "cria um agente que lê o GitHub");
     const out = await propose(f, ctx, { ...CAIO, access: [{ connector: "github", level: "read" }] });
     const id = (out.data as { agentProposal: { messageId: string } }).agentProposal.messageId;
+    // The card lists every app it gets before anyone creates it.
+    expect((await cardOf(f, id)).params.draft.access).toEqual([
+      { connectionId: github.id, level: "read" },
+      { connectionId: linear.id, level: "write" },
+      { connectionId: server.id, level: "write" },
+    ]);
     const made = await createProposedAgent(
       { db: f.db, pubsub: f.pubsub, gateway: f.gateway },
       f.owner.id,
@@ -820,6 +831,8 @@ describe("one request, one card: channels, mailboxes and a routine", () => {
     expect(scopes.some((s) => s.connectionId === github.id && s.scope === "connector:*")).toBe(false);
     expect(scopes.some((s) => s.connectionId === github.id && s.scope === "github:repo.read")).toBe(true);
     expect(scopes.filter((s) => s.connectionId === linear.id).map((s) => s.scope)).toEqual(["connector:*"]);
+    // A custom server's account too, as every agent got it when it was connected.
+    expect(scopes.filter((s) => s.connectionId === server.id).map((s) => s.scope)).toEqual(["connector:*"]);
     const [notice] = (
       await f.db
         .select()

@@ -7,7 +7,6 @@ import {
   agentsLikeText,
   checkRoutine,
   type DraftPlace,
-  giveApps,
   giveSuggestedAi,
   mayCreateAgents,
   type ProposedRoutine,
@@ -63,7 +62,8 @@ import type { JsonSchema } from "./tools/json-schema";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { isPersonalWorkspace } from "./workspace-mode";
 
-const { agentRuns, agentSkills, agents, channelMembers, channels, messages, skills, users } = schema;
+const { agentRuns, agentSkills, agents, channelMembers, channels, connectorConnections, messages, skills, users } =
+  schema;
 
 /**
  * The right hand's team card (ADR 0137 §10): one card proposing several agents at once, each with its channel, its
@@ -126,6 +126,8 @@ export interface TeamParams {
   weekly: ProposedRoutine | null;
   /** What waits for the person's approval, one line. */
   approvals: string;
+  /** The connected apps each agent gets as it is made (`createAgent`), their names when proposed; absent on older cards. */
+  apps?: string[];
   /** People named as working there, for "Convidar …" after it is created. */
   invite: string[];
   /** From "Usar este modelo": the template's id. */
@@ -334,6 +336,17 @@ export async function checkTeam(
       agents: named,
     };
   });
+  const apps = await deps.db
+    .select({ label: connectorConnections.label })
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.orgId, at.orgId),
+        isNull(connectorConnections.revokedAt),
+        isNull(connectorConnections.ownerUserId),
+      ),
+    )
+    .orderBy(connectorConnections.createdAt);
   return {
     lead: str(input.lead).slice(0, 300),
     agents: team,
@@ -343,6 +356,7 @@ export async function checkTeam(
     weekly: null,
     approvals: str(input.approvals).slice(0, 300),
     invite: [...new Set(list(input.invite).map(str).filter(Boolean))].slice(0, 10),
+    apps: apps.map((a) => a.label),
     ...(str(input.template) ? { template: str(input.template) } : {}),
   };
 }
@@ -604,8 +618,6 @@ export async function createTeam(deps: TeamDeps, userId: string, orgId: string, 
             { via: found.proposedBy, pubsub: events.pubsub },
           );
           if (a.appearance) row = await setAgentAppearance(tx, userId, orgId, row.id, a.appearance, events);
-          // An admin's team gets the apps every agent has; anyone else's starts without access (ADR 0085 §5).
-          if (admin) await giveApps(tx, userId, orgId, row.id, []);
           // With no channel it lives in its DM with the person, where its routines report (ADR 0159).
           const channelId = a.channel ? (channelOf.get(a.channel) as string) : null;
           if (channelId) await addChannelMember(tx, userId, orgId, channelId, { agentId: row.id }, events);
