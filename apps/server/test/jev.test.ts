@@ -74,8 +74,11 @@ test("only the installation's first account reaches it: signed out 401, anyone e
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({
     source: null,
+    provider: "typesafe",
     via: null,
     hint: null,
+    server: null,
+    model: "jev-latest",
     state: "off",
     month: { decisions: 0, costUsd: 0 },
   });
@@ -147,6 +150,47 @@ test("with TYPESAFE_API_KEY set: shown read-only, 409 on save and remove", async
   expect(put.status).toBe(409);
   expect(((await put.json()) as { error: { code: string } }).error.code).toBe("jev_key_env");
   expect((await owner("/api/app/jev", { method: "DELETE" })).status).toBe(409);
+});
+
+test("JEV_PROVIDER=local in the environment: shown read-only, 409 on any choice", async () => {
+  const { owner } = await server({ env: { JEV_PROVIDER: "local", JEV_BASE_URL: "http://ollama.example.com:11434" } });
+  expect(await (await owner("/api/app/jev")).json()).toMatchObject({
+    source: "env",
+    provider: "local",
+    server: "http://ollama.example.com:11434",
+    model: "clef",
+    hint: null,
+    state: "ok",
+  });
+  const put = await owner("/api/app/jev", {
+    method: "PUT",
+    json: { provider: "local", baseURL: "http://x.example.com" },
+  });
+  expect(put.status).toBe(409);
+});
+
+test("the owner chooses a server of their own, then Cloudflare: each checked and shown, never the token", async () => {
+  const { owner, ts } = await server();
+  const local = await owner("/api/app/jev", {
+    method: "PUT",
+    json: { provider: "local", baseURL: "http://ollama.example.com:11434", model: "clef" },
+  });
+  expect(local.status).toBe(200);
+  expect(await local.json()).toMatchObject({ source: "settings", provider: "local", hint: null, state: "ok" });
+  expect(ts.calls.at(-1)).toBe("");
+  const bad = await owner("/api/app/jev", {
+    method: "PUT",
+    json: { provider: "cloudflare", accountId: "not-an-account", apiToken: "cf_token_wxyz" },
+  });
+  expect(bad.status).toBe(422);
+  expect(((await bad.json()) as { error: { code: string } }).error.code).toBe("jev_server_invalid");
+  const cf = await owner("/api/app/jev", {
+    method: "PUT",
+    json: { provider: "cloudflare", accountId: "0123456789abcdef0123456789abcdef", apiToken: "cf_token_wxyz" },
+  });
+  const body = await cf.json();
+  expect(body).toMatchObject({ provider: "cloudflare", hint: "wxyz", model: "clef-flash" });
+  expect(JSON.stringify(body)).not.toContain("cf_token");
 });
 
 test("ten saves or checks a minute, then 429", async () => {

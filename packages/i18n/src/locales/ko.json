@@ -11380,21 +11380,55 @@
       "off": "꺼짐",
       "on": "켜짐",
       "invalid": "키가 거부됨",
-      "no_credit": "크레딧 부족"
+      "no_credit": "크레딧 부족",
+      "unreachable": "응답 없음"
     },
     "line": {
       "no_credit": "TypeSafe에서 크레딧을 충전하세요. Jev가 알아서 다시 시작해요.",
       "env": "이 서버의 설정(`TYPESAFE_API_KEY`)에서 지정돼요.",
-      "envInvalid": "TypeSafe가 이 키를 받지 않았어요. 이 서버의 설정(`TYPESAFE_API_KEY`)에서 바꾸세요."
+      "envInvalid": "TypeSafe가 이 키를 받지 않았어요. 이 서버의 설정(`TYPESAFE_API_KEY`)에서 바꾸세요.",
+      "envServer": "이 서버의 설정에서 지정됨 (`JEV_PROVIDER`)."
     },
     "checkAgain": "다시 확인",
+    "change": "변경",
+    "model": "모델 {{model}}",
     "via": {
       "label": "Jev 결제처",
       "typesafe": "TypeSafe",
       "typesafeText": "선불 크레딧.",
       "openrouter": "OpenRouter",
       "openrouterText": "같은 가격.",
-      "connected": "키가 이미 연결됨"
+      "connected": "키가 이미 연결됨",
+      "cloudflare": "Cloudflare의 Clef",
+      "cloudflareText": "Cloudflare의 모델, 내 계정으로 청구됩니다.",
+      "local": "내 서버",
+      "localText": "Ollama 또는 Jev API를 지원하는 모든 서버."
+    },
+    "cloudflare": {
+      "token": "Cloudflare에서 API 토큰 만들기",
+      "tokenHint": "**Workers AI** 권한으로 만드세요. Clef 요금은 Cloudflare가 내 계정으로 청구합니다.",
+      "open": "Cloudflare 열기",
+      "paste": "계정 ID와 토큰 붙여넣기",
+      "account": "계정 ID",
+      "apiToken": "API 토큰",
+      "accountShape": "계정 ID는 영문자와 숫자 32자입니다. Cloudflare 대시보드에서 복사하세요.",
+      "refused": "Cloudflare가 이 토큰을 받지 않았습니다. Workers AI를 쓸 수 있는지 확인하세요.",
+      "invalid": "Cloudflare가 이 토큰을 받지 않았습니다. 바꾸면 Clef가 다시 켜집니다.",
+      "envInvalid": "Cloudflare가 이 토큰을 받지 않았습니다. 이 서버의 설정에서 바꾸세요 (`CLOUDFLARE_API_TOKEN`)."
+    },
+    "local": {
+      "run": "Jev API를 지원하는 서버 실행",
+      "runHint": "Ollama라면 이 서버가 닿는 컴퓨터에서 `ollama pull clef`.",
+      "point": "응답하는 곳 지정",
+      "address": "주소",
+      "model": "모델",
+      "addressShape": "주소는 http:// 또는 https://로 시작합니다.",
+      "invalid": "서버가 응답하지 않습니다. 실행 중인지 확인하세요.",
+      "envInvalid": "서버가 응답하지 않습니다. 이 서버 설정의 `JEV_BASE_URL`을 확인하세요."
+    },
+    "server": {
+      "invalid": "입력란을 확인하고 다시 시도하세요.",
+      "unreachable": "이 주소에서 서버가 응답하지 않았습니다. 실행 중인지, 이 서버가 닿는지 확인하세요."
     },
     "openRouter": {
       "create": "OpenRouter에서 키 만들기",

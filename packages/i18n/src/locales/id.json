@@ -11439,21 +11439,55 @@
       "off": "Mati",
       "on": "Aktif",
       "invalid": "Kunci tidak diterima",
-      "no_credit": "Saldo habis"
+      "no_credit": "Saldo habis",
+      "unreachable": "Tidak menjawab"
     },
     "line": {
       "no_credit": "Tambahkan saldo di TypeSafe. Jev lanjut dengan sendirinya.",
       "env": "Diatur di pengaturan server ini (`TYPESAFE_API_KEY`).",
-      "envInvalid": "TypeSafe tidak menerima kunci ini. Ubah di pengaturan server ini (`TYPESAFE_API_KEY`)."
+      "envInvalid": "TypeSafe tidak menerima kunci ini. Ubah di pengaturan server ini (`TYPESAFE_API_KEY`).",
+      "envServer": "Diatur di pengaturan server ini (`JEV_PROVIDER`)."
     },
     "checkAgain": "Periksa lagi",
+    "change": "Ganti",
+    "model": "Model {{model}}",
     "via": {
       "label": "Tempat kamu membayar Jev",
       "typesafe": "TypeSafe",
       "typesafeText": "Saldo prabayar.",
       "openrouter": "OpenRouter",
       "openrouterText": "Harga sama.",
-      "connected": "Kunci sudah terhubung"
+      "connected": "Kunci sudah terhubung",
+      "cloudflare": "Clef di Cloudflare",
+      "cloudflareText": "Model Cloudflare, ditagihkan ke akun Anda.",
+      "local": "Server Anda sendiri",
+      "localText": "Ollama atau server apa pun yang memakai API Jev."
+    },
+    "cloudflare": {
+      "token": "Buat token API di Cloudflare",
+      "tokenHint": "Dengan izin **Workers AI**. Cloudflare menagih Clef ke akun Anda.",
+      "open": "Buka Cloudflare",
+      "paste": "Tempel ID akun dan tokennya",
+      "account": "ID akun",
+      "apiToken": "Token API",
+      "accountShape": "ID akun terdiri dari 32 huruf dan angka. Salin dari dasbor Cloudflare.",
+      "refused": "Cloudflare tidak menerima token ini. Pastikan token bisa memakai Workers AI.",
+      "invalid": "Cloudflare tidak menerima token ini. Ganti untuk menyalakan Clef lagi.",
+      "envInvalid": "Cloudflare tidak menerima token ini. Ganti di pengaturan server ini (`CLOUDFLARE_API_TOKEN`)."
+    },
+    "local": {
+      "run": "Jalankan server yang memakai API Jev",
+      "runHint": "Dengan Ollama, `ollama pull clef` di komputer yang bisa dijangkau server ini.",
+      "point": "Tentukan di mana ia menjawab",
+      "address": "Alamat",
+      "model": "Model",
+      "addressShape": "Alamat diawali http:// atau https://.",
+      "invalid": "Server tidak menjawab. Pastikan server berjalan.",
+      "envInvalid": "Server tidak menjawab. Periksa `JEV_BASE_URL` di pengaturan server ini."
+    },
+    "server": {
+      "invalid": "Periksa isiannya lalu coba lagi.",
+      "unreachable": "Server tidak menjawab di alamat ini. Pastikan server berjalan dan bisa dijangkau server ini."
     },
     "openRouter": {
       "create": "Buat kunci di OpenRouter",

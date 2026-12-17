@@ -18,15 +18,24 @@ const tags = ["System"];
 
 const Jev = z
   .object({
-    source: z
-      .enum(["env", "settings"])
-      .nullable()
-      .openapi({ description: "`env`: `TYPESAFE_API_KEY`, read-only here. `settings`: added here. Null: none." }),
+    source: z.enum(["env", "settings"]).nullable().openapi({
+      description:
+        "`env`: `TYPESAFE_API_KEY`, or `JEV_PROVIDER` naming another server, read-only here. `settings`: chosen here. Null: none.",
+    }),
+    provider: z.enum(["typesafe", "cloudflare", "local"]).openapi({
+      description:
+        "Who answers Jev's questions (ADR 0314): TypeSafe's Jev, Cloudflare's Clef on Workers AI, or a server of the installation's own.",
+    }),
     via: z.enum(["typesafe", "openrouter"]).nullable().openapi({
       description:
         "Who the key is from: Jev is called and paid through TypeSafe, or through OpenRouter with an OpenRouter key. Null: no key, or a saved one this server can't open.",
     }),
     hint: z.string().nullable().openapi({ description: "The key's last 4 characters. The key is never returned." }),
+    server: z.string().nullable().openapi({
+      description:
+        "Where another provider answers: the Cloudflare account ID, or the server's address. Null on TypeSafe.",
+    }),
+    model: z.string().openapi({ description: "The decision model it asks for (`jev-latest`, `clef-flash`, `clef`…)." }),
     state: z.enum(["off", "ok", "invalid", "no_credit"]).openapi({
       description:
         "What its owner can fix: TypeSafe or OpenRouter refused the key, or its account is out of credit. Else `ok`.",
@@ -51,6 +60,25 @@ const ApiKey = z.union([
         "An OpenRouter key the workspace already has (Provider keys), copied as Jev's key. Needs `manage_credentials` there; 404 for a key that isn't the workspace's, is revoked or isn't OpenRouter's.",
     }),
   }),
+  z.object({
+    provider: z.literal("cloudflare"),
+    accountId: z.string().trim().max(64).openapi({ description: "The Cloudflare account whose Workers AI runs Clef." }),
+    apiToken: z.string().trim().min(8).max(512).openapi({ description: "A token with Workers AI read and edit." }),
+    model: z
+      .string()
+      .trim()
+      .max(64)
+      .optional()
+      .openapi({ description: "`clef-flash` by default, or `clef`, `clef-2`, `clef-omni`." }),
+  }),
+  z.object({
+    provider: z.literal("local"),
+    baseURL: z.string().trim().min(1).max(2048).openapi({
+      description:
+        "A server of the installation's own that answers `POST /v1/systemone` (Ollama: `http://localhost:11434`). Must answer one tiny call before it is stored, else 422 `jev_server_unreachable`.",
+    }),
+    model: z.string().trim().max(64).optional().openapi({ description: "The model it serves (`clef` by default)." }),
+  }),
 ]);
 
 /** Limits checking keys through this server, so it can't test keys in bulk. */
@@ -73,7 +101,7 @@ export function jevRoutes(deps: AppDeps) {
   };
   const allowed = async (userId: string) => (await deps.adapters.rateLimiter.consume(`jev:${userId}`, WRITES)).allowed;
   const withMonth = async (view: JevKeyView) => {
-    const month = await jevMonth(db);
+    const month = await jevMonth(db, view.provider);
     return { ...view, month: { decisions: month.decisions, costUsd: nanoUsdToUsd(month.costNanoUsd) } };
   };
 
@@ -98,14 +126,16 @@ export function jevRoutes(deps: AppDeps) {
       method: "put",
       path: "/jev",
       tags,
-      summary: "Add or replace the Jev key",
-      description: `${notFound} A TypeSafe key, or an OpenRouter key (pasted, or the workspace's own) that calls the same Jev through OpenRouter. Checked first: a refused key is not stored (422 \`jev_key_invalid\`). 409 \`jev_key_env\` while \`TYPESAFE_API_KEY\` is set. Recorded in every workspace's audit log, with the key's last 4 characters.`,
+      summary: "Choose who answers Jev's questions: a key, or another server",
+      description: `${notFound} A TypeSafe key, an OpenRouter key (pasted, or the workspace's own) that calls the same Jev through OpenRouter, Cloudflare's Clef on Workers AI, or a server of the installation's own (ADR 0314). Each replaces the others. Checked first: a refused key or token is not stored (422 \`jev_key_invalid\`), nor a server that doesn't answer (422 \`jev_server_unreachable\`), nor an account ID, address or model that can't be one (422 \`jev_server_invalid\`). 409 \`jev_key_env\` while \`TYPESAFE_API_KEY\` or \`JEV_PROVIDER\` decides. Recorded in every workspace's audit log, with the key's last 4 characters.`,
       security,
       request: { body: body(ApiKey) },
       responses: {
         200: json(Jev),
         ...errors,
-        422: errorResponse("TypeSafe or OpenRouter refused the key, or it can't be one (`jev_key_invalid`)"),
+        422: errorResponse(
+          "The key or token was refused, or can't be one (`jev_key_invalid`), or the server didn't answer (`jev_server_unreachable`), or a field can't be what it names (`jev_server_invalid`)",
+        ),
         ...tooMany,
       },
     }),
@@ -116,6 +146,14 @@ export function jevRoutes(deps: AppDeps) {
       const input = c.req.valid("json");
       let apiKey: string;
       let from: { orgId: string; credentialId: string } | undefined;
+      if ("provider" in input) {
+        try {
+          return c.json(await withMonth(await jev.saveServer(input, user.id)), 200);
+        } catch (error) {
+          if (error instanceof ValidationError) return apiError(c, 422, error.code, error.message);
+          throw error;
+        }
+      }
       if ("apiKey" in input) apiKey = input.apiKey;
       else {
         // The workspace's own OpenRouter key: its admins may already spend it, so its owner may hand it to Jev.

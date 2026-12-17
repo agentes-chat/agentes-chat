@@ -12304,21 +12304,55 @@
       "off": "Désactivé",
       "on": "Activé",
       "invalid": "Clé refusée",
-      "no_credit": "Plus de crédit"
+      "no_credit": "Plus de crédit",
+      "unreachable": "Ne répond pas"
     },
     "line": {
       "no_credit": "Ajoutez du crédit chez TypeSafe. Jev reprend tout seul.",
       "env": "Défini dans les paramètres de ce serveur (`TYPESAFE_API_KEY`).",
-      "envInvalid": "TypeSafe n'a pas accepté cette clé. Changez-la dans les paramètres de ce serveur (`TYPESAFE_API_KEY`)."
+      "envInvalid": "TypeSafe n'a pas accepté cette clé. Changez-la dans les paramètres de ce serveur (`TYPESAFE_API_KEY`).",
+      "envServer": "Défini dans les réglages de ce serveur (`JEV_PROVIDER`)."
     },
     "checkAgain": "Vérifier à nouveau",
+    "change": "Changer",
+    "model": "Modèle {{model}}",
     "via": {
       "label": "Où vous payez Jev",
       "typesafe": "TypeSafe",
       "typesafeText": "Crédit prépayé.",
       "openrouter": "OpenRouter",
       "openrouterText": "Même prix.",
-      "connected": "Clé déjà connectée"
+      "connected": "Clé déjà connectée",
+      "cloudflare": "Clef sur Cloudflare",
+      "cloudflareText": "Le modèle de Cloudflare, facturé sur votre compte.",
+      "local": "Votre propre serveur",
+      "localText": "Ollama ou tout serveur qui parle l'API de Jev."
+    },
+    "cloudflare": {
+      "token": "Créez un jeton d'API sur Cloudflare",
+      "tokenHint": "Avec l'autorisation **Workers AI**. Cloudflare facture Clef sur votre compte.",
+      "open": "Ouvrir Cloudflare",
+      "paste": "Collez l'ID du compte et le jeton",
+      "account": "ID du compte",
+      "apiToken": "Jeton d'API",
+      "accountShape": "Un ID de compte compte 32 lettres et chiffres. Copiez-le depuis le tableau de bord Cloudflare.",
+      "refused": "Cloudflare n'a pas accepté ce jeton. Vérifiez qu'il peut utiliser Workers AI.",
+      "invalid": "Cloudflare n'a pas accepté ce jeton. Changez-le pour réactiver Clef.",
+      "envInvalid": "Cloudflare n'a pas accepté ce jeton. Changez-le dans les réglages de ce serveur (`CLOUDFLARE_API_TOKEN`)."
+    },
+    "local": {
+      "run": "Lancez un serveur qui parle l'API de Jev",
+      "runHint": "Avec Ollama, `ollama pull clef` sur un ordinateur que ce serveur peut joindre.",
+      "point": "Indiquez où il répond",
+      "address": "Adresse",
+      "model": "Modèle",
+      "addressShape": "L'adresse commence par http:// ou https://.",
+      "invalid": "Le serveur ne répond pas. Vérifiez qu'il tourne.",
+      "envInvalid": "Le serveur ne répond pas. Vérifiez `JEV_BASE_URL` dans les réglages de ce serveur."
+    },
+    "server": {
+      "invalid": "Vérifiez les champs et réessayez.",
+      "unreachable": "Le serveur n'a pas répondu à cette adresse. Vérifiez qu'il tourne et que ce serveur peut le joindre."
     },
     "openRouter": {
       "create": "Créez une clé chez OpenRouter",

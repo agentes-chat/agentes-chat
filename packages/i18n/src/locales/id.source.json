@@ -28862,6 +28862,9 @@
   "jev.state.no_credit": {
     "value": "Out of credit"
   },
+  "jev.state.unreachable": {
+    "value": "Not answering"
+  },
   "jev.line.no_credit": {
     "value": "Add credit at TypeSafe. Jev resumes by itself."
   },
@@ -28871,8 +28874,17 @@
   "jev.line.envInvalid": {
     "value": "TypeSafe didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`)."
   },
+  "jev.line.envServer": {
+    "value": "Set in this server's settings (`JEV_PROVIDER`)."
+  },
   "jev.checkAgain": {
     "value": "Check again"
+  },
+  "jev.change": {
+    "value": "Change"
+  },
+  "jev.model": {
+    "value": "Model {{model}}"
   },
   "jev.via.label": {
     "value": "Where you pay for Jev"
@@ -28891,6 +28903,78 @@
   },
   "jev.via.connected": {
     "value": "Key already connected"
+  },
+  "jev.via.cloudflare": {
+    "value": "Clef on Cloudflare"
+  },
+  "jev.via.cloudflareText": {
+    "value": "Cloudflare's model, billed to your account."
+  },
+  "jev.via.local": {
+    "value": "Your own server"
+  },
+  "jev.via.localText": {
+    "value": "Ollama or any server that speaks Jev's API."
+  },
+  "jev.cloudflare.token": {
+    "value": "Create a Cloudflare API token"
+  },
+  "jev.cloudflare.tokenHint": {
+    "value": "With the **Workers AI** permission. Clef is billed by Cloudflare, on your account."
+  },
+  "jev.cloudflare.open": {
+    "value": "Open Cloudflare"
+  },
+  "jev.cloudflare.paste": {
+    "value": "Paste your account ID and the token"
+  },
+  "jev.cloudflare.account": {
+    "value": "Account ID"
+  },
+  "jev.cloudflare.apiToken": {
+    "value": "API token"
+  },
+  "jev.cloudflare.accountShape": {
+    "value": "An account ID is 32 letters and numbers. Copy it from Cloudflare's dashboard."
+  },
+  "jev.cloudflare.refused": {
+    "value": "Cloudflare didn't accept this token. Check that it can use Workers AI."
+  },
+  "jev.cloudflare.invalid": {
+    "value": "Cloudflare didn't accept this token. Change it to turn Clef back on."
+  },
+  "jev.cloudflare.envInvalid": {
+    "value": "Cloudflare didn't accept this token. Change it in this server's settings (`CLOUDFLARE_API_TOKEN`)."
+  },
+  "jev.local.run": {
+    "value": "Run a server that speaks Jev's API"
+  },
+  "jev.local.runHint": {
+    "value": "With Ollama, `ollama pull clef` on a computer this server can reach."
+  },
+  "jev.local.point": {
+    "value": "Say where it answers"
+  },
+  "jev.local.address": {
+    "value": "Address"
+  },
+  "jev.local.model": {
+    "value": "Model"
+  },
+  "jev.local.addressShape": {
+    "value": "The address starts with http:// or https://."
+  },
+  "jev.local.invalid": {
+    "value": "The server isn't answering. Check that it's running."
+  },
+  "jev.local.envInvalid": {
+    "value": "The server isn't answering. Check `JEV_BASE_URL` in this server's settings."
+  },
+  "jev.server.invalid": {
+    "value": "Check the fields and try again."
+  },
+  "jev.server.unreachable": {
+    "value": "The server didn't answer at this address. Check that it's running and this server can reach it."
   },
   "jev.openRouter.create": {
     "value": "Create a key at OpenRouter"

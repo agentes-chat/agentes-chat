@@ -12707,21 +12707,55 @@
       "off": "Выкл.",
       "on": "Вкл.",
       "invalid": "Ключ не принят",
-      "no_credit": "Баланс исчерпан"
+      "no_credit": "Баланс исчерпан",
+      "unreachable": "Не отвечает"
     },
     "line": {
       "no_credit": "Пополните баланс в TypeSafe. Jev продолжит сам.",
       "env": "Задан в настройках этого сервера (`TYPESAFE_API_KEY`).",
-      "envInvalid": "TypeSafe не принял этот ключ. Измените его в настройках этого сервера (`TYPESAFE_API_KEY`)."
+      "envInvalid": "TypeSafe не принял этот ключ. Измените его в настройках этого сервера (`TYPESAFE_API_KEY`).",
+      "envServer": "Задано в настройках этого сервера (`JEV_PROVIDER`)."
     },
     "checkAgain": "Проверить снова",
+    "change": "Изменить",
+    "model": "Модель {{model}}",
     "via": {
       "label": "Где вы платите за Jev",
       "typesafe": "TypeSafe",
       "typesafeText": "Предоплаченный баланс.",
       "openrouter": "OpenRouter",
       "openrouterText": "Та же цена.",
-      "connected": "Ключ уже подключён"
+      "connected": "Ключ уже подключён",
+      "cloudflare": "Clef в Cloudflare",
+      "cloudflareText": "Модель Cloudflare, оплата с вашего аккаунта.",
+      "local": "Ваш собственный сервер",
+      "localText": "Ollama или любой сервер с API Jev."
+    },
+    "cloudflare": {
+      "token": "Создайте API-токен в Cloudflare",
+      "tokenHint": "С разрешением **Workers AI**. Cloudflare списывает оплату за Clef с вашего аккаунта.",
+      "open": "Открыть Cloudflare",
+      "paste": "Вставьте ID аккаунта и токен",
+      "account": "ID аккаунта",
+      "apiToken": "API-токен",
+      "accountShape": "ID аккаунта состоит из 32 букв и цифр. Скопируйте его из панели Cloudflare.",
+      "refused": "Cloudflare не принял этот токен. Проверьте, что ему доступен Workers AI.",
+      "invalid": "Cloudflare не принял этот токен. Замените его, чтобы снова включить Clef.",
+      "envInvalid": "Cloudflare не принял этот токен. Замените его в настройках этого сервера (`CLOUDFLARE_API_TOKEN`)."
+    },
+    "local": {
+      "run": "Запустите сервер с API Jev",
+      "runHint": "С Ollama: `ollama pull clef` на компьютере, до которого доходит этот сервер.",
+      "point": "Укажите, где он отвечает",
+      "address": "Адрес",
+      "model": "Модель",
+      "addressShape": "Адрес начинается с http:// или https://.",
+      "invalid": "Сервер не отвечает. Проверьте, что он запущен.",
+      "envInvalid": "Сервер не отвечает. Проверьте `JEV_BASE_URL` в настройках этого сервера."
+    },
+    "server": {
+      "invalid": "Проверьте поля и попробуйте снова.",
+      "unreachable": "Сервер не ответил по этому адресу. Проверьте, что он запущен и этот сервер до него доходит."
     },
     "openRouter": {
       "create": "Создайте ключ в OpenRouter",

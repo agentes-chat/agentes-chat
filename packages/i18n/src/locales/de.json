@@ -11873,21 +11873,55 @@
       "off": "Aus",
       "on": "An",
       "invalid": "Schlüssel nicht akzeptiert",
-      "no_credit": "Kein Guthaben mehr"
+      "no_credit": "Kein Guthaben mehr",
+      "unreachable": "Antwortet nicht"
     },
     "line": {
       "no_credit": "Lade Guthaben bei TypeSafe auf. Jev macht dann von selbst weiter.",
       "env": "In den Einstellungen dieses Servers gesetzt (`TYPESAFE_API_KEY`).",
-      "envInvalid": "TypeSafe hat diesen Schlüssel nicht akzeptiert. Ändere ihn in den Einstellungen dieses Servers (`TYPESAFE_API_KEY`)."
+      "envInvalid": "TypeSafe hat diesen Schlüssel nicht akzeptiert. Ändere ihn in den Einstellungen dieses Servers (`TYPESAFE_API_KEY`).",
+      "envServer": "In den Einstellungen dieses Servers festgelegt (`JEV_PROVIDER`)."
     },
     "checkAgain": "Erneut prüfen",
+    "change": "Ändern",
+    "model": "Modell {{model}}",
     "via": {
       "label": "Wo du für Jev bezahlst",
       "typesafe": "TypeSafe",
       "typesafeText": "Prepaid-Guthaben.",
       "openrouter": "OpenRouter",
       "openrouterText": "Gleicher Preis.",
-      "connected": "Schlüssel schon verbunden"
+      "connected": "Schlüssel schon verbunden",
+      "cloudflare": "Clef auf Cloudflare",
+      "cloudflareText": "Das Modell von Cloudflare, über dein Konto abgerechnet.",
+      "local": "Dein eigener Server",
+      "localText": "Ollama oder jeder Server, der die API von Jev spricht."
+    },
+    "cloudflare": {
+      "token": "Erstelle ein API-Token bei Cloudflare",
+      "tokenHint": "Mit der Berechtigung **Workers AI**. Cloudflare rechnet Clef über dein Konto ab.",
+      "open": "Cloudflare öffnen",
+      "paste": "Füge die Konto-ID und das Token ein",
+      "account": "Konto-ID",
+      "apiToken": "API-Token",
+      "accountShape": "Eine Konto-ID hat 32 Buchstaben und Ziffern. Kopiere sie aus dem Cloudflare-Dashboard.",
+      "refused": "Cloudflare hat dieses Token nicht akzeptiert. Prüfe, ob es Workers AI nutzen darf.",
+      "invalid": "Cloudflare hat dieses Token nicht akzeptiert. Ändere es, um Clef wieder einzuschalten.",
+      "envInvalid": "Cloudflare hat dieses Token nicht akzeptiert. Ändere es in den Einstellungen dieses Servers (`CLOUDFLARE_API_TOKEN`)."
+    },
+    "local": {
+      "run": "Starte einen Server, der die API von Jev spricht",
+      "runHint": "Mit Ollama: `ollama pull clef` auf einem Computer, den dieser Server erreicht.",
+      "point": "Gib an, wo er antwortet",
+      "address": "Adresse",
+      "model": "Modell",
+      "addressShape": "Die Adresse beginnt mit http:// oder https://.",
+      "invalid": "Der Server antwortet nicht. Prüfe, ob er läuft.",
+      "envInvalid": "Der Server antwortet nicht. Prüfe `JEV_BASE_URL` in den Einstellungen dieses Servers."
+    },
+    "server": {
+      "invalid": "Prüfe die Felder und versuche es erneut.",
+      "unreachable": "Der Server hat unter dieser Adresse nicht geantwortet. Prüfe, ob er läuft und dieser Server ihn erreicht."
     },
     "openRouter": {
       "create": "Erstelle einen Schlüssel bei OpenRouter",

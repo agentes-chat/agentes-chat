@@ -112,20 +112,35 @@ export interface ProblemReportSendInput {
 
 /** The installation's Jev key, for its pinned owner on a self-hosted server (`GET /api/app/jev`, ADR 0073). */
 export interface JevKey {
-  /** `env`: `TYPESAFE_API_KEY`, read-only here. `settings`: added in Settings. Null: none. */
+  /** `env`: `TYPESAFE_API_KEY` or `JEV_PROVIDER`, read-only here. `settings`: chosen in Settings. Null: none. */
   source: "env" | "settings" | null;
-  /** Who the key is from: Jev called and paid through TypeSafe, or through OpenRouter. Null: no key. */
+  /** Who answers Jev's questions (ADR 0314): TypeSafe's Jev, Cloudflare's Clef, or a server of the installation's own. */
+  provider: JevProvider;
+  /** Who the key is from on TypeSafe's Jev: called and paid through TypeSafe, or through OpenRouter. Null: no key. */
   via: "typesafe" | "openrouter" | null;
-  /** The key's last 4 characters (the key itself is never returned). */
+  /** The key's last 4 characters (the key itself is never returned). Null on a server of one's own. */
   hint: string | null;
+  /** Where another provider answers: the Cloudflare account ID, or the server's address. */
+  server: string | null;
+  /** The decision model it asks for. */
+  model: string;
   /** What its owner can fix: TypeSafe or OpenRouter refused the key, or its account is out of credit. Else `ok`. */
   state: "off" | "ok" | "invalid" | "no_credit";
   /** Jev's calls this month (UTC), every workspace together. */
   month: { decisions: number; costUsd: number };
 }
 
-/** Jev's key to save: one pasted (TypeSafe's or OpenRouter's), or the workspace's own OpenRouter key. */
-export type JevKeyInput = string | { orgId: string; credentialId: string };
+export type JevProvider = "typesafe" | "cloudflare" | "local";
+
+/**
+ * Who answers Jev's questions: a key pasted (TypeSafe's or OpenRouter's), the workspace's own OpenRouter key,
+ * Cloudflare's Clef, or a server of the installation's own (ADR 0314).
+ */
+export type JevKeyInput =
+  | string
+  | { orgId: string; credentialId: string }
+  | { provider: "cloudflare"; accountId: string; apiToken: string; model?: string }
+  | { provider: "local"; baseURL: string; model?: string };
 
 /**
  * The installation's GIPHY key, for its pinned owner on a server that isn't agentes.chat's own (`GET

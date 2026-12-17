@@ -2290,6 +2290,8 @@
       "usageOverview.bar.hoursMinutes"
     ],
     "nl": [
+      "jev.model",
+      "jev.local.model",
       "call.page.chat",
       "call.page.agent",
       "agentPage.archive.groups.routines",
@@ -3598,6 +3600,8 @@
       "format.tokensBillions"
     ],
     "id": [
+      "jev.model",
+      "jev.local.model",
       "call.page.chat",
       "artifacts.versionShort",
       "surface.approval.branch",
@@ -3965,6 +3969,8 @@
       "agentPage.camera.scenes.studio"
     ],
     "tr": [
+      "jev.model",
+      "jev.local.model",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "live.canvas.inspector.model",
@@ -4200,6 +4206,8 @@
       "settings.sounds.volumeNormal"
     ],
     "pl": [
+      "jev.model",
+      "jev.local.model",
       "call.page.agent",
       "artifacts.versionShort",
       "surface.approval.pullRequest",

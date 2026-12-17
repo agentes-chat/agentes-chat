@@ -18,7 +18,10 @@ const body = () => within(document.body);
 
 const KEY: JevKey = {
   source: "settings",
+  provider: "typesafe",
   via: "typesafe",
+  server: null,
+  model: "jev-latest",
   hint: "Q7xP",
   state: "ok",
   month: { decisions: 1240, costUsd: 0.12 },
@@ -71,5 +74,47 @@ export const RemoveKey: StoryObj = screen(PATH, {
   play: async () => {
     await userEvent.click(within(await card()).getByRole("button", { name: "Delete" }));
     await body().findByRole("dialog", { name: "Delete the Jev key?" }, { timeout: 5000 });
+  },
+});
+
+const off = { source: null, via: null, hint: null, state: "off", month: { decisions: 0, costUsd: 0 } } as const;
+const chosen = (row: string) => async () => {
+  const box = within(await card());
+  await userEvent.click(box.getByRole("button", { name: "Set up Jev" }));
+  await userEvent.click(await box.findByRole("radio", { name: new RegExp(`^${row}`) }, { timeout: 5000 }));
+};
+
+/** Clef on Cloudflare chosen: a token's steps, then the account ID and the token (ADR 0314). */
+export const SetUpCloudflare: StoryObj = screen(PATH, { state: jev(off), play: chosen("Clef on Cloudflare") });
+
+/** A server of one's own chosen: its address and model, Ollama's filled in (ADR 0314). */
+export const SetUpOwnServer: StoryObj = screen(PATH, { state: jev(off), play: chosen("Your own server") });
+
+/** Clef on a Cloudflare account: the token's last 4, the model and this month's use. */
+export const CloudflareSet: StoryObj = screen(PATH, {
+  state: jev({
+    provider: "cloudflare",
+    via: null,
+    hint: "wxyz",
+    server: "0123456789abcdef0123456789abcdef",
+    model: "clef-flash",
+  }),
+  play: async () => {
+    await card();
+  },
+});
+
+/** A server of one's own that stopped answering: what to check, and Check again. */
+export const OwnServerDown: StoryObj = screen(PATH, {
+  state: jev({
+    provider: "local",
+    via: null,
+    hint: null,
+    server: "http://jev-decisions.internal.example.com:11434",
+    model: "clef",
+    state: "invalid",
+  }),
+  play: async () => {
+    await card();
   },
 });
