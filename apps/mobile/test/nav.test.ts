@@ -11,6 +11,7 @@ import {
   pushOnce,
   TAB_BADGE,
   tabBadge,
+  tabsFreezeProps,
 } from "../src/lib/nav";
 import { coverTransform, PARALLAX, progress } from "../src/lib/parallax";
 import { ICONS } from "../src/ui/icons.data";
@@ -18,6 +19,18 @@ import { appColors } from "../src/ui/palette";
 import { parseTabGlyphKey, TAB_GLYPHS, tabGlyphKey, tabGlyphSvg } from "../src/ui/tabGlyphs";
 
 describe("native navigation helpers", () => {
+  test("freeze the root tabs under a pushed screen and wake them after going back", () => {
+    const tabs = { key: "tabs", name: "(tabs)" };
+    const chat = { key: "chat", name: "chat/[channelId]" };
+    const detail = { key: "detail", name: "agent/[id]" };
+    expect(tabsFreezeProps([tabs, chat], tabs.key)).toEqual({ freezeOnBlur: true, shouldFreeze: true });
+    expect(tabsFreezeProps([tabs, chat, detail], tabs.key).shouldFreeze).toBe(true);
+    expect(tabsFreezeProps([tabs], tabs.key).shouldFreeze).toBe(false);
+    expect(tabsFreezeProps(undefined, tabs.key).shouldFreeze).toBe(false);
+    expect(tabsFreezeProps([chat, detail], tabs.key).shouldFreeze).toBe(false);
+    expect(tabsFreezeProps([tabs, chat], undefined).shouldFreeze).toBe(false);
+  });
+
   test("tab badge: hidden at zero, the count, then 99+", () => {
     expect(tabBadge(0)).toBeUndefined();
     expect(tabBadge(-3)).toBeUndefined();

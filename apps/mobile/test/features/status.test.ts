@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { AgentPresence, AgentStatus } from "@agenteschat/client";
 import { agentPresenceShown, agentWhyKey, STATUS_SUGGESTIONS, statusEndNote } from "@agenteschat/client/lib/presence";
 import {
+  aiStatesByAgent,
   availabilityOf,
   draftOf,
   inputOf,
@@ -135,5 +136,25 @@ describe("how a status reads in a row, a pill and a profile", () => {
     // Out of office and held keep their faces.
     expect(agentPresenceShown(row("out"), true)).toBe("out");
     expect(agentPresenceShown(row("offline", true), true, true)).toBe("offline");
+  });
+});
+
+describe("AI presence indexed by agent", () => {
+  test("reuses the map for an unchanged list and replaces it for a new response", () => {
+    const rows = [{ agentId: "a", state: "waiting" }] as const;
+    const index = aiStatesByAgent(rows);
+    expect(index.get("a")).toBe("waiting");
+    expect(index.get("missing")).toBeUndefined();
+    expect(aiStatesByAgent(rows)).toBe(index);
+    expect(aiStatesByAgent([{ agentId: "a", state: "ready" }]).get("a")).toBe("ready");
+    expect(aiStatesByAgent(undefined).size).toBe(0);
+  });
+
+  test("keeps the first match, as the previous lookup did", () => {
+    const rows = [
+      { agentId: "a", state: "waiting" },
+      { agentId: "a", state: "ready" },
+    ] as const;
+    expect(aiStatesByAgent(rows).get("a")).toBe("waiting");
   });
 });

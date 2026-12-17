@@ -28,6 +28,14 @@ export interface NativeStackRoute {
   params?: object;
 }
 
+/** Keep the tabs' native view for the back gesture, but pause its React tree when a route covers it. */
+export function tabsFreezeProps(routes: readonly NativeStackRoute[] | undefined, key: string | undefined) {
+  return {
+    freezeOnBlur: true,
+    shouldFreeze: key !== undefined && routes?.[0]?.key === key && routes.at(-1)?.key !== key,
+  };
+}
+
 /**
  * A normal Android push detaches the tab's child fragment before its outgoing animation. That leaves
  * the navigation bar floating over a blank window. Keep only the tabs underneath their immediate

@@ -17,7 +17,6 @@ import {
 } from "@agenteschat/client";
 import { WORK_TICK_MS, type WorkLine, workDetail, workLine } from "@agenteschat/client/lib/agent-work";
 import { lowerFirst } from "@agenteschat/client/lib/format";
-import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import {
   type AgentFace,
   type AgentLineShown,
@@ -34,7 +33,7 @@ import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
-import { personLine, type StatusWords } from "./logic";
+import { aiStatesByAgent, personLine, type StatusWords } from "./logic";
 
 /**
  * Who is how (ADR 0084): people's presence and line (`GET …/people`) and agents' (`GET …/agent-status`, an agent
@@ -133,12 +132,13 @@ function presenceOf(
   if (kept && kept.t === t && kept.language === language) return kept.of;
   const byUser = people ? byUserOf(people) : undefined;
   const byAgent = statuses ? byAgentOf(statuses) : undefined;
+  const aiStates = aiStatesByAgent(ai?.agents);
   const of: PresenceOf = {
     person: (userId) => {
       const p = byUser?.get(userId);
       return p ? { presence: p.presence, status: p.status } : null;
     },
-    agent: (agentId) => (byAgent ? agentShown(byAgent.get(agentId), aiStateOf(ai, agentId), t, language) : null),
+    agent: (agentId) => (byAgent ? agentShown(byAgent.get(agentId), aiStates.get(agentId), t, language) : null),
   };
   byAi.set(ai ?? UNREAD, { t, language, of });
   return of;
@@ -189,7 +189,10 @@ export function useAgentPresence(agentId: string | null | undefined): AgentPrese
     (statuses: AgentStatus[]) => ({ status: agentId ? byAgentOf(statuses).get(agentId) : undefined }),
     [agentId],
   );
-  const pickAi = useCallback((ai: AiStatus) => (agentId ? (aiStateOf(ai, agentId) ?? null) : null), [agentId]);
+  const pickAi = useCallback(
+    (ai: AiStatus) => (agentId ? (aiStatesByAgent(ai.agents).get(agentId) ?? null) : null),
+    [agentId],
+  );
   const row = useQuery({ ...agentStatusQuery(api, orgId), select: pickStatus }).data;
   const ai = useQuery({ ...aiStatusQuery(api, orgId), select: pickAi }).data;
   if (!row) return null;

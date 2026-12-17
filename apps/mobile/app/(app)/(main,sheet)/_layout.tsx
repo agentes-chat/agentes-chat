@@ -11,7 +11,7 @@ import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { isFromSky, YOU_SKY_PARAM, YOU_SKY_PUSH } from "@/features/you-sky/logic";
 import { youArrived } from "@/features/you-sky/opener";
-import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
+import { androidStackProps, type NativeStackRoute, tabsFreezeProps } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
 import { AndroidTabsShown, chatBarOptions, LandOn } from "@/ui/navigation";
@@ -142,7 +142,13 @@ function MainStack() {
   return (
     <AndroidTabsShown.Provider value={tabsShown}>
       <Stack screenOptions={screenOptions} screenListeners={mainListeners}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="(tabs)"
+          options={({ route, navigation }) => ({
+            // Only the main stack's tabs, never the separate sheet copy or the signed-in app's background work.
+            unstable_nativeProps: tabsFreezeProps(navigation.getState()?.routes, route.key),
+          })}
+        />
       </Stack>
     </AndroidTabsShown.Provider>
   );

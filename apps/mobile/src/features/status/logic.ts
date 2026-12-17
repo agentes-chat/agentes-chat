@@ -1,4 +1,4 @@
-import type { Availability, MemberPresence, MemberStatus, StatusInput } from "@agenteschat/client";
+import type { AiStatus, Availability, MemberPresence, MemberStatus, StatusInput } from "@agenteschat/client";
 import { lowerFirst } from "@agenteschat/client/lib/format";
 import { type AgentStatusIcon, clearsText, type UntilChoice, untilFor } from "@agenteschat/client/lib/presence";
 import type { TFunction } from "i18next";
@@ -76,3 +76,20 @@ export type StatusWords = string | IconWords;
 
 /** The line as words alone: what a screen reader says and what a changed line is told apart by. */
 export const wordsOf = (w: StatusWords): string => (typeof w === "string" ? w : `${w.lead}${w.text}`);
+
+type AgentAiRow = Pick<AiStatus["agents"][number], "agentId" | "state">;
+const emptyAiStates: ReadonlyMap<string, AgentAiRow["state"]> = new Map();
+const agentAiMaps = new WeakMap<readonly AgentAiRow[], ReadonlyMap<string, AgentAiRow["state"]>>();
+
+/** The query cache shares its list across rows; index it once when that list changes. */
+export function aiStatesByAgent(rows: readonly AgentAiRow[] | undefined): ReadonlyMap<string, AgentAiRow["state"]> {
+  if (!rows) return emptyAiStates;
+  const kept = agentAiMaps.get(rows);
+  if (kept) return kept;
+  const states = new Map<string, AgentAiRow["state"]>();
+  for (const row of rows) {
+    if (!states.has(row.agentId)) states.set(row.agentId, row.state);
+  }
+  agentAiMaps.set(rows, states);
+  return states;
+}
