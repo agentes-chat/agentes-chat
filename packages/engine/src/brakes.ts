@@ -517,7 +517,7 @@ type Triage = Awaited<ReturnType<typeof triageItem>>;
  * agent's own work): per agent, open work on the same item takes it (`linked`, a note to that run), an item it already
  * tried `LOOP_MAX` times in a day stops (`loop`, one summary to a person), noise waits for the digest (`digest`), and
  * an agent at its cap of unrequested runs, or (for a routine's or a webhook's item) whose computer has turns waiting for
- * room, looks again later (`later`). `triage: false`: work an agent handed on on purpose (`tell_agent`), never noise.
+ * room, looks again later (`later`). `triage: false`: work handed on on purpose (`tell_agent`, a routine's @mention), never noise.
  * Returns the agents to wake now; every outcome is recorded (`autonomy_signals`).
  */
 export async function brakeWakes(
