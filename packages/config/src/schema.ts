@@ -512,7 +512,7 @@ export const envVars = {
       .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/)
       .optional(),
     description:
-      "The decision model: `jev-latest` on TypeSafe, `clef-flash` on Cloudflare and `clef` on a local server by default (`clef-flash` is the smaller, faster one; on Ollama, the tag you pulled).",
+      "The decision model: `jev-latest` on TypeSafe, `clef-flash` on Cloudflare and `clef` on a local server by default (`clef-flash` is the smaller, faster one; on Ollama, the tag you pulled). Cloudflare runs `clef-flash`, `clef`, `clef-2` and `clef-omni`, and the server doesn't start with another name there.",
     section: "Agents",
   },
   JEV_VISION_MODEL: {
@@ -521,7 +521,7 @@ export const envVars = {
       .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/)
       .optional(),
     description:
-      "The model for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs a release that takes images: `jev-preview` on TypeSafe by default, `JEV_MODEL` on Clef, which reads images itself.",
+      "The model for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs one that takes Jev's images (`assets`) and `box` questions: `jev-preview` on TypeSafe by default. Clef takes neither, so with `cloudflare` this is ignored and with `local` nothing is read from images unless you set it, for a server that does.",
     section: "Agents",
   },
   CLOUDFLARE_ACCOUNT_ID: {

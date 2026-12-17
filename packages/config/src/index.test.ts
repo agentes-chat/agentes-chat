@@ -144,6 +144,8 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...valid, JEV_PROVIDER: "cloudflare" })).toThrow(/CLOUDFLARE_ACCOUNT_ID/);
     const cf = { JEV_PROVIDER: "cloudflare", CLOUDFLARE_ACCOUNT_ID: "a".repeat(32), CLOUDFLARE_API_TOKEN: "t" };
     expect(loadConfig({ ...valid, ...cf }).JEV_PROVIDER).toBe("cloudflare");
+    expect(loadConfig({ ...valid, ...cf, JEV_MODEL: "clef-2" }).JEV_MODEL).toBe("clef-2");
+    expect(() => loadConfig({ ...valid, ...cf, JEV_MODEL: "jev-latest" })).toThrow(/JEV_MODEL/);
     expect(loadConfig({ ...valid, JEV_PROVIDER: "local", JEV_MODEL: "clef:27b-q4_K_M" }).JEV_MODEL).toBe(
       "clef:27b-q4_K_M",
     );

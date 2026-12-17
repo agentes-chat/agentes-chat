@@ -64,7 +64,12 @@ const ApiKey = z.union([
     provider: z.literal("cloudflare"),
     accountId: z.string().trim().max(64).openapi({ description: "The Cloudflare account whose Workers AI runs Clef." }),
     apiToken: z.string().trim().min(8).max(512).openapi({ description: "A token with Workers AI read and edit." }),
-    model: z.string().trim().max(64).optional().openapi({ description: "`clef-flash` by default, or `clef`." }),
+    model: z
+      .string()
+      .trim()
+      .max(64)
+      .optional()
+      .openapi({ description: "`clef-flash` by default, or `clef`, `clef-2`, `clef-omni`." }),
   }),
   z.object({
     provider: z.literal("local"),
