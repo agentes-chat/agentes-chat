@@ -83,11 +83,14 @@ test("audio is on only to play, and a sound after it comes back on starts once t
   await wait(150);
   playSound("approved");
   expect(audio?.startedAt[1]).toBe(0);
-  // Any other key never wakes it.
+  // Typing wakes it too, so the send on Enter that follows plays at once.
   await wait(4800);
   expect(audio?.state).toBe("suspended");
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
   await wait(0);
-  expect(audio?.state).toBe("suspended");
+  expect(audio?.state).toBe("running");
+  await wait(150);
+  playSound("send");
+  expect(audio?.startedAt[2]).toBe(0);
   expect(FakeAudio.made).toHaveLength(1);
 }, 20_000);

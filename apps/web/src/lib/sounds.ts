@@ -182,16 +182,17 @@ export function notificationAudience(): { mine: boolean; background: boolean } {
 
 /**
  * Once at start: the player for the shared code, and audio switched on by the person's first gesture. Later presses
- * (a click, Enter or Space: what approves, sends or mutes) switch it on again ahead of the sound they may bring, so
- * the device is awake by the time the sound plays.
+ * (any click or key) switch it on again ahead of the sound they may bring, so the device is awake by the time the sound
+ * plays. Any key, not just Enter: the send sound plays in Enter's own keydown, before a resume started there is done,
+ * so typing has to keep the device awake.
  */
 export function installSounds() {
   setSoundPlayer(play);
   markActive();
   document.addEventListener("visibilitychange", markActive);
   window.addEventListener("focus", markActive);
-  const press = (e: Event) => {
-    if (unlocked && (choice === "off" || (e instanceof KeyboardEvent && e.key !== "Enter" && e.key !== " "))) return;
+  const press = () => {
+    if (unlocked && choice === "off") return;
     const c = audio();
     if (!c) return;
     wake(c)
