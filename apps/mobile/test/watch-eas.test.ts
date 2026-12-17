@@ -13,6 +13,9 @@ interface Config {
 
 // The config plugin is plain CommonJS (expo prebuild loads it); its pure parts are tested here.
 const { withWatchEas } = require("../plugins/with-watch-app") as { withWatchEas: (config: Config) => Config };
+const { withNotificationServiceEas } = require("../plugins/with-notification-service") as {
+  withNotificationServiceEas: (config: Config) => Config;
+};
 
 const extensionsOf = (config: Config) => config.extra?.eas?.build?.experimental?.ios?.appExtensions ?? [];
 
@@ -47,6 +50,30 @@ describe("the watch targets in EAS's app extensions", () => {
       "ShareExtension",
       "AgentesWatch",
       "AgentesWatchWidgets",
+    ]);
+  });
+});
+
+describe("the notification service extension in EAS's app extensions", () => {
+  test("lists it under the app with the app group, so EAS signs it with a profile of its own", () => {
+    const config = withNotificationServiceEas({ ios: { bundleIdentifier: "co.example.app.preview" } });
+    expect(extensionsOf(config)).toEqual([
+      {
+        targetName: "NotificationService",
+        bundleIdentifier: "co.example.app.preview.NotificationService",
+        entitlements: { "com.apple.security.application-groups": ["group.co.example.app.preview"] },
+      },
+    ]);
+  });
+
+  test("sits next to the watch targets and is added once", () => {
+    const config = withNotificationServiceEas(
+      withNotificationServiceEas(withWatchEas({ ios: { bundleIdentifier: "chat.agentes.app" } })),
+    );
+    expect(extensionsOf(config).map((e) => e.targetName)).toEqual([
+      "AgentesWatch",
+      "AgentesWatchWidgets",
+      "NotificationService",
     ]);
   });
 });
