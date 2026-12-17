@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { SIGNAL_GRACE_MS } from "@agenteschat/client/lib/call-reconnect";
-import * as livekit from "livekit-client";
+import * as mediaLib from "livekit-client";
 
 /** The media library's room, as far as `connectRoom` reads it: events fired by the test. */
 class FakeRoom {
@@ -22,7 +22,7 @@ class FakeRoom {
   async disconnect() {}
 }
 
-mock.module("livekit-client", () => ({ ...livekit, Room: FakeRoom }));
+mock.module("livekit-client", () => ({ ...mediaLib, Room: FakeRoom }));
 // Every export the app takes from it: bun's module mocks are shared by the test files a worker runs.
 mock.module("@livekit/react-native", () => ({
   registerGlobals: () => {},
@@ -61,12 +61,12 @@ test("the phone's call: its signal gone past the grace, media still up, shows Re
   const control = await connectRoom("wss://media.example.com", "t", false, handlers);
   const room = FakeRoom.last as FakeRoom;
   expect(statuses).toEqual(["connected"]);
-  room.emit(livekit.RoomEvent.SignalReconnecting);
+  room.emit(mediaLib.RoomEvent.SignalReconnecting);
   await wait(SIGNAL_GRACE_MS - 500);
   expect(statuses).toEqual(["connected"]);
   await wait(700);
   expect(statuses).toEqual(["connected", "reconnecting"]);
-  room.emit(livekit.RoomEvent.Reconnected);
+  room.emit(mediaLib.RoomEvent.Reconnected);
   expect(statuses).toEqual(["connected", "reconnecting", "connected"]);
   await control.disconnect();
 });
@@ -74,9 +74,9 @@ test("the phone's call: its signal gone past the grace, media still up, shows Re
 test("the phone's call: a signal blip shorter than the grace shows nothing", async () => {
   const control = await connectRoom("wss://media.example.com", "t", false, handlers);
   const room = FakeRoom.last as FakeRoom;
-  room.emit(livekit.RoomEvent.SignalReconnecting);
+  room.emit(mediaLib.RoomEvent.SignalReconnecting);
   await wait(100);
-  room.emit(livekit.RoomEvent.Reconnected);
+  room.emit(mediaLib.RoomEvent.Reconnected);
   await wait(SIGNAL_GRACE_MS);
   expect(statuses).toEqual(["connected", "connected"]);
   await control.disconnect();

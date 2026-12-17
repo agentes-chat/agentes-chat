@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { SIGNAL_GRACE_MS } from "@agenteschat/client/lib/call-reconnect";
-import * as livekit from "livekit-client";
+import * as mediaLib from "livekit-client";
 import type { CallMediaHandlers, CallMediaStatus } from "../src/calls/media";
 
 /** The media library's room, as far as `connectRoom` reads it: options kept, events fired by the test. */
@@ -34,7 +34,7 @@ class FakeRoom {
   }
 }
 
-mock.module("livekit-client", () => ({ ...livekit, Room: FakeRoom }));
+mock.module("livekit-client", () => ({ ...mediaLib, Room: FakeRoom }));
 const { connectRoom } = await import("../src/calls/media-room");
 
 const statuses: CallMediaStatus[] = [];
@@ -77,12 +77,12 @@ describe("the call's room", () => {
   test("the signal gone past the grace, media still up, shows Reconnecting; back, the call is connected", async () => {
     const media = await connectRoom(join as never, { on });
     const room = FakeRoom.last as FakeRoom;
-    room.emit(livekit.RoomEvent.SignalReconnecting);
+    room.emit(mediaLib.RoomEvent.SignalReconnecting);
     await wait(SIGNAL_GRACE_MS - 500);
     expect(statuses).toEqual([]);
     await wait(700);
     expect(statuses).toEqual(["reconnecting"]);
-    room.emit(livekit.RoomEvent.Reconnected);
+    room.emit(mediaLib.RoomEvent.Reconnected);
     expect(statuses).toEqual(["reconnecting", "connected"]);
     media.disconnect();
   });
@@ -90,9 +90,9 @@ describe("the call's room", () => {
   test("a signal blip shorter than the grace shows nothing", async () => {
     const media = await connectRoom(join as never, { on });
     const room = FakeRoom.last as FakeRoom;
-    room.emit(livekit.RoomEvent.SignalReconnecting);
+    room.emit(mediaLib.RoomEvent.SignalReconnecting);
     await wait(100);
-    room.emit(livekit.RoomEvent.Reconnected);
+    room.emit(mediaLib.RoomEvent.Reconnected);
     await wait(SIGNAL_GRACE_MS);
     expect(statuses).toEqual(["connected"]);
     media.disconnect();
