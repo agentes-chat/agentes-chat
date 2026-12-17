@@ -8,6 +8,7 @@ import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
 import { useColors } from "../shared/hooks";
 import { FilePillText } from "./FileRefText";
+import { refLook } from "./logic";
 import { useChipLine } from "./look";
 import { MessageRefText } from "./MessageRefText";
 
@@ -15,18 +16,29 @@ import { MessageRefText } from "./MessageRefText";
  * An internal id written in a text (the web's `IdRef`), as the pill of what it names for this reader: a file (its
  * `FilePillText`, as a file's link shows it), a task ("#13 title", opens it), a message (its link's pill). While it
  * loads, a quiet pill, so the id never shows on its way to its name; one that names nothing the reader sees stays as
- * written (`shown`, a code span's when it was one).
+ * written (`shown`, a code span's when it was one). `ink`: over a solid bubble of mine (`refLook`).
  */
-export function IdRefText({ id, shown, line }: { id: string; shown: ReactElement; line?: ChipLine | undefined }) {
+export function IdRefText({
+  id,
+  shown,
+  line,
+  ink,
+}: {
+  id: string;
+  shown: ReactElement;
+  line?: ChipLine | undefined;
+  ink?: string | undefined;
+}) {
   const c = useColors();
   const chip = useChipLine(line);
   const { orgId } = useOrg();
   const query = useIdRef(orgId, id);
   const ref = query.data;
+  const look = refLook(c, ink);
   if (query.isPending) {
     return (
-      <InlineChip line={chip} color={c.ink} plate={c.sunken}>
-        <Icon name="more" size={14} color={c.muted} />
+      <InlineChip line={chip} color={look.color} plate={look.backgroundColor}>
+        <Icon name="more" size={14} color={ink ?? c.muted} />
       </InlineChip>
     );
   }
@@ -37,17 +49,14 @@ export function IdRefText({ id, shown, line }: { id: string; shown: ReactElement
       <MessageRefText
         link={{ orgId, messageId: m.id, channelId: m.threadId ? null : m.channelId, threadId: m.threadId }}
         line={line}
+        ink={ink}
       />
     );
   }
-  if (ref.kind === "file") return <FilePillText orgId={orgId} id={ref.id} title={ref.title} />;
+  if (ref.kind === "file") return <FilePillText orgId={orgId} id={ref.id} title={ref.title} ink={ink} />;
   return (
-    <RNText
-      accessibilityRole="link"
-      onPress={() => router.push(`/issues/${ref.number}`)}
-      style={[styles.ref, { backgroundColor: c.sunken, color: c.ink }]}
-    >
-      <Icon name="issue" size={14} color={c.ink} /> {`#${ref.number} ${ref.title}`}
+    <RNText accessibilityRole="link" onPress={() => router.push(`/issues/${ref.number}`)} style={[styles.ref, look]}>
+      <Icon name="issue" size={14} color={look.color} /> {`#${ref.number} ${ref.title}`}
     </RNText>
   );
 }
