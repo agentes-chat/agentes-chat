@@ -621,6 +621,7 @@ function bracketClass(not: string, set: string): string {
 function globPattern(seg: string): RegExp {
   let re = seg.startsWith(".") ? "" : "(?!\\.)";
   const lastClose = seg.lastIndexOf("]");
+  const classes = new Map<string, string>();
   for (let i = 0; i < seg.length; ) {
     const c = seg[i] as string;
     if (c === "*" || c === "?") {
@@ -638,7 +639,10 @@ function globPattern(seg: string): RegExp {
     BRACKET_AT.lastIndex = i;
     const set = BRACKET_AT.exec(seg);
     if (set?.[2]) {
-      re += bracketClass(set[1] ?? "", set[2]);
+      const key = set[0];
+      let cls = classes.get(key);
+      if (cls === undefined) classes.set(key, (cls = bracketClass(set[1] ?? "", set[2])));
+      re += cls;
       i += set[0].length;
     } else if (i + 1 < lastClose) {
       // A set this reading can't take apart (`[a[b]`, `[]x]`): one character, whichever.
@@ -656,13 +660,16 @@ function globPattern(seg: string): RegExp {
 const NARROW_SET = 4;
 const PRINTABLE = Array.from({ length: 95 }, (_, n) => String.fromCharCode(32 + n));
 
+/** More own letters than any secret name has: counting stops there. */
+const OWN_ENOUGH = 64;
+
 /** A wildcard segment's own letters: its plain characters, and one for each narrow bracket set. */
 function ownLetters(seg: string): number {
-  let own = seg.length;
+  let own = seg.replace(GLOB_WILDCARDS, "").length;
   for (const m of seg.matchAll(GLOB_WILDCARDS)) {
+    if (own >= OWN_ENOUGH) break;
     const set = m[2] !== undefined && !m[1] ? new RegExp(bracketClass("", m[2])) : null;
-    const narrow = set !== null && PRINTABLE.filter((c) => set.test(c)).length <= NARROW_SET;
-    own -= m[0].length - (narrow ? 1 : 0);
+    if (set !== null && PRINTABLE.filter((c) => set.test(c)).length <= NARROW_SET) own++;
   }
   return own;
 }
