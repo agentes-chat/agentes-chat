@@ -5,7 +5,10 @@ export interface WikiTextHunk {
 }
 
 const same = (a: WikiTextHunk, b: WikiTextHunk) =>
-  a.start === b.start && a.end === b.end && a.replacement.join("\n") === b.replacement.join("\n");
+  a.start === b.start &&
+  a.end === b.end &&
+  a.replacement.length === b.replacement.length &&
+  a.replacement.every((line, index) => line === b.replacement[index]);
 
 function overlaps(a: WikiTextHunk, b: WikiTextHunk) {
   if (a.start === a.end && b.start === b.end) return a.start === b.start;
@@ -38,8 +41,8 @@ function hunks(base: string[], changed: string[]): WikiTextHunk[] {
     for (let j = changed.length - 1; j >= 0; j--) {
       table[i * width + j] =
         base[i] === changed[j]
-          ? 1 + table[(i + 1) * width + j + 1]!
-          : Math.max(table[(i + 1) * width + j]!, table[i * width + j + 1]!);
+          ? 1 + (table[(i + 1) * width + j + 1] ?? 0)
+          : Math.max(table[(i + 1) * width + j] ?? 0, table[i * width + j + 1] ?? 0);
     }
   }
   const result: WikiTextHunk[] = [];
@@ -57,7 +60,10 @@ function hunks(base: string[], changed: string[]): WikiTextHunk[] {
       j++;
     } else {
       active ??= { start: i, end: i, replacement: [] };
-      if (j < changed.length && (i === base.length || table[i * width + j + 1]! >= table[(i + 1) * width + j]!)) {
+      if (
+        j < changed.length &&
+        (i === base.length || (table[i * width + j + 1] ?? 0) >= (table[(i + 1) * width + j] ?? 0))
+      ) {
         active.replacement.push(changed[j] as string);
         j++;
       } else {
@@ -78,15 +84,21 @@ export function mergeWikiText(baseText: string, localText: string, remoteText: s
   const base = baseText.split("\n");
   const local = hunks(base, localText.split("\n"));
   const remote = hunks(base, remoteText.split("\n"));
-  for (const left of local) {
-    for (const right of remote) {
-      if (overlaps(left, right) && !same(left, right)) return null;
+  const changes = [...local, ...remote].sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged: string[] = [];
+  let cursor = 0;
+  let previous: WikiTextHunk | undefined;
+  for (const change of changes) {
+    if (previous && overlaps(previous, change)) {
+      if (same(previous, change)) continue;
+      return null;
     }
+    while (cursor < change.start) merged.push(base[cursor++] ?? "");
+    // A note can contain more blank lines than the engine's function argument limit.
+    for (const line of change.replacement) merged.push(line);
+    cursor = change.end;
+    previous = change;
   }
-  const all = [...local, ...remote.filter((r) => !local.some((l) => same(l, r)))].sort(
-    (a, b) => b.start - a.start || b.end - a.end,
-  );
-  const merged = [...base];
-  for (const hunk of all) merged.splice(hunk.start, hunk.end - hunk.start, ...hunk.replacement);
+  while (cursor < base.length) merged.push(base[cursor++] ?? "");
   return merged.join("\n");
 }

@@ -15,6 +15,15 @@ describe("mergeWikiText", () => {
     expect(mergeWikiText("one\ntwo", "one\nlocal", "one\nremote")).toBeNull();
   });
 
+  test("distinguishes deleting a line from replacing it with an empty one", () => {
+    expect(mergeWikiText("a\nb\nc", "a\nc", "a\n\nc")).toBeNull();
+  });
+
+  test("merges a large insertion without spreading it onto the call stack", () => {
+    const blanks = "\n".repeat(150_000);
+    expect(mergeWikiText("a\nb\nc", `${blanks}a\nb\nc`, "a\nb\nC")).toBe(`${blanks}a\nb\nC`);
+  });
+
   test("handles insertions at distinct boundaries", () => {
     expect(mergeWikiText("middle", "first\nmiddle", "middle\nlast")).toBe("first\nmiddle\nlast");
   });
