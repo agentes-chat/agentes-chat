@@ -107,6 +107,7 @@ import {
 } from "./agent-users";
 import { AppControl } from "./apps";
 import { BrainManager, readyRoom } from "./brain";
+import { reclaimIdleCli } from "./brain-route";
 import { CodexAppServers } from "./brain-codex-app";
 import { BrowserManager } from "./browser";
 import { ensureBrowserBindPolicy, prepareAgents } from "./browser-bind-policy";
@@ -1204,7 +1205,7 @@ export class RunnerDaemon implements RequestObserver {
     const s = this.session;
     if (!s) return false;
     if (s.supervisor) return s.accountBrains?.reclaim("") ?? s.supervisor.reclaimBrains();
-    return (await s.brains.reclaimIdle()) || s.codexApp.reclaimIdle();
+    return reclaimIdleCli(s.brains, s.codexApp);
   }
 
   /**
@@ -1617,7 +1618,7 @@ export class RunnerDaemon implements RequestObserver {
       reclaim: async () => {
         const s = this.session?.supervisor;
         if (s) return (await s.reclaimBrains("")) || s.reclaimBrowsers();
-        return (await brains.reclaimIdle("")) || (await codexApp.reclaimIdle()) || browser.reclaimIdle();
+        return (await reclaimIdleCli(brains, codexApp, "")) || browser.reclaimIdle();
       },
       ...(this.opts.caffeinate !== undefined ? { caffeinate: this.opts.caffeinate } : {}),
     });
@@ -1947,7 +1948,7 @@ export class RunnerDaemon implements RequestObserver {
       reclaimBrains: supervisor
         ? async (spare) =>
             (await (accountBrains?.reclaim(spare) ?? supervisor.reclaimBrains(spare))) || supervisor.reclaimBrowsers()
-        : async (spare) => (await brains.reclaimIdle(spare)) || (await codexApp.reclaimIdle()) || browser.reclaimIdle(),
+        : async (spare) => (await reclaimIdleCli(brains, codexApp, spare)) || browser.reclaimIdle(),
       warmBrain: supervisor
         ? async (spare) => accountBrains?.warm(spare) || supervisor.warmBrain(spare)
         : async (spare) => brains.warm(spare),
