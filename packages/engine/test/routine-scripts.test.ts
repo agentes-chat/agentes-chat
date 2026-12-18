@@ -297,6 +297,10 @@ test("once a firing's work is done its agent is asked, in a turn of its own, whe
   expect(followed).toContain("Nada novo.");
   expect(followed).toContain(ASKED);
   expect(followed).toContain("kept as its trial leaves it");
+  // A script stays silent only over what it read: what it can't read or find it hands back, never "nothing new".
+  expect(asked?.request.tools?.find((t) => t.name === PROPOSE_SCRIPT_TOOL)?.description).toContain(
+    "silent() tells the people nothing changed, so only after reading what it needed: when it can't read or find what it looks for (a field missing, an answer of another shape), it escalates.",
+  );
   expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeInstanceOf(Date);
 
   // A no stands for two weeks: the firings meanwhile ask nothing, and list nothing they didn't before scripts.

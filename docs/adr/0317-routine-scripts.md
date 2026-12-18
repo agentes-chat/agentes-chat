@@ -35,21 +35,24 @@ firing's work and ends in one of three ways:
 - `escalate(reason, facts)`: this firing needs the agent. The same run goes on with the model, with the reason and
   the facts in its routine block (`untrustedBlock`).
 
-It sees only what it is given: `tools`, one function per read its code names (`tools.name`, `tools["name"]`, or
-taken out of `tools`) that the run may use (a built-in read or a connected app's, `toolKind` `read` with the run's
-policy allowing it), each call going through `ToolGateway.invoke` with the run's own context, so scopes, the run
-policy, the audit, the connector counts, the confidential lock and the masking hold as for any call; `state`, a small
-object it changes in place and keeps between firings (seen ids, a cursor), saved when the firing ends with `report`,
-`silent` or `escalate` and never when it fails; `ai.choose(question, choices, facts)`, one fixed choice from the
-workspace's judge (`judge.ts`, billed to the run, never granting anything; without a judge it throws and the firing
-goes to the agent); `console.log`, whose lines come back to the agent while it tries the script; and the firing's
-times. A tool's answer is `{ text, data, json() }`; `json()` reads its JSON text, or its structured data, and throws
-otherwise. A script's call reads the answer whole where a model reads an excerpt (`ToolContext.byScript`, up to
-256,000 characters): `web_fetch` gives it the page's whole text, an API's JSON whole. A failed call throws. Any throw,
-a broken limit or a wrong ending hands the firing to the agent: a failure is never "nothing new". Nor is a silence
-after a read that failed however it failed (an error answer, a call that threw, arguments refused, a tool that isn't
-there, such as one its agent has lost since, or an `ai.choose` with no answer), even one the script caught: that firing
-escalates, its state as it came in.
+It sees only what it is given: `tools`, one function per read its code names (`tools.name`, `tools["name"]`, or taken
+out of `tools`) that the run may use (a built-in read or a connected app's, `toolKind` `read` with the run's policy
+allowing it), each call going through `ToolGateway.invoke` with the run's own context, so scopes, the run policy, the
+audit, the connector counts, the confidential lock and the masking hold as for any call; `state`, a small object it
+changes in place and keeps between firings (seen ids, a cursor), saved when the firing ends with `report`, `silent` or
+`escalate` and never when it fails; `ai.choose(question, choices, facts)`, one fixed choice from the workspace's judge
+(`judge.ts`, billed to the run, never granting anything; without a judge it throws and the firing goes to the agent);
+`console.log`, whose lines come back to the agent while it tries the script; and the firing's times. A tool's answer is
+`{ text, data, json() }`; `json()` reads its JSON text, or its structured data, and throws otherwise. A script's call
+reads the answer whole where a model reads an excerpt (`ToolContext.byScript`, up to 256,000 characters): `web_fetch`
+gives it the page's whole text, an API's JSON whole. A failed call throws. Any throw, a broken limit or a wrong ending
+hands the firing to the agent: a failure is never "nothing new". Nor is a silence after a read that failed however it
+failed (an error answer, a call that threw, arguments refused, a tool that isn't there, such as one its agent has lost
+since, or an `ai.choose` with no answer), even one the script caught: that firing escalates, its state as it came in. A
+read that answered, but not with what the script looks for (a field missing, an answer of another shape), only the
+script can tell: its tool says `silent` comes only after reading what the firing needed and that the rest escalates (a
+widget's script never updates from what it couldn't read), because a real agent's script, tried on a live routine,
+caught such a miss and stayed silent.
 
 It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
 network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,

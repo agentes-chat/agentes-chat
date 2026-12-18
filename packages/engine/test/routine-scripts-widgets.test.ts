@@ -272,6 +272,10 @@ test("asked once its update is done, the agent's script must give that update's 
   expect(JSON.stringify(calls[3]?.request.messages)).toContain(ASKED);
   expect(JSON.stringify(calls[3]?.request.messages)).toContain("the very data you just gave update_widget");
   expect(calls[3]?.request.tools?.map((t) => t.name)).toContain(PROPOSE_SCRIPT_TOOL);
+  // A script never redoes a widget from what it couldn't read: it hands that update back.
+  expect(calls[3]?.request.tools?.find((t) => t.name === PROPOSE_SCRIPT_TOOL)?.description).toContain(
+    "When it can't read or find what it needs (a field missing, an answer of another shape), it escalates: it never updates from what it couldn't read.",
+  );
   // A trial whose data differ from the update is refused with where; the next is saved.
   const told = lastRead();
   expect(told).toContain("The trial's data aren't the ones you gave update_widget");
