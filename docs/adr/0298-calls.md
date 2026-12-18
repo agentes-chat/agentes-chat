@@ -151,7 +151,8 @@ not said yet), cleared when the person or agent leaves, and travel in the call's
 camera off or moved to another room) is one shape on every device, `CallMarks` in
 `packages/client/src/lib/call-room.ts`. The voice service keeps them in the call's media list (`marks`, by
 identity): a person's hand from their own `state` step (also the heartbeat), an agent's from its worker. A device that
-joins late or rebuilds its connection reads them with the list. Faces, reactions, captions and an agent's activity are moments, passed on as `call.room`.
+joins late or rebuilds its connection reads them with the list. Faces, reactions, captions and an agent's activity are
+moments, passed on as `call.room`.
 
 **Transcript and recap.** Only calls with an agent are heard. What was said is kept in `call_utterances` (a phrase
 is keyed by its speaker and start, so a resend is a no-op), read by people through `GET /calls/{id}/transcript` and
