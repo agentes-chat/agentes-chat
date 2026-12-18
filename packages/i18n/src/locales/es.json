@@ -15731,6 +15731,9 @@
         "1": "Ver visitas, embudos e ingresos",
         "2": "Crear y editar embudos"
       },
+      "google_analytics": {
+        "1": "Generar informes y embudos y ver quién está activo ahora"
+      },
       "clarity": {
         "1": "Ver el tráfico y la interacción de los últimos 3 días",
         "2": "Detectar clics de rabia, clics muertos y errores"
@@ -16133,6 +16136,7 @@
       "mixpanel": "Eventos, reportes y embudos.",
       "amplitude": "Gráficos, dashboards y experimentos.",
       "himetrica": "Visitantes, embudos, ingresos y tráfico de búsqueda.",
+      "google_analytics": "Informes, visitantes en tiempo real, embudos y eventos clave de Google Analytics (GA4).",
       "clarity": "Tráfico, interacción y señales de frustración de un proyecto de Clarity en los últimos 3 días.",
       "meta_ads": "Campañas de anuncios de Facebook e Instagram y sus resultados.",
       "tiktok_ads": "Campañas, grupos de anuncios y anuncios de TikTok, con sus resultados.",

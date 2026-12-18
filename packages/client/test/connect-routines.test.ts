@@ -46,6 +46,7 @@ describe("the routine each app brings", () => {
     expect(connectRoutineOf("google-calendar")?.template).toBe("dayPlan");
     expect(connectRoutineOf("himetrica")?.template).toBe("traffic");
     expect(connectRoutineOf("posthog")?.template).toBe("traffic");
+    expect(connectRoutineOf("google-analytics")?.template).toBe("traffic");
     expect(connectRoutineOf("notion")).toBeNull();
     expect(connectRoutineOf(null)).toBeNull();
   });

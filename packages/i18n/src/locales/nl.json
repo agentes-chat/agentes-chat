@@ -15324,6 +15324,9 @@
         "1": "Bezoeken, funnels en omzet bekijken",
         "2": "Funnels maken en bewerken"
       },
+      "google_analytics": {
+        "1": "Rapporten en funnels maken en zien wie er nu actief is"
+      },
       "clarity": {
         "1": "Verkeer en betrokkenheid van de afgelopen 3 dagen zien",
         "2": "Woedeklikken, dode klikken en fouten vinden"
@@ -15722,6 +15725,7 @@
       "mixpanel": "Events, rapporten en funnels.",
       "amplitude": "Grafieken, dashboards en experimenten.",
       "himetrica": "Bezoekers, funnels, omzet en zoekverkeer.",
+      "google_analytics": "Google Analytics (GA4): rapporten, realtime bezoekers, funnels en belangrijke gebeurtenissen.",
       "clarity": "Verkeer, betrokkenheid en frustratiesignalen van een Clarity-project over de afgelopen 3 dagen.",
       "meta_ads": "Advertentiecampagnes en resultaten op Facebook en Instagram.",
       "tiktok_ads": "TikTok-advertentiecampagnes, advertentiegroepen, advertenties en hun resultaten.",

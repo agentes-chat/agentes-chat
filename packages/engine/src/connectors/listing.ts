@@ -75,6 +75,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   mixpanel: { file: "mixpanel", color: "#7856FF" },
   amplitude: { file: "amplitude", color: "#1E61F0" },
   himetrica: { file: "himetrica", color: "#F97015" },
+  "google-analytics": { file: "googleanalytics", color: "#E37400" },
   meta: { file: "meta", color: "#0467DF" },
   klaviyo: { file: "klaviyo", color: null },
   millionsend: { file: "millionsend", color: null },

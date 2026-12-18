@@ -808,7 +808,7 @@ export async function forgetAtComposio(
 
 /** The toolkits behind the same Google or Microsoft app as a mailbox's, which may share its grant. */
 const SAME_APP_TOOLKITS: Record<string, string[]> = {
-  gmail: ["googledrive", "googledocs", "googlesheets", "googlecalendar"],
+  gmail: ["googledrive", "googledocs", "googlesheets", "googlecalendar", "google_analytics"],
   outlook: ["one_drive", "microsoft_teams"],
 };
 

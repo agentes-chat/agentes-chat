@@ -224,6 +224,7 @@ const APP_ALIASES: Record<string, string[]> = {
   "google-sheets": ["sheets", "planilhas google", "google planilhas"],
   "google-docs": ["docs", "documentos google"],
   "google-calendar": ["gcal", "google agenda", "agenda google", "calendar"],
+  "google-analytics": ["ga4"],
   "microsoft-teams": ["teams"],
   atlassian: ["jira", "confluence"],
   x: ["twitter"],

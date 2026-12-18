@@ -15830,6 +15830,9 @@
         "1": "Vedere visite, funnel e ricavi",
         "2": "Creare e modificare funnel"
       },
+      "google_analytics": {
+        "1": "Generare report e funnel e vedere chi è attivo in questo momento"
+      },
       "clarity": {
         "1": "Vedere traffico e coinvolgimento degli ultimi 3 giorni",
         "2": "Trovare clic di rabbia, clic a vuoto ed errori"
@@ -16232,6 +16235,7 @@
       "mixpanel": "Eventi, report e funnel.",
       "amplitude": "Grafici, dashboard ed esperimenti.",
       "himetrica": "Visitatori, funnel, ricavi e traffico dai motori di ricerca.",
+      "google_analytics": "Report, visitatori in tempo reale, funnel ed eventi chiave di Google Analytics (GA4).",
       "clarity": "Traffico, coinvolgimento e segnali di frustrazione di un progetto Clarity negli ultimi 3 giorni.",
       "meta_ads": "Campagne pubblicitarie e risultati su Facebook e Instagram.",
       "tiktok_ads": "Campagne, gruppi di annunci e annunci su TikTok, con i risultati.",

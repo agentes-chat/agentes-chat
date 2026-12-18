@@ -37058,6 +37058,9 @@
   "connectors.can.himetrica.2": {
     "value": "Create and edit funnels"
   },
+  "connectors.can.google_analytics.1": {
+    "value": "Run reports and funnels, and see who is active right now"
+  },
   "connectors.can.clarity.1": {
     "value": "See traffic and engagement for the last 3 days"
   },
@@ -37801,6 +37804,9 @@
   },
   "connectors.descriptions.himetrica": {
     "value": "Visitors, funnels, revenue and search traffic."
+  },
+  "connectors.descriptions.google_analytics": {
+    "value": "Google Analytics (GA4) reports, realtime visitors, funnels and key events."
   },
   "connectors.descriptions.clarity": {
     "value": "A Clarity project's traffic, engagement and frustration signals for the last 3 days."

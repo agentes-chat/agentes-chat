@@ -14724,6 +14724,9 @@
         "1": "查看访问、漏斗和收入",
         "2": "创建和编辑漏斗"
       },
+      "google_analytics": {
+        "1": "运行报表和漏斗，查看当前活跃用户"
+      },
       "clarity": {
         "1": "查看最近 3 天的流量和参与度",
         "2": "发现愤怒点击、无效点击和错误"
@@ -15118,6 +15121,7 @@
       "mixpanel": "事件、报表和漏斗。",
       "amplitude": "图表、仪表盘和实验。",
       "himetrica": "访客、漏斗、收入和搜索流量。",
+      "google_analytics": "Google Analytics (GA4) 报表、实时访客、漏斗和关键事件。",
       "clarity": "Clarity 项目最近 3 天的流量、参与度和挫败信号。",
       "meta_ads": "Facebook 和 Instagram 广告系列及效果。",
       "tiktok_ads": "TikTok 广告系列、广告组、广告及效果。",

@@ -16411,6 +16411,7 @@ export const en = {
       mixpanel: { "1": "Query events, reports and funnels" },
       amplitude: { "1": "See charts and dashboards", "2": "Create charts" },
       himetrica: { "1": "See visits, funnels and revenue", "2": "Create and edit funnels" },
+      google_analytics: { "1": "Run reports and funnels, and see who is active right now" },
       clarity: {
         "1": "See traffic and engagement for the last 3 days",
         "2": "Spot rage clicks, dead clicks and errors",
@@ -16690,6 +16691,7 @@ export const en = {
       mixpanel: "Events, reports and funnels.",
       amplitude: "Charts, dashboards and experiments.",
       himetrica: "Visitors, funnels, revenue and search traffic.",
+      google_analytics: "Google Analytics (GA4) reports, realtime visitors, funnels and key events.",
       clarity: "A Clarity project's traffic, engagement and frustration signals for the last 3 days.",
       meta_ads: "Facebook and Instagram ad campaigns and results.",
       tiktok_ads: "TikTok ad campaigns, ad groups, ads and their results.",

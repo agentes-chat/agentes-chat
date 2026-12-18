@@ -15806,6 +15806,9 @@
         "1": "Voir les visites, entonnoirs et revenus",
         "2": "Créer et modifier des entonnoirs"
       },
+      "google_analytics": {
+        "1": "Générer des rapports et des entonnoirs, et voir qui est actif en ce moment"
+      },
       "clarity": {
         "1": "Voir le trafic et l’engagement des 3 derniers jours",
         "2": "Repérer les clics de rage, les clics morts et les erreurs"
@@ -16208,6 +16211,7 @@
       "mixpanel": "Événements, rapports et entonnoirs.",
       "amplitude": "Graphiques, tableaux de bord et expériences.",
       "himetrica": "Visiteurs, entonnoirs, revenus et trafic de recherche.",
+      "google_analytics": "Rapports, visiteurs en temps réel, entonnoirs et événements clés de Google Analytics (GA4).",
       "clarity": "Trafic, engagement et signaux de frustration d’un projet Clarity sur les 3 derniers jours.",
       "meta_ads": "Campagnes publicitaires Facebook et Instagram et leurs résultats.",
       "tiktok_ads": "Campagnes, groupes d’annonces et annonces TikTok, avec leurs résultats.",
