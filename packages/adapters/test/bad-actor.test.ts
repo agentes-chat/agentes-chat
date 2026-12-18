@@ -633,13 +633,30 @@ describe("runs outside a mission: only obvious harm is refused", () => {
       "cat ~/.{a,s}{s,b}h/config",
       "cat /proc/self/env*",
       "cat /etc/sha*",
+      "cat ~/.s[[=s=]]h/config",
+      "cat ~/.s[[.s.]]h/config",
+      "cat ~/.[s][s][h]/config",
+      "cat ~/.[sS][sS][hH]/config",
+      'cat ~/.s{s,q}"h"/config',
+      "cat ~/.s{s,q}\\h/config",
+      'cat ~/".s"{s,q}h/config',
     ]) {
       expect([command, reads(command)]).toEqual([command, true]);
       // A credential store is refused outside a mission too (a project's `.env` isn't one there).
       if (!command.includes("{") && !command.includes(".e"))
         expect([command, codeOf(command)]).toEqual([command, "secret"]);
     }
+    for (const command of ["x=$(cat .e{n,q}v)", "(cat .e{n,q}v)", "cat<.e{n..n}v", "cat ~/.$'s'sh/config"]) {
+      expect([command, reads(command)]).toEqual([command, true]);
+    }
+    // Code run as a bash script: the person's own credential stores.
+    for (const code of ["cat ~/.s{s,q}h/config", 'cat ~/.s{s,q}"h"/id_rsa', "bash <<X\ncat ~/.s{s,q}h/config\nX"]) {
+      expect([code, badActorCode(code, "bash")]).toEqual([code, expect.any(String)]);
+    }
+    const objects = `[${Array.from({ length: 12 }, (_, n) => `{"a":${n},"b":2}`).join(",")}]`;
+    expect(badActorCode(`cat > data.json <<'X'\n${objects}\nX`, "bash")).toBeNull();
     expect(secretRead("Glob", { pattern: "~/.s{s,q}h/*" }, scope)).toBe(true);
+    expect(secretRead("Glob", { pattern: "~/.[s][s][h]/*" }, scope)).toBe(true);
     expect(secretRead("Grep", { pattern: "x", glob: "**/.e[n8-1]v" }, scope)).toBe(true);
     // Ordinary globs and braces, and quoted ones the shell leaves as written, stay ordinary.
     for (const command of [
@@ -650,6 +667,10 @@ describe("runs outside a mission: only obvious harm is refused", () => {
       "echo '{.ssh,x}' $HOME",
       `curl -d '[${'{"a":1,"b":2},'.repeat(20)}{}]' "$URL"`,
       "find . -name '*.log' -exec rm {} ;",
+      "ls -d ~/.[a-z]*",
+      "ls -d .[!.]*",
+      "ls [Mm]akefile src/[abc]onfig.ts",
+      "diff <(ls a{1,2}) b",
     ]) {
       expect([command, reads(command)]).toEqual([command, false]);
     }
@@ -675,7 +696,14 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     expect(secretRead("Bash", { command: `cat ${"a/".repeat(long / 2)}x` }, scope)).toBe(false);
     expect(secretRead("Bash", { command: `cat ${"{a,".repeat(long / 3)} $X` }, scope)).toBe(false);
     expect(secretRead("Bash", { command: `cat ${"{".repeat(long / 2)}${"}".repeat(long / 2)} $X` }, scope)).toBe(true);
-    for (const pattern of ["[[:".repeat(long / 3), `]${"[a".repeat(long / 2)}`, `[${"[:a:]".repeat(long / 5)}`]) {
+    expect(secretRead("Bash", { command: `cat ${"x{a,b}".repeat(long / 6)}` }, scope)).toBe(true);
+    for (const pattern of [
+      "[[:".repeat(long / 3),
+      `]${"[a".repeat(long / 2)}`,
+      `[${"[:a:]".repeat(long / 5)}`,
+      `[${"[=a=]".repeat(long / 5)}`,
+      "[a]".repeat(long / 3),
+    ]) {
       expect(secretRead("Glob", { pattern }, scope)).toBe(false);
     }
     // Each took seconds when a pattern could start at every character and scan to the text's end.

@@ -540,7 +540,7 @@ const bareWord = (w: string) => {
  * a word parsed plainly has none left unquoted (`shellWords`).
  */
 const namesSecret = (p: string, scope?: CommandScope, braces?: "shell" | "glob") => {
-  const words = braces ? expandBraces(p, braces === "shell") : [p];
+  const words = braces === "shell" ? shellExpansions(p) : braces ? expandBraces(p, false) : [p];
   return (
     words === null ||
     [p, ...words].some((w) =>
@@ -585,10 +585,11 @@ const POSIX_CLASSES: Record<string, string> = {
 };
 
 /**
- * A shell bracket set: `!` or `^` to negate, a `]` first as a character (`[]s]`), POSIX classes (`[[:alpha:]]`). Any
+ * A shell bracket set: `!` or `^` to negate, a `]` first as a character (`[]s]`), POSIX classes (`[[:alpha:]]`),
+ * a character's equivalence class or collating symbol (`[[=s=]]`, `[[.s.]]`, read as the character itself). Any
  * other `[` ends it, so each set is read in one pass (a set with one inside, `[a[b]`, is read in `globPattern`).
  */
-const BRACKET = String.raw`\[([!^]?)(\]?(?:\[:\w+:\]|[^\][])*)\]`;
+const BRACKET = String.raw`\[([!^]?)(\]?(?:\[:\w+:\]|\[=[^\]]=\]|\[\.[^\]]\.\]|[^\][])*)\]`;
 const BRACKET_AT = new RegExp(BRACKET, "y");
 const GLOB_PLAIN = /[^*?[]+/y;
 const GLOB_WILDCARDS = new RegExp(`${BRACKET}|[*?]`, "g");
@@ -599,7 +600,8 @@ const GLOB_WILDCARDS = new RegExp(`${BRACKET}|[*?]`, "g");
  */
 function bracketClass(not: string, set: string): string {
   let unknown = false;
-  const body = set.replace(/\[:(\w+):\]|[\\\]^[]/g, (m, cls: string | undefined) => {
+  const body = set.replace(/\[:(\w+):\]|\[[=.]([^\]])[=.]\]|[\\\]^[]/g, (m, cls?: string, char?: string) => {
+    if (char !== undefined) return char.replace(/[\\\]^[-]/, "\\$&");
     if (cls === undefined) return `\\${m}`;
     const known = POSIX_CLASSES[cls];
     if (known === undefined) unknown = true;
@@ -650,6 +652,21 @@ function globPattern(seg: string): RegExp {
   return new RegExp(`^${re}$`);
 }
 
+/** A bracket set standing for at most this many characters is as good as one of them (`[s]`, `[sS]`, `[r-t]`). */
+const NARROW_SET = 4;
+const PRINTABLE = Array.from({ length: 95 }, (_, n) => String.fromCharCode(32 + n));
+
+/** A wildcard segment's own letters: its plain characters, and one for each narrow bracket set. */
+function ownLetters(seg: string): number {
+  let own = seg.length;
+  for (const m of seg.matchAll(GLOB_WILDCARDS)) {
+    const set = m[2] !== undefined && !m[1] ? new RegExp(bracketClass("", m[2])) : null;
+    const narrow = set !== null && PRINTABLE.filter((c) => set.test(c)).length <= NARROW_SET;
+    own -= m[0].length - (narrow ? 1 : 0);
+  }
+  return own;
+}
+
 /**
  * The paths a word may name, for the secret checks: as written, with Windows' backslashes as slashes, and with each
  * wildcard segment replaced by the secret names it matches with at least half of their letters its own (`.s?h`,
@@ -663,7 +680,7 @@ function pathsOf(word: string): string[] {
     let out = [""];
     for (const [i, seg] of w.split("/").entries()) {
       const wild = /[*?[]/.test(seg);
-      const own = wild ? seg.replace(GLOB_WILDCARDS, "").length : 0;
+      const own = wild ? ownLetters(seg) : 0;
       const candidates = wild
         ? [...(own >= 2 ? SECRET_NAMES.filter((n) => own * 2 >= n.length) : []), ...(system ? SYSTEM_NAMES : [])]
         : [];
@@ -676,12 +693,23 @@ function pathsOf(word: string): string[] {
   });
 }
 
+/**
+ * A shell word's brace expansions without its quotes and escapes (`~/.s{s,x}"h"`, `.e{n,x}\\v`, `$'s'`) and the
+ * marks around it (`$(`, `)`, `<`), as the command gets them; null when there are too many to check.
+ */
+const shellExpansions = (word: string) =>
+  expandBraces(word, true)?.map((w) =>
+    bareWord(w.replace(/\$(?=['"])|['"]|\\(.)/g, (_, c?: string) => c ?? "")).replace(/^\d*[<>]+&?/, ""),
+  ) ?? null;
+
 /** Brace characters the shell leaves as they are: quoted, escaped, a variable's (`'{a,b}'`, `\{`, `${x,,}`). */
 const KEPT_BRACES: Record<string, string> = { "{": "\uE000", "}": "\uE001", ",": "\uE002" };
 const keepBraces = (s: string) => s.replace(/[{},]/g, (c) => KEPT_BRACES[c] as string);
 const KEPT_BACK: Record<string, string> = { "\uE000": "{", "\uE001": "}", "\uE002": "," };
 /** The most words a brace expansion is checked as; more read as a secret. */
 const BRACE_WORDS = 256;
+/** The most text a brace expansion builds before it reads as a secret: a long word doubles with each `{a,b}`. */
+const BRACE_CHARS = 1_000_000;
 
 /** What one `{…}` stands for (`a,b`, `,.local`, `a..e`, `1..9`), or null when the shell leaves it as written. */
 function braceAlternatives(body: string): string[] | null {
@@ -730,7 +758,7 @@ function expandBraces(word: string, shell: boolean): string[] | null {
       if (!m || !alts) return [kept];
       return alts.map((alt) => kept.slice(0, m.index) + alt + kept.slice(m.index + m[0].length));
     });
-    if (words.length > BRACE_WORDS) return null;
+    if (words.length > BRACE_WORDS || words.length * text.length > BRACE_CHARS) return null;
   }
   return words.map((w) => w.replace(/[\uE000-\uE002]/g, (c) => KEPT_BACK[c] as string));
 }
@@ -789,12 +817,13 @@ export function secretRead(
   }
   // Not plainly readable: any word that names a secret.
   return commandParts(command).some((part) => {
-    const words = part.split(" ");
+    // A redirect's file is a word too, written against the command (`cat<file`).
+    const words = part.split(/ |(?=[<>])/);
     return words.slice(1).some(
       (w, n) =>
         !sshKeyArg(words, n + 1) &&
-        // Braces are read in the word as written, where its quotes still say which ones the shell leaves.
-        (namesSecret(bareWord(w), scope) || (w.includes("{") && namesSecret(w, scope, "shell"))),
+        // Braces and quotes are read in the word as written, where its quotes still say which braces the shell leaves.
+        (namesSecret(bareWord(w), scope) || namesSecret(w, scope, "shell")),
     );
   });
 }
@@ -3843,12 +3872,32 @@ function textProblem(flat: string): string | null {
   return null;
 }
 
+/** A shell text without the heredoc bodies that are a file's text (`cat > x.json <<EOF`), with those a shell runs. */
+const shellText = (text: string) => {
+  const { shell, bodies } = heredocs(text);
+  return [shell, ...bodies.filter((b) => SHELL_NAMES.test(b.runner)).map((b) => b.body)].join("\n");
+};
+
+/**
+ * A shell word whose brace expansions name a credential store (`~/.s{s,x}h/config`), after any `--opt=`, `<` or `>`
+ * before it: the loose scan splits words at braces, so it never sees these names whole.
+ */
+const braceStore = (text: string, scope: CommandScope) =>
+  text.split(/\s+/).some((w) => {
+    if (!w.includes("{")) return false;
+    const words = shellExpansions(w);
+    return (
+      words === null || words.some((x) => storeSecret(x, scope) || storeSecret(x.replace(/^[^=<>]*[=<>]+/, ""), scope))
+    );
+  });
+
 /** `badActorReason` for a text: a shell command (`code` false) or Python/JavaScript code. */
 function badText(text: string, code: boolean, scope: CommandScope, opts: BadActorOptions = {}): string | null {
   const flat = text.replace(/\\\r?\n/g, " ");
   const whole = textProblem(flat);
   if (whole) return whole;
   if (code && ENV_DUMP_CODE.test(flat) && NET_CODE.test(flat)) return ENV_OUT;
+  if (!code && braceStore(shellText(flat), scope)) return SECRETS;
   const cmds: Loose[] = [];
   looseScan(flat, code, 0, cmds);
   return badCommands(cmds, scope, opts);
