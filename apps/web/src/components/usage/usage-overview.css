@@ -597,10 +597,17 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 1lh;
+  /* Browsers without the lh unit: the bar's 20px line. */
+  height: 20px;
   margin-inline-end: var(--space-2);
   vertical-align: top;
   translate: 0 calc(var(--cap-mid) * -1);
+}
+/* Behind @supports, as `.ac-iconline`'s lead: where lh is unknown, the px line above stays. */
+@supports (top: 1lh) {
+  .uso-parts__lead {
+    height: 1lh;
+  }
 }
 .uso-parts__lead i {
   width: 10px;
