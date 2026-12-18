@@ -35,24 +35,30 @@ firing's work and ends in one of three ways:
 - `escalate(reason, facts)`: this firing needs the agent. The same run goes on with the model, with the reason and
   the facts in its routine block (`untrustedBlock`).
 
-It sees only what it is given: `tools`, one function per read its code names (`tools.name`, `tools["name"]`, or taken
-out of `tools`) that the run may use (a built-in read or a connected app's, `toolKind` `read` with the run's policy
-allowing it), each call going through `ToolGateway.invoke` with the run's own context, so scopes, the run policy, the
-audit, the connector counts, the confidential lock and the masking hold as for any call; `state`, a small object it
-changes in place and keeps between firings (seen ids, a cursor), saved when the firing ends with `report`, `silent` or
-`escalate` and never when it fails; `ai.choose(question, choices, facts)`, one fixed choice from the workspace's judge
-(`judge.ts`, billed to the run, never granting anything; without a judge it throws and the firing goes to the agent);
-`console.log`, whose lines come back to the agent while it tries the script; and the firing's times. A tool's answer is
-`{ text, data, json() }`; `json()` reads its JSON text, or its structured data, and throws otherwise. A script's call
-reads the answer whole where a model reads an excerpt (`ToolContext.byScript`, up to 256,000 characters): `web_fetch`
-gives it the page's whole text, an API's JSON whole. A failed call throws. Any throw, a broken limit or a wrong ending
-hands the firing to the agent: a failure is never "nothing new". Nor is a silence after a read that failed however it
-failed (an error answer, a call that threw, arguments refused, a tool that isn't there, such as one its agent has lost
-since, or an `ai.choose` with no answer), even one the script caught: that firing escalates, its state as it came in. A
-read that answered, but not with what the script looks for (a field missing, an answer of another shape), only the
-script can tell: its tool says `silent` comes only after reading what the firing needed and that the rest escalates (a
-widget's script never updates from what it couldn't read), because a real agent's script, tried on a live routine,
-caught such a miss and stayed silent.
+The runtime gives a script its firing times and a small set of functions and data.
+
+- `tools` exposes only the reads named in the script (`tools.name`, `tools["name"]` or destructuring)
+  and allowed by the run's policy. Each call goes through `ToolGateway.invoke` with the run's context.
+  The gateway checks the resolved tool again at invocation. The same scopes, audit, connector counts,
+  confidentiality rules and masking apply.
+- `state` holds a small object across successful firings, for example the last seen IDs. The state and
+  read time advance together (§2).
+- `ai.choose(question, choices, facts)` asks the workspace's judge for a choice. The run pays for
+  the call. The answer cannot grant permissions. If the judge is unavailable the agent takes over.
+- `console.log` returns lines to the agent during a trial.
+
+A tool returns `{ text, data, json() }`. The `json()` method parses JSON text or returns structured
+data, and throws if neither is available. A script can read up to 256,000 characters
+(`ToolContext.byScript`), including page text or an API response via `web_fetch`.
+A trial must finish at least one source read and
+inspect its `text`, `data` or `json()` before returning. A firing that ignores all responses can only escalate.
+Reading the answer during serialization of the final state is too late. Returning with a call still pending
+invalidates the result even if the late answer succeeds. The host cancels pending reads where supported
+and discards late replies.
+
+A failing call, an unreadable `json()` answer or an unanswered choice hands the firing to the agent with the
+original cursor, even when the script catches the error. The script must itself notice a missing field or a
+different response shape and escalate when it cannot tell what changed.
 
 It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
 network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,
@@ -73,10 +79,17 @@ At the same point as ADR 0308's read (`executor.ts`, before the prompt, the embe
 after that read, which goes first for a widget), for a scheduled firing of a routine that has a live script. A
 person's manual run, a resumed turn and an event run go to the agent as before. The firing is the same `agent_runs`
 row and the same `routine_runs` row, closed by `closeRoutineRun`; its calls are the run's own steps.
-`routine_runs.script` records what the script did: its mode, its ending, its calls and time, and in shadow or at a
-recheck whether it agreed (each firing is settled once), never its facts. In shadow or at a recheck its message (a
-widget's data, §6) waits there only until the firing is settled, then leaves it. On a routine that reports every time,
-a script's silence hands the firing to the agent, whose final text is then the report (ADR 0053 §4).
+`routine_runs.script` records the mode, outcome, number of reads and `ai.choose` calls, elapsed time and any
+comparison verdict. A script's proposed state, the last confirmed read time it started from and its own read
+time can wait there until the firing closes. A held-back report or widget update waits there for comparison.
+Those temporary fields are removed at settlement and never enter the history returned to clients.
+
+An active report commits its state and `lastRunAt` in the transaction that delivers the message or updates the
+widget. If the acknowledgment fails, the ledger tells the worker whether delivery committed. A still-open
+run goes to the agent. For silence, a handover, shadow or recheck, the cursor advances only after the
+ledger records success. An unsuccessful delivery or agent failure leaves the previous cursor in place. Each
+settlement consumes its pending line once and only updates a live script that still has the starting cursor.
+A routine that reports every time hands a script's silence to the agent for the report (ADR 0053 §4).
 
 ### 3. How a script is born and proved
 
@@ -108,13 +121,22 @@ locked turn of ADR 0137 §4, in the same session): a terminal's or the files' ow
 so they aren't offered. A routine a person sent back stays its agent's for 30 days: no question and no tool, so their
 click holds.
 
+Routines with their own actions stay with the agent. An action prepared for one exact scheduled slot keeps that
+slot with the agent. The gateway classifies the resolved tool on each agent call while habits are enabled.
+Before asking or saving a proposal and during proof, the run's steps must be compatible with a script. A write,
+a request for approval, a recorded computer action or a call of unknown effect rules it out, even when both runs
+are silent. A script cannot open an approval card for a read that now needs one.
+A regular report or widget update can be repeated. Waking an agent or sending a GIF cannot. The first shadow run
+also checks whether the proposing run failed, performed an action or posted news that a silent trial missed
+after the proposal was saved.
+
 1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
    the error, so the agent fixes it in the same run (three tries a run). Where the agent posted on that firing and the
    trial reports, the two messages are compared as in shadow (below), the judge told that the script's memory started
    empty, so what only memory of earlier firings gives (what changed since the last one) may differ; a difference is
-   refused with both messages. The trial's state is the script's start: what the agent saw this firing is already
-   known. What the trial made of what it read (the message it would post, its note, its reason, its data, its logs,
-   how it failed) reaches the agent as outside text (`untrustedBlock`), as a handed-over firing's routine block does.
+   refused with both messages. A silent trial after the agent delivered news is refused too. The trial's
+   state is the script's starting point. The agent receives the proposed message, note, reason, data, logs
+   and any error as outside text (`untrustedBlock`), just as it does in a handover.
 2. **Shadow.** For the next scheduled firings the script runs first with its message held back, then the agent does
    the firing as always and nothing of the script reaches it (nor the tool to write another). When the firing closes,
    they are compared: silence against silence agrees; the script staying silent where the agent reported, speaking
@@ -122,33 +144,35 @@ click holds.
    the same words, or the same sentence around the same numbers in the same order, however written (1.234,5, 1,234.5):
    whole numbers only when equal, since one may name something (a pull request, a year, a version), others within
    0.5%, and never when one way of reading both makes them whole and apart (3.412 and 3.415 are 3412 and 3415 in
-   Portuguese). Anything else goes to the judge, asked whether the script's message would have told the
-   people the same as the agent's: sure it would (0.8 and up), they agree; likely not (under 0.5), they disagree and
-   the script is retired; unsure, no judge, or a run of a confidential thread (which no judge reads), the firing proves
-   nothing. Code alone never finds two reports different: a time of day or a word apart is the judge's to weigh. An
-   agent that woke itself (`wake_me`) where the script would only have posted disagrees, and a report delivered for an
-   agent that handed nothing off proves nothing. An escalation, and a firing the agent didn't finish, prove nothing
-   either way; three escalations in a row retire it, in shadow or at a recheck (§4), since nothing there tells the
-   agent of them. The judge counts amounts within half a percent (a count, a total, a price) and clock times minutes
-   apart as the same, and a number that names something as the same only when equal.
+   Portuguese). Explicit versions and long identifiers retain their spelling. A conflict between them ends
+   the comparison as a disagreement. The judge assesses unresolved comparisons. A score of 0.8 or higher
+   confirms agreement. A score below 0.5 retires the script. Other scores, unavailable judgments and
+   confidential runs give no evidence. Neither an automatic report nor an escalation proves agreement.
+   Three completed comparisons in a row with no verdict retire the script in shadow or at recheck. A conclusive
+   agreement clears that streak. A failed agent run supplies no evidence. The judge accepts amounts within
+   half a percent and clock times minutes apart. Numbers that identify something must match exactly.
 3. **Active.** Three agreements promote it (a disagreement retires it first). The routine's creator is told once, and
    the routine's page says it with Undo ("Voltar ao agente"), as an applied improvement (ADR 0219).
 
 A routine run teaches nothing by itself (ADR 0250) and never manages routines (ADR 0053 §2): the proof, run by code
 against what the agent did, stands where a person's click would. What a script can do is never more than its run
-could (§1), so outside text the agent read can at most make a script that misjudges news, which the shadow catches
-and the recheck finds later. The judge reads both messages as data, and only ever decides one firing of the proof.
+could (§1). Shadow and rechecks can catch a script that misjudges news on the sampled firings. The judge
+reads both messages as data and only decides one comparison at a time.
 
 ### 4. How it stays honest
 
 - A script that throws, escalates or breaks a limit hands that firing to the agent. Three failures in a row retire it.
-- Its routine's instructions, report policy, destination or agent changing retire it at once: its source changed.
+- A change of instructions, report policy, destination, creator, access, actions or agent retires the habit.
+  The run carries a digest of that work. Saving a proposal and delivering a result check it along with the
+  routine's switch and the expected script under a row lock. Reads and model calls happen outside those locks.
+  Disabling a habit returns unchanged work to the agent. A changed assignment supersedes the old firing.
 - It goes back to shadow for one firing every 7 days (routines that fire hourly or more often), 14 days (up to
   daily) or 28 days (rarer), compared as in §3 (its message too): an agreement confirms it until the next, a
-  disagreement retires it, an escalation proves nothing, so the next firing is the recheck again.
-- A report nobody received (the routine was paused or deleted, or its creator can no longer post where it reports, as
-  it went out: its routine run is skipped with why) leaves the script's state as it came in and is no firing it did:
-  the next one finds the same news and tells it.
+  disagreement retires it, and an inconclusive result retries until the limit in §3. Weekly frequency uses the
+  half-open interval `[now, now + 7 days)`, with the same daylight-saving rules as the scheduler. A firing counts
+  slots only when the result can affect a decision and stops at the relevant threshold.
+- If delivery is blocked, for example because the creator lost channel access, the run records the reason.
+  The habit keeps its previous state so a later firing can still deliver the news.
 - A person retires it from the routine's page; a new proposal replaces the live one.
 - A retired script runs no more. The agent's next good firing may write another (30 days on, when a person sent it
   back); the question after it says why the last one went, so it can do better.
@@ -163,9 +187,14 @@ and a programmer. Where the agent's own words reach people (a firing its script 
 and report they read), it is told their name with its article ("o hábito" in Portuguese): told "script", a real agent
 wrote "the routine's script failed" under a run the page calls "the habit failed"; told the bare word, it wrote "o
 habitual". The routine's page, on the web and the phone, shows whether it became a habit, since when,
-how often it went to the agent, and the script's own description and code to the same people who read its
-instructions (ADR 0053 §9); everyone else sees its outcomes. Whoever may edit the routine can send it back to the
-agent. Each run of its history says whether the habit did it alone.
+how often it went to the agent, and the live script's description and code to the people who read the current
+instructions (ADR 0053 §9). The audience can change, so retired habits show the reason and date without exposing
+old code or summaries. Whoever may edit the routine can send it back to the agent. For a widget, the board's
+own visibility and edit permissions also apply to the list, history, direct reads and management operations.
+Private and home boards remain private even to other administrators (ADR 0135 §8).
+
+Run history distinguishes mechanical completion from a habit that called the judge with `ai.choose`. Only a
+completed mechanical firing carries the “without AI” label. A blocked report never appears as completed.
 
 A routine becomes a habit only where its people want it: "Pode virar hábito" ("Can become a habit"), on the routine's
 page for whoever may edit it (`routines.scripts_allowed`), a widget's routine's too, is off by default. Habits are
@@ -177,8 +206,9 @@ tool is never listed. Off costs nothing either: the switch travels in the firing
 with the routine as it fires, and every check of the run (its script's turn, its tool's listing on every call, the
 question's lock, what a script handed over) reads it there first. The Tool Gateway hands its sources the authority it
 reads for each listing and call anyway, brief included (`ListedFor`), and the statement that ends a routine run returns
-its script line for the settling, so a firing with the switch off sends the database nothing for habits. A trial that passes as the switch goes off is not saved: `saveScript` locks the routine's row
-first, so the switch either comes before it or retires what it saved. The switch shows where a habit fits (a routine
+its script line for settlement. A firing with the switch off sends the database nothing for habits.
+The switch and `saveScript` lock the same routine row. Switching off either blocks the save or retires the
+habit it just saved. The switch shows where a habit fits (a routine
 of a kind that takes one, firing five times a week or more by its schedule, paused too, a widget's only on a widget a
 script may redo) or while the routine has one. Who only reads a routine sees its habit, never the switch. A habit
 retired as `off` is not shown as one that went back to the agent: the switch says it.
@@ -208,19 +238,20 @@ before. On top of §1 to §5:
   instructions, agent or board) retires it at once; one that reaches the widget otherwise (its width on the board's
   layout, its alert, its kind) at its next update, which checks before any script runs. That update is the agent's. As
   when a routine's work changes (§4), new instructions, another agent or a script retired by the change let the next
-  update ask for another. An update after a read that failed, even one the script caught, goes to the agent.
+  update ask for another. The delivery also checks the widget's update timestamp, so another edit during a slow
+  read wins. An update after a read that failed, even one the script caught, goes to the agent.
 - The question comes once the agent's own update of a scheduled firing is done, on a widget that updates at least
   five times a week, and says what the trial must match.
 
 ## Consequences
 
-A firing with nothing new costs no tokens and wakes no computer, and a mechanical report is posted in seconds. A
-firing that needs judgment still costs a model run, with the reads done. The mechanical part of a script reads outside
-text as data only: it cannot be talked into anything. A script can be wrong about what is news; the shadow and the
-recheck bound how long. Routines whose work needs a computer's own tools (a browser, a local repository, a local MCP
-server) or a write keep the agent, as do widgets whose update needs judgment each time (a note worded afresh, an
-alert, a read with the browser); a widget a script updates costs no tokens on its scheduled updates. Each server
-carries a 0.5 MB WebAssembly module more, loaded on first use. A routine whose people turned habits on and has none pays
-one short turn every 14 days for the question, in a warm session; with the switch off, as it starts, nothing changes
-for a routine until someone turns it on, its runs' reads included (§5). A judge's question is asked only where a trial, a
-firing in shadow or a recheck posted a message that code can't match with the agent's, so a few times a script.
+A mechanical firing can finish without a model call or a computer. A script that uses `ai.choose` pays for
+those choices. A handover still runs the agent. Shadow and recheck run both paths and may ask a judge about
+unresolved messages. The limit on inconclusive results bounds repeated comparisons and gives the agent back
+the work when the system cannot establish agreement.
+
+The sandbox constrains what a script can do. Trial, shadow and recheck sample its decisions and can miss a
+condition that has never occurred. Routines with writes, computer work or approvals and widgets needing
+judgment on every update stay with the agent. Each server carries an extra 0.5 MB WebAssembly module, loaded
+on first use. An eligible routine with habits enabled and no script can spend an extra turn on the question
+every 14 days in a warm session. The default remains off (§5).
