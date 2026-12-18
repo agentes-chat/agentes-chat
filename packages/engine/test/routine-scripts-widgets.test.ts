@@ -636,6 +636,26 @@ test("data agree when their words and numbers do, whatever the spacing, case or 
   expect(widgetDataDiff({ kind: "kpi" }, { kind: "line" })).toEqual(['kind: "kpi" vs "line"']);
 });
 
+test("a lost acknowledgment after a widget commit cannot replay the update or call the agent", async () => {
+  const s = await widgetWith();
+  await s.promoted();
+  const gateway = f.tools;
+  if (!gateway) throw new Error("Missing test gateway");
+  const invoke = gateway.invoke.bind(gateway);
+  gateway.invoke = async (ctx, call, expected) => {
+    const result = await invoke(ctx, call, expected);
+    if (call.name === "update_widget" && ctx.scriptDelivery) throw new Error("Lost acknowledgment");
+    return result;
+  };
+  s.shop.sales = [{ produto: "Pro", total: 80 }];
+  const last = await s.fire();
+  expect(last.run).toMatchObject({ status: "reported", script: { mode: "active", outcome: "report" } });
+  expect(last.turns).toBe(0);
+  expect(last.updates).toHaveLength(1);
+  expect(last.view.spec).toMatchObject({ rows: [{ label: "Pro", value: 80 }] });
+  expect(await s.script()).toMatchObject({ status: "active", finished: 1, failuresInRow: 0 });
+}, 30_000);
+
 test("a widget script cannot publish a reading after its instructions changed", async () => {
   const s = await widgetWith();
   await s.promoted();
@@ -675,6 +695,28 @@ test.each(["private", "home"])(
   },
   30_000,
 );
+
+test("a draft widget's routine stays with its creator even when the board is shared", async () => {
+  const s = await widgetWith();
+  const admin = await addMember(f.db, f.org.id, "admin", "Ivo");
+  await shareDashboard(s.deps, f.owner.id, f.org.id, s.w.dashboardId, {
+    audience: "workspace",
+    roleIds: [],
+    editPolicy: "viewers",
+  });
+  await f.db.update(schema.dashboardWidgets).set({ draft: true }).where(eq(schema.dashboardWidgets.id, s.w.id));
+  expect((await listRoutines(f.db, admin.id, f.org.id)).some((r) => r.id === s.routineId)).toBe(false);
+  await expect(getRoutineView(f.db, admin.id, f.org.id, s.routineId)).rejects.toMatchObject({
+    code: "widget.not_found",
+  });
+  await expect(updateRoutine(s.deps, admin.id, f.org.id, s.routineId, { scriptsAllowed: false })).rejects.toMatchObject(
+    {
+      code: "widget.not_found",
+    },
+  );
+  expect((await getRoutineView(f.db, f.owner.id, f.org.id, s.routineId)).id).toBe(s.routineId);
+  expect((await routineRow(f, s.routineId)).scriptsAllowed).toBe(true);
+}, 30_000);
 
 test("a private board's script cannot be retired by another administrator", async () => {
   const s = await widgetWith();
