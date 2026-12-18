@@ -10,21 +10,30 @@ import {
   createWebToolSource,
   type DashboardDeps,
   drainOutbox,
+  getOrCreateHome,
+  getRoutineScript,
   getRoutineView,
   getWidget,
   insertWidget,
+  listRoutineRuns,
+  listRoutines,
   namedTools,
   PROMOTE_AFTER,
   PROPOSE_SCRIPT_TOOL,
   queueRoutineRun,
   RETIRE_AFTER_FAILURES,
+  runRoutineNow,
   saveDashboardLayout,
   saveScript,
+  setRoutineActive,
+  shareDashboard,
+  takeOverRoutine,
+  undoRoutineScript,
   updateRoutine,
   updateWidget,
 } from "../src";
 import { NUMBER_TOLERANCE, ownUpdate, widgetDataDiff, widgetFingerprint } from "../src/routine-scripts/widget";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 import { notificationsOf, routineRow, routineRunRow } from "./routine-fixtures";
 
 /**
@@ -92,7 +101,7 @@ const lastTools = () =>
 
 type Kind = "rank" | "kpi" | "text";
 
-async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean; allowed?: boolean } = {}) {
+async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean; allowed?: boolean; home?: boolean } = {}) {
   const shop = {
     sales: [
       { produto: "Pro", total: 12 },
@@ -168,11 +177,13 @@ async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean; allowed
     },
   });
   Object.assign(deps, { db: f.db, pubsub: f.pubsub, context: f.context });
-  const board = await createDashboard(deps, f.owner.id, f.org.id, {
-    title: "Loja",
-    audience: "private",
-    editPolicy: "owner",
-  });
+  const board = extra.home
+    ? await getOrCreateHome(deps, f.owner.id, f.org.id)
+    : await createDashboard(deps, f.owner.id, f.org.id, {
+        title: "Loja",
+        audience: "private",
+        editPolicy: "owner",
+      });
   const first: Record<Kind, WidgetSpec> = {
     rank: { kind: "rank", rows: [{ label: "Max", value: 1 }], unit: "vendas" },
     kpi: { kind: "kpi", value: 99, prefix: "R$" },
@@ -618,3 +629,89 @@ test("data agree when their words and numbers do, whatever the spacing, case or 
   ]);
   expect(widgetDataDiff({ kind: "kpi" }, { kind: "line" })).toEqual(['kind: "kpi" vs "line"']);
 });
+
+test.each(["private", "home"])(
+  "a %s board's script is private even for another administrator",
+  async (kind) => {
+    const s = await widgetWith("rank", { home: kind === "home" });
+    await s.promoted();
+    const admin = await addMember(f.db, f.org.id, "admin", "Ivo");
+    await expect(getWidget(s.deps, admin.id, f.org.id, s.w.id)).rejects.toMatchObject({ code: "widget.not_found" });
+    expect((await listRoutines(f.db, admin.id, f.org.id)).some((r) => r.id === s.routineId)).toBe(false);
+    expect((await getRoutineScript(f.db, f.owner.id, f.org.id, s.routineId))?.code).toBe(SCRIPT);
+    await expect(getRoutineScript(f.db, admin.id, f.org.id, s.routineId)).rejects.toMatchObject({
+      code: "widget.not_found",
+    });
+    await expect(getRoutineView(f.db, admin.id, f.org.id, s.routineId)).rejects.toMatchObject({
+      code: "widget.not_found",
+    });
+    await expect(listRoutineRuns(f.db, admin.id, f.org.id, s.routineId)).rejects.toMatchObject({
+      code: "widget.not_found",
+    });
+  },
+  30_000,
+);
+
+test("a private board's script cannot be retired by another administrator", async () => {
+  const s = await widgetWith();
+  await s.promoted();
+  const admin = await addMember(f.db, f.org.id, "admin", "Ivo");
+  await expect(getWidget(s.deps, admin.id, f.org.id, s.w.id)).rejects.toMatchObject({ code: "widget.not_found" });
+  await expect(undoRoutineScript(s.deps, admin.id, f.org.id, s.routineId)).rejects.toMatchObject({
+    code: "widget.not_found",
+  });
+  expect((await s.script())?.status).toBe("active");
+}, 30_000);
+
+test("another administrator cannot enable scripts on a private board", async () => {
+  const s = await widgetWith("rank", { allowed: false });
+  const admin = await addMember(f.db, f.org.id, "admin", "Ivo");
+  await expect(getWidget(s.deps, admin.id, f.org.id, s.w.id)).rejects.toMatchObject({ code: "widget.not_found" });
+  await expect(updateRoutine(s.deps, admin.id, f.org.id, s.routineId, { scriptsAllowed: true })).rejects.toMatchObject({
+    code: "widget.not_found",
+  });
+  expect((await routineRow(f, s.routineId)).scriptsAllowed).toBe(false);
+}, 30_000);
+
+test("pausing, running or taking over a widget routine cannot bypass a private board", async () => {
+  const s = await widgetWith();
+  const admin = await addMember(f.db, f.org.id, "admin", "Ivo");
+  const hidden = { code: "widget.not_found" };
+  await expect(setRoutineActive(s.deps, admin.id, f.org.id, s.routineId, false)).rejects.toMatchObject(hidden);
+  await expect(runRoutineNow(s.deps, admin.id, f.org.id, s.routineId)).rejects.toMatchObject(hidden);
+  await expect(takeOverRoutine(s.deps, admin.id, f.org.id, s.routineId)).rejects.toMatchObject(hidden);
+  expect(await routineRow(f, s.routineId)).toMatchObject({ active: true, createdByUserId: f.owner.id });
+  expect(await listRoutineRuns(f.db, f.owner.id, f.org.id, s.routineId)).toHaveLength(0);
+});
+
+test("a widget's script follows changes to its board's audience and edit policy", async () => {
+  const s = await widgetWith();
+  await s.promoted();
+  const admin = await addMember(f.db, f.org.id, "admin", "Ivo");
+  const member = await addMember(f.db, f.org.id, "member", "Lia");
+  const share = (audience: "workspace" | "private", editPolicy: "owner" | "viewers") =>
+    shareDashboard(s.deps, f.owner.id, f.org.id, s.w.dashboardId, { audience, roleIds: [], editPolicy });
+  await share("workspace", "owner");
+  // The agent's editor may see its work, but the board still controls changes to its widget.
+  await f.db
+    .update(schema.agents)
+    .set({ editorUserIds: [member.id] })
+    .where(eq(schema.agents.id, f.agent.id));
+  const view = () => getRoutineView(f.db, member.id, f.org.id, s.routineId);
+  const listed = async () => (await listRoutines(f.db, member.id, f.org.id)).find((r) => r.id === s.routineId);
+  expect((await getRoutineScript(f.db, admin.id, f.org.id, s.routineId))?.code).toBe(SCRIPT);
+  expect(await view()).toMatchObject({ canManage: false });
+  expect(await listed()).toMatchObject({ canManage: false });
+  await expect(undoRoutineScript(s.deps, member.id, f.org.id, s.routineId)).rejects.toMatchObject({
+    code: "dashboard.forbidden",
+  });
+  await share("workspace", "viewers");
+  expect((await view()).canManage).toBe(true);
+  expect((await listed())?.canManage).toBe(true);
+  await share("private", "owner");
+  await expect(getRoutineScript(f.db, admin.id, f.org.id, s.routineId)).rejects.toMatchObject({
+    code: "widget.not_found",
+  });
+  expect(await listed()).toBeUndefined();
+  expect((await s.script())?.status).toBe("active");
+}, 30_000);

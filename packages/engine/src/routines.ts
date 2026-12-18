@@ -51,7 +51,7 @@ import {
 } from "./connector-triggers";
 import { type ContextDeps, schedulesOf } from "./context/summaries";
 import { cronOccurrences, nextCronTime, zonedTimeForward } from "./cron";
-import { dashboardRights, viewerOf } from "./dashboards/access";
+import { requireWidget, viewerOf, widgetRights } from "./dashboards/access";
 import { isWidgetChangeRun, widgetFiring, widgetRunStarting } from "./dashboards/refresh-fire";
 import { widgetChangeOf, widgetRoutineGone, widgetRoutineHeld } from "./dashboards/refresh-ledger";
 import { openDm } from "./dms";
@@ -516,12 +516,6 @@ const targetOf = (r: RoutineRow) => r.target as unknown as RoutineTarget;
 const widgetIdOf = (r: RoutineRow) => {
   const t = targetOf(r);
   return t.type === "widget" ? t.widgetId : "";
-};
-
-/** The board of a widget routine's widget ('' for any other routine). */
-const widgetBoardOf = (r: RoutineRow) => {
-  const t = targetOf(r);
-  return t.type === "widget" ? t.dashboardId : "";
 };
 
 /**
@@ -1303,6 +1297,14 @@ async function views(
   });
 }
 
+/** A direct lookup must respect the widget's audience just as the routines list does (ADR 0135 §8). */
+async function requireRoutineReader(db: Database, actorId: string, orgId: string, row: RoutineRow) {
+  if (!(await routineSeer(db, orgId, actorId))(row)) throw new NotFoundError("Routine not found");
+  const target = targetOf(row);
+  if (target.type === "widget") return (await requireWidget(db, actorId, orgId, target.widgetId, "see")).rights;
+  return null;
+}
+
 /** One routine as the person sees it (after a stop or a take-over, for instance). */
 export async function getRoutineView(
   db: Database,
@@ -1313,8 +1315,9 @@ export async function getRoutineView(
 ) {
   await requirePermission(db, actorId, orgId, "read");
   const row = await loadRoutine(db, orgId, id);
-  if (!(await routineSeer(db, orgId, actorId))(row)) throw new NotFoundError("Routine not found");
+  const widget = await requireRoutineReader(db, actorId, orgId, row);
   const [view] = await views(db, [row], actorId, hooks);
+  if (view && widget && !widget.edit) view.canManage = false;
   return view as RoutineView;
 }
 
@@ -1330,7 +1333,7 @@ export async function getRoutineScript(
 ): Promise<RoutineScriptDetail | null> {
   await requirePermission(db, actorId, orgId, "read");
   const row = await loadRoutine(db, orgId, id);
-  if (!(await routineSeer(db, orgId, actorId))(row)) throw new NotFoundError("Routine not found");
+  await requireRoutineReader(db, actorId, orgId, row);
   const right = (await viewerRights(db, orgId, [row], actorId)).get(row.id);
   if (!right?.reads && !right?.publicPrompt)
     throw new ForbiddenError("Only who reads a routine's instructions reads its script", "routine.script_hidden");
@@ -1788,23 +1791,31 @@ export async function listRoutines(db: Database, actorId: string, orgId: string,
     .where(and(eq(routines.orgId, orgId), isNull(routines.deletedAt)))
     .orderBy(routines.createdAt);
   const sees = await routineSeer(db, orgId, actorId);
-  // A widget's routine shows only to who sees its board (ADR 0135 §8): a private board's are its owner's alone.
-  const boardIds = [...new Set(rows.map(widgetBoardOf).filter(Boolean))];
+  // Use the widget's current board and draft status, just as a direct read does (ADR 0135 §8).
+  const listed = rows.filter((r) => sees(r) && listedInRoutines(r));
+  const widgetIds = listed.map(widgetIdOf).filter(Boolean);
   const viewer = viewerOf(membership, actorId);
-  const boards = await lookup(boardIds, () =>
+  const widgets = await lookup(widgetIds, () =>
     db
-      .select()
-      .from(dashboards)
-      .where(and(eq(dashboards.orgId, orgId), inArray(dashboards.id, boardIds))),
+      .select({
+        id: dashboardWidgets.id,
+        draft: dashboardWidgets.draft,
+        createdByUserId: dashboardWidgets.createdByUserId,
+        board: dashboards,
+      })
+      .from(dashboardWidgets)
+      .innerJoin(dashboards, eq(dashboards.id, dashboardWidgets.dashboardId))
+      .where(
+        and(eq(dashboards.orgId, orgId), eq(dashboardWidgets.orgId, orgId), inArray(dashboardWidgets.id, widgetIds)),
+      ),
   );
-  const seenBoards = new Set(boards.filter((b) => dashboardRights(b, viewer).see).map((b) => b.id));
-  const listed = (r: RoutineRow) => listedInRoutines(r) && (!widgetBoardOf(r) || seenBoards.has(widgetBoardOf(r)));
-  return views(
-    db,
-    rows.filter((r) => sees(r) && listed(r)),
-    actorId,
-    hooks,
-  );
+  const rights = new Map(widgets.map((w) => [w.id, widgetRights(w, w.board, viewer)]));
+  const visible = listed.filter((r) => targetOf(r).type !== "widget" || rights.get(widgetIdOf(r))?.see);
+  const list = await views(db, visible, actorId, hooks);
+  for (const view of list) {
+    if (view.target.type === "widget" && !rights.get(view.target.widgetId)?.edit) view.canManage = false;
+  }
+  return list;
 }
 
 /**
@@ -1883,9 +1894,18 @@ async function loadRoutine(db: Database, orgId: string, id: string, options: { d
   return row;
 }
 
+/** An agent manager still needs the widget's own edit right to act on a widget routine. */
+async function requireManagedRoutine(db: Database, actorId: string, orgId: string, routine: RoutineRow) {
+  const target = targetOf(routine);
+  if (target.type === "widget") await requireWidget(db, actorId, orgId, target.widgetId, "edit");
+  await requireRoutineManager(db, actorId, orgId, routine.agentId);
+}
+
 /** Edit: its creator, or who manages the agent's routines (`managesRoutinesOf`, ADR 0085 addendum of 2026-11-17). */
 async function requireRoutineEditor(db: Database, actorId: string, orgId: string, routine: RoutineRow) {
   const membership = await requirePermission(db, actorId, orgId, "read");
+  const target = targetOf(routine);
+  if (target.type === "widget") await requireWidget(db, actorId, orgId, target.widgetId, "edit");
   if (routine.createdByUserId === actorId) return;
   const agent = await getAgent(db, orgId, routine.agentId);
   if (!agent || !managesRoutinesOf(agent, actorId, membership)) {
@@ -2255,7 +2275,7 @@ export async function duplicateRoutine(
 ) {
   const { db } = deps;
   const current = await loadRoutine(db, orgId, id);
-  await requireRoutineManager(db, actorId, orgId, current.agentId);
+  await requireManagedRoutine(db, actorId, orgId, current);
   // A widget has one routine (ADR 0135 §4): a copy would redo it twice.
   if (targetOf(current).type === "widget") throw new ForbiddenError(WIDGET_ROUTINE_FIXED, "routine.widget_fixed");
   const agent = await getAgent(db, orgId, current.agentId);
@@ -2311,7 +2331,7 @@ export async function setRoutineActive(
   active: boolean,
 ): Promise<RoutineView> {
   const current = await loadRoutine(deps.db, orgId, id);
-  await requireRoutineManager(deps.db, actorId, orgId, current.agentId);
+  await requireManagedRoutine(deps.db, actorId, orgId, current);
   const row = await switchRoutine(deps, current, active, actorId);
   const [view] = await views(deps.db, row ? [row] : [], actorId, deps.hooks);
   return view as RoutineView;
@@ -2569,7 +2589,7 @@ export async function startRoutineNow(
   id: string,
 ): Promise<{ view: RoutineView; runId: string | null }> {
   const routine = await loadRoutine(deps.db, orgId, id);
-  await requireRoutineManager(deps.db, actorId, orgId, routine.agentId);
+  await requireManagedRoutine(deps.db, actorId, orgId, routine);
   // A person is waiting on this one: told now, where a scheduled slot just passes.
   await assertCanWork(deps.db, orgId, routine.agentId);
   // A try queued for later after a failure (`retryOutsideFailure`, the only scheduled run queued ahead of its time)
@@ -2607,7 +2627,7 @@ export async function listRoutineRuns(
 ): Promise<RoutineRunView[]> {
   await requirePermission(db, actorId, orgId, "read");
   const routine = await loadRoutine(db, orgId, id, { deleted: true });
-  if (!(await routineSeer(db, orgId, actorId))(routine)) throw new NotFoundError("Routine not found");
+  await requireRoutineReader(db, actorId, orgId, routine);
   const [runs, rights] = await Promise.all([
     db
       .select()
@@ -3061,7 +3081,7 @@ export async function takeOverRoutine(
 ): Promise<RoutineView> {
   const { db } = deps;
   const current = await loadRoutine(db, orgId, routineId);
-  await requireRoutineManager(db, actorId, orgId, current.agentId);
+  await requireManagedRoutine(db, actorId, orgId, current);
   const agent = await getAgent(db, orgId, current.agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
   if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent, actorId);
