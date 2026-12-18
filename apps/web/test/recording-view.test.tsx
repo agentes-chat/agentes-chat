@@ -62,7 +62,7 @@ const session: RecorderSession = {
   channel: { id: CHANNEL, kind: "channel", title: "standup" },
   people,
   agents,
-  join: { url: "wss://media.example.com", token: "recorder-token", expiresAt: "2026-12-15T13:00:00.000Z" },
+  join: { kind: "sfu", iceServers: [], expiresAt: "2026-12-15T13:00:00.000Z" },
 };
 
 /** The room: Ana on camera, Bo sharing a screen, three agents, Ada speaking; Ada and Atlas in their own rooms. */
@@ -149,6 +149,8 @@ describe("the recording view", () => {
         setCamera: async () => {},
         setScreen: async () => {},
         setBackground: async () => {},
+        previewCamera: async () => () => {},
+        setCameraDevice: async () => {},
         attachVideo: () => () => {},
         level: () => ({ current: 0.4 }),
         setVolume: () => {},
@@ -223,6 +225,8 @@ describe("the recording view", () => {
         setCamera: async () => {},
         setScreen: async () => {},
         setBackground: async () => {},
+        previewCamera: async () => () => {},
+        setCameraDevice: async () => {},
         // Ana's camera: a tile whose drawing throws.
         attachVideo: () => {
           throw new Error("a tile that fails to draw");
@@ -285,6 +289,8 @@ describe("the recording view", () => {
         setCamera: async () => {},
         setScreen: async () => {},
         setBackground: async () => {},
+        previewCamera: async () => () => {},
+        setCameraDevice: async () => {},
         attachVideo: () => () => {},
         level: () => ({ current: 0 }),
         setVolume: () => {},

@@ -544,7 +544,7 @@
     "code": {
       "ask": "Punya kode?",
       "title": "Ketik kodenya",
-      "lead": "Di perangkat tempat kamu sudah masuk, buka Akunmu › Buka di perangkat lain › Komputer.",
+      "lead": "Di perangkat tempat kamu sudah masuk, klik namamu lalu pilih Buka di perangkat lain › Komputer.",
       "label": "Kode masuk",
       "invalid": "Kode ini sudah kedaluwarsa atau sudah dipakai. Buat yang baru di perangkatmu yang lain.",
       "tries_other": "Terlalu banyak percobaan kode masuk. Coba lagi dalam {{count}} menit."
@@ -624,7 +624,7 @@
       "ownerWaits": "Server ini menunggu pemiliknya.",
       "ownerWaitsLead": "Buka tautan pemilik server ini (berakhiran /owner#claim=…), di komputer ini atau di ponselmu.",
       "noPassword": "Akun ini masuk dari aplikasi agentes.chat.",
-      "ownerElsewhere": "Kamu memasang server ini di komputermu? Buka agentes.chat di sana, masuk ke Akunmu › Buka di perangkat lain › Komputer, lalu ketik kodenya di sini.",
+      "ownerElsewhere": "Kamu memasang server ini di komputermu? Di sana, klik namamu, pilih Buka di perangkat lain › Komputer, lalu ketik kodenya di sini.",
       "noPasswordEmail": "Akun ini belum punya kata sandi.",
       "noPasswordEmailLead": "Aku kirimkan kode lewat email untuk masuk.",
       "sendCode": "Kirim kode",
@@ -6304,6 +6304,12 @@
     "camera": {
       "title": "Kamera",
       "sub": "Ruangan tempat {{name}} tampil di kamera saat panggilan.",
+      "use": "Gunakan ruangan ini",
+      "inUse": "Sedang dipakai",
+      "position": "{{n}} dari {{total}}",
+      "kind": "Jenis ruangan",
+      "previous": "Ruangan sebelumnya",
+      "next": "Ruangan berikutnya",
       "shareOffice": "Berbagi kantor dengan tim",
       "shareOfficeSub": "Saat ruangannya kantor, {{name}} duduk bersama rekan tim yang juga di kantor, dan mereka saling terlihat di kamera.",
       "kinds": {
@@ -12736,6 +12742,10 @@
     "change": "Ubah tampilan",
     "parts": "Bagian tampilan",
     "use": "Pakai tampilan ini",
+    "inUse": "Sedang dipakai",
+    "position": "{{n}} dari {{total}}",
+    "previousOne": "Sebelumnya",
+    "nextOne": "Berikutnya",
     "color": "Warna",
     "eyes": "Mata",
     "accessory": "Aksesori",
@@ -25679,9 +25689,7 @@
   },
   "call": {
     "background": {
-      "button": "Latar",
       "title": "Latar",
-      "cameraOff": "Muncul saat kamera kamu menyala.",
       "failed": "Browser ini tidak bisa mengganti latar kamu, jadi kamera tetap seperti apa adanya. Browser terbaru bisa.",
       "choice": {
         "off": "Tidak ada",
@@ -25694,6 +25702,14 @@
         "agents": "Agen",
         "agents-night": "Agen di malam hari"
       }
+    },
+    "camera": {
+      "settings": "Pengaturan kamera",
+      "preview": "Pratinjau kameramu",
+      "onlyYou": "Hanya kamu yang melihat ini",
+      "failed": "Kameramu tidak bisa menyala",
+      "device": "Kamera",
+      "numbered": "Kamera {{n}}"
     },
     "work": {
       "label": "{{name}} bekerja di {{title}}",
@@ -25728,6 +25744,28 @@
     "stage": "Panggilan",
     "connecting": "Menghubungkan",
     "reconnecting": "Menghubungkan ulang",
+    "voice": {
+      "connected": "Terhubung",
+      "connecting": "Menghubungkan…",
+      "status": "Dalam panggilan",
+      "deafen": "Bisukan yang kamu dengar",
+      "undeafen": "Dengar panggilan lagi",
+      "micOptions": "Opsi mikrofon",
+      "soundOptions": "Opsi suara",
+      "input": "Perangkat input",
+      "output": "Perangkat output",
+      "systemDefault": "Bawaan sistem",
+      "micN": "Mikrofon {{n}}",
+      "speakerN": "Pengeras suara {{n}}",
+      "outputSystemOnly": "Browser ini memutar panggilan lewat speaker komputer sendiri.",
+      "deviceFailed": "Perangkat itu tidak menyala. Panggilan tetap di perangkat sebelumnya.",
+      "camera": "Kamera",
+      "quality": {
+        "good": "Koneksi bagus, pulang-pergi {{ms}} md",
+        "fair": "Koneksi lambat, pulang-pergi {{ms}} md",
+        "poor": "Koneksi buruk, pulang-pergi {{ms}} md"
+      }
+    },
     "drop": {
       "title": "Menyambungkan ulang…",
       "body": "Anda akan kembali ke posisi semula.",
@@ -25872,6 +25910,7 @@
     "title": "{{title}} selesai",
     "titleDm": "Panggilan selesai",
     "minutes_other": "{{count}} menit",
+    "seconds_other": "{{count}} detik",
     "joined_other": "{{count}} peserta",
     "actionItems": "Tindak lanjut",
     "decisions": "Keputusan",

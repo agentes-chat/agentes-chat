@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { isFlowPath, notePlace, returnPlace, toolBackFallback } from "@/lib/return-to";
+import { canEscapeTool, isFlowPath, notePlace, returnPlace, toolBackFallback } from "@/lib/return-to";
 
 afterEach(() => sessionStorage.clear());
 
@@ -42,4 +42,19 @@ test("desktop tools with no back entry return to this workspace's last conversat
   expect(toolBackFallback("o3", "/org/o3/dashboards/sales", false)).toBe("/org/o3/home");
   expect(toolBackFallback("o1", "/org/o1/calendar", true)).toBeNull();
   expect(toolBackFallback("o1", "/org/o1/wiki", false)).toBeNull();
+});
+
+test("Escape only leaves a tool on the page background with no open overlay", () => {
+  expect(canEscapeTool(document.body)).toBe(true);
+  expect(canEscapeTool(document.createElement("input"))).toBe(false);
+  const overlay = document.createElement("div");
+  document.body.append(overlay);
+  try {
+    for (const role of ["dialog", "alertdialog", "menu"]) {
+      overlay.setAttribute("role", role);
+      expect(canEscapeTool(document.body)).toBe(false);
+    }
+  } finally {
+    overlay.remove();
+  }
 });

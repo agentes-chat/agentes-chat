@@ -32,6 +32,14 @@ export function toolBackFallback(orgId: string, path: string, canGoBack: boolean
   return chat?.startsWith(`/org/${orgId}/`) && isChatPath(chat) ? chat : `/org/${orgId}/home`;
 }
 
+/** Leave Escape to focused controls and open overlays. */
+export function canEscapeTool(target: EventTarget | null) {
+  return (
+    target === document.body &&
+    !document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], dialog[open]')
+  );
+}
+
 export function desktopBack(router: RegisteredRouter, fallbackOnly = false) {
   const path = router.state.location.pathname;
   const orgId = path.split("/")[2];

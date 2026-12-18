@@ -586,7 +586,7 @@ export const ptBR = {
     code: {
       ask: "Tem um código?",
       title: "Digite o código",
-      lead: "Num dispositivo em que você já entrou, abra Sua conta › Abrir em outro dispositivo › Computador.",
+      lead: "Num dispositivo em que você já entrou, clique no seu nome e escolha Abrir em outro dispositivo\u00a0›\u00a0Computador.",
       label: "Código de entrada",
       invalid: "Este código expirou ou já foi usado. Gere outro no seu outro dispositivo.",
       tries_one: "Muitas tentativas de código de entrada. Tente de novo em {{count}} minuto.",
@@ -676,7 +676,7 @@ export const ptBR = {
       ownerWaitsLead: "Abra o link de dono deste servidor (termina em /owner#claim=…), neste computador ou no celular.",
       noPassword: "Esta conta entra pelo app do agentes.chat.",
       ownerElsewhere:
-        "Instalou este servidor no seu computador? Abra o agentes.chat lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
+        "Instalou este servidor no seu computador? Lá, clique no seu nome e escolha Abrir em outro dispositivo\u00a0›\u00a0Computador, e digite o código aqui.",
       /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
       noPasswordEmail: "Esta conta ainda não tem senha.",
       noPasswordEmailLead: "Te mando um código por e-mail para entrar.",
@@ -7092,6 +7092,12 @@ export const ptBR = {
     camera: {
       title: "Câmera",
       sub: "O cenário em que {{name}} aparece na câmera nas chamadas.",
+      use: "Usar este cenário",
+      inUse: "Em uso",
+      position: "{{n}} de {{total}}",
+      kind: "Tipo de cenário",
+      previous: "Cenário anterior",
+      next: "Próximo cenário",
       shareOffice: "Dividir um escritório com a equipe",
       shareOfficeSub:
         "Quando o cenário é um escritório, {{name}} senta junto com quem da equipe também está num escritório, e todos se veem na câmera.",
@@ -14119,6 +14125,10 @@ export const ptBR = {
     change: "Mudar aparência",
     parts: "Partes da aparência",
     use: "Usar esta aparência",
+    inUse: "Em uso",
+    position: "{{n}} de {{total}}",
+    previousOne: "Anterior",
+    nextOne: "Próximo",
     color: "Cor",
     eyes: "Olhos",
     accessory: "Acessório",
@@ -27738,9 +27748,7 @@ export const ptBR = {
   },
   call: {
     background: {
-      button: "Fundo",
       title: "Fundo",
-      cameraOff: "Aparece quando sua câmera está ligada.",
       failed:
         "Este navegador não consegue trocar seu fundo, então sua câmera fica como está. Um navegador atualizado consegue.",
       choice: {
@@ -27754,6 +27762,19 @@ export const ptBR = {
         agents: "Agentes",
         "agents-night": "Agentes à noite",
       },
+    },
+    /** The camera's chevron in a call and its panel: my camera's preview, which camera, its backgrounds. */
+    camera: {
+      settings: "Configurações da câmera",
+      /** The preview's name for a screen reader. */
+      preview: "Prévia da sua câmera",
+      /** Over the preview while the camera is off in the call: nothing of it is sent. */
+      onlyYou: "Só você vê isto",
+      failed: "Sua câmera não conseguiu ligar",
+      /** The label of the select of this device's cameras. */
+      device: "Câmera",
+      /** A camera the browser gives no name: the n-th of the list. */
+      numbered: "Câmera {{n}}",
     },
     work: {
       label: "{{name}} trabalhando em {{title}}",
@@ -27789,6 +27810,28 @@ export const ptBR = {
     stage: "A chamada",
     connecting: "Conectando",
     reconnecting: "Reconectando",
+    voice: {
+      connected: "Conectado",
+      connecting: "Conectando…",
+      status: "Em chamada",
+      deafen: "Silenciar o que você ouve",
+      undeafen: "Ouvir a chamada de novo",
+      micOptions: "Opções do microfone",
+      soundOptions: "Opções de som",
+      input: "Dispositivo de entrada",
+      output: "Dispositivo de saída",
+      systemDefault: "Padrão do sistema",
+      micN: "Microfone {{n}}",
+      speakerN: "Alto-falante {{n}}",
+      outputSystemOnly: "Este navegador toca as chamadas pelo alto-falante do próprio computador.",
+      deviceFailed: "Esse dispositivo não iniciou. A chamada continua no anterior.",
+      camera: "Câmera",
+      quality: {
+        good: "Conexão boa, {{ms}} ms de ida e volta",
+        fair: "Conexão lenta, {{ms}} ms de ida e volta",
+        poor: "Conexão ruim, {{ms}} ms de ida e volta",
+      },
+    },
     drop: {
       title: "Reconectando…",
       body: "Você volta para onde estava.",
@@ -27937,6 +27980,8 @@ export const ptBR = {
     titleDm: "Chamada encerrada",
     minutes_one: "{{count}} minuto",
     minutes_other: "{{count}} minutos",
+    seconds_one: "{{count}} segundo",
+    seconds_other: "{{count}} segundos",
     joined_one: "{{count}} participou",
     joined_other: "{{count}} participaram",
     actionItems: "Próximos passos",

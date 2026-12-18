@@ -544,7 +544,7 @@
     "code": {
       "ask": "코드가 있나요?",
       "title": "코드를 입력하세요",
-      "lead": "로그인된 기기에서 내 계정 › 다른 기기에서 열기 › 컴퓨터를 여세요.",
+      "lead": "로그인된 기기에서 내 이름을 클릭하고 다른 기기에서 열기 › 컴퓨터를 고르세요.",
       "label": "로그인 코드",
       "invalid": "이 코드는 만료됐거나 이미 사용됐어요. 다른 기기에서 새로 만드세요.",
       "tries_other": "로그인 코드 시도가 너무 많아요. {{count}}분 후에 다시 시도하세요."
@@ -624,7 +624,7 @@
       "ownerWaits": "이 서버는 소유자를 기다리고 있어요.",
       "ownerWaitsLead": "이 서버의 소유자 링크(/owner#claim=…으로 끝나요)를 이 컴퓨터나 휴대폰에서 여세요.",
       "noPassword": "이 계정은 agentes.chat 앱에서 로그인해요.",
-      "ownerElsewhere": "이 서버를 내 컴퓨터에 설치했나요? 그 컴퓨터에서 agentes.chat을 열고 내 계정 › 다른 기기에서 열기 › 컴퓨터로 가서 여기에 코드를 입력하세요.",
+      "ownerElsewhere": "이 서버를 내 컴퓨터에 설치했나요? 그 컴퓨터에서 내 이름을 클릭하고 다른 기기에서 열기 › 컴퓨터를 고른 다음, 여기에 코드를 입력하세요.",
       "noPasswordEmail": "이 계정에는 아직 비밀번호가 없습니다.",
       "noPasswordEmailLead": "로그인 코드를 이메일로 보내 드릴게요.",
       "sendCode": "코드 보내기",
@@ -6280,6 +6280,12 @@
     "camera": {
       "title": "카메라",
       "sub": "통화 중 카메라에 보이는 {{name}}의 공간이에요.",
+      "use": "이 공간 사용",
+      "inUse": "사용 중",
+      "position": "{{n}} / {{total}}",
+      "kind": "공간 종류",
+      "previous": "이전 공간",
+      "next": "다음 공간",
       "shareOffice": "팀과 사무실 함께 쓰기",
       "shareOfficeSub": "방이 사무실이면 {{name}}은(는) 사무실에 있는 다른 팀원들과 함께 앉고, 카메라로 서로를 볼 수 있어요.",
       "kinds": {
@@ -12674,6 +12680,10 @@
     "change": "모습 바꾸기",
     "parts": "모습 구성 요소",
     "use": "이 모습 사용",
+    "inUse": "사용 중",
+    "position": "{{n}} / {{total}}",
+    "previousOne": "이전",
+    "nextOne": "다음",
     "color": "색상",
     "eyes": "눈",
     "accessory": "액세서리",
@@ -25567,9 +25577,7 @@
   },
   "call": {
     "background": {
-      "button": "배경",
       "title": "배경",
-      "cameraOff": "카메라가 켜져 있을 때 보여요.",
       "failed": "이 브라우저에서는 배경을 바꿀 수 없어 카메라가 그대로 유지돼요. 최신 브라우저에서는 바꿀 수 있어요.",
       "choice": {
         "off": "없음",
@@ -25582,6 +25590,14 @@
         "agents": "에이전트",
         "agents-night": "밤의 에이전트"
       }
+    },
+    "camera": {
+      "settings": "카메라 설정",
+      "preview": "내 카메라 미리보기",
+      "onlyYou": "나만 볼 수 있어요",
+      "failed": "카메라를 켜지 못했어요",
+      "device": "카메라",
+      "numbered": "카메라 {{n}}"
     },
     "work": {
       "label": "{{name}} 님이 {{title}}에서 작업 중",
@@ -25616,6 +25632,28 @@
     "stage": "통화",
     "connecting": "연결 중",
     "reconnecting": "다시 연결 중",
+    "voice": {
+      "connected": "연결됨",
+      "connecting": "연결 중…",
+      "status": "통화 중",
+      "deafen": "들리는 소리 음소거",
+      "undeafen": "통화 다시 듣기",
+      "micOptions": "마이크 옵션",
+      "soundOptions": "소리 옵션",
+      "input": "입력 장치",
+      "output": "출력 장치",
+      "systemDefault": "시스템 기본값",
+      "micN": "마이크 {{n}}",
+      "speakerN": "스피커 {{n}}",
+      "outputSystemOnly": "이 브라우저는 컴퓨터 자체 스피커로 통화를 재생합니다.",
+      "deviceFailed": "그 장치가 시작되지 않았어요. 통화는 이전 장치로 계속됩니다.",
+      "camera": "카메라",
+      "quality": {
+        "good": "연결 좋음, 왕복 {{ms}}ms",
+        "fair": "연결 느림, 왕복 {{ms}}ms",
+        "poor": "연결 나쁨, 왕복 {{ms}}ms"
+      }
+    },
     "drop": {
       "title": "다시 연결하는 중…",
       "body": "있던 곳으로 다시 돌아갑니다.",
@@ -25760,6 +25798,7 @@
     "title": "{{title}} 종료",
     "titleDm": "통화 종료",
     "minutes_other": "{{count}}분",
+    "seconds_other": "{{count}}초",
     "joined_other": "{{count}}명 참여",
     "actionItems": "할 일",
     "decisions": "결정 사항",

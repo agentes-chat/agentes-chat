@@ -557,7 +557,7 @@
     "code": {
       "ask": "Kodunuz mu var?",
       "title": "Kodu yazın",
-      "lead": "Oturum açtığınız bir cihazda Hesabınız › Başka bir cihazda aç › Bilgisayar bölümünü açın.",
+      "lead": "Oturum açtığınız bir cihazda adınıza tıklayın ve Başka bir cihazda aç › Bilgisayar'ı seçin.",
       "label": "Giriş kodu",
       "invalid": "Bu kodun süresi doldu ya da kod zaten kullanıldı. Diğer cihazınızda yenisini oluşturun.",
       "tries_one": "Çok fazla giriş kodu denemesi. {{count}} dakika sonra tekrar deneyin.",
@@ -640,7 +640,7 @@
       "ownerWaits": "Bu sunucu sahibini bekliyor.",
       "ownerWaitsLead": "Bu sunucunun sahip bağlantısını (/owner#claim=… ile biter) bu bilgisayarda veya telefonunuzda açın.",
       "noPassword": "Bu hesap agentes.chat uygulamasından giriş yapar.",
-      "ownerElsewhere": "Bu sunucuyu kendi bilgisayarınıza mı kurdunuz? Orada agentes.chat'i açın, Hesabınız › Başka bir cihazda aç › Bilgisayar bölümüne gidin ve kodu buraya girin.",
+      "ownerElsewhere": "Bu sunucuyu kendi bilgisayarınıza mı kurdunuz? Orada adınıza tıklayın, Başka bir cihazda aç › Bilgisayar'ı seçin ve kodu buraya yazın.",
       "noPasswordEmail": "Bu hesabın henüz şifresi yok.",
       "noPasswordEmailLead": "Giriş yapman için e-postana bir kod gönderiyorum.",
       "sendCode": "Kod gönder",
@@ -6525,6 +6525,12 @@
     "camera": {
       "title": "Kamera",
       "sub": "{{name}} görüşmelerde kamerada bu mekânda görünür.",
+      "use": "Bu mekânı kullan",
+      "inUse": "Kullanımda",
+      "position": "{{n}} / {{total}}",
+      "kind": "Mekân türü",
+      "previous": "Önceki mekân",
+      "next": "Sonraki mekân",
       "shareOffice": "Ekiple bir ofis paylaş",
       "shareOfficeSub": "Oda bir ofisse {{name}}, ofiste olan diğer takım arkadaşlarıyla birlikte oturur ve kamerada birbirlerini görürler.",
       "kinds": {
@@ -13123,6 +13129,10 @@
     "change": "Görünümü değiştir",
     "parts": "Görünüm parçaları",
     "use": "Bu görünümü kullan",
+    "inUse": "Kullanımda",
+    "position": "{{n}} / {{total}}",
+    "previousOne": "Önceki",
+    "nextOne": "Sonraki",
     "color": "Renk",
     "eyes": "Gözler",
     "accessory": "Aksesuar",
@@ -26277,9 +26287,7 @@
   },
   "call": {
     "background": {
-      "button": "Arka plan",
       "title": "Arka plan",
-      "cameraOff": "Kameran açıkken görünür.",
       "failed": "Bu tarayıcı arka planını değiştiremiyor, bu yüzden kameran olduğu gibi kalıyor. Güncel bir tarayıcı değiştirebilir.",
       "choice": {
         "off": "Yok",
@@ -26292,6 +26300,14 @@
         "agents": "Ajanlar",
         "agents-night": "Gece ajanları"
       }
+    },
+    "camera": {
+      "settings": "Kamera ayarları",
+      "preview": "Kameranın önizlemesi",
+      "onlyYou": "Bunu yalnızca sen görüyorsun",
+      "failed": "Kameran açılamadı",
+      "device": "Kamera",
+      "numbered": "Kamera {{n}}"
     },
     "work": {
       "label": "{{name}}, {{title}} üzerinde çalışıyor",
@@ -26327,6 +26343,28 @@
     "stage": "Arama",
     "connecting": "Bağlanıyor",
     "reconnecting": "Yeniden bağlanıyor",
+    "voice": {
+      "connected": "Bağlandı",
+      "connecting": "Bağlanıyor…",
+      "status": "Aramada",
+      "deafen": "Duyduklarını sessize al",
+      "undeafen": "Aramayı yeniden duy",
+      "micOptions": "Mikrofon seçenekleri",
+      "soundOptions": "Ses seçenekleri",
+      "input": "Giriş aygıtı",
+      "output": "Çıkış aygıtı",
+      "systemDefault": "Sistem varsayılanı",
+      "micN": "Mikrofon {{n}}",
+      "speakerN": "Hoparlör {{n}}",
+      "outputSystemOnly": "Bu tarayıcı aramaları bilgisayarın kendi hoparlöründen çalar.",
+      "deviceFailed": "O aygıt başlamadı. Arama öncekinde devam ediyor.",
+      "camera": "Kamera",
+      "quality": {
+        "good": "İyi bağlantı, {{ms}} ms gidiş dönüş",
+        "fair": "Yavaş bağlantı, {{ms}} ms gidiş dönüş",
+        "poor": "Zayıf bağlantı, {{ms}} ms gidiş dönüş"
+      }
+    },
     "drop": {
       "title": "Yeniden bağlanılıyor…",
       "body": "Kaldığınız yerden devam edeceksiniz.",
@@ -26473,6 +26511,8 @@
     "titleDm": "Arama bitti",
     "minutes_one": "{{count}} dakika",
     "minutes_other": "{{count}} dakika",
+    "seconds_one": "{{count}} saniye",
+    "seconds_other": "{{count}} saniye",
     "joined_one": "{{count}} katılımcı",
     "joined_other": "{{count}} katılımcı",
     "actionItems": "Yapılacaklar",

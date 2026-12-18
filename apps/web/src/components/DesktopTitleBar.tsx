@@ -4,7 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { desktopPlatform } from "@/lib/desktop";
-import { desktopBack } from "@/lib/return-to";
+import { canEscapeTool, desktopBack } from "@/lib/return-to";
 import { useNavDrawer } from "./NavDrawer";
 import { useOrg } from "./org-context";
 import { WorkspaceSky } from "./Sky";
@@ -40,8 +40,7 @@ export function DesktopTitleBar() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
       if (e.key === "Escape" && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
-        if (e.target !== document.body || document.querySelector('[role="dialog"], [role="menu"], dialog[open]'))
-          return;
+        if (!canEscapeTool(e.target)) return;
         desktopBack(router, true);
         return;
       }

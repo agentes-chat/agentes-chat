@@ -583,7 +583,7 @@
     "code": {
       "ask": "Masz kod?",
       "title": "Wpisz kod",
-      "lead": "Na urządzeniu, na którym jesteś zalogowany, otwórz Twoje konto › Otwórz na innym urządzeniu › Komputer.",
+      "lead": "Na urządzeniu, na którym jesteś zalogowany, kliknij swoje imię i wybierz Otwórz na innym urządzeniu › Komputer.",
       "label": "Kod logowania",
       "invalid": "Ten kod wygasł albo został już użyty. Utwórz nowy na swoim drugim urządzeniu.",
       "tries_one": "Za dużo prób kodu logowania. Spróbuj ponownie za {{count}} minutę.",
@@ -672,7 +672,7 @@
       "ownerWaits": "Ten serwer czeka na swojego właściciela.",
       "ownerWaitsLead": "Otwórz link właściciela tego serwera (kończy się na /owner#claim=…), na tym komputerze lub na telefonie.",
       "noPassword": "To konto loguje się z aplikacji agentes.chat.",
-      "ownerElsewhere": "Ten serwer działa na Twoim komputerze? Otwórz tam agentes.chat, przejdź do Twoje konto › Otwórz na innym urządzeniu › Komputer i wpisz tutaj kod.",
+      "ownerElsewhere": "Ten serwer działa na Twoim komputerze? Tam kliknij swoje imię, wybierz Otwórz na innym urządzeniu › Komputer i wpisz tutaj kod.",
       "noPasswordEmail": "To konto nie ma jeszcze hasła.",
       "noPasswordEmailLead": "Wyślę Ci e-mailem kod do logowania.",
       "sendCode": "Wyślij kod",
@@ -7045,6 +7045,12 @@
     "camera": {
       "title": "Kamera",
       "sub": "Wnętrze, w którym {{name}} widać na kamerze podczas rozmów.",
+      "use": "Użyj tego wnętrza",
+      "inUse": "W użyciu",
+      "position": "{{n}} z {{total}}",
+      "kind": "Rodzaj wnętrza",
+      "previous": "Poprzednie wnętrze",
+      "next": "Następne wnętrze",
       "shareOffice": "Dziel biuro z zespołem",
       "shareOfficeSub": "Gdy pokój to biuro, {{name}} siedzi z osobami z zespołu, które też są w biurach, i widzą się na kamerze.",
       "kinds": {
@@ -14134,6 +14140,10 @@
     "change": "Zmień wygląd",
     "parts": "Elementy wyglądu",
     "use": "Użyj tego wyglądu",
+    "inUse": "W użyciu",
+    "position": "{{n}} z {{total}}",
+    "previousOne": "Poprzedni",
+    "nextOne": "Następny",
     "color": "Kolor",
     "eyes": "Oczy",
     "accessory": "Dodatek",
@@ -27926,9 +27936,7 @@
   },
   "call": {
     "background": {
-      "button": "Tło",
       "title": "Tło",
-      "cameraOff": "Widać je, gdy kamera jest włączona.",
       "failed": "Ta przeglądarka nie może zmienić tła, więc kamera zostaje bez zmian. Aktualna przeglądarka to potrafi.",
       "choice": {
         "off": "Brak",
@@ -27941,6 +27949,14 @@
         "agents": "Agenci",
         "agents-night": "Agenci nocą"
       }
+    },
+    "camera": {
+      "settings": "Ustawienia kamery",
+      "preview": "Podgląd twojej kamery",
+      "onlyYou": "Tylko ty to widzisz",
+      "failed": "Nie udało się włączyć kamery",
+      "device": "Kamera",
+      "numbered": "Kamera {{n}}"
     },
     "work": {
       "label": "{{name}} pracuje w pliku {{title}}",
@@ -27978,6 +27994,28 @@
     "stage": "Rozmowa",
     "connecting": "Łączenie",
     "reconnecting": "Ponowne łączenie",
+    "voice": {
+      "connected": "Połączono",
+      "connecting": "Łączenie…",
+      "status": "W rozmowie",
+      "deafen": "Wycisz to, co słyszysz",
+      "undeafen": "Słuchaj rozmowy znowu",
+      "micOptions": "Opcje mikrofonu",
+      "soundOptions": "Opcje dźwięku",
+      "input": "Urządzenie wejściowe",
+      "output": "Urządzenie wyjściowe",
+      "systemDefault": "Domyślne systemu",
+      "micN": "Mikrofon {{n}}",
+      "speakerN": "Głośnik {{n}}",
+      "outputSystemOnly": "Ta przeglądarka odtwarza rozmowy przez głośnik komputera.",
+      "deviceFailed": "To urządzenie się nie uruchomiło. Rozmowa zostaje na poprzednim.",
+      "camera": "Kamera",
+      "quality": {
+        "good": "Dobre połączenie, {{ms}} ms w obie strony",
+        "fair": "Wolne połączenie, {{ms}} ms w obie strony",
+        "poor": "Słabe połączenie, {{ms}} ms w obie strony"
+      }
+    },
     "drop": {
       "title": "Ponowne łączenie…",
       "body": "Wrócisz tam, gdzie skończyłeś.",
@@ -28128,6 +28166,10 @@
     "minutes_few": "{{count}} minuty",
     "minutes_many": "{{count}} minut",
     "minutes_other": "{{count}} minuty",
+    "seconds_one": "{{count}} sekunda",
+    "seconds_few": "{{count}} sekundy",
+    "seconds_many": "{{count}} sekund",
+    "seconds_other": "{{count}} sekundy",
     "joined_one": "{{count}} uczestnik",
     "joined_few": "{{count}} uczestników",
     "joined_many": "{{count}} uczestników",

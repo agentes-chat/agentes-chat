@@ -1554,6 +1554,7 @@ const callStageWorld = (tweaks: StageTweaks = {}): World => ({
       ],
       mic: true,
       camera: false,
+      facing: "user",
       speaker: true,
       captions: false,
       captionLines: [],
@@ -1562,6 +1563,7 @@ const callStageWorld = (tweaks: StageTweaks = {}): World => ({
       idle: "awake",
       micBlocked: false,
       silenced: [],
+      deafened: false,
       mySpeech: MY_SPEECH_IDLE,
     });
   },
