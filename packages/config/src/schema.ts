@@ -614,6 +614,15 @@ export const envVars = {
       "Whether a workspace's own model endpoint (Settings › AI keys › Other provider) may be on this server's network or over http: an Ollama, vLLM, LM Studio or LiteLLM next to it. The other addresses a workspace names (custom MCP servers and their sign-in, its own bucket, server icons, the pages agents read) reach a private network only through `OUTBOUND_ALLOW_CIDRS` or `OUTBOUND_ALLOW_HOSTS`. Unset: allowed, except on agentes.chat Cloud (https://app.agentes.chat) and with `ALLOW_SIGNUP=true`, where only public https addresses are, checked again at every connection.",
     section: "Agents",
   },
+  CLI_SERVICE_BINDINGS: {
+    schema: z
+      .string()
+      .regex(/^(?:[A-Za-z0-9_-]+,){5}claude_code(?:;(?:[A-Za-z0-9_-]+,){5}claude_code)*$/)
+      .optional(),
+    description:
+      "Optional service CLI grants for trusted Linux computers using third-party Claude Code authentication. Separate entries with semicolons. Each entry is workspaceId,machineId,pairingUserId,agentId,ownerUserId,claude_code. The operator must verify the service identity and prevent personal sign-ins on the computer. Unset to disable.",
+    section: "Security",
+  },
   OUTBOUND_ALLOW_HOSTS: {
     schema: commaList(
       allowedHost,

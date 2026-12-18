@@ -680,3 +680,13 @@ describe("FIREBASE_SERVICE_ACCOUNT", () => {
     expect(message).not.toContain("MIIEvQ");
   });
 });
+
+test("service grants require an exact binding for every entry", () => {
+  const binding = "workspace,machine,pairer,agent,owner,claude_code";
+  expect(loadConfig(valid).CLI_SERVICE_BINDINGS).toBeUndefined();
+  const grants = [binding, binding].join(";");
+  expect(loadConfig({ ...valid, CLI_SERVICE_BINDINGS: grants }).CLI_SERVICE_BINDINGS).toBe(grants);
+  for (const bad of ["*", `${binding};`, binding.replace("agent", "*"), binding.replace("claude_code", "codex")]) {
+    expect(() => loadConfig({ ...valid, CLI_SERVICE_BINDINGS: bad })).toThrow(/CLI_SERVICE_BINDINGS/);
+  }
+});

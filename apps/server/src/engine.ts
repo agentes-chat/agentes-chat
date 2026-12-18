@@ -27,6 +27,7 @@ import {
   callStageChanged,
   codeSessionTurnPermissions,
   composioConnectorsOf,
+  configureServiceRunners,
   connectOverHttp,
   connectorMediaLinks,
   createAgentGifPoster,
@@ -256,6 +257,7 @@ export interface EngineOptions {
  */
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
+  configureServiceRunners(db, config.CLI_SERVICE_BINDINGS?.split(";"));
   const keyWrappers = [adapters.keyWrapper];
   const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
   const embeddings: GatewayEmbeddings | undefined =

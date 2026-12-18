@@ -382,7 +382,7 @@ export async function taskSignIn(
   // The owner-only plan rule binds where turns already apply it: an account, or an agent that thinks with this CLI.
   // Other agents' tasks keep the computer's own sign-in, as before this rule reached tasks.
   const thinksWithIt = account || agent.brain === kind;
-  if (thinksWithIt && !(await planIsOwners(db, agent, machine.id, account))) {
+  if (thinksWithIt && !(await planIsOwners(db, agent, machine.id, account, kind))) {
     throw refuse(
       `${cli} on ${machine.name} would think with a plan that isn't your owner's (a plan thinks only for its owner's agents).`,
       `your owner can connect a ${plan} account of their own on your page`,

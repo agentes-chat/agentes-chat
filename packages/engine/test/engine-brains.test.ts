@@ -9,7 +9,7 @@ import {
   SHARED_LOGIN_OFF,
   SHARED_LOGIN_STARTING,
 } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
@@ -2105,6 +2105,54 @@ test("the agent's account and effort apply to its own brain; signed out or an ol
     question.id,
   );
   expect(old.unavailable).toMatchObject({ code: "runner_outdated" });
+});
+
+test("a pinned Linux service runner serves only the specified agent, owner, pairing and CLI", async () => {
+  f = await setup({ reply: () => ({ chunks: ["unused"] }) });
+  const machineId = await computerAgent(f);
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  const [agent] = await f.db
+    .update(schema.agents)
+    .set({ ownerUserId: bia.id })
+    .where(eq(schema.agents.id, f.agent.id))
+    .returning();
+  if (!agent) throw Error("missing agent");
+  const { planIsOwners, configureServiceRunners } = await import("../src/brains/select");
+  const { db } = f;
+  const allowed = () => planIsOwners(db, agent, machineId, undefined, "claude_code");
+  const fields = [agent.orgId, machineId, f.owner.id, agent.id, bia.id, "claude_code"];
+  expect(await allowed()).toBe(false);
+  configureServiceRunners(db, [fields.join(",")]);
+  expect(await allowed()).toBe(false);
+  await db.update(schema.machines).set({ os: "linux" }).where(eq(schema.machines.id, machineId));
+  expect(await allowed()).toBe(false);
+  await db
+    .update(schema.machines)
+    .set({
+      executors: sql`jsonb_set(${schema.machines.executors},'{claude}', '{"authMethod":"third_party","loggedIn":true}'::jsonb)`,
+    })
+    .where(eq(schema.machines.id, machineId));
+  for (let i = 0; i < fields.length; i++) {
+    configureServiceRunners(db, [fields.map((v, j) => (i === j ? "other" : v)).join(",")]);
+    expect(await allowed()).toBe(false);
+  }
+  configureServiceRunners(db, [fields.join(",")]);
+  expect(await allowed()).toBe(true);
+  configureServiceRunners(db);
+  expect(await allowed()).toBe(false);
+  configureServiceRunners(db, [fields.join(",")]);
+  expect(await planIsOwners(db, agent, machineId, undefined, "codex")).toBe(false);
+  expect(await planIsOwners(db, { ...agent, brainAccountId: machineId }, machineId, undefined, "claude_code")).toBe(
+    false,
+  );
+  const { brain, seen } = scriptedComputerBrain(() => [{ type: "done", text: "Ready." }]);
+  const machines = { status: async (id: string) => statusOf(id) };
+  const handlers = createJobHandlers({ ...f.jobDeps, brains: { claude_code: () => brain }, machines });
+  await post(f, "@dev oi");
+  await drainOutbox(db, handlers);
+  expect(seen).toHaveLength(1);
+  await db.delete(schema.organizationMembers).where(eq(schema.organizationMembers.userId, bia.id));
+  expect(await allowed()).toBe(false);
 });
 
 test("someone else's plan never thinks for the agent: plan_not_owner makes the run wait", async () => {

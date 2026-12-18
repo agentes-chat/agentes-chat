@@ -743,15 +743,24 @@ export async function brainAccountFor(
   };
 }
 
+// Scope operator grants to this engine's database. Unconfigured executors fail closed.
+const serviceBindings = new WeakMap<Executor, ReadonlySet<string>>();
+export function configureServiceRunners(db: Executor, bindings: readonly string[] = []) {
+  if (bindings.length) serviceBindings.set(db, new Set(bindings));
+  else serviceBindings.delete(db);
+}
+
 /**
  * Whether the plan may think for this agent (ADR 0059 §3): an account that serves its owner (`accountServesSql`). The
- * computer's own sign-in thinks only for agents of the person who connected it.
+ * computer's own sign-in thinks only for agents of the person who connected it, unless the operator bound a service CLI below.
  */
 export async function planIsOwners(
   db: Executor,
-  agent: Pick<Agent, "orgId" | "ownerUserId"> & Partial<Pick<Agent, "brainAccountId" | "brainAccountLentBy">>,
+  agent: Pick<Agent, "orgId" | "ownerUserId"> &
+    Partial<Pick<Agent, "brainAccountId" | "brainAccountLentBy" | "id" | "machineId" | "brain">>,
   machineId: string,
   account: Pick<BrainAccount, "id"> | undefined,
+  kind?: BrainKind,
 ): Promise<boolean> {
   const owner = agent.ownerUserId;
   if (!owner) return false;
@@ -762,7 +771,50 @@ export async function planIsOwners(
     .from(machines)
     .innerJoin(members, and(eq(members.orgId, machines.orgId), eq(members.userId, machines.pairedByUserId)))
     .where(and(eq(machines.orgId, agent.orgId), eq(machines.id, machineId), eq(machines.pairedByUserId, owner)));
-  return rows.length > 0;
+  if (rows.length) return true;
+  // Only an operator-pinned service identity may serve a different owner.
+  // Never infer sharing from a machine name, a model alias or a missing account.
+  const grants = serviceBindings.get(db);
+  if (
+    !grants ||
+    agent.brainAccountLentBy ||
+    !agent.id ||
+    agent.machineId !== machineId ||
+    agent.brainAccountId !== null ||
+    kind !== "claude_code" ||
+    kind !== agent.brain
+  )
+    return false;
+  const { agents } = schema;
+  const [bound] = await db
+    .select({ pairer: machines.pairedByUserId })
+    .from(machines)
+    .innerJoin(members, and(eq(members.orgId, machines.orgId), eq(members.userId, machines.pairedByUserId)))
+    .innerJoin(agents, and(eq(agents.machineId, machines.id), eq(agents.orgId, machines.orgId)))
+    .where(
+      and(
+        eq(machines.id, machineId),
+        eq(machines.orgId, agent.orgId),
+        eq(machines.kind, "connected"),
+        eq(machines.os, "linux"),
+        sql`${machines.executors}->'claude'->>'authMethod' = 'third_party'`,
+        sql`${machines.executors}->'claude'->>'loggedIn' = 'true'`,
+        isNotNull(machines.tokenHash),
+        sql`${machines.deletedAt} is null`,
+        eq(agents.id, agent.id),
+        eq(agents.ownerUserId, owner),
+        eq(agents.brain, kind),
+        sql`${agents.brainAccountId} is null and ${agents.brainAccountLentBy} is null and ${agents.deletedAt} is null and ${agents.archivedAt} is null`,
+      ),
+    );
+  if (!bound?.pairer) return false;
+  const fields = [agent.orgId, machineId, bound.pairer, agent.id, owner, kind];
+  if (fields.some((v) => !v || /[;,]/.test(v)) || !grants.has(fields.join(","))) return false;
+  const [member] = await db
+    .select({ id: members.userId })
+    .from(members)
+    .where(and(eq(members.orgId, agent.orgId), eq(members.userId, owner)));
+  return !!member;
 }
 
 /**
@@ -1025,7 +1077,7 @@ export async function resolveBrain(
           status,
           Date.now(),
           account,
-          machineId ? await planIsOwners(deps.db, agent, machineId, account) : true,
+          machineId ? await planIsOwners(deps.db, agent, machineId, account, kind) : true,
           usage,
           // "Automático" runs another model where the one it maps to is held (`autoPlanModel`).
           isAutoModel(runs) ? autoPlanModel(account?.provider, runs, usage) : runs,
