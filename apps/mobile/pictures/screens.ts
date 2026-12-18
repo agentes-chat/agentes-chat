@@ -596,6 +596,26 @@ const NO_PHONE: Shot[] = [
   ),
 ];
 
+const D = inWorld("described");
+
+/** The Studio Mac and its Pixel, each with a description at the most it holds (280 characters). */
+const DESCRIBED: Shot[] = [
+  D(
+    "Settings",
+    "Device",
+    "Long description",
+    main("settings/devices/[machineId].tsx"),
+    `/settings/devices/${MACHINE_ID}`,
+  ),
+  D(
+    "Settings",
+    "Phone",
+    "Long description",
+    main("settings/devices/phone/[phoneId].tsx"),
+    `/settings/devices/phone/${PHONE_ID}`,
+  ),
+];
+
 const U = inWorld("outage");
 
 /** Walter's Studio Mac offline with Ada's and Atlas's work waiting for it. */
@@ -1551,6 +1571,7 @@ export const SHOTS: Shot[] = [
   ...MEMBER,
   ...WORST,
   ...NO_PHONE,
+  ...DESCRIBED,
   ...OUTAGE,
   ...FORMS,
   ...LIVE_FILES,

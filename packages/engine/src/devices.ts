@@ -28,6 +28,7 @@ import { publishOrgEvent } from "./events";
 import type { MachineCaller, MachineHub } from "./machine-hub";
 import {
   borrowsInternet,
+  cleanDeviceDescription,
   cleanMachineName,
   EGRESS_VIA_SHOWN_MS,
   egressViaNow,
@@ -106,6 +107,8 @@ export interface PhoneDevice {
   platform: PhonePlatform;
   phoneKind: "device" | "emulator" | "simulator";
   name: string;
+  /** What it is for, in its people's words (`machine_phones.description`); empty: none. */
+  description: string;
   model: string;
   osVersion: string;
   hostMachineId: string | null;
@@ -124,6 +127,8 @@ export interface ComputerDevice {
   id: string;
   machineKind: "connected" | "host" | "managed";
   name: string;
+  /** What it is for, in its people's words (`machines.description`); empty: none. */
+  description: string;
   os: string;
   arch: string;
   hostname: string;
@@ -583,6 +588,7 @@ export async function listDevices(
       id: m.id,
       machineKind: m.kind,
       name: m.name,
+      description: m.description,
       // The workspace's own computer is a service people use, not a box they look into (as `listMachines`).
       os: managed ? "other" : m.os,
       arch: managed ? "" : m.arch,
@@ -627,6 +633,7 @@ export async function listDevices(
             platform: p.platform,
             phoneKind: p.kind,
             name: p.name,
+            description: p.description,
             model: p.model,
             osVersion: p.osVersion,
             hostMachineId: p.machineId,
@@ -760,6 +767,8 @@ export async function noticeLendingComputers(db: Database): Promise<number> {
 
 export interface ComputerDeviceInput {
   name?: string;
+  /** What it is for, which its agents read with its name (`cleanDeviceDescription`); empty clears it. */
+  description?: string;
   audience?: DeviceAudience;
   belongsToWorkspace?: boolean;
   spill?: { own?: boolean; first?: boolean };
@@ -777,7 +786,7 @@ export interface ComputerDeviceInput {
 }
 
 /**
- * `PATCH …/devices/computers/{machineId}`: its owner changes anything; an admin renames it, marks it the workspace's,
+ * `PATCH …/devices/computers/{machineId}`: its owner changes anything; an admin renames or describes it, marks it the workspace's,
  * and narrows its rule (widens it only on the workspace's own devices). Never the workspace's computer. "Help when the
  * team's computer is full or away" is its owner's to turn on (agents would think on their computer); an admin only
  * turns it off.
@@ -806,6 +815,7 @@ export async function updateComputerDevice(
     if (!name) throw new ValidationError("Give the device a name", "device.name_required");
     set.name = name;
   }
+  if (input.description !== undefined) set.description = cleanDeviceDescription(input.description);
   if (input.audience) {
     const next = await cleanDeviceAudience(deps.db, orgId, input.audience);
     if (!owner && personalComputer(machine) && !narrowsAudience(deviceAudienceOf(machine), next)) throw widenRefused();
@@ -942,11 +952,13 @@ async function phoneWithHost(db: Database, orgId: string, phoneId: string) {
 
 export interface PhoneDeviceInput {
   name?: string;
+  /** As `ComputerDeviceInput.description`. */
+  description?: string;
   audience?: DeviceAudience;
 }
 
 /**
- * `PATCH …/devices/phones/{phoneId}`: its owner renames it or changes its rule; an admin renames it and narrows the
+ * `PATCH …/devices/phones/{phoneId}`: its owner renames or describes it or changes its rule; an admin renames or describes it and narrows the
  * rule of someone's phone. An iPhone has no rule of its own (`device.follows_host`).
  */
 export async function updatePhoneDevice(
@@ -968,6 +980,7 @@ export async function updatePhoneDevice(
     if (!name) throw new ValidationError("Give the phone a name", "device.name_required");
     set.name = name;
   }
+  if (input.description !== undefined) set.description = cleanDeviceDescription(input.description);
   if (input.audience) {
     if (phone.followsHost) {
       throw new ValidationError(
