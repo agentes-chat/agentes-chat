@@ -195,7 +195,7 @@ describe("brain settings", () => {
     const options = brainOptions(mac({ executors }));
     const claude = options.find((o) => o.kind === "claude_code")?.models ?? [];
     // Its aliases as they were (order, names, catalog models), then what only the CLI lists, by the CLI's name (a
-    // new alias's full id once, as the alias); its older models (overflow) are left out.
+    // new alias's full id once, as the alias); older models are selectable before the agent has picked one.
     expect(claude.map((o) => [o.value, o.label, o.modelId ?? null])).toEqual([
       ["fable", "Fable 5.2", "claude-fable-5-2"],
       ["opus", "Opus 5.5", "claude-opus-5-5"],
@@ -203,6 +203,7 @@ describe("brain settings", () => {
       ["haiku", "Haiku 5.5", "claude-haiku-5-5"],
       ["zephyr", "Zephyr 1", null],
       ["claude-sonnet-5-5-20260101", "Sonnet 5.5 (dated)", "claude-sonnet-5-5"],
+      ["claude-opus-4-8", "Opus 4.8", null],
     ]);
     // An agent already on an older one keeps it, by the CLI's name, on its page and its card.
     const kept = brainOptions(mac({ executors }), { current: "claude-opus-4-8" });
