@@ -147,9 +147,7 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
             </FormStack>
           </DialogBody>
           <DialogFooter>
-            <Button variant="ghost" onClick={back}>
-              {t("common.cancel")}
-            </Button>
+            <Button onClick={back}>{t("common.cancel")}</Button>
             <Button
               variant="danger"
               loading={action.isPending}
@@ -324,9 +322,7 @@ function Setup({ orgId, busy, submit, back }: Controls & { orgId: string }) {
         </Locked>
       </DialogBody>
       <DialogFooter>
-        <Button variant="ghost" onClick={back}>
-          {t("common.cancel")}
-        </Button>
+        <Button onClick={back}>{t("common.cancel")}</Button>
         <Button
           icon="refresh"
           variant="primary"
@@ -352,9 +348,7 @@ function ChangeInterval({ sync, busy, submit, back }: Controls & { sync: WikiGit
         </Locked>
       </DialogBody>
       <DialogFooter>
-        <Button variant="ghost" onClick={back}>
-          {t("common.cancel")}
-        </Button>
+        <Button onClick={back}>{t("common.cancel")}</Button>
         <Button
           variant="primary"
           loading={busy}
@@ -604,7 +598,7 @@ function Resolve({ conflict, busy, submit, back, setUnsaved }: ReviewControls & 
         {discard ? (
           <>
             <span>{t("common.discardChanges")}</span>
-            <Button variant="ghost" autoFocus onClick={() => setDiscard(false)}>
+            <Button autoFocus onClick={() => setDiscard(false)}>
               {t("common.keepEditing")}
             </Button>
             <Button variant="danger" onClick={back}>
@@ -613,9 +607,7 @@ function Resolve({ conflict, busy, submit, back, setUnsaved }: ReviewControls & 
           </>
         ) : (
           <>
-            <Button variant="ghost" onClick={() => (dirty ? setDiscard(true) : back())}>
-              {t("common.cancel")}
-            </Button>
+            <Button onClick={() => (dirty ? setDiscard(true) : back())}>{t("common.cancel")}</Button>
             <Button
               variant={discarding ? "danger" : "primary"}
               disabled={busy || !choice}
