@@ -24,11 +24,9 @@ const meta = {
         "components/WebPush.tsx#PushAskInline",
         "components/Sidebar.tsx#SettingsEntry",
         "components/Sidebar.tsx#WorkspaceMenu",
-        "components/Sidebar.tsx#WorkspaceMenuOptions",
         "components/Sidebar.tsx#MenuWorkspaces",
         "css/:root",
         "css/html[data-desktop=mac]:not([data-fullscreen], :fullscreen), html[data-window-buttons]:not([data-system-bar], [data-fullscreen], :fullscreen)",
-        "css/html[data-window-buttons]:not([data-system-bar], [data-fullscreen], :fullscreen)",
         "css/html[data-window-buttons]:not([data-system-bar], [data-fullscreen]) .ni-wrap",
         "css/html[data-desktop]",
         "css/.titlebar",
@@ -149,44 +147,46 @@ export const SettingsTileServerHere: StoryObj = screen(path, {
 });
 SettingsTileServerHere.name = "Settings tile on the server this Mac runs";
 
-/** The workspace menu lists the workspaces of every server the app knows, by server. */
-export const WorkspaceMenu: StoryObj = screen(path, {
-  desktop: {
-    status: { local: true },
-    workspaces: [
-      {
-        server: "https://agentes.example.com",
-        signedIn: true,
-        orgs: [
-          { id: "org-north", name: "North Studio", logo: null, unread: 3, waiting: 1 },
-          { id: "org-labs", name: "Labs", logo: null, unread: 0, waiting: 0 },
-        ],
-      },
-      { server: "https://team.example.com", signedIn: false, orgs: [] },
-    ],
-  },
-  play: async () => {
-    await openNav();
-    const [button] = await page().findAllByRole("button", { name: "Acme workspace menu" }, { timeout: 5000 });
-    await userEvent.click(button as HTMLElement);
-    await expect(await page().findByText("North Studio", {}, { timeout: 5000 })).toBeVisible();
-  },
-});
+const otherServers = {
+  status: { local: true },
+  workspaces: [
+    {
+      server: "https://agentes.example.com",
+      signedIn: true,
+      orgs: [
+        { id: "org-north", name: "North Studio", logo: null, unread: 3, waiting: 1 },
+        { id: "org-labs", name: "Labs", logo: null, unread: 0, waiting: 0 },
+      ],
+    },
+    { server: "https://team.example.com", signedIn: false, orgs: [] },
+  ],
+};
+const openWorkspaceMenu = async () => {
+  await openNav();
+  const [button] = await page().findAllByRole("button", { name: "Acme workspace menu" }, { timeout: 5000 });
+  await userEvent.click(button as HTMLElement);
+  await expect(await page().findByText("North Studio", {}, { timeout: 5000 })).toBeVisible();
+};
+
+/**
+ * The workspace menu lists the workspaces of every server the app knows, each under its server's name; one the app
+ * isn't signed in to is one line that signs in there.
+ */
+export const WorkspaceMenu: StoryObj = screen(path, { desktop: otherServers, play: openWorkspaceMenu });
 WorkspaceMenu.name = "Workspace menu with other servers";
 
-/** On Windows the menu over the whole window keeps its × under the window's buttons, out of their corner. */
-export const WorkspaceMenuOnWindows: StoryObj = screen(path, {
-  desktop: { platform: "windows" },
+/** Add workspace's ways, each saying what it does: create one on this server, sign in to another, another account. */
+export const WorkspaceMenuAddWays: StoryObj = screen(path, {
+  desktop: otherServers,
   play: async () => {
-    await openNav();
-    const [button] = await page().findAllByRole("button", { name: "Acme workspace menu" }, { timeout: 5000 });
-    await userEvent.click(button as HTMLElement);
-    // The menu's own ×: the window's close has the same name, outside the menu.
-    const menu = await page().findByRole("dialog", {}, { timeout: 5000 });
-    await expect(await within(menu).findByRole("button", { name: "Close" })).toBeVisible();
+    await openWorkspaceMenu();
+    await userEvent.click(await page().findByRole("menuitem", { name: "Add workspace" }, { timeout: 5000 }));
+    await expect(
+      await page().findByRole("menuitem", { name: /^Sign in to another server/ }, { timeout: 5000 }),
+    ).toBeVisible();
   },
 });
-WorkspaceMenuOnWindows.name = "Workspace menu on Windows";
+WorkspaceMenuAddWays.name = "Workspace menu, Add workspace open";
 
 /**
  * A notice arrives on a page with no conversation header: on Windows, as on a Mac, the island stays in the bar's middle,

@@ -80,3 +80,34 @@ Replaces how a server's `storagePrefix` is chosen in decision 2. A prefix made f
 - What is kept per server (the remembered workspace, the chats snapshot, the outboxes) is named after the server's prefix, not its address.
 - Installs from before this keep their sessions: at launch, each server the phone is signed in to that has no saved prefix keeps the one made from its address, now saved as its own. Where two such servers share one, the first signed in to keeps it and the other signs in again.
 - `authedFetch` sends a server's cookie only to addresses on that server's origin.
+
+## Addendum (2026-12-17): the workspace menu is a dropdown, and Add workspace says each way
+
+Replaces how decision 3 lays out "Seus workspaces" and where "Novo workspace" and "Adicionar workspace" go. Side by side
+they read as the same thing, and people could not tell which one made a workspace.
+
+- The workspace's header opens into a dropdown, in place of a menu over the whole window. The menu lies over the header,
+  its first row the header's own look exactly on it (the kit's Menu `head`), and grows from there: the header seems to
+  open, where a copy of it under itself read twice. Then its options, then Your workspaces. It unfolds as a spring
+  settles, so the eye follows it, its options coming in one after another as its edge reaches them, and folds back
+  onto the header when it closes. The header's sky at its hour (day with its clouds on the Cloud, dusk with its stars
+  on a server of one's own) dawns over the menu's top as it opens, clear of the workspace's mark and words, and sets as
+  it closes: the place opening, not a list popping. A wash on a light menu, deeper on a dark one. The account menu at
+  the sidebar's foot has the same sky over your face and name, dawning once its head is in. With reduced motion it is
+  simply there.
+- Your workspaces is one line a workspace: its mark (one's own face for one's own personal workspace, ADR 0159) and its
+  name, the one open checked, another's unread count at its end. Under a name only what tells two apart: being deleted,
+  or the day it was made beside one of the same name. The marks are as small as the menu's icons, so every name starts
+  on one edge and a long one wraps. In the desktop app each server's name is a heading over its workspaces, with its
+  state in words (stopped, offline since); a server the app isn't signed in to is one line that signs in there.
+- The menu ends with one line, "Adicionar workspace", whose ways open beside it (under it on a phone), each saying what
+  it does:
+  - "Criar workspace": a new workspace on the server open now, through its onboarding; in the desktop app that server's
+    name is under it. Only for whoever may make one there (ADR 0078).
+  - "Entrar em outro servidor", in the desktop app only: the app's own window in its add-a-workspace mode, which signs in
+    to agentes.chat or to a server by its address; under it, what it reaches from here.
+  - "Adicionar outra conta": another account on this server (ADR 0183).
+
+  A way alone is the line itself.
+- "Criar workspace" shows on agentes.chat in the desktop app too: the server open in the window makes it, as any other
+  server does.

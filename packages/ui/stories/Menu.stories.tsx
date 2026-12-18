@@ -2,11 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { Avatar } from "../src/components/Avatar";
 import { Button } from "../src/components/Button";
+import { CountChip } from "../src/components/Chip";
 import {
   Menu,
   MenuAt,
   MenuCheckboxItem,
   MenuFace,
+  MenuGroup,
   MenuHeading,
   MenuItem,
   MenuNote,
@@ -49,6 +51,7 @@ const meta = {
     MenuItem,
     MenuCheckboxItem,
     MenuHeading,
+    MenuGroup,
     MenuNote,
     MenuSeparator,
     MenuFace,
@@ -142,6 +145,86 @@ export const WithFaces: Story = {
       </MenuItem>
     </Menu>
   ),
+  play: open,
+};
+/**
+ * A list of places under its heading (MenuGroup): each led by a mark as small as an icon (a logo, one's own face), the
+ * place you're in checked, another's count at its end. A group's own name over its places is a plain heading with its
+ * icon; a long name wraps, a description goes under its name. Such a menu grows out of its trigger (`grow`).
+ */
+export const Places: Story = {
+  name: "Places, the current one checked",
+  render: (args) => (
+    <Menu trigger={args.trigger} label="Workspaces" grow>
+      <MenuItem icon="settings" onSelect={fn()}>
+        Workspace settings
+      </MenuItem>
+      <MenuSeparator />
+      <MenuGroup heading="Your workspaces">
+        <MenuHeading plain icon="cloud">
+          agentes.chat
+        </MenuHeading>
+        <MenuItem mark={<Avatar size="xs" name="Acme" />} current onSelect={fn()}>
+          Acme
+        </MenuItem>
+        <MenuItem mark={<Avatar size="xs" kind="person" name="Walter" />} onSelect={fn()}>
+          Walter
+        </MenuItem>
+        <MenuHeading plain icon="globe">
+          team.example.com
+        </MenuHeading>
+        <MenuItem mark={<Avatar size="xs" name="North Studio" />} hint={<CountChip>{12}</CountChip>} onSelect={fn()}>
+          North Studio and every partner of the southern region
+        </MenuItem>
+        <MenuItem
+          mark={<Avatar size="xs" name="Old Projects" />}
+          description="Being deleted, gone on Oct 19"
+          onSelect={fn()}
+        >
+          Old Projects
+        </MenuItem>
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuItem icon="plus" onSelect={fn()}>
+        Add workspace
+      </MenuItem>
+    </Menu>
+  ),
+  play: open,
+};
+/**
+ * A menu laid on its trigger (`head`): the trigger's own look is its first row, exactly on the trigger, so the trigger
+ * seems to open into the menu instead of a copy of it showing under it (the workspace's header in the sidebar). With
+ * `grow` it opens from the trigger's box.
+ */
+export const OnItsTrigger: Story = {
+  name: "Laid on its trigger",
+  render: () => {
+    const place = (
+      <>
+        <Avatar size="xs" name="Acme" />
+        Acme
+      </>
+    );
+    return (
+      <Menu
+        trigger={<Button variant="ghost">{place}</Button>}
+        head={<span className="ac-btn ac-btn--ghost">{place}</span>}
+        label="Acme"
+        grow
+      >
+        <MenuItem icon="personAdd" onSelect={fn()}>
+          Invite people
+        </MenuItem>
+        <MenuItem icon="members" onSelect={fn()}>
+          Members
+        </MenuItem>
+        <MenuItem icon="settings" onSelect={fn()}>
+          Workspace settings
+        </MenuItem>
+      </Menu>
+    );
+  },
   play: open,
 };
 export const LongLabels: Story = {

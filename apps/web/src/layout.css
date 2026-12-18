@@ -149,9 +149,6 @@ p {
 .shell {
   position: relative;
   display: flex;
-  transition:
-    filter 0.5s var(--out),
-    transform 0.55s var(--out);
   height: 100vh;
   /* biome-ignore lint/suspicious/noDuplicateProperties: dvh with a vh fallback for older browsers */
   height: 100dvh;
@@ -3649,16 +3646,22 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 }
 /* The account button's menu: you on top as on your profile card, the face's left edge on the items' icons. It opens up
    from the foot of the sidebar and takes all the room above it, past a dropdown's 520px: a phone's longer menu (the
-   status choices in it, touch-sized items) shows whole. */
-.profile-menu {
+   status choices in it, touch-sized items) shows whole. The workspace header's menu opens over the header at the
+   same width. */
+.profile-menu,
+.workspace-menu {
   width: 280px;
   max-height: var(--radix-dropdown-menu-content-available-height);
 }
 /* In a phone's drawer it stays inside the drawer: from the drawer's content (20 from the window's edge) to 8 inside its
-   far edge, which ends 48 from the window's (responsive.css). */
+   far edge, which ends 48 from the window's (responsive.css). The workspace header there starts past the tool column:
+   its menu is no wider than the header, so it grows down from it and ends where the header ends. */
 @media (max-width: 760px) {
   .profile-menu {
     width: min(280px, calc(100vw - 76px));
+  }
+  .workspace-menu {
+    width: min(280px, var(--radix-dropdown-menu-trigger-width));
   }
 }
 /* Your name and @ start beside your face, the name's capitals at its top, and what the face's height can't hold goes on
@@ -3667,6 +3670,9 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
   display: flow-root;
   padding: 10px 10px 4px;
   overflow-wrap: anywhere;
+  /* The place's sky behind it (`.menu-sky`) is in its own layer. */
+  position: relative;
+  isolation: isolate;
 }
 /* The 4 under the face is the head's: a short name keeps the head's height, a long one clears the presence badge. */
 .profile-menu__head > .ac-face-edit {
@@ -4344,8 +4350,10 @@ html:not([data-pointer]) .level-pill:focus-visible {
   flex-direction: column;
   gap: var(--space-3);
 }
-/* Workspace header as a menu button; the account row stays at the bottom with the bell. */
-.sidebar__org-button {
+/* Workspace header as a menu button; the account row stays at the bottom with the bell. The header's look on the menu
+   that opens over it (Menu `head`) is laid out by the same rules, so its mark and words lie on the header's own. */
+.sidebar__org-button,
+.workspace-menu__face {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -7684,7 +7692,8 @@ html:not([data-pointer]) .run-continue:focus-visible {
 .sidebar__org .ac-btn {
   color: var(--ink);
 }
-.sidebar__org .sidebar__org-button {
+.sidebar__org .sidebar__org-button,
+.workspace-menu__face {
   align-self: stretch;
   padding: 4px 10px 4px 8px;
   border-radius: inherit;
@@ -7699,6 +7708,62 @@ html:not([data-pointer]) .sidebar__org:not(.sidebar__org--person) .sidebar__org-
 .sidebar__org .sidebar__org-button:hover,
 .sidebar__org .ac-btn:hover {
   background: var(--plate);
+}
+/*
+ * The place's sky over a sidebar menu's head (Sky.tsx MenuSky): from the menu's top edge, across it, under the head's
+ * words, the menu's corner cutting it. Behind the workspace header's look (Menu `head`, which spans the menu) it runs
+ * down into the first options. The account menu's head sits inside the menu's room: there it reaches the menu's top
+ * and sides and ends at the head's foot, in the head's own layer so it stays behind your face and name.
+ */
+.workspace-menu__face {
+  position: relative;
+}
+.menu-sky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 84px;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.profile-menu__head > .menu-sky {
+  top: calc(-1 * var(--menu-pad));
+  left: calc(-1 * var(--menu-pad));
+  width: calc(100% + 2 * var(--menu-pad));
+  height: calc(100% + var(--menu-pad));
+}
+/* How far the sky has come (the sky reads it on each frame): it dawns once the menu has begun to open, slower than the
+   menu, and sets faster than the menu folds. Whole with reduced motion. The account menu grows up from the sidebar's
+   foot and its head comes in last: there the sky dawns once the head is in. */
+@property --menu-dawn {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-menu[data-state="open"] .menu-sky,
+  .profile-menu[data-state="open"] .menu-sky {
+    animation: menu-dawn 720ms var(--out) 90ms backwards;
+  }
+  .profile-menu[data-side="top"][data-state="open"] .menu-sky {
+    animation-delay: 220ms;
+  }
+  .workspace-menu[data-state="closed"] .menu-sky,
+  .profile-menu[data-state="closed"] .menu-sky {
+    animation: menu-dusk var(--dur-fast) ease-in forwards;
+  }
+}
+@keyframes menu-dawn {
+  from {
+    --menu-dawn: 0;
+  }
+}
+@keyframes menu-dusk {
+  to {
+    --menu-dawn: 0;
+  }
 }
 .sidebar__horizon {
   position: absolute;
@@ -11714,60 +11779,17 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
 .agp-spent__stats .ac-icon {
   color: var(--faint);
 }
-/* A full-screen menu is open (MenuOverlay): the app sinks behind it. */
-html[data-menu-overlay] .shell {
-  filter: blur(22px) saturate(1.15);
-  transform: scale(0.96);
-}
-/* A phone: the drawer is fixed inside the shell, and a transformed or filtered shell would carry it along. The page,
-   its bar and the drawer itself blur, the shell stays put: a sharp drawer under the menu's header read as one mess
-   with it. */
-@media (max-width: 760px) {
-  html[data-menu-overlay] .shell {
-    filter: none;
-    transform: none;
-  }
-  .shell__work,
-  .shell__bar {
-    transition: filter 0.5s var(--out);
-  }
-  html[data-menu-overlay] :is(.shell__work, .shell__bar, .sidebar) {
-    filter: blur(22px) saturate(1.15);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shell,
-  .shell__work,
-  .shell__bar {
-    transition: none;
-  }
-}
-/* The workspace menu's meta line: the first agents, alive, next to "2 membros · 4 agentes". */
-/* The desktop app's "Your workspaces" by server (ADR 0154): the server's name above its workspaces. */
-.sidebar__menu-server {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px 2px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-.sidebar__menu-server em {
-  font-style: normal;
+/* The desktop app's "Your workspaces" by server (ADR 0154): what follows the server's name in its heading (whose account,
+   Your server) in the line's lighter weight, and its state as words (ADR 0158), stopped or offline in the waiting color. */
+.sidebar__menu-note {
   font-weight: 500;
 }
-/* A server's state, as words in the line (ADR 0158): stopped or offline in the waiting color, signed out muted. */
-.sidebar__menu-server[data-state="offline"] .sidebar__menu-server-state {
+.sidebar__menu-state {
   color: var(--warn);
 }
 .sidebar__menu-dim {
   display: inline-flex;
   opacity: 0.5;
-}
-.sidebar__menu-crew {
-  display: inline-flex;
-  margin-left: var(--space-2);
 }
 
 /* ── Sidebar ──────────────────────────────────────────────────────

@@ -847,6 +847,89 @@ describe("Menu", () => {
     expect(body().queryByRole("menu")).toBeNull();
   });
 
+  test("a menu that stands for a place grows out of its trigger, from the trigger's box; any other menu pops", async () => {
+    render(
+      <>
+        <Menu trigger={<Button>Acme</Button>} label="Workspace" grow>
+          <MenuItem>Convidar pessoas</MenuItem>
+          <MenuItem>Configurações</MenuItem>
+        </Menu>
+        <Menu trigger={<Button>Filtros</Button>} label="Filtros">
+          <MenuItem>Mais novas</MenuItem>
+        </Menu>
+      </>,
+    );
+    const openMenu = async (name: string) => {
+      const trigger = body().getByRole("button", { name });
+      trigger.focus();
+      await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+      // A frame or two: Radix places the layer, then it learns where its trigger is.
+      await act(() => new Promise((done) => setTimeout(done, 50)));
+      return body().getByRole("menu");
+    };
+    const place = await openMenu("Acme");
+    expect(place.hasAttribute("data-grow")).toBe(true);
+    for (const edge of ["--grow-top", "--grow-right", "--grow-bottom", "--grow-left", "--grow-round"]) {
+      expect(place.style.getPropertyValue(edge)).toMatch(/px$/);
+    }
+    // Its rows come in one after another from the trigger's side: from the top in one that opens down.
+    const rows = body().getAllByRole("menuitem");
+    expect(rows.map((row) => row.hasAttribute("data-grow-row"))).toEqual([true, true]);
+    expect(rows.map((row) => row.style.getPropertyValue("--row"))).toEqual(["0", "1"]);
+    await act(async () => fireEvent.keyDown(place, { key: "Escape" }));
+    expect(body().queryByRole("menu")).toBeNull();
+    const other = await openMenu("Filtros");
+    expect(other.hasAttribute("data-grow")).toBe(false);
+    expect(other.style.getPropertyValue("--grow-top")).toBe("");
+  });
+
+  test("a menu laid on its trigger opens with the trigger's look on it, a row that is no item and closes it", async () => {
+    render(
+      <>
+        <Menu trigger={<Button>Acme</Button>} label="Workspace" grow head={<span>Acme · Nuvem</span>}>
+          <MenuItem>Configurações</MenuItem>
+        </Menu>
+        <Menu trigger={<Button>Ana</Button>} label="Conta" side="top" grow head={<span>Ana · Disponível</span>}>
+          <MenuItem>Editar perfil</MenuItem>
+          <MenuItem>Sair</MenuItem>
+        </Menu>
+      </>,
+    );
+    const openMenu = async (name: string) => {
+      const trigger = body().getByRole("button", { name });
+      trigger.focus();
+      await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+      await act(() => new Promise((done) => setTimeout(done, 50)));
+      return body().getByRole("menu");
+    };
+    const down = await openMenu("Acme");
+    expect(down.hasAttribute("data-head")).toBe(true);
+    // Its first row going down, the trigger's own words, hidden from what reads the menu: only the items are choices.
+    const head = down.firstElementChild as HTMLElement;
+    expect(head.textContent).toBe("Acme · Nuvem");
+    expect(head.getAttribute("aria-hidden")).toBe("true");
+    // It is there from the start: the rows come in after it.
+    expect(head.hasAttribute("data-grow-row")).toBe(false);
+    const items = body().getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Configurações"]);
+    // Where it moves to lie on its trigger, and where it grows from.
+    for (const name of ["--head-x", "--head-y", "--grow-top", "--grow-left"]) {
+      expect(down.style.getPropertyValue(name)).toMatch(/px$/);
+    }
+    await act(async () => fireEvent.click(head));
+    expect(body().queryByRole("menu")).toBeNull();
+    // Going up, its last row: the one on the trigger. Not flipped, even with no room above it.
+    const up = await openMenu("Ana");
+    expect(up.getAttribute("data-side")).toBe("top");
+    expect(up.lastElementChild?.textContent).toBe("Ana · Disponível");
+    // Its rows come in from the trigger's side, the foot: the last first.
+    expect(
+      body()
+        .getAllByRole("menuitem")
+        .map((row) => row.style.getPropertyValue("--row")),
+    ).toEqual(["1", "0"]);
+  });
+
   test("on a phone a submenu unfolds its choices under its item, in the same menu", async () => {
     const real = window.matchMedia;
     window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 640px)" })) as typeof window.matchMedia;

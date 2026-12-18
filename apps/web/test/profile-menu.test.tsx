@@ -95,8 +95,6 @@ describe("the account menu", () => {
     expect(row.getAttribute("aria-haspopup")).toBe("menu");
     const menu = await openMenu();
     expect(row.getAttribute("aria-expanded")).toBe("true");
-    // Not a full-screen sheet: nothing blurs the app behind it.
-    expect(document.documentElement.hasAttribute("data-menu-overlay")).toBe(false);
     const head = menu.querySelector(".profile-menu__head");
     expect(head?.textContent).toContain("Walter");
     expect(head?.textContent).toContain("@walter · Disponível");

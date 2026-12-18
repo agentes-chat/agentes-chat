@@ -118,13 +118,12 @@ describe("a personal workspace's sidebar", () => {
       "Configurações",
       "Abrir em outro dispositivo",
       // A personal workspace of mine is me: my face (its initial here) and my name, never the workspace's.
-      "WWalterVocê está aqui",
-      "Novo workspace",
-      // Another account beside this one (ADR 0183): one line, as every row of the menu.
-      "Adicionar outra conta",
+      "WWalter",
+      // Its ways in a menu beside it: create one, another account (ADR 0183).
+      "Adicionar workspace",
       "Sair",
     ]);
-    expect(menu.textContent).toContain("Seus workspaces");
+    expect(within(menu).getByRole("group", { name: "Seus workspaces" })).toBeTruthy();
   });
 
   test("the inbox and the app store in sight; one More at the end with Início, Go to and every other tool", async () => {

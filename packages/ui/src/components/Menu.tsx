@@ -1,8 +1,9 @@
 import { DropdownMenu } from "radix-ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { cx } from "../cx";
 import { EDGE_ROOM } from "../floating";
 import { PHONE_QUERY, useMatchMedia, useSideWithRoom } from "../hooks/useMatchMedia";
+import { useOpenFrom } from "../hooks/useOpenFrom";
 import { usePullToFit } from "../hooks/usePullToFit";
 import { Icon, type IconName } from "../icons/Icon";
 import { Button } from "./Button";
@@ -20,6 +21,8 @@ export function Menu({
   label,
   className,
   onClosed,
+  grow,
+  head,
 }: {
   /** A focusable element (usually a `Button`). */
   trigger: ReactNode;
@@ -30,21 +33,59 @@ export function Menu({
   className?: string;
   /** Once it has closed, just before focus goes back to the trigger. */
   onClosed?: () => void;
+  /**
+   * It grows out of its trigger: it starts on the trigger's own box (on the trigger itself with `head`, else on its
+   * edge nearest the trigger) and opens to its size from there, as if the trigger opened into it. For a menu that
+   * stands for a place or a person (the workspace's, your account's). Other menus pop.
+   */
+  grow?: boolean;
+  /**
+   * The trigger's own look (its mark and its words, as the trigger lays them out): the menu opens over its trigger
+   * with this row exactly on it, so the trigger seems to open into the menu instead of a copy of it showing under it.
+   * Its first row on a menu that opens down, its last on one that opens up, set apart from the items by a group's room
+   * (no separator under it). It keeps its side and takes no focus, and a click on it closes the menu, as one on the
+   * trigger does.
+   */
+  head?: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
   const placed = useSideWithRoom(side);
   // Taller than the room on its side: on the other side if that holds it, else over its trigger, whole, as far as the
-  // window holds it (it scrolls only past that).
-  const fit = usePullToFit(ROOM);
+  // window holds it (it scrolls only past that). One laid on its trigger stays there: never flipped nor shifted, by
+  // this or by Radix (its head row goes on the side it opens from), it scrolls past its room.
+  const fit = usePullToFit(ROOM, { flip: !head });
+  const at = head ? side : (fit.side ?? placed);
+  const from = useOpenFrom<HTMLButtonElement>({ grow, cover: Boolean(head) });
+  const fitRef = fit.ref;
+  const fromRef = from.content;
+  const content = useCallback(
+    (el: HTMLDivElement | null) => {
+      fitRef(el);
+      fromRef(el);
+    },
+    [fitRef, fromRef],
+  );
+  const headRow = head && (
+    // For the pointer: the keyboard's Esc closes the menu, and focus never comes here.
+    <div className="ac-menu__head" data-menu-head="" aria-hidden="true" onClick={() => setOpen(false)}>
+      {head}
+    </div>
+  );
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+      <DropdownMenu.Trigger asChild ref={from.trigger}>
+        {trigger}
+      </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          ref={fit.ref}
+          ref={content}
           className={cx("ac-menu ac-menu--dropdown", className)}
+          data-grow={grow || undefined}
+          data-head={head ? "" : undefined}
           align={align}
-          side={fit.side ?? placed}
-          sideOffset={4 - fit.pull}
+          side={at}
+          sideOffset={head ? 0 : 4 - fit.pull}
+          avoidCollisions={!head}
           collisionPadding={EDGE_ROOM}
           aria-label={label}
           onCloseAutoFocus={(e) => {
@@ -53,7 +94,9 @@ export function Menu({
             if (document.activeElement && document.activeElement !== document.body) e.preventDefault();
           }}
         >
+          {at !== "top" && headRow}
           {children}
+          {at === "top" && headRow}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -124,12 +167,23 @@ export function MoreMenu({
   );
 }
 
+/** The chosen one's mark at a row's end (a radio's, a select's, the place you're in). */
+function MenuCheck() {
+  return (
+    <svg className="ac-menu__check" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="m5.5 10.5 3 3 6-7" />
+    </svg>
+  );
+}
+
 export function MenuItem({
   onSelect,
   icon,
   leading,
+  mark,
   danger,
   disabled,
+  current,
   children,
   description,
   hint,
@@ -138,8 +192,19 @@ export function MenuItem({
   icon?: IconName;
   /** In place of the icon: whose item it is (an agent's face, a person's avatar). */
   leading?: ReactNode;
+  /**
+   * In place of the icon and as small: a picture that names a place (a workspace's logo, your own face), in the icons'
+   * column on the name's first line. A face here, unlike `leading`'s, keeps the menu's rows: names wrap, a description
+   * goes under its name.
+   */
+  mark?: ReactNode;
   danger?: boolean;
   disabled?: boolean;
+  /**
+   * The place you're in, in a list of places to go (your workspaces): the chosen option's check at its end and its
+   * weight, and `aria-current` for a screen reader. Choosing it again goes nowhere.
+   */
+  current?: boolean;
   children: ReactNode;
   description?: ReactNode;
   /** Quiet text on the right: the current value of what it opens ("Só o que é arriscado"). */
@@ -148,12 +213,17 @@ export function MenuItem({
   return (
     <DropdownMenu.Item
       className={cx("ac-menu__item", danger && "ac-menu__item--danger")}
+      aria-current={current || undefined}
       onSelect={onSelect}
       disabled={disabled}
     >
       {leading ? (
         <span className="ac-menu__leading" aria-hidden="true">
           {leading}
+        </span>
+      ) : mark ? (
+        <span className="ac-menu__mark" aria-hidden="true">
+          {mark}
         </span>
       ) : (
         icon && <Icon name={icon} />
@@ -165,7 +235,24 @@ export function MenuItem({
         {description && <span className="ac-menu__desc">{description}</span>}
       </span>
       {hint && <span className="ac-menu__hint">{hint}</span>}
+      {current && <MenuCheck />}
     </DropdownMenu.Item>
+  );
+}
+
+/**
+ * Items that belong together under their heading (Your workspaces): the heading names the group for a screen reader,
+ * and the items keep the list's rhythm.
+ */
+export function MenuGroup({ heading, children }: { heading: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return (
+    <DropdownMenu.Group aria-labelledby={id}>
+      <DropdownMenu.Label id={id} className="ac-menu__heading">
+        {heading}
+      </DropdownMenu.Label>
+      {children}
+    </DropdownMenu.Group>
   );
 }
 
@@ -212,9 +299,7 @@ export function MenuRadioGroup({
               </span>
             )}
             <span className="ac-menu__label">{o.label}</span>
-            <svg className="ac-menu__check" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="m5.5 10.5 3 3 6-7" />
-            </svg>
+            <MenuCheck />
           </DropdownMenu.RadioItem>
         ))}
       </DropdownMenu.RadioGroup>
@@ -320,9 +405,7 @@ export function MenuCheckboxItem({
       </span>
       {hint && <span className="ac-menu__hint">{hint}</span>}
       {closes ? (
-        <svg className="ac-menu__check" viewBox="0 0 20 20" aria-hidden="true">
-          <path d="m5.5 10.5 3 3 6-7" />
-        </svg>
+        <MenuCheck />
       ) : (
         <span className="ac-check ac-menu__box" data-state={checked ? "checked" : "unchecked"} aria-hidden="true">
           {checked && (
@@ -343,9 +426,17 @@ export function MenuNote({ children }: { children: ReactNode }) {
   return <p className="ac-menu__note">{children}</p>;
 }
 
-/** A small uppercase heading over a group of items ("Lembrar de novo"). */
-export function MenuHeading({ children }: { children: ReactNode }) {
-  return <DropdownMenu.Label className="ac-menu__heading">{children}</DropdownMenu.Label>;
+/**
+ * A small uppercase heading over a group of items ("Lembrar de novo"). `plain`: a group's own name under a section's
+ * heading (a server's, an account's address), in its own case and led by its `icon`.
+ */
+export function MenuHeading({ children, plain, icon }: { children: ReactNode; plain?: boolean; icon?: IconName }) {
+  return (
+    <DropdownMenu.Label className={cx("ac-menu__heading", plain && "ac-menu__heading--plain", icon && "ac-iconline")}>
+      {icon && <Icon name={icon} size={14} />}
+      {children}
+    </DropdownMenu.Label>
+  );
 }
 
 export function MenuSeparator() {
