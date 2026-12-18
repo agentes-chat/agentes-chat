@@ -118,7 +118,8 @@ function OpenThread({
  * who is in it, "N respostas", how its work stands (ADR 0084 addendum: Esperando você, Trabalhando, what it waits on,
  * work handed off from it included) and for how long, else the last reply's time. Opens the thread in the panel beside
  * the channel; pressed while open there. A reply I haven't read lights it as an unread channel, and the ones that
- * mention me add their red count, as a task's "Conversa" does (ADR 0145).
+ * mention me add their red count, as a task's "Conversa" does (ADR 0145). Never the one open: it is being read, and a
+ * list refetched before that read lands would light it.
  */
 export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: number }) {
   const { t } = useTranslation();
@@ -128,14 +129,15 @@ export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: 
   const at = thread.lastMessage?.createdAt ?? thread.lastActivityAt;
   const replies = t("threads.line.replies", { count });
   const open = openId === thread.id;
-  const mentions = thread.mentions ?? 0;
+  const unread = !open && (thread.unread ?? 0) > 0;
+  const mentions = open ? 0 : (thread.mentions ?? 0);
   return (
     <OpenThread
       threadId={thread.id}
       channelId={thread.channelId}
       className="thread-line"
       pressed={open}
-      unread={(thread.unread ?? 0) > 0}
+      unread={unread}
     >
       <ThreadLineBody people={people} label={replies} work={work} at={at} closed={thread.state === "closed"} />
       {mentions > 0 && <UnreadCount count={mentions} mentions />}
