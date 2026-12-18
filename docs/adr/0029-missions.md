@@ -320,3 +320,19 @@ list showed no unread per row, so the number could not be traced to any thread.
 4. **An ask follows its people.** A question or approval card in a thread makes the people it waits on follow that
    thread (`followThread`, from `notifyQuestion` and `notifyApproval`), as ADR 0261 does for the asker, so its replies
    count for them and it shows on their Threads. A choice they already made, following or muted, stays.
+
+## Addendum (2026-12-18): a mention of me marks its thread, followed or not
+
+A reply that mentions a person lit the channel for them (`listChannels` counts it, followed or not), but nothing in
+the channel said which thread: a thread they don't follow had `unread: 0`, and the line under a thread's root showed no
+unread at all. Threads now count as a task's conversation does (ADR 0145).
+
+1. **`unread` and `mentions`.** A thread's `unread` counts every reply the person hasn't read where they follow it,
+   else only those that mention them; `mentions` counts, of those, the ones that mention them, followed or not. Both
+   stop at 100 and stay out of `thread.updated` events.
+2. **The tile and "Marcar tudo como lido" take them too.** The Threads tile counts a thread with an unread reply that
+   mentions the person even where they don't follow it, and `markAllThreadsRead` reads it, so every row shown unread
+   clears.
+3. **The channel says which thread.** The line under a thread's root reads unread while `unread` is above 0 and adds
+   the red count of `mentions`, on the web and the phone; a Threads row shows that red count in place of the neutral
+   one. Opening a channel brings the latest thread with a mention into view first. Reading the thread clears both.
