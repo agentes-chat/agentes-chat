@@ -89,7 +89,7 @@ import {
   WHERE_MARK,
   WhereLine,
 } from "./asks";
-import { markName, parseInline, threadFaces } from "./logic";
+import { markName, parseInline, threadFaces, threadLinkLabel } from "./logic";
 import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { Spans } from "./MessageSpans";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
@@ -906,19 +906,12 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
   // From the touch on: its replies load while the finger is down, so it opens on them, at its end.
   const prefetch = usePrefetchConversation(useOrgId());
   const mentions = thread.mentions ?? 0;
-  // The press says the whole line: its label hides the red count's own.
-  const label = [
-    t("mobile.chat.replies", { count: thread.replyCount }),
-    mentions > 0 ? t("shell.unreadMentions", { count: mentions }) : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
   return (
     <PressScale
       onPressIn={() => prefetch(thread.channelId, thread.id)}
       onPress={() => router.push(chatHref(thread.channelId, thread.id))}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={threadLinkLabel(t, thread)}
       // A 36-point link under the message: the slop gives it the 44 a finger needs.
       hitSlop={{ top: (TOUCH - THREAD_LINK) / 2, bottom: (TOUCH - THREAD_LINK) / 2 }}
       // As wide as its words: the press area keeps the link's size.

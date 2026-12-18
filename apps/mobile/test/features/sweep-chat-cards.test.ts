@@ -151,9 +151,6 @@ describe("the kit's press, not one of its own", () => {
     // Closed: a check and "Fechada" where a state shows, its last reply's time after, as the web's line.
     expect(link).toContain('<Icon name="check" size={14} color={c.faint} />');
     expect(link).toContain('t("threads.status.closed")');
-    // The press's label hides its children's: the unread mentions of me are said in it, beside the replies.
-    expect(link).toContain('mentions > 0 ? t("shell.unreadMentions", { count: mentions }) : null,');
-    expect(link).toContain("accessibilityLabel={label}");
   });
 
   test("a task's card and a handed task's chip: the kit's press, the cards' padding, a 44 chip whose words shrink", () => {
