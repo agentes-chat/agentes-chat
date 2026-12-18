@@ -9817,8 +9817,8 @@ function refreshThreadUnread(qc: QueryClient, orgId: string) {
 }
 
 /**
- * The Threads entry's marks: how many threads I follow have a reply I haven't read, and how many wait on me; read again
- * with the thread lists (`keys.threads`).
+ * The Threads entry's marks: how many threads I follow or that mention me have a reply I haven't read, and how many
+ * wait on me; read again with the thread lists (`keys.threads`).
  */
 export function useUnreadThreads(orgId: string) {
   const api = useApi();

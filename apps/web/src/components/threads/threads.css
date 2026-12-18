@@ -1007,7 +1007,7 @@ html:not([data-pointer]) .thread-line:focus-visible {
 .thread-line[data-unread] {
   color: var(--ink);
 }
-.thread-line[data-unread] b {
+.thread-line[data-unread] > b {
   font-weight: 700;
 }
 /* In a narrow column (the thread panel, a phone) the line never runs past its plate: the time gives way first, then

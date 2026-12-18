@@ -173,7 +173,8 @@ export function useAppIconBadge() {
 
 /**
  * Threads' row in You › Work (ADR 0035, addendum of 2026-11-29), counted as the web's Threads entry: the threads and
- * missions waiting on you (its red count), and the threads you follow with a reply you haven't read (a dot alone).
+ * missions waiting on you (its red count), and the threads you follow or that mention you with a reply you haven't
+ * read (a dot alone).
  */
 export function useThreadMarks() {
   const orgId = useOrgId();

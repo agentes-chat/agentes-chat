@@ -333,6 +333,7 @@ unread at all. Threads now count as a task's conversation does (ADR 0145).
 2. **The tile and "Marcar tudo como lido" take them too.** The Threads tile counts a thread with an unread reply that
    mentions the person even where they don't follow it, and `markAllThreadsRead` reads it, so every row shown unread
    clears.
-3. **The channel says which thread.** The line under a thread's root reads unread while `unread` is above 0 and adds
-   the red count of `mentions`, on the web and the phone; a Threads row shows that red count in place of the neutral
-   one. Opening a channel brings the latest thread with a mention into view first. Reading the thread clears both.
+3. **The channel says which thread.** On the web, the line under a thread's root reads unread while `unread` is
+   above 0 and adds the red count of `mentions`; on the phone, that line adds the red count only. A web Threads row
+   shows that red count in place of the neutral one. Opening a channel brings the latest thread with a mention into
+   view first. Reading the thread clears both.
