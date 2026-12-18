@@ -32236,6 +32236,15 @@
   "wiki.scene.play": {
     "value": "Resume motion"
   },
+  "wiki.scene.reset": {
+    "value": "Reset view"
+  },
+  "wiki.scene.keys": {
+    "value": "Drag or use the arrows to move, the wheel or + and − to zoom, 0 to reset"
+  },
+  "wiki.scene.keysBrain": {
+    "value": "Drag or use the arrows to turn, Shift-drag or drag with the wheel held to move, the wheel or + and − to zoom, 0 to reset"
+  },
   "wiki.scene.linked": {
     "value": {
       "one": "{{count}} linked page",

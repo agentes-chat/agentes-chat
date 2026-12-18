@@ -14428,6 +14428,13 @@ export const en = {
       edited: "{{agent}} edited {{page}}",
       pause: "Pause motion",
       play: "Resume motion",
+      /** The button and the 0 key: the map's camera back to where it started. */
+      reset: "Reset view",
+      /** Read by screen readers on the map (2D views). */
+      keys: "Drag or use the arrows to move, the wheel or + and − to zoom, 0 to reset",
+      /** Read by screen readers on the brain, which turns. */
+      keysBrain:
+        "Drag or use the arrows to turn, Shift-drag or drag with the wheel held to move, the wheel or + and − to zoom, 0 to reset",
       linked_one: "{{count}} linked page",
       linked_other: "{{count}} linked pages",
       open: "Open page",
