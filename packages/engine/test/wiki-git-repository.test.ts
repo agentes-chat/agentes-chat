@@ -4,26 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type GitSnapshot, wikiGitEnvironment, withGitIndex } from "../src/wiki-git-repository";
 
+import { env, run } from "./wiki-git-fixture";
+
 let root: string;
 let bare: string;
 let source: string;
 
-const env = {
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-  GIT_ALLOW_PROTOCOL: "file",
-  GIT_CONFIG_COUNT: "1",
-  GIT_CONFIG_KEY_0: "fetch.fsckObjects",
-  GIT_CONFIG_VALUE_0: "true",
-};
-function run(where: string, ...args: string[]) {
-  const result = Bun.spawnSync(["git", "-c", "user.email=demo@example.com", "-c", "user.name=Demo", ...args], {
-    cwd: where,
-    env: { ...env, PATH: process.env.PATH },
-  });
-  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
-  return result.stdout.toString();
-}
 const open = <T>(use: (repo: GitSnapshot) => Promise<T>, directory = "docs/wiki", branch = "main") =>
   withGitIndex({ remote: bare, directory, branch }, env, use);
 const noop = async () => {};
@@ -71,7 +57,7 @@ test("a bare index reads only ordinary Markdown blobs and publishes a single com
       noop,
     );
   });
-  expect(run(bare, "rev-parse", "main").trim()).toBe(after);
+  expect(after).toBe(run(bare, "rev-parse", "main").trim());
   expect(run(bare, "rev-parse", "main^").trim()).toBe(before);
   expect(run(bare, "show", "main:docs/wiki/Guide.md")).toBe("Updated\n");
   expect(run(bare, "show", "main:docs/wiki/team/new file.markdown")).toBe("## New");

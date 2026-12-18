@@ -1052,7 +1052,7 @@ export async function createWikiPage(
   actor: WikiActor,
   orgId: string,
   input: WikiPageInput,
-  options: { allowDuplicate?: boolean } = {},
+  options: { allowDuplicate?: boolean; requireOpen?: boolean } = {},
 ): Promise<WikiPageView> {
   const { db } = deps;
   await requireWriter(db, actor, orgId);
@@ -1100,6 +1100,10 @@ export async function createWikiPage(
       })
       .returning();
     if (!page) throw new Error("wiki insert returned nothing");
+    // A repository import must respect the folder's inherited audience, even for an administrator.
+    if (options.requireOpen && isLimited(page)) {
+      throw new ForbiddenError("This folder is limited to part of the workspace", "wiki.git_folder_limited");
+    }
     await requireStaysVisible(tx, actor, page);
     await addVersion(tx, page, actor, input.note ?? (await defaultNote(tx, actor, "created the page")));
     await syncWikiLinks(tx, orgId, { type: "page", id: page.id }, body);

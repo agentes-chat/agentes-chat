@@ -12,6 +12,16 @@ export function safeWikiPath(path: string) {
   );
 }
 
+export function wikiGitPathOf(page: { title: string; folder: string }) {
+  const file = page.title
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}]+/gu, "-")
+    .replace(/^-|-$/g, "");
+  return [page.folder, `${file}.md`].filter(Boolean).join("/");
+}
+
 export function wikiDirectory(input = "wiki") {
   const path = input.trim();
   if (path === "." || path === "/") return ".";

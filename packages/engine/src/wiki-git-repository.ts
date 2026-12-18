@@ -304,6 +304,10 @@ export async function withGitIndex<T>(
             "wiki.git_push_failed",
           );
         }
+        for (const [path, body] of changes) {
+          const entry = tree.get(`${prefix}${path}`);
+          if (entry) files.set(path, { body, sha: entry.sha });
+        }
         return commit;
       },
     });
