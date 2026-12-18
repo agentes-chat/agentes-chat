@@ -48,6 +48,27 @@ export const Article: StoryObj = {
   parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/wiki/$slug" } },
 };
 
+/** A long flowchart fits inside a wiki page and opens in the full viewer. */
+export const DiagramPreview: StoryObj = screen(`${wiki}/overview`, {
+  prepare: async (api) => {
+    const article = await api.wiki.get(ORG_ID, "overview");
+    await api.wiki.update(ORG_ID, "overview", {
+      baseVersion: article.version,
+      body: [
+        "```mermaid",
+        "flowchart TB",
+        "  Draft --> Review --> Revisions --> Approval --> Publish --> Notify",
+        "  Review --> Verify[Verify documentation and screenshots] --> Approval",
+        "  Publish --> Archive[Archive the previous release]",
+        "```",
+      ].join("\n"),
+    });
+  },
+  play: async () => {
+    await expect(await page().findByRole("img", { name: "Diagram" }, { timeout: 10000 })).toBeVisible();
+  },
+});
+
 /** A page opened for editing. */
 export const Editing: StoryObj = screen(`${wiki}/overview`, {
   play: async () => {
