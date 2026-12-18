@@ -566,6 +566,7 @@ const SECRET_NAMES = [
 
 /** The system secrets' own names (`/proc/self/env*`, `/etc/sh*`): a wildcard in an absolute path may stand for any. */
 const SYSTEM_NAMES = ["environ", "shadow", "gshadow", "sudoers", "sudoers.d", "master.passwd", "secrets", "ssh_host_x"];
+const LONGEST_NAME = Math.max(...[...SECRET_NAMES, ...SYSTEM_NAMES].map((n) => n.length));
 
 /** POSIX classes in a bracket set (`[[:alpha:]]`), as a JavaScript class's body. */
 const POSIX_CLASSES: Record<string, string> = {
@@ -617,15 +618,23 @@ function bracketClass(not: string, set: string): string {
   }
 }
 
-/** A path segment's wildcards as a pattern; like the shell, `*` and `?` don't match a leading dot. */
-function globPattern(seg: string): RegExp {
+/**
+ * A path segment's wildcards as a pattern; like the shell, `*` and `?` don't match a leading dot. Null when every
+ * name it can match is longer than any secret's, so a long segment is read only as far as that.
+ */
+function globPattern(seg: string): RegExp | null {
   let re = seg.startsWith(".") ? "" : "(?!\\.)";
+  let shortest = 0;
   const lastClose = seg.lastIndexOf("]");
   const classes = new Map<string, string>();
   for (let i = 0; i < seg.length; ) {
+    if (shortest > LONGEST_NAME) return null;
     const c = seg[i] as string;
+    if (c !== "*") shortest++;
     if (c === "*" || c === "?") {
-      re += c === "*" ? "[^/]*" : "[^/]";
+      // A run of `*` is one: each more would multiply the ways a name that doesn't match is tried.
+      if (c === "?") re += "[^/]";
+      else if (seg[i - 1] !== "*") re += "[^/]*";
       i++;
       continue;
     }
@@ -633,6 +642,7 @@ function globPattern(seg: string): RegExp {
       GLOB_PLAIN.lastIndex = i;
       const plain = GLOB_PLAIN.exec(seg)?.[0] ?? c;
       re += escapeRe(plain);
+      shortest += plain.length - 1;
       i += plain.length;
       continue;
     }
@@ -715,8 +725,11 @@ const keepBraces = (s: string) => s.replace(/[{},]/g, (c) => KEPT_BRACES[c] as s
 const KEPT_BACK: Record<string, string> = { "\uE000": "{", "\uE001": "}", "\uE002": "," };
 /** The most words a brace expansion is checked as; more read as a secret. */
 const BRACE_WORDS = 256;
-/** The most text a brace expansion builds before it reads as a secret: a long word doubles with each `{a,b}`. */
-const BRACE_CHARS = 1_000_000;
+/**
+ * The longest word whose braces are expanded; a longer one reads as a secret. No path is longer (Linux's PATH_MAX),
+ * and expanding never lengthens a word, so a check builds at most `BRACE_WORDS` times this much text a round.
+ */
+const BRACE_CHARS = 4096;
 
 /** What one `{…}` stands for (`a,b`, `,.local`, `a..e`, `1..9`), or null when the shell leaves it as written. */
 function braceAlternatives(body: string): string[] | null {
@@ -754,6 +767,7 @@ function expandBraces(word: string, shell: boolean): string[] | null {
     text += keepBraces(word.slice(i, end + 1));
     i = end;
   }
+  if (text.length > BRACE_CHARS && /\{[^{}]*\}/.test(text)) return null;
   let words = [text];
   for (let round = 0; words.some((w) => /\{[^{}]*\}/.test(w)); round++) {
     if (round === 64) return null;
@@ -765,7 +779,7 @@ function expandBraces(word: string, shell: boolean): string[] | null {
       if (!m || !alts) return [kept];
       return alts.map((alt) => kept.slice(0, m.index) + alt + kept.slice(m.index + m[0].length));
     });
-    if (words.length > BRACE_WORDS || words.length * text.length > BRACE_CHARS) return null;
+    if (words.length > BRACE_WORDS) return null;
   }
   return words.map((w) => w.replace(/[\uE000-\uE002]/g, (c) => KEPT_BACK[c] as string));
 }

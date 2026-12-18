@@ -694,6 +694,13 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     expect(codeOf(`powershell -c ${"a".repeat(long)}`)).toBeNull();
     expect(codeOf(`node -e '${"f(".repeat(long / 2)}'`)).toBeNull();
     expect(secretRead("Bash", { command: `cat ${"a/".repeat(long / 2)}x` }, scope)).toBe(false);
+    // Each took seconds when a pattern could start at every character and scan to the text's end.
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
+  test("a long word of braces or bracket sets is read in time", () => {
+    const long = 100_000;
+    const started = performance.now();
     expect(secretRead("Bash", { command: `cat ${"{a,".repeat(long / 3)} $X` }, scope)).toBe(false);
     expect(secretRead("Bash", { command: `cat ${"{".repeat(long / 2)}${"}".repeat(long / 2)} $X` }, scope)).toBe(true);
     expect(secretRead("Bash", { command: `cat ${"x{a,b}".repeat(long / 6)}` }, scope)).toBe(true);
@@ -706,8 +713,10 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     ]) {
       expect(secretRead("Glob", { pattern }, scope)).toBe(false);
     }
-    // Each took seconds when a pattern could start at every character and scan to the text's end.
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(secretRead("Glob", { pattern: `.s${"*".repeat(long)}q` }, scope)).toBe(false);
+    expect(secretRead("Glob", { pattern: `.e${"*".repeat(long)}nv` }, scope)).toBe(true);
+    // A long word is read only as far as a path or a secret's name can reach: tens of milliseconds.
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 
   // Each of these took seconds when a pattern read on from every one of a long run of the same word to its end.
