@@ -20,6 +20,7 @@ export * from "./blob";
 export * from "./blob-disk";
 export * from "./blob-postgres";
 export * from "./captcha";
+export * from "./captcha-clients";
 export * from "./command-policy";
 export * from "./composio";
 export { parseAddressList } from "./composio-mail";

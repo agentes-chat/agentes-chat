@@ -8,7 +8,6 @@ export type CaptchaDescriptor = {
   sitekey: string;
   action?: string;
   minScore?: number;
-  userAgent?: string;
 };
 
 export type CaptchaErrorKind =
@@ -24,6 +23,7 @@ export type CaptchaErrorKind =
   | "cancelled"
   | "expired";
 
+/** Sanitized failures only: provider response bodies, credentials and solution artifacts never become error text. */
 export class CaptchaProviderError extends Error {
   constructor(
     public kind: CaptchaErrorKind,
@@ -40,30 +40,36 @@ export type CaptchaSubmission =
   | {
       status: "solved";
       providerAttemptId: string;
-      artifact: { token: string; userAgent?: string; score?: number };
+      artifact: { token: string; userAgent?: string; score?: number; scoreReasons?: string[] };
       chargedNanoUsd?: number;
     }
-  | { status: "failed" | "expired" | "cancelled" | "unsupported" | "unknown"; providerAttemptId?: string; error: CaptchaErrorKind; retryAfterMs?: number };
+  | {
+      status: "failed" | "expired" | "cancelled" | "unsupported" | "unknown";
+      providerAttemptId?: string;
+      error: CaptchaErrorKind;
+      retryAfterMs?: number;
+    };
 
 export interface CaptchaSolver {
-  readonly id: "ninetile" | "capmonster" | "imagetyperz";
+  /** Stable for persisted attempts and billing. A custom or managed HTTP implementation has its own id. */
+  readonly id: string;
   capabilities(): { kinds: CaptchaKind[]; disclosures: string[]; maxChargeNanoUsd: number };
   submit(input: CaptchaDescriptor): Promise<CaptchaSubmission>;
   poll(providerAttemptId: string): Promise<CaptchaSubmission>;
   cancel(providerAttemptId: string): Promise<{ status: "cancelled" | "already_terminal" | "not_found" | "unsupported" }>;
 }
 
-export function requireCaptchaArtifact(submission: CaptchaSubmission): Extract<CaptchaSubmission, { status: "solved" }> {
-  if (submission.status !== "solved") {
-    const error = submission.status === "failed" || submission.status === "expired" || submission.status === "cancelled" || submission.status === "unsupported" || submission.status === "unknown"
-      ? submission.error
-      : "unknown";
-    throw new CaptchaProviderError(error, `Captcha attempt did not produce an artifact (${submission.status})`, {
+export function requireCaptchaArtifact(
+  submission: CaptchaSubmission,
+): Extract<CaptchaSubmission, { status: "solved" }> {
+  if (submission.status === "solved") return submission;
+  if (submission.status === "pending") {
+    throw new CaptchaProviderError("unknown", "Captcha attempt is still pending", {
       providerAttemptId: submission.providerAttemptId,
-      retryAfterMs: submission.status === "failed" || submission.status === "expired" || submission.status === "cancelled" || submission.status === "unsupported" || submission.status === "unknown"
-        ? submission.retryAfterMs
-        : undefined,
     });
   }
-  return submission;
+  throw new CaptchaProviderError(submission.error, `Captcha attempt did not produce an artifact (${submission.status})`, {
+    providerAttemptId: submission.providerAttemptId,
+    retryAfterMs: submission.retryAfterMs,
+  });
 }
