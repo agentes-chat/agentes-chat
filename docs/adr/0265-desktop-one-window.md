@@ -197,3 +197,22 @@ showed only the phone's QR code.
 
 - Prepare asks four things: notifications, Screen Recording, Full Disk Access and Accessibility (for the person's apps, ADR 0258). Accessibility is read without a prompt (`accessibility_access`, `AXIsProcessTrusted`) and, like Full Disk Access, its Allow opens its System Settings pane; it applies without Quit & Reopen. It isn't one of the essentials Overview watches.
 - The pairing card names five things agents get: their own browser (and that the person can connect their own Chrome in Devices), the person's apps, commands and coding tools, folders with the person's OK, and opening at login.
+
+## Addendum 2026-12-18: started at login, the page runs hidden
+
+Started at login, the app made no main window until the person opened it, so no page ran: no notification, no sound
+and no ring, while the tray icon made it look like the app was listening.
+
+- Started at login, the app makes the main window on the server open now, hidden (`main_window::load_hidden`, `launch`
+  in `lib.rs`). Its page runs as it does closed to the tray: conversations live, notifications, the badge, the other
+  servers' news. The popover and the tray are as before, and a Mac keeps the app out of the Dock. Opening the app
+  shows the page already loaded.
+- A window made hidden marks its opening (`cover::opening`) when it first shows, unless its page painted before: out of
+  sight a page may never paint (macOS and Linux draw nothing for a window that isn't on screen), and the mark would
+  have the next opening clear the web cache and, on Linux, give up the graphics card. On Linux, a page that arrived
+  from its server on the graphics card before the window showed is marked arrived (`cover::window_shown`), so a window
+  that then stays black still falls back at the next opening.
+- Memory: from login on, the app holds the site's web view processes (WebKit's web content process on macOS and Linux,
+  WebView2's renderers on Windows), the same as a window opened once and closed to the tray. Before, that memory was
+  spent only from the first opening. The window's vitals report it (`webview_bytes`, macOS and Linux); it was not
+  measured for this change.

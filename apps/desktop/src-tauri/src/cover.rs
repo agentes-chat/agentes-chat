@@ -46,6 +46,8 @@ struct Shown {
     /// The window was made hidden (started at login): its opening is marked when it first shows, unless its page
     /// painted before (`opening`).
     mark_when_shown: bool,
+    /// The page of a window made hidden arrived from its server before the window showed (`site_loaded`).
+    arrived: bool,
 }
 
 impl Shown {
@@ -55,11 +57,24 @@ impl Shown {
 
     fn painted(&mut self) {
         self.mark_when_shown = false;
+        self.arrived = false;
     }
 
-    /// The window shows: true the first time for a window made hidden whose page hasn't painted yet.
-    fn showing(&mut self) -> bool {
-        std::mem::take(&mut self.mark_when_shown)
+    /// The site's page arrived (`site_loaded`): true when the window, made hidden, hasn't shown yet and so has no mark
+    /// to move on; its mark says the page arrived when it shows (`showing`).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    fn arrived_hidden(&mut self) -> bool {
+        self.arrived |= self.mark_when_shown;
+        self.mark_when_shown
+    }
+
+    /// The window shows: the mark to write, the first time for a window made hidden whose page hasn't painted yet.
+    /// `marker` is how this opening draws (graphics.rs `marker`): on the graphics card, a page that arrived out of sight
+    /// is said arrived (`GPU_LOADED`), as `site_loaded` says it for a window made shown, since its load ended already.
+    fn showing(&mut self, marker: &'static str) -> Option<&'static str> {
+        let arrived = std::mem::take(&mut self.arrived);
+        let loaded = arrived && marker == crate::graphics::GPU_LOADING;
+        std::mem::take(&mut self.mark_when_shown).then_some(if loaded { crate::graphics::GPU_LOADED } else { marker })
     }
 }
 
@@ -300,8 +315,8 @@ pub fn page_ready(
 
 /// The site's page finished loading (on Linux, on the graphics card, before it painted): when WebKit's own answer for
 /// it is the page, the opening's marker says it arrived, so a window that then stays black falls back at the next
-/// opening (graphics.rs `decide`). A load that failed (offline, the server down, a proxy's error page) leaves it as it
-/// was.
+/// opening (graphics.rs `decide`). A window made hidden has no marker yet: it says so when it first shows
+/// (`window_shown`). A load that failed (offline, the server down, a proxy's error page) leaves it as it was.
 pub fn site_loaded(app: &AppHandle, page: &tauri::WebviewWindow) {
     #[cfg(target_os = "linux")]
     {
@@ -309,16 +324,24 @@ pub fn site_loaded(app: &AppHandle, page: &tauri::WebviewWindow) {
             std::fs::read_to_string(path).is_ok_and(|m| m == crate::graphics::GPU_LOADING)
         }
         there_unseen(app, true);
-        let Some(path) = pending_path(app).filter(|p| loading(p)) else { return };
+        let Some(path) = pending_path(app) else { return };
+        if !lock(app).mark_when_shown && !loading(&path) {
+            return;
+        }
+        let app = app.clone();
         let _ = page.with_webview(move |view| {
             use gtk::prelude::WidgetExt;
+            // Under the lock `window_shown` writes the mark in: the window shows either before (its mark is on file)
+            // or after (its mark will say the page arrived).
+            if !arrived(status_of(&view.inner())) || lock(&app).arrived_hidden() {
+                return;
+            }
             // Under the app layer it can't paint whatever it was drawn with.
             if !view.inner().is_visible() {
                 return;
             }
-            let status = status_of(&view.inner());
             let _marker = MARKER.lock();
-            if arrived(status) && loading(&path) {
+            if loading(&path) {
                 let _ = std::fs::write(&path, crate::graphics::GPU_LOADED);
             }
         });
@@ -389,26 +412,26 @@ pub fn opening(app: &AppHandle, shown: bool) {
         clear_http_cache(app, move || load_again(&handle));
     }
     if shown {
-        mark(&path);
+        mark(&path, crate::graphics::marker());
     } else {
         lock(app).made_hidden();
     }
 }
 
-fn mark(path: &std::path::Path) {
+fn mark(path: &std::path::Path, marker: &str) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let _ = std::fs::write(path, crate::graphics::marker());
+    let _ = std::fs::write(path, marker);
 }
 
 /// The main window shows (main_window.rs `front`): a window made hidden is marked now, once, unless its page painted.
 pub fn window_shown(app: &AppHandle) {
     let mut shown = lock(app);
     // Written under the lock: a paint that comes now removes the mark after it, never before (`page_ready`).
-    if shown.showing() {
+    if let Some(marker) = shown.showing(crate::graphics::marker()) {
         if let Some(path) = pending_path(app) {
-            mark(&path);
+            mark(&path, marker);
         }
     }
 }
@@ -578,13 +601,38 @@ mod tests {
     #[test]
     fn a_window_made_hidden_is_marked_when_it_first_shows_unless_its_page_painted() {
         let mut shown = Shown::default();
-        assert!(!shown.showing(), "a window made shown was marked when it was made");
+        assert_eq!(shown.showing("cpu"), None, "a window made shown was marked when it was made");
         shown.made_hidden();
-        assert!(shown.showing(), "made hidden: marked when it first shows");
-        assert!(!shown.showing(), "only the first showing");
+        assert_eq!(shown.showing("cpu"), Some("cpu"), "made hidden: marked when it first shows");
+        assert_eq!(shown.showing("cpu"), None, "only the first showing");
         shown.made_hidden();
         shown.painted();
-        assert!(!shown.showing(), "its page painted out of sight: nothing is left to check");
+        assert_eq!(shown.showing("cpu"), None, "its page painted out of sight: nothing is left to check");
+    }
+
+    #[test]
+    fn a_page_that_arrived_out_of_sight_is_said_arrived_when_its_window_shows() {
+        use crate::graphics::{GPU_LOADED, GPU_LOADING};
+        let mut shown = Shown::default();
+        shown.made_hidden();
+        assert!(shown.arrived_hidden(), "no mark yet: the arrival waits for the showing");
+        // Its load ended before the mark was written: the mark says it arrived, so a window that stays black falls
+        // back at the next opening (graphics.rs `decide`) and `unpainted_on_gpu` holds now.
+        assert_eq!(shown.showing(GPU_LOADING), Some(GPU_LOADED));
+        assert!(!shown.arrived_hidden(), "shown: the mark on file moves on, as for a window made shown");
+        // Not arrived (offline, the server down): loading, which never falls back.
+        shown.made_hidden();
+        assert_eq!(shown.showing(GPU_LOADING), Some(GPU_LOADING));
+        // On the CPU there is nothing to fall back from.
+        shown.made_hidden();
+        shown.arrived_hidden();
+        assert_eq!(shown.showing("cpu"), Some("cpu"));
+        // An arrival before a paint says nothing to a later window.
+        shown.made_hidden();
+        shown.arrived_hidden();
+        shown.painted();
+        shown.made_hidden();
+        assert_eq!(shown.showing(GPU_LOADING), Some(GPU_LOADING));
     }
 
     #[test]
