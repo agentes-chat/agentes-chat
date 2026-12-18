@@ -20059,7 +20059,8 @@
       "about": "Über agentes.chat",
       "generalPersonal": "Über dich",
       "keysPersonal": "KI und Apps",
-      "membersPersonal": "Personen"
+      "membersPersonal": "Personen",
+      "captcha": "Wiederherstellung von Aufgaben"
     },
     "advanced": "Erweitert",
     "tab": {
@@ -20094,7 +20095,8 @@
       "usagePersonal": "Wie viel KI deine Agenten nutzen, und dein Tarif.",
       "connectorsPersonal": "Deine Apps und MCP-Server, einmal für deine Agenten verbunden.",
       "membersPersonal": "Wer mit dir hier ist.",
-      "rolesPersonal": "Was jede Person hier tun kann. Inhaber können alles."
+      "rolesPersonal": "Was jede Person hier tun kann. Inhaber können alles.",
+      "captcha": "Automatische Wiederherstellung der Browserbestätigung auf HTTPS-Websites, monatliches Kontingent und Datenweitergaben."
     },
     "about": {
       "basedOn": "Basiert auf <site>agentes.chat</site> von AGENTESCHAT, LLC",
@@ -20425,6 +20427,30 @@
         "jev": "Agenten senden nur mit Jev von selbst Sticker.",
         "jevLink": "Jev einrichten"
       }
+    },
+    "captcha": {
+      "title": "Automatische Browserbestätigung",
+      "help": "Standardmäßig für alle HTTPS-Websites aktiviert. Agenten können die automatische Bestätigung nutzen, wenn eine Browseraufgabe ihre Arbeit blockiert.",
+      "enabled": "Automatische Wiederherstellung",
+      "enabledHelp": "Deaktiviere dies, um neue automatische Versuche in diesem Arbeitsbereich zu stoppen. Die manuelle Browserübergabe bleibt verfügbar.",
+      "allSites": "Alle HTTPS-Websites",
+      "providerReady": "Die automatische Bestätigung ist verfügbar",
+      "providerMissing": "Die automatische Bestätigung ist auf diesem Server derzeit nicht verfügbar. Hier werden keine Zugangsdaten angezeigt.",
+      "disabled": "Die automatische Wiederherstellung ist deaktiviert",
+      "exhausted": "Das Kontingent dieses Monats ist aufgebraucht. Neue Versuche pausieren bis zur Erneuerung.",
+      "allowance": "Monatliches Kontingent",
+      "meter": "{{spent}} von {{cap}} ausgegeben",
+      "remaining": "{{amount}} verbleibend",
+      "spent": "Ausgegeben",
+      "left": "Verbleibend",
+      "outcomes": "Ergebnisse der Versuche",
+      "accepted": "Akzeptiert",
+      "rejected": "Nicht akzeptiert",
+      "pending": "In Bearbeitung",
+      "noAttempts": "Noch keine automatischen Versuche.",
+      "disclosures": "Mit dem Bestätigungsanbieter geteilte Daten",
+      "disclosureText": "Versuche können die Seiten-URL, den öffentlichen Bestätigungsschlüssel der Website und die Bestätigungshandlung teilen. Bei Bedarf wird auch der vom Anbieter zurückgegebene User Agent geteilt. Zugangsdaten und Antworten des Anbieters erscheinen hier nie.",
+      "saveFailed": "Die automatische Bestätigung konnte nicht gespeichert werden. Versuche es erneut."
     }
   },
   "personalMode": {
@@ -22590,8 +22616,12 @@
         "browser_ask_person": "Um Hilfe gebeten",
         "browser_close": "Den Browser geschlossen",
         "browser_profile": "Zum Profil {{detail}} gewechselt",
-        "other": "Den Browser genutzt"
-      }
+        "other": "Den Browser genutzt",
+        "browser_solve": "Automatische Bestätigung"
+      },
+      "captchaPending": "Automatische Bestätigung läuft",
+      "captchaCancelFailed": "Die automatische Bestätigung konnte nicht abgebrochen werden.",
+      "captchaCancelRefused": "Der Anbieter hat diesen Versuch nicht abgebrochen. Du kannst den Browser übernehmen."
     }
   },
   "standing": {

@@ -20701,7 +20701,8 @@
       "about": "Informazioni su agentes.chat",
       "generalPersonal": "Su di te",
       "keysPersonal": "IA e app",
-      "membersPersonal": "Persone"
+      "membersPersonal": "Persone",
+      "captcha": "Recupero delle sfide"
     },
     "advanced": "Avanzate",
     "tab": {
@@ -20736,7 +20737,8 @@
       "usagePersonal": "Quanta IA usano i tuoi agenti, e il tuo piano.",
       "connectorsPersonal": "Le tue app e i server MCP, collegati una volta per i tuoi agenti.",
       "membersPersonal": "Chi è qui con te.",
-      "rolesPersonal": "Cosa può fare ogni persona qui. Chi è proprietario può fare tutto."
+      "rolesPersonal": "Cosa può fare ogni persona qui. Chi è proprietario può fare tutto.",
+      "captcha": "Recupero automatico delle verifiche del browser su siti HTTPS, franchigia e dati condivisi."
     },
     "about": {
       "basedOn": "Basato su <site>agentes.chat</site> di AGENTESCHAT, LLC",
@@ -21074,6 +21076,30 @@
         "jev": "Gli agenti inviano sticker di loro iniziativa solo con Jev.",
         "jevLink": "Configura Jev"
       }
+    },
+    "captcha": {
+      "title": "Verifica automatica del browser",
+      "help": "Attiva per impostazione predefinita su tutti i siti HTTPS. Gli agenti possono usare la verifica automatica quando una sfida del browser blocca il lavoro.",
+      "enabled": "Recupero automatico",
+      "enabledHelp": "Disattivalo per interrompere i nuovi tentativi automatici in questo workspace. Il passaggio manuale del browser resta disponibile.",
+      "allSites": "Tutti i siti HTTPS",
+      "providerReady": "La verifica automatica è disponibile",
+      "providerMissing": "La verifica automatica non è disponibile su questo server al momento. Qui non vengono mostrate credenziali.",
+      "disabled": "Il recupero automatico è disattivato",
+      "exhausted": "La franchigia di questo mese è esaurita. I nuovi tentativi sono sospesi fino al rinnovo.",
+      "allowance": "Franchigia mensile",
+      "meter": "{{spent}} di {{cap}} spesi",
+      "remaining": "{{amount}} rimanenti",
+      "spent": "Speso",
+      "left": "Rimanente",
+      "outcomes": "Esiti dei tentativi",
+      "accepted": "Accettati",
+      "rejected": "Non accettati",
+      "pending": "In corso",
+      "noAttempts": "Ancora nessun tentativo automatico.",
+      "disclosures": "Dati condivisi con il fornitore di verifica",
+      "disclosureText": "I tentativi possono condividere l’URL della pagina, la chiave pubblica di verifica del sito e l’azione di verifica. Se necessario, condividono anche lo user agent restituito dal fornitore. Credenziali e risposte del fornitore non compaiono mai qui.",
+      "saveFailed": "Impossibile salvare la verifica automatica. Riprova."
     }
   },
   "personalMode": {
@@ -23323,8 +23349,12 @@
         "browser_ask_person": "Ha chiesto aiuto",
         "browser_close": "Ha chiuso il browser",
         "browser_profile": "È passato al profilo {{detail}}",
-        "other": "Ha usato il browser"
-      }
+        "other": "Ha usato il browser",
+        "browser_solve": "Verifica automatica"
+      },
+      "captchaPending": "Verifica automatica in corso",
+      "captchaCancelFailed": "Impossibile annullare la verifica automatica.",
+      "captchaCancelRefused": "Il fornitore non ha annullato questo tentativo. Puoi prendere il controllo del browser."
     }
   },
   "standing": {

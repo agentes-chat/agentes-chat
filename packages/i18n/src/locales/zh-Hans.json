@@ -19449,7 +19449,8 @@
       "about": "关于 agentes.chat",
       "generalPersonal": "关于你",
       "keysPersonal": "AI 和应用",
-      "membersPersonal": "成员"
+      "membersPersonal": "成员",
+      "captcha": "挑战恢复"
     },
     "advanced": "高级",
     "tab": {
@@ -19484,7 +19485,8 @@
       "usagePersonal": "你的智能体用了多少 AI，以及你的套餐。",
       "connectorsPersonal": "你的应用和 MCP 服务器，连接一次即可供智能体使用。",
       "membersPersonal": "谁和你一起在这里。",
-      "rolesPersonal": "这里每个人可以做什么。所有者可以做任何事。"
+      "rolesPersonal": "这里每个人可以做什么。所有者可以做任何事。",
+      "captcha": "HTTPS 网站浏览器验证的自动恢复、月度额度和共享的数据。"
     },
     "about": {
       "basedOn": "基于 AGENTESCHAT, LLC 的 <site>agentes.chat</site>",
@@ -19808,6 +19810,30 @@
         "jev": "只有使用 Jev 时，智能体才会主动发送贴纸。",
         "jevLink": "设置 Jev"
       }
+    },
+    "captcha": {
+      "title": "浏览器自动验证",
+      "help": "默认在所有 HTTPS 网站上启用。当浏览器挑战阻止工作时，代理可以使用自动验证。",
+      "enabled": "自动恢复",
+      "enabledHelp": "关闭可停止此工作区中新的自动尝试。仍可手动接管浏览器。",
+      "allSites": "所有 HTTPS 网站",
+      "providerReady": "自动验证可用",
+      "providerMissing": "此服务器目前无法使用自动验证。此处不显示凭据。",
+      "disabled": "自动恢复已关闭",
+      "exhausted": "本月额度已用完。新尝试将暂停，直到额度续期。",
+      "allowance": "月度额度",
+      "meter": "已花费 {{spent}}，额度为 {{cap}}",
+      "remaining": "剩余 {{amount}}",
+      "spent": "已花费",
+      "left": "剩余",
+      "outcomes": "尝试结果",
+      "accepted": "已接受",
+      "rejected": "未接受",
+      "pending": "进行中",
+      "noAttempts": "尚无自动尝试。",
+      "disclosures": "与验证提供商共享的数据",
+      "disclosureText": "尝试可能会共享页面 URL、网站的公开验证密钥和验证操作。必要时，还会共享提供商返回的用户代理。提供商凭据和响应绝不会显示在这里。",
+      "saveFailed": "无法保存自动验证设置。请重试。"
     }
   },
   "personalMode": {
@@ -21998,8 +22024,12 @@
         "browser_ask_person": "请求了帮助",
         "browser_close": "关闭了浏览器",
         "browser_profile": "切换到配置文件 {{detail}}",
-        "other": "使用了浏览器"
-      }
+        "other": "使用了浏览器",
+        "browser_solve": "自动验证"
+      },
+      "captchaPending": "自动验证进行中",
+      "captchaCancelFailed": "无法取消自动验证。",
+      "captchaCancelRefused": "提供商未取消此次尝试。你可以接管浏览器。"
     }
   },
   "standing": {

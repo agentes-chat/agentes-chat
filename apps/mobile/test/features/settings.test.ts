@@ -111,6 +111,7 @@ describe("the workspace's settings on the phone: who opens what (the web's sub-n
       "vault:vault",
       "advanced:computers",
       "advanced:storage",
+      "advanced:captcha",
       "advanced:import",
       "advanced:audit",
     ]);
@@ -206,6 +207,7 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
       "access",
       "apps",
       "storage",
+      "captcha",
       "import",
       "audit",
     ]);

@@ -19380,7 +19380,8 @@
       "about": "agentes.chat について",
       "generalPersonal": "あなたについて",
       "keysPersonal": "AIとアプリ",
-      "membersPersonal": "メンバー"
+      "membersPersonal": "メンバー",
+      "captcha": "チャレンジの復旧"
     },
     "advanced": "詳細設定",
     "tab": {
@@ -19415,7 +19416,8 @@
       "usagePersonal": "エージェントが使うAIの量と、あなたのプラン。",
       "connectorsPersonal": "あなたのアプリとMCPサーバー。一度接続すればエージェントが使えます。",
       "membersPersonal": "ここで一緒にいる人。",
-      "rolesPersonal": "ここで各メンバーができること。オーナーはすべてできます。"
+      "rolesPersonal": "ここで各メンバーができること。オーナーはすべてできます。",
+      "captcha": "HTTPS サイトのブラウザ確認の自動復旧、月間利用枠、共有データ。"
     },
     "about": {
       "basedOn": "AGENTESCHAT, LLC の <site>agentes.chat</site> をもとにしています",
@@ -19739,6 +19741,30 @@
         "jev": "エージェントが自分からステッカーを送るのは、Jevを使っている場合だけです。",
         "jevLink": "Jevを設定"
       }
+    },
+    "captcha": {
+      "title": "ブラウザの自動確認",
+      "help": "すべての HTTPS サイトで既定で有効です。ブラウザのチャレンジで作業が止まった場合に、エージェントが自動確認を使用できます。",
+      "enabled": "自動復旧",
+      "enabledHelp": "オフにすると、このワークスペースで新しい自動試行を停止します。手動のブラウザ引き継ぎは引き続き利用できます。",
+      "allSites": "すべての HTTPS サイト",
+      "providerReady": "自動確認を利用できます",
+      "providerMissing": "現在このサーバーでは自動確認を利用できません。ここに認証情報は表示されません。",
+      "disabled": "自動復旧はオフです",
+      "exhausted": "今月の利用枠を使い切りました。更新されるまで新しい試行を一時停止します。",
+      "allowance": "月間利用枠",
+      "meter": "{{cap}} 中 {{spent}} を使用",
+      "remaining": "残り {{amount}}",
+      "spent": "使用額",
+      "left": "残高",
+      "outcomes": "試行の結果",
+      "accepted": "承認済み",
+      "rejected": "未承認",
+      "pending": "進行中",
+      "noAttempts": "自動試行はまだありません。",
+      "disclosures": "確認プロバイダーと共有されるデータ",
+      "disclosureText": "試行では、ページ URL、サイトの公開確認キー、確認アクションが共有されることがあります。必要な場合は、プロバイダーから返されたユーザーエージェントも共有されます。プロバイダーの認証情報と応答はここに表示されません。",
+      "saveFailed": "自動確認を保存できませんでした。もう一度お試しください。"
     }
   },
   "personalMode": {
@@ -21874,8 +21900,12 @@
         "browser_ask_person": "助けを求めました",
         "browser_close": "ブラウザを閉じました",
         "browser_profile": "プロファイル{{detail}}に切り替えました",
-        "other": "ブラウザを使用しました"
-      }
+        "other": "ブラウザを使用しました",
+        "browser_solve": "自動確認"
+      },
+      "captchaPending": "自動確認を実行中",
+      "captchaCancelFailed": "自動確認をキャンセルできませんでした。",
+      "captchaCancelRefused": "プロバイダーはこの試行をキャンセルしませんでした。ブラウザを引き継げます。"
     }
   },
   "standing": {

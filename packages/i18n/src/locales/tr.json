@@ -19983,7 +19983,8 @@
       "about": "agentes.chat hakkında",
       "generalPersonal": "Hakkınızda",
       "keysPersonal": "Yapay zeka ve uygulamalar",
-      "membersPersonal": "Kişiler"
+      "membersPersonal": "Kişiler",
+      "captcha": "Sınama kurtarma"
     },
     "advanced": "Gelişmiş",
     "tab": {
@@ -20018,7 +20019,8 @@
       "usagePersonal": "Ajanlarınızın ne kadar yapay zeka kullandığı ve planınız.",
       "connectorsPersonal": "Uygulamalarınız ve MCP sunucularınız, ajanlarınız için bir kez bağlanır.",
       "membersPersonal": "Burada sizinle kimler var.",
-      "rolesPersonal": "Buradaki her kişinin neler yapabileceği. Sahip her şeyi yapabilir."
+      "rolesPersonal": "Buradaki her kişinin neler yapabileceği. Sahip her şeyi yapabilir.",
+      "captcha": "HTTPS sitelerinde tarayıcı doğrulamasının otomatik kurtarılması, aylık ödenek ve paylaşılan veriler."
     },
     "about": {
       "basedOn": "AGENTESCHAT, LLC tarafından geliştirilen <site>agentes.chat</site> tabanlı",
@@ -20349,6 +20351,30 @@
         "jev": "Ajanlar kendiliğinden çıkartmayı yalnızca Jev ile gönderir.",
         "jevLink": "Jev'i kur"
       }
+    },
+    "captcha": {
+      "title": "Otomatik tarayıcı doğrulaması",
+      "help": "Tüm HTTPS siteleri için varsayılan olarak açıktır. Bir tarayıcı sınaması işlerini engellediğinde aracılar otomatik doğrulamayı kullanabilir.",
+      "enabled": "Otomatik kurtarma",
+      "enabledHelp": "Bu çalışma alanındaki yeni otomatik denemeleri durdurmak için kapatın. Manuel tarayıcı devir teslimi kullanılabilir kalır.",
+      "allSites": "Tüm HTTPS siteleri",
+      "providerReady": "Otomatik doğrulama kullanılabilir",
+      "providerMissing": "Otomatik doğrulama şu anda bu sunucuda kullanılamıyor. Burada kimlik bilgileri gösterilmez.",
+      "disabled": "Otomatik kurtarma kapalı",
+      "exhausted": "Bu ayın ödeneği tükendi. Yeni denemeler ödenek yenilenene kadar duraklatılır.",
+      "allowance": "Aylık ödenek",
+      "meter": "{{cap}} üzerinden {{spent}} harcandı",
+      "remaining": "{{amount}} kaldı",
+      "spent": "Harcanan",
+      "left": "Kalan",
+      "outcomes": "Deneme sonuçları",
+      "accepted": "Kabul edilen",
+      "rejected": "Kabul edilmeyen",
+      "pending": "Devam eden",
+      "noAttempts": "Henüz otomatik deneme yok.",
+      "disclosures": "Doğrulama sağlayıcısıyla paylaşılan veriler",
+      "disclosureText": "Denemeler sayfa URL’sini, sitenin herkese açık doğrulama anahtarını ve doğrulama eylemini paylaşabilir. Gerektiğinde sağlayıcının döndürdüğü user agent da paylaşılır. Sağlayıcı kimlik bilgileri ve yanıtları burada asla görünmez.",
+      "saveFailed": "Otomatik doğrulama kaydedilemedi. Tekrar deneyin."
     }
   },
   "personalMode": {
@@ -22508,8 +22534,12 @@
         "browser_ask_person": "Yardım istedi",
         "browser_close": "Tarayıcıyı kapattı",
         "browser_profile": "{{detail}} profiline geçti",
-        "other": "Tarayıcıyı kullandı"
-      }
+        "other": "Tarayıcıyı kullandı",
+        "browser_solve": "Otomatik doğrulama"
+      },
+      "captchaPending": "Otomatik doğrulama sürüyor",
+      "captchaCancelFailed": "Otomatik doğrulama iptal edilemedi.",
+      "captchaCancelRefused": "Sağlayıcı bu denemeyi iptal etmedi. Tarayıcıyı devralabilirsiniz."
     }
   },
   "standing": {

@@ -47,6 +47,7 @@ describe("the list", () => {
     expect(rows().slice(9)).toEqual([
       "Dispositivos",
       "Armazenamento",
+      "Recuperação de desafios",
       "Importar e exportar",
       "Auditoria",
       "Sobre o agentes.chat",
@@ -68,7 +69,7 @@ describe("the list", () => {
       "Avançado",
     ]);
     await act(async () => fireEvent.click(within(nav()).getByRole("button", { name: "Avançado" })));
-    expect(rows().slice(10)).toEqual(["Armazenamento", "Importar e exportar", "Auditoria"]);
+    expect(rows().slice(10)).toEqual(["Armazenamento", "Recuperação de desafios", "Importar e exportar", "Auditoria"]);
   });
 
   test("a member keeps the entries they open, each with only their tabs", async () => {

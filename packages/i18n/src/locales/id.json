@@ -19437,7 +19437,8 @@
       "about": "Tentang agentes.chat",
       "generalPersonal": "Tentang kamu",
       "keysPersonal": "AI dan aplikasi",
-      "membersPersonal": "Orang"
+      "membersPersonal": "Orang",
+      "captcha": "Pemulihan tantangan"
     },
     "advanced": "Lanjutan",
     "tab": {
@@ -19472,7 +19473,8 @@
       "usagePersonal": "Seberapa banyak AI yang dipakai agen-agenmu, dan paketmu.",
       "connectorsPersonal": "Aplikasi dan server MCP-mu, dihubungkan sekali untuk agen-agenmu.",
       "membersPersonal": "Siapa yang ada di sini bersamamu.",
-      "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya."
+      "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya.",
+      "captcha": "Pemulihan otomatis verifikasi browser di situs HTTPS, jatah, dan data yang dibagikan."
     },
     "about": {
       "basedOn": "Berdasarkan <site>agentes.chat</site> oleh AGENTESCHAT, LLC",
@@ -19796,6 +19798,30 @@
         "jev": "Agen mengirim stiker sendiri hanya dengan Jev.",
         "jevLink": "Siapkan Jev"
       }
+    },
+    "captcha": {
+      "title": "Verifikasi browser otomatis",
+      "help": "Aktif secara default untuk semua situs HTTPS. Agen dapat menggunakan verifikasi otomatis saat tantangan browser menghalangi pekerjaan.",
+      "enabled": "Pemulihan otomatis",
+      "enabledHelp": "Nonaktifkan untuk menghentikan percobaan otomatis baru di ruang kerja ini. Pengalihan browser manual tetap tersedia.",
+      "allSites": "Semua situs HTTPS",
+      "providerReady": "Verifikasi otomatis tersedia",
+      "providerMissing": "Verifikasi otomatis tidak tersedia di server ini saat ini. Tidak ada kredensial yang ditampilkan di sini.",
+      "disabled": "Pemulihan otomatis nonaktif",
+      "exhausted": "Jatah bulan ini habis. Percobaan baru dijeda hingga jatah diperbarui.",
+      "allowance": "Jatah bulanan",
+      "meter": "{{spent}} dari {{cap}} terpakai",
+      "remaining": "{{amount}} tersisa",
+      "spent": "Terpakai",
+      "left": "Tersisa",
+      "outcomes": "Hasil percobaan",
+      "accepted": "Diterima",
+      "rejected": "Tidak diterima",
+      "pending": "Sedang berlangsung",
+      "noAttempts": "Belum ada percobaan otomatis.",
+      "disclosures": "Data yang dibagikan dengan penyedia verifikasi",
+      "disclosureText": "Percobaan dapat membagikan URL halaman, kunci verifikasi publik situs, dan tindakan verifikasi. Jika diperlukan, user agent yang dikembalikan penyedia juga dibagikan. Kredensial dan respons penyedia tidak pernah muncul di sini.",
+      "saveFailed": "Verifikasi otomatis tidak dapat disimpan. Coba lagi."
     }
   },
   "personalMode": {
@@ -21931,8 +21957,12 @@
         "browser_ask_person": "Meminta bantuan",
         "browser_close": "Menutup browser",
         "browser_profile": "Beralih ke profil {{detail}}",
-        "other": "Memakai browser"
-      }
+        "other": "Memakai browser",
+        "browser_solve": "Verifikasi otomatis"
+      },
+      "captchaPending": "Verifikasi otomatis sedang berlangsung",
+      "captchaCancelFailed": "Verifikasi otomatis tidak dapat dibatalkan.",
+      "captchaCancelRefused": "Penyedia tidak membatalkan percobaan ini. Anda dapat mengambil alih browser."
     }
   },
   "standing": {
