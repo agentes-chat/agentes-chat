@@ -194,5 +194,5 @@ export const durations = {
   base: 180,
   panel: 240,
   morph: 260,
-  unfold: 420,
+  unfold: 280,
 } as const;

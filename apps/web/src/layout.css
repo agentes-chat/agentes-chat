@@ -7731,7 +7731,7 @@ html:not([data-pointer]) .sidebar__org:not(.sidebar__org--person) .sidebar__org-
 @media (prefers-reduced-motion: no-preference) {
   .workspace-menu[data-state="open"] .menu-sky,
   .profile-menu[data-state="open"] .menu-sky {
-    animation: menu-dawn 720ms var(--out) 90ms backwards;
+    animation: menu-dawn 480ms var(--out) 60ms backwards;
   }
   .workspace-menu[data-state="closed"] .menu-sky,
   .profile-menu[data-state="closed"] .menu-sky {

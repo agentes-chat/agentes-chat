@@ -6860,7 +6860,7 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
    * A menu that grows out of its trigger (Menu `grow`: the workspace's, your account's) is the trigger opening: it
    * starts on the trigger's own box (`useOpenFrom` measures it), on the trigger when the menu lies over it (Menu
    * `head`), else on its edge nearest the trigger, as wide as the trigger and as round, and unfolds to its size from
-   * there as a spring settles: no jump at the start, most of the way in its first hundred and fifty milliseconds, a
+   * there as a spring settles: no jump at the start, most of the way in its first hundred milliseconds, a
    * long soft landing, so the eye follows its edge. Its rows come in one after another from the trigger's side as the
    * edge reaches them, a few pixels from where they come from; it reads at once and never waits on its last row. It
    * lifts (its shadow comes) once it has its size. Closing, it goes back the way it came, faster: its rows go first,
@@ -6870,8 +6870,8 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
     animation: ac-grow var(--dur-unfold) var(--unfold);
   }
   .ac-menu[data-grow][data-state="open"] [data-grow-row] {
-    animation: ac-grow-row var(--dur-base) var(--out) backwards;
-    animation-delay: calc(30ms + min(var(--row, 0), 10) * 18ms);
+    animation: ac-grow-row var(--dur-fast) var(--out) backwards;
+    animation-delay: calc(20ms + min(var(--row, 0), 10) * 12ms);
   }
   .ac-menu[data-grow][data-side="top"][data-state="open"] [data-grow-row] {
     animation-name: ac-grow-row-up;
