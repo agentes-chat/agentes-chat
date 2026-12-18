@@ -710,7 +710,10 @@ function highlightMessage(scroller: HTMLElement | null, messageId: string) {
  * The composer with its text (`DraftStore`): a key typed draws this box and what depends on the text (the hint to
  * finish a handed task, the too-long notice, the send button's hold), never the conversation around it.
  */
+import { useGithubDraft } from "@agenteschat/client/lib/github-draft";
+
 function DraftComposer({
+  githubDraft,
   draft,
   handed,
   uploading,
@@ -720,6 +723,7 @@ function DraftComposer({
   header,
   ...props
 }: Omit<ComposerProps, "value" | "onChange" | "sendBlocked" | "notice"> & {
+  githubDraft: ReturnType<typeof useGithubDraft>;
   draft: DraftStore;
   /** Text handed here to finish ("…para este cliente:"): `finishingHint` shows until the first key. */
   handed: string | undefined;
@@ -729,6 +733,9 @@ function DraftComposer({
   onTyped: (text: string) => void;
 }) {
   const text = useDraftText(draft);
+  const { t } = useTranslation();
+  const { update } = githubDraft;
+  useEffect(() => update(text), [text, update]);
   const finishing = handed !== undefined && /:\s*$/.test(handed) && text === handed;
   const tooLong = tooLongToSend(text);
   const locked = useLockedMentions(text);
@@ -744,7 +751,25 @@ function DraftComposer({
         onTyped(v);
       }}
       sendBlocked={uploading || tooLong}
-      notice={tooLong ? longNotice(text) : undefined}
+      notice={
+        tooLong ? (
+          longNotice(text)
+        ) : githubDraft.visible.length ? (
+          <>
+            {githubDraft.visible.map((ref) => (
+              <span className="ac-chip" key={ref.key}>
+                <span className="ac-chip__text">
+                  {ref.repository} {ref.resource}
+                </span>
+                <CloseButton
+                  label={t("common.removeName", { name: ref.url })}
+                  onClick={() => githubDraft.remove(ref.url)}
+                />
+              </span>
+            ))}
+          </>
+        ) : undefined
+      }
     />
   );
 }
@@ -1089,6 +1114,7 @@ function ChannelView({
   );
   const setDraft = draft.set;
   const quoteKey = draftKeyOf(channel.id, thread?.id);
+  const githubDraft = useGithubDraft(org.id + ":" + quoteKey);
   // A first task handed with a blank at its end ("…para este cliente:"): a hint to finish it, gone at the first key.
   const [handed, setHanded] = useState(() => (draftKey ? peekDraft(draftKey) : undefined));
   // Stopping is immediate, nothing asked (what it did stays, "Continuar" picks it up): the composer's
@@ -2791,6 +2817,7 @@ function ChannelView({
     toBottom(true);
     setDraft("");
     const meta = localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", attached);
+    Object.assign(meta, githubDraft.take(text));
     setQuote(null);
     // "Citar": the passages still quoted in the words, each with where it came from.
     const quotes = draftQuotes(quoteKey, text);
@@ -3897,6 +3924,7 @@ function ChannelView({
                                 />
                               )}
                               <DraftComposer
+                                githubDraft={githubDraft}
                                 onEditLast={() => {
                                   const marker = scroller.current?.querySelectorAll("[data-edit-own]");
                                   const last = marker?.[marker.length - 1];

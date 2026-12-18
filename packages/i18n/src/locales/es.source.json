@@ -74,6 +74,12 @@
   "inboxOptions.skip": {
     "value": "Past times are skipped today. Weekdays refer to the next occurrence after today."
   },
+  "githubApp.privatePreview": {
+    "value": "Allow private GitHub previews for one hour"
+  },
+  "githubApp.revokePreview": {
+    "value": "Revoke private GitHub previews"
+  },
   "agentHubWeb.approveByRole": {
     "value": "Approval by {{role}}"
   },

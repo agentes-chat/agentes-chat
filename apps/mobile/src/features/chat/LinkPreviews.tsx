@@ -1,8 +1,10 @@
 import { useLinkPreview } from "@agenteschat/client";
 import { previewLinks, previewThumbnailPath } from "@agenteschat/client/lib/preview-links";
 import { siteName } from "@agenteschat/client/lib/sites";
+import { githubRef } from "@agenteschat/live/github";
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { useOrgIdMaybe } from "@/providers/org";
@@ -36,13 +38,25 @@ export function LinkPreviews({
   messageId: string;
   align?: "start" | "end";
 }) {
-  const links = useMemo(() => previewLinks(body, [serverUrl()]), [body]);
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const all = useMemo(() => previewLinks(body, [serverUrl()], true), [body]);
+  const links = expanded === messageId ? all : all.slice(0, all.filter((href) => !githubRef(href)).length + 3);
   if (links.length === 0) return null;
   return (
     <>
       {links.map((href) => (
         <LinkPreviewCard key={href} href={href} messageId={messageId} align={align} />
       ))}
+      {links.length < all.length && (
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel={t("common.more")}
+          onPress={() => setExpanded(messageId)}
+        >
+          <Text>{t("common.more")}</Text>
+        </PressScale>
+      )}
     </>
   );
 }

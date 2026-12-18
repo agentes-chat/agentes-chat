@@ -16455,6 +16455,8 @@ export const en = {
     },
   },
   githubApp: {
+    privatePreview: "Allow private GitHub previews for one hour",
+    revokePreview: "Revoke private GitHub previews",
     title: "GitHub repositories",
     text: "Where the agentes.chat app is installed, agents open pull requests, issues, comments and commits as the app, with the agent's name and who asked.",
     install: "Install the agentes.chat app",

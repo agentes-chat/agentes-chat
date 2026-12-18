@@ -38,6 +38,7 @@ import {
   ValidationError,
   withPersonFacts,
 } from "@agenteschat/engine";
+import { githubRef } from "@agenteschat/live/github";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
 import { Approval } from "./approvals";
@@ -795,6 +796,7 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 'Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`, so from this reply on the channel shows one line instead of its replies.',
             }),
+            suppressedPreviews: z.array(z.string().max(2048)).max(32).optional(),
             steer: z.literal("now").optional().openapi({
               description:
                 "Sent while an agent works here (it goes into its task): stop its current model call and read this message now. Without it, the agent reads it at its next step.",
@@ -844,6 +846,8 @@ export function chatRoutes(deps: AppDeps) {
       const started = performance.now();
       let message: MessageView;
       try {
+        const { suppressedPreviews, ...input } = c.req.valid("json");
+        const hidden = suppressedPreviews?.filter((url) => input.body.includes(url) && githubRef(url));
         message = await postPersonMessage(
           {
             db,
@@ -856,7 +860,7 @@ export function chatRoutes(deps: AppDeps) {
           user.id,
           orgId,
           channelId,
-          { ...c.req.valid("json"), origin: "app" },
+          { ...input, origin: "app", ...(hidden?.length ? { meta: { suppressedPreviews: hidden } } : {}) },
         );
       } catch (error) {
         // A GIF or sticker that can't go (ADR 0091): the request was fine, what it names can't be sent.

@@ -15709,6 +15709,8 @@
     }
   },
   "githubApp": {
+    "privatePreview": "Permitir vistas previas privadas de GitHub durante una hora",
+    "revokePreview": "Revocar vistas previas privadas de GitHub",
     "title": "Repositorios de GitHub",
     "text": "Donde la app agentes.chat está instalada, los agentes abren pull requests, issues, comentarios y commits como la app, con el nombre del agente y de quien lo pidió.",
     "install": "Instalar la app agentes.chat",

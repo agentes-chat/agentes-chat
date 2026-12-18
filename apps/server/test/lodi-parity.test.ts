@@ -330,6 +330,8 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /drive/public-link/:id": PUBLIC_LINK,
   "POST /api/app/client-vitals": PLUMBING,
   "POST /routines/chat-preview": PLUMBING,
+  "POST /github-preview": PLUMBING,
+  "DELETE /github-preview": "revoke the signed-in reader’s private GitHub preview grant",
   "POST /api/app/t/b": PLUMBING,
   "POST /api/app/t/ce": PLUMBING,
   "POST /api/app/t/e": PLUMBING,

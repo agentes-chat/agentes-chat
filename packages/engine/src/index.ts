@@ -225,6 +225,7 @@ export * from "./git/github-call";
 export * from "./git/github-events";
 export * from "./git/github-link";
 export * from "./git/github-poll";
+export * from "./git/github-preview-grants";
 export { publicGitHubReads } from "./git/github-resources";
 export * from "./git/github-routines";
 export * from "./git/inflate";

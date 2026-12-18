@@ -1616,7 +1616,7 @@ route	DELETE /api/app/feedback/files/{fileId}	not-personal-reachable	source:414d
 route	DELETE /api/app/gif-key	not-personal-reachable	source:461dd3ad7308	gif-key serves its own account, integration or system resource under its route permissions
 route	DELETE /api/app/github-app/settings	not-personal-reachable	source:bfc25128c523	github-app serves its own account, integration or system resource under its route permissions
 route	DELETE /api/app/jev	not-personal-reachable	source:02a001c46f1f	jev serves its own account, integration or system resource under its route permissions
-route	DELETE /api/app/me/sign-ins/{provider}	not-personal-reachable	source:b1fccd061a8f	account serves its own account, integration or system resource under its route permissions
+route	DELETE /api/app/me/sign-ins/{provider}	not-personal-reachable	source:3508023415f0	account serves its own account, integration or system resource under its route permissions
 route	DELETE /api/app/me/surface-links/{id}	personal-safe	guard:requireSurface	requireSurface is called on this path.
 route	DELETE /api/app/organizations/{orgId}/agent-groups/{groupId}	personal-safe	guard:canTalkTo	canTalkTo is called on this path.
 route	DELETE /api/app/organizations/{orgId}/agent-proxies	not-personal-reachable	source:4315d5d2dc49	agent-proxies serves its own account, integration or system resource under its route permissions
@@ -1658,6 +1658,7 @@ route	DELETE /api/app/organizations/{orgId}/external-agents/{agentId}/connection
 route	DELETE /api/app/organizations/{orgId}/external-agents/{agentId}/token	personal-safe	test:personal-external-settings	Personal external agents (ADR 0283 §10): only the owner (workspace ones: who manages agents) makes, sees or changes one's token, webhook and connections; admins and other members get none of it.
 route	DELETE /api/app/organizations/{orgId}/first-agents/rest	personal-safe	guard:getMembership	getMembership is called on this path.
 route	DELETE /api/app/organizations/{orgId}/github-app/installations/{installationId}	not-personal-reachable	source:1f4de585d4a9	github-app serves its own account, integration or system resource under its route permissions
+route	DELETE /api/app/organizations/{orgId}/github-preview	not-personal-reachable	source:3287a7fa2fdb	Revokes only the signed-in reader’s preview grant in this workspace.
 route	DELETE /api/app/organizations/{orgId}/integration-apps/{appId}	not-personal-reachable	source:9e0809400b4b	integration-apps serves its own account, integration or system resource under its route permissions
 route	DELETE /api/app/organizations/{orgId}/integration-apps/{appId}/token	not-personal-reachable	source:06154151db3f	integration-apps serves its own account, integration or system resource under its route permissions
 route	DELETE /api/app/organizations/{orgId}/invitations/{invitationId}	not-personal-reachable	source:23e0e600d504	account serves its own account, integration or system resource under its route permissions
@@ -2077,6 +2078,7 @@ route	POST /api/app/organizations/{orgId}/data-sharing/agents/{agentId}	personal
 route	POST /api/app/organizations/{orgId}/data-sharing/agents/{agentId}/{action}	personal-safe	guard:manageSharing	A session is required and policy sources and pending replies stay private to their owner.
 route	POST /api/app/organizations/{orgId}/data-sharing/pending	personal-safe	guard:pendingSharing	A session is required and policy sources and pending replies stay private to their owner.
 route	POST /api/app/organizations/{orgId}/data-sharing/pending/{id}	personal-safe	guard:decideSharing	A session is required and policy sources and pending replies stay private to their owner.
+route	POST /api/app/organizations/{orgId}/github-preview	personal-safe	guard:mayPreviewLink	Checks message visibility and exact URL before and after the independent reader grant check.
 route	POST /api/app/organizations/{orgId}/personal-keys	personal-safe	guard:requireKeyHolder	The new key belongs to the authenticated member.
 route	POST /api/app/organizations/{orgId}/personal-keys/{credentialId}/check	personal-safe	guard:checkPersonalKey	Tests a key after checking that the current person owns it.
 route	POST /api/external-agents/v1/me/manifest	personal-safe	guard:authenticate	The credential identifies the external agent and workspace.
@@ -2238,7 +2240,7 @@ route	POST /api/app/email-undo	not-personal-reachable	source:6d10cf70c903	accoun
 route	POST /api/app/feedback	not-personal-reachable	source:e7d0e3e74f0a	feedback serves its own account, integration or system resource under its route permissions
 route	POST /api/app/feedback/files	not-personal-reachable	source:4a00525f263d	feedback serves its own account, integration or system resource under its route permissions
 route	POST /api/app/feedback/offers/{messageId}	not-personal-reachable	source:de3c862914b1	feedback serves its own account, integration or system resource under its route permissions
-route	POST /api/app/github-app/link	not-personal-reachable	source:e263fdb59d3e	github-app serves its own account, integration or system resource under its route permissions
+route	POST /api/app/github-app/link	not-personal-reachable	source:99cb510d231b	github-app serves its own account, integration or system resource under its route permissions
 route	POST /api/app/github-app/manifest	not-personal-reachable	source:fd77ae2c26b8	github-app serves its own account, integration or system resource under its route permissions
 route	POST /api/app/github-app/settings/callback	not-personal-reachable	source:af4eb99bf096	github-app serves its own account, integration or system resource under its route permissions
 route	POST /api/app/github-link-undo	not-personal-reachable	source:2df3514fd627	github-app serves its own account, integration or system resource under its route permissions

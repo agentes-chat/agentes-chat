@@ -1,12 +1,15 @@
+import { githubRef } from "@agenteschat/live/github";
 import type { PackageCard } from "@agenteschat/tokens/agent-package";
 import { DRIVE_LINK_DEFAULT_MINUTES, type DriveLinkMinutes } from "@agenteschat/tokens/files";
 import { BoundedMap } from "@agenteschat/ui/bounded-map";
 import { redactQuotedPassages } from "@agenteschat/ui/markdown";
 import {
+  focusManager,
   hashKey,
   type InfiniteData,
   mutationOptions,
   notifyManager,
+  onlineManager,
   type Query,
   type QueryCache,
   type QueryCacheNotifyEvent,
@@ -3289,6 +3292,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(replyTo ? { replyTo } : {}),
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
+    ...(Array.isArray(meta?.suppressedPreviews) ? { suppressedPreviews: meta.suppressedPreviews } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -4224,8 +4228,8 @@ export function useStartGitHubAppManifest() {
 export function useStartGitHubLink() {
   const api = useApi();
   return useMutation({
-    mutationFn: (input: { returnTo: string; handover?: boolean }) =>
-      api.githubApp.startLink(input.returnTo, input.handover),
+    mutationFn: (input: { returnTo: string; handover?: boolean; previewOrg?: string }) =>
+      api.githubApp.startLink(input.returnTo, input.handover, input.previewOrg),
     meta: { silent: true },
   });
 }
@@ -10638,8 +10642,48 @@ export const linkPreviewQuery = (api: ApiClient, orgId: string, url: string, mes
  * is busy.
  */
 export function useLinkPreview(orgId: string | null | undefined, url: string, messageId: string): LinkPreview | null {
-  const { data } = useQuery(linkPreviewQuery(useApi(), orgId ?? "", url, messageId));
-  return data?.preview ?? null;
+  const api = useApi();
+  const { data, dataUpdatedAt } = useQuery(linkPreviewQuery(api, orgId ?? "", url, messageId));
+  const user = useMe().data?.user.id;
+  const key = JSON.stringify([orgId, user, messageId, url, dataUpdatedAt]);
+  const [card, setCard] = useState<{ key: string; preview: LinkPreview } | null>(null);
+  useEffect(() => {
+    const read = api.links?.privateGitHub;
+    if (!read || !orgId || !user || !githubRef(url) || !data || data.preview) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let version = 0;
+    const refresh = () => {
+      const mine = ++version;
+      setCard(null);
+      clearTimeout(timer);
+      if (!focusManager.isFocused() || !onlineManager.isOnline()) return;
+      void read(orgId, url, messageId)
+        .then(({ preview }) => {
+          if (mine === version && preview) {
+            setCard({ key, preview });
+            timer = setTimeout(refresh, 60000);
+          }
+        })
+        .catch(() => {});
+    };
+    const clear = () => {
+      clearTimeout(timer);
+      version++;
+      setCard(null);
+    };
+    const offFocus = focusManager.subscribe(refresh);
+    const offOnline = onlineManager.subscribe(refresh);
+    previewListeners.add(clear);
+    refresh();
+    return () => {
+      version++;
+      clearTimeout(timer);
+      offFocus();
+      offOnline();
+      previewListeners.delete(clear);
+    };
+  }, [api, data, key, messageId, orgId, url, user]);
+  return data?.preview ?? (card?.key === key ? card.preview : null);
 }
 
 // ── Databases (ADR 0039) ────────────────────────────────────────────────────
@@ -11090,4 +11134,18 @@ export function useWifiPairState(orgId: string, machineId: string | null, starte
     return () => void api.devices.cancelWifiPairing(orgId, machineId, id).catch(() => undefined);
   }, [api, orgId, machineId, id]);
   return started && state.data ? { ...state.data, qr: started.qr } : started;
+}
+
+// A protected card never enters QueryClient, persisted chat data or an optimistic message.
+const previewListeners = new Set<() => void>();
+export function useRevokeGithubPreviews() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (orgId: string) => {
+      const revoke = api.links?.revokeGitHub;
+      if (!revoke) throw new Error("github.unavailable");
+      await revoke(orgId);
+      for (const clear of previewListeners) clear();
+    },
+  });
 }

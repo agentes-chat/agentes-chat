@@ -617,6 +617,8 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/connectors/oauth/relay-ready": PROVIDER_CONSENT,
   "POST /connectors/oauth/relay-open": PROVIDER_CONSENT,
   "POST /connectors/oauth/relay-arm": PROVIDER_CONSENT,
+  "POST /github-preview": "private card rendered for the signed-in reader of the original message",
+  "DELETE /github-preview": "only the reader can revoke their own GitHub preview grant",
   "POST /github-app/complete": PROVIDER_CONSENT,
   "POST /github-app/install": PROVIDER_CONSENT,
   "DELETE /github-app/installations/:installationId": PROVIDER_CONSENT,

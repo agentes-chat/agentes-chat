@@ -1,7 +1,10 @@
 import { useLinkPreview } from "@agenteschat/client";
 import { previewLinks, previewThumbnailPath } from "@agenteschat/client/lib/preview-links";
 import { siteName } from "@agenteschat/client/lib/sites";
+import { githubRef } from "@agenteschat/live/github";
+import { Button } from "@agenteschat/ui";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { SiteIcon } from "@/components/browser/SiteIcon";
 import { useOrgIfAny } from "@/components/org-context";
 import { ownOrigins } from "@/lib/public-origin";
@@ -17,13 +20,17 @@ const hostOf = (href: string) => /^https:\/\/([^/?#:@]+)/i.exec(href)?.[1]?.toLo
  * card (its words still link it).
  */
 export function LinkPreviews({ body, messageId }: { body: string; messageId: string }) {
-  const links = useMemo(() => previewLinks(body, ownOrigins()), [body]);
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const all = useMemo(() => previewLinks(body, ownOrigins(), true), [body]);
+  const links = expanded === messageId ? all : all.slice(0, all.filter((href) => !githubRef(href)).length + 3);
   if (links.length === 0) return null;
   return (
     <div className="link-previews">
       {links.map((href) => (
         <LinkPreviewCard key={href} href={href} messageId={messageId} />
       ))}
+      {links.length < all.length && <Button onClick={() => setExpanded(messageId)}>{t("common.more")}</Button>}
     </div>
   );
 }
