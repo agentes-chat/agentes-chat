@@ -58,6 +58,14 @@ const safePath = (path: string) =>
   !path.includes("\\") &&
   path.split("/").every((part) => part && part !== "." && part !== "..");
 
+function trimOuterSlashes(value: string) {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.charCodeAt(start) === 47) start++;
+  while (end > start && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(start, end);
+}
+
 function viewOf(
   sync: typeof wikiGitSyncs.$inferSelect,
   conflicts: { file: typeof wikiGitSyncFiles.$inferSelect; wikiBody: string }[],
@@ -124,7 +132,7 @@ export async function configureWikiGitSync(
   if (!VALID_BRANCH.test(input.branch) || input.branch.includes("..") || input.branch.endsWith(".lock")) {
     throw new ValidationError("Choose a valid Git branch", "wiki.git_invalid_branch");
   }
-  const directory = (input.directory ?? "wiki").replace(/^\/+|\/+$/g, "");
+  const directory = trimOuterSlashes(input.directory ?? "wiki");
   if (!directory || !safePath(directory) || directory.split("/").some((part) => part.startsWith("."))) {
     throw new ValidationError("Choose a repository folder without hidden paths", "wiki.git_invalid_directory");
   }
