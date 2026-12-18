@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { Message } from "@agenteschat/client";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -51,4 +51,41 @@ test("a row with unread replies carries the pill and its count; Marcar tudo como
   expect(state.calls.some((c) => c.method === "reads.markAllThreadsRead")).toBe(true);
   expect(row()).toBeNull();
   expect(screen().queryByRole("button", { name: "Marcar tudo como lido" })).toBeNull();
+});
+
+test("in the channel, a thread's line reads unread with the red count of mentions of me; reading the thread clears it", async () => {
+  const state = seedState();
+  state.messages.push({
+    id: "t-1",
+    channelId: ENG_ID,
+    threadId: "m-1",
+    author: { type: "agent", id: ADA_ID },
+    body: "@ana pode olhar?",
+    mentionedAgentIds: [],
+    agentRunId: null,
+    createdAt: new Date(NOW.getTime() - 30 * 60_000).toISOString(),
+    meta: {},
+  } as Message);
+  const api = createFakeApi(state);
+  await state.openThread?.(ORG_ID, "m-1", new Date(NOW.getTime() - 31 * 60_000).toISOString());
+  let seen = { unread: 1, mentions: 1 };
+  const inChannel = api.threads.inChannel.bind(api.threads);
+  api.threads.inChannel = async (...args: Parameters<typeof inChannel>) => {
+    const r = await inChannel(...args);
+    return { ...r, threads: r.threads.map((t) => (t.id === "m-1" ? { ...t, ...seen } : t)) };
+  };
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(8);
+  const line = () => screen().getByRole("button", { name: /1 resposta/ });
+  expect(line().hasAttribute("data-unread")).toBe(true);
+  expect(within(line()).getByRole("img", { name: "1 menção a você" }).textContent).toBe("1");
+
+  seen = { unread: 0, mentions: 0 };
+  await act(async () => {
+    fireEvent.click(line());
+  });
+  await settle(8);
+  expect(state.calls.some((c) => c.method === "reads.markThreadRead" && c.args[1] === "m-1")).toBe(true);
+  expect(line().hasAttribute("data-unread")).toBe(false);
+  expect(within(line()).queryByRole("img", { name: /menç/ })).toBeNull();
 });

@@ -76,7 +76,7 @@ import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
-import { successHaptic, useSurface } from "../shared/parts";
+import { MentionCount, successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import {
   type AskAnswer,
@@ -881,7 +881,7 @@ export function AskChoices({
 
 // ── Thread link ──────────────────────────────────────────────────────────────
 
-/** "3 respostas" with who wrote; opens the thread. */
+/** "3 respostas" with who wrote; opens the thread. Unread replies that mention me add the red count, as the web's line. */
 export function ThreadLink({ thread }: { thread: ThreadInfo }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
@@ -967,6 +967,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
         {state ? (held ? ` · ${held}` : "") : ` · ${when.short(thread.lastActivityAt)}`}
       </Text>
+      <MentionCount count={thread.mentions ?? 0} />
       <Disclosure />
     </PressScale>
   );
