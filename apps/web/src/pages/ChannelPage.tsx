@@ -2371,10 +2371,19 @@ function ChannelView({
       if (newBlock) setUnseenRun(true);
     }
   }, [lastKey, slotsKey, messages.dataUpdatedAt, timeline.length]);
-  // After the rows' effect above: a glide it starts for a new last row is this one.
+  // After the rows' effect above: a glide it starts for a new last row is this one. Once per ask: `<Activity>` runs
+  // layout effects again on every reveal, where the person's own place is put back.
+  const leapDone = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per ask, with what the list holds then
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (!leapAsked || !el) return;
+    if (leapAsked === leapDone.current || !el) return;
+    leapDone.current = leapAsked;
+    // Back from the page around a message, `toBottom` read the newest answer off that page's rows, and the rows' effect
+    // may have held the latest page's at its start: the end was asked for, as `toBottom` does from the latest page.
+    markRead();
+    stick.current = true;
+    setHold(false);
     el.scrollTop = el.scrollHeight - 2 * el.clientHeight;
     autoScrollUntil.current = Date.now() + 600;
     glideEnd.current = el.scrollHeight - el.clientHeight;
