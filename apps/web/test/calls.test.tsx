@@ -176,13 +176,15 @@ describe("calls in a conversation", () => {
     expect(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Parar de falar" })).toBeTruthy();
   });
 
-  test("away from the call the sidebar has no call panel of its own: the small window carries the call", async () => {
+  test("away from the call: the sidebar's foot keeps the call's card (its state and Leave) and the small window shows it", async () => {
     await open(withCall(seedState()));
     await click(screen().getByRole("button", { name: "Entrar" }));
     const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
     await click(within(nav).getByRole("link", { name: /general/ }));
-    expect(within(nav).queryByRole("region", { name: "Na chamada" })).toBeNull();
-    expect(within(nav).queryByRole("button", { name: "Sair" })).toBeNull();
+    const card = within(nav).getByRole("region", { name: "Na chamada" });
+    expect(card.closest(".sidebar__foot")).not.toBeNull();
+    expect(within(card).getByRole("status").textContent).toBe("Conectado");
+    expect(within(card).getByRole("button", { name: "Sair" })).toBeTruthy();
     expect(document.querySelector(".call-mini")).toBeTruthy();
   });
 
@@ -340,20 +342,38 @@ describe("calls in a conversation", () => {
     expect(within(tile()).getByRole("img", { name: "Câmera de Ada: Farol" })).toBeTruthy();
   });
 
-  test("Settings › Câmera: every room by kind, the one in use checked; a pick saves at once", async () => {
+  test("Settings › Câmera: one room at a time from the one in use; chevrons, arrow keys and a kind move it; Usar saves", async () => {
     const state = seedState();
     state.voiceCalls = fakeVoiceCalls();
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.cameraScene = "lighthouse";
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings`, { api: createFakeApi(state) });
     await settle(8);
-    const card = screen().getByRole("radiogroup", { name: "Câmera" });
-    expect(within(card).getAllByRole("radio")).toHaveLength(91);
-    expect(within(card).getByRole("radio", { name: /Farol/ }).getAttribute("aria-checked")).toBe("true");
-    await click(within(card).getByRole("radio", { name: /Biblioteca à noite/ }));
-    expect(
-      state.calls.some((c) => c.method === "agents.update" && JSON.stringify(c.args).includes("library-night")),
-    ).toBe(true);
+    const card = screen().getByRole("group", { name: "Câmera" }).closest(".camera-pick") as HTMLElement;
+    // Never every room at once: the one shown and its neighbours draw, the rest hold their place empty.
+    expect(card.querySelectorAll(".ac-pics__slide")).toHaveLength(91);
+    expect(within(card).getAllByRole("img")).toHaveLength(1);
+    expect(card.querySelectorAll(".ac-pics__slide canvas, .ac-pics__slide [role=img]").length).toBeLessThanOrEqual(3);
+    expect(within(card).getByRole("img", { name: "Câmera de Ada: Farol" })).toBeTruthy();
+    expect(card.textContent).toContain("81 de 91");
+    const inUse = within(card).getByRole("button", { name: "Em uso" }) as HTMLButtonElement;
+    expect(inUse.disabled).toBe(true);
+    await click(within(card).getByRole("button", { name: "Próximo cenário" }));
+    expect(within(card).getByRole("img", { name: "Câmera de Ada: Observatório" })).toBeTruthy();
+    expect(card.textContent).toContain("82 de 91");
+    const track = card.querySelector(".ac-pics__track") as HTMLElement;
+    await act(async () => fireEvent.keyDown(track, { key: "ArrowRight" }));
+    await settle(2);
+    expect(within(card).getByRole("img", { name: "Câmera de Ada: Cabine de nave espacial" })).toBeTruthy();
+    await act(async () => fireEvent.keyDown(track, { key: "Home" }));
+    await settle(2);
+    expect(card.textContent).toContain("1 de 91");
+    expect((within(card).getByRole("button", { name: "Cenário anterior" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => fireEvent.keyDown(track, { key: "End" }));
+    await click(within(card).getByRole("button", { name: "Usar este cenário" }));
+    const last = state.calls.filter((c) => c.method === "agents.update").at(-1);
+    expect(JSON.stringify(last?.args)).not.toContain("lighthouse");
+    expect(JSON.stringify(last?.args)).toContain("cameraScene");
   });
 
   test("captions turned off and back on open on the newest line", async () => {
@@ -430,6 +450,16 @@ describe("calls in a conversation", () => {
     expect(me.hasAttribute("data-speaking")).toBe(false);
   });
 
+  test("an agent in the call reads as there in the sidebar, even with no AI of this person's to think with", async () => {
+    const state = withCall(seedState());
+    state.aiStatus = { any: true, agents: state.agents.map((a) => ({ agentId: a.id, state: "no_ai" as const })) };
+    await open(state);
+    const presence = (id: string) =>
+      document.querySelector<HTMLElement>(`nav a[href$="/dm/agent/${id}"]`)?.getAttribute("data-presence");
+    expect(presence(ADA_ID)).toBe("online");
+    expect(presence(ATLAS_ID)).toBe("offline");
+  });
+
   test("a tile's name carries a camera mark while that camera is on, never while it is off", async () => {
     const room = { camera: ["u:u-joao"], micOff: ["u:u-joao"], cameraOff: [`a:${ATLAS_ID}`] };
     await open(withCall(seedState(), room, [ADA_ID, ATLAS_ID], ["u-joao"]));
@@ -503,23 +533,6 @@ describe("calls in a conversation", () => {
     expect(tile?.textContent).toContain("Ada está compartilhando a tela");
     expect(tile?.querySelector(".ac-call-tile__video[data-hidden] .dsk-screen")).not.toBeNull();
     expect(tile?.querySelector(".ac-call-tile__face")).not.toBeNull();
-  });
-
-  test("the room reads an agent's screen from its attributes, a person's from their track", async () => {
-    const { memberOf } = await import("../src/calls/media-room");
-    const person = (identity: string, attributes: Record<string, string>, screen: boolean) =>
-      memberOf({
-        identity,
-        attributes,
-        isSpeaking: false,
-        isMicrophoneEnabled: true,
-        isCameraEnabled: false,
-        isScreenShareEnabled: screen,
-      } as never);
-    expect(person(`a:${ADA_ID}`, { screen: "on" }, false)?.screenOn).toBe(true);
-    expect(person(`a:${ADA_ID}`, {}, true)?.screenOn).toBe(false);
-    expect(person("u:ana", { screen: "on" }, false)?.screenOn).toBe(false);
-    expect(person("u:ana", {}, true)?.screenOn).toBe(true);
   });
 
   /** A browser with two cameras (named, as after the camera was allowed) that can cut a person out. */
@@ -918,6 +931,20 @@ describe("the call's recap", () => {
     expect(panel.textContent).toContain("O login foi corrigido.");
   });
 
+  test("a recording under a minute says its seconds, a longer one its minutes", async () => {
+    const state = seedState();
+    const saved = (id: string, durationMs: number) => ({
+      recordingId: id,
+      messageId: `m-${id}`,
+      artifactId: id,
+      durationMs,
+    });
+    state.messages.push(recapMessage(recap({ recordings: [saved("r1", 22_400), saved("r2", 32 * 60_000)] })));
+    await open(state);
+    const rows = [...document.querySelectorAll(".call-recap__recording > span")].map((r) => r.textContent);
+    expect(rows).toEqual(["Gravada · 22 segundos", "Gravada · 32 minutos"]);
+  });
+
   test("the card is there as the call ends, writing, and fills in where it stands", async () => {
     const state = seedState();
     state.voiceCalls = fakeVoiceCalls();
@@ -1093,9 +1120,10 @@ describe("a dropped call", () => {
     const played: SoundName[] = [];
     setSoundPlayer((name) => played.push(name));
     try {
-      const state = withCall(seedState(), {
+      const media: FakeRoom = {
         captions: [{ id: "k1", speaker: `a:${ADA_ID}`, text: "O deploy falhou.", final: true, lang: "pt" }],
-      });
+      };
+      const state = withCall(seedState(), media);
       await open(state);
       await click(screen().getByRole("button", { name: "Entrar" }));
       await click(within(stage()).getByRole("button", { name: "Silenciar" }));
@@ -1120,6 +1148,8 @@ describe("a dropped call", () => {
       expect(stage().textContent).not.toContain("Reconectando");
       for (const tile of tiles()) expect(tile.hasAttribute("data-dropped")).toBe(false);
       expect(within(stage()).getByRole("button", { name: "Silenciar" }).getAttribute("aria-pressed")).toBe("true");
+      // The new room is told the microphone is off too: a fresh connection may open it.
+      expect(media.mics).toEqual([true, false, false]);
       expect(within(stage()).getByRole("region", { name: "Legendas" }).textContent).toContain("O deploy falhou.");
       expect(played.at(-1)).toBe("reconnected");
       expect(state.calls.some((c) => c.method === "calls.leave")).toBe(false);

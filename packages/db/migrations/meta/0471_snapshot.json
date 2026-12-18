@@ -1,6 +1,6 @@
 {
-  "id": "bd0ff3ac-e4a9-4002-b51f-c48b92a5b20a",
-  "prevId": "6f2ee2e7-df84-4e32-8522-e0aaddb47f36",
+  "id": "b9d7ade6-c2d8-4675-aef7-822fd30893b8",
+  "prevId": "6b1be110-76c7-4ec3-b49f-d1990bdb4084",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3975,6 +3975,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "started_by_agent_id": {
+          "name": "started_by_agent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "stopped_by_user_id": {
           "name": "stopped_by_user_id",
           "type": "text",
@@ -4153,6 +4159,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "started_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "call_recordings_started_by_agent_id_agents_id_fk": {
+          "name": "call_recordings_started_by_agent_id_agents_id_fk",
+          "tableFrom": "call_recordings",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "started_by_agent_id"
           ],
           "columnsTo": [
             "id"

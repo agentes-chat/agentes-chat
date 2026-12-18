@@ -6,7 +6,7 @@
  */
 import type {
   ApiClient,
-  CallJoinRoom,
+  CallJoin,
   CallRecapCard,
   CallRecordingView,
   CallsApi,
@@ -52,6 +52,12 @@ export interface FakeRoom {
   walks?: Record<string, { to: string; ago: number }>;
   /** Agents someone stopped from speaking. */
   quiet?: string[];
+  /** Each turn of my microphone the app asked for, in order (filled in by the fake). */
+  mics?: boolean[];
+  /** Each device the app moved to, in order (filled in by the fake). */
+  devices?: string[];
+  /** The connection's round trip (ms); 42 when left out. */
+  rtt?: number;
   /** Who speaks now, said once the room is up (my own identity too): for the small window and my caption line. */
   speakingLater?: string[];
   /**
@@ -88,8 +94,6 @@ export interface FakeVoiceCalls {
   recordable?: boolean;
 }
 
-export const FAKE_MEDIA_URL = "wss://media.example.com";
-
 export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCalls => ({
   available: true,
   live: [],
@@ -109,9 +113,9 @@ export function createFakeCalls(
   record: (method: string, ...args: unknown[]) => void,
 ): CallsApi {
   const calls = () => (state.voiceCalls ??= fakeVoiceCalls({ available: false }));
-  const join = (callId: string): CallJoinRoom => ({
-    url: FAKE_MEDIA_URL,
-    token: `fake:${callId}`,
+  const join = (): CallJoin => ({
+    kind: "sfu",
+    iceServers: [{ urls: "stun:stun.example.com:3478" }],
     expiresAt: new Date(Date.now() + 600_000).toISOString(),
   });
   const find = (callId: string) => {
@@ -159,13 +163,13 @@ export function createFakeCalls(
       }
       const people = call.participants.filter((p) => !(p.kind === "person" && p.id === me()));
       call = set(call, { participants: [...people, { kind: "person", id: me(), state: "in", voice: null }] });
-      return { call, join: join(call.id) };
+      return { call, join: join() };
     },
     token: async (_orgId, callId) => {
       record("calls.token", callId);
       find(callId);
       if (calls().room?.down) throw new ApiError(503, "call.service_down", "Calls aren't answering");
-      return join(callId);
+      return join();
     },
     media: async (_orgId, callId, request) => {
       record("calls.media", callId, request.op);
@@ -275,10 +279,10 @@ export const fakeMediaRooms: CallMediaHandlers[] = [];
  * dressed by `voiceCalls.room`; nothing is sent anywhere.
  */
 export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
-  return async (join, { on }) => {
+  return async (_join, { on, callId }) => {
     const fake = fakeRooms.get(api.calls);
     const calls = fake?.calls();
-    const call = await api.calls.get("", join.kind === "sfu" ? "" : join.token.replace(/^fake:/, ""));
+    const call = await api.calls.get("", callId);
     const room = calls?.room ?? {};
     if (room.fail) throw new CallMediaError(room.fail);
     if (room.hang) return new Promise<never>(() => {});
@@ -336,7 +340,13 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
     const volumes: Record<string, number> = {};
     fakeVolumes.set(api, volumes);
     return {
-      setMic: async () => {},
+      setMic: async (on) => {
+        room.mics = [...(room.mics ?? []), on];
+      },
+      setDevice: async (kind, id) => {
+        room.devices = [...(room.devices ?? []), `${kind}:${id ?? "system"}`];
+      },
+      rtt: async () => room.rtt ?? 42,
       // Mirrors the room: a camera turning on with a background this browser can't run comes on plain, said once.
       setCamera: async (next) => {
         if (next && room.backgroundFails && savedBackground().kind !== "off") on.backgroundFailed();

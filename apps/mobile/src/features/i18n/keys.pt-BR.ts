@@ -3558,6 +3558,8 @@ export const featureKeysPtBR = {
       meta_other: "{{count}} minutos · {{people}} na chamada",
       minutes_one: "{{count}} minuto",
       minutes_other: "{{count}} minutos",
+      seconds_one: "{{count}} segundo",
+      seconds_other: "{{count}} segundos",
       actionItems: "Próximos passos",
       decisions: "Decisões",
       summary: "Resumo",
