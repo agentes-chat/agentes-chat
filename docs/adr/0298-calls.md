@@ -191,3 +191,14 @@ id-free `calls.changed`.
   said in calls; deleting a workspace deletes everything.
 - The adapter (`voice-service.ts`) and the bridge's OpenAPI document are the whole contract between the two parts: a
   voice service of one's own can be written against them.
+
+## Addendum (2026-12-18): a ringing call brings the desktop app's window forward
+
+- In the desktop app, a call ringing the person also brings the main window forward when it isn't the one in front
+  and the app's notifications are on, so the ring dialog is in sight. The icon keeps calling as before (the Dock's
+  bounce, the taskbar's flash); with the app's notifications off, only the icon calls.
+- The ring's notification skips the 3 s gap between notifications (a call a second after a message still shows) and
+  counts toward the hour's limit like the others. It plays no sound of its own: the page's ring does.
+- The window comes forward as tao brings it (`SetForegroundWindow` on Windows, with the Alt press it simulates;
+  `activateIgnoringOtherApps` on macOS). The system may still keep another app in front: Windows' foreground rules,
+  macOS 14's cooperative activation.
