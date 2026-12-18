@@ -11,7 +11,6 @@ import {
   type WikiGitAction,
   wikiGitError,
 } from "@agenteschat/client/lib/wiki-git-sync";
-import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -27,6 +26,7 @@ import {
   Text,
   useToast,
 } from "@/ui";
+import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { confirmAction, moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
