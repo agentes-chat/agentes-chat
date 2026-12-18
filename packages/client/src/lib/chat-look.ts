@@ -142,23 +142,26 @@ export function firstUnreadId(
 /**
  * A conversation opened with something unread and nothing new at its end: the unread is a reply in a thread, which
  * the conversation shows as one line under the thread's root, maybe far above. The root to bring into view: the
- * thread whose last reply (not mine) is the latest after `lastReadAt`. Null: something new is in the conversation
- * itself (`messages`, its own, no replies), or no thread has a reply since.
+ * latest thread with an unread reply that mentions me (`mentions`, read or not the conversation), else the thread
+ * whose last reply (not mine) is the latest after `lastReadAt`. Null: something new is in the conversation itself
+ * (`messages`, its own, no replies), or no thread has a reply since.
  */
 export function unreadThreadRootId(
   messages: readonly Pick<Message, "id" | "author" | "createdAt">[],
-  threads: readonly Pick<ThreadInfo, "id" | "lastMessage">[],
+  threads: readonly Pick<ThreadInfo, "id" | "lastMessage" | "mentions">[],
   lastReadAt: string | null | undefined,
   meId: string | null,
 ): string | null {
   if (firstUnreadId(messages, lastReadAt, meId)) return null;
   const after = lastReadAt ? Date.parse(lastReadAt) : -Infinity;
+  let mentioned: { id: string; at: number } | null = null;
   let found: { id: string; at: number } | null = null;
   for (const x of threads) {
     const last = x.lastMessage;
+    const at = last ? Date.parse(last.createdAt) : -Infinity;
+    if ((x.mentions ?? 0) > 0 && (!mentioned || at > mentioned.at)) mentioned = { id: x.id, at };
     if (!last || (last.author.type === "person" && last.author.id === meId)) continue;
-    const at = Date.parse(last.createdAt);
     if (at > after && (!found || at > found.at)) found = { id: x.id, at };
   }
-  return found?.id ?? null;
+  return (mentioned ?? found)?.id ?? null;
 }
