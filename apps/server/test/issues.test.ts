@@ -312,3 +312,25 @@ test('issues API: "Depois de" sets and takes off the order, and the next task st
   const cleared = await api(`/issues/${second.id}`, { method: "PATCH", json: { afterIssueId: null } });
   expect(await cleared.json()).toMatchObject({ after: null });
 });
+
+test("development reads obey the task audience before resolving GitHub links", async () => {
+  const owner = browser(t);
+  await signUp(owner, "manager@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "colleague@example.com");
+  const root = "/api/app/organizations/" + orgId + "/issues";
+  const made = await owner(root, { json: { title: "Synthetic task" } });
+  expect(made.status).toBe(201);
+  const { id } = (await made.json()) as { id: string };
+  const path = root + "/" + id + "/development";
+  expect(await (await member(path)).json()).toEqual({ items: [] });
+  const { eq, schema } = await import("@agenteschat/db");
+  await t.db
+    .update(schema.issues)
+    .set({ restricted: true, audienceUserIds: ["fixture-only"] })
+    .where(eq(schema.issues.id, id));
+  expect((await owner(path)).status).toBe(200);
+  const denied = await member(path);
+  expect(denied.status).toBe(404);
+  expect(await denied.json()).toEqual(await (await member(root + "/" + crypto.randomUUID() + "/development")).json());
+});

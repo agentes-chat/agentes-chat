@@ -1884,6 +1884,7 @@ route	GET /api/app/organizations/{orgId}/issues	personal-safe	guard:getMembershi
 route	GET /api/app/organizations/{orgId}/issues/{issueId}	personal-safe	guard:getMembership	getMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/issues/{issueId}/activity	personal-safe	guard:getMembership	getMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/issues/by-number/{number}	personal-safe	guard:getMembership	getMembership is called on this path.
+route	GET /api/app/organizations/{orgId}/issues/{issueId}/development	personal-safe	guard:getIssue	Resolves the task for the signed-in reader before fetching public pull request details.
 route	GET /api/app/organizations/{orgId}/join-requests	not-personal-reachable	source:f865907f7610	invites serves its own account, integration or system resource under its route permissions
 route	GET /api/app/organizations/{orgId}/join-requests/mine	not-personal-reachable	source:d72158b19089	invites serves its own account, integration or system resource under its route permissions
 route	GET /api/app/organizations/{orgId}/limits	not-personal-reachable	source:cd3eb789810d	billing serves its own account, integration or system resource under its route permissions

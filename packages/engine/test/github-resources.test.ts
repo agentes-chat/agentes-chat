@@ -40,3 +40,30 @@ test("only concurrent requests by the same reader share a public read", async ()
   await read(scope, url);
   expect(calls).toBe(3);
 });
+test("Development ignores reviews and checks on a previous head", async () => {
+  const sha = "a".repeat(40);
+  const read = publicGitHubReads({
+    apiUrl: "https://example.com",
+    fetch: Object.assign(
+      async (input: Parameters<typeof fetch>[0]) => {
+        const path = String(input);
+        if (path.includes("check-runs"))
+          return Response.json({
+            check_runs: [
+              { head_sha: "old", conclusion: "success" },
+              { head_sha: sha, name: "build", conclusion: "failure" },
+            ],
+          });
+        if (path.includes("reviews"))
+          return Response.json([
+            { commit_id: "old", user: { id: 1 }, state: "APPROVED" },
+            { commit_id: sha, user: { id: 2 }, state: "CHANGES_REQUESTED" },
+          ]);
+        return Response.json({ title: "Example", head: { sha }, state: "open" });
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  });
+  const card = await read({ orgId: "a", connection: "public", viewer: "b", grantVersion: "1" }, base + "/pull/1");
+  expect(card?.description).toBe("open · aaaaaaa · build failure · CHANGES_REQUESTED");
+});

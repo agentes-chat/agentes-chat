@@ -2903,6 +2903,10 @@ export interface ApiClient {
    * an agent made up.
    */
   links?: {
+    development?(
+      orgId: string,
+      issueId: string,
+    ): Promise<{ items: { url: string; title: string; description: string | null }[] }>;
     privateGitHub?(orgId: string, url: string, messageId: string): Promise<{ preview: LinkPreview | null }>;
     revokeGitHub?(orgId: string): Promise<void>;
     preview(orgId: string, url: string, messageId: string): Promise<{ preview: LinkPreview | null }>;

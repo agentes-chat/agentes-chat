@@ -8,6 +8,7 @@ import {
   useIssueActivity,
   useIssueColumns,
   useIssues,
+  useTaskDevelopment,
 } from "@agenteschat/client";
 import { canTalk } from "@agenteschat/client/lib/audience";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
@@ -1099,6 +1100,7 @@ function useWhoSeesShown(i: Issue) {
 function PropsLine({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const development = useTaskDevelopment(org.id, i.id, i.pullRequests);
   const actors = useActors();
   const f = useIssueFields(i);
   const [choosing, setChoosing] = useState(false);
@@ -1174,7 +1176,7 @@ function PropsLine({ issue: i }: { issue: Issue }) {
       <span className="ac-props__sep" aria-hidden="true" />
       {i.pullRequests.map((pr) => (
         <a
-          key={pr.number}
+          key={pr.url}
           href={webUrl(pr.url)}
           target="_blank"
           rel="noopener noreferrer"
@@ -1182,7 +1184,7 @@ function PropsLine({ issue: i }: { issue: Issue }) {
           title={pr.openedBy ? t("issues.prBy", { number: pr.number, name: actors.name(pr.openedBy) }) : undefined}
         >
           <GitHubMark />
-          {t("issues.pr", { number: pr.number })}
+          {development(pr.url, t("issues.pr", { number: pr.number }))}
         </a>
       ))}
       {i.labels.map((l) => (

@@ -12,6 +12,7 @@ import {
   useIssue,
   useIssueAction,
   useIssueColumns,
+  useTaskDevelopment,
   useTaskUnread,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -828,6 +829,7 @@ function Linked({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const surface = useSurface();
   const orgId = useOrgId();
+  const development = useTaskDevelopment(orgId, i.id, i.pullRequests);
   const channels = useChannels(orgId);
   const removeFile = useRemoveFile(i);
   const rows: { key: string; icon: IconName; label: string; onPress: () => void; remove?: LinkRemove }[] = [];
@@ -865,9 +867,9 @@ function Linked({ issue: i }: { issue: Issue }) {
     });
   for (const pr of i.pullRequests)
     rows.push({
-      key: `pr:${pr.number}`,
+      key: `pr:${pr.url}`,
       icon: "code",
-      label: t("issues.pr", { number: pr.number }),
+      label: development(pr.url, t("issues.pr", { number: pr.number })),
       onPress: () => {
         // Only a web address opens; anything else the issue holds stays inert.
         const url = webUrl(pr.url);

@@ -692,6 +692,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
     },
     links: {
+      development: (orgId, issueId) =>
+        request<{ items: { url: string; title: string; description: string | null }[] }>(
+          `${org(orgId)}/issues/${issueId}/development`,
+        ),
       privateGitHub: (orgId, url, messageId) =>
         request<{ preview: LinkPreview | null }>(`${org(orgId)}/github-preview`, { json: { url, messageId } }),
       revokeGitHub: (orgId) => request<void>(`${org(orgId)}/github-preview`, { method: "DELETE" }),
