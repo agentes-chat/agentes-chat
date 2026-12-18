@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CaptchaProviderError, requireCaptchaArtifact, type CaptchaDescriptor } from "../src/captcha";
+import { type CaptchaDescriptor, CaptchaProviderError, requireCaptchaArtifact } from "../src/captcha";
 import {
   type CaptchaFetch,
   createCapmonsterSolver,
@@ -175,17 +175,18 @@ describe("CAPTCHA provider clients", () => {
   test("ImageTyperz uses each family's documented submission fields and returns v3 score", async () => {
     const { http, calls } = fake({
       "https://www.captchatypers.com/captchaapi/UploadRecaptchaToken.ashx": { body: "182944727" },
-      "https://www.captchatypers.com/captchaapi/GetCaptchaResponseJson.ashx?token=test-key-that-must-not-appear-in-errors&action=GETTEXT&captchaid=182944727": {
-        body: [
-          {
-            CaptchaId: 182944727,
-            Response: "valid-token",
-            Status: "Solved",
-            UserAgent: "Mozilla/test",
-            "Recaptcha score": 0.9,
-          },
-        ],
-      },
+      "https://www.captchatypers.com/captchaapi/GetCaptchaResponseJson.ashx?token=test-key-that-must-not-appear-in-errors&action=GETTEXT&captchaid=182944727":
+        {
+          body: [
+            {
+              CaptchaId: 182944727,
+              Response: "valid-token",
+              Status: "Solved",
+              UserAgent: "Mozilla/test",
+              "Recaptcha score": 0.9,
+            },
+          ],
+        },
     });
     const solver = createImagetyperzSolver({ apiKey: secret, http });
     expect(await solver.submit({ ...descriptor, kind: "recaptcha_v3", action: "login", minScore: 0.9 })).toEqual({
@@ -224,9 +225,10 @@ describe("CAPTCHA provider clients", () => {
   test("ImageTyperz keeps pending responses pending", async () => {
     for (const body of ["ERROR: NOT_DECODED", [{ Status: "Pending" }]]) {
       const { http } = fake({
-        [`https://www.captchatypers.com/captchaapi/GetCaptchaResponseJson.ashx?token=${secret}&action=GETTEXT&captchaid=182944727`]: {
-          body,
-        },
+        [`https://www.captchatypers.com/captchaapi/GetCaptchaResponseJson.ashx?token=${secret}&action=GETTEXT&captchaid=182944727`]:
+          {
+            body,
+          },
       });
       expect(await createImagetyperzSolver({ apiKey: secret, http }).poll("182944727")).toEqual({
         status: "pending",
@@ -248,7 +250,9 @@ describe("CAPTCHA provider clients", () => {
         headers: { "retry-after": "7" },
       },
     });
-    const error = await createNinetileSolver({ apiKey: secret, http }).submit(descriptor).catch((error) => error);
+    const error = await createNinetileSolver({ apiKey: secret, http })
+      .submit(descriptor)
+      .catch((error) => error);
     expectSafeError(error, kind);
     if (status === 429) expect(error).toMatchObject({ options: { retryAfterMs: 7000 } });
   });
@@ -261,7 +265,9 @@ describe("CAPTCHA provider clients", () => {
     ];
     for (const route of cases) {
       const { http } = fake({ "https://api.ninetile.io/v1/solves/solve-1?wait=5": route });
-      const error = await createNinetileSolver({ apiKey: secret, http }).poll("solve-1").catch((error) => error);
+      const error = await createNinetileSolver({ apiKey: secret, http })
+        .poll("solve-1")
+        .catch((error) => error);
       expectSafeError(error, "invalid_response");
     }
   });

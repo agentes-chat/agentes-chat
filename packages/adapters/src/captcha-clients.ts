@@ -1,7 +1,7 @@
 import {
-  CaptchaProviderError,
   type CaptchaDescriptor,
   type CaptchaErrorKind,
+  CaptchaProviderError,
   type CaptchaSolver,
   type CaptchaSubmission,
 } from "./captcha";
@@ -158,13 +158,18 @@ export function createNinetileSolver(options: { apiKey: string; http?: CaptchaFe
   const auth = { Authorization: `Bearer ${options.apiKey}`, "Content-Type": "application/json" };
   const baseUrl = "https://api.ninetile.io/v1";
   async function submit(input: CaptchaDescriptor): Promise<CaptchaSubmission> {
-    if (input.kind !== "hcaptcha_standard") throw new CaptchaProviderError("unsupported", "Ninetile supports Standard hCaptcha only");
+    if (input.kind !== "hcaptcha_standard")
+      throw new CaptchaProviderError("unsupported", "Ninetile supports Standard hCaptcha only");
     const created = object(
-      await jsonRequest(`${baseUrl}/solves`, {
-        method: "POST",
-        headers: auth,
-        body: JSON.stringify({ type: "hcaptcha", sitekey: input.sitekey, url: input.pageUrl }),
-      }, http),
+      await jsonRequest(
+        `${baseUrl}/solves`,
+        {
+          method: "POST",
+          headers: auth,
+          body: JSON.stringify({ type: "hcaptcha", sitekey: input.sitekey, url: input.pageUrl }),
+        },
+        http,
+      ),
     );
     return { status: "pending", providerAttemptId: providerId(created.id) };
   }
@@ -177,7 +182,12 @@ export function createNinetileSolver(options: { apiKey: string; http?: CaptchaFe
       return {
         status: current.status,
         providerAttemptId,
-        error: current.status === "cancelled" ? "cancelled" : current.status === "expired" ? "expired" : providerError(current.error),
+        error:
+          current.status === "cancelled"
+            ? "cancelled"
+            : current.status === "expired"
+              ? "expired"
+              : providerError(current.error),
         ...(typeof error.retryAfterMs === "number" && Number.isFinite(error.retryAfterMs)
           ? { retryAfterMs: Math.max(0, Math.min(error.retryAfterMs, 24 * 60 * 60_000)) }
           : {}),
@@ -206,18 +216,23 @@ export function createNinetileSolver(options: { apiKey: string; http?: CaptchaFe
         await request(`${baseUrl}/solves/${id}`, { method: "DELETE", headers: auth }, http);
         return { status: "cancelled" };
       } catch (error) {
-        if (error instanceof CaptchaProviderError && error.kind === "invalid_request") return { status: "already_terminal" };
+        if (error instanceof CaptchaProviderError && error.kind === "invalid_request")
+          return { status: "already_terminal" };
         if (error instanceof CaptchaProviderError && error.kind === "unknown") return { status: "not_found" };
         throw error;
       }
     },
     async report(providerAttemptId, outcome) {
       const id = encodeURIComponent(providerId(providerAttemptId));
-      await request(`${baseUrl}/solves/${id}/feedback`, {
-        method: "POST",
-        headers: auth,
-        body: JSON.stringify({ outcome }),
-      }, http);
+      await request(
+        `${baseUrl}/solves/${id}/feedback`,
+        {
+          method: "POST",
+          headers: auth,
+          body: JSON.stringify({ outcome }),
+        },
+        http,
+      );
     },
   } satisfies NinetileSolver;
 }
@@ -226,40 +241,49 @@ export function createCapmonsterSolver(options: { apiKey: string; http?: Captcha
   const http = options.http ?? ((url: string, init: RequestInit) => fetch(url, init));
   const baseUrl = "https://api.capmonster.cloud";
   async function submit(input: CaptchaDescriptor): Promise<CaptchaSubmission> {
-    if (input.kind === "hcaptcha_standard") throw new CaptchaProviderError("unsupported", "CapMonster is not configured for hCaptcha");
+    if (input.kind === "hcaptcha_standard")
+      throw new CaptchaProviderError("unsupported", "CapMonster is not configured for hCaptcha");
     if (input.kind === "recaptcha_v3" && (!input.action || input.minScore === undefined)) {
       throw new CaptchaProviderError("invalid_request", "reCAPTCHA v3 requires an action and target score");
     }
     const created = object(
-      await jsonRequest(`${baseUrl}/createTask`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          clientKey: options.apiKey,
-          task: {
-            type:
-              input.kind === "turnstile"
-                ? "TurnstileTask"
-                : input.kind === "recaptcha_v3"
-                  ? "RecaptchaV3TaskProxyless"
-                  : "RecaptchaV2Task",
-            websiteURL: input.pageUrl,
-            websiteKey: input.sitekey,
-            ...(input.kind === "recaptcha_v3" ? { pageAction: input.action, minScore: input.minScore } : {}),
-          },
-        }),
-      }, http),
+      await jsonRequest(
+        `${baseUrl}/createTask`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            clientKey: options.apiKey,
+            task: {
+              type:
+                input.kind === "turnstile"
+                  ? "TurnstileTask"
+                  : input.kind === "recaptcha_v3"
+                    ? "RecaptchaV3TaskProxyless"
+                    : "RecaptchaV2Task",
+              websiteURL: input.pageUrl,
+              websiteKey: input.sitekey,
+              ...(input.kind === "recaptcha_v3" ? { pageAction: input.action, minScore: input.minScore } : {}),
+            },
+          }),
+        },
+        http,
+      ),
     );
     if (created.errorId !== 0) throw namedProviderError(created.errorCode ?? created.errorId, "CapMonster");
     return { status: "pending", providerAttemptId: providerId(created.taskId) };
   }
   async function poll(providerAttemptId: string): Promise<CaptchaSubmission> {
     const current = object(
-      await jsonRequest(`${baseUrl}/getTaskResult`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientKey: options.apiKey, taskId: Number(providerAttemptId) }),
-      }, http),
+      await jsonRequest(
+        `${baseUrl}/getTaskResult`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clientKey: options.apiKey, taskId: Number(providerAttemptId) }),
+        },
+        http,
+      ),
     );
     if (current.errorId !== 0) throw namedProviderError(current.errorCode ?? current.errorId, "CapMonster");
     if (current.status === "processing") return { status: "pending", providerAttemptId };
@@ -308,16 +332,18 @@ export function createImagetyperzSolver(options: { apiKey: string; http?: Captch
       Object.assign(fields, {
         googlekey: input.sitekey,
         recaptchatype: input.kind === "recaptcha_v3" ? "3" : "1",
-        ...(input.kind === "recaptcha_v3"
-          ? { captchaaction: input.action, score: String(input.minScore) }
-          : {}),
+        ...(input.kind === "recaptcha_v3" ? { captchaaction: input.action, score: String(input.minScore) } : {}),
       });
     }
-    const text = await request(`${baseUrl}/${endpoint}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token: options.apiKey, action: "UPLOADCAPTCHA", ...fields }).toString(),
-    }, http);
+    const text = await request(
+      `${baseUrl}/${endpoint}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token: options.apiKey, action: "UPLOADCAPTCHA", ...fields }).toString(),
+      },
+      http,
+    );
     if (text.startsWith("ERROR:")) throw legacyError(text, "ImageTyperz");
     if (/^\d+$/.test(text)) return { status: "pending", providerAttemptId: text };
     let parsed: Record<string, unknown>;
@@ -346,7 +372,8 @@ export function createImagetyperzSolver(options: { apiKey: string; http?: Captch
       throw new CaptchaProviderError("invalid_response", "ImageTyperz returned an unexpected solve result");
     }
     if (String(parsed.Status).toLowerCase() === "pending") return { status: "pending", providerAttemptId };
-    if (String(parsed.Status).toLowerCase() !== "solved") return { status: "failed", providerAttemptId, error: "provider_error" };
+    if (String(parsed.Status).toLowerCase() !== "solved")
+      return { status: "failed", providerAttemptId, error: "provider_error" };
     const ua = userAgent(parsed.UserAgent);
     return {
       status: "solved",

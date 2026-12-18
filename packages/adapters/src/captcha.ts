@@ -1,4 +1,6 @@
-export type CaptchaKind = "hcaptcha_standard" | "recaptcha_v2" | "recaptcha_v3" | "turnstile";
+import type { CaptchaChallengeKind } from "@agenteschat/db";
+
+export type CaptchaKind = CaptchaChallengeKind;
 
 export type CaptchaDescriptor = {
   attemptId: string;
@@ -56,7 +58,9 @@ export interface CaptchaSolver {
   capabilities(): { kinds: CaptchaKind[]; disclosures: string[]; maxChargeNanoUsd: number };
   submit(input: CaptchaDescriptor): Promise<CaptchaSubmission>;
   poll(providerAttemptId: string): Promise<CaptchaSubmission>;
-  cancel(providerAttemptId: string): Promise<{ status: "cancelled" | "already_terminal" | "not_found" | "unsupported" }>;
+  cancel(
+    providerAttemptId: string,
+  ): Promise<{ status: "cancelled" | "already_terminal" | "not_found" | "unsupported" }>;
 }
 
 export function requireCaptchaArtifact(
@@ -68,8 +72,12 @@ export function requireCaptchaArtifact(
       providerAttemptId: submission.providerAttemptId,
     });
   }
-  throw new CaptchaProviderError(submission.error, `Captcha attempt did not produce an artifact (${submission.status})`, {
-    providerAttemptId: submission.providerAttemptId,
-    retryAfterMs: submission.retryAfterMs,
-  });
+  throw new CaptchaProviderError(
+    submission.error,
+    `Captcha attempt did not produce an artifact (${submission.status})`,
+    {
+      providerAttemptId: submission.providerAttemptId,
+      retryAfterMs: submission.retryAfterMs,
+    },
+  );
 }

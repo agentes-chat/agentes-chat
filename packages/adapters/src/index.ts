@@ -1,5 +1,6 @@
 import type { BlobStore } from "./blob";
 import type { CaptchaSolver } from "./captcha";
+import type { CaptchaSolverRegistry } from "./captcha-config";
 import type { DatabaseDriver } from "./database";
 import type { EmailSender } from "./email";
 import type { GifProvider } from "./gifs";
@@ -21,6 +22,8 @@ export * from "./blob-disk";
 export * from "./blob-postgres";
 export * from "./captcha";
 export * from "./captcha-clients";
+export * from "./captcha-config";
+export * from "./captcha-http";
 export * from "./command-policy";
 export * from "./composio";
 export { parseAddressList } from "./composio-mail";
@@ -114,4 +117,6 @@ export interface Adapters {
   voice?: VoiceService | null;
   /** Optional third-party CAPTCHA solver; null/absent = manual browser handoff only. */
   captcha?: CaptchaSolver | null;
+  /** Provider routing and lifecycle for automatic browser verification; null/absent = manual handoff only. */
+  captchaRegistry?: CaptchaSolverRegistry | null;
 }
