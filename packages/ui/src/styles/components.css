@@ -4470,6 +4470,10 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   flex: none;
   margin-left: auto;
 }
+/* Words too long for one line beside the number put the number under them, so the words have the bar's width. */
+.ac-fillbar:has(> .ac-fillbar__end) {
+  flex-wrap: wrap;
+}
 /* A label at the end, inset by a space from the top, the bottom and the end: its corners the bar's less that space. */
 .ac-fillbar__tag {
   flex: none;
