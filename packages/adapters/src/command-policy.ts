@@ -601,7 +601,7 @@ const GLOB_WILDCARDS = new RegExp(`${BRACKET}|[*?]`, "g");
 function bracketClass(not: string, set: string): string {
   let unknown = false;
   const body = set.replace(/\[:(\w+):\]|\[[=.]([^\]])[=.]\]|[\\\]^[]/g, (m, cls?: string, char?: string) => {
-    if (char !== undefined) return char.replace(/[\\\]^[-]/, "\\$&");
+    if (char !== undefined) return char.replace(/[\\\]^[-]/g, "\\$&");
     if (cls === undefined) return `\\${m}`;
     const known = POSIX_CLASSES[cls];
     if (known === undefined) unknown = true;
