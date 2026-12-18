@@ -15,6 +15,7 @@ import {
   listChannels,
   listDms,
   listMembers,
+  listThreads,
   markAllThreadsRead,
   markChannelRead,
   markChannelUnread,
@@ -397,6 +398,19 @@ describe("threads I follow", () => {
     expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(1);
   });
 
+  test("a reply that mentions me is unread and counted apart; reading the thread clears both", async () => {
+    f = await setup();
+    const bia = await withBia();
+    const root = await post(bia.id, f.general.id, "Release checklist");
+    await nextMillisecond();
+    await post(f.owner.id, f.general.id, "a reply", root.id);
+    await post(f.owner.id, f.general.id, "@bia can you check?", root.id);
+    await post(f.owner.id, f.general.id, "another", root.id);
+    expect(await getThread(f.db, bia.id, f.org.id, root.id)).toMatchObject({ following: true, unread: 3, mentions: 1 });
+    await markThreadRead(deps(), bia.id, f.org.id, root.id);
+    expect(await getThread(f.db, bia.id, f.org.id, root.id)).toMatchObject({ unread: 0, mentions: 0 });
+  });
+
   test("a thread I don't follow is never unread", async () => {
     f = await setup();
     const bia = await withBia();
@@ -419,6 +433,36 @@ describe("threads I don't follow", () => {
     expect(await general(bia.id)).toMatchObject({ unreadCount: 1, mentionCount: 1 });
     expect((await activityAudience(f.db, f.general.id, root.id, [bia.id])).userIds.has(bia.id)).toBe(true);
     expect((await activityAudience(f.db, f.general.id, root.id)).userIds.has(bia.id)).toBe(false);
+  });
+
+  test("its thread is unread with that mention only, a plain reply after it adds nothing; reading clears it", async () => {
+    f = await setup();
+    const bia = await withBia();
+    const root = await post(f.owner.id, f.general.id, "Ana's topic");
+    await nextMillisecond();
+    await post(f.owner.id, f.general.id, "just a reply", root.id);
+    await post(f.owner.id, f.general.id, "@bia can you check?", root.id);
+    await post(f.owner.id, f.general.id, "and a plain one", root.id);
+    const [row] = (await listThreads(f.db, bia.id, { orgId: f.org.id, channelId: f.general.id })).threads;
+    expect(row).toMatchObject({ id: root.id, following: false, unread: 1, mentions: 1 });
+    // Ana wrote them: nothing unread for her.
+    expect(await getThread(f.db, f.owner.id, f.org.id, root.id)).toMatchObject({ unread: 0, mentions: 0 });
+    expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(1);
+    await markThreadRead(deps(), bia.id, f.org.id, root.id);
+    expect(await getThread(f.db, bia.id, f.org.id, root.id)).toMatchObject({ unread: 0, mentions: 0 });
+    expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(0);
+  });
+
+  test("Marcar tudo como lido reads it too", async () => {
+    f = await setup();
+    const bia = await withBia();
+    const root = await post(f.owner.id, f.general.id, "Ana's topic");
+    await nextMillisecond();
+    await post(f.owner.id, f.general.id, "@bia can you check?", root.id);
+    await nextMillisecond();
+    expect(await markAllThreadsRead(deps(), bia.id, f.org.id)).toBe(1);
+    expect(await getThread(f.db, bia.id, f.org.id, root.id)).toMatchObject({ unread: 0, mentions: 0 });
+    expect(await countUnreadThreads(f.db, bia.id, f.org.id)).toBe(0);
   });
 });
 
