@@ -1185,6 +1185,15 @@ mod tests {
     }
 
     #[test]
+    fn the_window_a_start_at_login_makes_is_hidden() {
+        // The window's builder needs a window system, so its wiring is read in its source, as call_float.rs reads the
+        // main window's least size: `load_hidden` builds it out of sight, and the builder keeps it so.
+        let source = include_str!("main_window.rs");
+        assert!(source.contains("build(app, Some(site), false)"), "load_hidden builds a window made hidden");
+        assert!(source.contains(".visible(shown)"), "the builder leaves it hidden until `front`");
+    }
+
+    #[test]
     fn only_another_file_in_the_apps_place_is_a_newer_version() {
         let at = |secs: u64, len: u64| Some((SystemTime::UNIX_EPOCH + Duration::from_secs(secs), len));
         assert!(!newer_on_disk(at(10, 5), at(10, 5)));

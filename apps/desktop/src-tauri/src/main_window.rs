@@ -1477,14 +1477,53 @@ fn notice_fits(sent: &mut VecDeque<Instant>, now: Instant, ring: bool) -> bool {
     true
 }
 
-fn notify(app: &AppHandle, request: &Value, site: &Url) {
+/// What the site's notifications do to the app (`notify`, `ring`), a trait so what they do is tested without a window
+/// (`AppHandle` does it).
+trait Desk {
+    /// Whether the main window is in front; none without a main window.
+    fn focused(&self) -> Option<bool>;
+    /// The person wants the app's notifications (Preferences › General).
+    fn notices_on(&self) -> bool;
+    /// A notification, with the site's limits (`show_notice`).
+    fn show(&self, title: &str, body: &str, url: Url, stop: Option<Value>, sound: Option<&str>, ring: bool);
+    /// The Dock icon bounces, the taskbar button flashes, until the person comes.
+    fn attention(&self);
+    /// The main window comes forward (`front`).
+    fn come_forward(&self);
+}
+
+impl Desk for AppHandle {
+    fn focused(&self) -> Option<bool> {
+        self.get_window(LABEL).map(|w| w.is_focused().unwrap_or(false))
+    }
+
+    fn notices_on(&self) -> bool {
+        self.state::<Notices>().0.lock().unwrap_or_else(|e| e.into_inner()).on
+    }
+
+    fn show(&self, title: &str, body: &str, url: Url, stop: Option<Value>, sound: Option<&str>, ring: bool) {
+        show_notice(self, title, body, url, stop, sound, ring);
+    }
+
+    fn attention(&self) {
+        if let Some(window) = self.get_window(LABEL) {
+            let _ = window.request_user_attention(Some(tauri::UserAttentionType::Critical));
+        }
+    }
+
+    fn come_forward(&self) {
+        let _ = front(self);
+    }
+}
+
+fn notify(app: &impl Desk, request: &Value, site: &Url) {
     let Ok(url) = site.join(request["path"].as_str().unwrap_or("/")) else { return };
     let stop = request.get("stop").map(|stop| {
         json!({ "server": site.origin().ascii_serialization(), "orgId": stop["orgId"], "phoneId": stop["phoneId"] })
     });
     let (title, body) = (request["title"].as_str().unwrap_or_default(), request["body"].as_str().unwrap_or_default());
     let ringing = request["ring"].as_bool() == Some(true);
-    show_notice(app, title, body, url, stop, notice_sound(request), ringing);
+    app.show(title, body, url, stop, notice_sound(request), ringing);
     if ringing {
         ring(app);
     }
@@ -1500,15 +1539,14 @@ fn ring_steps(focused: bool, notices_on: bool) -> (bool, bool) {
 /// come, as a call does, where a notification alone is gone in seconds. While they want the app's notifications, the
 /// window comes forward with the call's card, from the tray, minimized or behind other windows (ADR 0298). The ring
 /// itself is the page's.
-fn ring(app: &AppHandle) {
-    let Some(window) = app.get_window(LABEL) else { return };
-    let on = app.state::<Notices>().0.lock().unwrap_or_else(|e| e.into_inner()).on;
-    let (attention, forward) = ring_steps(window.is_focused().unwrap_or(false), on);
+fn ring(app: &impl Desk) {
+    let Some(focused) = app.focused() else { return };
+    let (attention, forward) = ring_steps(focused, app.notices_on());
     if attention {
-        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Critical));
+        app.attention();
     }
     if forward {
-        let _ = front(app);
+        app.come_forward();
     }
 }
 
@@ -2381,5 +2419,73 @@ mod tests {
         assert_eq!(ring_steps(true, true), (false, false), "in front: the page's card and ring are enough");
         assert_eq!(ring_steps(false, true), (true, true));
         assert_eq!(ring_steps(false, false), (true, false), "notifications off: only the icon, as before");
+    }
+
+    /// The app as `notify` and `ring` see it, keeping what they did to it.
+    struct Desked {
+        focused: Option<bool>,
+        on: bool,
+        did: std::cell::RefCell<Vec<Did>>,
+    }
+
+    #[derive(Debug, Clone, PartialEq)]
+    enum Did {
+        Notice { title: String, path: String, sound: Option<String>, ring: bool },
+        Attention,
+        Forward,
+    }
+
+    impl Desked {
+        fn new(focused: Option<bool>, on: bool) -> Self {
+            Self { focused, on, did: Default::default() }
+        }
+    }
+
+    impl Desk for Desked {
+        fn focused(&self) -> Option<bool> {
+            self.focused
+        }
+        fn notices_on(&self) -> bool {
+            self.on
+        }
+        fn show(&self, title: &str, _: &str, url: Url, _: Option<Value>, sound: Option<&str>, ring: bool) {
+            let (title, path, sound) = (title.to_owned(), url.path().to_owned(), sound.map(str::to_owned));
+            self.did.borrow_mut().push(Did::Notice { title, path, sound, ring });
+        }
+        fn attention(&self) {
+            self.did.borrow_mut().push(Did::Attention);
+        }
+        fn come_forward(&self) {
+            self.did.borrow_mut().push(Did::Forward);
+        }
+    }
+
+    #[test]
+    fn what_a_notification_and_a_ringing_call_do_to_the_app() {
+        let site: Url = "https://chat.example.com".parse().unwrap();
+        let notice = |title: &str, path: &str, sound: Option<&str>, ring: bool| Did::Notice {
+            title: title.into(),
+            path: path.into(),
+            sound: sound.map(str::to_owned),
+            ring,
+        };
+        let did = |desk: &Desked, request: Value| {
+            notify(desk, &request, &site);
+            desk.did.take()
+        };
+        let silent = json!({ "title": "Ana", "body": "oi", "path": "/c/1", "sound": true });
+        let call = json!({ "title": "Bia", "body": "liga", "path": "/call", "sound": true, "ring": true });
+        // A notice the page left silent: the system's sound, and the window stays where it is.
+        let away = Desked::new(Some(false), true);
+        assert_eq!(did(&away, silent), vec![notice("Ana", "/c/1", Some(SYSTEM_SOUND), false)]);
+        // A call: its notice skips the gap, with no sound of its own, and the window comes forward.
+        let call_notice = notice("Bia", "/call", None, true);
+        assert_eq!(did(&away, call.clone()), vec![call_notice.clone(), Did::Attention, Did::Forward]);
+        let off = Desked::new(Some(false), false);
+        assert_eq!(did(&off, call.clone()), vec![call_notice.clone(), Did::Attention], "notifications off: the icon only");
+        let in_front = Desked::new(Some(true), true);
+        assert_eq!(did(&in_front, call.clone()), vec![call_notice.clone()], "in front: the page's card and ring");
+        let no_window = Desked::new(None, true);
+        assert_eq!(did(&no_window, call), vec![call_notice]);
     }
 }
