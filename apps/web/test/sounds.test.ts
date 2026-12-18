@@ -1,7 +1,11 @@
-import { expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
+// The window is shared by every test file in the run: the browser's case, unless a test says it is the desktop app.
+beforeAll(() => {
+  delete (window as { __agentesDesktop?: unknown }).__agentesDesktop;
+});
 
 /** Web Audio as far as the app's sounds use it: counts what starts, resumes and suspends. */
 class FakeAudio {
