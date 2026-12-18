@@ -6,7 +6,7 @@ import {
   type PlanWindowKind,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, isNull, lt, ne, or, type SQL, schema, sql } from "@agenteschat/db";
-import { catalogModelOf, modelInfo, nanoUsdToUsd } from "@agenteschat/providers";
+import { catalogModelOf, MODEL_CATALOG, modelInfo, nanoUsdToUsd, parseCustomModel } from "@agenteschat/providers";
 import { planModelById, planModelMaker } from "@agenteschat/providers/plans";
 import { agentIdsWithDetails } from "./audience";
 import { requirePermission } from "./organizations";
@@ -589,6 +589,14 @@ function answerOf(plans: (UsageOutlook | null)[], api: UsageOutlook | null): Usa
  */
 const makerOf = (model: string, kind: string) => modelInfo(model)?.provider ?? planModelMaker(model) ?? kind;
 
+/** The connection in a custom id is irrelevant for a catalog match. Keep unknown deployments scoped to their key. */
+function modelKeyOf({ model, kind }: UsageRow) {
+  const deployment = kind === "custom" && model ? parseCustomModel(model)?.model : undefined;
+  if (!deployment) return catalogModelOf(model) ?? model ?? kind;
+  const catalogId = catalogModelOf(deployment);
+  return catalogId && Object.hasOwn(MODEL_CATALOG, catalogId) ? catalogId : (model ?? kind);
+}
+
 export async function orgUsageOverview(
   db: Database,
   userId: string,
@@ -692,7 +700,7 @@ export async function orgUsageOverview(
     kinds.cacheRead += r.cacheRead;
     kinds.cacheWrite += r.cacheWrite;
     if (!r.plan) billed += r.costNano;
-    const key = catalogModelOf(r.model) ?? r.model ?? r.kind;
+    const key = modelKeyOf(r);
     const model = models.get(key) ?? { ...sumOf(), provider: makerOf(key, r.kind) };
     add(model, r);
     models.set(key, model);
