@@ -30,6 +30,7 @@ test("a written number reads every way it may be meant, signs and groups include
 
 test("code says two reports are the same only for the same sentence around the same numbers", () => {
   expect(sameReport("Há 12 chamados  abertos.", "há 12 chamados abertos")).toBe(true);
+  expect(sameReport("Há 1.234.567 assinaturas.", "Há 1,234,567 assinaturas")).toBe(true);
   expect(sameReport("Há 1.234 assinaturas.", "Há 1234 assinaturas")).toBe(true);
   expect(sameReport("Taxa de 12,46% hoje", "Taxa de 12,5% hoje")).toBe(true);
   expect(sameReport("Há 1.234 assinaturas", "Há 1.250 assinaturas")).toBe(false);
@@ -91,4 +92,31 @@ test("the judge weighs what code can't tell: sure alike agrees, likely not disag
   expect(await compareReports(undefined, { ...tags, script: "a", agent: "b" })).toBeNull();
   expect(await compareReports(down, { ...tags, script: "a", agent: "b" })).toBeNull();
   expect(await compareReports(judge, { ...tags, script: "  ", agent: "b" })).toBeNull();
+});
+
+test("distinct release versions are not equivalent decimal quantities", () => {
+  expect(sameReport("Saiu v1.2.1", "Saiu v1.2.10")).toBe(false);
+  expect(sameReport("Saiu v2.10.10", "Saiu v2.10.11")).toBe(false);
+  expect(sameReport("Saiu v1.2.1-rc.1", "Saiu v1.2.1-rc.10")).toBe(false);
+  expect(sameReport("V1.2.1 ocupa 12,46 MB", "v1.2.1 ocupa 12,5 MB")).toBe(true);
+});
+
+test("two distinct order ids must survive number rounding", () => {
+  expect(sameReport("Pedido 1290474163125931148", "Pedido 1290474163125931149")).toBe(false);
+  expect(sameReport("Pedido 00012", "Pedido 12")).toBe(false);
+  expect(sameReport("Pedido 1290474163125931148 com 2 itens", "Pedido 1290474163125931148 com 2 itens.")).toBe(true);
+});
+
+test("the judge cannot overrule a different release version or order id", async () => {
+  const judge = createFakeJudge(() => 1);
+  for (const [agent, script] of [
+    ["Saiu v1.2.1", "Saiu v1.2.10"],
+    ["Saiu 1.2.1", "Saiu 1.2.10"],
+    ["Saiu v1.2.1-rc.1", "Saiu v1.2.1-rc.10"],
+    ["De v1.2.1 para v1.2.10", "De v1.2.10 para v1.2.1"],
+    ["Pedido 1290474163125931148", "Pedido 1290474163125931149"],
+  ] as const) {
+    expect(await compareReports(judge, { ...tags, script, agent })).toBe("disagreed");
+  }
+  expect(judge.calls).toHaveLength(0);
 });

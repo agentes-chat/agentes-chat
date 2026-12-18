@@ -9,10 +9,15 @@ import { near, words } from "./widget";
  * something, others within `NUMBER_TOLERANCE`; however written: 1.234,5, 1,234.5, 1 234,5). The judge for the rest
  * (`SAME_REPORT_QUESTION`): sure they say the same,
  * they agree; likely not, they disagree; unsure, no judge or no answer (a confidential run), the firing proves
- * nothing. Code alone never finds two reports different: a time of day or a word apart is the judge's to weigh.
+ * nothing. Explicit version and identifier differences are final, even when a judge would round them away.
  */
 
 const { agentRuns, agentRunSteps } = schema;
+
+// A version's components and pre-release suffixes are identifiers. Also recognize a bare dotted
+// version unless the dots are valid thousands separators. Long identifiers must never go through Number.
+const VERSION = /(?<![\p{L}\p{N}_])(?:v\d+(?:\.\d+)+|\d+(?:\.\d+){2,})(?:[-+][\w-]+(?:\.[\w-]+)*)*/giu;
+const LONG_ID = /(?<!\d)\d{16,}(?!\d)/g;
 
 /** A number as written: a sign (not after a letter or a digit), then digits grouped by threes or with decimals. */
 const NUMBER = /(?<![\p{L}\p{N}_])([+\-−])?(\d+(?:[   ]\d{3}(?!\d)|[.,]\d+)*)/gu;
@@ -56,8 +61,14 @@ function valuesOf(sign: string | undefined, raw: string): number[][] {
 /** A text's numbers in order (`valuesOf`), and the text itself with each number as `#`, as `words` compares it. */
 export function numbersIn(text: string): { skeleton: string; values: number[][] } {
   const values: number[][] = [];
-  const skeleton = text.replace(NUMBER, (_, sign: string | undefined, raw: string) => {
-    values.push(...valuesOf(sign, raw));
+  const skeleton = text.replace(NUMBER, (match: string, sign: string | undefined, raw: string) => {
+    const parsed = valuesOf(sign, raw);
+    if (
+      /^0\d{2,}/.test(raw) ||
+      parsed.some((options) => options.some((v) => !Number.isFinite(v) || Math.abs(v) > Number.MAX_SAFE_INTEGER))
+    )
+      return match;
+    values.push(...parsed);
     return "#";
   });
   return { skeleton: words(skeleton), values };
@@ -81,21 +92,35 @@ function agreeing(xs: readonly number[], ys: readonly number[]): boolean {
   return agreed;
 }
 
-/**
- * Whether two reports say the same by code alone: the same words (whatever the spacing, the case or a closing
- * period), or the same sentence around numbers that agree one by one (`agreeing`), in the same order.
- */
-export function sameReport(a: string, b: string): boolean {
-  if (words(a) === words(b)) return true;
+/** Preserve order as well as spelling. Swapping two version labels can reverse the meaning of a report. */
+function versionsIn(text: string): string[] {
+  return (text.match(VERSION) ?? []).filter((v) => !grouped(v, ".")).map((v) => v.replace(/^v/i, ""));
+}
+
+function conflict(left: string[] | null, right: string[] | null): boolean {
+  return !!left?.length && !!right?.length && left.join(" ") !== right.join(" ");
+}
+
+/** Definite agreements, definite identifier mismatches, or a question for the judge. */
+function compareByCode(a: string, b: string): ReportVerdict {
+  const left = words(a);
+  const right = words(b);
+  if (left === right) return "agreed";
+  if (conflict(versionsIn(left), versionsIn(right)) || conflict(left.match(LONG_ID), right.match(LONG_ID)))
+    return "disagreed";
   const x = numbersIn(a);
   const y = numbersIn(b);
-  return (
+  if (
     x.values.length > 0 &&
     x.values.length === y.values.length &&
     x.skeleton === y.skeleton &&
     x.values.every((xs, i) => agreeing(xs, y.values[i] ?? []))
-  );
+  )
+    return "agreed";
+  return null;
 }
+
+export const sameReport = (a: string, b: string): boolean => compareByCode(a, b) === "agreed";
 
 /** The judge's "the same" at or above this is an agreement; below `DIFFERENT_BELOW`, a disagreement; between, nothing. */
 export const SAME_AT = 0.8;
@@ -123,7 +148,8 @@ export async function compareReports(
   const script = input.script.trim();
   const agent = input.agent.trim();
   if (!script || !agent) return null;
-  if (sameReport(script, agent)) return "agreed";
+  const verdict = compareByCode(script, agent);
+  if (verdict) return verdict;
   if (!judge) return null;
   try {
     const answers = await judge.ask({
