@@ -310,6 +310,16 @@ test("a script is tried with its message held back, proves itself in shadow, the
     escalated: 0,
     retired: null,
   });
+  expect(view.script).not.toHaveProperty("impact");
+  const detail = await getRoutineScript(f.db, f.owner.id, f.org.id, s.routine.id);
+  expect(detail?.impact?.change?.tokens).toBeLessThan(0);
+  expect(detail?.impact).toMatchObject({
+    runs: PROMOTE_AFTER + 2,
+    withoutAI: 2,
+    tokens: expect.any(Number),
+    elapsedMs: expect.any(Number),
+    change: { runs: 1, tokens: expect.any(Number) },
+  });
   const runs = await listRoutineRuns(f.db, f.owner.id, f.org.id, s.routine.id);
   expect(runs.map((r) => r.script ?? null)).toEqual([
     { mode: "active", outcome: "report" },

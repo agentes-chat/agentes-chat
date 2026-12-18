@@ -114,6 +114,7 @@ import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
 import { hasPreparedAction, scriptWork } from "./routine-scripts/guards";
+import { scriptImpact, routineTokens as TOKENS } from "./routine-scripts/impact";
 import { latestScript, NO_SCRIPT_LINE, retireScript, scriptableKind } from "./routine-scripts/store";
 import {
   habitFits,
@@ -674,10 +675,6 @@ interface RunDetails {
 }
 
 type RoutineWeekUsage = { routineId: string; tokens: string; cost: string; plan: boolean; api: boolean };
-
-/** Every token a call used (as the usage page counts them). */
-const TOKENS = sql`${usageRecords.inputTokens} + ${usageRecords.outputTokens}
-  + ${usageRecords.cacheReadTokens} + ${usageRecords.cacheWriteTokens}`;
 
 /** A lookup that runs only when there is something to look up (else no rows, no round trip). */
 function lookup<T>(keys: readonly unknown[], query: () => PromiseLike<T[]>): Promise<T[]> {
@@ -1335,13 +1332,19 @@ export async function getRoutineScript(
   orgId: string,
   id: string,
 ): Promise<RoutineScriptDetail | null> {
-  await requirePermission(db, actorId, orgId, "read");
+  const membership = await requirePermission(db, actorId, orgId, "read");
   const row = await loadRoutine(db, orgId, id);
   await requireRoutineReader(db, actorId, orgId, row);
   const right = (await viewerRights(db, orgId, [row], actorId)).get(row.id);
   if (!right?.reads && !right?.publicPrompt)
     throw new ForbiddenError("Only who reads a routine's instructions reads its script", "routine.script_hidden");
-  return scriptDetailOf(await latestScript(db, orgId, row.id));
+  const script = await latestScript(db, orgId, row.id);
+  const now = new Date();
+  const detail = scriptDetailOf(script, now);
+  if (!detail || !script) return null;
+  const since = new Date(now.getTime() - ROUTINE_WEEK_MS);
+  const impact = await scriptImpact(db, script, since, now, can(membership, "view_usage"));
+  return impact ? { ...detail, impact } : detail;
 }
 
 /**

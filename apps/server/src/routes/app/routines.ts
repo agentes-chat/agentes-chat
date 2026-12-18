@@ -273,9 +273,38 @@ const RoutineScriptFields = {
     .nullable(),
 };
 const RoutineScript = z.object(RoutineScriptFields).openapi("RoutineScript");
+const RoutineScriptImpact = z
+  .object({
+    runs: z.number().int(),
+    withoutAI: z.number().int(),
+    tokens: z.number().int().nullable(),
+    elapsedMs: z.number().int().nullable(),
+    costNanoUsd: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({ description: "Recorded API cost with view_usage and complete pricing." }),
+    change: z
+      .object({
+        runs: z.number().int(),
+        tokens: z.number().int(),
+        elapsedMs: z.number().int().nullable(),
+        costNanoUsd: z.number().int().nullable(),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "Actual use minus estimated agent use for comparable habit completions. A negative change means savings.",
+      }),
+  })
+  .openapi("RoutineScriptImpact", {
+    description:
+      "This habit's closed scheduled runs in the last seven days, including tests and handovers. Missing amounts are unknown.",
+  });
 const RoutineScriptDetail = z
   .object({
     ...RoutineScriptFields,
+    impact: RoutineScriptImpact.optional(),
     code: z.string().openapi({ description: "The JavaScript module its agent wrote." }),
     tools: z.array(z.string()).openapi({ description: "The reads its code names: the only tools it may call." }),
   })

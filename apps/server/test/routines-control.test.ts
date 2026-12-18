@@ -193,6 +193,69 @@ test("script: its readers read the code, and only who may change the routine sen
   });
 });
 
+test("habit details include recorded use, with money only for viewers of workspace costs", async () => {
+  const { api, routine, orgId, owner } = await withRoutine();
+  const at = new Date(Date.now() - 60_000);
+  const scriptId = crypto.randomUUID();
+  const agentId = String(routine.agentId);
+  const runId = crypto.randomUUID();
+  await t.db.insert(schema.routineScripts).values({
+    id: scriptId,
+    agentId,
+    orgId,
+    routineId: routine.id,
+    code: "export default () => {}",
+    summary: "Checa o dia.",
+    status: "active",
+    agreements: 3,
+    promotedAt: at,
+    createdAt: at,
+  });
+  await t.db.insert(schema.agentRuns).values({
+    id: runId,
+    orgId,
+    agentId,
+    channelId: (routine.target as { channelId: string }).channelId,
+    threadRootId: crypto.randomUUID(),
+    triggerMessageId: crypto.randomUUID(),
+    trigger: "mention",
+    hop: 0,
+    status: "done",
+    startedAt: at,
+    background: true,
+  });
+  await t.db.insert(schema.routineRuns).values({
+    orgId,
+    routineId: routine.id,
+    agentRunId: runId,
+    at,
+    createdAt: at,
+    trigger: "schedule",
+    status: "silent",
+    brain: "model",
+    finishedAt: new Date(at.getTime() + 450),
+    script: { scriptId, mode: "active", outcome: "silent", ms: 400, calls: 1, choices: 1 },
+  });
+  await t.db.insert(schema.usageRecords).values({
+    orgId,
+    agentId,
+    runId,
+    kind: "router",
+    provider: "test",
+    model: "small",
+    requestedModel: "small",
+    inputTokens: 47,
+    outputTokens: 3,
+    costNanoUsd: 8012,
+  });
+  const path = `/routines/${routine.id}/script`;
+  const recorded = { runs: 1, withoutAI: 0, tokens: 50, elapsedMs: 450, change: null };
+  expect(await (await api(path)).json()).toMatchObject({ script: { impact: { ...recorded, costNanoUsd: 8012 } } });
+  const member = await joinByInvitation(t, owner, orgId, "reader@example.com");
+  const read = await member(`/api/app/organizations/${orgId}${path}`);
+  expect(await read.json()).toMatchObject({ script: { impact: { ...recorded, costNanoUsd: null } } });
+});
+
 test("run history exposes choices without exposing a habit's private cursor or held-back results", async () => {
   const { api, routine, orgId } = await withRoutine();
   const at = new Date();

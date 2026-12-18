@@ -5606,9 +5606,28 @@ export interface RoutineScript {
   retired: { reason: RoutineScriptRetired | (string & {}); at: string; byUserId: string | null } | null;
 }
 
+/** Seven days of closed scheduled runs of the current habit, including tests and handovers. */
+export interface RoutineScriptImpact {
+  runs: number;
+  withoutAI: number;
+  tokens: number | null;
+  elapsedMs: number | null;
+  /** Only fully priced API use, and only for viewers with `view_usage`. */
+  costNanoUsd: number | null;
+  /** Actual minus estimated agent use on comparable runs. Negative means saved. */
+  change: {
+    runs: number;
+    tokens: number;
+    elapsedMs: number | null;
+    costNanoUsd: number | null;
+  } | null;
+}
+
 /** The script with its code, for who reads the routine's prompt. */
 export interface RoutineScriptDetail extends RoutineScript {
   code: string;
+  /** Absent until its first run this week and on older servers. */
+  impact?: RoutineScriptImpact;
   /** The reads its code names: the only tools it may call. */
   tools: string[];
 }
