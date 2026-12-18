@@ -192,7 +192,6 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
                     <Input
                       value={repoPath}
                       onChange={(event) => setRepoPath(event.target.value)}
-                      placeholder="team/project"
                     />
                     {repositories.length > 0 && (
                       <Button type="button" size="sm" variant="ghost" onClick={() => setManualRepository(false)}>
@@ -204,10 +203,10 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
               </Field>
               <div className="wiki-git-sync__pair">
                 <Field label={t("wiki.gitSync.branch")}>
-                  <Input value={branch} onChange={(event) => setBranch(event.target.value)} placeholder="main" />
+                  <Input value={branch} onChange={(event) => setBranch(event.target.value)} />
                 </Field>
                 <Field label={t("wiki.gitSync.directory")} example={t("wiki.gitSync.directoryExample")}>
-                  <Input value={directory} onChange={(event) => setDirectory(event.target.value)} placeholder="wiki" />
+                  <Input value={directory} onChange={(event) => setDirectory(event.target.value)} />
                 </Field>
               </div>
               <Field label={t("wiki.gitSync.interval")}>
