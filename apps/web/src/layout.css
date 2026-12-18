@@ -3613,11 +3613,6 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 > :where(p, ul, ol) {
   margin-block: 0;
 }
-.profile-card__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 .profile-card__name {
   font-size: 16px;
   font-weight: 650;
