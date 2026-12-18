@@ -640,8 +640,8 @@ function globPattern(seg: string): RegExp {
     const set = BRACKET_AT.exec(seg);
     if (set?.[2]) {
       const key = set[0];
-      let cls = classes.get(key);
-      if (cls === undefined) classes.set(key, (cls = bracketClass(set[1] ?? "", set[2])));
+      const cls = classes.get(key) ?? bracketClass(set[1] ?? "", set[2]);
+      classes.set(key, cls);
       re += cls;
       i += set[0].length;
     } else if (i + 1 < lastClose) {
