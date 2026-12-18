@@ -127,7 +127,10 @@ export const Pending = flow({
     { id: "two", folder: "", title: "Overview" },
   ],
 });
-export const FailedPush = flow({ ...active, lastError: "wiki.git_push_failed" });
+export const FailedPush: StoryObj = {
+  ...flow({ ...active, lastError: "wiki.git_push_failed" }),
+  tags: ["narrow", "long-text"],
+};
 export const NeedsReview = flow({ ...active, conflicts: [conflict] });
 export const ConflictReview = flow({ ...active, conflicts: [conflict] }, "review");
 export const ManualMerge = flow({ ...active, conflicts: [conflict] }, "merge");
