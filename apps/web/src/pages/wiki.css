@@ -1791,13 +1791,6 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   }
 }
 
-/* The map's views and its full-screen button keep one line: on a narrow screen the views scroll beside the button. */
-.wiki-graph .ac-pagehead__actions {
-  flex-wrap: nowrap;
-}
-.wiki-graph .ac-pagehead__actions > .ac-seg {
-  min-width: 0;
-}
 /* Full screen: the map takes every pixel the window has under its header. */
 .window-focus[data-on] > .wiki-graph {
   flex: 1;
