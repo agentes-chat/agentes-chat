@@ -3,6 +3,7 @@ import type { ToolImage } from "@agenteschat/providers";
 import type { RunAuthority } from "../authority";
 import type { CodeSessionContext } from "../code-sessions";
 import type { OutcomeKind } from "../context/outcomes";
+import type { ScriptDelivery } from "../routine-scripts/guards";
 import type { JsonSchema } from "./json-schema";
 
 type ApprovalRow = typeof schema.approvals.$inferSelect;
@@ -75,7 +76,7 @@ export interface ToolContext {
    * Only the executor sets this, for the report of a routine's proven script (ADR 0317 §2), never from a call's input:
    * `hand_off` posts it without its resourcefulness hold, which judges a model's turn, not code.
    */
-  scriptReport?: true;
+  scriptDelivery?: ScriptDelivery;
   /**
    * Only a routine's script host sets this (ADR 0317), never a call's input: code reads the answer, not a model. A
    * read may answer whole, up to `SCRIPT_RESULT_CHARS` (`web_fetch`: the page's whole text, without its `Page:` line).

@@ -74,6 +74,8 @@ export interface RoutineBrief {
    * that fires, never again by its run.
    */
   scripts?: true;
+  /** Fingerprint of the assignment when scripts were enabled, checked again before committing their work. */
+  scriptWork?: string;
 }
 
 /** The brief of a message's meta (`meta.routineBrief`), when well formed; null for any other message. */
@@ -98,7 +100,7 @@ export function routineBriefOf(meta: Record<string, unknown> | null | undefined)
     dueAt: typeof b.dueAt === "string" ? b.dueAt : "",
     ...widgetOf(b.widget),
     ...(typeof b.aiUserId === "string" || b.aiUserId === null ? { aiUserId: b.aiUserId } : {}),
-    ...(b.scripts === true ? { scripts: true } : {}),
+    ...(b.scripts === true && typeof b.scriptWork === "string" ? { scripts: true, scriptWork: b.scriptWork } : {}),
   };
 }
 

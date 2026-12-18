@@ -7,6 +7,7 @@ import type { ToolGateway } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { agentReport, compareReports } from "./compare";
+import { scriptWork } from "./guards";
 import { handedOver, scriptableBrief, scriptableRoutine, scriptHost } from "./run";
 import { checkScript, runScript, SCRIPT_LIMITS, ScriptError, type ScriptRun } from "./sandbox";
 import {
@@ -15,6 +16,7 @@ import {
   liveScript,
   PROMOTE_AFTER,
   type RoutineScriptRow,
+  requiresAgent,
   SENT_BACK_HOLD,
   saveScript,
   sentBackLately,
@@ -86,7 +88,7 @@ async function routineOfScript(ctx: ToolContext, given?: RoutineBrief): Promise<
     .select()
     .from(routines)
     .where(and(eq(routines.orgId, ctx.orgId), eq(routines.id, brief.routineId)));
-  if (!routine || !scriptableRoutine(routine, ctx.agentId)) return null;
+  if (!routine || !scriptableRoutine(routine, ctx.agentId) || scriptWork(routine) !== brief.scriptWork) return null;
   const widget = await firingWidget(ctx.db, ctx.orgId, routine, brief);
   if (widget === false) return null;
   return { brief, routine, routineId: routine.id, live: await liveScript(ctx.db, ctx.orgId, routine.id), widget };
@@ -226,7 +228,8 @@ export default async function ({ tools, state, report, silent, escalate, ai, now
 - state: an object you change in place, kept between firings that end well. It starts as this trial leaves it.
 - End with report(message) (posted as-is where the routine reports, as your hand_off would), silent(note) (nothing new: the note is the record) or escalate(reason, facts) (this firing needs you: you run with them).
 - silent() tells the people nothing changed, so only after reading what it needed: when it can't read or find what it looks for (a field missing, an answer of another shape), it escalates.
-- ai.choose(question, choices, facts): one fixed choice from a small judge, for what a rule can't decide.
+- Await every call, including at least one source read. A failed read or an unfinished call hands the work back to you.
+- ai.choose(question, choices, facts) uses a model for one fixed choice. Prefer a rule where possible.
 - console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU (${SCRIPT_LIMITS.sliceMs} ms at most between calls), ${SCRIPT_LIMITS.memoryBytes / 2 ** 20} MiB and ${SCRIPT_LIMITS.calls} calls a firing.
 It runs once now as a trial, its reads real and its message held back: if you posted on this firing and it reports, its message must say what yours said (the same facts and numbers; its state starts empty, so only what memory of earlier firings gives may differ), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled firings and takes over once it agreed with you each time: silent when you were, and saying what you posted when you posted; a difference or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
 
@@ -247,7 +250,8 @@ export default async function ({ tools, state, update, escalate, ai, shown, now,
 - state: an object you change in place, kept between updates that end well. It starts as this trial leaves it.
 - End with update(data, summary) (the widget's new data, of its kind, exactly as you give update_widget, and a one-line summary for its history) or escalate(reason, facts) (this update needs you: you run with them).
 - When it can't read or find what it needs (a field missing, an answer of another shape), it escalates: it never updates from what it couldn't read.
-- ai.choose(question, choices, facts): one fixed choice from a small judge, for what a rule can't decide.
+- Await every call, including at least one source read. A failed read or an unfinished call hands the work back to you.
+- ai.choose(question, choices, facts) uses a model for one fixed choice. Prefer a rule where possible.
 - console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU (${SCRIPT_LIMITS.sliceMs} ms at most between calls), ${SCRIPT_LIMITS.memoryBytes / 2 ** 20} MiB and ${SCRIPT_LIMITS.calls} calls an update.
 It runs once now as a trial, its reads real and its data held back: they must be the data you just gave update_widget (the same words, any note included, the same numbers to within half a percent), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled updates and takes over once its data matched yours each time; a difference or a failure sends the widget back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
 
@@ -285,6 +289,11 @@ export function createRoutineScriptToolSource(deps: {
       if (refused) return { content: refused, isError: true };
       const { widget } = routine;
       if (widget && !widget.eligible) return { content: widgetRefusal(widget), isError: true };
+      if (await requiresAgent(ctx.db, ctx.orgId, ctx.runId))
+        return {
+          content: "This firing did work a read-only script cannot repeat. Keep doing it yourself.",
+          isError: true,
+        };
       const tries = await triesIn(ctx);
       if (tries > TRIES_PER_RUN)
         return {
@@ -355,6 +364,12 @@ export function createRoutineScriptToolSource(deps: {
       }
       if (ctx.confidential)
         return { content: "A result it read is confidential: this routine stays yours.", isError: true };
+      if (ran.readFailed || !ran.calls.length)
+        return {
+          content: `The trial did not finish reading its source. A habit must read the source it checks on each firing.${again}`,
+          isError: true,
+          data: { script: "no_read" },
+        };
       if (widget && yours) {
         const ended = ran.ending;
         if (ended.kind !== "update")
@@ -379,7 +394,13 @@ export function createRoutineScriptToolSource(deps: {
           };
       }
       // A routine's report against what its agent posted on this firing, if it did (a note to itself is no message).
-      const posted = !widget && ran.ending.kind === "report" ? await agentReport(ctx.db, ctx.orgId, ctx.runId) : null;
+      const posted = !widget ? await agentReport(ctx.db, ctx.orgId, ctx.runId) : null;
+      if (posted && ran.ending.kind === "silent")
+        return {
+          content: `The trial stayed silent on a firing where you reported news. Have it report that change or hand the decision to you.${again}`,
+          isError: true,
+          data: { script: "differs" },
+        };
       if (posted && !posted.woke && ran.ending.kind === "report") {
         const said = await compareReports(deps.judge, {
           orgId: ctx.orgId,
@@ -405,12 +426,14 @@ export function createRoutineScriptToolSource(deps: {
         tools: names,
         state: ran.state,
         sourceRunId: ctx.runId,
+        work: scriptWork(routine.routine),
+        replaces: routine.live?.id ?? null,
         widgetFingerprint: widget?.fingerprint ?? null,
       });
-      // Its people turned habits off while the trial ran: the routine stays its agent's.
+      // An edit, a switch or a replacement invalidated the trial.
       if (!saved)
         return {
-          content: `A person turned scripts off for this ${widget ? "widget" : "routine"} meanwhile: nothing was saved and it stays yours. Write no other, and finish as always.`,
+          content: `This ${widget ? "widget" : "routine"} or its habit changed during the trial. Nothing was saved. Finish this run without another proposal.`,
           isError: true,
           data: { script: "off" },
         };

@@ -390,7 +390,13 @@ import {
 import { seatState } from "./right-hand-seats";
 import { routineBriefOf } from "./routine-brief";
 import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingForPlan } from "./routine-firing";
-import { closeRoutineRun, type RoutineRunEnd, recordRoutineReportMessage, routineFailureEnd } from "./routine-ledger";
+import {
+  closeRoutineRun,
+  endRoutineRun,
+  type RoutineRunEnd,
+  recordRoutineReportMessage,
+  routineFailureEnd,
+} from "./routine-ledger";
 import { scriptAsk, scriptUnanswered, type UnansweredCause } from "./routine-scripts/context";
 import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
 import { PROPOSE_SCRIPT_TOOL, scriptOffer } from "./routine-scripts/tool";
@@ -2356,7 +2362,16 @@ async function executeRunInner(
         return { done: false };
       },
     );
-    if (fired.done) return finishBackground(fired.record);
+    if (fired.done) {
+      if (fired.superseded) {
+        await endRoutineRun(
+          { db, pubsub: deps.pubsub },
+          { orgId: run.orgId, routineId: scheduled.routineId, routineRunId: scheduled.routineRunId },
+          { status: "superseded", code: "superseded" },
+        );
+      }
+      return finishBackground(fired.record);
+    }
   }
   // Whether this firing may write its routine's script (ADR 0317 §1), decided once now, after its script's turn: kept on
   // its steps, where every listing of its tools reads it, a computer brain's too. With scripts off it reads nothing.

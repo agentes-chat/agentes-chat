@@ -14,6 +14,7 @@ import {
   getRoutineScript,
   getRoutineView,
   getWidget,
+  handRoutinesTo,
   insertWidget,
   listRoutineRuns,
   listRoutines,
@@ -32,6 +33,7 @@ import {
   updateRoutine,
   updateWidget,
 } from "../src";
+import { scriptWork } from "../src/routine-scripts/guards";
 import { NUMBER_TOLERANCE, ownUpdate, widgetDataDiff, widgetFingerprint } from "../src/routine-scripts/widget";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { notificationsOf, routineRow, routineRunRow } from "./routine-fixtures";
@@ -103,6 +105,7 @@ type Kind = "rank" | "kpi" | "text";
 
 async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean; allowed?: boolean; home?: boolean } = {}) {
   const shop = {
+    during: undefined as undefined | (() => Promise<unknown>),
     sales: [
       { produto: "Pro", total: 12 },
       { produto: "Max", total: 30 },
@@ -138,6 +141,7 @@ async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean; allowed
       createWebToolSource({
         resolveHost: async () => ["93.184.216.34"],
         fetch: async (address) => {
+          await shop.during?.();
           if (shop.fail) throw new Error("connection reset");
           if (String(address) === api)
             return new Response(JSON.stringify({ vendas: shop.sales, parcial: shop.partial }), {
@@ -247,6 +251,8 @@ async function widgetWith(kind: Kind = "rank", extra: { alert?: boolean; allowed
       tools: namedTools(code),
       state: {},
       sourceRunId: crypto.randomUUID(),
+      replaces: null,
+      work: scriptWork(await routineRow(f, routineId)),
       widgetFingerprint: widgetFingerprint(row),
     });
     if (!saved) throw new Error("habits are off");
@@ -630,6 +636,24 @@ test("data agree when their words and numbers do, whatever the spacing, case or 
   expect(widgetDataDiff({ kind: "kpi" }, { kind: "line" })).toEqual(['kind: "kpi" vs "line"']);
 });
 
+test("a widget script cannot publish a reading after its instructions changed", async () => {
+  const s = await widgetWith();
+  await s.promoted();
+  const prompt = "Apenas vendas de ontem, sem as de hoje.";
+  s.shop.sales = [{ produto: "Produto antigo", total: 70 }];
+  s.shop.during = async () => {
+    s.shop.during = undefined;
+    await updateWidget(s.deps, f.owner.id, f.org.id, s.w.id, { prompt });
+  };
+  const last = await s.fire();
+  expect(last.view.prompt).toBe(prompt);
+  expect((await s.script())?.retiredReason).toBe("edited");
+  expect(last.run.status).toBe("superseded");
+  expect(last.turns).toBe(0);
+  expect(last.updates).toHaveLength(0);
+  expect(JSON.stringify(last.view.spec)).not.toContain("Produto antigo");
+}, 30_000);
+
 test.each(["private", "home"])(
   "a %s board's script is private even for another administrator",
   async (kind) => {
@@ -714,4 +738,21 @@ test("a widget's script follows changes to its board's audience and edit policy"
   });
   expect(await listed()).toBeUndefined();
   expect((await s.script())?.status).toBe("active");
+}, 30_000);
+
+test("bulk reassignment retires a widget habit and lets the new agent propose its own", async () => {
+  const s = await widgetWith();
+  await s.promoted();
+  const other = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Ops", handle: "ops", role: "Operations", instructions: "", credentialId: f.credential.id },
+    { model: "claude-sonnet-5-5" },
+  );
+  expect(await handRoutinesTo(s.deps, f.owner.id, f.org.id, f.agent.id, other.id)).toBe(1);
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "agent_changed" });
+  expect(await routineRow(f, s.routineId)).toMatchObject({ agentId: other.id, scriptAskedAt: null });
+  expect((await s.fire()).run.script).toBeNull();
+  expect(lastRead()).toContain(ASKED);
 }, 30_000);

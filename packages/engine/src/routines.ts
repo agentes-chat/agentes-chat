@@ -113,6 +113,7 @@ import {
 import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
+import { hasPreparedAction, scriptWork } from "./routine-scripts/guards";
 import { latestScript, NO_SCRIPT_LINE, retireScript, scriptableKind } from "./routine-scripts/store";
 import {
   habitFits,
@@ -838,7 +839,10 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
       ? { refused: true as const }
       : {}),
     ...(detailed && calls !== null ? { calls } : {}),
-    ...(run.script ? { script: runScriptMark(run.script) } : {}),
+    // A blocked report is an attempt in the ledger, never a completed habit in the history.
+    ...(run.script && (run.script.mode !== "active" || status === "reported" || status === "silent")
+      ? { script: runScriptMark(run.script) }
+      : {}),
     finishedAt: run.finishedAt?.toISOString() ?? null,
   };
 }
@@ -2134,36 +2138,33 @@ export async function updateRoutine(
     const [view] = await views(db, [current], actorId, deps.hooks);
     return view as RoutineView;
   }
-  const [row] = await db
-    .update(routines)
-    .set({ ...set, updatedAt: new Date() })
-    .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
-    .returning();
-  if (!row) throw new NotFoundError("Routine not found");
-  // Habits turned off: its habit retires at once, tested or doing the firings (ADR 0317 §5). The row is written
-  // first, so a proposal saved meanwhile is either refused (`saveScript`) or retired here.
-  if (current.scriptsAllowed && !row.scriptsAllowed)
-    await retireScript(db, { orgId, routineId: row.id, reason: "off", byUserId: actorId });
-  // Its script's source changed: the script retires at once, and a later firing may write another (ADR 0317 §4).
-  const sourceChanged =
-    row.prompt !== current.prompt ||
-    row.report !== current.report ||
-    row.triggerType !== current.triggerType ||
-    JSON.stringify(row.target) !== JSON.stringify(current.target);
-  if (row.agentId !== current.agentId || sourceChanged) {
-    await retireScript(db, {
-      orgId,
-      routineId: row.id,
-      reason: row.agentId !== current.agentId ? "agent_changed" : "edited",
-      byUserId: actorId,
-    });
-    // New work, or another agent: its next firing may ask for a script again, whatever an earlier one answered.
-    if (row.scriptAskedAt)
-      await db
-        .update(routines)
-        .set({ scriptAskedAt: null })
-        .where(and(eq(routines.id, row.id), eq(routines.orgId, orgId)));
-  }
+  // Publish an edit and retire the old habit atomically. A concurrent proposal or delivery takes the same row lock.
+  const row = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(routines)
+      .set({ ...set, updatedAt: new Date() })
+      .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
+      .returning();
+    if (!updated) throw new NotFoundError("Routine not found");
+    const changedWork = scriptWork(updated) !== scriptWork(current);
+    const off = current.scriptsAllowed && !updated.scriptsAllowed;
+    if (off || changedWork) {
+      await retireScript(tx, {
+        orgId,
+        routineId: updated.id,
+        reason: off ? "off" : updated.agentId !== current.agentId ? "agent_changed" : "edited",
+        byUserId: actorId,
+      });
+      if (changedWork && updated.scriptAskedAt) {
+        await tx
+          .update(routines)
+          .set({ scriptAskedAt: null })
+          .where(and(eq(routines.id, updated.id), eq(routines.orgId, orgId)));
+        updated.scriptAskedAt = null;
+      }
+    }
+    return updated;
+  });
   // What was approved ahead covered its next run at that time, for that agent: a run moved or gone (paused: a
   // one-off resumed never fires again) or another agent needs a new approval.
   const moved = current.nextRunAt?.getTime() !== row.nextRunAt?.getTime();
@@ -2524,7 +2525,11 @@ export async function handRoutinesTo(
         const connector = await connectorOf(tx, r.id);
         if (connector) await checkConnectorTrigger(tx, orgId, toId, connector, r.createdByUserId);
         if (startsRuns(r.triggerType, target)) await checkRoutineCap(tx, orgId, toId, r.id);
-        await tx.update(routines).set({ agentId: toId, updatedAt: new Date() }).where(eq(routines.id, r.id));
+        await tx
+          .update(routines)
+          .set({ agentId: toId, scriptAskedAt: null, updatedAt: new Date() })
+          .where(and(eq(routines.id, r.id), eq(routines.orgId, orgId)));
+        await retireScript(tx, { orgId, routineId: r.id, reason: "agent_changed", byUserId: actorId });
         await tx
           .update(dashboardWidgets)
           .set({ agentId: toId, updatedAt: new Date() })
@@ -2976,7 +2981,11 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
     // The habit's switch, read here with the routine (ADR 0317 §5): its run reads it from the brief alone.
-    ...(routine.scriptsAllowed && scriptableKind(routine) ? { scripts: true as const } : {}),
+    ...(routine.scriptsAllowed &&
+    scriptableKind(routine) &&
+    !(await hasPreparedAction(deps.db, routine.orgId, routine.id, run.at))
+      ? { scripts: true as const, scriptWork: scriptWork(routine) }
+      : {}),
   };
   // The widget shows it is being redone (its last data stays on screen).
   if (widget) await widgetRunStarting(deps, routine.orgId, widget.widgetId);
@@ -3095,12 +3104,23 @@ export async function takeOverRoutine(
       "routine.take_over_no_access",
     );
   }
-  const [row] = await db
-    .update(routines)
-    .set({ createdByUserId: actorId, pausedReason: null, updatedAt: new Date() })
-    .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
-    .returning();
-  if (!row) throw new NotFoundError("Routine not found");
+  // The new creator has different access. Never reuse the preceding creator's script or its cursor.
+  const row = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(routines)
+      .set({
+        createdByUserId: actorId,
+        pausedReason: null,
+        updatedAt: new Date(),
+        ...(current.createdByUserId !== actorId ? { scriptAskedAt: null } : {}),
+      })
+      .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
+      .returning();
+    if (!updated) throw new NotFoundError("Routine not found");
+    if (current.createdByUserId !== actorId)
+      await retireScript(tx, { orgId, routineId: updated.id, reason: "edited", byUserId: actorId });
+    return updated;
+  });
   // Trust hands the creator's authority to whoever holds the address; the new creator never chose that.
   const untrusted = await db
     .update(schema.routineHooks)

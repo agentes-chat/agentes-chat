@@ -1,12 +1,14 @@
 import { and, count, type Executor, eq, gt, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import type { RoutineBrief } from "../routine-brief";
 import { untrustedBlock } from "../untrusted";
+import { scriptWork } from "./guards";
 import { handedOver, scriptableBrief, scriptableRoutine } from "./run";
 import {
   askable,
   latestScript,
   RETIRE_AFTER_FAILURES,
   type RetireReason,
+  requiresAgent,
   SCRIPT_ASK_AGAIN,
   SCRIPT_ASK_RETRY,
 } from "./store";
@@ -122,7 +124,7 @@ export async function scriptAsk(
     .select()
     .from(routines)
     .where(and(eq(routines.orgId, input.orgId), eq(routines.id, brief.routineId)));
-  if (!routine || !scriptableRoutine(routine, input.agentId)) return null;
+  if (!routine || !scriptableRoutine(routine, input.agentId) || scriptWork(routine) !== brief.scriptWork) return null;
   const widget = await firingWidget(db, input.orgId, routine, brief);
   if (widget === false) return null;
   // A widget's script is tried against this run's own update: no update (it couldn't, it was refused), no question.
@@ -132,6 +134,7 @@ export async function scriptAsk(
   )
     return null;
   if (!(await askable(db, routine, now))) return null;
+  if (await requiresAgent(db, input.orgId, input.runId)) return null;
   const askedBefore = new Date(now.getTime() - SCRIPT_ASK_AGAIN);
   const [claimed] = await db
     .update(routines)
@@ -152,12 +155,12 @@ export async function scriptAsk(
   if (widget)
     return `# A script for this widget
 This update is done. This turn is about the widget itself: what you write now is no part of this update's record, and nobody reads it as one. It has your agentes.chat tools and nothing else: no terminal, no files.
-This widget updates often, and a script can do its scheduled updates instead of you, in seconds and with no AI: the same reads, and the widget's data worked out from them by a rule. Writing it is not managing the widget: ${PROPOSE_SCRIPT_TOOL} is meant for this run, the widget stays as it is, and its people see the script and can send it back to you.
+This widget updates often, and a script can do its scheduled updates instead of you, without a full agent turn: the same reads, and the widget's data worked out from them by a rule. Writing it is not managing the widget: ${PROPOSE_SCRIPT_TOOL} is meant for this run, the widget stays as it is, and its people see the script and can send it back to you.
 A script reads only through your read tools here (web_fetch for a public address, your apps' read tools), never your browser or your terminal. It gets the data the widget showed before (\`shown\`) and keeps a small state between its updates. Its trial runs at once and must give the very data you just gave update_widget, any note included (the same words; numbers within half a percent), or it isn't saved; on its next scheduled updates it runs beside you, and any difference from your update sends the widget back to you.
 Decide now: when this update was mechanical (the same reads every time, and the data and any note a rule gives) and its reads are ones a script can make, call ${PROPOSE_SCRIPT_TOOL} with the script. When the update needs judgment each time (what to pick or leave out, a note worded for what it found), or reads with your browser or your computer, write no script and say why in one line.${lastWent}`;
   return `# A script for this routine
 This firing's work is done. This turn is about the routine itself: what you write now is no part of this firing's record or report, and nobody reads it as one. It has your agentes.chat tools and nothing else: no terminal, no files.
-This routine fires often, and a script can do its firings instead of you: the ones with nothing new and the ones with a plain report, in seconds and with no AI. Writing it is not managing the routine: ${PROPOSE_SCRIPT_TOOL} is meant for this run, the routine stays as it is, and its people see the script and can send it back to you.
+This routine fires often, and a script can do its firings instead of you: the ones with nothing new and the ones with a plain report, without a full agent turn. Writing it is not managing the routine: ${PROPOSE_SCRIPT_TOOL} is meant for this run, the routine stays as it is, and its people see the script and can send it back to you.
 A script reads only through your tools here (web_fetch for a public address, your apps' read tools), never your terminal: a public page or API you read with curl or another command is one web_fetch reads. It keeps a small state between its firings (what it saw last: a version, a count, ids), kept as its trial leaves it, so comparing with the last firing is something it does.
 Decide now: when this firing's work was mechanical (the same reads every time and a clear rule for what is news) and its reads are ones a script can make, call ${PROPOSE_SCRIPT_TOOL} with the script. When the routine needs judgment on each firing, writes something new each time or needs your computer's own files or programs, write no script and say why in one line.${lastWent}`;
 }

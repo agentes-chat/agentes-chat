@@ -38,32 +38,52 @@ export interface RoutineScriptView {
   retired: { reason: string; at: string; byUserId: string | null } | null;
 }
 
-/** The script itself, for who reads the routine's instructions. */
+/** The live script, for people who read the current routine's instructions. */
 export interface RoutineScriptDetail extends RoutineScriptView {
   code: string;
   /** The reads its code names: the only tools it may call. */
   tools: string[];
 }
 
-/** What a run's script did (`routine_runs.script`), as its history says it: never its time, calls or error. */
+/** The run history includes model choices, with no private state, message, timing or tool arguments. */
 export interface RoutineRunScriptMark {
   mode: RoutineRunScript["mode"];
   outcome: RoutineRunScript["outcome"];
+  choices?: number;
   verdict?: "agreed" | "disagreed";
 }
+
+// Routine lists and cards never need the program, its tools or its private state.
+const listColumns = {
+  routineId: routineScripts.routineId,
+  id: routineScripts.id,
+  status: routineScripts.status,
+  summary: routineScripts.summary,
+  agreements: routineScripts.agreements,
+  finished: routineScripts.finished,
+  escalated: routineScripts.escalated,
+  createdAt: routineScripts.createdAt,
+  updatedAt: routineScripts.updatedAt,
+  promotedAt: routineScripts.promotedAt,
+  lastRunAt: routineScripts.lastRunAt,
+  retiredAt: routineScripts.retiredAt,
+  retiredReason: routineScripts.retiredReason,
+  retiredByUserId: routineScripts.retiredByUserId,
+};
+type ListedScript = Pick<RoutineScriptRow, keyof typeof listColumns>;
 
 /** Each routine's latest script, live or not. */
 export async function latestScripts(
   db: Executor,
   orgId: string,
   routineIds: string[],
-): Promise<Map<string, RoutineScriptRow>> {
+): Promise<Map<string, ListedScript>> {
   if (routineIds.length === 0) return new Map();
   const rows = await db
-    .selectDistinctOn([routineScripts.routineId])
+    .selectDistinctOn([routineScripts.routineId], listColumns)
     .from(routineScripts)
     .where(and(eq(routineScripts.orgId, orgId), inArray(routineScripts.routineId, routineIds)))
-    .orderBy(routineScripts.routineId, desc(routineScripts.createdAt));
+    .orderBy(routineScripts.routineId, desc(routineScripts.createdAt), desc(routineScripts.id));
   return new Map(rows.map((r) => [r.routineId, r]));
 }
 
@@ -75,7 +95,9 @@ const STATUSES: readonly RoutineScriptView["status"][] = ["shadow", "active", "r
  * Its page shows the switch that allows one then, and while it has one.
  */
 export function habitFits(
-  routine: Pick<typeof routines.$inferSelect, "triggerType" | "target" | "rule" | "cron" | "timezone">,
+  routine: Pick<typeof routines.$inferSelect, "triggerType" | "target" | "rule" | "cron" | "timezone"> & {
+    ownActions?: readonly string[];
+  },
   now: Date,
   widgetRedoable = true,
 ): boolean {
@@ -91,7 +113,7 @@ export function habitFits(
  * because its people turned habits off is not shown: the switch says it.
  */
 export function scriptViewOf(
-  row: RoutineScriptRow | null | undefined,
+  row: ListedScript | null | undefined,
   readsInstructions: boolean,
   now = new Date(),
 ): RoutineScriptView | null {
@@ -102,7 +124,8 @@ export function scriptViewOf(
   return {
     id: row.id,
     status,
-    summary: readsInstructions ? row.summary : null,
+    // The current audience can differ from the one the retired code was written for.
+    summary: readsInstructions && status !== "retired" ? row.summary : null,
     agreements: row.agreements,
     needed: PROMOTE_AFTER,
     finished: row.finished,
@@ -124,11 +147,12 @@ export function scriptViewOf(
 /** The script with its code, as the routine's page shows it (`scriptViewOf`), for who reads its instructions. */
 export function scriptDetailOf(row: RoutineScriptRow | null | undefined, now = new Date()): RoutineScriptDetail | null {
   const view = scriptViewOf(row, true, now);
-  return view && row ? { ...view, code: row.code, tools: row.tools } : null;
+  return view && row && view.status !== "retired" ? { ...view, code: row.code, tools: row.tools } : null;
 }
 
 export const runScriptMark = (line: RoutineRunScript): RoutineRunScriptMark => ({
   mode: line.mode,
   outcome: line.outcome,
+  ...(line.choices ? { choices: line.choices } : {}),
   ...(line.verdict ? { verdict: line.verdict } : {}),
 });

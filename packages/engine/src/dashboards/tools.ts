@@ -651,6 +651,7 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
           routineRunId: brief.routineRunId,
           agentRunId: ctx.runId,
           replay: ctx.widgetReplay,
+          script: ctx.scriptDelivery,
           update: {
             ...(input.recipe ? { recipe: input.recipe as WidgetRecipeRequest } : {}),
             ...(input.data !== undefined && input.failed === undefined ? { spec: input.data as WidgetSpec } : {}),

@@ -492,6 +492,16 @@ const ASK_USER = "ask_user";
 
 const isBuiltIn = (tool: Pick<ToolDefinition, "scope" | "connectionId">) => tool.scope === "" && !tool.connectionId;
 
+/** Agent actions a read-only habit can reproduce or safely omit (ADR 0317 §3). */
+function scriptCompatible(tool: ToolDefinition, input: ToolCall["input"], widget: boolean): boolean {
+  if (isSensitive(tool) || (tool.name === RUN_APPROVED_ACTION && isBuiltIn(tool))) return false;
+  if (scriptAnswerAllows(tool)) return true;
+  if (!isBuiltIn(tool)) return false;
+  if (tool.name === "set_status") return true;
+  if (widget) return tool.name === "update_widget";
+  return tool.name === "hand_off" && !input.wake_me && !input.gif;
+}
+
 /** Our own tools with no effect outside the agent: a run waiting on a card still keeps its plan with them. */
 const KEEPS_PLAN = new Set(["notebook_read", "notebook_write", "remember", "update_memory", "forget"]);
 // The follow-up names are read at call time: `follow-through` imports this module, so at load they may not exist yet.
@@ -1622,6 +1632,14 @@ export function createToolGateway(deps: {
       // does, with its reason, so the approval it meets below is the one a person gave for this run.
       const named = all.get(call.name);
       const widget = authority?.kind === "routine" && authority.brief?.widget;
+      // A script's reads must still be reads when invoked. A connector or directory may have changed
+      // since the host listed tools. The only writes it may deliver are our own hand_off and update_widget.
+      if (ctx.scriptDelivery) {
+        if (!named || !isBuiltIn(named) || named.name !== (widget ? "update_widget" : "hand_off"))
+          return { type: "result", output: { isError: true, content: "The script's destination changed." } };
+      } else if (ctx.byScript && (!named || toolKind(named).kind !== "read")) {
+        return { type: "result", output: { isError: true, content: "This tool is no longer a script read." } };
+      }
       if (ctx.widgetReplay && (!widget || !named || named.name !== "update_widget" || !isBuiltIn(named)))
         return { type: "result", output: { isError: true, content: "The widget is no longer available." } };
       // A repeat is a direct call. Check before any directory, approved action or alias can reinterpret its arguments.
@@ -1681,6 +1699,16 @@ export function createToolGateway(deps: {
         ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
         // A routine's script made it (ADR 0317): no read of the agent's own, so no proof of a widget's recipe either.
         ...(ctx.byScript ? { byScript: true } : {}),
+        // Only count a firing as proof when all of the agent's work can be done by a read-only script.
+        // Classify the resolved tool now. Its name alone cannot tell a connector read from a write later.
+        ...(authority?.kind === "routine" &&
+        authority.brief?.scripts &&
+        !ctx.byScript &&
+        !ctx.scriptDelivery &&
+        tool &&
+        scriptCompatible(tool, call.input, !!widget)
+          ? { scriptCompatible: true }
+          : {}),
         toolUseId: call.toolUseId,
         name: call.name,
         input: call.input,
@@ -1904,7 +1932,7 @@ export function createToolGateway(deps: {
       // A `whyAsks` tool's own `why` never makes a call ask: whether a command waits for a person is what the
       // command does, judged by the computer (held below), the same with or without a reason.
       const wouldAsk = needsApproval(tool, decision);
-      if (expectedWidgetRead !== undefined && wouldAsk)
+      if ((expectedWidgetRead !== undefined || ctx.byScript) && wouldAsk)
         return finish({ content: "The read now needs approval.", isError: true }, "refused");
       unasked = never && wouldAsk;
       let approves = wouldAsk && !never;

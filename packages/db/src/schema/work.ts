@@ -260,7 +260,7 @@ export const routines = pgTable(
     /** When its agent was last asked to write its script (ADR 0317): not again for a while; an edit of its work clears it. */
     scriptAskedAt: timestamp({ withTimezone: true }),
     /**
-     * Whether it may become a habit, a script its agent wrote that does its work without AI (ADR 0317 §5): off by
+     * Whether it may become a habit, a script its agent wrote for its scheduled work (ADR 0317 §5): off by
      * default while habits are tried out, a person turns it on; off, it has none.
      */
     scriptsAllowed: boolean().notNull().default(false),
@@ -284,6 +284,8 @@ export interface RoutineRunScript {
   outcome: "report" | "silent" | "escalate" | "error";
   /** Why it failed, a code the app translates (`script.threw`, `script.limit`…): only with `error`. */
   code?: string;
+  /** Calls to the judge made by the script itself (ai.choose). Omitted when zero. */
+  choices?: number;
   /** Its tool calls, and how long it took (ms). */
   calls: number;
   ms: number;
@@ -293,6 +295,10 @@ export interface RoutineRunScript {
    * for an escalation, a failure, an agent that didn't finish, or two reports nobody could tell apart or alike.
    */
   verdict?: "agreed" | "disagreed";
+  /** Until the firing closes, its proposed cursor and the cursor it was computed from. Never sent to clients. */
+  pending?: { previous: string | null; readAt: string; state: Record<string, unknown> };
+  /** An inconclusive proof is settled once too. */
+  settled?: true;
   /**
    * A widget's script in shadow or at a recheck (its `report` is an update): the data it would have shown, checked,
    * kept only until the routine run is settled against the agent's own update, then dropped.
@@ -338,7 +344,7 @@ export const routineRuns = pgTable(
     dedupeKey: text(),
     /** Where people saw its result: the agent's message in the routine's conversation. */
     messageId: uuid(),
-    /** What the routine's script did in this firing (ADR 0317), when one ran: never its message or facts. */
+    /** The script's attempt and, until settlement, its pending cursor and any result awaiting comparison (ADR 0317). */
     script: jsonb().$type<RoutineRunScript>(),
     finishedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -387,9 +393,9 @@ export const routineScripts = pgTable(
     widgetFingerprint: text(),
     /** `shadow` (proving itself beside the agent), `active` (runs instead of the agent) or `retired`. */
     status: text().notNull().default("shadow"),
-    /** Firings in a row where it agreed with the agent while in shadow. */
+    /** Confirmed agreements with the agent while in shadow. */
     agreements: integer().notNull().default(0),
-    /** Firings in a row it failed while active (a failure in shadow retires it at once). */
+    /** Consecutive failures or inconclusive comparisons. An execution error in shadow retires it at once. */
     failuresInRow: integer().notNull().default(0),
     /** While active: firings it finished alone, and firings it handed to the agent. */
     finished: integer().notNull().default(0),

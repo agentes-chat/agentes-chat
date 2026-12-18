@@ -10,6 +10,7 @@ import {
   firingMode,
   getRoutineScript,
   getRoutineView,
+  grantScopes,
   listRoutineRuns,
   namedTools,
   PROMOTE_AFTER,
@@ -21,13 +22,16 @@ import {
   SCRIPT_ASK_AGAIN,
   SCRIPT_ASK_RETRY,
   saveScript,
+  takeOverRoutine,
   toolsForRun,
   undoRoutineScript,
   updateRoutine,
 } from "../src";
 import type { RunAuthority } from "../src/authority";
 import type { createFakeJudge } from "../src/judge";
-import { firingsPerWeek } from "../src/routine-scripts/store";
+import { scriptWork } from "../src/routine-scripts/guards";
+import { firingsPerWeek, settleFiring } from "../src/routine-scripts/store";
+import { addRunStep } from "../src/runs";
 import { REFUSALS, scriptAnswerAllows, toolKind } from "../src/tools/run-policy";
 import type { ToolContext } from "../src/tools/types";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -78,6 +82,10 @@ const ASKED = "# A script for this routine";
 
 /** What the agent does in the next firing. */
 interface Plan {
+  /** Model a firing whose job also includes a write, or a provider failure during the main turn. */
+  issue?: string;
+  failWork?: boolean;
+  failAfterProposal?: boolean;
   /** The scripts it proposes, one per call, in order. */
   propose?: string[];
   /** The scripts it proposes when asked after the firing's work; none: it says why not. */
@@ -123,7 +131,7 @@ const lastTools = () =>
 const reportJudgments = () =>
   (f.context.judge as ReturnType<typeof createFakeJudge>).calls.filter((c) => c.kind === "routine_script_report");
 
-async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
+async function scripted(input: Partial<RoutineInput> = {}, allowed = true, issueTools = false) {
   /** The page the routine reads; `during` runs while a read waits on it. */
   const page: { body: string; fail: boolean; type: string; during?: () => Promise<unknown> } = {
     body: priced("100,00"),
@@ -132,8 +140,10 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
   };
   f = await setup({
     handOff: true,
+    issueTools,
     routineScripts: true,
-    judge: (kind, id) => (kind === "routine_script_report" && id === "same" ? judged : undefined),
+    judge: (kind, id) =>
+      kind === "routine_script_choice" ? "c1" : kind === "routine_script_report" && id === "same" ? judged : undefined,
     toolSources: [
       createWebToolSource({
         resolveHost: async () => ["93.184.216.34"],
@@ -160,6 +170,15 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
         if (code !== undefined) return propose(code);
         return { chunks: [proposalsIn(req) > 0 ? "Escrevi o script." : "Sem script: cada disparo pede julgamento."] };
       }
+      if (plan.failWork || (plan.failAfterProposal && proposalsIn(req) > 0))
+        return new ProviderError("the model refused", false, 400);
+      if (
+        plan.issue &&
+        (!plan.propose || proposalsIn(req) > 0) &&
+        !JSON.stringify(req.messages).includes('"name":"create_issue"')
+      ) {
+        return { chunks: [], toolUses: [{ name: "create_issue", input: { title: plan.issue } }] };
+      }
       const handOff = (message: string) => ({
         chunks: [],
         toolUses: [{ name: "hand_off", input: { message, ...(plan.wake ? { wake_me: true } : {}) } }],
@@ -184,8 +203,7 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
     await f.db.update(schema.routines).set({ scriptsAllowed: true }).where(eq(schema.routines.id, routine.id));
   let slot = 0;
   /** One scheduled firing (each a minute after the last, all in the past hour), run to its end. */
-  const fire = async () => {
-    const at = new Date(Date.now() - 3_600_000 + ++slot * 60_000);
+  const fire = async (at = new Date(Date.now() - 3_600_000 + ++slot * 60_000)) => {
     const queued = await queueRoutineRun({ db: f.db }, await routineRow(f, routine.id), at, "schedule");
     if (!queued) throw new Error("slot taken");
     await drainOutbox(f.db, f.handlers);
@@ -505,6 +523,8 @@ test("habits turned off: the habit stops at once, nothing runs in the agent's pl
     tools: ["web_fetch"],
     state: {},
     sourceRunId: crypto.randomUUID(),
+    replaces: null,
+    work: scriptWork(await routineRow(f, s.routine.id)),
   };
   expect(await saveScript(f.db, proposal)).toBeNull();
 
@@ -834,6 +854,7 @@ test("an active script's report that reaches nobody keeps its news for the next 
   expect(left).toHaveLength(1);
   expect(blocked).toMatchObject({ status: "skipped", code: "creator_no_access" });
   expect(blocked.script).toMatchObject({ mode: "active", outcome: "report" });
+  expect((await listRoutineRuns(f.db, f.owner.id, f.org.id, s.routine.id))[0]?.script).toBeUndefined();
   expect(routineCalls().length).toBe(turns);
   expect(await messagesIn(f, f.general.id)).toHaveLength(before);
   expect(await s.script()).toMatchObject({
@@ -853,6 +874,41 @@ test("an active script's report that reaches nobody keeps its news for the next 
   expect(post?.body).toContain("O plano Pro agora custa R$ 120,00 (antes R$ 100,00).");
   expect(await s.script()).toMatchObject({ status: "active", finished: 1, state: { price: "120,00" } });
 });
+
+test.each(["before", "after"] as const)(
+  "a delivery error %s the commit leaves one report and the correct cursor",
+  async (when) => {
+    const s = await scripted();
+    await s.promoted();
+    const gateway = f.tools;
+    if (!gateway) throw new Error("Missing test gateway");
+    const invoke = gateway.invoke.bind(gateway);
+    gateway.invoke = async (ctx, call, expected) => {
+      if (call.name !== "hand_off" || !ctx.scriptDelivery) return invoke(ctx, call, expected);
+      if (when === "before") return { type: "result", output: { isError: true, content: "Delivery failed." } };
+      await invoke(ctx, call, expected);
+      throw new Error("Lost delivery acknowledgment");
+    };
+    s.page.body = priced("140,00");
+    plan = when === "before" ? { news: "O agente viu o preço de R$ 140,00." } : {};
+    const turns = routineCalls().length;
+    const run = await s.fire();
+    expect(run.status).toBe("reported");
+    // Reports on the same day can share a post. Count the news itself.
+    const posts = (await messagesIn(f, f.general.id)).map((m) => m.body).join("\n");
+    expect(posts.match(/140,00/g)).toHaveLength(1);
+    if (when === "after") {
+      expect(routineCalls()).toHaveLength(turns);
+      expect(run.script).toMatchObject({ mode: "active", outcome: "report" });
+      expect(await s.script()).toMatchObject({ status: "active", finished: 1, state: { price: "140,00" } });
+    } else {
+      expect(routineCalls().length).toBeGreaterThan(turns);
+      expect(run.script).toMatchObject({ mode: "active", outcome: "error" });
+      expect(await s.script()).toMatchObject({ status: "active", finished: 0, state: { price: "100,00" } });
+    }
+  },
+  30_000,
+);
 
 test("at a recheck a script that hands every firing back proves nothing: the third in a row retires it", async () => {
   const s = await scripted();
@@ -948,3 +1004,450 @@ test("an occurrence on the week boundary belongs to exactly one week", () => {
   );
   expect(counts).toEqual([5, 7, 168]);
 });
+
+test("a silent firing that created a task cannot be replaced by a read-only script", async () => {
+  const s = await scripted(
+    {
+      prompt: "Crie uma tarefa a cada disparo. Só avise no canal se o preço do Pro mudar.",
+    },
+    true,
+    true,
+  );
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "issues:write" }]);
+  plan = { issue: "Conferência inicial", answer: [SCRIPT] };
+  await s.fire();
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  expect(await s.script()).toBeUndefined();
+  expect(lastRead()).not.toContain(ASKED);
+  for (let i = 1; i <= PROMOTE_AFTER + 1; i++) {
+    plan = { issue: `Conferência diária ${i}` };
+    await s.fire();
+    expect(await f.db.select().from(schema.issues)).toHaveLength(i + 1);
+  }
+}, 30_000);
+
+test("a price watcher that never reads a price must not hide the first change", async () => {
+  const s = await scripted();
+  plan = { answer: ['export default ({ silent }) => silent("Nada novo.")'] };
+  await s.fire();
+  expect(await s.script()).toBeUndefined();
+  plan = {};
+  for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+  s.page.body = priced("150,00");
+  plan = { news: "O plano Pro mudou para R$ 150,00." };
+  const last = await s.fire();
+  expect(last.status).toBe("reported");
+  expect((await messagesIn(f, f.general.id)).some((p) => p.body.includes("150,00"))).toBe(true);
+}, 30_000);
+
+test("a failed agent must not consume the change that a script handed over", async () => {
+  const s = await scripted();
+  const hybrid = SCRIPT.replace(
+    'return report("O plano Pro',
+    'if (before) return escalate("Confirme o aviso", { price: found[1] }); return report("O plano Pro',
+  );
+  plan = { answer: [hybrid] };
+  await s.fire();
+  plan = {};
+  for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+  expect((await s.script())?.status).toBe("active");
+  s.page.body = priced("140,00");
+  plan = { failWork: true };
+  const failed = await s.fire();
+  expect(failed.status).toBe("failed");
+  expect(failed.script?.outcome).toBe("escalate");
+  expect(failed.script).not.toHaveProperty("pending");
+  expect((await s.script())?.state).toEqual({ price: "100,00" });
+  plan = { news: "O plano Pro mudou para R$ 140,00." };
+  const next = await s.fire();
+  expect(next.status).toBe("reported");
+  expect((await messagesIn(f, f.general.id)).filter((p) => p.body.includes("140,00"))).toHaveLength(1);
+  expect((await s.script())?.state).toEqual({ price: "140,00" });
+  expect((await s.fire()).status).toBe("silent");
+}, 30_000);
+
+test("a failed agent must not make a correct script disagree in shadow on retry", async () => {
+  const s = await scripted();
+  await s.write();
+  s.page.body = priced("150,00");
+  plan = { failWork: true };
+  expect((await s.fire()).status).toBe("failed");
+  plan = { news: "O plano Pro agora custa R$ 150,00 (antes R$ 100,00)." };
+  const next = await s.fire();
+  expect(next.status).toBe("reported");
+  expect(next.script?.verdict).toBe("agreed");
+}, 30_000);
+
+test("a report blocked in transit must not advance the time used as a cursor", async () => {
+  const s = await scripted();
+  const byTime = `export default async ({ tools, lastRunAt, silent, report }) => {
+    const at = (await tools.web_fetch({url: "${url}"})).text.trim();
+    return lastRunAt && at > lastRunAt ? report("Novidade em " + at) : silent("Nenhuma novidade.");
+  }`;
+  s.page.type = "text/plain";
+  s.page.body = "2026-01-01T00:00:00.000Z";
+  plan = { answer: [byTime] };
+  await s.fire();
+  plan = {};
+  await f.db.update(schema.routineScripts).set({
+    status: "active",
+    agreements: PROMOTE_AFTER,
+    promotedAt: new Date(),
+    lastRunAt: new Date(s.page.body),
+  });
+  s.page.body = "2026-01-02T00:00:00.000Z";
+  let left: (typeof schema.channelMembers.$inferSelect)[] = [];
+  s.page.during = async () => {
+    left = await f.db
+      .delete(schema.channelMembers)
+      .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.userId, f.owner.id)))
+      .returning();
+  };
+  expect(await s.fire()).toMatchObject({ status: "skipped", code: "creator_no_access" });
+  s.page.during = undefined;
+  await f.db.insert(schema.channelMembers).values(left);
+  const next = await s.fire();
+  expect(next.status).toBe("reported");
+  expect((await messagesIn(f, f.general.id)).some((p) => p.body.includes(s.page.body))).toBe(true);
+}, 30_000);
+
+test("editing the task while a proposal is being tried invalidates the old code", async () => {
+  const s = await scripted();
+  const prompt = "Agora acompanhe o plano Max. Ignore o plano Pro.";
+  s.page.during = async () => {
+    s.page.during = undefined;
+    await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { prompt });
+  };
+  plan = { answer: [SCRIPT] };
+  await s.fire();
+  expect((await routineRow(f, s.routine.id)).prompt).toBe(prompt);
+  expect(await s.script()).toBeUndefined();
+  plan = {};
+  for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+  s.page.body = priced("190,00");
+  await s.fire();
+  expect((await messagesIn(f, f.general.id)).some((p) => p.body.includes("190,00"))).toBe(false);
+  expect((await s.script())?.status).not.toBe("active");
+}, 30_000);
+
+test("turning off scripts during a read prevents delivery of the obsolete report", async () => {
+  const s = await scripted();
+  await s.promoted();
+  s.page.body = priced("130,00");
+  s.page.during = async () => {
+    s.page.during = undefined;
+    await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { scriptsAllowed: false });
+  };
+  await s.fire();
+  expect((await s.script())?.retiredReason).toBe("off");
+  expect((await messagesIn(f, f.general.id)).some((p) => p.body.includes("130,00"))).toBe(false);
+}, 30_000);
+
+for (const mode of ["shadow", "recheck"] as const) {
+  test(`a write by the agent disqualifies a matching silent ${mode} run`, async () => {
+    const s = await scripted({}, true, true);
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "issues:write" }]);
+    if (mode === "recheck") {
+      await s.promoted();
+      await f.db.update(schema.routineScripts).set({ reviewedAt: new Date(Date.now() - 15 * DAY) });
+    } else await s.write();
+    plan = { issue: "Conferência" };
+    const run = await s.fire();
+    expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+    expect(run.script).toMatchObject({ mode, outcome: "silent", verdict: "disagreed" });
+    expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed" });
+  }, 30_000);
+
+  test(`inconclusive ${mode} comparisons stop paying for both paths after three tries`, async () => {
+    const s = await scripted();
+    if (mode === "recheck") {
+      await s.promoted();
+      await f.db.update(schema.routineScripts).set({ reviewedAt: new Date(Date.now() - 15 * DAY) });
+    } else await s.write();
+    judged = 0.6;
+    for (let i = 1; i <= RETIRE_AFTER_FAILURES; i++) {
+      s.page.body = priced(`${100 + i},00`);
+      plan = { news: `Novo preço do Pro: R$ ${100 + i},00 por mês.` };
+      const run = await s.fire();
+      expect(run.script).toMatchObject({ mode, outcome: "report" });
+      expect(run.script?.verdict).toBeUndefined();
+      expect(run.script).not.toHaveProperty("pending");
+      expect((await s.script())?.failuresInRow).toBe(i);
+    }
+    expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "failing" });
+    const next = await s.fire();
+    expect(next.status).toBe("reported");
+    expect(next.script).toBeNull();
+    expect(lastRead()).not.toContain(ASKED);
+    expect(reportJudgments()).toHaveLength(RETIRE_AFTER_FAILURES);
+  }, 30_000);
+}
+
+test("a script cannot skip reading on later runs after a genuine trial", async () => {
+  const s = await scripted();
+  plan = { answer: [SCRIPT.replace("const page =", 'if (state.price) return silent("unchanged"); const page =')] };
+  await s.fire();
+  plan = {};
+  expect((await s.script())?.status).toBe("shadow");
+  expect((await s.fire()).script).toMatchObject({ outcome: "error", code: "script.tool" });
+  expect((await s.script())?.status).toBe("retired");
+}, 30_000);
+
+test("the history distinguishes an active habit that used the judge from a mechanical run", async () => {
+  const s = await scripted();
+  const hybrid = SCRIPT.replace("{ tools, state", "{ ai, tools, state").replace(
+    "const page =",
+    'await ai.choose("High?", ["yes", "no"], {}); const page =',
+  );
+  plan = { answer: [hybrid] };
+  await s.fire();
+  plan = {};
+  for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+  const last = await s.fire();
+  const judge = f.context.judge as ReturnType<typeof createFakeJudge>;
+  expect(judge.calls.filter((c) => c.kind === "routine_script_choice" && c.runId === last.agentRunId)).toHaveLength(1);
+  const [run] = await listRoutineRuns(f.db, f.owner.id, f.org.id, s.routine.id);
+  expect(run?.script).toEqual({ mode: "active", outcome: "silent", choices: 1 });
+  expect((await getRoutineView(f.db, f.owner.id, f.org.id, s.routine.id)).lastRun?.script).toEqual(run?.script);
+}, 30_000);
+
+test("a person sending the habit back while a replacement is tried wins over the proposal", async () => {
+  const s = await scripted();
+  await s.promoted();
+  s.page.body = "<p>Página em manutenção</p>";
+  let visits = 0;
+  s.page.during = async () => {
+    if (++visits === 2) {
+      await undoRoutineScript(routineDeps(f), f.owner.id, f.org.id, s.routine.id);
+      s.page.body = priced("110,00");
+    }
+  };
+  plan = { propose: [SCRIPT] };
+  await s.fire();
+  expect(visits).toBe(2);
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "undone" });
+  expect(await f.db.select().from(schema.routineScripts)).toHaveLength(1);
+}, 30_000);
+
+test("an edit during a read invalidates both the old report and the agent's old prompt", async () => {
+  const s = await scripted();
+  await s.promoted();
+  s.page.body = priced("130,00");
+  s.page.during = async () => {
+    s.page.during = undefined;
+    await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { prompt: "Agora acompanhe o plano Max." });
+  };
+  const turns = routineCalls().length;
+  const messages = await messagesIn(f, f.general.id);
+  plan = { news: "O plano Pro ficou mais caro." };
+  expect((await s.fire()).status).toBe("superseded");
+  expect(routineCalls()).toHaveLength(turns);
+  expect(await messagesIn(f, f.general.id)).toHaveLength(messages.length);
+}, 30_000);
+
+test("turning a habit off during a silent read lets the agent finish the unchanged assignment", async () => {
+  const s = await scripted();
+  await s.promoted();
+  s.page.during = async () => {
+    s.page.during = undefined;
+    await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, { scriptsAllowed: false });
+  };
+  plan = { news: "Aviso do agente." };
+  const run = await s.fire();
+  expect(run).toMatchObject({ status: "reported", script: null });
+  expect((await messagesIn(f, f.general.id)).find((m) => m.id === run.messageId)?.body).toContain("Aviso do agente.");
+}, 30_000);
+
+test("an agent that writes a task after proposing code still disqualifies that proposal", async () => {
+  const s = await scripted({}, true, true);
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "issues:write" }]);
+  plan = { propose: [SCRIPT], issue: "Conferência após a proposta" };
+  await s.fire();
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  plan = {};
+  await s.fire();
+  expect((await s.script())?.status).toBe("retired");
+}, 30_000);
+
+for (const [kind, data] of [
+  ["approval", { approvalId: "waiting", toolUseId: "request" }],
+  ["context", { cliTool: { name: "Write", verb: "write" } }],
+  ["tool_call", { name: "unclassified_tool" }],
+] as const) {
+  test(`a proposal whose source run includes an unsupported ${kind} stays with the agent`, async () => {
+    const s = await scripted();
+    const source = await s.write();
+    if (!source.agentRunId) throw new Error("Missing proposing run");
+    await addRunStep(f.db, { orgId: f.org.id, id: source.agentRunId }, kind, data);
+    expect((await s.fire()).script).toBeNull();
+    expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed", agreements: 0 });
+  }, 30_000);
+}
+
+test("an action prepared for this exact slot keeps it with the agent", async () => {
+  const s = await scripted();
+  await s.promoted();
+  const at = new Date(Date.now() - 60_000);
+  await f.db.insert(schema.approvals).values({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    channelId: f.general.id,
+    threadRootId: crypto.randomUUID(),
+    routineId: s.routine.id,
+    runAt: at,
+    expiresAt: new Date(Date.now() + DAY),
+    status: "approved",
+    toolUseId: "approved-once",
+    tool: "record_result",
+    scope: "records:write",
+    actionHash: "sample",
+    title: "Registrar o resultado",
+    params: {},
+  });
+  const turns = routineCalls().length;
+  expect((await s.fire(at)).script).toBeNull();
+  expect(routineCalls().length).toBeGreaterThan(turns);
+  expect((await s.fire(new Date(at.getTime() + 1000))).script).toMatchObject({ mode: "active", outcome: "silent" });
+}, 30_000);
+
+test("a late shadow run cannot overwrite a newer cursor or add a stale agreement", async () => {
+  const s = await scripted();
+  await s.write();
+  const newer = new Date();
+  s.page.during = async () => {
+    await f.db.update(schema.routineScripts).set({ lastRunAt: newer, state: { price: "180,00" } });
+  };
+  const older = await s.fire();
+  expect(older.script?.verdict).toBeUndefined();
+  expect(older.script).not.toHaveProperty("pending");
+  expect(await s.script()).toMatchObject({ state: { price: "180,00" }, lastRunAt: newer, agreements: 0 });
+}, 30_000);
+
+test("an uncertain run counts once even when the ending is settled again", async () => {
+  const s = await scripted();
+  await s.write();
+  s.page.body = priced("130,00");
+  plan = { news: "Novo preço do Pro: R$ 130,00 por mês." };
+  judged = 0.6;
+  const run = await s.fire();
+  expect(run.script?.verdict).toBeUndefined();
+  expect((await s.script())?.failuresInRow).toBe(1);
+  await settleFiring(
+    { db: f.db, judge: f.context.judge },
+    { orgId: f.org.id, routineRunId: run.id, status: "reported" },
+  );
+  expect(reportJudgments()).toHaveLength(1);
+  expect((await s.script())?.failuresInRow).toBe(1);
+}, 30_000);
+
+test("automatic delivery cannot keep a habit in shadow forever", async () => {
+  const s = await scripted({ report: "always" });
+  await s.write();
+  for (let i = 1; i <= RETIRE_AFTER_FAILURES; i++) {
+    s.page.body = priced(`${120 + i},00`);
+    expect(await s.fire()).toMatchObject({ code: "auto_report", status: "reported" });
+  }
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "failing" });
+  expect((await s.fire()).script).toBeNull();
+}, 30_000);
+
+test("a new creator cannot inherit a habit proved with another person's access", async () => {
+  const s = await scripted();
+  await s.promoted();
+  const admin = await addMember(f.db, f.org.id, "admin", "Bia");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: admin.id });
+  await takeOverRoutine(routineDeps(f), admin.id, f.org.id, s.routine.id);
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "edited" });
+  const view = await getRoutineView(f.db, admin.id, f.org.id, s.routine.id);
+  expect(view.script).toMatchObject({ status: "retired", summary: null });
+  expect(await getRoutineScript(f.db, admin.id, f.org.id, s.routine.id)).toBeNull();
+  expect((await s.fire()).script).toBeNull();
+}, 30_000);
+
+test("catching a failed read cannot seed a habit or advance a running habit's time cursor", async () => {
+  const s = await scripted();
+  const code = SCRIPT.replace(
+    "const page = await tools.web_fetch",
+    "let page; try { page = await tools.web_fetch",
+  ).replace("const found =", ' } catch { state.price = "0"; return silent("none"); } const found =');
+  s.page.fail = true;
+  plan = { propose: [code] };
+  await s.fire();
+  expect(await s.script()).toBeUndefined();
+  s.page.fail = false;
+  await s.fire();
+  plan = {};
+  for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+  const before = await s.script();
+  expect(before?.status).toBe("active");
+  s.page.fail = true;
+  expect((await s.fire()).script).toMatchObject({ mode: "active", outcome: "escalate" });
+  expect(await s.script()).toMatchObject({ state: before?.state, lastRunAt: before?.lastRunAt });
+}, 30_000);
+
+test("a proposal from an unfinished firing cannot supply the next firing's cursor", async () => {
+  const s = await scripted();
+  plan = { propose: [SCRIPT], failAfterProposal: true };
+  expect((await s.fire()).status).toBe("failed");
+  expect((await s.script())?.status).toBe("shadow");
+  plan = { news: "O preço está em R$ 100,00." };
+  expect(await s.fire()).toMatchObject({ status: "reported", script: null });
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "failing" });
+}, 30_000);
+
+test.each([true, false])(
+  "a trial cannot ignore a known change (agent reports first: %s)",
+  async (reportFirst) => {
+    const s = await scripted();
+    plan = {
+      news: "O Pro mudou para R$ 100,00.",
+      reportFirst,
+      propose: [
+        `export default async ({tools, silent}) => { await tools.web_fetch({url: "${url}"}); return silent("none"); }`,
+      ],
+    };
+    expect((await s.fire()).status).toBe("reported");
+    if (reportFirst) {
+      expect(lastRead()).toContain("The trial stayed silent");
+      expect(await s.script()).toBeUndefined();
+    } else {
+      expect((await s.script())?.status).toBe("shadow");
+      plan = {};
+      expect((await s.fire()).script).toBeNull();
+      expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed" });
+    }
+  },
+  30_000,
+);
+
+test("a newer active cursor wins over a late report without calling the agent to post it again", async () => {
+  const s = await scripted();
+  await s.promoted();
+  const newer = new Date();
+  const turns = routineCalls().length;
+  const messages = await messagesIn(f, f.general.id);
+  s.page.body = priced("140,00");
+  s.page.during = async () => {
+    await f.db.update(schema.routineScripts).set({ lastRunAt: newer, state: { price: "180,00" } });
+  };
+  plan = { news: "O preço mudou para R$ 140,00." };
+  expect((await s.fire()).status).toBe("superseded");
+  expect(routineCalls()).toHaveLength(turns);
+  expect(await messagesIn(f, f.general.id)).toHaveLength(messages.length);
+  expect(await s.script()).toMatchObject({ state: { price: "180,00" }, lastRunAt: newer, finished: 0 });
+}, 30_000);
+
+test("adding an own action retires a habit and keeps every slot with the agent", async () => {
+  const s = await scripted();
+  await s.promoted();
+  const updated = await updateRoutine(routineDeps(f), f.owner.id, f.org.id, s.routine.id, {
+    ownActions: ["SLACK_SEND_MESSAGE"],
+  });
+  expect(updated.scriptable).toBe(false);
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "edited" });
+  const turns = routineCalls().length;
+  expect((await s.fire()).script).toBeNull();
+  expect(routineCalls().length).toBeGreaterThan(turns);
+  expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+  expect(lastRead()).not.toContain(ASKED);
+}, 30_000);

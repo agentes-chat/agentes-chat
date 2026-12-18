@@ -1,8 +1,9 @@
-import { and, type Database, desc, type Executor, eq, ne, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNull, ne, schema, sql } from "@agenteschat/db";
 import { cronOccurrences } from "../cron";
 import type { Judge } from "../judge";
 import { ruleOccurrences, type ScheduleRule } from "../rrule";
 import { firingReportVerdict, type ReportVerdict } from "./compare";
+import { lockScriptDelivery, lockScriptWork } from "./guards";
 import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
 
 /**
@@ -12,14 +13,14 @@ import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
  * `tool.ts`.
  */
 
-const { routineScripts, routineRuns, routines } = schema;
+const { routineScripts, routineRuns, routines, agentRunSteps } = schema;
 
 export type RoutineScriptRow = typeof routineScripts.$inferSelect;
 export type RoutineRunScript = schema.RoutineRunScript;
 export type ScriptMode = RoutineRunScript["mode"];
 export type ScriptOutcome = RoutineRunScript["outcome"];
 
-/** Agreements in a row in shadow that make a script active, and failures in a row that retire an active one. */
+/** Confirmed agreements for promotion, and consecutive failures or inconclusive attempts before retirement. */
 export const PROMOTE_AFTER = 3;
 export const RETIRE_AFTER_FAILURES = 3;
 
@@ -60,13 +61,45 @@ export function firingsPerWeek(
  * Whether a routine's kind takes a script (ADR 0317 §3): on a schedule, reporting in a conversation or redoing a
  * widget, never a reminder nor a file's routine.
  */
-export function scriptableKind(routine: Pick<typeof routines.$inferSelect, "triggerType" | "target">): boolean {
+export function scriptableKind(
+  routine: Pick<typeof routines.$inferSelect, "triggerType" | "target"> & { ownActions?: readonly string[] },
+): boolean {
   const target = routine.target as { type?: unknown; reminder?: unknown };
-  return routine.triggerType === "schedule" && target.type !== "artifact" && target.reminder !== true;
+  return (
+    routine.triggerType === "schedule" &&
+    !routine.ownActions?.length &&
+    target.type !== "artifact" &&
+    target.reminder !== true
+  );
 }
 
 /** After a person sent the routine back to its agent, how long it stays the agent's: no script, nor an invitation. */
 export const SENT_BACK_HOLD = 30 * DAY;
+
+/**
+ * One write, an approval or work on a computer disqualifies even a silent firing. The gateway marks only
+ * reproducible calls at resolution time. Fail closed on other calls, including those from older workers.
+ */
+export async function requiresAgent(db: Executor, orgId: string, runId: string): Promise<boolean> {
+  const [step] = await db
+    .select({ id: agentRunSteps.runId })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.orgId, orgId),
+        eq(agentRunSteps.runId, runId),
+        sql`(
+        (${agentRunSteps.kind} = 'tool_call' and ${agentRunSteps.data}->>'byScript' is distinct from 'true'
+          and ${agentRunSteps.data}->>'scriptCompatible' is distinct from 'true')
+        or (${agentRunSteps.kind} = 'context' and ${agentRunSteps.data} ? 'cliTool')
+        or ${agentRunSteps.kind} = 'approval'
+        or (${agentRunSteps.kind} = 'tool_result' and ${agentRunSteps.data} ? 'approvalId')
+      )`,
+      ),
+    )
+    .limit(1);
+  return !!step;
+}
 
 /** A routine is asked for a script when it fires at least this often in a week (weekday mornings and up). */
 export const SCRIPT_INVITE_PER_WEEK = 5;
@@ -151,15 +184,15 @@ export async function latestScript(db: Executor, orgId: string, routineId: strin
     .select()
     .from(routineScripts)
     .where(and(eq(routineScripts.orgId, orgId), eq(routineScripts.routineId, routineId)))
-    .orderBy(desc(routineScripts.createdAt))
+    .orderBy(desc(routineScripts.createdAt), desc(routineScripts.id))
     .limit(1);
   return row ?? null;
 }
 
 /**
  * A proposal that passed its trial: in shadow, the live script before it retired as `replaced`, in one transaction.
- * Null when its routine's people turned habits off meanwhile: the routine's row is locked first, so a switch turned off
- * either comes before (and nothing is saved) or after (and `updateRoutine` retires what this saved).
+ * Check the same work, widget and previous script under lock. An edit, a switch or a replacement
+ * either comes first and invalidates the proposal, or retires the new script after it commits.
  */
 export async function saveScript(
   db: Database,
@@ -172,18 +205,43 @@ export async function saveScript(
     tools: string[];
     state: Record<string, unknown>;
     sourceRunId: string;
+    /** The assignment and live script this proposal started with. */
+    work: string;
+    replaces: string | null;
     /** A widget's script: what its widget was when proved (`widgetFingerprint`). */
     widgetFingerprint?: string | null;
   },
   now = new Date(),
 ): Promise<RoutineScriptRow | null> {
   return db.transaction(async (tx) => {
-    const [routine] = await tx
-      .select({ allowed: routines.scriptsAllowed })
-      .from(routines)
-      .where(and(eq(routines.orgId, input.orgId), eq(routines.id, input.routineId)))
+    const { work, replaces, ...proposal } = input;
+    const routine = await lockScriptWork(tx, input.orgId, input.routineId, work);
+    if (!routine || routine.agentId !== input.agentId) return null;
+    const [last] = await tx
+      .select({
+        id: routineScripts.id,
+        status: routineScripts.status,
+        retiredReason: routineScripts.retiredReason,
+        retiredAt: routineScripts.retiredAt,
+      })
+      .from(routineScripts)
+      .where(and(eq(routineScripts.orgId, input.orgId), eq(routineScripts.routineId, input.routineId)))
+      .orderBy(desc(routineScripts.createdAt), desc(routineScripts.id))
+      .limit(1)
       .for("update");
-    if (!routine?.allowed) return null;
+    const liveId = last && last.status !== "retired" ? last.id : null;
+    if (liveId !== replaces || sentBackLately(last ?? null, now)) return null;
+    const target = routine.target as { type?: string; widgetId?: string };
+    if (target.type === "widget") {
+      if (!target.widgetId || !input.widgetFingerprint) return null;
+      const w = schema.dashboardWidgets;
+      const [widget] = await tx
+        .select()
+        .from(w)
+        .where(and(eq(w.id, target.widgetId), eq(w.orgId, input.orgId), eq(w.routineId, input.routineId)))
+        .for("update");
+      if (!widget || widgetFingerprint(widget) !== input.widgetFingerprint) return null;
+    }
     await tx
       .update(routineScripts)
       .set({ status: "retired", retiredReason: "replaced", retiredAt: now, updatedAt: now })
@@ -196,7 +254,7 @@ export async function saveScript(
       );
     const [row] = await tx
       .insert(routineScripts)
-      .values({ ...input, status: "shadow", reviewedAt: now, createdAt: now, updatedAt: now })
+      .values({ ...proposal, status: "shadow", reviewedAt: now, createdAt: now, updatedAt: now })
       .returning();
     if (!row) throw new Error("routine script not saved");
     return row;
@@ -266,33 +324,31 @@ export async function widgetChanged(
 }
 
 /**
- * What one firing of the script leaves: its line on the routine run (`routine_runs.script`: mode, ending, calls,
- * time, never its facts; in shadow or at a recheck its report, a widget's data or another's message, until the run is
- * settled), and on the script its state (a firing that ended well) and counts. A failure in shadow retires it at once;
- * while active, the third in a row does, as do three escalations in a row in shadow or at a recheck, which prove
- * nothing. Returns the script when this firing retired it.
+ * Record the attempt. Active reports already committed their cursor with delivery. Other successful endings
+ * only propose a cursor until the routine closes. Failures retire immediately so the agent can repair them.
+ * A stale silence must hand the firing to the agent.
  */
 export async function recordFiring(
   db: Database,
   input: {
-    script: Pick<RoutineScriptRow, "id" | "orgId" | "routineId">;
+    script: Pick<RoutineScriptRow, "id" | "orgId" | "routineId" | "lastRunAt">;
+    work: string;
     routineRunId: string;
     mode: ScriptMode;
     outcome: ScriptOutcome;
     code?: string;
     calls: number;
+    choices: number;
     ms: number;
     /** Its state after the firing; null keeps the one it had. */
     state: Record<string, unknown> | null;
-    /** An active script's report that never reached its people (blocked where it reports): no firing it finished. */
-    undelivered?: boolean;
     /** A widget's update in shadow or at a recheck: its checked data, to compare with the agent's. */
     data?: Record<string, unknown>;
     /** Another script's report in shadow or at a recheck: its message, to compare with what the agent posts. */
     message?: string;
   },
   now = new Date(),
-): Promise<RoutineScriptRow | null> {
+): Promise<boolean> {
   const { script, mode, outcome } = input;
   const line: RoutineRunScript = {
     scriptId: script.id,
@@ -300,49 +356,66 @@ export async function recordFiring(
     outcome,
     ...(input.code ? { code: input.code } : {}),
     calls: input.calls,
+    ...(input.choices ? { choices: input.choices } : {}),
     ms: input.ms,
+    ...(input.state && !(mode === "active" && outcome === "report")
+      ? {
+          pending: { previous: script.lastRunAt?.toISOString() ?? null, readAt: now.toISOString(), state: input.state },
+        }
+      : {}),
     ...(input.data && mode !== "active" ? { data: input.data } : {}),
     ...(input.message && mode !== "active" ? { message: input.message } : {}),
   };
   return db.transaction(async (tx) => {
-    await tx
+    if (
+      mode === "active" &&
+      (outcome === "silent" || outcome === "escalate") &&
+      !(await lockScriptDelivery(tx, script.orgId, script.routineId, {
+        scriptId: script.id,
+        work: input.work,
+        previous: script.lastRunAt,
+      }))
+    )
+      return false;
+    // A cancellation while the read was in flight must not leave pending state on a closed run.
+    // An active report can itself close the run when delivery is blocked. It has no pending state.
+    const [written] = await tx
       .update(routineRuns)
       .set({ script: line })
-      .where(and(eq(routineRuns.id, input.routineRunId), eq(routineRuns.orgId, script.orgId)));
-    const failed = outcome === "error";
+      .where(
+        and(
+          eq(routineRuns.id, input.routineRunId),
+          eq(routineRuns.orgId, script.orgId),
+          eq(routineRuns.routineId, script.routineId),
+          isNull(routineRuns.script),
+          mode === "active" && outcome === "report" ? undefined : isNull(routineRuns.finishedAt),
+        ),
+      )
+      .returning({ id: routineRuns.id });
+    if (!written) return false;
+    if (outcome !== "error") return true;
     const [row] = await tx
       .update(routineScripts)
       .set({
-        lastRunAt: now,
         updatedAt: now,
-        ...(input.state && !failed ? { state: input.state } : {}),
-        ...(mode === "active" && (outcome === "report" || outcome === "silent")
-          ? { ...(input.undelivered ? {} : { finished: sql`${routineScripts.finished} + 1` }), failuresInRow: 0 }
-          : {}),
-        ...(mode === "active" && outcome === "escalate"
-          ? { escalated: sql`${routineScripts.escalated} + 1`, failuresInRow: 0 }
-          : {}),
-        ...(failed && mode !== "shadow" ? { failuresInRow: sql`${routineScripts.failuresInRow} + 1` } : {}),
-        // In shadow or at a recheck nothing hands its escalations to the agent, which does that firing anyway, so one
-        // that escalates every firing would never agree nor go (a recheck that proves nothing is followed by another):
-        // escalations in a row there count as failures.
-        ...(mode !== "active" && outcome === "escalate"
-          ? { failuresInRow: sql`${routineScripts.failuresInRow} + 1` }
-          : mode !== "active" && !failed
-            ? { failuresInRow: 0 }
-            : {}),
+        failuresInRow: sql`${routineScripts.failuresInRow} + 1`,
       })
-      .where(and(eq(routineScripts.id, script.id), ne(routineScripts.status, "retired")))
-      .returning();
-    if (!row) return null;
-    const stuck = mode !== "active" && outcome === "escalate" && row.failuresInRow >= RETIRE_AFTER_FAILURES;
-    if (!failed && !stuck) return null;
-    if (!stuck && mode !== "shadow" && row.failuresInRow < RETIRE_AFTER_FAILURES) return null;
-    return retireScript(
-      tx,
-      { orgId: script.orgId, routineId: script.routineId, reason: "failing", scriptId: script.id },
-      now,
-    );
+      .where(
+        and(
+          eq(routineScripts.orgId, script.orgId),
+          eq(routineScripts.id, script.id),
+          ne(routineScripts.status, "retired"),
+        ),
+      )
+      .returning({ failures: routineScripts.failuresInRow });
+    if (row && (mode === "shadow" || row.failures >= RETIRE_AFTER_FAILURES)) {
+      await retireScript(
+        tx,
+        { orgId: script.orgId, routineId: script.routineId, reason: "failing", scriptId: script.id },
+        now,
+      );
+    }
+    return true;
   });
 }
 
@@ -365,18 +438,9 @@ export interface Settled {
 }
 
 /**
- * A shadow or recheck firing, once its routine run ended (`afterRoutineRunEnded`): the script's ending against the
- * agent's (ADR 0317 §3). Silence against silence agrees; the script silent where the agent reported, or speaking where
- * it stayed silent, disagrees and retires it. Where both reported, their messages must say the same
- * (`firingReportVerdict`: code, then the judge, asked before the lock below as a model may take seconds); an agent
- * that woke itself where the script would only have posted disagrees, and two messages nobody could tell apart or
- * alike prove nothing. A widget's script compares its data with the agent's own update of that run
- * (`widgetDataDiff`): the same structure and words, numbers within a hair, else they disagree; an agent that made no
- * update proves nothing. An escalation, a failure (its own count, `recordFiring`) and an agent that didn't finish
- * (failed, stopped, skipped) prove nothing either way. `PROMOTE_AFTER` agreements promote a shadow script; an
- * agreeing recheck confirms an active one. Each firing is settled once: its verdict is written on the routine run
- * first, and the script's data or message leave it then. `line`: the routine run's script and agent run as the
- * statement that ended it returned them; without it they are read here.
+ * Confirm the cursor only when the work really finished. In shadow and rechecks compare the agent's whole
+ * firing, including any actions the script cannot take. The judge runs outside the transaction. The line is
+ * consumed once under lock, even when there was no verdict (and thus no evidence for promotion).
  */
 export async function settleFiring(
   deps: { db: Database; judge?: Judge | null },
@@ -385,53 +449,36 @@ export async function settleFiring(
 ): Promise<Settled> {
   const { db } = deps;
   const none: Settled = { verdict: null, promoted: null, retired: null };
-  // Most routine runs had no script beside them: nothing more is read for them, nor any transaction opened.
+  const runWhere = and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId));
   const [peek] = ended.line
     ? [ended.line]
     : await db
         .select({ script: routineRuns.script, agentRunId: routineRuns.agentRunId })
         .from(routineRuns)
-        .where(and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId)));
-  if (!peek?.script || peek.script.verdict || peek.script.mode === "active") return none;
-  const { message: held } = peek.script;
+        .where(runWhere);
+  if (!peek?.script || peek.script.verdict || peek.script.settled) return none;
+  const attempted = peek.script;
+  const active = attempted.mode === "active";
+  // A script's own report committed with the message or widget. A refused one has no state to confirm.
+  if (active && attempted.outcome === "report") return none;
+  const agentRan = !active || attempted.outcome !== "silent";
+  const incompatible = !!(agentRan && peek.agentRunId && (await requiresAgent(db, ended.orgId, peek.agentRunId)));
+  const completed = ended.status === "reported" || ended.status === "silent";
+  const held = attempted.message;
   const said: ReportVerdict =
-    held && peek.script.outcome === "report" && ended.status === "reported" && peek.agentRunId
+    !incompatible && held && attempted.outcome === "report" && ended.status === "reported" && peek.agentRunId
       ? await firingReportVerdict(deps, { orgId: ended.orgId, agentRunId: peek.agentRunId, message: held })
       : null;
   return db.transaction(async (tx) => {
     const [run] = await tx
       .select({ script: routineRuns.script, routineId: routineRuns.routineId, target: routines.target })
       .from(routineRuns)
-      .innerJoin(routines, eq(routines.id, routineRuns.routineId))
-      .where(and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId)))
+      .innerJoin(routines, and(eq(routines.id, routineRuns.routineId), eq(routines.orgId, ended.orgId)))
+      .where(runWhere)
       .for("update", { of: routineRuns });
     const line = run?.script;
-    if (!run || !line || line.verdict || line.mode === "active") return none;
-    const { data, message, ...kept } = line;
-    const target = run.target as { type?: unknown; widgetId?: unknown };
-    const ofWidget = target.type === "widget";
-    let verdict: Settled["verdict"] = null;
-    if (ofWidget) {
-      // Its data against the agent's own update of this run; none (it failed, said it couldn't, was stopped): nothing.
-      const theirs =
-        line.outcome === "report" && data && typeof target.widgetId === "string"
-          ? await ownUpdate(tx, ended.orgId, target.widgetId, ended.routineRunId)
-          : null;
-      if (theirs && data) verdict = widgetDataDiff(data, theirs, 1).length === 0 ? "agreed" : "disagreed";
-    } else if (
-      (line.outcome === "report" || line.outcome === "silent") &&
-      (ended.status === "reported" || ended.status === "silent")
-    ) {
-      const reported = line.outcome === "report";
-      if (reported !== (ended.status === "reported")) verdict = "disagreed";
-      else verdict = reported ? (message === held ? said : null) : "agreed";
-    }
-    if (verdict || data !== undefined || message !== undefined)
-      await tx
-        .update(routineRuns)
-        .set({ script: { ...kept, ...(verdict ? { verdict } : {}) } })
-        .where(eq(routineRuns.id, ended.routineRunId));
-    if (!verdict) return none;
+    if (!run || !line || line.verdict || line.settled || line.scriptId !== attempted.scriptId) return none;
+    const { data, message, pending, ...kept } = line;
     const [script] = await tx
       .select()
       .from(routineScripts)
@@ -439,33 +486,81 @@ export async function settleFiring(
         and(
           eq(routineScripts.id, line.scriptId),
           eq(routineScripts.orgId, ended.orgId),
+          eq(routineScripts.routineId, run.routineId),
           ne(routineScripts.status, "retired"),
         ),
       )
       .for("update");
-    if (!script) return { ...none, verdict };
-    if (verdict === "disagreed") {
-      const retired = await retireScript(
+    const current = !!script && (!pending || (script.lastRunAt?.toISOString() ?? null) === pending.previous);
+    const target = run.target as { type?: unknown; widgetId?: unknown };
+    let verdict: Settled["verdict"] = null;
+    if (incompatible && !active) verdict = "disagreed";
+    else if (!active && completed && current && (line.outcome === "report" || line.outcome === "silent")) {
+      if (target.type === "widget") {
+        const theirs =
+          data && typeof target.widgetId === "string"
+            ? await ownUpdate(tx, ended.orgId, target.widgetId, ended.routineRunId)
+            : null;
+        if (theirs && data) verdict = widgetDataDiff(data, theirs, 1).length === 0 ? "agreed" : "disagreed";
+      } else {
+        const reported = line.outcome === "report";
+        if (reported !== (ended.status === "reported")) verdict = "disagreed";
+        else verdict = reported ? (message === held ? said : null) : "agreed";
+      }
+    }
+    await tx
+      .update(routineRuns)
+      .set({ script: { ...kept, settled: true, ...(verdict ? { verdict } : {}) } })
+      .where(runWhere);
+    if (!script) return none;
+    const retire = async (reason: "disagreed" | "failing") => ({
+      ...none,
+      verdict,
+      retired: await retireScript(
         tx,
-        { orgId: ended.orgId, routineId: run.routineId, reason: "disagreed", scriptId: script.id },
+        { orgId: ended.orgId, routineId: run.routineId, reason, scriptId: script.id },
         now,
-      );
-      return { verdict, promoted: null, retired };
+      ),
+    });
+    if (incompatible || verdict === "disagreed") return retire("disagreed");
+    if (!current || !completed || line.outcome === "error") return none;
+    const cursor = pending ? { state: pending.state, lastRunAt: new Date(pending.readAt) } : {};
+    const where = and(eq(routineScripts.orgId, ended.orgId), eq(routineScripts.id, script.id));
+    if (active) {
+      await tx
+        .update(routineScripts)
+        .set({
+          ...cursor,
+          updatedAt: now,
+          failuresInRow: 0,
+          ...(line.outcome === "silent" ? { finished: script.finished + 1 } : { escalated: script.escalated + 1 }),
+        })
+        .where(where);
+      return none;
     }
-    if (line.mode === "recheck" || script.status === "active") {
-      await tx.update(routineScripts).set({ reviewedAt: now, updatedAt: now }).where(eq(routineScripts.id, script.id));
-      return { ...none, verdict };
+    if (!verdict) {
+      // Uncertain comparisons, auto-delivery and repeated escalations must not pay for both paths indefinitely.
+      const failuresInRow = script.failuresInRow + 1;
+      await tx
+        .update(routineScripts)
+        .set({ ...cursor, updatedAt: now, failuresInRow })
+        .where(where);
+      return failuresInRow >= RETIRE_AFTER_FAILURES ? retire("failing") : none;
     }
-    const agreements = script.agreements + 1;
-    const promote = agreements >= PROMOTE_AFTER;
+    const recheck = line.mode === "recheck" || script.status === "active";
+    const agreements = recheck ? script.agreements : script.agreements + 1;
+    const promote = !recheck && agreements >= PROMOTE_AFTER;
     const [row] = await tx
       .update(routineScripts)
       .set({
+        ...cursor,
         agreements,
+        failuresInRow: 0,
         updatedAt: now,
-        ...(promote ? { status: "active", promotedAt: now, reviewedAt: now, failuresInRow: 0 } : {}),
+        ...(recheck || promote ? { reviewedAt: now } : {}),
+        ...(promote ? { status: "active", promotedAt: now } : {}),
       })
-      .where(eq(routineScripts.id, script.id))
+      .where(where)
       .returning();
     return { verdict, promoted: promote ? (row ?? null) : null, retired: null };
   });

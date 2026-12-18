@@ -15,6 +15,7 @@ import { notifyWidgetAlert, resolveRoutinePaused, resolveWidgetFailed } from "..
 import { can, getMembership, type Membership } from "../organizations";
 import { type EventMerge, queueEventRun, routineInFlight } from "../routine-events";
 import { haltRoutineRuns } from "../routine-firing";
+import { commitScriptReport, lockScriptDelivery } from "../routine-scripts/guards";
 import { widgetChanged } from "../routine-scripts/store";
 import { queueRoutineRun } from "../routines";
 import type { ToolContext } from "../tools/types";
@@ -584,6 +585,7 @@ export async function applyWidgetUpdate(
     agentRunId: string;
     update: WidgetUpdateInput;
     replay?: ToolContext["widgetReplay"];
+    script?: ToolContext["scriptDelivery"];
   },
 ): Promise<WidgetView> {
   const { db } = deps;
@@ -604,13 +606,13 @@ export async function applyWidgetUpdate(
   if (done || rr.finishedAt || !OPEN_RUN.includes(rr.status)) {
     throw new ConflictError("This run already updated its widget", "widget.already_updated");
   }
-  const { replay } = input;
+  const { replay, script } = input;
   if (
-    replay &&
+    (script || replay) &&
     (rr.trigger !== "schedule" ||
       rr.event ||
       rr.agentRunId !== input.agentRunId ||
-      widget.updatedAt.getTime() !== replay.updatedAt.getTime())
+      widget.updatedAt.getTime() !== (script?.widgetUpdatedAt ?? replay?.updatedAt)?.getTime())
   ) {
     throw new ConflictError("The widget changed while reading", "widget.read_changed");
   }
@@ -686,7 +688,9 @@ export async function applyWidgetUpdate(
   const now = nowOf(deps);
 
   const row = await db.transaction(async (tx) => {
-    if (replay) {
+    if (script && !(await lockScriptDelivery(tx, orgId, rr.routineId, script)))
+      throw new ConflictError("The widget's script changed while reading", "widget.read_changed");
+    if (script || replay) {
       // A cancellation or replacement during a slow read wins. Do not apply an obsolete value or send an alert.
       const [live] = await tx
         .select({ id: routineRuns.id })
@@ -724,7 +728,7 @@ export async function applyWidgetUpdate(
         and(
           eq(dashboardWidgets.orgId, orgId),
           eq(dashboardWidgets.id, widget.id),
-          replay || request ? eq(dashboardWidgets.updatedAt, widget.updatedAt) : undefined,
+          script || replay || request ? eq(dashboardWidgets.updatedAt, widget.updatedAt) : undefined,
         ),
       )
       .returning();
@@ -748,6 +752,7 @@ export async function applyWidgetUpdate(
       .update(routineRuns)
       .set({ status: "reported", code: null, summary })
       .where(and(eq(routineRuns.id, rr.id), inArray(routineRuns.status, OPEN_RUN)));
+    if (script) await commitScriptReport(tx, orgId, script);
     return updated ?? widget;
   });
 
