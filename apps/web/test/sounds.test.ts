@@ -109,3 +109,20 @@ test("a ring plays before any click or key: a tab reloaded in the background sti
   await wait(0);
   expect(audio?.started).toBe(1);
 });
+
+test("in the desktop app any sound plays before a click or key: a page it reloaded by itself (an update) isn't silent", async () => {
+  FakeAudio.made = [];
+  const app = window as { __agentesDesktop?: unknown };
+  app.__agentesDesktop = { platform: "windows" };
+  try {
+    // A third copy of the module, as the desktop app's page starts it: nothing clicked yet.
+    const again = "../src/lib/sounds.ts?desktop";
+    const fresh: typeof import("../src/lib/sounds") = await import(again);
+    fresh.installSounds();
+    playSound("mention");
+    await wait(0);
+    expect(FakeAudio.made[0]?.started).toBe(1);
+  } finally {
+    delete app.__agentesDesktop;
+  }
+});
