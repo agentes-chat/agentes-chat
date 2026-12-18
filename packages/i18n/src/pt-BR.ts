@@ -14268,7 +14268,7 @@ export const ptBR = {
       changed: "A página ou o arquivo mudou. Revise a versão atual e tente de novo.",
       pushError:
         "O Git recusou o envio. Confira a permissão de escrita e a proteção da branch, depois sincronize de novo.",
-      invalidRepository: "Informe o caminho do repositório neste servidor Git.",
+      invalidRepository: "Digite só o caminho do repositório, por exemplo acme/manual.",
       invalidMarkdown: "Use arquivos Markdown em UTF-8 sem conteúdo binário.",
       frequency: "Alterar frequência",
       chooseVersion: "Escolha uma versão",
