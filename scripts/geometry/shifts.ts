@@ -823,12 +823,21 @@ async function threadApproval(tab: Tab, size: string, dm: string, ids: Awaited<R
   await tab.settle();
   const link = `a.wait-review__thread[href$="/threads/${ids.threadId}?m=${request.messageId}"]`;
   const review = `a.wait-review__open[href$="/approvals?open=${request.id}"]`;
+  const button = `[data-approve="${request.id}"]`;
+  if (
+    !(await tab.run<boolean>(`(() => {
+    const dock = document.querySelector('.rq-dock__slot:not([hidden]) > .rq--docked');
+    return dock?.textContent.includes(${JSON.stringify(request.why)}) &&
+      dock.querySelector(${JSON.stringify(button)})?.getBoundingClientRect().height > 0 &&
+      dock.querySelector('.rq-dock__controls [aria-expanded="true"]') !== null;
+  })()`))
+  )
+    throw new Error("The approval did not arrive in the composer dock with its reason and controls");
   if (shots) await tab.shot(join(shots, `${size}-approval-dm.png`));
   if (!(await tab.run<boolean>(`window.__shift.click(${JSON.stringify(link)}, 'Feira do livro')`)))
     throw new Error("The open DM did not link to the thread by name and card");
   await tab.settle();
   if (shots) await tab.shot(join(shots, `${size}-approval-thread.png`));
-  const button = `[data-approve="${request.id}"]`;
   const card = `[data-message-id="${request.messageId}"] ${button}`;
   if (
     !(await tab.run<boolean>(`[...document.querySelectorAll(${JSON.stringify(card)})].some(el => {

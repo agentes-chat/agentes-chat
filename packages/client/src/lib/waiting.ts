@@ -17,7 +17,7 @@ export function conversationAgents(
 }
 
 export interface ConversationWait extends WaitingItem {
-  /** An openable request from the reader's own approvals, after checking access to its thread. */
+  /** An actionable request from the reader's own approvals, after checking access to its source. */
   review?: Approval;
   /** A card I can decide but wasn't asked to. Never contributes to my inbox or says "your approval". */
   neutral?: true;
@@ -25,6 +25,9 @@ export interface ConversationWait extends WaitingItem {
   fromChannel?: string | null;
   fromThread?: string;
 }
+
+/** A dock entry needs both a decision and a message to return to. */
+export type ConversationApproval = ConversationWait & { review: Approval; source: { messageId: string } };
 
 interface WaitContext {
   agents: ReadonlySet<string>;
@@ -68,10 +71,11 @@ export function waitingAway(
       ...item,
       source: { ...item.source, channelId: origin },
       ...(neutral && { neutral: true }),
-      // Never quote another conversation's text. A review gets its action from the approvals list.
+      // Never quote another conversation's notification. The card comes from the reader's approvals.
       ...(origin !== channelId && { fromChannel: context?.channels.get(origin), question: "" }),
+      ...(origin === channelId && !root && approval && { fromChannel: context?.channels.get(origin) }),
       ...(root && root !== threadId && { fromThread: root }),
-      ...(root && root !== threadId && approval?.canDecide && approval.messageId === messageId && { review: approval }),
+      ...(approval?.canDecide && approval.messageId === messageId && { review: approval }),
     });
   };
   // A decision can reach the approval cache before the inbox catches up. An older card outside the list still
@@ -85,7 +89,7 @@ export function waitingAway(
     add(a?.messageId ? { ...item, source: { ...item.source, ...approvalSource(a) } } : item, a);
   }
   for (const a of approvals) {
-    if (!a.canDecide || a.status !== "pending" || !a.messageId || !a.threadId) continue;
+    if (!a.canDecide || a.status !== "pending" || !a.messageId) continue;
     add(
       {
         id: a.id,
@@ -100,7 +104,7 @@ export function waitingAway(
     );
   }
   const priority = (i: ConversationWait) =>
-    (i.fromChannel !== undefined || (threadId && i.source.threadId !== threadId) ? 2 : 0) + (i.neutral ? 1 : 0);
+    (i.source.channelId !== channelId || (threadId && i.source.threadId !== threadId) ? 2 : 0) + (i.neutral ? 1 : 0);
   return [...cards.values()].sort((a, b) => priority(a) - priority(b) || a.since.localeCompare(b.since));
 }
 

@@ -2,7 +2,7 @@ import { opensAtLastRead } from "@agenteschat/client/lib/chat-look";
 import { useConversationWaits } from "@agenteschat/client/lib/conversation-waits";
 import { answerIds, shownWhole } from "@agenteschat/client/lib/message-length";
 import { lastPostedId } from "@agenteschat/client/lib/timeline";
-import { type ConversationWait, waitingNotification, waitingOpen } from "@agenteschat/client/lib/waiting";
+import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -255,7 +255,7 @@ export function useFollowEnd({
   const seeAsk = useLatest(() => void holdAt(awayAsk?.ask.messageId));
   // Requests without a loaded card, here or from one of the agents in this conversation.
   const loaded = useMemo(() => new Set(rows.flatMap((r) => (r.kind === "message" ? [r.message.id] : []))), [rows]);
-  const { waitingHere } = useConversationWaits(orgId, {
+  const { waitingHere, approvalsAway } = useConversationWaits(orgId, {
     channelId,
     threadId,
     loaded,
@@ -264,8 +264,8 @@ export function useFollowEnd({
     dmAgentId: dm?.with.type === "agent" ? dm.with.id : undefined,
   });
   const waitingFirst = awayAsk ? undefined : waitingHere[0];
-  const seeWaiting = useCallback((item: ConversationWait, review = false) => {
-    const href = notificationHref(review ? waitingNotification(item) : waitingOpen(item));
+  const seeWaiting = useCallback((item: ConversationWait) => {
+    const href = notificationHref(waitingOpen(item));
     if (href) router.push(href);
   }, []);
 
@@ -342,6 +342,7 @@ export function useFollowEnd({
     unseen,
     waitingFirst,
     waitingHere,
+    approvalsAway,
   };
 }
 

@@ -415,6 +415,7 @@ export async function seed(t: TestServer, origin: string) {
       return {
         id,
         title,
+        why,
         messageId: card.id,
         status: async () => (await json<{ status: string }>(api(`/approvals/${id}`))).status,
       };

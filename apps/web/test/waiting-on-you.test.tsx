@@ -5,7 +5,17 @@ setupDom();
 
 import type { AppNotification } from "@agenteschat/client";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedDm, seedState } from "./fake-api";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  createFakeApi,
+  ENG_ID,
+  GENERAL_ID,
+  ORG_ID,
+  seedDm,
+  seedState,
+  withChatPrefs,
+} from "./fake-api";
 import { notification } from "./fakes/notifications";
 import { renderApp, screen, settle } from "./render";
 
@@ -85,8 +95,7 @@ async function inThread(asked = false) {
   return { state, api, approval };
 }
 
-const conversationBar = () =>
-  within(document.querySelector(".channel__composer :is(.wait-review, .ac-typing)") as HTMLElement);
+const conversationBar = () => within(document.querySelector(".channel__composer") as HTMLElement);
 
 describe("Esperando você", () => {
   test("the sidebar's entry is the inbox, with the count of what waits: the notifications", async () => {
@@ -181,7 +190,8 @@ describe("Esperando você", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(8);
     const link = conversationBar().getByRole("link", { name: /Abrir thread/ });
-    expect(conversationBar().getByRole("link", { name: /Revisar/ }).textContent).toContain("Ada espera sua aprovação");
+    expect(conversationBar().getByText(/Pede sua aprovação/).textContent).toBe("Ada · Pede sua aprovação");
+    expect(conversationBar().getByRole("link", { name: "Ver detalhes" })).toBeTruthy();
     expect(link.textContent).toContain("Correção do login");
     expect(link.textContent).not.toContain("+1");
     expect(link.getAttribute("href")).toBe(`/org/${ORG_ID}/threads/m-1?m=msg-card`);
@@ -197,8 +207,8 @@ describe("Esperando você", () => {
     const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
     await settle(8);
     const link = conversationBar().getByRole("link", { name: /Abrir thread/ });
-    const review = conversationBar().getByRole("link", { name: /Revisar/ });
-    expect(review.textContent).toContain("Ada está esperando aprovação");
+    expect(conversationBar().getByText(/Pede aprovação/).textContent).toBe("Ada · Pede aprovação");
+    const review = conversationBar().getByRole("link", { name: "Ver detalhes" });
     expect(link.textContent).toContain("#eng");
     expect(link.textContent).toContain("Correção do login");
     expect(review.getAttribute("href")).toBe(`/org/${ORG_ID}/approvals?open=ap-merge`);
@@ -217,9 +227,11 @@ describe("Esperando você", () => {
     const dm = `/org/${ORG_ID}/dm/agent/${ADA_ID}`;
     const { router } = await renderApp(dm, { api });
     await settle(8);
-    const review = conversationBar().getByRole("link", { name: /Revisar/ });
-    expect(review.textContent).toContain("Enviar a versão para testes");
-    expect(review.textContent).not.toContain(approval.why);
+    const review = conversationBar().getByRole("link", { name: "Enviar a versão para testes" });
+    const card = review.closest(".rq--docked") as HTMLElement;
+    expect(card.textContent).toContain(approval.why);
+    expect(within(card).getByRole("button", { name: "Recusar" })).toBeTruthy();
+    expect(card.querySelector('[data-approve="ap-merge"]')).toBeTruthy();
     await act(async () => fireEvent.click(review));
     await waitFor(() => expect(document.querySelector(".ap-dialog [data-approve='ap-merge']")).toBeTruthy());
     expect(document.querySelector(".ap-dialog")?.textContent).toContain(approval.why);
@@ -237,7 +249,8 @@ describe("Esperando você", () => {
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api });
     await settle(8);
     const link = conversationBar().getByRole("link", { name: /Abrir thread/ });
-    expect(conversationBar().getByRole("link", { name: /Revisar/ }).textContent).toContain("Ada espera sua aprovação");
+    expect(conversationBar().getByText(/Pede sua aprovação/).textContent).toBe("Ada · Pede sua aprovação");
+    expect(conversationBar().getByRole("link", { name: "Ver detalhes" })).toBeTruthy();
     expect(link.textContent).toContain("#eng · Correção do login");
     expect(link.textContent).not.toContain("Merge PR");
   });
@@ -261,16 +274,63 @@ describe("Esperando você", () => {
     await settle(8);
     const socket = sockets.last();
     await act(async () => socket.open());
-    expect(conversationBar().queryByRole("link")).toBeNull();
+    expect(conversationBar().queryByRole("link", { name: /Abrir thread/ })).toBeNull();
     state.approvals.push(approval);
     await act(async () => socket.push({ type: "event", scope: "user", event: { type: "approval.created", approval } }));
     await settle(6);
     expect(conversationBar().getByRole("link", { name: /Abrir thread/ }).textContent).toContain("Correção do login");
-    expect(conversationBar().getByRole("link", { name: /Revisar/ })).toBeTruthy();
+    expect(conversationBar().getByRole("link", { name: "Ver detalhes" })).toBeTruthy();
     approval.status = "refused";
     await act(async () => socket.push({ type: "event", scope: "user", event: { type: "approval.decided", approval } }));
     await settle(6);
-    expect(conversationBar().queryByRole("link")).toBeNull();
+    expect(conversationBar().queryByRole("link", { name: /Abrir thread/ })).toBeNull();
+  });
+
+  test("a request in a channel also docks in the DM, links to its message and accepts the decision there", async () => {
+    const { state, api, approval } = await inThread(true);
+    approval.threadId = null;
+    const card = state.messages.find((m) => m.id === approval.messageId);
+    if (card) card.threadId = null;
+    const dm = `/org/${ORG_ID}/dm/agent/${ADA_ID}`;
+    const { router } = await renderApp(dm, { api });
+    await settle(8);
+    const link = conversationBar().getByRole("link", { name: /#eng/ });
+    expect(link.getAttribute("href")).toBe(`/org/${ORG_ID}/c/${ENG_ID}?m=msg-card`);
+    expect(document.querySelector(".rq-stub")).toBeNull();
+    await act(async () => fireEvent.click(conversationBar().getByRole("button", { name: "Recolher o pedido" })));
+    expect(conversationBar().getByRole("button", { name: "Abrir o pedido" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    await act(async () => fireEvent.click(conversationBar().getByRole("button", { name: "Abrir o pedido" })));
+    await act(async () => fireEvent.click(conversationBar().getByRole("button", { name: "Aprovar merge" })));
+    await settle(6);
+    expect(state.calls.filter((c) => c.method === "approvals.approve").map((c) => c.args)).toEqual([
+      [ORG_ID, "ap-merge", undefined],
+    ]);
+    expect(router.state.location.pathname).toBe(dm);
+    expect(document.querySelector(".wait-review")).toBeNull();
+  });
+
+  test("one dock steps between local and remote requests, with a stub only for the local message", async () => {
+    const { state, api, approval } = await inThread(true);
+    withChatPrefs(state, { dockRequests: true });
+    const card = state.messages.find((m) => m.id === approval.messageId);
+    if (!card) throw new Error("missing card");
+    state.messages.push({ ...card, id: "local-card", threadId: null, meta: { approvalId: "local" } });
+    state.approvals.push({ ...approval, id: "local", threadId: null, messageId: "local-card" });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    expect(document.querySelectorAll(".channel__composer .rq-dock--on")).toHaveLength(1);
+    expect(document.querySelectorAll(".rq-stub")).toHaveLength(1);
+    expect(document.querySelector(".rq-dock__slot:not([hidden]) [data-approve]")?.getAttribute("data-approve")).toBe(
+      "local",
+    );
+    await act(async () => fireEvent.click(conversationBar().getByRole("button", { name: "Próximo pedido" })));
+    await settle(3);
+    expect(conversationBar().getByRole("link", { name: /Correção do login/ })).toBeTruthy();
+    expect(document.querySelector(".rq-dock__slot:not([hidden]) [data-approve]")?.getAttribute("data-approve")).toBe(
+      "ap-merge",
+    );
   });
 
   test("permission to approve doesn't reveal someone else's private thread, even to the same agent", async () => {
@@ -284,7 +344,7 @@ describe("Esperando você", () => {
     };
     await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
     await settle(8);
-    expect(conversationBar().queryByRole("link")).toBeNull();
+    expect(conversationBar().queryByRole("link", { name: /Abrir thread/ })).toBeNull();
     expect(reads).not.toContain("m-1");
   });
 });

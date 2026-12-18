@@ -4,7 +4,7 @@ import { useApi } from "../api/context";
 import { dmsQuery, useApprovals, useChannelsPick, useThreadInfo, useWaitingOnMe } from "../api/queries";
 import type { Channel, ChannelMember, DirectMessage, ThreadInfo } from "../api/types";
 import { threadTitle } from "./threads";
-import { type ConversationWait, conversationAgents, waitingAway } from "./waiting";
+import { type ConversationApproval, type ConversationWait, conversationAgents, waitingAway } from "./waiting";
 
 // Ignore changes to unread counts and last messages elsewhere in the workspace.
 const memberChannels = (channels: Channel[]) => channels.filter((c) => c.isMember).map((c) => [c.id, c.name] as const);
@@ -63,17 +63,18 @@ export function useConversationWaits(
     return () => clearTimeout(timer);
   }, [deadline]);
 
-  const waitingHere = useMemo(
-    () =>
-      waitingAway(items, channelId, threadId, loaded, {
-        agents,
-        channels: origins,
-        approvals,
-        now: Math.max(now, Date.now()),
-      }),
-    [items, channelId, threadId, loaded, agents, origins, approvals, now],
-  );
-  return { waitingOnMe: items, waitingHere };
+  const { waitingHere, approvalsAway } = useMemo(() => {
+    const waits = waitingAway(items, channelId, threadId, loaded, {
+      agents,
+      channels: origins,
+      approvals,
+      now: Math.max(now, Date.now()),
+    });
+    // The dock owns the actionable cards. Everything else keeps its link in the activity line.
+    const approvalsAway = waits.filter((w): w is ConversationApproval => Boolean(w.review && w.source.messageId));
+    return { waitingHere: waits.filter((w) => !w.review), approvalsAway };
+  }, [items, channelId, threadId, loaded, agents, origins, approvals, now]);
+  return { waitingOnMe: items, waitingHere, approvalsAway };
 }
 
 /** Read only the thread the visible link opens. The thread list supplies the title while the read is in flight. */

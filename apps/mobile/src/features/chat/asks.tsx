@@ -589,6 +589,7 @@ export function AskCard({
   preview,
   body,
   see,
+  origin,
   close,
   foot,
   answer,
@@ -634,6 +635,8 @@ export function AskCard({
   body?: ReactNode;
   /** "Details": a screen of its own with the rest, never opened inside the card (a chevron on the title line). */
   see?: { label: string; onPress: () => void } | null;
+  /** Link to the message when answering a request from another conversation. */
+  origin?: ReactNode;
   /** Puts the card away here (a choice card's): an × at the first line's end, as the web's. */
   close?: { label: string; onPress: () => void } | null;
   foot?: ReactNode;
@@ -846,7 +849,13 @@ export function AskCard({
   const awayHeading =
     !inRow && heading ? (
       <View style={styles.heading}>
-        <Text variant="cardTitle">{heading.title}</Text>
+        {inDock && see ? (
+          <PressScale fill={false} onPress={see.onPress} accessibilityRole="button" accessibilityHint={see.label}>
+            <Text variant="cardTitle">{heading.title}</Text>
+          </PressScale>
+        ) : (
+          <Text variant="cardTitle">{heading.title}</Text>
+        )}
         {heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}
       </View>
     ) : null;
@@ -942,7 +951,14 @@ export function AskCard({
           {waits}
         </Text>
       ) : null}
-      {awaySee}
+      {origin ? (
+        <View style={styles.seeAndOrigin}>
+          {awaySee}
+          {origin}
+        </View>
+      ) : (
+        awaySee
+      )}
     </>
   );
   const hasWords = Boolean(
@@ -1476,20 +1492,20 @@ function BarRow({ onPress, label, children }: { onPress: () => void; label: stri
   );
 }
 
-/** A thread approval opens for review here. Its source remains a separate target in the conversation. */
+/** Requests without an actionable card still link to their original message. */
 export function WaitingHereBar({
   items,
   onOpen,
 }: {
   items: readonly ConversationWait[];
-  onOpen: (item: ConversationWait, review?: boolean) => void;
+  onOpen: (item: ConversationWait) => void;
 }) {
   const count = items.length;
   const { current: item, next } = useWaitSelection(items);
   const { t } = useTranslation();
   const dir = useDirectory();
   const { orgId } = useOrg();
-  const { colors: c, radius } = useTheme();
+  const c = useColors();
   const reduced = useReducedMotion();
   const origin = useWaitOrigin(orgId, item, t("threads.dm"));
   if (!item) return null;
@@ -1497,11 +1513,9 @@ export function WaitingHereBar({
   const bar = waitingBarOf(item);
   const agent = bar ? dir.agentById.get(bar.agentId) : undefined;
   const name = agent?.name ?? t("channel.unknownAgent");
-  const request = item.neutral
-    ? t("receipts.waiting", { names: name, count: 1 })
-    : bar
-      ? t(`ask.bar.${bar.kind}`, { name, interpolation: { escapeValue: false } }).replace(/<\/?b>/g, "")
-      : t("ask.bar.here", { count });
+  const request = bar
+    ? t(`ask.bar.${bar.kind}`, { name, interpolation: { escapeValue: false } }).replace(/<\/?b>/g, "")
+    : t("ask.bar.here", { count });
   const words = [request, bar?.what].filter(Boolean).join(" · ");
   const more = t("ask.bar.more", { count: count - 1 });
   const nextButton = next && (
@@ -1518,91 +1532,6 @@ export function WaitingHereBar({
       <Icon name="right" size={14} color={c.muted} />
     </PressScale>
   );
-  if (item.review) {
-    const action = approvalTitleText(t, item.review);
-    const review = t("home.action.review");
-    const accent = item.neutral ? c.ink2 : c.warn;
-    return (
-      <View
-        style={[
-          styles.waitCard,
-          {
-            backgroundColor: c.raised,
-            borderRadius: radius.lg,
-            borderColor: item.neutral ? c.line2 : withOpacity(c.warn, 0.23),
-          },
-        ]}
-      >
-        {!item.neutral ? (
-          <View
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { backgroundColor: withOpacity(c.warn, 0.055) }]}
-          />
-        ) : null}
-        <PressScale
-          fill={false}
-          onPress={() => onOpen(item, true)}
-          accessibilityRole="button"
-          accessibilityLabel={[request, action, review].join(". ")}
-          contentStyle={styles.waitOpen}
-        >
-          <View style={styles.waitHead}>
-            {agent ? <AgentFace agentId={agent.id} size={20} mode="idle" /> : null}
-            <Text
-              variant="footnote"
-              tone="muted"
-              style={styles.words}
-              numberOfLines={2}
-              maxFontSizeMultiplier={CHROME_MAX_SCALE}
-            >
-              {request}
-            </Text>
-            <View style={styles.waitPlace}>
-              <Text
-                variant="footnote"
-                maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                style={[styles.semibold, { color: accent }]}
-              >
-                {review}
-              </Text>
-              <Icon name="right" size={14} color={accent} />
-            </View>
-          </View>
-          <Text
-            variant="subhead"
-            tone="ink"
-            numberOfLines={2}
-            maxFontSizeMultiplier={CHROME_MAX_SCALE}
-            style={styles.semibold}
-          >
-            {action}
-          </Text>
-        </PressScale>
-        <View style={styles.waitRow}>
-          <PressScale
-            fill={false}
-            onPress={onSee}
-            accessibilityRole="link"
-            accessibilityLabel={[t("threads.open"), origin].filter(Boolean).join(". ")}
-            style={styles.words}
-            contentStyle={styles.waitThread}
-          >
-            <Icon name="reply" size={14} color={c.muted} />
-            <Text
-              variant="footnote"
-              tone="muted"
-              numberOfLines={1}
-              maxFontSizeMultiplier={CHROME_MAX_SCALE}
-              style={[styles.shrink, styles.waitTitle, { textDecorationColor: c.line2 }]}
-            >
-              {origin || t("threads.open")}
-            </Text>
-          </PressScale>
-          {nextButton}
-        </View>
-      </View>
-    );
-  }
   const label = [words, origin, item.fromThread ? t("threads.open") : t("ask.bar.see")].filter(Boolean).join(". ");
   const wordsText = (
     <>
@@ -1641,7 +1570,6 @@ export function WaitingHereBar({
           <AgentFace agentId={agent.id} size={18} mode="idle" />
         </View>
       ) : null}
-      {item.neutral ? <Icon name="clock" size={14} color={c.faint} /> : null}
       {ANDROID || origin ? (
         <View style={styles.words}>{wordsText}</View>
       ) : (
@@ -1753,6 +1681,7 @@ const styles = StyleSheet.create({
   // The service's mark beside where it acts, on the words' first line.
   where: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   // "See the whole request ›": its words and the chevron, as wide as they are.
+  seeAndOrigin: { flexDirection: "row", alignItems: "center", gap: SPACE[4] },
   seeLine: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", minHeight: 18 },
   // Semibold on iOS; Material 3's medium (500) on Android, as the working line's names.
   semibold: { fontWeight: weightOn(os, weights.semibold) },
@@ -1830,16 +1759,6 @@ const styles = StyleSheet.create({
   waitPlace: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   waitTitle: { textDecorationLine: "underline" },
   waitRow: { flexDirection: "row", alignItems: "center" },
-  waitCard: { borderWidth: StyleSheet.hairlineWidth, overflow: "hidden", marginBottom: SPACE[2] },
-  waitOpen: { paddingHorizontal: SPACE[3], paddingTop: SPACE[2], gap: SPACE[1] },
-  waitHead: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
-  waitThread: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: TOUCH,
-    gap: SPACE[1],
-    paddingHorizontal: SPACE[3],
-  },
   waitNext: { flexDirection: "row", alignItems: "center", justifyContent: "center", minWidth: TOUCH, minHeight: TOUCH },
   withOrigin: { height: "auto", minHeight: TOUCH, paddingVertical: SPACE[1] },
   tok: { padding: 1.5, borderRadius: 7 },

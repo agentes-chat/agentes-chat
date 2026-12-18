@@ -131,6 +131,22 @@ test("when a card moves into a thread or back out, its personal link follows the
   mine.source.threadId = "t1";
   expect(link(null)[0]?.source.threadId).toBeUndefined();
   expect(link(null)[0]?.fromThread).toBeUndefined();
+  expect(link(null)[0]).toMatchObject({ fromChannel: "eng", review: { id: "a" } });
+});
+
+test("a pending request made directly in a DM or a channel has the same card until its message is loaded", () => {
+  const approvals = [
+    approval("room", { threadId: null, messageId: "room-card" }),
+    approval("dm", { threadId: null, channelId: "my-dm", messageId: "dm-card" }),
+  ];
+  const waits = (channel: string, loaded: string[]) =>
+    waitingAway([], channel, null, new Set(loaded), { ...context, approvals });
+  expect(waits("c1", ["room-card"])).toMatchObject([{ fromChannel: null, review: { id: "dm" } }]);
+  expect(waits("my-dm", ["dm-card"])).toMatchObject([{ fromChannel: "eng", review: { id: "room" } }]);
+  expect(waits("my-dm", []).map((w) => w.review?.id)).toEqual(["dm", "room"]);
+  expect(waitingAway([], "c1", null, new Set(["room-card"]), { ...context, approvals, channels: new Map() })).toEqual(
+    [],
+  );
 });
 
 test("a notification with only a DM id can name and open its thread from another channel", () => {

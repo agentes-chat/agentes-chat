@@ -89,6 +89,7 @@ export function ChatDock({
   awayAsk,
   seeAsk,
   asking,
+  approvalsAway,
   runs,
   lineBase,
   consultData,
@@ -160,7 +161,16 @@ export function ChatDock({
   Pick<ChatRows, "lineBase" | "consultData"> &
   Pick<
     FollowEnd,
-    "far" | "atEnd" | "readHold" | "unseen" | "toEnd" | "seeAsk" | "waitingFirst" | "waitingHere" | "seeWaiting"
+    | "far"
+    | "atEnd"
+    | "readHold"
+    | "unseen"
+    | "toEnd"
+    | "seeAsk"
+    | "waitingFirst"
+    | "waitingHere"
+    | "approvalsAway"
+    | "seeWaiting"
   > &
   Pick<ListPlacement, "peekAgentId" | "pull"> &
   Pick<ConversationActions, "seeConsult" | "openBrowserLine" | "returnLine"> &
@@ -315,7 +325,7 @@ export function ChatDock({
             field to the box's foot, a sheet the field stands in (`AskDock`). */}
         {member ? (
           <View style={styles.sheet}>
-            <AskDock messages={asking} under={under} pad={bottomPad} />
+            <AskDock messages={asking} approvals={approvalsAway} onSee={seeWaiting} under={under} pad={bottomPad} />
           </View>
         ) : null}
         <View onLayout={onUnderLayout}>

@@ -8,7 +8,7 @@ import { channelEvents } from "./events";
 import { groupedMessages } from "./grouped";
 import { requestConversation } from "./request-sequence";
 import { said } from "./said";
-import { nameApprovalThread, threadApproval, threadApprovalsInChannel } from "./thread-approval";
+import { nameApprovalThread, realMerge, threadApproval, threadApprovalsInChannel } from "./thread-approval";
 
 const meta = {
   title: "Web/Chat/Channel",
@@ -27,19 +27,6 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/**
- * Ada's merge as a real one comes: the pull request and its repository in the tool's values, and her reason (an
- * approval card's title, where it acts and its why).
- */
-function realMerge(state: FakeState) {
-  const merge = state.approvals.find((a) => a.id === "ap-merge");
-  if (merge) {
-    merge.params = { owner: "agentes-chat", repo: "app", pullNumber: 42, merge_method: "squash" };
-    merge.why = "Fixes the magic link sign-in. All 214 tests passed.";
-  }
-  return state;
-}
-
 /** #eng as Walter sees it: João asks Ada, Ada answers and asks to merge the fix. Also at the tablet widths. */
 export const Messages: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
@@ -55,7 +42,7 @@ export const Messages: StoryObj = {
 /** Ada's DM shows both the action to review and the link back to the original request in #eng. */
 export const ThreadApproval: StoryObj = {
   ...screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
-    state: (s) => realMerge(threadApproval(s)),
+    state: threadApproval,
     prepare: nameApprovalThread,
     play: async () => {
       const link = await within(document.body).findByRole("link", { name: /Fix sign-in after the release/ });
@@ -68,7 +55,7 @@ export const ThreadApproval: StoryObj = {
 /** The reader can see the reason and decide the request without leaving the conversation. */
 export const ReviewFromAgentDM: StoryObj = {
   ...screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
-    state: (s) => realMerge(threadApproval(s)),
+    state: threadApproval,
     prepare: nameApprovalThread,
     play: async () => {
       const page = within(document.body);
@@ -86,7 +73,7 @@ export const ReviewFromAgentDM: StoryObj = {
 /** A request for the reader in #eng and a second open card, each in its own thread. */
 export const ThreadApprovalsInChannel: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
-    state: (s) => realMerge(threadApprovalsInChannel(s)),
+    state: threadApprovalsInChannel,
     prepare: nameApprovalThread,
     play: async () => {
       const link = await within(document.body).findByRole("link", { name: /Fix sign-in after the release/ });
