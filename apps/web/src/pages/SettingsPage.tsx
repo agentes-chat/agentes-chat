@@ -5,6 +5,7 @@ import {
   useComposioUsage,
   useCredentials,
   useJoinRequests,
+  usePlanUsage,
   usePlatformKey,
   useRemoveCredential,
   useRemoveCredentialCopies,
@@ -23,7 +24,7 @@ import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { formatShortDate, formatUsd, relativeTime } from "@agenteschat/client/lib/format";
+import { formatShortDate, relativeTime } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import {
@@ -40,6 +41,7 @@ import {
 import type { RoleTab } from "@agenteschat/client/lib/roles";
 import { settingsTabs } from "@agenteschat/client/lib/settings-nav";
 import { parseAmount } from "@agenteschat/client/lib/text";
+import { reportAmounts, reportKindAmount } from "@agenteschat/client/lib/usage-overview";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Alert,
@@ -1145,10 +1147,6 @@ export function KeyDialog({
  * Composio's calls under it where there are any; then the AI accounts (each one's limits and who used it in its detail).
  */
 function UsageTabsSection({ person, opens }: { person?: string; opens?: "accounts" }) {
-  const { org } = useOrg();
-  const usesApi = useWorkspaceUsesApi(org.id);
-  const composio = useComposioUsage(org.id);
-  const summary = usesApi || (composio.data !== undefined && showsComposioUsage(composio.data));
   return (
     <>
       <AiAccountsActions />
@@ -1161,7 +1159,7 @@ function UsageTabsSection({ person, opens }: { person?: string; opens?: "account
             <WhoPicksSection />
           </>
         }
-        {...(summary ? { summary: <UsageSection /> } : {})}
+        summary={<UsageSection />}
       />
     </>
   );
@@ -1175,32 +1173,38 @@ function UsageTabsSection({ person, opens }: { person?: string; opens?: "account
 function UsageSection() {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const usesApi = useWorkspaceUsesApi(org.id);
+  const workspaceUsesApi = useWorkspaceUsesApi(org.id);
+  const { data: usage } = usePlanUsage(org.id, true);
+  const usesApi = workspaceUsesApi || (usage?.api.some((a) => a.estimatedBudgetPercent !== undefined) ?? false);
   const allowed = can(org, "view_usage") && usesApi;
-  const report = useUsageReport(org.id, allowed);
+  const report = useUsageReport(org.id, allowed, true);
+  const amounts = report.data ? reportAmounts(t, i18n.language, report.data) : null;
   // Calls, not money: every member sees them.
-  const composio = useComposioUsage(org.id);
+  const composio = useComposioUsage(org.id).data;
+  const showComposio = composio !== undefined && showsComposioUsage(composio);
+  if (!usesApi && !showComposio) return null;
   return (
-    <>
-      {composio.data && showsComposioUsage(composio.data) && (
+    <div className="uso-more">
+      {showComposio && (
         <Card>
-          <span className="small">{composioUsageText(t, i18n.language, composio.data)}</span>
+          <span className="small">{composioUsageText(t, i18n.language, composio)}</span>
         </Card>
       )}
-      {usesApi && <ApiCard />}
+      {usesApi && <ApiCard data={usage} />}
       {allowed && (
         <Card aria-labelledby="sec-usage">
           <CardHeader id="sec-usage" title={t("settings.usageTitle")} />
           {report.isLoading && <LoadingList count={4} avatar={false} trailing />}
           {report.isError && !report.data && <ErrorState error={report.error} onRetry={() => void report.refetch()} />}
-          {report.data && (
+          {report.data && amounts && (
             <>
               <span className="small muted">
                 {t("settings.usageTotal", {
-                  amount: formatUsd(i18n.language, report.data.totalUsd),
+                  amount: amounts.total,
                   since: formatShortDate(i18n.language, report.data.since),
                 })}
               </span>
+              {amounts.estimate && <p className="small muted">{t("settings.usageEstimateNote")}</p>}
               <div>
                 {report.data.byKind.map((k) => (
                   <div key={k.kind} className="connector-row">
@@ -1208,7 +1212,7 @@ function UsageSection() {
                     <span className="connector-row__granted tabular">
                       {t("settings.usageCalls", { count: k.calls })}
                     </span>
-                    <span className="tabular">{formatUsd(i18n.language, k.costUsd)}</span>
+                    <span className="tabular">{reportKindAmount(t, i18n.language, k)}</span>
                   </div>
                 ))}
               </div>
@@ -1217,7 +1221,7 @@ function UsageSection() {
         </Card>
       )}
       {allowed && <DefaultBudgetCard />}
-    </>
+    </div>
   );
 }
 

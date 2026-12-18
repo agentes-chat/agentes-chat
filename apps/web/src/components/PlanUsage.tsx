@@ -1,10 +1,11 @@
-import type { AiAccounts, PlanAccountInfo, PlanAccountUsage, PlanUseKind } from "@agenteschat/client";
-import { keys, useApi, useModels, usePlanUsage } from "@agenteschat/client";
+import type { AiAccounts, OrgPlanUsage, PlanAccountInfo, PlanAccountUsage, PlanUseKind } from "@agenteschat/client";
+import { keys, useApi, useModels } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatPercent, formatUsd, joinNames } from "@agenteschat/client/lib/format";
 import { accountKinds, apiBudgetShare, budgetLevel } from "@agenteschat/client/lib/plan-usage";
 import { planName } from "@agenteschat/client/lib/plans";
 import { AUTO, apiProviderOf } from "@agenteschat/client/lib/providers";
+import { approximate } from "@agenteschat/client/lib/usage-overview";
 import {
   agentGradient,
   Button,
@@ -179,11 +180,10 @@ export function HandoffNudge({ account }: { account: PlanAccountUsage }) {
  * The API per agent this month: each one's share of its budget, the bar in the agent's colour beside its face, and the
  * money where the server sent it. The rows share one grid's columns, so every bar starts and ends on one edge.
  */
-export function ApiCard() {
+export function ApiCard({ data }: { data: OrgPlanUsage | undefined }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const { org } = useOrg();
-  const data = usePlanUsage(org.id).data;
   const dir = useDirectory(org.id);
   const provider = apiProviderOf(AUTO, useModels().data?.models ?? []);
   if (!data || data.api.length === 0) return null;
@@ -196,11 +196,17 @@ export function ApiCard() {
         title={t("usageViews.api.title")}
         hint={{ name: t("common.about", { label: t("usageViews.api.title") }), text: t("usageViews.api.hint") }}
       />
+      {data.api.some((a) => a.estimatedBudgetPercent !== undefined) && (
+        <p className="small muted">{t("settings.usageEstimateNote")}</p>
+      )}
       <div className="plan-api" data-money={data.money || undefined}>
         {data.api.map((a) => {
           const agent = dir.anyAgent(a.agentId);
           const name = agent?.name ?? a.name;
-          const percent = apiBudgetShare(a);
+          const recorded = apiBudgetShare(a);
+          const estimate = a.estimatedBudgetPercent !== undefined;
+          const percent = a.estimatedBudgetPercent ?? recorded;
+          const cost = a.estimatedCostUsd ?? a.costUsd;
           const [light, deep] = agentGradient(colorOf(agent));
           const shown = Math.min(100, percent);
           return (
@@ -216,13 +222,13 @@ export function ApiCard() {
               <span className="plan-api__meter">
                 <Meter value={shown} max={100} label={t("settings.usageAgentMeter", { name })} fill={{ light, deep }} />
               </span>
-              <b className="plan-api__pct" data-level={budgetLevel(percent) ?? undefined}>
-                {formatPercent(locale, percent)}
+              <b className="plan-api__pct" data-level={budgetLevel(recorded) ?? undefined}>
+                {approximate(t, formatPercent(locale, percent), estimate)}
               </b>
-              {a.costUsd !== undefined && a.budgetUsd !== undefined && (
+              {cost !== undefined && a.budgetUsd !== undefined && (
                 <span className="plan-api__value">
                   {t("settings.usageAgentLine", {
-                    spent: formatUsd(locale, a.costUsd),
+                    spent: approximate(t, formatUsd(locale, cost), estimate),
                     budget: formatUsd(locale, a.budgetUsd),
                   })}
                 </span>

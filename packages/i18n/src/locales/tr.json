@@ -20148,6 +20148,7 @@
     "removeUsedNone_other": "{{agents}} bu anahtarla düşünüyor ve başka bir şeyleri yok. Anahtar gidince sen başka bir yapay zekâ bağlayana kadar yanıt vermezler.",
     "noKeys": "API anahtarıyla doğrudan sağlayıcıya ödeme yapar ve modelleri seçersiniz.",
     "platformAvailable": "Bu sunucunun Claude anahtarı da kullanılabilir.",
+    "usageEstimateNote": "Kayıtlı maliyeti olmayan özel çağrılar için katalog tahminlerini içerir. Bütçe sınırları kayıtlı ücretleri kullanır.",
     "usageTitle": "Türe göre API harcaması",
     "usageAgentLine": "{{spent}} / {{budget}}",
     "usageAgentMeter": "{{name}} ajanının kullanılan bütçesi",
@@ -20353,6 +20354,7 @@
       "lastMonth": "{{month}} ayına göre"
     },
     "cost": {
+      "catalog": "Katalog tahminleri dahil {{total}}.",
       "mixed": "API fiyatlarıyla {{total}}: {{billed}} anahtar üzerinden ödendi, gerisi zaten planlara dahil.",
       "billed": "API anahtarı üzerinden {{billed}} ücretlendirildi.",
       "plans": "API fiyatlarıyla {{total}}, planlar karşılıyor."

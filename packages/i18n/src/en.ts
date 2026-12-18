@@ -21654,6 +21654,7 @@ export const en = {
       "{{agents}} think with this key and have nothing else. Once it's gone, they stop answering until you connect another AI.",
     noKeys: "With an API key, you pay the provider directly and choose the models.",
     platformAvailable: "This server's Claude key is also available.",
+    usageEstimateNote: "Includes catalog estimates for zero-cost custom calls. Budget limits use recorded charges.",
     usageTitle: "API spend by kind",
     usageAgentLine: "{{spent}} of {{budget}}",
     usageAgentMeter: "{{name}}'s budget used",
@@ -21856,6 +21857,7 @@ export const en = {
       lastMonth: "than {{month}}",
     },
     cost: {
+      catalog: "{{total}} including catalog estimates.",
       mixed: "{{total}} at API prices: {{billed}} paid through the key, the plans cover the rest.",
       billed: "{{billed}} charged through the API key.",
       plans: "{{total}} at API prices, covered by the plans.",

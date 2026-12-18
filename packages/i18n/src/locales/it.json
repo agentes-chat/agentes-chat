@@ -20869,6 +20869,7 @@
     "removeUsedNone_other": "{{agents}} ragionano con questa chiave e non hanno altro. Senza, smettono di rispondere finché non colleghi un'altra IA.",
     "noKeys": "Con una chiave API, paghi direttamente il fornitore e scegli i modelli.",
     "platformAvailable": "È disponibile anche la chiave Claude di questo server.",
+    "usageEstimateNote": "Include stime di catalogo per le chiamate personalizzate senza costi registrati. I limiti di budget usano gli addebiti registrati.",
     "usageTitle": "Spesa API per tipo",
     "usageAgentLine": "{{spent}} di {{budget}}",
     "usageAgentMeter": "Budget usato da {{name}}",
@@ -21079,6 +21080,7 @@
       "lastMonth": "rispetto a {{month}}"
     },
     "cost": {
+      "catalog": "{{total}} incluse le stime di catalogo.",
       "mixed": "{{total}} a prezzi API: {{billed}} pagati con la chiave, il resto è già nei piani.",
       "billed": "{{billed}} addebitati sulla chiave API.",
       "plans": "{{total}} a prezzi API, coperti dai piani."

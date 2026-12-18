@@ -19599,6 +19599,7 @@
     "removeUsedNone_other": "{{agents}} berpikir dengan kunci ini dan tidak punya yang lain. Setelah kunci hilang, mereka berhenti menjawab sampai kamu menghubungkan AI lain.",
     "noKeys": "Dengan kunci API, kamu membayar langsung ke penyedia dan memilih modelnya.",
     "platformAvailable": "Kunci Claude server ini juga tersedia.",
+    "usageEstimateNote": "Mencakup estimasi katalog untuk panggilan kustom tanpa biaya tercatat. Batas anggaran menggunakan biaya tercatat.",
     "usageTitle": "Pengeluaran API per jenis",
     "usageAgentLine": "{{spent}} dari {{budget}}",
     "usageAgentMeter": "Anggaran {{name}} yang terpakai",
@@ -19799,6 +19800,7 @@
       "lastMonth": "dibanding bulan {{month}}"
     },
     "cost": {
+      "catalog": "{{total}} termasuk estimasi katalog.",
       "mixed": "{{total}} dengan harga API: {{billed}} dibayar lewat kunci, sisanya sudah termasuk dalam paket.",
       "billed": "{{billed}} ditagihkan lewat kunci API.",
       "plans": "{{total}} dengan harga API, sudah ditanggung paket."

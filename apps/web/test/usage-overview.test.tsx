@@ -1,13 +1,14 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
 import type { UsageOverviewPeriod } from "@agenteschat/client";
+import { environmentManager, focusManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { burnMarks } from "../src/components/usage/burn-marks";
 import { createFakeApi, fakeUsageOverview, meWithRole, ORG_ID, seedState } from "./fake-api";
-import { manyUsageRows, usageAtTheLimit } from "./fakes/usage-overview";
+import { catalogEstimateReport, catalogEstimates, manyUsageRows, usageAtTheLimit } from "./fakes/usage-overview";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -331,6 +332,68 @@ test("another period asks for its own numbers, for the account picked too", asyn
   ]);
 });
 
+test("the usage summary refreshes while open and skips polling in a hidden browser tab", async () => {
+  const api = createFakeApi(seedState());
+  const overview = spyOn(api.orgs, "usageOverview");
+  const workspace = spyOn(api.orgs, "overview");
+  const plans = spyOn(api.orgs, "planUsage");
+  const breakdown = spyOn(api.orgs, "usageReport");
+  const reads = () => [overview, workspace, plans, breakdown].map((read) => read.mock.calls.length);
+
+  // Run the currently scheduled minute callbacks without advancing the rest of the app's timers.
+  const scheduled = spyOn(globalThis, "setInterval");
+  const cleared = spyOn(globalThis, "clearInterval");
+  const tick = () =>
+    act(async () => {
+      const active = scheduled.mock.calls.filter(([, ms], i) => {
+        const timer = scheduled.mock.results[i]?.value;
+        return ms === 60_000 && !cleared.mock.calls.some(([id]) => id === timer);
+      });
+      for (const [callback] of active) callback();
+    });
+  const isServer = environmentManager.isServer();
+  environmentManager.setIsServer(() => false);
+  focusManager.setFocused(true);
+  try {
+    await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+    const first = reads();
+    expect(first.every((n) => n > 0)).toBe(true);
+    await tick();
+    await settle();
+    const refreshed = first.map((n) => n + 1);
+    expect(reads()).toEqual(refreshed);
+
+    focusManager.setFocused(false);
+    await tick();
+    expect(reads()).toEqual(refreshed);
+    await act(async () => focusManager.setFocused(true));
+    await settle();
+    expect(reads()).toEqual(refreshed.map((n) => n + 1));
+
+    await pick("Conta", /^ChatGPT/);
+    const picked = overview.mock.calls.at(-1);
+    expect(picked?.[2]).toContain(":codex:");
+    const accountReads = reads();
+    await tick();
+    await settle();
+    expect(overview.mock.calls.at(-1)).toEqual(picked);
+    expect(reads()).toEqual(accountReads.map((n, i) => n + (i < 2 ? 1 : 0)));
+
+    const people = screen().getByRole("tab", { name: "Pessoas" });
+    await act(async () => fireEvent.mouseDown(people, { button: 0 }));
+    expect(people.getAttribute("aria-selected")).toBe("true");
+    const left = reads();
+    await tick();
+    expect(reads()).toEqual(left);
+  } finally {
+    cleanup();
+    focusManager.setFocused(undefined);
+    environmentManager.setIsServer(() => isServer);
+    scheduled.mockRestore();
+    cleared.mockRestore();
+  }
+});
+
 test("at the limit: every account says where it stands, one seat's logins as one, makers that don't tell say so", async () => {
   await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(usageAtTheLimit(seedState())) });
   await settle(6);
@@ -446,4 +509,26 @@ test("the chart's words never land on each other: the end goes under its point, 
     top: 130,
   });
   expect(burnMarks({ ...base, now: [300, 40], end: null, renew: true, bars: [aside] }).end?.top).toBe(196);
+});
+
+test("the summary, API budget card and spend breakdown label catalog estimates", async () => {
+  const api = createFakeApi(catalogEstimates(seedState()));
+  await catalogEstimateReport(api);
+  await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+  await settle(6);
+  const note = /Inclui estimativas de catálogo/;
+  expect(within(screen().getByRole("region", { name: "Situação" })).getByText(note)).toBeTruthy();
+  const used = screen().getByRole("region", { name: "Quanto foi usado" });
+  expect(text(used)).toContain("≈ US$ 77,00 com estimativas de catálogo.");
+  expect(text(used)).toContain("US$ 1,00 cobrados pela chave de API.");
+  const apiSource = within(used).getByRole("button", { name: /^Chave de API/ });
+  expect(text(apiSource)).toContain("≈ US$ 31,00");
+  const apiCard = screen().getByRole("region", { name: "API do workspace" });
+  expect(text(apiCard)).toContain("≈ 78%");
+  expect(text(apiCard)).toContain("≈ US$ 15,50");
+  expect(within(apiCard).getByText(note)).toBeTruthy();
+  const breakdown = screen().getByRole("region", { name: "Gastos da API por tipo" });
+  expect(text(breakdown)).toContain("≈ US$ 31,00");
+  expect(text(breakdown)).toContain("≈ US$ 30,50");
+  expect(within(breakdown).getByText(note)).toBeTruthy();
 });

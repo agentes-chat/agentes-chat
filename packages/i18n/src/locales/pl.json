@@ -21500,6 +21500,7 @@
     "removeUsedNone_other": "{{agents}} myślą z tym kluczem i nie mają nic innego. Bez niego przestaną odpowiadać, dopóki nie połączysz innej AI.",
     "noKeys": "Z kluczem API płacisz bezpośrednio dostawcy i wybierasz modele.",
     "platformAvailable": "Dostępny jest też klucz Claude tego serwera.",
+    "usageEstimateNote": "Uwzględnia szacunki katalogowe dla niestandardowych wywołań bez zapisanych kosztów. Limity budżetu opierają się na zapisanych opłatach.",
     "usageTitle": "Wydatki na API według rodzaju",
     "usageAgentLine": "{{spent}} z {{budget}}",
     "usageAgentMeter": "Wykorzystany budżet: {{name}}",
@@ -21715,6 +21716,7 @@
       "lastMonth": "niż za {{month}}"
     },
     "cost": {
+      "catalog": "{{total}} z uwzględnieniem szacunków katalogowych.",
       "mixed": "{{total}} w cenach API: {{billed}} opłacono kluczem, resztę pokrywają plany.",
       "billed": "Przez klucz API pobrano {{billed}}.",
       "plans": "{{total}} w cenach API, pokryte przez plany."

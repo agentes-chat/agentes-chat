@@ -3772,6 +3772,8 @@ export interface UsageReport {
     inputTokens: number;
     outputTokens: number;
     costUsd: number;
+    /** Recorded charges plus catalog estimates for zero-cost custom calls. */
+    displayUsd?: number;
   }[];
   agents: {
     agentId: string;
@@ -9822,6 +9824,10 @@ export interface OrgPlanUsage {
     name: string;
     tokens: number;
     budgetPercent: number;
+    /** Includes catalog estimates for zero-cost custom calls. */
+    estimatedBudgetPercent?: number;
+    /** `view_usage` only. */
+    estimatedCostUsd?: number;
     costUsd?: number;
     budgetUsd?: number;
     budgetIsDefault?: boolean;
@@ -9934,6 +9940,8 @@ export interface UsageOutlook {
    * step (keys: the agents `parts` names; `others`: the rest). Older servers send none.
    */
   steps?: { at: string; agents: Record<string, number>; others?: number }[];
+  /** This API forecast includes catalog estimates for zero-cost custom calls. */
+  estimate?: boolean;
   /** API and money only. */
   spentUsd?: number;
   budgetUsd?: number;
@@ -9961,7 +9969,14 @@ export interface UsageOverviewSource {
   /** A plan's windows as last reported (a seat's newest), each with who used it so far; null: not known, the API. */
   usage: PlanAccountUsage["usage"];
   /** The API's month against the budgets of the agents on it; null elsewhere, or with no agent on it. */
-  budget: { percent: number; ends: number; full: string | null; spentUsd?: number; budgetUsd?: number } | null;
+  budget: {
+    percent: number;
+    ends: number;
+    full: string | null;
+    estimate?: boolean;
+    spentUsd?: number;
+    budgetUsd?: number;
+  } | null;
   /** The period's tokens through it. */
   tokens: number;
   /** The period's runs that called a model through it. */
@@ -9995,6 +10010,8 @@ export interface UsageOverview {
   usd?: number | null;
   /** Money only: what the API keys charged. */
   billedUsd?: number;
+  /** Money only: `usd` includes catalog estimates for custom calls. */
+  customEstimate?: boolean;
   /** Biggest first. `label`: the catalog's name (null: unknown); `provider`: its maker or program, for the logo. */
   models: {
     key: string;
@@ -10021,6 +10038,7 @@ export interface UsageOverview {
     percent: number;
     ends?: number;
     full?: string | null;
+    estimate?: boolean;
     spentUsd?: number;
     budgetUsd?: number;
     agents: UsageOverviewNamed[];

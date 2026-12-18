@@ -1,5 +1,5 @@
-import type { PlanAccountInfo, UsageOutlook, UsageOverview } from "@agenteschat/client";
-import { type FakeState, fakeSteps, fakeUsageOverview, withSources } from "../fake-api";
+import type { ApiClient, PlanAccountInfo, UsageOutlook, UsageOverview } from "@agenteschat/client";
+import { type FakeState, fakeSteps, fakeUsageOverview, ORG_ID, withSources } from "../fake-api";
 
 /** Both usage lists run past the chart's legend. Shares add up to the period's total in each list. */
 export function manyUsageRows(state: FakeState) {
@@ -389,4 +389,57 @@ export function usageRunsOut(state: FakeState) {
     ]);
   };
   return state;
+}
+
+/** A priced deployment's display estimates alongside the workspace's actual charges. */
+export function catalogEstimates(state: FakeState) {
+  apiBudgets(state);
+  const planUsage = state.planUsage;
+  state.planUsage = (money) => {
+    if (!planUsage) throw new Error("Expected the API budgets");
+    const view = planUsage(money);
+    return {
+      ...view,
+      api: view.api.map((row) =>
+        row.name === "Caio"
+          ? {
+              ...row,
+              estimatedBudgetPercent: 77.5,
+              ...(money ? { estimatedCostUsd: 15.5 } : {}),
+            }
+          : row,
+      ),
+    };
+  };
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
+    return {
+      ...view,
+      ...(money ? { customEstimate: true } : {}),
+      outlook: view.outlook && { ...view.outlook, kind: "api", account: null, window: null, estimate: true },
+      sources: (view.sources ?? []).map((source) =>
+        source.type === "api"
+          ? {
+              ...source,
+              budget: {
+                percent: 62,
+                ends: 80,
+                full: null,
+                estimate: true,
+                ...(money ? { spentUsd: 31, budgetUsd: 50 } : {}),
+              },
+            }
+          : source,
+      ),
+    };
+  };
+  return state;
+}
+
+export async function catalogEstimateReport(api: ApiClient) {
+  const report = await api.orgs.usageReport(ORG_ID);
+  api.orgs.usageReport = async () => ({
+    ...report,
+    byKind: report.byKind.map((row) => (row.kind === "agent" ? { ...row, displayUsd: 30.5 } : row)),
+  });
 }

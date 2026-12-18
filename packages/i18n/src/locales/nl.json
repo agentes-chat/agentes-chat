@@ -20288,6 +20288,7 @@
     "removeUsedNone_other": "{{agents}} denken met deze sleutel en hebben niets anders. Zonder hem antwoorden ze niet meer tot je een andere AI verbindt.",
     "noKeys": "Met een API-sleutel betaal je de aanbieder rechtstreeks en kies je de modellen.",
     "platformAvailable": "De Claude-sleutel van deze server is ook beschikbaar.",
+    "usageEstimateNote": "Bevat catalogusschattingen voor aangepaste aanroepen zonder geregistreerde kosten. Budgetlimieten gebruiken de geregistreerde kosten.",
     "usageTitle": "API-uitgaven per soort",
     "usageAgentLine": "{{spent}} van {{budget}}",
     "usageAgentMeter": "Gebruikt budget van {{name}}",
@@ -20493,6 +20494,7 @@
       "lastMonth": "dan in {{month}}"
     },
     "cost": {
+      "catalog": "{{total}} inclusief catalogusschattingen.",
       "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
       "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
       "plans": "{{total}} tegen API-prijzen, gedekt door de abonnementen."

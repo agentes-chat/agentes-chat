@@ -83,6 +83,8 @@ const OrgPlanUsage = z
         name: z.string(),
         tokens: z.number(),
         budgetPercent: z.number(),
+        estimatedBudgetPercent: z.number().optional(),
+        estimatedCostUsd: z.number().optional(),
         costUsd: z.number().optional(),
         budgetUsd: z.number().optional(),
         budgetIsDefault: z.boolean().optional(),
@@ -157,6 +159,7 @@ const UsageOverview = z
       .openapi({ description: "Tokens over the span just before (this month: the same days of the last one)." }),
     usd: z.number().nullable().optional().openapi({ description: "`view_usage` only: everything at the API's price." }),
     billedUsd: z.number().optional().openapi({ description: "`view_usage` only: what the API keys charged." }),
+    customEstimate: z.boolean().optional(),
     models: z.array(
       z.object({
         key: z.string(),
@@ -196,6 +199,7 @@ const UsageOverview = z
             description:
               "Who used it when: by hour over a week, else by UTC day, each agent's part of `used` in that step. An agent's steps add up to its part.",
           }),
+        estimate: z.boolean().optional(),
         spentUsd: z.number().optional(),
         budgetUsd: z.number().optional(),
       })
@@ -221,6 +225,7 @@ const UsageOverview = z
           .string()
           .nullable()
           .openapi({ description: "When it passes the budgets at this pace, before the month ends." }),
+        estimate: z.boolean().optional(),
         spentUsd: z.number().optional(),
         budgetUsd: z.number().optional(),
         agents: z.array(Named),
@@ -252,6 +257,7 @@ const UsageOverview = z
               percent: z.number(),
               ends: z.number(),
               full: z.string().nullable(),
+              estimate: z.boolean().optional(),
               spentUsd: z.number().optional(),
               budgetUsd: z.number().optional(),
             })

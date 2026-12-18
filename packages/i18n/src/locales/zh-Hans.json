@@ -19611,6 +19611,7 @@
     "removeUsedNone_other": "{{agents}} 正在用这个密钥思考，且没有其他方式。删除后将停止回复，直到你连接其他 AI。",
     "noKeys": "使用 API 密钥，你直接向提供商付费并自选模型。",
     "platformAvailable": "也可以使用此服务器的 Claude 密钥。",
+    "usageEstimateNote": "包含对无费用记录的自定义调用按目录费率计算的估算。预算限额以已记录的费用为准。",
     "usageTitle": "按类型划分的 API 花费",
     "usageAgentLine": "{{spent}} / {{budget}}",
     "usageAgentMeter": "{{name}} 已用预算",
@@ -19811,6 +19812,7 @@
       "lastMonth": "比{{month}}"
     },
     "cost": {
+      "catalog": "{{total}}，含目录费率估算。",
       "mixed": "按 API 价格计算为{{total}}：其中{{billed}}通过密钥支付，其余已包含在套餐中。",
       "billed": "通过 API 密钥扣费{{billed}}。",
       "plans": "按 API 价格计算为{{total}}，由套餐覆盖。"

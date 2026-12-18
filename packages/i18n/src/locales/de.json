@@ -20224,6 +20224,7 @@
     "removeUsedNone_other": "{{agents}} denken mit diesem Schlüssel und haben nichts anderes. Ohne ihn antworten sie nicht mehr, bis du eine andere KI verbindest.",
     "noKeys": "Mit einem API-Schlüssel zahlst du direkt beim Anbieter und wählst die Modelle.",
     "platformAvailable": "Der Claude-Schlüssel dieses Servers ist auch verfügbar.",
+    "usageEstimateNote": "Enthält Katalogschätzungen für benutzerdefinierte Aufrufe ohne erfasste Kosten. Budgetlimits beruhen auf erfassten Kosten.",
     "usageTitle": "API-Ausgaben nach Art",
     "usageAgentLine": "{{spent}} von {{budget}}",
     "usageAgentMeter": "Verbrauchtes Budget von {{name}}",
@@ -20429,6 +20430,7 @@
       "lastMonth": "als im {{month}}"
     },
     "cost": {
+      "catalog": "{{total}} einschließlich Katalogschätzungen.",
       "mixed": "{{total}} zu API-Preisen: {{billed}} über den Schlüssel bezahlt, den Rest decken die Abos ab.",
       "billed": "{{billed}} über den API-Schlüssel abgerechnet.",
       "plans": "{{total}} zu API-Preisen, durch die Abos abgedeckt."

@@ -20770,6 +20770,7 @@
     "removeUsedNone_other": "{{agents}} piensan con esta clave y no tienen otra cosa. Sin ella, dejan de responder hasta que conectes otra IA.",
     "noKeys": "Con una clave de API, pagas directamente al proveedor y eliges los modelos.",
     "platformAvailable": "La clave de Claude de este servidor también está disponible.",
+    "usageEstimateNote": "Incluye estimaciones de catálogo para llamadas personalizadas sin costes registrados. Los límites de presupuesto usan los cargos registrados.",
     "usageTitle": "Gasto de API por tipo",
     "usageAgentLine": "{{spent}} de {{budget}}",
     "usageAgentMeter": "Presupuesto usado de {{name}}",
@@ -20980,6 +20981,7 @@
       "lastMonth": "que en {{month}}"
     },
     "cost": {
+      "catalog": "{{total}} con estimaciones de catálogo.",
       "mixed": "{{total}} a precios de API: {{billed}} pagados con la clave, el resto ya lo cubren los planes.",
       "billed": "{{billed}} cobrados con la clave de API.",
       "plans": "{{total}} a precios de API, cubiertos por los planes."

@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { apiBudgets, manyUsageRows, usageAtTheLimit, usageRunsOut } from "../../test/fakes/usage-overview";
+import {
+  apiBudgets,
+  catalogEstimateReport,
+  catalogEstimates,
+  manyUsageRows,
+  usageAtTheLimit,
+  usageRunsOut,
+} from "../../test/fakes/usage-overview";
 import { ORG_ID } from "../app";
 import { dialogOpen, onPage } from "../plays";
 import { asMember, settingsScreen } from "./page";
@@ -93,3 +100,8 @@ export const ApiBudgets: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/usag
     (await onPage('[aria-labelledby="sec-usage-api"]')).scrollIntoView({ block: "center" });
   },
 });
+
+export const CatalogEstimates: StoryObj = {
+  ...settingsScreen(`/org/${ORG_ID}/settings/usage`, { state: catalogEstimates, prepare: catalogEstimateReport }),
+  tags: ["long-text"],
+};

@@ -6,7 +6,14 @@ import {
   type PlanWindowKind,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, inArray, isNull, lt, or, schema, sql } from "@agenteschat/db";
-import { nanoUsdToUsd, pricedModelOf, summedCostNanoUsd } from "@agenteschat/providers";
+import {
+  catalogModelOf,
+  MODEL_CATALOG,
+  nanoUsdToUsd,
+  parseCustomModel,
+  pricedModelOf,
+  summedCostNanoUsd,
+} from "@agenteschat/providers";
 import { modelLimitOf } from "@agenteschat/providers/plans";
 import { agentIdsWithDetails, canTalkTo, speakerFor } from "./audience";
 import { sha256 } from "./crypto";
@@ -147,6 +154,12 @@ export function apiNano(model: string | null, u: Counts): number | null {
     : null;
 }
 
+/** Display-only API equivalent for a known model on a custom endpoint. */
+export function customCatalogNano(model: string | null, counts: Counts): number | null {
+  const id = catalogModelOf(model ? parseCustomModel(model)?.model : null);
+  return id && Object.hasOwn(MODEL_CATALOG, id) ? apiNano(id, counts) : null;
+}
+
 /** Priced rows summed; null when none had a price. */
 function equivalentNano(rows: (Counts & { model: string | null })[]) {
   let total: number | null = null;
@@ -167,6 +180,8 @@ interface UsageRow extends Counts {
   use: UseKind;
   model: string | null;
   costNano: number;
+  /** List-rate equivalent for a group of zero-cost custom calls billed to the workspace. */
+  catalogNano?: number | null;
   /** `YYYY-MM-DD`, or `YYYY-MM-DDTHH` by hour (UTC). */
   bucket: string;
 }
@@ -225,12 +240,13 @@ async function readUsage(
       usageRecords.brainAccountId,
       usageRecords.provider,
       usageRecords.model,
+      sql`(${usageRecords.provider} = 'custom' and ${usageRecords.costNanoUsd} = 0)`,
       bucket,
       use,
     );
   return rows.map((r) => {
     const plan = r.billedTo === "plan";
-    return {
+    const row: UsageRow = {
       agentId: r.agentId ?? "",
       key: !plan ? API_SOURCE : r.machineId ? sourceKeyOf(r.machineId, r.provider, r.accountId) : `plan:${r.provider}`,
       plan,
@@ -245,7 +261,19 @@ async function readUsage(
       cacheRead: Number(r.cacheRead),
       cacheWrite: Number(r.cacheWrite),
     };
+    if (r.billedTo === "org" && row.kind === "custom" && row.costNano === 0)
+      row.catalogNano = customCatalogNano(row.model, row);
+    return row;
   });
+}
+
+/** Catalog equivalents per agent, independent of the gateway's budget counters. */
+export function catalogSpendByAgent(rows: UsageRow[]): Map<string, number> {
+  const spend = new Map<string, number>();
+  for (const r of rows) {
+    if (r.catalogNano) spend.set(r.agentId, (spend.get(r.agentId) ?? 0) + r.catalogNano);
+  }
+  return spend;
 }
 
 interface Context {
@@ -629,6 +657,10 @@ export interface ApiAgentUsage {
   tokens: number;
   /** This month's spend over its budget. */
   budgetPercent: number;
+  /** The budget share including catalog estimates for zero-cost custom calls. */
+  estimatedBudgetPercent?: number;
+  /** `view_usage` only. */
+  estimatedCostUsd?: number;
   /** `view_usage` only. */
   costUsd?: number;
   budgetUsd?: number;
@@ -642,11 +674,18 @@ const apiUsageOf = (
   tokens: number,
   b: { spentNanoUsd: number; budgetNanoUsd: number; isDefault: boolean },
   money: boolean,
+  catalogNano = 0,
 ): ApiAgentUsage => ({
   agentId,
   name,
   tokens,
   budgetPercent: budgetPercent(b.spentNanoUsd, b.budgetNanoUsd),
+  ...(catalogNano > 0
+    ? {
+        estimatedBudgetPercent: budgetPercent(b.spentNanoUsd + catalogNano, b.budgetNanoUsd),
+        ...(money ? { estimatedCostUsd: nanoUsdToUsd(b.spentNanoUsd + catalogNano) } : {}),
+      }
+    : {}),
   ...(money
     ? { costUsd: nanoUsdToUsd(b.spentNanoUsd), budgetUsd: nanoUsdToUsd(b.budgetNanoUsd), budgetIsDefault: b.isDefault }
     : {}),
@@ -708,10 +747,18 @@ export async function orgPlanUsage(
   for (const r of month) if (!r.plan) apiTokens.set(r.agentId, (apiTokens.get(r.agentId) ?? 0) + tokensOf(r));
   // Without `view_usage`, only the agents whose details the viewer sees (`seesAgentDetails`).
   const seen = money ? null : await agentIdsWithDetails(db, userId, orgId);
+  const catalogSpend = catalogSpendByAgent(month);
   const api = [...budgets]
     .filter(([id, b]) => (b.spentNanoUsd > 0 || (apiTokens.get(id) ?? 0) > 0) && (!seen || seen.has(id)))
     .map(([agentId, b]) =>
-      apiUsageOf(agentId, ctx.agents.get(agentId)?.name ?? "", apiTokens.get(agentId) ?? 0, b, money),
+      apiUsageOf(
+        agentId,
+        ctx.agents.get(agentId)?.name ?? "",
+        apiTokens.get(agentId) ?? 0,
+        b,
+        money,
+        catalogSpend.get(agentId) ?? 0,
+      ),
     )
     .sort((a, b) => b.budgetPercent - a.budgetPercent || b.tokens - a.tokens || a.name.localeCompare(b.name));
   return { month: since.toISOString().slice(0, 7), money, accounts, api };

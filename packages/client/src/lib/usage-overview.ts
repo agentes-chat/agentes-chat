@@ -15,6 +15,7 @@ import type {
   UsageOverview,
   UsageOverviewPeriod,
   UsageOverviewSource,
+  UsageReport,
 } from "../api/types";
 import { CLI_OF_BRAIN, CLI_PROGRAMS } from "./activity";
 import {
@@ -238,12 +239,51 @@ function compareWith(t: TFunction, locale: string, period: UsageOverviewPeriod, 
 export function costLine(t: TFunction, locale: string, view: UsageOverview) {
   if (view.usd === undefined || view.usd === null) return null;
   const billed = view.billedUsd ?? 0;
+  if (view.customEstimate) {
+    const estimated = t("usageOverview.cost.catalog", { total: approximate(t, usdText(locale, view.usd), true) });
+    return billed > 0
+      ? `${estimated} ${t("usageOverview.cost.billed", { billed: usdText(locale, billed) })}`
+      : estimated;
+  }
   const onPlans = view.usd - billed;
   if (onPlans < 0.005) return billed > 0 ? t("usageOverview.cost.billed", { billed: usdText(locale, billed) }) : null;
   const total = `≈ ${usdText(locale, view.usd)}`;
   return billed > 0
     ? t("usageOverview.cost.mixed", { total, billed: usdText(locale, billed) })
     : t("usageOverview.cost.plans", { total });
+}
+
+export function approximate(t: TFunction, amount: string, estimate: boolean) {
+  return estimate ? t("peopleUsage.meter.approx", { amount }) : amount;
+}
+
+/** The API's month total against its budget. */
+export function apiSpendLine(
+  t: TFunction,
+  locale: string,
+  api: Pick<NonNullable<UsageOverview["api"]>, "percent" | "estimate" | "spentUsd" | "budgetUsd">,
+) {
+  return api.spentUsd !== undefined && api.budgetUsd !== undefined
+    ? t("usageOverview.apiSpent", {
+        spent: approximate(t, usdText(locale, api.spentUsd), api.estimate === true),
+        budget: usdText(locale, api.budgetUsd),
+      })
+    : t("usageOverview.apiShare", {
+        percent: approximate(t, formatPercent(locale, api.percent), api.estimate === true),
+      });
+}
+
+/** Amounts for the spend-by-kind card, including estimates where the report supplies them. */
+export function reportAmounts(t: TFunction, locale: string, r: UsageReport) {
+  const estimate = r.byKind.some((kind) => kind.displayUsd !== undefined);
+  const usd = estimate ? r.byKind.reduce((sum, kind) => sum + (kind.displayUsd ?? kind.costUsd), 0) : r.totalUsd;
+  return { estimate, total: approximate(t, formatUsd(locale, usd), estimate) };
+}
+
+export function reportKindAmount(t: TFunction, locale: string, kind: UsageReport["byKind"][number]) {
+  return kind.displayUsd === undefined
+    ? formatUsd(locale, kind.costUsd)
+    : approximate(t, usdText(locale, kind.displayUsd), true);
 }
 
 /** Of everything the models read, the part that came from the cache (0–100); null when they read nothing. */
@@ -849,13 +889,7 @@ export function sourceState(
   if (s.type === "api") {
     const budget = s.budget;
     if (!budget) return null;
-    const spent =
-      budget.spentUsd !== undefined && budget.budgetUsd !== undefined
-        ? t("usageOverview.apiSpent", {
-            spent: usdText(locale, budget.spentUsd),
-            budget: usdText(locale, budget.budgetUsd),
-          })
-        : t("usageOverview.apiShare", { percent: formatPercent(locale, budget.percent) });
+    const spent = apiSpendLine(t, locale, budget);
     const pace = apiPace(t, locale, budget, now);
     return {
       text: [spent, pace?.text].filter(Boolean).join(" · "),

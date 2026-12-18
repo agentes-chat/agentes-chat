@@ -19534,6 +19534,7 @@
     "removeUsedNone_other": "{{agents}}은(는) 이 키로 생각하고 다른 것이 없어요. 키가 사라지면 다른 AI를 연결할 때까지 답하지 않아요.",
     "noKeys": "API 키를 쓰면 제공업체에 직접 결제하고 모델을 고를 수 있어요.",
     "platformAvailable": "이 서버의 Claude 키도 사용할 수 있어요.",
+    "usageEstimateNote": "기록된 비용이 없는 맞춤 호출의 카탈로그 추정치가 포함됩니다. 예산 한도에는 기록된 요금이 적용됩니다.",
     "usageTitle": "유형별 API 지출",
     "usageAgentLine": "{{budget}} 중 {{spent}}",
     "usageAgentMeter": "{{name}}의 예산 사용량",
@@ -19734,6 +19735,7 @@
       "lastMonth": "{{month}}보다"
     },
     "cost": {
+      "catalog": "카탈로그 추정치를 포함하여 {{total}}.",
       "mixed": "API 가격으로는 {{total}}. 키로 {{billed}} 결제했고, 나머지는 플랜에 포함돼요.",
       "billed": "API 키로 {{billed}} 청구됐어요.",
       "plans": "API 가격으로 {{total}}, 플랜에 포함돼 있어요."

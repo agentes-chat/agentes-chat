@@ -35,6 +35,7 @@ import {
   mediaSettingsFrom,
 } from "./media";
 import { can, lockOrgMembers, requireActiveMembership, requirePermission } from "./organizations";
+import { customCatalogNano } from "./plan-usage";
 import { isRightHand, rightHandPermanent } from "./right-hand";
 import type { AccountSwitch } from "./spill";
 import { type ApprovalsLevel, DEFAULT_APPROVALS_LEVEL } from "./tools/run-policy";
@@ -980,9 +981,16 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
 export async function usageReport(db: Database, actorId: string, orgId: string, options: { since?: Date } = {}) {
   await requirePermission(db, actorId, orgId, "view_usage");
   const since = options.since ?? monthStartUtc(new Date());
+  const customModel = sql<
+    string | null
+  >`case when ${usageRecords.provider} = 'custom' and ${usageRecords.costNanoUsd} = 0 then ${usageRecords.model} end`;
   const byKind = await db
     .select({
       kind: usageRecords.kind,
+      customModel,
+      rawInput: sql<string>`sum(${usageRecords.inputTokens})`,
+      cacheRead: sql<string>`sum(${usageRecords.cacheReadTokens})`,
+      cacheWrite: sql<string>`sum(${usageRecords.cacheWriteTokens})`,
       calls: sql<number>`count(*)::int`,
       inputTokens: sql<string>`sum(${usageRecords.inputTokens} + ${usageRecords.cacheReadTokens} + ${usageRecords.cacheWriteTokens})`,
       outputTokens: sql<string>`sum(${usageRecords.outputTokens})`,
@@ -991,7 +999,7 @@ export async function usageReport(db: Database, actorId: string, orgId: string, 
     })
     .from(usageRecords)
     .where(and(eq(usageRecords.orgId, orgId), gte(usageRecords.createdAt, since), eq(usageRecords.billedTo, "org")))
-    .groupBy(usageRecords.kind);
+    .groupBy(usageRecords.kind, customModel);
   // Calls the server's own keys pay for (Jev) are reported apart, never in the org's total.
   const [platform] = await db
     .select({ calls: sql<number>`count(*)::int`, cost: sql<string>`coalesce(sum(${usageRecords.costNanoUsd}), 0)` })
@@ -1019,13 +1027,45 @@ export async function usageReport(db: Database, actorId: string, orgId: string, 
     .groupBy(agents.id, agents.handle, agents.name, agents.monthlyBudgetNanoUsd)
     .orderBy(asc(agents.handle));
   const budgets = await agentBudgetsThisMonth(db, orgId);
-  const kinds = byKind.map((k) => ({
-    kind: k.kind,
-    calls: k.calls,
-    partialCalls: k.partial,
-    inputTokens: Number(k.inputTokens),
-    outputTokens: Number(k.outputTokens),
-    costNanoUsd: Number(k.cost),
+  const reported = new Map<
+    (typeof byKind)[number]["kind"],
+    {
+      calls: number;
+      partialCalls: number;
+      inputTokens: number;
+      outputTokens: number;
+      costNanoUsd: number;
+      catalogNano: number;
+    }
+  >();
+  for (const row of byKind) {
+    const subtotal = reported.get(row.kind) ?? {
+      calls: 0,
+      partialCalls: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      costNanoUsd: 0,
+      catalogNano: 0,
+    };
+    subtotal.calls += row.calls;
+    subtotal.partialCalls += row.partial;
+    subtotal.inputTokens += Number(row.inputTokens);
+    subtotal.outputTokens += Number(row.outputTokens);
+    subtotal.costNanoUsd += Number(row.cost);
+    if (row.customModel)
+      subtotal.catalogNano +=
+        customCatalogNano(row.customModel, {
+          input: Number(row.rawInput),
+          output: Number(row.outputTokens),
+          cacheRead: Number(row.cacheRead),
+          cacheWrite: Number(row.cacheWrite),
+        }) ?? 0;
+    reported.set(row.kind, subtotal);
+  }
+  const kinds = [...reported].map(([kind, { catalogNano, ...row }]) => ({
+    kind,
+    ...row,
+    ...(catalogNano > 0 ? { displayUsd: nanoUsdToUsd(row.costNanoUsd + catalogNano) } : {}),
   }));
   return {
     since,

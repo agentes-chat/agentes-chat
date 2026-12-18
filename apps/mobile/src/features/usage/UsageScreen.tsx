@@ -15,8 +15,10 @@ import { formatPercent, formatShortDate, formatUsd } from "@agenteschat/client/l
 import { can } from "@agenteschat/client/lib/permissions";
 import { apiBudgetShare, budgetLevel } from "@agenteschat/client/lib/plan-usage";
 import { parseAmount } from "@agenteschat/client/lib/text";
+import { approximate, reportAmounts, reportKindAmount } from "@agenteschat/client/lib/usage-overview";
 import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { useQueryClient } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -71,23 +73,27 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
   const c = useColors();
   const compact = compactUsage(useContentWidth(), useFontScale());
   const insets = useSafeAreaInsets();
-  const usage = usePlanUsage(orgId);
+  // Only the visible summary polls. The app focus manager suspends polling in the background.
+  const [view, setView] = useState<"summary" | "people">(initialView);
+  const focused = useIsFocused();
+  const refresh = focused && view === "summary";
+  const usage = usePlanUsage(orgId, refresh);
   const data = usage.data;
   const allowed = can(org, "view_usage");
-  const usesApi = useWorkspaceUsesApi(orgId);
-  const report = useUsageReport(orgId, allowed && usesApi);
+  const workspaceUsesApi = useWorkspaceUsesApi(orgId, refresh);
+  const usesApi = workspaceUsesApi || (data?.api.some((a) => a.estimatedBudgetPercent !== undefined) ?? false);
+  const report = useUsageReport(orgId, allowed && usesApi, refresh);
+  const amounts = report.data ? reportAmounts(t, i18n.language, report.data) : null;
   // Calls, not money: every member sees them (ADR 0107 §7).
   const composio = useComposioUsage(orgId);
   // Looking at the plans: their usage is looked up again (it comes back as `machine.updated`).
   useEffect(() => {
     void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
   }, [api, orgId]);
-  // Uso › Pessoas (ADR 0141): each person's month for who sees money, else one's own.
-  const [view, setView] = useState<"summary" | "people">(initialView);
   // Uso opens on the overview (ADR 0296): every account, this month; one account picked at its top or from its row.
   const [period, setPeriod] = useState<UsageOverviewPeriod>("month");
   const [account, setAccount] = useState<string | null>(null);
-  const overview = useUsageOverview(orgId, period, account);
+  const overview = useUsageOverview(orgId, period, account, refresh);
   const scroll = useRef<KeyboardAwareScrollViewRef>(null);
   const pane = usePane() !== null;
   // Where the page rests at its top: picked from its row down the page, an account's view shows from its start.
@@ -179,14 +185,19 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
             ) : null}
           </>
         ) : null}
-        {view === "summary" && allowed && usesApi && report.data ? (
+        {view === "summary" && allowed && usesApi && report.data && amounts ? (
           <UsageCard icon="chart" title={t("settings.usageTitle")}>
             <Text variant="small" tone="muted">
               {t("settings.usageTotal", {
-                amount: formatUsd(i18n.language, report.data.totalUsd),
+                amount: amounts.total,
                 since: formatShortDate(i18n.language, report.data.since),
               })}
             </Text>
+            {amounts.estimate ? (
+              <Text variant="small" tone="muted">
+                {t("settings.usageEstimateNote")}
+              </Text>
+            ) : null}
             <View>
               {report.data.byKind.map((k, i) => (
                 <View
@@ -205,7 +216,7 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
                       {t("settings.usageCalls", { count: k.calls })}
                     </Text>
                     <Text variant="subhead" tone="ink2" style={[styles.tabular, !compact && styles.amount]}>
-                      {formatUsd(i18n.language, k.costUsd)}
+                      {reportKindAmount(t, i18n.language, k)}
                     </Text>
                   </View>
                 </View>
@@ -239,11 +250,19 @@ function ApiCard({ data }: { data: OrgPlanUsage | undefined }) {
       title={title}
       hint={{ name: t("common.about", { label: title }), text: t("usageViews.api.hint") }}
     >
+      {data.api.some((a) => a.estimatedBudgetPercent !== undefined) ? (
+        <Text variant="small" tone="muted">
+          {t("settings.usageEstimateNote")}
+        </Text>
+      ) : null}
       <View>
         {data.api.map((a, i) => {
           const agent = dir.anyAgent(a.agentId);
           const name = agent?.name ?? a.name;
-          const percent = apiBudgetShare(a);
+          const recorded = apiBudgetShare(a);
+          const estimate = a.estimatedBudgetPercent !== undefined;
+          const percent = a.estimatedBudgetPercent ?? recorded;
+          const cost = a.estimatedCostUsd ?? a.costUsd;
           const [light, deep] = gradientOf(agentLook(agent).color);
           return (
             <RowPressable
@@ -261,9 +280,9 @@ function ApiCard({ data }: { data: OrgPlanUsage | undefined }) {
                 end={
                   <Text
                     variant="subhead"
-                    style={[styles.bold, styles.tabular, { color: c[BUDGET_TONE[budgetLevel(percent) ?? "ok"]] }]}
+                    style={[styles.bold, styles.tabular, { color: c[BUDGET_TONE[budgetLevel(recorded) ?? "ok"]] }]}
                   >
-                    {formatPercent(i18n.language, percent)}
+                    {approximate(t, formatPercent(i18n.language, percent), estimate)}
                   </Text>
                 }
               >
@@ -272,10 +291,10 @@ function ApiCard({ data }: { data: OrgPlanUsage | undefined }) {
                   label={t("settings.usageAgentMeter", { name })}
                   color={scheme === "dark" ? light : deep}
                 />
-                {a.costUsd !== undefined && a.budgetUsd !== undefined ? (
+                {cost !== undefined && a.budgetUsd !== undefined ? (
                   <Text variant="small" tone="muted" style={styles.tabular}>
                     {t("settings.usageAgentLine", {
-                      spent: formatUsd(i18n.language, a.costUsd),
+                      spent: approximate(t, formatUsd(i18n.language, cost), estimate),
                       budget: formatUsd(i18n.language, a.budgetUsd),
                     })}
                   </Text>

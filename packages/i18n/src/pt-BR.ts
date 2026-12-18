@@ -21113,6 +21113,8 @@ export const ptBR = {
       "{{agents}} pensam com esta chave e não têm outra. Sem ela, param de responder até você conectar outra IA.",
     noKeys: "Com uma chave de API, você paga direto ao provedor e escolhe os modelos.",
     platformAvailable: "A chave do Claude deste servidor também está disponível.",
+    usageEstimateNote:
+      "Inclui estimativas de catálogo para chamadas personalizadas sem custo registrado. Os limites usam os valores registrados.",
     usageTitle: "Gastos da API por tipo",
     usageAgentLine: "{{spent}} de {{budget}}",
     usageAgentMeter: "Orçamento usado de {{name}}",
@@ -21312,6 +21314,7 @@ export const ptBR = {
       lastMonth: "que em {{month}}",
     },
     cost: {
+      catalog: "{{total}} com estimativas de catálogo.",
       mixed: "{{total}} pelo preço da API: {{billed}} pagos pela chave, o resto já vem nos planos.",
       billed: "{{billed}} cobrados pela chave de API.",
       plans: "{{total}} pelo preço da API, que os planos já cobrem.",

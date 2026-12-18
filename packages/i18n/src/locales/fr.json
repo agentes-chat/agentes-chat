@@ -20845,6 +20845,7 @@
     "removeUsedNone_other": "{{agents}} réfléchissent avec cette clé et n'ont rien d'autre. Sans elle, ils ne répondent plus jusqu'à ce que vous connectiez une autre IA.",
     "noKeys": "Avec une clé API, vous payez directement le fournisseur et choisissez les modèles.",
     "platformAvailable": "La clé Claude de ce serveur est aussi disponible.",
+    "usageEstimateNote": "Inclut des estimations du catalogue pour les appels personnalisés sans coût enregistré. Les plafonds budgétaires utilisent les frais enregistrés.",
     "usageTitle": "Dépenses d'API par type",
     "usageAgentLine": "{{spent}} sur {{budget}}",
     "usageAgentMeter": "Budget utilisé par {{name}}",
@@ -21055,6 +21056,7 @@
       "lastMonth": "qu'en {{month}}"
     },
     "cost": {
+      "catalog": "{{total}} avec les estimations du catalogue.",
       "mixed": "{{total}} au prix de l'API : {{billed}} payés via la clé, les abonnements couvrent le reste.",
       "billed": "{{billed}} facturés via la clé API.",
       "plans": "{{total}} au prix de l'API, couverts par les abonnements."

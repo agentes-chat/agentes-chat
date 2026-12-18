@@ -154,7 +154,7 @@ export function UsageTabs({
       ]}
     >
       <TabPanel value="usage">
-        <UsageOverview orgId={org.id}>{summary && <div className="uso-more">{summary}</div>}</UsageOverview>
+        <UsageOverview orgId={org.id}>{summary}</UsageOverview>
       </TabPanel>
       <TabPanel value="accounts">{accounts}</TabPanel>
       {people && <TabPanel value="people">{money ? <PeopleTab person={person} /> : <MyUsage />}</TabPanel>}

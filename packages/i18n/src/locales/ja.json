@@ -19542,6 +19542,7 @@
     "removeUsedNone_other": "{{agents}}はこのキーで動いていて、ほかに何もありません。削除すると、別のAIを接続するまで応答しなくなります。",
     "noKeys": "APIキーなら、プロバイダーに直接支払い、モデルを選べます。",
     "platformAvailable": "このサーバーのClaudeキーも利用できます。",
+    "usageEstimateNote": "記録上の費用がゼロのカスタム呼び出しには、カタログ料金による概算が含まれます。予算上限には記録済みの料金が使われます。",
     "usageTitle": "種類別のAPI支出",
     "usageAgentLine": "{{spent}} / {{budget}}",
     "usageAgentMeter": "{{name}}の予算使用量",
@@ -19742,6 +19743,7 @@
       "lastMonth": "{{month}}より"
     },
     "cost": {
+      "catalog": "カタログ料金による概算を含めて{{total}}。",
       "mixed": "API料金で換算すると{{total}}。うち{{billed}}はキーで支払い、残りはプランに含まれています。",
       "billed": "APIキーで{{billed}}が請求されています。",
       "plans": "API料金で{{total}}、プランに含まれています。"
