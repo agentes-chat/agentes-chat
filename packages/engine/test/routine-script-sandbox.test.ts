@@ -435,8 +435,12 @@ test("a script never holds the server's thread long at a stretch, nor too long i
   expect(stretch.code).toBe("script.limit");
   expect(stretch.message).toContain(`${SCRIPT_LIMITS.sliceMs} ms without a break`);
   expect(performance.now() - started).toBeLessThan(SCRIPT_LIMITS.sliceMs * 3);
-  // Stretches under it, the firing's own time still runs out.
-  const total = await failure(busy(SCRIPT_LIMITS.sliceMs * 0.8));
+  // Stretches under it, the firing's own time still runs out. A stretch is wall time, a pause of the server's own (its
+  // garbage collector on a busy machine) included, so these stay well under the limit, yet long enough that the
+  // firing's time runs out before its calls do.
+  const under = SCRIPT_LIMITS.sliceMs / 2;
+  expect(SCRIPT_LIMITS.cpuMs / under).toBeLessThan(SCRIPT_LIMITS.calls);
+  const total = await failure(busy(under));
   expect(total.code).toBe("script.limit");
   expect(total.message).toContain(`${SCRIPT_LIMITS.cpuMs} ms of its own time`);
 });
