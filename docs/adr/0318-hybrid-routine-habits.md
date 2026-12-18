@@ -29,10 +29,15 @@ has to match what the agent actually did.
 
 The gateway identifies the resolved local task tool on the agent's call. The ledger requires exactly
 one such write and a successful result with its call ID and a task ID, in a completed, non-confidential
-agent run. A missing or different write, another incompatible action, an approval or a recorded computer
-action disqualifies the habit. A report delivered before an agent failure stays in the history and
-provides no proof. The action's kind is all the check establishes. The agent remains responsible for
-choosing the right task and content.
+agent run. If a person has to approve the task, the cursor waits. The request and result must both
+identify the same approval for this call, agent and run. The gateway checks the action hash and current
+grants before executing it. Only a person's approval followed by successful execution qualifies. Each
+new call goes through the gateway again.
+
+A missing or different write, another incompatible action, a refusal, an unrelated approval or a
+recorded computer action disqualifies the habit. A report delivered before an agent failure stays in
+the history and provides no proof. The action's kind is all the check establishes. The agent remains
+responsible for choosing the right task and content.
 
 A checked handover advances the cursor once. It never earns one of the three agreements for promotion
 or delays periodic review. In shadow it counts towards the existing three inconclusive runs in a row.

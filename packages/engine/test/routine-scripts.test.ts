@@ -1327,25 +1327,86 @@ test("a declared exception cannot bypass a missing scope", async () => {
   expect(await f.db.select().from(schema.issues)).toHaveLength(0);
 }, 30_000);
 
-test("an exception still waits for approval and the approval never proves the rule", async () => {
+async function pendingTask() {
   const s = await taskWatcher();
   await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
   s.page.body = priced("120,00");
   plan = { issue: "Conferir", why: "Criar uma tarefa para analisar o novo preço do plano." };
   const run = await s.fire();
   const [approval] = await f.db.select().from(schema.approvals);
+  if (!approval || !run.agentRunId) throw new Error("expected an approval on this run");
   expect(approval).toMatchObject({ status: "pending", tool: "create_issue", runId: run.agentRunId });
   expect(await f.db.select().from(schema.issues)).toHaveLength(0);
+  expect(run.script).not.toHaveProperty("checkedAction");
   expect((await s.script())?.state).toEqual({ price: "100,00" });
-  await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, approval?.id ?? "", {
-    decision: "approve",
-  });
+  return { s, approval, runId: run.agentRunId, routineRunId: run.id };
+}
+
+async function finishDecision(id: string, decision: "approve" | "refuse") {
+  await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, id, { decision });
   await drainOutbox(f.db, f.handlers);
+}
+
+test("a matching approval counts only after execution and never approves the next task", async () => {
+  const { s, approval, routineRunId } = await pendingTask();
+  await finishDecision(approval.id, "approve");
   expect(await f.db.select().from(schema.issues)).toHaveLength(1);
-  const done = await routineRunRow(f, run.id);
-  expect(done.script).not.toHaveProperty("checkedAction");
-  expect((await s.script())?.retiredReason).toBe("disagreed");
+  expect((await routineRunRow(f, routineRunId)).script?.checkedAction).toBe("create_issue");
+  expect(await s.script()).toMatchObject({ status: "shadow", agreements: 0, state: { price: "120,00" } });
+
+  plan = {};
+  for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+  s.page.body = priced("130,00");
+  plan = {
+    issue: "Outro reajuste",
+    why: "O plano subiu para R$ 130,00. Criar uma tarefa para conferir o segundo reajuste.",
+  };
+  const next = await s.fire();
+  const [second] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.status, "pending"));
+  if (!second) throw new Error("a new decision is required");
+  expect(second.id).not.toBe(approval.id);
+  expect(second.runId).toBe(next.agentRunId);
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  expect(await s.script()).toMatchObject({ status: "active", state: { price: "120,00" } });
+  await finishDecision(second.id, "approve");
+  expect(await s.script()).toMatchObject({ status: "active", escalated: 1, state: { price: "130,00" } });
+  expect((await s.fire()).script).toMatchObject({ mode: "active", outcome: "silent" });
+  expect(await f.db.select().from(schema.issues)).toHaveLength(2);
 }, 30_000);
+
+test.each(["refused", "scope revoked", "unrelated approval", "mismatched id"])(
+  "an exception cannot rely on a decision with a problem (%s)",
+  async (problem) => {
+    const { s, approval, runId, routineRunId } = await pendingTask();
+    if (problem === "scope revoked")
+      await f.db
+        .delete(schema.agentScopes)
+        .where(and(eq(schema.agentScopes.agentId, f.agent.id), eq(schema.agentScopes.scope, "issues:write")));
+    if (problem === "unrelated approval")
+      await addRunStep(f.db, { orgId: f.org.id, id: runId }, "approval", {
+        approvalId: Bun.randomUUIDv7(),
+        toolUseId: "another",
+      });
+    if (problem === "mismatched id") {
+      const steps = schema.agentRunSteps;
+      await f.db
+        .update(steps)
+        .set({ data: { toolUseId: approval.toolUseId, approvalId: Bun.randomUUIDv7() } })
+        .where(and(eq(steps.orgId, f.org.id), eq(steps.runId, runId), eq(steps.kind, "approval")));
+    }
+    await finishDecision(approval.id, problem === "refused" ? "refuse" : "approve");
+    expect(await f.db.select().from(schema.issues)).toHaveLength(
+      problem === "refused" || problem === "scope revoked" ? 0 : 1,
+    );
+    expect((await routineRunRow(f, routineRunId)).script).not.toHaveProperty("checkedAction");
+    expect(await s.script()).toMatchObject({
+      status: "retired",
+      retiredReason: "disagreed",
+      state: { price: "100,00" },
+    });
+  },
+  30_000,
+);
 
 test("a trial predicting an action on an ordinary firing is refused", async () => {
   const s = await scripted();
@@ -1585,9 +1646,11 @@ test("a person sending the habit back while a replacement is tried wins over the
       s.page.body = priced("110,00");
     }
   };
-  plan = { propose: [SCRIPT] };
+  // An identical proposal stops before reading. A different program must reach the trial and lose to Undo.
+  plan = { propose: [TODAY_SCRIPT] };
   await s.fire();
   expect(visits).toBe(2);
+  expect(lastRead()).toContain("changed during the trial");
   expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "undone" });
   expect(await f.db.select().from(schema.routineScripts)).toHaveLength(1);
 }, 30_000);

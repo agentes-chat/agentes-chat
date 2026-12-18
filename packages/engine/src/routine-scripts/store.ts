@@ -1,4 +1,17 @@
-import { and, type Database, desc, type Executor, eq, gte, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { confidentialThreadSql } from "../confidential";
 import { cronOccurrences } from "../cron";
 import type { Judge } from "../judge";
@@ -15,7 +28,7 @@ import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
  * `tool.ts`.
  */
 
-const { routineScripts, routineRuns, routines, agentRuns, agentRunSteps } = schema;
+const { routineScripts, routineRuns, routines, agentRuns, agentRunSteps, approvals } = schema;
 
 export type RoutineScriptRow = typeof routineScripts.$inferSelect;
 export type RoutineRunScript = schema.RoutineRunScript;
@@ -107,10 +120,12 @@ async function matchesAction(db: Executor, orgId: string, runId: string, action:
   const rows = await db
     .select({
       kind,
+      agentId: agentRuns.agentId,
       id: sql<string | null>`${data}->>'toolUseId'`,
       action: sql<string | null>`${data}->>'scriptAction'`,
-      successful: sql<boolean>`${data}->'isError' = 'false'::jsonb and not (${data} ? 'approvalId')
-      and coalesce(${data} #>> '{data,issue,id}', '') <> ''`,
+      approvalId: sql<string | null>`${data}->>'approvalId'`,
+      successful: sql<boolean>`${data}->>'name' = ${action} and ${data}->'isError' = 'false'::jsonb
+        and ${data}->>'external' is distinct from 'true' and coalesce(${data} #>> '{data,issue,id}', '') <> ''`,
     })
     .from(agentRunSteps)
     .innerJoin(agentRuns, and(eq(agentRuns.id, agentRunSteps.runId), eq(agentRuns.orgId, orgId)))
@@ -123,17 +138,53 @@ async function matchesAction(db: Executor, orgId: string, runId: string, action:
       ),
     )
     .orderBy(seq)
-    .limit(3);
-  const [call, result] = rows;
-  return (
-    rows.length === 2 &&
-    call?.kind === "tool_call" &&
-    call.action === action &&
-    !!call.id &&
-    result?.kind === "tool_result" &&
-    result.id === call.id &&
-    result.successful === true
-  );
+    .limit(4);
+  const call = rows[0];
+  const result = rows.at(-1);
+  if (
+    call?.kind !== "tool_call" ||
+    call.action !== action ||
+    !call.id ||
+    result?.kind !== "tool_result" ||
+    result.id !== call.id ||
+    result.successful !== true
+  )
+    return false;
+  if (rows.length === 2) return result.approvalId === null;
+
+  // The only allowed extra step is a person approving this exact call. The gateway rechecks the action
+  // hash and grants before it runs. A decision on its own, or one prepared for a future slot, never counts.
+  const request = rows[1];
+  if (
+    rows.length !== 3 ||
+    request?.kind !== "approval" ||
+    request.id !== call.id ||
+    !request.approvalId ||
+    result.approvalId !== request.approvalId
+  )
+    return false;
+  const [executed] = await db
+    .select({ id: approvals.id })
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.orgId, orgId),
+        eq(approvals.runId, runId),
+        eq(approvals.agentId, call.agentId),
+        eq(approvals.toolUseId, call.id),
+        eq(approvals.tool, action),
+        eq(approvals.scope, "issues:write"),
+        isNull(approvals.connectionId),
+        isNull(approvals.runAt),
+        eq(approvals.status, "approved"),
+        isNotNull(approvals.decidedByUserId),
+        isNotNull(approvals.decidedAt),
+        isNotNull(approvals.executedAt),
+        sql`${approvals.result}->'isError' = 'false'::jsonb`,
+      ),
+    )
+    .limit(1);
+  return executed?.id === request.approvalId;
 }
 
 /** Only an independent, recent observation of this action for this exact program can end a blind check. */
