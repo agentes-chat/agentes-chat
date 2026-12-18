@@ -4,7 +4,13 @@ import { messageProposalCards } from "@agenteschat/client/lib/proposals";
 import { useMemo } from "react";
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  type SharedValue,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { motion, useReducedMotion, useTheme } from "@/ui";
 import { COMPOSER_FIELD } from "@/ui/Composer";
 import { composerSurface, type FieldEdges } from "@/ui/field-surface";
@@ -50,14 +56,23 @@ const traySurface = (colors: AppColors, edges: FieldEdges, scheme: Scheme): View
  * The requests waiting for the person here, as a tray that comes out from behind the composer (the web's
  * `RequestDock`): its top corners the field's, the field's outline on a step under its fill, so the two read as one
  * place to answer in. Wider than the field, as wide as its parent lets it (`ChatDock`: the screen's), it runs on down
- * behind the field for `foot`, to the box's bottom: a sheet the field stands in, never a corner of it showing beside
- * the field. The front request whole, up to two edges of the others stacked behind its top, oldest first. Its card is
- * the message's own (the same component the row draws, `InDockContext` telling it where it is); the message keeps a
- * stub that brings it forward (`AskStub`). Answered, it leaves the dock and its message shows it as the record of how
- * it ended. It never grows past 45% of what the keyboard leaves of the window (`DOCK_SHARE`): the card's first line and
- * its decision stay, and its words scroll between them (`AskCard`). Empty, it draws nothing.
+ * behind the field (`under`, as the field lays out) and the box's bottom padding (`pad`): a sheet the field stands in,
+ * never a corner of it showing beside the field. The front request whole, up to two edges of the others stacked behind
+ * its top, oldest first. Its card is the message's own (the same component the row draws, `InDockContext` telling it
+ * where it is); the message keeps a stub that brings it forward (`AskStub`). Answered, it leaves the dock and its
+ * message shows it as the record of how it ended. It never grows past 45% of what the keyboard leaves of the window
+ * (`DOCK_SHARE`): the card's first line and its decision stay, and its words scroll between them (`AskCard`). Empty,
+ * it draws nothing.
  */
-export function AskDock({ messages, foot = DOCK_R }: { messages: readonly Message[]; foot?: number }) {
+export function AskDock({
+  messages,
+  under,
+  pad,
+}: {
+  messages: readonly Message[];
+  under: SharedValue<number>;
+  pad: number;
+}) {
   const store = useAskStore();
   const dock = useDockState(store);
   const { colors, fieldEdges, scheme } = useTheme();
@@ -65,6 +80,13 @@ export function AskDock({ messages, foot = DOCK_R }: { messages: readonly Messag
   const { height } = useWindowDimensions();
   // The keyboard's height while it is up: the dock's room changes once as it comes and goes, and the tray glides to it.
   const keyboard = useKeyboardState((k) => (k.isVisible ? k.height : 0));
+  const room = Math.max(DOCK_FLOOR, (height - keyboard) * DOCK_SHARE);
+  // Its foot follows the field's height on the UI thread: a field growing a line never draws the dock again.
+  const sheetFoot = useAnimatedStyle(() => ({ marginBottom: -(under.get() + pad) }));
+  const trayFoot = useAnimatedStyle(() => {
+    const foot = under.get() + pad;
+    return { paddingBottom: foot, maxHeight: room + foot };
+  });
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   const front = dock.front ? byId.get(dock.front) : undefined;
   if (!store || !front) return null;
@@ -75,7 +97,7 @@ export function AskDock({ messages, foot = DOCK_R }: { messages: readonly Messag
       entering={reduced ? undefined : FadeIn.duration(220)}
       exiting={reduced ? undefined : FadeOut.duration(160)}
       layout={reduced ? undefined : TRAY_GLIDE}
-      style={{ paddingTop: behind * PEEK, marginBottom: -foot }}
+      style={[{ paddingTop: behind * PEEK }, sheetFoot]}
     >
       {behind > 1 ? <View style={[styles.peek, styles.far, traySurface(colors, fieldEdges, scheme)]} /> : null}
       {behind > 0 ? (
@@ -83,11 +105,7 @@ export function AskDock({ messages, foot = DOCK_R }: { messages: readonly Messag
       ) : null}
       <Animated.View
         layout={reduced ? undefined : TRAY_GLIDE}
-        style={[
-          styles.box,
-          traySurface(colors, fieldEdges, scheme),
-          { paddingBottom: foot, maxHeight: Math.max(DOCK_FLOOR, (height - keyboard) * DOCK_SHARE) + foot },
-        ]}
+        style={[styles.box, traySurface(colors, fieldEdges, scheme), trayFoot]}
       >
         {/* One header across the tray's top: the agent's pixel sky behind the steps and the card's first line alike,
             the card's words on the tray's own surface under it, no line between. */}
@@ -146,7 +164,8 @@ function DockedAsks({ message: m }: { message: Message }) {
 }
 
 const styles = StyleSheet.create({
-  // Its foot (`foot`, under the field and drawn before it) takes no room: the field stands right under the card.
+  // Its foot (`under` and `pad`, under the field and drawn before it) takes no room: the field stands right under the
+  // card.
   box: {
     borderTopLeftRadius: DOCK_R,
     borderTopRightRadius: DOCK_R,

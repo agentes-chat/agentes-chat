@@ -3,19 +3,11 @@ import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audienc
 import type { Wallpaper } from "@agenteschat/client/lib/wallpaper";
 import { actionTone } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-  type ComponentProps,
-  type ComponentRef,
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useMemo,
-  useState,
-} from "react";
+import { type ComponentProps, type ComponentRef, type ReactNode, type RefObject, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { KeyboardStickyView, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import Animated, { type SharedValue } from "react-native-reanimated";
+import Animated, { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { Button, padPastFold, Text, useFoldRoom } from "@/ui";
 import { COMPOSER_FIELD, ComposerFloat, type ComposerFloatSlot } from "@/ui/Composer";
@@ -234,9 +226,14 @@ export function ChatDock({
   // further up, the rows passing under the box soften past its top as ever.
   const lineAtEnd = Boolean(member && showList && atEnd && (runs.length > 0 || lineBase.length > 0));
   // What stands under the requests' dock in the box (the field, or what stands in its place), as laid out: the dock's
-  // tray runs down behind it and the box's foot (`AskDock`'s `foot`). Until then, a one-line field.
-  const [under, setUnder] = useState(COMPOSER_FIELD);
-  const onUnderLayout = useCallback((e: LayoutChangeEvent) => setUnder(Math.ceil(e.nativeEvent.layout.height)), []);
+  // tray runs down behind it to the box's foot (`AskDock`'s `under` and `pad`). Until then, a one-line field. A shared
+  // value, read by the tray alone: each layout of the field (a line more, the working line coming and going) never
+  // draws the whole dock again.
+  const under = useSharedValue(COMPOSER_FIELD);
+  const onUnderLayout = useCallback(
+    (e: LayoutChangeEvent) => under.set(Math.ceil(e.nativeEvent.layout.height)),
+    [under],
+  );
   return (
     <KeyboardStickyView offset={{ opened: lift }} style={styles.composerDock} pointerEvents="box-none">
       {/* Right above the composer and its working line, in the same dock: it rides the keyboard with them and
@@ -320,7 +317,7 @@ export function ChatDock({
             field to the box's foot, a sheet the field stands in (`AskDock`). */}
         {member ? (
           <View style={styles.sheet}>
-            <AskDock messages={asking} foot={under + bottomPad} />
+            <AskDock messages={asking} under={under} pad={bottomPad} />
           </View>
         ) : null}
         <View onLayout={onUnderLayout}>
