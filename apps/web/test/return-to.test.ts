@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { isFlowPath, notePlace, returnPlace } from "@/lib/return-to";
+import { isFlowPath, notePlace, returnPlace, toolBackFallback } from "@/lib/return-to";
 
 afterEach(() => sessionStorage.clear());
 
@@ -30,4 +30,16 @@ test("which screens are flows", () => {
   expect(isFlowPath("/onboarding")).toBe(true);
   expect(isFlowPath("/org/o1/agents/a-1")).toBe(false);
   expect(isFlowPath("/org/o1/c/eng")).toBe(false);
+});
+
+test("desktop tools with no back entry return to this workspace's last conversation or Home", () => {
+  notePlace("/org/o1/c/eng?m=42");
+  notePlace("/org/o2/dm/agent");
+  notePlace("/org/o1/calendar");
+  notePlace("/org/o1/dashboards/sales");
+  expect(toolBackFallback("o1", "/org/o1/calendar", false)).toBe("/org/o1/c/eng");
+  expect(toolBackFallback("o2", "/org/o2/dashboards/", false)).toBe("/org/o2/dm/agent");
+  expect(toolBackFallback("o3", "/org/o3/dashboards/sales", false)).toBe("/org/o3/home");
+  expect(toolBackFallback("o1", "/org/o1/calendar", true)).toBeNull();
+  expect(toolBackFallback("o1", "/org/o1/wiki", false)).toBeNull();
 });

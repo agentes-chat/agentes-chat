@@ -1,3 +1,5 @@
+import type { RegisteredRouter } from "@tanstack/react-router";
+import { isChatPath } from "./start";
 import { STORAGE_KEYS, sessionStore } from "./storage";
 
 /**
@@ -11,6 +13,8 @@ export const isFlowPath = (path: string) =>
 /** Every workspace page shown (`href`: path, search and hash): the last one outside a flow is where its exits go. */
 export function notePlace(href: string) {
   const path = href.split(/[?#]/)[0] ?? "";
+  const orgId = path.split("/")[2];
+  if (orgId && isChatPath(path)) sessionStore.set(`${STORAGE_KEYS.lastConversation}.${orgId}`, path);
   if (path.startsWith("/org/") && !isFlowPath(path)) sessionStore.set(STORAGE_KEYS.flowReturn, href);
 }
 
@@ -18,4 +22,20 @@ export function notePlace(href: string) {
 export function returnPlace(orgId: string, fallback = `/org/${orgId}`): string {
   const href = sessionStore.get(STORAGE_KEYS.flowReturn);
   return href?.startsWith(`/org/${orgId}/`) ? href : fallback;
+}
+
+/** Regular sidebar links already push history. Only a direct entry needs a local way back. */
+export function toolBackFallback(orgId: string, path: string, canGoBack: boolean) {
+  if (canGoBack || !path.startsWith(`/org/${orgId}/`)) return null;
+  if (!/^\/org\/[^/]+\/(calendar|dashboards(?:\/[^/]+)?)\/?$/.test(path)) return null;
+  const chat = sessionStore.get(`${STORAGE_KEYS.lastConversation}.${orgId}`);
+  return chat?.startsWith(`/org/${orgId}/`) && isChatPath(chat) ? chat : `/org/${orgId}/home`;
+}
+
+export function desktopBack(router: RegisteredRouter, fallbackOnly = false) {
+  const path = router.state.location.pathname;
+  const orgId = path.split("/")[2];
+  const href = orgId && toolBackFallback(orgId, path, router.history.canGoBack());
+  if (href) void router.navigate({ href, replace: true });
+  else if (!fallbackOnly) router.history.back();
 }

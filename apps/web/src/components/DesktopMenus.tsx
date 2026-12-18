@@ -15,6 +15,7 @@ import {
   setMenuHost,
 } from "@/lib/context-menu";
 import { inDesktopApp, thisMac } from "@/lib/desktop";
+import { desktopBack } from "@/lib/return-to";
 import { useToast } from "@/lib/toast";
 import { useNavDrawer } from "./NavDrawer";
 import { useOrg } from "./org-context";
@@ -83,7 +84,7 @@ export function ContextMenuHost() {
       ];
     };
     const pageEntries = (): MenuEntry[] => [
-      { kind: "item", id: "back", label: t("contextMenu.back"), icon: "chevronLeft", run: () => router.history.back() },
+      { kind: "item", id: "back", label: t("contextMenu.back"), icon: "chevronLeft", run: () => desktopBack(router) },
       {
         kind: "item",
         id: "forward",
@@ -192,7 +193,7 @@ export function MenuBarActions({ orgId }: { orgId: string }) {
       // The new agent's dialog, over whatever is open (ADR 0164).
       newAgent: () => window.dispatchEvent(new Event(NEW_AGENT_EVENT)),
       search: openPalette,
-      back: () => router.history.back(),
+      back: () => desktopBack(router),
       forward: () => router.history.forward(),
       toggleSidebar: () => (drawer.current?.compact ? drawer.current.toggle() : toggleSidebar()),
       goHome: to(org),
