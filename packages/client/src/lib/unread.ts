@@ -50,8 +50,8 @@ export function titledWithUnread(title: string, total: number, mine = ""): { tit
 }
 
 /**
- * The Threads entry's marks (`GET …/unread-threads`): threads I follow with an unread reply (a dot), and threads that
- * wait on me (a red count). A server older than `waiting` counts none waiting.
+ * The Threads entry's marks (`GET …/unread-threads`): threads I follow or that mention me with an unread reply (a
+ * dot), and threads that wait on me (a red count). A server older than `waiting` counts none waiting.
  */
 export interface UnreadThreads {
   count: number;

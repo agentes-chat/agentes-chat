@@ -59,6 +59,7 @@ import {
   tableColumnWidths,
   tableHidden,
   threadFaces,
+  threadLinkLabel,
   threadTitleFrom,
   turnPhrase,
   workingEntries,
@@ -822,6 +823,13 @@ describe("composer", () => {
       { type: "person", id: "u1" },
       { type: "agent", id: "dev" },
     ]);
+  });
+  test("a thread link's label says its replies and, red on screen, its unread mentions of me", async () => {
+    const t = await translator("pt-BR");
+    expect(threadLinkLabel(t, { replyCount: 3, mentions: 0 })).toBe("3 respostas");
+    expect(threadLinkLabel(t, { replyCount: 3 })).toBe("3 respostas");
+    expect(threadLinkLabel(t, { replyCount: 3, mentions: 1 })).toBe("3 respostas, 1 menção a você");
+    expect(threadLinkLabel(t, { replyCount: 1, mentions: 2 })).toBe("1 resposta, 2 menções a você");
   });
 });
 

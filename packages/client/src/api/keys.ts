@@ -206,7 +206,7 @@ export const keys = {
   threads: (orgId: string) => ["org", orgId, "threads"] as const,
   threadList: (orgId: string, filters: object) => ["org", orgId, "threads", "list", filters] as const,
   threadInfo: (orgId: string, threadId: string) => ["org", orgId, "threads", "one", threadId] as const,
-  /** How many threads I follow have an unread reply (the Threads entry's mark). */
+  /** How many threads I follow or that mention me have an unread reply (the Threads entry's mark). */
   unreadThreads: (orgId: string) => ["org", orgId, "threads", "unread"] as const,
   unreadTasks: (orgId: string) => ["org", orgId, "issues", "unread"] as const,
   /** Live files whose conversation has a reply I haven't read (ADR 0199): under the Drive's, read again with it. */

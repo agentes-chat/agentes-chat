@@ -2562,7 +2562,10 @@ export interface ApiClient {
     /** "Marcar como não lida": unread again from its newest message someone else wrote (nothing such: no change). */
     markUnread?(orgId: string, channelId: string): Promise<void>;
     markThreadRead(orgId: string, threadId: string): Promise<void>;
-    /** How many threads I follow have a reply I haven't read, and how many wait on me (at most 100 each). */
+    /**
+     * How many threads I follow or that mention me have a reply I haven't read, and how many wait on me (at most 100
+     * each).
+     */
     unreadThreads(orgId: string): Promise<UnreadThreads>;
     /** "Marcar tudo como lido" on Threads: every thread that count counts, read now; how many it read. */
     markAllThreadsRead?(orgId: string): Promise<number>;

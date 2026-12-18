@@ -485,6 +485,7 @@ function ThreadRow({
   const lead = leadOf(thread);
   const status = threadStatus(thread);
   const unread = thread.unread ?? 0;
+  const mentions = thread.mentions ?? 0;
   // The agent at it wears its aura on its face here, the row's lead's or else its own in the stack, and the tag says
   // it in words (ADR 0084 §26).
   const worker =
@@ -538,7 +539,12 @@ function ThreadRow({
           <button type="button" className="thread-row__name" onClick={onOpen}>
             {title}
           </button>
-          {unread > 0 && <UnreadCount count={unread} quiet />}
+          {/* Mentions of me in red, else the other unread replies in the neutral count, as a channel's row. */}
+          {mentions > 0 ? (
+            <UnreadCount count={mentions} mentions />
+          ) : (
+            unread > 0 && <UnreadCount count={unread} quiet />
+          )}
         </span>
         {thread.mission ? (
           <span className="thread-row__last thread-row__mission">

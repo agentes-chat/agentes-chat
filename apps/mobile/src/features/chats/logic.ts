@@ -433,7 +433,10 @@ export function rightHandPin(
 /** Threads (pushed from You › Work): threads and missions, by latest activity. */
 export const threadRows = (rows: ConversationRow[]) => rowsOfKind(rows, "threads");
 
-/** The count on You › Work's Threads row: thread and mission rows with something unread (replies in threads I follow). */
+/**
+ * The count on You › Work's Threads row: thread and mission rows with something unread (replies in threads I follow,
+ * or that mention me).
+ */
 export const unreadThreadCount = (rows: ConversationRow[]) => threadRows(rows).filter((r) => r.unread > 0).length;
 
 /**

@@ -323,7 +323,8 @@ export const Sidebar = memo(function Sidebar() {
   // Tarefas: bold (a dot in the column) for a reply I haven't read in a task's conversation, red for a mention of me.
   const { unread: unreadTasks, mentions: taskMentions } = useTasksUnread(orgId);
   // …and the threads: those that wait on me (a question, an approval, a mention of me) are its red count with the
-  // missions waiting for me; a thread I follow with a reply I haven't read only lights the entry (a dot on the tile).
+  // missions waiting for me; a thread I follow or that mentions me with a reply I haven't read only lights the entry
+  // (a dot on the tile).
   const threadMarks = useUnreadThreads(orgId).data;
   const unreadThreads = threadMarks?.count ?? 0;
   const threadsWaiting = (threadMarks?.waiting ?? 0) + missionsWaiting;

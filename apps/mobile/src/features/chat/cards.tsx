@@ -76,7 +76,7 @@ import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
-import { successHaptic, useSurface } from "../shared/parts";
+import { MentionCount, successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import {
   type AskAnswer,
@@ -89,7 +89,7 @@ import {
   WHERE_MARK,
   WhereLine,
 } from "./asks";
-import { markName, parseInline, threadFaces } from "./logic";
+import { markName, parseInline, threadFaces, threadLinkLabel } from "./logic";
 import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { Spans } from "./MessageSpans";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
@@ -881,7 +881,7 @@ export function AskChoices({
 
 // ── Thread link ──────────────────────────────────────────────────────────────
 
-/** "3 respostas" with who wrote; opens the thread. */
+/** "3 respostas" with who wrote; opens the thread. Unread replies that mention me add the red count, as the web's line. */
 export function ThreadLink({ thread }: { thread: ThreadInfo }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
@@ -905,12 +905,13 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
   const held = state && state !== "later" ? workTime(i18n.language, thread.since, now) : null;
   // From the touch on: its replies load while the finger is down, so it opens on them, at its end.
   const prefetch = usePrefetchConversation(useOrgId());
+  const mentions = thread.mentions ?? 0;
   return (
     <PressScale
       onPressIn={() => prefetch(thread.channelId, thread.id)}
       onPress={() => router.push(chatHref(thread.channelId, thread.id))}
       accessibilityRole="button"
-      accessibilityLabel={t("mobile.chat.replies", { count: thread.replyCount })}
+      accessibilityLabel={threadLinkLabel(t, thread)}
       // A 36-point link under the message: the slop gives it the 44 a finger needs.
       hitSlop={{ top: (TOUCH - THREAD_LINK) / 2, bottom: (TOUCH - THREAD_LINK) / 2 }}
       // As wide as its words: the press area keeps the link's size.
@@ -967,6 +968,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
         {state ? (held ? ` · ${held}` : "") : ` · ${when.short(thread.lastActivityAt)}`}
       </Text>
+      <MentionCount count={mentions} />
       <Disclosure />
     </PressScale>
   );

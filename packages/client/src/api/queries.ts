@@ -8815,10 +8815,11 @@ function threadPatch(qc: QueryClient, change: ThreadMutation): ((t: ThreadInfo) 
   const now = new Date().toISOString();
   const me = meUser(qc)?.id ?? null;
   // Closing or archiving reads it for whoever does it (the server's `thread.read` refreshes the other counts).
-  if (change.action === "close") return (t) => ({ ...t, state: "closed", closedAt: now, closedBy: me, unread: 0 });
+  if (change.action === "close")
+    return (t) => ({ ...t, state: "closed", closedAt: now, closedBy: me, unread: 0, mentions: 0 });
   if (change.action === "reopen") return (t) => ({ ...t, state: "open", closedAt: null, closedBy: null });
   if (change.action === "archive")
-    return (t) => ({ ...t, state: "archived", archivedAt: now, archivedBy: me, unread: 0 });
+    return (t) => ({ ...t, state: "archived", archivedAt: now, archivedBy: me, unread: 0, mentions: 0 });
   return null;
 }
 
@@ -9801,7 +9802,13 @@ export function useMarkAllThreadsRead(orgId: string) {
       qc.setQueryData<UnreadThreads>(keys.unreadThreads(orgId), (n) => (n === undefined ? n : { ...n, count: 0 }));
       qc.setQueriesData<InfiniteData<ThreadPage>>({ queryKey: [...keys.threads(orgId), "list"] }, (data) =>
         data
-          ? { ...data, pages: data.pages.map((p) => ({ ...p, threads: p.threads.map((t) => ({ ...t, unread: 0 })) })) }
+          ? {
+              ...data,
+              pages: data.pages.map((p) => ({
+                ...p,
+                threads: p.threads.map((t) => ({ ...t, unread: 0, mentions: 0 })),
+              })),
+            }
           : data,
       );
     },
@@ -9810,7 +9817,7 @@ export function useMarkAllThreadsRead(orgId: string) {
 }
 
 function clearThreadUnread(qc: QueryClient, orgId: string, threadId: string) {
-  qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, threadId), (t) => (t ? { ...t, unread: 0 } : t));
+  qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, threadId), (t) => (t ? { ...t, unread: 0, mentions: 0 } : t));
 }
 
 /**
@@ -9826,8 +9833,8 @@ function refreshThreadUnread(qc: QueryClient, orgId: string) {
 }
 
 /**
- * The Threads entry's marks: how many threads I follow have a reply I haven't read, and how many wait on me; read again
- * with the thread lists (`keys.threads`).
+ * The Threads entry's marks: how many threads I follow or that mention me have a reply I haven't read, and how many
+ * wait on me; read again with the thread lists (`keys.threads`).
  */
 export function useUnreadThreads(orgId: string) {
   const api = useApi();

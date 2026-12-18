@@ -1224,6 +1224,16 @@ export function threadTitleFrom(body: string, words = 6) {
   return cut.replace(/[.,:;!?]+$/, "");
 }
 
+/**
+ * What a thread link says to a screen reader: its press hides its children, so its replies and, when some mention me
+ * unread, that red count ("3 respostas, 1 menção a você").
+ */
+export const threadLinkLabel = (t: TFunction, thread: { replyCount: number; mentions?: number }) => {
+  const mentions = thread.mentions ?? 0;
+  const replies = t("mobile.chat.replies", { count: thread.replyCount });
+  return mentions > 0 ? `${replies}, ${t("shell.unreadMentions", { count: mentions })}` : replies;
+};
+
 /** Faces of a thread link: distinct people and agents who wrote, up to `max`. */
 export function threadFaces<T extends { type: string; id: string | null }>(participants: T[], max = 2): T[] {
   const seen = new Set<string>();

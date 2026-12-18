@@ -96,9 +96,10 @@ test("opened with an unread reply in a thread and nothing new at the end: the th
   const ada = { type: "agent" as const, id: "ada" };
   const me = { type: "person" as const, id: "me" };
   const list = [said("root", ada, "2026-11-01T10:00:00.000Z"), said("mine", me, "2026-11-05T10:00:00.000Z")];
-  const thread = (id: string, author: typeof ada | typeof me, createdAt: string) => ({
+  const thread = (id: string, author: typeof ada | typeof me, createdAt: string, mentions = 0) => ({
     id,
     lastMessage: { author, excerpt: "", createdAt },
+    mentions,
   });
   const read = "2026-11-05T11:00:00.000Z";
   // The latest reply since I read, when several threads have one.
@@ -110,6 +111,30 @@ test("opened with an unread reply in a thread and nothing new at the end: the th
       "me",
     ),
   ).toBe("other");
+  // A thread with a reply that mentions me comes first, the latest of them, also when my read of the conversation
+  // passed it (a mention is read in its thread).
+  expect(
+    unreadThreadRootId(
+      list,
+      [
+        thread("root", ada, "2026-11-05T10:30:00.000Z", 1),
+        thread("older", ada, "2026-11-05T10:20:00.000Z", 2),
+        thread("other", ada, "2026-11-05T13:00:00.000Z"),
+      ],
+      read,
+      "me",
+    ),
+  ).toBe("root");
+  // Its last reply is mine (I answered the mention from its notice, which doesn't read the thread): it waits on no one.
+  expect(
+    unreadThreadRootId(
+      list,
+      [thread("root", me, "2026-11-05T12:00:00.000Z", 1), thread("other", ada, "2026-11-05T13:00:00.000Z")],
+      read,
+      "me",
+    ),
+  ).toBe("other");
+  expect(unreadThreadRootId(list, [thread("root", me, "2026-11-05T12:00:00.000Z", 1)], read, "me")).toBeNull();
   // A reply before my read, my own reply, and a thread with no reply: nothing to bring.
   expect(unreadThreadRootId(list, [thread("root", ada, "2026-11-05T10:30:00.000Z")], read, "me")).toBeNull();
   expect(unreadThreadRootId(list, [thread("root", me, "2026-11-05T12:00:00.000Z")], read, "me")).toBeNull();
@@ -117,4 +142,5 @@ test("opened with an unread reply in a thread and nothing new at the end: the th
   // Something new in the conversation itself: the end has it.
   const withNew = [...list, said("new", ada, "2026-11-05T12:30:00.000Z")];
   expect(unreadThreadRootId(withNew, [thread("root", ada, "2026-11-05T12:00:00.000Z")], read, "me")).toBeNull();
+  expect(unreadThreadRootId(withNew, [thread("root", ada, "2026-11-05T12:00:00.000Z", 1)], read, "me")).toBeNull();
 });
