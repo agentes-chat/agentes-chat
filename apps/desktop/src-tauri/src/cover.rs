@@ -43,6 +43,24 @@ struct Shown {
     generation: u64,
     /// The cover's page asked to stay (`cover_hold`): the site's paint doesn't lift it, Show it anyway does.
     held: bool,
+    /// The window was made hidden (started at login): its opening is marked when it first shows, unless its page
+    /// painted before (`opening`).
+    mark_when_shown: bool,
+}
+
+impl Shown {
+    fn made_hidden(&mut self) {
+        self.mark_when_shown = true;
+    }
+
+    fn painted(&mut self) {
+        self.mark_when_shown = false;
+    }
+
+    /// The window shows: true the first time for a window made hidden whose page hasn't painted yet.
+    fn showing(&mut self) -> bool {
+        std::mem::take(&mut self.mark_when_shown)
+    }
 }
 
 /// On Linux, Tauri packs a child web view beside the site in the window's GtkBox, never over it (`add_child`'s
@@ -259,6 +277,8 @@ pub fn page_ready(
     if webview.label() != main_window::LABEL {
         return Err("only the site says it painted".into());
     }
+    // Before the mark goes: a window shown meanwhile writes its mark first (`window_shown`), and this removes it.
+    lock(&app).painted();
     if let Some(path) = pending_path(&app) {
         tauri::async_runtime::spawn_blocking(move || {
             if path.exists() {
@@ -357,18 +377,40 @@ fn pending_path(app: &AppHandle) -> Option<PathBuf> {
 }
 
 /// The main window was just made: when the last opening never painted, its web cache goes first (the site is
-/// asked for again once it is gone), and this opening is marked until the site paints.
-pub fn opening(app: &AppHandle) {
+/// asked for again once it is gone), and this opening is marked until the site paints. A window made hidden
+/// (`shown` false, started at login) is marked when it first shows (`window_shown`): out of sight its page may never
+/// paint (macOS and Linux draw nothing for a window that isn't on screen), and that mark would have the next opening
+/// clear the web cache and, on Linux, give up the graphics card.
+pub fn opening(app: &AppHandle, shown: bool) {
     let Some(path) = pending_path(app) else { return };
     if path.exists() {
         crate::health::note(app, "the last opening never painted: clearing the web cache");
         let handle = app.clone();
         clear_http_cache(app, move || load_again(&handle));
     }
+    if shown {
+        mark(&path);
+    } else {
+        lock(app).made_hidden();
+    }
+}
+
+fn mark(path: &std::path::Path) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let _ = std::fs::write(&path, crate::graphics::marker());
+    let _ = std::fs::write(path, crate::graphics::marker());
+}
+
+/// The main window shows (main_window.rs `front`): a window made hidden is marked now, once, unless its page painted.
+pub fn window_shown(app: &AppHandle) {
+    let mut shown = lock(app);
+    // Written under the lock: a paint that comes now removes the mark after it, never before (`page_ready`).
+    if shown.showing() {
+        if let Some(path) = pending_path(app) {
+            mark(&path);
+        }
+    }
 }
 
 /// The site, from its server again (a first load that never arrived leaves nothing to reload).
@@ -532,6 +574,18 @@ pub fn cover_hold(app: AppHandle, webview: tauri::Webview) -> Result<(), String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_made_hidden_is_marked_when_it_first_shows_unless_its_page_painted() {
+        let mut shown = Shown::default();
+        assert!(!shown.showing(), "a window made shown was marked when it was made");
+        shown.made_hidden();
+        assert!(shown.showing(), "made hidden: marked when it first shows");
+        assert!(!shown.showing(), "only the first showing");
+        shown.made_hidden();
+        shown.painted();
+        assert!(!shown.showing(), "its page painted out of sight: nothing is left to check");
+    }
 
     #[test]
     fn the_windows_own_details() {

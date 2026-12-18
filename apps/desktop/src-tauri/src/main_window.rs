@@ -266,8 +266,18 @@ pub fn open(app: &AppHandle, url: Option<Url>) -> Result<(), String> {
         }
         return front(app);
     }
-    build(app, Some(url.unwrap_or(site)))?;
+    build(app, Some(url.unwrap_or(site)), true)?;
     front(app)
+}
+
+/// Started at login (lib.rs): the window made hidden on the server open now, so its page runs as it does closed to
+/// the tray (conversations live, notifications, the badge) and opening the app shows it already loaded.
+pub fn load_hidden(app: &AppHandle) -> Result<(), String> {
+    if app.get_webview(LABEL).is_some() {
+        return Ok(());
+    }
+    let site = site(app).ok_or("no server chosen yet")?;
+    build(app, Some(site), false)
 }
 
 /// The main window exists: made now when it doesn't, on the server open now, or blank before any is chosen (the app
@@ -276,7 +286,7 @@ pub fn ensure_window(app: &AppHandle) -> Result<(), String> {
     if app.get_webview(LABEL).is_some() {
         return Ok(());
     }
-    build(app, site(app))
+    build(app, site(app), true)
 }
 
 /// The site moves to `url`, a page of the server it shows (the app layer's settings list): in the page, or a whole
@@ -319,8 +329,9 @@ fn tune_url_cache() {
     }
 }
 
-/// Makes the window, its site web view on `page` (blank when None), the cover and its bookkeeping.
-fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
+/// Makes the window, its site web view on `page` (blank when None), the cover and its bookkeeping; out of sight until
+/// `front` when not `shown`.
+fn build(app: &AppHandle, page: Option<Url>, shown: bool) -> Result<(), String> {
     let splash = page.is_some();
     let start = match page {
         Some(page) => page,
@@ -356,6 +367,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         .unwrap_or(Theme::Light);
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(start))
         .title("agentes.chat")
+        .visible(shown)
         .min_inner_size(960.0, 600.0)
         // As the person left it (window_state.rs), on a screen that is still there.
         .inner_size(place.map_or(size.0, |p| p.width), place.map_or(size.1, |p| p.height))
@@ -542,7 +554,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     crate::cover::attach(app, &window, splash).map_err(|e| e.to_string())?;
     // The next opening's check that this one painted: only for a site (a blank window never paints one).
     if splash {
-        crate::cover::opening(app);
+        crate::cover::opening(app, shown);
     }
     #[cfg(target_os = "macos")]
     follow_lights(app);
@@ -1105,6 +1117,7 @@ pub fn front(app: &AppHandle) -> Result<(), String> {
     crate::background::showing(app);
     let _ = window.unminimize();
     window.show().map_err(|e| e.to_string())?;
+    crate::cover::window_shown(app);
     window.set_focus().map_err(|e| e.to_string())?;
     focus_top(app, false);
     Ok(())
