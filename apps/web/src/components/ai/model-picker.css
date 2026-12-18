@@ -204,8 +204,38 @@
   background: var(--plate);
   box-shadow: none;
 }
-/* The DM's line under the name (DmPage) keeps only what the agent is on a phone. */
+/* A phone's header: the mark alone whatever its line measured. The forms above wait for the line to be measured
+   (`useLineFit`), and a layout without the app's script would draw the words there, three lines tall. */
 @media (max-width: 560px) {
+  .channel__acts :is(.mp-trigger, .mp-label) {
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h-sm);
+    min-height: var(--control-h-sm);
+    padding: 0;
+    border-radius: var(--control-r-sm);
+    background: none;
+    box-shadow: none;
+  }
+  .channel__acts :is(.mp-trigger, .mp-label) > * {
+    translate: none;
+  }
+  .channel__acts .mp-trigger > .mp-trigger__chevron {
+    display: none;
+  }
+  .channel__acts :is(.mp-trigger, .mp-label) > .mp-label__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .channel__acts .mp-trigger:is(:hover, :active, [aria-expanded="true"]) {
+    background: var(--plate);
+    box-shadow: none;
+  }
+  /* The DM's line under the name (DmPage) keeps only what the agent is. */
   .channel__topic-tail {
     display: none;
   }
