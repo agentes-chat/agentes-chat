@@ -570,7 +570,7 @@
     "code": {
       "ask": "Vous avez un code ?",
       "title": "Saisissez le code",
-      "lead": "Sur un appareil où vous êtes connecté, ouvrez Votre compte › Ouvrir sur un autre appareil › Ordinateur.",
+      "lead": "Sur un appareil où vous êtes connecté, cliquez sur votre nom et choisissez Ouvrir sur un autre appareil › Ordinateur.",
       "label": "Code de connexion",
       "invalid": "Ce code a expiré ou a déjà servi. Créez-en un autre sur votre autre appareil.",
       "tries_one": "Trop d'essais de code de connexion. Réessayez dans {{count}} minute.",
@@ -656,7 +656,7 @@
       "ownerWaits": "Ce serveur attend son propriétaire.",
       "ownerWaitsLead": "Ouvrez le lien propriétaire de ce serveur (il se termine par /owner#claim=…), sur cet ordinateur ou sur votre téléphone.",
       "noPassword": "Ce compte se connecte depuis l'app agentes.chat.",
-      "ownerElsewhere": "Vous avez installé ce serveur sur votre ordinateur ? Ouvrez-y agentes.chat, allez dans Votre compte › Ouvrir sur un autre appareil › Ordinateur, puis saisissez le code ici.",
+      "ownerElsewhere": "Vous avez installé ce serveur sur votre ordinateur ? Là-bas, cliquez sur votre nom, choisissez Ouvrir sur un autre appareil › Ordinateur, puis saisissez le code ici.",
       "noPasswordEmail": "Ce compte n'a pas encore de mot de passe.",
       "noPasswordEmailLead": "Je t'envoie un code par e-mail pour te connecter.",
       "sendCode": "Envoyer un code",
@@ -24717,6 +24717,7 @@
     "title": "Pack d’agents",
     "install": "Installer le pack",
     "review": "Vérifier le contenu",
+    "reviewHint": "Décochez ce que vous ne voulez pas et modifiez les agents avant d’installer.",
     "decline": "Ignorer",
     "installed": "Installation de {{name}} terminée",
     "declined": "Pack ignoré. Rien n’a été installé.",
@@ -24733,7 +24734,19 @@
     "multiple": "Envoyez un seul pack .agentes par message.",
     "conflict": "Le nom « {{name}} » est déjà utilisé. Rien n’a été installé.",
     "changed": "Le pack a changé. Renvoyez-le à Lodi.",
-    "closed": "Ce pack a déjà été confirmé ou ignoré."
+    "closed": "Ce pack a déjà été confirmé ou ignoré.",
+    "agents": "Agents",
+    "bring": "Inclure {{name}}",
+    "showText": "Voir le texte de {{name}}",
+    "edit": "Modifier",
+    "done": "Terminé",
+    "name": "Nom",
+    "role": "Rôle",
+    "instructions": "Instructions",
+    "skillsOf": "Compétences : {{names}}",
+    "withBoard": "Vient avec le tableau",
+    "nobody": "Sans responsable",
+    "onlyWith": "Uniquement avec {{name}}"
   },
   "publicLink": {
     "title": "Lien public",
@@ -27182,9 +27195,7 @@
   },
   "call": {
     "background": {
-      "button": "Arrière-plan",
       "title": "Arrière-plan",
-      "cameraOff": "Il s'affiche quand votre caméra est allumée.",
       "failed": "Ce navigateur ne peut pas changer votre arrière-plan, votre caméra reste donc telle quelle. Un navigateur à jour le peut.",
       "choice": {
         "off": "Aucun",
@@ -27197,6 +27208,14 @@
         "agents": "Agents",
         "agents-night": "Agents de nuit"
       }
+    },
+    "camera": {
+      "settings": "Réglages de la caméra",
+      "preview": "Aperçu de ta caméra",
+      "onlyYou": "Toi seul vois ceci",
+      "failed": "Ta caméra n'a pas pu démarrer",
+      "device": "Caméra",
+      "numbered": "Caméra {{n}}"
     },
     "work": {
       "label": "{{name}} travaille dans {{title}}",

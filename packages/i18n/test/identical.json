@@ -378,7 +378,8 @@
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
-      "usageOverview.bar.daysHours"
+      "usageOverview.bar.daysHours",
+      "agentPackage.skillsOf"
     ],
     "es": [
       "call.page.chat",
@@ -1279,7 +1280,9 @@
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
-      "call.background.choice.agents"
+      "call.background.choice.agents",
+      "agentPackage.agents",
+      "agentPackage.instructions"
     ],
     "de": [
       "connectors.store.apps",
@@ -1843,7 +1846,9 @@
       "agentPage.camera.scenes.cafe",
       "wiki.scene.graph",
       "wiki.scene.live",
-      "usageOverview.bar.budget"
+      "usageOverview.bar.budget",
+      "agentPackage.name",
+      "agentPackage.skillsOf"
     ],
     "it": [
       "call.page.chat",
@@ -2293,6 +2298,8 @@
       "usageOverview.bar.hoursMinutes"
     ],
     "nl": [
+      "call.camera.device",
+      "call.camera.numbered",
       "connectors.store.apps",
       "call.page.chat",
       "call.page.agent",
@@ -3033,7 +3040,9 @@
       "usageOverview.bar.budget",
       "usageOverview.bar.minutes",
       "usageOverview.bar.days",
-      "call.background.choice.agents"
+      "call.background.choice.agents",
+      "agentPackage.agents",
+      "agentPackage.skillsOf"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3966,7 +3975,8 @@
       "codeSessions.summary.offline",
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
-      "agentPage.camera.scenes.studio"
+      "agentPage.camera.scenes.studio",
+      "agentPackage.edit"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -5389,7 +5399,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "es": [
       "common.hours",
@@ -5410,7 +5422,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "fr": [
       "common.hours",
@@ -5437,7 +5451,9 @@
       "tools.cursorName",
       "tools.grokName",
       "tools.opencodeName",
-      "settings.app.version"
+      "settings.app.version",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "de": [
       "connect.placeholder",
@@ -5467,7 +5483,9 @@
       "tools.grokName",
       "tools.opencodeName",
       "settings.app.version",
-      "permissionAsk.panes.automation"
+      "permissionAsk.panes.automation",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "it": [
       "common.hours",
@@ -5491,7 +5509,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "nl": [
       "common.minutes",
@@ -5524,7 +5544,9 @@
       "tools.cursorName",
       "tools.grokName",
       "tools.opencodeName",
-      "permissionAsk.panes.camera"
+      "permissionAsk.panes.camera",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ja": [
       "connect.placeholder",
@@ -5540,7 +5562,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ko": [
       "connect.placeholder",
@@ -5555,7 +5579,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "zh-Hans": [
       "connect.placeholder",
@@ -5570,7 +5596,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "id": [
       "connect.placeholder",
@@ -5591,7 +5619,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "tr": [
       "connect.placeholder",
@@ -5606,7 +5636,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "pl": [
       "common.minutes",
@@ -5624,7 +5656,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ru": [
       "connect.placeholder",
@@ -5638,7 +5672,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ]
   }
 }
