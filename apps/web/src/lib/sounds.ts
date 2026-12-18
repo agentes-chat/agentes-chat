@@ -126,6 +126,8 @@ function audio(): AudioContext | null {
   if (ctx) return ctx;
   if (typeof AudioContext === "undefined") return null;
   ctx = new AudioContext();
+  // A context can start running (the desktop app, or made by a press): its device wakes now too (`WAKE_MS`).
+  wokeAt = performance.now();
   out = ctx.createGain();
   out.gain.value = VOLUME * SOUND_VOLUME_GAIN[prefs.volume];
   out.connect(ctx.destination);
