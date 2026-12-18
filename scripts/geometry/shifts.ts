@@ -815,30 +815,43 @@ interface Result {
   score: ReturnType<typeof scoreOf>;
 }
 
-/** With the DM already open, wait for the server event, follow its link and decide the original card. */
+/** A request arrives in the open DM. Visit its thread, then review and decide it over the DM. */
 async function threadApproval(tab: Tab, size: string, dm: string, ids: Awaited<ReturnType<typeof seed>>) {
   const shots = flagValue("--shots");
   tab.at("approval in another thread");
   const request = await ids.askInThread();
   await tab.settle();
-  const link = `a.wait-line[href$="/threads/${ids.threadId}?m=${request.messageId}"]`;
+  const link = `a.wait-review__thread[href$="/threads/${ids.threadId}?m=${request.messageId}"]`;
+  const review = `a.wait-review__open[href$="/approvals?open=${request.id}"]`;
   if (shots) await tab.shot(join(shots, `${size}-approval-dm.png`));
   if (!(await tab.run<boolean>(`window.__shift.click(${JSON.stringify(link)}, 'Feira do livro')`)))
     throw new Error("The open DM did not link to the thread by name and card");
   await tab.settle();
   if (shots) await tab.shot(join(shots, `${size}-approval-thread.png`));
-  const button = `[data-message-id="${request.messageId}"] [data-approve="${request.id}"]`;
-  if (!(await tab.run<boolean>(`window.__shift.click(${JSON.stringify(button)})`)))
+  const button = `[data-approve="${request.id}"]`;
+  const card = `[data-message-id="${request.messageId}"] ${button}`;
+  if (
+    !(await tab.run<boolean>(`[...document.querySelectorAll(${JSON.stringify(card)})].some(el => {
+    const { top, bottom, height } = el.getBoundingClientRect();
+    return height > 0 && top >= 0 && bottom <= innerHeight;
+  })`))
+  )
     throw new Error("The thread did not open on the requested approval");
+  await tab.navigate(dm);
+  await tab.settle();
+  if (!(await tab.run<boolean>(`window.__shift.click(${JSON.stringify(review)}, ${JSON.stringify(request.title)})`)))
+    throw new Error("The DM did not show the action for review");
+  await tab.settle();
+  if (shots) await tab.shot(join(shots, `${size}-approval-review.png`));
+  if ((await request.status()) !== "pending" || (await tab.run<string>("location.href")) !== dm)
+    throw new Error("Reviewing a request must leave the DM open and the decision pending");
+  if (!(await tab.run<boolean>(`window.__shift.click(${JSON.stringify(`.ap-dialog ${button}`)})`)))
+    throw new Error("The review did not open on the requested approval");
   await tab.settle();
   if ((await request.status()) !== "approved") throw new Error("The decision did not reach the server");
   if (shots) await tab.shot(join(shots, `${size}-approval-decided.png`));
-  await tab.navigate(dm);
-  await tab.settle();
-  if (!(await tab.run<boolean>("!!document.querySelector('.channel__composer')")))
-    throw new Error("The DM did not reopen after approval");
-  if (await tab.run<boolean>(`!!document.querySelector(${JSON.stringify(link)})`))
-    throw new Error("The DM still links to the decided approval");
+  if (await tab.run<boolean>(`!!document.querySelector(${JSON.stringify(`${link}, ${review}`)})`))
+    throw new Error("The request is still shown in the DM after the decision");
 }
 
 /**

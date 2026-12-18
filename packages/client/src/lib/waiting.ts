@@ -17,6 +17,8 @@ export function conversationAgents(
 }
 
 export interface ConversationWait extends WaitingItem {
+  /** An openable request from the reader's own approvals, after checking access to its thread. */
+  review?: Approval;
   /** A card I can decide but wasn't asked to. Never contributes to my inbox or says "your approval". */
   neutral?: true;
   /** The link goes to another timeline. A null channel name is a DM. */
@@ -51,7 +53,7 @@ export function waitingAway(
   context?: WaitContext,
 ): ConversationWait[] {
   const cards = new Map<string, ConversationWait>();
-  const add = (item: WaitingItem, neutral = false) => {
+  const add = (item: WaitingItem, approval?: Approval, neutral = false) => {
     const { messageId, threadId: root } = item.source;
     const origin = item.source.channelId ?? item.source.dmId;
     if (!messageId || !origin || loaded.has(messageId) || cards.has(messageId)) return;
@@ -66,9 +68,10 @@ export function waitingAway(
       ...item,
       source: { ...item.source, channelId: origin },
       ...(neutral && { neutral: true }),
-      // A different conversation gets a pointer to the request, never its contents.
+      // Never quote another conversation's text. A review gets its action from the approvals list.
       ...(origin !== channelId && { fromChannel: context?.channels.get(origin), question: "" }),
       ...(root && root !== threadId && { fromThread: root }),
+      ...(root && root !== threadId && approval?.canDecide && approval.messageId === messageId && { review: approval }),
     });
   };
   // A decision can reach the approval cache before the inbox catches up. An older card outside the list still
@@ -79,7 +82,7 @@ export function waitingAway(
     const a = item.kind === "approval" && item.source.approvalId ? byId.get(item.source.approvalId) : undefined;
     if (a && a.status !== "pending") continue;
     // A range of messages can move into a thread or back out after the notification was sent.
-    add(a?.messageId ? { ...item, source: { ...item.source, ...approvalSource(a) } } : item);
+    add(a?.messageId ? { ...item, source: { ...item.source, ...approvalSource(a) } } : item, a);
   }
   for (const a of approvals) {
     if (!a.canDecide || a.status !== "pending" || !a.messageId || !a.threadId) continue;
@@ -92,6 +95,7 @@ export function waitingAway(
         question: "",
         since: a.createdAt,
       },
+      a,
       true,
     );
   }

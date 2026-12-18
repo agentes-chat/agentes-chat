@@ -105,10 +105,15 @@ test("a shared approval card gets one link, personal when asked and neutral when
   expect(personal).toHaveLength(1);
   expect(personal[0]?.id).toBe("inbox");
   expect(personal[0]?.neutral).toBeUndefined();
-  expect(waits([mine], [])).toEqual(personal);
+  expect(personal[0]?.review?.id).toBe("a");
+  expect(waits([mine], [approval("a", { canDecide: false })])[0]?.review).toBeUndefined();
+  // A notification can arrive first or outlive the approvals list. Its thread link still works.
+  const notificationOnly = waits([mine], []);
+  expect(notificationOnly[0]?.review).toBeUndefined();
+  expect(notificationOnly[0]?.source).toEqual(personal[0]?.source);
   const neutral = waits([], [second, first]);
   expect(neutral).toHaveLength(1);
-  expect(neutral[0]).toMatchObject({ neutral: true, fromThread: "t1", source: { approvalId: first.id } });
+  expect(neutral[0]).toMatchObject({ neutral: true, fromThread: "t1", review: { id: first.id } });
   const decided = approval("a", { status: "approved" });
   expect(waits([mine], [decided, second]).map((i) => i.id)).toEqual(["b"]);
   expect(waits([mine], [decided])).toEqual([]);

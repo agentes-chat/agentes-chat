@@ -1476,20 +1476,20 @@ function BarRow({ onPress, label, children }: { onPress: () => void; label: stri
   );
 }
 
-/** A card outside the loaded conversation. The link names its thread, even in another chat with the agent. */
+/** A thread approval opens for review here. Its source remains a separate target in the conversation. */
 export function WaitingHereBar({
   items,
   onOpen,
 }: {
   items: readonly ConversationWait[];
-  onOpen: (item: ConversationWait) => void;
+  onOpen: (item: ConversationWait, review?: boolean) => void;
 }) {
   const count = items.length;
   const { current: item, next } = useWaitSelection(items);
   const { t } = useTranslation();
   const dir = useDirectory();
   const { orgId } = useOrg();
-  const { colors: c } = useTheme();
+  const { colors: c, radius } = useTheme();
   const reduced = useReducedMotion();
   const origin = useWaitOrigin(orgId, item, t("threads.dm"));
   if (!item) return null;
@@ -1504,6 +1504,105 @@ export function WaitingHereBar({
       : t("ask.bar.here", { count });
   const words = [request, bar?.what].filter(Boolean).join(" · ");
   const more = t("ask.bar.more", { count: count - 1 });
+  const nextButton = next && (
+    <PressScale
+      fill={false}
+      onPress={next}
+      accessibilityRole="button"
+      accessibilityLabel={t("ask.dock.next")}
+      contentStyle={styles.waitNext}
+    >
+      <Text variant="caption" tone="ink2" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+        {more}
+      </Text>
+      <Icon name="right" size={14} color={c.muted} />
+    </PressScale>
+  );
+  if (item.review) {
+    const action = approvalTitleText(t, item.review);
+    const review = t("home.action.review");
+    const accent = item.neutral ? c.ink2 : c.warn;
+    return (
+      <View
+        style={[
+          styles.waitCard,
+          {
+            backgroundColor: c.raised,
+            borderRadius: radius.lg,
+            borderColor: item.neutral ? c.line2 : withOpacity(c.warn, 0.23),
+          },
+        ]}
+      >
+        {!item.neutral ? (
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: withOpacity(c.warn, 0.055) }]}
+          />
+        ) : null}
+        <PressScale
+          fill={false}
+          onPress={() => onOpen(item, true)}
+          accessibilityRole="button"
+          accessibilityLabel={[request, action, review].join(". ")}
+          contentStyle={styles.waitOpen}
+        >
+          <View style={styles.waitHead}>
+            {agent ? <AgentFace agentId={agent.id} size={20} mode="idle" /> : null}
+            <Text
+              variant="footnote"
+              tone="muted"
+              style={styles.words}
+              numberOfLines={2}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+            >
+              {request}
+            </Text>
+            <View style={styles.waitPlace}>
+              <Text
+                variant="footnote"
+                maxFontSizeMultiplier={CHROME_MAX_SCALE}
+                style={[styles.semibold, { color: accent }]}
+              >
+                {review}
+              </Text>
+              <Icon name="right" size={14} color={accent} />
+            </View>
+          </View>
+          <Text
+            variant="subhead"
+            tone="ink"
+            numberOfLines={2}
+            maxFontSizeMultiplier={CHROME_MAX_SCALE}
+            style={styles.semibold}
+          >
+            {action}
+          </Text>
+        </PressScale>
+        <View style={styles.waitRow}>
+          <PressScale
+            fill={false}
+            onPress={onSee}
+            accessibilityRole="link"
+            accessibilityLabel={[t("threads.open"), origin].filter(Boolean).join(". ")}
+            style={styles.words}
+            contentStyle={styles.waitThread}
+          >
+            <Icon name="reply" size={14} color={c.muted} />
+            <Text
+              variant="footnote"
+              tone="muted"
+              numberOfLines={1}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={[styles.shrink, styles.waitTitle, { textDecorationColor: c.line2 }]}
+            >
+              {origin || t("threads.open")}
+            </Text>
+          </PressScale>
+          {nextButton}
+        </View>
+      </View>
+    );
+  }
   const label = [words, origin, item.fromThread ? t("threads.open") : t("ask.bar.see")].filter(Boolean).join(". ");
   const wordsText = (
     <>
@@ -1570,22 +1669,11 @@ export function WaitingHereBar({
   ) : (
     <View style={styles.dock}>{pill}</View>
   );
-  if (!next) return link;
+  if (!nextButton) return link;
   return (
     <View style={styles.waitRow}>
       <View style={styles.words}>{link}</View>
-      <PressScale
-        fill={false}
-        onPress={next}
-        accessibilityRole="button"
-        accessibilityLabel={t("ask.dock.next")}
-        contentStyle={styles.waitNext}
-      >
-        <Text variant="caption" tone="ink2" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-          {more}
-        </Text>
-        <Icon name="right" size={14} color={c.muted} />
-      </PressScale>
+      {nextButton}
     </View>
   );
 }
@@ -1742,6 +1830,16 @@ const styles = StyleSheet.create({
   waitPlace: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   waitTitle: { textDecorationLine: "underline" },
   waitRow: { flexDirection: "row", alignItems: "center" },
+  waitCard: { borderWidth: StyleSheet.hairlineWidth, overflow: "hidden", marginBottom: SPACE[2] },
+  waitOpen: { paddingHorizontal: SPACE[3], paddingTop: SPACE[2], gap: SPACE[1] },
+  waitHead: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
+  waitThread: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: TOUCH,
+    gap: SPACE[1],
+    paddingHorizontal: SPACE[3],
+  },
   waitNext: { flexDirection: "row", alignItems: "center", justifyContent: "center", minWidth: TOUCH, minHeight: TOUCH },
   withOrigin: { height: "auto", minHeight: TOUCH, paddingVertical: SPACE[1] },
   tok: { padding: 1.5, borderRadius: 7 },

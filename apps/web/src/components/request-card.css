@@ -1088,6 +1088,101 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   flex: none;
   color: var(--faint);
 }
+/* A thread approval above the composer. Its main link opens the review, with separate targets for the
+   conversation and the next request. Reserve amber for the person the agent asked (ADR 0084). */
+.wait-review {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  box-shadow: var(--e1);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+.wait-review[data-personal] {
+  background: color-mix(in srgb, var(--warn-soft) 36%, var(--raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 21%, transparent);
+}
+.wait-review__open {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink);
+  text-decoration: none;
+}
+.wait-review__open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+.wait-review__open:hover::after {
+  background: var(--plate-soft);
+}
+.wait-review__head,
+.wait-review__foot,
+.wait-review__action,
+.wait-review__thread {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wait-review__who,
+.wait-review__thread {
+  color: var(--muted);
+}
+.wait-review__who {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.wait-review__who b {
+  color: var(--ink);
+}
+.wait-review__action {
+  gap: var(--space-1);
+  font-weight: 600;
+}
+.wait-review[data-personal] .wait-review__action {
+  color: var(--warn);
+}
+.wait-review__title,
+.wait-review__thread span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.wait-review__title {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+.wait-review__foot {
+  justify-content: space-between;
+  margin-top: var(--space-1);
+}
+.wait-review__foot > * {
+  position: relative;
+}
+.wait-review__thread {
+  min-width: 0;
+  min-height: var(--space-6);
+  gap: var(--space-1);
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 0.15em;
+}
+.wait-review__thread span {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.wait-review__thread:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
 /* The request and its origin form one link. Keep the action beside both lines at narrow widths. */
 .wait-line,
 .wait-line__words {

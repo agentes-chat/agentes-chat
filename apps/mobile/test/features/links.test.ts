@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { conversationAgents, waitingAway, waitingOpen } from "@agenteschat/client/lib/waiting";
+import { conversationAgents, waitingAway, waitingNotification, waitingOpen } from "@agenteschat/client/lib/waiting";
 import {
   chatEndHref,
   chatHref,
@@ -32,6 +32,8 @@ describe("deep links", () => {
     });
     if (!wait) throw new Error("Missing approval link");
     expect(wait.fromThread).toBe("t1");
+    expect(wait.review?.id).toBe("a");
+    expect(notificationHref(waitingNotification(wait))).toBe("/approval/a");
     expect(notificationHref(waitingOpen(wait))).toBe("/chat/c1?thread=t1&m=card");
   });
 

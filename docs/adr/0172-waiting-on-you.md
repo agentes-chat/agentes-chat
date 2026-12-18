@@ -80,13 +80,15 @@ the work it belongs to.
 
 ## Addendum (2026-12-18). Finding an agent's request from another conversation
 
-An agent can keep working while a step waits for approval inside a thread. The line above the composer now links to
-the card from the agent's DM, channels the agent belongs to and other threads the agent takes part in.
+An agent can keep working while a step waits for approval inside a thread. The request appears above the composer
+in the agent's DM, channels the agent belongs to and other threads the agent takes part in.
 
-- A loaded card keeps its own place. For the rest, the line gives this conversation priority, then other requests
-  from its agents. The reader can step through the cards. Several actions on one card share a single link.
-- A thread link names the thread and opens at the message. Across conversations the line identifies the source
-  without quoting the request. It only points into a channel the reader belongs to or one of their own DMs.
-- Personal requests come from the same inbox view. A pending thread approval the reader may decide can also show
-  without an inbox item. It uses the neutral clock and says the agent is waiting for approval, following ADR 0084
-  §28. This adds no notification, unread count or copy of the card.
+- A loaded card keeps its own place. Other requests in this conversation come first, then requests from its agents.
+  The reader can step through the cards. Several actions on one card share one place.
+- A pending thread approval the reader can decide gets a compact card. Its title comes from the reader's approvals.
+  Selecting the card opens the existing review over the conversation. Only the review can approve or refuse.
+  A separate link names the thread and opens at the message.
+- The source must be a channel the reader belongs to or one of their own DMs. The preview leaves the reason and
+  parameters in the review. It never quotes another conversation's notification text.
+- Personal requests come from the same inbox view. A reader who can decide a request addressed to someone else
+  sees neutral wording and colours, following ADR 0084 §28. This adds no notification, unread count or message.

@@ -85,7 +85,8 @@ async function inThread(asked = false) {
   return { state, api, approval };
 }
 
-const conversationBar = () => within(document.querySelector(".channel__composer .ac-typing") as HTMLElement);
+const conversationBar = () =>
+  within(document.querySelector(".channel__composer :is(.wait-review, .ac-typing)") as HTMLElement);
 
 describe("Esperando você", () => {
   test("the sidebar's entry is the inbox, with the count of what waits: the notifications", async () => {
@@ -180,7 +181,7 @@ describe("Esperando você", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(8);
     const link = conversationBar().getByRole("link", { name: /Abrir thread/ });
-    expect(link.textContent).toContain("Ada espera sua aprovação");
+    expect(conversationBar().getByRole("link", { name: /Revisar/ }).textContent).toContain("Ada espera sua aprovação");
     expect(link.textContent).toContain("Correção do login");
     expect(link.textContent).not.toContain("+1");
     expect(link.getAttribute("href")).toBe(`/org/${ORG_ID}/threads/m-1?m=msg-card`);
@@ -196,10 +197,11 @@ describe("Esperando você", () => {
     const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
     await settle(8);
     const link = conversationBar().getByRole("link", { name: /Abrir thread/ });
-    expect(link.textContent).toContain("Ada está esperando aprovação");
+    const review = conversationBar().getByRole("link", { name: /Revisar/ });
+    expect(review.textContent).toContain("Ada está esperando aprovação");
     expect(link.textContent).toContain("#eng");
     expect(link.textContent).toContain("Correção do login");
-    expect(link.textContent).not.toContain("Merge PR");
+    expect(review.getAttribute("href")).toBe(`/org/${ORG_ID}/approvals?open=ap-merge`);
     expect(entry().querySelector(".ac-count")).toBeNull();
     await act(async () => fireEvent.click(link));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`));
@@ -207,13 +209,35 @@ describe("Esperando você", () => {
     await waitFor(() => expect(panel.querySelector('[data-message-id="msg-card"][data-message-focus]')).toBeTruthy());
   });
 
-  test("another channel with the agent points to the thread without quoting the action", async () => {
+  test("the card shows the action and opens the approval over the DM without deciding it", async () => {
+    const { api, approval } = await inThread(true);
+    approval.tool = "request_approval";
+    approval.params = { summary: "Enviar a versão para testes" };
+    approval.why = "Os testes de integração passaram.";
+    const dm = `/org/${ORG_ID}/dm/agent/${ADA_ID}`;
+    const { router } = await renderApp(dm, { api });
+    await settle(8);
+    const review = conversationBar().getByRole("link", { name: /Revisar/ });
+    expect(review.textContent).toContain("Enviar a versão para testes");
+    expect(review.textContent).not.toContain(approval.why);
+    await act(async () => fireEvent.click(review));
+    await waitFor(() => expect(document.querySelector(".ap-dialog [data-approve='ap-merge']")).toBeTruthy());
+    expect(document.querySelector(".ap-dialog")?.textContent).toContain(approval.why);
+    expect(router.state.location.pathname).toBe(dm);
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await settle(3);
+    expect(document.querySelector(".ap-dialog")).toBeNull();
+    expect(approval.status).toBe("pending");
+    expect(conversationBar().getByRole("link", { name: /Abrir thread/ })).toBeTruthy();
+  });
+
+  test("a review in another channel names the source without repeating the notification", async () => {
     const { api, state } = await inThread(true);
     state.channelMembers[GENERAL_ID]?.push({ type: "agent", id: ADA_ID });
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api });
     await settle(8);
     const link = conversationBar().getByRole("link", { name: /Abrir thread/ });
-    expect(link.textContent).toContain("Ada espera sua aprovação");
+    expect(conversationBar().getByRole("link", { name: /Revisar/ }).textContent).toContain("Ada espera sua aprovação");
     expect(link.textContent).toContain("#eng · Correção do login");
     expect(link.textContent).not.toContain("Merge PR");
   });
@@ -241,7 +265,8 @@ describe("Esperando você", () => {
     state.approvals.push(approval);
     await act(async () => socket.push({ type: "event", scope: "user", event: { type: "approval.created", approval } }));
     await settle(6);
-    expect(conversationBar().getByRole("link").textContent).toContain("Correção do login");
+    expect(conversationBar().getByRole("link", { name: /Abrir thread/ }).textContent).toContain("Correção do login");
+    expect(conversationBar().getByRole("link", { name: /Revisar/ })).toBeTruthy();
     approval.status = "refused";
     await act(async () => socket.push({ type: "event", scope: "user", event: { type: "approval.decided", approval } }));
     await settle(6);

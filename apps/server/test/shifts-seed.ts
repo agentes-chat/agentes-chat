@@ -414,6 +414,7 @@ export async function seed(t: TestServer, origin: string) {
       await publishApproval({ db: t.db, pubsub: t.adapters.pubsub }, approval, "approval.created");
       return {
         id,
+        title,
         messageId: card.id,
         status: async () => (await json<{ status: string }>(api(`/approvals/${id}`))).status,
       };
