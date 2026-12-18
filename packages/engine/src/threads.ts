@@ -1049,8 +1049,8 @@ interface ThreadSqlRow {
   work_runs?: ThreadWorkRun[] | string | null;
   suggested_resolved?: boolean | null;
   following?: boolean | null;
-  /** Unread replies in a thread I follow, else 0 (`toView` falls back to `mentions`). */
-  followed_unread?: number | string | null;
+  /** My unread replies, followed or not, and of them those that mention me (`toView` picks by `following`). */
+  unread_replies?: number | string | null;
   mentions?: number | string | null;
   mission_id?: string | null;
   mission_agent_id?: string | null;
@@ -1220,10 +1220,6 @@ async function queryThreads(
     ? sql`c.id = ${input.channelId}::uuid and (cm.id is not null
         or (c.kind = 'channel' and ${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")}))`
     : sql`cm.id is not null`;
-  const unreadSql = (mentioning: boolean) => sql`(select count(*)::int from (select 1 from ${messages} ur
-    where ${unreadReplySql(orgId, userId, sql`l.id`, sql`l.joined_at`)}
-      ${mentioning ? sql`and ${userId} = any(ur.mentioned_user_ids)` : sql``}
-    limit ${MAX_THREAD_UNREAD}) x)`;
   const rows = rowsOf<ThreadSqlRow>(
     await db.execute(sql`with visible as (
         select c.id, c.name, c.kind, cm.created_at as joined_at from ${channels} c
@@ -1299,18 +1295,27 @@ async function queryThreads(
         left join ${schema.missions} mi on mi.org_id = ${orgId}::uuid and mi.thread_root_id = root.id
         where root.thread_id is null and root.deleted_at is null
       )
-      select l.*, l.needs_you_since is not null as needs_you, ${threadWorkRunsSql(orgId)} as work_runs,
-        to_char(l.last_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
-        case when l.following then ${unreadSql(false)} else 0 end as followed_unread, ${unreadSql(true)} as mentions
-      from listed l
-      where ${stateFilter}
-        ${agentFilter}
-        ${input.needsYou ? sql`and l.needs_you_since is not null` : sql``}
-        ${input.mine ? sql`and (l.created_by = ${userId} or l.participated)` : sql``}
-        ${like ? sql`and (l.title ilike ${like} or l.body ilike ${like})` : sql``}
-        ${cursor ? sql`and (l.last_at, l.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``}
-      order by l.last_at desc, l.id desc
-      limit ${limit + 1}`),
+      select p.*, u.n as unread_replies, u.m as mentions from (
+        select l.*, l.needs_you_since is not null as needs_you, ${threadWorkRunsSql(orgId)} as work_runs,
+          to_char(l.last_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
+        from listed l
+        where ${stateFilter}
+          ${agentFilter}
+          ${input.needsYou ? sql`and l.needs_you_since is not null` : sql``}
+          ${input.mine ? sql`and (l.created_by = ${userId} or l.participated)` : sql``}
+          ${like ? sql`and (l.title ilike ${like} or l.body ilike ${like})` : sql``}
+          ${cursor ? sql`and (l.last_at, l.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``}
+        order by l.last_at desc, l.id desc
+        limit ${limit + 1}
+      ) p
+      -- One scan of the page's thread for my unread replies (at most MAX_THREAD_UNREAD) and, of them, those that
+      -- mention me, as unreadTaskConversations counts a task's.
+      cross join lateral (select count(*)::int as n,
+          count(*) filter (where ${userId} = any(ur.mentioned_user_ids))::int as m
+        from (select ur.mentioned_user_ids from ${messages} ur
+          where ${unreadReplySql(orgId, userId, sql`p.id`, sql`p.joined_at`)}
+          limit ${MAX_THREAD_UNREAD}) ur) u
+      order by p.last_at desc, p.id desc`),
   );
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
@@ -1427,7 +1432,7 @@ function toView(
     suggestedResolved: r.suggested_resolved === true,
     canManage: r.created_by === userId || (r.author_type === "person" && r.author_user_id === userId) || isAdmin,
     following: r.following === true,
-    unread: Number((r.following === true ? r.followed_unread : r.mentions) ?? 0),
+    unread: Number((r.following === true ? r.unread_replies : r.mentions) ?? 0),
     mentions: Number(r.mentions ?? 0),
     mission:
       r.mission_id && r.mission_status
