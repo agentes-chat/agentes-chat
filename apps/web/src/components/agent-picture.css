@@ -81,3 +81,10 @@
 .agp-id__look > .agp-face__edit[data-symbol] {
   padding-top: var(--space-3);
 }
+/* The face fills its tile, which clips what runs past it: no room for a ring can exist there, so it is drawn inside
+   (rule 15), as an outline, which paints over the picture where an inset shadow would sit under it. */
+html:not([data-pointer]) .agp-id__look > .agp-face__edit:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: -2px;
+  box-shadow: none;
+}
