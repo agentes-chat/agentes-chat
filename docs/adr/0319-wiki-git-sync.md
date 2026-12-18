@@ -27,6 +27,10 @@ all eligible Markdown files in that folder. Review who can read the repository b
 repository access are managed on the Git host. Disconnect before changing the target to avoid carrying common
 versions to an unrelated repository.
 
+Because the repository can have a different audience, a manager controls publication in the app. Connecting,
+changing the schedule, disconnecting, running a manual sync and resolving conflicts stay out of MCP and Lodi's
+tools. Scheduled runs use the permissions of the member who configured sync.
+
 ### What travels
 
 - Only live, unlocked pages with no reader, agent or editor restrictions are eligible. Recheck eligibility when
