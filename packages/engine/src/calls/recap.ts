@@ -17,8 +17,10 @@ import type { CallOwner, CallRecapCard } from "./types";
 
 const { calls, callParticipants, callUtterances, channels, agents, users, messages } = schema;
 
-/** Fewer words than this, with no agent heard, and there is nothing to sum up. */
+/** Fewer words than this and there is nothing to sum up, unless an agent answered someone (`worthARecap`). */
 export const RECAP_MIN_WORDS = 40;
+/** A question and its answer: below this, an exchange with an agent is a greeting. */
+const ANSWERED_MIN_WORDS = 8;
 const TRANSCRIPT_CHARS = 120_000;
 /**
  * Room for the card's JSON, then twice that once: an hour's call filled 3,000 tokens, and a card cut off there is no
@@ -111,11 +113,14 @@ async function rosterOf(db: Database, callId: string) {
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 /**
- * Whether a call has something to sum up: `RECAP_MIN_WORDS` words, or any line an agent spoke (agents never speak
- * first, so someone asked it something: a call of three quick answers still gets its recap).
+ * Whether a call has something to sum up: `RECAP_MIN_WORDS` words, or an agent that answered someone out loud (a
+ * call of a few quick answers still gets its recap; a greeting doesn't).
  */
-const worthARecap = (lines: { speaker: string; text: string }[], words: number) =>
-  words >= RECAP_MIN_WORDS || lines.some((l) => l.speaker.startsWith("a:"));
+function worthARecap(lines: { speaker: string; text: string; startMs: number }[], words: number) {
+  if (words >= RECAP_MIN_WORDS) return true;
+  const firstPerson = Math.min(...lines.filter((l) => l.speaker.startsWith("u:")).map((l) => l.startMs));
+  return words >= ANSWERED_MIN_WORDS && lines.some((l) => l.speaker.startsWith("a:") && l.startMs > firstPerson);
+}
 
 /** Who posts a call's recap (and its recordings' cards): the right hand, else the first agent in the call; null: neither. */
 export async function recapAuthor(db: Database, orgId: string, firstAgent: string | null) {
@@ -175,7 +180,7 @@ export async function openCallRecap(deps: Pick<RecapDeps, "db" | "pubsub">, call
   const [call] = await db.select().from(calls).where(eq(calls.id, callId));
   if (call?.state !== "ended" || call.recapMessageId || !call.hadAgent) return null;
   const lines = await db
-    .select({ speaker: callUtterances.speaker, text: callUtterances.text })
+    .select({ speaker: callUtterances.speaker, text: callUtterances.text, startMs: callUtterances.startMs })
     .from(callUtterances)
     .where(eq(callUtterances.callId, callId));
   const words = lines.reduce((n, l) => n + wordsIn(l.text), 0);

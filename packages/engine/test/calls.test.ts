@@ -909,7 +909,7 @@ test("a call the voice service closed gets its recap; a cut-off answer is asked 
   expect(callRecapOf(posted?.meta as Record<string, unknown>)?.decisions).toEqual(["Release on Friday"]);
 });
 
-test("a short call gets no recap", async () => {
+test("a short call gets no recap, a greeting an agent answered included", async () => {
   const room = await channel("short-call");
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
   const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
@@ -919,9 +919,15 @@ test("a short call gets no recap", async () => {
       id: "s1",
       type: "utterances",
       callId: call.id,
-      items: [{ speaker: `u:${f.owner.id}`, startMs: 0, endMs: 900, text: "hi there", lang: "en" }],
+      items: [
+        { speaker: `u:${f.owner.id}`, startMs: 0, endMs: 900, text: "hi there", lang: "en" },
+        { speaker: `a:${f.agent.id}`, startMs: 1500, endMs: 1500, text: "Hi!", lang: "en" },
+      ],
     },
   ]);
+  expect(await f.db.select().from(schema.callUtterances).where(eq(schema.callUtterances.callId, call.id))).toHaveLength(
+    2,
+  );
   await endCall(calls, call.id, "empty");
   expect(await postCallRecap({ ...calls, resolveModel: calls.recapModel }, call.id)).toBeNull();
   const [ended] = await f.db.select().from(schema.calls).where(eq(schema.calls.id, call.id));
