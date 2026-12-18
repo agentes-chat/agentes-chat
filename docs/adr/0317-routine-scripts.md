@@ -96,7 +96,10 @@ turn. The question says why the last script went; it is not asked again for 14 d
 claimed in one statement so two firings never both ask, cleared by an edit of the routine's work), nor within 7 days
 of a retirement for disagreeing or failing, nor in a firing that already proposed one, nor in a confidential thread.
 Whatever ends that turn early (a provider's failure, its plan's limit, an outage, its computer away, full or too old to
-keep its CLI to our tools, the step cap) ends the firing with its record, never as a failure or a wait. The answer only
+keep its CLI to our tools, the step cap) ends the firing with its record, never as a failure or a wait. All but the step
+cap end it before the agent answered, which is no "no": the run's trace says why (a `scriptUnanswered` step, a word of
+`UNANSWERED_CAUSES` and, for a brain that couldn't take the turn, its listed code), and the routine may ask again a day
+later (`SCRIPT_ASK_RETRY`) instead of 14 days. The answer only
 looks and writes: from the question on, the Tool Gateway refuses every call of that run but its reads, a directory's
 search, `pass` and the script's tool (`scriptAnswerAllows`, read from the run's `scriptAsked` step, so every brain's
 calls meet it), so the question can't post, hand off, save, update a widget or ask anyone; and it gets four model calls,

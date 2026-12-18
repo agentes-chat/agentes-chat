@@ -18,6 +18,8 @@ import {
   RETIRE_AFTER_FAILURES,
   type RoutineInput,
   runAuthorityById,
+  SCRIPT_ASK_AGAIN,
+  SCRIPT_ASK_RETRY,
   saveScript,
   toolsForRun,
   undoRoutineScript,
@@ -335,7 +337,7 @@ test("a routine that fires less than five times a week is never offered a script
   expect((await routineRow(f, s.routine.id)).scriptAskedAt).toBeNull();
 });
 
-test("the question's turn failing still ends the firing well, with its record", async () => {
+test("the question's turn failing still ends the firing well, with its record, and it is asked again a day later", async () => {
   const s = await scripted();
   plan = { answerFails: true };
   const run = await s.fire();
@@ -347,6 +349,27 @@ test("the question's turn failing still ends the firing well, with its record", 
     .where(eq(schema.agentRuns.id, run.agentRunId ?? ""));
   expect(agentRun).toMatchObject({ status: "done", error: null });
   expect(await s.script()).toBeUndefined();
+  // No answer came, which is no "no": the trace says why, and the question holds a day, not two weeks.
+  const steps = await f.db
+    .select({ data: schema.agentRunSteps.data })
+    .from(schema.agentRunSteps)
+    .where(and(eq(schema.agentRunSteps.runId, run.agentRunId ?? ""), eq(schema.agentRunSteps.kind, "context")));
+  expect(steps.filter((x) => "scriptUnanswered" in x.data).map((x) => x.data)).toEqual([
+    { scriptUnanswered: "failed" },
+  ]);
+  const askedAt = (await routineRow(f, s.routine.id)).scriptAskedAt;
+  expect(Math.abs((askedAt?.getTime() ?? 0) + SCRIPT_ASK_AGAIN - Date.now() - SCRIPT_ASK_RETRY)).toBeLessThan(60_000);
+  // Meanwhile a firing asks nothing; a day on, the next one asks, and this time it answers.
+  plan = {};
+  await s.fire();
+  expect(routineCalls()).toHaveLength(3);
+  await f.db
+    .update(schema.routines)
+    .set({ scriptAskedAt: new Date((askedAt?.getTime() ?? 0) - SCRIPT_ASK_RETRY - 60_000) })
+    .where(eq(schema.routines.id, s.routine.id));
+  await s.fire();
+  expect(routineCalls()).toHaveLength(5);
+  expect(JSON.stringify(routineCalls()[4]?.request.messages)).toContain(ASKED);
 });
 
 test("asked about a script, its run only reads or writes one: anything else is refused, and its answer ends", async () => {

@@ -83,6 +83,12 @@ export const SCRIPT_INVITE_PER_WEEK = 5;
  */
 export const SCRIPT_ASK_AGAIN = 14 * DAY;
 
+/**
+ * After a question that got no answer (its turn failed, waited on a limit or an outage, or lost its computer before the
+ * agent said anything), how long before the routine asks again: that is no "no", but a question is a turn all the same.
+ */
+export const SCRIPT_ASK_RETRY = DAY;
+
 /** After a script was retired for these, how long before the routine asks for another. */
 const COOL_DOWN: Partial<Record<RetireReason, number>> = {
   disagreed: 7 * DAY,

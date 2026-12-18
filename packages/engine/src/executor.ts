@@ -391,7 +391,7 @@ import { seatState } from "./right-hand-seats";
 import { routineBriefOf } from "./routine-brief";
 import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingForPlan } from "./routine-firing";
 import { closeRoutineRun, type RoutineRunEnd, recordRoutineReportMessage, routineFailureEnd } from "./routine-ledger";
-import { scriptAsk } from "./routine-scripts/context";
+import { scriptAsk, scriptUnanswered, type UnansweredCause } from "./routine-scripts/context";
 import { runRoutineScript, type ScriptFiring } from "./routine-scripts/run";
 import { PROPOSE_SCRIPT_TOOL, scriptOffer } from "./routine-scripts/tool";
 import {
@@ -2081,15 +2081,22 @@ async function executeRunInner(
    * Asked about its routine's script once its firing's work was done (`Transcript.scriptAsked`, ADR 0317): what would
    * fail the run or make it wait (a model error, its step cap, its plan's limit, an outage, its computer gone) ends it
    * with the firing's record instead. An archived agent and a workspace's standing still fail it. True when it ended.
+   * Ended so, the question got no answer, which is no "no": the trace says why (`scriptUnanswered`, a word of
+   * `UNANSWERED_CAUSES`, with a brain's unavailability its code when `UNAVAILABLE_CODES` lists it) and a firing a day
+   * later may ask again (`scriptUnanswered`).
    */
-  const endScriptAnswer = async (reason?: string) => {
+  const endScriptAnswer = async (cause: UnansweredCause, reason?: string, code?: string) => {
     if (!run.background || !transcript?.scriptAsked) return false;
     if (reason !== undefined && (reason === "agent_archived" || standingErrorDetail(reason))) return false;
+    const listed = code !== undefined && UNAVAILABLE_CODES.has(code) ? { code } : {};
+    await addRunStep(db, run, "context", { scriptUnanswered: cause, ...listed });
+    const routine = await routineOfRun(db, run).catch(() => null);
+    if (routine) await scriptUnanswered(db, { orgId: run.orgId, routineId: routine.routineId }).catch(() => {});
     await finishBackground(transcript.routineRecord ?? "");
     return true;
   };
   const fail = async (reason: string, ledger?: { code: string; detail?: string }, model?: string) => {
-    if (await endScriptAnswer(reason)) return;
+    if (await endScriptAnswer("failed", reason)) return;
     // A reply its output limit cut whose next call failed: what it wrote so far goes out, then the failure shows.
     if (postCutReply && transcript?.cutReply?.trim() && reason !== "agent_archived" && !standingErrorDetail(reason))
       await postCutReply();
@@ -3485,7 +3492,7 @@ async function executeRunInner(
    * reported (`reportRunFailure`). False when it can't park anymore.
    */
   const parkOutage = async (error: unknown, line?: string): Promise<boolean> => {
-    if (await endScriptAnswer()) return true;
+    if (await endScriptAnswer("outage")) return true;
     const t = transcript as Transcript;
     const message = error instanceof Error ? error.message : String(error);
     const since = t.outage?.since ?? Date.now();
@@ -4794,7 +4801,7 @@ async function executeRunInner(
     // Its routine's question about a script (ADR 0317) waits for no computer and moves to no other account: whatever
     // keeps its turn from running (a runner too old to keep the CLI to our tools, its computer away or full, its plan's
     // limit) ends the firing with its record.
-    if (await endScriptAnswer()) return "failed";
+    if (await endScriptAnswer("unavailable", undefined, u.code)) return "failed";
     const t = transcript as Transcript;
     // The computer that helps can't think for it after all (its plan not signed in or its CLI missing there, its limit,
     // gone): its own computer takes the fresh turn back, and that computer isn't tried again for this run. Only its own
@@ -5444,7 +5451,7 @@ async function executeRunInner(
     early: boolean,
     recoveringNow = false,
   ) => {
-    if (await endScriptAnswer()) return;
+    if (await endScriptAnswer("computer")) return;
     await deferred;
     const t = transcript as Transcript;
     const prev = t.interruptedTurn;
@@ -5612,7 +5619,7 @@ async function executeRunInner(
     /** How many accounts of the order are all at their limit (`nextAccountPlan`), when more than this one. */
     chain?: number;
   }) => {
-    if (await endScriptAnswer()) return;
+    if (await endScriptAnswer("limit")) return;
     await deferred;
     const t = transcript as Transcript;
     const now = Date.now();

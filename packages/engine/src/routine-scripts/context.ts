@@ -1,8 +1,15 @@
-import { and, count, type Executor, eq, isNull, lt, or, schema, sql } from "@agenteschat/db";
+import { and, count, type Executor, eq, gt, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import type { RoutineBrief } from "../routine-brief";
 import { untrustedBlock } from "../untrusted";
 import { handedOver, scriptableBrief, scriptableRoutine } from "./run";
-import { askable, latestScript, RETIRE_AFTER_FAILURES, type RetireReason, SCRIPT_ASK_AGAIN } from "./store";
+import {
+  askable,
+  latestScript,
+  RETIRE_AFTER_FAILURES,
+  type RetireReason,
+  SCRIPT_ASK_AGAIN,
+  SCRIPT_ASK_RETRY,
+} from "./store";
 import { PROPOSE_SCRIPT_TOOL } from "./tool";
 import { firingWidget, ownUpdate } from "./widget";
 
@@ -148,4 +155,22 @@ This firing's work is done. This turn is about the routine itself: what you writ
 This routine fires often, and a script can do its firings instead of you: the ones with nothing new and the ones with a plain report, in seconds and with no AI. Writing it is not managing the routine: ${PROPOSE_SCRIPT_TOOL} is meant for this run, the routine stays as it is, and its people see the script and can send it back to you.
 A script reads only through your tools here (web_fetch for a public address, your apps' read tools), never your terminal: a public page or API you read with curl or another command is one web_fetch reads. It keeps a small state between its firings (what it saw last: a version, a count, ids), kept as its trial leaves it, so comparing with the last firing is something it does.
 Decide now: when this firing's work was mechanical (the same reads every time and a clear rule for what is news) and its reads are ones a script can make, call ${PROPOSE_SCRIPT_TOOL} with the script. When the routine needs judgment on each firing, writes something new each time or needs your computer's own files or programs, write no script and say why in one line.${lastWent}`;
+}
+
+/** Why a routine's question got no answer (ADR 0317 §1), the run's `scriptUnanswered` step: a word of this list. */
+export const UNANSWERED_CAUSES = ["failed", "outage", "unavailable", "computer", "limit"] as const;
+export type UnansweredCause = (typeof UNANSWERED_CAUSES)[number];
+
+/**
+ * A routine's question got no answer (ADR 0317 §1): its turn failed, waited on an outage or a limit, or lost its
+ * computer before the agent said anything. That is no "no": the routine counts as asked `SCRIPT_ASK_RETRY` short of
+ * `SCRIPT_ASK_AGAIN`, so a firing a day later may ask again. Only ever sooner: a claim a person cleared stays clear.
+ */
+export async function scriptUnanswered(db: Executor, input: { orgId: string; routineId: string; now?: Date }) {
+  const now = input.now ?? new Date();
+  const asIf = new Date(now.getTime() - SCRIPT_ASK_AGAIN + SCRIPT_ASK_RETRY);
+  await db
+    .update(routines)
+    .set({ scriptAskedAt: asIf })
+    .where(and(eq(routines.orgId, input.orgId), eq(routines.id, input.routineId), gt(routines.scriptAskedAt, asIf)));
 }
