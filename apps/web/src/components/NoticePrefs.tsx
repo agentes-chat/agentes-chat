@@ -16,7 +16,7 @@ import { useToast } from "@/lib/toast";
 const PLAIN: ReadonlySet<NoticeCategory> = new Set(["waiting", "tasks", "reactions", "computers"]);
 
 /**
- * Configurações › Notificações (ADR 0071 §8): where notifications reach me (this browser, my phone, the Mac app),
+ * Configurações › Notificações (ADR 0071 §8): where notifications reach me (this browser, my phone, the computer app),
  * then one switch per kind for this workspace. The inbox keeps everything; these choose what becomes a push or a
  * banner.
  */
@@ -66,7 +66,13 @@ export function NoticePrefsSection() {
                 </Button>
               ))}
           </SettingRow>
-          <SettingRow id="notice-mac" title={t("noticePrefs.mac")} hint={t("noticePrefs.macHelp")}>
+          <SettingRow
+            id="notice-mac"
+            // In the app, this computer by its system's name ("This PC"), as "This browser"; in a browser, the computer
+            // app, named as the download it offers.
+            title={t(inDesktopApp() ? "settings.thisDevice.title" : "appsDownload.computer")}
+            hint={t("noticePrefs.macHelp")}
+          >
             {!inDesktopApp() ? (
               <Button asChild size="sm">
                 <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "download" }}>

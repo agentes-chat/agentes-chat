@@ -2329,7 +2329,6 @@ export const ptBR = {
     phoneOn: "No app do celular, com o aparelho bloqueado também",
     phoneOff: "Ative no app do celular",
     phoneOpen: "Abrir",
-    mac: "App do Mac",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
     macGet: "Baixar",
     on: "Ligado",

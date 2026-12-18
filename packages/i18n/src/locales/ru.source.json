@@ -5349,9 +5349,6 @@
   "noticePrefs.phoneOpen": {
     "value": "Open"
   },
-  "noticePrefs.mac": {
-    "value": "Mac app"
-  },
   "noticePrefs.macHelp": {
     "value": "While the app is open, even in the background"
   },
