@@ -71,9 +71,36 @@ export const ACCENT_VARS: Record<keyof AccentTokens, string> = {
   onAgent: "--on-agent",
 };
 
-/** The engine's `sky` and <html>'s `data-accent` for an accent, or back to the default with null. */
+/** The brand's color (ADR 0316), under every workspace's own: set once at boot by `setBrandAccent`. */
+let brandAccent: string | null = null;
+
+/**
+ * Makes `color` the accent of every page whose workspace has none of its own: a stylesheet for both themes, which a
+ * workspace's accent (painted inline on <html> by `useWorkspaceAccent`) covers and uncovers, and the engine's `sky`.
+ */
+export function setBrandAccent(color: string | null) {
+  brandAccent = color;
+  document.getElementById(BRAND_ACCENT_STYLE)?.remove();
+  if (!color) return;
+  const palette = accentPalette(color);
+  const rules = (["light", "dark"] as const).map((theme) => {
+    const vars = Object.entries(ACCENT_VARS).map(
+      ([key, name]) => `${name}: ${palette[theme][key as keyof AccentTokens]};`,
+    );
+    return `[data-theme="${theme}"] { ${vars.join(" ")} }`;
+  });
+  const style = document.createElement("style");
+  style.id = BRAND_ACCENT_STYLE;
+  style.textContent = rules.join("\n");
+  document.head.append(style);
+  setSkyColors(accentSky(color));
+}
+const BRAND_ACCENT_STYLE = "brand-accent";
+
+/** The engine's `sky` and <html>'s `data-accent` for an accent, or back to the brand's (else the default) with null. */
 function paintSky(color: string | null) {
-  setSkyColors(color ? accentSky(color) : null);
+  const sky = color ?? brandAccent;
+  setSkyColors(sky ? accentSky(sky) : null);
   const root = document.documentElement;
   if (color) root.setAttribute(ACCENT_ATTR, color);
   else root.removeAttribute(ACCENT_ATTR);
@@ -83,7 +110,8 @@ function paintSky(color: string | null) {
  * Paints the workspace's accent (ADR 0193) for the current theme, on <html> so dialogs and menus portaled out of the
  * shell carry it too, and makes it the engine's `sky`, the color of every agent with none of its own and of the sky
  * art. Called by the workspace shell, and by the pages before sign-in with a registered host's accent (ADR 0194), never
- * both at once: leaving either takes the colors away, and no accent sets nothing, so the design system's own blue shows.
+ * both at once: leaving either takes the colors away, and no accent sets nothing, so the brand's color
+ * (`setBrandAccent`) or the design system's own blue shows.
  */
 export function useWorkspaceAccent(accent: string | null | undefined) {
   const { resolved } = useTheme();

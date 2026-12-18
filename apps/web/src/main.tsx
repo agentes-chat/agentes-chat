@@ -46,7 +46,7 @@ import {
   VERSION_CHECK_MS,
   watchTyping,
 } from "./lib/app-version";
-import { readPageArt, readPageBrand } from "./lib/brand";
+import { readPageAccent, readPageArt, readPageBrand } from "./lib/brand";
 import {
   applyDesktopDevice,
   askForPhone,
@@ -68,6 +68,7 @@ import { holdSelectionsToWords } from "./lib/selection-words";
 import { registerChatHydrator, snapshotStore } from "./lib/snapshot-store";
 import { installSounds } from "./lib/sounds";
 import { STORAGE_KEYS, sessionStore } from "./lib/storage";
+import { setBrandAccent } from "./lib/theme";
 import { createToastStore } from "./lib/toast";
 import { startVitals } from "./lib/vitals";
 import { withWebPushSignOut } from "./lib/web-push";
@@ -79,6 +80,7 @@ import { routeTree } from "./routeTree.gen";
 setBrand(readPageBrand());
 setBrandArt(readPageArt());
 if (readPageArt()) keepBrandIcon();
+setBrandAccent(readPageAccent());
 
 // A hostname the server doesn't answer for (ADR 0194): its one screen, and nothing else of the app starts there (no
 // session, router, socket, service worker or notifications).
