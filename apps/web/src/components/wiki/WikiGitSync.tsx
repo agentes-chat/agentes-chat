@@ -366,12 +366,12 @@ function Status({ sync, busy, submit, open }: Controls & { sync: WikiGitSync; op
     <>
       <DialogBody>
         <FormStack>
-          <div className="wiki-git__repo">
+          <div className="wiki-git__repo ac-faceline">
             <div className="wiki-git__mark">
               <Icon name="gitPull" size={20} />
             </div>
             <div className="wiki-git__identity">
-              <strong className="wiki-git__path">{sync.repoPath}</strong>
+              <strong className="wiki-git__path ac-captop">{sync.repoPath}</strong>
               <div className="wiki-git__meta">
                 <span title={t("wiki.gitSync.branch")}>{sync.branch}</span>
                 <span title={t("wiki.gitSync.directory")}>
@@ -380,29 +380,31 @@ function Status({ sync, busy, submit, open }: Controls & { sync: WikiGitSync; op
                 </span>
               </div>
             </div>
-            <MoreMenu disabled={busy}>
-              <MenuItem icon="clock" onSelect={() => open("interval")}>
-                {t("wiki.gitSync.frequency")}
-              </MenuItem>
-              <MenuItem
-                icon={sync.enabled ? "pause" : "play"}
-                onSelect={() => submit({ type: "toggle", enabled: !sync.enabled })}
-              >
-                {sync.enabled ? t("wiki.gitSync.pause") : t("wiki.gitSync.resume")}
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem icon="trash" danger onSelect={() => open("disconnect")}>
-                {t("wiki.gitSync.disconnect")}
-              </MenuItem>
-            </MoreMenu>
+            <div className="ac-captail ac-captop">
+              <MoreMenu disabled={busy}>
+                <MenuItem icon="clock" onSelect={() => open("interval")}>
+                  {t("wiki.gitSync.frequency")}
+                </MenuItem>
+                <MenuItem
+                  icon={sync.enabled ? "pause" : "play"}
+                  onSelect={() => submit({ type: "toggle", enabled: !sync.enabled })}
+                >
+                  {sync.enabled ? t("wiki.gitSync.pause") : t("wiki.gitSync.resume")}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem icon="trash" danger onSelect={() => open("disconnect")}>
+                  {t("wiki.gitSync.disconnect")}
+                </MenuItem>
+              </MoreMenu>
+            </div>
           </div>
           <div className="wiki-git__activity" aria-live="polite">
             <div className="wiki-git__state">
-              <Icon
-                name={busy ? "refresh" : !sync.enabled ? "pause" : current ? "check" : "clock"}
-                tone={current && sync.enabled && !busy ? "ok" : "muted"}
-              />
-              <strong>
+              <strong className="ac-iconline">
+                <Icon
+                  name={busy ? "refresh" : !sync.enabled ? "pause" : current ? "check" : "clock"}
+                  tone={current && sync.enabled && !busy ? "ok" : "muted"}
+                />
                 {busy
                   ? t("wiki.gitSync.running")
                   : !sync.enabled
@@ -432,10 +434,10 @@ function Status({ sync, busy, submit, open }: Controls & { sync: WikiGitSync; op
           {sync.lastError && !busy && <Alert>{wikiGitError(t, sync.lastError)}</Alert>}
           {reviewing && (
             <section className="wiki-git__conflicts" aria-label={t("wiki.gitSync.conflicts")}>
-              <div className="wiki-git__state">
+              <strong className="ac-iconline">
                 <Icon name="alert" tone="warn" />
-                <strong>{t("wiki.gitSync.conflicts")}</strong>
-              </div>
+                {t("wiki.gitSync.conflicts")}
+              </strong>
               {sync.conflicts.map((conflict) => (
                 <Button
                   key={conflict.id}

@@ -7,17 +7,16 @@
   gap: var(--space-4);
 }
 
-.wiki-git__repo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.wiki-git__repo,
+.wiki-git__path {
   min-width: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
 }
 
 .wiki-git__mark {
   display: grid;
   place-items: center;
-  flex: none;
   width: var(--control-h-lg);
   height: var(--control-h-lg);
   background: var(--sunken);
@@ -27,11 +26,9 @@
 .wiki-git__identity {
   flex: 1;
   min-width: 0;
-}
-
-.wiki-git__path {
-  font-size: var(--text-lg);
-  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .wiki-git__state,
@@ -40,10 +37,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-}
-
-.wiki-git__state > .muted {
-  margin-inline-start: auto;
 }
 
 .wiki-git__meta {
@@ -69,6 +62,7 @@
   background: var(--sunken);
 }
 
+.wiki-git__state,
 .wiki-git__activity .wiki-git__meta {
   justify-content: space-between;
 }
