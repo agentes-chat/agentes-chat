@@ -6172,7 +6172,7 @@
       "runFailedManyAny_one": "<b>{{count}} agent</b> kon niet verder",
       "runFailedManyAny_other": "<b>{{count}} agents</b> konden niet verder",
       "routinePaused": "Een routine van <b>{{name}}</b> is gepauzeerd",
-      "routineScript": "Een routine van <b>{{name}}</b> werd een gewoonte en draait zonder AI",
+      "routineScript": "Een routine van <b>{{name}}</b> werd een gewoonte",
       "routineStalled": "<b>{{name}}</b> wacht op de computer om een routine uit te voeren",
       "agentUnreached": "Een routine kon <b>{{name}}</b> niet bereiken",
       "browserProfileRequest": "<b>{{name}}</b> vraagt om nog een browserprofiel voor <b>{{agent}}</b>",
@@ -10315,14 +10315,14 @@
     "detailsHidden": "Alleen de maker, de eigenaar van de agent, wie de agent mag bewerken, beheerders en de mensen in het gesprek zien dit.",
     "script": {
       "title": "Gewoonte",
-      "hint": "Code die de agent schreef om deze routine zonder AI te doen. Het neemt het over zodra het {{needed}} keer op rij met de agent overeenkwam, en geeft elke run terug die het niet kan beslissen.",
+      "hint": "De gewoonte voert code van de agent uit. Na {{needed}} gelijke resultaten neemt de gewoonte het over en kan ze AI raadplegen of de taak teruggeven aan de agent.",
       "shadowTitle": "Gewoonte in test",
-      "shadowLine": "{{name}} maakte deze gewoonte om de routine zonder AI te doen: {{agreed}} van {{needed}} runs kwamen tot nu toe overeen",
+      "shadowLine": "De gewoonte gaf in {{agreed}} van de {{needed}} uitvoeringen hetzelfde resultaat als {{name}}",
       "activeTitle": "Een gewoonte geworden",
-      "activeLine": "Zonder AI sinds {{date}}: deed er {{finished}} alleen en gaf er {{escalated}} aan {{name}}",
-      "activeLineAlone": "Zonder AI sinds {{date}}: deed er {{finished}} alleen",
-      "activeLineHanded": "Zonder AI sinds {{date}}: gaf er {{escalated}} aan {{name}}",
-      "activeLineSince": "Zonder AI sinds {{date}}",
+      "activeLine": "Sinds {{date}} heeft ze er {{finished}} afgerond en {{escalated}} aan {{name}} doorgegeven",
+      "activeLineAlone": "Sinds {{date}} heeft ze er {{finished}} afgerond",
+      "activeLineHanded": "Sinds {{date}} heeft ze er {{escalated}} aan {{name}} doorgegeven",
+      "activeLineSince": "Actief sinds {{date}}",
       "retiredTitle": "Terug bij {{name}}",
       "retired": {
         "failing": "De gewoonte faalde, dus ze is gestopt",
@@ -10336,6 +10336,7 @@
       },
       "run": {
         "alone": "Uit gewoonte gedaan, zonder AI",
+        "mixed": "Uitgevoerd door de gewoonte met hulp van AI",
         "failed": "De gewoonte faalde en de agent deed hem",
         "handed": "De gewoonte gaf hem door aan de agent",
         "agreed": "De gewoonte draaide naast de agent en kwam overeen",
@@ -10355,7 +10356,7 @@
       "stopTestBody": "{{agent}} blijft elke run zelf doen, met AI, en maakt er 30 dagen geen gewoonte van.",
       "testStopped": "Test van de gewoonte gestopt.",
       "allow": "Kan een gewoonte worden",
-      "allowLine": "Als het werk zich op dezelfde manier herhaalt, kan {{name}} code schrijven die de routine zonder AI doet."
+      "allowLine": "Als het werk steeds op dezelfde manier terugkomt, kan {{name}} code schrijven om de routine te automatiseren."
     }
   },
   "missions": {

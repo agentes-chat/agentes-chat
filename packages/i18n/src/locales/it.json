@@ -6390,7 +6390,7 @@
       "runFailedManyAny_many": "<b>{{count}} di agenti</b> non sono riusciti a continuare",
       "runFailedManyAny_other": "<b>{{count}} agenti</b> non sono riusciti a continuare",
       "routinePaused": "Una routine di <b>{{name}}</b> è stata messa in pausa",
-      "routineScript": "Una routine di <b>{{name}}</b> è diventata un'abitudine: gira senza IA",
+      "routineScript": "Una routine di <b>{{name}}</b> è diventata un'abitudine",
       "routineStalled": "<b>{{name}}</b> aspetta il computer per eseguire una routine",
       "agentUnreached": "Una routine non è riuscita a chiamare <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> chiede un profilo browser in più per <b>{{agent}}</b>",
@@ -10634,14 +10634,14 @@
     "detailsHidden": "Lo vedono solo chi l'ha creata, il proprietario dell'agente, chi può modificare l'agente, gli admin e le persone nella conversazione.",
     "script": {
       "title": "Abitudine",
-      "hint": "Codice che il suo agente ha scritto per fare questa routine senza IA. Subentra dopo aver coinciso con l'agente {{needed}} volte di fila e gli restituisce ogni esecuzione che non sa decidere.",
+      "hint": "L'abitudine esegue il codice scritto dall'agente. Dopo {{needed}} risultati uguali prende in carico la routine e può consultare l'IA o restituire il compito all'agente.",
       "shadowTitle": "Abitudine in prova",
-      "shadowLine": "{{name}} ha creato questa abitudine per fare la routine senza IA: finora coincidono {{agreed}} esecuzioni su {{needed}}",
+      "shadowLine": "L'abitudine ha ottenuto lo stesso risultato di {{name}} in {{agreed}} esecuzioni su {{needed}}",
       "activeTitle": "Diventata un'abitudine",
-      "activeLine": "Senza IA dal {{date}}: ne ha fatte {{finished}} da solo e ne ha passate {{escalated}} a {{name}}",
-      "activeLineAlone": "Senza IA dal {{date}}: ne ha fatte {{finished}} da solo",
-      "activeLineHanded": "Senza IA dal {{date}}: ne ha passate {{escalated}} a {{name}}",
-      "activeLineSince": "Senza IA dal {{date}}",
+      "activeLine": "Dal {{date}} ne ha completate {{finished}} e ne ha affidate {{escalated}} a {{name}}",
+      "activeLineAlone": "Dal {{date}} ne ha completate {{finished}}",
+      "activeLineHanded": "Dal {{date}} ne ha affidate {{escalated}} a {{name}}",
+      "activeLineSince": "Attiva dal {{date}}",
       "retiredTitle": "Di nuovo con {{name}}",
       "retired": {
         "failing": "L'abitudine ha fallito, quindi si è fermata",
@@ -10655,6 +10655,7 @@
       },
       "run": {
         "alone": "Fatta per abitudine, senza IA",
+        "mixed": "Eseguita dall'abitudine con l'aiuto dell'IA",
         "failed": "L'abitudine ha fallito e l'ha fatta l'agente",
         "handed": "L'abitudine l'ha passata all'agente",
         "agreed": "L'abitudine è girata accanto all'agente e ha coinciso",
@@ -10674,7 +10675,7 @@
       "stopTestBody": "{{agent}} continua a fare ogni esecuzione, con l'IA, e non ne fa un'abitudine per 30 giorni.",
       "testStopped": "Prova dell'abitudine fermata.",
       "allow": "Può diventare un'abitudine",
-      "allowLine": "Quando il lavoro si ripete allo stesso modo, {{name}} può scrivere codice che fa la routine senza IA."
+      "allowLine": "Quando il lavoro si ripete allo stesso modo, {{name}} può scrivere codice per automatizzare la routine."
     }
   },
   "missions": {

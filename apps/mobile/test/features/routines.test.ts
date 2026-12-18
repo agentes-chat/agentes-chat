@@ -208,6 +208,8 @@ describe("its script (ADR 0317)", () => {
     expect(SCRIPT_ICON).toEqual({ shadow: "code", active: "bolt", retired: "undo" });
     expect(runScriptIcon({ mode: "active", outcome: "report" })).toBe("bolt");
     expect(runScriptIcon({ mode: "active", outcome: "silent" })).toBe("bolt");
+    expect(runScriptIcon({ mode: "active", outcome: "silent", choices: 1 })).toBe("code");
+    expect(runScriptIcon({ mode: "active", outcome: "report", choices: 2 })).toBe("code");
     expect(runScriptIcon({ mode: "active", outcome: "escalate" })).toBe("code");
     expect(runScriptIcon({ mode: "shadow", outcome: "report", verdict: "agreed" })).toBe("code");
     expect(runScriptIcon({ mode: "recheck", outcome: "error" })).toBe("code");

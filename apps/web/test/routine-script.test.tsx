@@ -116,7 +116,7 @@ describe("a routine's script on its page", () => {
     const { calls, panel } = await open(routine());
     const box = section(panel);
     expect(box.textContent).toContain("Virou hábito");
-    expect(box.textContent).toMatch(/Sem IA desde .+: fez 12 sozinho e passou 1 a Atlas/);
+    expect(box.textContent).toMatch(/Desde .+, concluiu 12 e passou 1 para Atlas/);
 
     await click(within(box).getByRole("button", { name: "Ver o código" }));
     await settle(4);
@@ -148,9 +148,7 @@ describe("a routine's script on its page", () => {
     );
     const box = section(panel);
     expect(box.textContent).toContain("Testando um hábito");
-    expect(box.textContent).toContain(
-      "Atlas criou este hábito para fazer a rotina sem IA: 1 de 3 execuções bateram até agora",
-    );
+    expect(box.textContent).toContain("O hábito deu o mesmo resultado que Atlas em 1 de 3 execuções");
     await click(within(box).getByRole("button", { name: "Parar o teste" }));
     await settle(2);
     const ask = screen().getByRole("dialog", { name: "Parar o teste do hábito de “Erros do Sentry”?" });
@@ -246,6 +244,7 @@ describe("what each run's script did, in the routine's history", () => {
       run(60 * 25, { mode: "active", outcome: "escalate" }),
       run(60 * 49, { mode: "shadow", outcome: "silent", verdict: "agreed" }),
       run(60 * 73, undefined),
+      run(60 * 97, { mode: "active", outcome: "silent", choices: 1 }),
     ]);
     await act(async () => fireEvent.mouseDown(within(panel).getByRole("tab", { name: /^Execuções/ }), { button: 0 }));
     await settle(2);
@@ -254,5 +253,7 @@ describe("what each run's script did, in the routine's history", () => {
     expect(items[1]?.textContent).toContain("O hábito passou ao agente");
     expect(items[2]?.textContent).toContain("O hábito rodou junto com o agente e bateu");
     expect(items[3]?.textContent).not.toContain("hábito");
+    expect(items[4]?.textContent).toContain("Feita por hábito com ajuda da IA");
+    expect(items[4]?.textContent).not.toContain("sem IA");
   });
 });

@@ -5914,7 +5914,7 @@
       "runFailedMany_other": "<b>{{count}} 个智能体</b>没能继续：{{cause}}",
       "runFailedManyAny_other": "<b>{{count}} 个智能体</b>没能继续",
       "routinePaused": "<b>{{name}}</b> 的一个例行工作已暂停",
-      "routineScript": "<b>{{name}}</b> 的一个例行工作已成为习惯，无需 AI 即可运行",
+      "routineScript": "<b>{{name}}</b> 的一个例行工作已成为习惯",
       "routineStalled": "<b>{{name}}</b> 正在等待电脑来运行例行工作",
       "agentUnreached": "一个例行工作无法叫到 <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> 申请为 <b>{{agent}}</b> 再添加一个浏览器配置文件",
@@ -9944,14 +9944,14 @@
     "detailsHidden": "只有创建者、智能体的负责人、能编辑该智能体的人、管理员和对话中的成员能看到这些。",
     "script": {
       "title": "习惯",
-      "hint": "这是智能体为不用 AI 完成这项例行工作而写的代码。它与智能体连续 {{needed}} 次一致后接手，并把无法判断的运行交还给智能体。",
+      "hint": "习惯会运行智能体编写的代码。结果一致达到 {{needed}} 次后，习惯会接手例行工作，并可根据需要咨询 AI 或将任务交还给智能体。",
       "shadowTitle": "正在测试习惯",
-      "shadowLine": "{{name}} 养成了这个习惯，让这项例行工作不用 AI 也能完成：目前 {{needed}} 次中有 {{agreed}} 次一致",
+      "shadowLine": "在 {{needed}} 次运行中，习惯与 {{name}} 的结果有 {{agreed}} 次一致",
       "activeTitle": "已成为习惯",
-      "activeLine": "自 {{date}} 起无需 AI：独自完成 {{finished}} 次，交给 {{name}} {{escalated}} 次",
-      "activeLineAlone": "自 {{date}} 起无需 AI：独自完成 {{finished}} 次",
-      "activeLineHanded": "自 {{date}} 起无需 AI：交给 {{name}} {{escalated}} 次",
-      "activeLineSince": "自 {{date}} 起无需 AI",
+      "activeLine": "自 {{date}} 起，已完成 {{finished}} 次，交给 {{name}} {{escalated}} 次",
+      "activeLineAlone": "自 {{date}} 起，已完成 {{finished}} 次",
+      "activeLineHanded": "自 {{date}} 起，已交给 {{name}} {{escalated}} 次",
+      "activeLineSince": "自 {{date}} 起生效",
       "retiredTitle": "已交回 {{name}}",
       "retired": {
         "failing": "习惯失败了，因此已停止",
@@ -9965,6 +9965,7 @@
       },
       "run": {
         "alone": "按习惯完成，无需 AI",
+        "mixed": "习惯在 AI 的帮助下完成",
         "failed": "习惯失败，由智能体完成",
         "handed": "习惯把它交给了智能体",
         "agreed": "习惯与智能体并行运行，结果一致",
@@ -9984,7 +9985,7 @@
       "stopTestBody": "{{agent}} 会继续用 AI 完成每次运行，并在 30 天内不再养成习惯。",
       "testStopped": "已停止测试习惯。",
       "allow": "可以成为习惯",
-      "allowLine": "当工作以相同方式重复时，{{name}} 可以编写代码，不用 AI 完成这项例行工作。"
+      "allowLine": "当工作以相同方式重复时，{{name}} 可以编写代码来自动执行这项例行工作。"
     }
   },
   "missions": {

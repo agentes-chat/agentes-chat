@@ -6173,7 +6173,7 @@
       "runFailedManyAny_one": "<b>{{count}} Agent</b> konnte nicht weitermachen",
       "runFailedManyAny_other": "<b>{{count}} Agenten</b> konnten nicht weitermachen",
       "routinePaused": "Eine Routine von <b>{{name}}</b> wurde pausiert",
-      "routineScript": "Eine Routine von <b>{{name}}</b> wurde zur Gewohnheit und läuft ohne KI",
+      "routineScript": "Eine Routine von <b>{{name}}</b> wurde zur Gewohnheit",
       "routineStalled": "<b>{{name}}</b> wartet auf den Computer, um eine Routine auszuführen",
       "agentUnreached": "Eine Routine konnte <b>{{name}}</b> nicht rufen",
       "browserProfileRequest": "<b>{{name}}</b> bittet um ein weiteres Browserprofil für <b>{{agent}}</b>",
@@ -10275,14 +10275,14 @@
     "detailsHidden": "Nur wer sie erstellt hat, der Inhaber des Agenten, wer den Agenten bearbeiten darf, Admins und die Personen in der Unterhaltung sehen das.",
     "script": {
       "title": "Gewohnheit",
-      "hint": "Code, den ihr Agent geschrieben hat, um diese Routine ohne KI zu erledigen. Er übernimmt, sobald er {{needed}}-mal in Folge mit dem Agenten übereinstimmte, und gibt jede Ausführung zurück, die er nicht entscheiden kann.",
+      "hint": "Die Gewohnheit führt den Code des Agenten aus. Nach {{needed}} übereinstimmenden Ergebnissen übernimmt sie die Routine. Bei Bedarf fragt sie die KI oder gibt den Lauf an den Agenten zurück.",
       "shadowTitle": "Gewohnheit im Test",
-      "shadowLine": "{{name}} hat diese Gewohnheit entwickelt, um die Routine ohne KI zu erledigen: {{agreed}} von {{needed}} Ausführungen stimmten bisher überein",
+      "shadowLine": "Die Gewohnheit und {{name}} kamen in {{agreed}} von {{needed}} Läufen zum gleichen Ergebnis",
       "activeTitle": "Zur Gewohnheit geworden",
-      "activeLine": "Ohne KI seit {{date}}: {{finished}} allein erledigt und {{escalated}} an {{name}} übergeben",
-      "activeLineAlone": "Ohne KI seit {{date}}: {{finished}} allein erledigt",
-      "activeLineHanded": "Ohne KI seit {{date}}: {{escalated}} an {{name}} übergeben",
-      "activeLineSince": "Ohne KI seit {{date}}",
+      "activeLine": "Seit dem {{date}} hat sie {{finished}} Läufe abgeschlossen und {{escalated}} an {{name}} übergeben",
+      "activeLineAlone": "Seit dem {{date}} hat sie {{finished}} Läufe abgeschlossen",
+      "activeLineHanded": "Seit dem {{date}} hat sie {{escalated}} Läufe an {{name}} übergeben",
+      "activeLineSince": "Aktiv seit dem {{date}}",
       "retiredTitle": "Wieder bei {{name}}",
       "retired": {
         "failing": "Die Gewohnheit ist fehlgeschlagen und wurde daher gestoppt",
@@ -10296,6 +10296,7 @@
       },
       "run": {
         "alone": "Aus Gewohnheit erledigt, ohne KI",
+        "mixed": "Von der Gewohnheit mit KI-Unterstützung erledigt",
         "failed": "Die Gewohnheit ist fehlgeschlagen und der Agent hat sie erledigt",
         "handed": "Die Gewohnheit hat sie an den Agenten übergeben",
         "agreed": "Die Gewohnheit lief neben dem Agenten und stimmte überein",
@@ -10315,7 +10316,7 @@
       "stopTestBody": "{{agent}} erledigt weiter jede Ausführung, mit KI, und macht 30 Tage lang keine Gewohnheit daraus.",
       "testStopped": "Test der Gewohnheit beendet.",
       "allow": "Kann zur Gewohnheit werden",
-      "allowLine": "Wenn sich die Arbeit gleich wiederholt, kann {{name}} Code schreiben, der die Routine ohne KI erledigt."
+      "allowLine": "Wenn sich die Arbeit immer gleich wiederholt, kann {{name}} die Routine mit Code automatisieren."
     }
   },
   "missions": {

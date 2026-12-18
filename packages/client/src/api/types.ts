@@ -5568,8 +5568,8 @@ export interface Routine {
    */
   widget?: { id: string; dashboardId: string; title: string } | null;
   /**
-   * Its script (ADR 0317): written and proved by its agent, it does the scheduled runs with no AI. Null without one;
-   * absent from older servers.
+   * Its agent's proven script can do scheduled runs and ask a model for individual choices (ADR 0317).
+   * Null without one and absent from older servers.
    */
   script?: RoutineScript | null;
   /**
@@ -5615,6 +5615,8 @@ export interface RoutineScriptDetail extends RoutineScript {
 export interface RoutineRunScript {
   mode: "shadow" | "recheck" | "active";
   outcome: "report" | "silent" | "escalate" | "error";
+  /** Questions this habit asked the AI while it worked. */
+  choices?: number;
   /** Tested: whether it matched what the agent did. */
   verdict?: "agreed" | "disagreed";
 }

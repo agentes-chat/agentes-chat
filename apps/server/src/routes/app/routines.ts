@@ -182,6 +182,9 @@ const RunScriptMark = z
         "`active`: the script did the firing in the agent's place (or handed it over); `shadow` and `recheck`: it ran beside the agent, its message held back.",
     }),
     outcome: z.enum(["report", "silent", "escalate", "error"]),
+    choices: z.number().int().positive().optional().openapi({
+      description: "Questions this habit asked the AI while running. Omitted when zero.",
+    }),
     verdict: z.enum(["agreed", "disagreed"]).optional().openapi({
       description: "Shadow or recheck: whether its ending matched the agent's. Unset for an escalation or a failure.",
     }),
@@ -454,7 +457,7 @@ const Routine = z
       .openapi({ description: "A widget's own routine (ADR 0135 §4): the widget it redoes, which opens it." }),
     script: RoutineScript.nullable().openapi({
       description:
-        "Its script (ADR 0317): written and proved by its agent, it does the scheduled firings with no AI. Null without one.",
+        "The agent's proven script can handle scheduled runs and ask a model for individual choices (ADR 0317). Null without one.",
     }),
     scriptsAllowed: z.boolean().openapi({
       description:

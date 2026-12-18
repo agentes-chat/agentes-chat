@@ -6684,7 +6684,7 @@ export const ptBR = {
       runFailedManyAny_one: "<b>{{count}} agente</b> não conseguiu continuar",
       runFailedManyAny_other: "<b>{{count}} agentes</b> não conseguiram continuar",
       routinePaused: "Uma rotina de <b>{{name}}</b> foi pausada",
-      routineScript: "Uma rotina de <b>{{name}}</b> virou hábito: roda sem IA",
+      routineScript: "Uma rotina de <b>{{name}}</b> virou hábito",
       routineStalled: "<b>{{name}}</b> espera o computador para rodar uma rotina",
       agentUnreached: "Uma rotina não conseguiu chamar <b>{{name}}</b>",
       browserProfileRequest: "<b>{{name}}</b> pede mais um perfil do navegador para <b>{{agent}}</b>",
@@ -11033,15 +11033,14 @@ export const ptBR = {
       "Só quem criou, o dono do agente, quem pode editar o agente, admins e quem está na conversa veem isto.",
     script: {
       title: "Hábito",
-      hint: "Código que o agente escreveu para fazer esta rotina sem IA. Ele assume depois de bater com o agente {{needed}} vezes seguidas e devolve qualquer execução que não consiga decidir.",
+      hint: "O hábito usa o código que o agente escreveu. Assume a rotina depois de {{needed}} resultados iguais e pode consultar a IA ou chamar o agente.",
       shadowTitle: "Testando um hábito",
-      shadowLine:
-        "{{name}} criou este hábito para fazer a rotina sem IA: {{agreed}} de {{needed}} execuções bateram até agora",
+      shadowLine: "O hábito deu o mesmo resultado que {{name}} em {{agreed}} de {{needed}} execuções",
       activeTitle: "Virou hábito",
-      activeLine: "Sem IA desde {{date}}: fez {{finished}} sozinho e passou {{escalated}} a {{name}}",
-      activeLineAlone: "Sem IA desde {{date}}: fez {{finished}} sozinho",
-      activeLineHanded: "Sem IA desde {{date}}: passou {{escalated}} a {{name}}",
-      activeLineSince: "Sem IA desde {{date}}",
+      activeLine: "Desde {{date}}, concluiu {{finished}} e passou {{escalated}} para {{name}}",
+      activeLineAlone: "Desde {{date}}, concluiu {{finished}}",
+      activeLineHanded: "Desde {{date}}, passou {{escalated}} para {{name}}",
+      activeLineSince: "Ativo desde {{date}}",
       retiredTitle: "De volta com {{name}}",
       retired: {
         failing: "O hábito falhou, então parou",
@@ -11055,6 +11054,7 @@ export const ptBR = {
       },
       run: {
         alone: "Feita por hábito, sem IA",
+        mixed: "Feita por hábito com ajuda da IA",
         failed: "O hábito falhou e o agente fez",
         handed: "O hábito passou ao agente",
         agreed: "O hábito rodou junto com o agente e bateu",
@@ -11075,7 +11075,7 @@ export const ptBR = {
       testStopped: "Teste do hábito parado.",
       allow: "Pode virar hábito",
       allowLine:
-        "Quando o trabalho se repete do mesmo jeito, {{name}} pode escrever um código que faz a rotina sem IA.",
+        "Quando o trabalho se repete do mesmo jeito, {{name}} pode escrever um código para automatizar a rotina.",
     },
   },
   missions: {

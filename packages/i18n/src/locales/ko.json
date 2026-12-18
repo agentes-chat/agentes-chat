@@ -5910,7 +5910,7 @@
       "runFailedMany_other": "<b>에이전트 {{count}}명</b>이 계속하지 못했어요: {{cause}}",
       "runFailedManyAny_other": "<b>에이전트 {{count}}명</b>이 계속하지 못했어요",
       "routinePaused": "<b>{{name}}</b>의 루틴이 일시 중지됐어요",
-      "routineScript": "<b>{{name}}</b>의 루틴이 습관이 됐어요. 이제 AI 없이 실행돼요",
+      "routineScript": "<b>{{name}}</b>의 루틴이 습관이 됐어요",
       "routineStalled": "<b>{{name}}</b>이(가) 루틴을 실행하려고 컴퓨터를 기다리고 있어요",
       "agentUnreached": "루틴이 <b>{{name}}</b>을(를) 부르지 못했어요",
       "browserProfileRequest": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 브라우저 프로필을 하나 더 요청해요",
@@ -9898,14 +9898,14 @@
     "detailsHidden": "만든 사람, 에이전트 소유자, 에이전트를 편집할 수 있는 사람, 관리자, 대화에 참여한 사람만 볼 수 있어요.",
     "script": {
       "title": "습관",
-      "hint": "에이전트가 이 루틴을 AI 없이 하려고 작성한 코드예요. 에이전트와 {{needed}}번 연속으로 일치하면 넘겨받고, 판단할 수 없는 실행은 에이전트에게 돌려줘요.",
+      "hint": "습관은 에이전트가 작성한 코드를 실행해요. 결과가 {{needed}}번 일치하면 루틴을 맡고, 필요하면 AI에 물어보거나 에이전트에게 작업을 돌려줄 수 있어요.",
       "shadowTitle": "습관 테스트 중",
-      "shadowLine": "{{name}}이(가) 이 루틴을 AI 없이 하려고 만든 습관이에요. 지금까지 {{needed}}번 중 {{agreed}}번 일치했어요",
+      "shadowLine": "습관의 실행 결과가 {{needed}}번 중 {{agreed}}번 {{name}}의 결과와 일치했어요",
       "activeTitle": "습관이 됨",
-      "activeLine": "{{date}}부터 AI 없이: {{finished}}번은 혼자 끝냈고 {{escalated}}번은 {{name}}에게 넘겼어요",
-      "activeLineAlone": "{{date}}부터 AI 없이: {{finished}}번은 혼자 끝냈어요",
-      "activeLineHanded": "{{date}}부터 AI 없이: {{escalated}}번은 {{name}}에게 넘겼어요",
-      "activeLineSince": "{{date}}부터 AI 없이",
+      "activeLine": "{{date}}부터 {{finished}}번 완료하고 {{escalated}}번은 {{name}}에게 넘겼어요",
+      "activeLineAlone": "{{date}}부터 {{finished}}번 완료했어요",
+      "activeLineHanded": "{{date}}부터 {{escalated}}번은 {{name}}에게 넘겼어요",
+      "activeLineSince": "{{date}}부터 실행 중",
       "retiredTitle": "다시 {{name}}이(가) 맡아요",
       "retired": {
         "failing": "습관이 실패해서 멈췄어요",
@@ -9919,6 +9919,7 @@
       },
       "run": {
         "alone": "습관이 AI 없이 처리",
+        "mixed": "습관이 AI의 도움을 받아 처리",
         "failed": "습관이 실패해서 에이전트가 처리",
         "handed": "습관이 에이전트에게 넘김",
         "agreed": "습관이 에이전트와 함께 실행, 일치",
@@ -9938,7 +9939,7 @@
       "stopTestBody": "{{agent}}이(가) 계속 AI로 모든 실행을 맡고, 30일 동안 습관으로 만들지 않아요.",
       "testStopped": "습관 테스트를 중지했어요.",
       "allow": "습관이 될 수 있음",
-      "allowLine": "작업이 같은 방식으로 반복되면 {{name}}이(가) AI 없이 루틴을 처리하는 코드를 작성할 수 있어요."
+      "allowLine": "작업이 같은 방식으로 반복되면 {{name}}이(가) 루틴을 자동화하는 코드를 작성할 수 있어요."
     }
   },
   "missions": {

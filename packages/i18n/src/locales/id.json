@@ -5933,7 +5933,7 @@
       "runFailedMany_other": "<b>{{count}} agen</b> tidak bisa melanjutkan: {{cause}}",
       "runFailedManyAny_other": "<b>{{count}} agen</b> tidak bisa melanjutkan",
       "routinePaused": "Rutinitas milik <b>{{name}}</b> dijeda",
-      "routineScript": "Rutinitas milik <b>{{name}}</b> menjadi kebiasaan: berjalan tanpa AI",
+      "routineScript": "Rutinitas milik <b>{{name}}</b> menjadi kebiasaan",
       "routineStalled": "<b>{{name}}</b> menunggu komputer untuk menjalankan rutinitas",
       "agentUnreached": "Rutinitas tidak bisa memanggil <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> meminta satu profil browser lagi untuk <b>{{agent}}</b>",
@@ -9942,14 +9942,14 @@
     "detailsHidden": "Hanya pembuatnya, pemilik agen, yang bisa mengedit agen, admin, dan orang di percakapan itu yang melihat ini.",
     "script": {
       "title": "Kebiasaan",
-      "hint": "Kode yang ditulis agennya untuk menjalankan rutinitas ini tanpa AI. Kode ini mengambil alih setelah cocok dengan agen {{needed}} kali berturut-turut, dan mengembalikan setiap jalannya yang tidak bisa ia putuskan.",
+      "hint": "Kebiasaan menjalankan kode buatan agen. Setelah hasilnya cocok {{needed}} kali, kebiasaan mengambil alih rutinitas dan bisa meminta bantuan AI atau mengembalikan tugas ke agen.",
       "shadowTitle": "Menguji kebiasaan",
-      "shadowLine": "{{name}} membuat kebiasaan ini untuk menjalankan rutinitas tanpa AI: sejauh ini {{agreed}} dari {{needed}} jalannya cocok",
+      "shadowLine": "Hasil kebiasaan sama dengan hasil {{name}} dalam {{agreed}} dari {{needed}} proses",
       "activeTitle": "Menjadi kebiasaan",
-      "activeLine": "Tanpa AI sejak {{date}}: menyelesaikan {{finished}} sendiri dan menyerahkan {{escalated}} ke {{name}}",
-      "activeLineAlone": "Tanpa AI sejak {{date}}: menyelesaikan {{finished}} sendiri",
-      "activeLineHanded": "Tanpa AI sejak {{date}}: menyerahkan {{escalated}} ke {{name}}",
-      "activeLineSince": "Tanpa AI sejak {{date}}",
+      "activeLine": "Sejak {{date}}, kebiasaan menyelesaikan {{finished}} proses dan menyerahkan {{escalated}} ke {{name}}",
+      "activeLineAlone": "Sejak {{date}}, kebiasaan menyelesaikan {{finished}} proses",
+      "activeLineHanded": "Sejak {{date}}, kebiasaan menyerahkan {{escalated}} proses ke {{name}}",
+      "activeLineSince": "Aktif sejak {{date}}",
       "retiredTitle": "Kembali ke {{name}}",
       "retired": {
         "failing": "Kebiasaannya gagal, jadi dihentikan",
@@ -9963,6 +9963,7 @@
       },
       "run": {
         "alone": "Dikerjakan oleh kebiasaan, tanpa AI",
+        "mixed": "Dikerjakan oleh kebiasaan dengan bantuan AI",
         "failed": "Kebiasaannya gagal, lalu agen yang mengerjakannya",
         "handed": "Kebiasaannya menyerahkannya ke agen",
         "agreed": "Kebiasaannya berjalan di samping agen dan cocok",
@@ -9982,7 +9983,7 @@
       "stopTestBody": "{{agent}} tetap mengerjakan setiap jalannya, dengan AI, dan tidak membuat kebiasaan selama 30 hari.",
       "testStopped": "Pengujian kebiasaan dihentikan.",
       "allow": "Bisa menjadi kebiasaan",
-      "allowLine": "Saat pekerjaannya berulang dengan cara yang sama, {{name}} bisa menulis kode yang menjalankan rutinitas ini tanpa AI."
+      "allowLine": "Saat pekerjaan berulang dengan cara yang sama, {{name}} bisa menulis kode untuk mengotomatiskan rutinitas."
     }
   },
   "missions": {

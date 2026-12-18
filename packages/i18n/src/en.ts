@@ -6979,7 +6979,7 @@ export const en = {
       runFailedManyAny_other: "<b>{{count}} agents</b> couldn't go on",
       routinePaused: "A routine of <b>{{name}}</b> was paused",
       /** A routine became a habit (its script, ADR 0317) and took over its runs. `name`: its agent. */
-      routineScript: "A routine of <b>{{name}}</b> became a habit: it runs without AI",
+      routineScript: "A routine of <b>{{name}}</b> became a habit",
       routineStalled: "<b>{{name}}</b> is waiting for the computer to run a routine",
       agentUnreached: "A routine couldn't call <b>{{name}}</b>",
       browserProfileRequest: "<b>{{name}}</b> asks for one more browser profile for <b>{{agent}}</b>",
@@ -11305,25 +11305,25 @@ export const en = {
       "Only its creator, the agent's owner, whoever can edit the agent, admins and the people in the conversation see this.",
     /**
      * A routine's habit (ADR 0317, a routine script in the code): code its agent wrote that does the routine's runs
-     * without AI, proved first beside the agent. People know it as a habit, the glossary's word, never "script". On
+     * after proving itself beside the agent. People know it as a habit, the glossary's word, never "script". On
      * the routine's panel, on its runs, and in the dialog that shows its code. `name`: the agent, unless said otherwise.
      */
     script: {
       title: "Habit",
       /** Behind the ⓘ beside `title`. `needed`: the matches in a row it takes to take over (3). */
-      hint: "Code its agent wrote to do this routine without AI. It takes over once it matched the agent {{needed}} times in a row, and hands back any run it can't decide.",
+      hint: "The habit runs code written by the agent. It takes over after {{needed}} matches and can consult AI or hand a run back to the agent.",
       shadowTitle: "Testing a habit",
       /** `agreed` of `needed` runs where the habit did as the agent did. */
-      shadowLine: "{{name}} made this habit to do the routine without AI: {{agreed}} of {{needed}} runs matched so far",
+      shadowLine: "The habit matched {{name}} on {{agreed}} of {{needed}} runs",
       activeTitle: "Became a habit",
       /** `date`: when it took over. `finished`: runs it did alone. `escalated`: the ones it handed to the agent. */
-      activeLine: "Without AI since {{date}}: did {{finished}} alone and handed {{escalated}} to {{name}}",
+      activeLine: "Since {{date}}, it completed {{finished}} and handed {{escalated}} to {{name}}",
       /** `activeLine` before it handed any run to the agent. */
-      activeLineAlone: "Without AI since {{date}}: did {{finished}} alone",
+      activeLineAlone: "Since {{date}}, it completed {{finished}}",
       /** `activeLine` before it did any run alone. */
-      activeLineHanded: "Without AI since {{date}}: handed {{escalated}} to {{name}}",
+      activeLineHanded: "Since {{date}}, it handed {{escalated}} to {{name}}",
       /** `activeLine` before its first run. */
-      activeLineSince: "Without AI since {{date}}",
+      activeLineSince: "Active since {{date}}",
       /** A habit that stopped in the last 7 days. */
       retiredTitle: "Back with {{name}}",
       /** Why it stopped, under `retiredTitle`. */
@@ -11340,6 +11340,7 @@ export const en = {
       /** What a run's habit did, on the run in the routine's history. */
       run: {
         alone: "Done by habit, without AI",
+        mixed: "Done by habit with AI assistance",
         failed: "The habit failed, and the agent did it",
         handed: "The habit handed it to the agent",
         agreed: "The habit ran beside the agent and matched",
@@ -11366,7 +11367,7 @@ export const en = {
       /** The switch on a routine a habit fits, off by default. On, its agent may be asked for one. Off, it does every run. */
       allow: "Can become a habit",
       /** Under `allow`, on or off: what turning it on lets the agent do. `name`: the routine's agent. */
-      allowLine: "When the work repeats the same way, {{name}} can write code that does the routine without AI.",
+      allowLine: "When the work repeats the same way, {{name}} can write code to automate the routine.",
     },
   },
   missions: {

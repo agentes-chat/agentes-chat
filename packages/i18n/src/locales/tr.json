@@ -6144,7 +6144,7 @@
       "runFailedManyAny_one": "<b>{{count}} ajan</b> devam edemedi",
       "runFailedManyAny_other": "<b>{{count}} ajan</b> devam edemedi",
       "routinePaused": "<b>{{name}}</b> ajanının bir rutini duraklatıldı",
-      "routineScript": "<b>{{name}}</b> ajanının bir rutini alışkanlığa dönüştü ve yapay zeka olmadan çalışıyor",
+      "routineScript": "<b>{{name}}</b> ajanının bir rutini alışkanlığa dönüştü",
       "routineStalled": "<b>{{name}}</b> bir rutini çalıştırmak için bilgisayarı bekliyor",
       "agentUnreached": "Bir rutin <b>{{name}}</b> ajanını çağıramadı",
       "browserProfileRequest": "<b>{{name}}</b>, <b>{{agent}}</b> için bir tarayıcı profili daha istiyor",
@@ -10220,14 +10220,14 @@
     "detailsHidden": "Bunu yalnızca oluşturan kişi, ajanın sahibi, ajanı düzenleyebilenler, yöneticiler ve konuşmadaki kişiler görür.",
     "script": {
       "title": "Alışkanlık",
-      "hint": "Ajanının bu rutini yapay zeka olmadan yapmak için yazdığı kod. Ajanla art arda {{needed}} kez eşleştikten sonra işi devralır ve karar veremediği her çalıştırmayı ajana geri verir.",
+      "hint": "Alışkanlık, ajanın yazdığı kodu çalıştırır. Sonuçlar {{needed}} kez eşleşince rutini devralır. Gerektiğinde yapay zekaya danışabilir veya işi ajana geri verebilir.",
       "shadowTitle": "Alışkanlık deneniyor",
-      "shadowLine": "{{name}}, rutini yapay zeka olmadan yapmak için bu alışkanlığı edindi: şimdiye kadar {{needed}} çalıştırmadan {{agreed}} tanesi eşleşti",
+      "shadowLine": "Alışkanlık, {{needed}} çalıştırmanın {{agreed}} tanesinde {{name}} ile aynı sonucu aldı",
       "activeTitle": "Alışkanlığa dönüştü",
-      "activeLine": "{{date}} tarihinden beri yapay zeka yok: {{finished}} tanesini tek başına yaptı, {{escalated}} tanesini {{name}} ajanına devretti",
-      "activeLineAlone": "{{date}} tarihinden beri yapay zeka yok: {{finished}} tanesini tek başına yaptı",
-      "activeLineHanded": "{{date}} tarihinden beri yapay zeka yok: {{escalated}} tanesini {{name}} ajanına devretti",
-      "activeLineSince": "{{date}} tarihinden beri yapay zeka yok",
+      "activeLine": "{{date}} tarihinden beri {{finished}} tanesini tamamladı, {{escalated}} tanesini {{name}} ajanına devretti",
+      "activeLineAlone": "{{date}} tarihinden beri {{finished}} tanesini tamamladı",
+      "activeLineHanded": "{{date}} tarihinden beri {{escalated}} tanesini {{name}} ajanına devretti",
+      "activeLineSince": "{{date}} tarihinden beri etkin",
       "retiredTitle": "Yeniden {{name}} ajanında",
       "retired": {
         "failing": "Alışkanlık başarısız oldu, bu yüzden durdu",
@@ -10241,6 +10241,7 @@
       },
       "run": {
         "alone": "Alışkanlık yaptı, yapay zeka olmadan",
+        "mixed": "Alışkanlık yapay zeka yardımıyla tamamladı",
         "failed": "Alışkanlık başarısız oldu, ajan yaptı",
         "handed": "Alışkanlık işi ajana devretti",
         "agreed": "Alışkanlık ajanla birlikte çalıştı ve eşleşti",
@@ -10260,7 +10261,7 @@
       "stopTestBody": "{{agent}} her çalıştırmayı yapay zekayla yapmaya devam eder ve 30 gün boyunca bunu alışkanlık hâline getirmez.",
       "testStopped": "Alışkanlık denemesi durduruldu.",
       "allow": "Alışkanlığa dönüşebilir",
-      "allowLine": "İş aynı şekilde tekrarlandığında {{name}}, rutini yapay zeka olmadan yapan bir kod yazabilir."
+      "allowLine": "İş aynı şekilde tekrarlandığında {{name}}, rutini otomatikleştiren bir kod yazabilir."
     }
   },
   "missions": {

@@ -6382,7 +6382,7 @@
       "runFailedManyAny_many": "<b>{{count}} d'agents</b> n'ont pas pu continuer",
       "runFailedManyAny_other": "<b>{{count}} agents</b> n'ont pas pu continuer",
       "routinePaused": "Une routine de <b>{{name}}</b> a été mise en pause",
-      "routineScript": "Une routine de <b>{{name}}</b> est devenue une habitude : elle s'exécute sans IA",
+      "routineScript": "Une routine de <b>{{name}}</b> est devenue une habitude",
       "routineStalled": "<b>{{name}}</b> attend l'ordinateur pour exécuter une routine",
       "agentUnreached": "Une routine n'a pas pu appeler <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> demande un profil de navigateur de plus pour <b>{{agent}}</b>",
@@ -10618,14 +10618,14 @@
     "detailsHidden": "Seuls la personne qui l'a créée, le propriétaire de l'agent, les personnes qui peuvent modifier l'agent, les admins et les personnes de la conversation voient ceci.",
     "script": {
       "title": "Habitude",
-      "hint": "Du code que son agent a écrit pour faire cette routine sans IA. Il prend le relais après avoir concordé avec l'agent {{needed}} fois de suite, et lui rend toute exécution qu'il ne sait pas trancher.",
+      "hint": "L’habitude exécute le code écrit par l’agent. Elle prend le relais après {{needed}} résultats identiques et peut consulter l’IA ou rendre la main à l’agent.",
       "shadowTitle": "Habitude à l'essai",
-      "shadowLine": "{{name}} a créé cette habitude pour faire la routine sans IA : {{agreed}} exécutions sur {{needed}} concordent pour l'instant",
+      "shadowLine": "L’habitude a obtenu le même résultat que {{name}} dans {{agreed}} exécutions sur {{needed}}",
       "activeTitle": "Devenue une habitude",
-      "activeLine": "Sans IA depuis le {{date}} : en a fait {{finished}} seul et en a passé {{escalated}} à {{name}}",
-      "activeLineAlone": "Sans IA depuis le {{date}} : en a fait {{finished}} seul",
-      "activeLineHanded": "Sans IA depuis le {{date}} : en a passé {{escalated}} à {{name}}",
-      "activeLineSince": "Sans IA depuis le {{date}}",
+      "activeLine": "Depuis le {{date}}, elle en a terminé {{finished}} et en a confié {{escalated}} à {{name}}",
+      "activeLineAlone": "Depuis le {{date}}, elle en a terminé {{finished}}",
+      "activeLineHanded": "Depuis le {{date}}, elle en a confié {{escalated}} à {{name}}",
+      "activeLineSince": "Active depuis le {{date}}",
       "retiredTitle": "De retour chez {{name}}",
       "retired": {
         "failing": "L'habitude a échoué, elle s'est donc arrêtée",
@@ -10639,6 +10639,7 @@
       },
       "run": {
         "alone": "Faite par habitude, sans IA",
+        "mixed": "Exécutée par l’habitude avec l’aide de l’IA",
         "failed": "L'habitude a échoué et l'agent l'a faite",
         "handed": "L'habitude l'a passée à l'agent",
         "agreed": "L'habitude a tourné à côté de l'agent et a concordé",
@@ -10658,7 +10659,7 @@
       "stopTestBody": "{{agent}} continue de faire chaque exécution, avec l'IA, et n'en fait pas une habitude pendant 30 jours.",
       "testStopped": "Essai de l'habitude arrêté.",
       "allow": "Peut devenir une habitude",
-      "allowLine": "Quand le travail se répète de la même façon, {{name}} peut écrire du code qui fait la routine sans IA."
+      "allowLine": "Quand le travail se répète de la même façon, {{name}} peut écrire du code pour automatiser la routine."
     }
   },
   "missions": {

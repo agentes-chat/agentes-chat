@@ -6376,7 +6376,7 @@
       "runFailedManyAny_many": "<b>{{count}} de agentes</b> no pudieron seguir",
       "runFailedManyAny_other": "<b>{{count}} agentes</b> no pudieron seguir",
       "routinePaused": "Se pausó una rutina de <b>{{name}}</b>",
-      "routineScript": "Una rutina de <b>{{name}}</b> se volvió un hábito: se ejecuta sin IA",
+      "routineScript": "Una rutina de <b>{{name}}</b> se volvió un hábito",
       "routineStalled": "<b>{{name}}</b> espera la computadora para ejecutar una rutina",
       "agentUnreached": "Una rutina no pudo llamar a <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> pide un perfil de navegador más para <b>{{agent}}</b>",
@@ -10569,14 +10569,14 @@
     "detailsHidden": "Solo lo ven quien la creó, el responsable del agente, quien puede editar el agente, los admins y las personas de la conversación.",
     "script": {
       "title": "Hábito",
-      "hint": "Código que su agente escribió para hacer esta rutina sin IA. Toma el relevo cuando coincidió con el agente {{needed}} veces seguidas y le devuelve cualquier ejecución que no pueda decidir.",
+      "hint": "El hábito ejecuta el código que escribió el agente. Se encarga de la rutina tras {{needed}} coincidencias y puede consultar a la IA o devolver la ejecución al agente.",
       "shadowTitle": "Probando un hábito",
-      "shadowLine": "{{name}} creó este hábito para hacer la rutina sin IA: {{agreed}} de {{needed}} ejecuciones coincidieron hasta ahora",
+      "shadowLine": "El hábito dio el mismo resultado que {{name}} en {{agreed}} de {{needed}} ejecuciones",
       "activeTitle": "Se volvió un hábito",
-      "activeLine": "Sin IA desde el {{date}}: hizo {{finished}} solo y pasó {{escalated}} a {{name}}",
-      "activeLineAlone": "Sin IA desde el {{date}}: hizo {{finished}} solo",
-      "activeLineHanded": "Sin IA desde el {{date}}: pasó {{escalated}} a {{name}}",
-      "activeLineSince": "Sin IA desde el {{date}}",
+      "activeLine": "Desde el {{date}}, completó {{finished}} y pasó {{escalated}} a {{name}}",
+      "activeLineAlone": "Desde el {{date}}, completó {{finished}}",
+      "activeLineHanded": "Desde el {{date}}, pasó {{escalated}} a {{name}}",
+      "activeLineSince": "Activo desde el {{date}}",
       "retiredTitle": "De vuelta con {{name}}",
       "retired": {
         "failing": "El hábito falló, así que se detuvo",
@@ -10590,6 +10590,7 @@
       },
       "run": {
         "alone": "Hecha por hábito, sin IA",
+        "mixed": "Hecha por el hábito con ayuda de la IA",
         "failed": "El hábito falló y el agente la hizo",
         "handed": "El hábito se la pasó al agente",
         "agreed": "El hábito se ejecutó junto al agente y coincidió",
@@ -10609,7 +10610,7 @@
       "stopTestBody": "{{agent}} sigue haciendo cada ejecución, con IA, y no crea ningún hábito durante 30 días.",
       "testStopped": "Prueba del hábito detenida.",
       "allow": "Puede volverse un hábito",
-      "allowLine": "Cuando el trabajo se repite igual, {{name}} puede escribir código que hace la rutina sin IA."
+      "allowLine": "Cuando el trabajo se repite de la misma manera, {{name}} puede escribir código para automatizar la rutina."
     }
   },
   "missions": {

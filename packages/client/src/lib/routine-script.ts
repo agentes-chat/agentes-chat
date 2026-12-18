@@ -72,14 +72,16 @@ export function routineScriptWords(
   };
 }
 
-/** No AI ran: the script did the run alone. */
+/** Only the mechanical path earns the bolt and the "without AI" label. */
 export const doneByScript = (mark: RoutineRunScript | undefined) =>
-  mark?.mode === "active" && (mark.outcome === "report" || mark.outcome === "silent");
+  mark?.mode === "active" && !mark.choices && (mark.outcome === "report" || mark.outcome === "silent");
 
 /** What a run's script did, in a few words; null for a run without one. */
 export function runScriptLine(t: TFunction, mark: RoutineRunScript | undefined): string | null {
   if (!mark) return null;
   if (doneByScript(mark)) return t("routines.script.run.alone");
+  if (mark.mode === "active" && (mark.outcome === "report" || mark.outcome === "silent"))
+    return t("routines.script.run.mixed");
   if (mark.mode === "active")
     return t(mark.outcome === "error" ? "routines.script.run.failed" : "routines.script.run.handed");
   if (mark.outcome === "error") return t("routines.script.run.testFailed");

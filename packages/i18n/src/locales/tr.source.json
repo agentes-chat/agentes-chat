@@ -15084,7 +15084,7 @@
     "value": "A routine of <b>{{name}}</b> was paused"
   },
   "notifications.what.routineScript": {
-    "value": "A routine of <b>{{name}}</b> became a habit: it runs without AI"
+    "value": "A routine of <b>{{name}}</b> became a habit"
   },
   "notifications.what.routineStalled": {
     "value": "<b>{{name}}</b> is waiting for the computer to run a routine"
@@ -24881,28 +24881,28 @@
     "value": "Habit"
   },
   "routines.script.hint": {
-    "value": "Code its agent wrote to do this routine without AI. It takes over once it matched the agent {{needed}} times in a row, and hands back any run it can't decide."
+    "value": "The habit runs code written by the agent. It takes over after {{needed}} matches and can consult AI or hand a run back to the agent."
   },
   "routines.script.shadowTitle": {
     "value": "Testing a habit"
   },
   "routines.script.shadowLine": {
-    "value": "{{name}} made this habit to do the routine without AI: {{agreed}} of {{needed}} runs matched so far"
+    "value": "The habit matched {{name}} on {{agreed}} of {{needed}} runs"
   },
   "routines.script.activeTitle": {
     "value": "Became a habit"
   },
   "routines.script.activeLine": {
-    "value": "Without AI since {{date}}: did {{finished}} alone and handed {{escalated}} to {{name}}"
+    "value": "Since {{date}}, it completed {{finished}} and handed {{escalated}} to {{name}}"
   },
   "routines.script.activeLineAlone": {
-    "value": "Without AI since {{date}}: did {{finished}} alone"
+    "value": "Since {{date}}, it completed {{finished}}"
   },
   "routines.script.activeLineHanded": {
-    "value": "Without AI since {{date}}: handed {{escalated}} to {{name}}"
+    "value": "Since {{date}}, it handed {{escalated}} to {{name}}"
   },
   "routines.script.activeLineSince": {
-    "value": "Without AI since {{date}}"
+    "value": "Active since {{date}}"
   },
   "routines.script.retiredTitle": {
     "value": "Back with {{name}}"
@@ -24933,6 +24933,9 @@
   },
   "routines.script.run.alone": {
     "value": "Done by habit, without AI"
+  },
+  "routines.script.run.mixed": {
+    "value": "Done by habit with AI assistance"
   },
   "routines.script.run.failed": {
     "value": "The habit failed, and the agent did it"
@@ -24989,7 +24992,7 @@
     "value": "Can become a habit"
   },
   "routines.script.allowLine": {
-    "value": "When the work repeats the same way, {{name}} can write code that does the routine without AI."
+    "value": "When the work repeats the same way, {{name}} can write code to automate the routine."
   },
   "missions.chip": {
     "value": "Mission · {{done}} of {{count}}"
