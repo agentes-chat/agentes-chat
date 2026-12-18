@@ -17,7 +17,7 @@ import type { CallOwner, CallRecapCard } from "./types";
 
 const { calls, callParticipants, callUtterances, channels, agents, users, messages } = schema;
 
-/** Fewer words than this and there is nothing to sum up. */
+/** Fewer words than this, with no agent heard, and there is nothing to sum up. */
 export const RECAP_MIN_WORDS = 40;
 const TRANSCRIPT_CHARS = 120_000;
 /**
@@ -110,6 +110,13 @@ async function rosterOf(db: Database, callId: string) {
 
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
+/**
+ * Whether a call has something to sum up: `RECAP_MIN_WORDS` words, or any line an agent spoke (agents never speak
+ * first, so someone asked it something: a call of three quick answers still gets its recap).
+ */
+const worthARecap = (lines: { speaker: string; text: string }[], words: number) =>
+  words >= RECAP_MIN_WORDS || lines.some((l) => l.speaker.startsWith("a:"));
+
 /** Who posts a call's recap (and its recordings' cards): the right hand, else the first agent in the call; null: neither. */
 export async function recapAuthor(db: Database, orgId: string, firstAgent: string | null) {
   const [lodi] = await db
@@ -160,7 +167,7 @@ async function recapMessageOf(db: Database, messageId: string | null) {
 /**
  * The moment a call with an agent ends: its recap card in the call's conversation at once, "writing" (who was in it
  * and for how long), which the `call.recap` job fills in, so people see the recap coming and no second message ever
- * appears. A call with fewer than `RECAP_MIN_WORDS` words heard so far gets none here (the job may still post one
+ * appears. A call with nothing to sum up so far (`worthARecap`) gets none here (the job may still post one
  * when the last words take it past). Returns the message's id, or null when none was posted.
  */
 export async function openCallRecap(deps: Pick<RecapDeps, "db" | "pubsub">, callId: string): Promise<string | null> {
@@ -168,11 +175,11 @@ export async function openCallRecap(deps: Pick<RecapDeps, "db" | "pubsub">, call
   const [call] = await db.select().from(calls).where(eq(calls.id, callId));
   if (call?.state !== "ended" || call.recapMessageId || !call.hadAgent) return null;
   const lines = await db
-    .select({ text: callUtterances.text })
+    .select({ speaker: callUtterances.speaker, text: callUtterances.text })
     .from(callUtterances)
     .where(eq(callUtterances.callId, callId));
   const words = lines.reduce((n, l) => n + wordsIn(l.text), 0);
-  if (words < RECAP_MIN_WORDS) return null;
+  if (!worthARecap(lines, words)) return null;
   const [channel] = await db.select().from(channels).where(eq(channels.id, call.channelId));
   if (!channel) return null;
   const roster = await rosterOf(db, callId);
@@ -224,8 +231,8 @@ export async function failCallRecap(deps: Pick<RecapDeps, "db" | "pubsub">, call
 
 /**
  * The `call.recap` job: once a call with an agent ended, its transcript summed up into the card the right hand posted
- * in the call's conversation at its end (`openCallRecap`), or a new one when it posted none. Calls of fewer than
- * `RECAP_MIN_WORDS` words get none. Safe to run twice: a written recap is never written again.
+ * in the call's conversation at its end (`openCallRecap`), or a new one when it posted none. Calls with nothing to
+ * sum up (`worthARecap`) get none. Safe to run twice: a written recap is never written again.
  */
 export async function postCallRecap(deps: RecapDeps, callId: string): Promise<string | null> {
   const { db } = deps;
@@ -239,7 +246,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
     .where(eq(callUtterances.callId, callId))
     .orderBy(asc(callUtterances.startMs));
   const words = lines.reduce((n, l) => n + wordsIn(l.text), 0);
-  if (!waiting && words < RECAP_MIN_WORDS) return null;
+  if (!waiting && !worthARecap(lines, words)) return null;
   const roster = await rosterOf(db, callId);
   const names = new Map(roster.map((r) => [r.speaker, r.name]));
   const firstAgent = roster.find((r) => r.kind === "agent")?.id ?? null;

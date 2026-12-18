@@ -928,6 +928,32 @@ test("a short call gets no recap", async () => {
   expect(ended?.recapMessageId).toBeNull();
 });
 
+test("a short call where an agent answered out loud gets its recap", async () => {
+  const room = await channel("quick-answers");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await arrive(call.id, f.owner.id);
+  await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
+  await applyVoiceEvents(calls, [
+    {
+      id: "q1",
+      type: "utterances",
+      callId: call.id,
+      items: [
+        { speaker: `u:${f.owner.id}`, startMs: 0, endMs: 2000, text: "How many planets are there?", lang: "en" },
+        { speaker: `a:${f.agent.id}`, startMs: 3000, endMs: 3000, text: "There are eight planets.", lang: "en" },
+      ],
+    },
+  ]);
+  await endCall(calls, call.id, "empty");
+  const [ended] = await f.db.select().from(schema.calls).where(eq(schema.calls.id, call.id));
+  // Its card shows at once, writing, and the job fills it in.
+  expect(ended?.recapMessageId).not.toBeNull();
+  expect(await postCallRecap({ ...calls, resolveModel: calls.recapModel }, call.id)).toBe(
+    ended?.recapMessageId as string,
+  );
+});
+
 test("the first agent out of voice time gets one line from the right hand, never two", async () => {
   const room = await channel("capped-room");
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
