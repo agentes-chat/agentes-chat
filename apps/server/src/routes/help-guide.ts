@@ -9,6 +9,7 @@ import { etagMatches } from "../http/byte-range";
  * The app's string sections a support reader is most often asked about, in the guide's "Where things are in the app".
  * `devices` (about 41k characters) is left out to keep the guide near 90k tokens: the computers help pages cover it.
  * So are the camera rooms' names (`agentPage.camera.scenes`, about 3k): Settings › Camera shows each with its picture.
+ * So are the greetings of New agent's starters and roles (`newAgent.hello`, about 2k): each card there shows its own.
  */
 export const GUIDE_SECTIONS = [
   "shell",
@@ -24,6 +25,9 @@ export const GUIDE_SECTIONS = [
   "auth",
   "errors",
 ] as const satisfies readonly (keyof typeof en)[];
+
+/** The groups of those sections the guide leaves out (above: why). */
+const LEFT_OUT = ["agentPage.camera.scenes.", "newAgent.hello."];
 
 const route = createRoute({
   method: "get",
@@ -45,7 +49,7 @@ export function helpGuide() {
   const where = GUIDE_SECTIONS.map(
     (section) =>
       `### ${section}\n\n${leaves(en[section], section)
-        .filter(([key]) => !key.startsWith("agentPage.camera.scenes."))
+        .filter(([key]) => !LEFT_OUT.some((group) => key.startsWith(group)))
         .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
         .join("\n")}`,
   );
