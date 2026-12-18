@@ -89,7 +89,7 @@ import {
   WHERE_MARK,
   WhereLine,
 } from "./asks";
-import { markName, parseInline, threadFaces } from "./logic";
+import { approvalAsksMe, markName, parseInline, threadFaces } from "./logic";
 import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { Spans } from "./MessageSpans";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
@@ -560,7 +560,7 @@ export function ApprovalAsk({
       kind="approval"
       agentId={a.agentId}
       waitsFor={answer ? null : a.canDecide ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
-      mine={a.canDecide && !neutral}
+      mine={approvalAsksMe(a, neutral)}
       origin={origin}
       heading={{
         title,
