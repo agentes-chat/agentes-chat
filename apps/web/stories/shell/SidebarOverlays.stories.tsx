@@ -15,6 +15,7 @@ const meta = {
         "components/Agora.tsx",
         "components/ArchivedChannelsDialog.tsx",
         "components/AvatarBuilder.tsx",
+        "components/Sidebar.tsx",
       ],
     },
   },
@@ -163,5 +164,14 @@ export const ChangePhoto: StoryObj = screen(HOME, {
     const profile = await dialogOpen("Your profile in this workspace");
     await userEvent.click(within(profile).getByRole("button", { name: "Change photo" }));
     await dialogOpen("How do you want to appear?");
+  },
+});
+
+/** Direct messages' ⋯: who the part shows, and where the agents are listed, with the people or apart by department. */
+export const DirectMessagesOptions: StoryObj = screen(HOME, {
+  play: async () => {
+    await openNav();
+    await userEvent.click(await visible("Direct messages options"));
+    await page().findByRole("menuitemradio", { name: "Apart" }, { timeout: 5000 });
   },
 });

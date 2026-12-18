@@ -52,6 +52,7 @@ export const en = {
     copied: "Copied",
     code: "Code",
     fullScreen: "Full screen",
+    exitFullScreen: "Exit full screen",
     wrapLines: "Wrap lines",
     /** The tip of a handle that resizes a pane (the Code page's list, conversation and terminal). */
     resizeHint: "Drag to resize · double-click to reset",
@@ -14436,6 +14437,12 @@ export const en = {
       edited: "{{agent}} edited {{page}}",
       pause: "Pause motion",
       play: "Resume motion",
+      /** The button and the 0 key: the map's camera back to where it started. */
+      reset: "Reset view",
+      /** Read by screen readers on the map (2D views). */
+      keys: "Drag or arrows to move, wheel or + and − to zoom, 0 to reset",
+      /** Read by screen readers on the brain, which turns. */
+      keysBrain: "Drag or arrows to turn, Shift-drag or wheel-drag to move, wheel or + and − to zoom, 0 to reset",
       linked_one: "{{count}} linked page",
       linked_other: "{{count}} linked pages",
       open: "Open page",
