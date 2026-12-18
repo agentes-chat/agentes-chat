@@ -10006,6 +10006,7 @@
     },
     "work": {
       "label": "Praca: {{name}}",
+      "downstream": "Delegowane zadania",
       "runningTitle": "{{name}} nad tym pracuje",
       "waitingTitle": "{{name}} czeka na ciebie",
       "finishedTitle": "{{name}}: zrobione",
