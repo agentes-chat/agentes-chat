@@ -105,3 +105,26 @@ export function queueMessageAck(api: ApiClient, orgId: string, meId: string | nu
       if (batch.sent.size > 1000) for (const old of [...batch.sent.keys()].slice(0, -500)) batch.sent.delete(old);
     }, 180);
 }
+
+type ReceiptReader = Awaited<ReturnType<ApiClient["messageHistory"]["get"]>>["versions"][number]["readers"][number];
+
+/** Each recipient belongs to exactly one group for this version. Keep the server's order within groups. */
+export function receiptGroups(readers: readonly ReceiptReader[], version: string, locale: string) {
+  const day = new Date(version).toDateString();
+  const groups = (["read", "delivered", "pending"] as const).map((status) => ({
+    status,
+    rows: [] as { userId: string; name: string; at: string | null; time?: string }[],
+  }));
+  for (const reader of readers) {
+    const at = reader.readAt ?? reader.deliveredAt;
+    const date = at ? new Date(at) : null;
+    const group = reader.readAt ? groups[0] : reader.deliveredAt ? groups[1] : groups[2];
+    group?.rows.push({
+      userId: reader.userId,
+      name: reader.name,
+      at,
+      time: date?.toDateString() === day ? date.toLocaleTimeString(locale) : date?.toLocaleString(locale),
+    });
+  }
+  return groups.filter((group) => group.rows.length);
+}

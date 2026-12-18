@@ -26,6 +26,7 @@ export interface ChoiceDraft {
 
 /** What a card sends: the pick of each question, and what was written where one was answered in words. */
 export interface ChoiceAnswer {
+  selections?: number[][];
   picks: number[];
   others?: (string | null)[];
 }
@@ -115,3 +116,28 @@ export function choiceReplyRows(
 
 /** Someone answered first (409 `choices.answered`): not a failure to retry, the card just shows their pick. */
 export const answeredFirst = (e: unknown) => e instanceof ApiError && e.code === "choices.answered";
+
+/** The explicit form never posts while the user is still selecting options. */
+export interface QuestionDraft {
+  selected: number[];
+  text: string;
+}
+export function toggleOption(row: QuestionDraft, index: number, multiple = false) {
+  return {
+    ...row,
+    selected: row.selected.includes(index)
+      ? row.selected.filter((i) => i !== index)
+      : multiple
+        ? [...row.selected, index]
+        : [index],
+  };
+}
+export function formAnswer(questions: ChoiceQuestion[], rows: QuestionDraft[]): ChoiceAnswer | null {
+  const answered = rows.map((row) => row.selected.length > 0 || !!row.text.trim());
+  if (!answered.some(Boolean) || questions.some((q, i) => !q.optional && !answered[i])) return null;
+  return {
+    selections: rows.map((r) => r.selected),
+    picks: questions.map((q, i) => rows[i]?.selected[0] ?? q.options.length),
+    others: rows.map((r) => r.text.trim() || null),
+  };
+}

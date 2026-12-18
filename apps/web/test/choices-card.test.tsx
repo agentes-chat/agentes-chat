@@ -258,3 +258,41 @@ test("answers that together pass a message's limit: the refusal says the sizes a
   expect(toasts).toHaveLength(1);
   expect(toasts[0]).toContain("A mensagem tem 100.412 caracteres e o limite é 100.000. Encurte a resposta.");
 });
+
+test("a mixed form waits for Send, accepts notes and leaves optional fields blank", async () => {
+  const sent: unknown[][] = [];
+  const questions = [
+    { ...(QUESTIONS[0] as (typeof QUESTIONS)[number]), multiple: true },
+    { ...(QUESTIONS[1] as (typeof QUESTIONS)[number]), multiple: false, optional: true },
+    { question: "Notes?", options: [] },
+  ];
+  await card(questions, async (...args: unknown[]) => {
+    sent.push(args);
+    throw new Error("offline");
+  });
+  const send = document.querySelector(".rq__foot button[type=submit]") as HTMLButtonElement;
+  expect(send.disabled).toBe(true);
+  const checks = document.querySelectorAll<HTMLButtonElement>(".choices-form [role=checkbox]");
+  expect(checks.length).toBe(2);
+  const radios = document.querySelectorAll<HTMLButtonElement>(".choices-form [role=radio]");
+  expect(radios.length).toBe(2);
+  for (const radio of radios) await act(async () => fireEvent.click(radio));
+  expect([...radios].map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+  await act(async () =>
+    fireEvent.click(document.querySelector(".choices-form button[type=button]:not([role])") as HTMLElement),
+  );
+  for (const el of checks) await act(async () => fireEvent.click(el));
+  const notes = document.querySelectorAll<HTMLTextAreaElement>(".choices-form textarea");
+  expect(notes.length).toBe(3);
+  await act(async () => fireEvent.change(notes[0] as HTMLTextAreaElement, { target: { value: "after noon" } }));
+  await act(async () => fireEvent.change(notes[2] as HTMLTextAreaElement, { target: { value: "ok" } }));
+  expect(sent).toHaveLength(0);
+  expect(send.disabled).toBe(false);
+  await act(async () => fireEvent.click(send));
+  await settle(4);
+  expect(sent[0]?.slice(4)).toEqual([
+    ["after noon", null, "ok"],
+    [[0, 1], [], []],
+  ]);
+  expect(notes[2]?.value).toBe("ok");
+});

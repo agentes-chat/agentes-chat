@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mayReviseMessage, queueMessageAck } from "../src/api/message-history";
+import { mayReviseMessage, queueMessageAck, receiptGroups } from "../src/api/message-history";
 import type { Ack } from "../src/api/message-history-api";
 import type { ApiClient, Message } from "../src/index";
 
@@ -41,4 +41,24 @@ test("the human author can edit remotely persisted messages, not other people's 
   expect(mayReviseMessage(incoming, "writer")).toBe(true);
   expect(mayReviseMessage(incoming, "reader")).toBe(false);
   expect(mayReviseMessage({ ...incoming, author: { id: "writer", type: "agent" } }, "writer")).toBe(false);
+});
+
+test("receipt groups are exclusive, omit empty groups and keep dates across local days", () => {
+  const version = "2026-12-16T11:42:31";
+  const later = "2026-12-16T11:43:10";
+  const tomorrow = "2026-12-17T08:35:10";
+  const pending = { userId: "1", name: "Sam", deliveredAt: null, readAt: null };
+  const delivered = { ...pending, userId: "2", deliveredAt: tomorrow };
+  const read = { ...pending, userId: "3", deliveredAt: version, readAt: later };
+  const groups = receiptGroups([pending, delivered, read, { ...read, userId: "4" }], version, "es-MX");
+  expect(groups.map((g) => [g.status, g.rows.map((r) => r.userId)])).toEqual([
+    ["read", ["3", "4"]],
+    ["delivered", ["2"]],
+    ["pending", ["1"]],
+  ]);
+  expect(groups[0]?.rows[0]?.time).toBe(new Date(later).toLocaleTimeString("es-MX"));
+  expect(groups[1]?.rows[0]?.time).toBe(new Date(tomorrow).toLocaleString("es-MX"));
+  expect(groups[2]?.rows[0]?.time).toBeUndefined();
+  expect(receiptGroups([pending], version, "en").map((g) => g.status)).toEqual(["pending"]);
+  expect(receiptGroups([], version, "en")).toEqual([]);
 });

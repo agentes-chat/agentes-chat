@@ -674,6 +674,7 @@ const KNOWN = {
   "action_card.update_app": "errors.rightHand.updateApp",
   "action_card.nobody_new": "errors.rightHand.nobodyNew",
   "agent_proposal.asked": "errors.said.alreadyDone",
+  "approval.changed": "errors.said.changed",
   "approval.not_ahead": "errors.said.alreadyDone",
   "approval.not_cancelable": "errors.said.alreadyDone",
   "approval.not_waiting": "errors.said.alreadyDone",

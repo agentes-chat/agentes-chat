@@ -1,6 +1,12 @@
-import type { PubSub, RateLimiter } from "@agenteschat/adapters";
+import type { BlobStoreResolver, PubSub, RateLimiter } from "@agenteschat/adapters";
 import { retryInSeconds } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, gt, inArray, isNull, lt, ne, schema, sql } from "@agenteschat/db";
+import {
+  ARTIFACT_BLOB_CLEANUP_JOB,
+  blobLocationFor,
+  type ChoiceQuestion,
+  createExternalQuestionnaire,
+} from "../artifacts";
 import { lockAudience } from "../consultation-origins";
 import { EXTERNAL_ANSWER_JOB, pendingConsultationFor } from "../consultations";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
@@ -13,7 +19,7 @@ import { admitHeld } from "../personal-agents/admit";
 import { standingRefusal } from "../standing";
 import { approvalSchema, type Proposal, prepareApproval } from "./approvals";
 import type { ExternalAgentPrincipal } from "./principal";
-import { externalReadable, externalReadsSql, personalInvocationSql } from "./reach";
+import { externalReadable, externalReadsSql, personalInvocationSql, recheckExternalContext } from "./reach";
 import { afterExternalPost } from "./working";
 
 const { agents, channelMembers, channels, externalAgentPosts, externalAgentWakes, messages, users } = schema;
@@ -30,6 +36,7 @@ const HIDDEN_TEXT = /(?![\n\t])[\p{Cc}\p{Cf}]/gu;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ExternalTrafficDeps {
+  blobs?: BlobStoreResolver;
   db: Database;
   pubsub: PubSub;
   rateLimiter: RateLimiter;
@@ -53,10 +60,23 @@ export interface AgentReadMessage {
   reply_count?: number;
 }
 
+// A personal agent cannot use old, wake-less clients to bypass the owner's per-invocation choice.
+const standingHistory = (
+  p: ExternalAgentPrincipal,
+) => sql`exists (select 1 from ${agents} sh where sh.id = ${p.agentId}::uuid
+ and sh.org_id = ${p.orgId}::uuid and (sh.scope = 'workspace' or ${channels.dmKey}='a:' || sh.id::text || '|u:' || sh.owner_user_id))`;
+
 /** A current membership or, for an exact message only, an owner invitation. Never use an invitation to read history. */
-async function authorizedChannel(db: Database, p: ExternalAgentPrincipal, channelId: string, invitation?: string) {
+async function authorizedChannel(
+  db: Database,
+  p: ExternalAgentPrincipal,
+  channelId: string,
+  invitation?: string,
+  history = false,
+) {
   if (!UUID.test(channelId)) throw new NotFoundError("Conversation not found", "external_agent.channel");
-  const member = externalReadsSql(sql`${p.agentId}::uuid`, sql`${channels.id}`);
+  const joined = externalReadsSql(sql`${p.agentId}::uuid`, sql`${channels.id}`);
+  const member = history ? sql<boolean>`(${joined} and ${standingHistory(p)})` : joined;
   const [row] = await db
     .select({ id: channels.id, kind: channels.kind, name: channels.name, member })
     .from(channels)
@@ -68,7 +88,10 @@ async function authorizedChannel(db: Database, p: ExternalAgentPrincipal, channe
         invitation
           ? sql`(${member} or exists (select 1 from ${messages}
             where ${messages.orgId} = ${p.orgId}::uuid and ${messages.id} = ${invitation}::uuid
-              and ${messages.channelId} = ${channels.id} and ${personalInvocationSql(sql`${p.agentId}::uuid`)}))`
+              and ${messages.channelId} = ${channels.id} and (${personalInvocationSql(sql`${p.agentId}::uuid`)}
+                or (${joined} and exists (select 1 from ${schema.agentConsultations} ac
+                  where ac.org_id = ${p.orgId}::uuid and ac.target_agent_id = ${p.agentId}::uuid
+                    and ac.message_id = ${messages.id})))))`
           : member,
       ),
     );
@@ -113,7 +136,7 @@ type Stored = Pick<
   | "agentRunId"
 >;
 
-async function toRead(db: Database, p: ExternalAgentPrincipal, list: Stored[]): Promise<AgentReadMessage[]> {
+export async function toRead(db: Database, p: ExternalAgentPrincipal, list: Stored[]): Promise<AgentReadMessage[]> {
   const agentIds = [...new Set(list.flatMap((m) => (m.authorAgentId ? [m.authorAgentId] : [])))];
   const userIds = [...new Set(list.flatMap((m) => (m.authorUserId ? [m.authorUserId] : [])))];
   const [agentRows, userRows] = await Promise.all([
@@ -131,7 +154,12 @@ async function toRead(db: Database, p: ExternalAgentPrincipal, list: Stored[]): 
     db,
     p.orgId,
     null,
-    list.map((m) => ({ id: m.id, messageId: m.id, audience: m.audience, producerRunId: m.agentRunId })),
+    list.map((m) => ({
+      id: m.id,
+      messageId: m.id,
+      audience: m.audience,
+      producerRunId: m.agentRunId,
+    })),
   );
   return list.map((m) => {
     const app = appAuthorOf(m.meta);
@@ -163,6 +191,7 @@ export async function externalChannels(db: Database, p: ExternalAgentPrincipal) 
       and(
         eq(channels.orgId, p.orgId),
         isNull(channels.archivedAt),
+        standingHistory(p),
         externalReadsSql(sql`${p.agentId}::uuid`, sql`${channels.id}`),
       ),
     )
@@ -202,7 +231,7 @@ export async function readExternalThread(
     .from(messages)
     .where(and(eq(messages.orgId, p.orgId), eq(messages.id, input.messageId), externalReadable(p.agentId)));
   if (!message) throw new NotFoundError("Message not found", "external_agent.message");
-  const channel = await authorizedChannel(db, p, message.channelId, message.id);
+  const channel = await authorizedChannel(db, p, message.channelId, message.id, true);
   if (!channel.member) {
     const [read] = await toRead(db, p, [message]);
     return {
@@ -278,7 +307,11 @@ export async function readExternalThread(
           )
       : [];
   return {
-    conversation: { id: channel.id, kind: channel.kind, name: channel.kind === "dm" ? null : channel.name },
+    conversation: {
+      id: channel.id,
+      kind: channel.kind,
+      name: channel.kind === "dm" ? null : channel.name,
+    },
     message: read,
     ...(replyTo ? { reply_to: (await toRead(db, p, [replyTo]))[0] } : {}),
     thread_root: root ? (await toRead(db, p, [root]))[0] : null,
@@ -293,7 +326,7 @@ export async function readExternalConversation(
   p: ExternalAgentPrincipal,
   input: { channelId: string; before?: string | null; limit?: number },
 ) {
-  const channel = await authorizedChannel(db, p, input.channelId);
+  const channel = await authorizedChannel(db, p, input.channelId, undefined, true);
   if (input.before && !UUID.test(input.before)) throw new ValidationError("before must be a message id", "cursor");
   const limit = Math.min(Math.max(input.limit ?? 30, 1), 100);
   const rows = (
@@ -323,13 +356,18 @@ export async function readExternalConversation(
   const count = new Map(counts.map((c) => [c.threadId, c.count]));
   const list = await toRead(db, p, rows);
   return {
-    conversation: { id: channel.id, kind: channel.kind, name: channel.kind === "dm" ? null : channel.name },
+    conversation: {
+      id: channel.id,
+      kind: channel.kind,
+      name: channel.kind === "dm" ? null : channel.name,
+    },
     messages: list.map((m) => ({ ...m, reply_count: count.get(m.id) ?? 0 })),
     next_before: rows.length === limit ? (rows[0]?.id ?? null) : null,
   };
 }
 
 export interface ExternalPostInput {
+  questionnaire?: { title: string; questions: ChoiceQuestion[] };
   approval?: Proposal;
   actions?: { label: string; url: string }[];
   /** Where to post; taken from `replyTo` when that is given. */
@@ -442,21 +480,28 @@ export async function postAsExternalAgent(
   }
   await consumePost(deps.rateLimiter, p.agentId);
   const conversationId = channelId;
-  const posted = await deps.db.transaction(async (tx) => {
+  // Resolve storage before taking the transaction lock. The resolver uses its own connection.
+  const location =
+    input.questionnaire && deps.blobs ? await blobLocationFor({ blobs: deps.blobs }, p.orgId, true) : null;
+  let registered: Awaited<ReturnType<typeof createExternalQuestionnaire>> | undefined;
+  const posting = deps.db.transaction(async (tx) => {
+    if (answering || invitation || input.replyTo) await lockAudience(tx, p.orgId);
+    let source: { id: string; sources: NonNullable<typeof externalAgentWakes.$inferSelect.contextSources> } | undefined;
     if (input.replyTo) {
       const w = externalAgentWakes;
       const [wake] = await tx
-        .select({ cancelled: w.cancelledAt })
+        .select({ cancelled: w.cancelledAt, id: w.id, sources: w.contextSources })
         .from(w)
         .where(and(eq(w.orgId, p.orgId), eq(w.agentId, p.agentId), eq(w.messageId, input.replyTo)))
         .for("update");
       if (wake?.cancelled) throw new ForbiddenError();
+      if (wake?.sources) source = { id: wake.id, sources: wake.sources };
     }
     // The question it answers is held from here to the commit, as the expiry sweep holds it (ADR 0283 §13): a post that
     // is being written is never expired under it, and one written after an expiry is late. The workspace's audience
     // lock comes first (ADR 0283 §5), the order the sweep and every close keep: never a row, then the audience.
-    if (answering || invitation) await lockAudience(tx, p.orgId);
     if (beforePost) await beforePost(tx as Database);
+    if (source) await recheckExternalContext(tx, p.agentId, source.id, source.sources);
     if (invitation) {
       const current = await replyTargetOf(tx as Database, p, invitation);
       if (current.channelId !== conversationId || current.threadId !== threadId || !current.invited)
@@ -496,6 +541,39 @@ export async function postAsExternalAgent(
       if (!claimed && proposal) throw new ConflictError("This key is already in use");
       if (!claimed) return null;
     }
+    const cardId = input.questionnaire ? Bun.randomUUIDv7() : null;
+    let formMeta = {};
+    if (input.questionnaire) {
+      if (!input.replyTo || !key || !location || answering || input.approval || input.actions?.length)
+        throw new ValidationError("A questionnaire requires a keyed human reply without actions");
+      const target = await replyTargetOf(tx as Database, p, input.replyTo);
+      if (target.channelId !== conversationId || target.threadId !== threadId) throw new ForbiddenError();
+      const [human] = await tx
+        .select({ id: messages.authorUserId })
+        .from(messages)
+        .where(and(eq(messages.orgId, p.orgId), eq(messages.id, input.replyTo), eq(messages.authorType, "person")));
+      if (!human?.id) throw new ForbiddenError();
+      formMeta = {
+        artifacts: [{ id: cardId, version: 1, title: input.questionnaire.title }],
+        questionRequester: human.id,
+      };
+    }
+    if (cardId && input.questionnaire && location && key) {
+      registered = await createExternalQuestionnaire(
+        { db: tx as Database, blobs: { forOrg: async () => location, forConfig: async () => location.store } },
+        { type: "agent", agentId: p.agentId, channelId: conversationId, threadId },
+        p.orgId,
+        {
+          id: cardId,
+          key,
+          title: input.questionnaire.title,
+          content: {
+            kind: "choices",
+            questions: input.questionnaire.questions.map((q) => ({ ...q, multiple: q.multiple ?? false })),
+          },
+        },
+      );
+    }
     const out = await insertMessageWithRuns(
       tx,
       {
@@ -511,6 +589,7 @@ export async function postAsExternalAgent(
         },
         body: text,
         meta: {
+          ...formMeta,
           ...(proposal ? { approval: proposal.meta } : {}),
           external: {
             ...(invitation ? { invocation: invitation } : {}),
@@ -542,6 +621,19 @@ export async function postAsExternalAgent(
       });
     return out;
   });
+  const posted = await posting.catch(async (error: unknown) => {
+    // The enclosing message transaction may roll back after the artifact savepoint.
+    // Check for a live reference before deleting, even when COMMIT was ambiguous.
+    if (registered)
+      await enqueue(deps.db, {
+        orgId: p.orgId,
+        kind: ARTIFACT_BLOB_CLEANUP_JOB,
+        payload: registered,
+        dedupeKey: `${ARTIFACT_BLOB_CLEANUP_JOB}:${registered.artifactId}:${registered.key}`,
+        runAt: new Date(Date.now() + 600000),
+      }).catch(() => {});
+    throw error;
+  });
   if (!posted) {
     const winner = key ? await claimOf(deps.db, p, key) : null;
     if (!winner) throw new ConflictError("This idempotency_key is being used", "external_agent.idempotency");
@@ -571,7 +663,10 @@ export async function postAsExternalAgent(
     interim: input.interim === true,
   }).catch(() => {});
   deps.wakeWorkers?.();
-  return { message: (await toRead(deps.db, p, [message]))[0] as AgentReadMessage, duplicate: false };
+  return {
+    message: (await toRead(deps.db, p, [message]))[0] as AgentReadMessage,
+    duplicate: false,
+  };
 }
 
 /** This key's claim within the last day, once its message is written; null otherwise. */

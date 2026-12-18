@@ -404,7 +404,10 @@ async function replyAsPerson(
   // A held card's answer (thirty-fifth round): to the agent that asked alone, read by no shared judge (its words are
   // the card's), before anything routes it.
   const postDeps = audience ? { db: deps.db, pubsub: deps.pubsub } : deps;
-  const heldTo = audience ? { audience, ...(where?.handle ? { onlyAgent: where.handle } : {}) } : {};
+  const heldTo = {
+    ...(audience ? { audience } : {}),
+    ...((audience || meta.choiceReply) && where?.handle ? { onlyAgent: where.handle } : {}),
+  };
   try {
     return await postPersonMessage(postDeps, userId, orgId, a.channelId, {
       body,
@@ -508,9 +511,39 @@ export async function getChoices(deps: ArtifactDeps, userId: string, orgId: stri
 }
 
 /**
- * What the agent reads as the person's reply: each question with its pick, or what they wrote instead, one per line.
+ * Keep single picks by index. Store combined answers in the existing written answer slot.
  * The question is always there: the agent's own history shows its reply text, not the card it sent.
  */
+function normalizeChoiceAnswer(
+  questions: ChoiceQuestion[],
+  input: { picks: number[]; selections?: number[][]; others?: (string | null)[] | null },
+) {
+  const { selections } = input;
+  if (!selections)
+    return {
+      picks: input.picks,
+      others: questions.map((q, i) => (input.picks[i] === q.options.length ? (input.others?.[i]?.trim() ?? "") : null)),
+    };
+  if (selections.length !== questions.length || input.picks.length !== questions.length)
+    throw new ValidationError("Invalid question count");
+  const picks: number[] = [];
+  const others = questions.map((q, i) => {
+    const indexes = selections[i] ?? [];
+    if (
+      (!q.multiple && indexes.length > 1) ||
+      new Set(indexes).size !== indexes.length ||
+      indexes.some((n) => !Number.isInteger(n) || !q.options[n])
+    )
+      throw new ValidationError("Invalid selection");
+    const note = input.others?.[i]?.trim() ?? "";
+    const only = indexes.length === 1 && !note ? indexes[0] : undefined;
+    picks.push(only ?? q.options.length);
+    if (only !== undefined) return null;
+    return [indexes.map((n) => q.options[n]?.label).join(", "), note].filter(Boolean).join("\n");
+  });
+  return { picks, others };
+}
+
 export function choiceReplyText(
   questions: ChoiceQuestion[],
   picks: number[],
@@ -527,10 +560,12 @@ function choiceReplyAnswers(
   picks: number[],
   others: readonly (string | null | undefined)[],
 ): { question: string; answer: string }[] {
-  return questions.map((q, i) => ({
-    question: q.question,
-    answer: others[i] ?? q.options[picks[i] as number]?.label ?? "",
-  }));
+  return questions
+    .map((q, i) => ({
+      question: q.question,
+      answer: others[i] ?? q.options[picks[i] as number]?.label ?? "",
+    }))
+    .filter((a) => a.answer);
 }
 
 /**
@@ -546,6 +581,7 @@ export async function answerChoices(
   artifactId: string,
   input: {
     picks: number[];
+    selections?: number[][];
     others?: (string | null)[] | null;
     clientId?: string | null;
     /** Where the person answered from (`meta.via`): a tap on the outside chat surface keeps its reply there. */
@@ -556,16 +592,19 @@ export async function answerChoices(
   if (a.kind !== "choices" || a.content.kind !== "choices" || !a.channelId)
     throw new NotFoundError("Choice card not found");
   const { questions } = a.content;
-  const picks = input.picks;
-  const others = questions.map((q, i) => (picks[i] === q.options.length ? (input.others?.[i]?.trim() ?? "") : null));
+  const { picks, others } = normalizeChoiceAnswer(questions, input);
   const fits = (p: number, i: number) => {
     const q = questions[i];
     if (!q || !Number.isInteger(p)) return false;
     const written = others[i];
     if (written === null || written === undefined) return Boolean(q.options[p]);
-    return written.length > 0 && written.length <= MAX_MESSAGE_LENGTH;
+    return (written.length > 0 || q.optional === true) && written.length <= MAX_MESSAGE_LENGTH;
   };
-  if (picks.length !== questions.length || !picks.every(fits))
+  if (
+    picks.length !== questions.length ||
+    !picks.every(fits) ||
+    !questions.some((q, i) => picks[i] !== q.options.length || others[i])
+  )
     throw new ValidationError("Pick an option or write an answer for each question");
   const wrote = others.some((o) => o !== null);
   await deps.db.delete(choiceAnswers).where(unposted(artifactId));
@@ -731,7 +770,7 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
   const askChoices: ToolDefinition = {
     name: ASK_CHOICES_TOOL,
     description:
-      'Ask the person to pick between a few clear options, as a one-click card (options numbered 1, 2, 3…), instead of writing "you have two options: 1… 2…" in your reply. Use it for a short decision between options you can name: which way to go, which fix, now or later. Several related decisions can go in one card (questions, up to 5), each taking a written answer too: never add an "Other" option. Never for an open question, a secret (request_secret) or an approval of a sensitive action (that action asks by itself). Their pick or written answer reaches you as their next message. To stop mid-work for an answer, use ask_user instead. After calling, write at most one short line around it and end your turn: don\'t repeat the options in your text.',
+      'Ask up to 5 related questions in one card. Give 2-6 options (single by default, multiple:true for checkboxes) or [] for text alone. Each accepts text too, so omit "Other". Use optional:true to allow skipping. Never collect secrets (request_secret) or approvals. To pause mid-work use ask_user. Otherwise end with at most one short line. Their answers arrive as their next message.',
     scope: "",
     inputSchema: {
       type: "object",
@@ -745,9 +784,11 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
             type: "object",
             properties: {
               question: { type: "string", minLength: 1, maxLength: 300 },
+              multiple: { type: "boolean" },
+              optional: { type: "boolean" },
               options: {
                 type: "array",
-                minItems: 2,
+                minItems: 0,
                 maxItems: 6,
                 items: {
                   type: "object",
@@ -773,7 +814,12 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
       try {
         const a = await createConversationArtifact(deps, actorOf(ctx), ctx.orgId, {
           title: str(input.title).trim(),
-          content: { kind: "choices", questions: (input.questions as ChoiceQuestion[]) ?? [] },
+          content: {
+            kind: "choices",
+            questions: Array.isArray(input.questions)
+              ? input.questions.map((q: ChoiceQuestion) => ({ ...q, multiple: q?.multiple ?? false }))
+              : [],
+          },
         });
         return {
           content: "The card is in your reply. Their pick reaches you as their next message: end your turn now.",

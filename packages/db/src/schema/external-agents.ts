@@ -39,6 +39,7 @@ export const externalAgents = pgTable(
     tokenHash: text().unique(),
     /** The token's last four characters, to tell which one is in use. */
     tokenHint: text(),
+    identityVerifiedAt: timestamp({ withTimezone: true }),
     tokenCreatedAt: timestamp({ withTimezone: true }),
     /** Where a wake is POSTed, authenticated as `webhook_auth` says. Null: no outgoing webhook. */
     webhookUrl: text(),
@@ -142,6 +143,13 @@ export const externalAgentWakes = pgTable(
     workingSince: timestamp({ withTimezone: true }),
     workingUntil: timestamp({ withTimezone: true }),
     requesterUserId: text(),
+    /** References only, never content. Recheck the same placement, version and permissions at delivery. */
+    contextSources: jsonb().$type<{
+      t3Generation?: string;
+      t3Access?: { principal: string; tokenId: string | null; link: string | null };
+      messages: { id: string; channelId: string; threadId: string | null; editedAt: string | null }[];
+      files: { id: string; version: number; messageId: string }[];
+    }>(),
     cancelledAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -236,6 +244,8 @@ export const mcpEventSubscriptions = pgTable(
 
 /** One private OAuth grant and one ordered inbox cursor per T3 agent (ADR 0294). */
 export const t3Bindings = pgTable("t3_bindings", {
+  reverseOAuth: jsonb().$type<{ code: string; link: string; verifiedAt: string | null }>(),
+  projectId: text(),
   agentId: uuid()
     .primaryKey()
     .references(() => externalAgents.agentId, { onDelete: "cascade" }),

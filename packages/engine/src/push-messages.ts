@@ -32,6 +32,7 @@ export interface PushTextInput {
   actorName?: string | null;
   actorType?: "user" | "agent" | null;
   /** Channel, thread, topic, mission or routine name. */
+  channelName?: string;
   label?: string | null;
   /** Title of the thing (approval, mission, routine, topic). */
   title?: string | null;
@@ -92,8 +93,9 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
   const stood = input.standIn ? { cut: s.cutBody, moved: s.movedBody }[input.standIn] : "";
   const text = input.text?.trim() || sent || stood || (locale === "en" ? input.serverText?.trim() : "") || "";
   const what = input.title?.trim() || input.label?.trim() || "";
+  const channel = input.channelName?.trim().replace(/\s+/g, " ");
   const out = (title: string, body: string) => ({
-    title: clip(title, PUSH_TITLE_MAX),
+    title: clip(channel ? `${title} · #${channel}` : title, PUSH_TITLE_MAX),
     body: clip(body, PUSH_BODY_MAX),
   });
   switch (input.kind) {
@@ -160,6 +162,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
         input.personal ? s.machineConnectedTitlePersonal : s.machineConnectedTitle,
         [what, input.actorName?.trim()].filter(Boolean).join(" · ") || s.openBody,
       );
+    case "computer_back":
+      return out(s.computerBackTitle(what || s.someone), s.computerBackBody);
     case "computer_down":
       return out(s.computerDownTitle(what || s.someone), s.computerDownBody);
     case "computer_ready":

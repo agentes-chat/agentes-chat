@@ -1,8 +1,10 @@
 import { requireOptionalNativeModule } from "expo";
+import * as Notifications from "expo-notifications";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { useSessionCookie } from "@/lib/auth";
+import { readPushData } from "@/lib/push-payload";
 import { usePlace, useServer } from "@/lib/server";
 
 /**
@@ -14,10 +16,12 @@ import { usePlace, useServer } from "@/lib/server";
 interface WatchLinkNative {
   share(context: Record<string, string>): void;
   clear(): void;
+  wake(org: string, id: string): void;
   status(): { paired: boolean; installed: boolean };
 }
 
 const native = Platform.OS === "ios" ? requireOptionalNativeModule<WatchLinkNative>("WatchLink") : null;
+const wear = Platform.OS === "android" ? requireOptionalNativeModule<WatchLinkNative>("WearLink") : null;
 
 /** What the watch is handed: the server it talks to, the session's cookie and the language it words things in. */
 export function watchContext(server: string, cookie: string, locale: string): Record<string, string> | null {
@@ -27,6 +31,14 @@ export function watchContext(server: string, cookie: string, locale: string): Re
 
 /** Keeps the watch on the session the phone is on (mounted once, in the signed-in app). */
 export function useWatchLink() {
+  useEffect(() => {
+    if (!wear) return;
+    const sub = Notifications.addNotificationReceivedListener((n) => {
+      const data = readPushData(n.request.content.data);
+      if (data.orgId && data.notificationId) wear.wake(data.orgId, data.notificationId);
+    });
+    return () => sub.remove();
+  }, []);
   const place = usePlace();
   const server = useServer();
   const cookie = useSessionCookie(place);
@@ -34,10 +46,12 @@ export function useWatchLink() {
   useEffect(() => {
     const context = watchContext(server, cookie ?? "", i18n.language);
     if (native && context) native.share(context);
+    if (wear && context) wear.share(context);
   }, [server, cookie, i18n.language]);
 }
 
 /** Signed out: the watch forgets its session (the signed-in app hands it the next one, if any). */
 export function clearWatchLink() {
   native?.clear();
+  wear?.clear();
 }

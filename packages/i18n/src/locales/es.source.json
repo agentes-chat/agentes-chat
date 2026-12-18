@@ -1,4 +1,79 @@
 {
+  "inboxOptions.mine": {
+    "value": "My computers and shared infrastructure"
+  },
+  "inboxOptions.all": {
+    "value": "All computers"
+  },
+  "inboxOptions.none": {
+    "value": "None"
+  },
+  "inboxOptions.selected": {
+    "value": "Selected computers"
+  },
+  "inboxOptions.down": {
+    "value": "Disconnections"
+  },
+  "inboxOptions.back": {
+    "value": "Reconnections"
+  },
+  "inboxOptions.off": {
+    "value": "Off"
+  },
+  "inboxOptions.inbox": {
+    "value": "Inbox only"
+  },
+  "inboxOptions.alert": {
+    "value": "Inbox and device alerts"
+  },
+  "inboxOptions.scope": {
+    "value": "Computer availability"
+  },
+  "inboxOptions.hint": {
+    "value": "Includes blocked work on your agents. Device alerts also require Computers notifications."
+  },
+  "inboxOptions.custom": {
+    "value": "Custom date and time"
+  },
+  "inboxOptions.options": {
+    "value": "Snooze options"
+  },
+  "inboxOptions.add": {
+    "value": "Add option"
+  },
+  "inboxOptions.reset": {
+    "value": "Restore defaults"
+  },
+  "inboxOptions.today": {
+    "value": "Today"
+  },
+  "inboxOptions.tomorrow": {
+    "value": "Tomorrow"
+  },
+  "inboxOptions.minutes": {
+    "value": "In minutes"
+  },
+  "inboxOptions.hours": {
+    "value": "In hours"
+  },
+  "inboxOptions.remove": {
+    "value": "Remove option"
+  },
+  "inboxOptions.time": {
+    "value": "Time"
+  },
+  "inboxOptions.when": {
+    "value": "When"
+  },
+  "inboxOptions.past": {
+    "value": "Choose a future time within 365 days"
+  },
+  "inboxOptions.later": {
+    "value": "In {{duration}}"
+  },
+  "inboxOptions.skip": {
+    "value": "Past times are skipped today. Weekdays refer to the next occurrence after today."
+  },
   "common.showAllLinks": {
     "value": "Show all links"
   },
@@ -15826,6 +15901,15 @@
   "home.ask.send": {
     "value": "Send"
   },
+  "home.layout.overview": {
+    "value": "Today"
+  },
+  "home.layout.dueToday": {
+    "value": "Due today"
+  },
+  "home.layout.remaining": {
+    "value": "Remaining events"
+  },
   "home.layout.customize": {
     "value": "Customize"
   },
@@ -15909,6 +15993,12 @@
   },
   "home.firstRun": {
     "value": "First steps · {{done}} of {{total}}"
+  },
+  "notifications.showActivity": {
+    "value": "Show all activity ({{total}})"
+  },
+  "notifications.hideActivity": {
+    "value": "Show less"
   },
   "notifications.title": {
     "value": "Inbox"
@@ -16029,6 +16119,60 @@
   },
   "notifications.filters": {
     "value": "Filter notifications"
+  },
+  "notifications.filter.scope": {
+    "value": "Filter by source"
+  },
+  "notifications.filter.tracked": {
+    "value": "Awaiting reply"
+  },
+  "notifications.filter.track": {
+    "value": "Wait for a reply"
+  },
+  "notifications.filter.untrack": {
+    "value": "Stop waiting"
+  },
+  "notifications.filter.nextPending": {
+    "value": "Next pending"
+  },
+  "notifications.filter.documents": {
+    "value": "Recent documents"
+  },
+  "notifications.filter.prioritiesToday": {
+    "value": "Priorities"
+  },
+  "notifications.filter.briefPrompt": {
+    "value": "Summarize my day, priorities, meetings and pending decisions. Use only sources I can access now, cite links, highlight gaps and do not take actions."
+  },
+  "notifications.filter.brief": {
+    "value": "Daily briefing"
+  },
+  "notifications.filter.delegated": {
+    "value": "Delegated work"
+  },
+  "notifications.filter.nextMention": {
+    "value": "Next mention"
+  },
+  "notifications.filter.activity": {
+    "value": "View activity"
+  },
+  "notifications.filter.firstReply": {
+    "value": "First unread reply"
+  },
+  "notifications.filter.messages": {
+    "value": "Messages"
+  },
+  "notifications.filter.conversations": {
+    "value": "Conversations"
+  },
+  "notifications.filter.forYou": {
+    "value": "For you"
+  },
+  "notifications.filter.following": {
+    "value": "Following"
+  },
+  "notifications.filter.snoozed": {
+    "value": "Snoozed"
   },
   "notifications.filter.all": {
     "value": "All"

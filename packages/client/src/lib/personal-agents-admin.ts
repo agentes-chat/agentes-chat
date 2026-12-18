@@ -5,6 +5,7 @@ import type {
   PersonalAgentsPerson,
   PersonalAgentsSettings,
 } from "../api/types";
+import { conversationCopy } from "./conversation-copy";
 import { formatShortDate, formatTokensShort, formatUsd } from "./format";
 import { brainName } from "./outages";
 import { can } from "./permissions";
@@ -59,18 +60,28 @@ export function personalBrainText(t: TFunction, a: Pick<PersonalAgentAdminRow, "
 }
 
 /** Its reach modes, never which conversations: "Reads where it's called in channels, all their DMs". */
-export const personalReachText = (t: TFunction, reach: PersonalAgentAdminRow["reach"]) =>
-  t("personalAgents.admin.reach", {
-    channels: t(`personalAgents.admin.reachChannels.${reach.channels}`),
-    dms: t(`personalAgents.admin.reachDms.${reach.dms}`),
+export const personalReachText = (t: TFunction, reach: PersonalAgentAdminRow["reach"], locale = "en") => {
+  const copy = conversationCopy(locale);
+  return t("personalAgents.admin.reach", {
+    channels:
+      reach.channels === "mention_only" || reach.channels === "current_channel" || reach.channels === "current_thread"
+        ? copy[reach.channels]
+        : t(`personalAgents.admin.reachChannels.${reach.channels}`),
+    dms:
+      reach.dms === "current_channel"
+        ? copy.currentDm
+        : reach.dms === "mention_only" || reach.dms === "current_thread"
+          ? copy[reach.dms]
+          : t(`personalAgents.admin.reachDms.${reach.dms}`),
   });
+};
 
 /** The line under its name: what thinks for it, what it reads, and the UTC day it last worked. */
 export function personalAgentFacts(t: TFunction, locale: string, a: PersonalAgentAdminRow) {
   const last = a.lastActiveOn
     ? t("personalAgents.admin.lastActive", { date: utcDay(locale, a.lastActiveOn) })
     : t("personalAgents.admin.neverActive");
-  return [personalBrainText(t, a), personalReachText(t, a.reach), last].join(" · ");
+  return [personalBrainText(t, a), personalReachText(t, a.reach, locale), last].join(" · ");
 }
 
 /** A UTC day ("2026-12-09") as the locale writes a short date, never moved by the reader's time zone. */

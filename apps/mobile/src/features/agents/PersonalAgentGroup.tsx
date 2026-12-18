@@ -14,7 +14,9 @@ import { useOrg } from "@/providers/org";
 import { GroupedFooter, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { ConversationAccess } from "./ConversationAccess";
 import { openAgentDelete } from "./DeleteAgentScreen";
+import { ExistingT3 } from "./hub/T3Connection";
 
 /**
  * A personal agent on its profile (ADR 0283 §9, §12), the web's chips and ⋯ as rows: "Pessoal" to its owner, with who
@@ -88,6 +90,8 @@ export function PersonalAgentGroup({ agent }: { agent: Agent }) {
           />
         ) : null}
       </GroupedList>
+      {own && <ConversationAccess agent={agent} />}
+      {own && agent.external && <ExistingT3 id={agent.id} />}
       {own ? <GroupedFooter>{t("personalAgents.new.forMeHint")}</GroupedFooter> : null}
     </>
   );

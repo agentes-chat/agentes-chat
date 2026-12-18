@@ -188,6 +188,7 @@ export {
   EXPIRE_EXTERNAL_APPROVAL,
   expireExternalApproval,
   operationIdSchema,
+  watchExternalReviews,
 } from "./external-agents/approvals";
 export * from "./feedback";
 export * from "./feedback-offers";

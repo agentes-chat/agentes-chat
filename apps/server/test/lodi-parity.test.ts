@@ -38,6 +38,13 @@ const OWNER_PRIVATE =
 const QUOTA_RESET = "lifts an agent's or app's rate limits: a person resets them in Settings, audited";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  "POST /api/app/wear/link": AT_THE_SCREEN,
+  "POST /api/app/wear/exchange": PROVES_WHO,
+  "POST /api/app/wear/push": AT_THE_SCREEN,
+  "POST /api/app/wear/revoke": PROVES_WHO,
+  "POST /api/app/wear/unlink": AT_THE_SCREEN,
+  "POST /api/app/wear/external/:orgId": CARD_TAP,
+  "POST /api/app/wear/review/:orgId/:id": CARD_TAP,
   "POST /data-sharing/agents/:agentId": PLUMBING, // GET only, POST without an action returns 404.
   "POST /data-sharing/agents/:agentId/:action":
     "owners set their own sharing policy and administrators set workspace limits directly",

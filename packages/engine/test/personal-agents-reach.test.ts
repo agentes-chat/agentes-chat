@@ -287,6 +287,33 @@ describe("what a personal agent reads (ADR 0283 §5)", () => {
     expect((await personalScopeOf(f.db, other))?.channels).toEqual([w.finance.id]);
   });
 
+  test("narrow invocation history and recall stay within the current conversation window", async () => {
+    f = await setup();
+    const w = await world();
+    await say(w.carla.id, w.finance.id, "outside-fox");
+    const ctx = await runOf(w.dot.id, w.bruno.id, w.finance.id, "@dot inside-pine");
+    await say(w.carla.id, w.finance.id, "within-elm", ctx.threadRootId);
+    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, ctx.runId));
+    if (!run) throw new Error("missing run");
+    for (const mode of ["current_thread", "mention_only"]) {
+      await setReach(w.bruno.id, w.dot.id, { channels: { mode }, dms: { mode: "mention_only" } });
+      const agent = await agentRow(w.dot.id);
+      if (!agent) throw new Error("missing agent");
+      const history = JSON.stringify((await buildRunContext(f.db, run, agent, { maxMessages: 30 })).messages);
+      expect(history).toContain("inside-pine");
+      expect(history).not.toContain("outside-fox");
+      const result = await use(contextTools(), ctx, "read_conversation");
+      expect(result.content).toContain("inside-pine");
+      expect(result.content.includes("within-elm")).toBe(mode === "current_thread");
+      expect(result.content).not.toContain("outside-fox");
+      expect((await use(contextTools(), ctx, "search_context", { query: "outside-fox" })).content).not.toContain(
+        "outside-fox",
+      );
+    }
+    await removeChannelMember(f.db, w.bruno.id, f.org.id, w.finance.id, { userId: w.bruno.id });
+    expect((await use(contextTools(), ctx, "read_conversation")).isError).toBe(true);
+  });
+
   test("search_context in #general never repeats a private channel, read_conversation refuses it", async () => {
     f = await setup();
     const w = await world();

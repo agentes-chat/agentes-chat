@@ -25,6 +25,7 @@ import { currentHandles, HANDLE_PATTERN, unclaimedBroadcastWords } from "./agent
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked, personalActivityVisibleSql } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
+import { explicitChannelAddress } from "./channel-address";
 import { postRefusal, requireChannelAccess } from "./channels";
 import { admitCodeMembers, codeAgentSql } from "./code-sessions";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
@@ -1263,6 +1264,9 @@ export async function insertMessageWithRuns(
   // ADR 0311: only the Reply action counts. A quoted passage or an ordinary post in a thread is not a
   // direct request. Resolve the original author under the live source lock, never by a displayed handle.
   const replyId = (input.meta?.replyTo as Partial<ReplyRef> | undefined)?.messageId;
+  const strict = explicitChannelAddress()
+    ? sql`exists (select 1 from ${channels} ca where ca.id = ${input.channelId}::uuid and ca.kind = 'channel')`
+    : sql`false`;
   const replyAddress =
     person &&
     deliver &&
@@ -1270,8 +1274,8 @@ export async function insertMessageWithRuns(
     UUID.test(replyId) &&
     !mentions.length &&
     !everyoneWords.length &&
-    !input.forumAgents?.length
-      ? sql`or (a.wake_on_reply and (not a.external or a.scope = 'workspace' or exists (
+    (!input.forumAgents?.length || explicitChannelAddress())
+      ? sql`or (a.wake_on_reply and (${strict} or not a.external or a.scope = 'workspace' or exists (
           select 1 from ${channelMembers} rm where rm.agent_id = a.id and rm.channel_id = ${input.channelId}::uuid
         )) and a.id = (
           select q.author_agent_id from live_sources q join ${channels} ch on ch.id = q.channel_id
@@ -1356,7 +1360,7 @@ export async function insertMessageWithRuns(
         -- namespace holds; nobody else's, and never from an agent's or an app's text.
         select a.id from ${agents} a
         where a.org_id = ${input.orgId}::uuid and a.archived_at is null
-          and (a.handle = any(${handles}::text[]) ${replyAddress} or (a.scope = 'workspace' and a.id = any(${`{${(input.forumAgents ?? []).join(",")}}`}::uuid[])))
+          and (a.handle = any(${handles}::text[]) ${replyAddress} or (not ${strict} and a.scope = 'workspace' and a.id = any(${`{${(input.forumAgents ?? []).join(",")}}`}::uuid[])))
           and a.id is distinct from ${agentId}::uuid
           and ((a.scope = 'workspace' and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
               and cm.channel_id = ${input.channelId}::uuid)
@@ -1374,7 +1378,7 @@ export async function insertMessageWithRuns(
         -- one held (standing.ts: its run would only fail, as the router leaves it out).
         select a.id from ${agents} a
         join ${channelMembers} cm on cm.agent_id = a.id and cm.channel_id = ${input.channelId}::uuid
-        where exists (select 1 from everyone) and a.org_id = ${input.orgId}::uuid and a.archived_at is null
+        where not ${strict} and exists (select 1 from everyone) and a.org_id = ${input.orgId}::uuid and a.archived_at is null
           and a.operator_hold_at is null and a.builtin is null and a.id not in (select id from named)
           -- Never a personal agent (ADR 0283 §4): only its owner's own mention wakes it.
           and a.scope = 'workspace'
@@ -1399,6 +1403,7 @@ export async function insertMessageWithRuns(
           and exists (select 1 from fresh) and q.id = (
             select oq.id from ${agentQuestions} oq
             where oq.org_id = ${input.orgId}::uuid and oq.channel_id = ${input.channelId}::uuid
+              and (not ${strict} or oq.agent_id in (select id from named))
               and oq.status = 'open' and oq.expires_at > now()
               and oq.thread_id is not distinct from ${threadId}::uuid
               and (oq.requested_for_user_id is null or oq.requested_for_user_id = ${userId})
@@ -1435,7 +1440,7 @@ export async function insertMessageWithRuns(
         where ${startRuns}::boolean and ${threadId}::uuid is not null and not exists (select 1 from mentioned)
           and not exists (select 1 from mentioned_people)
           and w.org_id = ${input.orgId}::uuid and w.channel_id = ${input.channelId}::uuid
-          and w.status in ('live', 'queued')
+          and not ${strict} and w.status in ('live', 'queued')
           and ((w.own_thread and w.anchor_message_id = ${threadId}::uuid)
             or (not w.own_thread and w.home_thread_id = ${threadId}::uuid))
           and not ${forAnother(sql`w.agent_id`)}
@@ -1457,7 +1462,7 @@ export async function insertMessageWithRuns(
       ), personal_reply as (
         -- With no other addressee, the owner can reply to their agent after its previous run has ended.
         select pa.id from ${agents} pa
-        where pa.org_id = ${org} and pa.scope = 'personal' and ${admitsPersonal("pa")}
+        where not ${strict} and pa.org_id = ${org} and pa.scope = 'personal' and ${admitsPersonal("pa")}
           and (not pa.external or exists (select 1 from ${channelMembers} pm
             where pm.agent_id = pa.id and pm.channel_id = ${input.channelId}::uuid))
           and ${threadId}::uuid is not null and not ${forAnother(sql`pa.id`)}
@@ -1499,7 +1504,7 @@ export async function insertMessageWithRuns(
         -- may be for one of them or both, so the router decides.
         select r.id, r.agent_id from ${agentRuns} r
         join ${agents} ra on ra.id = r.agent_id
-        where ${startRuns && !threadId}::boolean and ${deliver}::boolean and not exists (select 1 from mentioned)
+        where not ${strict} and ${startRuns && !threadId}::boolean and ${deliver}::boolean and not exists (select 1 from mentioned)
           and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
           and r.status in ('queued', 'running') and not r.background and ${joinsRun(sql`r`, main)}
           and ${askedBy(sql`r`, userId)}
@@ -1528,6 +1533,7 @@ export async function insertMessageWithRuns(
         join ${agents} ra on ra.id = r.agent_id
         where ${deliver}::boolean and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
           and r.status in ('queued', 'running', 'waiting_input')
+          and (not ${strict} or r.agent_id in (select agent_id from answering))
           and ${admitsPersonal("ra")}
           and (ra.scope = 'workspace' or not ${confidentialThreadSql(org, sql`r.thread_root_id`)})
           and not r.background
@@ -1568,6 +1574,7 @@ export async function insertMessageWithRuns(
         where ${startRuns}::boolean and ${deliver}::boolean and ${threadId}::uuid is not null
           and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
           and r.thread_root_id = ${threadId}::uuid and r.status = 'waiting_approval' and not r.background
+          and (not ${strict} or r.agent_id in (select agent_id from answering))
           and ${admitsPersonal("ra")}
           and ra.archived_at is null
           and r.agent_id not in (select agent_id from answered)
@@ -2011,7 +2018,10 @@ export async function postPersonMessage(
     // Several agents mentioned: who is asked to act now, who is only referenced (no run for those).
     deps.judge && !input.onlyAgent ? classifyAddressees(deps.db, deps.judge, judged, { mentions }) : null,
     // A mention of everyone: one answer for the room, one each, or none (`classifyEveryone`).
-    channel.kind !== "dm" && can(membership, "mention_everyone") && !input.onlyAgent
+    channel.kind !== "dm" &&
+    !(channel.kind === "channel" && explicitChannelAddress()) &&
+    can(membership, "mention_everyone") &&
+    !input.onlyAgent
       ? classifyEveryone(deps.db, deps.judge, judged, { mentions })
       : null,
   ]);
@@ -2129,6 +2139,12 @@ export async function postPersonMessage(
   // Right after the commit, before any routing: the sender's optimistic copy reconciles by `clientId`.
   await publishMessageCreated(deps.pubsub, view);
   if (posted.card) await publishMessageCreated(deps.pubsub, messageView(posted.card));
+  if (replyTo) {
+    // A receipt failure must never turn a committed reply into a retry.
+    await import("./notifications")
+      .then(({ readQuotedMessage }) => readQuotedMessage(deps, orgId, userId, channelId, replyTo.messageId))
+      .catch(() => {});
+  }
   // Where I wrote is my newest place (`GET …/recents`): my other devices hear it. Off the send's path.
   void publishPlaceVisited(deps.pubsub, orgId, userId, {
     channelId,

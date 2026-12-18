@@ -11,6 +11,7 @@ import {
   postPersonMessage,
   recordWakes,
   reviseMessage,
+  watchExternalReviews,
 } from "../src";
 import { APPROVAL_DECISION } from "../src/agent-hub/operation-store";
 import { expireOperation, handleOperation } from "../src/agent-hub/operations";
@@ -120,6 +121,20 @@ test("private approval binds the requester, exact text and destination, with one
   expect((await create({ ...input, arguments: { text: input.arguments.text, to: "case-1" } })).status).toBe(202);
   expect(await db.select().from(schema.externalApprovals)).toHaveLength(1);
   const approval = await card();
+  const [wear] = await watchExternalReviews(db, approval.orgId, approval.requesterId);
+  expect(wear?.operation).toBe(approval.operationId);
+  expect(await watchExternalReviews(db, approval.orgId, "another-user")).toEqual([]);
+  await expect(
+    decideExternalApproval(deps, {
+      orgId: approval.orgId,
+      userId: approval.requesterId,
+      channelId: approval.channelId,
+      messageId: approval.messageId,
+      operation_id: approval.operationId,
+      decision: "approve",
+      revision: "stale",
+    }),
+  ).rejects.toThrow();
   const [message] = await db.select().from(schema.messages).where(eq(schema.messages.id, approval.messageId));
   if (!message) throw new Error("Missing card message");
   expect(JSON.parse((message.meta.approval as { preview: string }).preview)).toEqual({

@@ -71,7 +71,7 @@ test("an agent asks with a card: in its reply, out of the Drive, with the option
   const reply = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).at(-1);
   expect(reply?.meta.artifacts).toEqual([{ id: row.id, version: 1, title: "Deploy" }]);
   const shown = await getArtifact(f.artifactDeps, person(f.owner.id), f.org.id, row.id);
-  expect(shown.content).toEqual({ kind: "choices", questions: QUESTIONS });
+  expect(shown.content).toEqual({ kind: "choices", questions: QUESTIONS.map((q) => ({ ...q, multiple: false })) });
   expect(await listArtifacts(f.db, person(f.owner.id), f.org.id)).toEqual([]);
   expect(await getChoices(f.artifactDeps, f.owner.id, f.org.id, row.id)).toEqual({ id: row.id, answer: null });
 });
@@ -159,6 +159,16 @@ test("Outra resposta: what the person wrote reaches the agent in place of an opt
   expect(run?.agentId).toBe(f.agent.id);
 });
 
+test("a single-choice form refuses two picks and allows a note alongside one", async () => {
+  f = await setup({ blockTools: true, reply: agent });
+  const row = await asked();
+  const respond = (indexes: number[]) =>
+    answerChoices(deps(), f.owner.id, f.org.id, row.id, { picks: [0], selections: [indexes], others: ["after QA"] });
+  await expect(respond([0, 1])).rejects.toThrow(ValidationError);
+  const { message } = await respond([0]);
+  expect(message.body).toContain(`${QUESTIONS[0]?.options[0]?.label}\nafter QA`);
+  expect(message.threadId).toBe(row.threadId);
+});
 test("a long written answer reaches the agent whole: it holds what a chat message holds", async () => {
   f = await setup({ blockTools: true, reply: agent });
   const row = await asked();
@@ -240,7 +250,7 @@ test("the prompt says when to use a card only where the tool is", async () => {
     systemText((await buildRunContext(f.db, run, f.agent, { maxMessages: 10, toolsAvailable: true, choices })).system);
   expect(await system(true)).toContain(ASK_CHOICES_LINE);
   expect(await system(false)).not.toContain("ask_choices");
-  expect(ASK_CHOICES_LINE).toContain("Never for an open question");
+  expect(ASK_CHOICES_LINE).toContain("options:[] for open text");
 });
 
 test("a card a reached personal run made: after someone joined, its owner's answer goes to their DM with the agent, held", async () => {

@@ -11,6 +11,8 @@ import {
 } from "@agenteschat/client/lib/alerts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { safeLink } from "@agenteschat/client/lib/forum";
+import { postSections } from "@agenteschat/client/lib/post-display";
+import { useTriage } from "@agenteschat/client/lib/triage";
 import {
   Button,
   Dialog,
@@ -32,6 +34,7 @@ import { useTranslation } from "react-i18next";
 import { onAlertRules, takeAlertRules } from "@/lib/channel-details";
 import { Controls, Details, SettingsFold } from "./Forum";
 import { ErrorState, LoadingList } from "./Loading";
+import { PickRow, QuickActions, TriageBar } from "./Triage";
 import "./forum.css";
 import "./alerts.css";
 
@@ -128,13 +131,21 @@ function Rules({ org, alerts, close }: { org: string; alerts: Alerts; close: () 
 /** An alert's detail under its row: its content, where it came from, its history. Its comments open beside. */
 function Detail({ row, alerts, open }: { row: AlertRow; alerts: Alerts; open: (id: string) => void }) {
   const { t, i18n } = useTranslation();
+  const sections = postSections(row.m);
   const url = safeLink(row.a.externalUrl ?? row.p.externalUrl);
   const agent = row.a.agentId ? alerts.f.roster.find((x) => x.id === row.a.agentId) : undefined;
   return (
     <div className="forum-stack alerts-detail">
-      <p className="alerts-content" dir="auto">
-        {row.m.body}
-      </p>
+      <div className="alerts-content" dir="auto">
+        {sections.length
+          ? sections.map(({ key, label, text }) => (
+              <div className="alerts-section" key={key}>
+                {label && <strong>{label}</strong>}
+                <div>{text}</div>
+              </div>
+            ))
+          : row.m.body}
+      </div>
       <div className="forum-row">
         {url && (
           <Button asChild variant="quiet" size="sm">
@@ -182,6 +193,7 @@ export function AlertsView({
   const { t, i18n } = useTranslation();
   const alerts = useAlerts(org, channel);
   const { f, filters, setFilters } = alerts;
+  const triage = useTriage(t, f, alerts.rows);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [rules, setRules] = useState(false);
   // Settings › Channels' "Alert rules" (ADR 0309): opened once this board shows, for who manages the channel.
@@ -265,7 +277,8 @@ export function AlertsView({
           {t("alerts.saved")}
         </span>
       )}
-      {f.patch.error && <p role="alert">{errorText(t, f.patch.error)}</p>}
+      <TriageBar triage={triage} />
+      {!triage.failure && f.patch.error && <p role="alert">{errorText(t, f.patch.error)}</p>}
       {!alerts.rows.length && (
         <EmptyState size="inline" title={t("alerts.empty")}>
           {t("alerts.emptyHint")}
@@ -286,6 +299,7 @@ export function AlertsView({
               data-unread={unread}
             >
               <div className="alerts-line">
+                <PickRow triage={triage} row={row} />
                 <span className="alerts-mark" aria-hidden="true" />
                 <span className="alerts-sev">{t(`alerts.severities.${a.severity}`)}</span>
                 <Button
@@ -306,9 +320,8 @@ export function AlertsView({
                   <time dateTime={a.lastAt} title={new Date(a.lastAt).toLocaleString(i18n.language)}>
                     {relativeTime(a.lastAt, i18n.language)}
                   </time>
-                  <span className="forum-lane" data-status={status === "event" ? "open" : status}>
-                    {t(`alerts.status.${status}`)}
-                  </span>
+                  {status === "event" && <span>{t("alerts.status.event")}</span>}
+                  <QuickActions triage={triage} row={row} />
                   <MoreMenu label={t("alerts.manage")}>
                     <Details
                       org={org}

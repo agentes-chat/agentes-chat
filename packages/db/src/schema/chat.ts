@@ -105,6 +105,23 @@ export const channelReads = pgTable(
   ],
 );
 
+/** Sparse Inbox reads must not advance a channel cursor past unrelated messages. */
+export const inboxMessageReads = pgTable(
+  "inbox_message_reads",
+  {
+    orgId: uuid().notNull(),
+    channelId: uuid().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    messageId: uuid().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.userId, t.channelId, t.messageId] }),
+    foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
+  ],
+);
+
 /**
  * Where each person stopped reading a thread's replies (the thread list's unread). A followed thread's reply stays
  * unread until this passes it, whatever the channel's read (`channel_reads`) says. Keyed by the root message (no
@@ -260,6 +277,10 @@ export const messages = pgTable(
     primaryKey({ columns: [t.id, t.createdAt] }),
     foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
     index().on(t.channelId, t.createdAt),
+    // Count mentions independently of the unread cap without visiting every ordinary message.
+    index("messages_channel_mentions")
+      .on(t.channelId, t.createdAt)
+      .where(sql`cardinality(${t.mentionedUserIds}) > 0 and ${t.deletedAt} is null`),
     index().on(t.threadId, t.createdAt),
     // The Threads page: replies grouped by thread within the channels a person sees.
     index().on(t.channelId, t.threadId, t.createdAt).where(sql`${t.threadId} is not null`),
