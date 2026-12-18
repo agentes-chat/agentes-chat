@@ -655,17 +655,32 @@ describe("the phone's members sheet: a dialog over the channel", () => {
     expect(document.activeElement === toggle()).toBe(true);
   });
 
-  test("a swipe to the right closes it; a short one doesn't", async () => {
-    const panel = await openSheet();
-    const swipe = async (dx: number) =>
+  test.each(["page", "composer", "button"])("a right swipe closes it with a %s opener", async (opener) => {
+    widthIs(COMPACT_QUERY);
+    await open();
+    const composer = screen().getByRole("combobox", { name: "Mensagem para #eng" });
+    await act(async () => {
+      if (opener === "composer") composer.focus();
+      else if (opener === "button") toggle().focus();
+      else composer.blur();
+      fireEvent.click(toggle());
+    });
+    await settle(2);
+    const swipe = async (target: HTMLElement, dx: number) =>
       act(async () => {
-        fireEvent.touchStart(panel, { touches: [{ clientX: 100 }] });
-        fireEvent.touchEnd(panel, { changedTouches: [{ clientX: 100 + dx }] });
+        fireEvent.touchStart(target, { touches: [{ clientX: 180, clientY: 300, identifier: 1 }] });
+        fireEvent.touchEnd(target, {
+          touches: [],
+          changedTouches: [{ clientX: 180 + dx, clientY: 300, identifier: 1 }],
+        });
       });
-    await swipe(20);
-    expect(sheet()).toBeTruthy();
-    await swipe(120);
+    const panel = sheet() as HTMLElement;
+    expect(panel.contains(document.activeElement)).toBe(true);
+    await swipe(panel, 20);
+    expect(sheet()).toBe(panel);
+    await swipe(panel, 120);
     expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(opener === "button" ? toggle() : document.body);
   });
 
   test("the backdrop closes it", async () => {

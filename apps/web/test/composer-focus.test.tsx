@@ -144,6 +144,28 @@ test("with a person controlling an agent's page or computer, neither opening nor
   expect(document.activeElement).toBe(document.body);
 });
 
+async function sendFromBox() {
+  const el = box("Mensagem para #eng");
+  await act(async () => {
+    el.focus();
+    fireEvent.change(el, { target: { value: "Olá equipe" } });
+  });
+  const send = document.querySelector(".ac-composer__send");
+  if (!send) throw new Error("Missing send button");
+  await act(async () => fireEvent.click(send));
+  await settle(8);
+  expect(el.value).toBe("");
+  expect(screen().getByText("Olá equipe")).toBeTruthy();
+  return el;
+}
+
+test("sending on desktop leaves the composer ready for typing", async () => {
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+  await settle(8);
+  const el = await sendFromBox();
+  expect(document.activeElement).toBe(el);
+});
+
 test("on a touch screen nothing takes the focus: its keyboard would open over the page", async () => {
   const media = spyOn(window, "matchMedia").mockImplementation(
     (query: string) =>
@@ -163,6 +185,8 @@ test("on a touch screen nothing takes the focus: its keyboard would open over th
   await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
   await settle(8);
   expect(document.activeElement).not.toBe(box("Mensagem para #eng"));
+  const el = await sendFromBox();
+  expect(document.activeElement).not.toBe(el);
 });
 
 test("a letter typed on the conversation goes into the box; Space, arrows and shortcuts stay the page's", async () => {

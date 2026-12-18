@@ -27,6 +27,7 @@ import {
   pasteLink,
   type TextEdit,
 } from "../format";
+import { matchesNow, TOUCH } from "../hooks/useMatchMedia";
 import { useScrollSides } from "../hooks/useScrollSides";
 import { Icon, type IconName } from "../icons/Icon";
 import { selectionRect } from "../selection-rect";
@@ -910,8 +911,9 @@ export function Composer({
     if (!ready) return;
     if (working || agentBusy) onSend(value.trim(), { interrupt: Boolean(agentBusy) && alt });
     else onSend(value.trim());
-    // Keep typing: focus stays in the box (also after clicking the send button).
-    ref.current?.focus();
+    // Dismiss the touch keyboard after sending. Desktop users can keep typing.
+    if (matchesNow(TOUCH)) ref.current?.blur();
+    else ref.current?.focus();
   };
 
   const dismiss = () =>
