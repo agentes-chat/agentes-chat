@@ -875,6 +875,20 @@ const CALLS: Shot[] = [
   inWorld("grouped")("Chat", "Conversation", "Grouped messages", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("events")("Chat", "Conversation", "Channel events", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("stopped")("Chat", "Conversation", "Stopped replies", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("thread-approval")(
+    "Chat",
+    "Conversation",
+    "An approval in another thread with Ada",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  inWorld("thread-approvals-in-channel")(
+    "Chat",
+    "Conversation",
+    "Two approvals in separate threads",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
   inWorld("bubble-requests")(
     "Chat",
     "Conversation",

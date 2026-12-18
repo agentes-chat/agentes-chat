@@ -11,15 +11,15 @@ import {
   useBrowserHandoff,
   useCardProposals,
   useChatApproval,
-  type WaitingItem,
 } from "@agenteschat/client";
 import { agentProposalOf, proposalStatus } from "@agenteschat/client/lib/action-cards";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
+import { useWaitOrigin, useWaitSelection } from "@agenteschat/client/lib/conversation-waits";
 import { can } from "@agenteschat/client/lib/permissions";
 import { changeAskWhat, proposerOf } from "@agenteschat/client/lib/proposals";
 import { secretLabel } from "@agenteschat/client/lib/secret-requests";
-import { waitingBarOf } from "@agenteschat/client/lib/waiting";
+import { type ConversationWait, waitingBarOf } from "@agenteschat/client/lib/waiting";
 import { LinearGradient } from "expo-linear-gradient";
 import type { TFunction } from "i18next";
 import {
@@ -69,6 +69,7 @@ import {
   LineIcon,
   MESSAGE_CARD_X,
   motion,
+  PressScale,
   Text,
   TOUCH,
   useReducedMotion,
@@ -1427,7 +1428,7 @@ export function AskBar({
  * "Ver" at the bar's end, underlined. On iOS a press of its own (its slop the 44 a finger needs), which a screen reader
  * skips: the words before it say it. On Android only the word: the whole row opens it (`BarRow`).
  */
-function SeeWord({ onSee }: { onSee: () => void }) {
+function SeeWord({ onSee, thread }: { onSee: () => void; thread?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const word = (
@@ -1437,7 +1438,7 @@ function SeeWord({ onSee }: { onSee: () => void }) {
       maxFontSizeMultiplier={CHROME_MAX_SCALE}
       style={[styles.semibold, styles.see, { textDecorationColor: c.line2 }]}
     >
-      {t("ask.bar.see")}
+      {thread ? t("threads.open") : t("ask.bar.see")}
     </Text>
   );
   if (ANDROID) return word;
@@ -1475,60 +1476,74 @@ function BarRow({ onPress, label, children }: { onPress: () => void; label: stri
   );
 }
 
-/**
- * What waits on the person in this conversation with its card not loaded (older messages, or one of its threads):
- * how many, in the bar's own pill, and "Ver" opening the oldest (ADR 0172).
- */
+/** A card outside the loaded conversation. The link names its thread, even in another chat with the agent. */
 export function WaitingHereBar({
-  count,
-  item,
-  onSee,
+  items,
+  onOpen,
 }: {
-  count: number;
-  /** The oldest one: who asks it (its face opens the pill) and for what. */
-  item: WaitingItem;
-  onSee: () => void;
+  items: readonly ConversationWait[];
+  onOpen: (item: ConversationWait) => void;
 }) {
+  const count = items.length;
+  const { current: item, next } = useWaitSelection(items);
   const { t } = useTranslation();
   const dir = useDirectory();
+  const { orgId } = useOrg();
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
-  const agentId = item.asker?.type === "agent" ? item.asker.id : null;
-  const agent = agentId ? dir.agentById.get(agentId) : undefined;
-  // Who asks and for what ("Sol is waiting for your approval · Post the Reel", "+1" with more), as for a card out of
-  // view; counted only when nothing says it.
-  const bar = agent ? waitingBarOf(item) : null;
-  const words = bar
-    ? [
-        t(`ask.bar.${bar.kind}`, { name: agent?.name ?? "", interpolation: { escapeValue: false } }).replace(
-          /<\/?b>/g,
-          "",
-        ),
-        bar.what,
-      ]
-        .filter(Boolean)
-        .join(" · ") + (count > 1 ? `  ${t("ask.bar.more", { count: count - 1 })}` : "")
-    : t("ask.bar.here", { count });
-  const label = `${words}. ${t("ask.bar.see")}`;
+  const origin = useWaitOrigin(orgId, item, t("threads.dm"));
+  if (!item) return null;
+  const onSee = () => onOpen(item);
+  const bar = waitingBarOf(item);
+  const agent = bar ? dir.agentById.get(bar.agentId) : undefined;
+  const name = agent?.name ?? t("channel.unknownAgent");
+  const request = item.neutral
+    ? t("receipts.waiting", { names: name, count: 1 })
+    : bar
+      ? t(`ask.bar.${bar.kind}`, { name, interpolation: { escapeValue: false } }).replace(/<\/?b>/g, "")
+      : t("ask.bar.here", { count });
+  const words = [request, bar?.what].filter(Boolean).join(" · ");
+  const more = t("ask.bar.more", { count: count - 1 });
+  const label = [words, origin, item.fromThread ? t("threads.open") : t("ask.bar.see")].filter(Boolean).join(". ");
   const wordsText = (
-    <Text
-      variant="caption"
-      tone="ink"
-      numberOfLines={1}
-      maxFontSizeMultiplier={CHROME_MAX_SCALE}
-      style={styles.semibold}
-    >
-      {words}
-    </Text>
+    <>
+      <Text
+        variant="caption"
+        tone="ink"
+        numberOfLines={origin ? 2 : 1}
+        maxFontSizeMultiplier={CHROME_MAX_SCALE}
+        style={styles.semibold}
+      >
+        {words}
+      </Text>
+      {origin ? (
+        <View style={styles.waitPlace}>
+          {item.fromThread ? <Icon name="reply" size={14} color={c.muted} /> : null}
+          <Text
+            variant="caption"
+            tone="ink2"
+            numberOfLines={1}
+            maxFontSizeMultiplier={CHROME_MAX_SCALE}
+            style={[styles.shrink, styles.waitTitle, { textDecorationColor: c.line2 }]}
+          >
+            {origin}
+          </Text>
+        </View>
+      ) : null}
+    </>
   );
   const pill = (
-    <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} style={styles.pill}>
+    <Animated.View
+      entering={reduced ? undefined : FadeIn.duration(160)}
+      style={[styles.pill, !!origin && styles.withOrigin]}
+    >
       {agent ? (
         <View style={[styles.tok, { backgroundColor: c.bg }]}>
           <AgentFace agentId={agent.id} size={18} mode="idle" />
         </View>
       ) : null}
-      {ANDROID ? (
+      {item.neutral ? <Icon name="clock" size={14} color={c.faint} /> : null}
+      {ANDROID || origin ? (
         <View style={styles.words}>{wordsText}</View>
       ) : (
         <Pressable
@@ -1541,15 +1556,37 @@ export function WaitingHereBar({
           {wordsText}
         </Pressable>
       )}
-      <SeeWord onSee={onSee} />
+      {!origin ? <SeeWord onSee={onSee} thread={Boolean(item.fromThread)} /> : null}
     </Animated.View>
   );
-  return ANDROID ? (
+  const link = origin ? (
+    <PressScale fill={false} onPress={onSee} accessibilityRole="link" accessibilityLabel={label}>
+      {pill}
+    </PressScale>
+  ) : ANDROID ? (
     <BarRow onPress={onSee} label={label}>
       {pill}
     </BarRow>
   ) : (
     <View style={styles.dock}>{pill}</View>
+  );
+  if (!next) return link;
+  return (
+    <View style={styles.waitRow}>
+      <View style={styles.words}>{link}</View>
+      <PressScale
+        fill={false}
+        onPress={next}
+        accessibilityRole="button"
+        accessibilityLabel={t("ask.dock.next")}
+        contentStyle={styles.waitNext}
+      >
+        <Text variant="caption" tone="ink2" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+          {more}
+        </Text>
+        <Icon name="right" size={14} color={c.muted} />
+      </PressScale>
+    </View>
   );
 }
 
@@ -1702,6 +1739,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: "hidden",
   },
+  waitPlace: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+  waitTitle: { textDecorationLine: "underline" },
+  waitRow: { flexDirection: "row", alignItems: "center" },
+  waitNext: { flexDirection: "row", alignItems: "center", justifyContent: "center", minWidth: TOUCH, minHeight: TOUCH },
+  withOrigin: { height: "auto", minHeight: TOUCH, paddingVertical: SPACE[1] },
   tok: { padding: 1.5, borderRadius: 7 },
   words: { flex: 1, minWidth: 0 },
   sep: { width: StyleSheet.hairlineWidth * 2, height: 16, marginHorizontal: 2 },

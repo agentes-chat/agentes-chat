@@ -5,6 +5,7 @@
  *
  *   bun run --filter @agenteschat/web build
  *   bun run check:shifts [--web <dist>] [--report <file>] [--shots <dir> [--frames <screen>]]
+ *   bun run check:shifts --thread-approval [--shots <dir>]   (just the DM → thread → approval round trip)
  *   bun run check:shifts --self-test   (the fixture's twins alone: no build, no server)
  *
  * Each screen opens at a desktop and a phone size, every request answered `LATENCY_MS` late (data arrives in steps, as
@@ -814,6 +815,32 @@ interface Result {
   score: ReturnType<typeof scoreOf>;
 }
 
+/** With the DM already open, wait for the server event, follow its link and decide the original card. */
+async function threadApproval(tab: Tab, size: string, dm: string, ids: Awaited<ReturnType<typeof seed>>) {
+  const shots = flagValue("--shots");
+  tab.at("approval in another thread");
+  const request = await ids.askInThread();
+  await tab.settle();
+  const link = `a.wait-line[href$="/threads/${ids.threadId}?m=${request.messageId}"]`;
+  if (shots) await tab.shot(join(shots, `${size}-approval-dm.png`));
+  if (!(await tab.run<boolean>(`window.__shift.click(${JSON.stringify(link)}, 'Feira do livro')`)))
+    throw new Error("The open DM did not link to the thread by name and card");
+  await tab.settle();
+  if (shots) await tab.shot(join(shots, `${size}-approval-thread.png`));
+  const button = `[data-message-id="${request.messageId}"] [data-approve="${request.id}"]`;
+  if (!(await tab.run<boolean>(`window.__shift.click(${JSON.stringify(button)})`)))
+    throw new Error("The thread did not open on the requested approval");
+  await tab.settle();
+  if ((await request.status()) !== "approved") throw new Error("The decision did not reach the server");
+  if (shots) await tab.shot(join(shots, `${size}-approval-decided.png`));
+  await tab.navigate(dm);
+  await tab.settle();
+  if (!(await tab.run<boolean>("!!document.querySelector('.channel__composer')")))
+    throw new Error("The DM did not reopen after approval");
+  if (await tab.run<boolean>(`!!document.querySelector(${JSON.stringify(link)})`))
+    throw new Error("The DM still links to the decided approval");
+}
+
 /**
  * The screens, at one size: a channel opened cold, its thread, a DM, Equipe's Mudar IA opening and changing models,
  * Add account opening from Settings › Usage, Settings › Voice and the microphone's first press, older messages
@@ -863,7 +890,9 @@ async function screens(
     },
     shots,
   );
-  await measure("dm", () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`), shots);
+  const dm = `${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`;
+  await measure("dm", () => tab.navigate(dm), shots);
+  await threadApproval(tab, size.name, dm, ids);
   // Equipe › every agent picked › Mudar IA: the dialog opens on its preview, then the model goes Fable 5.2 → Haiku 5.5 →
   // Automático. Account, Model and Effort keep their place and size, and nothing under them moves.
   tab.at("change-ai");
@@ -1181,6 +1210,21 @@ async function main() {
     });
     try {
       const ids = await seed(t, "http://localhost:3999");
+      if (process.argv.includes("--thread-approval")) {
+        const origin = "http://localhost:3999";
+        const dm = `${origin}/org/${ids.orgId}/dm/agent/${ids.ninaId}`;
+        for (const size of SIZES) {
+          const tab = await openTab(browser, size, { cookies: ids.cookie, origin });
+          try {
+            await tab.navigate(dm);
+            await tab.settle();
+            await tab.guard(threadApproval(tab, size.name, dm, ids));
+          } finally {
+            await tab.close();
+          }
+        }
+        return;
+      }
       const results: Result[] = [];
       const scrolls: {
         size: string;

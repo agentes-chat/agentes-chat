@@ -8,13 +8,19 @@ import { channelEvents } from "./events";
 import { groupedMessages } from "./grouped";
 import { requestConversation } from "./request-sequence";
 import { said } from "./said";
+import { nameApprovalThread, threadApproval, threadApprovalsInChannel } from "./thread-approval";
 
 const meta = {
   title: "Web/Chat/Channel",
   parameters: {
     covers: {
       route: "/org/$orgId/c/$channelId",
-      files: ["pages/ChannelPage.tsx", "components/artifacts/MessageFileCards.tsx", "components/BackgroundWork.tsx"],
+      files: [
+        "pages/ChannelPage.tsx",
+        "components/artifacts/MessageFileCards.tsx",
+        "components/BackgroundWork.tsx",
+        "components/WaitingLine.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -43,6 +49,32 @@ export const Messages: StoryObj = {
     },
   }),
   tags: ["mid-width"],
+};
+
+/** The approval lives in a thread in #eng. Even from her DM, Ada can point back to the one card. */
+export const ThreadApproval: StoryObj = {
+  ...screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+    state: (s) => realMerge(threadApproval(s)),
+    prepare: nameApprovalThread,
+    play: async () => {
+      const link = await within(document.body).findByRole("link", { name: /Fix sign-in after the release/ });
+      await expect(link).toBeVisible();
+    },
+  }),
+  tags: ["mid-width", "long-text", "narrow"],
+};
+
+/** A request for the reader in #eng and a second open card, each in its own thread. */
+export const ThreadApprovalsInChannel: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (s) => realMerge(threadApprovalsInChannel(s)),
+    prepare: nameApprovalThread,
+    play: async () => {
+      const link = await within(document.body).findByRole("link", { name: /Fix sign-in after the release/ });
+      await expect(link).toBeVisible();
+    },
+  }),
+  tags: ["long-text", "phone-widths"],
 };
 
 /**

@@ -77,3 +77,16 @@ the work it belongs to.
 - **"See" opens the request.** In one of this conversation's threads the web opens that thread beside it at the card;
   anywhere else, and on the phone, a request whose card is a message opens at that message, in its thread or its
   conversation (`waitingOpen`), never on its kind's own page.
+
+## Addendum (2026-12-18). Finding an agent's request from another conversation
+
+An agent can keep working while a step waits for approval inside a thread. The line above the composer now links to
+the card from the agent's DM, channels the agent belongs to and other threads the agent takes part in.
+
+- A loaded card keeps its own place. For the rest, the line gives this conversation priority, then other requests
+  from its agents. The reader can step through the cards. Several actions on one card share a single link.
+- A thread link names the thread and opens at the message. Across conversations the line identifies the source
+  without quoting the request. It only points into a channel the reader belongs to or one of their own DMs.
+- Personal requests come from the same inbox view. A pending thread approval the reader may decide can also show
+  without an inbox item. It uses the neutral clock and says the agent is waiting for approval, following ADR 0084
+  §28. This adds no notification, unread count or copy of the card.

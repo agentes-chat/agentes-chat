@@ -283,7 +283,7 @@ export function ChatDock({
             conversation's last line (`WORK_FOOTER`), scrolling with it. */}
         {member && awayAsk ? (
           <LineAskBar
-            away={awayAsk}
+            away={waitingHere.length ? { ...awayAsk, more: awayAsk.more + waitingHere.length } : awayAsk}
             onSee={seeAsk}
             runs={runs}
             consults={lineBase}
@@ -292,9 +292,7 @@ export function ChatDock({
             onStop={stopRun}
           />
         ) : null}
-        {member && waitingFirst ? (
-          <WaitingHereBar count={waitingHere.length} item={waitingFirst} onSee={seeWaiting} />
-        ) : null}
+        {member && waitingFirst ? <WaitingHereBar items={waitingHere} onOpen={seeWaiting} /> : null}
         {member && !awayAsk && !waitingFirst && !showList ? (
           // As wide as the field under it, its columns the field's.
           <Animated.View style={capsuleRest}>
