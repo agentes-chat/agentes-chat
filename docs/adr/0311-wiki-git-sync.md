@@ -6,66 +6,81 @@
 
 ## Context
 
-The wiki can import Markdown from a GitHub link, but that import is a one-time copy. Teams need to keep Markdown pages
-usable in the wiki while editing and reviewing them with their existing Git tools. A two-way sync must preserve both
-histories and must not silently publish a page to people who cannot read it in the workspace.
-
-The workspace already connects to GitHub, GitLab, Bitbucket and Git servers (ADR 0227). A sync built around one host's
-API would unnecessarily limit that model. The repository credential must stay server-side, and Git writes must use the
-same host connection and permissions the workspace already has.
+Teams want to edit Markdown both in the wiki and with Git tools. An import is a one-time copy. Repeating an import
+cannot distinguish a local edit from a remote edit, preserve their common base or safely handle a missing file.
 
 ## Decision
 
-### Repository and file mapping
+### Connecting an existing wiki
 
-- A workspace connects one repository, branch and Markdown directory to its wiki using an existing team Git connection.
-  The directory defaults to `wiki/`, the branch to `main`, and the sync cadence is configurable. The connection is
-  explicit and can be paused or removed.
-- A Markdown file maps to one wiki page. Its relative path maps to the page's folder and its filename maps to its
-  title. A stable mapping row stores the page id, repository path and last common content. A rename is a delete plus a
-  new file in this version and therefore needs review.
-- Markdown frontmatter is treated as page content in this version; metadata synchronization is not supported.
-- Only Markdown is synchronized in the first version. Attachments, binary files, wiki access rules and Git submodules
-  are out of scope.
+Migration 0471 adds two empty tables. It neither updates wiki pages nor sets up a connection. Existing imports,
+links, versions, audiences and trash continue to work independently. There is no Git activity for an unconnected wiki.
 
-### Two-way sync and conflicts
+A workspace member with both `edit_wiki` and `manage_connectors` opens **Wiki → More → Git sync**. They choose
+a team account, repository, branch, folder and interval, then select **Connect and sync**. Repository discovery
+uses the connected host when it supports listing. The path can also be entered by hand. One workspace can have one
+destination. The default is `main` and `wiki/`. Enter `.` for the repository root. An empty repository can start on
+the selected branch. A nonempty repository must have that branch already.
 
-- A sync first fetches the configured branch, then compares each file with its saved common base and the current wiki
-  page. Unchanged sides take the changed side. Changes on both sides are merged only when their edited line ranges do
-  not overlap.
-- An overlapping change is a conflict. Keep the wiki page unchanged, save the remote version and common base as
-  conflict data, and stop syncing that file until a member chooses the wiki or repository version. Other files in the
-  same sync continue.
-- A Git push is a normal non-force push. Git rejects it if the branch moved in a way that is not a fast-forward; the
-  sync records the error and tries again on the next run.
-- Multiple page changes in one run are one commit with a generated, plain commit message. The commit author is the
-  workspace connection, not an individual member. Wiki saves remain versioned and audited as they are now.
-- A deleted Git file is not automatically trashed in the wiki. It becomes a pending conflict for a member to keep the
-  wiki page or accept the deletion. A wiki deletion does not automatically remove the repository file.
+The selected folder is on the Git side. The first sync can publish **all eligible pages in the wiki** and import
+all eligible Markdown files in that folder. Review who can read the repository before connecting. Changes to
+repository access are managed on the Git host. Disconnect before changing the target to avoid carrying common
+versions to an unrelated repository.
 
-### Scheduling, access and safety
+### What travels
 
-- Members with `edit_wiki` and `manage_connectors` can configure or run sync. An optional schedule checks for remote
-  changes and publishes local changes at a modest interval; it can be paused independently of the connection.
-- The server stores only repository identity, branch, path and sync metadata. Existing connector credentials are used
-  for Git operations and are never returned to an app.
-- A page with a restricted audience, agent-only visibility, or a limited editor list cannot be synchronized. Git
-  repository permissions are outside the wiki's audience model, so exporting those pages could disclose them.
-- A repository disconnect leaves wiki pages and their history intact. Removing sync metadata never deletes Git files.
-- Sync status reports last successful sync, pending changes, conflicts and connection errors without including page
-  content in logs.
+- Only live, unlocked pages with no reader, agent or editor restrictions are eligible. Recheck eligibility when
+  applying edits, returning conflicts and before publishing. Skip imports into folders that would restrict the new
+  page. Restricting an already published page stops future updates. Its earlier Git history remains on the host.
+- Only regular UTF-8 `.md` and `.markdown` files travel. Hidden paths, symbolic links, submodules and other files
+  stay out. Sync preserves frontmatter as text. It does not copy attachments, permissions or structured metadata.
+- A file's initial path supplies its folder and title. A new wiki page gets a path from its folder and title.
+  Store that path against the page ID, so a later title change keeps the file stable. A Git rename appears as a
+  new file and a missing old path. The old page needs review.
+- Limit each side to 2,000 notes, 200,000 bytes per note and 20,000,000 bytes of Markdown in total. Reject invalid
+  content or an oversized sync. A partial tree must never count as a set of remote deletions.
+
+### Reconciling changes
+
+Each run fetches the branch and compares Git and wiki text with their last common version. Equal text on first
+contact links the two histories. Different text at a matching path requires review, including an empty version.
+After that, one-sided edits propagate. Independent changes can merge by line. Overlapping changes wait for review
+while other files keep moving.
+
+A reviewer can compare both full versions and the common base, keep either version, or edit a combined copy.
+A revision check rejects a decision based on a stale page or a more recent conflict observed by sync. A missing
+file in Git needs an explicit choice to restore it or move the page to the wiki trash. Trashing a page in the
+wiki leaves its Git file in place. Its path stays reserved while the mapping exists.
+
+Write imported edits through the normal wiki version, link and audit paths. Record the observed Git base in the
+same transaction as incoming changes. After a successful push record the published bases. A failed push leaves
+local edits pending for a fresh comparison on retry. Multiple changed pages share one ordinary fast-forward
+commit by `agentes.chat Wiki`. A concurrent push can reject it. Never force-push or create empty commits.
+
+### Scheduling, storage and deployment
+
+- The worker checks every minute. An automatic interval is 1, 5, 15, 30 or 60 minutes. A pause or manual-only
+  setup still permits **Sync now**. A database lease prevents concurrent runs from advancing the same base.
+  Scheduled runs recheck the configuring member's permissions and the team connection.
+- PostgreSQL stores the destination, schedule, run state, path mappings, common Markdown bodies and any
+  outstanding conflict texts. Only an authorized request for an individual conflict returns those texts.
+  Disconnect deletes the configuration and mappings, including unresolved comparisons. Both histories remain.
+- The server uses the existing team credentials for GitHub, GitLab, Bitbucket or a connected HTTPS Git host.
+  They stay out of the wiki tables, command arguments, responses and logs. Refreshing a team credential on the
+  same server preserves mappings. A server change cannot redirect an existing sync.
+- The container includes Git. Other installations need Git with `http.curloptResolve` and a writable temporary
+  directory. The server checks for this option before network access, pins the validated public address and
+  disables redirects. Each operation uses a temporary bare repository and index, with no filesystem checkout.
+  The server requests a shallow, filtered fetch. Hosts that ignore filters may transfer other blobs as well.
 
 ## Consequences
 
-- The implementation needs a per-workspace sync configuration and per-file base metadata, plus a conflict state that
-  survives restarts. It should use the existing host abstraction rather than hard-code GitHub API calls.
-- The first run creates pages for repository Markdown files and uploads existing wiki pages in the selected directory.
-  Existing one-time imports remain independent of this sync.
-- Non-overlapping three-way merges reduce routine conflicts. Conflicts remain visible and block only their own files;
-  no side is silently discarded.
-- Automatic deletion is deliberately excluded because a transiently incomplete remote tree must not trash wiki data.
+Users get a manual run, a last successful sync and commit, a count and sample of pending pages, and a list of
+conflicts. Sync is periodic, so remote changes become visible after a run. A repository with a protected branch
+requires a writable branch or a change to its Git host permissions. Disconnecting and reconnecting starts a new
+comparison without the previous common bases.
 
 ## References
 
-- [GitHub REST API: repository contents and optimistic updates](https://docs.github.com/en/rest/repos/contents)
-- [Git: merging changes](https://git-scm.com/docs/git-merge)
+- [Git fetch](https://git-scm.com/docs/git-fetch)
+- [Git push](https://git-scm.com/docs/git-push)
