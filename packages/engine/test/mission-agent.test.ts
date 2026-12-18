@@ -19,6 +19,7 @@ import {
   pauseMission,
   postPersonMessage,
   progressNoteOf,
+  runAuthorityById,
   setAgentAudience,
   setMissionExecutor,
   setParticipant,
@@ -28,7 +29,9 @@ import {
   transferMission,
   updatePlan,
 } from "../src";
+import { deliverNotice } from "../src/delivery";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { fakeRunner } from "./machine-fixtures";
 import { missionRunner, pairedMachine, type TaskStartRequest } from "./mission-helpers";
 
 let f: Fixture;
@@ -131,8 +134,8 @@ const agentScript = (req: { messages: { content: unknown }[]; system: unknown })
   return { chunks: ["ok"] };
 };
 
-async function agentMission() {
-  f = await setup({ machines: true, missionTools: true, reply: () => ({ chunks: ["ok"] }) });
+async function agentMission(options: Parameters<typeof setup>[0] = {}) {
+  f = await setup({ machines: true, missionTools: true, reply: () => ({ chunks: ["ok"] }), ...options });
   const paired = await pairedMachine(f);
   // A runner that found no coding CLI on the machine: only the agent itself can program there.
   const runner = missionRunner(f.machineHub as MachineHub, { executors: {} });
@@ -147,6 +150,96 @@ async function agentMission() {
 }
 
 describe("missions with executor agent (ADR 0029)", () => {
+  const consultationCases = [
+    { title: "an answer to the mission's own question restores its lead's mission tools", own: true },
+    { title: "an answer to a question from an unrelated notice grants no mission authority", own: false },
+  ];
+  for (const { title, own } of consultationCases)
+    test(title, async () => {
+      const { view, paired, runner } = await agentMission({ askAgent: true });
+      const reviewer = await createAgent(
+        f.db,
+        f.owner.id,
+        f.org.id,
+        { name: "Reviewer", handle: "reviewer", role: "Review", credentialId: f.credential.id },
+        { model: "claude-sonnet-5-5" },
+      );
+      await drainOutbox(f.db, f.handlers);
+      await startMission(md(), f.owner.id, f.org.id, view.id);
+      const { agentConsultations, agentRuns, messages } = schema;
+      const askers = await f.db
+        .select({ run: agentRuns, trigger: messages })
+        .from(agentRuns)
+        .innerJoin(messages, and(eq(messages.orgId, agentRuns.orgId), eq(messages.id, agentRuns.triggerMessageId)))
+        .where(and(eq(agentRuns.agentId, f.agent.id), eq(agentRuns.threadRootId, view.threadId)));
+      const start = askers.find(({ run, trigger }) => run.status === "queued" && trigger.meta.missionInbox);
+      if (!start) throw new Error("the mission did not wake its main session");
+      let lead: typeof agentRuns.$inferSelect | undefined = start.run;
+      if (!own) {
+        await drainOutbox(f.db, f.handlers);
+        const { runs } = await deliverNotice(f.db, {
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          channelId: f.general.id,
+          threadId: view.threadId,
+          hop: 0,
+          stretchId: null,
+          notice: { kind: "wait_result", text: "An earlier wait ended.", from: "Background work" },
+        });
+        lead = runs[0];
+      }
+      if (!lead) throw new Error("missing asking run");
+      const invoke = async (run: typeof agentRuns.$inferSelect, name: string, input: Record<string, unknown>) => {
+        const out = await f.tools?.invoke(
+          { db: f.db, ...run, runId: run.id },
+          {
+            toolUseId: crypto.randomUUID(),
+            name,
+            input,
+          },
+        );
+        if (out?.type !== "result") throw new Error(`expected a result, got ${out?.type}`);
+        return out.output;
+      };
+      const question = await invoke(lead, "ask_agent", {
+        agent: `@${reviewer.handle}`,
+        question: "Is the release checklist ready?",
+      });
+      expect(question.isError).toBeFalsy();
+      await drainOutbox(f.db, f.handlers);
+      const [consultation] = await f.db
+        .select()
+        .from(agentConsultations)
+        .where(and(eq(agentConsultations.orgId, f.org.id), eq(agentConsultations.askerRunId, lead.id)));
+      expect(consultation).toMatchObject({ kind: "question", status: "answered", reportedAt: expect.any(Date) });
+      const notice = (await threadMessages(view.threadId)).find(
+        (message) =>
+          (message.meta.notice as { refs?: { consultationId?: unknown } } | undefined)?.refs?.consultationId ===
+          consultation?.id,
+      );
+      if (!notice) throw new Error("missing answer notice");
+      expect(notice.meta).toMatchObject({ notice: { kind: "consult_reply", refs: { runId: lead.id } } });
+      const [resumed] = await f.db
+        .select()
+        .from(agentRuns)
+        .where(and(eq(agentRuns.orgId, f.org.id), eq(agentRuns.triggerMessageId, notice.id)));
+      if (!resumed) throw new Error("the answer did not wake a new run");
+      expect(resumed).toMatchObject({ agentId: f.agent.id, channelId: f.general.id, threadRootId: view.threadId });
+      expect(await runAuthorityById(f.db, f.org.id, resumed.id)).toMatchObject({ kind: "unattended", personId: null });
+
+      const report = await invoke(resumed, "report", { summary: "The reviewer confirmed the checklist is ready." });
+      await runner.close();
+      await fakeRunner(f.machineHub as MachineHub).hello(paired.token, { executors: {} });
+      const code = await invoke(resumed, "run_code", { language: "bash", code: "ls" });
+      if (own) {
+        expect(report.isError).toBeFalsy();
+        expect(code.content).toStartWith("run_code bash: exit code 0");
+      } else {
+        expect(report).toMatchObject({ isError: true, data: { code: "mission.not_allowed" } });
+        expect(code).toMatchObject({ isError: true, content: expect.stringContaining("Only the mission's owner") });
+      }
+    });
+
   test("end to end: propose → plan via update_plan → start → shell task → its end wakes the agent → decision → approval → close", async () => {
     f = await setup({ machines: true, missionTools: true, reply: (req) => agentScript(req) });
     const paired = await pairedMachine(f);
