@@ -1040,6 +1040,21 @@ test("a price watcher that never reads a price must not hide the first change", 
   expect((await messagesIn(f, f.general.id)).some((p) => p.body.includes("150,00"))).toBe(true);
 }, 30_000);
 
+test("waiting for a source and discarding the response cannot prove a silent habit", async () => {
+  const s = await scripted();
+  plan = {
+    answer: [
+      `export default async ({tools, silent}) => {
+      await tools.web_fetch({url: "${url}"});
+      return silent("Nothing new.");
+    }`,
+    ],
+  };
+  await s.fire();
+  expect(await s.script()).toBeUndefined();
+  expect(lastRead()).toContain("inspect");
+}, 30_000);
+
 test("a failed agent must not consume the change that a script handed over", async () => {
   const s = await scripted();
   const hybrid = SCRIPT.replace(
@@ -1183,15 +1198,23 @@ for (const mode of ["shadow", "recheck"] as const) {
   }, 30_000);
 }
 
-test("a script cannot skip reading on later runs after a genuine trial", async () => {
-  const s = await scripted();
-  plan = { answer: [SCRIPT.replace("const page =", 'if (state.price) return silent("unchanged"); const page =')] };
-  await s.fire();
-  plan = {};
-  expect((await s.script())?.status).toBe("shadow");
-  expect((await s.fire()).script).toMatchObject({ outcome: "error", code: "script.tool" });
-  expect((await s.script())?.status).toBe("retired");
-}, 30_000);
+test.each([false, true])(
+  "a script must keep inspecting the source after a genuine trial (fetch called: %s)",
+  async (called) => {
+    const s = await scripted();
+    const skip = `if (state.price) return silent("unchanged");`;
+    const code = called
+      ? SCRIPT.replace("const found =", `${skip} const found =`)
+      : SCRIPT.replace("const page =", `${skip} const page =`);
+    plan = { answer: [code] };
+    await s.fire();
+    plan = {};
+    expect((await s.script())?.status).toBe("shadow");
+    expect((await s.fire()).script).toMatchObject({ outcome: "error", code: "script.tool", calls: called ? 1 : 0 });
+    expect((await s.script())?.status).toBe("retired");
+  },
+  30_000,
+);
 
 test("the history distinguishes an active habit that used the judge from a mechanical run", async () => {
   const s = await scripted();
@@ -1403,7 +1426,10 @@ test.each([true, false])(
       news: "O Pro mudou para R$ 100,00.",
       reportFirst,
       propose: [
-        `export default async ({tools, silent}) => { await tools.web_fetch({url: "${url}"}); return silent("none"); }`,
+        `export default async ({tools, silent}) => {
+          const page = await tools.web_fetch({url: "${url}"});
+          return silent("Checked " + page.text.length + " chars.");
+        }`,
       ],
     };
     expect((await s.fire()).status).toBe("reported");

@@ -228,7 +228,7 @@ export default async function ({ tools, state, report, silent, escalate, ai, now
 - state: an object you change in place, kept between firings that end well. It starts as this trial leaves it.
 - End with report(message) (posted as-is where the routine reports, as your hand_off would), silent(note) (nothing new: the note is the record) or escalate(reason, facts) (this firing needs you: you run with them).
 - silent() tells the people nothing changed, so only after reading what it needed: when it can't read or find what it looks for (a field missing, an answer of another shape), it escalates.
-- Await every call, including at least one source read. A failed read or an unfinished call hands the work back to you.
+- Await every call and inspect at least one source response (.text, .data or .json()). A failed read or an unfinished call hands the work back to you.
 - ai.choose(question, choices, facts) uses a model for one fixed choice. Prefer a rule where possible.
 - console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU (${SCRIPT_LIMITS.sliceMs} ms at most between calls), ${SCRIPT_LIMITS.memoryBytes / 2 ** 20} MiB and ${SCRIPT_LIMITS.calls} calls a firing.
 It runs once now as a trial, its reads real and its message held back: if you posted on this firing and it reports, its message must say what yours said (the same facts and numbers; its state starts empty, so only what memory of earlier firings gives may differ), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled firings and takes over once it agreed with you each time: silent when you were, and saying what you posted when you posted; a difference or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
@@ -250,7 +250,7 @@ export default async function ({ tools, state, update, escalate, ai, shown, now,
 - state: an object you change in place, kept between updates that end well. It starts as this trial leaves it.
 - End with update(data, summary) (the widget's new data, of its kind, exactly as you give update_widget, and a one-line summary for its history) or escalate(reason, facts) (this update needs you: you run with them).
 - When it can't read or find what it needs (a field missing, an answer of another shape), it escalates: it never updates from what it couldn't read.
-- Await every call, including at least one source read. A failed read or an unfinished call hands the work back to you.
+- Await every call and inspect at least one source response (.text, .data or .json()). A failed read or an unfinished call hands the work back to you.
 - ai.choose(question, choices, facts) uses a model for one fixed choice. Prefer a rule where possible.
 - console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU (${SCRIPT_LIMITS.sliceMs} ms at most between calls), ${SCRIPT_LIMITS.memoryBytes / 2 ** 20} MiB and ${SCRIPT_LIMITS.calls} calls an update.
 It runs once now as a trial, its reads real and its data held back: they must be the data you just gave update_widget (the same words, any note included, the same numbers to within half a percent), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled updates and takes over once its data matched yours each time; a difference or a failure sends the widget back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
@@ -364,9 +364,9 @@ export function createRoutineScriptToolSource(deps: {
       }
       if (ctx.confidential)
         return { content: "A result it read is confidential: this routine stays yours.", isError: true };
-      if (ran.readFailed || !ran.calls.length)
+      if (!ran.readSource)
         return {
-          content: `The trial did not finish reading its source. A habit must read the source it checks on each firing.${again}`,
+          content: `The trial must finish a source read and inspect its .text, .data or .json() on every firing.${again}`,
           isError: true,
           data: { script: "no_read" },
         };

@@ -297,8 +297,10 @@ export async function runRoutineScript(
     }
   }
   // An unobserved source cannot establish that nothing changed, even after a successful trial.
-  if (ran && !ran.calls.length && ran.ending.kind !== "escalate") {
-    failure = new ScriptError("script.tool", "The script did not read its source.");
+  if (ran && !ran.readSource && ran.ending.kind !== "escalate") {
+    failure = new ScriptError("script.tool", "The script did not inspect a source response.");
+    failure.calls = [...ran.calls];
+    failure.logs = [...ran.logs];
     ran = null;
   }
   // Turning a habit off gives the agent its job back. Editing the job invalidates the agent's old prompt too.
@@ -340,7 +342,7 @@ export async function runRoutineScript(
         calls,
         choices: choices(),
         ms,
-        state: ran?.calls.length && !ran.readFailed && outcome !== "error" ? ran.state : null,
+        state: ran?.readSource && outcome !== "error" ? ran.state : null,
         ...(data && outcome === "report" ? { data } : {}),
         ...(ran?.ending.kind === "report" && outcome === "report" ? { message: ran.ending.message } : {}),
       },

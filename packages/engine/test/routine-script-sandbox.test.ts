@@ -595,6 +595,22 @@ test("nothing it does outside its turn escapes the time limit", async () => {
   expect(Date.now() - started).toBeLessThan(1_000);
 });
 
+test("source inspection requires reading text, data or json before returning", async () => {
+  const { host } = hostOf({ list_issues: () => ({ ...issues([1]), data: { count: 1 } }) });
+  for (const expression of ["answer.text", "answer.data", "answer.json()", "undefined", "answer"]) {
+    const run = await runScript(
+      `export default async ({ tools, state, silent }) => {
+        const answer = await tools.list_issues();
+        state.kept = ${expression};
+        return silent("checked");
+      }`,
+      { state: {}, times, host },
+    );
+    // Serializing a discarded answer into state after the decision is too late.
+    expect(run.readSource).toBe(expression.startsWith("answer."));
+  }
+});
+
 test("an unfinished read invalidates every ending and is canceled before control returns", async () => {
   for (const ending of ['silent("nothing new")', 'report("no issues")', 'update({}, "none")']) {
     let cancelled = 0;

@@ -148,6 +148,8 @@ export interface ScriptWidgetInput {
 
 export interface ScriptRun {
   ending: ScriptEnding;
+  /** Before returning, the script actually inspected at least one successful answer. */
+  readSource: boolean;
   /** A failed call or unreadable answer invalidates both the result and its time cursor. */
   readFailed?: true;
   /** Its state after the firing, to save when the firing ends well. */
@@ -232,15 +234,18 @@ const PRELUDE = `"use strict";
     if (r.error !== undefined) throw new Error(r.error);
     return r.value;
   };
+  // Per interpreter, hence per firing. Awaiting a tool and discarding its reply is no evidence.
+  let inspected = false;
   const answerOf = (tool, a) => {
     if (a.isError) throw new ToolError(tool, a.text);
     const text = a.text;
     const data = a.data ?? null;
     const cut = a.cut === true;
     return freeze({
-      text,
-      data,
+      get text() { inspected = true; return text; },
+      get data() { inspected = true; return data; },
       json() {
+        inspected = true;
         try {
           return parse(text);
         } catch {}
@@ -344,6 +349,8 @@ const PRELUDE = `"use strict";
       lastRunAt: times.lastRunAt,
     });
     const e = await main(sdk);
+    // Serializing state or an ending can itself call getters after the decision was made.
+    const readSource = inspected;
     if (!e || e.__ending !== true) return stringify({ noEnding: true });
     let facts;
     try {
@@ -364,6 +371,7 @@ const PRELUDE = `"use strict";
     } catch {}
     if (typeof kept !== "string") return stringify({ stateError: "Its state must be plain JSON." });
     return stringify({
+      readSource,
       kind: e.kind,
       message: e.message,
       note: e.note,
@@ -800,11 +808,12 @@ export async function runScript(
     const settled = await Promise.race([finished, ended]);
     if (broke) throw broke;
     if ("thrown" in settled) throw new ScriptError(failureCode(settled.thrown), settled.thrown);
-    const { ending, state } = endingOf(settled.raw, Boolean(input.widget));
+    const { ending, state, readSource } = endingOf(settled.raw, Boolean(input.widget));
     const failedRead = refused.size > 0;
     return {
       // Its state stays as it came in: what it kept after a failed read may be what it never read.
       ending: failedRead && ending.kind !== "escalate" ? afterFailure(ending, refused) : ending,
+      readSource: readSource && calls.length > 0 && !failedRead,
       ...(failedRead ? { readFailed: true } : {}),
       state: failedRead ? input.state : state,
       calls: [...calls],
@@ -855,13 +864,14 @@ const ENDINGS = {
 };
 
 /** The script's ending, read and checked against its limits (a widget's: `update` or `escalate`). */
-function endingOf(raw: string, widget: boolean): { ending: ScriptEnding; state: Record<string, unknown> } {
+function endingOf(raw: string, widget: boolean): Pick<ScriptRun, "ending" | "state" | "readSource"> {
   let parsed: Record<string, unknown>;
   try {
     parsed = plainObject(JSON.parse(raw)) ?? {};
   } catch {
     throw new ScriptError("script.ending", "The script's ending could not be read.");
   }
+  const readSource = parsed.readSource === true;
   const must = widget ? ENDINGS.widget : ENDINGS.routine;
   if (parsed.noEnding === true) throw new ScriptError("script.ending", must);
   if (typeof parsed.endingError === "string") throw new ScriptError("script.ending", parsed.endingError);
@@ -887,7 +897,7 @@ function endingOf(raw: string, widget: boolean): { ending: ScriptEnding; state: 
     } catch {}
     if (!data) throw new ScriptError("script.ending", "update() needs the widget's data: an object with its kind.");
     const summary = cut(text(parsed.summary).replace(/\s+/g, " ").trim(), SCRIPT_LIMITS.updateSummaryChars);
-    return { ending: { kind: "update", data, summary }, state };
+    return { ending: { kind: "update", data, summary }, state, readSource };
   }
   if (parsed.kind === "report") {
     const message = text(parsed.message).trim();
@@ -897,10 +907,14 @@ function endingOf(raw: string, widget: boolean): { ending: ScriptEnding; state: 
         "script.ending",
         `report()'s message is longer than ${SCRIPT_LIMITS.reportChars} characters.`,
       );
-    return { ending: { kind: "report", message }, state };
+    return { ending: { kind: "report", message }, state, readSource };
   }
   if (parsed.kind === "silent") {
-    return { ending: { kind: "silent", note: cut(text(parsed.note).trim(), SCRIPT_LIMITS.noteChars) }, state };
+    return {
+      ending: { kind: "silent", note: cut(text(parsed.note).trim(), SCRIPT_LIMITS.noteChars) },
+      state,
+      readSource,
+    };
   }
   if (parsed.kind === "escalate") {
     const reason = text(parsed.reason).trim();
@@ -912,7 +926,7 @@ function endingOf(raw: string, widget: boolean): { ending: ScriptEnding; state: 
         facts = JSON.parse(factsText);
       } catch {}
     }
-    return { ending: { kind: "escalate", reason: cut(reason, SCRIPT_LIMITS.reasonChars), facts }, state };
+    return { ending: { kind: "escalate", reason: cut(reason, SCRIPT_LIMITS.reasonChars), facts }, state, readSource };
   }
   throw new ScriptError("script.ending", must);
 }
