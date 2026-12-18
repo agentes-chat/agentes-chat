@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { mergeWikiText } from "../src/wiki-git-merge";
+import { wikiGitPathOf } from "../src/wiki-git-sync";
 
 describe("mergeWikiText", () => {
   test("combines edits on different lines", () => {
@@ -16,5 +17,13 @@ describe("mergeWikiText", () => {
 
   test("handles insertions at distinct boundaries", () => {
     expect(mergeWikiText("middle", "first\nmiddle", "middle\nlast")).toBe("first\nmiddle\nlast");
+  });
+});
+
+describe("wikiGitPathOf", () => {
+  test("maps a wiki page to a nested Markdown path", () => {
+    expect(wikiGitPathOf({ folder: "processes/onboarding", title: "Primeira tarefa" })).toBe(
+      "processes/onboarding/primeira-tarefa.md",
+    );
   });
 });

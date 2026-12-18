@@ -261,6 +261,16 @@ function pageName(path: string) {
   return { title, folder: parts.join("/") };
 }
 
+export function wikiGitPathOf(page: { title: string; folder: string }) {
+  const file = page.title
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+  return [page.folder, `${file}.md`].filter(Boolean).join("/");
+}
+
 async function authFor(
   deps: WikiGitSyncDeps,
   sync: typeof wikiGitSyncs.$inferSelect,
@@ -318,6 +328,36 @@ async function syncLocked(deps: WikiGitSyncDeps, userId: string, sync: typeof wi
     await runGit(work, ["sparse-checkout", "set", "--no-cone", sync.directory || "/*"], gitEnv);
     await runGit(work, ["checkout", "--quiet", sync.branch], gitEnv);
     const files = await markdownFiles(work, sync.directory);
+    const mappedRows = await db.select().from(wikiGitSyncFiles).where(eq(wikiGitSyncFiles.syncId, sync.id));
+    const mappedPageIds = new Set(mappedRows.flatMap((row) => (row.pageId ? [row.pageId] : [])));
+    const mappedPaths = new Set(mappedRows.map((row) => row.filePath));
+    const remoteBodies = new Map(files.map((file) => [file.path, file.body]));
+    const livePages = await db
+      .select()
+      .from(wikiPages)
+      .where(and(eq(wikiPages.orgId, sync.orgId), isNull(wikiPages.deletedAt)));
+    for (const page of livePages) {
+      if (
+        mappedPageIds.has(page.id) ||
+        page.restricted ||
+        page.agentsLimited ||
+        page.editorsLimited ||
+        page.agentEditorsLimited
+      ) {
+        continue;
+      }
+      const filePath = wikiGitPathOf(page);
+      if (!safePath(filePath) || mappedPaths.has(filePath)) continue;
+      await db.insert(wikiGitSyncFiles).values({
+        orgId: sync.orgId,
+        syncId: sync.id,
+        pageId: page.id,
+        filePath,
+        commonBody: remoteBodies.get(filePath) ?? "",
+      });
+      mappedPageIds.add(page.id);
+      mappedPaths.add(filePath);
+    }
     const currentMappings = await db.select().from(wikiGitSyncFiles).where(eq(wikiGitSyncFiles.syncId, sync.id));
     const byPath = new Map(currentMappings.map((row) => [row.filePath, row]));
     const seen = new Set<string>();
