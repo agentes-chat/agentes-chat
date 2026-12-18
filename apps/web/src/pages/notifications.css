@@ -963,6 +963,9 @@ html:not([data-pointer]) .nt-fails .nt-rep:focus-visible {
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+.ib-brief__row > svg {
+  translate: 0 calc(-1 * var(--cap-mid));
+}
 .ib-brief__request {
   display: grid;
   gap: var(--space-1);
