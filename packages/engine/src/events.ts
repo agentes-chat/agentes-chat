@@ -668,8 +668,8 @@ export type ChannelEvent =
       threadId: string;
       change: ThreadChange;
       state?: ThreadState;
-      /** Without `following` (each person reads their own from the API). */
-      thread?: Omit<ThreadInfo, "following" | "unread">;
+      /** Without `following`, `unread` and `mentions` (each person reads their own from the API). */
+      thread?: Omit<ThreadInfo, "following" | "unread" | "mentions">;
       messageIds?: string[];
     }
   /** Someone reacted or took a reaction back: the message's reactions now (replace, don't merge). */
