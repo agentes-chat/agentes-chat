@@ -124,7 +124,7 @@ export interface ScriptHost {
   /** The tools the script may call, by name: anything else isn't there. */
   tools: readonly string[];
   /** One tool call, through the Tool Gateway. */
-  call(name: string, input: Record<string, unknown>): Promise<ScriptAnswer>;
+  call(name: string, input: Record<string, unknown>, signal: AbortSignal): Promise<ScriptAnswer>;
   /** One fixed choice from the workspace's judge; absent: `ai.choose` throws. */
   choose?(question: string, choices: string[], facts: unknown): Promise<string>;
   /** The run's own stop. */
@@ -148,6 +148,8 @@ export interface ScriptWidgetInput {
 
 export interface ScriptRun {
   ending: ScriptEnding;
+  /** A failed call or unreadable answer invalidates both the result and its time cursor. */
+  readFailed?: true;
   /** Its state after the firing, to save when the firing ends well. */
   state: Record<string, unknown>;
   /** The tools it called, in order. */
@@ -243,6 +245,7 @@ const PRELUDE = `"use strict";
           return parse(text);
         } catch {}
         if (data !== null && typeof data === "object") return data;
+        refuse(tool);
         if (cut || text.endsWith(TRUNCATED))
           throw new TypeError(tool + "'s answer was cut before its end: ask it for fewer items");
         throw new TypeError(tool + "'s answer is not JSON: read .text");
@@ -529,7 +532,9 @@ export async function runScript(
   };
   if (host.signal?.aborted) throw failed(new ScriptError("script.stopped", "The run was stopped."));
   const qjs = await newInterpreter();
+  if (host.signal?.aborted) throw failed(new ScriptError("script.stopped", "The run was stopped."));
   const rt = qjs.newRuntime();
+  const reads = new AbortController();
   let choices = 0;
   let cpuUsed = 0;
   let sliceStart = 0;
@@ -682,7 +687,7 @@ export async function runScript(
                   await slot();
                   try {
                     if (broke) throw broke;
-                    const answer = await host.call(name, args);
+                    const answer = await host.call(name, args, reads.signal);
                     if (answer.isError) refuse(name);
                     return handedAnswer(answer, ANSWER_CHARS);
                   } finally {
@@ -754,6 +759,16 @@ export async function runScript(
         const widget = hold(vmJson(ctx, input.widget ? { shown: input.widget.shown } : null));
         const done = hold(
           ctx.newFunction("done", (raw) => {
+            // Detect forgotten awaits at the moment of return. Even a successful late reply did not inform this result.
+            if (outstanding > 0) {
+              breakWith(
+                new ScriptError(
+                  "script.ending",
+                  "The script returned before all its reads finished. Await each tool call and choice before returning.",
+                ),
+              );
+              return;
+            }
             outcome ??= { raw: ctx.getString(raw) };
             finish(outcome);
           }),
@@ -786,11 +801,12 @@ export async function runScript(
     if (broke) throw broke;
     if ("thrown" in settled) throw new ScriptError(failureCode(settled.thrown), settled.thrown);
     const { ending, state } = endingOf(settled.raw, Boolean(input.widget));
-    const hid = (ending.kind === "silent" || ending.kind === "update") && refused.size > 0;
+    const failedRead = refused.size > 0;
     return {
       // Its state stays as it came in: what it kept after a failed read may be what it never read.
-      ending: hid ? afterFailure(ending, refused) : ending,
-      state: hid ? input.state : state,
+      ending: failedRead && ending.kind !== "escalate" ? afterFailure(ending, refused) : ending,
+      ...(failedRead ? { readFailed: true } : {}),
+      state: failedRead ? input.state : state,
       calls: [...calls],
       logs: [...logs],
       ms: Date.now() - started,
@@ -804,8 +820,9 @@ export async function runScript(
     clearTimeout(timer);
     host.signal?.removeEventListener("abort", onAbort);
     broke ??= new ScriptError("script.stopped", "The firing ended.");
-    // Calls still out finish on their own; their answers are dropped (`disposed`).
+    // Stop pending reads and discard late replies from hosts that cannot cancel them.
     disposed = true;
+    if (outstanding > 0) reads.abort();
     try {
       for (const deferred of open) deferred.dispose();
       ctx.dispose();
@@ -825,7 +842,9 @@ function afterFailure(ending: ScriptEnding, refused: ReadonlySet<string>): Scrip
   const why =
     ending.kind === "silent"
       ? `A read failed (${reads}) and the script stayed silent${ending.note ? `: ${ending.note}` : ""}`
-      : `A read failed (${reads}) and the script updated the widget all the same`;
+      : ending.kind === "report"
+        ? `A read failed (${reads}) and the script tried to report anyway`
+        : `A read failed (${reads}) and the script updated the widget all the same`;
   return { kind: "escalate", reason: cut(why, SCRIPT_LIMITS.reasonChars), facts: null };
 }
 

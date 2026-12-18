@@ -594,3 +594,72 @@ test("nothing it does outside its turn escapes the time limit", async () => {
   expect(stuck.code).toBe("script.ending");
   expect(Date.now() - started).toBeLessThan(1_000);
 });
+
+test("an unfinished read invalidates every ending and is canceled before control returns", async () => {
+  for (const ending of ['silent("nothing new")', 'report("no issues")', 'update({}, "none")']) {
+    let cancelled = 0;
+    const host: ScriptHost = {
+      tools: ["list_issues", "other_read"],
+      call: (name, _args, signal) =>
+        name === "other_read"
+          ? Promise.resolve(issues([]))
+          : new Promise((resolve) => {
+              signal.addEventListener(
+                "abort",
+                () => {
+                  cancelled++;
+                  resolve({ text: "cancelled", isError: true });
+                },
+                { once: true },
+              );
+            }),
+    };
+    const code = `export default async ({ tools, state, silent, report, update }) => {
+      ["open"].forEach(async (status) => { await tools.list_issues({ status }); });
+      await tools.other_read();
+      state.cursor = "today";
+      return ${ending};
+    }`;
+    const state = { cursor: "yesterday" };
+    const widget = ending.startsWith("update") ? { shown: {} } : undefined;
+    const error = await failure(runScript(code, { state, times, host, widget }));
+    expect(error.code).toBe("script.ending");
+    expect(error.message).toContain("before all its reads finished");
+    expect(cancelled).toBe(1);
+    expect(state.cursor).toBe("yesterday");
+  }
+});
+
+test("caught parse errors cannot turn malformed or truncated answers into news or silence", async () => {
+  for (const text of ["unavailable", '{"issues": [1, 2\n[truncated]']) {
+    const { host } = hostOf({ list_issues: () => ({ text, isError: false }) });
+    for (const ending of ['silent("none")', 'report("no issues")', 'escalate("check again")']) {
+      const result = await runScript(
+        `export default async ({ tools, state, silent, report, escalate }) => {
+          try { (await tools.list_issues({})).json(); } catch { state.seen = []; }
+          return ${ending};
+        }`,
+        { state: { seen: [1] }, times, host },
+      );
+      expect(result).toMatchObject({ ending: { kind: "escalate" }, state: { seen: [1] }, readFailed: true });
+    }
+  }
+});
+
+test("returning immediately after a call or with a choice still pending fails the attempt", async () => {
+  const host: ScriptHost = {
+    tools: ["list_issues"],
+    call: async () => issues([]),
+    choose: async () => "yes",
+  };
+  for (const call of ["tools.list_issues({})", 'ai.choose("Open?", ["yes", "no"], {})']) {
+    const result = await failure(
+      runScript(`export default async ({ tools, ai, silent }) => { ${call}; return silent("none"); }`, {
+        state: {},
+        times,
+        host,
+      }),
+    );
+    expect(result.code).toBe("script.ending");
+  }
+});
