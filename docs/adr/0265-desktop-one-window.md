@@ -188,5 +188,5 @@ and no ring, while the tray icon made it look like the app was listening.
   that then stays black still falls back at the next opening.
 - Memory: from login on, the app holds the site's web view processes (WebKit's web content process on macOS and Linux,
   WebView2's renderers on Windows), the same as a window opened once and closed to the tray. Before, that memory was
-  spent only from the first opening. The window's vitals report it (`webview_bytes`, macOS and Linux); it was not
+  spent only from the first opening. The window's vitals report it (`webview_bytes`, on all three); it was not
   measured for this change.
