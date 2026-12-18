@@ -32240,10 +32240,10 @@
     "value": "Reset view"
   },
   "wiki.scene.keys": {
-    "value": "Drag or use the arrows to move, the wheel or + and − to zoom, 0 to reset"
+    "value": "Drag or arrows to move, wheel or + and − to zoom, 0 to reset"
   },
   "wiki.scene.keysBrain": {
-    "value": "Drag or use the arrows to turn, Shift-drag or drag with the wheel held to move, the wheel or + and − to zoom, 0 to reset"
+    "value": "Drag or arrows to turn, Shift-drag or wheel-drag to move, wheel or + and − to zoom, 0 to reset"
   },
   "wiki.scene.linked": {
     "value": {
