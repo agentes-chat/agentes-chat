@@ -1564,11 +1564,8 @@ export async function updateIssue(
     // People open this link from the issue page: only an https address, never javascript:, data: or the like.
     if (!isHttpsUrl(patch.addPullRequest.url))
       throw new ValidationError("The pull request URL must be an https:// address");
-    const prs = (current.pullRequests as unknown as IssueView["pullRequests"]).filter(
-      (p) => p.url !== patch.addPullRequest?.url,
-    );
     const pr = { number: patch.addPullRequest.number, url: patch.addPullRequest.url, openedBy: author };
-    set.pullRequests = [...prs, pr] as unknown as Record<string, unknown>[];
+
     events.push({ text: `linked PR #${pr.number}`, event: "pr_linked", data: { url: pr.url, number: pr.number } });
   }
   // A linked PR moves open work to review on its own (unless the status is being set now).
@@ -1610,7 +1607,35 @@ export async function updateIssue(
         data: { artifactIds: removed, files },
       });
   }
-  const { row, ended } = await db.transaction(async (tx) => {
+  const change = await db.transaction(async (tx) => {
+    let before = current;
+    if (patch.addPullRequest) {
+      const [latest] = await tx
+        .select()
+        .from(issues)
+        .where(and(eq(issues.orgId, orgId), eq(issues.id, current.id)))
+        .for("update");
+      if (!latest) throw new NotFoundError("Issue not found");
+      before = latest;
+      const duplicate = latest.pullRequests.some((pr) => pr.url === patch.addPullRequest?.url);
+      if (duplicate && Object.values(patch).filter((value) => value !== undefined).length === 1) return null;
+      if (duplicate) {
+        const linked = events.findIndex((e) => e.event === "pr_linked");
+        if (linked >= 0) events.splice(linked, 1);
+      } else set.pullRequests = [...latest.pullRequests, { ...patch.addPullRequest, openedBy: author }];
+      if (
+        (duplicate || latest.status !== current.status) &&
+        !patch.status &&
+        !patch.columnId &&
+        set.status === "in_review"
+      ) {
+        delete set.status;
+        delete set.columnId;
+        delete set.boardRank;
+        const moved = events.findIndex((e) => e.event === "status_changed");
+        if (moved >= 0) events.splice(moved, 1);
+      }
+    }
     const [updated] = await tx.update(issues).set(set).where(eq(issues.id, current.id)).returning();
     if (!updated) throw new NotFoundError("Issue not found");
     if (assignees && !sameAssignees(assignees, had)) await setAssignees(tx, updated, assignees);
@@ -1621,12 +1646,14 @@ export async function updateIssue(
     }
     // A task the right hand handed over that ends here: it tells the person it was for (`right-hand-follow.ts`).
     const ended =
-      updated.status !== current.status
+      updated.status !== before.status
         ? await queueTaskEnd(tx, updated, { ...author, ...(actor.type === "agent" ? { runId: actor.runId } : {}) })
         : null;
-    if (updated.status !== current.status) await queueAfterDone(tx, updated);
-    return { row: updated, ended };
+    if (updated.status !== before.status) await queueAfterDone(tx, updated);
+    return { row: updated, ended, before };
   });
+  if (!change) return getIssue(db, actor, orgId, { id: issueId });
+  const { row, ended, before } = change;
   // A status or column set here is the agent's own word: starting work must not undo it (todo back to in progress).
   await linkRun(deps, actor, row, { start: !patch.status && !patch.columnId });
   // A new agent assignee joins the task's conversation (ADR 0145): a mention there reaches it.
@@ -1636,8 +1663,8 @@ export async function updateIssue(
   const view = await one(db, (await reload(db, row)) ?? row);
   await announce(deps, orgId, view, "issue.updated");
   // The inbox: a new assignee, a status change for whoever follows it.
-  if (joined.length > 0 || left.length > 0 || row.status !== current.status) {
-    await notifyIssueChanged(deps, author, current, row, { added: joined, removed: left }).catch(() => {});
+  if (joined.length > 0 || left.length > 0 || row.status !== before.status) {
+    await notifyIssueChanged(deps, author, before, row, { added: joined, removed: left }).catch(() => {});
   }
   // After the inbox, so the row of this change is there to be done for them. Its job tells it if this fails.
   if (ended) await tellTaskEnd(deps, orgId, ended).catch(() => {});

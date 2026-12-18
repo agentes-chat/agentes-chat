@@ -312,3 +312,61 @@ test('issues API: "Depois de" sets and takes off the order, and the next task st
   const cleared = await api(`/issues/${second.id}`, { method: "PATCH", json: { afterIssueId: null } });
   expect(await cleared.json()).toMatchObject({ after: null });
 });
+
+test("a local project alone grants no provider access", async () => {
+  const owner = browser(t);
+  await signUp(owner, "pilot@example.com");
+  const { orgId } = await seedOrg(owner);
+  const path = "/api/app/organizations/" + orgId + "/issue-projects";
+  const project = await owner(path, { json: { name: "Example" } });
+  const { id } = (await project.json()) as { id: string };
+  expect(
+    (
+      await owner(path + "/" + id + "/github-preview", {
+        json: { installation: "1", remoteProject: "P", number: 1, destinations: ["R"] },
+      })
+    ).status,
+  ).toBe(403);
+});
+test("development reads obey the task audience before resolving GitHub links", async () => {
+  const owner = browser(t);
+  await signUp(owner, "manager@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "colleague@example.com");
+  const root = "/api/app/organizations/" + orgId + "/issues";
+  const made = await owner(root, { json: { title: "Synthetic task" } });
+  expect(made.status).toBe(201);
+  const { id } = (await made.json()) as { id: string };
+  const path = root + "/" + id + "/development";
+  expect(await (await member(path)).json()).toEqual({ items: [] });
+  const { eq, schema } = await import("@agenteschat/db");
+  await t.db
+    .update(schema.issues)
+    .set({ restricted: true, audienceUserIds: ["fixture-only"] })
+    .where(eq(schema.issues.id, id));
+  expect((await owner(path)).status).toBe(200);
+  const denied = await member(path);
+  expect(denied.status).toBe(404);
+  expect(await denied.json()).toEqual(await (await member(root + "/" + crypto.randomUUID() + "/development")).json());
+});
+
+test("a task poster cannot preview a connector project by naming an installation", async () => {
+  const owner = browser(t);
+  await signUp(owner, "manager@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "colleague@example.com");
+  const root = "/api/app/organizations/" + orgId + "/issue-projects";
+  const made = await member(root, { json: { name: "Synthetic project" } });
+  expect(made.status).toBe(201);
+  const { id } = (await made.json()) as { id: string };
+  const json = { installation: "11", number: 1, remoteProject: "test", destinations: ["repo"] };
+  const path = root + "/" + id + "/github-preview";
+  expect((await member(path, { json })).status).toBe(403);
+  expect((await owner(path, { json })).status).toBe(403);
+  const sync = root + "/" + id + "/github-sync";
+  const confirmed = { ...json, preview: "a".repeat(64), mode: "two-way", publishTitles: true, confirmImport: true };
+  expect((await member(sync, { json: confirmed })).status).toBe(403);
+  expect((await owner(sync, { json: { ...confirmed, publishTitles: false } })).status).toBe(403);
+  expect((await owner(sync, { json: { ...confirmed, confirmImport: false } })).status).toBe(400);
+  expect((await owner(sync, { json: { ...confirmed, comment: "private" } })).status).toBe(400);
+});

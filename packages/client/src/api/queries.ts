@@ -1,12 +1,15 @@
+import { githubRef } from "@agenteschat/live/github";
 import type { PackageCard } from "@agenteschat/tokens/agent-package";
 import { DRIVE_LINK_DEFAULT_MINUTES, type DriveLinkMinutes } from "@agenteschat/tokens/files";
 import { BoundedMap } from "@agenteschat/ui/bounded-map";
 import { redactQuotedPassages } from "@agenteschat/ui/markdown";
 import {
+  focusManager,
   hashKey,
   type InfiniteData,
   mutationOptions,
   notifyManager,
+  onlineManager,
   type Query,
   type QueryCache,
   type QueryCacheNotifyEvent,
@@ -3289,6 +3292,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(replyTo ? { replyTo } : {}),
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
+    ...(Array.isArray(meta?.suppressedPreviews) ? { suppressedPreviews: meta.suppressedPreviews } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -4224,8 +4228,8 @@ export function useStartGitHubAppManifest() {
 export function useStartGitHubLink() {
   const api = useApi();
   return useMutation({
-    mutationFn: (input: { returnTo: string; handover?: boolean }) =>
-      api.githubApp.startLink(input.returnTo, input.handover),
+    mutationFn: (input: { returnTo: string; handover?: boolean; previewOrg?: string }) =>
+      api.githubApp.startLink(input.returnTo, input.handover, input.previewOrg),
     meta: { silent: true },
   });
 }
@@ -10638,8 +10642,48 @@ export const linkPreviewQuery = (api: ApiClient, orgId: string, url: string, mes
  * is busy.
  */
 export function useLinkPreview(orgId: string | null | undefined, url: string, messageId: string): LinkPreview | null {
-  const { data } = useQuery(linkPreviewQuery(useApi(), orgId ?? "", url, messageId));
-  return data?.preview ?? null;
+  const api = useApi();
+  const { data, dataUpdatedAt } = useQuery(linkPreviewQuery(api, orgId ?? "", url, messageId));
+  const user = useMe().data?.user.id;
+  const key = JSON.stringify([orgId, user, messageId, url, dataUpdatedAt]);
+  const [card, setCard] = useState<{ key: string; preview: LinkPreview } | null>(null);
+  useEffect(() => {
+    const read = api.links?.privateGitHub;
+    if (!read || !orgId || !user || !githubRef(url) || !data || data.preview) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let version = 0;
+    const refresh = () => {
+      const mine = ++version;
+      setCard(null);
+      clearTimeout(timer);
+      if (!focusManager.isFocused() || !onlineManager.isOnline()) return;
+      void read(orgId, url, messageId)
+        .then(({ preview }) => {
+          if (mine === version && preview) {
+            setCard({ key, preview });
+            timer = setTimeout(refresh, 60000);
+          }
+        })
+        .catch(() => {});
+    };
+    const clear = () => {
+      clearTimeout(timer);
+      version++;
+      setCard(null);
+    };
+    const offFocus = focusManager.subscribe(refresh);
+    const offOnline = onlineManager.subscribe(refresh);
+    previewListeners.add(clear);
+    refresh();
+    return () => {
+      version++;
+      clearTimeout(timer);
+      offFocus();
+      offOnline();
+      previewListeners.delete(clear);
+    };
+  }, [api, data, key, messageId, orgId, url, user]);
+  return data?.preview ?? (card?.key === key ? card.preview : null);
 }
 
 // ── Databases (ADR 0039) ────────────────────────────────────────────────────
@@ -11090,4 +11134,110 @@ export function useWifiPairState(orgId: string, machineId: string | null, starte
     return () => void api.devices.cancelWifiPairing(orgId, machineId, id).catch(() => undefined);
   }, [api, orgId, machineId, id]);
   return started && state.data ? { ...state.data, qr: started.qr } : started;
+}
+
+export function useTaskDevelopment(orgId: string, id: string, prs: { url: string }[]) {
+  const api = useApi();
+  const read = api.links?.development;
+  const result = useQuery({
+    queryKey: ["org", orgId, "task-development", id, prs.map((pr) => pr.url)],
+    enabled: !!read && prs.length > 0,
+    queryFn: () => read?.(orgId, id) ?? Promise.resolve({ items: [] }),
+    retry: false,
+    staleTime: 300000,
+    gcTime: 0,
+    meta: { quiet: true },
+  });
+  return (url: string, label: string) => {
+    const item = result.data?.items.find((p) => p.url === url);
+    return item ? [label, item.title, item.description].filter(Boolean).join(" · ") : label;
+  };
+}
+
+/** Refetch just the authorized card. No write to the conversation or its read state. */
+export function useRefreshLinkPreview(orgId: string | null | undefined, url: string, messageId: string) {
+  const client = useQueryClient();
+  return () => {
+    if (orgId) void client.invalidateQueries({ queryKey: keys.linkPreview(orgId, url, messageId), exact: true });
+  };
+}
+// A protected card never enters QueryClient, persisted chat data or an optimistic message.
+const previewListeners = new Set<() => void>();
+export function useRevokeGithubPreviews() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (orgId: string) => {
+      const revoke = api.links?.revokeGitHub;
+      if (!revoke) throw new Error("github.unavailable");
+      await revoke(orgId);
+      for (const clear of previewListeners) clear();
+    },
+  });
+}
+
+export function useProjectTitles(orgId: string, projectId: string) {
+  const api = useApi(),
+    client = useQueryClient();
+  const [values, set] = useState({ installation: "", number: "", remoteProject: "", destinations: "" });
+  const [cursor, page] = useState<string | undefined>();
+  const [mode, choose] = useState<"once" | "inbound" | "two-way">("once");
+  const [consent, allow] = useState(false);
+  const request = useMutation({
+    retry: false,
+    networkMode: "always",
+    gcTime: 0,
+    mutationFn: async (apply: string | undefined) => {
+      const call = api.issues.projectTitles;
+      if (!call || !onlineManager.isOnline() || (apply && mode === "two-way" && !consent))
+        throw new Error("project.denied");
+      const destinations = values.destinations
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
+      return call(orgId, projectId, {
+        ...values,
+        number: Number(values.number),
+        destinations,
+        ...(cursor ? { cursor } : {}),
+        ...(apply ? { preview: apply, mode, confirmImport: true as const, publishTitles: mode === "two-way" } : {}),
+      });
+    },
+    onSuccess: (data) => {
+      if ("items" in data) page(data.cursor);
+      else {
+        void client.invalidateQueries({ queryKey: keys.issues(orgId) });
+        page(data.next);
+        allow(false);
+      }
+    },
+  });
+  const fields = (Object.keys(values) as Array<keyof typeof values>).map((name) => ({
+    name,
+    value: values[name],
+    change: (v: string) => {
+      request.reset();
+      page(undefined);
+      set({ ...values, [name]: v });
+      allow(false);
+    },
+  }));
+  const titles = request.data && "items" in request.data ? request.data.items.map((i) => i.fields.title) : null;
+  const result = request.data && "created" in request.data ? request.data : null;
+  return {
+    fields,
+    titles,
+    result,
+    mode,
+    consent,
+    allow,
+    choose: (next: typeof mode) => {
+      choose(next);
+      allow(false);
+      request.reset();
+    },
+    busy: request.isPending,
+    failed: request.isError,
+    ready: Object.values(values).every((v) => v.trim()) && (!titles || mode !== "two-way" || consent),
+    submit: () => request.mutate(request.data && "items" in request.data ? request.data.preview : undefined),
+  };
 }

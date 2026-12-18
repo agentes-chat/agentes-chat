@@ -365,12 +365,24 @@ export function readManifestState(secret: string, state: string, now = Date.now(
 }
 
 /** The `state` of linking a person's GitHub account through the app's own sign-in: who, and where they land. */
-export const issueGitHubLinkState = (secret: string, claims: { userId: string; returnTo: string }, now = Date.now()) =>
-  issueState(secret, "github-account-link", { u: claims.userId, r: claims.returnTo }, LINK_STATE_SECONDS, now);
+export const issueGitHubLinkState = (
+  secret: string,
+  claims: { userId: string; returnTo: string; previewOrg?: string | undefined },
+  now = Date.now(),
+) =>
+  issueState(
+    secret,
+    "github-account-link",
+    { u: claims.userId, r: claims.returnTo, p: claims.previewOrg },
+    LINK_STATE_SECONDS,
+    now,
+  );
 
 export function readGitHubLinkState(secret: string, state: string, now = Date.now()) {
   const c = readState(secret, "github-account-link", state, now);
-  return c ? { userId: c.u as string, returnTo: c.r as string } : null;
+  return c
+    ? { userId: c.u as string, returnTo: c.r as string, ...(typeof c.p === "string" ? { previewOrg: c.p } : {}) }
+    : null;
 }
 
 /** GitHub's app for a manifest code (`POST /app-manifests/{code}/conversions`): its id, keys and secrets. */

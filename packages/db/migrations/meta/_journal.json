@@ -3382,6 +3382,13 @@
       "when": 1797567181756,
       "tag": "0487_channel_mentions",
       "breakpoints": true
+    },
+    {
+      "idx": 488,
+      "version": "7",
+      "when": 1797577737183,
+      "tag": "0488_project_integrations",
+      "breakpoints": true
     }
   ]
 }

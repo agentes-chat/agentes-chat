@@ -605,6 +605,9 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/push/live-activity": PHONE_ONLY,
   "POST /api/app/push/stale": PHONE_ONLY,
   // PREVIEW
+  "POST /issue-projects/:projectId/github-preview": "read-only page displayed before the person confirms the import",
+  "POST /issue-projects/:projectId/github-sync":
+    "the person confirms the exact page and separately consents to publishing titles",
   "POST /routines/chat-preview": "read-only count shown in the routine editor before saving",
   "POST /agents/:agentId/audience/mail-loss": PREVIEW,
   "POST /roles/:roleId/members/preview": PREVIEW,
@@ -617,6 +620,8 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/connectors/oauth/relay-ready": PROVIDER_CONSENT,
   "POST /connectors/oauth/relay-open": PROVIDER_CONSENT,
   "POST /connectors/oauth/relay-arm": PROVIDER_CONSENT,
+  "POST /github-preview": "private card rendered for the signed-in reader of the original message",
+  "DELETE /github-preview": "only the reader can revoke their own GitHub preview grant",
   "POST /github-app/complete": PROVIDER_CONSENT,
   "POST /github-app/install": PROVIDER_CONSENT,
   "DELETE /github-app/installations/:installationId": PROVIDER_CONSENT,

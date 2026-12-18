@@ -1,3 +1,4 @@
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   askAgentToImplement,
   commentIssue,
@@ -7,7 +8,10 @@ import {
   deleteIssue,
   deleteIssueColumn,
   deleteIssueProject,
+  ForbiddenError,
+  getIssue,
   getIssueDetail,
+  githubProjects,
   type IssueDeps,
   issueFromMessage,
   listIssueActivity,
@@ -16,7 +20,11 @@ import {
   listIssues,
   openTaskConversation,
   PROJECT_NAME_MAX,
+  previewProject,
+  projectPageDigest,
+  publicGitHubReads,
   ROLE_COLORS,
+  reconcileTitles,
   setCriterion,
   setIssueAudience,
   updateIssue,
@@ -24,6 +32,7 @@ import {
   updateIssueProject,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { githubAccess } from "../github-app";
 import {
   type AppDeps,
   body,
@@ -209,6 +218,213 @@ export function issueRoutes(deps: AppDeps) {
   app.use("/organizations/*", requireSession(deps.auth));
   const issues: IssueDeps = { db, pubsub: adapters.pubsub };
   const person = (userId: string) => ({ type: "person" as const, userId });
+  const ProjectPageInput = z.object({
+    installation: z.string().regex(/^[1-9][0-9]{0,18}$/),
+    number: z.number().int().positive(),
+    remoteProject: z.string().min(1).max(128),
+    destinations: z.array(z.string().min(1).max(128)).min(1).max(100),
+    cursor: z.string().max(512).optional(),
+  });
+  function projectReader(
+    orgId: string,
+    projectId: string,
+    input: z.infer<typeof ProjectPageInput>,
+    allowTitleWrites: boolean,
+  ) {
+    const github = githubAccess(deps);
+    const projects = schema.issueProjects;
+    return githubProjects(
+      db,
+      { app: () => github.app, http: github.http },
+      {
+        allowTitleWrites,
+        destinations: new Set(input.destinations),
+        number: input.number,
+        active: async () =>
+          !!(
+            await db
+              .select({ id: projects.id })
+              .from(projects)
+              .where(and(eq(projects.orgId, orgId), eq(projects.id, projectId), isNull(projects.archivedAt)))
+          )[0],
+      },
+    );
+  }
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/issue-projects/{projectId}/github-sync",
+      tags,
+      security,
+      summary: "Confirm one page of public issue titles, with separately confirmed publishing",
+      request: {
+        params: ProjectParams,
+        body: body(
+          ProjectPageInput.extend({
+            mode: z.enum(["once", "inbound", "two-way"]),
+            preview: z.string().regex(/^[0-9a-f]{64}$/),
+            confirmImport: z.literal(true),
+            publishTitles: z.boolean(),
+          }).strict(),
+        ),
+      },
+      responses: {
+        200: json(
+          z.object({
+            created: z.number(),
+            updated: z.number(),
+            published: z.number(),
+            conflicts: z.number(),
+            skipped: z.number(),
+            next: z.string().optional(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, projectId } = c.req.valid("param");
+      const input = c.req.valid("json");
+      const actorId = c.get("user").id;
+      c.header("Cache-Control", "private, no-store");
+      if (
+        input.publishTitles !== (input.mode === "two-way") ||
+        !(await adapters.rateLimiter.consume("project-sync:" + actorId, { limit: 5, windowMs: 60000 })).allowed
+      )
+        throw new ForbiddenError();
+      const provider = projectReader(orgId, projectId, input, input.publishTitles);
+      const result = await reconcileTitles(
+        db,
+        provider,
+        {
+          orgId,
+          actorId,
+          connectionId: input.installation,
+          remoteProject: input.remoteProject,
+          provider: "github",
+          version: 1,
+        },
+        {
+          projectId,
+          mode: input.mode,
+          preview: input.preview,
+          destinations: input.destinations,
+          number: input.number,
+          ...(input.cursor ? { cursor: input.cursor } : {}),
+        },
+      ).catch((err: unknown) => {
+        if (err instanceof Error && err.message === "project.denied") throw new ForbiddenError();
+        throw err;
+      });
+      return c.json(result, 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/issue-projects/{projectId}/github-preview",
+      tags,
+      security,
+      summary: "Preview one page of selected public GitHub Project issues without synchronization",
+      request: {
+        params: ProjectParams,
+        body: body(ProjectPageInput),
+      },
+      responses: {
+        200: json(
+          z.object({
+            items: z.array(z.object({ id: z.string(), fields: z.record(z.string(), z.string().nullable()) })),
+            next: z.string().optional(),
+            version: z.number(),
+            preview: z.string(),
+            cursor: z.string().optional(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, projectId } = c.req.valid("param");
+      const input = c.req.valid("json");
+      const actorId = c.get("user").id;
+      c.header("Cache-Control", "private, no-store");
+      if (!(await adapters.rateLimiter.consume("project-preview:" + actorId, { limit: 15, windowMs: 60000 })).allowed)
+        throw new ForbiddenError();
+      const provider = projectReader(orgId, projectId, input, false);
+      const saved = schema.projectIntegrations;
+      const [config] = await db
+        .select({ cursor: saved.cursor, settings: saved.settings })
+        .from(saved)
+        .where(
+          and(
+            eq(saved.orgId, orgId),
+            eq(saved.projectId, projectId),
+            eq(saved.provider, "github"),
+            eq(saved.connectionId, input.installation),
+            eq(saved.remoteProject, input.remoteProject),
+            eq(saved.state, "active"),
+          ),
+        );
+      const cursor =
+        input.cursor ??
+        ((config?.settings as { actorId?: string } | undefined)?.actorId === actorId
+          ? (config?.cursor ?? undefined)
+          : undefined);
+      const result = await previewProject(
+        provider,
+        {
+          orgId,
+          actorId,
+          connectionId: input.installation,
+          remoteProject: input.remoteProject,
+          provider: "github",
+          version: 1,
+        },
+        cursor,
+      ).catch(() => null);
+      if (!result) throw new ForbiddenError();
+      return c.json({ ...result, preview: projectPageDigest(result.items), ...(cursor ? { cursor } : {}) }, 200);
+    },
+  );
+  const readPublic = publicGitHubReads({ apiUrl: "https://api.github.com", fetch: deps.extras?.http ?? fetch });
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/issues/{issueId}/development",
+      tags,
+      security,
+      summary: "Public development activity for visible task links",
+      request: { params: IssueParams },
+      responses: {
+        200: json(
+          z.object({
+            items: z.array(z.object({ url: z.string(), title: z.string(), description: z.string().nullable() })),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, issueId } = c.req.valid("param");
+      const viewer = c.get("user").id;
+      const task = await getIssue(db, person(viewer), orgId, { id: issueId });
+      c.header("Cache-Control", "private, no-store");
+      if (!(await adapters.rateLimiter.consume("development:" + viewer, { limit: 15, windowMs: 60000 })).allowed)
+        return c.json({ items: [] }, 200);
+      const urls = [...new Set(task.pullRequests.map((pr) => pr.url))].slice(0, 8);
+      const results = await Promise.all(
+        urls.map((url) => readPublic({ orgId, connection: "public", viewer, grantVersion: "anonymous" }, url)),
+      );
+      return c.json(
+        {
+          items: results.flatMap((item) =>
+            item ? [{ url: item.url, title: item.title, description: item.description }] : [],
+          ),
+        },
+        200,
+      );
+    },
+  );
 
   app.openapi(
     createRoute({

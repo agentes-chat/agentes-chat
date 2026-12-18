@@ -692,6 +692,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
     },
     links: {
+      development: (orgId, issueId) =>
+        request<{ items: { url: string; title: string; description: string | null }[] }>(
+          `${org(orgId)}/issues/${issueId}/development`,
+        ),
+      privateGitHub: (orgId, url, messageId) =>
+        request<{ preview: LinkPreview | null }>(`${org(orgId)}/github-preview`, { json: { url, messageId } }),
+      revokeGitHub: (orgId) => request<void>(`${org(orgId)}/github-preview`, { method: "DELETE" }),
       preview: (orgId, url, messageId) =>
         request<{ preview: LinkPreview | null }>(`${org(orgId)}/link-preview`, { query: { url, messageId } }),
     },
@@ -1550,8 +1557,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             json: { returnTo, handover, ...owner },
           })
         ).startUrl,
-      startLink: async (returnTo, handover) =>
-        (await request<{ startUrl: string }>("/api/app/github-app/link", { json: { returnTo, handover } })).startUrl,
+      startLink: async (returnTo, handover, previewOrg) =>
+        (await request<{ startUrl: string }>("/api/app/github-app/link", { json: { returnTo, handover, previewOrg } }))
+          .startUrl,
       undoLink: (token) =>
         request<{ unlinked: boolean; login: string }>("/api/app/github-link-undo", { json: { token } }),
       removeSettings: () => request<GitHubAppSetup>("/api/app/github-app/settings", { method: "DELETE" }),
@@ -2149,6 +2157,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       purge: (orgId, id) => request<void>(`${org(orgId)}/artifacts-trash/${enc(id)}`, { method: "DELETE" }),
     },
     issues: {
+      projectTitles: (orgId, projectId, input) =>
+        request(`${org(orgId)}/issue-projects/${enc(projectId)}/github-${input.confirmImport ? "sync" : "preview"}`, {
+          json: input,
+        }),
       list: async (orgId, filters = {}) =>
         (
           await request<{ issues: Issue[] }>(`${org(orgId)}/issues`, {

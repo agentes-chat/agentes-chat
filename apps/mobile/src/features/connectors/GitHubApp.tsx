@@ -10,6 +10,7 @@ import {
   useInstallGitHubApp,
   useRemoveGitHubApp,
   useRemoveGitHubAppSettings,
+  useRevokeGithubPreviews,
   useStartGitHubAppManifest,
   useStartGitHubLink,
 } from "@agenteschat/client";
@@ -162,22 +163,22 @@ export function useLinkGitHubHere(page: "connectors" | "account" = "connectors")
   const toast = useToast();
   const start = useStartGitHubLink();
   const fix = useCallbackFix();
-  const run = () =>
+  const begin = (preview = false) =>
     start.mutate(
-      { returnTo: `/org/${orgId}/settings/${page}`, handover: true },
+      { returnTo: `/org/${orgId}/settings/${page}`, handover: true, ...(preview ? { previewOrg: orgId } : {}) },
       {
         onSuccess: openPage,
         onError: (error) => {
           const url = error instanceof ApiError ? error.params?.url : undefined;
           if (error instanceof ApiError && error.code === "github_app.callback_missing" && typeof url === "string") {
-            return fix(url, run);
+            return fix(url, () => begin(preview));
           }
           errorHaptic();
           toast({ title: knownErrorText(t, error) ?? t("mobile.app.failed"), icon: "x" });
         },
       },
     );
-  return { run, busy: start.isPending };
+  return { run: () => begin(), preview: () => begin(true), busy: start.isPending };
 }
 
 /**
@@ -289,6 +290,7 @@ export function GitHubAppGroup({ onConnectAccount }: { onConnectAccount: () => v
   const installer = useInstallGitHubAppHere();
   const createApp = useCreateServerAppHere();
   const link = useLinkGitHubHere();
+  const revoke = useRevokeGithubPreviews();
   const fix = useCallbackFix();
   const github = connections.data?.find((c) => c.connector === "github" && !c.revokedAt);
   const panel = githubAppPanel(info.data, admin, github);
@@ -386,6 +388,24 @@ export function GitHubAppGroup({ onConnectAccount }: { onConnectAccount: () => v
               ) : null}
               {panel.connectAccount ? (
                 <GroupedRow icon="plus" label={t("githubApp.connectAccount")} onPress={onConnectAccount} />
+              ) : null}
+              {me?.linked && info.data?.installable ? (
+                <>
+                  <GroupedRow
+                    icon="globe"
+                    label={t("githubApp.privatePreview")}
+                    labelLines={0}
+                    onPress={link.preview}
+                    disabled={link.busy}
+                  />
+                  <GroupedRow
+                    icon="globe"
+                    label={t("githubApp.revokePreview")}
+                    labelLines={0}
+                    onPress={() => revoke.mutate(orgId)}
+                    disabled={revoke.isPending}
+                  />
+                </>
               ) : null}
               {canLink ? (
                 <GroupedRow

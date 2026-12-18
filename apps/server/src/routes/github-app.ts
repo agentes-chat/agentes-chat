@@ -6,6 +6,7 @@ import { eq, schema } from "@agenteschat/db";
 import {
   answerGitHubNotice,
   appOAuthRedirect,
+  authorizeGitHubPreview,
   completeGitHubAppInstall,
   convertGitHubAppManifest,
   desktopBackPage,
@@ -729,7 +730,7 @@ export function githubAppRoutes(deps: AppDeps) {
 
   /** Where GitHub's return of a link lands: the same person, then that GitHub account is theirs here. */
   const finishLink = async (
-    claims: { userId: string; returnTo: string },
+    claims: { userId: string; returnTo: string; previewOrg?: string },
     q: { code?: string; error?: string },
     userId: string | null,
   ) => {
@@ -741,6 +742,16 @@ export function githubAppRoutes(deps: AppDeps) {
     if (userId !== claims.userId) return back("github_link_error", "other_account");
     const app = install.app;
     if (!q.code || !githubAppInstallable(app)) return back("github_link_error", "failed");
+    if (claims.previewOrg) {
+      const granted = await authorizeGitHubPreview(
+        { db: deps.db, wrapper: deps.adapters.keyWrapper, http: install.http },
+        app,
+        claims.previewOrg,
+        userId,
+        q.code,
+      ).catch(() => false);
+      return granted ? back("github_link", "linked") : back("github_link_error", "failed");
+    }
     try {
       const notice = {
         publicUrl: deps.adapters.email.delivers === true ? deps.config.PUBLIC_URL : null,
@@ -767,6 +778,7 @@ export function githubAppRoutes(deps: AppDeps) {
       request: {
         body: body(
           z.object({
+            previewOrg: z.uuid().optional(),
             returnTo: z.string().max(500).optional().openapi({ description: "A path of the web app to land on." }),
             handover: z.boolean().optional().openapi({ description: "Sign the system browser in on the way." }),
           }),
@@ -796,11 +808,12 @@ export function githubAppRoutes(deps: AppDeps) {
           { url },
         );
       }
-      const { returnTo, handover } = c.req.valid("json");
+      const { returnTo, handover, previewOrg } = c.req.valid("json");
       // Always a page of the web app: the desktop app's window and the phone hand this flow to the system browser.
       const asked = oauthReturnTo(returnTo);
       const state = issueGitHubLinkState(deps.config.AGENTES_SECRET, {
         userId: user.id,
+        previewOrg,
         returnTo: asked.startsWith("/") ? asked : "/",
       });
       const startUrl = `${base}/api/app/github-app/link/start?state=${encodeURIComponent(state)}`;

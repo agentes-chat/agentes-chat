@@ -1,6 +1,15 @@
-import { createLinkPreviews, getMembership, LINK_PREVIEW_LIMITS, mayPreviewLink } from "@agenteschat/engine";
+import {
+  createLinkPreviews,
+  getMembership,
+  LINK_PREVIEW_LIMITS,
+  mayPreviewLink,
+  privateGitHubPreview,
+  publicGitHubReads,
+  revokeGitHubPreview,
+} from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
+import { githubAppOf } from "../github-app";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 /**
@@ -32,12 +41,46 @@ const LinkPreview = z
 export function linkPreviewRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
+  const github = publicGitHubReads({ fetch: deps.extras?.http ?? fetch, apiUrl: "https://api.github.com" });
   const previews = createLinkPreviews({
     http: deps.extras?.http,
     resolveHost: deps.extras?.resolveHost,
     proxyImages: true,
   });
 
+  app.delete("/organizations/:orgId/github-preview", (c) => {
+    revokeGitHubPreview(deps.db, c.req.param("orgId"), c.get("user").id);
+    return c.body(null, 204);
+  });
+  app.post("/organizations/:orgId/github-preview", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    const orgId = c.req.param("orgId"),
+      userId = c.get("user").id;
+    const input = z
+      .object({ messageId: z.uuid(), url: z.string().max(2048) })
+      .safeParse(await c.req.json().catch(() => null));
+    const clientId = githubAppOf(deps)?.clientId;
+    if (
+      !deps.config.LINK_PREVIEWS ||
+      !clientId ||
+      !input.success ||
+      !(await deps.adapters.rateLimiter.consume("github-preview:" + userId, LINK_PREVIEWS_PER_PERSON)).allowed
+    )
+      return c.json({ preview: null });
+    const { messageId, url } = input.data;
+    const eligibleGitHubMessage = () => mayPreviewLink(deps.db, userId, orgId, messageId, url);
+    if (!(await eligibleGitHubMessage())) return c.json({ preview: null });
+    const preview = await privateGitHubPreview(
+      deps.db,
+      deps.adapters.keyWrapper,
+      { apiUrl: "https://api.github.com", fetch: deps.extras?.http ?? fetch },
+      clientId,
+      orgId,
+      userId,
+      url,
+    ).catch(() => null);
+    return c.json({ preview: preview && (await eligibleGitHubMessage()) ? preview : null });
+  });
   const ThumbnailParams = OrgParams.extend({ messageId: z.uuid(), imageId: z.uuid() });
   app.get("/organizations/:orgId/link-preview-thumbnail/:messageId/:imageId", async (c) => {
     const params = ThumbnailParams.safeParse(c.req.param());
@@ -90,7 +133,11 @@ export function linkPreviewRoutes(deps: AppDeps) {
       }
       // An app from before `messageId` gets no card: only a message's own link is ever read.
       const allowed = messageId ? await mayPreviewLink(deps.db, user.id, orgId, messageId, url) : false;
-      const preview = allowed && messageId ? await previews.preview(orgId, url) : null;
+      const preview =
+        allowed && messageId
+          ? ((await github({ orgId, connection: "public", viewer: user.id, grantVersion: "anonymous" }, url)) ??
+            (await previews.preview(orgId, url)))
+          : null;
       if (preview?.image && messageId) {
         preview.image = `/api/app/organizations/${orgId}/link-preview-thumbnail/${messageId}/${preview.image}`;
       }
