@@ -146,7 +146,8 @@ export interface OpenApproval {
   expiresAt: Date;
   /**
    * False when its thread is confidential (ADR 0190), or when someone who reads this run's conversation may not read
-   * the one it was asked in (ADR 0017): then only that a card waits is said, not what or where.
+   * the one it was asked in (ADR 0017), or when no person reads this one (what is said there may reach whoever joins
+   * later): then only that a card waits is said, not what or where.
    */
   shown: boolean;
 }
@@ -179,8 +180,9 @@ export async function openApprovalsOf(
       shown: sql<boolean>`(not ${confidentialThreadSql(sql`${approvals.orgId}`, sql`${approvals.threadRootId}`)}
         and (${approvals.channelId} = ${channelId}::uuid
           or (${channels.kind} = 'channel' and ${channels.visibility} = 'public')
-          or not exists (select 1 from ${everyReaderSql(sql`${orgId}::uuid`, sql`${channelId}::uuid`)} h
-            where not ${channelReaderSql(sql`${approvals.channelId}`, sql`h.user_id`)})))`,
+          or (exists (select 1 from ${everyReaderSql(sql`${orgId}::uuid`, sql`${channelId}::uuid`)} h)
+            and not exists (select 1 from ${everyReaderSql(sql`${orgId}::uuid`, sql`${channelId}::uuid`)} h
+              where not ${channelReaderSql(sql`${approvals.channelId}`, sql`h.user_id`)}))))`,
     })
     .from(approvals)
     .innerJoin(channels, eq(channels.id, approvals.channelId))

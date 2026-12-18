@@ -103,9 +103,27 @@ test("the agent reads its own pending cards workspace-wide, newest first; others
   // No withdraw rule for cards: the agent can't take one back.
   expect(block).not.toContain("withdraw_request");
 
-  // From Finance, where everyone also reads #launch (Ana, its only person, reads both), the card there is described.
+  // From #finance, whose only reader (the owner) also reads #launch, the card in #launch is described.
   const fromFinance = await openApprovalsOf(f.db, f.org.id, f.agent.id, closed.id);
-  expect(fromFinance.find((c) => c.title === "Pay the example.com invoice")?.shown).toBe(true);
+  expect(fromFinance.find((c) => c.title === "Merge PR #42 into main")?.shown).toBe(true);
+
+  // Where no person reads, a private conversation's card stays undescribed.
+  const [agentsDm] = await f.db
+    .insert(schema.channels)
+    .values({ orgId: f.org.id, name: "agents", kind: "dm", visibility: "private", createdByUserId: f.owner.id })
+    .returning();
+  if (!agentsDm) throw new Error("no channel");
+  await f.db.insert(schema.channelMembers).values([
+    { orgId: f.org.id, channelId: agentsDm.id, agentId: f.agent.id },
+    { orgId: f.org.id, channelId: agentsDm.id, agentId: ops.id },
+  ]);
+  const fromAgents = await openApprovalsOf(f.db, f.org.id, f.agent.id, agentsDm.id);
+  expect(fromAgents.map((c) => [c.title, c.shown])).toEqual([
+    ["Merge PR #42 into main", false],
+    ["Deploy the docs site", true],
+    ["Pay the example.com invoice", false],
+    ["Send the sealed report", false],
+  ]);
 });
 
 test("past the cap the block says older cards wait too", async () => {
