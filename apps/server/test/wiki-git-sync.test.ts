@@ -79,6 +79,18 @@ test("wiki Git settings use the host's own path, preserve pause and reject retar
   expect((await save()).status).toBe(400);
 });
 
+test("a manager cannot connect the wiki to Git during a workspace reset", async () => {
+  const { owner, orgId, endpoint, save } = await setup();
+  await server.db
+    .update(schema.organizations)
+    .set({ resetRequestedAt: new Date() })
+    .where(eq(schema.organizations.id, orgId));
+  const response = await save();
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ error: { code: "org.resetting", params: { name: "Acme" } } });
+  expect(await (await owner(endpoint)).json()).toEqual({ sync: null });
+});
+
 test("a wiki editor without connector management cannot read or resolve a conflict or use the sync endpoints", async () => {
   const { owner, orgId, endpoint, input, save } = await setup();
   const member = await joinByInvitation(server, owner, orgId, "editor@example.com");

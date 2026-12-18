@@ -27,6 +27,7 @@ import {
   syncWikiGitRepository,
   type WikiGitSyncDeps,
 } from "../src/wiki-git-sync";
+import { requestReset, resetWorkspace } from "../src/workspace-reset";
 import { type Fixture, setup } from "./fixtures";
 import { env, run } from "./wiki-git-fixture";
 
@@ -397,6 +398,49 @@ test("an unconnected wiki, a paused sync and disconnect preserve all pages, vers
   expect(w.show("notes.md")).toBe("Different notes");
   expect(w.show("handbook.md")).toBe("Edited in Git");
 }, 20_000);
+
+test("a workspace reset stops Git, erases the comparison and keeps the team account and repository", async () => {
+  const w = await workspace();
+  const { db, orgId, userId, deps, config } = w;
+  const { connectorConnections, wikiGitSyncFiles, wikiPages } = schema;
+  const page = await w.create("Guide", "common");
+  await w.sync();
+  await w.edit(page.id, "wiki edit");
+  await w.remote({ "guide.md": "Git edit" });
+  expect(await w.sync()).toMatchObject({ conflicts: 1 });
+  expect(await w.detail()).toMatchObject({ baseBody: "common", gitBody: "Git edit" });
+
+  // The reset can be waiting on its job while a run is fetching the branch.
+  const open = deps.withRepository;
+  if (!open) throw new Error("Missing Git repository");
+  let opens = 0;
+  deps.withRepository = (target, use) =>
+    open(target, async (repo) => {
+      opens++;
+      await requestReset(db, userId, orgId);
+      return use(repo);
+    });
+  await w.remote({ "later.md": "new in Git" });
+  await expect(w.sync()).rejects.toMatchObject({ code: "org.resetting" });
+  await expect(w.page("later")).rejects.toThrow();
+  await expect(configureWikiGitSync(deps, userId, orgId, config)).rejects.toMatchObject({ code: "org.resetting" });
+  w.advance(60);
+  expect(await runDueWikiGitSyncs(deps)).toBe(0);
+  expect(opens).toBe(1);
+
+  expect(await resetWorkspace({ db, pubsub: f.pubsub, artifacts: f.artifactDeps }, orgId)).toBe(true);
+  expect(await w.saved()).toBeNull();
+  expect(await db.select().from(wikiGitSyncFiles).where(eq(wikiGitSyncFiles.orgId, orgId))).toHaveLength(0);
+  expect(await db.select().from(connectorConnections).where(eq(connectorConnections.id, w.connection.id))).toHaveLength(
+    1,
+  );
+  w.advance(60);
+  expect(await runDueWikiGitSyncs(deps)).toBe(0);
+  expect(opens).toBe(1);
+  expect(await db.select().from(wikiPages).where(eq(wikiPages.orgId, orgId))).toHaveLength(0);
+  expect(w.show("guide.md")).toBe("Git edit");
+  expect(w.show("later.md")).toBe("new in Git");
+}, 30_000);
 
 test("a team reconnect on the same host preserves mappings without redirecting sync to a different server", async () => {
   const w = await workspace();

@@ -66,6 +66,9 @@ commit by `agentes.chat Wiki`. A concurrent push can reject it. Never force-push
 - PostgreSQL stores the destination, schedule, run state, path mappings, common Markdown bodies and any
   outstanding conflict texts. Only an authorized request for an individual conflict returns those texts.
   Disconnect deletes the configuration and mappings, including unresolved comparisons. Both histories remain.
+- A [workspace reset](0201-resetting-a-workspace.md) stops new runs. Active workers check for a reset before
+  importing pages and before pushing. Reset erases the schedule, file mappings and conflict texts. The team
+  account and Git history remain. A manager must reconnect the wiki before sync can resume.
 - The server uses the existing team credentials for GitHub, GitLab, Bitbucket or a connected HTTPS Git host.
   They stay out of the wiki tables, command arguments, responses and logs. Refreshing a team credential on the
   same server preserves mappings. A server change cannot redirect an existing sync.

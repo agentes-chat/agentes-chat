@@ -13,7 +13,7 @@ import { checkNote, type WithGitRepository, withWikiGitRepository } from "./wiki
 
 export { wikiGitPathOf } from "./wiki-git-paths";
 
-const { connectorConnections, wikiGitSyncs, wikiGitSyncFiles: files, wikiPages: pages } = schema;
+const { connectorConnections, organizations, wikiGitSyncs, wikiGitSyncFiles: files, wikiPages: pages } = schema;
 type Sync = typeof wikiGitSyncs.$inferSelect;
 const clock = (deps: WikiGitSyncDeps) => deps.now?.() ?? new Date();
 const missing = () => new NotFoundError("Git sync is not configured", "wiki.git_sync_missing");
@@ -22,6 +22,16 @@ const conflictMissing = () => new NotFoundError("Conflict not found", "wiki.git_
 async function requireManager(db: Database, userId: string, orgId: string, write = true) {
   const membership = await (write ? requireChangePermission : requirePermission)(db, userId, orgId, "edit_wiki");
   if (!can(membership, "manage_connectors")) throw new ForbiddenError();
+  // A reset may be waiting on its job while a run fetches or prepares a push. Check the current mark at each write.
+  if (write) {
+    const [org] = await db
+      .select({ resetting: organizations.resetRequestedAt })
+      .from(organizations)
+      .where(eq(organizations.id, orgId));
+    if (org?.resetting) {
+      throw new ConflictError("The workspace is being reset", "org.resetting", { name: membership.orgName });
+    }
+  }
 }
 
 function assertIdle(sync: Sync, now: Date) {
@@ -349,7 +359,8 @@ export async function runDueWikiGitSyncs(deps: WikiGitSyncDeps, limit = 20) {
   const rows = await deps.db
     .select({ id: wikiGitSyncs.id, createdById: wikiGitSyncs.createdById, orgId: wikiGitSyncs.orgId })
     .from(wikiGitSyncs)
-    .where(due(clock(deps)))
+    .innerJoin(organizations, eq(organizations.id, wikiGitSyncs.orgId))
+    .where(and(isNull(organizations.resetRequestedAt), due(clock(deps))))
     .orderBy(nextRun, wikiGitSyncs.id)
     .limit(limit);
   let synced = 0;
