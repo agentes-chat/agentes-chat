@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { WikiGitConflictDetail, WikiGitSync } from "@agenteschat/client";
+import { ApiError, type WikiGitConflictDetail, type WikiGitSync } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, meWithRole, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -146,6 +146,11 @@ test("review loads a single conflict on demand and sends the reviewed revision w
   await click(screen().getByRole("option", { name: "Combinar e editar" }));
   const edit = dialog().getByRole("textbox", { name: "Texto final em Markdown" });
   await act(async () => fireEvent.change(edit, { target: { value: "Combined Markdown" } }));
+  await click(dialog().getByRole("button", { name: "Cancelar" }));
+  await click(dialog().getByRole("button", { name: "Continuar editando" }));
+  expect((dialog().getByRole("textbox", { name: "Texto final em Markdown" }) as HTMLTextAreaElement).value).toBe(
+    "Combined Markdown",
+  );
   await click(dialog().getByRole("button", { name: "Resolver conflito" }));
   expect(calls("resolveGitConflict")[0]?.args).toEqual([
     ORG_ID,
@@ -154,6 +159,24 @@ test("review loads a single conflict on demand and sends the reviewed revision w
   ]);
   expect(calls("runGitSync")).toHaveLength(1);
   expect(dialog().queryByText("guide.md")).toBeNull();
+}, 20_000);
+
+test("a newer deletion never inherits a decision to keep a repository edit", async () => {
+  const { api, calls } = await setup({ ...configured, conflicts: [conflict] });
+  await open();
+  await click(dialog().getByRole("button", { name: "guide.md" }));
+  await enter(dialog().getByRole("combobox", { name: "Como resolver" }));
+  await click(screen().getByRole("option", { name: "Manter a versão do repositório" }));
+  api.wiki.gitConflict = async () => ({ ...conflict, kind: "deleted", gitBody: "", revision: "d".repeat(64) });
+  api.wiki.resolveGitConflict = async () => {
+    throw new ApiError(409, "wiki.git_conflict_changed", "Review the latest version");
+  };
+  await click(dialog().getByRole("button", { name: "Resolver conflito" }));
+  await settle(5);
+  expect(dialog().getByText("Escolha uma versão")).toBeTruthy();
+  expect(dialog().queryByRole("button", { name: "Mover página para a lixeira" })).toBeNull();
+  expect(dialog().getByRole("button", { name: "Resolver conflito" }).hasAttribute("disabled")).toBe(true);
+  expect(calls("runGitSync")).toHaveLength(0);
 }, 20_000);
 
 test("a wiki editor who cannot manage connectors sees no Git actions and makes no sync requests", async () => {

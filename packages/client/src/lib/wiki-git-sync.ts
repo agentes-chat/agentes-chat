@@ -4,7 +4,14 @@ import { useState } from "react";
 import { useApi } from "../api/context";
 import { keys } from "../api/keys";
 import { useConnections, useGitHubRepos } from "../api/queries";
-import type { Connection, GitHubRepositories, WikiGitResolution, WikiGitSync, WikiGitSyncInput } from "../api/types";
+import type {
+  Connection,
+  GitHubRepositories,
+  WikiGitConflictDetail,
+  WikiGitResolution,
+  WikiGitSync,
+  WikiGitSyncInput,
+} from "../api/types";
 import { errorCode } from "./errors";
 
 const hosts = ["github", "gitlab", "bitbucket", "git"];
@@ -166,6 +173,29 @@ export function useWikiGitConflict(orgId: string, id: string) {
     retry: false,
     refetchOnWindowFocus: false,
   });
+}
+
+/** A choice only applies to the revision the reviewer saw. Preserve their draft after a stale response, but
+ * never turn "keep repository version" into approval to trash a page when a newer snapshot is a deletion. */
+export function useWikiGitResolution(conflict: WikiGitConflictDetail) {
+  const [selected, setSelected] = useState<Pick<WikiGitResolution, "choice" | "revision">>();
+  const [draft, setDraft] = useState<string>();
+  const { revision, wikiBody } = conflict;
+  const choice = selected?.revision === revision ? selected.choice : undefined;
+  const body = draft ?? wikiBody;
+  const resolution: WikiGitResolution | undefined = !choice
+    ? undefined
+    : choice === "merge"
+      ? { choice, revision, body }
+      : { choice, revision };
+  return {
+    body,
+    choice,
+    resolution,
+    dirty: body !== wikiBody,
+    setChoice: (choice: WikiGitResolution["choice"]) => setSelected({ choice, revision }),
+    setBody: (text: string) => setDraft(text === wikiBody ? undefined : text),
+  };
 }
 
 /** Stable codes are also stored by scheduled runs, when no request is open to report the error. */

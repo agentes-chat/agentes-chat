@@ -1,10 +1,11 @@
-import type { WikiGitConflictDetail, WikiGitResolution, WikiGitSync } from "@agenteschat/client";
+import type { WikiGitConflictDetail, WikiGitSync } from "@agenteschat/client";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   gitAccountName,
   syncIntervals,
   useWikiGitConflict,
+  useWikiGitResolution,
   useWikiGitSetup,
   useWikiGitSync,
   type WikiGitAction,
@@ -378,11 +379,9 @@ function Review({ orgId, id, ...controls }: ReviewControls & { orgId: string; id
 
 function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: WikiGitConflictDetail }) {
   const { t } = useTranslation();
-  const [choice, setChoice] = useState<WikiGitResolution["choice"]>();
-  const [body, setBody] = useState(conflict.wikiBody);
+  const { choice, setChoice, body, setBody, resolution, dirty } = useWikiGitResolution(conflict);
   const [base, setBase] = useState(false);
   const deletion = conflict.kind === "deleted";
-  const dirty = body !== conflict.wikiBody;
   useUnsavedGuard(dirty && !busy);
   const cancel = () =>
     dirty
@@ -407,9 +406,7 @@ function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: 
     if (key === "wiki" || key === "git" || key === "merge") setChoice(key);
   };
   const resolve = () => {
-    if (!choice) return;
-    const revision = conflict.revision;
-    const resolution: WikiGitResolution = choice === "merge" ? { choice, revision, body } : { choice, revision };
+    if (!resolution) return;
     const send = () => submit({ type: "resolve", id: conflict.id, resolution });
     if (deletion && choice === "git")
       confirmAction({
@@ -466,7 +463,7 @@ function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: 
           value={options.find((item) => item.key === choice)?.label ?? t("wiki.gitSync.chooseVersion")}
           onPress={() => void choose()}
         />
-        {choice === "merge" && (
+        {(choice === "merge" || (!choice && dirty)) && (
           <GroupedTextField
             label={t("wiki.gitSync.finalVersion")}
             multiline

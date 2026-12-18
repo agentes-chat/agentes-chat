@@ -4,6 +4,7 @@ import {
   gitAccountName,
   syncIntervals,
   useWikiGitConflict,
+  useWikiGitResolution,
   useWikiGitSetup,
   useWikiGitStatus,
   useWikiGitSync,
@@ -118,6 +119,7 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
     <Dialog
       open
       unsaved={!!review && unsaved}
+      closable={!review || !unsaved}
       onOpenChange={(open) => !open && onClose()}
       title={title}
       size={review ? "lg" : sync ? "sm" : "md"}
@@ -546,14 +548,12 @@ function Comparison({ conflict }: { conflict: WikiGitConflictDetail }) {
 
 function Resolve({ conflict, busy, submit, back, setUnsaved }: ReviewControls & { conflict: WikiGitConflictDetail }) {
   const { t } = useTranslation();
-  const [choice, setChoice] = useState<WikiGitResolution["choice"]>();
-  const [body, setBody] = useState(conflict.wikiBody);
+  const { choice, setChoice, body, setBody, resolution, dirty } = useWikiGitResolution(conflict);
+  const [discard, setDiscard] = useState(false);
   const deleted = conflict.kind === "deleted";
   const discarding = deleted && choice === "git";
   const resolve = () => {
-    if (!choice) return;
-    const revision = conflict.revision;
-    const resolution = choice === "merge" ? ({ choice, revision, body } as const) : { choice, revision };
+    if (!resolution) return;
     submit({ type: "resolve", id: conflict.id, resolution });
   };
   return (
@@ -573,6 +573,7 @@ function Resolve({ conflict, busy, submit, back, setUnsaved }: ReviewControls & 
             )}
             <Field label={t("wiki.gitSync.resolution")}>
               <Select<WikiGitResolution["choice"]>
+                key={conflict.revision}
                 value={choice}
                 onValueChange={setChoice}
                 placeholder={t("wiki.gitSync.chooseVersion")}
@@ -583,7 +584,7 @@ function Resolve({ conflict, busy, submit, back, setUnsaved }: ReviewControls & 
                 ]}
               />
             </Field>
-            {choice === "merge" && (
+            {(choice === "merge" || (!choice && dirty)) && (
               <Field label={t("wiki.gitSync.finalVersion")}>
                 <Textarea
                   className="wiki-git__edit"
@@ -600,12 +601,31 @@ function Resolve({ conflict, busy, submit, back, setUnsaved }: ReviewControls & 
         </Locked>
       </DialogBody>
       <DialogFooter>
-        <Button variant="ghost" onClick={back}>
-          {t("common.cancel")}
-        </Button>
-        <Button variant={discarding ? "danger" : "primary"} disabled={busy || !choice} loading={busy} onClick={resolve}>
-          {discarding ? t("wiki.gitSync.acceptDeletion") : t("wiki.gitSync.resolve")}
-        </Button>
+        {discard ? (
+          <>
+            <span>{t("common.discardChanges")}</span>
+            <Button variant="ghost" autoFocus onClick={() => setDiscard(false)}>
+              {t("common.keepEditing")}
+            </Button>
+            <Button variant="danger" onClick={back}>
+              {t("common.discard")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={() => (dirty ? setDiscard(true) : back())}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant={discarding ? "danger" : "primary"}
+              disabled={busy || !choice}
+              loading={busy}
+              onClick={resolve}
+            >
+              {discarding ? t("wiki.gitSync.acceptDeletion") : t("wiki.gitSync.resolve")}
+            </Button>
+          </>
+        )}
       </DialogFooter>
     </>
   );
