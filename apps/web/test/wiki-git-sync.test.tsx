@@ -69,12 +69,25 @@ const conflict: WikiGitConflictDetail = {
   gitBody: "From Git",
   baseBody: "Base",
 };
-async function setup(sync: WikiGitSync | null = null, admin = true) {
+async function setup(sync: WikiGitSync | null = null, admin = true, withGitServer = false) {
   const state = seedState({
     gitSync: sync,
     gitConflict: conflict,
     githubRepos: { connected: true, truncated: false, accounts: [account] },
   });
+  if (withGitServer) {
+    state.connections.push({
+      id: "conn-git",
+      connector: "git",
+      label: "Git",
+      accountLabel: "acme",
+      serverUrl: "https://git.example.com",
+      authType: "api_key",
+      revokedAt: null,
+      createdAt: "2026-10-01T00:00:00Z",
+      tokenExpiresAt: null,
+    });
+  }
   if (!admin) meWithRole(state, ["edit_wiki"]);
   const api = createFakeApi(state);
   await renderApp(`/org/${ORG_ID}/wiki`, { api });
@@ -111,6 +124,36 @@ test("an existing wiki remains disconnected until a manager chooses a repository
   expect(dialog().getByRole("button", { name: "Sincronizar agora" })).toBeTruthy();
   expect(dialog().queryByRole("combobox")).toBeNull();
   expect(dialog().queryByRole("button", { name: "Salvar" })).toBeNull();
+}, 20_000);
+
+test("switching Git hosts clears the previous repository and allows manual paths and manual-only sync", async () => {
+  const { calls } = await setup(null, true, true);
+  await open();
+  const connect = () => dialog().getByRole("button", { name: "Conectar e sincronizar" });
+  const selectAccount = async (name: string) => {
+    await enter(dialog().getByRole("combobox", { name: "Conta Git" }));
+    await click(screen().getByRole("option", { name }));
+  };
+  expect(dialog().getByRole("textbox", { name: "Repositório" }).hasAttribute("disabled")).toBe(true);
+  await selectAccount("GitHub · acme");
+  await click(dialog().getByRole("combobox", { name: "Repositório" }));
+  await click(screen().getByRole("option", { name: "acme/handbook" }));
+  expect(connect().hasAttribute("disabled")).toBe(false);
+  await selectAccount("Git · acme");
+  expect(connect().hasAttribute("disabled")).toBe(true);
+  const path = dialog().getByRole("textbox", { name: "Repositório" }) as HTMLInputElement;
+  expect(path.value).toBe("");
+  await act(async () => fireEvent.change(path, { target: { value: "docs/team.git" } }));
+  await enter(dialog().getByRole("combobox", { name: "Sincronização automática" }));
+  await click(screen().getByRole("option", { name: "Somente manual" }));
+  await click(connect());
+  expect(calls("configureGitSync")[0]?.args[1]).toMatchObject({
+    connectionId: "conn-git",
+    repoPath: "docs/team.git",
+    enabled: false,
+  });
+  expect(calls("runGitSync")).toHaveLength(1);
+  expect(dialog().getByText("Automática pausada")).toBeTruthy();
 }, 20_000);
 
 test("the connected panel keeps manual sync available while paused and confirms disconnect", async () => {
