@@ -33,8 +33,9 @@ const splitRow = (line: string) =>
     .map((c) => c.trim());
 /** Tested on the trimmed line: a `\s*` at each end beside another reads a long blank run quadratically. */
 const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
-// "429", "-17,2%", "~6,7%", "R$ 1.200", "$3.5k": numbers as people write them in a table.
-const NUMERIC = /^[~≈<>+-]?\s*(R\$|US\$|\$|€)?\s*[+-]?\d[\d.,\s]*(%|k|mil|mi|x)?$/i;
+// "429", "-17,2%", "~6,7%", "R$ 1.200", "$3.5k": numbers as people write them in a table. The spaces before the
+// currency belong to it, so a long blank run isn't read once per way to split it.
+const NUMERIC = /^[~≈<>+-]?(?:\s*(R\$|US\$|\$|€))?\s*[+-]?\d[\d.,\s]*(%|k|mil|mi|x)?$/i;
 
 /**
  * A GFM table starting at `lines[i]` (a row with pipes, then the `|---|` rule), or null. Shared by the

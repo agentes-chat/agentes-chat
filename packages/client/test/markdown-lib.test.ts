@@ -233,6 +233,7 @@ describe("long lines", () => {
     const started = performance.now();
     expect(parseMarkdown(`# a${blank}a`)[0]).toEqual({ type: "heading", level: 1, text: `a${blank}a` });
     expect(tableAt(["a | b", `${blank}x`], 0)).toBeNull();
+    expect(tableAt(["a | b", "--- | ---", `+${blank}x | 1`], 0)?.table.align).toEqual(["left", "right"]);
     parseMarkdown(`<details>\n<summary></summary>${"</summary>x".repeat(10_000)}\r`);
     expect(internalIds(`id${blank}x`)).toEqual([]);
     expect(performance.now() - started).toBeLessThan(1000);
