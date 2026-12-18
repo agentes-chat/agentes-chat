@@ -8,6 +8,7 @@ import {
   useIssueProjects,
 } from "@agenteschat/client";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
+import { githubTaskTarget } from "@agenteschat/client/lib/github-draft";
 import { pickableProjects } from "@agenteschat/client/lib/issue-projects";
 import { assigneeNames, PRIORITIES } from "@agenteschat/client/lib/issues";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
@@ -58,12 +59,16 @@ export function NewIssueForm() {
   const [projectId, setProjectId] = useState<string | null>(fromProject ?? null);
   const project = projects.find((p) => p.id === projectId) ?? null;
   const column = columnId ? columns.data?.find((c) => c.id === columnId) : undefined;
-  const [title, setTitle] = useState("");
+  const { githubUrl } = useLocalSearchParams<{ githubUrl?: string }>();
+  const target = typeof githubUrl === "string" ? githubTaskTarget(githubUrl) : null;
+  const [title, setTitle] = useState(target?.title ?? "");
   const [text, setText] = useState("");
   const [who, setWho] = useState<Actor[]>([]);
   const [priority, setPriority] = useState<IssuePriority>("normal");
   const [due, setDue] = useState<DueChoice>("none");
-  const [audience, setAudience] = useState<AudienceChoice>(EVERYONE);
+  const [audience, setAudience] = useState<AudienceChoice>(
+    target ? { mode: "people", userIds: meId ? [meId] : [] } : EVERYONE,
+  );
   const seesLabel = useWhoSeesLabel();
   const ready =
     title.trim().length > 0 && !overLimit(text, DESCRIPTION_LIMIT) && !action.isPending && audienceReady(audience);
@@ -83,6 +88,7 @@ export function NewIssueForm() {
         type: "create",
         input: {
           title: title.trim(),
+          ...(target?.field ?? {}),
           description: text.trim(),
           assignees: who.filter((a) => a !== starter),
           priority,
@@ -146,6 +152,7 @@ export function NewIssueForm() {
       toolbar
     >
       <View style={styles.fields}>
+        {target && <GroupedFooter>{target.url}</GroupedFooter>}
         <TextArea
           value={title}
           onChangeText={setTitle}
