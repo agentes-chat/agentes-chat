@@ -256,7 +256,7 @@ test("habit details include recorded use, with money only for viewers of workspa
   expect(await read.json()).toMatchObject({ script: { impact: { ...recorded, costNanoUsd: null } } });
 });
 
-test("run history exposes choices without exposing a habit's private cursor or held-back results", async () => {
+test("run history exposes choices but keeps the cursor, action checks and held-back results private", async () => {
   const { api, routine, orgId } = await withRoutine();
   const at = new Date();
   const earlier = new Date(at.getTime() - 60_000);
@@ -295,11 +295,40 @@ test("run history exposes choices without exposing a habit's private cursor or h
       data: { label: "held result" },
     },
   });
+  const exception = { mode: "recheck", outcome: "escalate" } as const;
+  const checked = new Date(earlier.getTime() - 60_000);
+  const pending = new Date(earlier.getTime() - 120_000);
+  for (const [time, proof] of [
+    [checked, { checkedAction: "create_issue", settled: true }],
+    [
+      pending,
+      { pending: { previous: null, readAt: pending.toISOString(), state: {}, expectedAction: "update_issue" } },
+    ],
+  ] as const) {
+    await t.db.insert(schema.routineRuns).values({
+      orgId,
+      routineId: routine.id,
+      at: time,
+      createdAt: time,
+      trigger: "schedule",
+      status: "silent",
+      finishedAt: time,
+      script: {
+        ...exception,
+        scriptId: crypto.randomUUID(),
+        calls: 1,
+        ms: 40,
+        ...proof,
+      },
+    });
+  }
   const history = await api(`/routines/${routine.id}/runs`);
   expect(history.status).toBe(200);
   const { runs } = (await history.json()) as { runs: { script: unknown }[] };
-  expect(runs.map((r) => r.script)).toEqual([mark, { mode: "shadow", outcome: "report" }]);
+  expect(runs.map((r) => r.script)).toEqual([mark, { mode: "shadow", outcome: "report" }, exception, exception]);
   const list = (await (await api("/routines")).json()) as { routines: { lastRun: { script: unknown } }[] };
   expect(list.routines[0]?.lastRun.script).toEqual(mark);
-  expect(JSON.stringify(list)).not.toMatch(/private cursor|unconfirmed message|held result/);
+  expect(JSON.stringify(list)).not.toMatch(
+    /private cursor|unconfirmed message|held result|checkedAction|expectedAction|create_issue|update_issue/,
+  );
 });
