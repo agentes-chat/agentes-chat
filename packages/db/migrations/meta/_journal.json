@@ -3186,6 +3186,13 @@
       "when": 1797583508603,
       "tag": "0470_recording_started_by_agent",
       "breakpoints": true
+    },
+    {
+      "idx": 471,
+      "version": "7",
+      "when": 1797608609735,
+      "tag": "0471_wiki_git_sync",
+      "breakpoints": true
     }
   ]
 }
