@@ -10,6 +10,11 @@ const ACTIVE = new Set(["queued", "running", "waiting_approval", "waiting_input"
 /** How often a page that shows who is working asks again: runs start and end in conversations it doesn't follow. */
 export const WORKING_POLL_MS = 20_000;
 
+/** agent.status and reconnect refresh the list. Keep a slow repair for missed events and title edits. */
+export function workingPollMs(connected: boolean) {
+  return connected ? 120_000 : WORKING_POLL_MS;
+}
+
 /** Something an agent is on right now. */
 export interface WorkItem {
   key: string;
@@ -92,4 +97,17 @@ export function workingNow(runs: WorkingRun[] | undefined, missions: Mission[] |
 export function workByAgent(work: WorkItem[]): WorkItem[] {
   const seen = new Set<string>();
   return work.filter((w) => !seen.has(w.agentId) && Boolean(seen.add(w.agentId)));
+}
+
+/** Collapse live handoffs at their authorized point of origin, independent of agent count. */
+export function delegatedWork(runs: WorkingRun[] | undefined) {
+  const groups = new Map<string, WorkItem[]>();
+  for (const w of workingNow(runs, undefined)) {
+    if (!w.forAgentId || w.waiting) continue;
+    const id = w.threadId ?? w.messageId ?? w.channelId;
+    const group = groups.get(id) ?? [];
+    group.push(w);
+    groups.set(id, group);
+  }
+  return [...groups.values()];
 }

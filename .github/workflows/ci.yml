@@ -786,6 +786,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # Bootstrap outside Docker Hub's anonymous pull limits. Pin the same buildx-stable-1 digest.
+          driver-opts: image=mirror.gcr.io/moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -806,6 +812,11 @@ jobs:
           printf 'AGENTES_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=%s\n' \
             "$(openssl rand -base64 48)" "$(openssl rand -hex 16)" "$URL" > .env
           PASSWORD=$(openssl rand -hex 12)
+          # Compose pulls Postgres outside BuildKit. Keep the digest from the tested manifest.
+          pg=$(docker compose config --format json | jq -er '.services.postgres.image')
+          if [[ "$pg" == pgvector/pgvector:*@sha256:* ]] && docker pull "mirror.gcr.io/$pg"; then
+            printf 'services:\n  postgres:\n    image: mirror.gcr.io/%s\n' "$pg" > docker-compose.override.yml
+          fi
           docker compose up -d
           healthy() {
             for _ in $(seq 90); do
@@ -853,7 +864,7 @@ jobs:
           docker compose exec -T postgres pg_restore -U agentes -d restored --exit-on-error < ci.dump
           docker compose exec -T postgres psql -U agentes -d restored -tAc 'select email from users' | grep -x owner@ci.invalid
       - name: Logs
-        if: failure()
+        if: failure() && hashFiles('.env') != ''
         run: docker compose logs --no-color
 
   # Images publish only from a green run on a push to main or a version tag, never from a pull

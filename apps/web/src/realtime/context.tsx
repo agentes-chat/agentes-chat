@@ -8,6 +8,7 @@ import type {
   ChannelEvent,
   IssueColumn,
   MachineTask,
+  Member,
   MemoryUpdate,
   Message,
   RelayEvent,
@@ -96,6 +97,7 @@ import {
   type SocketFactory,
   type StreamsState,
   seedReceipt,
+  seedReceipts,
   staleProvisional,
   startThreadCache,
   type TypingKind,
@@ -108,6 +110,7 @@ import {
 } from "@agenteschat/client";
 import { type AgentUnavailableEvent, isAgentUnavailable } from "@agenteschat/client/lib/audience";
 import { newerBlockState } from "@agenteschat/client/lib/blocks";
+import { watchChannelSync } from "@agenteschat/client/lib/channel-sync";
 import { deviceWaitEventOf, deviceWaitMerged } from "@agenteschat/client/lib/devices";
 import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { formatPercent } from "@agenteschat/client/lib/format";
@@ -208,6 +211,16 @@ function dropMemoryCards(
   return kept.length === list.length ? memory : { ...memory, [channelId]: kept };
 }
 
+type EntryGroup = "receipts" | "questions" | "secrets" | "typing" | "memory" | "notices" | "continued";
+type Listener = () => void;
+
+function subscribeTo(listeners: Set<Listener>, listener: Listener) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function createStreamsStore(
   initial: StreamsState = emptyStreams,
   now: () => number = () => Date.now(),
@@ -224,9 +237,23 @@ export function createStreamsStore(
     continued: {},
     consults: {},
   };
-  const listeners = new Set<() => void>();
+  const listeners = new Set<Listener>();
+  const streamListeners = new Set<Listener>();
+  const groups = new Map<EntryGroup, Map<string, Set<Listener>>>();
+  // Compare against the last notification, not the last write: a synchronous event can flush a pending frame.
+  let notified = state;
   const notify = () => {
-    for (const l of listeners) l();
+    const before = notified;
+    const after = state;
+    notified = after;
+    if (before.streams !== after.streams) for (const listener of streamListeners) listener();
+    for (const [group, entries] of groups) {
+      if (before[group] === after[group]) continue;
+      for (const [id, subscribers] of entries) {
+        if (before[group][id] !== after[group][id]) for (const listener of subscribers) listener();
+      }
+    }
+    for (const listener of listeners) listener();
   };
   // Streaming deltas arrive many times a frame: their notifications wait for the next frame (one render
   // per frame, `get()` is always current). Anything else notifies at once, with whatever was waiting.
@@ -333,10 +360,9 @@ export function createStreamsStore(
      * read as it is.
      */
     seed: (messages: Message[], before?: ReceiptsState) => {
-      let receipts = state.receipts;
+      const receipts = seedReceipts(state.receipts, messages, before);
       let memory = state.memory;
       for (const m of messages) {
-        receipts = seedReceipt(receipts, m, before !== undefined && receipts[m.id] === before[m.id]);
         memory = dropMemoryCards(memory, m.channelId, m);
       }
       set({ ...state, receipts, memory }, true);
@@ -416,10 +442,24 @@ export function createStreamsStore(
     /** The server's active runs, asked about runs gone quiet (`recheckRuns`). */
     recheck: (runIds: readonly string[], active: readonly ActiveRun[] | undefined) =>
       set({ ...state, streams: recheckRuns(state.streams, runIds, active, now()) }),
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
+    subscribe: (listener: Listener) => subscribeTo(listeners, listener),
+    subscribeStreams: (listener: Listener) => subscribeTo(streamListeners, listener),
+    subscribeEntry: (group: EntryGroup, id: string, listener: Listener) => {
+      let entries = groups.get(group);
+      if (!entries) {
+        entries = new Map();
+        groups.set(group, entries);
+      }
+      let subscribers = entries.get(id);
+      if (!subscribers) {
+        subscribers = new Set();
+        entries.set(id, subscribers);
+      }
+      const off = subscribeTo(subscribers, listener);
       return () => {
-        listeners.delete(listener);
+        off();
+        if (!subscribers.size && entries.get(id) === subscribers) entries.delete(id);
+        if (!entries.size && groups.get(group) === entries) groups.delete(group);
       };
     },
   };
@@ -580,7 +620,17 @@ export function RealtimeProvider({
       // unless the person turned that kind off (`alert`, ADR 0071 §8).
       if (isNotificationEvent(event) && event.type === "notification.upserted" && inDesktopApp()) {
         const agentName = (id: string) => qc.getQueryData<Agent[]>(keys.agents(orgId))?.find((a) => a.id === id)?.name;
-        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName, event, i18n.language);
+        const memberName = (id: string) =>
+          qc.getQueryData<Member[]>(keys.members(orgId))?.find((m) => m.userId === id)?.name;
+        const notice = desktopNotice(
+          tRef.current,
+          orgId,
+          event.notification,
+          agentName,
+          event,
+          i18n.language,
+          memberName,
+        );
         if (notice)
           void thisMac
             .notify(
@@ -714,12 +764,14 @@ export async function reconcileChannelRuns(
   orgId: string,
   channelId: string,
   runIds?: string[],
+  current: () => boolean = () => true,
+  askedAt = Date.now(),
 ): Promise<boolean> {
   const live = runsInChannel(store.get().streams, channelId).filter(
     (r) => !r.provisional && r.status !== "failed" && (!runIds || runIds.includes(r.runId)),
   );
-  const askedAt = Date.now();
   const active = await api.agents.activeRuns(orgId, channelId).catch(() => undefined);
+  if (!current()) return false;
   if (active === undefined) {
     if (runIds)
       store.recheck(
@@ -741,15 +793,17 @@ export async function reconcileChannelRuns(
   let dropped = false;
   await Promise.all(
     live.map(async (r) => {
+      if ((r.lastEventAt ?? 0) > askedAt) return;
       try {
         const { run } = await api.agents.run(orgId, r.runId);
+        if (!current()) return;
         if (isActiveStatus(run.status)) store.touch(r.runId);
         else {
           store.dismiss(r.runId);
           dropped = true;
         }
       } catch (err) {
-        if (err instanceof ApiError && err.status === 404) {
+        if (current() && err instanceof ApiError && err.status === 404) {
           store.dismiss(r.runId);
           dropped = true;
         }
@@ -867,18 +921,22 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
   useEffect(() => {
     if (!connection || !enabled) return;
     let subscribedOnce = false;
-    void reconcileChannelRuns(api, streams, orgId, channelId).then((dropped) => {
-      if (dropped) void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
-    });
+    let generation = 0;
+    const check = (since?: number) => {
+      // A slow fallback response must not overwrite the newer post-subscribe snapshot.
+      const request = ++generation;
+      const current = () => request === generation;
+      void reconcileChannelRuns(api, streams, orgId, channelId, undefined, current, since).then((dropped) => {
+        if (current() && dropped) void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
+      });
+    };
     const resync = (reconnect: boolean) => {
-      void reconcileChannelRuns(api, streams, orgId, channelId);
       heard.current = new Set();
       catchUpLists(api, qc, streams, orgId, channelId, { recent: CATCH_UP_RECENT, heard: heard.current });
       // On reconnect or return after being hidden, refresh computer queues too (a missed `computer.queue` event).
       if (reconnect) void qc.invalidateQueries({ queryKey: [...keys.machines(orgId), "queue"] });
     };
-    const offSubscribed = connection.onSubscribed((id) => {
-      if (id !== channelId) return;
+    const offSubscribed = watchChannelSync(connection, channelId, check, () => {
       const isReconnect = subscribedOnce;
       subscribedOnce = true;
       resync(isReconnect);
@@ -894,11 +952,13 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
       hiddenAt = null;
       if (away < RESYNC_AFTER_HIDDEN_MS) return;
+      check();
       resync(true);
       void qc.invalidateQueries({ queryKey: ["org", orgId, "threads", "channel", channelId] });
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      generation++;
       offSubscribed();
       document.removeEventListener("visibilitychange", onVisibility);
     };
@@ -1077,6 +1137,14 @@ function shallowEqual(a: unknown, b: unknown): boolean {
  * the whole timeline.
  */
 export function useLive<T>(select: (state: LiveState) => T, isEqual: (a: T, b: T) => boolean = Object.is): T {
+  return useLiveSelection(select, isEqual, false);
+}
+
+function useLiveSelection<T>(
+  select: (state: LiveState) => T,
+  isEqual: (a: T, b: T) => boolean = Object.is,
+  streamsOnly: boolean,
+) {
   // Outside the org shell (a lone component in a test, the gallery): a quiet, empty store.
   const store = useContext(RealtimeContext)?.streams ?? quietStore();
   const selectRef = useRef(select);
@@ -1093,11 +1161,22 @@ export function useLive<T>(select: (state: LiveState) => T, isEqual: (a: T, b: T
     cacheRef.current = { has: true, value: next };
     return next;
   }, [store]);
-  return useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore(streamsOnly ? store.subscribeStreams : store.subscribe, getSnapshot, getSnapshot);
 }
 
 export function useStreams<T>(select: (state: StreamsState) => T, isEqual?: (a: T, b: T) => boolean): T {
-  return useLive((s) => select(s.streams), isEqual);
+  return useLiveSelection((s) => select(s.streams), isEqual, true);
+}
+
+/** Single immutable entry, including removals and optimistic message ID changes. */
+export function useLiveEntry<K extends EntryGroup>(group: K, id: string | undefined) {
+  const store = useContext(RealtimeContext)?.streams ?? quietStore();
+  const subscribe = useCallback(
+    (listener: Listener) => (id === undefined ? () => {} : store.subscribeEntry(group, id, listener)),
+    [store, group, id],
+  );
+  const read = () => (id === undefined ? undefined : (store.get()[group][id] as LiveState[K][string] | undefined));
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 export function useLiveStore() {

@@ -597,6 +597,8 @@ export async function routerEval() {
       { name: a.name, handle: a.handle, role: a.role, instructions: a.instructions, credentialId: f.credential.id },
       { model: "claude-sonnet-5-5" },
     );
+    // Evaluate the router itself, without a direct reply bypassing it.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, agent.id));
     ids.set(a.handle, agent.id);
     for (const label of a.apps) {
       const [connection] = await f.db

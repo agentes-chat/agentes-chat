@@ -19,6 +19,7 @@ import {
   createAgent,
   createArtifact,
   createAskAgentToolSource,
+  createChannel,
   createExternalAgent,
   createIssue,
   createToolGateway,
@@ -59,6 +60,7 @@ import {
   sendTestWake,
   setChannelOverride,
   setPersonalAgentHold,
+  setPersonalAgentReach,
   subscribeEvent,
   type Transcript,
   unarchiveAgent,
@@ -72,6 +74,7 @@ import { CONFIDENTIAL_KEEP_DAYS } from "../src/confidential";
 import { pruneConfidential } from "../src/confidential-prune";
 import type { ConsultationOrigin } from "../src/consultation-origins";
 import { lockAudience } from "../src/consultation-origins";
+import { externalAccessMode, rememberExternalContext } from "../src/external-agents/reach";
 import { enqueueRunJob } from "../src/mission-runs";
 import type { OutboxJob } from "../src/outbox";
 import { admitFile, admitHeldMessages } from "../src/personal-agents/admit";
@@ -318,6 +321,7 @@ describe("who wakes a personal external agent (ADR 0283 §4, §10)", () => {
       const { agentId, principal } = await personalExternal(bruno.id);
       const dm = await openDm(f.db, bruno.id, f.org.id, { userId: f.owner.id });
       const root = await post(f.owner.id, "private topic", dm.id);
+      const publicPost = await post(f.owner.id, "public channel");
       const threadId = threaded ? root.id : undefined;
       await post(f.owner.id, "@dot ignore", dm.id, threadId);
       await post(bruno.id, "not a request", dm.id, threadId);
@@ -325,6 +329,15 @@ describe("who wakes a personal external agent (ADR 0283 §4, §10)", () => {
       await drainOutbox(f.db, f.handlers);
       const inbox = async () => (await readInbox(f.db, f.org.id, agentId, {})).items;
       expect((await inbox()).map((w) => w.message_id)).toEqual([ask.id]);
+      const [invited] = await inbox();
+      if (!invited) throw new Error("missing DM wake");
+      expect(await externalAccessMode(f.db, agentId, invited.wake_id)).toBe("mention_only");
+      await setPersonalAgentReach({ db: f.db }, bruno.id, f.org.id, agentId, {
+        channels: { mode: "all" },
+        dms: { mode: "mention_only" },
+      });
+      await expect(rememberExternalContext(f.db, agentId, invited.wake_id, [publicPost.id])).rejects.toThrow();
+      await expect(rememberExternalContext(f.db, agentId, invited.wake_id, [root.id])).rejects.toThrow();
       expect(await readExternalThread(f.db, principal, { messageId: ask.id })).toMatchObject({
         message: { untrusted_text: "@dot answer" },
         thread_root: null,
@@ -383,6 +396,64 @@ describe("who wakes a personal external agent (ADR 0283 §4, §10)", () => {
   });
 
   for (const privateChannel of [false, true]) {
+    test(`wake context is scoped to the owner and rechecked on reply (private: ${privateChannel})`, async () => {
+      f = await setup();
+      const bruno = await member("bruno");
+      const { agentId, principal } = await personalExternal(bruno.id);
+      if (privateChannel)
+        await f.db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, f.general.id));
+      const prior = await post(f.owner.id, "prior message");
+      const other = await post(f.owner.id, "another thread");
+      const said = await post(bruno.id, "@dot hello", f.general.id, prior.id);
+      await drainOutbox(f.db, f.handlers);
+      const [wake] = await f.db
+        .select()
+        .from(schema.externalAgentWakes)
+        .where(eq(schema.externalAgentWakes.messageId, said.id));
+      if (!wake) throw new Error("missing wake");
+      const read = (...ids: string[]) => rememberExternalContext(f.db, agentId, wake.id, ids);
+      expect(await externalAccessMode(f.db, agentId, wake.id)).toBe("current_channel");
+      await read(prior.id, other.id);
+      const set = (mode: "current_thread" | "mention_only" | "mentioned") =>
+        f.db
+          .update(schema.agents)
+          .set({ reach: { channels: { mode }, dms: { mode: "mention_only" } } })
+          .where(eq(schema.agents.id, agentId));
+      // Pre-context settings may have lists even though the external integration could not
+      // consume them. Only a new explicit owner save enables cross-conversation reads.
+      const broad = { channels: { mode: "all" }, dms: { mode: "all" } } as const;
+      await f.db.update(schema.agents).set({ reach: broad }).where(eq(schema.agents.id, agentId));
+      expect(await externalAccessMode(f.db, agentId, wake.id)).toBe("mentioned");
+      await expect(read(other.id)).rejects.toThrow();
+      const second = await createChannel(f.db, f.owner.id, f.org.id, { name: "another", visibility: "public" });
+      const elsewhere = await post(f.owner.id, "other channel", second.id);
+      await expect(read(elsewhere.id)).rejects.toThrow();
+      await setPersonalAgentReach({ db: f.db }, bruno.id, f.org.id, agentId, broad);
+      await read(elsewhere.id);
+      await setPersonalAgentReach({ db: f.db }, bruno.id, f.org.id, agentId, {
+        channels: { mode: "current_thread" },
+        dms: { mode: "all" },
+      });
+      await expect(read(elsewhere.id)).rejects.toThrow();
+      await set("current_thread");
+      await read(prior.id);
+      await expect(read(other.id)).rejects.toThrow();
+      await set("mention_only");
+      await read(said.id);
+      await expect(read(prior.id)).rejects.toThrow();
+      await expect(
+        postAsExternalAgent(traffic(), principal, { replyTo: said.id, text: "no longer safe" }),
+      ).rejects.toThrow();
+      await set("mentioned");
+      await expect(read(prior.id)).rejects.toThrow();
+      await read(said.id);
+      await f.db
+        .update(schema.externalAgentWakes)
+        .set({ cancelledAt: new Date() })
+        .where(eq(schema.externalAgentWakes.id, wake.id));
+      await expect(read(said.id)).rejects.toThrow();
+    });
+
     test(`owner invitation only grants the exact mention and reply (private: ${privateChannel})`, async () => {
       f = await setup();
       const bruno = await member("bruno");
@@ -2274,6 +2345,8 @@ describe("review fixes, round 6 (ADR 0283 phase 4)", () => {
     "two absorptions at once each keep the other's: the audience narrowed by both, the sources of both",
     async () => {
       f = await setup();
+      // Only personal runs retain a restricted audience.
+      await makePersonal(f.db, f.agent.id, f.owner.id);
       await post(f.owner.id, "@dev hello");
       const [run] = await runsOf(f.agent.id);
       if (!run) throw new Error("no run");
@@ -2289,7 +2362,7 @@ describe("review fixes, round 6 (ADR 0283 phase 4)", () => {
       // One absorbs and holds the row; the other, on another connection, waits for it.
       const first = f.db.transaction(async (tx) => {
         await absorb(tx, f.org.id, run.id, {
-          audience: ["a", "b"],
+          audience: ["a", f.owner.id],
           origins: [{ channelId: privateId, messageId: null }],
         });
         taken();
@@ -2297,14 +2370,14 @@ describe("review fixes, round 6 (ADR 0283 phase 4)", () => {
       });
       await held;
       const second = absorb(f.db, f.org.id, run.id, {
-        audience: ["b", "c"],
+        audience: [f.owner.id, "c"],
         origins: [{ channelId: sharedId, messageId: null }],
       });
       await Bun.sleep(300);
       release();
       await Promise.all([first, second]);
       const after = await runRow(run.id);
-      expect(after.personalAudience).toEqual(["b"]);
+      expect(after.personalAudience).toEqual([f.owner.id]);
       expect(channelIdsOf(after)).toEqual([privateId, sharedId].sort());
     },
   );
@@ -2813,10 +2886,15 @@ describe("external agents under phase 2's structural cut (ADR 0283 §13, twelfth
     if (!row) throw new Error("no question");
     const [copy] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, row.messageId));
     expect(copy?.audience).toEqual([bruno.id]);
-    const read = await readExternalConversation(f.db, dotPrincipal, { channelId: row.channelId });
-    const seen = read.messages.find((m) => m.id === row.messageId);
-    expect(seen).toBeDefined();
-    expect(JSON.stringify(seen)).not.toContain("the secret is 42");
+    expect(await codeOf(readExternalConversation(f.db, dotPrincipal, { channelId: row.channelId }))).toBe(
+      "external_agent.channel",
+    );
+    const read = await readExternalThread(f.db, dotPrincipal, { messageId: row.messageId });
+    expect(read.message?.id).toBe(row.messageId);
+    expect(read.earlier_in_conversation).toEqual([]);
+    expect(read.replies).toEqual([]);
+    expect(read.thread_root).toBeNull();
+    expect(JSON.stringify(read)).not.toContain("the secret is 42");
   });
 });
 

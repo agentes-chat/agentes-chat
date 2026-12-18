@@ -4,14 +4,27 @@ import {
   type ChoiceDraft,
   choiceSummary,
   emptyDraft,
+  formAnswer,
   moveStep,
   otherChoice,
   pickChoice,
+  type QuestionDraft,
+  toggleOption,
 } from "@agenteschat/client/lib/choices";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { MAX_MESSAGE_LENGTH, tooLongRefusal } from "@agenteschat/client/lib/message-length";
-import { Button, CloseButton, codeAndBold, overLimit, Spinner, Textarea } from "@agenteschat/ui";
-import { type KeyboardEvent, useRef, useState } from "react";
+import {
+  Button,
+  Checkbox,
+  CloseButton,
+  codeAndBold,
+  overLimit,
+  Radio,
+  RadioGroup,
+  Spinner,
+  Textarea,
+} from "@agenteschat/ui";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { AnswerWords, type RequestAnswer, RequestCard, RequestChoices, RequestKeys } from "@/components/RequestCard";
@@ -41,12 +54,14 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const query = useChoices(org.id, id);
   const answer = useAnswerChoices(org.id, id);
   const [draft, setDraft] = useState<ChoiceDraft | null>(null);
+  const [formRows, setFormRows] = useState<QuestionDraft[] | null>(null);
   const [closed, setClosed] = useState(false);
   // "Another answer" open on the question in view, and what is being written there.
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
   const list = useRef<HTMLFieldSetElement>(null);
   const reopen = useRef<HTMLButtonElement>(null);
+  const formId = useId();
   const limit = useTextLimit(MAX_MESSAGE_LENGTH, "choices.tooLongFix");
   const a = artifact.data;
   if (a?.content.kind !== "choices" || !query.data) {
@@ -65,7 +80,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   if (answered) {
     // A decided question: what was asked stays, and who picked what, and when, where the options were. One question:
     // its words, then "You answered: …". Several: each with what was picked, then who chose.
-    const summary = choiceSummary(questions, answered.picks, answered.others);
+    const summary = choiceSummary(questions, answered.picks, answered.others).filter((s) => s.label);
     const name = dir.memberById.get(answered.userId)?.name ?? t("blocks.someone");
     const by = answered.userId === me.user.id ? null : name;
     const only = several ? undefined : summary[0];
@@ -131,6 +146,106 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
     );
   }
 
+  const rows = formRows ?? questions.map(() => ({ selected: [], text: "" }));
+  const update = (i: number, row: QuestionDraft) => setFormRows(rows.map((r, j) => (i === j ? row : r)));
+  const payload = formAnswer(questions, rows);
+  const submit = () => {
+    if (!payload || answer.isPending) return;
+    answer.mutate(payload, {
+      onError: (err) => {
+        if (!answeredFirst(err))
+          toast.show(tooLongRefusal(t, i18n.language, err, t("choices.tooLongFix")) ?? t("choices.failed"), "error");
+        void query.refetch();
+      },
+    });
+  };
+  if (questions.some((item) => item.multiple !== undefined || item.optional || !item.options.length)) {
+    return (
+      <RequestCard
+        id={id}
+        kind="question"
+        agent={agent}
+        label={a.title}
+        mine={false}
+        what={a.title}
+        locked={answer.isPending}
+        onSubmit={submit}
+        close={<CloseButton label={t("choices.close")} onClick={() => setClosed(true)} />}
+        body={
+          <div className="choices-form">
+            {questions.map((item, i) => {
+              const row = rows[i];
+              if (!row) return null;
+              const options = item.options.map((o, j) => (
+                <label key={o.label} htmlFor={`${formId}-${i}-${j}`} data-selected={row.selected.includes(j)}>
+                  {item.multiple ? (
+                    <Checkbox
+                      id={`${formId}-${i}-${j}`}
+                      checked={row.selected.includes(j)}
+                      disabled={answer.isPending}
+                      onCheckedChange={() => update(i, toggleOption(row, j, true))}
+                    />
+                  ) : (
+                    <Radio id={`${formId}-${i}-${j}`} value={String(j)} disabled={answer.isPending} />
+                  )}
+                  <span>
+                    {o.label}
+                    {o.description && <small>{o.description}</small>}
+                  </span>
+                </label>
+              ));
+              return (
+                <fieldset className="choices__options" key={item.question} disabled={answer.isPending}>
+                  <legend>
+                    {i + 1}. {item.question}
+                    {item.optional ? ` (${t("newAgent.optional")})` : ""}
+                  </legend>
+                  {item.multiple && <small>{t("blocks.pollMultiple")}</small>}
+                  {item.multiple
+                    ? options
+                    : options.length > 0 && (
+                        <RadioGroup
+                          aria-label={item.question}
+                          className="choices-form__radios"
+                          value={String(row.selected[0] ?? "")}
+                          onValueChange={(value) => update(i, { ...row, selected: [Number(value)] })}
+                        >
+                          {options}
+                        </RadioGroup>
+                      )}
+                  {!item.multiple && row.selected.length > 0 && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => update(i, { ...row, selected: [] })}>
+                      {t("drive.clearSelection")}
+                    </Button>
+                  )}
+                  <Textarea
+                    aria-label={item.question}
+                    autoGrow
+                    rows={1}
+                    value={row.text}
+                    limit={limit}
+                    placeholder={t("question.placeholder")}
+                    onChange={(ev) => update(i, { ...row, text: ev.target.value })}
+                  />
+                </fieldset>
+              );
+            })}
+          </div>
+        }
+        actions={
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            disabled={!payload || answer.isPending}
+            loading={answer.isPending}
+          >
+            {t("channel.send")}
+          </Button>
+        }
+      />
+    );
+  }
   const d = draft ?? emptyDraft(questions);
   const q = questions[d.step];
   if (!q) return null;

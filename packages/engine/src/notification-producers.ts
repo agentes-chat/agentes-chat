@@ -9,9 +9,10 @@ import { accountablePerson, runAuthorityById } from "./authority";
 import { autonomyNoteFor, proposalCardOf } from "./brakes";
 import { readableChannelIds } from "./channels";
 import { codeSessionOfChannel } from "./code-sessions";
-import { confidentialThreadSql, isConfidential } from "./confidential";
+import { confidentialThreadSql, isConfidential, threadIsConfidential } from "./confidential";
 import { followThread, threadFollowChoices } from "./follows";
 import { type Assignee, assigneesOfIssue } from "./issue-assignees";
+import type { IssueSource } from "./issues";
 import { fileOfConversation } from "./live/conversation";
 import { type TaskEnd, taskEndLine } from "./machine-task-text";
 import { isMediaAfterReply } from "./media";
@@ -207,6 +208,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
   const codeSession = channel.kind === "code" ? await codeSessionOfChannel(db, orgId, message.channelId) : null;
   const label = channel.kind === "channel" ? channel.name : (file?.title ?? codeSession?.title);
   const where: NotificationSource = {
+    ...(channel.kind === "channel" && !isConfidential(meta) ? { channelName: channel.name } : {}),
     channelId: message.channelId,
     ...(message.threadId ? { threadId: message.threadId } : {}),
     messageId: message.id,
@@ -244,7 +246,11 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
   const owners = !behind && !card?.forUserId && stoppedAt ? await agentOwners(deps, stoppedAt) : [];
   // The autonomy brakes' proposal card, digest and loop stop (ADR 0131) are for the person they name. One that names
   // nobody because a role answers for its agent is for whoever holds that role now.
-  const named = behind ?? card?.forUserId ?? proposalCardOf(meta)?.forUserId ?? autonomyNoteFor(meta);
+  const requester =
+    message.authorType === "agent" && meta.external && typeof meta.questionRequester === "string"
+      ? meta.questionRequester
+      : null;
+  const named = behind ?? requester ?? card?.forUserId ?? proposalCardOf(meta)?.forUserId ?? autonomyNoteFor(meta);
   const braked =
     !named && owners.length === 0 && message.authorAgentId && (proposalCardOf(meta) || meta.autonomyNote)
       ? await agentOwners(deps, message.authorAgentId)
@@ -333,6 +339,37 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     message.mentionedUserIds.filter((u) => !done.has(u)),
   );
   const labelSource = message.threadId && !file ? { labelMessageId: message.threadId } : {};
+  // The reply reference was resolved by the server when the message was written.
+  // Only follow within the authorized audience. Explicit unfollows win on conflict.
+  const quoted = (meta.replyTo as { author?: { type: string; id: string } } | undefined)?.author;
+  const direct =
+    quoted?.type === "person" && !done.has(quoted.id) && !mentioned.includes(quoted.id)
+      ? await inChannel(deps, message.channelId, [quoted.id])
+      : [];
+  if (channel.kind === "channel" && !meta.viaRoutine && !isConfidential(meta)) {
+    const assigned = (meta.forum as { assigneeId?: string } | undefined)?.assigneeId;
+    const recipients = assigned ? await inChannel(deps, message.channelId, [assigned]) : [];
+    if (authorUser && message.mentionedAgentIds.length) recipients.push(authorUser);
+    await followThread(
+      db,
+      orgId,
+      message.channelId,
+      message.threadId ?? message.id,
+      [...mentioned, ...direct, ...recipients].filter((id) => !audience || audience.has(id)),
+    );
+  }
+  if (direct.length) {
+    await tell({
+      orgId,
+      userIds: direct,
+      kind: "thread_reply",
+      groupKey: `direct_reply:${message.id}`,
+      actor,
+      source: { ...where, ...labelSource, label },
+      latest: { ...latest, directReply: true },
+    });
+    for (const id of direct) done.add(id);
+  }
   if (mentioned.length > 0) {
     await tell({
       orgId,
@@ -510,8 +547,16 @@ async function sealedPlace(
 }
 
 /** Answered (by anyone) or expired: out of everyone's inbox. */
-export async function resolveQuestionNotifications(deps: NotificationDeps, orgId: string, questionId: string) {
-  await resolveNotifications(deps, orgId, { groupKey: `agent_question:${questionId}` });
+export async function resolveQuestionNotifications(
+  deps: NotificationDeps,
+  orgId: string,
+  questionId: string,
+  handledBy?: string | null,
+) {
+  await resolveNotifications(deps, orgId, {
+    groupKey: `agent_question:${questionId}`,
+    handledBy: handledBy ?? undefined,
+  });
 }
 
 // ── Secret requests (ADR 0027) ────────────────────────────────────────────────
@@ -622,7 +667,7 @@ const approvalLatest = (approval: ApprovalRow, sealed: boolean) => ({
  */
 export async function resolveApprovalNotifications(
   deps: NotificationDeps,
-  approval: Pick<ApprovalRow, "id" | "orgId" | "messageId">,
+  approval: Pick<ApprovalRow, "id" | "orgId" | "messageId"> & Partial<Pick<ApprovalRow, "decidedByUserId">>,
 ) {
   const groupKey = approvalGroupKey(approval);
   // One with no card is its own group: still waiting (its deciders changed), its deciders keep their items.
@@ -637,7 +682,8 @@ export async function resolveApprovalNotifications(
       ),
     )
     .orderBy(asc(approvals.createdAt));
-  if (waiting.length === 0) return resolveNotifications(deps, approval.orgId, { groupKey });
+  if (waiting.length === 0)
+    return resolveNotifications(deps, approval.orgId, { groupKey, handledBy: approval.decidedByUserId ?? undefined });
   const told = await Promise.all(waiting.map(async (a) => new Set(await notifiedIds(deps.db, a))));
   // The requests of one card share its thread.
   const sealed = await sealedPlace(deps, approval.orgId, waiting[0]?.threadRootId ?? null, waiting[0]?.runId ?? null);
@@ -770,9 +816,43 @@ export async function notifyIssueChanged(
     });
   }
   if (joined.length > 0) {
+    const readers = await taskReadersAmong(deps.db, issue.id, joined);
+    const source = issue.source as IssueSource;
+    if (readers.length && source.type === "message" && !issue.restricted) {
+      const [origin] = await deps.db
+        .select({ id: messages.id, threadId: messages.threadId, meta: messages.meta, audience: messages.audience })
+        .from(messages)
+        .innerJoin(channels, eq(channels.id, messages.channelId))
+        .where(
+          and(
+            eq(messages.orgId, issue.orgId),
+            eq(messages.channelId, source.channelId),
+            eq(messages.id, source.messageId),
+            isNull(messages.deletedAt),
+            eq(channels.kind, "channel"),
+            isNull(channels.archivedAt),
+          ),
+        );
+      if (origin && !origin.audience && !isConfidential(origin.meta)) {
+        const root = origin.threadId ?? origin.id;
+        if (!(await threadIsConfidential(deps.db, issue.orgId, root))) {
+          const members = await deps.db
+            .select({ id: channelMembers.userId })
+            .from(channelMembers)
+            .where(and(eq(channelMembers.channelId, source.channelId), inArray(channelMembers.userId, readers)));
+          await followThread(
+            deps.db,
+            issue.orgId,
+            source.channelId,
+            root,
+            members.flatMap((m) => (m.id ? [m.id] : [])),
+          );
+        }
+      }
+    }
     await notify(deps, {
       orgId: issue.orgId,
-      userIds: await taskReadersAmong(deps.db, issue.id, joined),
+      userIds: readers,
       kind: "issue_assigned",
       groupKey: `issue_assigned:${issue.id}:${at}`,
       actor: issueActor(actor),

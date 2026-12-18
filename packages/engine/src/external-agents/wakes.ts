@@ -15,6 +15,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { audienceSql } from "../audience";
+import { explicitChannelAddress } from "../channel-address";
 import { confidentialThreadSql } from "../confidential";
 import { ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
@@ -322,6 +323,11 @@ export async function handOffExternalRun(deps: { db: Database; pubsub?: PubSub }
         and(
           eq(messages.orgId, run.orgId),
           inArray(messages.id, ids),
+          // A queued run from before the policy changed may still carry unrelated follow-ups.
+          explicitChannelAddress()
+            ? sql`(${channels.kind} <> 'channel' or ${messages.authorType} not in ('person','app')
+                or ${run.agentId}::uuid = any(${messages.mentionedAgentIds}))`
+            : undefined,
           // The edit commits before cancellation finishes. Never turn a withdrawn trigger into a thread wake.
           run.trigger === "mention"
             ? sql`(${messages.id} <> ${run.triggerMessageId}::uuid or ${messages.editedAt} is null
@@ -393,6 +399,10 @@ export async function wakeExternalInThread(
   // A person's reply speaks for them; an app's for nobody (as the router reads it).
   const personId = message.authorType === "person" ? (message.authorUserId ?? null) : null;
   if (message.authorType === "person" && !personId) return 0;
+  if (explicitChannelAddress()) {
+    const [channel] = await db.select({ kind: channels.kind }).from(channels).where(eq(channels.id, message.channelId));
+    if (!channel || channel.kind === "channel") return 0;
+  }
   const inThread = await db
     .selectDistinct({ agentId: messages.authorAgentId })
     .from(messages)

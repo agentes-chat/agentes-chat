@@ -1,25 +1,41 @@
-import { type ExternalAgent, type T3Action, type T3Settings, useChannels, useMembers } from "@agenteschat/client";
+import { type ExternalAgent, keys, type T3Action, type T3Settings, useChannels, useMembers } from "@agenteschat/client";
+import { conversationCopy } from "@agenteschat/client/lib/conversation-copy";
+import { AGENT_HANDLE } from "@agenteschat/client/lib/new-agent";
 import { can } from "@agenteschat/client/lib/permissions";
 import { Button, Checkbox, Dialog, DialogBody, DialogFooter, Field, Input, OptionList, Select } from "@agenteschat/ui";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "./org-context";
 
 export function T3SettingsDialog({
   agent,
+  mcpUrl,
+  hasToken,
+  tokenCreatedAt,
+  onToken,
   onMade,
   onClose,
 }: {
+  mcpUrl: string;
+  hasToken: boolean;
+  tokenCreatedAt: string | null;
+  onToken?: (action: "newToken" | "revoke") => void;
   agent: ExternalAgent["agent"] | null;
   onMade: (x: ExternalAgent) => void;
   onClose: () => void;
 }) {
   const { org, me } = useOrg();
+  const qc = useQueryClient();
   const api = useApi().externalAgents;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const guide = conversationCopy(i18n.language).t3;
+  const copy = useCopy();
+  const [issued, setIssued] = useState<{ createdAt: string | null; value: string } | null>(null);
+  const token = issued && issued.createdAt === tokenCreatedAt && hasToken ? issued.value : "";
   const [scope, setScope] = useState<"personal" | "workspace">("personal");
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
@@ -35,19 +51,23 @@ export function T3SettingsDialog({
   const [error, setError] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const status = useQuery({
-    queryKey: ["t3", org.id, me.user.id, agent?.id],
+    queryKey: ["t3", org.id, me.user.id, agent?.id, tokenCreatedAt],
     enabled: !!agent,
     queryFn: () => api.t3(org.id, agent?.id ?? "", { action: "status" }),
     gcTime: 0,
   });
-  const data = status.data;
+  const data = status.isError ? undefined : status.data;
+  const verifiedAt = data?.oauthCode ? data.oauthVerifiedAt : hasToken && data?.identityVerifiedAt;
+  const at = agent?.handle || handle.trim() || "t3code";
   const shared = agent ? agent.scope !== "personal" : scope === "workspace";
   const action = async (input?: T3Action) => {
     setBusy(true);
     setError(false);
     try {
       if (!agent) {
-        onMade(await api.createT3(org.id, { name, handle, scope }));
+        const created = await api.createT3(org.id, { name, handle, scope });
+        setIssued({ createdAt: created.externalAgent.tokenCreatedAt, value: created.token });
+        onMade(created.externalAgent);
         return;
       }
       if (input) {
@@ -60,13 +80,15 @@ export function T3SettingsDialog({
         }
         setAuthorize(result.authorize ?? "");
         if (input.action === "disconnect") {
+          await Promise.all([status.refetch(), qc.invalidateQueries({ queryKey: keys.externalAgents(org.id) })]);
           onClose();
           return;
         }
       } else {
         setAuthorize("");
+        await qc.invalidateQueries({ queryKey: keys.externalAgents(org.id) }, { throwOnError: true });
       }
-      await status.refetch();
+      await status.refetch({ throwOnError: true });
     } catch {
       setError(true);
     } finally {
@@ -94,6 +116,35 @@ export function T3SettingsDialog({
       }}
     >
       <DialogBody className="apps-token">
+        <div className="stack-8">
+          <p>{guide.guide}</p>
+          <div>
+            <Button
+              size="sm"
+              type="button"
+              icon="copy"
+              disabled={!AGENT_HANDLE.test(at) || !mcpUrl}
+              onClick={() => void copy(guide.prompt(at, mcpUrl), t("externalAgents.grokCopied"))}
+            >
+              {t("externalAgents.grokCopy")}
+            </Button>
+          </div>
+        </div>
+        {token && (
+          <div className="stack-8">
+            <p>{guide.secure}</p>
+            <div>
+              <Button
+                icon="copy"
+                onClick={async () => {
+                  if (await copy(token, t("apps.tokens.copied"))) setIssued(null);
+                }}
+              >
+                {t("apps.tokens.copy")}
+              </Button>
+            </div>
+          </div>
+        )}
         <p>{t("externalAgents.t3.help")}</p>
         {shared && <p>{t("externalAgents.t3.warning")}</p>}
         {!agent ? (
@@ -124,15 +175,63 @@ export function T3SettingsDialog({
           <>
             {status.isLoading && <p>{t("externalAgents.t3.loading")}</p>}
             {data && (
-              <p>
-                {t("externalAgents.t3.status", { state: data.state })} {data.environmentId} {data.threadId}{" "}
-                {data.expires && new Date(data.expires).toLocaleString()}
-              </p>
+              <div className="stack-8 small">
+                <p>
+                  <strong>{guide.bridge}</strong> · {t("externalAgents.t3.status", { state: data.state })}{" "}
+                  {data.environmentId} {data.threadId} {data.projectId}{" "}
+                  {data.expires && new Date(data.expires).toLocaleString()}
+                </p>
+                <p>
+                  <strong>{guide.reverse}</strong> ·{" "}
+                  {data.oauthCode ? "OAuth" : hasToken ? guide.issued : guide.missing} · {mcpUrl}
+                </p>
+                <p>
+                  <strong>{guide.identity}</strong> · @{agent.handle} ·{" "}
+                  {verifiedAt ? `${guide.verified} · ${new Date(verifiedAt).toLocaleString()}` : guide.unverified}
+                </p>
+              </div>
+            )}
+            {!!data?.oauthChoices?.length && (
+              <div className="stack-8 small">
+                <p>{guide.matchOAuth}</p>
+                {data.oauthChoices.map(({ value, label }) => (
+                  <div key={value} className="row">
+                    <span>
+                      {label} · <code>{value}</code>{" "}
+                      {data.oauthCode === value && (data.oauthVerifiedAt ? guide.verified : guide.unverified)}
+                    </span>
+                    <Button
+                      disabled={busy}
+                      onClick={() =>
+                        void action({ action: "reverse_oauth", code: data.oauthCode === value ? null : value })
+                      }
+                    >
+                      {data.oauthCode === value ? guide.unlinkOAuth : guide.linkOAuth}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {onToken && !token && data && data.state !== "managed" && (
+              <div className="row">
+                <Button size="sm" disabled={busy} onClick={() => onToken("newToken")}>
+                  {t("externalAgents.newToken")}
+                </Button>
+                {hasToken && (
+                  <Button size="sm" disabled={busy} onClick={() => onToken("revoke")}>
+                    {t("externalAgents.revoke")}
+                  </Button>
+                )}
+              </div>
             )}
             {data?.threadId && shared && <BoundAccess data={data} />}
             {data?.state === "waiting" && <p>{t("externalAgents.t3.waiting")}</p>}
             {(data?.state === "uncertain" || data?.state === "unresolved") && <p>{t("externalAgents.t3.uncertain")}</p>}
-            {confirm && <p>{t("externalAgents.t3.revoke")}</p>}
+            {confirm && (
+              <p>
+                {t("externalAgents.t3.revoke")} {data?.threadId && guide.disconnect}
+              </p>
+            )}
             {data && data.state !== "managed" && (
               <>
                 {!data.url && (
@@ -227,7 +326,7 @@ export function T3SettingsDialog({
                 )}
               </>
             )}
-            {data && data.state !== "disconnected" && (
+            {data && data.state !== "managed" && data.state !== "disconnected" && (
               <Button
                 disabled={busy}
                 onClick={() => (confirm ? void action({ action: "disconnect" }) : setConfirm(true))}
@@ -245,7 +344,9 @@ export function T3SettingsDialog({
             {t("externalAgents.t3.refresh")}
           </Button>
         )}
-        <Button onClick={onClose}>{t("common.close")}</Button>
+        <Button disabled={busy} onClick={onClose}>
+          {t("common.close")}
+        </Button>
       </DialogFooter>
     </Dialog>
   );

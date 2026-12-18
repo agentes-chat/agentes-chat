@@ -15,6 +15,7 @@ export interface ExternalAgentPrincipal {
   kind: "external_agent";
   /** Discovery hint only. Every call checks enrollment again. */
   hubEnabled?: boolean;
+  t3?: boolean;
   orgId: string;
   orgName: string;
   agentId: string;
@@ -61,8 +62,15 @@ async function principalOf(
   },
 ): Promise<ExternalAgentPrincipal> {
   const [org] = await db
-    .select({ name: organizations.name, hubEnabled: schema.agentHubInstallations.enabled })
+    .select({
+      name: organizations.name,
+      hubEnabled: schema.agentHubInstallations.enabled,
+      template: externalAgents.template,
+      binding: schema.t3Bindings.agentId,
+    })
     .from(organizations)
+    .innerJoin(externalAgents, eq(externalAgents.agentId, agent.id))
+    .leftJoin(schema.t3Bindings, eq(schema.t3Bindings.agentId, agent.id))
     .leftJoin(
       schema.agentHubInstallations,
       and(eq(schema.agentHubInstallations.orgId, organizations.id), eq(schema.agentHubInstallations.agentId, agent.id)),
@@ -82,6 +90,7 @@ async function principalOf(
     kind: "external_agent",
     orgId: agent.orgId,
     orgName: org?.name ?? "",
+    ...(org?.template === "t3" || org?.binding ? { t3: true } : {}),
     ...(org?.hubEnabled ? { hubEnabled: true } : {}),
     agentId: agent.id,
     name: agent.name,

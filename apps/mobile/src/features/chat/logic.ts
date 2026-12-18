@@ -15,6 +15,7 @@ import type {
 import { actionCardOf, agentProposalOf, costlyProposalOf, stretchCardOf } from "@agenteschat/client/lib/action-cards";
 import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
+import type { RunPosition } from "@agenteschat/client/lib/chat";
 import type { ChatStyle, ChatTextSize } from "@agenteschat/client/lib/chat-look";
 import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle, type MentionFind, mentionAt } from "@agenteschat/client/lib/directory";
@@ -1663,4 +1664,33 @@ const lineOwn = new Map<string, ConsultPairItem>();
 export const lineOwnItem = (id: string) => lineOwn.get(id);
 export function keepLineItems(items: readonly ConsultPairItem[]) {
   for (const x of items) lineOwn.set(x.id, x);
+}
+
+/** DM state takes precedence over the aggregate count. Pending and deleted messages have their own presentation. */
+export function deliveryCaption(
+  m: Pick<Message, "delivery" | "editedAt" | "local" | "deletedAt">,
+  direct: boolean,
+  t: TFunction,
+): string | null {
+  if (m.local || m.deletedAt) return null;
+  const delivery = m.delivery;
+  const status = direct
+    ? t(
+        delivery?.readAt
+          ? "messageHistory.read"
+          : delivery?.deliveredAt
+            ? "messageHistory.delivered"
+            : "messageHistory.sent",
+      )
+    : delivery?.readCount
+      ? `✓ ${delivery.readCount}`
+      : null;
+  return m.editedAt ? [t("messageHistory.edited"), status].filter(Boolean).join(" · ") : status;
+}
+
+/** A pending send reserves the same time slot as the server copy. */
+export function outgoingTimePlacement(local: Message["local"], run: RunPosition, bubbled: boolean) {
+  if (local === "failed") return null;
+  if (bubbled) return "swipe";
+  return run === "end" || run === "solo" ? "footer" : null;
 }

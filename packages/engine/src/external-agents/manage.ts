@@ -695,7 +695,13 @@ export async function rotateExternalToken(deps: ExternalDeps, actorId: string, o
   await deps.db.transaction(async (tx) => {
     await tx
       .update(externalAgents)
-      .set({ tokenHash: sha256(token), tokenHint: token.slice(-4), tokenCreatedAt: new Date(), updatedAt: new Date() })
+      .set({
+        tokenHash: sha256(token),
+        tokenHint: token.slice(-4),
+        tokenCreatedAt: new Date(),
+        identityVerifiedAt: null,
+        updatedAt: new Date(),
+      })
       .where(eq(externalAgents.agentId, agentId));
     // What the old token subscribed goes with it. The row update above holds the agent's row until this commits, so a
     // subscription written by the old token waits for it and then finds the token gone (`subscribeEvent`); and a
@@ -712,17 +718,26 @@ export async function rotateExternalToken(deps: ExternalDeps, actorId: string, o
 export async function revokeExternalToken(deps: ExternalDeps, actorId: string, orgId: string, agentId: string) {
   await requireChange(deps.db, actorId, orgId, agentId);
   const { row } = await managedExternalAgent(deps.db, actorId, orgId, agentId);
-  await deps.db.transaction(async (tx) => {
-    await tx
-      .update(externalAgents)
-      .set({ tokenHash: null, tokenHint: null, tokenCreatedAt: null, updatedAt: new Date() })
-      .where(eq(externalAgents.agentId, agentId));
-    await tx
-      .delete(mcpEventSubscriptions)
-      .where(and(eq(mcpEventSubscriptions.agentId, agentId), isNull(mcpEventSubscriptions.grantId)));
-    await audit(tx, orgId, actorId, "external_agent.token_revoked", agentId, { hint: row.tokenHint });
-  });
+  await deps.db.transaction((tx) => clearExternalToken(tx, actorId, orgId, agentId, row.tokenHint));
   return getExternalAgent(deps.db, actorId, orgId, agentId);
+}
+
+/** Also used while detaching a T3 project. Keep audit and subscription cleanup atomic. */
+export async function clearExternalToken(
+  tx: Parameters<typeof recordAudit>[0],
+  actorId: string,
+  orgId: string,
+  agentId: string,
+  hint: string | null,
+) {
+  await tx
+    .update(externalAgents)
+    .set({ tokenHash: null, tokenHint: null, tokenCreatedAt: null, identityVerifiedAt: null, updatedAt: new Date() })
+    .where(eq(externalAgents.agentId, agentId));
+  await tx
+    .delete(mcpEventSubscriptions)
+    .where(and(eq(mcpEventSubscriptions.agentId, agentId), isNull(mcpEventSubscriptions.grantId)));
+  await audit(tx, orgId, actorId, "external_agent.token_revoked", agentId, { hint });
 }
 
 /** Disconnects one OAuth connection made as it; its subscriptions end with it. */

@@ -235,7 +235,7 @@ export const agents = pgTable(
      */
     consultable: boolean().notNull().default(true),
     /** A direct human reply to this agent also addresses it without an explicit mention. */
-    wakeOnReply: boolean().notNull().default(false),
+    wakeOnReply: boolean().notNull().default(true),
     /**
      * "Quem pode editar" (ADR 0085, addendum of 2026-11-17): besides its owner and who manages it, the people named
      * and whoever holds one of `editor_role_ids` at the time edit how it works (instructions, role, skills and
@@ -612,7 +612,13 @@ export interface AgentSetup {
 }
 
 /** One half of a personal agent's reach (ADR 0283 §5): where its owner called it, all, or the conversations listed. */
-export type PersonalReachMode = { mode: "mentioned" } | { mode: "all" } | { mode: "some"; ids: string[] };
+export type PersonalReachMode =
+  | { mode: "mentioned" }
+  | { mode: "mention_only" }
+  | { mode: "current_thread" }
+  | { mode: "current_channel" }
+  | { mode: "all" }
+  | { mode: "some"; ids: string[] };
 
 /** A personal agent's reach settings (`agents.reach`): its owner's channels and DMs, each by its own mode. */
 export interface PersonalReachSettings {

@@ -3,88 +3,47 @@ import {
   mayReviseMessage,
   messageEditFiles,
   queueMessageAck,
+  receiptGroups,
   useApi,
   useMessageHistory,
   useUploadFile,
 } from "@agenteschat/client";
 import { saveErrorText } from "@agenteschat/client/lib/errors";
-import { Button, Checkbox, Dialog, DialogBody, DialogFooter, Textarea } from "@agenteschat/ui";
-import { useEffect, useRef, useState } from "react";
+import { Button, Checkbox, Dialog, DialogBody, DialogFooter, Icon, Textarea } from "@agenteschat/ui";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import "./message-history.css";
 import { UploadButton } from "./artifacts/Upload";
+import { observeMessage } from "./message-exposure";
 import { useOrg } from "./org-context";
 
 export function MessageExposure({ message, edit }: { message: Message; edit?: () => void }) {
   const { org, me } = useOrg();
   const api = useApi();
   const ref = useRef<HTMLSpanElement>(null);
-  const editRef = useRef(edit);
-  editRef.current = edit;
+  const editable = Boolean(edit && mayReviseMessage(message, me.user.id));
+  const trigger = useEffectEvent(() => edit?.());
   useEffect(() => {
     const marker = ref.current;
-    if (!marker) return;
-    const trigger = () => editRef.current?.();
+    if (!marker || !editable) return;
     marker.addEventListener("edit-last-message", trigger);
     return () => marker.removeEventListener("edit-last-message", trigger);
-  }, []);
+  }, [editable]);
+  // Snapshot the version at registration. Reactions and receipt updates must
+  // not restart the dwell timer, and an old timer must never read a new edit.
+  const currentMessage = useEffectEvent(() => message);
+  const version = message.editedAt ?? message.createdAt;
+  const eligible = !message.local && !message.deletedAt && message.author.id !== me.user.id;
+  const receiptKey = eligible ? JSON.stringify([message.channelId, message.id, version]) : null;
   useEffect(() => {
     const row = ref.current?.closest("[data-message-id]");
-    if (!row || message.local || message.deletedAt || message.author.id === me.user.id) return;
+    if (!row || !receiptKey) return;
+    const message = currentMessage();
     queueMessageAck(api, org.id, me.user.id, message, false);
     if (typeof IntersectionObserver === "undefined") return;
-    let timer: number | undefined;
-    const clear = () => {
-      window.clearTimeout(timer);
-      timer = undefined;
-    };
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        clear();
-        if (
-          !entry?.isIntersecting ||
-          document.hidden ||
-          !document.hasFocus() ||
-          entry.intersectionRect.height <
-            Math.min(entry.boundingClientRect.height / 2, (entry.rootBounds?.height ?? window.innerHeight) / 2) ||
-          entry.intersectionRect.bottom + 1 < entry.boundingClientRect.bottom
-        )
-          return;
-        timer = window.setTimeout(() => {
-          if (!document.hidden && document.hasFocus() && row.isConnected)
-            queueMessageAck(api, org.id, me.user.id, message, true);
-          observer.disconnect();
-        }, 800);
-      },
-      { threshold: [0, 1] },
-    );
-    const refresh = () => {
-      clear();
-      observer.disconnect();
-      observer.observe(row);
-    };
-    refresh();
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("blur", clear);
-    document.addEventListener("scroll", refresh, true);
-    return () => {
-      observer.disconnect();
-      clear();
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("blur", clear);
-      document.removeEventListener("scroll", refresh, true);
-    };
-  }, [api, org.id, me.user.id, message]);
-  return (
-    <span
-      hidden
-      ref={ref}
-      data-edit-own={
-        edit && mayReviseMessage(message, me.user.id) ? (message.threadId ?? message.channelId) : undefined
-      }
-    />
-  );
+    return observeMessage(row, () => queueMessageAck(api, org.id, me.user.id, message, true));
+  }, [api, org.id, me.user.id, receiptKey]);
+  return <span hidden ref={ref} data-edit-own={editable ? (message.threadId ?? message.channelId) : undefined} />;
 }
 
 export function MessageHistoryDialog({
@@ -159,10 +118,13 @@ export function MessageHistoryDialog({
           <p>{t("messageHistory.load")}</p>
         ) : history.data?.versions.length ? (
           history.data.versions.map((v) => (
-            <section key={v.version}>
-              <strong>
-                {t("messageHistory.version")} · {time(v.version)}
-              </strong>
+            <section className="receipt-version" key={v.version}>
+              <div className="receipt-version__date">
+                <strong>{t("messageHistory.version")}</strong>
+                <time className="small muted" dateTime={v.version}>
+                  {time(v.version)}
+                </time>
+              </div>
               {v.body !== null && <p dir="auto">{v.body}</p>}
               {v.attachments.length > 0 && (
                 <p>
@@ -172,17 +134,29 @@ export function MessageHistoryDialog({
               {v.readers.length === 0 ? (
                 <p className="small muted">{t("messageHistory.unknown")}</p>
               ) : (
-                v.readers.map((r) => (
-                  <p key={r.userId}>
-                    {r.name}{" "}
-                    <span className="small muted">
-                      {r.readAt
-                        ? `${t("messageHistory.read")} · ${time(r.readAt)}`
-                        : r.deliveredAt
-                          ? `${t("messageHistory.delivered")} · ${time(r.deliveredAt)}`
-                          : t("messageHistory.pending")}
-                    </span>
-                  </p>
+                receiptGroups(v.readers, v.version, i18n.language).map(({ status, rows }) => (
+                  <div className="receipt-group" key={status}>
+                    <h4>
+                      <Icon
+                        name={status === "read" ? "checks" : status === "delivered" ? "check" : "waiting"}
+                        size={16}
+                      />
+                      {t(`messageHistory.${status}`)}
+                      <span className="muted">{rows.length}</span>
+                    </h4>
+                    <ul>
+                      {rows.map((r) => (
+                        <li key={r.userId}>
+                          <bdi>{r.name}</bdi>
+                          {r.at && (
+                            <time className="small muted" dateTime={r.at} title={time(r.at)}>
+                              {r.time}
+                            </time>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))
               )}
             </section>

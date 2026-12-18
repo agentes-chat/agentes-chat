@@ -22,6 +22,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent, publishMessageCreated, publishPlaceVisited, publishUserEvent } from "./events";
 import { pendingReturns } from "./follow-through";
 import { followsThreadSql, threadReadAtSql } from "./follows";
+import { unreadInInboxSql } from "./inbox-reads";
 import { authorIdOf } from "./integrations/author";
 import { landedAfterSql } from "./message-place";
 import { type PreviewMeta, previewMeta, readableBody } from "./message-preview";
@@ -168,6 +169,9 @@ export interface ThreadInfo {
    * of the thread (`markThreadRead`; reading its channel doesn't count, replies aren't shown there).
    */
   unread: number;
+  /** Private navigation targets, never published on a shared channel topic. */
+  firstUnreadId?: string | null;
+  unreadMentionIds?: string[];
   /** The thread's mission (ADR 0029), in short: details at `GET …/threads/{id}/mission`. */
   mission: ThreadMissionSummary | null;
   createdAt: string;
@@ -1057,6 +1061,8 @@ interface ThreadSqlRow {
   suggested_resolved?: boolean | null;
   following?: boolean | null;
   unread?: number | string | null;
+  first_unread_id?: string | null;
+  unread_mention_ids?: string[] | null;
   mission_id?: string | null;
   mission_agent_id?: string | null;
   mission_status?: ThreadMissionSummary["status"] | null;
@@ -1224,31 +1230,50 @@ async function queryThreads(
     ? sql`c.id = ${input.channelId}::uuid and (cm.id is not null
         or (c.kind = 'channel' and ${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")}))`
     : sql`cm.id is not null`;
+  // Closed and archived threads always have explicit state.
+  const explicit = !input.anyState && (tab === "closed" || tab === "archived") ? tab : null;
+  // Channel open requests archived context even when there is none. Avoid planning the
+  // partitioned message query in that common case. Channel access was checked in listThreads.
+  if (explicit && input.channelId) {
+    const [match] = await db
+      .select({ id: threads.id })
+      .from(threads)
+      .where(and(eq(threads.orgId, orgId), eq(threads.channelId, input.channelId), eq(threads.state, explicit)))
+      .limit(1);
+    if (!match) return { rows: [], nextCursor: null };
+  }
+  // Activity determines the page. Collapse consultation updates into a single reply only for its rows.
+  const visibleReply = sql`m.org_id = ${orgId}::uuid and m.channel_id in (select id from visible)
+    and m.thread_id is not null and m.deleted_at is null
+    and not ${quietNoticeSql(sql`m.meta`)}
+    -- An agent's sticker or GIF after its own reply (ADR 0091) is part of that reply: no reply, no activity.
+    and m.meta->>'mediaAfter' is null`;
+  // Only stored roots can be closed or archived. Restrict aggregation to those roots
+  // while retaining context-only threads with no replies. Other tabs need implicit roots too.
   const rows = rowsOf<ThreadSqlRow>(
     await db.execute(sql`with visible as (
         select c.id, c.name, c.kind, cm.created_at as joined_at from ${channels} c
         left join ${channelMembers} cm on cm.org_id = c.org_id and cm.channel_id = c.id and cm.user_id = ${userId}
         where c.org_id = ${orgId}::uuid and c.archived_at is null and c.kind in ('channel', 'dm') and ${inList}
-      ), replies as (
-        select m.thread_id as root_id, ${repliesCountSql(sql`m.meta`)} as reply_count, max(m.created_at) as last_at
-        from ${messages} m
-        where m.org_id = ${orgId}::uuid and m.channel_id in (select id from visible)
-          and m.thread_id is not null and m.deleted_at is null
-          and not ${quietNoticeSql(sql`m.meta`)}
-          -- An agent's sticker or GIF after its own reply (ADR 0091) is part of that reply: no reply, no activity.
-          and m.meta->>'mediaAfter' is null
-          ${input.rootId ? sql`and m.thread_id = ${input.rootId}::uuid` : sql``}
-        group by m.thread_id
-      ), candidates as (
-        select root_id from replies
-        union
+      ), stored(root_id) as (
         select t.root_message_id from ${threads} t
         where t.org_id = ${orgId}::uuid and t.channel_id in (select id from visible)
           ${input.rootId ? sql`and t.root_message_id = ${input.rootId}::uuid` : sql``}
+          ${explicit ? sql`and t.state = ${explicit}` : sql``}
+      ), replies as (
+        select m.thread_id as root_id, max(m.created_at) as last_at
+        from ${messages} m
+        where ${visibleReply}
+          ${explicit ? sql`and m.thread_id in (select root_id from stored)` : sql``}
+          ${input.rootId ? sql`and m.thread_id = ${input.rootId}::uuid` : sql``}
+        group by m.thread_id
+      ), candidates as (
+        select root_id from stored
+        ${explicit ? sql`` : sql`union select root_id from replies`}
       ), listed as (
         select root.id, root.channel_id, v.name as channel_name, v.kind as channel_kind, v.joined_at, root.created_at,
           root.body, root.meta as root_meta, root.author_type, root.author_user_id, root.author_agent_id,
-          coalesce(r.reply_count, 0) as reply_count, coalesce(r.last_at, root.created_at) as last_at,
+          coalesce(r.last_at, root.created_at) as last_at,
           t.title, coalesce(t.state, 'open') as state, t.opened_by_reply_at, t.created_by, t.closed_by, t.closed_at,
           t.archived_by, t.archived_at, t.context_channel_id, t.context_first_message_id,
           t.context_last_message_id, t.context_excluded_message_ids, t.context_moved,
@@ -1299,22 +1324,38 @@ async function queryThreads(
         left join ${schema.missions} mi on mi.org_id = ${orgId}::uuid and mi.thread_root_id = root.id
         where root.thread_id is null
           and (root.deleted_at is null or root.meta->'messageDeleted' = 'true'::jsonb)
+      ), page as (
+        select l.* from listed l
+        where ${stateFilter}
+          ${agentFilter}
+          ${input.needsYou ? sql`and l.needs_you_since is not null` : sql``}
+          ${tab === "following" ? sql`and l.following` : sql``}
+          ${input.mine ? sql`and (l.created_by = ${userId} or l.participated)` : sql``}
+          ${like ? sql`and (l.title ilike ${like} or l.body ilike ${like})` : sql``}
+          ${cursor ? sql`and (l.last_at, l.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``}
+        order by l.last_at desc, l.id desc
+        limit ${limit + 1}
       )
-      select l.*, l.needs_you_since is not null as needs_you, ${threadWorkRunsSql(orgId)} as work_runs,
+      select l.*, (select ${repliesCountSql(sql`m.meta`)} from ${messages} m
+          where m.thread_id = l.id and ${visibleReply}) as reply_count,
+        l.needs_you_since is not null as needs_you, ${threadWorkRunsSql(orgId)} as work_runs,
         to_char(l.last_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
-        case when l.following then (select count(*)::int from (select 1 from ${messages} ur
-          where ${unreadReplySql(orgId, userId, sql`l.id`, sql`l.joined_at`)} limit ${MAX_THREAD_UNREAD}) x) else 0 end
-          as unread
-      from listed l
-      where ${stateFilter}
-        ${agentFilter}
-        ${input.needsYou ? sql`and l.needs_you_since is not null` : sql``}
-        ${tab === "following" ? sql`and (l.following or l.participated)` : sql``}
-        ${input.mine ? sql`and (l.created_by = ${userId} or l.participated)` : sql``}
-        ${like ? sql`and (l.title ilike ${like} or l.body ilike ${like})` : sql``}
-        ${cursor ? sql`and (l.last_at, l.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``}
-      order by l.last_at desc, l.id desc
-      limit ${limit + 1}`),
+        case when l.following then activity.n else 0 end as unread,
+        activity.first_unread_id,
+        array(select ur.id from ${messages} ur
+          where ${unreadReplySql(orgId, userId, sql`l.id`, sql`l.joined_at`)}
+          and ${userId}=any(ur.mentioned_user_ids)
+          order by ur.created_at,ur.id limit ${MAX_THREAD_UNREAD}) as unread_mention_ids
+      from page l
+      left join lateral (
+        select count(*)::int as n,(array_agg(x.id order by x.created_at,x.id))[1] as first_unread_id
+        from (select ur.id, ur.created_at
+          from ${messages} ur
+          where ${unreadReplySql(orgId, userId, sql`l.id`, sql`l.joined_at`)}
+          and (l.following or ${userId} = any(ur.mentioned_user_ids))
+          order by ur.created_at,ur.id limit ${MAX_THREAD_UNREAD}) x
+      ) activity on true
+      order by l.last_at desc, l.id desc`),
   );
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
@@ -1432,6 +1473,8 @@ function toView(
     canManage: r.created_by === userId || (r.author_type === "person" && r.author_user_id === userId) || isAdmin,
     following: r.following === true,
     unread: Number(r.unread ?? 0),
+    firstUnreadId: r.first_unread_id ?? null,
+    unreadMentionIds: r.unread_mention_ids ?? [],
     mission:
       r.mission_id && r.mission_status
         ? {
@@ -1528,8 +1571,10 @@ export async function getThread(db: Database, actorId: string, orgId: string, ro
 const withoutFollowing = ({
   following: _,
   unread: __,
+  firstUnreadId: _first,
+  unreadMentionIds: _mentions,
   ...view
-}: ThreadInfo): Omit<ThreadInfo, "following" | "unread"> => view;
+}: ThreadInfo): Omit<ThreadInfo, "following" | "unread" | "firstUnreadId" | "unreadMentionIds"> => view;
 
 async function followsRoot(db: Database, orgId: string, userId: string, rootId: string) {
   const [row] = rowsOf<{ following: boolean | null }>(
@@ -1580,11 +1625,18 @@ export const MAX_THREAD_UNREAD = 100;
  * (`joinedAt`). Reading the channel doesn't count: its main timeline doesn't show replies. Messages moved in from the
  * channel ("Tirar do canal") aren't replies: they were read, or not, in the channel.
  */
-function unreadReplySql(orgId: string, userId: string, root: SQL, joinedAt: SQL): SQL {
+function unreadReplySql(
+  orgId: string,
+  userId: string,
+  root: SQL,
+  joinedAt: SQL,
+  since = sql`greatest(${joinedAt}, ${threadReadAtSql(orgId, userId, root)})`,
+): SQL {
   return sql`ur.org_id = ${orgId}::uuid and ur.thread_id = ${root} and ur.deleted_at is null
+    and ${unreadInInboxSql(orgId, userId, sql`ur.channel_id`, sql`ur.id`)}
     and (ur.author_user_id is null or ur.author_user_id <> ${userId})
     and not ${quietNoticeSql(sql`ur.meta`)} and ur.meta->>'mediaAfter' is null
-    and ${landedAfterSql({ createdAt: sql`ur.created_at`, id: sql`ur.id` }, sql`greatest(${joinedAt}, ${threadReadAtSql(orgId, userId, root)})`)}
+    and ${landedAfterSql({ createdAt: sql`ur.created_at`, id: sql`ur.id` }, since)}
     and not exists (select 1 from ${threads} mt where mt.org_id = ${orgId}::uuid and mt.root_message_id = ${root}
       and ur.id = any(mt.context_moved_message_ids))`;
 }
@@ -1633,14 +1685,22 @@ async function threadReadEffects(
 }
 
 /** The threads I follow, in my channels and DMs, with a reply I haven't read: the Threads entry's mark counts them. */
-const unreadFollowedThreadsSql = (orgId: string, userId: string) => sql`select distinct ur.thread_id, ur.channel_id
-  from ${channelMembers} cm
-  join ${channels} c on c.id = cm.channel_id and c.org_id = ${orgId}::uuid and c.archived_at is null
-    and c.kind in ('channel', 'dm')
-  join ${messages} ur on ur.channel_id = c.id
-    and ${unreadReplySql(orgId, userId, sql`ur.thread_id`, sql`cm.created_at`)}
-  where cm.org_id = ${orgId}::uuid and cm.user_id = ${userId}
-    and ${followsThreadSql(orgId, userId, sql`ur.thread_id`)}`;
+const unreadFollowedThreadsSql = (orgId: string, userId: string) => sql`
+  with roots as materialized (
+    select distinct m.thread_id, m.channel_id, cm.created_at as joined
+    from ${channelMembers} cm
+    join ${channels} c on c.id = cm.channel_id and c.org_id = ${orgId}::uuid and c.archived_at is null
+      and c.kind in ('channel', 'dm')
+    join ${messages} m on m.channel_id = c.id and m.org_id = ${orgId}::uuid
+      and m.thread_id is not null and m.deleted_at is null
+    where cm.org_id = ${orgId}::uuid and cm.user_id = ${userId}
+  ), followed as materialized (
+    select r.*, greatest(r.joined, ${threadReadAtSql(orgId, userId, sql`r.thread_id`)}) as since
+    from roots r where ${followsThreadSql(orgId, userId, sql`r.thread_id`)}
+  )
+  select f.thread_id, f.channel_id from followed f
+  cross join lateral (select 1 from ${messages} ur where ur.channel_id = f.channel_id
+    and ${unreadReplySql(orgId, userId, sql`f.thread_id`, sql`f.joined`, sql`f.since`)} limit 1) hit`;
 
 /** How many threads I follow have a reply I haven't read (the Threads entry's mark), at most `MAX_THREAD_UNREAD`. */
 export async function countUnreadThreads(db: Database, userId: string, orgId: string): Promise<number> {
@@ -1681,7 +1741,8 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
           and ${schema.approvals.threadRootId} is not null and ${askedOfSql(userId)}
         union
         select ur.thread_id from visible v
-        join ${messages} ur on ur.channel_id = v.id and ${userId} = any(ur.mentioned_user_ids)
+        join ${messages} ur on ur.channel_id = v.id and cardinality(ur.mentioned_user_ids) > 0
+          and ${userId} = any(ur.mentioned_user_ids)
           and ${unreadReplySql(orgId, userId, sql`ur.thread_id`, sql`v.joined_at`)}
       )
       select count(*)::int as n from (select w.root_id from waiting w

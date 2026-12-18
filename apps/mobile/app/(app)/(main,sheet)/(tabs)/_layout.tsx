@@ -8,7 +8,7 @@ import { DockCounts } from "@/features/dock/SectionBar";
 import { DRIVE_TOP } from "@/features/drive/logic";
 import { AfterLaunch } from "@/features/launch/after-launch";
 import { useOrgId } from "@/features/shared/hooks";
-import { useUnreadConversations, useWaitingCount } from "@/features/shared/queries";
+import { useAttentionCount, useUnreadConversations } from "@/features/shared/queries";
 import { ACCESSORY, SystemTabBar } from "@/features/tabs/SystemTabBar";
 import { ALONG_OVER_TOOLBAR } from "@/features/work-along/logic";
 import { AlongOverToolbar, AlongStrip, STRIP_HEIGHT, useHasWorkAlong } from "@/features/work-along/WorkAlong";
@@ -37,7 +37,7 @@ const QUIET_BAR: BarState = { chats: 0, waiting: 0, along: false };
  */
 const BarSources = memo(function BarSources({ onChange }: { onChange: (bar: BarState) => void }) {
   const chats = useUnreadConversations();
-  const waiting = useWaitingCount();
+  const waiting = useAttentionCount() ?? 0;
   // Long work and what waits on you go with you across the tabs, the phone's Agora (iOS 26: the bar's accessory, the
   // system's glass; Android and older iOS: a strip over the bar, on the tab roots). "Esperando você" only where
   // something really waits on me (the home's strip and Atividade read the same list). The layout only knows whether
@@ -51,14 +51,14 @@ const BarSources = memo(function BarSources({ onChange }: { onChange: (bar: BarS
  * On the iPhone's toolbar, the lists the Drive and Inbox sheets open on, read once the app is in view (`AfterLaunch`)
  * in a leaf that draws nothing. Their tabs' roots read them when drawn after the launch, but they are not drawn there
  * (`useTabRootShown`): without this, each sheet waited for the network the first time it opened. The screens' own
- * hooks and keys: the Drive's top level (`DRIVE_TOP`) and its folders, and the Inbox's list as it opens (All). The
+ * hooks and keys: the Drive's top level (`DRIVE_TOP`) and its folders, and the Inbox's list as it opens (For you). The
  * Agents sheet's list, and the requests the Inbox shows, come with the first screen's read (`useBoot`).
  */
 const SectionListsAhead = memo(function SectionListsAhead() {
   const orgId = useOrgId();
   useArtifacts(orgId, DRIVE_TOP);
   useDriveFolders(orgId);
-  useNotifications(orgId, "all");
+  useNotifications(orgId, "forYou");
   return null;
 });
 
