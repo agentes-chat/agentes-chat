@@ -1884,6 +1884,7 @@
   "desktopNotice": {
     "mention": "Du wurdest erwähnt",
     "dm": "Neue Direktnachricht",
+    "thread_reply": "Neue Antwort in einem Thread",
     "agent_reply": "Ein Agent hat geantwortet",
     "agent_question": "Eine Frage an dich",
     "approval": "Eine Freigabe wartet auf dich",

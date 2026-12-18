@@ -1953,6 +1953,7 @@
   "desktopNotice": {
     "mention": "Ti hanno menzionato",
     "dm": "Nuovo messaggio diretto",
+    "thread_reply": "Nuova risposta in un thread",
     "agent_reply": "Un agente ha risposto",
     "agent_question": "Una domanda per te",
     "approval": "Un'approvazione ti aspetta",

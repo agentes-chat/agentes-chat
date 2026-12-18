@@ -2109,6 +2109,7 @@ export const en = {
   desktopNotice: {
     mention: "You were mentioned",
     dm: "New direct message",
+    thread_reply: "New reply in a thread",
     agent_reply: "An agent replied",
     agent_question: "A question for you",
     approval: "An approval is waiting for you",

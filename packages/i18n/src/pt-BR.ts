@@ -2026,6 +2026,7 @@ export const ptBR = {
   desktopNotice: {
     mention: "Mencionaram você",
     dm: "Mensagem direta nova",
+    thread_reply: "Resposta nova numa thread",
     agent_reply: "Um agente respondeu",
     agent_question: "Uma pergunta para você",
     approval: "Uma aprovação espera por você",

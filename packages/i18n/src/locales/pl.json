@@ -2026,6 +2026,7 @@
   "desktopNotice": {
     "mention": "Ktoś cię wspomniał",
     "dm": "Nowa wiadomość bezpośrednia",
+    "thread_reply": "Nowa odpowiedź w wątku",
     "agent_reply": "Agent odpowiedział",
     "agent_question": "Pytanie do ciebie",
     "approval": "Czeka na ciebie zatwierdzenie",

@@ -334,6 +334,16 @@ describe("the desktop app's notifications", () => {
     expect(desktopNotice(t, "o1", n({ count: 2 }))).toBeNull();
     expect(desktopNotice(t, "o1", n({ readAt: "2026-10-25T10:00:00Z" }))).toBeNull();
     expect(desktopNotice(t, "o1", n({ doneAt: "2026-10-25T10:00:00Z" }))).toBeNull();
-    expect(desktopNotice(t, "o1", n({ kind: "thread_reply" }))).toBeNull();
+    expect(desktopNotice(t, "o1", n({ kind: "mission_finished" }))).toBeNull();
+  });
+
+  test("a reply in a thread I follow: once until it is read, as a phone is pushed; the next ones merge into it", () => {
+    const reply = n({ kind: "thread_reply", source: { channelId: "c1", threadId: "t1", messageId: "m9" } });
+    expect(desktopNotice(t, "o1", reply)).toEqual({
+      title: "New reply in a thread",
+      body: "Can you look at the report?",
+      path: "/org/o1/threads/t1?m=m9",
+    });
+    expect(desktopNotice(t, "o1", { ...reply, count: 2 })).toBeNull();
   });
 });

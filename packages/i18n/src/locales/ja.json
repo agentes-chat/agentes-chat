@@ -1809,6 +1809,7 @@
   "desktopNotice": {
     "mention": "メンションされました",
     "dm": "新しいダイレクトメッセージ",
+    "thread_reply": "スレッドに新しい返信",
     "agent_reply": "エージェントが返信しました",
     "agent_question": "あなたへの質問",
     "approval": "承認があなたを待っています",

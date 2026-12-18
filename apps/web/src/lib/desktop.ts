@@ -99,10 +99,15 @@ export function applyDesktopDevice(i18n: I18n, platform: DesktopPlatform) {
   i18n.on("languageChanged", apply);
 }
 
-/** What a phone gets pushed (apps/server push.ts), and so what the desktop app shows while in the background. */
+/**
+ * What a phone gets pushed (packages/engine push.ts), and so what the desktop app shows while in the background. A
+ * kind whose category the person turned off (Settings › Notifications, "Threads you follow" starts off) arrives with
+ * `alert: false` and shows nothing.
+ */
 const NOTICE_KINDS = [
   "mention",
   "dm",
+  "thread_reply",
   "agent_reply",
   "agent_question",
   "approval",
@@ -128,7 +133,8 @@ const oneLine = (text: string, max: number) => {
  * The desktop app's notification for one that just arrived (`notification.upserted`): new and unread, of a
  * kind a phone would get pushed, or waiting on the person. Its page, which its click opens, is where the inbox
  * opens it (the message itself, in its conversation or thread), or the inbox when it has no page of its own. Merged
- * into one already there, read, or done: none. Someone's agent using a phone of the person's: "Lia is using Pixel 8",
+ * into one already there, read, or done: none. So a thread's replies notify once until it is read, as a phone is
+ * pushed once per group: the next ones merge into it (`count` > 1). Someone's agent using a phone of the person's: "Lia is using Pixel 8",
  * what it does for whom, the phone's page, and `phoneId` for the notification's Stop (`agentName` names the agent).
  * A call ringing the person: "Ana is calling" (`personName` names them), and `ring`, which keeps the app's icon
  * calling for them until they come (ADR 0298). `heard` false (`pageHeard`): the page left it silent, and `sound` has
