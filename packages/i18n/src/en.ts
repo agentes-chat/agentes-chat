@@ -11349,7 +11349,13 @@ export const en = {
         tested: "The habit ran beside the agent",
         testFailed: "The habit failed beside the agent",
       },
-      see: "See its code",
+      see: "View usage and code",
+      impact: {
+        withoutAI: "{{n}} of {{runs}} without AI",
+        weekHint: "Totals include tests and runs handed to the agent.",
+        change: "Estimated change vs. the agent",
+        changeHint: "The comparison uses the agent’s average over at least three tests with the same outcome.",
+      },
       /** The dialog with its code. `name`: the routine. */
       codeTitle: "Habit of “{{name}}”",
       /** The reads its code names, by their tool names. */

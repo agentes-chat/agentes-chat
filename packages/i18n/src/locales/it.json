@@ -10664,7 +10664,13 @@
         "tested": "L'abitudine è girata accanto all'agente",
         "testFailed": "L'abitudine ha fallito accanto all'agente"
       },
-      "see": "Vedi il suo codice",
+      "see": "Vedi consumi e codice",
+      "impact": {
+        "withoutAI": "{{n}} su {{runs}} senza IA",
+        "weekHint": "I totali includono i test e le esecuzioni affidate all’agente.",
+        "change": "Differenza stimata rispetto all’agente",
+        "changeHint": "Il confronto usa la media dell’agente in almeno tre test con lo stesso risultato."
+      },
       "codeTitle": "Abitudine di “{{name}}”",
       "reads": "Legge: {{tools}}",
       "undo": "Torna all'agente",

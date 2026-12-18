@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
-import type { Routine, RoutineRunScript, RoutineScript } from "../api/types";
-import { formatShortDate } from "./format";
+import type { Routine, RoutineRunScript, RoutineScript, RoutineScriptImpact } from "../api/types";
+import { formatInt, formatLineTime, formatShortDate, formatUsd } from "./format";
 
 /*
  * A routine's script in words (ADR 0317), for the web and the phone alike: what its page shows of it, its title and
@@ -70,6 +70,70 @@ export function routineScriptWords(
     title: t("routines.script.retiredTitle", { name: agent }),
     line: t(`routines.script.retired.${reason}`, { name: agent }),
   };
+}
+
+interface HabitFact {
+  key: "runs" | "tokens" | "time" | "cost";
+  icon: "bolt" | "play" | "chart" | "clock" | "wallet";
+  text: string;
+}
+
+/** Actual totals and the signed estimate have different denominators. Always show both run counts. */
+export function habitImpactWords(
+  t: TFunction,
+  impact: RoutineScriptImpact | undefined,
+  locale: string,
+  money: boolean,
+) {
+  if (!impact?.runs) return [];
+  const facts = (values: RoutineScriptImpact | NonNullable<RoutineScriptImpact["change"]>, first: HabitFact) => {
+    const change = !("withoutAI" in values);
+    const signed = (n: number, format: (n: number) => string) =>
+      (n < 0 ? "−" : change && n > 0 ? "+" : "") + format(Math.abs(n));
+    const items = [first];
+    const { tokens, elapsedMs, costNanoUsd } = values;
+    if (tokens !== null)
+      items.push({
+        key: "tokens",
+        icon: "chart",
+        text: t("usageViews.tokens", { tokens: signed(tokens, (n) => formatInt(locale, n)) }),
+      });
+    if (elapsedMs !== null)
+      items.push({
+        key: "time",
+        icon: "clock",
+        text: signed(elapsedMs, (ms) => (ms ? formatLineTime(locale, ms) : t("run.elapsedSeconds", { n: 0 }))),
+      });
+    if (money && costNanoUsd !== null)
+      items.push({
+        key: "cost",
+        icon: "wallet",
+        text: signed(costNanoUsd, (n) => formatUsd(locale, n / 1e9)),
+      });
+    return items;
+  };
+  const runs = (count: number) => t("routines.usage.runs", { count });
+  const groups = [
+    {
+      title: t("peopleUsage.period.last7"),
+      hint: t("routines.script.impact.weekHint"),
+      facts: facts(impact, {
+        key: "runs",
+        icon: "bolt",
+        text: t("routines.script.impact.withoutAI", {
+          n: formatInt(locale, impact.withoutAI),
+          runs: runs(impact.runs),
+        }),
+      }),
+    },
+  ];
+  if (impact.change)
+    groups.push({
+      title: t("routines.script.impact.change"),
+      hint: t("routines.script.impact.changeHint"),
+      facts: facts(impact.change, { key: "runs", icon: "play", text: runs(impact.change.runs) }),
+    });
+  return groups;
 }
 
 /** Only the mechanical path earns the bolt and the "without AI" label. */

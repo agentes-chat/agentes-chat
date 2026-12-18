@@ -10599,7 +10599,13 @@
         "tested": "El hábito se ejecutó junto al agente",
         "testFailed": "El hábito falló junto al agente"
       },
-      "see": "Ver su código",
+      "see": "Ver uso y código",
+      "impact": {
+        "withoutAI": "{{n}} de {{runs}} sin IA",
+        "weekHint": "Los totales incluyen las pruebas y las ejecuciones que pasaron al agente.",
+        "change": "Diferencia estimada frente al agente",
+        "changeHint": "La comparación usa la media del agente en al menos tres pruebas con el mismo resultado."
+      },
       "codeTitle": "Hábito de “{{name}}”",
       "reads": "Lee: {{tools}}",
       "undo": "Volver al agente",

@@ -1,4 +1,4 @@
-import type { ApiClient, RoutineRun, RoutineScript } from "@agenteschat/client";
+import type { ApiClient, RoutineRun, RoutineScript, RoutineScriptImpact } from "@agenteschat/client";
 import { FAKE_ROUTINE_SCRIPT, FAKE_ROUTINE_SCRIPT_TOOLS, routineRun } from "../../test/fakes/planning";
 
 /*
@@ -39,7 +39,18 @@ export const SCRIPT_RUNS: RoutineRun[] = [
  * runs in place of the fake's.
  */
 export const scripted =
-  (over: Partial<RoutineScript> = {}, ownRuns?: RoutineRun[]) =>
+  (
+    over: Partial<RoutineScript> = {},
+    ownRuns?: RoutineRun[],
+    impact: RoutineScriptImpact | null = {
+      runs: 5,
+      withoutAI: 4,
+      tokens: 6300,
+      elapsedMs: 12700,
+      costNanoUsd: 19000000,
+      change: { runs: 4, tokens: -28400, elapsedMs: -34100, costNanoUsd: -67000000 },
+    },
+  ) =>
   (api: ApiClient) => {
     const script: RoutineScript = {
       id: "rs-sentry",
@@ -63,7 +74,12 @@ export const scripted =
       const mine = (await list(orgId)).find((r) => r.name === SCRIPTED);
       return ownRuns && id === mine?.id ? ownRuns : runs(orgId, id);
     };
-    api.routines.script = async () => ({ ...script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS });
+    api.routines.script = async () => ({
+      ...script,
+      code: FAKE_ROUTINE_SCRIPT,
+      tools: FAKE_ROUTINE_SCRIPT_TOOLS,
+      ...(impact && script.status === "active" ? { impact } : {}),
+    });
   };
 
 /** "Today's Sentry errors" with habits turned on ("Pode virar hábito"), none written yet: a later run asks its agent. */

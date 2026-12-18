@@ -24959,7 +24959,19 @@
     "value": "The habit failed beside the agent"
   },
   "routines.script.see": {
-    "value": "See its code"
+    "value": "View usage and code"
+  },
+  "routines.script.impact.withoutAI": {
+    "value": "{{n}} of {{runs}} without AI"
+  },
+  "routines.script.impact.weekHint": {
+    "value": "Totals include tests and runs handed to the agent."
+  },
+  "routines.script.impact.change": {
+    "value": "Estimated change vs. the agent"
+  },
+  "routines.script.impact.changeHint": {
+    "value": "The comparison uses the agent’s average over at least three tests with the same outcome."
   },
   "routines.script.codeTitle": {
     "value": "Habit of “{{name}}”"

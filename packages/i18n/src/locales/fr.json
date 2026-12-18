@@ -10648,7 +10648,13 @@
         "tested": "L'habitude a tourné à côté de l'agent",
         "testFailed": "L'habitude a échoué à côté de l'agent"
       },
-      "see": "Voir son code",
+      "see": "Voir la consommation et le code",
+      "impact": {
+        "withoutAI": "{{n}} sur {{runs}} sans IA",
+        "weekHint": "Les totaux incluent les tests et les exécutions confiées à l’agent.",
+        "change": "Écart estimé par rapport à l’agent",
+        "changeHint": "La comparaison se base sur la moyenne de l’agent pour au moins trois tests ayant donné le même résultat."
+      },
       "codeTitle": "Habitude de « {{name}} »",
       "reads": "Lit : {{tools}}",
       "undo": "Rendre à l'agent",

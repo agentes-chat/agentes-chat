@@ -10345,7 +10345,13 @@
         "tested": "De gewoonte draaide naast de agent",
         "testFailed": "De gewoonte faalde naast de agent"
       },
-      "see": "Code bekijken",
+      "see": "Gebruik en code bekijken",
+      "impact": {
+        "withoutAI": "{{n}} van {{runs}} zonder AI",
+        "weekHint": "De totalen omvatten ook tests en uitvoeringen die de agent overnam.",
+        "change": "Geschat verschil met de agent",
+        "changeHint": "De vergelijking gebruikt het gemiddelde van de agent over minstens drie tests met dezelfde uitkomst."
+      },
       "codeTitle": "Gewoonte van “{{name}}”",
       "reads": "Leest: {{tools}}",
       "undo": "Terug naar de agent",

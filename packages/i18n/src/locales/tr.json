@@ -10250,7 +10250,13 @@
         "tested": "Alışkanlık ajanla birlikte çalıştı",
         "testFailed": "Alışkanlık ajanla birlikte çalışırken başarısız oldu"
       },
-      "see": "Kodunu gör",
+      "see": "Kullanımı ve kodu gör",
+      "impact": {
+        "withoutAI": "{{runs}} içinde {{n}} kez yapay zekâ kullanılmadı",
+        "weekHint": "Toplamlara testler ve ajana devredilen çalıştırmalar dahildir.",
+        "change": "Ajana göre tahmini fark",
+        "changeHint": "Karşılaştırmada ajanın aynı sonucu aldığı en az üç testin ortalaması kullanılır."
+      },
       "codeTitle": "“{{name}}” alışkanlığı",
       "reads": "Okur: {{tools}}",
       "undo": "Ajana geri ver",

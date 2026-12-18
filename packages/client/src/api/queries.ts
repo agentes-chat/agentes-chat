@@ -7251,10 +7251,11 @@ export function useWebhookSetupAction(orgId: string, provider: WebhookProvider) 
 }
 
 /** A routine's script with its code (ADR 0317), read when its page shows it; null without one. */
-export const useRoutineScript = (orgId: string, id: string, enabled = true) => {
+export const useRoutineScript = (orgId: string, id: string, enabled = true, scriptId?: string) => {
   const api = useApi();
   return useQuery({
-    queryKey: keys.routineScript(orgId, id),
+    // An agent can replace its habit between two visits. Keep the old program and its usage out of the new dialog.
+    queryKey: [...keys.routineScript(orgId, id), scriptId],
     queryFn: () => api.routines.script(orgId, id),
     enabled,
   });

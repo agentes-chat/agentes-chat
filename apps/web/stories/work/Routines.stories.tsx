@@ -96,16 +96,46 @@ export const RoutineHabitsOn: StoryObj = {
   parameters: { layout: "fullscreen", ...scriptCovers },
 };
 
-/** The script's code, with what it does in its agent's words and the reads it names. */
+const openUsage = openScripted(async () => {
+  await userEvent.click(await page().findByRole("button", { name: "View usage and code" }, { timeout: 5000 }));
+  const dialog = await page().findByRole("dialog", { name: `Habit of “${SCRIPTED}”` }, { timeout: 5000 });
+  await expect(await within(dialog).findByText(/sentry_list_issues/, { selector: "p" })).toBeVisible();
+});
+
+/** Recorded use, its estimated difference from the agent, and the code that ran. */
 export const RoutineScriptCode: StoryObj = {
+  ...screen(path, { prepare: scripted(), play: openUsage }),
+  parameters: { layout: "fullscreen", ...scriptCovers },
+};
+
+/** An expensive run can use more tokens than the reference and still finish sooner. */
+export const RoutineScriptMixedResults: StoryObj = {
   ...screen(path, {
-    prepare: scripted(),
-    play: openScripted(async () => {
-      await userEvent.click(await page().findByRole("button", { name: "See its code" }, { timeout: 5000 }));
-      await expect(
-        await page().findByRole("dialog", { name: `Habit of “${SCRIPTED}”` }, { timeout: 5000 }),
-      ).toBeVisible();
+    prepare: scripted({}, undefined, {
+      runs: 5,
+      withoutAI: 1,
+      tokens: 55410,
+      elapsedMs: 8600,
+      costNanoUsd: null,
+      change: { runs: 4, tokens: 1840, elapsedMs: -37000, costNanoUsd: null },
     }),
+    play: openUsage,
+  }),
+  parameters: { layout: "fullscreen", ...scriptCovers },
+};
+
+/** No comparable sample or reliable token count yet. */
+export const RoutineScriptUsageOnly: StoryObj = {
+  ...screen(path, {
+    prepare: scripted({}, undefined, {
+      runs: 2,
+      withoutAI: 1,
+      tokens: null,
+      elapsedMs: 8100,
+      costNanoUsd: null,
+      change: null,
+    }),
+    play: openUsage,
   }),
   parameters: { layout: "fullscreen", ...scriptCovers },
 };
