@@ -401,7 +401,15 @@ export async function runRoutineScript(
     return fallback(!recorded);
   }
   if (ending.kind === "escalate") {
-    const recorded = await record("escalate", { reason: ending.reason, facts: ending.facts });
+    // Use a turn already going to the agent. Never spend an extra model call looking for improvements.
+    const handed = script.escalated + 1;
+    const review = !widget && !expectedAction && handed % 3 === 0 && handed >= script.finished;
+    const recorded = await record("escalate", {
+      reason: ending.reason,
+      facts: ending.facts,
+      ...(expectedAction ? { taskHandover: true } : {}),
+      ...(review ? { review: { handed, runs: handed + script.finished } } : {}),
+    });
     return fallback(!recorded);
   }
   if (ending.kind === "silent") {
@@ -452,7 +460,12 @@ export async function runRoutineScript(
 
 /** The mode and ending a firing left on the run's trail, for the routine block of the run the agent takes over. */
 export interface ScriptTrail {
+  scriptId: string;
   mode: ScriptMode;
+  /** This agent still has to decide about a task. Never ask it to rewrite the rule on this turn. */
+  taskHandover?: true;
+  /** Server counters, never part of the script's facts. */
+  review?: { handed: number; runs: number };
   outcome: ScriptOutcome;
   reason?: string;
   facts?: unknown;

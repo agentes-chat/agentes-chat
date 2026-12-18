@@ -106,7 +106,10 @@ async function refusal(ctx: ToolContext, routine: ScriptRoutine): Promise<string
     return sentBackLately(await latestScript(ctx.db, ctx.orgId, routine.routineId), new Date())
       ? `A person sent this routine back to you less than ${SENT_BACK_HOLD / 86_400_000} days ago: it stays yours, so do this firing as always and write no script.`
       : null;
-  if (routine.live.status === "active" && (await handedOver(ctx.db, ctx.orgId, ctx.runId)) !== null) return null;
+  if (routine.live.status === "active") {
+    const trail = await handedOver(ctx.db, ctx.orgId, ctx.runId);
+    if (trail?.scriptId === routine.live.id && !trail.taskHandover) return null;
+  }
   return "This routine's script is proving itself against your firings: do this one yourself, as always, and write no other now.";
 }
 
@@ -120,7 +123,8 @@ async function refusal(ctx: ToolContext, routine: ScriptRoutine): Promise<string
 async function offeredIn(ctx: ToolContext, routine: ScriptRoutine): Promise<boolean> {
   if (routine.widget && !routine.widget.eligible) return false;
   if (routine.live && routine.live.status !== "active") return false;
-  if ((await handedOver(ctx.db, ctx.orgId, ctx.runId)) !== null) return true;
+  const trail = await handedOver(ctx.db, ctx.orgId, ctx.runId);
+  if (trail) return !trail.taskHandover && (!routine.live || trail.scriptId === routine.live.id);
   if (routine.live) return false;
   return askable(ctx.db, routine.routine, new Date());
 }
@@ -305,6 +309,11 @@ export function createRoutineScriptToolSource(deps: {
       const left = TRIES_PER_RUN - tries;
       const again = left > 0 ? ` Fix it and call ${PROPOSE_SCRIPT_TOOL} again (${left} left in this run).` : "";
       if (!summary) return { content: "Say in `summary` what it does, for the people.", isError: true };
+      if (routine.live?.code.trim() === code.trim())
+        return {
+          content: `This is the current script. Only propose a change that improves it.${again}`,
+          isError: true,
+        };
       // A widget's script is tried against this run's own update: it must give the same data.
       const yours = widget
         ? await ownUpdate(ctx.db, ctx.orgId, widget.row.id, routine.brief.routineRunId, ctx.runId)
@@ -377,6 +386,12 @@ export function createRoutineScriptToolSource(deps: {
           content: `The trial predicted a task change you did not make. Write the rule for an ordinary firing and reserve that handover for a real exception.${again}`,
           isError: true,
           data: { script: "differs" },
+        };
+      if (routine.live && ran.ending.kind === "escalate")
+        return {
+          content: `The new script still hands you this firing. Keep the current one unless a rule can handle it safely.${again}`,
+          isError: true,
+          data: { script: "handover" },
         };
       if (widget && yours) {
         const ended = ran.ending;

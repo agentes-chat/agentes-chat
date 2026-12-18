@@ -683,6 +683,58 @@ test("a habit fits a routine that fires five times a week or more, of a kind tha
   expect((await view()).scriptable).toBe(false);
 });
 
+test("frequent handovers invite a repair on the same turn, with a fresh trial and proof", async () => {
+  const s = await scripted();
+  await s.promoted();
+  const first = await s.script();
+  s.page.body = "<p>Plano Pro mensal: BRL 100,00</p>";
+  const calls = routineCalls().length;
+  for (let i = 1; i <= 3; i++) {
+    await s.fire();
+    if (i < 3) expect(lastRead()).not.toContain("Your habit needed you");
+  }
+  expect(lastRead()).toContain("Your habit needed you on 3 of 3 runs");
+  expect(routineCalls()).toHaveLength(calls + 3);
+  for (let i = 0; i < 2; i++) {
+    await s.fire();
+    expect(lastRead()).not.toContain("Your habit needed you");
+  }
+  const fixed = SCRIPT.replace("R\\$ (", "(?:R\\$|BRL) (");
+  plan = { propose: [SCRIPT, `${SCRIPT}\n// unchanged`, fixed] };
+  await s.fire();
+  expect(lastRead()).toContain("Your habit needed you on 6 of 6 runs");
+  expect(lastRead()).toContain("This is the current script");
+  expect(lastRead()).toContain("still hands you this firing");
+  const replacement = await s.script();
+  expect(replacement?.id).not.toBe(first?.id);
+  expect(replacement).toMatchObject({ status: "shadow", code: fixed, agreements: 0, finished: 0, escalated: 0 });
+  const [old] = await f.db
+    .select()
+    .from(schema.routineScripts)
+    .where(eq(schema.routineScripts.id, first?.id ?? ""));
+  expect(old?.retiredReason).toBe("replaced");
+  plan = {};
+  for (let i = 0; i < PROMOTE_AFTER; i++) {
+    expect((await s.fire()).script?.verdict).toBe("agreed");
+    expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+  }
+  expect((await s.script())?.status).toBe("active");
+  const after = routineCalls().length;
+  expect((await s.fire()).script).toMatchObject({ mode: "active", outcome: "silent" });
+  expect(routineCalls()).toHaveLength(after);
+}, 30_000);
+
+test("occasional handovers do not invite a rewrite", async () => {
+  const s = await scripted();
+  await s.promoted();
+  await f.db.update(schema.routineScripts).set({ finished: 10, escalated: 2 });
+  s.page.body = "<p>Em manutenção</p>";
+  await s.fire();
+  expect(lastRead()).toContain("Your script handed you this firing");
+  expect(lastRead()).not.toContain("Your habit needed you");
+  expect(await s.script()).toMatchObject({ status: "active", escalated: 3 });
+}, 30_000);
+
 test("an active script hands its agent the firing it can't decide and the ones it fails, with why", async () => {
   const s = await scripted();
   await s.promoted();
@@ -1128,6 +1180,8 @@ test.each(["shadow", "recheck"])(
     expect(next.script).not.toHaveProperty("pending");
     expect(lastRead()).toContain("Conferir o reajuste");
     expect(lastRead()).toContain("currentPrice");
+    expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+    expect(lastRead()).not.toContain("Your habit needed you");
     expect(await s.script()).toMatchObject({
       status: "active",
       state: { price: "130,00" },
