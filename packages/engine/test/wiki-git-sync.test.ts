@@ -46,7 +46,7 @@ async function workspace() {
     db,
     keyWrappers: [f.keyWrapper],
     publicUrl: "https://chat.example.com",
-    http: (async () => Response.json({ id: 42, username: "demo" })) as typeof fetch,
+    http: Object.assign(async () => Response.json({ id: 42, username: "demo" }), { preconnect: () => {} }),
   };
   const key = { connector: "gitlab", apiKey: "glpat-team-000000000000" };
   const connection = await createApiKeyConnection(connectors, userId, orgId, key);
@@ -312,4 +312,24 @@ test("the worker honors the interval, prevents overlapping runs, respects manual
   w.advance(5);
   expect(await scheduled()).toBe(1);
   expect(await w.saved()).toMatchObject({ lastError: null });
+}, 20_000);
+
+test("a team reconnect on the same host preserves mappings without redirecting sync to a different server", async () => {
+  const w = await workspace();
+  await w.create("Draft", "body");
+  await w.sync();
+  await createApiKeyConnection(w.deps.connectors, w.userId, w.orgId, { ...w.key, personal: true });
+  expect((await w.saved())?.connectionId).toBe(w.connection.id);
+  const refreshed = await createApiKeyConnection(w.deps.connectors, w.userId, w.orgId, w.key);
+  expect(refreshed.id).not.toBe(w.connection.id);
+  expect((await w.saved())?.connectionId).toBe(refreshed.id);
+  expect(await w.sync()).toMatchObject({ pushed: 0, pulled: 0, conflicts: 0 });
+  await createApiKeyConnection(
+    { ...w.deps.connectors, resolveHost: async () => ["93.184.216.34"] },
+    w.userId,
+    w.orgId,
+    { ...w.key, serverUrl: "https://git.example.com" },
+  );
+  expect((await w.saved())?.connectionId).toBe(refreshed.id);
+  await expect(w.sync()).rejects.toMatchObject({ code: "wiki.git_auth_required" });
 }, 20_000);
