@@ -1450,12 +1450,14 @@ impl Default for Notices {
 const NOTIFY_GAP: Duration = Duration::from_secs(3);
 const NOTIFY_PER_HOUR: usize = 60;
 
-/// Whether one more notification fits the limits at `now` (and counts it).
-fn notice_fits(sent: &mut VecDeque<Instant>, now: Instant) -> bool {
+/// Whether one more notification fits the limits at `now` (and counts it). A call's (`ring`) skips the gap, since a
+/// call can't wait behind a message, and counts toward the hour like any other.
+fn notice_fits(sent: &mut VecDeque<Instant>, now: Instant, ring: bool) -> bool {
     while sent.front().is_some_and(|t| now.duration_since(*t) > Duration::from_secs(3600)) {
         sent.pop_front();
     }
-    if sent.back().is_some_and(|t| now.duration_since(*t) < NOTIFY_GAP) || sent.len() >= NOTIFY_PER_HOUR {
+    let too_soon = !ring && sent.back().is_some_and(|t| now.duration_since(*t) < NOTIFY_GAP);
+    if too_soon || sent.len() >= NOTIFY_PER_HOUR {
         return false;
     }
     sent.push_back(now);
@@ -1468,25 +1470,39 @@ fn notify(app: &AppHandle, request: &Value, site: &Url) {
         json!({ "server": site.origin().ascii_serialization(), "orgId": stop["orgId"], "phoneId": stop["phoneId"] })
     });
     let (title, body) = (request["title"].as_str().unwrap_or_default(), request["body"].as_str().unwrap_or_default());
-    show_notice(app, title, body, url, stop, notice_sound(request));
-    if request["ring"].as_bool() == Some(true) {
+    let ringing = request["ring"].as_bool() == Some(true);
+    show_notice(app, title, body, url, stop, notice_sound(request), ringing);
+    if ringing {
         ring(app);
     }
 }
 
+/// What a ringing call does to the window (`ring`): the Dock icon bounces (the taskbar button flashes) while the window
+/// is away, and while the app's notifications are on the window comes forward too. Pure, for the tests.
+fn ring_steps(focused: bool, notices_on: bool) -> (bool, bool) {
+    (!focused, !focused && notices_on)
+}
+
 /// A call ringing the person while the window is away: the Dock icon bounces (the taskbar button flashes) until they
-/// come, as a call does, where a notification alone is gone in seconds. The ring itself is the page's.
+/// come, as a call does, where a notification alone is gone in seconds. While they want the app's notifications, the
+/// window comes forward with the call's card, from the tray, minimized or behind other windows (ADR 0298). The ring
+/// itself is the page's.
 fn ring(app: &AppHandle) {
     let Some(window) = app.get_window(LABEL) else { return };
-    if !window.is_focused().unwrap_or(false) {
+    let on = app.state::<Notices>().0.lock().unwrap_or_else(|e| e.into_inner()).on;
+    let (attention, forward) = ring_steps(window.is_focused().unwrap_or(false), on);
+    if attention {
         let _ = window.request_user_attention(Some(tauri::UserAttentionType::Critical));
+    }
+    if forward {
+        let _ = front(app);
     }
 }
 
 /// A notification with the site's limits: `url` (a page of a server of the app's list, the one open or another,
 /// ADR 0154) opens when it is clicked.
 pub fn notice(app: &AppHandle, title: &str, body: &str, url: Url) {
-    show_notice(app, title, body, url, None, None);
+    show_notice(app, title, body, url, None, None, false);
 }
 
 /// The system's notification sound, by the name the notification plugin hands on: Windows' `Default` (winrt's
@@ -1509,13 +1525,22 @@ fn notice_sound(request: &Value) -> Option<&'static str> {
 const STOP_ACTIONS: &str = "device-stop";
 
 /// `stop`: the server, workspace and phone a Stop button takes back, labelled in the app's language (none before
-/// the labels arrived). `sound`: the system's, by its name (`notice_sound`), or none.
-fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<Value>, sound: Option<&str>) {
+/// the labels arrived). `sound`: the system's, by its name (`notice_sound`), or none. `ring`: a call's, which skips
+/// the gap between notifications (`notice_fits`).
+fn show_notice(
+    app: &AppHandle,
+    title: &str,
+    body: &str,
+    url: Url,
+    stop: Option<Value>,
+    sound: Option<&str>,
+    ring: bool,
+) {
     let in_front = app.get_window(LABEL).and_then(|w| w.is_focused().ok()).unwrap_or(false);
     {
         let notices = app.state::<Notices>();
         let mut state = notices.0.lock().unwrap_or_else(|e| e.into_inner());
-        if in_front || !state.on || !notice_fits(&mut state.sent, Instant::now()) {
+        if in_front || !state.on || !notice_fits(&mut state.sent, Instant::now(), ring) {
             return;
         }
     }
@@ -2310,14 +2335,38 @@ mod tests {
     fn notification_limits() {
         let mut sent = VecDeque::new();
         let start = Instant::now();
-        assert!(notice_fits(&mut sent, start));
-        assert!(!notice_fits(&mut sent, start + Duration::from_secs(1)));
+        assert!(notice_fits(&mut sent, start, false));
+        assert!(!notice_fits(&mut sent, start + Duration::from_secs(1), false));
         let mut at = start;
         for _ in 1..NOTIFY_PER_HOUR {
             at += Duration::from_secs(4);
-            assert!(notice_fits(&mut sent, at));
+            assert!(notice_fits(&mut sent, at, false));
         }
-        assert!(!notice_fits(&mut sent, at + Duration::from_secs(10)), "60 an hour");
-        assert!(notice_fits(&mut sent, start + Duration::from_secs(3601)), "an hour later the oldest is gone");
+        assert!(!notice_fits(&mut sent, at + Duration::from_secs(10), false), "60 an hour");
+        assert!(notice_fits(&mut sent, start + Duration::from_secs(3601), false), "an hour later the oldest is gone");
+    }
+
+    #[test]
+    fn a_call_passes_the_gap_and_counts_toward_the_hour() {
+        let mut sent = VecDeque::new();
+        let start = Instant::now();
+        assert!(notice_fits(&mut sent, start, false));
+        assert!(notice_fits(&mut sent, start + Duration::from_secs(1), true), "a call a second after a message");
+        assert_eq!(sent.len(), 2, "the call counts");
+        assert!(!notice_fits(&mut sent, start + Duration::from_secs(2), false), "a message right after it waits");
+        let mut at = start + Duration::from_secs(1);
+        while sent.len() < NOTIFY_PER_HOUR {
+            at += Duration::from_secs(4);
+            assert!(notice_fits(&mut sent, at, false));
+        }
+        assert!(!notice_fits(&mut sent, at + Duration::from_secs(4), true), "past 60 in the hour, a call's too");
+    }
+
+    #[test]
+    fn a_ringing_call_brings_the_window_forward_while_notifications_are_on() {
+        // (bounce or flash, bring forward), by whether the window is in front and the app's notifications are on.
+        assert_eq!(ring_steps(true, true), (false, false), "in front: the page's card and ring are enough");
+        assert_eq!(ring_steps(false, true), (true, true));
+        assert_eq!(ring_steps(false, false), (true, false), "notifications off: only the icon, as before");
     }
 }
