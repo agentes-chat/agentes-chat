@@ -9077,9 +9077,10 @@ article.ac-msg[data-bubble-face]:not(:has(> .ac-msg__bubble-time)) {
   font-size: var(--text-xs);
   line-height: 1;
 }
-/* The face's badge hangs 4 past its corner (`.ac-avatar__badge`), past a bubble's foot: the row holds it in its plate,
-   since a long list skips painting what leaves a row off screen (`content-visibility`), which cut it. */
-article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
+/* The badge hangs 4 past the face, beside the last bubble or on a byline waiting for its card.
+   Keep it inside the row so content-visibility never clips it. The list gives the extra padding back. */
+article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]),
+article.ac-msg[data-bare]:has(> .ac-msg__body > .ac-msg__bubble-head:only-child > .ac-msg__avatar) {
   --msg-block-end: max(var(--msg-block), var(--space-1));
 }
 /* The face is absolute. Its empty anchor follows the last bubble without adding a gap before the reactions. */
