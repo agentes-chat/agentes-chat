@@ -255,7 +255,8 @@ export function AiAccountsActions() {
   return (
     <>
       <SettingsHeadActions>
-        {hub.order.length > 0 && (
+        {/* Its admins reach "Continuar com a chave de API" here even before any account has a place. */}
+        {(hub.order.length > 0 || hub.canConfigure) && (
           <MoreMenu plain>
             <MenuItem icon="sortAsc" onSelect={() => setOrdering(true)}>
               {t("aiHub.order.title")}
