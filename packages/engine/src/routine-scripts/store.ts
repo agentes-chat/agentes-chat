@@ -1,4 +1,5 @@
 import { and, type Database, desc, type Executor, eq, gte, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { confidentialThreadSql } from "../confidential";
 import { cronOccurrences } from "../cron";
 import type { Judge } from "../judge";
 import { ruleOccurrences, type ScheduleRule } from "../rrule";
@@ -14,7 +15,7 @@ import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
  * `tool.ts`.
  */
 
-const { routineScripts, routineRuns, routines, agentRunSteps } = schema;
+const { routineScripts, routineRuns, routines, agentRuns, agentRunSteps } = schema;
 
 export type RoutineScriptRow = typeof routineScripts.$inferSelect;
 export type RoutineRunScript = schema.RoutineRunScript;
@@ -99,6 +100,7 @@ export async function requiresAgent(db: Executor, orgId: string, runId: string):
 /**
  * Exactly one predicted task change and its successful result, with no other agent-only work. Never infer
  * success from an attempted call, a tool's name alone, the agent's prose or the script's facts.
+ * Ignore confidential threads, even if the task was created before the thread became confidential.
  */
 async function matchesAction(db: Executor, orgId: string, runId: string, action: TaskAction): Promise<boolean> {
   const { kind, data, seq } = agentRunSteps;
@@ -111,10 +113,12 @@ async function matchesAction(db: Executor, orgId: string, runId: string, action:
       and coalesce(${data} #>> '{data,issue,id}', '') <> ''`,
     })
     .from(agentRunSteps)
+    .innerJoin(agentRuns, and(eq(agentRuns.id, agentRunSteps.runId), eq(agentRuns.orgId, orgId)))
     .where(
       and(
         eq(agentRunSteps.orgId, orgId),
         eq(agentRunSteps.runId, runId),
+        sql`not ${confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`)}`,
         or(agentOnly, and(eq(kind, "tool_result"), sql`${data}->>'name' = ${action}`)),
       ),
     )
@@ -480,10 +484,12 @@ export async function recordFiring(
 export interface ScriptLineOfRun {
   script: RoutineRunScript | null;
   agentRunId: string | null;
+  /** The ledger closes before the executor marks the agent done. A delivered report alone proves nothing. */
+  agentDone: boolean;
 }
 
 /** The line of a routine run no script ran beside (a reminder's): nothing to settle. */
-export const NO_SCRIPT_LINE: ScriptLineOfRun = { script: null, agentRunId: null };
+export const NO_SCRIPT_LINE: ScriptLineOfRun = { script: null, agentRunId: null, agentDone: false };
 
 /** What settling a shadow or recheck firing did to the script. */
 export interface Settled {
@@ -510,8 +516,13 @@ export async function settleFiring(
   const [peek] = ended.line
     ? [ended.line]
     : await db
-        .select({ script: routineRuns.script, agentRunId: routineRuns.agentRunId })
+        .select({
+          script: routineRuns.script,
+          agentRunId: routineRuns.agentRunId,
+          agentDone: sql<boolean>`${agentRuns.status} = 'done'`,
+        })
         .from(routineRuns)
+        .leftJoin(agentRuns, and(eq(agentRuns.id, routineRuns.agentRunId), eq(agentRuns.orgId, ended.orgId)))
         .where(runWhere);
   if (!peek?.script || peek.script.verdict || peek.script.settled) return none;
   const attempted = peek.script;
@@ -519,7 +530,7 @@ export async function settleFiring(
   // A script's own report committed with the message or widget. A refused one has no state to confirm.
   if (active && attempted.outcome === "report") return none;
   const agentRan = !active || attempted.outcome !== "silent";
-  const completed = ended.status === "reported" || ended.status === "silent";
+  const completed = peek.agentDone && (ended.status === "reported" || ended.status === "silent");
   const predicted = attempted.outcome === "escalate" && completed ? attempted.pending?.expectedAction : undefined;
   const expected = isTaskAction(predicted) ? predicted : null;
   const incompatible = expected

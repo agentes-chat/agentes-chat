@@ -91,6 +91,8 @@ interface Plan {
   change?: { name: "update_issue" | "comment_issue"; issue: string };
   failWork?: boolean;
   failAfterProposal?: boolean;
+  failAfterReport?: boolean;
+  readAfterTask?: boolean;
   /** The scripts it proposes, one per call, in order. */
   propose?: string[];
   /** The scripts it proposes when asked after the firing's work; none: it says why not. */
@@ -187,6 +189,8 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true, issue
           toolUses: [{ name: "create_issue", input: { title: plan.issue, ...(plan.why ? { why: plan.why } : {}) } }],
         };
       }
+      if (plan.readAfterTask && !JSON.stringify(req.messages).includes('"name":"web_fetch"'))
+        return { chunks: [], toolUses: [{ name: "web_fetch", input: { url } }] };
       if (plan.change && !JSON.stringify(req.messages).includes(`"name":"${plan.change.name}"`)) {
         const { name, issue } = plan.change;
         const input = name === "update_issue" ? { issue, title: "Reajuste" } : { issue, text: "Mudou o preço" };
@@ -197,6 +201,7 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true, issue
         toolUses: [{ name: "hand_off", input: { message, ...(plan.wake ? { wake_me: true } : {}) } }],
       });
       const posted = /Posted\.|Handed off:/.test(JSON.stringify(req.messages));
+      if (posted && plan.failAfterReport) return new ProviderError("provider stopped after delivery", false, 400);
       if (plan.reportFirst && plan.news && !posted) return handOff(plan.news);
       if (posted && !plan.reportFirst) return { chunks: ["Feito."] };
       const code = plan.propose?.[proposalsIn(req)];
@@ -1231,6 +1236,70 @@ test.each(["update_issue", "comment_issue"] as const)(
     plan = { change: { name, issue: issue.id } };
     expect((await s.fire()).script).toMatchObject({ mode: "shadow", checkedAction: name });
     expect((await s.script())?.status).toBe("shadow");
+  },
+  30_000,
+);
+
+test("a confidential task handover never proves an exception, even when the task already succeeded", async () => {
+  const s = await taskWatcher();
+  s.page.body = priced("120,00");
+  plan = { issue: "Verificar reajuste", readAfterTask: true };
+  let reads = 0;
+  s.page.during = async () => {
+    if (++reads === 1) return; // The script's read. The agent reads again after creating the task.
+    const [run] = await f.db
+      .select({
+        orgId: schema.agentRuns.orgId,
+        channelId: schema.agentRuns.channelId,
+        rootMessageId: schema.agentRuns.threadRootId,
+      })
+      .from(schema.agentRuns)
+      .where(eq(schema.agentRuns.status, "running"));
+    if (!run) throw new Error("no running agent");
+    await f.db.insert(schema.confidentialThreads).values(run);
+  };
+  const run = await s.fire();
+  expect(reads).toBe(2);
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  expect(run.script).not.toHaveProperty("checkedAction");
+  expect(await s.script()).toMatchObject({ status: "retired", state: { price: "100,00" } });
+}, 30_000);
+
+test("a report remains delivered if the agent fails afterwards, but the task is no proof", async () => {
+  const s = await taskWatcher();
+  s.page.body = priced("120,00");
+  plan = { issue: "Verificar reajuste", news: "O preço mudou.", failAfterReport: true };
+  const run = await s.fire();
+  expect(run.status).toBe("reported");
+  const [agent] = await f.db
+    .select({ status: schema.agentRuns.status })
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.id, run.agentRunId ?? ""));
+  expect(agent?.status).toBe("failed");
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  expect(run.script).not.toHaveProperty("checkedAction");
+  expect(await s.script()).toMatchObject({ status: "retired", state: { price: "100,00" } });
+}, 30_000);
+
+test.each(["missing", "extra"])(
+  "a proven action is checked again on active handovers when a write is %s",
+  async (kind) => {
+    const s = await taskWatcher();
+    s.page.body = priced("120,00");
+    plan = { issue: "Verificar reajuste" };
+    expect((await s.fire()).script?.checkedAction).toBe("create_issue");
+    plan = {};
+    for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+    s.page.body = priced("130,00");
+    plan = kind === "missing" ? {} : { issue: "Outro reajuste", news: "Acompanhar", wake: true };
+    const run = await s.fire();
+    expect(run.script).toMatchObject({ mode: "active", outcome: "escalate", settled: true });
+    expect(run.script).not.toHaveProperty("checkedAction");
+    expect(await s.script()).toMatchObject({
+      status: "retired",
+      retiredReason: "disagreed",
+      state: { price: "120,00" },
+    });
   },
   30_000,
 );
