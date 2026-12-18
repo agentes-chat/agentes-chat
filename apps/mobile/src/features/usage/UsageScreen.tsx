@@ -17,6 +17,7 @@ import { apiBudgetShare, budgetLevel } from "@agenteschat/client/lib/plan-usage"
 import { parseAmount } from "@agenteschat/client/lib/text";
 import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { useQueryClient } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -71,23 +72,25 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
   const c = useColors();
   const compact = compactUsage(useContentWidth(), useFontScale());
   const insets = useSafeAreaInsets();
-  const usage = usePlanUsage(orgId);
+  // Only the visible summary polls. The app focus manager suspends polling in the background.
+  const [view, setView] = useState<"summary" | "people">(initialView);
+  const focused = useIsFocused();
+  const refresh = focused && view === "summary";
+  const usage = usePlanUsage(orgId, refresh);
   const data = usage.data;
   const allowed = can(org, "view_usage");
-  const usesApi = useWorkspaceUsesApi(orgId);
-  const report = useUsageReport(orgId, allowed && usesApi);
+  const usesApi = useWorkspaceUsesApi(orgId, refresh);
+  const report = useUsageReport(orgId, allowed && usesApi, refresh);
   // Calls, not money: every member sees them (ADR 0107 §7).
   const composio = useComposioUsage(orgId);
   // Looking at the plans: their usage is looked up again (it comes back as `machine.updated`).
   useEffect(() => {
     void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
   }, [api, orgId]);
-  // Uso › Pessoas (ADR 0141): each person's month for who sees money, else one's own.
-  const [view, setView] = useState<"summary" | "people">(initialView);
   // Uso opens on the overview (ADR 0296): every account, this month; one account picked at its top or from its row.
   const [period, setPeriod] = useState<UsageOverviewPeriod>("month");
   const [account, setAccount] = useState<string | null>(null);
-  const overview = useUsageOverview(orgId, period, account);
+  const overview = useUsageOverview(orgId, period, account, refresh);
   const scroll = useRef<KeyboardAwareScrollViewRef>(null);
   const pane = usePane() !== null;
   // Where the page rests at its top: picked from its row down the page, an account's view shows from its start.
