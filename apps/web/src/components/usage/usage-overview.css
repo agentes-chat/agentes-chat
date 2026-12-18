@@ -585,10 +585,17 @@
 .uso-parts li[data-dim] {
   opacity: 0.4;
 }
+/* A name too long for one line puts its token count under it, so the name has the bar's whole width. */
+.uso-parts .ac-fillbar {
+  flex-wrap: wrap;
+}
+/* On the name's first line when the name wraps. */
 .uso-parts__lead {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--space-2);
+  height: 1lh;
 }
 .uso-parts__lead i {
   width: 10px;
