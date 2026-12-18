@@ -440,6 +440,8 @@ import type {
   WikiBulkTarget,
   WikiFolderAudience,
   WikiGraph,
+  WikiGitConflictDetail,
+  WikiGitResolution,
   WikiGitSync,
   WikiGitSyncInput,
   WikiGitSyncResult,
@@ -2269,7 +2271,8 @@ export interface ApiClient {
     runGitSync(orgId: string): Promise<WikiGitSyncResult>;
     setGitSyncEnabled(orgId: string, enabled: boolean): Promise<WikiGitSync | null>;
     removeGitSync(orgId: string): Promise<void>;
-    resolveGitConflict(orgId: string, conflictId: string, choice: "wiki" | "git"): Promise<WikiGitSync | null>;
+    gitConflict(orgId: string, conflictId: string): Promise<WikiGitConflictDetail>;
+    resolveGitConflict(orgId: string, conflictId: string, resolution: WikiGitResolution): Promise<WikiGitSync | null>;
     /** Appends a block (e.g. a chat message) with a link back to where it came from. */
     append(
       orgId: string,

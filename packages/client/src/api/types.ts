@@ -6953,12 +6953,20 @@ export type WikiGitHost = "github" | "gitlab" | "bitbucket" | "git";
 export interface WikiGitConflict {
   id: string;
   path: string;
-  pageId: string | null;
+  pageId: string;
   kind: string;
   at: string;
+}
+export interface WikiGitConflictDetail extends WikiGitConflict {
+  revision: string;
   wikiBody: string;
   gitBody: string;
+  baseBody: string | null;
 }
+export type WikiGitResolution = { revision: string } & (
+  | { choice: "wiki" | "git" }
+  | { choice: "merge"; body: string }
+);
 export interface WikiGitSync {
   id: string;
   connectionId: string;
@@ -6971,6 +6979,9 @@ export interface WikiGitSync {
   lastSyncedAt: string | null;
   lastCommit: string | null;
   lastError: string | null;
+  running: boolean;
+  pendingCount: number;
+  pending: { id: string; title: string; folder: string }[];
   conflicts: WikiGitConflict[];
 }
 export interface WikiGitSyncInput {

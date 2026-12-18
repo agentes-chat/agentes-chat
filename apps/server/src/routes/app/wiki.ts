@@ -8,6 +8,7 @@ import {
   deleteWikiPages,
   diffWikiVersions,
   getWikiFolderAudience,
+  getWikiGitConflict,
   getWikiGitSync,
   getWikiPage,
   getWikiVersion,
@@ -225,6 +226,13 @@ export function wikiRoutes(deps: AppDeps) {
   });
   const person = (userId: string): WikiActor => ({ type: "person", userId });
 
+  const GitConflict = z.object({
+    id: z.uuid(),
+    path: z.string(),
+    pageId: z.uuid(),
+    kind: z.string(),
+    at: z.string(),
+  });
   const GitSync = z
     .object({
       id: z.uuid(),
@@ -238,17 +246,10 @@ export function wikiRoutes(deps: AppDeps) {
       lastSyncedAt: z.string().nullable(),
       lastCommit: z.string().nullable(),
       lastError: z.string().nullable(),
-      conflicts: z.array(
-        z.object({
-          id: z.uuid(),
-          path: z.string(),
-          pageId: z.uuid().nullable(),
-          kind: z.string(),
-          at: z.string(),
-          wikiBody: z.string(),
-          gitBody: z.string(),
-        }),
-      ),
+      running: z.boolean(),
+      pendingCount: z.number(),
+      pending: z.array(z.object({ id: z.uuid(), title: z.string(), folder: z.string() })),
+      conflicts: z.array(GitConflict),
     })
     .nullable();
 
@@ -365,14 +366,46 @@ export function wikiRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/wiki/git-sync/conflicts/{conflictId}",
+      tags,
+      security,
+      summary: "Compare both versions and their common ancestor for a wiki Git conflict",
+      request: { params: OrgParams.extend({ conflictId: z.uuid() }) },
+      responses: {
+        200: json(
+          GitConflict.extend({
+            revision: z.string(),
+            wikiBody: z.string(),
+            gitBody: z.string(),
+            baseBody: z.string().nullable(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, conflictId } = c.req.valid("param");
+      return c.json(await getWikiGitConflict(wikiGitSync(), c.get("user").id, orgId, conflictId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
       method: "post",
       path: "/organizations/{orgId}/wiki/git-sync/conflicts/{conflictId}",
       tags,
       security,
-      summary: "Resolve a wiki Git sync conflict by choosing the wiki or repository version",
+      summary: "Resolve a reviewed wiki Git conflict with either version or a manual merge",
       request: {
         params: OrgParams.extend({ conflictId: z.uuid() }),
-        body: body(z.object({ choice: z.enum(["wiki", "git"]) })),
+        body: body(
+          z.object({
+            choice: z.enum(["wiki", "git", "merge"]),
+            revision: z.string().length(64),
+            body: z.string().max(200_000).optional(),
+          }),
+        ),
       },
       responses: { 200: json(z.object({ sync: GitSync })), ...errors },
     }),
@@ -380,13 +413,7 @@ export function wikiRoutes(deps: AppDeps) {
       const { orgId, conflictId } = c.req.valid("param");
       return c.json(
         {
-          sync: await resolveWikiGitConflict(
-            wikiGitSync(),
-            c.get("user").id,
-            orgId,
-            conflictId,
-            c.req.valid("json").choice,
-          ),
+          sync: await resolveWikiGitConflict(wikiGitSync(), c.get("user").id, orgId, conflictId, c.req.valid("json")),
         },
         200,
       );

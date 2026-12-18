@@ -92,9 +92,47 @@ test("a wiki editor without connector management cannot read or resolve a confli
     ["", "PUT", input],
     ["", "PATCH", { enabled: false }],
     ["/run", "POST", {}],
-    [`/conflicts/${crypto.randomUUID()}`, "POST", { choice: "git" }],
+    [`/conflicts/${crypto.randomUUID()}`, "GET", undefined],
+    [`/conflicts/${crypto.randomUUID()}`, "POST", { choice: "git", revision: "a".repeat(64) }],
     ["", "DELETE", undefined],
   ] as const) {
     expect((await member(endpoint + path, { method, json })).status).toBe(403);
   }
+});
+
+test("only a selected conflict returns texts, and the API requires the version actually reviewed", async () => {
+  const { owner, orgId, endpoint, save } = await setup();
+  const { sync } = (await (await save()).json()) as { sync: { id: string } };
+  const created = await owner(`/api/app/organizations/${orgId}/wiki/pages`, {
+    json: { title: "Intro", body: "Workspace" },
+  });
+  expect(created.status).toBe(201);
+  const [page] = await server.db.select().from(schema.wikiPages).where(eq(schema.wikiPages.orgId, orgId));
+  if (!page) throw new Error("Missing page");
+  const [file] = await server.db
+    .insert(schema.wikiGitSyncFiles)
+    .values({
+      orgId,
+      syncId: sync.id,
+      pageId: page.id,
+      filePath: "intro.md",
+      commonBody: "previous",
+      conflictBase: "previous",
+      conflictRemote: "Repository",
+      conflictKind: "content",
+      conflictAt: new Date(),
+    })
+    .returning();
+  if (!file) throw new Error("Missing conflict");
+  const url = `${endpoint}/conflicts/${file.id}`;
+  const listed = await owner(endpoint);
+  expect(await listed.text()).not.toContain("Repository");
+  const detail = (await (await owner(url)).json()) as { revision: string };
+  expect(detail).toMatchObject({ wikiBody: "Workspace", gitBody: "Repository", baseBody: "previous" });
+  expect((await owner(url, { json: { choice: "git" } })).status).toBe(400);
+  expect((await owner(url, { json: { choice: "git", revision: "0".repeat(64) } })).status).toBe(409);
+  const resolved = await owner(url, { json: { choice: "merge", revision: detail.revision, body: "Combined" } });
+  expect(resolved.status).toBe(200);
+  expect(await resolved.json()).toMatchObject({ sync: { conflicts: [], pendingCount: 1 } });
+  expect((await owner(url)).status).toBe(404);
 });
