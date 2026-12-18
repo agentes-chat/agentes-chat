@@ -17,6 +17,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import { accountEnv, withoutContainers, yieldRoute } from "./accounts";
 import { awakeClock } from "./awake";
+import { RECLAIM_EXIT_MS } from "./brain";
 import {
   CODEX_DIRECT_MCP_CONFIG,
   CODEX_LIVE_SEARCH,
@@ -39,7 +40,6 @@ import {
   shellScript,
   unwrapShell,
 } from "./brain-codex";
-import { RECLAIM_EXIT_MS } from "./brain";
 import { exitWithin, type IdleCli, YIELD_EXIT_MS } from "./brain-route";
 import { type CodexWindowsSandbox, codexLaunch, codexWindowsConfig } from "./codex-windows";
 import { ConsoleDecoder } from "./console-text";

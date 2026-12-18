@@ -107,8 +107,8 @@ import {
 } from "./agent-users";
 import { AppControl } from "./apps";
 import { BrainManager, readyRoom } from "./brain";
-import { reclaimIdleCli } from "./brain-route";
 import { CodexAppServers } from "./brain-codex-app";
+import { reclaimIdleCli } from "./brain-route";
 import { BrowserManager } from "./browser";
 import { ensureBrowserBindPolicy, prepareAgents } from "./browser-bind-policy";
 import { BrowserViews } from "./browser-views";
