@@ -208,6 +208,21 @@ describe("a habit's measured usage and estimated change", () => {
     });
   });
 
+  test("an incomplete model call with no tokens recorded is never counted as a run without AI", async () => {
+    const { measure, reference, impact } = await watcher();
+    await reference();
+    const id = await measure(1, 150);
+    await usage(id, 0, "org", 0, { kind: "router", partial: true });
+    expect(await impact()).toEqual({
+      runs: 1,
+      withoutAI: 0,
+      tokens: null,
+      elapsedMs: 150,
+      costNanoUsd: null,
+      change: null,
+    });
+  });
+
   test("a missing or partial usage record and a missing timestamp never turn into zero use", async () => {
     const { measure, reference, impact } = await watcher();
     await reference();

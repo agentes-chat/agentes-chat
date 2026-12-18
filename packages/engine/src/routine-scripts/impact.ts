@@ -45,6 +45,7 @@ function measurements(db: Executor, script: RoutineScriptRow, since: Date, now: 
       scriptMs: sql<number>`(${runs.script}->>'ms')::int`,
       start: agents.startedAt,
       end: runs.finishedAt,
+      usedAI: sql<boolean>`count(${usage.id}) > 0`,
       tokens: sql`coalesce(sum(${routineTokens}), 0)`.mapWith(Number),
       agentTokens: sql`coalesce(sum(${routineTokens}) filter (where ${agent}), 0)`.mapWith(Number),
       decisions: sql`count(*) filter (where ${usage.kind} = 'router' and (${routineTokens}) > 0)`.mapWith(Number),
@@ -173,7 +174,7 @@ export async function scriptImpact(
   const measured = week.every(complete);
   return {
     runs: week.length,
-    withoutAI: week.filter((r) => solo(r) && !r.choices && !r.tokens).length,
+    withoutAI: week.filter((r) => solo(r) && !r.choices && !r.usedAI).length,
     tokens: measured ? sum(week, (r) => r.tokens) : null,
     elapsedMs: sum(week, elapsed),
     costNanoUsd:
