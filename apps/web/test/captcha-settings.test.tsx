@@ -20,9 +20,11 @@ describe("Workspace automatic verification switch", () => {
   test("the general section has only the switch and disclosure hint, with no allowance dashboard or secrets", async () => {
     const state = await go();
     const body = within(document.querySelector(".settings__body") as HTMLElement);
-    expect(body.getByRole("switch", { name: "Recuperação automática" }).getAttribute("aria-checked")).toBe("true");
+    expect(body.getByRole("switch", { name: "Resolução automática de CAPTCHA" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
     const disclosureButton = within(document.querySelector(".settings__body") as HTMLElement).getByRole("button", {
-      name: "Sobre Recuperação automática",
+      name: "Sobre Resolução automática de CAPTCHA",
     });
     const disclosureId = disclosureButton.getAttribute("aria-describedby");
     expect(disclosureId).toBeTruthy();
@@ -42,7 +44,7 @@ describe("Workspace automatic verification switch", () => {
     await act(async () =>
       fireEvent.click(
         within(document.querySelector(".settings__body") as HTMLElement).getByRole("switch", {
-          name: "Recuperação automática",
+          name: "Resolução automática de CAPTCHA",
         }),
       ),
     );

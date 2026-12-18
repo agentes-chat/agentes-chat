@@ -20353,26 +20353,7 @@
       }
     },
     "captcha": {
-      "title": "Otomatik tarayıcı doğrulaması",
-      "help": "Tüm HTTPS siteleri için varsayılan olarak açıktır. Bir tarayıcı sınaması işlerini engellediğinde aracılar otomatik doğrulamayı kullanabilir.",
-      "enabled": "Otomatik kurtarma",
-      "enabledHelp": "Bu çalışma alanındaki yeni otomatik denemeleri durdurmak için kapatın. Manuel tarayıcı devir teslimi kullanılabilir kalır.",
-      "allSites": "Tüm HTTPS siteleri",
-      "providerReady": "Otomatik doğrulama kullanılabilir",
-      "providerMissing": "Otomatik doğrulama şu anda bu sunucuda kullanılamıyor. Burada kimlik bilgileri gösterilmez.",
-      "disabled": "Otomatik kurtarma kapalı",
-      "exhausted": "Bu ayın ödeneği tükendi. Yeni denemeler ödenek yenilenene kadar duraklatılır.",
-      "allowance": "Aylık ödenek",
-      "meter": "{{cap}} üzerinden {{spent}} harcandı",
-      "remaining": "{{amount}} kaldı",
-      "spent": "Harcanan",
-      "left": "Kalan",
-      "outcomes": "Deneme sonuçları",
-      "accepted": "Kabul edilen",
-      "rejected": "Kabul edilmeyen",
-      "pending": "Devam eden",
-      "noAttempts": "Henüz otomatik deneme yok.",
-      "disclosures": "Doğrulama sağlayıcısıyla paylaşılan veriler",
+      "enabled": "Otomatik CAPTCHA çözme",
       "disclosureText": "Denemeler sayfa URL’sini, sitenin herkese açık doğrulama anahtarını ve doğrulama eylemini paylaşabilir. Gerektiğinde sağlayıcının döndürdüğü user agent da paylaşılır. Sağlayıcı kimlik bilgileri ve yanıtları burada asla görünmez.",
       "saveFailed": "Otomatik doğrulama kaydedilemedi. Tekrar deneyin."
     }

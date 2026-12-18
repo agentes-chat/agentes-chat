@@ -21490,27 +21490,7 @@ export const en = {
     },
     /** A personal workspace's settings list ends with this row, which shows or hides every other section. */
     captcha: {
-      title: "Automatic browser verification",
-      help: "On by default for every HTTPS site. Agents may use automatic verification when a browser challenge blocks their work.",
-      enabled: "Automatic recovery",
-      enabledHelp:
-        "Turn this off to stop new automatic attempts in this workspace. Manual browser handoff remains available.",
-      allSites: "All HTTPS sites",
-      providerReady: "Automatic verification is available",
-      providerMissing: "Automatic verification is unavailable on this server right now. No credentials are shown here.",
-      disabled: "Automatic recovery is off",
-      exhausted: "This month's allowance is used up. New attempts pause until the allowance renews.",
-      allowance: "Monthly allowance",
-      meter: "{{spent}} of {{cap}} spent",
-      remaining: "{{amount}} remaining",
-      spent: "Spent",
-      left: "Remaining",
-      outcomes: "Attempt outcomes",
-      accepted: "Accepted",
-      rejected: "Not accepted",
-      pending: "In progress",
-      noAttempts: "No automatic attempts yet.",
-      disclosures: "Data shared with the verification provider",
+      enabled: "Automatic CAPTCHA solving",
       disclosureText:
         "Attempts may share the page URL, the site's public verification key and the verification action. Where required, they also share the user agent returned by the provider. Provider credentials and responses never appear here.",
       saveFailed: "Couldn't save automatic verification. Try again.",
@@ -23961,6 +23941,10 @@ export const en = {
     browser_ask_person: {
       label: "Ask for help in the browser",
       description: "Asks a person to do something on the page (like signing in) and waits until they're done.",
+    },
+    browser_solve: {
+      label: "Solve CAPTCHA",
+      description: "Asks the workspace's configured provider to solve the current CAPTCHA, then reads the page again.",
     },
     browser_close: {
       label: "Close the browser",

@@ -1566,26 +1566,30 @@ export function BrowserCard({
           )}
         </div>
         {captchaStep?.captchaAttemptId && (
-          <div className="brw-log ac-iconline" role="status">
-            <Icon name="shield" size={14} />
-            <span>{t("browser.watch.captchaPending")}</span>
-            <Button
-              size="sm"
-              variant="ghost"
-              loading={cancelCaptcha.isPending}
-              disabled={cancelCaptcha.isPending}
-              onClick={() => {
-                const attemptId = captchaStep.captchaAttemptId;
-                if (attemptId) void cancelAttempt(attemptId);
-              }}
-            >
-              {t("common.cancel")}
-            </Button>
-            {mayDrive && (
-              <Button size="sm" variant="ghost" disabled={actions.takeover.isPending} onClick={takeover}>
-                {t("browser.watch.takeover")}
+          <div className="brw-log">
+            <div className="ac-iconline" role="status">
+              <Icon name="shield" size={14} />
+              <span>{t("browser.watch.captchaPending")}</span>
+            </div>
+            <div className="brw-captcha__actions">
+              <Button
+                size="sm"
+                variant="ghost"
+                loading={cancelCaptcha.isPending}
+                disabled={cancelCaptcha.isPending}
+                onClick={() => {
+                  const attemptId = captchaStep.captchaAttemptId;
+                  if (attemptId) void cancelAttempt(attemptId);
+                }}
+              >
+                {t("common.cancel")}
               </Button>
-            )}
+              {mayDrive && (
+                <Button size="sm" variant="ghost" disabled={actions.takeover.isPending} onClick={takeover}>
+                  {t("browser.watch.takeover")}
+                </Button>
+              )}
+            </div>
           </div>
         )}
         {showLog && (

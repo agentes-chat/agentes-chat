@@ -20493,26 +20493,7 @@
       }
     },
     "captcha": {
-      "title": "Automatische browserverificatie",
-      "help": "Standaard ingeschakeld voor alle HTTPS-sites. Agenten kunnen automatische verificatie gebruiken wanneer een browseruitdaging hun werk blokkeert.",
-      "enabled": "Automatisch herstel",
-      "enabledHelp": "Schakel dit uit om nieuwe automatische pogingen in deze werkruimte te stoppen. Handmatige browseroverdracht blijft beschikbaar.",
-      "allSites": "Alle HTTPS-sites",
-      "providerReady": "Automatische verificatie is beschikbaar",
-      "providerMissing": "Automatische verificatie is nu niet beschikbaar op deze server. Hier worden geen inloggegevens getoond.",
-      "disabled": "Automatisch herstel is uitgeschakeld",
-      "exhausted": "De toewijzing van deze maand is op. Nieuwe pogingen pauzeren tot de toewijzing wordt vernieuwd.",
-      "allowance": "Maandelijkse toewijzing",
-      "meter": "{{spent}} van {{cap}} besteed",
-      "remaining": "{{amount}} resterend",
-      "spent": "Besteed",
-      "left": "Resterend",
-      "outcomes": "Resultaten van pogingen",
-      "accepted": "Geaccepteerd",
-      "rejected": "Niet geaccepteerd",
-      "pending": "Bezig",
-      "noAttempts": "Nog geen automatische pogingen.",
-      "disclosures": "Gegevens die met de verificatieprovider worden gedeeld",
+      "enabled": "CAPTCHA automatisch oplossen",
       "disclosureText": "Pogingen kunnen de pagina-URL, de openbare verificatiesleutel van de site en de verificatieactie delen. Indien nodig delen ze ook de door de provider geretourneerde user agent. Inloggegevens en antwoorden van de provider verschijnen hier nooit.",
       "saveFailed": "Automatische verificatie opslaan is niet gelukt. Probeer opnieuw."
     }

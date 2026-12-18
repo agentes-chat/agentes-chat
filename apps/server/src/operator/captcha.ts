@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   CAPTCHA_MONTHLY_ALLOWANCE_NANO_USD,
@@ -163,7 +164,7 @@ export function registerOperatorCaptcha(api: OpenAPIHono, deps: OperatorDeps) {
               attemptId: z.uuid(),
               orgId: z.uuid(),
               provider: z.string().nullable(),
-              providerAttemptId: z.string().nullable(),
+              providerAttemptDigest: z.string().nullable(),
               reservedNanoUsd: Nano,
               actualNanoUsd: Nano,
               createdAt: z.string(),
@@ -192,7 +193,17 @@ export function registerOperatorCaptcha(api: OpenAPIHono, deps: OperatorDeps) {
           ),
         );
       return c.json(
-        rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+        rows.map((row) => ({
+          attemptId: row.attemptId,
+          orgId: row.orgId,
+          provider: row.provider,
+          providerAttemptDigest: row.providerAttemptId
+            ? createHash("sha256").update(row.providerAttemptId).digest("hex").slice(0, 16)
+            : null,
+          reservedNanoUsd: row.reservedNanoUsd,
+          actualNanoUsd: row.actualNanoUsd,
+          createdAt: row.createdAt.toISOString(),
+        })),
         200,
       );
     },

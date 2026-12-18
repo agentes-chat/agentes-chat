@@ -20939,28 +20939,7 @@ export const ptBR = {
       membersPersonal: "Pessoas",
     },
     captcha: {
-      title: "Verificação automática no navegador",
-      help: "Ativada por padrão em todos os sites HTTPS. Os agentes podem usar a verificação automática quando um desafio no navegador impedir o trabalho.",
-      enabled: "Recuperação automática",
-      enabledHelp:
-        "Desligue para interromper novas tentativas automáticas neste workspace. A transferência manual do navegador continua disponível.",
-      allSites: "Todos os sites HTTPS",
-      providerReady: "A verificação automática está disponível",
-      providerMissing:
-        "A verificação automática não está disponível neste servidor agora. Nenhuma credencial aparece aqui.",
-      disabled: "A recuperação automática está desligada",
-      exhausted: "A franquia deste mês acabou. Novas tentativas ficam pausadas até a franquia renovar.",
-      allowance: "Franquia mensal",
-      meter: "{{spent}} de {{cap}} gastos",
-      remaining: "{{amount}} restantes",
-      spent: "Gasto",
-      left: "Restante",
-      outcomes: "Resultados das tentativas",
-      accepted: "Aceitas",
-      rejected: "Não aceitas",
-      pending: "Em andamento",
-      noAttempts: "Ainda não houve tentativas automáticas.",
-      disclosures: "Dados compartilhados com o provedor de verificação",
+      enabled: "Resolução automática de CAPTCHA",
       disclosureText:
         "As tentativas podem compartilhar a URL da página, a chave pública de verificação do site e a ação de verificação. Quando necessário, também compartilham o user agent retornado pelo provedor. Credenciais e respostas do provedor nunca aparecem aqui.",
       saveFailed: "Não deu para salvar a verificação automática. Tente de novo.",
@@ -23340,6 +23319,10 @@ export const ptBR = {
     browser_ask_person: {
       label: "Pedir ajuda no navegador",
       description: "Pede para uma pessoa fazer algo na página (como entrar numa conta) e espera ela terminar.",
+    },
+    browser_solve: {
+      label: "Resolver CAPTCHA",
+      description: "Pede ao provedor configurado do workspace para resolver o CAPTCHA atual e lê a página de novo.",
     },
     browser_close: {
       label: "Fechar o navegador",

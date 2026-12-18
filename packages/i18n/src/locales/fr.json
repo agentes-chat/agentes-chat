@@ -21054,26 +21054,7 @@
       }
     },
     "captcha": {
-      "title": "Vérification automatique du navigateur",
-      "help": "Activée par défaut sur tous les sites HTTPS. Les agents peuvent utiliser la vérification automatique lorsqu’un défi du navigateur bloque leur travail.",
-      "enabled": "Récupération automatique",
-      "enabledHelp": "Désactivez-la pour arrêter les nouvelles tentatives automatiques dans cet espace de travail. La prise en main manuelle du navigateur reste disponible.",
-      "allSites": "Tous les sites HTTPS",
-      "providerReady": "La vérification automatique est disponible",
-      "providerMissing": "La vérification automatique est indisponible sur ce serveur pour le moment. Aucun identifiant ne s’affiche ici.",
-      "disabled": "La récupération automatique est désactivée",
-      "exhausted": "Le quota de ce mois est épuisé. Les nouvelles tentatives sont suspendues jusqu’à son renouvellement.",
-      "allowance": "Quota mensuel",
-      "meter": "{{spent}} sur {{cap}} dépensés",
-      "remaining": "{{amount}} restants",
-      "spent": "Dépensé",
-      "left": "Restant",
-      "outcomes": "Résultats des tentatives",
-      "accepted": "Acceptées",
-      "rejected": "Non acceptées",
-      "pending": "En cours",
-      "noAttempts": "Aucune tentative automatique pour le moment.",
-      "disclosures": "Données partagées avec le fournisseur de vérification",
+      "enabled": "Résolution automatique des CAPTCHA",
       "disclosureText": "Les tentatives peuvent partager l’URL de la page, la clé publique de vérification du site et l’action de vérification. Si nécessaire, elles partagent aussi l’user agent renvoyé par le fournisseur. Les identifiants et les réponses du fournisseur n’apparaissent jamais ici.",
       "saveFailed": "Impossible d’enregistrer la vérification automatique. Réessayez."
     }

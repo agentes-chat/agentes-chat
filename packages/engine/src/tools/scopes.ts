@@ -256,6 +256,7 @@ export const DEFAULT_AGENT_SCOPES = [
   "sandbox:run",
   "browser:use",
   "desktop:use",
+  "captcha:solve",
   "vault:read",
   "vault:write",
 ];

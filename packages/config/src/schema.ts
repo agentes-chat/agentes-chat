@@ -1104,15 +1104,17 @@ export const envVars = {
   },
   CAPTCHA_BLOCKED_DOMAINS: {
     schema: z
-      .string()
-      .optional()
-      .transform(
+      .preprocess(
         (value) =>
-          value
-            ?.split(",")
-            .map((entry) => entry.trim())
-            .filter(Boolean) ?? [],
-      ),
+          typeof value === "string"
+            ? value
+                .split(",")
+                .map((entry) => entry.trim())
+                .filter(Boolean)
+            : value,
+        z.array(z.string()),
+      )
+      .default("[]"),
     description:
       "Operator-only comma-separated domains (`example.com` includes subdomains) or HTTPS URL prefixes where automatic CAPTCHA recovery is disabled. Empty by default; never exposed to workspace users or agents.",
     section: "Agents",

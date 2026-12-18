@@ -20979,26 +20979,7 @@
       }
     },
     "captcha": {
-      "title": "Verificación automática del navegador",
-      "help": "Activada de forma predeterminada en todos los sitios HTTPS. Los agentes pueden usar la verificación automática cuando un desafío del navegador bloquee su trabajo.",
-      "enabled": "Recuperación automática",
-      "enabledHelp": "Desactívala para detener nuevos intentos automáticos en este espacio de trabajo. La transferencia manual del navegador sigue disponible.",
-      "allSites": "Todos los sitios HTTPS",
-      "providerReady": "La verificación automática está disponible",
-      "providerMissing": "La verificación automática no está disponible en este servidor ahora. Aquí no se muestran credenciales.",
-      "disabled": "La recuperación automática está desactivada",
-      "exhausted": "La franquicia de este mes se agotó. Los nuevos intentos se pausan hasta que se renueve.",
-      "allowance": "Franquicia mensual",
-      "meter": "{{spent}} de {{cap}} gastados",
-      "remaining": "{{amount}} restantes",
-      "spent": "Gastado",
-      "left": "Restante",
-      "outcomes": "Resultados de los intentos",
-      "accepted": "Aceptados",
-      "rejected": "No aceptados",
-      "pending": "En curso",
-      "noAttempts": "Aún no hay intentos automáticos.",
-      "disclosures": "Datos compartidos con el proveedor de verificación",
+      "enabled": "Resolución automática de CAPTCHA",
       "disclosureText": "Los intentos pueden compartir la URL de la página, la clave pública de verificación del sitio y la acción de verificación. Cuando sea necesario, también comparten el user agent devuelto por el proveedor. Las credenciales y respuestas del proveedor nunca aparecen aquí.",
       "saveFailed": "No se pudo guardar la verificación automática. Inténtalo de nuevo."
     }

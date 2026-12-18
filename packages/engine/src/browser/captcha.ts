@@ -593,7 +593,7 @@ export async function cancelCaptchaAttempt(
       .set({ reconciliationRequired: true, errorClass: "cancel_during_submission", updatedAt: new Date() })
       .where(eq(captchaAttempts.id, row.id));
     throw new ConflictError(
-      "Submission is already in flight; reconcile it by provider id instead of submitting again",
+      "Submission is already in flight. Reconcile it by provider id instead of submitting again",
       "captcha_submission_in_flight",
     );
   }

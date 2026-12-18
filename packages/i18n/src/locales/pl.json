@@ -21713,26 +21713,7 @@
       }
     },
     "captcha": {
-      "title": "Automatyczna weryfikacja przeglądarki",
-      "help": "Domyślnie włączona dla wszystkich witryn HTTPS. Agenci mogą korzystać z automatycznej weryfikacji, gdy wyzwanie przeglądarki blokuje pracę.",
-      "enabled": "Automatyczne odzyskiwanie",
-      "enabledHelp": "Wyłącz, aby zatrzymać nowe automatyczne próby w tym obszarze roboczym. Ręczne przejęcie przeglądarki pozostaje dostępne.",
-      "allSites": "Wszystkie witryny HTTPS",
-      "providerReady": "Automatyczna weryfikacja jest dostępna",
-      "providerMissing": "Automatyczna weryfikacja jest obecnie niedostępna na tym serwerze. Nie wyświetlamy tutaj danych logowania.",
-      "disabled": "Automatyczne odzyskiwanie jest wyłączone",
-      "exhausted": "Limit na ten miesiąc został wyczerpany. Nowe próby są wstrzymane do odnowienia limitu.",
-      "allowance": "Miesięczny limit",
-      "meter": "Wydano {{spent}} z {{cap}}",
-      "remaining": "Pozostało {{amount}}",
-      "spent": "Wydano",
-      "left": "Pozostało",
-      "outcomes": "Wyniki prób",
-      "accepted": "Zaakceptowane",
-      "rejected": "Niezaakceptowane",
-      "pending": "W toku",
-      "noAttempts": "Nie było jeszcze automatycznych prób.",
-      "disclosures": "Dane udostępniane dostawcy weryfikacji",
+      "enabled": "Automatyczne rozwiązywanie CAPTCHA",
       "disclosureText": "Próby mogą udostępniać adres URL strony, publiczny klucz weryfikacji witryny i działanie weryfikacyjne. W razie potrzeby udostępniany jest także user agent zwrócony przez dostawcę. Dane logowania i odpowiedzi dostawcy nigdy nie są tu widoczne.",
       "saveFailed": "Nie udało się zapisać automatycznej weryfikacji. Spróbuj ponownie."
     }

@@ -21078,26 +21078,7 @@
       }
     },
     "captcha": {
-      "title": "Verifica automatica del browser",
-      "help": "Attiva per impostazione predefinita su tutti i siti HTTPS. Gli agenti possono usare la verifica automatica quando una sfida del browser blocca il lavoro.",
-      "enabled": "Recupero automatico",
-      "enabledHelp": "Disattivalo per interrompere i nuovi tentativi automatici in questo workspace. Il passaggio manuale del browser resta disponibile.",
-      "allSites": "Tutti i siti HTTPS",
-      "providerReady": "La verifica automatica è disponibile",
-      "providerMissing": "La verifica automatica non è disponibile su questo server al momento. Qui non vengono mostrate credenziali.",
-      "disabled": "Il recupero automatico è disattivato",
-      "exhausted": "La franchigia di questo mese è esaurita. I nuovi tentativi sono sospesi fino al rinnovo.",
-      "allowance": "Franchigia mensile",
-      "meter": "{{spent}} di {{cap}} spesi",
-      "remaining": "{{amount}} rimanenti",
-      "spent": "Speso",
-      "left": "Rimanente",
-      "outcomes": "Esiti dei tentativi",
-      "accepted": "Accettati",
-      "rejected": "Non accettati",
-      "pending": "In corso",
-      "noAttempts": "Ancora nessun tentativo automatico.",
-      "disclosures": "Dati condivisi con il fornitore di verifica",
+      "enabled": "Risoluzione automatica dei CAPTCHA",
       "disclosureText": "I tentativi possono condividere l’URL della pagina, la chiave pubblica di verifica del sito e l’azione di verifica. Se necessario, condividono anche lo user agent restituito dal fornitore. Credenziali e risposte del fornitore non compaiono mai qui.",
       "saveFailed": "Impossibile salvare la verifica automatica. Riprova."
     }

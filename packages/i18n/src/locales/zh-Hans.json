@@ -19812,26 +19812,7 @@
       }
     },
     "captcha": {
-      "title": "浏览器自动验证",
-      "help": "默认在所有 HTTPS 网站上启用。当浏览器挑战阻止工作时，代理可以使用自动验证。",
-      "enabled": "自动恢复",
-      "enabledHelp": "关闭可停止此工作区中新的自动尝试。仍可手动接管浏览器。",
-      "allSites": "所有 HTTPS 网站",
-      "providerReady": "自动验证可用",
-      "providerMissing": "此服务器目前无法使用自动验证。此处不显示凭据。",
-      "disabled": "自动恢复已关闭",
-      "exhausted": "本月额度已用完。新尝试将暂停，直到额度续期。",
-      "allowance": "月度额度",
-      "meter": "已花费 {{spent}}，额度为 {{cap}}",
-      "remaining": "剩余 {{amount}}",
-      "spent": "已花费",
-      "left": "剩余",
-      "outcomes": "尝试结果",
-      "accepted": "已接受",
-      "rejected": "未接受",
-      "pending": "进行中",
-      "noAttempts": "尚无自动尝试。",
-      "disclosures": "与验证提供商共享的数据",
+      "enabled": "自动解决 CAPTCHA",
       "disclosureText": "尝试可能会共享页面 URL、网站的公开验证密钥和验证操作。必要时，还会共享提供商返回的用户代理。提供商凭据和响应绝不会显示在这里。",
       "saveFailed": "无法保存自动验证设置。请重试。"
     }
