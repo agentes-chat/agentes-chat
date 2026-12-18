@@ -1821,7 +1821,7 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
 .wiki-scene:has(.wiki-scene__pause) .wiki-scene__folders {
   max-width: calc(100% - var(--control-h-sm) * 2 - var(--space-3) * 3 - var(--space-2));
 }
-.wiki-scene__canvas:focus-visible {
+html:not([data-pointer]) .wiki-scene__canvas:focus-visible {
   border-radius: inherit;
   outline: 2px solid var(--focus-color);
   outline-offset: -2px;
