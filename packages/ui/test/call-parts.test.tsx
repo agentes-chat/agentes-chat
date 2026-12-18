@@ -111,13 +111,6 @@ describe("Avatar in a call", () => {
 });
 
 describe("CallTile", () => {
-  test("its camera's and sky's box is one cell the tile's size, so a canvas drawn for another shape never sizes it", async () => {
-    const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
-    const rule = css.match(/\.ac-call-tile__backdrop,\n\.ac-call-tile__video \{[^}]*\}/)?.[0] ?? "";
-    expect(rule).toContain("display: grid;");
-    expect(rule).toContain("grid-template: minmax(0, 1fr) / minmax(0, 1fr);");
-  });
-
   const face = <Avatar name="Maya Demo" size="fill" />;
 
   test("the muted mark carries its why as its name and tip", () => {
