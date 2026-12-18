@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-18
-- Amends [0317](0317-routine-scripts.md) `1, 3, 4 and 5. Its sandbox, permissions, opt-in and Undo still apply.
+- Amends [0317](0317-routine-scripts.md) §1, §3, §4 and §5. Its sandbox, permissions, opt-in and Undo still apply.
 
 ## Context
 
