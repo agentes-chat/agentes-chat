@@ -489,7 +489,6 @@ const WORK: Shot[] = [
   ),
   W("Settings", "iPhone setup", "Start", main("settings/devices/iphone-setup.tsx"), "/settings/devices/iphone-setup"),
   W("Settings", "Storage", "Admin", main("settings/storage.tsx"), "/settings/storage"),
-  W("Settings", "Challenge recovery", "Default on", main("settings/captcha.tsx"), "/settings/captcha"),
   W("Settings", "Import", "Admin", main("settings/import.tsx"), "/settings/import"),
   W("Settings", "Audit", "One line", main("settings/audit/index.tsx"), "/settings/audit"),
   W("Settings", "Audit line", "Merge", main("settings/audit/[id].tsx"), `/settings/audit/${AUDIT_ID}`),
@@ -581,7 +580,6 @@ const MEMBER: Shot[] = [
   M("Settings", "Devices", "Member", main("settings/devices/index.tsx"), "/settings/devices"),
   M("Settings", "Computer", "Member", main("settings/computers/[machineId].tsx"), `/settings/computers/${MACHINE_ID}`),
   M("Settings", "Storage", "Member", main("settings/storage.tsx"), "/settings/storage"),
-  M("Settings", "Challenge recovery", "Member", main("settings/captcha.tsx"), "/settings/captcha"),
   M("Settings", "Import", "Member", main("settings/import.tsx"), "/settings/import"),
   M("Settings", "Audit", "Member", main("settings/audit/index.tsx"), "/settings/audit"),
   M("Settings", "Mode", "Member", main("settings/mode.tsx"), "/settings/mode"),
@@ -710,7 +708,6 @@ const FAILING: Shot[] = [
   R("Settings", "Connectors", "Could not load", main("connectors/index.tsx"), "/connectors"),
   R("Settings", "Devices", "Could not load", main("settings/devices/index.tsx"), "/settings/devices"),
   R("Settings", "Storage", "Could not load", main("settings/storage.tsx"), "/settings/storage"),
-  R("Settings", "Challenge recovery", "Could not load", main("settings/captcha.tsx"), "/settings/captcha"),
 ];
 
 const F = inWorld("forms");

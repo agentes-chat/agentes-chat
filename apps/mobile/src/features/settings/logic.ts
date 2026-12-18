@@ -41,7 +41,6 @@ export type SettingsSection =
   | "invites"
   | "roles"
   | "audit"
-  | "captcha"
   | "media"
   | "access"
   | "connectors"
@@ -133,7 +132,6 @@ export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
   // Dispositivos: every member sees the computers and the phones they reach, and connects their own (ADR 0025).
   { id: "computers", group: "advanced", icon: "laptop", href: "/settings/devices", allowed: (o) => can(o, "read") },
   { id: "storage", group: "advanced", icon: "archive", href: "/settings/storage", allowed: (o) => can(o, "configure") },
-  { id: "captcha", group: "advanced", icon: "shield", href: "/settings/captcha", allowed: (o) => can(o, "configure") },
   { id: "import", group: "advanced", icon: "out", href: "/settings/import", allowed: (o) => can(o, "create_agents") },
   // What agents did and people changed: who may see the audit (it shows everyone's work).
   { id: "audit", group: "advanced", icon: "list", href: "/settings/audit", allowed: (o) => can(o, "view_audit") },

@@ -12,7 +12,6 @@ import { AccessScreen } from "./AccessScreen";
 import { AdvancedScreen } from "./AdvancedScreen";
 import { AppsScreen } from "./AppsScreen";
 import { AuditScreen } from "./AuditScreen";
-import { CaptchaSettingsScreen } from "./CaptchaSettingsScreen";
 import { GeneralScreen } from "./GeneralScreen";
 import { usePersonalView } from "./hooks";
 import { ImportScreen } from "./ImportScreen";
@@ -42,7 +41,6 @@ const SETTINGS_PAGE_VIEWS = {
   "/settings/integrations": () => <IntegrationsScreen />,
   "/settings/devices": () => <DevicesScreen />,
   "/settings/storage": () => <StorageScreen />,
-  "/settings/captcha": () => <CaptchaSettingsScreen />,
   "/settings/import": () => <ImportScreen />,
   "/settings/audit": () => <AuditScreen agentId={null} />,
   "/me/account": () => <AccountPage />,

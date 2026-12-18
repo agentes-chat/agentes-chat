@@ -2254,7 +2254,6 @@ export const WORLDS: Record<string, World> = {
       api.connectors.catalog = refused;
       api.devices.list = refused;
       api.storage.get = refused;
-      api.captcha.get = refused;
     },
   },
   offers: { signedIn: true, state: offers, prepare: teamApi },
