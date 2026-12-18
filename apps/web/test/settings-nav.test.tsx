@@ -42,17 +42,17 @@ const go = async (path: string, state = seedState()) => {
 };
 
 describe("finding the settings", () => {
-  test("the workspace header opens into its menu: invite, members, settings sections, then your workspaces", async () => {
+  test("the workspace header opens into its menu without repeating the only workspace as a destination", async () => {
     const { router } = await go("issues");
     const header = screen().getByRole("button", { name: "Menu do workspace Acme" });
     const menu = await openMenu(header);
     expect(menu.getAttribute("aria-label")).toBe("Menu do workspace Acme");
-    // It lies over the header with the header's own look as its first row, which is no item: the workspace is never
-    // shown a second time under its header, only again in Your workspaces.
+    // The head is the only copy of the name. Adding another workspace is still one menu away.
     const head = menu.firstElementChild as HTMLElement;
     expect(head.matches("[data-menu-head]")).toBe(true);
     expect(head.textContent).toBe(header.textContent);
-    expect(within(menu).getAllByText("Acme")).toHaveLength(2);
+    expect(within(menu).getAllByText("Acme")).toHaveLength(1);
+    expect(within(menu).queryByRole("group", { name: "Seus workspaces" })).toBeNull();
     expect(within(menu).getAllByRole("menuitem").map(itemName)).toEqual([
       "Convidar pessoas",
       "Membros",
@@ -60,7 +60,6 @@ describe("finding the settings", () => {
       "Agentes e acesso",
       "Skills",
       "Configurações do workspace",
-      "Acme",
       "Adicionar workspace",
     ]);
     // Apps wears the app store's icon, as the sidebar's store tile draws it, never the plug (ADR 0016 addendum).
@@ -78,8 +77,20 @@ describe("finding the settings", () => {
     expect(drawing(within(sections).getByRole("link", { name: /^Aplicativos/ }))).toBe(store);
   });
 
-  test("the workspace menu lists my workspaces under their heading, the one I'm in checked", async () => {
-    await go("issues");
+  test("when I can switch, the menu checks my workspace and reads the whole count beside a short badge", async () => {
+    const state = seedState();
+    const me = state.me;
+    if (!me) throw new Error("signed in");
+    me.organizations.push({ id: "org-beta", name: "Beta", role: "member" });
+    state.deviceAccounts = [
+      {
+        current: true,
+        user: { id: me.user.id, name: me.user.name, email: me.user.email, image: null },
+        organizations: me.organizations,
+        unread: [{ orgId: "org-beta", unread: 1280, waiting: 0 }],
+      },
+    ];
+    await go("issues", state);
     const menu = await openMenu(screen().getByRole("button", { name: "Menu do workspace Acme" }));
     const mine = within(menu).getByRole("group", { name: "Seus workspaces" });
     const [here] = within(mine).getAllByRole("menuitem");
@@ -88,6 +99,50 @@ describe("finding the settings", () => {
     // Marked by the chosen option's check at its end, never by words beside its name.
     expect(here?.querySelector(".ac-menu__check")).not.toBeNull();
     expect(here?.textContent).toBe("Acme");
+    const beta = within(mine).getByRole("menuitem", { name: /Beta/ });
+    expect(within(beta).getByRole("img", { name: "1280 mensagens não lidas" }).textContent).toBe("99+");
+  });
+
+  test("a warning on the only workspace stays visible", async () => {
+    const state = seedState();
+    const org = state.me?.organizations[0];
+    if (!org) throw new Error("signed in");
+    org.deletion = {
+      dueAt: new Date(Date.now() + 86_400_000).toISOString(),
+      requestedAt: new Date().toISOString(),
+      requestedBy: null,
+    };
+    await go("issues", state);
+    const menu = await openMenu(screen().getByRole("button", { name: "Menu do workspace Acme" }));
+    expect(within(menu).getByRole("menuitem", { name: /Acme.*Sendo apagado/ })).toBeTruthy();
+  });
+
+  test("a failed switch explains the error and retries the same account after the menu has closed", async () => {
+    const state = seedState();
+    state.deviceAccounts = [
+      {
+        current: false,
+        user: { id: "user-ana", name: "Ana", email: "ana@example.com", image: null },
+        organizations: [{ id: "org-studio", name: "Studio", role: "member" }],
+        unread: [],
+      },
+    ];
+    const api = createFakeApi(state);
+    const attempts: string[] = [];
+    api.account.switchDeviceAccount = async (userId) => {
+      attempts.push(userId);
+      throw new Error("offline");
+    };
+    const { router } = await renderApp(`/org/${ORG_ID}/issues`, { api });
+    await settle(6);
+    const menu = await openMenu(screen().getByRole("button", { name: "Menu do workspace Acme" }));
+    await click(within(menu).getByRole("menuitem", { name: "Studio" }));
+    await settle(4);
+    expect(screen().queryByRole("menu")).toBeNull();
+    expect(screen().getByText("Algo deu errado. Tente de novo.")).toBeTruthy();
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/issues`);
+    await click(screen().getByRole("button", { name: "Tentar de novo" }));
+    expect(attempts).toEqual(["user-ana", "user-ana"]);
   });
 
   test("Add workspace says each way: create one only for whoever can make one (on agentes.chat Cloud, by invitation for now), another account", async () => {

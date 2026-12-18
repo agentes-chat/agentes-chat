@@ -87,17 +87,24 @@ Replaces how decision 3 lays out "Seus workspaces" and where "Novo workspace" an
 they read as the same thing, and people could not tell which one made a workspace.
 
 - The workspace's header opens into a dropdown, in place of a menu over the whole window. The menu lies over the header,
-  its first row the header's own look exactly on it (the kit's Menu `head`), and grows from there: the header seems to
-  open, where a copy of it under itself read twice. Then its options, then Your workspaces. It unfolds as a spring
+  its first row the header's own look (the kit's Menu `head`). On a phone it keeps the header's right edge and grows
+  across the drawer's tool column. Then come its options, then Your workspaces. It unfolds as a spring
   settles, so the eye follows it, its options coming in one after another as its edge reaches them, and folds back
   onto the header when it closes. The header's sky at its hour (day with its clouds on the Cloud, dusk with its stars
   on a server of one's own) dawns over the menu's top as it opens, clear of the workspace's mark and words, and sets as
   it closes: the place opening, not a list popping. A wash on a light menu, deeper on a dark one. The account card at
   the sidebar's foot opens the same way: the menu lies on the card, as wide as it (Menu `onCard`), the card's own look
   its last row exactly on the card's, a line over it, and the same sky rises from the menu's foot beside your face and
-  name. No copy of you on top: your photo is changed in your profile. With reduced motion it is simply there.
+  name. Your photo is changed in your profile. With reduced motion the menus open in place.
+- A chevron beside the name shows where to open the menu. The name can wrap once open. Only the choices scroll, so
+  the same spot can close the menu even at the end of a long list. On phones, Set status and Add workspace reveal
+  their choices below their labels and bring them into view.
+- With only one workspace, its name in the header is enough. Your workspaces stays visible if there is another
+  destination, a warning such as a scheduled deletion, or a personal workspace someone shared with you. In the last
+  case the header names you, so the list is where you see the workspace's own name.
 - Your workspaces is one line a workspace: its mark (one's own face for one's own personal workspace, ADR 0159) and its
-  name, the one open checked, another's unread count at its end. Under a name only what tells two apart: being deleted,
+  name, the one open checked, another's unread count at its end. Counts over 99 read as “99+” with the full number
+  available to screen readers. Under a name only what tells two apart: being deleted,
   or the day it was made beside one of the same name. The marks are as small as the menu's icons, so every name starts
   on one edge and a long one wraps. In the desktop app each server's name is a heading over its workspaces, with its
   state in words (stopped, offline since); a server the app isn't signed in to is one line that signs in there.

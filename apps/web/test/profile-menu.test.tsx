@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { COMPACT_QUERY } from "@/components/NavDrawer";
+import { COMPACT_QUERY, PHONE_QUERY } from "@/components/NavDrawer";
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { renderApp, screen, settle } from "./render";
@@ -12,12 +12,12 @@ import { renderApp, screen, settle } from "./render";
 /* The account button at the foot of the sidebar: a menu laid over it (the button's look its last row), my status in a
    menu beside it. */
 
-/** A phone: only the compact query matches (the rest goes to the real `matchMedia`). */
+/** A phone: the drawer and inline submenus (the rest goes to the real `matchMedia`). */
 let restore: (() => void) | null = null;
 function onPhone() {
   const real = window.matchMedia.bind(window);
   window.matchMedia = ((query: string) =>
-    query === COMPACT_QUERY
+    query === COMPACT_QUERY || query === PHONE_QUERY
       ? ({
           matches: true,
           media: query,
@@ -121,10 +121,12 @@ describe("the account menu", () => {
     expect(document.activeElement === row).toBe(true);
   });
 
-  test("a click on the row's look closes the menu, as one on the row does", async () => {
+  test("pressing the row again closes the menu and brings focus back to the account", async () => {
     await go();
     const row = account();
-    await click(headOf(await openMenu()) as HTMLElement);
+    const head = headOf(await openMenu()) as HTMLElement;
+    await act(async () => fireEvent.pointerDown(head, { button: 0 }));
+    await settle(4);
     expect(screen().queryByRole("menu")).toBeNull();
     expect(document.activeElement === row).toBe(true);
   });
@@ -287,25 +289,34 @@ describe("the account menu", () => {
     localStorage.removeItem("agentes.signedOut");
   });
 
-  test("on a phone, with no room beside it, how I appear is in the menu itself", async () => {
+  test("on a phone status takes one row and opens its choices in place, with my current one checked", async () => {
     onPhone();
-    await go();
+    const { state } = await go();
     await click(screen().getAllByRole("button", { name: "Abrir menu" })[0] as HTMLElement);
     const menu = await openMenu();
-    expect(within(menu).queryByRole("menuitem", { name: "Definir status" })).toBeNull();
-    expect(names(within(menu).getAllByRole("menuitemradio"))).toEqual([
+    expect(within(menu).queryByRole("menuitemradio")).toBeNull();
+    expect(names(within(menu).getAllByRole("menuitem"))).toEqual([
+      "Definir status",
+      "Editar perfil",
+      "Configurações",
+      "Abrir em outro dispositivo",
+      "Sair",
+    ]);
+    await click(within(menu).getByRole("menuitem", { name: "Definir status" }));
+    expect(screen().getAllByRole("menu")).toHaveLength(1);
+    const choices = within(within(menu).getByRole("group", { name: "Definir status" }));
+    expect(names(choices.getAllByRole("menuitemradio"))).toEqual([
       "Online",
       "Ausente",
       "Ocupado",
       "Fora do escritório",
       "Oculto",
     ]);
-    expect(names(within(menu).getAllByRole("menuitem"))).toEqual([
-      "O que você está fazendo?",
-      "Editar perfil",
-      "Configurações",
-      "Abrir em outro dispositivo",
-      "Sair",
-    ]);
+    expect(choices.getByRole("menuitemradio", { name: "Online" }).getAttribute("aria-checked")).toBe("true");
+    expect(choices.getByRole("menuitem", { name: "O que você está fazendo?" })).toBeTruthy();
+    await click(choices.getByRole("menuitemradio", { name: "Ausente" }));
+    expect(statusCalls(state)).toEqual([[ORG_ID, { availability: "away" }]]);
+    expect(screen().queryByRole("menu")).toBeNull();
+    expect(document.activeElement === account()).toBe(true);
   });
 });

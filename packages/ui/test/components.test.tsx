@@ -828,6 +828,25 @@ describe("Message", () => {
 });
 
 describe("Menu", () => {
+  test("typeahead uses the name alone even when the mark contains initials", async () => {
+    render(
+      <Menu trigger={<Button>Workspaces</Button>}>
+        <MenuItem>Workspace settings</MenuItem>
+        <MenuItem mark={<Avatar name="Wendy" size="xs" />}>Wendy</MenuItem>
+        <MenuItem mark={<Avatar name="Walter" size="xs" />}>Walter</MenuItem>
+      </Menu>,
+    );
+    const trigger = body().getByRole("button");
+    trigger.focus();
+    await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+    const menu = body().getByRole("menu");
+    for (const key of ["w", "a"]) {
+      await act(async () => fireEvent.keyDown(document.activeElement ?? menu, { key }));
+      await act(() => new Promise((done) => setTimeout(done, 10)));
+    }
+    expect(document.activeElement === within(menu).getByRole("menuitem", { name: "Walter" })).toBe(true);
+  });
+
   test("opens from its trigger with the keyboard and runs the item", async () => {
     let picked = "";
     render(
@@ -912,11 +931,17 @@ describe("Menu", () => {
     expect(head.hasAttribute("data-grow-row")).toBe(false);
     const items = body().getAllByRole("menuitem");
     expect(items.map((item) => item.textContent)).toEqual(["Configurações"]);
+    const list = down.querySelector("[data-scrollfade]");
+    expect(list?.contains(items[0] as HTMLElement)).toBe(true);
+    expect(list?.contains(head)).toBe(false);
     // Where it moves to lie on its trigger, and where it grows from.
     for (const name of ["--head-x", "--head-y", "--grow-top", "--grow-left"]) {
       expect(down.style.getPropertyValue(name)).toMatch(/px$/);
     }
+    // On touch the press that opened the menu can finish with a click on the new head. Only a new press closes it.
     await act(async () => fireEvent.click(head));
+    expect(body().getByRole("menu")).toBe(down);
+    await act(async () => fireEvent.pointerDown(head, { button: 0, pointerType: "touch" }));
     expect(body().queryByRole("menu")).toBeNull();
     // Going up, its last row: the one on the trigger. Not flipped, even with no room above it.
     const up = await openMenu("Ana");
@@ -941,11 +966,21 @@ describe("Menu", () => {
       </div>,
     );
     const trigger = body().getByRole("button", { name: "Ana" });
+    const card = trigger.parentElement as HTMLElement;
+    // The card isn't laid out until after the menu opens.
+    let width = 0;
+    card.getBoundingClientRect = () => ({ width, left: 0, top: 0, height: 48 }) as DOMRect;
     trigger.focus();
     await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
     await act(() => new Promise((done) => setTimeout(done, 50)));
     const menu = body().getByRole("menu");
     expect(menu.getAttribute("data-head")).toBe("card");
+    expect(menu.style.getPropertyValue("--head-card-width")).toBe("");
+    width = 296;
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(Number.parseFloat(menu.style.getPropertyValue("--head-card-width"))).toBe(
+      card.getBoundingClientRect().width,
+    );
     // The card's row last, on the trigger; a line over it, a separator's.
     const head = menu.lastElementChild as HTMLElement;
     expect(head.textContent).toBe("Ana · Disponível");
@@ -980,12 +1015,24 @@ describe("Menu", () => {
       await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
       const menu = body().getByRole("menu");
       const sub = within(menu).getByRole("menuitem", { name: "Cargos" });
+      const reveal = spyOn(sub.parentElement as HTMLElement, "scrollIntoView");
       expect(sub.getAttribute("aria-expanded")).toBe("false");
       expect(within(menu).queryByRole("menuitemcheckbox")).toBeNull();
       await act(async () => fireEvent.click(sub));
       expect(body().getAllByRole("menu")).toHaveLength(1);
       expect(sub.getAttribute("aria-expanded")).toBe("true");
-      expect(within(menu).getByRole("menuitemcheckbox", { name: "Admin" })).toBeTruthy();
+      const choices = within(menu).getByRole("group", { name: "Cargos" });
+      expect(sub.getAttribute("aria-controls")).toBe(choices.id);
+      expect(reveal).toHaveBeenCalledWith({ block: "nearest" });
+      reveal.mockRestore();
+      const admin = within(choices).getByRole("menuitemcheckbox", { name: "Admin" });
+      await act(async () => fireEvent.keyDown(admin, { key: "ArrowLeft" }));
+      expect(document.activeElement === sub).toBe(true);
+      expect(sub.getAttribute("aria-expanded")).toBe("false");
+      expect(within(menu).queryByRole("menuitemcheckbox")).toBeNull();
+      await act(async () => fireEvent.keyDown(sub, { key: "ArrowRight" }));
+      await act(() => new Promise((done) => setTimeout(done, 30)));
+      expect(document.activeElement === within(menu).getByRole("menuitemcheckbox", { name: "Admin" })).toBe(true);
     } finally {
       window.matchMedia = real;
     }

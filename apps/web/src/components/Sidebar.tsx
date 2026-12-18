@@ -54,6 +54,7 @@ import {
 } from "@agenteschat/client/lib/chat-look";
 import { workspaceNotes } from "@agenteschat/client/lib/deletion";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime, listTime, upperFirst } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { noInternetAgents, noInternetTip, waitingAgents } from "@agenteschat/client/lib/outages";
@@ -1027,7 +1028,7 @@ export const Sidebar = memo(function Sidebar() {
           </div>
         ) : (
           <div className="sidebar__org">
-            <WorkspaceMenu summary={summary} />
+            <WorkspaceMenu summary={summary} compact={compact} />
           </div>
         )}
       </div>
@@ -2452,6 +2453,32 @@ function useOpenReferrals() {
   });
 }
 
+/** The chevron belongs to the name, clear of the card's other buttons. The same spot closes the menu. */
+function MenuName({
+  name,
+  open,
+  foot = false,
+  lined = false,
+}: {
+  name: string;
+  open: boolean;
+  foot?: boolean;
+  lined?: boolean;
+}) {
+  const pointsUp = foot ? !open : open;
+  return (
+    <span className="sidebar__menu-name" data-lined={lined || undefined}>
+      <span
+        className={cx(foot ? "sidebar__user-name" : "sidebar__org-name", lined && "ac-captop")}
+        data-tip-whole={open ? undefined : ""}
+      >
+        {name}
+      </span>
+      <Icon name={pointsUp ? "chevronUp" : "chevronDown"} size={16} tone="muted" />
+    </span>
+  );
+}
+
 /**
  * The account button: your face with your presence badge; under the name, your line (or how you appear). Its menu opens
  * over it (Menu `head`, ADR 0154): the button's own look is the menu's last row, laid on the button, and the menu grows
@@ -2470,7 +2497,6 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const navigate = useNavigate();
-  const compact = useMediaQuery(COMPACT_QUERY);
   const saveStatus = useSaveStatus();
   const [profile, setProfile] = useState(false);
   const [phone, setPhone] = useState(false);
@@ -2576,14 +2602,14 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
               <MenuSky />
               {face}
               <span className="sidebar__org-text">
-                <span className="sidebar__org-name">{me.user.name}</span>
+                <MenuName name={me.user.name} open />
               </span>
             </span>
           ) : (
             <span className={cx("profile-menu__face", lined && "ac-faceline")}>
               {face}
               <span className="sidebar__user-text">
-                <span className={cx("sidebar__user-name", lined && "ac-captop")}>{me.user.name}</span>
+                <MenuName name={me.user.name} foot lined={lined} open />
                 {lined && lineShown}
               </span>
               <MenuSky rise />
@@ -2597,8 +2623,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
         trigger={
           personal ? (
             // On top, as the workspace's header is in a team's: the face (how you appear on it) and the name.
-            <button
-              type="button"
+            <Button
+              variant="bare"
               className="sidebar__org-button sidebar__org-button--me"
               aria-label={`${t("shell.account")}: ${who}`}
               // Your line, which the row doesn't show: on the rail, whose button it is too.
@@ -2606,15 +2632,12 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
             >
               {face}
               <span className="sidebar__org-text">
-                <span className="sidebar__org-name" data-tip-whole="">
-                  {me.user.name}
-                </span>
+                <MenuName name={me.user.name} open={false} />
               </span>
-              <Icon name="chevronDown" size={16} />
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="bare"
               // The face stands beside the lines under it (your status line): the name's capitals at its top. A name
               // alone (while how you appear loads) centres on it.
               className={cx("sidebar__user", under && "ac-faceline")}
@@ -2624,26 +2647,16 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
             >
               {face}
               <span className="sidebar__user-text">
-                <span className={cx("sidebar__user-name", under && "ac-captop")} data-tip-whole="">
-                  {me.user.name}
-                </span>
+                <MenuName name={me.user.name} foot lined={under} open={false} />
                 {lineShown}
               </span>
-            </button>
+            </Button>
           )
         }
       >
-        {/* A phone has no room beside the menu for another one: there the choices are in it. */}
-        {compact ? (
-          <>
-            {statusChoices}
-            <MenuSeparator />
-          </>
-        ) : (
-          <MenuSub icon="smile" label={t("presence.setStatus")}>
-            {statusChoices}
-          </MenuSub>
-        )}
+        <MenuSub icon="smile" label={t("presence.setStatus")}>
+          {statusChoices}
+        </MenuSub>
         <MenuItem icon="edit" onSelect={openAfter(() => setProfile(true), ProfileDialog.load)}>
           {t("shell.editProfile")}
         </MenuItem>
@@ -2740,6 +2753,18 @@ function useWorkspaceLook() {
         };
 }
 
+/** Switching accounts or servers can fail after the menu closes. Keep the exact destination for a retry. */
+function useWorkspaceAction() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  return (action: () => Promise<unknown>) => {
+    const run = () => {
+      void action().catch((error) => toast.show(errorText(t, error), "error", { label: t("common.retry"), run }));
+    };
+    return run;
+  };
+}
+
 /**
  * Your workspaces, in the workspace menu and in a personal workspace's account menu (ADR 0159): one line a workspace,
  * its mark and its name, the one you're in checked, another's unread count at its end, and under a name only what tells
@@ -2756,7 +2781,11 @@ function MenuWorkspaces() {
   const groups = useWorkspaceGroups({ orgs: me.organizations, currentOrgId: org.id });
   const api = useApi();
   const navigate = useNavigate();
-  return (
+  const attempt = useWorkspaceAction();
+  // A shared personal workspace shows my name in the head, so its row is the only place that names the workspace.
+  const sharedPersonal = isPersonal(org) && org.role !== "owner";
+  const showList = sharedPersonal || groups.length > 1 || me.organizations.length > 1 || notes.has(org.id);
+  const list = showList && (
     <>
       <MenuGroup heading={t("shell.yourWorkspaces")}>
         {groups.map((g) =>
@@ -2766,7 +2795,7 @@ function MenuWorkspaces() {
               key={groupKey(g)}
               icon={serverIcon(g)}
               hint={t("shell.serverSignIn")}
-              onSelect={() => void thisMac.openServer(g.server).catch(() => thisMac.otherServer().catch(() => {}))}
+              onSelect={attempt(() => thisMac.openServer(g.server).catch(() => thisMac.otherServer()))}
             >
               {placeName(t, g)}
             </MenuItem>
@@ -2776,7 +2805,7 @@ function MenuWorkspaces() {
               {accountAlone(g) && (
                 <MenuItem
                   mark={<Avatar kind="person" name={g.account.name} size="xs" />}
-                  onSelect={() => void switchAccount(api, g.account.userId).catch(() => {})}
+                  onSelect={attempt(() => switchAccount(api, g.account.userId))}
                 >
                   {g.account.name}
                 </MenuItem>
@@ -2793,11 +2822,16 @@ function MenuWorkspaces() {
                     }
                     description={(g.here && notes.get(o.id)) || undefined}
                     current={o.current}
-                    hint={!o.current && o.unread > 0 ? <CountChip>{o.unread}</CountChip> : undefined}
-                    onSelect={() => {
-                      if (!g.here) openElsewhere(api, g, o.id);
-                      else if (!o.current) void navigate({ to: "/org/$orgId", params: { orgId: o.id } });
-                    }}
+                    hint={!o.current && o.unread > 0 ? <UnreadCount count={o.unread} quiet /> : undefined}
+                    onSelect={
+                      o.current
+                        ? undefined
+                        : attempt(() =>
+                            g.here
+                              ? navigate({ to: "/org/$orgId", params: { orgId: o.id } })
+                              : openElsewhere(api, g, o.id),
+                          )
+                    }
                   >
                     {shown.name}
                   </MenuItem>
@@ -2808,13 +2842,18 @@ function MenuWorkspaces() {
         )}
       </MenuGroup>
       <MenuSeparator />
+    </>
+  );
+  return (
+    <>
+      {list}
       <AddWorkspace groups={groups} />
     </>
   );
 }
 
 /** A group's key in "Your workspaces": a server has one group per account (ADR 0183). */
-const groupKey = (g: WorkspaceGroup) => `${g.server} ${g.account?.userId ?? ""}`;
+const groupKey = (g: WorkspaceGroup) => (g.here ? g.server : `${g.server} ${g.account?.userId ?? ""}`);
 
 /** A server as the menu names it: the one the app runs on this computer by what it is, never by its address. */
 const placeName = (t: TFunction, g: WorkspaceGroup) => (g.thisComputer ? t("shell.serverHere") : g.name);
@@ -2860,8 +2899,8 @@ const accountAlone = (g: WorkspaceGroup): g is WorkspaceGroup & { account: NonNu
  * to it, ADR 0183), or another server of the desktop app (the window goes there, as the account it belongs to).
  */
 function openElsewhere(api: ApiClient, g: WorkspaceGroup, orgId: string) {
-  if (g.sameServer && g.account) void switchAccount(api, g.account.userId, `/org/${orgId}`).catch(() => {});
-  else void thisMac.openWorkspace(g.server, orgId, g.account?.userId).catch(() => {});
+  if (g.sameServer && g.account) return switchAccount(api, g.account.userId, `/org/${orgId}`);
+  return thisMac.openWorkspace(g.server, orgId, g.account?.userId);
 }
 
 /**
@@ -2871,6 +2910,7 @@ function openElsewhere(api: ApiClient, g: WorkspaceGroup, orgId: string) {
  * on a phone; a way alone is the line itself.
  */
 function AddWorkspace({ groups }: { groups: WorkspaceGroup[] }) {
+  const attempt = useWorkspaceAction();
   const { t } = useTranslation();
   const { me } = useOrg();
   const navigate = useNavigate();
@@ -2890,7 +2930,7 @@ function AddWorkspace({ groups }: { groups: WorkspaceGroup[] }) {
         key={way}
         icon="globe"
         description={here?.cloud ? t("shell.otherServerTeam") : t("shell.otherServerAny")}
-        onSelect={() => void thisMac.addWorkspace().catch(() => {})}
+        onSelect={attempt(() => thisMac.addWorkspace())}
       >
         {t("shell.otherServer")}
       </MenuItem>
@@ -2914,7 +2954,7 @@ function AddWorkspace({ groups }: { groups: WorkspaceGroup[] }) {
  * (invite, members, apps, agents' access, skills, settings), Your workspaces and Add workspace. The invite dialog waits
  * for the menu to give focus back to the header, so closing it lands there.
  */
-function WorkspaceMenu({ summary }: { summary: string | null }) {
+function WorkspaceMenu({ summary, compact }: { summary: string | null; compact: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const place = useServerPlace();
@@ -2927,13 +2967,11 @@ function WorkspaceMenu({ summary }: { summary: string | null }) {
       ? navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } })
       : navigate({ to: "/org/$orgId/settings", params: { orgId: org.id } }));
   // The header's mark and words, on it and on the menu that opens over it.
-  const face = (whole: boolean) => (
+  const face = (open: boolean) => (
     <>
       <OrgMark logo={org.logo} className="sidebar__org-mark" />
       <span className="sidebar__org-text">
-        <span className="sidebar__org-name" data-tip-whole={whole ? "" : undefined}>
-          {org.name}
-        </span>
+        <MenuName name={org.name} open={open} />
         {/* One fact, whole: where it lives (the Cloud, this computer or one's own server), else its counts. */}
         {place ? (
           <span className="sidebar__org-line sidebar__org-where">
@@ -2950,11 +2988,12 @@ function WorkspaceMenu({ summary }: { summary: string | null }) {
     <Menu
       className="workspace-menu"
       label={label}
+      align={compact ? "end" : "start"}
       grow
       head={
         <span className="workspace-menu__face">
           <MenuSky />
-          {face(false)}
+          {face(true)}
         </span>
       }
       onClosed={() => {
@@ -2962,10 +3001,9 @@ function WorkspaceMenu({ summary }: { summary: string | null }) {
         afterMenu.current = null;
       }}
       trigger={
-        <button type="button" className="sidebar__org-button" aria-label={label}>
-          {face(true)}
-          <Icon name="chevronDown" size={16} />
-        </button>
+        <Button variant="bare" className="sidebar__org-button" aria-label={label}>
+          {face(false)}
+        </Button>
       }
     >
       {can(org, "invite_people") && (

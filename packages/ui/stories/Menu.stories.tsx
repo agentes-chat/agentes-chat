@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Avatar } from "../src/components/Avatar";
 import { Button } from "../src/components/Button";
 import { CountChip } from "../src/components/Chip";
@@ -76,7 +76,7 @@ type Story = StoryObj<typeof meta>;
 
 const open: Story["play"] = async ({ canvasElement }) => {
   await userEvent.click(within(canvasElement).getAllByRole("button")[0] as HTMLElement);
-  await expect(await within(document.body).findByRole("menu")).toBeVisible();
+  await waitFor(() => expect(within(document.body).getByRole("menu")).toBeVisible());
 };
 
 export const Closed: Story = {};
@@ -226,6 +226,35 @@ export const OnItsTrigger: Story = {
     );
   },
   play: open,
+};
+
+/** End reaches the last item while the header stays available to close the menu. */
+export const ScrolledToEnd: Story = {
+  name: "Long menu, last item focused",
+  render: () => (
+    <Menu
+      trigger={<Button variant="ghost">Projects</Button>}
+      head={<span className="ac-btn ac-btn--ghost">Projects</span>}
+      grow
+    >
+      <MenuGroup heading="Recent projects">
+        {Array.from({ length: 36 }, (_, index) => `Project ${index + 1}`).map((name) => (
+          <MenuItem key={name} icon="layers" onSelect={fn()}>
+            {name}
+          </MenuItem>
+        ))}
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuItem icon="plus" onSelect={fn()}>
+        New project
+      </MenuItem>
+    </Menu>
+  ),
+  play: async (context) => {
+    await open(context);
+    await userEvent.keyboard("{End}");
+    await waitFor(() => expect(within(document.body).getByRole("menuitem", { name: "New project" })).toHaveFocus());
+  },
 };
 /**
  * A menu laid on a card its trigger is a row of (`onCard`): as wide as the card, its edge and corner on the card's, the

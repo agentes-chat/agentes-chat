@@ -774,6 +774,8 @@ export function MenuSky({ rise = false }: { rise?: boolean }) {
       for (const part of el.parentElement?.children ?? []) {
         if (part === el) continue;
         let lines = 0;
+        // The menu arrow and the place's glyph also need clear sky around them.
+        for (const glyph of part.querySelectorAll("svg")) add(glyph.getBoundingClientRect());
         // A face is its box, whatever letter it shows.
         const walk = part.matches(".ac-avatar") ? null : document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
         for (let node = walk?.nextNode(); node; node = walk?.nextNode()) {
@@ -794,6 +796,7 @@ export function MenuSky({ rise = false }: { rise?: boolean }) {
     measure();
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     watch?.observe(el);
+    if (el.parentElement) watch?.observe(el.parentElement);
     return () => watch?.disconnect();
   }, []);
   const opts = useMemo<SkyOptions>(() => {

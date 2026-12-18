@@ -3,9 +3,9 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { island } from "@/lib/island";
 import { fakeMachinesOf } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
-import { ADA_ID, ENG_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ENG_ID, ORG_ID, screen, storyI18n } from "../app";
 import { dialogOpen, press, rightClick } from "../plays";
-import { edited, openNav } from "../shell/shell";
+import { edited, openAccountMenu, openNav, openWorkspaceMenu } from "../shell/shell";
 
 // The workspace in the desktop app's main window: the page draws the window's title bar (desktop.css), with room for
 // a Mac's window buttons, which the system draws over its left end and no picture shows. On Windows the page draws the
@@ -23,6 +23,7 @@ const meta = {
         "pages/ChannelPage.tsx#ChannelView",
         "components/WebPush.tsx#PushAskInline",
         "components/Sidebar.tsx#SettingsEntry",
+        "components/Sidebar.tsx#AccountMenu",
         "components/Sidebar.tsx#WorkspaceMenu",
         "components/Sidebar.tsx#MenuWorkspaces",
         "css/:root",
@@ -161,29 +162,37 @@ const otherServers = {
     { server: "https://team.example.com", signedIn: false, orgs: [] },
   ],
 };
-const openWorkspaceMenu = async () => {
-  await openNav();
-  const [button] = await page().findAllByRole("button", { name: "Acme workspace menu" }, { timeout: 5000 });
-  await userEvent.click(button as HTMLElement);
-  await expect(await page().findByText("North Studio", {}, { timeout: 5000 })).toBeVisible();
+const openServers = async (context: { loaded: Record<string, unknown> }) => {
+  await openWorkspaceMenu(context);
+  await waitFor(() => expect(page().getByText("North Studio")).toBeVisible(), { timeout: 5000 });
 };
+
+/** A personal workspace lists both its account actions and the desktop app's other servers in the same menu. */
+export const PersonalAccountMenu: StoryObj = screen(path, {
+  desktop: otherServers,
+  state: personal,
+  play: async (context) => {
+    await openAccountMenu(context);
+    await waitFor(() => expect(page().getByText("North Studio")).toBeVisible(), { timeout: 5000 });
+  },
+});
+PersonalAccountMenu.name = "Personal account menu with other servers";
 
 /**
  * The workspace menu lists the workspaces of every server the app knows, each under its server's name; one the app
  * isn't signed in to is one line that signs in there.
  */
-export const WorkspaceMenu: StoryObj = screen(path, { desktop: otherServers, play: openWorkspaceMenu });
+export const WorkspaceMenu: StoryObj = screen(path, { desktop: otherServers, play: openServers });
 WorkspaceMenu.name = "Workspace menu with other servers";
 
 /** Add workspace's ways, each saying what it does: create one on this server, sign in to another, another account. */
 export const WorkspaceMenuAddWays: StoryObj = screen(path, {
   desktop: otherServers,
-  play: async () => {
-    await openWorkspaceMenu();
-    await userEvent.click(await page().findByRole("menuitem", { name: "Add workspace" }, { timeout: 5000 }));
-    await expect(
-      await page().findByRole("menuitem", { name: /^Sign in to another server/ }, { timeout: 5000 }),
-    ).toBeVisible();
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    await openServers(context);
+    await userEvent.click(page().getByRole("menuitem", { name: t("shell.addWorkspace") }));
+    await waitFor(() => expect(page().getByText(t("shell.otherServer"))).toBeVisible());
   },
 });
 WorkspaceMenuAddWays.name = "Workspace menu, Add workspace open";

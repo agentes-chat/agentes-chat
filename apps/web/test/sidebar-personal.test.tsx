@@ -95,7 +95,7 @@ describe("a personal workspace's sidebar", () => {
     expect(nav().querySelector(".sidebar__bell")).toBeNull();
   });
 
-  test("my menu opens down over my row with my account, the settings and my workspaces in it", async () => {
+  test("my menu opens down over my row with my account, settings and Add workspace, my name just once", async () => {
     await go(personal());
     const me = within(top()).getByRole("button", { name: /^Conta: / });
     me.focus();
@@ -121,13 +121,25 @@ describe("a personal workspace's sidebar", () => {
       "Sua conta",
       "Configurações",
       "Abrir em outro dispositivo",
-      // A personal workspace of mine is me: my face (its initial here) and my name, never the workspace's.
-      "WWalter",
       // Its ways in a menu beside it: create one, another account (ADR 0183).
       "Adicionar workspace",
       "Sair",
     ]);
-    expect(within(menu).getByRole("group", { name: "Seus workspaces" })).toBeTruthy();
+    expect(within(menu).queryByRole("group", { name: "Seus workspaces" })).toBeNull();
+  });
+
+  test("a personal workspace someone shares with me keeps its own name under my account", async () => {
+    const state = personal();
+    const org = state.me?.organizations[0];
+    if (!org) throw new Error("signed in");
+    org.role = "member";
+    await go(state);
+    const me = within(top()).getByRole("button", { name: /^Conta: Walter/ });
+    me.focus();
+    await act(async () => fireEvent.keyDown(me, { key: "Enter" }));
+    await settle(3);
+    const group = screen().getByRole("group", { name: "Seus workspaces" });
+    expect(within(group).getByRole("menuitem", { name: "Acme" }).getAttribute("aria-current")).toBe("true");
   });
 
   test("the inbox and the app store in sight; one More at the end with Início, Go to and every other tool", async () => {

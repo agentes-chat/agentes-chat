@@ -1,5 +1,5 @@
 import { DropdownMenu } from "radix-ui";
-import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx";
 import { EDGE_ROOM } from "../floating";
 import { PHONE_QUERY, useMatchMedia, useSideWithRoom } from "../hooks/useMatchMedia";
@@ -8,6 +8,7 @@ import { usePullToFit } from "../hooks/usePullToFit";
 import { Icon, type IconName } from "../icons/Icon";
 import { Button } from "./Button";
 import { useKitWords } from "./KitWords";
+import { ScrollArea } from "./ScrollArea";
 
 /** The room Radix leaves a dropdown on its side: `.ac-menu--dropdown`'s height cap. */
 const ROOM = "--radix-dropdown-menu-content-available-height";
@@ -45,7 +46,7 @@ export function Menu({
    * with this row exactly on it, so the trigger seems to open into the menu instead of a copy of it showing under it.
    * Its first row on a menu that opens down, its last on one that opens up, set apart from the items by a group's room
    * (no separator under it). It keeps its side and takes no focus, and a click on it closes the menu, as one on the
-   * trigger does.
+   * trigger does. Only the items scroll, so the same click still closes a long menu.
    */
   head?: ReactNode;
   /**
@@ -61,7 +62,7 @@ export function Menu({
   // Taller than the room on its side: on the other side if that holds it, else over its trigger, whole, as far as the
   // window holds it (it scrolls only past that). One laid on its trigger stays there: never flipped nor shifted, by
   // this or by Radix (its head row goes on the side it opens from), it scrolls past its room.
-  const fit = usePullToFit(ROOM, { flip: !head });
+  const fit = usePullToFit(ROOM);
   const at = head ? side : (fit.side ?? placed);
   const card = Boolean(head) && Boolean(onCard);
   const from = useOpenFrom<HTMLButtonElement>({ grow, cover: Boolean(head), card });
@@ -75,8 +76,17 @@ export function Menu({
     [fitRef, fromRef],
   );
   const headRow = head && (
-    // For the pointer: the keyboard's Esc closes the menu, and focus never comes here.
-    <div className="ac-menu__head" data-menu-head="" aria-hidden="true" onClick={() => setOpen(false)}>
+    // Like the trigger, react to the press. On touch, the click from the opening tap can land on this new row.
+    <div
+      className="ac-menu__head"
+      data-menu-head=""
+      aria-hidden="true"
+      onPointerDown={(event) => {
+        if (event.button !== 0 || event.ctrlKey) return;
+        event.preventDefault();
+        setOpen(false);
+      }}
+    >
       {head}
     </div>
   );
@@ -89,7 +99,7 @@ export function Menu({
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          ref={content}
+          ref={head ? fromRef : content}
           className={cx("ac-menu ac-menu--dropdown", className)}
           data-grow={grow || undefined}
           data-head={head ? (card ? "card" : "") : undefined}
@@ -107,7 +117,13 @@ export function Menu({
         >
           {at !== "top" && headRow}
           {at !== "top" && line}
-          {children}
+          {head ? (
+            <ScrollArea className="ac-menu__body" data-menu-body="">
+              {children}
+            </ScrollArea>
+          ) : (
+            children
+          )}
           {at === "top" && line}
           {at === "top" && headRow}
         </DropdownMenu.Content>
@@ -226,6 +242,8 @@ export function MenuItem({
   return (
     <DropdownMenu.Item
       className={cx("ac-menu__item", danger && "ac-menu__item--danger")}
+      // Typeahead starts at the name, even when a picture before it contains initials.
+      textValue={typeof children === "string" ? children : undefined}
       aria-current={current || undefined}
       onSelect={onSelect}
       disabled={disabled}
@@ -320,31 +338,75 @@ export function MenuRadioGroup({
   );
 }
 
+interface MenuSubProps {
+  icon?: IconName;
+  label: ReactNode;
+  children: ReactNode;
+}
+
+/** Same-column choices on a phone. Keep the trigger in view along with the options it reveals. */
+function InlineMenuSub({ icon, label, children }: MenuSubProps) {
+  const [open, setOpen] = useState(false);
+  const group = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const choices = `${id}-choices`;
+  useLayoutEffect(() => {
+    if (open) group.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+  return (
+    <DropdownMenu.Group
+      ref={group}
+      onKeyDown={(e) => {
+        if (open && e.key === "ArrowLeft") {
+          e.preventDefault();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <DropdownMenu.Item
+        ref={trigger}
+        id={id}
+        className="ac-menu__item"
+        aria-controls={open ? choices : undefined}
+        aria-expanded={open}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowRight") return;
+          e.preventDefault();
+          setOpen(true);
+          requestAnimationFrame(() => {
+            group.current
+              ?.querySelector<HTMLElement>('.ac-menu__branch [role^="menuitem"]:not([data-disabled])')
+              ?.focus();
+          });
+        }}
+        onSelect={(e) => {
+          e.preventDefault();
+          setOpen(!open);
+        }}
+      >
+        {icon && <Icon name={icon} />}
+        <span className="ac-menu__label">{label}</span>
+        <Icon name={open ? "chevronDown" : "chevronRight"} size={16} className="ac-menu__chevron" />
+      </DropdownMenu.Item>
+      {open && (
+        <DropdownMenu.Group id={choices} aria-labelledby={id} className="ac-menu__branch">
+          {children}
+        </DropdownMenu.Group>
+      )}
+    </DropdownMenu.Group>
+  );
+}
+
 /**
  * An item that opens a menu of its own beside it (→, Enter or the pointer). ← goes back to the item. A phone has no
  * room beside a menu: there the item unfolds its choices under it, in the same menu.
  */
-export function MenuSub({ icon, label, children }: { icon?: IconName; label: ReactNode; children: ReactNode }) {
+export function MenuSub(props: MenuSubProps) {
   const phone = useMatchMedia(PHONE_QUERY);
-  const [open, setOpen] = useState(false);
-  if (phone)
-    return (
-      <DropdownMenu.Group>
-        <DropdownMenu.Item
-          className="ac-menu__item"
-          aria-expanded={open}
-          onSelect={(e) => {
-            e.preventDefault();
-            setOpen(!open);
-          }}
-        >
-          {icon && <Icon name={icon} />}
-          <span className="ac-menu__label">{label}</span>
-          <Icon name={open ? "chevronDown" : "chevronRight"} size={16} className="ac-menu__chevron" />
-        </DropdownMenu.Item>
-        {open && children}
-      </DropdownMenu.Group>
-    );
+  if (phone) return <InlineMenuSub {...props} />;
+  const { icon, label, children } = props;
   return (
     <DropdownMenu.Sub>
       <DropdownMenu.SubTrigger className="ac-menu__item">

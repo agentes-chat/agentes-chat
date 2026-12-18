@@ -54,7 +54,8 @@ export function useOpenFrom<T extends HTMLElement = HTMLElement>({
         // The card the trigger is a row of: the layer takes its width, and opens from it.
         const holder = card ? from.parentElement : null;
         const k = holder?.getBoundingClientRect();
-        if (k) set("--head-card-width", k.width);
+        // A card can still be hidden on the first measurement. Keep the menu's natural width until it has a box.
+        if (k?.width) set("--head-card-width", k.width);
         let dx = 0;
         let dy = 0;
         const head = cover ? el.querySelector<HTMLElement>(":scope > [data-menu-head]") : null;
@@ -77,17 +78,18 @@ export function useOpenFrom<T extends HTMLElement = HTMLElement>({
         }
         if (!grow) return;
         // Its rows from the trigger's side: from the top going down, from the foot going up.
-        const fresh = [...el.children]
-          .flatMap((c) => (c.getAttribute("role") === "group" ? [...c.children] : [c]))
-          .filter((r): r is HTMLElement => r instanceof HTMLElement && !r.hasAttribute("data-menu-head"));
-        if (el.dataset.side === "top") fresh.reverse();
-        for (const row of fresh) {
-          if (row.hasAttribute("data-grow-row")) continue;
-          row.style.setProperty("--row", String(rows++));
-          row.setAttribute("data-grow-row", "");
+        if (now < until) {
+          const list = el.querySelector(":scope > [data-menu-body]") ?? el;
+          const fresh = [...list.children].flatMap((c) => (c.getAttribute("role") === "group" ? [...c.children] : [c]));
+          if (el.dataset.side === "top") fresh.reverse();
+          for (const row of fresh) {
+            if (!(row instanceof HTMLElement) || row.hasAttribute("data-grow-row")) continue;
+            row.style.setProperty("--row", String(rows++));
+            row.setAttribute("data-grow-row", "");
+          }
         }
         const clamp = (v: number, most: number) => Math.min(Math.max(v, 0), Math.max(most, 0));
-        const o = k ?? t;
+        const o = k?.width ? k : t;
         const x = clamp(o.left - b.left - dx, b.width - o.width);
         const y = clamp(o.top - b.top - dy, b.height - o.height);
         const corner = getComputedStyle(holder ?? from).borderTopLeftRadius;
@@ -103,7 +105,20 @@ export function useOpenFrom<T extends HTMLElement = HTMLElement>({
         );
       };
       frame = requestAnimationFrame(place);
-      stop.current = () => cancelAnimationFrame(frame);
+      // The window can change size after the opening. Radix follows the trigger, but the card's width is ours.
+      const resize =
+        cover && typeof ResizeObserver !== "undefined"
+          ? new ResizeObserver(() => {
+              if (!frame) frame = requestAnimationFrame(place);
+            })
+          : null;
+      resize?.observe(el);
+      if (trigger.current) resize?.observe(trigger.current);
+      if (card && trigger.current?.parentElement) resize?.observe(trigger.current.parentElement);
+      stop.current = () => {
+        cancelAnimationFrame(frame);
+        resize?.disconnect();
+      };
     },
     [grow, cover, card],
   );
