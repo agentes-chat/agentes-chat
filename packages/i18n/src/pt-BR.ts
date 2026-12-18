@@ -51,6 +51,7 @@ export const ptBR = {
     copied: "Copiado",
     code: "Código",
     fullScreen: "Tela cheia",
+    exitFullScreen: "Sair da tela cheia",
     wrapLines: "Quebrar linhas",
     /** The tip of a handle that resizes a pane (the Code page's list, conversation and terminal). */
     resizeHint: "Arraste para mudar o tamanho · clique duas vezes para voltar ao padrão",
@@ -14190,6 +14191,10 @@ export const ptBR = {
       edited: "{{agent}} editou {{page}}",
       pause: "Pausar o movimento",
       play: "Retomar o movimento",
+      reset: "Voltar à vista inicial",
+      keys: "Arraste ou use as setas para mover, a roda ou + e − para aproximar, 0 para voltar ao início",
+      keysBrain:
+        "Arraste ou use as setas para girar, Shift ou a roda pressionada para mover, a roda ou + e − para aproximar, 0 para voltar ao início",
       linked_one: "{{count}} página ligada",
       linked_other: "{{count}} páginas ligadas",
       open: "Abrir página",

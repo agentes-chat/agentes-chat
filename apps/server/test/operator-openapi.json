@@ -322,6 +322,22 @@
         },
         "required": ["n", "p50", "p95", "max"]
       },
+      "OperatorJevCheck": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["off", "ok", "invalid", "no_credit"],
+            "description": "`off`: no key. `invalid`: TypeSafe or OpenRouter refused the key. `no_credit`: its account is out of credit. A limit, an outage or no answer within 5 s leaves the state as it was, `ok` until a call said otherwise."
+          },
+          "via": {
+            "type": ["string", "null"],
+            "enum": ["typesafe", "openrouter", null],
+            "description": "Where Jev is called and paid."
+          }
+        },
+        "required": ["state", "via"]
+      },
       "OperatorOrgPage": {
         "type": "object",
         "properties": {
@@ -9255,6 +9271,12 @@
             "type": "string",
             "description": "The previous page's `next`."
           },
+          "readableBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "An account the read is held to: the conversation must be one it reads in the app and is in (a channel it joined, a public channel, its own direct conversation, a task or file it reads), never a private channel it reads only as an administrator (403 `reveal.not_readable`). Kept in the `content.viewed` event and the audit entry."
+          },
           "reason": {
             "type": "string",
             "minLength": 20,
@@ -10140,6 +10162,35 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OperatorVitals"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jev/check": {
+      "post": {
+        "tags": ["Operator"],
+        "summary": "Asks Jev with the installation's key now, and says whether the key works",
+        "description": "One tiny real call (about 50 tokens), so out of credit shows whichever process met it: Jev's state is each process's own, in memory. A key found working again is used again at once by this process.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorJevCheck"
                 }
               }
             }
