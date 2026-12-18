@@ -331,7 +331,12 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
 .ac-titlecount > :not(:first-child) {
   flex: none;
 }
-.ac-iconline > :first-child {
+/* A call tile can have several marks before a name. All of them lead its first line. */
+.ac-call-tile__name > [role="img"] {
+  align-self: flex-start;
+}
+.ac-iconline > :first-child,
+.ac-call-tile__name > [role="img"] {
   flex: none;
   /* Browsers without the lh unit: the page's 22px line. */
   translate: 0 calc(11px - var(--cap-mid) - 50%);
@@ -339,7 +344,8 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
 /* Behind @supports, not a second `translate` in the rule: a declaration holding var() parses even where lh is
    unknown, so it would replace the fallback there and then compute to none. */
 @supports (top: 1lh) {
-  .ac-iconline > :first-child {
+  .ac-iconline > :first-child,
+  .ac-call-tile__name > [role="img"] {
     translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
   }
 }
