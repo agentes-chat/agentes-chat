@@ -59,6 +59,56 @@ describe("workspace reset", () => {
     expect([...listed].sort()).toEqual([...tables].sort());
   });
 
+  test("drops integration checkpoints and links before their tasks and projects", async () => {
+    f = await setup();
+    const orgId = f.org.id,
+      projectId = Bun.randomUUIDv7(),
+      taskId = Bun.randomUUIDv7();
+    await f.db.insert(schema.issueProjects).values({ orgId, id: projectId, name: "Fixture" });
+    await f.db.insert(schema.issues).values({
+      orgId,
+      projectId,
+      id: taskId,
+      number: 5432,
+      title: "Fixture",
+      createdByType: "person",
+      createdById: f.owner.id,
+    });
+    const scope = { orgId, provider: "fixture", connectionId: "installation" };
+    const remoteProject = "project",
+      resourceId = "issue";
+    await f.db
+      .insert(schema.projectIntegrations)
+      .values({ ...scope, projectId, remoteProject, mode: "import", settings: {} });
+    await f.db.insert(schema.taskExternalLinks).values({ ...scope, taskId, resourceId, base: {}, revision: "1" });
+    await f.db
+      .insert(schema.projectItemLinks)
+      .values({ ...scope, remoteProject, resourceId, itemId: "item", fields: {} });
+    await f.db.insert(schema.projectSyncEvents).values({
+      ...scope,
+      resourceId,
+      delivery: "pending",
+      actorId: f.owner.id,
+      origin: "local",
+      checkpoint: "pending",
+    });
+    const tables = [
+      "project_sync_events",
+      "project_item_links",
+      "task_external_links",
+      "project_integrations",
+    ] as const;
+    for (const table of tables) {
+      expect(await count(table)).toBe(1);
+      expect(RESET_ERASES.indexOf(table)).toBeLessThan(
+        Math.min(RESET_ERASES.indexOf("issue_projects"), RESET_ERASES.indexOf("issues")),
+      );
+    }
+    await requestReset(f.db, f.owner.id, orgId);
+    expect(await resetWorkspace(resetDeps(), orgId)).toBe(true);
+    for (const table of tables) expect(await count(table)).toBe(0);
+  });
+
   test("every erased table that names stored bytes has them collected", async () => {
     f = await setup();
     const erased: string[] = [...RESET_ERASES];
