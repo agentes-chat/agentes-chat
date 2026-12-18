@@ -581,7 +581,7 @@ export type HomeViewChoice = "recent" | "sections" | "bySector";
 export const homeViewChoices = (hasSectors: boolean): HomeViewChoice[] =>
   hasSectors ? ["recent", "sections", "bySector"] : ["recent", "sections"];
 
-/** The choice the menu checks. With no sector to show, agents listed apart still read as Seções. */
+/** The choice the menu checks. With no sector to show it is Seções, the agents among the people (`listedSectors`). */
 export function homeViewChoiceOf(view: HomeView, agentsApart: boolean, hasSectors: boolean): HomeViewChoice {
   if (view === "recent") return "recent";
   return agentsApart && hasSectors ? "bySector" : "sections";
@@ -603,6 +603,15 @@ export function pickHomeView(
 }
 
 /**
+ * The sectors Seções lists the agents by, which is Setores: only with the agents apart and a sector to show. Otherwise
+ * none, and the agents stay in Mensagens diretas as the menu's check says, even where the web lists them apart in a
+ * workspace with no sector: the phone has no other way to put them back.
+ */
+export function listedSectors<T>(agentsApart: boolean, sectors: readonly T[] | undefined): readonly T[] | null {
+  return agentsApart && sectors && sectors.length > 0 ? sectors : null;
+}
+
+/**
  * One part of Seções: one of the person's channel sections, the channels in none, the direct messages; with the agents
  * apart, Agentes and each sector too.
  */
@@ -617,9 +626,9 @@ export interface HomeSectorSection {
 
 /**
  * Seções, as the web's sidebar (ADR 0260): each of the person's own sections with its channels in their order, then
- * the channels in none, then Mensagens diretas with people and agents together, by latest activity. With the agents
- * apart (`sectors`: the person's "Agentes na lista", ADR 0260's addendum of 2026-11-29 §4, the workspace's sectors in
- * their order) the DMs with agents leave Mensagens diretas, as on the web: Agentes holds the ones in no sector, then
+ * the channels in none, then Mensagens diretas with people and agents together, by latest activity. In Setores
+ * (`sectors`: the workspace's sectors in their order, from `listedSectors`, ADR 0260's addendum of 2026-12-17) the DMs
+ * with agents leave Mensagens diretas, as on the web with the agents apart: Agentes holds the ones in no sector, then
  * each sector its own, each by latest activity, and Mensagens diretas the people. Threads and missions stay in
  * Recentes and Threads. An empty part is left out.
  */

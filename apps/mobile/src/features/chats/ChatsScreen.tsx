@@ -94,6 +94,7 @@ import {
   homeViewOf,
   keptWhenClosed,
   type ListKind,
+  listedSectors,
   pickHomeView,
   pinnedRows,
   RECENT_MAX,
@@ -416,11 +417,11 @@ function Home() {
   const recent = pinsShown ? byActivity : favoritesFirst(byActivity, pins.favorites);
   const favorite = useMemo(() => new Set(pins.favorites), [pins.favorites]);
   const pinMark = (r: ConversationRow) => !pinsShown && favorite.has(favoriteKeyOf(r) ?? "");
-  // Seções: the same conversations in the person's own sections, then the channels in none, then the DMs (with the
-  // agents apart, Agentes and each sector's before the people's).
+  // Seções: the same conversations in the person's own sections, then the channels in none, then the DMs (in Setores,
+  // Agentes and each sector's before the people's).
   const sectors = useMemo(() => {
     if (view !== "sectors") return [];
-    const apart = agentsApart ? (workspaceSectors ?? []) : null;
+    const apart = listedSectors(agentsApart, workspaceSectors);
     return sectorSections(withoutQuietGeneral(pinned.rows, hideGeneral), ownSections ?? [], apart);
   }, [view, pinned.rows, hideGeneral, ownSections, agentsApart, workspaceSectors]);
   // In the split with nothing open yet, the most recent conversation opens beside the list (the right hand's after

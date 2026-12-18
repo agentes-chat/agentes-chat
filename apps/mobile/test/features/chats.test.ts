@@ -18,6 +18,7 @@ import {
   isListKind,
   isQuietGeneral,
   keptWhenClosed,
+  listedSectors,
   missionState,
   missionsWaiting,
   missionWaitingItems,
@@ -875,6 +876,13 @@ describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
     // Recentes, and Seções with no Setores offered, leave the agents where the person put them.
     expect(pickHomeView("recent", true, true)).toEqual({ view: "recent", agentList: null });
     expect(pickHomeView("sections", true, false)).toEqual({ view: "sectors", agentList: null });
+    // Only Setores lists the agents apart: with no sector, Seções keeps them with the people, as its check says, even
+    // where the web lists them apart.
+    const eng = { id: "s-eng", name: "Engineering", agentIds: ["a-ada"] };
+    expect(listedSectors(true, [eng])).toEqual([eng]);
+    expect(listedSectors(true, [])).toBeNull();
+    expect(listedSectors(true, undefined)).toBeNull();
+    expect(listedSectors(false, [eng])).toBeNull();
   });
 
   test("the view is a bar button with the system's menu, only in a team; an agent's row says its role", () => {
