@@ -14179,7 +14179,7 @@ export const ptBR = {
       repositoryExample: "Digite o caminho do repositório no provedor, por exemplo acme/manual.",
       enterManually: "Digitar o caminho",
       chooseFromList: "Escolher da lista",
-      branch: "Branch",
+      branch: "Branch do Git",
       directory: "Pasta",
       directoryExample: "Use . para a raiz do repositório.",
       interval: "Sincronização automática",
