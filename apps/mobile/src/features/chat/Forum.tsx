@@ -20,6 +20,8 @@ import {
   useSettingsDraft,
 } from "@agenteschat/client/lib/forum-controls";
 import { useMessageApproval } from "@agenteschat/client/lib/message-approval";
+import { postPreview } from "@agenteschat/client/lib/post-display";
+import { useTriage } from "@agenteschat/client/lib/triage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -49,6 +51,7 @@ import { Choices, ForumControls } from "./ForumChoices";
 import { addTags } from "./forum-options";
 import { HistorySheet } from "./MessageHistory";
 import { useRowDirectory, useRowRoles } from "./row-data";
+import { QuickActions } from "./Triage";
 
 export function LayoutChoice({ value, change }: { value: string; change: (v: "chat" | "forum" | "alerts") => void }) {
   const { t } = useTranslation();
@@ -455,6 +458,7 @@ export function ForumView({ channel }: { channel: string }) {
   const { t } = useTranslation();
   const c = useColors();
   const f = useForum(useOrgId(), channel);
+  const triage = useTriage(t, f, f.posts);
   const [editor, setEditor] = useState<"new" | "settings" | null>(null);
   const [details, setDetails] = useState("");
   const [filters, setFilters] = useState(false);
@@ -496,7 +500,7 @@ export function ForumView({ channel }: { channel: string }) {
                   )}
                   {unread && <Text variant="label">{t("forum.unread")}</Text>}
                   {p.pinned && <Text variant="label">{t("forum.pinned")}</Text>}
-                  <Text variant="label">{t(`forum.${p.status}`)}</Text>
+
                   {p.priority === "high" && <Text tone="danger">{t("forum.high")}</Text>}
                   {p.tags.map((tag) => (
                     <Text variant="label" key={tag} style={{ color: c[tagTone(tag)] }}>
@@ -514,17 +518,11 @@ export function ForumView({ channel }: { channel: string }) {
                 />
               </View>
               <GroupedList>
-                <GroupedRow
-                  label={p.title}
-                  sub={m.body.replace(/\s+/g, " ").trim().slice(0, 180)}
-                  subLines={3}
-                  chevron
-                  onPress={() => open(m.id)}
-                />
+                <GroupedRow label={p.title} sub={postPreview(m, 180)} subLines={3} chevron onPress={() => open(m.id)} />
               </GroupedList>
+              <QuickActions triage={triage} row={post} />
               <Text tone="muted">
-                {t("forum.replies")} ({m.replies?.count ?? 0}) ·{" "}
-                {f.roster.find((x) => x.id === p.assigneeId)?.name ?? t("forum.unassigned")}
+                {t("forum.replies")} ({m.replies?.count ?? 0})
               </Text>
               {p.solutionId && <Text tone="ok">{t("forum.solution")}</Text>}
               {url && <External label={t("forum.external")} url={url} />}
@@ -537,6 +535,7 @@ export function ForumView({ channel }: { channel: string }) {
   });
   return (
     <>
+      <QuickActions triage={triage} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
         <View style={styles.row}>
           <Button

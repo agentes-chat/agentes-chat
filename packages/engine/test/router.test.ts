@@ -312,6 +312,30 @@ describe("routeMessage", () => {
     expect(can.ada).not.toContain("Sentry");
   });
 
+  test("explicit channel mode never calls the router for a name or a follow-up, even after triage", async () => {
+    f = await setup();
+    const prior = process.env.EXPLICIT_CHANNEL_ADDRESS;
+    process.env.EXPLICIT_CHANNEL_ADDRESS = "true";
+    try {
+      const { strategy, seen } = fixedStrategy({ dev: 1 }, 1);
+      const root = await post("Dev please check");
+      const follow = await post("any news?", root.id);
+      for (const m of [root, follow]) {
+        expect(
+          await routeMessage(
+            { db: f.db, strategy, policy },
+            { orgId: f.org.id, messageId: m.id },
+            { forSomeoneElse: true },
+          ),
+        ).toEqual({ runs: [], skipped: "no_candidates" });
+      }
+      expect(seen).toHaveLength(0);
+    } finally {
+      if (prior === undefined) delete process.env.EXPLICIT_CHANNEL_ADDRESS;
+      else process.env.EXPLICIT_CHANNEL_ADDRESS = prior;
+    }
+  });
+
   test("candidates are filtered by code: channel members, active, auto-reply on", async () => {
     f = await setup();
     const make = (handle: string) =>
@@ -448,6 +472,8 @@ describe("routeMessage", () => {
 
   test("a quote reply to an agent goes to that agent, who the router saw answer under the earlier message", async () => {
     f = await setup();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const ops = await createAgent(
       f.db,
       f.owner.id,
@@ -1152,6 +1178,8 @@ describe("what the router reads, and a person's messages in a row", () => {
 
   test("a quote reply to an agent, then one more line: still a reply to that agent when the rules decide", async () => {
     await team();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const report = await insertMessage(f.db, {
       orgId: f.org.id,
       channelId: f.general.id,
@@ -1744,6 +1772,8 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
 
   test("a quote reply to one agent heard as said to everyone keeps the step's picks", async () => {
     f = await setup();
+    // Exercise the legacy router path without the default direct-reply wake.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, f.agent.id));
     const ada = await withAda();
     const bia = await createAgent(
       f.db,

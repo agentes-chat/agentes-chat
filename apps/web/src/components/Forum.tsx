@@ -19,6 +19,8 @@ import {
   useSettingsDraft,
 } from "@agenteschat/client/lib/forum-controls";
 import { useMessageApproval } from "@agenteschat/client/lib/message-approval";
+import { postPreview } from "@agenteschat/client/lib/post-display";
+import { useTriage } from "@agenteschat/client/lib/triage";
 import {
   Button,
   Dialog,
@@ -51,6 +53,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "./Loading";
 import { MessageHistoryDialog } from "./MessageHistory";
 import { useOrg } from "./org-context";
+import { PickRow, QuickActions, TriageBar } from "./Triage";
 import "./forum.css";
 
 export type Layout = "chat" | "forum" | "alerts";
@@ -469,6 +472,7 @@ export function ForumView({
 }) {
   const { t, i18n } = useTranslation();
   const f = useForum(org, channel);
+  const triage = useTriage(t, f, f.posts);
   const { me } = useOrg();
   const [revision, setRevision] = useState<{ message: Message; editing: boolean } | null>(null);
   const [editor, setEditor] = useState<"new" | "settings" | null>(null);
@@ -605,7 +609,8 @@ export function ForumView({
           {t("forum.saved")}
         </span>
       )}
-      {f.patch.error && <p role="alert">{errorText(t, f.patch.error)}</p>}
+      <TriageBar triage={triage} />
+      {!triage.failure && f.patch.error && <p role="alert">{errorText(t, f.patch.error)}</p>}
       <div className={f.board ? "forum-board" : "forum-stack forum-list"}>
         {f.columns.map((status) => {
           const posts = f.posts.filter(({ p }) => !status || status === p.status);
@@ -633,7 +638,7 @@ export function ForumView({
               {posts.map((post) => {
                 const { p, m, unread } = post;
                 const url = safeLink(p.externalUrl);
-                const person = f.roster.find((x) => x.id === p.assigneeId);
+
                 return (
                   <article
                     key={m.id}
@@ -658,11 +663,8 @@ export function ForumView({
                         )}
                         {unread && <strong>{t("forum.unread")}</strong>}
                         {p.pinned && <Icon name="pin" size={14} label={t("forum.pinned")} />}
-                        {!f.board && (
-                          <span className="forum-lane" data-status={p.status}>
-                            {t(`forum.${p.status}`)}
-                          </span>
-                        )}
+                        <PickRow triage={triage} row={post} />
+                        <QuickActions triage={triage} row={post} />
                         {p.priority === "high" && <strong className="forum-high">{t("forum.high")}</strong>}
                         {p.tags.map((tag) => (
                           <span key={tag} className="forum-tag" style={{ color: `var(--${tagTone(tag)})` }}>
@@ -696,7 +698,7 @@ export function ForumView({
                     <Button variant="bare" className="forum-title" onClick={() => open(m.id)}>
                       {p.title}
                     </Button>
-                    <div className="forum-preview">{m.body.replace(/\s+/g, " ").trim().slice(0, 320)}</div>
+                    <div className="forum-preview">{postPreview(m, 320)}</div>
                     <div className="forum-row forum-meta">
                       <time dateTime={m.replies?.lastAt ?? m.createdAt} title={t("forum.activity")}>
                         {new Date(m.replies?.lastAt ?? m.createdAt).toLocaleString(i18n.language, {
@@ -709,7 +711,7 @@ export function ForumView({
                       <Button size="sm" variant="quiet" icon="thread" onClick={() => open(m.id)}>
                         {t("forum.replies")} ({m.replies?.count ?? 0})
                       </Button>
-                      <span>{person?.name ?? t("forum.unassigned")}</span>
+
                       {p.solutionId && <strong>{t("forum.solution")}</strong>}
                       {url && (
                         <Button asChild variant="quiet" size="sm">

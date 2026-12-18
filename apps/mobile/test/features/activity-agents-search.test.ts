@@ -7,7 +7,11 @@ import { resources } from "@agenteschat/i18n";
 import i18next from "i18next";
 import {
   ACTIVITY_FILTERS,
+  ACTIVITY_TABS,
+  activityDoneAll,
   activityFilter,
+  activityLocation,
+  activityMenuFilters,
   activitySections,
   dayGroupOf,
   emojisOf,
@@ -70,6 +74,9 @@ describe("Atividade", () => {
 
   test("waiting on top (a question before an approval), the rest by day; done and snoozed leave", () => {
     const s = activitySections(items, "all", NOW);
+    expect(activitySections(items, "snoozed", NOW).days.flatMap(([, rows]) => rows.map((n) => n.id))).toEqual([
+      "snoozed",
+    ]);
     expect(s.waiting.map((n) => n.id)).toEqual(["question", "approval"]);
     expect(s.days.map(([g, list]) => [g, list.map((n) => n.id)])).toEqual([
       ["today", ["today"]],
@@ -135,6 +142,9 @@ describe("Atividade", () => {
 
   test("the filters are the bar's menu, with what acts on the whole list; decided requests are their own list", async () => {
     expect([...ACTIVITY_FILTERS]).toEqual([
+      "forYou",
+      "following",
+      "snoozed",
       "all",
       "waiting",
       "mentions",
@@ -145,11 +155,12 @@ describe("Atividade", () => {
       "done",
     ]);
     const screen = readFileSync(join(import.meta.dir, "../../src/features/activity/ActivityScreen.tsx"), "utf8");
-    // One action in the bar: the system's menu on iOS, the app's sheet of the same items on Android. No pills.
-    expect(screen).toContain("...ACTIVITY_FILTERS.map((f) => ({");
+    // The thread library is a global action alongside the filter menu.
+    expect([...ACTIVITY_TABS, ...activityMenuFilters(false)]).toEqual([...ACTIVITY_FILTERS]);
+    expect(activityMenuFilters(true)).toEqual([...ACTIVITY_FILTERS]);
     expect(screen).toContain("onPress: () => setFilter(f),");
     expect(screen).toMatch(/const filters: HeaderAction = \{[\s\S]*?menu,\s*onPress: \(\) =>\s*chooseAction\(/);
-    expect(screen).toContain("const header = { ...tabHeader, actions: [filters, ...tabHeader.actions] };");
+    expect(screen).toContain("actions: library ? tabHeader.actions : [libraryAction, filters, ...tabHeader.actions]");
     expect(screen).not.toContain("<Filters");
     // "Mark all as read" and "Clear all" close the same menu.
     const menu = screen.slice(
@@ -178,6 +189,22 @@ describe("Atividade", () => {
     expect(decided).not.toContain("mobile.approval.status");
     // The notifications behind them stay where they were: the other filters sort them as before.
     expect(activitySections(items, "requests", NOW).waiting.map((n) => n.id)).toEqual(["question", "approval"]);
+  });
+
+  test("the library opens from every Inbox filter and preserves the scoped list", () => {
+    for (const filter of ACTIVITY_FILTERS) {
+      const params = { filter, scope: "channel:design" };
+      expect(activityLocation({ ...params, library: "threads" })).toEqual({ ...params, library: true });
+      expect(activityLocation({ ...params, library: "" })).toEqual({ ...params, library: false });
+    }
+    expect(activityLocation({ library: "threads" })).toEqual({ filter: "forYou", scope: "", library: true });
+  });
+
+  test("bulk completion cannot widen a filtered list to the whole Inbox", () => {
+    const counts = { all: 8, waiting: 1, unread: 2, mentions: 2, reactions: 1, updates: 1 };
+    expect(activityDoneAll("mentions", counts, [])).toEqual({ type: "doneAll", filter: "mentions" });
+    expect(activityDoneAll("unread", counts, [])).toEqual({ type: "doneAll", filter: "unread" });
+    expect(activityDoneAll("waiting", counts, [])).toBeNull();
   });
 
   test("an improvements link selects the inbox filter and its history is newest activity first", async () => {

@@ -85,7 +85,7 @@ test("a member makes a personal agent; nobody else learns its settings, and olde
   const dot = (await made.json()) as Row;
   expect(dot).toMatchObject({ scope: "personal", audienceMode: "owner", owns: true, canEdit: true, canManage: false });
 
-  expect(dot).toMatchObject({ wakeOnReply: false });
+  expect(dot).toMatchObject({ wakeOnReply: true });
   const path = `/agents/${dot.id}`;
   const enabled = await w.bruno(path, { method: "PATCH", json: { wakeOnReply: true } });
   expect(enabled.status).toBe(200);

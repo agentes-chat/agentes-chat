@@ -142,3 +142,97 @@ test("only an explicit desktop-only release can publish with Android skipped", a
   expect(jobs.publish.if).toContain("needs.android.result == 'success' ||");
   expect(jobs.publish.if).toContain("needs.verify.outputs.desktop_only == 'true' && needs.android.result == 'skipped'");
 });
+
+test("Play submits one signed bundle only to internal and EducUp Team after approval", async () => {
+  const { jobs } = await workflow("fork-app-release.yml");
+  const play = jobs.play;
+  expect(play).toMatchObject({
+    environment: "release",
+    concurrency: "educup-play-testing",
+    needs: "android",
+    if: "needs.android.outputs.store_signed == 'true'",
+  });
+  const steps = play.steps ?? [];
+  expect(steps[0]?.env?.ENABLED).toContain("vars.EDUCUP_UPLOAD_PLAY_INTERNAL");
+  expect(steps[0]?.run).toContain('[[ "$ENABLED" == true && "$PACKAGE" == io.educup.os && -n "$PLAY_JSON" ]]');
+  const uploads = steps.filter((s) => s.uses?.startsWith("r0adkll/upload-google-play@"));
+  expect(uploads).toHaveLength(1);
+  expect(uploads[0]).toMatchObject({
+    with: {
+      tracks: "internal,EducUp Team",
+      status: "completed",
+      changesNotSentForReview: "false",
+      releaseFiles: "bundle/*.aab",
+      mappingFile: expect.stringContaining("steps.mapping.outputs.file"),
+    },
+  });
+  expect(uploads[0]).not.toHaveProperty("with.track");
+});
+
+test("Wear follows successful phone testing on the two dedicated test tracks", async () => {
+  const { wear } = (await workflow("fork-app-release.yml")).jobs;
+  expect(wear.needs).toEqual(["verify", "android", "play", "recover_wear"]);
+  expect(wear.if).not.toContain("EDUCUP_WEAR_RELEASE_SHA");
+  expect(wear.if).toContain("needs.verify.outputs.desktop_only != 'true'");
+  expect(wear.if).toContain("needs.android.outputs.package_name == 'io.educup.os'");
+  expect(wear.if).toContain("needs.play.result == 'success'");
+  expect(wear).toMatchObject({ environment: "release", concurrency: "educup-play-testing" });
+  const steps = wear.steps ?? [];
+  expect(steps.filter((s) => s.uses?.startsWith("r0adkll/upload-google-play@"))).toMatchObject([
+    {
+      with: {
+        packageName: "io.educup.os",
+        tracks: "wear:internal,wear:EducUp Team",
+        releaseFiles: "wear.aab",
+        status: "completed",
+        changesNotSentForReview: "false",
+      },
+    },
+  ]);
+  expect(steps[0]).toMatchObject({
+    with: { ref: "${{ needs.recover_wear.outputs.sha || needs.verify.outputs.sha }}" },
+  });
+  const build = steps.find((step) => step.env?.WEAR_RUN);
+  expect(build?.env?.WEAR_RUN).toBe("${{ needs.recover_wear.outputs.sha && '23' || github.run_number }}");
+  expect(build?.run).toContain("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager");
+  expect(build?.run).toContain("1500000000 + WEAR_RUN");
+  const gate = steps.find((s) => s.env?.PHONE_CODE)?.run;
+  if (!gate) throw new Error("Missing Wear release guard");
+  const check = (version: string, code: string, track = "wear:EducUp Team", run = "20") =>
+    Bun.spawnSync(["bash", "-ec", gate.replace("apps/mobile/versions.json", '<<< "$VERSION"')], {
+      env: {
+        ...process.env,
+        ENABLED: "true",
+        CLOSED_TRACK: track,
+        PHONE_CODE: code,
+        GITHUB_RUN_NUMBER: run,
+        VERSION: JSON.stringify({ android: version }),
+      },
+    }).exitCode;
+  expect(check("0.9.24", "20")).toBe(0);
+  expect(check("0.9.23", "20")).not.toBe(0);
+  expect(check("0.9.24", "19")).not.toBe(0);
+  expect(check("0.9.24", "1500000000")).not.toBe(0);
+  expect(check("0.9.24", "20", "production")).not.toBe(0);
+  expect(check("0.9.24", "20", undefined, "600000001")).not.toBe(0);
+});
+
+test("mobile recovery pins the original release and isolates each retry", async () => {
+  const { jobs } = await workflow("fork-app-release.yml");
+  const recovery = jobs.recover_wear;
+  expect(recovery.if).toContain("github.ref == 'refs/heads/next'");
+  expect(recovery.if).toContain("inputs.retry_wear_23");
+  expect(jobs.verify.if).toContain("github.event_name == 'workflow_run'");
+  const check = recovery.steps?.[0];
+  expect(check?.run).toContain('wear" and .conclusion == "failure"');
+  expect(check?.run).toContain('play" and .conclusion == "success"');
+  const ios = (await workflow("fork-ios.yml")).jobs.build;
+  expect(ios.if).toContain("!inputs.recover_testflight_23 || github.ref == 'refs/heads/next'");
+  expect(ios.steps?.[0]).toMatchObject({ with: { ref: expect.stringContaining(check?.env?.SHA ?? "missing") } });
+  expect(ios.steps?.find((s) => s.env?.IOS_BUILD_NUMBER)?.env?.IOS_BUILD_NUMBER).toContain("&& '23'");
+  const script = ios.steps?.find((s) => s.run?.includes("xcodebuild archive"))?.run ?? "";
+  const [archive, exportStep] = script.split("xcodebuild -exportArchive");
+  expect(archive).toContain("CODE_SIGNING_ALLOWED=NO");
+  expect(archive?.split("xcodebuild archive")[1]?.split(">")[0]).not.toContain("allowProvisioningUpdates");
+  expect(exportStep).toContain("auth[@]");
+});

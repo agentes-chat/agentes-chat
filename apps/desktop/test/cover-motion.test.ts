@@ -35,8 +35,18 @@ test("the cover only draws and checks the server while shown, with one set of lo
   const health = new Promise<Response>((_, reject) => {
     fail = reject;
   });
+  // Synchronize with the cover's fetch. Yielding to unrelated timers can enqueue other windows' frames.
+  const started = Promise.withResolvers<void>();
   const fetch = spyOn(globalThis, "fetch")
-    .mockReturnValueOnce(health)
+    .mockImplementationOnce(
+      Object.assign(
+        () => {
+          started.resolve();
+          return health;
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    )
     .mockResolvedValue(new Response(null, { status: 503 }));
   const hide = (hidden: boolean) => {
     Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
@@ -65,7 +75,7 @@ test("the cover only draws and checks the server while shown, with one set of lo
     // A health check in progress when the site paints cannot change what a later opening shows.
     page.frames(3100);
     for (const run of timers.values()) run();
-    await Bun.sleep(0);
+    await started.promise;
     const signal = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/health"))?.[1]?.signal;
     expect(signal?.aborted).toBe(false);
     w.__coverFade?.();

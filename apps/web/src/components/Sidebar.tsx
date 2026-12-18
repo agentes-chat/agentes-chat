@@ -15,7 +15,6 @@ import type {
 import {
   agentStateIn,
   agentWorkingIn,
-  MISSIONS_WAITING_COUNT,
   runningAgents,
   useAgentGroups,
   useAgentStatuses,
@@ -26,7 +25,6 @@ import {
   useConnections,
   useDms,
   useMachineOutages,
-  useMissionList,
   useNotificationCount,
   useOverview,
   usePersonalAgentsServed,
@@ -37,7 +35,6 @@ import {
   useSidebarView,
   useSkills,
   useTasksUnread,
-  useUnreadThreads,
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
@@ -148,6 +145,7 @@ import {
   personLine,
   presenceLine,
   useAgentPresence,
+  useAgentPresenceWithWork,
   usePersonPresence,
 } from "@/hooks/usePresence";
 import { useServerPlace } from "@/hooks/useServerPlace";
@@ -202,7 +200,7 @@ import { useLocalServerHere } from "./ThisMac";
 
 // The account's dialogs come when one first opens: every workspace page holds the sidebar, and these bring the profile
 // and avatar editors, the look of the chat and the sign-in pages.
-const ProfileDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.ProfileDialog));
+const ProfileDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.ProfileDialog), "idle");
 const EmailDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.EmailDialog));
 const AddPasswordDialog = lazyDialog(() => import("./AddPassword").then((m) => m.AddPasswordDialog));
 const ChangeAvatarDialog = lazyDialog(() => import("./AvatarBuilder").then((m) => m.ChangeAvatarDialog));
@@ -322,22 +320,14 @@ export const Sidebar = memo(function Sidebar() {
   const notificationCount = useNotificationCount(orgId).data;
   const unreadNotifications = notificationCount?.unread ?? 0;
   // Everything that waits on me (ADR 0218): Não lidas' count in a team's list, the inbox's in a personal one.
-  const waitingOnMe = useInboxWaiting(orgId);
-  // Threads: how many open missions wait for me (the server counts: a decision, a review, a suggestion…).
-  const missionList = useMissionList(orgId, MISSIONS_WAITING_COUNT);
-  const missionsWaiting = missionList.data?.counts.waitingYou ?? 0;
+  const legacyWaiting = useInboxWaiting(orgId);
+  const waitingOnMe = notificationCount?.attention ?? legacyWaiting;
   // Tarefas: bold (a dot in the column) for a reply I haven't read in a task's conversation, red for a mention of me.
   const { unread: unreadTasks, mentions: taskMentions } = useTasksUnread(orgId);
-  // …and the threads: those that wait on me (a question, an approval, a mention of me) are its red count with the
-  // missions waiting for me; a thread I follow with a reply I haven't read only lights the entry (a dot on the tile).
-  const threadMarks = useUnreadThreads(orgId).data;
-  const unreadThreads = threadMarks?.count ?? 0;
-  const threadsWaiting = (threadMarks?.waiting ?? 0) + missionsWaiting;
   // The tools, each where I put it (the rest in More); one there "when there's something" while its count is.
   const sidebarItems = useSidebarItems(orgId).data;
   const counts: Partial<Record<SidebarItem, number>> = {
     waiting: waitingOnMe,
-    threads: threadsWaiting + unreadThreads,
   };
   // The mode's defaults and order (ADR 0159). Code only where it has anything for me (ADR 0215 §12). The inbox is one
   // of the tools, first by default (ADR 0310).
@@ -349,10 +339,6 @@ export const Sidebar = memo(function Sidebar() {
       <CountBadge aria-label={t("notifications.summaryWaiting", { count: waitingOnMe })}>
         {badgeCount(waitingOnMe)}
       </CountBadge>
-    ) : id === "threads" && threadsWaiting > 0 ? (
-      <CountBadge aria-label={t("notifications.summaryWaiting", { count: threadsWaiting })}>
-        {badgeCount(threadsWaiting)}
-      </CountBadge>
     ) : id === "issues" && taskMentions > 0 ? (
       <UnreadCount count={taskMentions} mentions />
     ) : null;
@@ -362,12 +348,7 @@ export const Sidebar = memo(function Sidebar() {
       key={id}
       id={id}
       className="sidebar__item"
-      title={id === "threads" && unreadThreads > 0 ? t("shell.unreadThreads", { count: unreadThreads }) : undefined}
-      data-unread={
-        (id === "waiting" && unreadNotifications > 0) ||
-        (id === "threads" && unreadThreads > 0) ||
-        (id === "issues" && unreadTasks > 0)
-      }
+      data-unread={(id === "waiting" && unreadNotifications > 0) || (id === "issues" && unreadTasks > 0)}
     >
       <Icon name={SIDEBAR_TOOLS[id].icon} />
       <RowLabel>{t(`shell.${id}`)}</RowLabel>
@@ -376,11 +357,10 @@ export const Sidebar = memo(function Sidebar() {
   );
   // A tile of the column: its name in the tip, and on its corner how many wait, as the list counts them: red for what
   // is for me (a mention, something waiting on me), neutral for what is only unread. Said in its label.
-  // Threads: red for the threads and missions waiting on me, a dot alone for followed threads with an unread reply.
   const markOf = (id: SidebarItem): { kind: "you" | "unread" | "dot"; count: number } | undefined => {
-    const you = id === "issues" ? taskMentions : id === "waiting" ? waitingOnMe : id === "threads" ? threadsWaiting : 0;
+    const you = id === "issues" ? taskMentions : id === "waiting" ? waitingOnMe : 0;
     if (you > 0) return { kind: "you", count: you };
-    if (id === "threads") return unreadThreads > 0 ? { kind: "dot", count: unreadThreads } : undefined;
+
     const unread = id === "issues" ? unreadTasks : id === "waiting" ? unreadNotifications : 0;
     return unread > 0 ? { kind: "unread", count: unread } : undefined;
   };
@@ -2149,11 +2129,13 @@ function AgentRow({
 }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
-  const state = useStreams((st) => agentStateIn(st, a.id));
-  const workingIn = useStreams((st) => agentWorkingIn(st, a.id));
+  const { state, workingIn } = useStreams((st) => ({
+    state: agentStateIn(st, a.id),
+    workingIn: agentWorkingIn(st, a.id),
+  }));
   // Its presence from its work and its line (ADR 0084): the badge on its face, both in the row's title (no emoji in
   // the list: the line shows where the agent is opened).
-  const shown = useAgentPresence(a.id);
+  const shown = useAgentPresenceWithWork(a.id, workingIn);
   const work = workForConversation(shown?.work, dm?.channelId);
   // At work: a run this tab hears, or its work for me anywhere (work handed off in two agents' DM too).
   const busy = !waitingFor && ((state !== "idle" && !noInternet) || work?.state === "working");
@@ -2225,7 +2207,7 @@ function AgentRow({
       presence={presence}
       presenceLabel={word ?? undefined}
       badge={count.badge}
-      asleep={isOutOfOffice(shown?.line)}
+      state={state !== "idle" ? state : working ? "thinking" : isOutOfOffice(shown?.line) ? "sleeping" : "idle"}
       {...(waitingFor || noInternet ? { state: "idle" as const, expression: "closed" as const } : {})}
     />
   );

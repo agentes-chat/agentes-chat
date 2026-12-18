@@ -408,6 +408,8 @@ describe("who a message speaks to", () => {
       return a;
     };
     const agents = { ada: await make("Ada", "ada", "Engenharia"), theo: await make("Theo", "theo", "Assistente") };
+    // Let Jev decide whether a reply to Theo addresses another agent.
+    await f.db.update(schema.agents).set({ wakeOnReply: false }).where(eq(schema.agents.id, agents.theo.id));
     const jev = fakeJev((state) =>
       String((state.latest_message as { from: string }).from).startsWith("@")
         ? { nouls: {} as Record<string, number>, needs: 0 }

@@ -287,6 +287,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // The Apple Watch app and its complications (ADR 0279): two watchOS targets built from apps/mobile/watch, the app
     // embedded in this one. The iPhone hands it the session (modules/watch-link).
     "./plugins/with-watch-app",
+    "./plugins/with-wear",
     // The sender's face on a push, in place of the app's icon (ADR 0071, addendum of 2026-12-10): a notification
     // service extension built from apps/mobile/notification-service, which reads the faces the app saves in the app
     // group (modules/push-faces), and the Communication Notifications entitlement.

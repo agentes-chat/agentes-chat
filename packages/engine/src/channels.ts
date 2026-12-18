@@ -24,6 +24,7 @@ import { wordsOf } from "./confidential";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishChannelsChanged, publishOrgEvent, publishUserEvent } from "./events";
 import { followsThreadSql, threadReadAtSql } from "./follows";
+import { unreadInInboxSql } from "./inbox-reads";
 import { landedAfterSql } from "./message-place";
 import {
   CHANNEL_PREVIEW_LENGTH,
@@ -474,6 +475,7 @@ export async function listChannels(db: Database, userId: string, orgId: string):
   // one I follow or that mentions me, and haven't read there.
   const u = { createdAt: sql`u.created_at`, id: sql`u.id` };
   const unread = sql`cm.id is not null and u.org_id = ${orgId}::uuid and u.channel_id = c.id and u.deleted_at is null
+    and ${unreadInInboxSql(orgId, userId, sql`u.channel_id`, sql`u.id`)}
     and ${landedAfterSql(u, sql`coalesce(cr.last_read_at, cm.created_at)`)}
     and (u.author_user_id is null or u.author_user_id <> ${userId})
     and not ${quietNoticeSql(sql`u.meta`)}
@@ -519,7 +521,7 @@ export async function listChannels(db: Database, userId: string, orgId: string):
           (select count(*)::int from (select 1 from ${schema.messages} u where ${unread} limit ${MAX_CHANNEL_UNREAD}) x) as n,
           -- Mentions apart, capped on their own: a busy channel's first 100 unread may not hold the one that names me.
           (select count(*)::int from (select 1 from ${schema.messages} u
-            where ${unread} and ${userId} = any(u.mentioned_user_ids) limit ${MAX_CHANNEL_UNREAD}) y) as m
+            where cardinality(u.mentioned_user_ids) > 0 and ${userId} = any(u.mentioned_user_ids) and ${unread} limit ${MAX_CHANNEL_UNREAD}) y) as m
       ) un on true
       left join lateral (
         select

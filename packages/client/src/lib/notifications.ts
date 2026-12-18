@@ -28,7 +28,15 @@ export const NOTIFICATION_FILTERS = [
 ] as const satisfies Exclude<NotificationFilter, "done">[];
 
 /** The two histories have their own queries. Neither is a notification count or a target for bulk actions. */
-export const INBOX_FILTERS = [...NOTIFICATION_FILTERS, "requests", "proposals", "done"] as const;
+export const INBOX_FILTERS = [
+  "forYou",
+  "following",
+  "snoozed",
+  ...NOTIFICATION_FILTERS,
+  "requests",
+  "proposals",
+  "done",
+] as const;
 export type InboxFilter = (typeof INBOX_FILTERS)[number];
 export const isHistoryFilter = (filter: InboxFilter): filter is "requests" | "proposals" =>
   filter === "requests" || filter === "proposals";
@@ -69,6 +77,7 @@ export function canClearAll(
   counts: NotificationCounts | undefined,
   loaded: readonly Pick<AppNotification, "waiting">[],
 ): boolean {
+  if (filter === "forYou" || filter === "following" || filter === "snoozed") return false;
   if (!counts || filter === "done" || filter === "waiting") return false;
   if (filter === "all") return counts.all > counts.waiting;
   return counts[filter] > loaded.filter((n) => n.waiting).length;
@@ -76,8 +85,13 @@ export function canClearAll(
 
 export function matchesFilter(n: AppNotification, filter: NotificationFilter, now = Date.now()) {
   if (filter === "done") return !!n.doneAt;
+  if (filter === "snoozed") return !n.doneAt && isSnoozed(n, now);
   if (!isVisible(n, now)) return false;
   switch (filter) {
+    case "forYou":
+      return n.kind !== "proposal_waiting" && !!isDirectNotice(n);
+    case "following":
+      return !isDirectNotice(n);
     case "all":
       return true;
     case "mentions":
@@ -773,3 +787,60 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;
+
+/** A notification without a conversation is its own destination. Scope one call to one workspace. */
+export function conversationKey(n: AppNotification): string {
+  // A catch-up summary opens a queue spanning conversations, even if it carries the last message ID.
+  if (n.kind === "catch_up_closed") return `notice:${n.id}`;
+  const s = n.source;
+  if ((n.kind === "computer_down" || n.kind === "computer_back") && s.machineId && !n.waiting)
+    return `availability:${s.machineId}`;
+  if (s.threadId) return `thread:${s.threadId}`;
+  if (s.issueId) return `issue:${s.issueId}`;
+  if (s.dmId) return `dm:${s.dmId}`;
+  // A top-level channel message can become a thread. Other roots in the same channel are unrelated.
+  if (s.channelId && s.messageId) return `thread:${s.messageId}`;
+  return `notice:${n.id}`;
+}
+
+export const isDirectNotice = (n: AppNotification) =>
+  n.waiting ||
+  n.latest.directReply ||
+  n.latest.mentioned ||
+  MENTION_KINDS.includes(n.kind) ||
+  n.kind === "issue_assigned" ||
+  n.kind === "run_failed" ||
+  n.kind === "agent_unreached";
+
+function priority(n: AppNotification) {
+  if (n.waiting) return 0;
+  if (!n.readAt && (n.kind === "mention" || n.latest.mentioned)) return 1;
+  if (!n.readAt && isDirectNotice(n)) return 2;
+  return n.readAt ? 4 : 3;
+}
+
+/** Collapse only the list. The original notices remain individually addressable and actionable. */
+export function inboxConversations(items: readonly AppNotification[]) {
+  const groups = new Map<string, AppNotification[]>();
+  const seen = new Set<string>();
+  for (const n of items) {
+    if (seen.has(n.id)) continue;
+    seen.add(n.id);
+    const key = conversationKey(n);
+    const group = groups.get(key);
+    if (group) group.push(n);
+    else groups.set(key, [n]);
+  }
+  const heads: AppNotification[] = [];
+  const related = new Map<string, AppNotification[]>();
+  for (const group of groups.values()) {
+    // For availability the newest transition is the only useful headline, even after reading it.
+    const availability = group[0]?.kind === "computer_down" || group[0]?.kind === "computer_back";
+    group.sort((a, b) => (availability ? 0 : priority(a) - priority(b)) || b.updatedAt.localeCompare(a.updatedAt));
+    const first = group[0];
+    if (!first) continue;
+    heads.push(first);
+    if (group.length > 1) related.set(first.id, group.slice(1));
+  }
+  return { heads, related };
+}

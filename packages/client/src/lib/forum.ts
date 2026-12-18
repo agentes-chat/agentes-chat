@@ -152,15 +152,17 @@ export function useForum(org: string, channel: string) {
   const [board, setBoard] = useState(false);
   const messages = useRedactedPages(org, channel, list.data?.pages.flatMap((page) => page.messages) ?? []);
   const tags = [...new Set([...(settings.data?.tags ?? []), ...messages.flatMap((m) => postOf(m)?.tags ?? [])])];
-  const refresh = (m: Message) => {
-    for (const queryKey of [
-      [...key, "posts"],
-      keys.thread(org, channel, m.id),
-      keys.threadInfo(org, m.id),
-      keys.channelThreads(org, channel, "all"),
-      keys.messages(org, channel),
-    ])
+  const refreshBoard = () => {
+    for (const queryKey of [[...key, "posts"], keys.channelThreads(org, channel, "all"), keys.messages(org, channel)])
       void qc.invalidateQueries({ queryKey });
+  };
+  const refresh = (m: Message) => {
+    refreshBoard();
+    refreshThread(m);
+  };
+  const refreshThread = (m: Message) => {
+    void qc.invalidateQueries({ queryKey: keys.thread(org, channel, m.id) });
+    void qc.invalidateQueries({ queryKey: keys.threadInfo(org, m.id) });
   };
   const create = useMutation({ mutationFn: (draft: ForumCreate) => endpoint().create(draft), onSuccess: refresh });
   const patch = useMutation({
@@ -177,6 +179,8 @@ export function useForum(org: string, channel: string) {
     settings,
     create,
     patch,
+    patchRow: async (id: string, data: ForumPatch) => refreshThread(await endpoint().patch(id, data)),
+    refreshBoard,
     save,
     tags,
     filters,

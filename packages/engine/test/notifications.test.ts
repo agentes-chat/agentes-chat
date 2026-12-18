@@ -7,6 +7,7 @@ import {
   addReaction,
   commentIssue,
   createIssue,
+  createOrganization,
   drainOutbox,
   dropRunFailure,
   getThread,
@@ -42,6 +43,7 @@ import {
   wakeSnoozedNotifications,
 } from "../src";
 import { deliverNotice } from "../src/delivery";
+import { setThreadFollow } from "../src/threads";
 import { addMember, type Fixture, makeAdmin, setup } from "./fixtures";
 
 let f: Fixture;
@@ -68,8 +70,10 @@ const post = async (userId: string, body: string, threadId?: string, channelId =
   return m;
 };
 
-const inbox = (userId: string, filter?: "all" | "mentions" | "waiting" | "unread" | "reactions") =>
-  listNotifications(deps(), userId, f.org.id, { filter });
+const inbox = (
+  userId: string,
+  filter?: "forYou" | "following" | "snoozed" | "all" | "mentions" | "waiting" | "unread" | "reactions",
+) => listNotifications(deps(), userId, f.org.id, { filter });
 
 const hear = (userId: string) => {
   const events: RealtimeEvent[] = [];
@@ -131,9 +135,14 @@ test("mentions, DMs, filters and counts; the actor never hears their own action"
   expect((await inbox(bia.id, "reactions")).items).toEqual([]);
   // "@ana" is the author herself.
   expect((await inbox(f.owner.id)).items).toEqual([]);
-  expect(await notificationCounts(deps(), bia.id, f.org.id)).toEqual({ unread: 2, waiting: 0 });
+  expect(await notificationCounts(deps(), bia.id, f.org.id)).toEqual({ unread: 2, waiting: 0, attention: 2 });
   // Every workspace she reads in one call: the apps' list of workspaces across servers (ADR 0154).
   expect(await notificationCountsByOrg(deps(), bia.id)).toEqual([{ orgId: f.org.id, unread: 2, waiting: 0 }]);
+  const { organization: other } = await createOrganization(f.db, bia.id, { name: "Empty" });
+  const counts = await notificationCountsByOrg(deps(), bia.id);
+  expect(counts).toHaveLength(2);
+  expect(counts).toContainEqual({ orgId: other.id, unread: 0, waiting: 0 });
+  expect(counts).toContainEqual({ orgId: f.org.id, unread: 2, waiting: 0 });
 });
 
 test("an agent's answer reaches the person who asked, merged per conversation; reading it there resolves it", async () => {
@@ -221,10 +230,10 @@ test("an agent's own DM, a reminder and a routine's report are read when the DM 
   await say("Reminder: call the bank", { reminderText: "call the bank", reminder: true, routine });
   await say("Good morning!", { routine });
   await say("Posso fechar o pedido?", { agentDm: { fromMessageId: "00000000-0000-4000-8000-000000000004" } });
-  expect(await notificationCounts(deps(), f.owner.id, f.org.id)).toEqual({ unread: 3, waiting: 0 });
+  expect(await notificationCounts(deps(), f.owner.id, f.org.id)).toEqual({ unread: 3, waiting: 0, attention: 1 });
 
   await markChannelRead(f.db, f.owner.id, f.org.id, dm.id, new Date(), f.pubsub);
-  expect(await notificationCounts(deps(), f.owner.id, f.org.id)).toEqual({ unread: 0, waiting: 0 });
+  expect(await notificationCounts(deps(), f.owner.id, f.org.id)).toEqual({ unread: 0, waiting: 0, attention: 0 });
 });
 
 test("reading a thread reads its replies, the mentions in it and an agent's answer there", async () => {
@@ -244,6 +253,8 @@ test("reading a thread reads its replies, the mentions in it and an agent's answ
     latest: { text: "Pronto" },
   });
 
+  // Two direct notices inside the thread and a separate top-level mention.
+  expect((await notificationCounts(deps(), f.owner.id, f.org.id)).attention).toBe(2);
   await markThreadRead(deps(), f.owner.id, f.org.id, root.id);
   const unread = async () =>
     (await inbox(f.owner.id)).items.filter((n) => n.readAt === null).map((n) => [n.kind, n.latest.text]);
@@ -502,6 +513,10 @@ test("one-off notifications are idempotent; done, undo, read-all and the cursor"
   const page1 = await listNotifications(deps(), bia.id, f.org.id, { limit: 4 });
   expect(page1.items.map((n) => n.latest.text ?? n.kind)).toEqual(["approval", "n4", "n3", "n2"]);
   expect(page1.counts).toMatchObject({ all: 6, waiting: 1, unread: 6 });
+  const waiting = await listNotifications(deps(), bia.id, f.org.id, { limit: 1 });
+  const next = await listNotifications(deps(), bia.id, f.org.id, { limit: 1, cursor: waiting.nextCursor });
+  expect(next.items[0]?.id).toBe(page1.items[1]?.id);
+  expect(next.counts).toEqual(page1.counts);
   const page2 = await listNotifications(deps(), bia.id, f.org.id, { limit: 4, cursor: page1.nextCursor });
   expect(page2.items.map((n) => n.latest.text)).toEqual(["n1", "n0"]);
   expect(page2.nextCursor).toBeNull();
@@ -514,7 +529,7 @@ test("one-off notifications are idempotent; done, undo, read-all and the cursor"
   expect((await inbox(bia.id)).counts.all).toBe(6);
 
   const { ids } = await markAllNotificationsRead(deps(), bia.id, f.org.id, "mentions");
-  expect(ids).toHaveLength(5);
+  expect(ids).toHaveLength(4); // Undoing Done keeps the item read.
   expect((await inbox(bia.id)).counts).toMatchObject({ unread: 1, waiting: 1 });
 
   // Someone else's notification is not found.
@@ -609,6 +624,10 @@ test("snoozed notifications leave the inbox and come back on top when their time
   const events = hear(bia.id);
   const until = new Date(Date.now() + 3600_000);
   await snoozeNotification(deps(), bia.id, f.org.id, first?.id ?? "", until);
+  expect((await inbox(bia.id, "snoozed")).items.map((n) => n.id)).toEqual([first?.id ?? ""]);
+  expect((await inbox(bia.id, "forYou")).items).toHaveLength(1);
+  expect((await inbox(bia.id, "following")).items).toHaveLength(0);
+  expect((await inbox(f.owner.id, "snoozed")).items).toHaveLength(0);
   expect(events.map((e) => e.type)).toEqual(["notification.removed", "notification.counts"]);
   expect((await inbox(bia.id)).items).toHaveLength(1);
   expect((await inbox(bia.id)).counts.all).toBe(1);
@@ -866,4 +885,163 @@ test("a notice only its agent reads notifies nobody, counts for nobody and is no
   );
   const [mine] = (await listDms(f.db, f.owner.id, f.org.id)).filter((d) => d.channelId === dm.id);
   expect(mine).toMatchObject({ lastMessage: null, unread: 0 });
+});
+
+test("mentions follow the thread once, explicit unfollow survives another mention", async () => {
+  f = await setup();
+  const { bia, caio } = await people();
+  const root = await post(f.owner.id, "Plan");
+  await post(caio.id, "@bia review", root.id);
+  await post(caio.id, "Follow up", root.id);
+  expect((await inbox(bia.id)).items.map((n) => n.kind).sort()).toEqual(["mention", "thread_reply"]);
+  await setThreadFollow(deps(), bia.id, f.org.id, root.id, false);
+  await post(caio.id, "@bia another question", root.id);
+  await post(caio.id, "Muted update", root.id);
+  const items = (await inbox(bia.id)).items;
+  expect(items.filter((n) => n.kind === "mention")).toHaveLength(2);
+  expect(items.some((n) => n.latest.text === "Muted update")).toBe(false);
+});
+
+test("direct quote replies have an exact destination and no duplicate followed notice", async () => {
+  f = await setup();
+  const { bia } = await people();
+  const root = await post(f.owner.id, "Plan");
+  const reply = await postPersonMessage(deps(), bia.id, f.org.id, f.general.id, {
+    body: "Here",
+    threadId: root.id,
+    replyTo: root.id,
+  });
+  await drainOutbox(f.db, f.handlers);
+  const items = (await inbox(f.owner.id)).items;
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({ latest: { directReply: true }, source: { messageId: reply.id, threadId: root.id } });
+});
+
+test("reading For you leaves decisions pending and followed replies unread", async () => {
+  f = await setup();
+  const { bia } = await people();
+  const send = (kind: "mention" | "agent_question" | "thread_reply") =>
+    notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind,
+      groupKey: kind,
+      waiting: kind === "agent_question",
+      source: { channelId: f.general.id, threadId: f.general.id },
+    });
+  await send("mention");
+  await send("agent_question");
+  await send("thread_reply");
+  expect((await inbox(bia.id, "following")).items.map((n) => n.kind)).toEqual(["thread_reply"]);
+  expect((await markAllNotificationsRead(deps(), bia.id, f.org.id, "forYou")).ids).toHaveLength(2);
+  expect((await inbox(bia.id, "unread")).items.map((n) => n.kind)).toEqual(["thread_reply"]);
+  expect(await notificationCounts(deps(), bia.id, f.org.id)).toEqual({ attention: 1, unread: 1, waiting: 1 });
+});
+
+test("channel reads preserve the precise unread targets of a thread including agent results", async () => {
+  f = await setup();
+  const { bia } = await people();
+  const root = await post(f.owner.id, "Review");
+  const first = await post(bia.id, "Reply", root.id);
+  const mention = await post(bia.id, "Question @ana", root.id);
+  await post(bia.id, "Another reply", root.id);
+  await notify(deps(), {
+    orgId: f.org.id,
+    userIds: [f.owner.id],
+    kind: "agent_reply",
+    groupKey: `work_end:${first.id}`,
+    source: { channelId: f.general.id, threadId: root.id },
+  });
+  await markChannelRead(f.db, f.owner.id, f.org.id, f.general.id, new Date(), f.pubsub);
+  const view = () => getThread(f.db, f.owner.id, f.org.id, root.id);
+  expect(await view()).toMatchObject({ firstUnreadId: first.id, unreadMentionIds: [mention.id] });
+  expect((await inbox(f.owner.id)).items.some((n) => n.kind === "agent_reply" && !n.doneAt)).toBe(true);
+  await markThreadRead(deps(), f.owner.id, f.org.id, root.id);
+  expect(await view()).toMatchObject({ firstUnreadId: null, unreadMentionIds: [] });
+});
+
+test("inbox scope is applied before pagination and tracking is private and reversible", async () => {
+  f = await setup();
+  const { bia, caio } = await people();
+  await post(bia.id, "@ana first");
+  await post(caio.id, "@ana second");
+  const query = async (scope: string) =>
+    (await listNotifications(deps(), f.owner.id, f.org.id, { scope, limit: 1 })).items;
+  const [one] = await query(`user:${bia.id}`);
+  if (!one) throw Error("missing notice");
+  expect(one.actors[0]?.id).toBe(bia.id);
+  expect(await query("agent")).toHaveLength(0);
+  expect(await query("threads")).toHaveLength(0);
+  expect(await query(`channel:${f.general.id}`)).toHaveLength(1);
+  expect(await query("tracked")).toHaveLength(0);
+  const { saveChatPrefs } = await import("../src/chat-prefs");
+  await saveChatPrefs(f.db, f.org.id, f.owner.id, { tracking: { [one.id]: true } });
+  expect((await query("tracked"))[0]?.id).toBe(one.id);
+  expect((await listNotifications(deps(), bia.id, f.org.id, { scope: "tracked" })).items).toHaveLength(0);
+  await saveChatPrefs(f.db, f.org.id, f.owner.id, { tracking: { [one.id]: false } });
+  expect(await query("tracked")).toHaveLength(0);
+});
+
+test("Done reads just its message, across devices, without reading adjacent mentions or another person's copy", async () => {
+  f = await setup();
+  const { bia, caio } = await people();
+  const channel = async (user: string) => (await listChannels(f.db, user, f.org.id)).find((c) => c.id === f.general.id);
+  await post(bia.id, "@ana older");
+  const middle = await post(bia.id, "@ana @caio check");
+  await post(bia.id, "@ana later");
+  const item = (await inbox(f.owner.id)).items.find((n) => n.source.messageId === middle.id);
+  if (!item) throw Error("missing mention");
+  const events = hear(f.owner.id);
+  const done = await markNotificationDone(deps(), f.owner.id, f.org.id, item.id, true);
+  expect(done.readAt).not.toBeNull();
+  expect(events.at(-1)).toMatchObject({ type: "notification.counts", refreshUnread: true });
+  expect(await channel(f.owner.id)).toMatchObject({ unreadCount: 2, mentionCount: 2 });
+  expect(await channel(caio.id)).toMatchObject({ mentionCount: 1 });
+  await markNotificationDone(deps(), f.owner.id, f.org.id, item.id, false);
+  expect((await channel(f.owner.id))?.unreadCount).toBe(2);
+  await markAllNotificationsDone(deps(), f.owner.id, f.org.id, "mentions");
+  expect((await channel(f.owner.id))?.unreadCount).toBe(0);
+});
+
+test("a grouped thread read stops at the displayed reply, even if the row grew before Done", async () => {
+  f = await setup();
+  const { bia } = await people();
+  const root = await post(f.owner.id, "Review");
+  await post(bia.id, "first", root.id);
+  const second = await post(bia.id, "second", root.id);
+  const [item] = (await inbox(f.owner.id)).items;
+  if (!item) throw Error("missing replies");
+  const latest = await post(bia.id, "new", root.id);
+  const result = await markNotificationDone(deps(), f.owner.id, f.org.id, item.id, true, second.id);
+  expect(result).toMatchObject({ readAt: null, doneAt: null });
+  expect((await getThread(f.db, f.owner.id, f.org.id, root.id)).firstUnreadId).toBe(latest.id);
+  await markNotificationRead(deps(), f.owner.id, f.org.id, item.id, true);
+  expect((await getThread(f.db, f.owner.id, f.org.id, root.id)).firstUnreadId).toBeNull();
+});
+
+test("reading one DM from Inbox preserves another and leaves the item open", async () => {
+  f = await setup();
+  const { bia } = await people();
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { userId: bia.id });
+  await post(bia.id, "earlier", undefined, dm.id);
+  const last = await post(bia.id, "later", undefined, dm.id);
+  const row = (await inbox(f.owner.id)).items.find((n) => n.source.messageId === last.id);
+  if (!row) throw Error("missing DM");
+  const unread = async () => (await listDms(f.db, f.owner.id, f.org.id)).find((d) => d.channelId === dm.id)?.unread;
+  expect((await markNotificationRead(deps(), f.owner.id, f.org.id, row.id, true)).doneAt).toBeNull();
+  expect(await unread()).toBe(1);
+  await markNotificationRead(deps(), f.owner.id, f.org.id, row.id, false);
+  expect(await unread()).toBe(2);
+});
+
+test("a successful quote clears just the message answered and keeps its attention open", async () => {
+  f = await setup();
+  const { bia } = await people();
+  await post(bia.id, "@ana earlier");
+  const m = await post(bia.id, "@ana question");
+  await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "answer", replyTo: m.id });
+  const item = (await inbox(f.owner.id)).items.find((n) => n.source.messageId === m.id);
+  expect(item?.readAt).toBeTruthy();
+  expect(item?.doneAt).toBeNull();
+  expect((await listChannels(f.db, f.owner.id, f.org.id)).find((c) => c.id === f.general.id)?.mentionCount).toBe(1);
 });

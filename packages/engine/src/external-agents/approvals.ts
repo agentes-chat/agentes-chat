@@ -328,6 +328,61 @@ export async function expireExternalApproval(deps: Deps, orgId: string, messageI
   });
   await publish(deps, message);
 }
+const reviewRevision = (row: Row) =>
+  sha256(
+    JSON.stringify([
+      row.orgId,
+      row.agentId,
+      row.channelId,
+      row.messageId,
+      row.requesterId,
+      row.approverRoleId,
+      row.operationId,
+      row.digest,
+      row.expiresAt,
+    ]),
+  );
+
+export async function watchExternalReviews(db: Database, orgId: string, userId: string) {
+  const rows = await db
+    .select()
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.orgId, orgId),
+        eq(approvals.status, "pending"),
+        eq(approvals.requesterId, userId),
+        isNull(approvals.approverRoleId),
+        sql`${approvals.expiresAt} > now()`,
+      ),
+    )
+    .limit(12);
+  const items = [];
+  for (const row of rows) {
+    try {
+      await requireChannelAccess(db, userId, orgId, row.channelId);
+      const card = await validateApproval(db, row);
+      if (card.preview.length > 600) continue;
+      items.push({
+        orgId,
+        agentId: row.agentId,
+        channelId: row.channelId,
+        id: row.messageId,
+        operation: row.operationId,
+        tool: row.operationId,
+        content: card.preview,
+        title: card.title,
+        expiresAt: row.expiresAt.toISOString(),
+        revision: reviewRevision(row),
+      });
+    } catch (error) {
+      if (!(error instanceof ForbiddenError || error instanceof NotFoundError || error instanceof ConflictError))
+        throw error;
+    }
+  }
+  return items;
+}
+
 export async function decideExternalApproval(
   deps: Deps,
   input: {
@@ -337,6 +392,7 @@ export async function decideExternalApproval(
     userId: string;
     operation_id: string;
     decision: "approve" | "reject";
+    revision?: string;
   },
 ) {
   const status = input.decision === "approve" ? "approved" : "rejected";
@@ -375,6 +431,8 @@ export async function decideExternalApproval(
       )
       .for("update");
     if (!row) throw new NotFoundError();
+    if (input.revision !== undefined && (row.approverRoleId || reviewRevision(row) !== input.revision))
+      throw conflict();
     await requireReviewer(tx as Database, row, input.userId);
     if (row.status !== "pending") throw conflict();
     await validateApproval(tx as Database, row);
