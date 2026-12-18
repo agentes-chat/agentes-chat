@@ -81,8 +81,9 @@ interface Plan {
   propose?: string[];
   /** The scripts it proposes when asked after the firing's work; none: it says why not. */
   answer?: string[];
-  /** The question's turn fails at its provider. */
+  /** The question's turn fails at its provider (after this many proposals: none, at its first call). */
   answerFails?: boolean;
+  answerFailsAfter?: number;
   /** Asked, it hands this off, on every turn, instead of answering. */
   answerHandsOff?: string;
   /** Its own report; none: it finds nothing new. */
@@ -150,7 +151,8 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
         toolUses: [{ name: PROPOSE_SCRIPT_TOOL, input: { code, summary: "Avisa quando o preço do plano Pro muda." } }],
       });
       if (JSON.stringify(req.messages).includes(ASKED)) {
-        if (plan.answerFails) return new ProviderError("the model refused the request", false, 400);
+        if (plan.answerFails && proposalsIn(req) >= (plan.answerFailsAfter ?? 0))
+          return new ProviderError("the model refused the request", false, 400);
         if (plan.answerHandsOff)
           return { chunks: [], toolUses: [{ name: "hand_off", input: { message: plan.answerHandsOff } }] };
         const code = plan.answer?.[proposalsIn(req)];
@@ -370,6 +372,21 @@ test("the question's turn failing still ends the firing well, with its record, a
   await s.fire();
   expect(routineCalls()).toHaveLength(5);
   expect(JSON.stringify(routineCalls()[4]?.request.messages)).toContain(ASKED);
+});
+
+test("a script proposed before the question's turn failed was its answer: nothing says unanswered, the while holds", async () => {
+  const s = await scripted();
+  plan = { answer: [SCRIPT], answerFails: true, answerFailsAfter: 1 };
+  const run = await s.fire();
+  expect(run).toMatchObject({ status: "silent", summary: "Nada novo." });
+  expect(await s.script()).toMatchObject({ status: "shadow", sourceRunId: run.agentRunId });
+  const steps = await f.db
+    .select({ data: schema.agentRunSteps.data })
+    .from(schema.agentRunSteps)
+    .where(and(eq(schema.agentRunSteps.runId, run.agentRunId ?? ""), eq(schema.agentRunSteps.kind, "context")));
+  expect(steps.some((x) => "scriptUnanswered" in x.data)).toBe(false);
+  const askedAt = (await routineRow(f, s.routine.id)).scriptAskedAt;
+  expect((askedAt?.getTime() ?? 0) + SCRIPT_ASK_AGAIN - Date.now()).toBeGreaterThan(SCRIPT_ASK_AGAIN - 60_000);
 });
 
 test("asked about a script, its run only reads or writes one: anything else is refused, and its answer ends", async () => {

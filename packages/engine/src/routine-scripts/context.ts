@@ -85,6 +85,22 @@ export async function scriptContext(
   return "";
 }
 
+/** Whether a run called the script's tool (saved or refused): its answer to the question, whatever came after. */
+async function proposedIn(db: Executor, orgId: string, runId: string) {
+  const [tried] = await db
+    .select({ n: count() })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.orgId, orgId),
+        eq(agentRunSteps.runId, runId),
+        eq(agentRunSteps.kind, "tool_call"),
+        sql`${agentRunSteps.data}->>'name' = ${PROPOSE_SCRIPT_TOOL}`,
+      ),
+    );
+  return Number(tried?.n ?? 0) > 0;
+}
+
 /**
  * The question a routine's run reads once its firing's work is done (ADR 0317 §1), or null. Asked in the firing's
  * prompt, an agent on a computer finished the work and ended without deciding (its turn is the work); asked after it,
@@ -101,18 +117,7 @@ export async function scriptAsk(
   const { brief } = input;
   if (!brief || !scriptableBrief(brief, ["schedule", "manual"])) return null;
   // It wrote one in this firing already (saved or refused): that was its answer.
-  const [tried] = await db
-    .select({ n: count() })
-    .from(agentRunSteps)
-    .where(
-      and(
-        eq(agentRunSteps.orgId, input.orgId),
-        eq(agentRunSteps.runId, input.runId),
-        eq(agentRunSteps.kind, "tool_call"),
-        sql`${agentRunSteps.data}->>'name' = ${PROPOSE_SCRIPT_TOOL}`,
-      ),
-    );
-  if (Number(tried?.n ?? 0) > 0) return null;
+  if (await proposedIn(db, input.orgId, input.runId)) return null;
   const [routine] = await db
     .select()
     .from(routines)
@@ -162,15 +167,21 @@ export const UNANSWERED_CAUSES = ["failed", "outage", "unavailable", "computer",
 export type UnansweredCause = (typeof UNANSWERED_CAUSES)[number];
 
 /**
- * A routine's question got no answer (ADR 0317 §1): its turn failed, waited on an outage or a limit, or lost its
- * computer before the agent said anything. That is no "no": the routine counts as asked `SCRIPT_ASK_RETRY` short of
- * `SCRIPT_ASK_AGAIN`, so a firing a day later may ask again. Only ever sooner: a claim a person cleared stays clear.
+ * A routine's question whose turn ended early (ADR 0317 §1: it failed, waited on an outage or a limit, or lost its
+ * computer): unless its run had proposed a script already, it got no answer, which is no "no", and the routine counts
+ * as asked `SCRIPT_ASK_RETRY` short of `SCRIPT_ASK_AGAIN`, so a firing a day later may ask again. Only ever sooner: a
+ * claim a person cleared stays clear. True when it went unanswered.
  */
-export async function scriptUnanswered(db: Executor, input: { orgId: string; routineId: string; now?: Date }) {
+export async function scriptUnanswered(
+  db: Executor,
+  input: { orgId: string; runId: string; routineId: string; now?: Date },
+): Promise<boolean> {
+  if (await proposedIn(db, input.orgId, input.runId)) return false;
   const now = input.now ?? new Date();
   const asIf = new Date(now.getTime() - SCRIPT_ASK_AGAIN + SCRIPT_ASK_RETRY);
   await db
     .update(routines)
     .set({ scriptAskedAt: asIf })
     .where(and(eq(routines.orgId, input.orgId), eq(routines.id, input.routineId), gt(routines.scriptAskedAt, asIf)));
+  return true;
 }

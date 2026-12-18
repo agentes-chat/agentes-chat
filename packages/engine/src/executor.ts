@@ -2081,17 +2081,19 @@ async function executeRunInner(
    * Asked about its routine's script once its firing's work was done (`Transcript.scriptAsked`, ADR 0317): what would
    * fail the run or make it wait (a model error, its step cap, its plan's limit, an outage, its computer gone) ends it
    * with the firing's record instead. An archived agent and a workspace's standing still fail it. True when it ended.
-   * Ended so, the question got no answer, which is no "no": the trace says why (`scriptUnanswered`, a word of
-   * `UNANSWERED_CAUSES`, with a brain's unavailability its code when `UNAVAILABLE_CODES` lists it) and a firing a day
-   * later may ask again (`scriptUnanswered`).
+   * Ended so before it proposed a script, the question got no answer, which is no "no": a firing a day later may ask
+   * again (`scriptUnanswered`) and the trace says why (a `scriptUnanswered` step, a word of `UNANSWERED_CAUSES`, with
+   * a brain's unavailability its code when `UNAVAILABLE_CODES` lists it).
    */
   const endScriptAnswer = async (cause: UnansweredCause, reason?: string, code?: string) => {
     if (!run.background || !transcript?.scriptAsked) return false;
     if (reason !== undefined && (reason === "agent_archived" || standingErrorDetail(reason))) return false;
-    const listed = code !== undefined && UNAVAILABLE_CODES.has(code) ? { code } : {};
-    await addRunStep(db, run, "context", { scriptUnanswered: cause, ...listed });
     const routine = await routineOfRun(db, run).catch(() => null);
-    if (routine) await scriptUnanswered(db, { orgId: run.orgId, routineId: routine.routineId }).catch(() => {});
+    const unanswered = routine
+      ? await scriptUnanswered(db, { orgId: run.orgId, runId: run.id, routineId: routine.routineId }).catch(() => false)
+      : false;
+    const listed = code !== undefined && UNAVAILABLE_CODES.has(code) ? { code } : {};
+    if (unanswered) await addRunStep(db, run, "context", { scriptUnanswered: cause, ...listed });
     await finishBackground(transcript.routineRecord ?? "");
     return true;
   };
