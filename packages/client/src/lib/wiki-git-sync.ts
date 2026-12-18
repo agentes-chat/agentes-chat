@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useApi } from "../api/context";
 import { keys } from "../api/keys";
@@ -196,34 +195,4 @@ export function useWikiGitResolution(conflict: WikiGitConflictDetail) {
     setChoice: (choice: WikiGitResolution["choice"]) => setSelected({ choice, revision }),
     setBody: (text: string) => setDraft(text === wikiBody ? undefined : text),
   };
-}
-
-/** Stable codes are also stored by scheduled runs, when no request is open to report the error. */
-export function wikiGitError(t: TFunction, code: string | null | undefined) {
-  switch (code) {
-    case "wiki.git_invalid_repository":
-      return t("wiki.gitSync.invalidRepository");
-    case "wiki.git_invalid_markdown":
-      return t("wiki.gitSync.invalidMarkdown");
-    case "wiki.git_invalid_branch":
-      return t("wiki.gitSync.branchError");
-    case "wiki.git_invalid_path":
-    case "wiki.git_invalid_directory":
-      return t("wiki.gitSync.folderError");
-    case "wiki.git_too_large":
-    case "wiki.git_file_too_large":
-      return t("wiki.gitSync.sizeError");
-    case "wiki.git_auth_required":
-    case "wiki.git_connection_unavailable":
-      return t("wiki.gitSync.noConnection");
-    case "wiki.git_conflict_changed":
-    case "wiki.git_page_changed":
-      return t("wiki.gitSync.changed");
-    case "wiki.git_push_failed":
-      return t("wiki.gitSync.pushError");
-    case "wiki.git_sync_running":
-      return t("wiki.gitSync.running");
-    default:
-      return t("wiki.gitSync.syncFailed");
-  }
 }

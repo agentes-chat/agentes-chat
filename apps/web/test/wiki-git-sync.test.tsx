@@ -156,6 +156,15 @@ test("switching Git hosts clears the previous repository and allows manual paths
   expect(dialog().getByText("Automática pausada")).toBeTruthy();
 }, 20_000);
 
+test("the panel explains a scheduled push failure and clears the warning after a successful retry", async () => {
+  const { calls } = await setup({ ...configured, lastError: "wiki.git_push_failed" });
+  await open();
+  expect(dialog().getByText(/O Git recusou o envio/)).toBeTruthy();
+  await click(dialog().getByRole("button", { name: "Sincronizar agora" }));
+  expect(calls("runGitSync")).toHaveLength(1);
+  expect(dialog().queryByText(/O Git recusou o envio/)).toBeNull();
+}, 20_000);
+
 test("the connected panel keeps manual sync available while paused and confirms disconnect", async () => {
   const { calls } = await setup(configured);
   await open();

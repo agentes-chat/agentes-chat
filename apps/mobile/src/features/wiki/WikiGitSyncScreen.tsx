@@ -1,5 +1,5 @@
 import type { WikiGitConflictDetail, WikiGitSync } from "@agenteschat/client";
-import { errorCode, errorText } from "@agenteschat/client/lib/errors";
+import { errorText, wikiGitError } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   gitAccountName,
@@ -9,7 +9,6 @@ import {
   useWikiGitSetup,
   useWikiGitSync,
   type WikiGitAction,
-  wikiGitError,
 } from "@agenteschat/client/lib/wiki-git-sync";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -75,10 +74,7 @@ export function WikiGitSyncScreen() {
             icon: result.conflicts ? "info" : "check",
           });
       },
-      onError: (error) => {
-        const code = errorCode(error);
-        toast({ title: code?.startsWith("wiki.git_") ? wikiGitError(t, code) : errorText(t, error), icon: "info" });
-      },
+      onError: (error) => toast({ title: errorText(t, error), icon: "info" }),
     });
   const sync = config.data;
   if (!sync) return <Setup orgId={orgId} busy={busy} submit={submit} />;

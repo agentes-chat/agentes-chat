@@ -1,5 +1,5 @@
 import type { WikiGitConflictDetail, WikiGitResolution, WikiGitSync } from "@agenteschat/client";
-import { errorCode, errorText } from "@agenteschat/client/lib/errors";
+import { errorText, wikiGitError } from "@agenteschat/client/lib/errors";
 import {
   gitAccountName,
   syncIntervals,
@@ -9,7 +9,6 @@ import {
   useWikiGitStatus,
   useWikiGitSync,
   type WikiGitAction,
-  wikiGitError,
 } from "@agenteschat/client/lib/wiki-git-sync";
 import {
   Alert,
@@ -99,10 +98,7 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
               result.conflicts ? "info" : "success",
             );
         },
-        onError: (error) => {
-          const code = errorCode(error);
-          toast.show(code?.startsWith("wiki.git_") ? wikiGitError(t, code) : errorText(t, error), "error");
-        },
+        onError: (error) => toast.show(errorText(t, error), "error"),
       }),
   };
   const review = typeof panel === "object" && sync?.conflicts.find((item) => item.id === panel.review);
