@@ -1,5 +1,5 @@
 import { and, type Database, desc, type Executor, eq, ne, schema, sql } from "@agenteschat/db";
-import { nextCronTime } from "../cron";
+import { cronOccurrences } from "../cron";
 import type { Judge } from "../judge";
 import { ruleOccurrences, type ScheduleRule } from "../rrule";
 import { firingReportVerdict, type ReportVerdict } from "./compare";
@@ -53,13 +53,7 @@ export function firingsPerWeek(
   const to = new Date(now.getTime() + 7 * DAY);
   if (r.rule) return ruleOccurrences(r.rule as unknown as ScheduleRule, now, to, most).length;
   if (!r.cron) return 0;
-  let n = 0;
-  let at = nextCronTime(r.cron, r.timezone ?? "UTC", now);
-  while (at && at < to && n < most) {
-    n++;
-    at = nextCronTime(r.cron, r.timezone ?? "UTC", at);
-  }
-  return n;
+  return cronOccurrences(r.cron, r.timezone ?? "UTC", now, to, most).length;
 }
 
 /**
@@ -107,7 +101,7 @@ export async function askable(
   now: Date,
 ): Promise<boolean> {
   if (routine.scriptAskedAt && now.getTime() - routine.scriptAskedAt.getTime() < SCRIPT_ASK_AGAIN) return false;
-  if (firingsPerWeek(routine, now) < SCRIPT_INVITE_PER_WEEK) return false;
+  if (firingsPerWeek(routine, now, SCRIPT_INVITE_PER_WEEK) < SCRIPT_INVITE_PER_WEEK) return false;
   const last = await latestScript(db, routine.orgId, routine.id);
   if (!last) return true;
   if (last.status !== "retired") return false;
@@ -125,11 +119,15 @@ export const recheckAfter = (perWeek: number) => (perWeek >= 7 * 24 ? 7 : perWee
 /** The mode a scheduled firing runs the live script in: proving itself, rechecked, or in the agent's place. */
 export function firingMode(
   script: Pick<RoutineScriptRow, "status" | "reviewedAt">,
-  perWeek: number,
+  perWeek: number | (() => number),
   now: Date,
 ): ScriptMode {
   if (script.status === "shadow") return "shadow";
-  return now.getTime() - script.reviewedAt.getTime() >= recheckAfter(perWeek) ? "recheck" : "active";
+  const age = now.getTime() - script.reviewedAt.getTime();
+  // Only count the schedule between the shortest and the longest review interval.
+  if (age < recheckAfter(7 * 24)) return "active";
+  if (age >= recheckAfter(0)) return "recheck";
+  return age >= recheckAfter(typeof perWeek === "function" ? perWeek() : perWeek) ? "recheck" : "active";
 }
 
 /** The routine's live script (`shadow` or `active`), or null. */

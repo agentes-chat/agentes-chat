@@ -27,6 +27,7 @@ import {
 } from "../src";
 import type { RunAuthority } from "../src/authority";
 import type { createFakeJudge } from "../src/judge";
+import { firingsPerWeek } from "../src/routine-scripts/store";
 import { REFUSALS, scriptAnswerAllows, toolKind } from "../src/tools/run-policy";
 import type { ToolContext } from "../src/tools/types";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -927,8 +928,23 @@ test("an active script is rechecked sooner the more often its routine fires", ()
   expect(firingMode({ status: "shadow", reviewedAt: new Date(0) }, 7, now)).toBe("shadow");
   expect(firingMode(ago(13), 7, now)).toBe("active");
   expect(firingMode(ago(14), 7, now)).toBe("recheck");
+  const unnecessary = () => {
+    throw new Error("This review does not depend on the schedule");
+  };
+  expect(firingMode(ago(1), unnecessary, now)).toBe("active");
+  expect(firingMode(ago(28), unnecessary, now)).toBe("recheck");
+  expect(firingMode(ago(7), () => 168, now)).toBe("recheck");
+  expect(firingMode(ago(7), () => 7, now)).toBe("active");
   expect(firingMode(ago(6), 24 * 7, now)).toBe("active");
   expect(firingMode(ago(7), 24 * 7, now)).toBe("recheck");
   expect(firingMode(ago(27), 1, now)).toBe("active");
   expect(firingMode(ago(28), 1, now)).toBe("recheck");
+});
+
+test("an occurrence on the week boundary belongs to exactly one week", () => {
+  const at = new Date("2026-12-18T08:00:00.000Z");
+  const counts = ["0 8 * * 1-5", "0 8 * * *", "0 * * * *"].map((cron) =>
+    firingsPerWeek({ rule: null, timezone: "UTC", cron }, at),
+  );
+  expect(counts).toEqual([5, 7, 168]);
 });

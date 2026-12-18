@@ -212,7 +212,7 @@ export async function runRoutineScript(
   }
   // A widget a script may not redo now (a verified read repeats it, ADR 0308): the agent's, as before.
   if (widget && !widget.eligible) return AGENT;
-  const mode = firingMode(script, firingsPerWeek(row.routine, now), now);
+  const mode = firingMode(script, () => firingsPerWeek(row.routine, now, 7 * 24), now);
   const { host, sealed } = await scriptHost(deps, ctx, script.tools);
   let ran: ScriptRun | null = null;
   let failure: ScriptError | null = null;

@@ -50,7 +50,7 @@ import {
   syncConnectorTrigger,
 } from "./connector-triggers";
 import { type ContextDeps, schedulesOf } from "./context/summaries";
-import { nextCronTime, zonedTimeForward } from "./cron";
+import { cronOccurrences, nextCronTime, zonedTimeForward } from "./cron";
 import { dashboardRights, viewerOf } from "./dashboards/access";
 import { isWidgetChangeRun, widgetFiring, widgetRunStarting } from "./dashboards/refresh-fire";
 import { widgetChangeOf, widgetRoutineGone, widgetRoutineHeld } from "./dashboards/refresh-ledger";
@@ -539,13 +539,7 @@ export function nextRoutineTime(r: Pick<RoutineRow, "rule" | "cron" | "timezone"
 /** Slots of a scheduled routine in [from, to) (the calendar). */
 export function routineSlots(r: Pick<RoutineRow, "rule" | "cron" | "timezone">, from: Date, to: Date, limit = 200) {
   if (r.rule) return ruleOccurrences(r.rule as unknown as ScheduleRule, from, to, limit);
-  const out: Date[] = [];
-  let at = r.cron ? nextCronTime(r.cron, r.timezone ?? "UTC", new Date(from.getTime() - 1)) : null;
-  while (at && at < to && out.length < limit) {
-    out.push(at);
-    at = nextCronTime(r.cron as string, r.timezone ?? "UTC", at);
-  }
-  return out;
+  return r.cron ? cronOccurrences(r.cron, r.timezone ?? "UTC", from, to, limit) : [];
 }
 
 function triggerOf(
