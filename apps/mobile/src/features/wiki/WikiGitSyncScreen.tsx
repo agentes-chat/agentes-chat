@@ -1,285 +1,501 @@
-import { useApi, useConnections, useGitHubRepos } from "@agenteschat/client";
+import type { WikiGitConflictDetail, WikiGitResolution, WikiGitSync } from "@agenteschat/client";
+import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import {
+  gitAccountName,
+  syncIntervals,
+  useWikiGitConflict,
+  useWikiGitSetup,
+  useWikiGitSync,
+  type WikiGitAction,
+  wikiGitError,
+} from "@agenteschat/client/lib/wiki-git-sync";
+import { router } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
-  GroupedField,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  SearchField,
+  GroupedTextField,
+  SkeletonList,
   Text,
   useToast,
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { SettingsPage } from "../settings/parts";
+import { confirmAction, moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useOrgId } from "../shared/hooks";
+import { useOrgId } from "../shared/hooks";
+import { pickOne } from "../shared/PickerSheet";
 
-const HOSTS = ["github", "gitlab", "bitbucket", "git"];
-
+type Controls = { busy: boolean; submit: (command: WikiGitAction) => void };
 export function WikiGitSyncScreen() {
   const { t } = useTranslation();
-  const api = useApi();
-  const toast = useToast();
-  const c = useColors();
-  const orgId = useOrgId();
   const { org } = useOrg();
-  const queryClient = useQueryClient();
+  const orgId = useOrgId();
+  const toast = useToast();
   const writable = can(org, "manage_connectors") && can(org, "edit_wiki");
-  const syncKey = ["wiki", orgId, "git-sync"];
-  const sync = useQuery({ queryKey: syncKey, queryFn: () => api.wiki.gitSync(orgId) });
-  const connectionsQuery = useConnections(orgId, writable);
-  const connections = useMemo(
-    () => (connectionsQuery.data ?? []).filter((x) => HOSTS.includes(x.connector) && !x.ownerUserId && !x.revokedAt),
-    [connectionsQuery.data],
-  );
-  const [connectionId, setConnectionId] = useState("");
-  const [repoPath, setRepoPath] = useState("");
-  const [branch, setBranch] = useState("main");
-  const [directory, setDirectory] = useState("wiki");
-  const [interval, setInterval] = useState(5);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  const selectedConnection = connections.find((connection) => connection.id === connectionId);
-  const repoListing = useGitHubRepos(
-    orgId,
-    Boolean(writable && selectedConnection && selectedConnection.connector !== "git"),
-  );
-  const repositories = useMemo(
-    () =>
-      [...(repoListing.data?.accounts ?? []), ...(repoListing.data?.elsewhere ?? [])]
-        .filter((account) => account.host === selectedConnection?.connector)
-        .flatMap((account) => account.repositories),
-    [repoListing.data, selectedConnection?.connector],
-  );
-  const suggestions = repoPath.trim()
-    ? repositories
-        .filter((repo) => repo.fullName.toLocaleLowerCase().includes(repoPath.trim().toLocaleLowerCase()))
-        .slice(0, 8)
-    : [];
-  const form = sync.data;
+  const { config, action, busy } = useWikiGitSync(orgId, writable);
+  const [file, setFile] = useState<string | null>(null);
+  const title = t("wiki.gitSync.open");
+  if (!writable)
+    return (
+      <SettingsPage title={title} readOnly>
+        <ReadOnlyNote />
+      </SettingsPage>
+    );
+  if (config.isPending)
+    return (
+      <SettingsPage title={title}>
+        <SkeletonList rows={3} />
+      </SettingsPage>
+    );
+  if (config.isError && !config.data)
+    return (
+      <SettingsPage title={title}>
+        <LoadFailed onRetry={() => void config.refetch()} />
+      </SettingsPage>
+    );
+  const submit = (command: WikiGitAction) =>
+    action.mutate(command, {
+      onSuccess: (result) => {
+        setFile(null);
+        if (result)
+          toast({
+            title: t("wiki.gitSync.finished", {
+              pulled: result.pulled,
+              pushed: result.pushed,
+              conflicts: result.conflicts,
+            }),
+            icon: result.conflicts ? "info" : "check",
+          });
+      },
+      onError: (error) => {
+        const code = errorCode(error);
+        toast({ title: code?.startsWith("wiki.git_") ? wikiGitError(t, code) : errorText(t, error), icon: "info" });
+      },
+    });
+  const sync = config.data;
+  if (!sync) return <Setup orgId={orgId} busy={busy} submit={submit} />;
+  if (file && sync.conflicts.some((item) => item.id === file)) {
+    return <Review orgId={orgId} id={file} busy={busy} submit={submit} back={() => setFile(null)} />;
+  }
+  return <Status sync={sync} busy={busy} submit={submit} review={setFile} refresh={() => config.refetch()} />;
+}
 
-  useEffect(() => {
-    if (!form) return;
-    setConnectionId(form.connectionId);
-    setRepoPath(form.repoPath);
-    setBranch(form.branch);
-    setDirectory(form.directory);
-    setInterval(form.intervalMinutes);
-  }, [form]);
-
-  const refresh = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: syncKey }),
-      queryClient.invalidateQueries({ queryKey: ["wiki", orgId] }),
-    ]);
+function useFrequency() {
+  const { t } = useTranslation();
+  const label = (count: number) => (count ? t("wiki.gitSync.minutes", { count }) : t("wiki.gitSync.manual"));
+  return {
+    label,
+    choose: async (minutes: number, set: (minutes: number) => void, manual = false) => {
+      const key = await pickOne({
+        title: t("wiki.gitSync.interval"),
+        value: String(minutes),
+        options: [...syncIntervals, ...(manual ? [0] : [])].map((n) => ({ key: String(n), label: label(n) })),
+      });
+      if (key && Number(key) !== minutes) set(Number(key));
+    },
   };
-  const act = async (run: () => Promise<unknown>, done?: string) => {
-    setBusy(true);
-    setError(false);
-    try {
-      await run();
-      await refresh();
-      if (done) toast({ title: done, icon: "check" });
-    } catch {
-      setError(true);
-      toast({ title: t("wiki.gitSync.syncFailed"), icon: "info" });
-    } finally {
-      setBusy(false);
+}
+
+const pathInput = { autoCapitalize: "none", autoCorrect: false, spellCheck: false } as const;
+function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
+  const { t } = useTranslation();
+  const form = useWikiGitSetup(orgId);
+  const frequency = useFrequency();
+  const [manual, setManual] = useState(false);
+  const title = t("wiki.gitSync.title");
+  if (form.connections.isPending)
+    return (
+      <SettingsPage title={title}>
+        <SkeletonList rows={4} />
+      </SettingsPage>
+    );
+  if (form.connections.isError)
+    return (
+      <SettingsPage title={title}>
+        <LoadFailed onRetry={() => void form.connections.refetch()} />
+      </SettingsPage>
+    );
+  if (!form.accounts.length)
+    return (
+      <SettingsPage title={title} subtitle={t("wiki.gitSync.noConnection")}>
+        <GroupedList>
+          <GroupedRow
+            icon="link"
+            chevron
+            label={t("settings.section.connectors")}
+            onPress={() => router.push("/connectors/store")}
+          />
+        </GroupedList>
+      </SettingsPage>
+    );
+  const chooseAccount = async () => {
+    const key = await pickOne({
+      title: t("wiki.gitSync.connection"),
+      value: form.input.connectionId,
+      options: form.accounts.map((account) => ({ key: account.id, label: gitAccountName(account) })),
+    });
+    if (key && key !== form.input.connectionId) {
+      form.selectAccount(key);
+      setManual(false);
     }
   };
-  const save = () =>
-    act(
-      () =>
-        api.wiki.configureGitSync(orgId, {
-          connectionId,
-          repoPath: repoPath.trim(),
-          branch: branch.trim(),
-          directory: directory.trim(),
-          intervalMinutes: interval,
-        }),
-      t("wiki.gitSync.saved"),
-    );
-
-  const action = writable
-    ? {
-        label: t("common.save"),
-        onPress: () => void save(),
-        disabled: busy || !connectionId || !repoPath || !branch || !directory,
-      }
-    : undefined;
-
+  const chooseRepository = async () => {
+    const key = await pickOne({
+      title: t("wiki.gitSync.repository"),
+      search: true,
+      value: form.repoPath,
+      options: form.repositories.map((path) => ({ key: path, label: path })),
+    });
+    if (key) {
+      form.setRepoPath(key);
+      setManual(false);
+    }
+  };
+  const listed = !!form.repositories.length;
   return (
-    <SettingsPage title={t("wiki.gitSync.title")} subtitle={t("wiki.gitSync.description")} action={action}>
-      {sync.isError || connectionsQuery.isError ? (
-        <LoadFailed onRetry={() => void Promise.all([sync.refetch(), connectionsQuery.refetch()])} />
-      ) : (
-        <>
-          <GroupedHeader>{t("wiki.gitSync.connection")}</GroupedHeader>
-          {connections.length ? (
-            <GroupedList>
-              {connections.map((connection) => (
-                <GroupedRow
-                  key={connection.id}
-                  label={`${connection.label} · ${connection.connector}`}
-                  checked={connectionId === connection.id}
-                  disabled={busy || connection.status === "needs_reconnect"}
-                  onPress={() => {
-                    if (connection.id !== connectionId) setRepoPath("");
-                    setConnectionId(connection.id);
-                  }}
-                />
-              ))}
-            </GroupedList>
-          ) : (
-            <GroupedFooter>{t("wiki.gitSync.noConnection")}</GroupedFooter>
-          )}
-          <GroupedHeader>{t("wiki.gitSync.repository")}</GroupedHeader>
-          <GroupedList>
-            <GroupedField label={t("wiki.gitSync.repository")}>
-              <SearchField
-                value={repoPath}
-                onChangeText={setRepoPath}
-                editable={writable && !busy}
-                placeholder={t("repos.search")}
-                autoCapitalize="none"
-                autoCorrect={false}
-                accessibilityLabel={t("wiki.gitSync.repository")}
-              />
-            </GroupedField>
-            {suggestions.length > 0 && (
-              <GroupedList>
-                {suggestions.map((repository) => (
-                  <GroupedRow
-                    key={repository.fullName}
-                    label={repository.fullName}
-                    checked={repoPath === repository.fullName}
-                    disabled={busy || !writable}
-                    onPress={() => setRepoPath(repository.fullName)}
-                  />
-                ))}
-              </GroupedList>
-            )}
-            <GroupedField label={t("wiki.gitSync.branch")}>
-              <TextInput
-                value={branch}
-                onChangeText={setBranch}
-                editable={writable && !busy}
-                placeholderTextColor={c.faint}
-                autoCapitalize="none"
-                autoCorrect={false}
-                accessibilityLabel={t("wiki.gitSync.branch")}
-                style={[styles.input, { color: c.ink }]}
-              />
-            </GroupedField>
-            <GroupedField label={t("wiki.gitSync.directory")}>
-              <TextInput
-                value={directory}
-                onChangeText={setDirectory}
-                editable={writable && !busy}
-                placeholderTextColor={c.faint}
-                autoCapitalize="none"
-                autoCorrect={false}
-                accessibilityLabel={t("wiki.gitSync.directory")}
-                style={[styles.input, { color: c.ink }]}
-              />
-            </GroupedField>
-          </GroupedList>
-          <GroupedHeader>{t("wiki.gitSync.interval")}</GroupedHeader>
-          <GroupedList>
-            {[1, 5, 15, 30, 60].map((minutes) => (
-              <GroupedRow
-                key={minutes}
-                label={t("wiki.gitSync.minutes", { count: minutes })}
-                checked={interval === minutes}
-                disabled={busy || !writable}
-                onPress={() => setInterval(minutes)}
-              />
-            ))}
-          </GroupedList>
-          {form && (
-            <>
-              <GroupedHeader>{t("wiki.gitSync.active")}</GroupedHeader>
-              <GroupedList>
-                <GroupedRow
-                  label={form.enabled ? t("wiki.gitSync.pause") : t("wiki.gitSync.resume")}
-                  onPress={() => void act(() => api.wiki.setGitSyncEnabled(orgId, !form.enabled))}
-                  disabled={busy || !writable}
-                />
-                <GroupedRow
-                  label={t("wiki.gitSync.syncNow")}
-                  onPress={() => void act(() => api.wiki.runGitSync(orgId))}
-                  disabled={busy || !form.enabled || !writable}
-                />
-                <GroupedRow
-                  label={t("wiki.gitSync.disconnect")}
-                  danger
-                  onPress={() => void act(() => api.wiki.removeGitSync(orgId))}
-                  disabled={busy || !writable}
-                />
-              </GroupedList>
-              {form.lastSyncedAt && (
-                <GroupedFooter>
-                  {t("wiki.gitSync.lastSync", { date: new Date(form.lastSyncedAt).toLocaleString() })}
-                </GroupedFooter>
-              )}
-              {form.conflicts.map((conflict) => (
-                <View key={conflict.id} style={styles.conflict}>
-                  <Text variant="title3">{conflict.path}</Text>
-                  <Text variant="body" tone="muted">
-                    {t("wiki.gitSync.conflictDescription")}
-                  </Text>
-                  <View style={[styles.preview, { backgroundColor: c.raised }]}>
-                    <Text variant="label">{t("wiki.gitSync.wikiVersion")}</Text>
-                    <Text variant="small" numberOfLines={8} selectable>
-                      {conflict.wikiBody}
-                    </Text>
-                  </View>
-                  <View style={[styles.preview, { backgroundColor: c.raised }]}>
-                    <Text variant="label">{t("wiki.gitSync.gitVersion")}</Text>
-                    {conflict.kind === "deleted" ? (
-                      <Text variant="small">{t("wiki.gitSync.gitDeletedPreview")}</Text>
-                    ) : (
-                      <Text variant="small" numberOfLines={8} selectable>
-                        {conflict.gitBody}
-                      </Text>
-                    )}
-                  </View>
-                  <Button
-                    label={t("wiki.gitSync.keepWiki")}
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => void act(() => api.wiki.resolveGitConflict(orgId, conflict.id, "wiki"))}
-                  />
-                  <Button
-                    label={conflict.kind === "deleted" ? t("wiki.gitSync.acceptDeletion") : t("wiki.gitSync.keepGit")}
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => void act(() => api.wiki.resolveGitConflict(orgId, conflict.id, "git"))}
-                  />
-                </View>
-              ))}
-            </>
-          )}
-          {error && <GroupedFooter>{t("wiki.gitSync.syncFailed")}</GroupedFooter>}
-          {form?.lastError && <GroupedFooter>{t("wiki.gitSync.syncFailed")}</GroupedFooter>}
-          {busy && <GroupedFooter>{t("common.loading")}</GroupedFooter>}
-        </>
+    <SettingsPage
+      title={title}
+      subtitle={t("wiki.gitSync.description")}
+      toolbar
+      locked={busy}
+      bottom={
+        <Button
+          wide
+          variant="primary"
+          disabled={!form.ready || busy}
+          loading={busy}
+          label={t("wiki.gitSync.connect")}
+          onPress={() => submit({ type: "connect", input: form.input })}
+        />
+      }
+    >
+      <GroupedList>
+        <GroupedRow
+          label={t("wiki.gitSync.connection")}
+          value={form.account ? gitAccountName(form.account) : t("wiki.gitSync.chooseConnection")}
+          menu
+          onPress={() => void chooseAccount()}
+        />
+        {listed && !manual ? (
+          <GroupedRow
+            label={t("wiki.gitSync.repository")}
+            value={form.repoPath || t("repos.search")}
+            menu
+            onPress={() => void chooseRepository()}
+          />
+        ) : (
+          <GroupedTextField
+            label={t("wiki.gitSync.repository")}
+            value={form.repoPath}
+            onChangeText={(text) => {
+              form.setRepoPath(text);
+              setManual(true);
+            }}
+            editable={!!form.account && !busy}
+            stacked
+            {...pathInput}
+          />
+        )}
+        {listed && (
+          <GroupedRow
+            label={manual ? t("wiki.gitSync.chooseFromList") : t("wiki.gitSync.enterManually")}
+            labelLines={0}
+            onPress={() => (manual ? void chooseRepository() : setManual(true))}
+          />
+        )}
+      </GroupedList>
+      {!listed && form.account && (
+        <GroupedFooter>
+          {form.listing.isFetching ? t("common.loading") : t("wiki.gitSync.repositoryExample")}
+        </GroupedFooter>
       )}
-      <View style={styles.end} />
+      <GroupedHeader>{t("wiki.gitSync.repository")}</GroupedHeader>
+      <GroupedList>
+        <GroupedTextField
+          label={t("wiki.gitSync.branch")}
+          value={form.branch}
+          onChangeText={form.setBranch}
+          {...pathInput}
+        />
+        <GroupedTextField
+          label={t("wiki.gitSync.directory")}
+          value={form.directory}
+          onChangeText={form.setDirectory}
+          {...pathInput}
+        />
+      </GroupedList>
+      <GroupedFooter>{t("wiki.gitSync.directoryExample")}</GroupedFooter>
+      <GroupedList>
+        <GroupedRow
+          label={t("wiki.gitSync.interval")}
+          labelLines={0}
+          menu
+          value={frequency.label(form.interval)}
+          onPress={() => void frequency.choose(form.interval, form.setInterval, true)}
+        />
+      </GroupedList>
     </SettingsPage>
   );
 }
 
+function Status({
+  sync,
+  busy,
+  submit,
+  review,
+  refresh,
+}: Controls & { sync: WikiGitSync; review: (id: string) => void; refresh: () => Promise<unknown> }) {
+  const { t, i18n } = useTranslation();
+  const frequency = useFrequency();
+  const menu = moreAction(
+    sync.repoPath,
+    [
+      {
+        icon: "clock",
+        sf: "clock",
+        label: t("wiki.gitSync.frequency"),
+        onPress: () =>
+          void frequency.choose(sync.intervalMinutes, (minutes) => submit({ type: "interval", minutes, sync })),
+      },
+      {
+        icon: sync.enabled ? "pause" : "play",
+        sf: sync.enabled ? "pause" : "play",
+        label: t(sync.enabled ? "wiki.gitSync.pause" : "wiki.gitSync.resume"),
+        onPress: () => submit({ type: "toggle", enabled: !sync.enabled }),
+      },
+      {
+        icon: "trash",
+        sf: "trash",
+        label: t("wiki.gitSync.disconnect"),
+        destructive: true,
+        onPress: () =>
+          confirmAction({
+            title: t("wiki.gitSync.disconnect"),
+            text: t("wiki.gitSync.disconnectHint"),
+            action: t("wiki.gitSync.disconnect"),
+            cancel: t("common.cancel"),
+            onConfirm: () => submit({ type: "disconnect" }),
+          }),
+      },
+    ],
+    { label: t("common.more"), cancel: t("common.cancel") },
+  );
+  const last = sync.lastSyncedAt
+    ? t("wiki.gitSync.lastSync", {
+        date: new Date(sync.lastSyncedAt).toLocaleString(i18n.language, { dateStyle: "short", timeStyle: "short" }),
+      })
+    : "";
+  const status = busy
+    ? t("wiki.gitSync.running")
+    : !sync.enabled
+      ? t("wiki.gitSync.paused")
+      : !sync.lastError && !sync.pendingCount && !sync.conflicts.length && sync.lastSyncedAt
+        ? t("wiki.gitSync.active")
+        : t("wiki.gitSync.interval");
+  return (
+    <SettingsPage
+      title={t("wiki.gitSync.open")}
+      actions={menu && !busy ? [menu] : []}
+      onRefresh={refresh}
+      bottom={
+        <Button
+          wide
+          variant="primary"
+          label={t("wiki.gitSync.syncNow")}
+          disabled={busy}
+          loading={busy}
+          onPress={() => submit({ type: "run" })}
+        />
+      }
+    >
+      <GroupedList>
+        <GroupedRow
+          icon="link"
+          label={sync.repoPath}
+          labelLines={0}
+          sub={`${sync.branch} · ${sync.directory}`}
+          subLines={0}
+        />
+        <GroupedRow
+          label={status}
+          labelLines={0}
+          value={sync.enabled ? frequency.label(sync.intervalMinutes) : ""}
+          sub={[last, sync.lastCommit?.slice(0, 7)].filter(Boolean).join(" · ")}
+          subLines={0}
+        />
+      </GroupedList>
+      {sync.lastError && !busy && <GroupedFooter>{wikiGitError(t, sync.lastError)}</GroupedFooter>}
+      {!!sync.conflicts.length && (
+        <>
+          <GroupedHeader>{t("wiki.gitSync.conflicts")}</GroupedHeader>
+          <GroupedList>
+            {sync.conflicts.map((conflict) => (
+              <GroupedRow
+                key={conflict.id}
+                label={conflict.path}
+                labelLines={0}
+                chevron
+                disabled={busy}
+                onPress={() => review(conflict.id)}
+              />
+            ))}
+          </GroupedList>
+        </>
+      )}
+      {!!sync.pendingCount && (
+        <>
+          <GroupedHeader>{t("wiki.gitSync.pending", { count: sync.pendingCount })}</GroupedHeader>
+          <GroupedList>
+            {sync.pending.map((page) => (
+              <GroupedRow key={page.id} label={[page.folder, page.title].filter(Boolean).join("/")} labelLines={0} />
+            ))}
+          </GroupedList>
+        </>
+      )}
+    </SettingsPage>
+  );
+}
+
+type ReviewControls = Controls & { back: () => void };
+function Review({ orgId, id, ...controls }: ReviewControls & { orgId: string; id: string }) {
+  const { t } = useTranslation();
+  const detail = useWikiGitConflict(orgId, id);
+  if (!detail.data)
+    return (
+      <SettingsPage title={t("wiki.gitSync.resolve")} action={{ label: t("common.back"), onPress: controls.back }}>
+        {detail.isError ? <LoadFailed onRetry={() => void detail.refetch()} /> : <SkeletonList rows={3} />}
+      </SettingsPage>
+    );
+  return <Resolve conflict={detail.data} {...controls} />;
+}
+
+function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: WikiGitConflictDetail }) {
+  const { t } = useTranslation();
+  const [choice, setChoice] = useState<WikiGitResolution["choice"]>();
+  const [body, setBody] = useState(conflict.wikiBody);
+  const [base, setBase] = useState(false);
+  const deletion = conflict.kind === "deleted";
+  const dirty = body !== conflict.wikiBody;
+  useUnsavedGuard(dirty && !busy);
+  const cancel = () =>
+    dirty
+      ? confirmAction({
+          title: t("common.discardChanges"),
+          action: t("common.discard"),
+          cancel: t("common.keepEditing"),
+          onConfirm: back,
+        })
+      : back();
+  const options = [
+    { key: "wiki", label: t("wiki.gitSync.keepWiki") },
+    {
+      key: "git",
+      label: deletion ? t("wiki.gitSync.acceptDeletion") : t("wiki.gitSync.keepGit"),
+      destructive: deletion,
+    },
+    ...(!deletion ? [{ key: "merge", label: t("wiki.gitSync.merge") }] : []),
+  ];
+  const choose = async () => {
+    const key = await pickOne({ title: t("wiki.gitSync.resolution"), options, value: choice });
+    if (key === "wiki" || key === "git" || key === "merge") setChoice(key);
+  };
+  const resolve = () => {
+    if (!choice) return;
+    const revision = conflict.revision;
+    const resolution: WikiGitResolution = choice === "merge" ? { choice, revision, body } : { choice, revision };
+    const send = () => submit({ type: "resolve", id: conflict.id, resolution });
+    if (deletion && choice === "git")
+      confirmAction({
+        title: t("wiki.gitSync.acceptDeletion"),
+        text: conflict.path,
+        action: t("wiki.gitSync.acceptDeletion"),
+        cancel: t("common.cancel"),
+        onConfirm: send,
+      });
+    else send();
+  };
+  return (
+    <SettingsPage
+      title={t("wiki.gitSync.resolve")}
+      subtitle={conflict.path}
+      locked={busy}
+      action={{ label: t("common.cancel"), onPress: cancel }}
+      bottom={
+        <Button
+          wide
+          variant="primary"
+          label={deletion && choice === "git" ? t("wiki.gitSync.acceptDeletion") : t("wiki.gitSync.resolve")}
+          onPress={resolve}
+          disabled={busy || !choice}
+          loading={busy}
+        />
+      }
+    >
+      <GroupedFooter>{t("wiki.gitSync.conflictDescription")}</GroupedFooter>
+      <Version title={t("wiki.gitSync.wikiVersion")} body={conflict.wikiBody} />
+      <Version
+        title={t("wiki.gitSync.gitVersion")}
+        body={deletion ? t("wiki.gitSync.gitDeletedPreview") : conflict.gitBody}
+      />
+      <GroupedList>
+        {conflict.baseBody !== null && (
+          <GroupedRow
+            label={t("wiki.gitSync.base")}
+            labelLines={0}
+            onPress={() => setBase(!base)}
+            below={
+              base ? (
+                <Text variant="small" selectable>
+                  {conflict.baseBody}
+                </Text>
+              ) : null
+            }
+          />
+        )}
+        <GroupedRow
+          menu
+          label={t("wiki.gitSync.resolution")}
+          labelLines={0}
+          value={options.find((item) => item.key === choice)?.label ?? t("wiki.gitSync.chooseVersion")}
+          onPress={() => void choose()}
+        />
+        {choice === "merge" && (
+          <GroupedTextField
+            label={t("wiki.gitSync.finalVersion")}
+            multiline
+            value={body}
+            onChangeText={setBody}
+            style={styles.editor}
+            textAlignVertical="top"
+            {...pathInput}
+          />
+        )}
+      </GroupedList>
+    </SettingsPage>
+  );
+}
+
+function Version({ title, body }: { title: string; body: string }) {
+  return (
+    <View style={styles.preview}>
+      <Text variant="label" tone="muted">
+        {title}
+      </Text>
+      <Text variant="small" selectable>
+        {body}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  input: { paddingHorizontal: SPACE[3] },
-  conflict: { gap: SPACE[3], paddingHorizontal: SPACE[4], paddingVertical: SPACE[4] },
-  preview: { gap: SPACE[1], padding: SPACE[2], borderRadius: SPACE[2] },
-  end: { height: SPACE[6] },
+  preview: { gap: SPACE[2], paddingHorizontal: SPACE[4], paddingVertical: SPACE[3] },
+  editor: { minHeight: SPACE[6] * 4 },
 });
