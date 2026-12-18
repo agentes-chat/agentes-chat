@@ -171,7 +171,6 @@ export function WikiGitSyncScreen() {
                 value={branch}
                 onChangeText={setBranch}
                 editable={writable && !busy}
-                placeholder="main"
                 placeholderTextColor={c.faint}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -184,7 +183,6 @@ export function WikiGitSyncScreen() {
                 value={directory}
                 onChangeText={setDirectory}
                 editable={writable && !busy}
-                placeholder="wiki"
                 placeholderTextColor={c.faint}
                 autoCapitalize="none"
                 autoCorrect={false}

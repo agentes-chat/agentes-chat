@@ -87,6 +87,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   color: var(--ink-muted);
 }
 
