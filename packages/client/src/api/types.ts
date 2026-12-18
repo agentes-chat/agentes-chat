@@ -3547,6 +3547,16 @@ export type AgentWorkState = "you" | "working" | "approval" | "answer" | "comput
 
 /** An agent's most important work for you (`AgentStatus.work`): its state, since when and where it shows. */
 export interface AgentWork {
+  /** The viewer's pending card on this run. Never part of shared presence. */
+  action?: {
+    approvalId: string | null;
+    messageId: string | null;
+    threadId: string | null;
+    channelId: string;
+    issueNumber: number | null;
+    fileId: string | null;
+    sessionId: string | null;
+  };
   state: AgentWorkState;
   /** With `you`: on what. */
   ask: "approval" | "answer" | null;

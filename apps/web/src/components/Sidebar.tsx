@@ -1,5 +1,6 @@
 import type {
   Agent,
+  AgentWork,
   ApiClient,
   Availability,
   Channel,
@@ -1991,6 +1992,28 @@ function PinnedMark() {
   );
 }
 
+/** Follow the viewer's actual pending card, including when the agent has several runs. */
+function agentTileLink(orgId: string, agentId: string, work: AgentWork | null) {
+  if (work?.state !== "you") return { to: "/org/$orgId/dm/agent/$agentId", params: { orgId, agentId } } as const;
+  const card = work.action;
+  if (card?.approvalId)
+    return { to: "/org/$orgId/approvals", params: { orgId }, search: { open: card.approvalId } } as const;
+  if (card?.messageId && card.channelId === work.channelId) {
+    const search = { m: card.messageId };
+    if (card.issueNumber != null)
+      return { to: "/org/$orgId/issues/$number", params: { orgId, number: String(card.issueNumber) }, search } as const;
+    if (card.fileId)
+      return { to: "/org/$orgId/drive/$fileId", params: { orgId, fileId: card.fileId }, search } as const;
+    if (card.sessionId)
+      return { to: "/org/$orgId/code/$sessionId", params: { orgId, sessionId: card.sessionId } } as const;
+    if (card.threadId)
+      return { to: "/org/$orgId/threads/$threadId", params: { orgId, threadId: card.threadId }, search } as const;
+    if (work.channelKind === "channel" || work.channelKind === "dm")
+      return { to: "/org/$orgId/c/$channelId", params: { orgId, channelId: card.channelId }, search } as const;
+  }
+  return { to: "/org/$orgId/waiting", params: { orgId } } as const;
+}
+
 /**
  * An agent's row (its row is its DM). While it works its face moves and wears its aura, and nothing else on the row
  * changes (ADR 0260 §7): what it is on, for whom and how long is in the row's title, workspace-wide (its work for me,
@@ -2133,14 +2156,13 @@ function AgentRow({
     >
       <Link
         onContextMenu={rowMenu.onContextMenu}
-        to="/org/$orgId/dm/agent/$agentId"
-        params={{ orgId: org.id, agentId: a.id }}
+        {...agentTileLink(org.id, a.id, work)}
         className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
         title={rowTitle && upperFirst(rowTitle, i18n.language)}
-        onMouseEnter={onPrefetch}
-        onPointerDown={onPrefetch}
-        onFocus={onPrefetch}
-        onClick={onOpen}
+        onMouseEnter={work?.state === "you" ? undefined : onPrefetch}
+        onPointerDown={work?.state === "you" ? undefined : onPrefetch}
+        onFocus={work?.state === "you" ? undefined : onPrefetch}
+        onClick={work?.state === "you" ? undefined : onOpen}
         data-unread={unread > 0}
         data-busy={busy}
         data-presence={shown?.presence}

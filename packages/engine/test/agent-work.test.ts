@@ -185,6 +185,8 @@ describe("work one agent handed another (ADR 0084 addendum)", () => {
     expect(await workOf(f.owner.id, infra.id)).toMatchObject({ state: "approval", ask: null });
     const theirs = await workOf(caio.id, infra.id);
     expect(theirs).toMatchObject({ state: "approval", ask: null });
+    expect(theirs?.action).toBeUndefined();
+    expect((await workOf(bia.id, infra.id))?.action?.approvalId).toBeTruthy();
     // Waiting counts from when the wait began, not from the hand-off.
     expect(Date.now() - Date.parse(theirs?.since ?? "")).toBeGreaterThanOrEqual(170_000);
 
@@ -206,6 +208,27 @@ describe("work one agent handed another (ADR 0084 addendum)", () => {
     expect(await workOf(caio.id, infra.id)).toMatchObject({ state: "you", ask: "approval" });
     expect(await workOf(bia.id, infra.id)).toMatchObject({ state: "approval" });
     expect(await workOf(f.owner.id, infra.id)).toMatchObject({ state: "approval" });
+  });
+
+  test("the pending card belongs to the run and the viewer, even on a hand-off", async () => {
+    f = await setup();
+    const { infra, helper } = await delegated();
+    await f.db.update(schema.agentRuns).set({ status: "waiting_input" }).where(eq(schema.agentRuns.id, helper.id));
+    const messageId = Bun.randomUUIDv7();
+    await f.db.insert(schema.agentQuestions).values({
+      orgId: f.org.id,
+      runId: helper.id,
+      agentId: infra.id,
+      channelId: f.general.id,
+      requestedForUserId: f.owner.id,
+      messageId,
+      toolUseId: "question",
+      text: "Ready?",
+      expiresAt: new Date(Date.now() + 3600_000),
+    });
+    expect((await workOf(f.owner.id, infra.id))?.action).toMatchObject({ messageId, channelId: f.general.id });
+    const other = await addMember(f.db, f.org.id, "member", "other");
+    expect((await workOf(other.id, infra.id))?.action).toBeUndefined();
   });
 
   test("a wait's clock holds while people write: from its question, and a run in line from when it was made", async () => {

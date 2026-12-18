@@ -23,6 +23,16 @@ const { approvals } = schema;
 export type AgentWorkState = "you" | "working" | "approval" | "answer" | "computer" | "outage" | "queued" | "later";
 
 export interface AgentWork {
+  /** The viewer's pending card on this run. Never part of shared presence. */
+  action?: {
+    approvalId: string | null;
+    messageId: string | null;
+    threadId: string | null;
+    channelId: string;
+    issueNumber: number | null;
+    fileId: string | null;
+    sessionId: string | null;
+  };
   state: AgentWorkState;
   /** With `you`: what it waits on the viewer for. */
   ask: "approval" | "answer" | null;
@@ -115,21 +125,21 @@ export const waitSinceIn = (r: string) =>
  * item went to: an admin who may decide any is asked only when nobody answers for the agent), or the question or
  * secret asked of them. An agent's line and the task manager's rows read the same rule.
  */
-export const waitsOnViewerIn = (r: string, viewerId: string) => {
+const requestsForViewer = (r: string, viewerId: string) => {
   const run = sql.raw(r);
   const viewer = sql`${viewerId}::text`;
-  return sql`case ${run}.status
-    when 'waiting_approval' then exists (select 1 from ${approvals}
-      where ${approvals.orgId} = ${run}.org_id and ${approvals.runId} = ${run}.id and ${approvals.status} = 'pending'
-        and ${askedOfSql(viewerId)})
-    when 'waiting_input' then exists (select 1 from agent_questions q
-        where q.org_id = ${run}.org_id and q.run_id = ${run}.id and q.status = 'open' and q.expires_at > now()
-          and q.requested_for_user_id = ${viewer})
-      or exists (select 1 from secret_requests s
-        where s.org_id = ${run}.org_id and s.run_id = ${run}.id and s.status = 'pending'
-          and s.requested_for_user_id = ${viewer})
-    else false end`;
+  return sql`select id as approval_id, channel_id, message_id, null::uuid as thread_id, created_at from ${approvals}
+      where ${run}.status = 'waiting_approval' and ${approvals.orgId} = ${run}.org_id and ${approvals.runId} = ${run}.id
+        and ${approvals.status} = 'pending' and ${askedOfSql(viewerId)}
+    union all select null::uuid, q.channel_id, q.message_id, q.thread_id, q.created_at from agent_questions q
+      where ${run}.status = 'waiting_input' and q.org_id = ${run}.org_id and q.run_id = ${run}.id
+        and q.status = 'open' and q.expires_at > now() and q.requested_for_user_id = ${viewer}
+    union all select null::uuid, s.channel_id, s.message_id, s.thread_id, s.created_at from secret_requests s
+      where ${run}.status = 'waiting_input' and s.org_id = ${run}.org_id and s.run_id = ${run}.id
+        and s.status = 'pending' and s.requested_for_user_id = ${viewer}`;
 };
+
+export const waitsOnViewerIn = (r: string, viewerId: string) => sql`exists (${requestsForViewer(r, viewerId)})`;
 
 type Row = {
   run_id: string;
@@ -173,7 +183,7 @@ export async function viewerFacts(
 ) {
   const facts = {
     reads: new Set<string>(),
-    waitsOn: new Set<string>(),
+    waitsOn: new Map<string, NonNullable<AgentWork["action"]>>(),
     owns: new Set<string>(),
     manages: new Set<string>(),
   };
@@ -183,18 +193,29 @@ export async function viewerFacts(
   const viewer = sql`${viewerId}::text`;
   const parts: SQL[] = [];
   if (channelIds.length > 0)
-    parts.push(sql`select 'reads' as fact, c.id from channels c
+    parts.push(sql`select 'reads' as fact, c.id, null::jsonb as card from channels c
       where c.org_id = ${orgId}::uuid and c.id = any(${uuids(channelIds)}) and ${channelReaderSql(sql`c.id`, viewer)}`);
   if (runIds.length > 0)
-    parts.push(sql`select 'waitsOn' as fact, r.id from agent_runs r
-      where r.org_id = ${orgId}::uuid and r.id = any(${uuids(runIds)}) and ${waitsOnViewerIn("r", viewerId)}`);
+    parts.push(sql`select 'waitsOn' as fact, r.id, jsonb_build_object(
+      'approvalId', w.approval_id, 'channelId', w.channel_id, 'messageId', w.message_id, 'threadId', w.thread_id,
+      'issueNumber', i.number, 'fileId', a.id, 'sessionId', cs.id) as card from agent_runs r
+      cross join lateral (${requestsForViewer("r", viewerId)} order by created_at, message_id limit 1) w
+      left join issues i on i.org_id = r.org_id and i.conversation_channel_id = w.channel_id
+      left join artifacts a on a.org_id = r.org_id and a.conversation_channel_id = w.channel_id
+      left join code_sessions cs on cs.org_id = r.org_id and cs.channel_id = w.channel_id
+      where r.org_id = ${orgId}::uuid and r.id = any(${uuids(runIds)})`);
   if (agentIds.length > 0)
-    parts.push(sql`select f.fact, g.id from agents g
+    parts.push(sql`select f.fact, g.id, null::jsonb as card from agents g
       cross join lateral (values ('owns', ${ownsAgentSql("g", viewer)}), ('manages', ${managesAgentSql("g", viewer)})) f(fact, yes)
       where g.org_id = ${orgId}::uuid and g.id = any(${uuids(agentIds)}) and f.yes`);
   if (parts.length === 0) return facts;
-  const rows = rowsOf<{ fact: keyof typeof facts; id: string }>(await db.execute(sql.join(parts, sql` union all `)));
-  for (const r of rows) facts[r.fact].add(r.id);
+  const rows = rowsOf<{ fact: keyof typeof facts; id: string; card: NonNullable<AgentWork["action"]> }>(
+    await db.execute(sql.join(parts, sql` union all `)),
+  );
+  for (const r of rows) {
+    if (r.fact === "waitsOn") facts.waitsOn.set(r.id, r.card);
+    else facts[r.fact].add(r.id);
+  }
   return facts;
 }
 
@@ -271,6 +292,7 @@ export async function agentWorkFor(
     if (!state) continue;
     const routine = truthy(r.anchor_background);
     const placed = readable && !routine;
+    const action = facts.waitsOn.get(r.run_id);
     const work: AgentWork & { rank: number } = {
       state,
       ask: state !== "you" ? null : r.status === "waiting_approval" ? "approval" : "answer",
@@ -291,6 +313,9 @@ export async function agentWorkFor(
       routine,
       count: 1,
       ...(truthy(r.placeable) && !readable && !routine ? { private: true as const } : {}),
+      ...(state === "you" && action && (action.approvalId || (placed && action.channelId === r.channel_id))
+        ? { action }
+        : {}),
       rank: RANK[state],
     };
     const best = out.get(r.agent_id);
@@ -329,7 +354,7 @@ const orgWork = (db: Executor, orgId: string) =>
   ) as Promise<Row[]>;
 
 /** The work without where it is: what an agent hidden from the viewer, or a place they don't read, shows. */
-export const bareWork = ({ private: _private, ...w }: AgentWork): AgentWork => ({
+export const bareWork = ({ private: _private, action: _action, ...w }: AgentWork): AgentWork => ({
   ...w,
   channelId: null,
   channelKind: null,
