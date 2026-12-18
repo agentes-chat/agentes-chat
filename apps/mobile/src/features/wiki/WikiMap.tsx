@@ -106,14 +106,15 @@ function NightMap() {
   const foldSide = useFoldRoom();
   const [filter, setFilter] = useState<MapFilter>("all");
   const [alone, setAlone] = useState(false);
+  // Only while the map is on top: a page pushed over it keeps the system's back for itself.
   useEffect(() => {
-    if (!alone) return;
+    if (!alone || !focused) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       setAlone(false);
       return true;
     });
     return () => sub.remove();
-  }, [alone]);
+  }, [alone, focused]);
   const [picked, setPicked] = useState<string | null>(null);
   const full = useMemo(() => (graph.data ? pagesMap(graph.data) : null), [graph.data]);
   const map = useMemo(() => (full ? filterMap(full, filter) : null), [full, filter]);

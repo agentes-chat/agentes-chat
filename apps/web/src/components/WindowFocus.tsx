@@ -1,6 +1,6 @@
-import { OPEN_LAYER } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { nearerEsc } from "@/hooks/useEscClose";
 
 /**
  * `children` in their place, or (`on`) alone over the whole window with the rest of the app inert under them. Esc
@@ -35,7 +35,7 @@ export function WindowFocus({ on, onLeave, children }: { on: boolean; onLeave: (
   useEffect(() => {
     if (!on) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector(OPEN_LAYER)) return;
+      if (e.key !== "Escape" || e.defaultPrevented || nearerEsc(e)) return;
       e.preventDefault();
       leave.current();
     };
