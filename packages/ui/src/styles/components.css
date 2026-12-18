@@ -17420,7 +17420,7 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 }
 .ac-voice-conn--card {
   padding: var(--space-2);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--raised);
   box-shadow: var(--e1);
 }
