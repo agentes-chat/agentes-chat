@@ -1,12 +1,14 @@
 import { connectorOAuthApps } from "@agenteschat/config";
 import {
   appendSourceToWiki,
+  configureWikiGitSync,
   createPageFromSource,
   createWikiPage,
   deleteWikiPage,
   deleteWikiPages,
   diffWikiVersions,
   getWikiFolderAudience,
+  getWikiGitSync,
   getWikiPage,
   getWikiVersion,
   importWikiPages,
@@ -16,25 +18,22 @@ import {
   parseWikiLinks,
   purgeWikiPages,
   readGithubNotes,
+  removeWikiGitSync,
   renameWikiPage,
   requirePermission,
+  resolveWikiGitConflict,
   resolveWikiTargets,
   restoreWikiPage,
   restoreWikiPages,
-  configureWikiGitSync,
-  getWikiGitSync,
-  resolveWikiGitConflict,
-  removeWikiGitSync,
-  setWikiGitSyncEnabled,
-  syncWikiGitRepository,
-  type WikiGitSyncDeps,
   setWikiFolderAudience,
+  setWikiGitSyncEnabled,
   setWikiPageAgentContext,
   setWikiPageAudience,
   setWikiPageLock,
   setWikiPagePinned,
   setWikiPagesAgents,
   suggestWikiPages,
+  syncWikiGitRepository,
   topWikiReads,
   updateWikiPage,
   WIKI_CONTEXT_MAX,
@@ -43,6 +42,7 @@ import {
   WIKI_TRASH_DAYS,
   type WikiActor,
   type WikiDeps,
+  type WikiGitSyncDeps,
   wikiGraph,
   wikiTree,
 } from "@agenteschat/engine";
@@ -225,119 +225,173 @@ export function wikiRoutes(deps: AppDeps) {
   });
   const person = (userId: string): WikiActor => ({ type: "person", userId });
 
-  const GitSync = z.object({
-    id: z.uuid(),
-    connectionId: z.uuid(),
-    host: z.enum(["github", "gitlab", "bitbucket", "git"]),
-    repoPath: z.string(),
-    branch: z.string(),
-    directory: z.string(),
-    enabled: z.boolean(),
-    intervalMinutes: z.number(),
-    lastSyncedAt: z.string().nullable(),
-    lastCommit: z.string().nullable(),
-    lastError: z.string().nullable(),
-    conflicts: z.array(
-      z.object({
-        id: z.uuid(),
-        path: z.string(),
-        pageId: z.uuid().nullable(),
-        kind: z.string(),
-        at: z.string(),
-        wikiBody: z.string(),
-        gitBody: z.string(),
-      }),
-    ),
-  }).nullable();
+  const GitSync = z
+    .object({
+      id: z.uuid(),
+      connectionId: z.uuid(),
+      host: z.enum(["github", "gitlab", "bitbucket", "git"]),
+      repoPath: z.string(),
+      branch: z.string(),
+      directory: z.string(),
+      enabled: z.boolean(),
+      intervalMinutes: z.number(),
+      lastSyncedAt: z.string().nullable(),
+      lastCommit: z.string().nullable(),
+      lastError: z.string().nullable(),
+      conflicts: z.array(
+        z.object({
+          id: z.uuid(),
+          path: z.string(),
+          pageId: z.uuid().nullable(),
+          kind: z.string(),
+          at: z.string(),
+          wikiBody: z.string(),
+          gitBody: z.string(),
+        }),
+      ),
+    })
+    .nullable();
 
-  app.openapi(createRoute({
-    method: "get",
-    path: "/organizations/{orgId}/wiki/git-sync",
-    tags,
-    security,
-    summary: "Get the workspace wiki's Git sync configuration and conflicts",
-    request: { params: OrgParams },
-    responses: { 200: json(z.object({ sync: GitSync })), ...errors },
-  }), async (c) => {
-    const { orgId } = c.req.valid("param");
-    return c.json({ sync: await getWikiGitSync(wikiGitSync(), c.get("user").id, orgId) }, 200);
-  });
-
-  app.openapi(createRoute({
-    method: "put",
-    path: "/organizations/{orgId}/wiki/git-sync",
-    tags,
-    security,
-    summary: "Connect a Git repository to the workspace wiki",
-    request: {
-      params: OrgParams,
-      body: body(z.object({
-        connectionId: z.uuid(),
-        repoPath: z.string().min(3).max(300),
-        branch: z.string().min(1).max(200),
-        directory: z.string().max(500).default("wiki"),
-        intervalMinutes: z.union([z.literal(1), z.literal(5), z.literal(15), z.literal(30), z.literal(60)]).default(5),
-        enabled: z.boolean().default(true),
-      })),
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/wiki/git-sync",
+      tags,
+      security,
+      summary: "Get the workspace wiki's Git sync configuration and conflicts",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ sync: GitSync })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json({ sync: await getWikiGitSync(wikiGitSync(), c.get("user").id, orgId) }, 200);
     },
-    responses: { 200: json(z.object({ sync: GitSync })), ...errors },
-  }), async (c) => {
-    const { orgId } = c.req.valid("param");
-    return c.json({ sync: await configureWikiGitSync(wikiGitSync(), c.get("user").id, orgId, c.req.valid("json")) }, 200);
-  });
+  );
 
-  app.openapi(createRoute({
-    method: "post",
-    path: "/organizations/{orgId}/wiki/git-sync/run",
-    tags,
-    security,
-    summary: "Synchronize Markdown pages with the connected Git repository now",
-    request: { params: OrgParams, body: body(z.object({})) },
-    responses: { 200: json(z.object({ pulled: z.number(), pushed: z.number(), conflicts: z.number(), lastCommit: z.string().nullable() })), ...errors },
-  }), async (c) => {
-    const { orgId } = c.req.valid("param");
-    return c.json(await syncWikiGitRepository(wikiGitSync(), c.get("user").id, orgId), 200);
-  });
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/wiki/git-sync",
+      tags,
+      security,
+      summary: "Connect a Git repository to the workspace wiki",
+      request: {
+        params: OrgParams,
+        body: body(
+          z.object({
+            connectionId: z.uuid(),
+            repoPath: z.string().min(1).max(2000),
+            branch: z.string().min(1).max(200),
+            directory: z.string().max(500).default("wiki"),
+            intervalMinutes: z
+              .union([z.literal(1), z.literal(5), z.literal(15), z.literal(30), z.literal(60)])
+              .default(5),
+            enabled: z.boolean().optional(),
+          }),
+        ),
+      },
+      responses: { 200: json(z.object({ sync: GitSync })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(
+        { sync: await configureWikiGitSync(wikiGitSync(), c.get("user").id, orgId, c.req.valid("json")) },
+        200,
+      );
+    },
+  );
 
-  app.openapi(createRoute({
-    method: "delete",
-    path: "/organizations/{orgId}/wiki/git-sync",
-    tags,
-    security,
-    summary: "Disconnect the wiki from its Git repository while keeping wiki pages",
-    request: { params: OrgParams },
-    responses: { 204: noContent[204], ...errors },
-  }), async (c) => {
-    const { orgId } = c.req.valid("param");
-    await removeWikiGitSync(wikiGitSync(), c.get("user").id, orgId);
-    return c.body(null, 204);
-  });
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/wiki/git-sync/run",
+      tags,
+      security,
+      summary: "Synchronize Markdown pages with the connected Git repository now",
+      request: { params: OrgParams, body: body(z.object({})) },
+      responses: {
+        200: json(
+          z.object({
+            pulled: z.number(),
+            pushed: z.number(),
+            conflicts: z.number(),
+            lastCommit: z.string().nullable(),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(await syncWikiGitRepository(wikiGitSync(), c.get("user").id, orgId), 200);
+    },
+  );
 
-  app.openapi(createRoute({
-    method: "patch",
-    path: "/organizations/{orgId}/wiki/git-sync",
-    tags,
-    security,
-    summary: "Pause or resume wiki Git sync",
-    request: { params: OrgParams, body: body(z.object({ enabled: z.boolean() })) },
-    responses: { 200: json(z.object({ sync: GitSync })), ...errors },
-  }), async (c) => {
-    const { orgId } = c.req.valid("param");
-    return c.json({ sync: await setWikiGitSyncEnabled(wikiGitSync(), c.get("user").id, orgId, c.req.valid("json").enabled) }, 200);
-  });
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/wiki/git-sync",
+      tags,
+      security,
+      summary: "Disconnect the wiki from its Git repository while keeping wiki pages",
+      request: { params: OrgParams },
+      responses: { 204: noContent[204], ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      await removeWikiGitSync(wikiGitSync(), c.get("user").id, orgId);
+      return c.body(null, 204);
+    },
+  );
 
-  app.openapi(createRoute({
-    method: "post",
-    path: "/organizations/{orgId}/wiki/git-sync/conflicts/{conflictId}",
-    tags,
-    security,
-    summary: "Resolve a wiki Git sync conflict by choosing the wiki or repository version",
-    request: { params: OrgParams.extend({ conflictId: z.uuid() }), body: body(z.object({ choice: z.enum(["wiki", "git"]) })) },
-    responses: { 200: json(z.object({ sync: GitSync })), ...errors },
-  }), async (c) => {
-    const { orgId, conflictId } = c.req.valid("param");
-    return c.json({ sync: await resolveWikiGitConflict(wikiGitSync(), c.get("user").id, orgId, conflictId, c.req.valid("json").choice) }, 200);
-  });
+  app.openapi(
+    createRoute({
+      method: "patch",
+      path: "/organizations/{orgId}/wiki/git-sync",
+      tags,
+      security,
+      summary: "Pause or resume wiki Git sync",
+      request: { params: OrgParams, body: body(z.object({ enabled: z.boolean() })) },
+      responses: { 200: json(z.object({ sync: GitSync })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(
+        { sync: await setWikiGitSyncEnabled(wikiGitSync(), c.get("user").id, orgId, c.req.valid("json").enabled) },
+        200,
+      );
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/wiki/git-sync/conflicts/{conflictId}",
+      tags,
+      security,
+      summary: "Resolve a wiki Git sync conflict by choosing the wiki or repository version",
+      request: {
+        params: OrgParams.extend({ conflictId: z.uuid() }),
+        body: body(z.object({ choice: z.enum(["wiki", "git"]) })),
+      },
+      responses: { 200: json(z.object({ sync: GitSync })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, conflictId } = c.req.valid("param");
+      return c.json(
+        {
+          sync: await resolveWikiGitConflict(
+            wikiGitSync(),
+            c.get("user").id,
+            orgId,
+            conflictId,
+            c.req.valid("json").choice,
+          ),
+        },
+        200,
+      );
+    },
+  );
 
   app.openapi(
     createRoute({
