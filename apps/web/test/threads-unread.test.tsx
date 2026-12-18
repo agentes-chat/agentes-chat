@@ -3,8 +3,10 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Message } from "@agenteschat/client";
+import { keys, type Message, type ThreadInfo } from "@agenteschat/client";
+import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { applyThreadEvent } from "@/realtime/context";
 import { ADA_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -121,4 +123,34 @@ test("the thread open in the panel never lights its own line, while the channel'
   expect(line().getAttribute("aria-pressed")).toBe("true");
   expect(line().hasAttribute("data-unread")).toBe(false);
   expect(within(line()).queryByRole("img", { name: /menç/ })).toBeNull();
+});
+
+test("a thread.updated event keeps my following, unread and mentions from the cached thread (it never carries them)", () => {
+  const qc = new QueryClient();
+  const key = keys.threadInfo(ORG_ID, "m-1");
+  const mine = {
+    id: "m-1",
+    channelId: ENG_ID,
+    title: "Antes",
+    canManage: true,
+    following: false,
+    unread: 2,
+    mentions: 1,
+  };
+  qc.setQueryData(key, mine as unknown as ThreadInfo);
+  const { canManage: _, following: __, unread: ___, mentions: ____, ...shared } = mine;
+  applyThreadEvent(qc, ORG_ID, {
+    type: "thread.updated",
+    channelId: ENG_ID,
+    threadId: "m-1",
+    change: "title",
+    thread: { ...shared, title: "Depois" } as unknown as ThreadInfo,
+  });
+  expect(qc.getQueryData(key)).toMatchObject({
+    title: "Depois",
+    canManage: true,
+    following: false,
+    unread: 2,
+    mentions: 1,
+  });
 });
