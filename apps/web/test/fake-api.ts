@@ -642,7 +642,7 @@ export interface FakeState {
   answerHold?: Promise<void>;
   /** The accounts signed in on this browser (`account.deviceAccounts`, ADR 0183); unset: the server names none. */
   deviceAccounts?: DeviceAccount[];
-  /** Threads I follow with an unread reply (`reads.unreadThreads`). */
+  /** Threads I follow or that mention me with an unread reply (`reads.unreadThreads`). */
   unreadThreads?: number;
   /** Threads waiting on me (`reads.unreadThreads`'s `waiting`). */
   waitingThreads?: number;
