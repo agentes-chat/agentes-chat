@@ -1,4 +1,4 @@
-import { type Agent, useAgents } from "@agenteschat/client";
+import { type Agent, useAgents, useWorkspaceApprovalsLevel } from "@agenteschat/client";
 import {
   type AccessResource,
   asksAt,
@@ -8,6 +8,7 @@ import {
   levelWord,
   resourcesOf,
 } from "@agenteschat/client/lib/access-levels";
+import { asksLine } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { runCodeNote } from "@agenteschat/client/lib/brain";
 import { addsConnectors, can } from "@agenteschat/client/lib/permissions";
@@ -40,6 +41,7 @@ export function AccessScreen() {
   const { orgId, org } = useOrg();
   const admin = can(org, "manage_agents");
   const agents = useAgents(orgId);
+  const approvals = useWorkspaceApprovalsLevel(orgId);
   const all = agents.data ?? [];
   const list = all.filter((a) => managesAgent(a));
   const access = useAgentsAccess(list, admin);
@@ -97,7 +99,10 @@ export function AccessScreen() {
     <SettingsPage title={t("settings.section.access")}>
       {/* What the page is, its matrix's explanation behind the ⓘ (the bar's title already names it). */}
       <GroupedFooter
-        hint={{ name: t("common.about", { label: t("access.matrixTitle") }), text: t("access.matrixHint") }}
+        hint={{
+          name: t("common.about", { label: t("access.matrixTitle") }),
+          text: asksLine(t, t("access.matrixHint"), approvals),
+        }}
       >
         {t("settings.sectionText.access")}
       </GroupedFooter>
@@ -153,7 +158,7 @@ export function AccessScreen() {
                     const r = mine.find((x) => x.id === col.id);
                     if (!r) return <GroupedRow key={col.id} {...lead} label={name} value={t("access.level.none")} />;
                     const level = pending[`${a.id}|${r.id}`] ?? levelOf(r);
-                    const asks = asksAt(r, level).length > 0;
+                    const asks = asksAt(r, level, a.approvalsLevel).length > 0;
                     // Its CLI's own shell and files go with "Run code", its files alone with "Files only" (ADR 0252
                     // addendum), as the web's row says.
                     const shellNote = runCodeNote(t, col.area, a.brain?.kind, level);

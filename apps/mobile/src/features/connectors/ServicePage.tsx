@@ -1,4 +1,5 @@
-import type { ConnectorDef } from "@agenteschat/client";
+import { type ConnectorDef, useWorkspaceApprovalsLevel } from "@agenteschat/client";
+import { askingCapability } from "@agenteschat/client/lib/approvals-level";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { personalAllowed } from "@agenteschat/client/lib/connected";
 import { connectorDescription, connectorName, scopeText } from "@agenteschat/client/lib/scopes";
@@ -23,7 +24,7 @@ import {
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useDirectory } from "../shared/hooks";
+import { useDirectory, useOrgId } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
@@ -81,6 +82,7 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
   const { colors: c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const dir = useDirectory();
+  const level = useWorkspaceApprovalsLevel(useOrgId());
   const { org, tabs, personal, frozen, manages, members } = g;
   const connectNow = useConnectNow();
   const name = connectorName(t, def);
@@ -96,6 +98,7 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
     (k) => i18n.exists(k),
     def,
     (s) => scopeText(t, s).label,
+    level,
   );
   // A vendor's server says nothing of its tools until it is connected: how they are handled then.
   const lines =
@@ -103,7 +106,7 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
       ? caps
       : [
           { text: t("connectors.otherSteps.2"), asks: false, said: true },
-          { text: t("connectors.otherSteps.ask"), asks: true, said: true },
+          { ...askingCapability(t, t("connectors.otherSteps.ask"), level), said: true },
         ];
   const users = (existing?.agentIds ?? []).filter((a) => dir.agentById.has(a));
   const connect = () => void connectNow.run({ def, personal });

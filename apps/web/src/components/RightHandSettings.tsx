@@ -583,6 +583,7 @@ function RightHandForm({ agent }: { agent: Agent }) {
             onChange={(next) => save({ audience: audiencePatch(next) })}
             ownerUserId={agent.ownerUserId}
             agentName={agent.name}
+            agent={agent}
             idPrefix="rh-audience"
           />
         </Card>

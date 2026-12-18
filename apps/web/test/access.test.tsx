@@ -64,6 +64,9 @@ describe("one level per connector and built-in area", () => {
     expect(toolsAt(github, "read").map((t) => t.name)).toEqual(["github_list_pull_requests"]);
     expect(asksAt(github, "read")).toEqual([]);
     expect(asksAt(github, "write").map((t) => t.name)).toEqual(["github_merge_pull_request"]);
+    // An agent that never asks: nothing it is given asks first.
+    expect(asksAt(github, "write", "never")).toEqual([]);
+    expect(asksAt(github, "write", "risky").map((t) => t.name)).toEqual(["github_merge_pull_request"]);
     expect(levelsOf(access)).toMatchObject({
       "connector:conn-gh": "none",
       "area:context": "write",
@@ -192,6 +195,7 @@ describe("Configurações → Agentes e acesso: the matrix", () => {
       name: "Ada em GitHub: Ler e escrever, ações sensíveis pedem aprovação",
     });
     expect(write.getAttribute("data-level")).toBe("write");
+    expect(write.querySelector("svg")).not.toBeNull();
     await click(write);
     await settle(6);
     const none = puts().at(-1)?.args[2] as AccessInput;
@@ -250,6 +254,24 @@ describe("Configurações → Agentes e acesso: the matrix", () => {
     // The heading keeps its own name; nothing else is said above the table.
     expect(section.getByRole("heading", { level: 2 }).textContent).toBe("Acesso dos agentes");
     expect(document.querySelector("#sec-access")?.closest(".ac-card")?.querySelector("p.small")).toBeNull();
+  });
+
+  test("at Never ask the ⓘ says agents act alone and where that changes, and no cell promises asking", async () => {
+    const state = seedState();
+    state.approvalsLevel = "never";
+    for (const a of state.agents) Object.assign(a, { approvalsLevel: "never", approvalsLevelOwn: false });
+    const section = await goAccess(state);
+    const about = section.getByRole("button", { name: "Sobre Acesso dos agentes" });
+    const hint = document.getElementById(about.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe(
+      "Clique numa célula para trocar o nível. Os agentes agem sem pedir sua aprovação. Mude isso em Configurações\u00a0›\u00a0Geral. Abrir Aplicativos",
+    );
+    await click(section.getByRole("button", { name: "Ada em GitHub: Sem acesso" }));
+    await settle(6);
+    await click(section.getByRole("button", { name: "Ada em GitHub: Ler" }));
+    await settle(6);
+    const write = section.getByRole("button", { name: "Ada em GitHub: Ler e escrever" });
+    expect(write.querySelector("svg")).toBeNull();
   });
 
   test("with no cells to click, no table: only the line that says why", async () => {
