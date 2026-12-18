@@ -3,9 +3,10 @@
 //! the app runs. The bundle keeps the default one, so Finder and Launchpad show that: changing the bundle would break
 //! its signature. The Dock of a closed app shows the pick through the Dock tile plug-in (`dock-tile/DockTile.m`),
 //! which reads the Dock's picture kept here (`app-icon-dock.png`). Kept in `app-icon.json` (the app's config
-//! folder) and shown again at launch and whenever a window is made. The ids are the site's (packages/client `app-icons.ts`); the images come
-//! from packages/ui/scripts/app-icons.mjs. The pick can also be one of a workspace's agents: the site draws it (it
-//! has the agent engine) and sends both pictures, kept beside the choice, so the Dock shows it on every server.
+//! folder) and shown again at launch and whenever a window is made. The ids are the site's (packages/client
+//! `app-icons.ts`); the images come from packages/ui/scripts/app-icons.mjs. The pick can also be one of a workspace's
+//! agents: the site draws it (it has the agent engine) and sends both pictures, kept beside the choice, so the Dock
+//! shows it on every server.
 
 use std::path::{Path, PathBuf};
 
