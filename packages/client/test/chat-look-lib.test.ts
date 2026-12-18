@@ -125,6 +125,16 @@ test("opened with an unread reply in a thread and nothing new at the end: the th
       "me",
     ),
   ).toBe("root");
+  // Its last reply is mine (I answered the mention from its notice, which doesn't read the thread): it waits on no one.
+  expect(
+    unreadThreadRootId(
+      list,
+      [thread("root", me, "2026-11-05T12:00:00.000Z", 1), thread("other", ada, "2026-11-05T13:00:00.000Z")],
+      read,
+      "me",
+    ),
+  ).toBe("other");
+  expect(unreadThreadRootId(list, [thread("root", me, "2026-11-05T12:00:00.000Z", 1)], read, "me")).toBeNull();
   // A reply before my read, my own reply, and a thread with no reply: nothing to bring.
   expect(unreadThreadRootId(list, [thread("root", ada, "2026-11-05T10:30:00.000Z")], read, "me")).toBeNull();
   expect(unreadThreadRootId(list, [thread("root", me, "2026-11-05T12:00:00.000Z")], read, "me")).toBeNull();
