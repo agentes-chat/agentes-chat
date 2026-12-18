@@ -64,12 +64,8 @@ function CallVideo({ identity, mirror, width }: { identity: string; mirror: bool
   useEffect(() => watchVideo(identity, width), [identity, width]);
   const source = videoOf(identity);
   if (!source) return null;
-  if ("streamURL" in source) {
-    const { RTCView } = require("@livekit/react-native-webrtc") as typeof import("@livekit/react-native-webrtc");
-    return <RTCView streamURL={source.streamURL} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} />;
-  }
-  const { VideoView } = require("@livekit/react-native") as typeof import("@livekit/react-native");
-  return <VideoView videoTrack={source.track} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} />;
+  const { RTCView } = require("@livekit/react-native-webrtc") as typeof import("@livekit/react-native-webrtc");
+  return <RTCView streamURL={source.streamURL} style={StyleSheet.absoluteFill} objectFit="cover" mirror={mirror} />;
 }
 
 /** What a tile says under the name: an agent's state, someone ringing or still joining. */
@@ -98,9 +94,12 @@ export function CallTile({
   onWatch,
   handPlace = 0,
   office = null,
+  backCamera = false,
 }: {
   t: TFunction;
   tile: Tile;
+  /** This phone films with its back camera: its own tile isn't mirrored as a selfie view is. */
+  backCamera?: boolean;
   /** Its raised hand's place in the line of hands (0: none). */
   handPlace?: number;
   /** Its desk in a shared office, when it sits in one. */
@@ -184,7 +183,7 @@ export function CallTile({
       ) : null}
       <View style={[styles.faceRoom, (tile.chip === "joining" || dropped) && styles.joining]}>
         {tile.camera ? (
-          <CallVideo identity={tile.identity} mirror={tile.me} width={width} />
+          <CallVideo identity={tile.identity} mirror={tile.me && !backCamera} width={width} />
         ) : onCamera ? null : tile.kind === "agent" ? (
           <HandFace up={tile.hand !== null} color={look?.color} size={size}>
             <AgentFace

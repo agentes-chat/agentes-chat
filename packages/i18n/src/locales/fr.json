@@ -6782,6 +6782,12 @@
     "camera": {
       "title": "Caméra",
       "sub": "Le décor où {{name}} apparaît à la caméra pendant les appels.",
+      "use": "Utiliser ce décor",
+      "inUse": "Utilisé",
+      "position": "{{n}} sur {{total}}",
+      "kind": "Type de décor",
+      "previous": "Décor précédent",
+      "next": "Décor suivant",
       "shareOffice": "Partager un bureau avec l'équipe",
       "shareOfficeSub": "Quand la pièce est un bureau, {{name}} s'installe avec les coéquipiers qui sont aussi dans des bureaux, et ils se voient à la caméra.",
       "kinds": {
@@ -13672,6 +13678,10 @@
     "change": "Changer de look",
     "parts": "Éléments du look",
     "use": "Choisir ce look",
+    "inUse": "Utilisée",
+    "position": "{{n}} sur {{total}}",
+    "previousOne": "Précédent",
+    "nextOne": "Suivant",
     "color": "Couleur",
     "eyes": "Yeux",
     "accessory": "Accessoire",
@@ -27195,9 +27205,7 @@
   },
   "call": {
     "background": {
-      "button": "Arrière-plan",
       "title": "Arrière-plan",
-      "cameraOff": "Il s'affiche quand votre caméra est allumée.",
       "failed": "Ce navigateur ne peut pas changer votre arrière-plan, votre caméra reste donc telle quelle. Un navigateur à jour le peut.",
       "choice": {
         "off": "Aucun",
@@ -27210,6 +27218,14 @@
         "agents": "Agents",
         "agents-night": "Agents de nuit"
       }
+    },
+    "camera": {
+      "settings": "Réglages de la caméra",
+      "preview": "Aperçu de ta caméra",
+      "onlyYou": "Toi seul vois ceci",
+      "failed": "Ta caméra n'a pas pu démarrer",
+      "device": "Caméra",
+      "numbered": "Caméra {{n}}"
     },
     "work": {
       "label": "{{name}} travaille dans {{title}}",
@@ -27246,6 +27262,28 @@
     "stage": "L'appel",
     "connecting": "Connexion",
     "reconnecting": "Reconnexion",
+    "voice": {
+      "connected": "Connecté",
+      "connecting": "Connexion…",
+      "status": "En appel",
+      "deafen": "Couper ce que vous entendez",
+      "undeafen": "Réentendre l'appel",
+      "micOptions": "Options du micro",
+      "soundOptions": "Options du son",
+      "input": "Périphérique d'entrée",
+      "output": "Périphérique de sortie",
+      "systemDefault": "Par défaut du système",
+      "micN": "Micro {{n}}",
+      "speakerN": "Haut-parleur {{n}}",
+      "outputSystemOnly": "Ce navigateur joue les appels sur le haut-parleur de l'ordinateur.",
+      "deviceFailed": "Cet appareil n'a pas démarré. L'appel reste sur le précédent.",
+      "camera": "Caméra",
+      "quality": {
+        "good": "Bonne connexion, {{ms}} ms aller-retour",
+        "fair": "Connexion lente, {{ms}} ms aller-retour",
+        "poor": "Mauvaise connexion, {{ms}} ms aller-retour"
+      }
+    },
     "drop": {
       "title": "Reconnexion…",
       "body": "Vous reprendrez là où vous en étiez.",
@@ -27394,6 +27432,9 @@
     "minutes_one": "{{count}} minute",
     "minutes_many": "{{count}} minutes",
     "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} seconde",
+    "seconds_many": "{{count}} secondes",
+    "seconds_other": "{{count}} secondes",
     "joined_one": "{{count}} participant",
     "joined_many": "{{count}} participants",
     "joined_other": "{{count}} participants",

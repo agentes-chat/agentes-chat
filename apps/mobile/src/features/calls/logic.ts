@@ -1,13 +1,6 @@
 import { parseFaceEvent } from "@agenteschat/client/lib/call-faces";
 import { capTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
-import {
-  activityOf,
-  type CallMarks,
-  isAtWork,
-  marksOf,
-  marksOfAttributes,
-  NO_MARKS,
-} from "@agenteschat/client/lib/call-room";
+import { activityOf, type CallMarks, isAtWork, marksOf, NO_MARKS } from "@agenteschat/client/lib/call-room";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
 import { callOffices, type OfficeView, officeWalks, type Walk } from "@agenteschat/ui/camera/office";
@@ -84,25 +77,9 @@ export interface RoomMember {
   camera: boolean;
   /** An agent's slow state (`state`, `voice`), set by the voice service. */
   attributes: Readonly<Record<string, string>>;
-  /** A raised hand, an agent quieted or showing its screen, whichever media carries the call. */
+  /** A raised hand, an agent quieted or showing its screen. */
   marks: CallMarks;
 }
-
-/** A room participant as the screens take it. */
-export const roomMemberOf = (p: {
-  identity: string;
-  isSpeaking: boolean;
-  isMicrophoneEnabled: boolean;
-  isCameraEnabled: boolean;
-  attributes: Readonly<Record<string, string>>;
-}): RoomMember => ({
-  identity: p.identity,
-  speaking: p.isSpeaking,
-  mic: p.isMicrophoneEnabled,
-  camera: p.isCameraEnabled,
-  attributes: p.attributes,
-  marks: marksOfAttributes(p.attributes),
-});
 
 export type TileChip = "thinking" | "working" | "joining" | "ringing" | "sharing";
 
@@ -346,7 +323,7 @@ export function faceGaze(handUp: boolean, speaking: boolean, gaze: Gaze | undefi
   return handUp && !speaking ? "hand" : gaze;
 }
 
-/** A face event read from a data packet's bytes as text; null for anything else. */
+/** A face event read from its JSON text; null for anything else. */
 export function faceEventOf(text: string): FaceEvent | null {
   let v: unknown;
   try {
@@ -368,7 +345,7 @@ export function faceEventOf(text: string): FaceEvent | null {
   return null;
 }
 
-/** A caption read from a data packet's bytes as text; null for anything else. */
+/** A caption read from its JSON text; null for anything else. */
 export function captionOf(text: string): Caption | null {
   let v: unknown;
   try {
@@ -407,11 +384,17 @@ export const callDropOf = (status: string): "trying" | "lost" | undefined =>
   status === "reconnecting" ? "trying" : status === "lost" ? "lost" : undefined;
 
 /**
- * What the line over the tabs and the stage's title say instead of the clock: a dropped call never reads as one going
- * on as usual. The words' key, or null for the clock.
+ * What the line over the tabs says instead of the clock: a call still joining or dropped never reads as one going on as
+ * usual. The words' key, or null for the clock.
  */
-export const callDropWords = (status: string): "call.drop.title" | "call.drop.lost" | null =>
-  status === "reconnecting" ? "call.drop.title" : status === "lost" ? "call.drop.lost" : null;
+export const callDropWords = (status: string): "call.voice.connecting" | "call.drop.title" | "call.drop.lost" | null =>
+  status === "connecting"
+    ? "call.voice.connecting"
+    : status === "reconnecting"
+      ? "call.drop.title"
+      : status === "lost"
+        ? "call.drop.lost"
+        : null;
 
 /** Minutes a call lasted, at least one. */
 export const callMinutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));
