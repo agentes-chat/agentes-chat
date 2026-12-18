@@ -18,6 +18,7 @@ import {
   configureWikiGitSync,
   getWikiGitConflict,
   getWikiGitSync,
+  removeWikiGitSync,
   resolveWikiGitConflict,
   runDueWikiGitSyncs,
   setWikiGitSyncEnabled,
@@ -312,6 +313,51 @@ test("the worker honors the interval, prevents overlapping runs, respects manual
   w.advance(5);
   expect(await scheduled()).toBe(1);
   expect(await w.saved()).toMatchObject({ lastError: null });
+}, 20_000);
+
+test("an unconnected wiki, a paused sync and disconnect preserve all pages, versions, links and Git files", async () => {
+  const w = await workspace();
+  const { db, orgId, userId, deps, config } = w;
+  const disconnect = () => removeWikiGitSync(deps, userId, orgId);
+  const { wikiPages, wikiPageVersions, wikiLinks, wikiGitSyncFiles } = schema;
+  const contents = async () => ({
+    pages: await db.select().from(wikiPages).where(eq(wikiPages.orgId, orgId)).orderBy(wikiPages.id),
+    history: await db
+      .select()
+      .from(wikiPageVersions)
+      .where(eq(wikiPageVersions.orgId, orgId))
+      .orderBy(wikiPageVersions.id),
+    links: await db.select().from(wikiLinks).where(eq(wikiLinks.orgId, orgId)).orderBy(wikiLinks.id),
+  });
+  await disconnect();
+  await w.create("Handbook", "Reference");
+  const draft = await w.create("Notes", "Original");
+  await w.edit(draft.id, "See [[Handbook]]");
+  const before = await contents();
+  expect(before.history.length).toBeGreaterThan(2);
+  expect(before.links).toHaveLength(1);
+  await w.remote({ "notes.md": "Different notes", "handbook.md": "Reference" });
+  w.advance(60);
+  expect(await runDueWikiGitSyncs(deps)).toBe(0);
+  expect(await w.saved()).toBeNull();
+  expect(await contents()).toEqual(before);
+  await configureWikiGitSync(deps, userId, orgId, config);
+  expect(await w.sync()).toMatchObject({ conflicts: 1, pulled: 0, pushed: 0 });
+  expect(await contents()).toEqual(before);
+  await setWikiGitSyncEnabled(deps, userId, orgId, false);
+  await w.remote({ "handbook.md": "Edited in Git" });
+  w.advance(60);
+  expect(await runDueWikiGitSyncs(deps)).toBe(0);
+  expect(await contents()).toEqual(before);
+  await disconnect();
+  expect(await w.saved()).toBeNull();
+  expect(await db.select().from(wikiGitSyncFiles).where(eq(wikiGitSyncFiles.orgId, orgId))).toHaveLength(0);
+  await expect(w.sync()).rejects.toMatchObject({ code: "wiki.git_sync_missing" });
+  w.advance(60);
+  expect(await runDueWikiGitSyncs(deps)).toBe(0);
+  expect(await contents()).toEqual(before);
+  expect(w.show("notes.md")).toBe("Different notes");
+  expect(w.show("handbook.md")).toBe("Edited in Git");
 }, 20_000);
 
 test("a team reconnect on the same host preserves mappings without redirecting sync to a different server", async () => {
