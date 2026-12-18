@@ -78,7 +78,10 @@ const syncStory = (sync: WikiGitSync): StoryObj =>
       await userEvent.click(await body.findByRole("menuitem", { name: "Git sync" }, { timeout: 5000 }));
       await body.findByRole("dialog", { name: "Sync wiki with Git" }, { timeout: 5000 });
       await userEvent.click(await body.findByRole("combobox", { name: "Repository" }, { timeout: 5000 }));
-      await body.findByRole("option", { name: "acme/handbook" }, { timeout: 5000 });
+      await userEvent.click(await body.findByRole("option", { name: "acme/handbook" }, { timeout: 5000 }));
+      await userEvent.click(await body.findByRole("button", { name: "More options" }, { timeout: 5000 }));
+      await body.findByRole("menuitem", { name: "Sync now" }, { timeout: 5000 });
+      await userEvent.keyboard("{Escape}");
       if (sync.conflicts.length > 0) {
         await body.findByRole("button", { name: "Keep wiki version" }, { timeout: 5000 });
       }

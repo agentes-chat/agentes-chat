@@ -8,6 +8,9 @@ import {
   Field,
   FormStack,
   Input,
+  MenuItem,
+  MenuSeparator,
+  MoreMenu,
   SearchSelect,
   Select,
 } from "@agenteschat/ui";
@@ -220,14 +223,32 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
               </Field>
               {sync && (
                 <div className="wiki-git-sync__status" aria-live="polite">
-                  <span className="wiki-git-sync__dot" data-paused={!sync.enabled || undefined} />
-                  <span>{sync.enabled ? t("wiki.gitSync.active") : t("wiki.gitSync.paused")}</span>
-                  {sync.lastSyncedAt && (
-                    <span className="muted">
-                      {t("wiki.gitSync.lastSync", { date: new Date(sync.lastSyncedAt).toLocaleString() })}
-                    </span>
-                  )}
-                  {sync.lastError && <span className="wiki-git-sync__error">{t("wiki.gitSync.syncFailed")}</span>}
+                  <div className="wiki-git-sync__status-copy">
+                    <span className="wiki-git-sync__dot" data-paused={!sync.enabled || undefined} />
+                    <span>{sync.enabled ? t("wiki.gitSync.active") : t("wiki.gitSync.paused")}</span>
+                    {sync.lastSyncedAt && (
+                      <span className="muted">
+                        {t("wiki.gitSync.lastSync", { date: new Date(sync.lastSyncedAt).toLocaleString() })}
+                      </span>
+                    )}
+                    {sync.lastError && <span className="wiki-git-sync__error">{t("wiki.gitSync.syncFailed")}</span>}
+                  </div>
+                  <MoreMenu disabled={busy}>
+                    <MenuItem icon="refresh" disabled={busy || !sync.enabled} onSelect={() => run.mutate()}>
+                      {t("wiki.gitSync.syncNow")}
+                    </MenuItem>
+                    <MenuItem
+                      icon={sync.enabled ? "pause" : "play"}
+                      disabled={busy}
+                      onSelect={() => toggle.mutate(!sync.enabled)}
+                    >
+                      {sync.enabled ? t("wiki.gitSync.pause") : t("wiki.gitSync.resume")}
+                    </MenuItem>
+                    <MenuSeparator />
+                    <MenuItem icon="trash" danger disabled={busy} onSelect={() => disconnect.mutate()}>
+                      {t("wiki.gitSync.disconnect")}
+                    </MenuItem>
+                  </MoreMenu>
                 </div>
               )}
               {(sync?.conflicts.length ?? 0) > 0 && (
@@ -296,22 +317,8 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
         </FormStack>
       </DialogBody>
       <DialogFooter>
-        {sync && (
-          <Button variant="danger" disabled={busy} onClick={() => disconnect.mutate()}>
-            {t("wiki.gitSync.disconnect")}
-          </Button>
-        )}
-        {sync && (
-          <Button variant="ghost" disabled={busy} onClick={() => toggle.mutate(!sync.enabled)}>
-            {sync.enabled ? t("wiki.gitSync.pause") : t("wiki.gitSync.resume")}
-          </Button>
-        )}
-        {sync && (
-          <Button disabled={busy || !sync.enabled} loading={run.isPending} onClick={() => run.mutate()}>
-            {t("wiki.gitSync.syncNow")}
-          </Button>
-        )}
         <Button
+          variant="primary"
           disabled={busy || !connectionId || !repoPath || !branch || !directory}
           loading={save.isPending}
           onClick={() => save.mutate()}
