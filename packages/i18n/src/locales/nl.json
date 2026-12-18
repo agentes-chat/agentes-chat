@@ -13862,7 +13862,10 @@
       "changed": "De pagina of het bestand is gewijzigd. Bekijk de nieuwste versie en probeer het opnieuw.",
       "pushError": "Git heeft de push geweigerd. Controleer de schrijfrechten en branchbeveiliging en synchroniseer opnieuw.",
       "invalidRepository": "Voer een repositorypad op deze Git-server in.",
-      "invalidMarkdown": "Gebruik UTF-8-Markdown-bestanden zonder binaire inhoud."
+      "invalidMarkdown": "Gebruik UTF-8-Markdown-bestanden zonder binaire inhoud.",
+      "frequency": "Frequentie wijzigen",
+      "chooseVersion": "Kies een versie",
+      "finalVersion": "Definitieve Markdown-tekst"
     }
   },
   "run": {

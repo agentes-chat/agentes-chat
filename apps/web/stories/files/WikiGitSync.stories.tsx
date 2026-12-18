@@ -1,7 +1,8 @@
-import type { WikiGitSync } from "@agenteschat/client";
+import type { WikiGitConflictDetail, WikiGitSync } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { ORG_ID } from "../../test/fake-api";
+import { storyI18n } from "../app";
 import { filesScreen as screen } from "./page";
 
 const meta = {
@@ -15,9 +16,19 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-const wiki = `/org/${ORG_ID}/wiki`;
-const page = () => within(document.body);
-const SYNC: WikiGitSync = {
+const conflict: WikiGitConflictDetail = {
+  id: "ab5722b3-d5b3-4a46-89ca-2730dc8ce262",
+  path: "processes/onboarding.md",
+  pageId: "23901805-0244-451a-b350-28638ceab3db",
+  kind: "content",
+  at: "2026-12-18T10:15:00.000Z",
+  revision: "4".repeat(64),
+  baseBody: "# Onboarding\n\nRequest access before your first deployment.",
+  wikiBody:
+    "# Onboarding\n\nRequest access in the team channel.\n\n## First deployment\n\nFollow the release checklist.",
+  gitBody: "# Onboarding\n\nAsk your manager for access.\n\n## First deployment\n\nFollow the release checklist.",
+};
+const active: WikiGitSync = {
   id: "f1320e55-d166-4d1e-ae01-7e0ea0bf0862",
   connectionId: "conn-gh",
   host: "github",
@@ -29,25 +40,20 @@ const SYNC: WikiGitSync = {
   lastSyncedAt: "2026-12-18T10:15:00.000Z",
   lastCommit: "c20df235a01f34645",
   lastError: null,
-  conflicts: [
-    {
-      id: "ab5722b3-d5b3-4a46-89ca-2730dc8ce262",
-      path: "processes/onboarding.md",
-      pageId: "23901805-0244-451a-b350-28638ceab3db",
-      kind: "content",
-      at: "2026-12-18T10:15:00.000Z",
-      wikiBody: "# Onboarding\n\nRequest access in the team channel before your first deployment.",
-      gitBody: "# Onboarding\n\nAsk your manager for access before the first deployment.",
-    },
-  ],
+  running: false,
+  pendingCount: 0,
+  pending: [],
+  conflicts: [],
 };
 
-const syncStory = (sync: WikiGitSync): StoryObj =>
-  screen(wiki, {
+function flow(sync: WikiGitSync | null, step?: "repositories" | "review" | "menu" | "disconnect" | "merge"): StoryObj {
+  return screen(`/org/${ORG_ID}/wiki`, {
     state: (state) => {
       state.gitSync = sync;
+      state.gitConflict = conflict;
       state.githubRepos = {
         connected: true,
+        truncated: false,
         accounts: [
           {
             host: "github",
@@ -55,41 +61,74 @@ const syncStory = (sync: WikiGitSync): StoryObj =>
             prefix: "acme",
             login: "acme",
             type: "Organization",
-            repositories: [
-              {
-                fullName: "acme/handbook",
-                owner: "acme",
-                name: "handbook",
-                private: true,
-                updatedAt: "2026-12-18T10:15:00.000Z",
-              },
-            ],
+            repositories: ["handbook", "design-system", "engineering", "product-notes"].map((name) => ({
+              name,
+              owner: "acme",
+              fullName: `acme/${name}`,
+              private: true,
+              updatedAt: "2026-12-18T10:15:00.000Z",
+            })),
           },
         ],
         elsewhere: [],
-        truncated: false,
       };
       return state;
     },
-    play: async () => {
-      const body = page();
-      const more = await body.findByRole("button", { name: "More actions: Wiki" }, { timeout: 5000 });
-      await userEvent.click(more);
-      await userEvent.click(await body.findByRole("menuitem", { name: "Git sync" }, { timeout: 5000 }));
-      await body.findByRole("dialog", { name: "Sync wiki with Git" }, { timeout: 5000 });
-      await userEvent.click(await body.findByRole("combobox", { name: "Repository" }, { timeout: 5000 }));
-      await userEvent.click(await body.findByRole("option", { name: "acme/handbook" }, { timeout: 5000 }));
-      await userEvent.click(await body.findByRole("button", { name: "More options" }, { timeout: 5000 }));
-      await body.findByRole("menuitem", { name: "Sync now" }, { timeout: 5000 });
-      await userEvent.keyboard("{Escape}");
-      if (sync.conflicts.length > 0) {
-        await body.findByRole("button", { name: "Keep wiki version" }, { timeout: 5000 });
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      const body = within(document.body);
+      const wait = { timeout: 8000 };
+      const heading = await body.findByRole("heading", { name: t("wiki.homeTitle", { org: "Acme" }) }, wait);
+      const header = within(heading.closest(".ac-pagehead") as HTMLElement);
+      await userEvent.click(header.getByRole("button", { name: t("common.more") }));
+      await userEvent.click(await body.findByRole("menuitem", { name: t("wiki.gitSync.open") }, wait));
+      const dialog = within(
+        await body.findByRole("dialog", { name: t(sync ? "wiki.gitSync.open" : "wiki.gitSync.title") }, wait),
+      );
+      if (!sync) {
+        const repos = await dialog.findByRole("combobox", { name: t("wiki.gitSync.repository") }, wait);
+        if (step === "repositories") {
+          await userEvent.click(repos);
+          await body.findByRole("option", { name: "acme/handbook" }, wait);
+        }
+        return;
+      }
+      await dialog.findByRole("button", { name: t("wiki.gitSync.syncNow") }, wait);
+      if (step === "menu" || step === "disconnect") {
+        await userEvent.click(await dialog.findByRole("button", { name: t("common.more") }, wait));
+        const disconnect = await body.findByRole("menuitem", { name: t("wiki.gitSync.disconnect") }, wait);
+        if (step === "disconnect") {
+          await userEvent.click(disconnect);
+          await body.findByRole("button", { name: t("wiki.gitSync.disconnect") }, wait);
+        }
+      }
+      if (step === "review" || step === "merge") {
+        await userEvent.click(await dialog.findByRole("button", { name: conflict.path }, wait));
+        const resolution = await body.findByRole("combobox", { name: t("wiki.gitSync.resolution") }, wait);
+        if (step === "merge") {
+          await userEvent.click(resolution);
+          await userEvent.click(await body.findByRole("option", { name: t("wiki.gitSync.merge") }, wait));
+          await body.findByRole("textbox", { name: t("wiki.gitSync.finalVersion") }, wait);
+        }
       }
     },
   });
-
-/** The connected repository and its automatic cadence. */
-export const ActiveSync: StoryObj = syncStory({ ...SYNC, conflicts: [] });
-
-/** The two content versions a member can compare before resolving a conflict. */
-export const ConflictReview: StoryObj = syncStory(SYNC);
+}
+export const Setup = flow(null);
+export const Repositories = flow(null, "repositories");
+export const ActiveSync = flow(active);
+export const Actions = flow(active, "menu");
+export const Paused = flow({ ...active, enabled: false });
+export const Pending = flow({
+  ...active,
+  pendingCount: 2,
+  pending: [
+    { id: "one", folder: "Processes", title: "Deploy" },
+    { id: "two", folder: "", title: "Overview" },
+  ],
+});
+export const FailedPush = flow({ ...active, lastError: "wiki.git_push_failed" });
+export const NeedsReview = flow({ ...active, conflicts: [conflict] });
+export const ConflictReview = flow({ ...active, conflicts: [conflict] }, "review");
+export const ManualMerge = flow({ ...active, conflicts: [conflict] }, "merge");
+export const Disconnect = flow(active, "disconnect");

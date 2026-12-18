@@ -14830,7 +14830,10 @@
       "changed": "Strona lub plik uległy zmianie. Sprawdź najnowszą wersję i spróbuj ponownie.",
       "pushError": "Git odrzucił wysyłanie. Sprawdź uprawnienia do zapisu i ochronę gałęzi, a następnie ponów synchronizację.",
       "invalidRepository": "Podaj ścieżkę repozytorium na tym serwerze Git.",
-      "invalidMarkdown": "Użyj plików Markdown w formacie UTF-8 bez zawartości binarnej."
+      "invalidMarkdown": "Użyj plików Markdown w formacie UTF-8 bez zawartości binarnej.",
+      "frequency": "Zmień częstotliwość",
+      "chooseVersion": "Wybierz wersję",
+      "finalVersion": "Końcowa treść Markdown"
     }
   },
   "run": {

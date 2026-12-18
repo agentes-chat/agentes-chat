@@ -13235,7 +13235,10 @@
       "changed": "ページまたはファイルが変更されました。最新版を確認してもう一度お試しください。",
       "pushError": "Git がプッシュを拒否しました。書き込み権限とブランチ保護を確認して、再度同期してください。",
       "invalidRepository": "この Git サーバーのリポジトリのパスを入力してください。",
-      "invalidMarkdown": "バイナリデータを含まない UTF-8 の Markdown ファイルを使用してください。"
+      "invalidMarkdown": "バイナリデータを含まない UTF-8 の Markdown ファイルを使用してください。",
+      "frequency": "頻度を変更",
+      "chooseVersion": "バージョンを選択",
+      "finalVersion": "最終版の Markdown"
     }
   },
   "run": {

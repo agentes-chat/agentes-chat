@@ -5,6 +5,7 @@ import { useApi } from "../api/context";
 import { keys } from "../api/keys";
 import { useConnections, useGitHubRepos } from "../api/queries";
 import type { Connection, GitHubRepositories, WikiGitResolution, WikiGitSync, WikiGitSyncInput } from "../api/types";
+import { errorCode } from "./errors";
 
 const hosts = ["github", "gitlab", "bitbucket", "git"];
 export const syncIntervals = [1, 5, 15, 30, 60];
@@ -46,7 +47,7 @@ export function useWikiGitSetup(orgId: string) {
   const [branch, setBranch] = useState("main");
   const [directory, setDirectory] = useState("wiki");
   const [interval, setInterval] = useState(5);
-  const connectionId = selected || accounts[0]?.id || "";
+  const connectionId = selected || (accounts.length === 1 ? accounts[0]?.id : "") || "";
   const account = accounts.find((item) => item.id === connectionId);
   const listing = useGitHubRepos(orgId, !!account && account.connector !== "git");
   const repositories = syncRepositories(account?.connector, listing.data);
@@ -90,17 +91,21 @@ export type WikiGitAction =
   | { type: "resolve"; id: string; resolution: WikiGitResolution }
   | { type: "disconnect" };
 
-export function useWikiGitSync(orgId: string, enabled = true) {
+export function useWikiGitStatus(orgId: string, enabled = true) {
   const { wiki } = useApi();
-  const cache = useQueryClient();
-  const queryKey = keys.wikiGitSync(orgId);
-  const config = useQuery({
-    queryKey,
+  return useQuery({
+    queryKey: keys.wikiGitSync(orgId),
     queryFn: () => wiki.gitSync(orgId),
     enabled,
     retry: false,
     refetchInterval: (query) => (query.state.data?.running ? 2_000 : query.state.data ? 30_000 : false),
   });
+}
+export function useWikiGitSync(orgId: string, enabled = true) {
+  const { wiki } = useApi();
+  const cache = useQueryClient();
+  const queryKey = keys.wikiGitSync(orgId);
+  const config = useWikiGitStatus(orgId, enabled);
   const action = useMutation({
     mutationFn: async (command: WikiGitAction) => {
       switch (command.type) {
@@ -135,6 +140,11 @@ export function useWikiGitSync(orgId: string, enabled = true) {
           cache.setQueryData(queryKey, await wiki.resolveGitConflict(orgId, command.id, command.resolution));
           if (command.resolution.choice !== "git") return wiki.runGitSync(orgId);
           return;
+      }
+    },
+    onError: async (error, command) => {
+      if (command.type === "resolve" && errorCode(error) === "wiki.git_conflict_changed") {
+        await cache.invalidateQueries({ queryKey: keys.wikiGitConflict(orgId, command.id) });
       }
     },
     onSettled: async (_result, _error, command) => {

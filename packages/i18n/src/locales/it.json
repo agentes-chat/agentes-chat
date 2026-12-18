@@ -14329,7 +14329,10 @@
       "changed": "La pagina o il file è cambiato. Controlla la versione più recente e riprova.",
       "pushError": "Git ha rifiutato il push. Controlla i permessi di scrittura e la protezione del branch, poi sincronizza di nuovo.",
       "invalidRepository": "Inserisci il percorso del repository su questo server Git.",
-      "invalidMarkdown": "Usa file Markdown UTF-8 senza contenuti binari."
+      "invalidMarkdown": "Usa file Markdown UTF-8 senza contenuti binari.",
+      "frequency": "Cambia frequenza",
+      "chooseVersion": "Scegli una versione",
+      "finalVersion": "Testo Markdown finale"
     }
   },
   "run": {

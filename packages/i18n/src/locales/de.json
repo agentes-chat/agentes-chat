@@ -13795,7 +13795,10 @@
       "changed": "Die Seite oder Datei hat sich geändert. Prüfe die aktuelle Version und versuche es erneut.",
       "pushError": "Git hat den Push abgelehnt. Prüfe Schreibrechte und Branch-Schutz und synchronisiere erneut.",
       "invalidRepository": "Gib einen Repository-Pfad auf diesem Git-Server ein.",
-      "invalidMarkdown": "Verwende UTF-8-Markdown-Dateien ohne Binärdaten."
+      "invalidMarkdown": "Verwende UTF-8-Markdown-Dateien ohne Binärdaten.",
+      "frequency": "Intervall ändern",
+      "chooseVersion": "Version auswählen",
+      "finalVersion": "Endgültiger Markdown-Text"
     }
   },
   "run": {

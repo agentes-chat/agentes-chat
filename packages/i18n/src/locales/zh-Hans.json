@@ -13307,7 +13307,10 @@
       "changed": "页面或文件已更改。请检查最新版本后重试。",
       "pushError": "Git 拒绝了推送。请检查写入权限和分支保护设置，然后重新同步。",
       "invalidRepository": "请输入此 Git 服务器上的仓库路径。",
-      "invalidMarkdown": "请使用不含二进制内容的 UTF-8 Markdown 文件。"
+      "invalidMarkdown": "请使用不含二进制内容的 UTF-8 Markdown 文件。",
+      "frequency": "更改频率",
+      "chooseVersion": "选择版本",
+      "finalVersion": "最终 Markdown 文本"
     }
   },
   "run": {

@@ -13725,7 +13725,10 @@
       "changed": "Sayfa veya dosya değişti. Son sürümü inceleyip tekrar deneyin.",
       "pushError": "Git gönderimi reddetti. Yazma iznini ve dal korumasını kontrol edip yeniden eşitleyin.",
       "invalidRepository": "Bu Git sunucusundaki depo yolunu girin.",
-      "invalidMarkdown": "İkili veri içermeyen UTF-8 Markdown dosyaları kullanın."
+      "invalidMarkdown": "İkili veri içermeyen UTF-8 Markdown dosyaları kullanın.",
+      "frequency": "Sıklığı değiştir",
+      "chooseVersion": "Bir sürüm seçin",
+      "finalVersion": "Son Markdown metni"
     }
   },
   "run": {

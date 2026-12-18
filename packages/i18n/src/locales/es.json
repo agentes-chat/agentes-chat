@@ -14226,7 +14226,10 @@
       "changed": "La página o el archivo cambió. Revisa la última versión y vuelve a intentarlo.",
       "pushError": "Git rechazó el envío. Revisa los permisos de escritura y la protección de la rama y sincroniza de nuevo.",
       "invalidRepository": "Introduce la ruta de un repositorio de este servidor Git.",
-      "invalidMarkdown": "Usa archivos Markdown en UTF-8 sin contenido binario."
+      "invalidMarkdown": "Usa archivos Markdown en UTF-8 sin contenido binario.",
+      "frequency": "Cambiar frecuencia",
+      "chooseVersion": "Elige una versión",
+      "finalVersion": "Texto final en Markdown"
     }
   },
   "run": {

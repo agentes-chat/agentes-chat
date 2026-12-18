@@ -14299,7 +14299,10 @@
       "changed": "La page ou le fichier a changé. Vérifiez la dernière version et réessayez.",
       "pushError": "Git a refusé l’envoi. Vérifiez vos droits d’écriture et la protection de la branche, puis synchronisez à nouveau.",
       "invalidRepository": "Saisissez le chemin du dépôt sur ce serveur Git.",
-      "invalidMarkdown": "Utilisez des fichiers Markdown UTF-8 sans contenu binaire."
+      "invalidMarkdown": "Utilisez des fichiers Markdown UTF-8 sans contenu binaire.",
+      "frequency": "Modifier la fréquence",
+      "chooseVersion": "Choisir une version",
+      "finalVersion": "Texte Markdown final"
     }
   },
   "run": {

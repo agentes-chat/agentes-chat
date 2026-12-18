@@ -13229,7 +13229,10 @@
       "changed": "페이지 또는 파일이 변경되었습니다. 최신 버전을 확인하고 다시 시도하세요.",
       "pushError": "Git이 푸시를 거부했습니다. 쓰기 권한과 브랜치 보호를 확인한 후 다시 동기화하세요.",
       "invalidRepository": "이 Git 서버의 저장소 경로를 입력하세요.",
-      "invalidMarkdown": "바이너리 콘텐츠가 없는 UTF-8 Markdown 파일을 사용하세요."
+      "invalidMarkdown": "바이너리 콘텐츠가 없는 UTF-8 Markdown 파일을 사용하세요.",
+      "frequency": "주기 변경",
+      "chooseVersion": "버전 선택",
+      "finalVersion": "최종 Markdown"
     }
   },
   "run": {

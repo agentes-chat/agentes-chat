@@ -13291,7 +13291,10 @@
       "changed": "Halaman atau file berubah. Tinjau versi terbaru dan coba lagi.",
       "pushError": "Git menolak pengiriman. Periksa izin tulis dan perlindungan cabang, lalu sinkronkan lagi.",
       "invalidRepository": "Masukkan jalur repositori di server Git ini.",
-      "invalidMarkdown": "Gunakan file Markdown UTF-8 tanpa konten biner."
+      "invalidMarkdown": "Gunakan file Markdown UTF-8 tanpa konten biner.",
+      "frequency": "Ubah frekuensi",
+      "chooseVersion": "Pilih versi",
+      "finalVersion": "Teks Markdown akhir"
     }
   },
   "run": {

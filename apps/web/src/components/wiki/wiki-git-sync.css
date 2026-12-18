@@ -1,102 +1,140 @@
-.wiki-git-sync__form {
-  gap: var(--space-4);
+.wiki-git__intro {
+  margin: 0;
 }
-
-.wiki-git-sync__pair {
+.wiki-git__pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
-.wiki-git-sync__notice,
-.wiki-git-sync__conflicts {
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
-
-.wiki-git-sync__status,
-.wiki-git-sync__choices {
+.wiki-git__repo {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.wiki-git-sync__status {
-  justify-content: space-between;
-  color: var(--ink-muted);
-}
-
-.wiki-git-sync__status-copy {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.wiki-git-sync__dot {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-.wiki-git-sync__dot[data-paused] {
-  background: var(--ink-muted);
-}
-
-.wiki-git-sync__error {
-  color: var(--danger);
-}
-
-.wiki-git-sync__conflicts h3,
-.wiki-git-sync__conflicts p {
-  margin: 0 0 var(--space-2);
-}
-
-.wiki-git-sync__conflict {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.wiki-git-sync__conflict code {
-  overflow-wrap: anywhere;
-}
-
-.wiki-git-sync__previews {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
-}
-
-.wiki-git-sync__previews > div {
   min-width: 0;
 }
 
-.wiki-git-sync__previews strong {
-  color: var(--ink-muted);
+.wiki-git__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  background: var(--sunken);
+  border-radius: var(--radius-lg);
 }
 
-.wiki-git-sync__previews pre {
-  max-height: var(--space-32);
-  overflow: auto;
-  white-space: pre-wrap;
+.wiki-git__identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.wiki-git__path {
+  font-size: var(--text-lg);
   overflow-wrap: anywhere;
+}
+
+.wiki-git__state,
+.wiki-git__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.wiki-git__state > .muted {
+  margin-inline-start: auto;
+}
+
+.wiki-git__meta {
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.wiki-git__meta span {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.wiki-git__activity,
+.wiki-git__conflicts {
+  display: grid;
+  gap: var(--space-2);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--sunken);
+}
+
+.wiki-git__activity .wiki-git__meta {
+  justify-content: space-between;
+}
+.wiki-git__conflicts {
+  background: var(--warn-soft);
+}
+
+.wiki-git__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.wiki-git__item:hover span {
+  text-decoration: underline;
+}
+.wiki-git__pending {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.wiki-git__version {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wiki-git__meta code,
+.wiki-git__text,
+.wiki-git__edit {
   font-family: var(--font-mono);
   font-variant-ligatures: none;
-  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.wiki-git__text {
+  flex: 1;
+  margin: 0;
+  padding: var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 32vh;
+  overflow: auto;
+  background: var(--sunken);
+  border-radius: var(--radius-md);
+}
+
+.wiki-git__text [data-changed] {
+  background: color-mix(in srgb, var(--agent) 13%, transparent);
+  box-decoration-break: clone;
 }
 
 @media (max-width: 640px) {
-  .wiki-git-sync__pair {
-    grid-template-columns: 1fr;
+  .wiki-git__pair {
+    grid-template-columns: minmax(0, 1fr);
   }
+  .wiki-git__activity .wiki-git__meta {
+    justify-content: start;
+  }
+}
 
-  .wiki-git-sync__previews {
-    grid-template-columns: 1fr;
-  }
+.wiki-git__hint {
+  margin: var(--space-1) 0 0;
 }
