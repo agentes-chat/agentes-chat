@@ -1,9 +1,10 @@
-import { useApi, useConnections } from "@agenteschat/client";
+import { useApi, useConnections, useGitHubRepos } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
+import { useOrg } from "@/providers/org";
 import {
   Button,
   GroupedField,
@@ -11,14 +12,14 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  SearchField,
   Text,
   useToast,
 } from "@/ui";
-import { useOrg } from "@/providers/org";
 import { SPACE } from "@/ui/rhythm";
-import { useColors, useOrgId } from "../shared/hooks";
-import { LoadFailed } from "../shared/FirstUse";
 import { SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
+import { useColors, useOrgId } from "../shared/hooks";
 
 const HOSTS = ["github", "gitlab", "bitbucket", "git"];
 
@@ -45,6 +46,23 @@ export function WikiGitSyncScreen() {
   const [interval, setInterval] = useState(5);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const selectedConnection = connections.find((connection) => connection.id === connectionId);
+  const repoListing = useGitHubRepos(
+    orgId,
+    Boolean(writable && selectedConnection && selectedConnection.connector !== "git"),
+  );
+  const repositories = useMemo(
+    () =>
+      [...(repoListing.data?.accounts ?? []), ...(repoListing.data?.elsewhere ?? [])]
+        .filter((account) => account.host === selectedConnection?.connector)
+        .flatMap((account) => account.repositories),
+    [repoListing.data, selectedConnection?.connector],
+  );
+  const suggestions = repoPath.trim()
+    ? repositories
+        .filter((repo) => repo.fullName.toLocaleLowerCase().includes(repoPath.trim().toLocaleLowerCase()))
+        .slice(0, 8)
+    : [];
   const form = sync.data;
 
   useEffect(() => {
@@ -78,12 +96,23 @@ export function WikiGitSyncScreen() {
   };
   const save = () =>
     act(
-      () => api.wiki.configureGitSync(orgId, { connectionId, repoPath: repoPath.trim(), branch: branch.trim(), directory: directory.trim(), intervalMinutes: interval }),
+      () =>
+        api.wiki.configureGitSync(orgId, {
+          connectionId,
+          repoPath: repoPath.trim(),
+          branch: branch.trim(),
+          directory: directory.trim(),
+          intervalMinutes: interval,
+        }),
       t("wiki.gitSync.saved"),
     );
 
   const action = writable
-    ? { label: t("common.save"), onPress: () => void save(), disabled: busy || !connectionId || !repoPath || !branch || !directory }
+    ? {
+        label: t("common.save"),
+        onPress: () => void save(),
+        disabled: busy || !connectionId || !repoPath || !branch || !directory,
+      }
     : undefined;
 
   return (
@@ -101,7 +130,10 @@ export function WikiGitSyncScreen() {
                   label={`${connection.label} · ${connection.connector}`}
                   checked={connectionId === connection.id}
                   disabled={busy || connection.status === "needs_reconnect"}
-                  onPress={() => setConnectionId(connection.id)}
+                  onPress={() => {
+                    if (connection.id !== connectionId) setRepoPath("");
+                    setConnectionId(connection.id);
+                  }}
                 />
               ))}
             </GroupedList>
@@ -111,18 +143,29 @@ export function WikiGitSyncScreen() {
           <GroupedHeader>{t("wiki.gitSync.repository")}</GroupedHeader>
           <GroupedList>
             <GroupedField label={t("wiki.gitSync.repository")}>
-              <TextInput
+              <SearchField
                 value={repoPath}
                 onChangeText={setRepoPath}
                 editable={writable && !busy}
-                placeholder="team/project"
-                placeholderTextColor={c.faint}
+                placeholder={t("repos.search")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 accessibilityLabel={t("wiki.gitSync.repository")}
-                style={[styles.input, { color: c.ink }]}
               />
             </GroupedField>
+            {suggestions.length > 0 && (
+              <GroupedList>
+                {suggestions.map((repository) => (
+                  <GroupedRow
+                    key={repository.fullName}
+                    label={repository.fullName}
+                    checked={repoPath === repository.fullName}
+                    disabled={busy || !writable}
+                    onPress={() => setRepoPath(repository.fullName)}
+                  />
+                ))}
+              </GroupedList>
+            )}
             <GroupedField label={t("wiki.gitSync.branch")}>
               <TextInput
                 value={branch}
@@ -183,25 +226,45 @@ export function WikiGitSyncScreen() {
                   disabled={busy || !writable}
                 />
               </GroupedList>
-              {form.lastSyncedAt && <GroupedFooter>{t("wiki.gitSync.lastSync", { date: new Date(form.lastSyncedAt).toLocaleString() })}</GroupedFooter>}
+              {form.lastSyncedAt && (
+                <GroupedFooter>
+                  {t("wiki.gitSync.lastSync", { date: new Date(form.lastSyncedAt).toLocaleString() })}
+                </GroupedFooter>
+              )}
               {form.conflicts.map((conflict) => (
                 <View key={conflict.id} style={styles.conflict}>
                   <Text variant="title3">{conflict.path}</Text>
-                  <Text variant="body" tone="muted">{t("wiki.gitSync.conflictDescription")}</Text>
+                  <Text variant="body" tone="muted">
+                    {t("wiki.gitSync.conflictDescription")}
+                  </Text>
                   <View style={[styles.preview, { backgroundColor: c.raised }]}>
                     <Text variant="label">{t("wiki.gitSync.wikiVersion")}</Text>
-                    <Text variant="small" numberOfLines={8} selectable>{conflict.wikiBody}</Text>
+                    <Text variant="small" numberOfLines={8} selectable>
+                      {conflict.wikiBody}
+                    </Text>
                   </View>
                   <View style={[styles.preview, { backgroundColor: c.raised }]}>
                     <Text variant="label">{t("wiki.gitSync.gitVersion")}</Text>
                     {conflict.kind === "deleted" ? (
                       <Text variant="small">{t("wiki.gitSync.gitDeletedPreview")}</Text>
                     ) : (
-                      <Text variant="small" numberOfLines={8} selectable>{conflict.gitBody}</Text>
+                      <Text variant="small" numberOfLines={8} selectable>
+                        {conflict.gitBody}
+                      </Text>
                     )}
                   </View>
-                  <Button label={t("wiki.gitSync.keepWiki")} variant="secondary" disabled={busy} onPress={() => void act(() => api.wiki.resolveGitConflict(orgId, conflict.id, "wiki"))} />
-                  <Button label={conflict.kind === "deleted" ? t("wiki.gitSync.acceptDeletion") : t("wiki.gitSync.keepGit")} variant="secondary" disabled={busy} onPress={() => void act(() => api.wiki.resolveGitConflict(orgId, conflict.id, "git"))} />
+                  <Button
+                    label={t("wiki.gitSync.keepWiki")}
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => void act(() => api.wiki.resolveGitConflict(orgId, conflict.id, "wiki"))}
+                  />
+                  <Button
+                    label={conflict.kind === "deleted" ? t("wiki.gitSync.acceptDeletion") : t("wiki.gitSync.keepGit")}
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => void act(() => api.wiki.resolveGitConflict(orgId, conflict.id, "git"))}
+                  />
                 </View>
               ))}
             </>

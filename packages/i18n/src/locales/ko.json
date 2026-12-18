@@ -13188,6 +13188,8 @@
       "chooseConnection": "팀 계정 선택",
       "repository": "저장소",
       "repositoryExample": "저장소 경로를 입력하세요(예: acme/handbook).",
+      "enterManually": "저장소 경로 직접 입력",
+      "chooseFromList": "저장소 목록에서 선택",
       "branch": "브랜치",
       "directory": "폴더",
       "directoryExample": "저장소의 Markdown 폴더(예: docs/wiki).",

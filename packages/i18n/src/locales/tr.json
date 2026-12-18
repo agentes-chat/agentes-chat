@@ -13684,6 +13684,8 @@
       "chooseConnection": "Ekip hesabı seç",
       "repository": "Depo",
       "repositoryExample": "Depo yolunu gir, örneğin acme/handbook.",
+      "enterManually": "Depo yolunu elle gir",
+      "chooseFromList": "Depo listesinden seç",
       "branch": "Dal",
       "directory": "Klasör",
       "directoryExample": "Depodaki Markdown klasörü, örneğin docs/wiki.",

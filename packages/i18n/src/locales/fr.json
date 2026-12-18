@@ -14258,6 +14258,8 @@
       "chooseConnection": "Choisir un compte d’équipe",
       "repository": "Dépôt",
       "repositoryExample": "Saisissez le chemin du dépôt, par exemple acme/manuel.",
+      "enterManually": "Saisir le chemin du dépôt manuellement",
+      "chooseFromList": "Choisir dans la liste des dépôts",
       "branch": "Branche",
       "directory": "Dossier",
       "directoryExample": "Le dossier Markdown du dépôt, par exemple docs/wiki.",

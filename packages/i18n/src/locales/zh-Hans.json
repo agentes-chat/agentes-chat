@@ -13266,6 +13266,8 @@
       "chooseConnection": "选择团队账号",
       "repository": "仓库",
       "repositoryExample": "输入仓库路径，例如 acme/handbook。",
+      "enterManually": "手动输入仓库路径",
+      "chooseFromList": "从仓库列表中选择",
       "branch": "分支",
       "directory": "文件夹",
       "directoryExample": "仓库中的 Markdown 文件夹，例如 docs/wiki。",

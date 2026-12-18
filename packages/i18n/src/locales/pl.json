@@ -14789,6 +14789,8 @@
       "chooseConnection": "Wybierz konto zespołu",
       "repository": "Repozytorium",
       "repositoryExample": "Wpisz ścieżkę repozytorium, na przykład acme/handbook.",
+      "enterManually": "Wpisz ścieżkę repozytorium ręcznie",
+      "chooseFromList": "Wybierz z listy repozytoriów",
       "branch": "Gałąź",
       "directory": "Katalog",
       "directoryExample": "Folder Markdown w repozytorium, na przykład docs/wiki.",

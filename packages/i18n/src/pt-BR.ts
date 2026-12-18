@@ -14177,6 +14177,8 @@ export const ptBR = {
       chooseConnection: "Escolha uma conta da equipe",
       repository: "Repositório",
       repositoryExample: "Digite o caminho do repositório no provedor, por exemplo acme/manual.",
+      enterManually: "Digitar o caminho do repositório",
+      chooseFromList: "Escolher da lista de repositórios",
       branch: "Ramificação",
       directory: "Pasta",
       directoryExample: "A pasta de arquivos Markdown no repositório, por exemplo docs/wiki.",

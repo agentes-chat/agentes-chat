@@ -14412,6 +14412,8 @@ export const en = {
       chooseConnection: "Choose a team account",
       repository: "Repository",
       repositoryExample: "Enter the repository path from its host, for example acme/handbook.",
+      enterManually: "Enter a repository path manually",
+      chooseFromList: "Choose from repository list",
       branch: "Branch",
       directory: "Folder",
       directoryExample: "The Markdown folder in the repository, for example docs/wiki.",

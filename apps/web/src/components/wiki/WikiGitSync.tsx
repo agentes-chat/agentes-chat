@@ -1,17 +1,29 @@
 import type { Connection, WikiGitSync as WikiGitSyncState } from "@agenteschat/client";
-import { Button, Dialog, DialogBody, DialogFooter, Field, FormStack, Input, Select } from "@agenteschat/ui";
+import { errorText } from "@agenteschat/client/lib/errors";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  Field,
+  FormStack,
+  Input,
+  SearchSelect,
+  Select,
+} from "@agenteschat/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useOrg } from "@/components/org-context";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { useToast } from "@/lib/toast";
 import "./wiki-git-sync.css";
 
 const HOSTS = ["github", "gitlab", "bitbucket", "git"];
 const teamGitConnections = (items: Connection[]) =>
-  items.filter((connection) => HOSTS.includes(connection.connector) && !connection.ownerUserId && !connection.revokedAt);
+  items.filter(
+    (connection) => HOSTS.includes(connection.connector) && !connection.ownerUserId && !connection.revokedAt,
+  );
 
 export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -29,7 +41,15 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
   const [directory, setDirectory] = useState("wiki");
   const [intervalMinutes, setIntervalMinutes] = useState(5);
   const [sync, setSync] = useState<WikiGitSyncState | null>(null);
-
+  const [manualRepository, setManualRepository] = useState(false);
+  const selectedConnection = choices.find((connection) => connection.id === connectionId);
+  const repoListing = useQuery({
+    queryKey: ["org", org.id, "github-repositories"],
+    queryFn: () => api.githubApp.repositories(org.id),
+    enabled: Boolean(selectedConnection && selectedConnection.connector !== "git"),
+    staleTime: 60_000,
+    retry: false,
+  });
   useEffect(() => {
     if (!state.data) return;
     setSync(state.data);
@@ -53,7 +73,10 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
   const run = useMutation({
     mutationFn: () => api.wiki.runGitSync(org.id),
     onSuccess: (result) => {
-      toast.show(t("wiki.gitSync.finished", { pulled: result.pulled, pushed: result.pushed, conflicts: result.conflicts }), "success");
+      toast.show(
+        t("wiki.gitSync.finished", { pulled: result.pulled, pushed: result.pushed, conflicts: result.conflicts }),
+        "success",
+      );
       void refresh();
       void queryClient.invalidateQueries({ queryKey: ["wiki", org.id] });
     },
@@ -71,7 +94,8 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
     onError: (error) => toast.show(errorText(t, error), "error"),
   });
   const resolve = useMutation({
-    mutationFn: ({ id, choice }: { id: string; choice: "wiki" | "git" }) => api.wiki.resolveGitConflict(org.id, id, choice),
+    mutationFn: ({ id, choice }: { id: string; choice: "wiki" | "git" }) =>
+      api.wiki.resolveGitConflict(org.id, id, choice),
     onSuccess: (updated) => {
       setSync(updated);
       void refresh();
@@ -95,6 +119,22 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
     label: `${connection.label} · ${connection.connector}`,
     disabled: connection.status === "needs_reconnect",
   }));
+  const repositories = useMemo(() => {
+    const accounts = [...(repoListing.data?.accounts ?? []), ...(repoListing.data?.elsewhere ?? [])];
+    return accounts
+      .filter((account) => account.host === selectedConnection?.connector)
+      .flatMap((account) =>
+        account.repositories.map((repository) => ({
+          value: repository.fullName,
+          label: repository.fullName,
+          group: account.hostLabel,
+        })),
+      );
+  }, [repoListing.data, selectedConnection?.connector]);
+  const repositoryOptions =
+    repoPath && !repositories.some((repository) => repository.value === repoPath)
+      ? [{ value: repoPath, label: repoPath }, ...repositories]
+      : repositories;
 
   return (
     <Dialog
@@ -110,20 +150,54 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
             <p className="muted">{t("common.loading")}</p>
           ) : (
             <>
-              {choices.length === 0 && (
-                <p className="wiki-git-sync__notice">{t("wiki.gitSync.noConnection")}</p>
-              )}
+              {choices.length === 0 && <p className="wiki-git-sync__notice">{t("wiki.gitSync.noConnection")}</p>}
               <Field label={t("wiki.gitSync.connection")}>
                 <Select
                   value={connectionId}
-                  onValueChange={setConnectionId}
+                  onValueChange={(value) => {
+                    setConnectionId(value);
+                    setRepoPath("");
+                    setManualRepository(false);
+                  }}
                   options={connectionOptions}
                   placeholder={t("wiki.gitSync.chooseConnection")}
                   disabled={!choices.length || busy}
                 />
               </Field>
               <Field label={t("wiki.gitSync.repository")} example={t("wiki.gitSync.repositoryExample")}>
-                <Input value={repoPath} onChange={(event) => setRepoPath(event.target.value)} placeholder="team/project" />
+                {repositoryOptions.length > 0 && !manualRepository ? (
+                  <>
+                    <SearchSelect
+                      value={repoPath}
+                      onValueChange={setRepoPath}
+                      options={repositoryOptions}
+                      disabled={busy}
+                      placeholder={t("repos.search")}
+                      labels={{
+                        search: t("repos.search"),
+                        searchPlaceholder: t("repos.search"),
+                        noResults: t("repos.none"),
+                        list: t("wiki.gitSync.repository"),
+                      }}
+                    />
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setManualRepository(true)}>
+                      {t("wiki.gitSync.enterManually")}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Input
+                      value={repoPath}
+                      onChange={(event) => setRepoPath(event.target.value)}
+                      placeholder="team/project"
+                    />
+                    {repositories.length > 0 && (
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setManualRepository(false)}>
+                        {t("wiki.gitSync.chooseFromList")}
+                      </Button>
+                    )}
+                  </>
+                )}
               </Field>
               <div className="wiki-git-sync__pair">
                 <Field label={t("wiki.gitSync.branch")}>
@@ -137,7 +211,10 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
                 <Select
                   value={String(intervalMinutes)}
                   onValueChange={(value) => setIntervalMinutes(Number(value))}
-                  options={[1, 5, 15, 30, 60].map((minutes) => ({ value: String(minutes), label: t("wiki.gitSync.minutes", { count: minutes }) }))}
+                  options={[1, 5, 15, 30, 60].map((minutes) => ({
+                    value: String(minutes),
+                    label: t("wiki.gitSync.minutes", { count: minutes }),
+                  }))}
                   disabled={busy}
                 />
               </Field>
@@ -145,7 +222,11 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
                 <div className="wiki-git-sync__status" aria-live="polite">
                   <span className="wiki-git-sync__dot" data-paused={!sync.enabled || undefined} />
                   <span>{sync.enabled ? t("wiki.gitSync.active") : t("wiki.gitSync.paused")}</span>
-                  {sync.lastSyncedAt && <span className="muted">{t("wiki.gitSync.lastSync", { date: new Date(sync.lastSyncedAt).toLocaleString() })}</span>}
+                  {sync.lastSyncedAt && (
+                    <span className="muted">
+                      {t("wiki.gitSync.lastSync", { date: new Date(sync.lastSyncedAt).toLocaleString() })}
+                    </span>
+                  )}
                   {sync.lastError && <span className="wiki-git-sync__error">{t("wiki.gitSync.syncFailed")}</span>}
                 </div>
               )}
@@ -172,19 +253,36 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
                       </div>
                       {conflict.kind === "deleted" ? (
                         <div className="wiki-git-sync__choices">
-                          <Button size="sm" disabled={busy} onClick={() => resolve.mutate({ id: conflict.id, choice: "wiki" })}>
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => resolve.mutate({ id: conflict.id, choice: "wiki" })}
+                          >
                             {t("wiki.gitSync.keepWiki")}
                           </Button>
-                          <Button size="sm" variant="danger" disabled={busy} onClick={() => resolve.mutate({ id: conflict.id, choice: "git" })}>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            disabled={busy}
+                            onClick={() => resolve.mutate({ id: conflict.id, choice: "git" })}
+                          >
                             {t("wiki.gitSync.acceptDeletion")}
                           </Button>
                         </div>
                       ) : (
                         <div className="wiki-git-sync__choices">
-                          <Button size="sm" disabled={busy} onClick={() => resolve.mutate({ id: conflict.id, choice: "wiki" })}>
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => resolve.mutate({ id: conflict.id, choice: "wiki" })}
+                          >
                             {t("wiki.gitSync.keepWiki")}
                           </Button>
-                          <Button size="sm" disabled={busy} onClick={() => resolve.mutate({ id: conflict.id, choice: "git" })}>
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => resolve.mutate({ id: conflict.id, choice: "git" })}
+                          >
                             {t("wiki.gitSync.keepGit")}
                           </Button>
                         </div>
@@ -198,10 +296,28 @@ export function WikiGitSyncDialog({ onClose }: { onClose: () => void }) {
         </FormStack>
       </DialogBody>
       <DialogFooter>
-        {sync && <Button variant="danger" disabled={busy} onClick={() => disconnect.mutate()}>{t("wiki.gitSync.disconnect")}</Button>}
-        {sync && <Button variant="ghost" disabled={busy} onClick={() => toggle.mutate(!sync.enabled)}>{sync.enabled ? t("wiki.gitSync.pause") : t("wiki.gitSync.resume")}</Button>}
-        {sync && <Button disabled={busy || !sync.enabled} loading={run.isPending} onClick={() => run.mutate()}>{t("wiki.gitSync.syncNow")}</Button>}
-        <Button disabled={busy || !connectionId || !repoPath || !branch || !directory} loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button>
+        {sync && (
+          <Button variant="danger" disabled={busy} onClick={() => disconnect.mutate()}>
+            {t("wiki.gitSync.disconnect")}
+          </Button>
+        )}
+        {sync && (
+          <Button variant="ghost" disabled={busy} onClick={() => toggle.mutate(!sync.enabled)}>
+            {sync.enabled ? t("wiki.gitSync.pause") : t("wiki.gitSync.resume")}
+          </Button>
+        )}
+        {sync && (
+          <Button disabled={busy || !sync.enabled} loading={run.isPending} onClick={() => run.mutate()}>
+            {t("wiki.gitSync.syncNow")}
+          </Button>
+        )}
+        <Button
+          disabled={busy || !connectionId || !repoPath || !branch || !directory}
+          loading={save.isPending}
+          onClick={() => save.mutate()}
+        >
+          {t("common.save")}
+        </Button>
       </DialogFooter>
     </Dialog>
   );

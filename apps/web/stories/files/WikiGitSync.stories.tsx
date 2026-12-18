@@ -1,6 +1,6 @@
+import type { WikiGitSync } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import type { WikiGitSync } from "@agenteschat/client";
 import { ORG_ID } from "../../test/fake-api";
 import { filesScreen as screen } from "./page";
 
@@ -42,22 +42,48 @@ const SYNC: WikiGitSync = {
   ],
 };
 
-const syncStory = (sync: WikiGitSync): StoryObj => screen(wiki, {
-  state: (state) => {
-    state.gitSync = sync;
-    return state;
-  },
-  play: async () => {
-    const body = page();
-    const more = await body.findByRole("button", { name: "More actions: Wiki" }, { timeout: 5000 });
-    await userEvent.click(more);
-    await userEvent.click(await body.findByRole("menuitem", { name: "Git sync" }, { timeout: 5000 }));
-    await body.findByRole("dialog", { name: "Sync wiki with Git" }, { timeout: 5000 });
-    if (sync.conflicts.length > 0) {
-      await body.findByRole("button", { name: "Keep wiki version" }, { timeout: 5000 });
-    }
-  },
-});
+const syncStory = (sync: WikiGitSync): StoryObj =>
+  screen(wiki, {
+    state: (state) => {
+      state.gitSync = sync;
+      state.githubRepos = {
+        connected: true,
+        accounts: [
+          {
+            host: "github",
+            hostLabel: "GitHub",
+            prefix: "acme",
+            login: "acme",
+            type: "Organization",
+            repositories: [
+              {
+                fullName: "acme/handbook",
+                owner: "acme",
+                name: "handbook",
+                private: true,
+                updatedAt: "2026-12-18T10:15:00.000Z",
+              },
+            ],
+          },
+        ],
+        elsewhere: [],
+        truncated: false,
+      };
+      return state;
+    },
+    play: async () => {
+      const body = page();
+      const more = await body.findByRole("button", { name: "More actions: Wiki" }, { timeout: 5000 });
+      await userEvent.click(more);
+      await userEvent.click(await body.findByRole("menuitem", { name: "Git sync" }, { timeout: 5000 }));
+      await body.findByRole("dialog", { name: "Sync wiki with Git" }, { timeout: 5000 });
+      await userEvent.click(await body.findByRole("combobox", { name: "Repository" }, { timeout: 5000 }));
+      await body.findByRole("option", { name: "acme/handbook" }, { timeout: 5000 });
+      if (sync.conflicts.length > 0) {
+        await body.findByRole("button", { name: "Keep wiki version" }, { timeout: 5000 });
+      }
+    },
+  });
 
 /** The connected repository and its automatic cadence. */
 export const ActiveSync: StoryObj = syncStory({ ...SYNC, conflicts: [] });

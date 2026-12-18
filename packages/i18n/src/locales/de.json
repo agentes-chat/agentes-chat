@@ -13754,6 +13754,8 @@
       "chooseConnection": "Teamkonto auswählen",
       "repository": "Git-Repository",
       "repositoryExample": "Repository-Pfad eingeben, zum Beispiel acme/handbuch.",
+      "enterManually": "Repository-Pfad manuell eingeben",
+      "chooseFromList": "Aus der Repository-Liste auswählen",
       "branch": "Zweig",
       "directory": "Ordner",
       "directoryExample": "Markdown-Ordner im Repository, zum Beispiel docs/wiki.",

@@ -14288,6 +14288,8 @@
       "chooseConnection": "Scegli un account del team",
       "repository": "Archivio",
       "repositoryExample": "Inserisci il percorso del repository, per esempio acme/manuale.",
+      "enterManually": "Inserisci manualmente il percorso del repository",
+      "chooseFromList": "Scegli dall'elenco dei repository",
       "branch": "Ramo",
       "directory": "Cartella",
       "directoryExample": "La cartella Markdown nel repository, per esempio docs/wiki.",

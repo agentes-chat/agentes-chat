@@ -14729,6 +14729,8 @@
       "chooseConnection": "Выберите командный аккаунт",
       "repository": "Репозиторий",
       "repositoryExample": "Укажите путь к репозиторию, например acme/handbook.",
+      "enterManually": "Указать путь к репозиторию вручную",
+      "chooseFromList": "Выбрать из списка репозиториев",
       "branch": "Ветка",
       "directory": "Папка",
       "directoryExample": "Папка Markdown в репозитории, например docs/wiki.",

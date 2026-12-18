@@ -13250,6 +13250,8 @@
       "chooseConnection": "Pilih akun tim",
       "repository": "Repositori",
       "repositoryExample": "Masukkan jalur repositori, misalnya acme/handbook.",
+      "enterManually": "Masukkan jalur repositori secara manual",
+      "chooseFromList": "Pilih dari daftar repositori",
       "branch": "Cabang",
       "directory": "Direktori",
       "directoryExample": "Folder Markdown di repositori, misalnya docs/wiki.",

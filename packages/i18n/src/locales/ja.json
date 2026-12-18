@@ -13194,6 +13194,8 @@
       "chooseConnection": "チームアカウントを選択",
       "repository": "リポジトリ",
       "repositoryExample": "リポジトリのパスを入力します（例: acme/handbook）。",
+      "enterManually": "リポジトリのパスを手動で入力",
+      "chooseFromList": "リポジトリ一覧から選択",
       "branch": "ブランチ",
       "directory": "フォルダー",
       "directoryExample": "リポジトリ内の Markdown フォルダー（例: docs/wiki）。",

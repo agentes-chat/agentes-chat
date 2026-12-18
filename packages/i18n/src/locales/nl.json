@@ -13821,6 +13821,8 @@
       "chooseConnection": "Kies een teamaccount",
       "repository": "Opslagplaats",
       "repositoryExample": "Voer het repositorypad in, bijvoorbeeld acme/handboek.",
+      "enterManually": "Repositorypad handmatig invoeren",
+      "chooseFromList": "Kiezen uit de repositorylijst",
       "branch": "Tak",
       "directory": "Map",
       "directoryExample": "De Markdown-map in de repository, bijvoorbeeld docs/wiki.",
