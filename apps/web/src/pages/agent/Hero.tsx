@@ -3,7 +3,7 @@ import { startsDm } from "@agenteschat/client/lib/audience";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { type AgentColor, Button, Icon, MenuItem, MenuSeparator, MoreMenu } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { NoAiChip } from "@/components/NoAi";
@@ -51,10 +51,12 @@ function useLiveRun(agentId: string) {
 /** `panel` / `onExpand`: in the panel beside its DM, where "Conversar" is the conversation next to it (its × is the panel's). */
 export function AgentHero({
   onArchive,
+  identity,
   panel,
   onExpand,
 }: {
   onArchive: () => void;
+  identity?: ReactNode;
   panel?: boolean;
   onExpand?: () => void;
 }) {
@@ -75,7 +77,7 @@ export function AgentHero({
   const face = useRef<HTMLSpanElement>(null);
   const acts = useRef<HTMLDivElement>(null);
   return (
-    <header className="agp-hero">
+    <header className="agp-hero" id={identity ? "agp-profile" : undefined} tabIndex={identity ? -1 : undefined}>
       {/* Open sky: the cover edge to edge, the agent on its bottom edge, no card. */}
       <section className="agp-idcard" aria-label={name}>
         <div className="agp-cover" data-busy={busy || undefined}>
@@ -160,9 +162,13 @@ export function AgentHero({
             {/* At work, in its aura (ADR 0084 §26), as its cover's sky moves. */}
             <AgentAvatar agentId={agent.id} appearance={draft.look} size="xl" name={name} running={busy} />
           </span>
-          <div className="agp-ident">
-            <h1 className="agp-name">{name}</h1>
-            <HandleLine>{handleLine}</HandleLine>
+          <div className={identity ? "agp-ident agp-id" : "agp-ident"}>
+            {identity || (
+              <>
+                <h1 className="agp-name">{name}</h1>
+                <HandleLine>{handleLine}</HandleLine>
+              </>
+            )}
             <NoAiChip agentId={agent.id} />
             <UsageQueueChip agentId={agent.id} />
           </div>
