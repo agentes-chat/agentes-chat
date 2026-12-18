@@ -81,6 +81,7 @@ import {
   type CallMediaStatus,
   saveAudio,
   saveBackground,
+  saveCamera,
   savedAudio,
 } from "./media";
 import { useRecordingSignals } from "./recording";
@@ -124,6 +125,10 @@ export interface CallsValue {
   setAgentCamera(agentId: string, on: boolean): void;
   /** Shows a participant's camera or screen (from the room), or nothing yet. */
   attachVideo(identity: string, source: "camera" | "screen", el: HTMLVideoElement): () => void;
+  /** My camera in `el` for me alone while it is off (nothing is sent); returns the stop. */
+  previewCamera(el: HTMLVideoElement): Promise<() => void>;
+  /** The camera this device uses in calls, kept for the next ones. */
+  setCameraDevice(deviceId: string): Promise<void>;
   level(identity: string): { current: number };
   /** Conversations on screen now that show their call (the small window shows only away from them): `useCallShown`. */
   shown: ShownCalls;
@@ -737,6 +742,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       },
       setAgentCamera: (agentId, on) => void media.current?.setAgentCamera(agentId, on).catch(() => {}),
       attachVideo: (identity, source, el) => media.current?.attachVideo(identity, source, el) ?? (() => {}),
+      previewCamera: async (el) => (await media.current?.previewCamera(el)) ?? (() => {}),
+      setCameraDevice: async (deviceId) => {
+        saveCamera(deviceId);
+        await media.current?.setCameraDevice(deviceId);
+      },
       level: (identity) => media.current?.level(identity) ?? ZERO,
       shown,
       markShown,

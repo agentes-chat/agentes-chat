@@ -24,6 +24,7 @@ import {
 } from "livekit-client";
 import type { CameraTrack } from "./backgrounds";
 import { turnCamera } from "./camera";
+import type { CameraPreview } from "./camera-preview";
 import {
   type CallMedia,
   CallMediaError,
@@ -32,6 +33,7 @@ import {
   isMicBlocked,
   savedAudio,
   savedBackground,
+  savedCamera,
 } from "./media";
 
 /** How often voices' levels are measured (ms). */
@@ -81,6 +83,7 @@ export async function connectRoom(join: CallJoinRoom, options: { on: CallMediaHa
     disconnectOnPageLeave: false,
     ...(input ? { audioCaptureDefaults: { deviceId: input } } : {}),
     ...(output ? { audioOutput: { deviceId: output } } : {}),
+    videoCaptureDefaults: { deviceId: savedCamera() ?? undefined },
   });
   const audio = new Map<string, HTMLMediaElement>();
   const meters = new Map<
@@ -214,6 +217,7 @@ export async function connectRoom(join: CallJoinRoom, options: { on: CallMediaHa
   publish();
 
   let background = savedBackground();
+  let preview: CameraPreview | null = null;
   // The cut-out lives on the camera's own track, across off and on; `turnCamera` attaches it on the first turn-on.
   // A camera turned off has a stopped track, which takes no new cut-out: the pick waits for it to turn back on.
   const applyBackground = async () => {
@@ -250,7 +254,20 @@ export async function connectRoom(join: CallJoinRoom, options: { on: CallMediaHa
     },
     async setBackground(next) {
       background = next;
-      await applyBackground();
+      await Promise.all([applyBackground(), preview?.setBackground(next)]);
+    },
+    async previewCamera(el) {
+      const { openCameraPreview } = await import("./camera-preview");
+      const mine = await openCameraPreview(el, savedCamera(), background);
+      preview = mine;
+      return () => {
+        if (preview === mine) preview = null;
+        mine.stop();
+      };
+    },
+    async setCameraDevice(deviceId) {
+      // Also the room's default for the camera's next turn-on.
+      await Promise.all([room.switchActiveDevice("videoinput", deviceId, false), preview?.setDevice(deviceId)]);
     },
     async setScreen(next) {
       await room.localParticipant.setScreenShareEnabled(next, { audio: false }).finally(publish);
@@ -292,6 +309,7 @@ export async function connectRoom(join: CallJoinRoom, options: { on: CallMediaHa
     },
     disconnect() {
       leaving = true;
+      preview?.stop();
       cleanup();
       void room.disconnect();
     },

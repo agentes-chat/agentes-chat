@@ -595,7 +595,7 @@ export const en = {
     code: {
       ask: "Have a code?",
       title: "Type the code",
-      lead: "On a device where you're signed in, open Your account › Open on another device › Computer.",
+      lead: "On a device where you're signed in, click your name and choose Open on another device\u00a0›\u00a0Computer.",
       label: "Sign-in code",
       invalid: "This code expired or was already used. Make a new one on your other device.",
       tries_one: "Too many tries of a sign-in code. Try again in {{count}} minute.",
@@ -689,7 +689,7 @@ export const en = {
       noPassword: "This account signs in from the agentes.chat app.",
       /** Under "What's your email?" on a server the app runs, in a window on another computer: its owner's way in. */
       ownerElsewhere:
-        "Set up this server on your computer? Open agentes.chat there, go to Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Computer, and type the code here.",
+        "Set up this server on your computer? There, click your name and choose Open on another device\u00a0›\u00a0Computer, then type the code here.",
       /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
       noPasswordEmail: "This account has no password yet.",
       noPasswordEmailLead: "I'll email you a code to sign in.",
@@ -28435,9 +28435,7 @@ export const en = {
   call: {
     /** The camera's background picker in a call (the person is cut out on their own device). */
     background: {
-      button: "Background",
       title: "Background",
-      cameraOff: "It shows when your camera is on.",
       failed: "This browser can't change your background, so your camera stays as it is. An up-to-date browser can.",
       choice: {
         off: "None",
@@ -28450,6 +28448,19 @@ export const en = {
         agents: "Agents",
         "agents-night": "Agents at night",
       },
+    },
+    /** The camera's chevron in a call and its panel: my camera's preview, which camera, its backgrounds. */
+    camera: {
+      settings: "Camera settings",
+      /** The preview's name for a screen reader. */
+      preview: "Your camera's preview",
+      /** Over the preview while the camera is off in the call: nothing of it is sent. */
+      onlyYou: "Only you see this",
+      failed: "Your camera couldn't start",
+      /** The label of the select of this device's cameras. */
+      device: "Camera",
+      /** A camera the browser gives no name: the n-th of the list. */
+      numbered: "Camera {{n}}",
     },
     /** An agent's live file on the call's stage, everyone following its cursor, the people in a strip under it. */
     work: {

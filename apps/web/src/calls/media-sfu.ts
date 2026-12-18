@@ -18,6 +18,7 @@ import { activityOf, type CallAgentActivity, marksOf } from "@agenteschat/client
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { followLevel } from "@agenteschat/ui/agent/engine";
 import type { Cutout } from "./backgrounds";
+import type { CameraPreview } from "./camera-preview";
 import {
   type CallMedia,
   CallMediaError,
@@ -25,6 +26,7 @@ import {
   isMicBlocked,
   savedAudio,
   savedBackground,
+  savedCamera,
 } from "./media";
 
 /** How often voices' levels are measured (ms). */
@@ -315,6 +317,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     members();
   };
 
+  let preview: CameraPreview | null = null;
   const startVideo = async (name: "camera" | "screen", get: () => Promise<MediaStream>, layers: LayerSpec[]) => {
     const track = (await get()).getVideoTracks()[0];
     if (!track) throw new CallMediaError("connect");
@@ -348,6 +351,15 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       if (local[name] === track) void stopVideo(name);
     });
   };
+  const startCamera = () => {
+    const deviceId = savedCamera();
+    return startVideo(
+      "camera",
+      () =>
+        navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, ...(deviceId ? { deviceId } : {}) } }),
+      CAMERA_LAYERS,
+    );
+  };
   const stopVideo = async (name: "camera" | "screen") => {
     const track = local[name];
     delete local[name];
@@ -377,12 +389,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       cameraWanted = next;
       if (next === Boolean(local.camera)) return;
       // Off unpublishes, so the camera's light goes off too.
-      if (next)
-        await startVideo(
-          "camera",
-          () => navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } }),
-          CAMERA_LAYERS,
-        );
+      if (next) await startCamera();
       else await stopVideo("camera");
     },
     async setScreen(next) {
@@ -440,6 +447,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     level: levelRef,
     async setBackground(next) {
       background = next;
+      await preview?.setBackground(next);
       // A camera that is off takes the pick when it turns on.
       const raw = local.camera;
       if (!raw) return;
@@ -467,6 +475,24 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         }
       }
       showAll();
+    },
+    async previewCamera(el) {
+      const { openCameraPreview } = await import("./camera-preview");
+      const mine = await openCameraPreview(el, savedCamera(), savedBackground());
+      preview = mine;
+      return () => {
+        if (preview === mine) preview = null;
+        mine.stop();
+      };
+    },
+    async setCameraDevice(deviceId) {
+      await preview?.setDevice(deviceId);
+      // ponytail: a live camera goes off and back on with the new device; swapping it in place (`s.replace`, with a
+      // fresh cut-out) would skip the gap.
+      if (local.camera) {
+        await stopVideo("camera");
+        await startCamera();
+      }
     },
     setVolume(who, volume) {
       volumes.set(who, volume);
@@ -508,6 +534,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     disconnect() {
       if (leaving) return;
       leaving = true;
+      preview?.stop();
       cleanup();
       void s.close();
     },
