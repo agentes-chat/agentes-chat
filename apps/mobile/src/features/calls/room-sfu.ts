@@ -41,9 +41,14 @@ export interface RoomHandlers {
 /** A camera to draw: a stream's address for a video view. */
 export type VideoSource = { streamURL: string };
 
+/** Which of the phone's cameras: the front (selfie) one or the back one. */
+export type CameraFacing = "user" | "environment";
+
 export interface RoomControl {
   setMic(on: boolean): Promise<void>;
   setCamera(on: boolean): Promise<void>;
+  /** The camera it uses: switched at once while it is on, and the one it turns on with next. */
+  setFacing(facing: CameraFacing): Promise<void>;
   setSpeaker(on: boolean): Promise<void>;
   /** A person's camera, or this phone's own. */
   videoOf(identity: string): VideoSource | null;
@@ -84,7 +89,7 @@ const CAMERA_LAYERS: { rid: Layer; scaleResolutionDownBy: number }[] = [
   { rid: "h", scaleResolutionDownBy: 2 },
   { rid: "q", scaleResolutionDownBy: 4 },
 ];
-const CAMERA = { facingMode: "user", width: 1280, height: 720, frameRate: 30 };
+const CAMERA = { width: 1280, height: 720, frameRate: 30 };
 
 type Track = MediaStreamTrack;
 
@@ -138,6 +143,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   let list: CallMediaList = { version: 0, members: [], tracks: [] };
   let mic = micTrack !== null;
   let camera: Track | null = null;
+  let facing: CameraFacing = "user";
   let hand: number | null = null;
   let speaking = new Set<string>();
   let activity: Record<string, string> = {};
@@ -254,7 +260,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     },
     setCamera: async (on) => {
       if (on && !camera) {
-        const stream = await mediaDevices.getUserMedia({ video: CAMERA });
+        const stream = await mediaDevices.getUserMedia({ video: { ...CAMERA, facingMode: facing } });
         const track = stream.getVideoTracks()[0] as unknown as Track | undefined;
         if (!track) return;
         camera = track;
@@ -279,6 +285,10 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
         });
       }
       state();
+    },
+    setFacing: async (next) => {
+      facing = next;
+      await camera?.applyConstraints({ facingMode: next });
     },
     setSpeaker: routeToSpeaker,
     videoOf: (identity) => {
