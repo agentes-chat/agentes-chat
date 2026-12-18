@@ -37,6 +37,7 @@ export const EXTERNAL = [
   "@electric-sql/pglite-tools",
   "libpg-query",
   "@resvg/resvg-wasm",
+  "@1password/sdk",
 ];
 
 /** Package targets, and the name of Bun's build for each (install.sh pins the same ones). */
@@ -96,6 +97,15 @@ function packageDir(name: string, from: string): string {
     if (existsSync(join(candidate, "package.json"))) return realpathSync(candidate);
     if (dirname(dir) === dir) throw new Error(`${name} isn't installed (from ${from})`);
   }
+}
+
+export function copyServerPackages(server: string) {
+  const from = {
+    "@1password/sdk": join(ROOT, "packages/adapters"),
+    "libpg-query": join(ROOT, "packages/engine"),
+    "@resvg/resvg-wasm": join(ROOT, "packages/engine"),
+  } as Record<string, string>;
+  for (const name of EXTERNAL) copyPackage(name, from[name] ?? join(ROOT, "packages/db"), server);
 }
 
 /** A package and its runtime dependencies, into `<into>/node_modules`. */
@@ -173,11 +183,7 @@ export async function buildFolders(out: string, version: string) {
   // Read beside the bundle, as from the packages' own folders (`../migrations`, `../assets`).
   cpSync(join(ROOT, "packages/db/migrations"), join(server, "migrations"), runtimeOnly);
   cpSync(join(ROOT, "packages/engine/assets"), join(server, "assets"), { recursive: true });
-  const from = {
-    "libpg-query": join(ROOT, "packages/engine"),
-    "@resvg/resvg-wasm": join(ROOT, "packages/engine"),
-  } as Record<string, string>;
-  for (const name of EXTERNAL) copyPackage(name, from[name] ?? join(ROOT, "packages/db"), server);
+  copyServerPackages(server);
 
   mkdirSync(join(base, "bin"));
   writeFileSync(join(base, "bin/agentes-server"), LAUNCHER);
