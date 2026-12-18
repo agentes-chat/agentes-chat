@@ -4,9 +4,11 @@ import { firstName } from "@agenteschat/client/lib/format";
 import { noticeLine } from "@agenteschat/client/lib/island";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { openTarget, targetPath } from "@agenteschat/client/lib/notifications";
+import { type SoundGroup, type SoundName, soundGroupOf } from "@agenteschat/client/lib/sounds";
 import { setWindowSeen } from "@agenteschat/ui";
 import type { i18n as I18n, TFunction } from "i18next";
 import { useEffect } from "react";
+import type { SoundChoice } from "./sounds";
 import type { DesktopServerWorkspaces } from "./workspaces";
 
 /**
@@ -129,7 +131,8 @@ const oneLine = (text: string, max: number) => {
  * into one already there, read, or done: none. Someone's agent using a phone of the person's: "Lia is using Pixel 8",
  * what it does for whom, the phone's page, and `phoneId` for the notification's Stop (`agentName` names the agent).
  * A call ringing the person: "Ana is calling" (`personName` names them), and `ring`, which keeps the app's icon
- * calling for them until they come (ADR 0298).
+ * calling for them until they come (ADR 0298). `heard` false (`pageHeard`): the page left it silent, and `sound` has
+ * the notification play the system's, so it is heard once; never with a call, whose ring is the page's loop.
  */
 export function desktopNotice(
   t: TFunction,
@@ -137,8 +140,10 @@ export function desktopNotice(
   n: AppNotification,
   agentName?: (agentId: string) => string | undefined,
   personName?: (userId: string) => string | undefined,
-): { title: string; body: string; path: string; phoneId?: string; ring?: boolean } | null {
+  heard?: boolean,
+): { title: string; body: string; path: string; phoneId?: string; ring?: boolean; sound?: boolean } | null {
   if (n.readAt || n.doneAt || n.count > 1) return null;
+  const sound = heard === false ? { sound: true } : {};
   if (n.kind === "call_incoming") {
     const from = n.actors[0];
     const name = from ? (from.type === "agent" ? agentName?.(from.id) : personName?.(from.id)) : undefined;
@@ -173,6 +178,7 @@ export function desktopNotice(
       ),
       path: `/org/${encodeURIComponent(orgId)}/settings/devices/phones/${encodeURIComponent(device.phoneId)}`,
       phoneId: device.phoneId,
+      ...sound,
     };
   }
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;
@@ -186,7 +192,22 @@ export function desktopNotice(
       NOTICE_BODY_MAX,
     ),
     path: target ? targetPath(orgId, target) : `/org/${encodeURIComponent(orgId)}/notifications`,
+    ...sound,
   };
+}
+
+/**
+ * Whether the page saw to a notification's sound (ADR 0070): it played one (`played`), or the person turned that
+ * sound off on this device, every sound (`choice`) or the kind of the one it plays in front (`own`, `off`). Otherwise
+ * the desktop app's notification plays the system's (`desktopNotice`).
+ */
+export function pageHeard(
+  played: SoundName | null,
+  own: SoundName | null,
+  choice: SoundChoice,
+  off: readonly SoundGroup[],
+): boolean {
+  return played !== null || choice === "off" || (own !== null && off.includes(soundGroupOf(own)));
 }
 
 /**
@@ -497,9 +518,25 @@ export const thisMac = {
    * A notification while the app is in the background (the app limits how many); `path` opens on a click. With
    * `phoneId` (a phone of the person's that someone's agent uses), it has a Stop button, the same stop as the web's.
    * `ring`: a call ringing the person, whose icon keeps calling until they come (an app from before shows it once).
+   * `sound`: the page left it silent, and it plays the system's sound (an app from before keeps it silent).
    */
-  notify: (title: string, body: string, path: string, stop?: { orgId: string; phoneId: string }, ring?: boolean) =>
-    invoke<unknown>({ kind: "notify", title, body, path, ...stop, ...(ring ? { ring: true } : {}) }),
+  notify: (
+    title: string,
+    body: string,
+    path: string,
+    stop?: { orgId: string; phoneId: string },
+    ring?: boolean,
+    sound?: boolean,
+  ) =>
+    invoke<unknown>({
+      kind: "notify",
+      title,
+      body,
+      path,
+      ...stop,
+      ...(ring ? { ring: true } : {}),
+      ...(sound ? { sound: true } : {}),
+    }),
   /**
    * On the server the app runs here: the app signs its owner in (its owner key buys a one-time sign-in, which
    * this window trades at `/desktop/handover`; the key never reaches the page). The window moves there.

@@ -6,7 +6,7 @@ setupDom();
 import type { AppNotification } from "@agenteschat/client";
 import { act, cleanup, fireEvent } from "@testing-library/react";
 import { createI18n } from "@/i18n";
-import { desktopNotice } from "@/lib/desktop";
+import { desktopNotice, pageHeard } from "@/lib/desktop";
 import { HANDOVER_WAIT_MS } from "@/pages/DesktopHandoverPage";
 import { createFakeApi, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
@@ -300,6 +300,34 @@ describe("the desktop app's notifications", () => {
       ring: true,
     });
     expect(desktopNotice(t, "o1", ringing)?.title).toBe("Incoming call");
+  });
+
+  test("one the page left silent plays the system's sound, never a call's, and never with the page's own", () => {
+    expect(desktopNotice(t, "o1", n({}), undefined, undefined, false)).toEqual({
+      title: "You were mentioned",
+      body: "Can you look at the report?",
+      path: "/org/o1/notifications",
+      sound: true,
+    });
+    expect(desktopNotice(t, "o1", n({}), undefined, undefined, true)).not.toHaveProperty("sound");
+    // A page that says nothing (as before) asks for none.
+    expect(desktopNotice(t, "o1", n({}))).not.toHaveProperty("sound");
+    const inUse = n({ kind: "device.in_use", source: { phoneId: "p-1" }, latest: { title: "Rui Tanaka" } });
+    expect(desktopNotice(t, "o1", inUse, undefined, undefined, false)).toMatchObject({ phoneId: "p-1", sound: true });
+    const ringing = n({ kind: "call_incoming", waiting: true, source: { channelId: "c1" }, latest: {} });
+    expect(desktopNotice(t, "o1", ringing, undefined, undefined, false)).not.toHaveProperty("sound");
+  });
+
+  test("the page saw to the sound: it played one, or the person turned that sound off", () => {
+    expect(pageHeard("mention", "mention", "tactile", [])).toBe(true);
+    // A reply in the background (the page plays it only in front), another tab's, or a kind with no sound.
+    expect(pageHeard(null, "reply", "tactile", [])).toBe(false);
+    expect(pageHeard(null, null, "tactile", [])).toBe(false);
+    // Every sound off, or that kind's.
+    expect(pageHeard(null, "reply", "off", [])).toBe(true);
+    expect(pageHeard(null, null, "off", [])).toBe(true);
+    expect(pageHeard(null, "reply", "tactile", ["messages"])).toBe(true);
+    expect(pageHeard(null, "reply", "tactile", ["ringing"])).toBe(false);
   });
 
   test("merged into one already shown, read, done, or not worth a notification: none", () => {
