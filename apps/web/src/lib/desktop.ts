@@ -137,6 +137,7 @@ export function desktopNotice(
   agentName?: (agentId: string) => string | undefined,
   event: { alert?: boolean; fresh?: boolean } = {},
   locale = "en",
+  memberName?: (id: string) => string | undefined,
 ): { title: string; body: string; path: string; phoneId?: string } | null {
   if (event.alert === false || n.readAt || n.doneAt || (n.count > 1 && !event.fresh)) return null;
   const device = n.kind === "device.in_use" ? deviceNoticeOf(n) : null;
@@ -164,10 +165,12 @@ export function desktopNotice(
       phoneId: device.phoneId,
     };
   }
-  if (n.kind === "computer_down" && n.latest.reason === "machine_offline" && n.source.machineId) {
+  if ((n.kind === "computer_down" || n.kind === "computer_back") && n.source.machineId) {
     return {
       title: oneLine(
-        t("machines.outage.down", { name: n.latest.title ?? n.source.label ?? t("outage.someComputer") }),
+        t(n.kind === "computer_back" ? "machines.outage.back" : "machines.outage.down", {
+          name: n.latest.title ?? n.source.label ?? t("outage.someComputer"),
+        }),
         NOTICE_TITLE_MAX,
       ),
       body: oneLine(computerOutageLine(t, n, locale), NOTICE_BODY_MAX),
@@ -177,8 +180,18 @@ export function desktopNotice(
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;
   if (!kind) return null;
   const target = openTarget(n);
+  const parts: string[] = [];
+  if (["mention", "dm", "agent_reply", "agent_question"].includes(kind)) {
+    const actor = n.actors[0];
+    const name = actor?.type === "agent" ? agentName?.(actor.id) : actor && memberName?.(actor.id);
+    if (name?.trim()) parts.push(oneLine(name, 32));
+    const { channelName, dmId, threadId } = n.source;
+    if (channelName && !dmId) parts.push(oneLine(`#${channelName}`, 28));
+    if (threadId) parts.push(t("messageRefs.thread"));
+  }
+  parts.push(t(`desktopNotice.${kind}`));
   return {
-    title: oneLine(t(`desktopNotice.${kind}`), NOTICE_TITLE_MAX),
+    title: oneLine(parts.join(" · "), NOTICE_TITLE_MAX),
     // The snippet, an approval's action, or the word for a GIF, a sticker or a voice message (ADR 0091, 0100).
     body: oneLine(
       noticeLine(n, (media) => mediaWord(t, media)),

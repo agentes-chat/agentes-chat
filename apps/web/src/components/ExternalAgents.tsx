@@ -114,7 +114,11 @@ export function ExternalAgentsSection({
   const list = useExternalAgents(org.id);
   const { testWake } = useExternalAgentActions(org.id);
   const look = useRightHandLook();
-  const [t3, setT3] = useState<ExternalAgent | "new" | null>(null);
+  const [selectedT3, setT3] = useState<ExternalAgent | "new" | null>(null);
+  const t3 =
+    selectedT3 && selectedT3 !== "new"
+      ? (list.data?.externalAgents.find((x) => x.agent.id === selectedT3.agent.id) ?? selectedT3)
+      : selectedT3;
   const [creating, setCreating] = useState(start);
   const [webhookOf, setWebhookOf] = useState<ExternalAgent | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -260,6 +264,17 @@ export function ExternalAgentsSection({
       {t3 && (
         <T3SettingsDialog
           agent={t3 === "new" ? null : t3.agent}
+          mcpUrl={list.data?.mcpUrl ?? ""}
+          tokenCreatedAt={t3 === "new" ? null : t3.tokenCreatedAt}
+          hasToken={t3 !== "new" && Boolean(t3.tokenHint)}
+          onToken={
+            start || t3 === "new"
+              ? undefined
+              : (kind) => {
+                  setT3(null);
+                  setConfirm({ kind, x: t3 });
+                }
+          }
           onMade={(x) => {
             setT3(x);
             void qc.invalidateQueries({ queryKey: keys.agents(org.id) });
@@ -1038,14 +1053,14 @@ function T3Destination({ x, open }: { x: ExternalAgent; open: () => void }) {
   const api = useApi();
   const { t } = useTranslation();
   const status = useQuery({
-    queryKey: ["t3", org.id, me.user.id, x.agent.id],
+    queryKey: ["t3", org.id, me.user.id, x.agent.id, x.tokenCreatedAt],
     queryFn: () => api.externalAgents.t3(org.id, x.agent.id, { action: "status" }),
-    enabled: !x.template,
+    enabled: !x.template || x.template === "t3",
     retry: false,
     gcTime: 0,
   });
   const data = status.data;
-  if (!data?.state || data.state === "disconnected") return null;
+  if (!data?.state || (data.state === "disconnected" && data.integration !== "t3")) return null;
   return (
     <div className="hub-stack">
       <Button variant="ghost" onClick={open}>

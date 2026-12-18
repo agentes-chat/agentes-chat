@@ -242,7 +242,7 @@ const AgentFields = z.object({
       "Its drawn look (fixed allow-list). The agent's owner or admins can change it; null = the default. Its `image` is ignored here and kept: `PUT …/agents/{agentId}/image` sets it.",
   }),
   wakeOnReply: z.boolean().optional().openapi({
-    description: "Treat a person's direct reply in a channel as an explicit mention. Off by default.",
+    description: "Treat a person's direct reply in a channel as an explicit mention. On by default.",
   }),
   mediaReplies: z.boolean().optional().openapi({
     description:

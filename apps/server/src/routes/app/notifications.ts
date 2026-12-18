@@ -86,6 +86,7 @@ const Notification = z
     count: z.number().int(),
     source: NotificationSource,
     latest: z.object({
+      directReply: z.boolean().optional(),
       mentioned: z.boolean().optional(),
       text: z.string().optional(),
       title: z.string().optional(),
@@ -235,6 +236,11 @@ export function notificationRoutes(deps: AppDeps) {
       request: {
         params: OrgParams,
         query: z.object({
+          scope: z
+            .string()
+            .max(180)
+            .regex(/^(threads|tracked|channel:[\w-]+|(?:user|agent)(?::[\w-]+)?)$/)
+            .optional(),
           filter: Filter.optional(),
           cursor: z.string().max(400).optional(),
           limit: z.coerce.number().int().min(1).max(100).optional(),
@@ -260,7 +266,10 @@ export function notificationRoutes(deps: AppDeps) {
       security,
       summary: "Unread and waiting (the sidebar badge)",
       request: { params: OrgParams },
-      responses: { 200: json(z.object({ unread: z.number().int(), waiting: z.number().int() })), ...errors },
+      responses: {
+        200: json(z.object({ unread: z.number().int(), waiting: z.number().int(), attention: z.number().int() })),
+        ...errors,
+      },
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
@@ -311,13 +320,16 @@ export function notificationRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Mark one read or unread",
-      request: { params: NotificationParams, body: body(z.object({ read: z.boolean() })) },
+      request: {
+        params: NotificationParams,
+        body: body(z.object({ read: z.boolean(), through: z.string().uuid().optional() })),
+      },
       responses: { 200: json(Notification), ...errors },
     }),
     async (c) => {
       const { orgId, notificationId } = c.req.valid("param");
-      const { read } = c.req.valid("json");
-      return c.json(await markNotificationRead(nd, c.get("user").id, orgId, notificationId, read), 200);
+      const { read, through } = c.req.valid("json");
+      return c.json(await markNotificationRead(nd, c.get("user").id, orgId, notificationId, read, through), 200);
     },
   );
 
@@ -328,13 +340,16 @@ export function notificationRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Done (out of the inbox), or undo it",
-      request: { params: NotificationParams, body: body(z.object({ done: z.boolean() })) },
+      request: {
+        params: NotificationParams,
+        body: body(z.object({ done: z.boolean(), through: z.string().uuid().optional() })),
+      },
       responses: { 200: json(Notification), ...errors },
     }),
     async (c) => {
       const { orgId, notificationId } = c.req.valid("param");
-      const { done } = c.req.valid("json");
-      return c.json(await markNotificationDone(nd, c.get("user").id, orgId, notificationId, done), 200);
+      const { done, through } = c.req.valid("json");
+      return c.json(await markNotificationDone(nd, c.get("user").id, orgId, notificationId, done, through), 200);
     },
   );
 

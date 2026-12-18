@@ -176,6 +176,8 @@ const Content = z
       questions: z.array(
         z.object({
           question: z.string(),
+          multiple: z.boolean().optional(),
+          optional: z.boolean().optional(),
           options: z.array(z.object({ label: z.string(), description: z.string().optional() })),
         }),
       ),
@@ -1101,14 +1103,17 @@ export function artifactRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/choices/{artifactId}/answer",
       tags,
       security,
-      summary:
-        "Answer a choice card: one option per question, or a written answer, sent to its agent as the person's own message",
+      summary: "Send selected options and free text to the asking agent as a message from the person",
       description:
-        'Once: the first answer in wins (409 `choices.answered` after that). A question answered in words ("Outra resposta") takes the pick one past its last option and the text at its place in `others`.',
+        'Use selections for option indexes per question and others for notes, including text alone. Include picks for older clients. The first answer wins (409 `choices.answered` after that). A question answered in words ("Outra resposta") takes the pick one past its last option and the text at its place in `others`.',
       request: {
         params: ArtifactParams,
         body: body(
           z.object({
+            selections: z
+              .array(z.array(z.number().int().nonnegative()).max(ARTIFACT_LIMITS.choiceOptions))
+              .max(ARTIFACT_LIMITS.choiceQuestions)
+              .optional(),
             picks: z.array(z.number().int().min(0)).min(1).max(ARTIFACT_LIMITS.choiceQuestions),
             others: z
               .array(z.string().max(MAX_MESSAGE_LENGTH).nullable())

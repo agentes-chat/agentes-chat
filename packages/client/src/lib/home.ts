@@ -1,5 +1,6 @@
-import type { AppNotification, Routine, StartChoice } from "../api/types";
+import type { AppNotification, CalendarEvent, Issue, Routine, StartChoice } from "../api/types";
 import { type AgentOwnerLike, ownsAgentMe } from "./agent-owner";
+import { toYmd } from "./format";
 import { isVisible, sortWaiting } from "./notifications";
 import { can } from "./permissions";
 
@@ -96,3 +97,38 @@ export const stepPermissions = (
   routines: can(org, "manage_routines"),
   pay: can(org, "manage_billing"),
 });
+
+/** Shared local-day rules. Calendar dates without a time stay in the viewer's calendar day. */
+export function dueToday<T extends Pick<Issue, "status" | "dueDate">>(tasks: readonly T[], date: Date) {
+  const day = toYmd(date);
+  return tasks.filter((i) => i.dueDate === day && i.status !== "done" && i.status !== "canceled");
+}
+export function dayOverview(
+  now: number,
+  userId: string | null,
+  tasks: readonly Pick<Issue, "status" | "dueDate">[] | undefined,
+  events: readonly Pick<CalendarEvent, "rsvp" | "start" | "end" | "allDay" | "startDate" | "endDate">[] | undefined,
+) {
+  const date = new Date(now);
+  const day = toYmd(date);
+  const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+  return {
+    tasks: tasks ? dueToday(tasks, date).length : undefined,
+    events: events?.filter((e) => {
+      if (e.rsvp.some((p) => p.type === "person" && p.id === userId && p.status === "declined")) return false;
+      if (e.allDay && e.startDate) return e.startDate <= day && day <= (e.endDate ?? e.startDate);
+      return Date.parse(e.end) > now && Date.parse(e.start) < tomorrow;
+    }).length,
+  };
+}
+
+/** Rank only the viewer’s open tasks. Keep the server order for ties. */
+export function priorities<T extends Pick<Issue, "status" | "priority" | "dueDate">>(issues: readonly T[]) {
+  return issues
+    .filter((i) => i.status !== "done" && i.status !== "canceled")
+    .sort(
+      (a, b) =>
+        Number(b.priority === "high") - Number(a.priority === "high") ||
+        (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
+    );
+}

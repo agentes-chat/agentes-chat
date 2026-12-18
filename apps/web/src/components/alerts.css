@@ -96,3 +96,13 @@
     flex: 1 1 0;
   }
 }
+.alerts-section {
+  overflow-wrap: anywhere;
+}
+.alerts-section + .alerts-section {
+  margin-top: var(--space-4);
+}
+.alerts-section strong {
+  display: block;
+  margin-bottom: var(--space-1);
+}

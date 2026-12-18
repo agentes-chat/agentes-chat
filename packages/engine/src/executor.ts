@@ -3588,6 +3588,7 @@ async function executeRunInner(
     later(() => addRunStep(db, run, "context", stats));
     const promptNames = ["rules", "org", "agent", "team", "skills"];
     const personal = [...new Set(granted.flatMap((t) => (t.ownerUserId ? [`personal:${t.ownerUserId}`] : [])))];
+    const reach = agent.scope === "personal" ? reachSettingsOf(agent.reach) : null;
     /** What `promptKey` hashes, by name; `true`: the value's items go in on their own. */
     // Who reads where a personal agent's answer goes, taken before its context was read (ADR 0283 §5).
     const personalAudience = agent.scope === "personal" ? await storedAudience(db, run.orgId, run.id) : null;
@@ -3613,7 +3614,7 @@ async function executeRunInner(
       ["personal", personal, true],
       // A personal agent's reach settings (ADR 0283 §5): narrowing them starts a fresh session rather than keep what an
       // older one read. Absent for any other agent, so no other session's key changes.
-      ["reach", agent.scope === "personal" ? [reachKey(reachSettingsOf(agent.reach))] : [], true],
+      ["reach", reach ? [reachKey(reach), ...(context.isolatedInvocation ? [run.id] : [])] : [], true],
       // And who reads where its answer goes: a reader more starts a fresh session (ADR 0283 §5).
       ["audience", personalAudience ? [personalAudience.join(",")] : [], true],
     ];

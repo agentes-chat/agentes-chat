@@ -5,12 +5,17 @@ import {
   type NotificationFilter,
   type Routine,
   useAiStatus,
+  useAllAgents,
   useApprovals,
+  useChannels,
+  useMembers,
   useNotificationAction,
   useNotificationBulkPending,
   useNotifications,
   useProposals,
   useRoutines,
+  useSetChatPrefs,
+  useWorkingRuns,
 } from "@agenteschat/client";
 import { approvalLines } from "@agenteschat/client/lib/approval-card";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
@@ -21,7 +26,9 @@ import { dateFormat, formatTime, upperFirst } from "@agenteschat/client/lib/form
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { latestText } from "@agenteschat/client/lib/message-body";
 import {
-  canClearAll,
+  allItems,
+  conversationKey,
+  inboxConversations,
   inboxFilterKey,
   inboxListFilter,
   isHistoryFilter,
@@ -29,19 +36,15 @@ import {
 } from "@agenteschat/client/lib/notifications";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import { zoneOf } from "@agenteschat/client/lib/routines";
-import { useLocalSearchParams } from "expo-router";
+import { delegatedWork, workingPollMs } from "@agenteschat/client/lib/working";
+import { useIsFocused, useLocalSearchParams } from "expo-router";
 import type { TFunction } from "i18next";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
-import Animated, {
-  type EntryExitAnimationFunction,
-  FadeIn,
-  LayoutAnimationConfig,
-  LinearTransition,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
+import { useRealtime } from "@/providers/realtime";
 import {
   Button,
   type HeaderAction,
@@ -51,9 +54,9 @@ import {
   LIST_AVATAR,
   LIST_INSET,
   ListRow,
-  motion,
   PersonAvatar,
   Refreshing,
+  SCREEN_X,
   SectionHeader,
   Segmented,
   SkeletonList,
@@ -62,14 +65,23 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import type { TitleRow } from "@/ui/TitleRows";
 import { SharingInbox } from "../agents/Sharing";
 import { ApproveAllByAgent } from "../approvals/parts";
 import { TalkRequestActions } from "../chat/TalkAsks";
 import { latestFirst } from "../chats/logic";
+import { ThreadsScreen } from "../chats/ThreadsScreen";
 import { dashboardWaitingCard } from "../dashboards/logic";
 import { deviceNoticeOf, isDeviceNotice } from "../devices/logic";
 import { DeviceNoticeActions, DeviceNoticeCard } from "../devices/notices";
-import { type AppHref, IMPROVEMENTS_HREF, notificationHref, notificationWebPath, routineHref } from "../links/logic";
+import {
+  type AppHref,
+  chatHref,
+  IMPROVEMENTS_HREF,
+  notificationHref,
+  notificationWebPath,
+  routineHref,
+} from "../links/logic";
 import { openWebPath } from "../links/open-web";
 import { useWarm } from "../links/warm";
 import { ChangeRequestCard } from "../right-hand/SettingsCard";
@@ -79,16 +91,21 @@ import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useDirectory, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
-import { Tile } from "../shared/parts";
+import { pickOne } from "../shared/PickerSheet";
+import { Tile, useLatest } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { RetryLine, TeamSkyEmpty } from "../shared/TeamSkyEmpty";
 import { useTabHeader } from "../shared/tabHeader";
 import { UsageLimitActions } from "../usage/people";
 import { InboxImprovements } from "./InboxImprovements";
+import { indexWaiting } from "./indexWaiting";
 import {
-  ACTIVITY_FILTERS,
+  ACTIVITY_TABS,
   type ActivityFilter,
+  activityDoneAll,
   activityFilter,
+  activityLocation,
+  activityMenuFilters,
   activitySections,
   approvalDoingLine,
   type DayGroup,
@@ -102,6 +119,7 @@ import {
   waitingCardOf,
 } from "./logic";
 import { useNoticeTitle } from "./noticeTitle";
+import { useInboxReminder } from "./useInboxReminder";
 
 /**
  * The inbox: what waits on you on top as rows of the list (who asks, how long is left, what it is about; a request
@@ -118,19 +136,74 @@ export function ActivityScreen() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   // Links and the menu select the same filter, including when this tab is already open.
-  const params = useLocalSearchParams<{ filter?: string }>();
-  const filter = activityFilter(params.filter);
-  const setFilter = (filter: ActivityFilter) => router.setParams({ filter });
+  const params = useLocalSearchParams<{ filter?: string; scope?: string; library?: string }>();
+  const { filter, library, scope } = activityLocation(params);
+  const setFilter = (filter: ActivityFilter) => router.setParams({ filter, library: "" });
   const historyView = isHistoryFilter(filter);
   const listFilter = inboxListFilter(filter);
-  const list = useNotifications(orgId, listFilter);
+  const setScope = (scope: string) => router.setParams({ scope, filter: scope === "tracked" ? "all" : filter });
+  const people = useMembers(orgId).data ?? [];
+  const agents = useAllAgents(orgId).data ?? [];
+  const sources = useChannels(orgId).data;
+  const options = [
+    { value: "", label: t("filters.clearAll") },
+    { value: "tracked", label: t("notifications.filter.tracked") },
+    { value: "threads", label: t("threads.title") },
+    { value: "user", label: t("members.people") },
+    { value: "agent", label: t("members.agents") },
+    ...(sources ?? []).filter((c) => c.isMember).map((c) => ({ value: `channel:${c.id}`, label: `#${c.name}` })),
+    ...people.map((u) => ({ value: `user:${u.userId}`, label: u.name })),
+    ...agents.map((a) => ({ value: `agent:${a.id}`, label: a.name })),
+  ];
+  const pickSource = async () => {
+    const selected = await pickOne({
+      title: t("notifications.filter.scope"),
+      search: true,
+      value: scope,
+      options: options.map(({ value: key, label }) => {
+        const [kind, id] = key.split(":");
+        if (id && kind === "user")
+          return { key, label, section: t("members.people"), leading: { kind: "person", userId: id } };
+        if (id && kind === "agent")
+          return { key, label, section: t("members.agents"), leading: { kind: "agent", agentId: id } };
+        if (id && kind === "channel") return { key, label, section: t("mobile.chats.view.channels") };
+        return { key, label, section: t("notifications.filter.scope") };
+      }),
+    });
+    if (selected !== null) setScope(selected);
+  };
+  const list = useNotifications(orgId, listFilter, historyView ? "" : scope);
   const proposals = useProposals(orgId, filter === "proposals");
   const approvals = useApprovals(orgId);
-  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const liveDir = useDirectory();
+  const focused = useIsFocused();
+  const liveRuns = useWorkingRuns(
+    orgId,
+    focused && filter === "following" && !scope && !library,
+    workingPollMs(useRealtime().status === "open"),
+  );
+  const items = useMemo(() => allItems(list.data), [list.data]);
+  const represented = useMemo(() => new Set(items.map((n) => n.source.threadId ?? n.source.messageId)), [items]);
+  const handoffs =
+    filter === "following" && !scope
+      ? delegatedWork(liveRuns.data).filter(([r]) => r && !represented.has(r.threadId ?? r.messageId ?? r.channelId))
+      : [];
+  const [lastPending, setLastPending] = useState("");
+  const pending = items
+    .filter((n) => n.waiting || !n.readAt)
+    .flatMap((n) => {
+      const href =
+        n.kind === "agent_question" && n.source.questionId ? (`/question/${n.id}` as AppHref) : notificationHref(n);
+      return href ? [{ id: n.id, href }] : [];
+    });
+  const nextPending = pending[(pending.findIndex((n) => n.id === lastPending) + 1) % Math.max(1, pending.length)];
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const { heads, related } = useMemo(() => inboxConversations(items), [items]);
   const counts = list.data?.pages[0]?.counts;
-  const { waiting, days } = activitySections(items, filter);
+  const grouped = ACTIVITY_TABS.includes(filter);
+  const { waiting, days } = activitySections(grouped ? heads : items, filter);
   const toast = useToast();
-  const waitingCount = Math.max(waiting.length, counts?.waiting ?? waiting.length);
+  const waitingCount = scope ? waiting.length : Math.max(waiting.length, counts?.waiting ?? waiting.length);
   const pull = usePullRefresh(
     filter === "proposals" ? proposals.refetch : filter === "requests" ? approvals.refetch : list.refetch,
   );
@@ -143,6 +216,9 @@ export function ActivityScreen() {
     orgId,
     items.some((n) => n.kind === "computer_ready"),
   ).data;
+  const track = useTracking();
+  const requests = useWaitingApprovals();
+  const index = useMemo(() => indexWaiting(requests), [requests]);
   const clearAll = useClearAll(listFilter, counts, items, busy);
   // What a row opens is asked for as the finger lands on it (one function for every row).
   const warm = useWarm();
@@ -150,13 +226,23 @@ export function ActivityScreen() {
   const approvalById = useMemo(() => new Map((approvals.data ?? []).map((a) => [a.id, a])), [approvals.data]);
   // The filters, then what acts on the whole list: one menu in the bar (the system's on iOS, a sheet on Android).
   const menu: HeaderMenuItem[] = [
-    ...ACTIVITY_FILTERS.map((f) => ({
+    ...(!historyView && !library
+      ? [
+          {
+            icon: FILTERS_ICON,
+            sf: "line.3.horizontal.decrease",
+            label: t("notifications.filter.scope"),
+            onPress: () => void pickSource(),
+          } satisfies HeaderMenuItem,
+        ]
+      : []),
+    ...activityMenuFilters(historyView).map((f) => ({
       icon: f === filter ? ("check" as const) : FILTER_ICON[f].icon,
       sf: f === filter ? ("checkmark" as const) : FILTER_ICON[f].sf,
       label: t(inboxFilterKey(f)),
       onPress: () => setFilter(f),
     })),
-    ...(!historyView && filter !== "done" && (counts?.unread ?? 0) > 0
+    ...(!library && !historyView && !scope && filter !== "done" && filter !== "snoozed" && (counts?.unread ?? 0) > 0
       ? [
           {
             icon: "checks" as const,
@@ -170,7 +256,7 @@ export function ActivityScreen() {
           },
         ]
       : []),
-    ...(clearAll && !historyView
+    ...(clearAll && !library && !scope && !historyView
       ? [{ icon: "archive" as const, sf: "archivebox" as const, label: clearAll.label, onPress: clearAll.onPress }]
       : []),
   ];
@@ -186,19 +272,27 @@ export function ActivityScreen() {
         t("mobile.common.cancel"),
       ),
   };
-  const header = { ...tabHeader, actions: [filters, ...tabHeader.actions] };
+  const libraryAction: HeaderAction = {
+    icon: "message",
+    sf: "bubble.left.and.bubble.right",
+    label: t("threads.title"),
+    onPress: () => router.setParams({ library: "threads" }),
+  };
+  const header = {
+    ...tabHeader,
+    actions: library ? tabHeader.actions : [libraryAction, filters, ...tabHeader.actions],
+  };
   const reduced = useReducedMotion();
-  // A card decided while the page shows leaves and the rest close up; a new one fades in. Rows and the days under
-  // them likewise, so nothing on the page jumps.
-  const cardMotion = reduced ? {} : { entering: CARD_IN, exiting: LEAVE, layout: MOVE };
-  const rowMotion = reduced ? {} : { exiting: LEAVE, layout: MOVE };
   // The clear page cheers only when the person saw something waiting here and it is gone now, not when the tab
   // opens with nothing waiting.
   const clear =
+    days.length === 0 &&
+    !list.hasNextPage &&
+    !list.isPlaceholderData &&
     waiting.length === 0 &&
     !list.isLoading &&
     !(list.isError && !list.data) &&
-    (filter === "all" || filter === "waiting") &&
+    (filter === "forYou" || filter === "all" || filter === "waiting") &&
     !reduced;
   const hadWaiting = useRef(false);
   if (waiting.length > 0) hadWaiting.current = true;
@@ -206,9 +300,50 @@ export function ActivityScreen() {
   useEffect(() => {
     if (clear) hadWaiting.current = false;
   }, [clear]);
+  const tabs = (
+    <View style={styles.tabs}>
+      <Segmented
+        size="page"
+        wide="fit"
+        value={filter}
+        items={ACTIVITY_TABS.map((key) => ({
+          key,
+          label: t(inboxFilterKey(activityFilter(key))),
+        }))}
+        onChange={(key) => setFilter(activityFilter(key))}
+      />
+    </View>
+  );
+  if (library)
+    return (
+      <ThreadsScreen
+        inbox={{
+          ...header,
+          tabs: (
+            <>
+              <View style={styles.filters}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  hint={t("mobile.activity.title")}
+                  label={`${t("threads.title")} ×`}
+                  onPress={() => router.setParams({ library: "" })}
+                />
+              </View>
+            </>
+          ),
+        }}
+      />
+    );
   if (historyView)
     return (
-      <LargeTitleScreen title={t("mobile.activity.title")} {...header} pull={pull} grouped={filter === "proposals"}>
+      <LargeTitleScreen
+        collapsed
+        title={t("mobile.activity.title")}
+        {...header}
+        pull={pull}
+        grouped={filter === "proposals"}
+      >
         <SectionHeader title={t(inboxFilterKey(filter))} />
         {filter === "proposals" ? (
           <InboxImprovements proposals={proposals} onClear={() => setFilter("all")} />
@@ -217,39 +352,164 @@ export function ActivityScreen() {
         )}
       </LargeTitleScreen>
     );
-  return (
-    <LargeTitleScreen title={t("mobile.activity.title")} {...header} pull={pull}>
-      <Segmented
-        wide
-        value={filter}
-        items={["all", "waiting", "mentions", "updates"].map((key) => ({
-          key,
-          label: t(inboxFilterKey(activityFilter(key))),
-        }))}
-        onChange={(key) => setFilter(activityFilter(key))}
+  const renderWaiting = (item: AppNotification, divider: boolean) => {
+    const request = item.source.approvalId ? index.byId.get(item.source.approvalId) : undefined;
+    const onCard = request?.messageId ? (index.counts.get(request.messageId) ?? 0) : 0;
+    return (
+      <WaitingRow
+        item={item}
+        divider={divider}
+        request={request}
+        onCard={onCard}
+        track={track}
+        act={act}
+        warm={warm}
+        ai={ai}
       />
-      {filter === "all" || filter === "waiting" ? <SharingInbox /> : null}
-      {/* Which filter the list is on, when it isn't everything: the menu's own word, once, over the list. */}
-      {filter !== "all" && filter !== "waiting" ? <SectionHeader title={t(`notifications.filter.${filter}`)} /> : null}
+    );
+  };
+  const renderNotice = (n: AppNotification, divider: boolean, clock = false) => (
+    <ActivityRow
+      track={track}
+      item={n}
+      approval={n.kind === "approval" && n.source.approvalId ? approvalById.get(n.source.approvalId) : undefined}
+      divider={divider}
+      href={notificationHref(n, ai)}
+      busy={busy}
+      act={act}
+      warm={warm}
+      clock={clock}
+    />
+  );
+  const cells: TitleRow[] = [];
+  const append = (head: AppNotification, render: TitleRow["render"]) => {
+    cells.push({ key: `${filter}:${head.id}`, render });
+    const more = grouped ? related.get(head.id) : undefined;
+    if (!more) return;
+    const key = conversationKey(head);
+    const show = expanded === key;
+    cells.push({
+      key: `toggle:${head.id}`,
+      render: () => (
+        <View style={styles.activityToggle}>
+          <Button
+            variant="secondary"
+            size="sm"
+            label={show ? t("notifications.hideActivity") : t("notifications.showActivity", { total: more.length + 1 })}
+            onPress={() => setExpanded(show ? null : key)}
+          />
+        </View>
+      ),
+    });
+    if (show)
+      for (const item of more)
+        cells.push({
+          key: `child:${item.id}`,
+          render: () => (item.waiting ? renderWaiting(item, true) : renderNotice(item, true)),
+        });
+  };
+  for (const [i, n] of waiting.entries()) {
+    append(n, () =>
+      isDeviceNotice(n.kind) ? (
+        <View style={styles.cards}>
+          <DeviceNoticeCard item={n} first={i === 0} />
+        </View>
+      ) : (
+        renderWaiting(n, i > 0 && !isDeviceNotice(waiting[i - 1]?.kind ?? ""))
+      ),
+    );
+  }
+  for (const [group, groupItems] of days) {
+    cells.push({
+      key: `day:${group}`,
+      render: () => <SectionHeader title={t(`mobile.activity.day.${group satisfies DayGroup}`)} />,
+    });
+    for (const [i, n] of groupItems.entries()) append(n, () => renderNotice(n, i > 0, group === "yesterday"));
+  }
+  if (list.hasNextPage)
+    cells.push({
+      key: "more",
+      render: () => (
+        <View style={styles.more}>
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t("mobile.activity.more")}
+            loading={list.isFetchingNextPage}
+            onPress={() => {
+              if (!list.isFetchingNextPage) void list.fetchNextPage();
+            }}
+          />
+        </View>
+      ),
+    });
+  return (
+    <LargeTitleScreen collapsed title={t("mobile.activity.title")} {...header} pull={pull} rows={cells}>
+      {tabs}
+      {(scope || nextPending || filter === "all" || !grouped) && (
+        <View style={styles.filters}>
+          {filter === "all" && (
+            <Button
+              variant="secondary"
+              size="sm"
+              wrap
+              label={t("notifications.filter.done")}
+              onPress={() => setFilter("done")}
+            />
+          )}
+          {!grouped && (
+            <Button
+              variant="secondary"
+              size="sm"
+              hint={t("filters.clearAll")}
+              label={`${t(inboxFilterKey(filter))} ×`}
+              onPress={() => setFilter("all")}
+            />
+          )}
+          {!!scope && (
+            <Button
+              variant="secondary"
+              size="sm"
+              wrap
+              hint={t("filters.clearAll")}
+              label={`${options.find((o) => o.value === scope)?.label ?? t("filters.clearAll")} ×`}
+              onPress={() => setScope("")}
+            />
+          )}
+          {!historyView && nextPending && (
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t("notifications.filter.nextPending")}
+              onPress={() => {
+                setLastPending(nextPending.id);
+                router.push(nextPending.href);
+              }}
+            />
+          )}
+        </View>
+      )}
+      {handoffs.map((group) => {
+        const r = group[0];
+        return r ? (
+          <ListRow
+            leading={<AgentFace agentId={r.agentId} size={LIST_AVATAR} live={false} />}
+            key={r.key}
+            title={
+              t("notifications.filter.delegated") +
+              " · " +
+              group.map((w) => liveDir.nameOf({ type: "agent", id: w.agentId })).join(", ")
+            }
+            onPress={() => router.push(chatHref(r.channelId, r.threadId, r.messageId))}
+          />
+        ) : null;
+      })}
+      {!scope && (filter === "forYou" || filter === "all" || filter === "waiting") ? <SharingInbox /> : null}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
         {waiting.length > 0 ? (
           <>
             <SectionHeader title={t("mobile.home.waiting")} count={waitingCount} />
-            <ApproveAllByAgent />
-            <LayoutAnimationConfig skipEntering skipExiting>
-              {waiting.map((n, i) => (
-                <Animated.View key={n.id} {...cardMotion}>
-                  {isDeviceNotice(n.kind) ? (
-                    // A device's notice is decided on its own card (allow once, always, no): it keeps it.
-                    <View style={styles.cards}>
-                      <DeviceNoticeCard item={n} first={i === 0} />
-                    </View>
-                  ) : (
-                    <WaitingRow item={n} divider={i > 0 && !isDeviceNotice(waiting[i - 1]?.kind ?? "")} />
-                  )}
-                </Animated.View>
-              ))}
-            </LayoutAnimationConfig>
+            {!scope && <ApproveAllByAgent />}
           </>
         ) : list.isLoading ? (
           <>
@@ -261,59 +521,33 @@ export function ActivityScreen() {
         ) : list.isError && !list.data ? (
           // Nothing kept to read: the list's error, with the way to ask again.
           <LoadFailed onRetry={() => void list.refetch()} size="page" />
-        ) : filter === "all" || filter === "waiting" ? (
+        ) : days.length === 0 &&
+          !scope &&
+          !list.hasNextPage &&
+          !list.isPlaceholderData &&
+          (filter === "forYou" || filter === "all" || filter === "waiting") ? (
           <AllClear cheer={cheer} />
-        ) : days.length === 0 ? (
+        ) : days.length === 0 && !handoffs.length && !list.isPlaceholderData && !list.hasNextPage ? (
           <NoResults
             size="page"
             icon="filter"
-            title={filter === "done" ? t("mobile.activity.noneDone") : t("notifications.noneHere")}
+            title={
+              scope
+                ? t("notifications.noneHere")
+                : filter === "done"
+                  ? t("mobile.activity.noneDone")
+                  : t(inboxFilterKey(filter))
+            }
+            {...(!scope && filter !== "done" ? { subtitle: t("notifications.noneHere") } : {})}
             label={t("filters.clearAll")}
-            onPress={() => setFilter("all")}
+            onPress={() => {
+              router.setParams({ scope: "", filter: scope ? filter : "all" });
+            }}
           />
         ) : null}
         {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
         {list.isError && list.data && !list.isLoading ? <RetryLine onRetry={() => void list.refetch()} /> : null}
-        {/* Another filter is another list: it comes whole, with no row of the last one leaving through it. */}
-        <LayoutAnimationConfig key={filter} skipEntering skipExiting>
-          {days.map(([group, groupItems]) => (
-            <Animated.View key={group} {...rowMotion}>
-              <SectionHeader title={t(`mobile.activity.day.${group satisfies DayGroup}`)} />
-              {/* Loose rows on the page, as Conversas' (no card around them). */}
-              {groupItems.map((n, i) => (
-                <Animated.View key={n.id} {...rowMotion}>
-                  <ActivityRow
-                    item={n}
-                    approval={
-                      n.kind === "approval" && n.source.approvalId ? approvalById.get(n.source.approvalId) : undefined
-                    }
-                    divider={i > 0}
-                    href={notificationHref(n, ai)}
-                    busy={busy}
-                    act={act}
-                    warm={warm}
-                    clock={group === "yesterday"}
-                  />
-                </Animated.View>
-              ))}
-            </Animated.View>
-          ))}
-        </LayoutAnimationConfig>
       </Refreshing>
-      {/* The next page, as Drive's "Mostrar mais": the kit's button, centered, its wheel while the page comes. */}
-      {list.hasNextPage ? (
-        <Animated.View layout={reduced ? undefined : MOVE} style={styles.more}>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t("mobile.activity.more")}
-            loading={list.isFetchingNextPage}
-            onPress={() => {
-              if (!list.isFetchingNextPage) void list.fetchNextPage();
-            }}
-          />
-        </Animated.View>
-      ) : null}
     </LargeTitleScreen>
   );
 }
@@ -335,6 +569,9 @@ function openActivityLink(href: AppHref | null, web: string | null) {
 
 /** Each filter's mark in the bar's menu (the chosen one shows the check instead). */
 const FILTER_ICON: Record<ActivityFilter, { icon: IconName; sf: HeaderMenuItem["sf"] }> = {
+  forYou: { icon: "message", sf: "person" },
+  following: { icon: "bell", sf: "bell" },
+  snoozed: { icon: "wait", sf: "clock" },
   all: { icon: "list", sf: "tray" },
   waiting: { icon: "wait", sf: "hourglass" },
   mentions: { icon: "message", sf: "at" },
@@ -351,21 +588,54 @@ const FILTER_ICON: Record<ActivityFilter, { icon: IconName; sf: HeaderMenuItem["
  * (ADR 0273). A request and a question open on a screen of their own, where they are answered; anything else opens
  * where it happened.
  */
-function WaitingRow({ item: n, divider }: { item: AppNotification; divider: boolean }) {
+function useTracking() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const change = useSetChatPrefs(useOrgId());
+  const snooze = useInboxReminder();
+  return useLatest((n: AppNotification) => {
+    const tracked = !!org?.chatPrefs?.tracking?.[n.id];
+    return chooseAction(
+      t("notifications.filter.tracked"),
+      [
+        ...(n.doneAt ? [] : [{ label: t("notifications.snooze"), onPress: () => void snooze(n) }]),
+        {
+          label: t(tracked ? "notifications.filter.untrack" : "notifications.filter.track"),
+          onPress: () => change.mutate({ tracking: { [n.id]: !tracked } }),
+        },
+      ],
+      t("mobile.common.cancel"),
+    );
+  });
+}
+const WaitingRow = memo(function WaitingRow({
+  item: n,
+  divider,
+  request,
+  onCard,
+  track,
+  act,
+  warm,
+  ai,
+}: {
+  item: AppNotification;
+  divider: boolean;
+  request: Approval | undefined;
+  onCard: number;
+  track: ReturnType<typeof useTracking>;
+  act: NotificationAct;
+  warm: ReturnType<typeof useWarm>;
+  ai: ReturnType<typeof useAiStatus>["data"];
+}) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
   const when = useWhen();
   const c = useColors();
-  const act = useNotificationAction(orgId);
+
   const card = waitingCardOf(n);
   // A widget's alert, or an agent asking to publish a dashboard (ADR 0135): its own line.
   const dash = dashboardWaitingCard(n, t as unknown as (key: string, values?: Record<string, unknown>) => string);
-  // A request's title in words, from the request itself (the notification keeps the tool's raw title).
-  const waitingApprovals = useWaitingApprovals();
-  const request = waitingApprovals.find((a) => a.id === n.source.approvalId);
-  // One notification per approval card: how many on it still wait for you.
-  const onCard = request?.messageId ? waitingApprovals.filter((a) => a.messageId === request.messageId).length : 0;
   // Someone asking to join: who asked (the first names, how many in all), with their faces.
   const join = card.kind === "join" ? joinRequestLine(t, n) : null;
   const notice = useNoticeTitle(n);
@@ -390,19 +660,19 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
           ? notice.title
           : (dash?.title ?? card.title);
   // A routine's trouble opens the routine; the computer being ready, Connect an AI while no agent has one.
-  const ai = useAiStatus(orgId, n.kind === "computer_ready").data;
+
   // A question is answered on its own screen; a card of several requests opens where they are.
   const href: AppHref | null =
     card.kind === "question" && n.source.questionId ? (`/question/${n.id}` as AppHref) : notificationHref(n, ai);
   // No screen of its own in the app (the workspace's billing hold): its page on the web, so a tap is never a dead end.
   const web = href ? null : notificationWebPath(n, orgId);
-  const warm = useWarm();
+
   // When it was asked (an approval: when the agent asked), never the time left.
   const asked = card.kind === "approval" ? (request?.createdAt ?? n.createdAt) : n.updatedAt;
   const unread = n.readAt === null;
   const sub = [title, placeOf(n)].filter(Boolean).join(" · ");
   const open = () => {
-    if (unread) act.mutate({ type: "read", item: n, read: true });
+    if (unread) act({ type: "read", item: n, read: true });
     openActivityLink(href, web);
   };
   const leading = who ? (
@@ -422,6 +692,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
   return (
     <View>
       <ListRow
+        onLongPress={() => track(n)}
         onPress={href || web ? open : undefined}
         onTouchStart={href ? () => warm(href) : undefined}
         accessibilityRole="button"
@@ -444,7 +715,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
       {divider && !ANDROID ? <View style={[styles.divider, { backgroundColor: c.separator }]} /> : null}
     </View>
   );
-}
+});
 
 /**
  * "Pedidos decididos": the requests already approved, refused or expired, newest first, each opening the request
@@ -580,7 +851,7 @@ function nextRunWords(t: TFunction, when: ReturnType<typeof useWhen>, iso: strin
 
 /**
  * "Clear all" in the bar, as the web's: everything listed goes to Feitas but what waits on you, and the toast offers
- * Desfazer. Only in Tudo, and only with something to move.
+ * Desfazer. Only for the current filter, with something to move.
  */
 function useClearAll(
   filter: NotificationFilter,
@@ -593,28 +864,26 @@ function useClearAll(
   // Its own: the toast's undo follows this call's answer, which a row's action (the rows share one) would replace.
   const act = useNotificationAction(orgId);
   const toast = useToast();
-  if (!canClearAll(filter, counts, items)) return null;
+  const command = activityDoneAll(filter, counts, items);
+  if (!command) return null;
   const run = () =>
-    act.mutate(
-      { type: "doneAll", filter: "all" },
-      {
-        onSuccess: (res) => {
-          if (!res.ids.length) return;
-          toast({
-            title: t("mobile.activity.doneAllToast", { count: res.ids.length }),
-            action: {
-              label: t("mobile.activity.undo"),
-              onPress: () =>
-                act.mutate(
-                  { type: "undoneMany", ids: res.ids },
-                  { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) },
-                ),
-            },
-          });
-        },
-        onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
+    act.mutate(command, {
+      onSuccess: (res) => {
+        if (!res.ids.length) return;
+        toast({
+          title: t("mobile.activity.doneAllToast", { count: res.ids.length }),
+          action: {
+            label: t("mobile.activity.undo"),
+            onPress: () =>
+              act.mutate(
+                { type: "undoneMany", ids: res.ids },
+                { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) },
+              ),
+          },
+        });
       },
-    );
+      onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
+    });
   return { icon: "check", sf: "checkmark.circle", label: t("notifications.doneAll"), disabled: busy, onPress: run };
 }
 
@@ -632,7 +901,9 @@ export const ActivityRow = memo(function ActivityRow({
   act,
   warm,
   clock = false,
+  track,
 }: {
+  track: ReturnType<typeof useTracking>;
   item: AppNotification;
   /** An approval row's request, when it is known: the row says what the agent wants to do (ADR 0273). */
   approval?: Approval | undefined;
@@ -661,6 +932,7 @@ export const ActivityRow = memo(function ActivityRow({
   const unread = n.readAt === null;
 
   // Who did what, as the island says it too; a restriction or several agents' failures go under it.
+
   const { parts, names, title, restriction, failed } = useNoticeTitle(n);
   // Coded words in the person's language: why a routine paused or failed, who asked for an approval.
   const say: SayWords = (w, otherwise = "") => {
@@ -706,7 +978,13 @@ export const ActivityRow = memo(function ActivityRow({
     ? Boolean(wants.action)
     : !failed && !restriction && parts.length === 2 && lead.trim() === "" && Boolean(names);
   const action = wants ? wants.action : byNames ? upperFirst(did.trim(), i18n.language) : "";
-  const second = byNames ? [action, sub].filter(Boolean).join(" · ") : sub;
+  const subject = (n.kind === "thread_reply" || n.kind === "mention") && n.source.threadId && placeOf(n);
+  const source = n.source.channelName ? `#${n.source.channelName}` : "";
+  const second = subject
+    ? [[names ? title : t("threads.title"), source].filter(Boolean).join(" · "), line].filter(Boolean).join("\n")
+    : byNames
+      ? [action, sub].filter(Boolean).join(" · ")
+      : sub;
 
   // The swipe taps on its own (SwipeRow); VoiceOver's actions call these too.
   const toggleRead = () => {
@@ -743,7 +1021,7 @@ export const ActivityRow = memo(function ActivityRow({
         size={LIST_AVATAR}
       />
     );
-  const a11y = [wants?.whole ?? title, sub, time, unread ? t("mobile.activity.unread") : null]
+  const a11y = [wants?.whole ?? title, subject ? source : "", sub, time, unread ? t("mobile.activity.unread") : null]
     .filter(Boolean)
     .join(", ");
   return (
@@ -770,6 +1048,7 @@ export const ActivityRow = memo(function ActivityRow({
       >
         <View style={{ backgroundColor: c.bg }}>
           <ListRow
+            onLongPress={() => track(n)}
             onPress={open}
             onTouchStart={href ? () => warm(href) : undefined}
             accessibilityRole="button"
@@ -778,15 +1057,18 @@ export const ActivityRow = memo(function ActivityRow({
               { name: "read", label: unread ? t("mobile.activity.markRead") : t("mobile.activity.markUnread") },
               { name: "done", label: doneLabel },
             ]}
-            onAccessibilityAction={(e) => (e.nativeEvent.actionName === "read" ? toggleRead() : done())}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === "read") toggleRead();
+              if (e.nativeEvent.actionName === "done") done();
+            }}
             dot={unread}
             unread={unread}
             leading={leading}
-            title={byNames ? names : (wants?.title ?? title)}
+            title={subject || (byNames ? names : (wants?.title ?? title))}
             titleLines={2}
             time={time}
             sub={second || null}
-            subLines={restriction ? 0 : undefined}
+            subLines={restriction ? 0 : subject ? 3 : undefined}
           />
         </View>
       </SwipeRow>
@@ -852,6 +1134,16 @@ const faceOf = (a: AppNotification["actors"][number] | undefined) =>
   a ? { type: a.type === "agent" ? "agent" : "person", id: a.id } : null;
 
 const styles = StyleSheet.create({
+  tabs: { paddingHorizontal: SCREEN_X },
+  activityToggle: { alignItems: "flex-start", paddingLeft: LIST_INSET, paddingRight: SCREEN_X, paddingBottom: 8 },
+  filters: {
+    paddingHorizontal: SCREEN_X,
+    paddingVertical: 8,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
   // A device's card among the rows, at the screen's margin.
   cards: { paddingHorizontal: 16, paddingVertical: 6 },
   // What is decided right under a row starts at the row's words (the text column at 80), not under its face.
@@ -861,18 +1153,3 @@ const styles = StyleSheet.create({
   divider: { position: "absolute", top: 0, left: LIST_INSET, right: 0, height: StyleSheet.hairlineWidth },
   more: { alignItems: "center", paddingTop: 20, paddingBottom: 8 },
 });
-
-const CARD_IN = FadeIn.duration(160);
-/** What was decided or done leaves: fading, a little smaller, never to nothing. */
-const LEAVE: EntryExitAnimationFunction = () => {
-  "worklet";
-  return {
-    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
-    animations: {
-      opacity: withTiming(0, { duration: 240, easing: motion.easeOut }),
-      transform: [{ scale: withTiming(0.94, { duration: 240, easing: motion.easeOut }) }],
-    },
-  };
-};
-/** What stays moves to its new place on the `nav` spring: no overshoot. */
-const MOVE = LinearTransition.springify().damping(motion.nav.damping).stiffness(motion.nav.stiffness);

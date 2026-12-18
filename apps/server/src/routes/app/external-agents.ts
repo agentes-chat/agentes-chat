@@ -206,7 +206,7 @@ export function externalAgentRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/external-agents/t3",
       tags,
       security,
-      summary: "Create a T3 agent without a Chat bearer token",
+      summary: "Create a T3 agent with an optional, one-time MCP credential",
       request: {
         params: OrgParams,
         body: body(
@@ -214,22 +214,28 @@ export function externalAgentRoutes(deps: AppDeps) {
             name: z.string().min(1).max(60),
             handle: z.string().min(2).max(32),
             scope: z.enum(["personal", "workspace"]).default("personal"),
+            issueToken: z.boolean().default(false),
           }),
         ),
       },
-      responses: { 201: json(ExternalAgent), ...errors },
+      responses: { 201: json(z.union([ExternalAgent, WithToken])), ...errors },
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const made = await createExternalAgent(d, c.get("user").id, orgId, c.req.valid("json"), {
-        token: false,
+      const { issueToken, ...input } = c.req.valid("json");
+      c.header("Cache-Control", "no-store");
+      const made = await createExternalAgent(d, c.get("user").id, orgId, input, {
+        token: issueToken,
         integration: "t3",
       });
-      return c.json(made.externalAgent, 201);
+      return c.json(made.token ? { ...made, token: made.token } : made.externalAgent, 201);
     },
   );
   const choice = z.object({ value: z.string(), label: z.string() });
   const result = z.object({
+    integration: z.literal("t3").optional(),
+    identityVerifiedAt: z.string().nullish(),
+    projectId: z.string().nullish(),
     state: z.string().optional(),
     url: z.string().optional(),
     authorize: z.string().optional(),
@@ -238,6 +244,9 @@ export function externalAgentRoutes(deps: AppDeps) {
     threadId: z.string().nullish(),
     users: z.array(z.string()).optional(),
     channels: z.array(z.string()).optional(),
+    oauthChoices: z.array(choice).optional(),
+    oauthCode: z.string().nullish(),
+    oauthVerifiedAt: z.string().nullish(),
     environments: z.array(choice).optional(),
     threads: z.array(choice).optional(),
   });
@@ -420,6 +429,7 @@ export function externalAgentRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
+      c.header("Cache-Control", "no-store");
       return c.json(await rotateExternalToken(d, c.get("user").id, orgId, agentId), 200);
     },
   );

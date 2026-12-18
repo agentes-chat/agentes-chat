@@ -9,6 +9,7 @@ import {
 import { threadWorkState } from "@agenteschat/client/lib/agent-work";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
+import type { InboxFilter } from "@agenteschat/client/lib/notifications";
 import { can } from "@agenteschat/client/lib/permissions";
 import { threadStatus, threadTitle } from "@agenteschat/client/lib/threads";
 import {
@@ -33,12 +34,12 @@ import {
   Toolbar,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { lazy, memo, Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useActors } from "@/components/actors";
 import { useActorFilterOptions, useFilterCopy } from "@/components/filters";
-import { ErrorState, LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingConversation, LoadingList } from "@/components/Loading";
 import { MissionStatusChip, missionSummaryStatusKey } from "@/components/missions/MissionBits";
 import { NewMissionDialog } from "@/components/missions/MissionDialogs";
 import { MissionsTab } from "@/components/missions/MissionList";
@@ -47,13 +48,18 @@ import { UnreadCount } from "@/components/Sidebar";
 import { SidePanel } from "@/components/SidePanel";
 import { ThreadStatusChip, useThreadControls } from "@/components/threads/ThreadBits";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
+import { useRowAction } from "@/hooks/useRowAction";
+import { useRowPaint } from "@/hooks/useRowPaint";
+import { useDocumentTitle } from "@/lib/desktop";
 import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
 import { workArea } from "@/lib/work-area";
+import "./notifications.css";
 import { TaskViews } from "./TaskViews";
-import { ThreadPage } from "./ThreadPage";
 import { THREAD_TABS, type ThreadsTab } from "./thread-tabs";
 import "./threads.css";
+
+const ThreadPage = lazy(() => import("./ThreadPage").then((m) => ({ default: m.ThreadPage })));
 
 /**
  * Threads: the subjects that left the channels and DMs. Tabs, search
@@ -67,7 +73,17 @@ import "./threads.css";
 const actorsOf = (t: ThreadInfo): { type: "person" | "agent"; id: string }[] =>
   t.participants.flatMap((p) => (p.id && p.type !== "app" ? [{ type: p.type, id: p.id }] : []));
 
-export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: ThreadsTab; initialChannel?: string }) {
+export function ThreadsPage({
+  initialTab,
+  initialChannel,
+  returnFilter,
+  returnScope,
+}: {
+  returnFilter?: InboxFilter;
+  returnScope?: string;
+  initialTab?: ThreadsTab;
+  initialChannel?: string;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
@@ -95,6 +111,7 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
       return next;
     });
   const missions = tab === "missions";
+  useDocumentTitle(missions ? undefined : [t("notifications.title"), t("threads.title"), org.name].join(" · "));
   // The server's rule. With none yet, the empty state holds the button (the same two lists it reads, unfiltered).
   const opensMissions = can(org, "post") && can(org, "assign_work");
   const openMissions = useMissionList(org.id, { status: "open" }, missions);
@@ -111,6 +128,7 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
   const list = useThreadList(org.id, filters, !missions);
 
   const threads = useMemo(() => list.data?.pages.flatMap((p) => p.threads) ?? [], [list.data]);
+  const groups = useMemo(() => byPlace(threads), [threads]);
   const controls = useThreadControls();
   const toast = useToast();
   const unread = useUnreadThreads(org.id).data?.count ?? 0;
@@ -140,7 +158,11 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
     return () => window.removeEventListener("keydown", onKey);
   }, [openId]);
   const go = (thread: ThreadInfo) =>
-    void navigate({ to: "/org/$orgId/threads/$threadId", params: { orgId: org.id, threadId: thread.id } });
+    void navigate({
+      to: "/org/$orgId/threads/$threadId",
+      params: { orgId: org.id, threadId: thread.id },
+      search: { m: thread.unreadMentionIds?.[0] ?? thread.firstUnreadId ?? undefined },
+    });
   const toggle = (id: string) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -148,6 +170,10 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
       else next.add(id);
       return next;
     });
+  const openRow = useRowAction((thread: ThreadInfo) => setOpenId(openId === thread.id ? null : thread.id));
+  const goRow = useRowAction(go);
+  const pickRow = useRowAction((thread: ThreadInfo) => toggle(thread.id));
+  const actRow = useRowAction((thread: ThreadInfo, action: RowAction) => controls.request([thread], action));
   const channelOptions = (channels.data ?? [])
     .filter((c) => c.isMember)
     .map((c) => ({ value: c.id, label: `#${c.name}` }));
@@ -176,8 +202,24 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
     <div className="page page--list threads">
       <div className="threads__main ac-bulkbar-room">
         <PageHeader
-          title={missions ? t("missions.title") : t("threads.title")}
-          meta={missions ? t("missions.subtitle") : t("threads.subtitle")}
+          title={missions ? t("missions.title") : t("notifications.title")}
+          meta={
+            missions ? (
+              t("missions.subtitle")
+            ) : (
+              <Link
+                className="ib-threads"
+                to="/org/$orgId/notifications"
+                params={{ orgId: org.id }}
+                search={{
+                  filter: returnFilter ?? (tab === "following" ? "following" : "all"),
+                  scope: returnFilter ? returnScope : channel[0] ? `channel:${channel[0]}` : undefined,
+                }}
+              >
+                {t("threads.title")} <Icon name="close" size={14} />
+              </Link>
+            )
+          }
           actions={
             (markAll || newMissionButton) && (
               <>
@@ -193,12 +235,12 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
           ) : (
             <Segmented
               label={t("threads.tabsLabel")}
-              value={tab === "working" || tab === "archived" ? "all" : tab}
+              value={tab}
               onValueChange={(v) => {
                 setTab(v);
                 setOpenId(null);
               }}
-              options={THREAD_TABS.filter((v) => v !== "missions" && v !== "working" && v !== "archived").map((v) => ({
+              options={THREAD_TABS.filter((v) => v !== "missions").map((v) => ({
                 value: v,
                 label: t(`threads.tabs.${v}`),
               }))}
@@ -269,32 +311,6 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
                   ? []
                   : [
                       {
-                        key: "archived",
-                        active: tab === "archived",
-                        node: (
-                          <FilterToggle
-                            icon="archive"
-                            pressed={tab === "archived"}
-                            onPressedChange={(v) => setTab(v ? "archived" : "all")}
-                          >
-                            {t("threads.tabs.archived")}
-                          </FilterToggle>
-                        ),
-                      },
-                      {
-                        key: "working",
-                        active: tab === "working",
-                        node: (
-                          <FilterToggle
-                            icon="flag"
-                            pressed={tab === "working"}
-                            onPressedChange={(v) => setTab(v ? "working" : "all")}
-                          >
-                            {t("threads.tabs.working")}
-                          </FilterToggle>
-                        ),
-                      },
-                      {
                         key: "needsYou",
                         active: needsYou,
                         node: (
@@ -351,7 +367,7 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
             )}
             {threads.length > 0 && (
               <div className="ac-groups threads-groups" data-selecting={picked.size > 0 || undefined}>
-                {byPlace(threads).map((group) => {
+                {groups.map((group) => {
                   const shut = collapsed.has(group.key);
                   const label = group.dm ? t("threads.dms") : `#${group.name}`;
                   const ids = group.threads.map((x) => x.id);
@@ -397,10 +413,10 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
                               thread={thread}
                               open={thread.id === openId}
                               picked={picked.has(thread.id)}
-                              onOpen={() => setOpenId(openId === thread.id ? null : thread.id)}
-                              onGo={() => go(thread)}
-                              onPick={() => toggle(thread.id)}
-                              onAction={(action) => controls.request([thread], action)}
+                              openRow={openRow}
+                              goRow={goRow}
+                              pickRow={pickRow}
+                              actRow={actRow}
                             />
                           ))}
                         </div>
@@ -451,15 +467,17 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
       {openId && (
         // The thread itself, as a channel opens one beside its conversation: no details to go through first.
         <SidePanel label={t("threads.side.label")} onClose={() => setOpenId(null)}>
-          <ThreadPage
-            key={openId}
-            threadId={openId}
-            onClose={() => setOpenId(null)}
-            onGone={() => {
-              setOpenId(null);
-              toast.show(t("threads.view.notFoundTitle"));
-            }}
-          />
+          <Suspense fallback={<LoadingConversation />}>
+            <ThreadPage
+              key={openId}
+              threadId={openId}
+              onClose={() => setOpenId(null)}
+              onGone={() => {
+                setOpenId(null);
+                toast.show(t("threads.view.notFoundTitle"));
+              }}
+            />
+          </Suspense>
         </SidePanel>
       )}
       {controls.dialog}
@@ -486,23 +504,29 @@ function quickActions(thread: ThreadInfo): RowAction[] {
 }
 const ACTION_ICON = { close: "check", reopen: "refresh", archive: "archiveBox", unarchive: "unarchive" } as const;
 
-function ThreadRow({
+const ThreadRow = memo(function ThreadRow({
   thread,
   open,
   picked,
-  onOpen,
-  onGo,
-  onPick,
-  onAction,
+  openRow,
+  goRow,
+  pickRow,
+  actRow,
 }: {
   thread: ThreadInfo;
   open: boolean;
   picked: boolean;
-  onOpen: () => void;
-  onGo: () => void;
-  onPick: () => void;
-  onAction: (action: RowAction) => void;
+  openRow: (thread: ThreadInfo) => void;
+  goRow: (thread: ThreadInfo) => void;
+  pickRow: (thread: ThreadInfo) => void;
+  actRow: (thread: ThreadInfo, action: RowAction) => void;
 }) {
+  const { ref, skipped } = useRowPaint();
+  const paint = !skipped || open;
+  const onOpen = () => openRow(thread);
+  const onGo = () => goRow(thread);
+  const onPick = () => pickRow(thread);
+  const onAction = (action: RowAction) => actRow(thread, action);
   const { t, i18n } = useTranslation();
   const actors = useActors();
   const title = threadTitle(thread, actors.dir.mentionName);
@@ -540,6 +564,7 @@ function ThreadRow({
   return (
     // biome-ignore lint/a11y: a mouse shortcut to the thread; the title button is the keyboard way
     <article
+      ref={ref}
       className={cx("thread-row", open && "is-open", picked && "is-picked")}
       aria-label={title}
       data-dim={thread.state !== "open" || undefined}
@@ -552,7 +577,7 @@ function ThreadRow({
       {/* Who carries the thread; the checkbox takes its place on hover or while selecting. */}
       <span className="thread-row__lead">
         <span className="thread-row__face" aria-hidden="true">
-          <ActorAvatar actor={lead} name={actors.name(lead)} size="sm" running={leadWorks} />
+          {paint && <ActorAvatar actor={lead} name={actors.name(lead)} size="sm" running={leadWorks} />}
         </span>
         <Checkbox
           className="thread-row__check"
@@ -575,7 +600,8 @@ function ThreadRow({
             {missionAgent ? ` · ${missionAgent}` : ""}
           </span>
         ) : (
-          last && (
+          last &&
+          (last.excerpt || last.mediaKind || last.meta) && (
             <span className="thread-row__last">
               {t("threads.lastLine", {
                 name: actors.name(lastActor(last.author)),
@@ -589,15 +615,18 @@ function ThreadRow({
         <span className="thread-row__state">{tag}</span>
         <span className="thread-row__who">
           <AvatarStack aria-label={people.map((p) => actors.name(p)).join(", ")}>
-            {people.slice(0, 3).map((p) => (
-              <ActorAvatar
-                key={`${p.type}:${p.id}`}
-                actor={p}
-                name={actors.name(p)}
-                size="xs"
-                running={!leadWorks && p.type === "agent" && p.id === worker}
-              />
-            ))}
+            {paint &&
+              people
+                .slice(0, 3)
+                .map((p) => (
+                  <ActorAvatar
+                    key={`${p.type}:${p.id}`}
+                    actor={p}
+                    name={actors.name(p)}
+                    size="xs"
+                    running={!leadWorks && p.type === "agent" && p.id === worker}
+                  />
+                ))}
           </AvatarStack>
           {people.length > 3 && <span className="thread-row__more">+{people.length - 3}</span>}
         </span>
@@ -635,7 +664,7 @@ function ThreadRow({
       </div>
     </article>
   );
-}
+});
 
 /** Who carries the thread: the mission's agent, else the agent who spoke last, else the last agent in it, else whoever started it. */
 function leadOf(thread: ThreadInfo): { type: "person" | "agent"; id: string } {

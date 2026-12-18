@@ -1,0 +1,10 @@
+// Expo pins Gradle 9.4.1. Keep Wear's Android and Compose plugins in their own Gradle process.
+def runner = providers.gradleProperty('wearGradle').getOrElse('gradle')
+def code = providers.gradleProperty('wearCode').getOrElse('1')
+['assembleDebug', 'testDebugUnitTest', 'lintDebug', 'bundleRelease', 'checkWear'].each { name ->
+    tasks.register(name, Exec) {
+        workingDir projectDir.parentFile
+        def targets = name == 'checkWear' ? ['testDebugUnitTest', 'lintDebug', 'assembleDebug', 'bundleRelease'] : [name]
+        commandLine([runner, '--max-workers=2', "-PwearCode=$code"] + targets)
+    }
+}

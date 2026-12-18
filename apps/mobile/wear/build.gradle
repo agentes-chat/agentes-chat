@@ -1,0 +1,47 @@
+plugins {
+    id "com.android.application" version "9.5.3"
+    id "org.jetbrains.kotlin.plugin.compose" version "2.5.0"
+}
+
+android {
+    namespace 'io.educup.wear'
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    defaultConfig {
+        def firebase = file("google-services.json")
+        if (firebase.exists()) {
+            def config = new groovy.json.JsonSlurper().parse(firebase)
+            def client = config.client.find { it.client_info.android_client_info.package_name == "io.educup.os" }
+            resValue "string", "google_app_id", client.client_info.mobilesdk_app_id
+            resValue "string", "google_api_key", client.api_key.first().current_key
+            resValue "string", "gcm_defaultSenderId", config.project_info.project_number
+            resValue "string", "project_id", config.project_info.project_id
+        }
+        applicationId 'io.educup.os'
+        minSdk 33
+        targetSdk 36
+        versionName new groovy.json.JsonSlurper().parse(file('../versions.json')).android
+        versionCode = project.providers.gradleProperty('wearCode').getOrElse('1').toInteger()
+    }
+    buildFeatures { compose true; resValues true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.wear:wear-input:1.2.0'
+    implementation 'com.google.guava:guava:33.4.0-android'
+    implementation platform('androidx.compose:compose-bom:2026.11.01')
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.wear.compose:compose-material3:1.7.2'
+    implementation 'androidx.wear.tiles:tiles:1.6.2'
+    implementation 'androidx.wear.protolayout:protolayout:1.4.2'
+    implementation 'androidx.wear.watchface:watchface-complications-data-source-ktx:1.3.0'
+    implementation 'com.google.android.gms:play-services-wearable:20.0.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.firebase:firebase-messaging:25.0.1'
+    testImplementation 'junit:junit:4.13.2'
+}

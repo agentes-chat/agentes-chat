@@ -17,6 +17,7 @@ import {
   seedState,
   withPersonalAgents,
 } from "./fake-api";
+import { pick } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";
 
 /* Personal agents in the web app (ADR 0283 §4, §7, §9, §12): the label, mentions by the ids a message stored, the
@@ -125,6 +126,35 @@ describe("Criar agente", () => {
 });
 
 describe("its page", () => {
+  for (const external of [true, false])
+    test(`only the owner can edit channel scope without widening DMs, external=${external}`, async () => {
+      const state = world();
+      const reach = { channels: { mode: "mentioned" }, dms: { mode: "mention_only" } };
+      Object.assign(state.agents.find((a) => a.id === MINE) as Agent, { external, reach });
+      await go(`agents/${MINE}?tab=settings`, state);
+      const card = within(document.getElementById("agp-sec-reach") as HTMLElement);
+      expect(card.getByText("Keep existing access")).toBeTruthy();
+      await pick(card.getByRole("combobox", { name: "Channels" }), "Current thread");
+      await act(async () => fireEvent.click(card.getByRole("button", { name: "Salvar" })));
+      await settle(6);
+      expect(state.calls.find((c) => c.method === "agents.setReach")?.args).toEqual([
+        ORG_ID,
+        MINE,
+        { channels: { mode: "current_thread" }, dms: { mode: "mention_only" } },
+      ]);
+      expect(card.getByText("Current thread")).toBeTruthy();
+    });
+
+  test("an admin cannot edit another person's conversation access", async () => {
+    const state = world();
+    Object.assign(state.agents.find((a) => a.id === JOAOS) as Agent, {
+      seesDetails: true,
+      listed: true,
+      reach: { channels: { mode: "mentioned" }, dms: { mode: "mention_only" } },
+    });
+    await go(`agents/${JOAOS}?tab=settings`, state);
+    expect(document.getElementById("agp-sec-reach")).toBeNull();
+  });
   test("its owner reads 'Pessoal'; who talks to it and its budget are fixed, so not shown", async () => {
     await go(`agents/${MINE}?tab=settings`);
     expect(document.body.textContent).toContain("Pessoal");

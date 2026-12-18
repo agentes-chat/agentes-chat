@@ -2,6 +2,12 @@ name: EducUp OS release
 
 # GitHub loads this workflow from the default branch. The tag's workflow is only a signal.
 on:
+  workflow_dispatch:
+    inputs:
+      retry_wear_23:
+        description: Recover only the failed Wear upload for 0.9.26 (23)
+        type: boolean
+        default: false
   workflow_run:
     workflows: [EducUp OS release tag]
     types: [completed]
@@ -16,6 +22,7 @@ concurrency:
 jobs:
   verify:
     if: >-
+      github.event_name == 'workflow_run' &&
       github.repository_id == '1489106687' &&
       github.ref == 'refs/heads/next' &&
       github.event.workflow_run.event == 'push' &&
@@ -119,42 +126,145 @@ jobs:
     if: needs.android.outputs.store_signed == 'true'
     runs-on: ubuntu-latest
     environment: release
+    concurrency: educup-play-testing
     steps:
-      - name: Check Play upload credentials
-        id: play
-        if: vars.EDUCUP_UPLOAD_PLAY_INTERNAL == 'true' || vars.EDUCUP_PLAY_CLOSED_TRACK != ''
+      - name: Require the signed EducUp OS testing bundle
         env:
-          CLOSED_TRACK: ${{ vars.EDUCUP_PLAY_CLOSED_TRACK }}
+          ENABLED: ${{ vars.EDUCUP_UPLOAD_PLAY_INTERNAL }}
+          PACKAGE: ${{ needs.android.outputs.package_name }}
           PLAY_JSON: ${{ secrets.EDUCUP_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          case "${CLOSED_TRACK,,}" in
-            production|beta|open) echo '::error::Only a closed test track is supported.'; exit 1 ;;
-          esac
-          if [[ -n "$PLAY_JSON" ]]; then
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
-          else
-            echo '::notice::Play service account absent; the AAB is available in the run artifacts.'
-          fi
-      - if: steps.play.outputs.ready == 'true'
+          set -euo pipefail
+          [[ "$ENABLED" == true && "$PACKAGE" == io.educup.os && -n "$PLAY_JSON" ]] || {
+            echo '::error::Expected the EducUp OS package and enabled Play testing credentials.'
+            exit 1
+          }
+      - name: Download the signed bundle
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: educup-android-aab
           path: bundle
-      - if: steps.play.outputs.ready == 'true'
-        id: mapping
+      - id: mapping
         run: |
           if [[ -f bundle/mapping.txt ]]; then
             echo 'file=bundle/mapping.txt' >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.play.outputs.ready == 'true'
+      - name: Publish internally and submit EducUp Team for review
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.EDUCUP_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: ${{ needs.android.outputs.package_name }}
           releaseFiles: bundle/*.aab
           mappingFile: ${{ steps.mapping.outputs.file }}
-          track: ${{ vars.EDUCUP_PLAY_CLOSED_TRACK || 'internal' }}
-          status: draft
+          # One Play edit. Never leave tracks empty (the action defaults to production).
+          tracks: 'internal,EducUp Team'
+          status: completed
+          changesNotSentForReview: 'false'
+
+  recover_wear:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.retry_wear_23 &&
+      github.repository_id == '1489106687' && github.ref == 'refs/heads/next'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: 14998cefdaa1ee5bebdc7b2906e55b74472b7a54
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          run="$repo/actions/runs/49982685684"
+          gh api "$repo/git/ref/tags/educup-v0.9.26-mobile.1" | jq -e --arg sha "$SHA" '.object.sha == $sha'
+          gh api "$run" | jq -e --arg sha "$SHA" '
+            .head_sha == $sha and .run_number == 23 and .conclusion == "failure" and
+            .path == ".github/workflows/fork-app-release.yml" and .event == "workflow_run"'
+          gh api "$run/jobs" | jq -e '
+            any(.jobs[]; .name == "play" and .conclusion == "success") and
+            any(.jobs[]; .name == "wear" and .conclusion == "failure" and
+              any(.steps[]; .name == "Submit to internal and closed Wear testing" and .conclusion == "failure") and
+              any(.steps[]; .name == "Sign only the Wear bundle with the phone upload key" and .conclusion == "success"))'
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  wear:
+    needs: [verify, android, play, recover_wear]
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'workflow_run' &&
+         needs.verify.result == 'success' && needs.play.result == 'success' &&
+         needs.android.outputs.package_name == 'io.educup.os' &&
+         needs.verify.outputs.sha != '' && needs.verify.outputs.desktop_only != 'true') ||
+        (github.event_name == 'workflow_dispatch' && needs.recover_wear.result == 'success' &&
+         needs.recover_wear.outputs.sha != '')
+      )
+    environment: release
+    runs-on: ubuntu-24.04
+    concurrency: educup-play-testing
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.recover_wear.outputs.sha || needs.verify.outputs.sha }}
+          persist-credentials: false
+      - name: Verify restricted Wear testing configuration and phone version
+        env:
+          ENABLED: ${{ vars.EDUCUP_UPLOAD_PLAY_INTERNAL }}
+          CLOSED_TRACK: ${{ vars.EDUCUP_WEAR_CLOSED_TRACK }}
+          PHONE_CODE: ${{ needs.recover_wear.outputs.sha && '23' || needs.android.outputs.phone_code }}
+        run: |
+          [[ "$ENABLED" == true && "$CLOSED_TRACK" == 'wear:EducUp Team' ]]
+          jq -e '.android | split(".") | map(tonumber) > [0,9,23]' apps/mobile/versions.json
+          [[ "$PHONE_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( PHONE_CODE > 19 && PHONE_CODE < 1500000000 && GITHUB_RUN_NUMBER <= 600000000 ))
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check and bundle the companion
+        working-directory: apps/mobile/wear
+        env:
+          WEAR_RUN: ${{ needs.recover_wear.outputs.sha && '23' || github.run_number }}
+          GOOGLE_SERVICES: ${{ secrets.EDUCUP_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f google-services.json' EXIT
+          printf '%s' "$GOOGLE_SERVICES" | base64 -d > google-services.json
+          jq -e 'any(.client[]; .client_info.android_client_info.package_name == "io.educup.os")' google-services.json >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2'
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.9.3-bin.zip -o "$RUNNER_TEMP/wear.zip"
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256 -o "$RUNNER_TEMP/wear.sha"
+          echo "$(cat "$RUNNER_TEMP/wear.sha")  $RUNNER_TEMP/wear.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/wear.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-9.9.3/bin/gradle" --no-daemon -PwearCode=$((1500000000 + WEAR_RUN)) testDebugUnitTest lintDebug bundleRelease
+      - name: Sign only the Wear bundle with the phone upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.EDUCUP_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.EDUCUP_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.EDUCUP_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.EDUCUP_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/wear.keystore"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$key"
+          jarsigner -keystore "$key" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD \
+            -signedjar wear.aab apps/mobile/wear/build/outputs/bundle/release/wear-release.aab "$KEY_ALIAS"
+          jarsigner -verify -keystore "$key" -storepass:env STORE_PASSWORD wear.aab "$KEY_ALIAS"
+      - name: Submit to internal and closed Wear testing
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.EDUCUP_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.educup.os
+          releaseFiles: wear.aab
+          tracks: 'wear:internal,wear:EducUp Team'
+          status: completed
+          changesNotSentForReview: 'false'
 
   publish:
     environment: release

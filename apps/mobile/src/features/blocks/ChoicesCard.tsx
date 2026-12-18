@@ -5,17 +5,20 @@ import {
   choiceLetter,
   choiceSummary,
   emptyDraft,
+  formAnswer,
   moveStep,
   otherChoice,
   pickChoice,
+  type QuestionDraft,
+  toggleOption,
 } from "@agenteschat/client/lib/choices";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { MAX_MESSAGE_LENGTH, tooLongRefusal } from "@agenteschat/client/lib/message-length";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { Button, Text, useToast } from "@/ui";
+import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { Button, PressScale, Text, useToast } from "@/ui";
 import { AskButtons, AskCard, AskFoot } from "../chat/asks";
 import { AskChoices, type AskOption } from "../chat/cards";
 import { markName } from "../chat/logic";
@@ -49,6 +52,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const query = useChoices(orgId, id);
   const answer = useAnswerChoices(orgId, id);
   const [draft, setDraft] = useState<ChoiceDraft | null>(null);
+  const [formRows, setFormRows] = useState<QuestionDraft[] | null>(null);
   const [closed, setClosed] = useState(false);
   const a = artifact.data;
   if (a?.content.kind !== "choices" || !query.data) {
@@ -71,7 +75,8 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
     const said = markName(
       breaksAfterSlashes(
         choiceSummary(questions, answered.picks, answered.others)
-          .map((s) => s.label)
+          .filter((s) => s.label)
+          .map((s) => (questions.length > 1 ? [s.question, s.label].join(" ") : s.label))
           .join(" · "),
       ),
     );
@@ -81,7 +86,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
         kind="question"
         agentId={a.createdBy.id}
         waitsFor={null}
-        lead={questions.map((q) => q.question).join("\n")}
+        lead={questions.length > 1 ? a.title : (questions[0]?.question ?? a.title)}
         answer={{
           done: true,
           words: by
@@ -104,6 +109,105 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
     );
   }
 
+  const rows = formRows ?? questions.map(() => ({ selected: [], text: "" }));
+  const update = (i: number, row: QuestionDraft) => setFormRows(rows.map((r, j) => (i === j ? row : r)));
+  const payload = formAnswer(questions, rows);
+  const submit = () => {
+    if (!payload || answer.isPending) return;
+    answer.mutate(payload, {
+      onError: (err) => {
+        if (!answeredFirst(err))
+          toast({
+            title: tooLongRefusal(t, i18n.language, err, t("mobile.choices.tooLongFix")) ?? t("mobile.choices.failed"),
+            icon: "x",
+          });
+        void query.refetch();
+      },
+    });
+  };
+  if (questions.some((item) => item.multiple !== undefined || item.optional || !item.options.length)) {
+    return (
+      <AskCard
+        id={id}
+        kind="question"
+        agentId={a.createdBy.id}
+        waitsFor="you"
+        lead={a.title}
+        foot={
+          <AskFoot>
+            {questions.map((item, i) => {
+              const row = rows[i];
+              if (!row) return null;
+              return (
+                <View key={item.question} style={styles.formGroup}>
+                  <Text variant="label">
+                    {i + 1}. {item.question}
+                    {item.optional ? ` ${t("mobile.invitePeople.optional")}` : ""}
+                  </Text>
+                  {item.multiple && (
+                    <Text tone="muted" variant="footnote">
+                      {t("mobile.blocks.pollMultiple")}
+                    </Text>
+                  )}
+                  {item.options.map((o, j) => {
+                    const checked = row.selected.includes(j);
+                    return (
+                      <PressScale
+                        to={0.98}
+                        fill={false}
+                        accessibilityLabel={[o.label, o.description].filter(Boolean).join(", ")}
+                        accessibilityRole={item.multiple ? "checkbox" : "radio"}
+                        accessibilityState={{ checked }}
+                        key={o.label}
+                        disabled={answer.isPending}
+                        onPress={() => update(i, toggleOption(row, j, item.multiple))}
+                        contentStyle={[
+                          styles.formOption,
+                          { backgroundColor: checked ? c.sunken : c.raised, borderColor: checked ? c.ink : c.line },
+                        ]}
+                      >
+                        <Text>{checked ? "✓" : item.multiple ? "□" : "○"}</Text>
+                        <View style={styles.flex}>
+                          <Text>{o.label}</Text>
+                          {o.description && (
+                            <Text tone="muted" variant="footnote">
+                              {o.description}
+                            </Text>
+                          )}
+                        </View>
+                      </PressScale>
+                    );
+                  })}
+                  <TextInput
+                    multiline
+                    accessibilityLabel={item.question}
+                    editable={!answer.isPending}
+                    value={row.text}
+                    onChangeText={(text) => update(i, { ...row, text })}
+                    placeholder={t("mobile.chat.question.placeholder")}
+                    placeholderTextColor={c.muted}
+                    style={[styles.formInput, { color: c.ink, borderColor: c.line }]}
+                  />
+                </View>
+              );
+            })}
+            <Button
+              label={t("mobile.app.send")}
+              variant="primary"
+              disabled={!payload || answer.isPending}
+              onPress={submit}
+            />
+            <Button
+              label={t("mobile.choices.close")}
+              variant="text"
+              disabled={answer.isPending}
+              onPress={() => setClosed(true)}
+            />
+          </AskFoot>
+        }
+      />
+    );
+  }
   const d = draft ?? emptyDraft(questions);
   const q = questions[d.step];
   if (!q) return null;
@@ -220,6 +324,18 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
 }
 
 const styles = StyleSheet.create({
+  formGroup: { gap: 8, paddingVertical: 8 },
+  formOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+  },
+  formInput: { minHeight: 46, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 16 },
+
   // While it loads: as wide as the message, under what comes before it (the files' cards keep the same gap).
   card: {
     alignSelf: "stretch",

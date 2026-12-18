@@ -3,6 +3,7 @@
 // Not compiled by React Compiler: views here read the live store and refs while rendering (the rows'
 // memoization is written by hand).
 
+import "./channel-activity.css";
 import type {
   Agent,
   AgentQuestion,
@@ -79,6 +80,7 @@ import {
   useRoster,
   useRunComputerOutage,
   useSendVoice,
+  useSetChatPrefs,
   useSettings,
   usesBrowser,
   useTaskManager,
@@ -131,7 +133,13 @@ import {
   screenAboveEnd,
   usageLine,
 } from "@agenteschat/client/lib/chat";
-import { firstUnreadId, opensAtLastRead, unreadThreadRootId } from "@agenteschat/client/lib/chat-look";
+import {
+  channelActivity,
+  firstUnreadId,
+  mentionQueue,
+  opensAtLastRead,
+  unreadThreadRootId,
+} from "@agenteschat/client/lib/chat-look";
 import { choiceReplyLine, choiceReplyRows } from "@agenteschat/client/lib/choices";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { type ConsultPairItem, consultsForLine } from "@agenteschat/client/lib/consult-group";
@@ -181,6 +189,7 @@ import { isTalkerReply, noticeOf, routineReportText, talkerWaited } from "@agent
 import { brainUnavailableOf, isOfflineNotice } from "@agenteschat/client/lib/outages";
 import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@agenteschat/client/lib/permissions";
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
+import { postDisplay } from "@agenteschat/client/lib/post-display";
 import { draftQuotes, forgetQuotes, insertRememberedQuote, MAX_QUOTES } from "@agenteschat/client/lib/quotes";
 import { reachOf } from "@agenteschat/client/lib/reach";
 import { localMeta, replyOf } from "@agenteschat/client/lib/reply";
@@ -354,6 +363,7 @@ import {
   ConsultGroupsProvider,
   ConsultHelpingTag,
   ConsultPairRow,
+  OpenConsultationProvider,
   useConsultGroups,
   useEarlierTalks,
   useHandedWorks,
@@ -462,6 +472,7 @@ import { LiveSubagents, LiveTools, SavedTools, useCallLogo } from "@/components/
 import { AgentTasksPanel } from "@/components/tasks/AgentTasksPanel";
 import { AgentTasksContext } from "@/components/tasks/agent-tasks-context";
 import { RangeBar, RangeRows, useRangeAdjust } from "@/components/threads/RangeSelect";
+import { ThreadStatusChip } from "@/components/threads/ThreadBits";
 import {
   ArchivedThreadsNote,
   ChannelThreadsContext,
@@ -480,6 +491,7 @@ import { PushAskContext, PushAskInline, usePushAsk } from "@/components/WebPush"
 import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark, WorkingStack } from "@/components/WorkingLine";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
+import { useChatPaste } from "@/hooks/useChatPaste";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
 import { useDirectory } from "@/hooks/useDirectory";
 import { draftThumbnail, type PendingFile, useFileDraft } from "@/hooks/useFileDraft";
@@ -520,6 +532,7 @@ import {
   useDismissRun,
   useIntentSender,
   useLive,
+  useLiveEntry,
   useLiveStore,
   useOpenedConversation,
   useStreams,
@@ -1534,6 +1547,14 @@ function ChannelView({
   const api = useApi();
   // Reading the channel marks it read: the sidebar's badges (channel and DM) clear at once. Only while the tab is
   // in view: an answer arriving in a tab left in the background is unread, and its notification pushes (ADR 0071).
+  const conversations =
+    !chrome &&
+    listsThreads &&
+    isMember &&
+    !forum &&
+    org.chatPrefs?.channelViews?.[channel.id] === "conversations" &&
+    !focusMessageId &&
+    !adjustThreadId;
   const markChannelRead = useMarkChannelRead(org.id).mutate;
   // Behind another of its session's conversations (ADR 0215 §16): not on screen, so it is neither read nor held.
   const away = Boolean(chrome?.away);
@@ -1548,14 +1569,14 @@ function ChannelView({
   const threadReplies = useThreadActivity(org.id, channel.id);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a thread's reply marks the channel read again
   useEffect(() => {
-    if (away || !isMember || !lastId) return;
+    if (away || conversations || !isMember || !lastId) return;
     const mark = () => {
       if (document.visibilityState === "visible") markChannelRead(channel.id);
     };
     mark();
     document.addEventListener("visibilitychange", mark);
     return () => document.removeEventListener("visibilitychange", mark);
-  }, [markChannelRead, channel.id, isMember, lastId, threadReplies, away]);
+  }, [markChannelRead, channel.id, isMember, lastId, threadReplies, away, conversations]);
   // A thread open in view: its replies are read (its unread and the Threads mark clear, on every device).
   const markThreadRead = useMarkThreadRead(org.id).mutate;
   const threadId = thread?.id;
@@ -1849,7 +1870,7 @@ function ChannelView({
   // notices draw, and which ones the working line leaves to a reply near the end (a run at work draws none yet).
   const consultRows = useMemo(() => timeline.flatMap((i) => (i.kind === "message" ? [i.message] : [])), [timeline]);
   const liveRuns = useMemo(() => new Set(slots.map((slot) => slot.runId)), [slots]);
-  const consultGroups = useConsultGroups(channel.id, consultRows, liveRuns, consultId);
+  const consultGroups = useConsultGroups(channel.id, consultRows, liveRuns);
 
   // Newest at the bottom: follow new messages and streaming text while the person is at the
   // bottom; if they scrolled up, the round button at the top right leads back instead of jumping.
@@ -2179,7 +2200,7 @@ function ChannelView({
       top = now;
     };
     const ro = new ResizeObserver((entries) => {
-      keep();
+      if (!entries.length || entries.some((entry) => entry.target === el)) keep();
       hold(entries);
       pin();
     });
@@ -2190,7 +2211,12 @@ function ChannelView({
       typeof MutationObserver === "undefined"
         ? null
         : new MutationObserver((records) => {
-            for (const r of records) for (const n of Array.from(r.addedNodes)) if (n instanceof Element) ro.observe(n);
+            for (const r of records) {
+              for (const n of Array.from(r.removedNodes))
+                if (n instanceof Element && n.parentElement !== el) ro.unobserve(n);
+              for (const n of Array.from(r.addedNodes))
+                if (n instanceof Element && n.parentElement === el) ro.observe(n);
+            }
           });
     mo?.observe(el, { childList: true });
     return () => {
@@ -2590,7 +2616,26 @@ function ChannelView({
     count: thread || focusMessageId || adjustThreadId ? 0 : (channel.unreadCount ?? dmRead?.unread ?? 0),
     at: channel.lastReadAt ?? dmRead?.lastReadAt,
   }));
-  const threadLanded = useRef(openedUnread.count === 0);
+  const prefs = useSetChatPrefs(org.id);
+  const [queue, setQueue] = useState<{ pending: ReturnType<typeof mentionQueue>; seen: Set<string> }>(() => ({
+    pending: [],
+    seen: new Set(),
+  }));
+  const [readHere, setReadHere] = useState(false);
+  const activity = useMemo(
+    () =>
+      channelActivity(
+        openThreads.data?.threads ?? [],
+        openedUnread.count ? (channelList?.visible ?? []) : [],
+        me.user.id,
+        readHere ? channel.lastReadAt : openedUnread.at,
+      ),
+    [openThreads.data, channelList, openedUnread.count, me.user.id, readHere, channel.lastReadAt, openedUnread.at],
+  );
+  const targets = mentionQueue(queue.pending, activity.mentions, openThreads.data?.threads ?? [], queue.seen);
+  const nextMention = targets[0];
+  const nextReply = activity.updated[0];
+  const threadLanded = useRef(openedUnread.count === 0 || conversations);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the messages and the threads are in
   useEffect(() => {
     // The threads as the server has them now: a list kept from an earlier visit knows nothing of the new reply.
@@ -2708,6 +2753,12 @@ function ChannelView({
   const column = useRef<HTMLDivElement>(null);
   const addFilesNow = useRef(addFiles);
   addFilesNow.current = addFiles;
+  const pasteMissing = useChatPaste(
+    canAttach && !away && desktopPlatform() === "linux"
+      ? JSON.stringify([me.user.id, org.id, channel.id, screenThread])
+      : null,
+    addFilesNow,
+  );
   // A picture pasted after a click in the history (focus on the page, not the box) still joins the draft. The
   // composer's own paste runs first and takes its files.
   useEffect(() => {
@@ -2717,13 +2768,18 @@ function ChannelView({
       if (e.defaultPrevented || !(target instanceof Element) || inTextField(target)) return;
       if (target !== document.body && !column.current?.contains(target)) return;
       const pasted = pastedFiles(e.clipboardData);
-      if (pasted.length === 0) return;
+      if (pasted.length === 0) {
+        // The open thread owns a native paste with no more specific target.
+        if (target === document.body && panel) return;
+        if (pasteMissing(e)) e.preventDefault();
+        return;
+      }
       e.preventDefault();
       addFilesNow.current(pasted);
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
-  }, [canAttach]);
+  }, [canAttach, pasteMissing, panel]);
   // A draft past the length limit goes as a text file instead, which agents open like any other.
   const draftAsFile = () => {
     addFiles([new File([draft.get()], t("channel.tooLong.fileName"), { type: "text/plain" })]);
@@ -3265,6 +3321,7 @@ function ChannelView({
     ) : (
       <MembersColumn
         channel={channel}
+        hideThreads={conversations}
         isMember={readable}
         people={channelPeople}
         agents={channelAgents}
@@ -3311,6 +3368,108 @@ function ChannelView({
                     searching={searchOpen}
                   />
                 )}
+                {listsThreads && isMember && !forum && !chrome && !away && (
+                  <div className="channel-activity">
+                    {!conversations &&
+                      activity.updated
+                        .filter((r) => !topLevelIds.has(r.id))
+                        .slice(0, 2)
+                        .map((r) => {
+                          const thread = openThreads.data?.threads.find((x) => x.id === r.id);
+                          return thread ? (
+                            <Button
+                              key={r.id}
+                              size="sm"
+                              className="channel-reference"
+                              variant="ghost"
+                              icon="thread"
+                              onClick={() =>
+                                setPanel({
+                                  id: r.id,
+                                  reply: false,
+                                  focus: r.unreadMentionIds?.[0] ?? r.firstUnreadId ?? undefined,
+                                })
+                              }
+                            >
+                              <span className="ac-ellipsis">
+                                {thread.title || thread.rootText || t("threads.title")} · {thread.lastMessage?.excerpt}
+                              </span>
+                            </Button>
+                          ) : null;
+                        })}
+                    <div className="channel-modes">
+                      {(["messages", "conversations"] as const).map((mode) => {
+                        const active = conversations === (mode === "conversations");
+                        return (
+                          <Button
+                            key={mode}
+                            variant={active ? "default" : "ghost"}
+                            size="sm"
+                            aria-pressed={active}
+                            onClick={() => {
+                              if (!active) prefs.mutate({ channelViews: { [channel.id]: mode } });
+                            }}
+                          >
+                            {t(`notifications.filter.${mode}`)}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                    {nextMention ? (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          if (nextMention.threadId)
+                            setPanel({ id: nextMention.threadId, reply: false, focus: nextMention.messageId });
+                          else if (conversations)
+                            void navigateTo({
+                              to: "/org/$orgId/c/$channelId",
+                              params: { orgId: org.id, channelId: channel.id },
+                              search: { m: nextMention.messageId },
+                            });
+                          else jumpTo(nextMention.messageId);
+                          setQueue({ pending: targets.slice(1), seen: new Set(queue.seen).add(nextMention.messageId) });
+                        }}
+                      >
+                        {t("notifications.filter.nextMention")} ({targets.length})
+                      </Button>
+                    ) : (
+                      nextReply && (
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            setPanel({ id: nextReply.id, reply: false, focus: nextReply.firstUnreadId ?? undefined })
+                          }
+                        >
+                          {t("notifications.filter.firstReply")} ({activity.updated.length})
+                        </Button>
+                      )
+                    )}
+                    <Link
+                      className="channel-activity-link"
+                      to="/org/$orgId/notifications"
+                      params={{ orgId: org.id }}
+                      search={{ scope: `channel:${channel.id}`, filter: "all" }}
+                    >
+                      {t("notifications.filter.activity")}
+                    </Link>
+                    {(nextReply || nextMention) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        iconOnly
+                        icon="checks"
+                        aria-label={t("notifications.readAll")}
+                        onClick={() => {
+                          setReadHere(true);
+                          setQueue({ pending: [], seen: new Set(targets.map((t) => t.messageId)) });
+                          markChannelRead(channel.id);
+                          for (const row of activity.updated) markThreadRead(row.id);
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
                 {/* Under the header: the conversation. */}
                 <div className="channel__body">
                   <div
@@ -3355,7 +3514,67 @@ function ChannelView({
                       <ChannelWelcome channelId={channel.id} messages={messages.data} agents={channelAgents} />
                     )}
 
-                    {forum && readable && channel.layout === "alerts" ? (
+                    {conversations ? (
+                      <div className="channel-conversations">
+                        {(openThreads.data?.threads ?? []).map((row) => (
+                          <Link
+                            key={row.id}
+                            to="/org/$orgId/threads/$threadId"
+                            params={{ orgId: org.id, threadId: row.id }}
+                            search={{ m: row.unreadMentionIds?.[0] ?? row.firstUnreadId ?? undefined }}
+                          >
+                            <div className="channel-people">
+                              {row.participants
+                                ?.slice(0, 3)
+                                .map((a) =>
+                                  a.id && (a.type === "agent" || a.type === "person") ? (
+                                    <ActorAvatar
+                                      key={a.type + a.id}
+                                      actor={{ type: a.type, id: a.id }}
+                                      name={
+                                        a.type === "agent"
+                                          ? (dir.agentName(a.id) ?? "")
+                                          : (dir.memberById.get(a.id)?.name ?? "")
+                                      }
+                                      size="xs"
+                                    />
+                                  ) : null,
+                                )}
+                            </div>
+                            <strong>{row.title || row.rootText || t("threads.title")}</strong>
+                            <time
+                              dateTime={row.lastActivityAt}
+                              title={new Date(row.lastActivityAt).toLocaleString(i18n.language)}
+                            >
+                              {new Date(row.lastActivityAt).toLocaleString(i18n.language, {
+                                month: "short",
+                                day: "numeric",
+                                hour: "numeric",
+                                minute: "2-digit",
+                              })}
+                            </time>
+                            <span className="ac-ellipsis">{row.lastMessage?.excerpt}</span>
+                            <small>
+                              {(row.needsYou || row.working || row.wait) && <ThreadStatusChip thread={row} />}
+                              {[
+                                t("threads.line.replies", { count: row.replyCount }),
+                                row.unread ? t("notifications.dayUnread", { count: row.unread }) : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </small>
+                          </Link>
+                        ))}
+                        {openThreads.data?.nextCursor && (
+                          <Button variant="ghost" disabled={openThreads.loadingMore} onClick={openThreads.more}>
+                            {t("threads.loadMore")}
+                          </Button>
+                        )}
+                        {!openThreads.data?.threads.length && (
+                          <p>{openThreads.isLoading ? t("common.loading") : t("notifications.noneHere")}</p>
+                        )}
+                      </div>
+                    ) : forum && readable && channel.layout === "alerts" ? (
                       <Suspense fallback={<LoadingList />}>
                         <AlertsView
                           key={channel.id}
@@ -3566,22 +3785,24 @@ function ChannelView({
                               />
                             ) : (
                               <LivePresenceScope ids={liveFileIds}>
-                                <Timeline
-                                  items={repliesPending || introPending || seeking ? NO_ROWS : timeline}
-                                  // Held rows aren't its first load: counted then, they would all enter as new ones.
-                                  ready={serverRead && !repliesPending && !introPending && !seeking}
-                                  slots={gap ? NO_SLOTS : slots}
-                                  runKeys={runKeys.current}
-                                  divider={divider}
-                                  channelId={channel.id}
-                                  runVisible={runVisible}
-                                  dmPersonId={thread ? undefined : chrome?.dmPersonId}
-                                  consultGroups={consultGroups}
-                                  seenId={thread ? null : seenId}
-                                  progressive={opensAtEnd}
-                                  drawAll={drawAll || older.length > 0}
-                                  openThreadId={panel?.id ?? null}
-                                />
+                                <OpenConsultationProvider value={consultId}>
+                                  <Timeline
+                                    items={repliesPending || introPending || seeking ? NO_ROWS : timeline}
+                                    // Held rows aren't its first load: counted then, they would all enter as new ones.
+                                    ready={serverRead && !repliesPending && !introPending && !seeking}
+                                    slots={gap ? NO_SLOTS : slots}
+                                    runKeys={runKeys.current}
+                                    divider={divider}
+                                    channelId={channel.id}
+                                    runVisible={runVisible}
+                                    dmPersonId={thread ? undefined : chrome?.dmPersonId}
+                                    consultGroups={consultGroups}
+                                    seenId={thread ? null : seenId}
+                                    progressive={opensAtEnd}
+                                    drawAll={drawAll || older.length > 0}
+                                    openThreadId={panel?.id ?? null}
+                                  />
+                                </OpenConsultationProvider>
                                 {repliesPending && (
                                   <LoadingConversation count={Math.min((thread?.replyCount ?? 0) + 1, 6)} />
                                 )}
@@ -3773,6 +3994,7 @@ function ChannelView({
                                     : undefined
                                 }
                                 onFiles={canAttach ? addFiles : undefined}
+                                onPasteMissingFiles={pasteMissing}
                                 canSendEmpty={attached.length > 0}
                                 format={formatLabels}
                                 emoji={mediaTabs ? { ...emojiLabels, button: mediaTabs.button } : emojiLabels}
@@ -4584,7 +4806,7 @@ function LiveNotices({ channelId }: { channelId: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const notices = useLive((s) => s.notices[channelId]);
+  const notices = useLiveEntry("notices", channelId);
   // Its plan's: the line under my message says it, with the way out (`TalkAskLines`).
   const shown = notices?.filter(
     (n) => n.code !== "audience.plan_owner_only" || !planKeepsOut(dir.agentById.get(n.agentId)),
@@ -4609,7 +4831,7 @@ function LiveMemoryCards({ channelId }: { channelId: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const cards = useLive((s) => s.memory[channelId]);
+  const cards = useLiveEntry("memory", channelId);
   return (
     <>
       {(cards ?? []).map((c) => {
@@ -4957,7 +5179,7 @@ function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks,
   const dir = useDirectory(org.id);
   const all = useStreams((s) => runsInChannel(s, channelId).filter((r) => visible?.current(r) ?? true), sameRuns);
   const runs = all.filter((r) => r.status !== "failed");
-  const typing = useLive((s) => s.typing[channelId]);
+  const typing = useLiveEntry("typing", channelId);
   // Ticks while someone is on it (a question out counts: seen on the last render).
   const asking = useRef(false);
   const now = useSecond(runs.length > 0 || Boolean(typing) || asking.current);
@@ -5845,7 +6067,12 @@ export const TimelineMessage = memo(function TimelineMessage({
                 </span>
               )}
               {!seenSlot && !!m.delivery?.readCount && (
-                <span className="small muted" role="img" aria-label={t("messageHistory.read")}>
+                <span
+                  className="channel-read-count"
+                  role="img"
+                  title={t("messageHistory.read")}
+                  aria-label={`${t("messageHistory.read")} ${m.delivery.readCount}`}
+                >
                   ✓ {m.delivery.readCount}
                 </span>
               )}
@@ -5925,7 +6152,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                     {(clip, lead) => (
                       <MessageBody
                         className={clip}
-                        body={lead ?? shownBody}
+                        body={lead ?? postDisplay(m, shownBody)}
                         resolveMention={mentions.name}
                         mentionTone={mentions.tone}
                         renderMention={renderMention}

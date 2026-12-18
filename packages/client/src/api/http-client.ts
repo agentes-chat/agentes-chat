@@ -948,8 +948,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       sidebarView: async (orgId) => (await request<{ view: SidebarView }>(`${org(orgId)}/me/sidebar/view`)).view,
       boot: (orgId, parts) =>
         request<WorkspaceBoot>(`${org(orgId)}/boot`, { query: { parts: parts?.length ? parts.join(",") : undefined } }),
-      setSidebarView: async (orgId, view) =>
-        (await request<{ view: SidebarView }>(`${org(orgId)}/me/sidebar/view`, { method: "PUT", json: { view } })).view,
+      setSidebarView: async (orgId, view, favorite) =>
+        (
+          await request<{ view: SidebarView }>(`${org(orgId)}/me/sidebar/view`, {
+            method: "PUT",
+            json: { view, favorite },
+          })
+        ).view,
       sidebarToolOrder: async (orgId) =>
         (await request<{ order: SidebarItem[] }>(`${org(orgId)}/me/sidebar/tools`)).order,
       setSidebarToolOrder: async (orgId, order) =>
@@ -1894,7 +1899,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       simulate: (o, a, json) => request(`${hubPath(o, a)}/simulate`, { json }),
     },
     externalAgents: {
-      createT3: (orgId, json) => request<ExternalAgent>(`${org(orgId)}/external-agents/t3`, { json }),
+      createT3: async (orgId, json) => {
+        const made = await request<ExternalAgentWithToken | ExternalAgent>(`${org(orgId)}/external-agents/t3`, {
+          json: { ...json, issueToken: true },
+        });
+        // Older servers do not provision the reverse connection.
+        return "externalAgent" in made ? made : { externalAgent: made, token: "" };
+      },
       t3: (orgId, agentId, input) =>
         request<import("./client").T3Settings>(`${org(orgId)}/external-agents/${enc(agentId)}/t3`, { json: input }),
       list: (orgId) => request<ExternalAgentsList>(`${org(orgId)}/external-agents`),
@@ -2071,9 +2082,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       vote: (orgId, id, options) =>
         request<Poll>(`${org(orgId)}/polls/${enc(id)}/vote`, { method: "PUT", json: { options } }),
       choices: (orgId, id) => request<Choices>(`${org(orgId)}/choices/${enc(id)}`),
-      answerChoices: (orgId, id, picks, clientId, others) =>
+      answerChoices: (orgId, id, picks, clientId, others, selections) =>
         request<{ choices: Choices; messageId: string }>(`${org(orgId)}/choices/${enc(id)}/answer`, {
-          json: { picks, clientId, ...(others ? { others } : {}) },
+          json: { picks, clientId, selections, ...(others ? { others } : {}) },
         }),
       versions: async (orgId, id) =>
         (await request<{ versions: ArtifactVersion[] }>(`${org(orgId)}/artifacts/${enc(id)}/versions`)).versions,
@@ -2432,14 +2443,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     notifications: {
       list: (orgId, query = {}) =>
         request<NotificationPage>(`${org(orgId)}/notifications`, {
-          query: { filter: query.filter, cursor: query.cursor, limit: query.limit },
+          query: { scope: query.scope, filter: query.filter, cursor: query.cursor, limit: query.limit },
         }),
       count: (orgId) => request<NotificationCount>(`${org(orgId)}/notifications/count`),
       waiting: (orgId, channelId) => request<WaitingList>(`${org(orgId)}/waiting`, { query: { channelId } }),
-      read: (orgId, id, read) =>
-        request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/read`, { json: { read } }),
-      done: (orgId, id, done) =>
-        request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/done`, { json: { done } }),
+      read: (orgId, id, read, through) =>
+        request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/read`, { json: { read, through } }),
+      done: (orgId, id, done, through) =>
+        request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/done`, { json: { done, through } }),
       snooze: (orgId, id, until) =>
         request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/snooze`, { json: { until } }),
       readAll: (orgId, filter) =>

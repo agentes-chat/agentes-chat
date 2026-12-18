@@ -38,6 +38,7 @@ import {
 import { recordAudit } from "./audit";
 import { runAuthorityById } from "./authority";
 import { approvalCardVia } from "./card-via";
+import { requireChannelAccess } from "./channels";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
 import { toolPrefixOfConnection } from "./connectors/connections";
 import { isCustom } from "./connectors/custom";
@@ -1132,6 +1133,7 @@ export async function decideApproval(
    * through (`/mcp`), kept on the row for its card.
    */
   input: {
+    expected?: string;
     decision: "approve" | "refuse";
     reason?: string;
     always?: boolean;
@@ -1185,7 +1187,11 @@ export async function decideApproval(
       .for("update");
     if (!row) throw new NotFoundError("Approval not found");
     if (row?.status !== "pending") return { error: "This request was already decided" as const };
-    const expired = row.expiresAt <= at;
+    if (input.expected !== undefined) {
+      if (input.expected !== JSON.stringify(row)) throw new ConflictError("Request changed", "approval.changed");
+      await requireChannelAccess(tx as Database, actorId, orgId, row.channelId, { fresh: true });
+    }
+    const expired = row.expiresAt <= (input.expected ? (deps.now?.() ?? new Date()) : at);
     const [updated] = await tx
       .update(approvals)
       .set(

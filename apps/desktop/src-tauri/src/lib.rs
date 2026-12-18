@@ -27,6 +27,8 @@ mod identity;
 mod host_sync;
 mod local_server;
 mod main_window;
+#[cfg(target_os = "linux")]
+mod paste;
 mod menus;
 mod notch;
 mod oauth_relay;

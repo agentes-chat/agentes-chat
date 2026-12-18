@@ -853,6 +853,8 @@ event-publisher	packages/engine/src/notifications.ts#markNotificationRead/publis
 event-publisher	packages/engine/src/notifications.ts#notifyMember/publishCounts(dynamic):1	personal-safe	guard:publishCounts	Only the member whose inbox changed receives their counts, after the write commits.
 event-publisher	packages/engine/src/notifications.ts#notifyMember/publishUserEvent(notification.upserted):1	personal-safe	guard:publishUserEvent	The committed notification goes only to its addressed member's socket.
 event-publisher	packages/engine/src/notifications.ts#publishCounts/publishUserEvent(notification.counts):1	personal-safe	guard:publishUserEvent	publishUserEvent addresses the authenticated recipient's topic
+event-publisher	packages/engine/src/notifications.ts#readQuotedMessage/publishCounts(dynamic):1	personal-safe	guard:publishUserEvent	Only the person who replied receives refreshed counts on their own topic.
+event-publisher	packages/engine/src/notifications.ts#readQuotedMessage/publishUserEvent(notification.upserted):1	personal-safe	guard:publishUserEvent	The notification belongs to the replying user and goes only to that user's topic.
 event-publisher	packages/engine/src/notifications.ts#publishRow/publishCounts(dynamic):1	personal-safe	guard:publishUserEvent	publishUserEvent is called on this path.
 event-publisher	packages/engine/src/notifications.ts#publishRow/publishUserEvent(notification.upserted):1	personal-safe	guard:publishUserEvent	publishUserEvent addresses the authenticated recipient's topic
 event-publisher	packages/engine/src/notifications.ts#readConversationNotifications/publishCounts(dynamic):1	personal-safe	guard:publishUserEvent	publishUserEvent is called on this path.
@@ -1343,15 +1345,22 @@ event-type	voice.dropped	not-personal-reachable	source:643d54371042	Protocol nam
 event-type	wake	not-personal-reachable	source:643d54371042	Protocol name only. The payload is classified at each publisher site.
 event-type	wiki.page.updated	not-personal-reachable	source:643d54371042	Protocol name only. The payload is classified at each publisher site.
 mcp	external-agent.claim_approval	personal-safe	guard:claimApproval	The source must be a readable human message with current membership and permissions.
+mcp	external-agent.download_attachment	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.finish_approval	personal-safe	guard:finishApproval	Only the claiming agent can record the result.
-mcp	external-agent.get_identity	not-personal-reachable	source:30db44f2de77	Returns only the external credential’s own agent identity and last-posted time.
+mcp	external-agent.get_attachment	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.get_channel_info	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.get_identity	not-personal-reachable	source:cce4b0805d1c	Returns the credential’s own agent identity, capabilities and last-posted time. T3 verifies its own token or the exact OAuth family selected by the bridge owner. Follow-up capability requires a verified personal binding with write scope.
+mcp	external-agent.get_invocation_context	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.get_message	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.get_request_access	personal-safe	guard:getRequestAccess	The source must be a readable human message with current membership and permissions.
-mcp	external-agent.list_channels	personal-safe	guard:externalChannels	assertExternalMayWork and externalChannels selects only the agent’s memberships
+mcp	external-agent.list_attachments	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
+mcp	external-agent.list_channels	personal-safe	guard:externalChannels	assertExternalMayWork and externalChannels require membership. Personal T3 lists only explicit standing reach and the owner DM after connection verification.
 mcp	external-agent.post_message	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 mcp	external-agent.read_conversation	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.
 mcp	external-agent.read_inbox	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.
 mcp	external-agent.read_thread	personal-safe	test:external-consultation-reads	Reads recheck membership, visibleMessageSql and a consultation's source, resolved now, before any content.
 mcp	external-agent.reply_to_message	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
+mcp	external-agent.search_messages	personal-safe	guard:externalContextSql	Revalidates the exact invocation and each source before returning visible context.
 mcp	external-agent.set_working	personal-safe	guard:replyTargetOf	Only a message the agent may read and answer (reply_to_message's own check) and that woke it; it says ids only.
 mcp	integration.list_channels	personal-safe	guard:appChannels	appChannels is called on this path.
 mcp	integration.post_message	personal-safe	test:integration-messages	Polling, posting and webhook regression checks the shared reply and private-card boundary.
@@ -1450,6 +1459,7 @@ model	packages/engine/src/dashboards/suggestions.ts#result/complete:1	personal-s
 model	packages/engine/src/endpoints.ts#connection/complete:1	not-personal-reachable	source:fb6a832715b9	An administrator tests an endpoint with a fixed diagnostic prompt, independent of any run.
 model	packages/engine/src/endpoints.ts#probe/complete:1	not-personal-reachable	source:67ce2a18fda7	An administrator's opt-in tests the endpoint's structured output with a fixed diagnostic prompt, independent of any run.
 model	packages/engine/src/executor.ts#embedEarly/embed:1	personal-safe	guard:checkModelSource	checkModelSource is called on this path.
+model	packages/engine/src/external-agents/context.ts#bytes/stream:1	personal-safe	guard:externalContextSql	The byte range of an attached file is read and rechecked under the same authorized invocation.
 model	packages/engine/src/file-pulls.ts#body/stream:1	not-personal-reachable	source:69011a7ce2ad	Reads a stored file stream for an authorized pull.
 model	packages/engine/src/follow-through.ts#answers/ask:1	personal-safe	guard:standingJudge	standingJudge checks run provenance and personal runs cannot schedule follow-ups
 model	packages/engine/src/gateway.ts#complete/streamWithinCap:1	personal-safe	guard:personalWorkspaceKey	personalWorkspaceKey is called on this path.
@@ -1530,7 +1540,7 @@ route	ALL /.well-known/oauth-protected-resource/mcp	not-personal-reachable	sourc
 route	ALL /.well-known/openid-configuration	not-personal-reachable	source:50401f19db47	Publishes service metadata, protocol discovery or a health response.
 route	ALL /*	not-personal-reachable	source:2e02823e1ace	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/*	not-personal-reachable	source:925e4a1effe3	Registered middleware or fallback handles request framing, response headers or dispatch.
-route	ALL /api/app/*	not-personal-reachable	source:3e13e3277198	Registered middleware or fallback handles request framing, response headers or dispatch.
+route	ALL /api/app/*	not-personal-reachable	source:fc472f2068e4	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/app/account	not-personal-reachable	source:e72a822b892f	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/app/account/*	not-personal-reachable	source:e72a822b892f	Registered middleware or fallback handles request framing, response headers or dispatch.
 route	ALL /api/app/agent-images/*	not-personal-reachable	source:e72a822b892f	Registered middleware or fallback handles request framing, response headers or dispatch.
@@ -2800,7 +2810,7 @@ event-publisher	packages/engine/src/connectors/connections.ts#relayArmAgain/publ
 event-publisher	packages/engine/src/connectors/connections.ts#relayDone/publishPersonEvent(connector.relay.done):1	not-personal-reachable	source:39d5a77424e2	Connector sign-in through the person's own computer (ADR 0299, 0297): ids and a callback, no agent content.
 event-publisher	packages/engine/src/connectors/connections.ts#relayReady/publishPersonEvent(connector.relay.ready):1	not-personal-reachable	source:fa9e0ad6d2a1	Connector sign-in through the person's own computer (ADR 0299, 0297): ids and a callback, no agent content.
 event-publisher	packages/engine/src/connectors/custom.ts#beginMcpOAuth/publishPersonEvent(connector.relay.arm):1	not-personal-reachable	source:84b0dea31d65	Connector sign-in through the person's own computer (ADR 0299, 0297): ids and a callback, no agent content.
-event-publisher	packages/engine/src/dms.ts#markChannelUnread/publishUserEvent(channel.read):1	not-personal-reachable	source:7ad4683a664b	The person's own unread mark on a conversation.
+event-publisher	packages/engine/src/dms.ts#markChannelUnread/publishUserEvent(channel.read):1	not-personal-reachable	source:97cc5e306215	The person's own unread mark on a conversation.
 event-publisher	packages/engine/src/events.ts#publishPersonEvent/publish(dynamic):1	not-personal-reachable	source:90135d024cd1	Publishes to the person's own topic; each caller is inventoried.
 event-publisher	packages/engine/src/messages.ts#postPersonMessage/publishMessageCreated(dynamic):3	personal-safe	guard:channelActivityForViewers	channelActivityForViewers checks ownership and projects shared replies.
 event-type	call.ended	not-personal-reachable	source:643d54371042	Calls (ADR 0298): a personal agent never joins one (`requireAgentCaller`), so no personal agent's words or state.
@@ -2894,3 +2904,12 @@ route	POST /api/app/organizations/{orgId}/channels/{channelId}/receipts	personal
 route	PUT /api/app/organizations/{orgId}/channels/{channelId}/alerts/settings	personal-safe	guard:setAlertSettings	Only a channel manager replaces the rules. Targets are channel members, roles and workspace agents in this channel.
 route	PUT /api/app/organizations/{orgId}/message-receipts	personal-safe	guard:requireChangePermission	Only an administrator may change the workspace receipt setting.
 route	PUT /api/v1/channels/{channelId}/alerts/{key}	personal-safe	guard:upsertAlert	Only app-owned alerts in granted alerts channels are writable. Returns identifiers and counts only.
+route	GET /api/app/wear/external/{orgId}	personal-safe	guard:watchExternalReviews	Only pending requester reviews with current channel access and a validated card.
+route	GET /api/app/wear/review/{orgId}/{id}	personal-safe	guard:getApproval	Requires decision rights and chat access before returning a compact pending approval.
+route	POST /api/app/wear/external/{orgId}	personal-safe	guard:decideExternalApproval	Checks the actor, channel and revision for the external decision.
+route	POST /api/app/wear/review/{orgId}/{id}	personal-safe	guard:decideApproval	Rechecks decision authority against the reviewed operation.
+route	POST /api/app/wear/exchange	not-personal-reachable	source:71ad4e996aae	Exchanges a one-time pairing code for a session-bound grant.
+route	POST /api/app/wear/link	not-personal-reachable	source:9159531813fc	Issues a short-lived pairing code for the signed-in phone.
+route	POST /api/app/wear/push	not-personal-reachable	source:cb1364ed066a	Registers a notification token for the current watch grant.
+route	POST /api/app/wear/revoke	not-personal-reachable	source:9c537cfca007	Deletes the signed-in user’s watch grants.
+route	POST /api/app/wear/unlink	not-personal-reachable	source:ac9bce7b5acb	Removes the current watch grant and its notification token.

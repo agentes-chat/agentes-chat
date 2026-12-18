@@ -24,6 +24,13 @@ export const REACH_LIST_MAX = 200;
 /** Only where its owner called it, for channels and for DMs: what a personal agent starts with. */
 export const DEFAULT_REACH: PersonalReachSettings = { channels: { mode: "mentioned" }, dms: { mode: "mentioned" } };
 
+/** New agents opt into channel context. Legacy reach rows keep their exact stored modes. */
+export const NEW_PERSONAL_REACH: PersonalReachSettings & { contextVersion: 1 } = {
+  contextVersion: 1,
+  channels: { mode: "current_channel" },
+  dms: { mode: "mention_only" },
+};
+
 /** A conversation id as a `some` list holds it, the same in code (`UUID`) and in SQL (`personalReachSql`). */
 const UUID_PATTERN = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
 const UUID = new RegExp(UUID_PATTERN, "i");
@@ -31,7 +38,14 @@ const UUID = new RegExp(UUID_PATTERN, "i");
 const modeOf = (raw: unknown): PersonalReachMode | null => {
   if (!raw || typeof raw !== "object") return null;
   const { mode, ids } = raw as { mode?: unknown; ids?: unknown };
-  if (mode === "mentioned" || mode === "all") return { mode };
+  if (
+    mode === "mentioned" ||
+    mode === "mention_only" ||
+    mode === "current_thread" ||
+    mode === "current_channel" ||
+    mode === "all"
+  )
+    return { mode };
   if (mode !== "some" || !Array.isArray(ids)) return null;
   // Normalized first (lower case, each once), then checked: the same reading as `personalReachSql`.
   if (!ids.every((id) => typeof id === "string" && UUID.test(id))) return null;
@@ -55,7 +69,7 @@ export function parseReachSettings(input: unknown): PersonalReachSettings {
   const dms = modeOf(s.dms);
   if (!channels || !dms) {
     throw new ValidationError(
-      `Reach: channels and dms are each "mentioned", "all" or "some" with up to ${REACH_LIST_MAX} conversations`,
+      `Reach: choose a valid mode for channels and DMs, with up to ${REACH_LIST_MAX} conversations`,
       "personal_agent.reach_invalid",
       { max: REACH_LIST_MAX },
     );
@@ -523,6 +537,8 @@ export async function personalReach(
 
 /** What a personal agent reads in one run (`personalScopeOf`). */
 export interface PersonalScope {
+  /** Narrow reads never authorize whole-channel search, summaries or attachments. */
+  window?: { mode: "mention_only" | "current_thread"; trigger: string; root: string };
   /** Its owner, the only person behind its runs. */
   owner: string;
   /** The conversations it may read now, narrowed for where its answer is read. */
@@ -577,6 +593,29 @@ export async function personalScopeOf(
     return { owner, channels: alone ? reach : await readByEvery(db, run.orgId, reach, readers), alone };
   }
   const behind = run.runId ? await personBehindRun(db, run.orgId, run.runId) : null;
+  const settings = reachSettingsOf(agent.reach);
+  const mode = (here.kind === "dm" ? settings.dms : settings.channels).mode;
+  if (
+    !agentsDm &&
+    here.dmKey !== personAgentDmKey(owner, agent.id) &&
+    (mode === "mention_only" || mode === "current_thread")
+  ) {
+    const [invocation] =
+      run.runId && behind === owner && (await personalReach(db, agent, [here.id])).includes(here.id)
+        ? rowsOf<{ trigger: string; root: string }>(
+            await db.execute(sql`
+        select trigger_message_id as trigger, thread_root_id as root from ${schema.agentRuns}
+        where id=${run.runId}::uuid and org_id=${run.orgId}::uuid and agent_id=${agent.id}::uuid
+          and channel_id=${here.id}::uuid`),
+          )
+        : [];
+    return {
+      owner,
+      channels: [],
+      alone: false,
+      window: { mode, trigger: invocation?.trigger ?? "", root: invocation?.root ?? "" },
+    };
+  }
   if (behind !== owner) {
     // Nobody the agent works for read here: at most the conversation it is in, when its owner reads it.
     const own = agentsDm ? [] : await personalReach(db, agent, [here.id]);

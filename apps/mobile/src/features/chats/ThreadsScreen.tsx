@@ -12,12 +12,25 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { stopThreadWork } from "@agenteschat/client/lib/threads";
 import { useLocalSearchParams } from "expo-router";
-import { Fragment, useCallback, useDeferredValue, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { STORED } from "@/lib/storage";
-import { Button, type HeaderAction, RefreshControl, SearchField, Segmented, SkeletonList, Text, useToast } from "@/ui";
+import {
+  Button,
+  type HeaderAction,
+  LargeTitleScreen,
+  type LargeTitleScreenProps,
+  RefreshControl,
+  SCREEN_X,
+  SearchField,
+  Segmented,
+  SkeletonList,
+  Text,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
+import type { TitleRow } from "@/ui/TitleRows";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -51,18 +64,22 @@ const LIVE_ROWS = 8;
  * lido" reads every thread the count counts. "Selecionar" lists the open threads I may close, each a check, with a strip
  * over them: "Selecionar todas" and "Fechar", which asks first whether to stop work still running, as the web does.
  */
-export function ThreadsScreen() {
+export function ThreadsScreen({
+  inbox,
+}: {
+  inbox?: Pick<LargeTitleScreenProps, "left" | "actions"> & { tabs: ReactNode };
+} = {}) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const orgId = useOrgId();
   const markAllRead = useMarkAllThreadsRead(orgId);
   // Rows kept while nothing in them changes, their words worked out once here: a row redraws only when its own did.
-  const params = useLocalSearchParams<{ tab?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; channel?: string }>();
   const [tab, setTab] = useState<NonNullable<ThreadFilters["tab"]>>(
-    params.tab === "missions" ? "missions" : "following",
+    params.tab === "missions" ? "missions" : params.channel ? "all" : "following",
   );
   const [query, search] = useState("");
-  const [channelId, setChannel] = useState("");
+  const [channelId, setChannel] = useState(params.channel ?? "");
   const [agentId, setAgent] = useState("");
   const [mine, setMine] = useState(false);
   const q = useDeferredValue(query.trim());
@@ -82,12 +99,16 @@ export function ThreadsScreen() {
     loading: result.isLoading,
     failed: result.isError,
     refetch: result.refetch,
-    rows: buildConversations({
-      dms: dms.data ?? [],
-      channels: [],
-      threads: threadData?.pages.flatMap((x) => x.threads) ?? [],
-      includeAllThreads: true,
-    }),
+    rows: useMemo(
+      () =>
+        buildConversations({
+          dms: dms.data ?? [],
+          channels: [],
+          threads: threadData?.pages.flatMap((x) => x.threads) ?? [],
+          includeAllThreads: true,
+        }),
+      [threadData, dms.data],
+    ),
   };
   const filter = (title: string, options: { id: string; name: string }[], value: string, apply: (v: string) => void) =>
     void pickOne({
@@ -103,7 +124,7 @@ export function ThreadsScreen() {
     });
   const factsOf = useRowFacts();
   const { collapsed, toggle } = useCollapsedSections(STORED.threadsCollapsed, THREAD_SECTIONS);
-  const rows = threadRows(list.rows);
+  const rows = useMemo(() => threadRows(list.rows), [list.rows]);
   const pull = usePullRefresh(() => list.refetch());
   const bulk = useBulkClose();
   // The rows' threads as the server sent them: who may close each, and whether work runs there.
@@ -113,11 +134,16 @@ export function ThreadsScreen() {
     [threadData],
   );
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
-  const closable = rows.filter(
-    (r): r is Extract<ConversationRow, { kind: "thread" | "mission" }> =>
-      r.kind === "thread" && !r.closed && infos.get(r.threadId)?.canManage === true,
+  const closable = useMemo(
+    () =>
+      rows.filter(
+        (r): r is Extract<ConversationRow, { kind: "thread" | "mission" }> =>
+          r.kind === "thread" && !r.closed && infos.get(r.threadId)?.canManage === true,
+      ),
+    [rows, infos],
   );
-  const sections = threadSections(picked ? closable : rows);
+  const visible = picked ? closable : rows;
+  const sections = useMemo(() => threadSections(visible), [visible]);
   const onPick = useCallback(
     (r: ConversationRow) =>
       r.kind === "thread" &&
@@ -159,14 +185,71 @@ export function ThreadsScreen() {
           : []),
       ];
   let live = 0;
-  return (
-    <PushedLargeTitle
-      title={t("mobile.threads.title")}
-      {...(actions.length > 0 ? { actions } : {})}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-    >
+  const cells: TitleRow[] = [];
+  if (!list.loading)
+    for (const section of sections) {
+      const off = sections.length > 1 && collapsed.includes(section.key);
+      if (sections.length > 1)
+        cells.push({
+          key: `section:${section.key}`,
+          render: () => (
+            <CollapsibleSection
+              title={t(`mobile.threads.section.${section.key}`)}
+              collapsed={off}
+              onToggle={() => toggle(section.key)}
+            >
+              {null}
+            </CollapsibleSection>
+          ),
+        });
+      if (off) continue;
+      section.rows.forEach((r, i) => {
+        const active = live++ < LIVE_ROWS;
+        cells.push({
+          key: r.key,
+          render: () => (
+            <ConversationItem
+              row={r}
+              facts={factsOf(r)}
+              divider={i > 0}
+              live={active}
+              {...(picked ? { onPick, picked: picked.has(r.threadId) } : {})}
+            />
+          ),
+        });
+      });
+    }
+  if (result.hasNextPage)
+    cells.push({
+      key: "more",
+      render: () => (
+        <Button
+          variant="text"
+          label={t("mobile.proposals.more")}
+          disabled={result.isFetchingNextPage}
+          onPress={() => void result.fetchNextPage()}
+        />
+      ),
+    });
+  const content = (
+    <>
+      {inbox?.tabs}
+      {inbox && picked && actions.length > 0 && (
+        <View style={styles.controls}>
+          {actions.map((a) => (
+            <Button
+              key={a.label}
+              size="sm"
+              variant="secondary"
+              label={a.label}
+              disabled={!!a.disabled}
+              onPress={a.onPress}
+            />
+          ))}
+        </View>
+      )}
       {!picked && (
-        <>
+        <View style={styles.search}>
           <SearchField
             value={query}
             onChangeText={search}
@@ -174,6 +257,7 @@ export function ThreadsScreen() {
             accessibilityLabel={t("mobile.tabs.search")}
           />
           <Segmented
+            size="page"
             value={tab}
             wide
             items={["following", "all", "closed", "archived"].map((key) => ({
@@ -182,7 +266,7 @@ export function ThreadsScreen() {
             }))}
             onChange={(key) => setTab(key as typeof tab)}
           />
-          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+          <View style={styles.controlsRow}>
             <Button
               size="sm"
               variant={mine ? "primary" : "secondary"}
@@ -191,18 +275,20 @@ export function ThreadsScreen() {
             />
             <Button
               size="sm"
-              variant="secondary"
+              variant={channelId ? "primary" : "secondary"}
+              wrap
               label={channels.data?.find((c) => c.id === channelId)?.name || t("mobile.workspace.channel")}
               onPress={() => filter(t("mobile.workspace.channel"), channels.data ?? [], channelId, setChannel)}
             />
             <Button
               size="sm"
-              variant="secondary"
+              variant={agentId ? "primary" : "secondary"}
+              wrap
               label={agents.data?.find((c) => c.id === agentId)?.name || t("mobile.workspace.agent")}
               onPress={() => filter(t("mobile.workspace.agent"), agents.data ?? [], agentId, setAgent)}
             />
           </View>
-        </>
+        </View>
       )}
       {list.loading ? (
         // The sections as they will stand (closed if closed, no count until known): nothing moves when rows land.
@@ -238,70 +324,53 @@ export function ThreadsScreen() {
             />
           }
         />
-      ) : (
-        <>
-          {picked ? (
-            <View style={styles.strip}>
-              <Text variant="subhead" tone="muted" numberOfLines={1}>
-                {t("threads.selected", { count: chosen.length })}
-              </Text>
-              <View style={styles.buttons}>
-                {chosen.length < closable.length ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    label={t("threads.selectAll", { count: closable.length })}
-                    onPress={() => setPicked(new Set(closable.map((r) => r.threadId)))}
-                  />
-                ) : null}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  label={t("threads.actions.close")}
-                  disabled={chosen.length === 0}
-                  onPress={() => bulk(chosen, () => setPicked(null))}
-                />
-              </View>
-            </View>
-          ) : null}
-          {sections.map((s) => {
-            // One kind alone needs no heading: "Threads" under the title "Threads" said it twice, and a heading
-            // folded away would hide the whole list.
-            const alone = sections.length === 1;
-            const off = !alone && collapsed.includes(s.key);
-            const items = s.rows.map((r, i) => (
-              <ConversationItem
-                key={r.key}
-                row={r}
-                facts={factsOf(r)}
-                divider={i > 0}
-                live={!off && live++ < LIVE_ROWS}
-                {...(picked ? { onPick, picked: picked.has(r.threadId) } : {})}
+      ) : picked ? (
+        <View style={styles.strip}>
+          <Text variant="subhead" tone="muted" numberOfLines={1}>
+            {t("threads.selected", { count: chosen.length })}
+          </Text>
+          <View style={styles.buttons}>
+            {chosen.length < closable.length ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                label={t("threads.selectAll", { count: closable.length })}
+                onPress={() => setPicked(new Set(closable.map((r) => r.threadId)))}
               />
-            ));
-            return alone ? (
-              <Fragment key={s.key}>{items}</Fragment>
-            ) : (
-              <CollapsibleSection
-                key={s.key}
-                title={t(`mobile.threads.section.${s.key}`)}
-                collapsed={off}
-                onToggle={() => toggle(s.key)}
-              >
-                {items}
-              </CollapsibleSection>
-            );
-          })}
-        </>
-      )}
-      {result.hasNextPage && (
-        <Button
-          variant="text"
-          label={t("mobile.proposals.more")}
-          disabled={result.isFetchingNextPage}
-          onPress={() => void result.fetchNextPage()}
-        />
-      )}
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t("threads.actions.close")}
+              disabled={chosen.length === 0}
+              onPress={() => bulk(chosen, () => setPicked(null))}
+            />
+          </View>
+        </View>
+      ) : null}
+    </>
+  );
+  if (inbox)
+    return (
+      <LargeTitleScreen
+        rows={cells}
+        title={t("mobile.activity.title")}
+        collapsed
+        left={inbox.left}
+        actions={picked ? [] : [...actions, ...(inbox.actions ?? []).slice(0, 1)]}
+        pull={pull}
+      >
+        {content}
+      </LargeTitleScreen>
+    );
+  return (
+    <PushedLargeTitle
+      rows={cells}
+      title={t("mobile.threads.title")}
+      {...(actions.length > 0 ? { actions } : {})}
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+    >
+      {content}
     </PushedLargeTitle>
   );
 }
@@ -334,6 +403,9 @@ function useBulkClose() {
 }
 
 const styles = StyleSheet.create({
+  search: { paddingHorizontal: SCREEN_X, paddingVertical: 12, gap: 12 },
+  controls: { paddingHorizontal: SCREEN_X, paddingTop: 8, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  controlsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   // Under the large title, on the list's own side margin, as Agentes' strip.
   strip: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 8 },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

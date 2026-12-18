@@ -318,7 +318,11 @@ describe("push delivery", () => {
     await drain();
     expect(push.sent).toHaveLength(1);
     const [n] = await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id));
-    expect(push.sent[0]).toMatchObject({ to: TOKEN_BIA, title: "ana mencionou você", body: "@bia pode revisar?" });
+    expect(push.sent[0]).toMatchObject({
+      to: TOKEN_BIA,
+      title: `ana mencionou você · #${f.general.name}`,
+      body: "@bia pode revisar?",
+    });
     // The message itself, so the tap opens at it.
     expect(push.sent[0]?.data).toEqual({
       orgId: f.org.id,
@@ -330,7 +334,12 @@ describe("push delivery", () => {
       user: bia.id,
     });
     // Who it is from, for the phone to show their face and name (ADR 0071, addendum of 2026-12-10).
-    expect(push.sent[0]?.from).toEqual({ id: f.owner.id, kind: "person", name: "ana", line: "Mencionou você" });
+    expect(push.sent[0]?.from).toEqual({
+      id: f.owner.id,
+      kind: "person",
+      name: "ana",
+      line: `Mencionou você · #${f.general.name}`,
+    });
     // A retried job sends nothing new (one job per notification).
     await drain();
     expect(push.sent).toHaveLength(1);
@@ -1053,7 +1062,7 @@ describe("web push delivery", () => {
       urgency: "normal",
       topic: n?.id.replace(/-/g, ""),
       payload: {
-        title: "ana mencionou você",
+        title: `ana mencionou você · #${f.general.name}`,
         body: "@bia pode revisar?",
         tag: n?.id,
         url: `/org/${f.org.id}/notifications`,

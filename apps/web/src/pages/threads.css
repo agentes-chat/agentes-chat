@@ -57,6 +57,18 @@
 .threads-group__head [aria-expanded="false"] .threads-group__chev {
   transform: rotate(-90deg);
 }
+/* Keep rows searchable and focusable. Remember measured heights and let scroll anchoring handle
+   wrapped titles on first layout. Interactive rows must not clip their controls. */
+@supports (overflow-anchor: auto) {
+  .threads-groups .thread-row {
+    flex-shrink: 0;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 56px;
+  }
+  .threads-groups .thread-row:is(:hover, :focus-within, .is-open, :has([aria-expanded="true"])) {
+    content-visibility: visible;
+  }
+}
 .thread-row {
   position: relative;
   display: grid;
@@ -132,8 +144,9 @@
 }
 .thread-row__title {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
   min-width: 0;
 }
 .thread-row__name {
@@ -158,7 +171,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
-  max-width: 55%;
+  max-width: 100%;
   min-width: 0;
 }
 .thread-row__head .thread-row__name {
@@ -305,12 +318,9 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
 
 /* Narrower: the last line drops under the title, then the people column goes. */
 @container threads (max-width: 1000px) {
-  /* Two lines beside the 28px face: a face line. The face on the row's top, the name's capitals on its top edge (the
-     kit's `.ac-captop` rise on the name's 20px line), and the state and time centred on the name's line (whose middle
-     the rise puts at the capitals' top), not on the row's. 3px more on top keeps a 32px "Resolved" inside the row. */
   .thread-row {
-    align-items: start;
-    padding-top: 11px;
+    align-items: center;
+    padding-block: 12px;
   }
   .thread-row__title {
     flex-direction: column;
@@ -319,7 +329,6 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
   }
   .thread-row__head {
     max-width: 100%;
-    margin-top: calc(var(--cap-top) - 10px);
   }
   .thread-row__name {
     max-width: 100%;
@@ -327,7 +336,6 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
   }
   .thread-row__end {
     grid-template-columns: 192px 64px;
-    translate: 0 calc(var(--cap-top) - 50%);
   }
   .thread-row__who {
     display: none;
@@ -337,7 +345,8 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
   .thread-row {
     grid-template-columns: 28px minmax(0, 1fr);
     align-items: start;
-    padding: 10px 12px;
+    padding: 12px;
+    row-gap: 6px;
   }
   /* Under the words now, on a line of its own. A state too long to share it with the time stays whole: the time goes
      under it, on the times' right edge. */
@@ -385,4 +394,14 @@ html:not([data-pointer]) .thread-row__resolved:focus-visible {
       visibility: visible;
     }
   }
+}
+.threads__main {
+  width: min(100%, 1280px);
+  margin-inline: auto;
+}
+.threads__main .ib-quick {
+  align-self: start;
+}
+.thread-row__last {
+  max-width: 100%;
 }

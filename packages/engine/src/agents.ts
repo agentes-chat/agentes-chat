@@ -77,6 +77,7 @@ import {
   personalAgentRemover,
   seesPersonalAgentInFull,
 } from "./personal-agents/manage";
+import { NEW_PERSONAL_REACH } from "./personal-agents/reach";
 import { productEvent } from "./product-events";
 import { isRightHand, RIGHT_HAND_EDITABLE, refuseRightHand, rightHandPermanent } from "./right-hand";
 import { newSetup, type SetupExtras, setupOf } from "./setup-checklist";
@@ -510,7 +511,9 @@ export async function createAgent(
         .values({
           ...values,
           ...brainAuto,
-          ...(own ? { scope: "personal" as const, consultable: false, ownerRoleId: null } : {}),
+          ...(own
+            ? { scope: "personal" as const, reach: NEW_PERSONAL_REACH, consultable: false, ownerRoleId: null }
+            : {}),
           ...(await approvalsLevelFields(tx, orgId, options.asksAlways ? "always" : approvalsLevel)),
           machineId: home,
           orgId,

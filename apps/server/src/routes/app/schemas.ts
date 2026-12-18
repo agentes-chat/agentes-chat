@@ -247,6 +247,20 @@ export const ChatPrefs = z
     channelTone: z.enum(CHAT_TONES).optional(),
     dmTone: z.enum(CHAT_TONES).optional(),
     openAt: z.enum(CHAT_OPEN_AT).optional(),
+    snoozeOptions: z
+      .array(z.string().regex(/^(?:in:[1-9]\d{0,4}|(?:today|tomorrow|[0-6]):(?:[01]\d|2[0-3]):[0-5]\d)$/))
+      .max(8)
+      .optional(),
+    availability: z
+      .object({
+        scope: z.enum(["mine", "all", "selected", "none"]),
+        ids: z.array(z.uuid()).max(500),
+        down: z.enum(["off", "inbox", "alert"]),
+        back: z.enum(["off", "inbox", "alert"]),
+      })
+      .optional(),
+    tracking: z.record(z.uuid(), z.boolean()).optional(),
+    channelViews: z.record(z.uuid(), z.enum(["messages", "conversations"])).optional(),
     textSize: z
       .enum(CHAT_TEXT_SIZES)
       .optional()
@@ -698,6 +712,9 @@ export const AgentSetupChecklist = z
 
 const PersonalReachMode = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("mentioned") }),
+  z.object({ mode: z.literal("mention_only") }),
+  z.object({ mode: z.literal("current_thread") }),
+  z.object({ mode: z.literal("current_channel") }),
   z.object({ mode: z.literal("all") }),
   // At most 200 conversations once lower-cased and each taken once (`parseReachSettings`); the raw list only bounded.
   z.object({ mode: z.literal("some"), ids: z.array(z.uuid()).max(1000) }),
@@ -717,7 +734,7 @@ export const PersonalReachSettings = z
   .openapi("PersonalReachSettings");
 
 const ReachSummaryMode = z.object({
-  mode: z.enum(["mentioned", "all", "some"]),
+  mode: z.enum(["mentioned", "all", "some", "mention_only", "current_thread", "current_channel"]),
   count: z.number().int().optional(),
 });
 
