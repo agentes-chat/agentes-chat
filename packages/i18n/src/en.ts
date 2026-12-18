@@ -21493,7 +21493,8 @@ export const en = {
       title: "Automatic browser verification",
       help: "On by default for every HTTPS site. Agents may use automatic verification when a browser challenge blocks their work.",
       enabled: "Automatic recovery",
-      enabledHelp: "Turn this off to stop new automatic attempts in this workspace. Manual browser handoff remains available.",
+      enabledHelp:
+        "Turn this off to stop new automatic attempts in this workspace. Manual browser handoff remains available.",
       allSites: "All HTTPS sites",
       providerReady: "Automatic verification is available",
       providerMissing: "Automatic verification is unavailable on this server right now. No credentials are shown here.",
@@ -21510,7 +21511,8 @@ export const en = {
       pending: "In progress",
       noAttempts: "No automatic attempts yet.",
       disclosures: "Data shared with the verification provider",
-      disclosureText: "Attempts may share the page URL, the site's public verification key and the verification action. Where required, they also share the user agent returned by the provider. Provider credentials and responses never appear here.",
+      disclosureText:
+        "Attempts may share the page URL, the site's public verification key and the verification action. Where required, they also share the user agent returned by the provider. Provider credentials and responses never appear here.",
       saveFailed: "Couldn't save automatic verification. Try again.",
     },
     advanced: "Advanced",

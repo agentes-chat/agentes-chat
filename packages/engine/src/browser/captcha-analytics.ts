@@ -1,4 +1,4 @@
-import { and, desc, type Database, eq, gte, lte, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, gte, lte, schema } from "@agenteschat/db";
 import { ValidationError } from "../errors";
 import { percentile } from "../format";
 import { budgetPeriodOf } from "../usage";

@@ -1,8 +1,8 @@
 import {
   type AgentScope,
+  BROWSER_CAPTCHA_PROTOCOL,
   BROWSER_DEVICE_SIZES,
   BROWSER_DEVICES,
-  BROWSER_CAPTCHA_PROTOCOL,
   BROWSER_FAST_PROTOCOL,
   BROWSER_LAYOUT_PROTOCOL,
   BROWSER_TABS_KEPT,
@@ -33,9 +33,6 @@ import {
 import { PAGE_LAYOUT_LIMITS, type PageLayoutRequest } from "@agenteschat/adapters/page-layout";
 import { and, type Database, desc, eq, isNull, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
-import { createCaptchaAttempt } from "./captcha";
-import { enqueueCaptchaAttempt } from "./captcha-jobs";
-import { captchaDisclosures } from "./captcha-runner";
 import { ToolOffError, ValidationError } from "../errors";
 import type { Judge } from "../judge";
 import type { ScreenRenderer } from "../live/screen-renderer";
@@ -99,6 +96,9 @@ import {
   vaultPlaceName,
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
+import { createCaptchaAttempt } from "./captcha";
+import { enqueueCaptchaAttempt } from "./captcha-jobs";
+import { captchaDisclosures } from "./captcha-runner";
 import {
   ASK_PERSON_TOOL,
   agentUsesScreen,
@@ -999,10 +999,8 @@ export function createBrowserToolSource(
       return reply.success ? { ok: true, data: reply.data } : failed(reply.error, reply.code);
     };
     const link: BrowserLink = {
-      detectCaptcha: () =>
-        caller.call(status.machineId, { op: "browser.captcha.detect", ...common }),
-      applyCaptcha: (request) =>
-        caller.call(status.machineId, { op: "browser.captcha.apply", ...request, ...common }),
+      detectCaptcha: () => caller.call(status.machineId, { op: "browser.captcha.detect", ...common }),
+      applyCaptcha: (request) => caller.call(status.machineId, { op: "browser.captcha.apply", ...request, ...common }),
       act,
       async batch(commands) {
         if (!fast) {
@@ -1555,7 +1553,10 @@ export function createBrowserToolSource(
     },
   ) {
     const registry = deps.captcha;
-    const [policy] = await db.select().from(schema.captchaPolicies).where(eq(schema.captchaPolicies.orgId, input.orgId));
+    const [policy] = await db
+      .select()
+      .from(schema.captchaPolicies)
+      .where(eq(schema.captchaPolicies.orgId, input.orgId));
     return createCaptchaAttempt(
       {
         db,
@@ -1597,17 +1598,25 @@ export function createBrowserToolSource(
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
         if (linked.status.protocol < BROWSER_CAPTCHA_PROTOCOL) {
-          return { content: "This computer's browser needs an update for automatic verification. Use browser_ask_person instead.", isError: true };
+          return {
+            content:
+              "This computer's browser needs an update for automatic verification. Use browser_ask_person instead.",
+            isError: true,
+          };
         }
         if (!linked.link.detectCaptcha) {
-          return { content: "This browser does not support automatic verification. Use browser_ask_person instead.", isError: true };
+          return {
+            content: "This browser does not support automatic verification. Use browser_ask_person instead.",
+            isError: true,
+          };
         }
         const detected = await linked.link.detectCaptcha();
         if (detected.status !== "detected") {
           return {
-            content: detected.status === "ambiguous"
-              ? "The page has more than one possible verification challenge. Use browser_ask_person instead."
-              : "No supported active verification challenge was found. Read the page again before deciding what to do.",
+            content:
+              detected.status === "ambiguous"
+                ? "The page has more than one possible verification challenge. Use browser_ask_person instead."
+                : "No supported active verification challenge was found. Read the page again before deciding what to do.",
             isError: true,
           };
         }

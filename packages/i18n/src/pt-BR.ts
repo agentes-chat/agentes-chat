@@ -20942,10 +20942,12 @@ export const ptBR = {
       title: "Verificação automática no navegador",
       help: "Ativada por padrão em todos os sites HTTPS. Os agentes podem usar a verificação automática quando um desafio no navegador impedir o trabalho.",
       enabled: "Recuperação automática",
-      enabledHelp: "Desligue para interromper novas tentativas automáticas neste workspace. A transferência manual do navegador continua disponível.",
+      enabledHelp:
+        "Desligue para interromper novas tentativas automáticas neste workspace. A transferência manual do navegador continua disponível.",
       allSites: "Todos os sites HTTPS",
       providerReady: "A verificação automática está disponível",
-      providerMissing: "A verificação automática não está disponível neste servidor agora. Nenhuma credencial aparece aqui.",
+      providerMissing:
+        "A verificação automática não está disponível neste servidor agora. Nenhuma credencial aparece aqui.",
       disabled: "A recuperação automática está desligada",
       exhausted: "A franquia deste mês acabou. Novas tentativas ficam pausadas até a franquia renovar.",
       allowance: "Franquia mensal",
@@ -20959,7 +20961,8 @@ export const ptBR = {
       pending: "Em andamento",
       noAttempts: "Ainda não houve tentativas automáticas.",
       disclosures: "Dados compartilhados com o provedor de verificação",
-      disclosureText: "As tentativas podem compartilhar a URL da página, a chave pública de verificação do site e a ação de verificação. Quando necessário, também compartilham o user agent retornado pelo provedor. Credenciais e respostas do provedor nunca aparecem aqui.",
+      disclosureText:
+        "As tentativas podem compartilhar a URL da página, a chave pública de verificação do site e a ação de verificação. Quando necessário, também compartilham o user agent retornado pelo provedor. Credenciais e respostas do provedor nunca aparecem aqui.",
       saveFailed: "Não deu para salvar a verificação automática. Tente de novo.",
     },
     advanced: "Avançado",
@@ -20978,7 +20981,8 @@ export const ptBR = {
       access: "O que cada agente pode usar: um nível por app.",
       connectors: "Apps e servidores MCP, conectados para a equipe ou só para você.",
       skills: "Instruções que os agentes abrem quando precisam.",
-      captcha: "Recuperação automática de verificações no navegador em sites HTTPS, sua franquia e os dados compartilhados.",
+      captcha:
+        "Recuperação automática de verificações no navegador em sites HTTPS, sua franquia e os dados compartilhados.",
       storage: "Onde ficam os arquivos do workspace.",
       usage: "As contas de IA do workspace, e quanto cada pessoa e agente usa.",
       audit: "O que os agentes fizeram fora da conversa e o que as pessoas mudaram.",

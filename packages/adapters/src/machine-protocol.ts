@@ -4502,7 +4502,18 @@ export interface MachineReplies {
   /** Protocol 114: an application reports no token or user-agent text, and a refusal leaves the attempt retryable. */
   "browser.captcha.apply": {
     status: "applied" | "stale" | "refused";
-    reason?: "expired" | "duplicate" | "attempt" | "fingerprint" | "tab" | "document" | "origin" | "sitekey" | "widget" | "user_agent" | "unavailable";
+    reason?:
+      | "expired"
+      | "duplicate"
+      | "attempt"
+      | "fingerprint"
+      | "tab"
+      | "document"
+      | "origin"
+      | "sitekey"
+      | "widget"
+      | "user_agent"
+      | "unavailable";
   };
   /** `started`: it wasn't running (a fresh desktop: whatever the agent saw on it before is gone). */
   "desktop.session.start": { display: number; width: number; height: number; startedAt: string; started: boolean };

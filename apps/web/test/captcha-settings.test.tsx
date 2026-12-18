@@ -21,10 +21,14 @@ describe("Workspace automatic verification switch", () => {
     const state = await go();
     const body = within(document.querySelector(".settings__body") as HTMLElement);
     expect(body.getByRole("switch", { name: "Recuperação automática" }).getAttribute("aria-checked")).toBe("true");
-    const disclosureButton = within(document.querySelector(".settings__body") as HTMLElement).getByRole("button", { name: "Sobre Recuperação automática" });
+    const disclosureButton = within(document.querySelector(".settings__body") as HTMLElement).getByRole("button", {
+      name: "Sobre Recuperação automática",
+    });
     const disclosureId = disclosureButton.getAttribute("aria-describedby");
     expect(disclosureId).toBeTruthy();
-    expect(document.getElementById(disclosureId as string)?.textContent).toContain("As tentativas podem compartilhar a URL da página");
+    expect(document.getElementById(disclosureId as string)?.textContent).toContain(
+      "As tentativas podem compartilhar a URL da página",
+    );
     expect(document.body.textContent).not.toContain("Franquia mensal");
     expect(document.body.textContent).not.toContain("Attempt outcomes");
     expect(document.body.textContent).not.toContain("operator blocklist");
@@ -35,7 +39,13 @@ describe("Workspace automatic verification switch", () => {
 
   test("opt-out sends only enabled", async () => {
     const state = await go();
-    await act(async () => fireEvent.click(within(document.querySelector(".settings__body") as HTMLElement).getByRole("switch", { name: "Recuperação automática" })));
+    await act(async () =>
+      fireEvent.click(
+        within(document.querySelector(".settings__body") as HTMLElement).getByRole("switch", {
+          name: "Recuperação automática",
+        }),
+      ),
+    );
     await settle(5);
     expect(state.calls.findLast((call) => call.method === "captcha.save")?.args).toEqual([ORG_ID, { enabled: false }]);
     expect(document.querySelector('[role="textbox"]')).toBeNull();

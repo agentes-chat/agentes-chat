@@ -25,6 +25,7 @@ import {
   type ContextDeps,
   CursorBrain,
   callStageChanged,
+  captchaJobHandlers,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -41,7 +42,6 @@ import {
   createBrowserHandoffToolSource,
   createBrowserLive,
   createBrowserToolSource,
-  captchaJobHandlers,
   createCalendarToolSource,
   createCallVoiceToolSource,
   createChatToolSource,
@@ -504,9 +504,11 @@ export function buildEngine(o: EngineOptions) {
     publicUrl: config.PUBLIC_URL,
     errors: o.errors,
     vault,
-    captcha: adapters.captchaRegistry ?? (adapters.captcha
-      ? { solvers: { [adapters.captcha.id]: adapters.captcha }, providerOrder: () => [adapters.captcha?.id ?? ""] }
-      : undefined),
+    captcha:
+      adapters.captchaRegistry ??
+      (adapters.captcha
+        ? { solvers: { [adapters.captcha.id]: adapters.captcha }, providerOrder: () => [adapters.captcha?.id ?? ""] }
+        : undefined),
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
@@ -1141,9 +1143,9 @@ export function buildEngine(o: EngineOptions) {
       db,
       pubsub: adapters.pubsub,
       hub: machineHub,
-      solvers: adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
-      providerOrder:
-        adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),
+      solvers:
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      providerOrder: adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),
       freshRead: async (row, scope) => {
         if (!row.machineId) return { url: null };
         const reply = await machineHub.call(row.machineId, {
@@ -1169,7 +1171,9 @@ export function buildEngine(o: EngineOptions) {
         return { url };
       },
       report: async (provider, providerAttemptId, outcome) => {
-        const solver = adapters.captchaRegistry?.solvers[provider] ?? (adapters.captcha?.id === provider ? adapters.captcha : undefined);
+        const solver =
+          adapters.captchaRegistry?.solvers[provider] ??
+          (adapters.captcha?.id === provider ? adapters.captcha : undefined);
         if (solver && "report" in solver && typeof solver.report === "function") {
           await solver.report(providerAttemptId, outcome);
         }

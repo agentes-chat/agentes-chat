@@ -1106,7 +1106,13 @@ export const envVars = {
     schema: z
       .string()
       .optional()
-      .transform((value) => value?.split(",").map((entry) => entry.trim()).filter(Boolean) ?? []),
+      .transform(
+        (value) =>
+          value
+            ?.split(",")
+            .map((entry) => entry.trim())
+            .filter(Boolean) ?? [],
+      ),
     description:
       "Operator-only comma-separated domains (`example.com` includes subdomains) or HTTPS URL prefixes where automatic CAPTCHA recovery is disabled. Empty by default; never exposed to workspace users or agents.",
     section: "Agents",

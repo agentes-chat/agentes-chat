@@ -33,7 +33,6 @@ import {
   BROWSER_VIEWPORT_SIDE,
   type BrowserCaptchaApplyRequest,
   type BrowserCaptchaDescriptor,
-  CAPTCHA_DESCRIPTOR_MAX_BYTES,
   type BrowserHandoffInfo,
   type BrowserInputEvent,
   type BrowserSetup,
@@ -41,6 +40,7 @@ import {
   type BrowserTabs,
   type BrowserViewport,
   browserViewportOf,
+  CAPTCHA_DESCRIPTOR_MAX_BYTES,
   CHROME_FAILURES,
   CHROME_FOR_TESTING_VERSION,
   CHROMIUM_LINUX,
@@ -61,9 +61,9 @@ import type { PageLayoutRequest } from "@agenteschat/adapters/page-layout";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
+import { applyCaptcha, type CaptchaBridge, detectCaptcha } from "./browser-captcha";
 import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
 import { picturePage } from "./browser-picture";
-import { applyCaptcha, detectCaptcha, type CaptchaBridge } from "./browser-captcha";
 import type { BrowserPorts } from "./browser-ports";
 import { type CrashedPage, countChromeTraffic, emulationCommands, type TrafficCounter } from "./browser-traffic";
 import { ChromeForTesting, isChromeForTesting } from "./chrome-for-testing";

@@ -1,4 +1,4 @@
-import { useSaveCaptcha, useCaptcha } from "@agenteschat/client";
+import { useCaptcha, useSaveCaptcha } from "@agenteschat/client";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { can } from "@agenteschat/client/lib/permissions";
 import { SettingRow, Switch } from "@agenteschat/ui";
@@ -14,12 +14,18 @@ export function CaptchaRecoverySwitch() {
   const save = useSaveCaptcha(org.id);
   const toast = useToast();
   const editable = can(org, "configure") && !settingsFrozen(org, "general");
-  const enabled = save.isPending && save.variables?.enabled !== undefined ? save.variables.enabled : (settings.data?.policy.enabled ?? true);
+  const enabled =
+    save.isPending && save.variables?.enabled !== undefined
+      ? save.variables.enabled
+      : (settings.data?.policy.enabled ?? true);
   return (
     <SettingRow
       id="captcha-enabled"
       title={t("settings.captcha.enabled")}
-      hint={{ name: t("common.about", { label: t("settings.captcha.enabled") }), text: t("settings.captcha.disclosureText") }}
+      hint={{
+        name: t("common.about", { label: t("settings.captcha.enabled") }),
+        text: t("settings.captcha.disclosureText"),
+      }}
     >
       <Switch
         checked={enabled}

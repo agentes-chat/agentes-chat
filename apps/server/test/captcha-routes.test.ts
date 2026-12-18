@@ -19,7 +19,10 @@ afterAll(() => t.close());
 test("workspace policy reads enabled/all-sites defaults with no operator blocklist or credentials", async () => {
   const response = await owner(`/api/app/organizations/${orgId}/captcha`);
   expect(response.status).toBe(200);
-  const result = (await response.json()) as { policy: { enabled: boolean; domains: string[]; monthlyCapNanoUsd: number }; usage: { capNanoUsd: number; attempts: number; spentNanoUsd: number } };
+  const result = (await response.json()) as {
+    policy: { enabled: boolean; domains: string[]; monthlyCapNanoUsd: number };
+    usage: { capNanoUsd: number; attempts: number; spentNanoUsd: number };
+  };
   expect(result.policy).toMatchObject({ enabled: true, domains: [], monthlyCapNanoUsd: 2_000_000_000 });
   expect(result.usage).toMatchObject({ capNanoUsd: 2_000_000_000, attempts: 0, spentNanoUsd: 0 });
   expect(JSON.stringify(result)).not.toContain("blockedDomains");

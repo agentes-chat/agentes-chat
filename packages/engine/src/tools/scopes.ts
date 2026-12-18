@@ -186,7 +186,8 @@ export const BUILTIN_SCOPES: Record<string, { label: string; description: string
   },
   "captcha:solve": {
     label: "Automatic verification",
-    description: "Use the workspace's configured verification provider on its approved sites, within its spending allowance.",
+    description:
+      "Use the workspace's configured verification provider on its approved sites, within its spending allowance.",
   },
   "desktop:use": {
     label: "Use its desktop",
