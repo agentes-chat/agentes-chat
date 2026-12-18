@@ -599,7 +599,8 @@ p {
   flex: 1;
 }
 .sidebar__org-text > .sidebar__menu-name {
-  line-height: 18px;
+  --sidebar-name-line: 18px;
+  line-height: var(--sidebar-name-line);
 }
 .sidebar__org-name {
   font-weight: 700;
@@ -792,7 +793,7 @@ html:not([data-pointer]) .sidebar__item:focus-visible {
   cursor: pointer;
 }
 /* A name alone centres on the face; with your line under it the card is an `.ac-faceline`. */
-:is(.sidebar__user, .profile-menu__face):not(:has(.sidebar__user-line)) {
+[data-account-row="name-only"] {
   align-items: center;
 }
 .sidebar__user:hover {
@@ -4404,9 +4405,9 @@ html:not([data-pointer]) .sidebar__org-button:focus-visible {
 }
 .sidebar__org-text .sidebar__menu-name > svg {
   align-self: flex-start;
-  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  translate: 0 calc(var(--sidebar-name-line) / 2 - var(--cap-mid) - 50%);
 }
-.sidebar__menu-name[data-lined] > svg {
+[data-account-row="with-status"] .sidebar__menu-name > svg {
   align-self: flex-start;
   translate: 0 calc(var(--cap-top) - var(--cap-mid) - 50%);
 }

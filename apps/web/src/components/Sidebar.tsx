@@ -2454,28 +2454,22 @@ function useOpenReferrals() {
 }
 
 /** The chevron belongs to the name, clear of the card's other buttons. The same spot closes the menu. */
-function MenuName({
-  name,
-  open,
-  foot = false,
-  lined = false,
-}: {
-  name: string;
-  open: boolean;
-  foot?: boolean;
-  lined?: boolean;
-}) {
-  const pointsUp = foot ? !open : open;
+function MenuName({ children, up = false }: { children: ReactNode; up?: boolean }) {
   return (
-    <span className="sidebar__menu-name" data-lined={lined || undefined}>
-      <span
-        className={cx(foot ? "sidebar__user-name" : "sidebar__org-name", lined && "ac-captop")}
-        data-tip-whole={open ? undefined : ""}
-      >
+    <span className="sidebar__menu-name">
+      {children}
+      <Icon name={up ? "chevronUp" : "chevronDown"} size={16} tone="muted" />
+    </span>
+  );
+}
+
+function HeaderMenuName({ name, open }: { name: string; open: boolean }) {
+  return (
+    <MenuName up={open}>
+      <span className="sidebar__org-name" data-tip-whole={open ? undefined : ""}>
         {name}
       </span>
-      <Icon name={pointsUp ? "chevronUp" : "chevronDown"} size={16} tone="muted" />
-    </span>
+    </MenuName>
   );
 }
 
@@ -2602,14 +2596,19 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
               <MenuSky />
               {face}
               <span className="sidebar__org-text">
-                <MenuName name={me.user.name} open />
+                <HeaderMenuName name={me.user.name} open />
               </span>
             </span>
           ) : (
-            <span className={cx("profile-menu__face", lined && "ac-faceline")}>
+            <span
+              className={cx("profile-menu__face", lined && "ac-faceline")}
+              data-account-row={lined ? "with-status" : "name-only"}
+            >
               {face}
               <span className="sidebar__user-text">
-                <MenuName name={me.user.name} foot lined={lined} open />
+                <MenuName>
+                  <span className={cx("sidebar__user-name", lined && "ac-captop")}>{me.user.name}</span>
+                </MenuName>
                 {lined && lineShown}
               </span>
               <MenuSky rise />
@@ -2632,7 +2631,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
             >
               {face}
               <span className="sidebar__org-text">
-                <MenuName name={me.user.name} open={false} />
+                <HeaderMenuName name={me.user.name} open={false} />
               </span>
             </Button>
           ) : (
@@ -2641,13 +2640,18 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
               // The face stands beside the lines under it (your status line): the name's capitals at its top. A name
               // alone (while how you appear loads) centres on it.
               className={cx("sidebar__user", under && "ac-faceline")}
+              data-account-row={under ? "with-status" : "name-only"}
               aria-label={`${t("shell.account")}: ${who}`}
               // The name and your line are on it (said whole in the tip when cut): only the rail, a face alone, says them.
               title={rail ? who : undefined}
             >
               {face}
               <span className="sidebar__user-text">
-                <MenuName name={me.user.name} foot lined={under} open={false} />
+                <MenuName up>
+                  <span className={cx("sidebar__user-name", under && "ac-captop")} data-tip-whole="">
+                    {me.user.name}
+                  </span>
+                </MenuName>
                 {lineShown}
               </span>
             </Button>
@@ -2971,7 +2975,7 @@ function WorkspaceMenu({ summary, compact }: { summary: string | null; compact: 
     <>
       <OrgMark logo={org.logo} className="sidebar__org-mark" />
       <span className="sidebar__org-text">
-        <MenuName name={org.name} open={open} />
+        <HeaderMenuName name={org.name} open={open} />
         {/* One fact, whole: where it lives (the Cloud, this computer or one's own server), else its counts. */}
         {place ? (
           <span className="sidebar__org-line sidebar__org-where">

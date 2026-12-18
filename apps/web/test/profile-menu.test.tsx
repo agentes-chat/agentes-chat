@@ -74,7 +74,7 @@ const press = async (k: string, el = document.activeElement ?? document.body) =>
   await settle(2);
 };
 const openMenu = async () => {
-  account().focus();
+  await act(async () => account().focus());
   await press("Enter", account());
   return screen().getAllByRole("menu")[0] as HTMLElement;
 };
@@ -92,6 +92,35 @@ const statusCalls = (state: ReturnType<typeof seedState>) =>
   state.calls.filter((c) => c.method === "orgs.setStatus").map((c) => c.args);
 
 describe("the account menu", () => {
+  test("a status arriving while the menu is open updates both rows without moving keyboard focus", async () => {
+    const api = createFakeApi(seedState());
+    const pending = Promise.withResolvers<void>();
+    const people = api.orgs.people;
+    api.orgs.people = async (orgId) => {
+      await pending.promise;
+      return people(orgId);
+    };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    const row = account();
+    const menu = await openMenu();
+    const focused = within(menu).getByRole("menuitem", { name: "Definir status" });
+    expect(document.activeElement === focused).toBe(true);
+    for (const el of [row, headOf(menu)]) {
+      expect(el?.querySelector(".sidebar__user-name")?.textContent).toBe("Walter");
+      expect(el?.querySelector(".sidebar__user-name.ac-captop")).toBeNull();
+      expect(el?.querySelector(".sidebar__user-line")).toBeNull();
+    }
+
+    await act(async () => pending.resolve());
+    await settle(6);
+    for (const el of [row, headOf(menu)]) {
+      expect(el?.querySelector(".sidebar__user-name.ac-captop")?.textContent).toBe("Walter");
+      expect(el?.querySelector(".sidebar__user-line")?.textContent).toBe("Disponível");
+    }
+    expect(document.activeElement === focused).toBe(true);
+  });
+
   test("Enter opens it over the row: five items, then the row's own look; Esc closes it and focus is back on the row", async () => {
     await go();
     const row = account();
