@@ -2305,15 +2305,16 @@ function ChannelView({
     [timeline],
   );
   const waitingHere = useMemo(
-    () => (isMember ? waitingAway(waitingOnMe, channel.id, thread?.id ?? null, loadedIds) : []),
-    [isMember, waitingOnMe, channel.id, thread?.id, loadedIds],
+    () => (isMember ? waitingAway(waitingOnMe, channel.id, thread?.id ?? null, loadedIds, chrome?.dmAgentId) : []),
+    [isMember, waitingOnMe, channel.id, thread?.id, loadedIds, chrome?.dmAgentId],
   );
   const openNotification = useNotificationOpener();
   const seeWaiting = (item: WaitingItem) => {
     const { messageId, threadId } = item.source;
-    if (messageId && (!threadId || threadId === thread?.id)) jumpTo(messageId);
+    const here = item.source.channelId === channel.id;
+    if (here && messageId && (!threadId || threadId === thread?.id)) jumpTo(messageId);
     // In one of this conversation's threads: that thread beside it, at the request, as a reply's "Ver" opens it.
-    else if (messageId && threadId && !thread && item.source.channelId === channel.id) {
+    else if (here && messageId && threadId && !thread) {
       setSearchOpen(false);
       setPanel({ id: threadId, reply: false, focus: messageId });
     } else openNotification(waitingOpen(item), org.id);

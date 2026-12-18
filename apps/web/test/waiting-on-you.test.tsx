@@ -132,6 +132,38 @@ describe("Esperando você", () => {
     expect(state.calls.some((c) => c.method === "notifications.waiting")).toBe(true);
   });
 
+  test("in my DM with an agent: its request in its work's own conversation is said over the composer, and Ver opens it there", async () => {
+    const handoff = notification({
+      id: "n-browser",
+      kind: "browser_handoff",
+      waiting: true,
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: {
+        channelId: "task-conversation",
+        threadId: "task-root",
+        messageId: "m-handoff",
+        handoffId: "m-handoff",
+        agentId: ADA_ID,
+      },
+      latest: { text: "Entrar no painel do registrador com a conta de testes" },
+      createdAt: ago(90),
+      updatedAt: ago(90),
+    });
+    const state = seedState({ notifications: [handoff] });
+    const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const bar = document.querySelector(".channel__composer .ac-typing") as HTMLElement;
+    expect(bar.getAttribute("data-ask")).toBe("true");
+    const text = bar.querySelector(".ac-typing__text") as HTMLElement;
+    expect(text.querySelector("b")?.textContent).toBe("Ada");
+    expect(text.textContent).toContain("Entrar no painel do registrador com a conta de testes");
+    await act(async () => {
+      fireEvent.click(within(bar).getByRole("button", { name: "Ver" }));
+    });
+    await settle(4);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/task-root`);
+  });
+
   test("nothing waits on me here: the line stays out", async () => {
     const elsewhere = inbox().map((n) => ({ ...n, source: { ...n.source, channelId: "another-conversation" } }));
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState({ notifications: elsewhere })) });

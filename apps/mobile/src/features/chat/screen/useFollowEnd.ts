@@ -253,6 +253,7 @@ export function useFollowEnd({
   const seeAsk = useLatest(() => void holdAt(awayAsk?.ask.messageId));
   // What waits on me here with its card not loaded (older, or in a thread): the line counts it and opens the oldest.
   const waitingOnMe = useWaitingOnMe(orgId).data?.items;
+  const dmAgentId = dm?.with.type === "agent" ? dm.with.id : null;
   const waitingHere = useMemo(
     () =>
       waitingAway(
@@ -260,8 +261,9 @@ export function useFollowEnd({
         channelId,
         threadId ?? null,
         new Set(rows.flatMap((r) => (r.kind === "message" ? [r.message.id] : []))),
+        dmAgentId,
       ),
-    [waitingOnMe, channelId, threadId, rows],
+    [waitingOnMe, channelId, threadId, rows, dmAgentId],
   );
   const waitingFirst = awayAsk ? undefined : waitingHere[0];
   const seeWaiting = useCallback(() => {
