@@ -1,4 +1,5 @@
 import type { BlobStore } from "./blob";
+import type { CaptchaSolver } from "./captcha";
 import type { DatabaseDriver } from "./database";
 import type { EmailSender } from "./email";
 import type { GifProvider } from "./gifs";
@@ -18,6 +19,7 @@ import type { WebPushSender } from "./web-push";
 export * from "./blob";
 export * from "./blob-disk";
 export * from "./blob-postgres";
+export * from "./captcha";
 export * from "./command-policy";
 export * from "./composio";
 export { parseAddressList } from "./composio-mail";
@@ -109,4 +111,6 @@ export interface Adapters {
   productAnalytics?: ProductAnalyticsSender | null;
   /** The voice service for calls (`VOICE_SERVICE_URL`, ADR 0298); null/absent = no calls. */
   voice?: VoiceService | null;
+  /** Optional third-party CAPTCHA solver; null/absent = manual browser handoff only. */
+  captcha?: CaptchaSolver | null;
 }
