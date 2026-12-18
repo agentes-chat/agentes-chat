@@ -14406,7 +14406,8 @@ export const en = {
     gitSync: {
       open: "Git sync",
       title: "Sync wiki with Git",
-      description: "Markdown files in this folder will enter the wiki. All unrestricted, unlocked pages will be published to the repository.",
+      description:
+        "Markdown files in this folder will enter the wiki. All unrestricted, unlocked pages will be published to the repository.",
       noConnection: "Connect a team Git account in Connectors before setting up sync.",
       connection: "Git account",
       chooseConnection: "Choose a team account",
@@ -14442,7 +14443,8 @@ export const en = {
       connect: "Connect and sync",
       pending: "Ready to send ({{count}})",
       noChanges: "No local changes",
-      disconnectHint: "The wiki pages and repository files will stay where they are. Pending conflict reviews will be cleared.",
+      disconnectHint:
+        "The wiki pages and repository files will stay where they are. Pending conflict reviews will be cleared.",
       resolution: "Resolution",
       merge: "Combine and edit",
       base: "Last common version",

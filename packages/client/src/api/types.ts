@@ -6963,10 +6963,7 @@ export interface WikiGitConflictDetail extends WikiGitConflict {
   gitBody: string;
   baseBody: string | null;
 }
-export type WikiGitResolution = { revision: string } & (
-  | { choice: "wiki" | "git" }
-  | { choice: "merge"; body: string }
-);
+export type WikiGitResolution = { revision: string } & ({ choice: "wiki" | "git" } | { choice: "merge"; body: string });
 export interface WikiGitSync {
   id: string;
   connectionId: string;

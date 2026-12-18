@@ -14171,7 +14171,8 @@ export const ptBR = {
     gitSync: {
       open: "Sincronização com Git",
       title: "Sincronizar a wiki com Git",
-      description: "Os arquivos Markdown desta pasta entrarão na wiki. Todas as páginas sem restrições e desbloqueadas serão publicadas no repositório.",
+      description:
+        "Os arquivos Markdown desta pasta entrarão na wiki. Todas as páginas sem restrições e desbloqueadas serão publicadas no repositório.",
       noConnection: "Conecte uma conta Git da equipe em Conectores antes de configurar a sincronização.",
       connection: "Conta Git",
       chooseConnection: "Escolha uma conta da equipe",
@@ -14187,7 +14188,8 @@ export const ptBR = {
       active: "Em dia",
       paused: "Automática pausada",
       lastSync: "Última sincronização em {{date}}",
-      syncFailed: "A última sincronização falhou. Corrija a conexão ou as configurações do repositório e tente novamente.",
+      syncFailed:
+        "A última sincronização falhou. Corrija a conexão ou as configurações do repositório e tente novamente.",
       saved: "Configurações de sincronização salvas.",
       finished: "Sincronização concluída. Recebidas {{pulled}}, enviadas {{pushed}}, conflitos {{conflicts}}.",
       conflicts: "Precisa de revisão",
@@ -14207,7 +14209,8 @@ export const ptBR = {
       connect: "Conectar e sincronizar",
       pending: "A enviar ({{count}})",
       noChanges: "Nenhuma alteração local",
-      disconnectHint: "As páginas da wiki e os arquivos do repositório serão mantidos. As revisões de conflitos pendentes serão descartadas.",
+      disconnectHint:
+        "As páginas da wiki e os arquivos do repositório serão mantidos. As revisões de conflitos pendentes serão descartadas.",
       resolution: "Como resolver",
       merge: "Combinar e editar",
       base: "Última versão em comum",
@@ -14216,7 +14219,8 @@ export const ptBR = {
       folderError: "Confira os nomes dos arquivos e da pasta. Caminhos ocultos ficam de fora.",
       sizeError: "O limite é de 2.000 arquivos, 200 KB por arquivo e 20 MB no total.",
       changed: "A página ou o arquivo mudou. Revise a versão atual e tente de novo.",
-      pushError: "O Git recusou o envio. Confira a permissão de escrita e a proteção da branch, depois sincronize de novo.",
+      pushError:
+        "O Git recusou o envio. Confira a permissão de escrita e a proteção da branch, depois sincronize de novo.",
       invalidRepository: "Informe o caminho do repositório neste servidor Git.",
       invalidMarkdown: "Use arquivos Markdown em UTF-8 sem conteúdo binário.",
       frequency: "Alterar frequência",

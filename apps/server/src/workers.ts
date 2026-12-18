@@ -76,9 +76,8 @@ import {
   recoverStaleRuns,
   refreshNativeTokens,
   refreshPlanModels,
-  runDueWikiGitSyncs,
-  type WikiGitSyncDeps,
   releaseJobs,
+  runDueWikiGitSyncs,
   type SiteIcons,
   sweepBrowserDevices,
   sweepEndedInboxes,
@@ -89,6 +88,7 @@ import {
   sweepSupportRequests,
   sweepWidgetDrafts,
   type VoiceDeps,
+  type WikiGitSyncDeps,
   wakeSnoozedNotifications,
   workerLive,
 } from "@agenteschat/engine";
@@ -669,9 +669,10 @@ export function startWorkers(deps: WorkerDeps) {
     if (purged > 0) log.info("wiki pages past the trash purged", { pages: purged });
   });
 
-  if (deps.wikiGitSync) {
+  const wikiGitSync = deps.wikiGitSync;
+  if (wikiGitSync) {
     every("wikiGitSync", WORKER_INTERVALS_MS.wikiGitSync, async () => {
-      const synced = await runDueWikiGitSyncs(deps.wikiGitSync!);
+      const synced = await runDueWikiGitSyncs(wikiGitSync);
       if (synced > 0) log.info("wiki Git repositories synchronized", { workspaces: synced });
     });
   }

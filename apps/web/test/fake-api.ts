@@ -127,9 +127,9 @@ import type {
   UsageOverviewNamed,
   UsageOverviewSource,
   UsageQueue,
-  WorkspaceLimits,
   WikiGitConflictDetail,
   WikiGitSync,
+  WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, codeSuggestionOf } from "@agenteschat/client";
 import { moveInGroups } from "@agenteschat/client/lib/agent-groups";

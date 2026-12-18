@@ -196,8 +196,12 @@ export const wikiGitSyncs = pgTable(
   "wiki_git_syncs",
   {
     id: uuid().primaryKey().defaultRandom(),
-    orgId: uuid().notNull().references(() => organizations.id, { onDelete: "cascade" }),
-    connectionId: uuid().notNull().references(() => connectorConnections.id, { onDelete: "cascade" }),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    connectionId: uuid()
+      .notNull()
+      .references(() => connectorConnections.id, { onDelete: "cascade" }),
     host: text().notNull(),
     repoPath: text().notNull(),
     branch: text().notNull(),
@@ -208,7 +212,9 @@ export const wikiGitSyncs = pgTable(
     lastCommit: text(),
     lastError: text(),
     syncingUntil: timestamp({ withTimezone: true }),
-    createdById: text().notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdById: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -220,8 +226,12 @@ export const wikiGitSyncFiles = pgTable(
   "wiki_git_sync_files",
   {
     id: uuid().primaryKey().defaultRandom(),
-    orgId: uuid().notNull().references(() => organizations.id, { onDelete: "cascade" }),
-    syncId: uuid().notNull().references(() => wikiGitSyncs.id, { onDelete: "cascade" }),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    syncId: uuid()
+      .notNull()
+      .references(() => wikiGitSyncs.id, { onDelete: "cascade" }),
     pageId: uuid().references(() => wikiPages.id, { onDelete: "set null" }),
     filePath: text().notNull(),
     blobSha: text(),
