@@ -168,7 +168,7 @@ Usage:
       Agents run it before something heavy.
   agentes-runner folders [list | allow <path> [--agent <handle>]... | remove <path> [--agent <handle>]...] [--org <id | name>]
       Folders agents may use besides their own (an agent's handle, as on the site).
-  agentes-runner tools [list | enable <tool> | disable <tool>] [--org <id | name>]
+  agentes-runner tools [list | enable <tool>… | disable <tool>…] [--org <id | name>]
       Turns claude (Claude Code), codex (Codex), commands, browser, desktop or terminal on or off on
       this computer.
   agentes-runner services [list | allow <tcp|udp>/<port> | remove <tcp|udp>/<port>]
@@ -231,6 +231,8 @@ const VALUE_FLAGS = new Set([
   "link",
   "minutes",
   "org",
+  // `mcp --relay-local <name>`: as a switch the name is lost and `mcp` serves the runner's own tools under that name.
+  "relay-local",
 ]);
 const LIST_FLAGS = new Set(["agent", "rotate"]);
 
@@ -1178,20 +1180,24 @@ function safeReal(p: string) {
 function tools(p: Parsed): number {
   const paired = pairedOrExit(p, runnerHome());
   if (!paired) return 1;
-  const [, sub = "list", tool] = p.positional;
+  const [, sub = "list", ...names] = p.positional;
   const access = effectiveAccess(paired.stored);
   if (sub === "list") {
     for (const t of TOOL_NAMES) console.log(`${t.padEnd(9)} ${access.tools[t] ? "on " : "off"}  ${TOOL_LABELS[t]}`);
     return 0;
   }
-  if ((sub === "enable" || sub === "disable") && tool && (TOOL_NAMES as readonly string[]).includes(tool)) {
-    const t = tool as keyof RunnerTools;
-    saveAccess(paired.home, setTool(access, t, sub === "enable"));
-    console.log(`${TOOL_LABELS[t]} ${sub === "enable" ? "on" : "off"}.`);
+  const picked = names.filter((n): n is keyof RunnerTools => (TOOL_NAMES as readonly string[]).includes(n));
+  if ((sub === "enable" || sub === "disable") && picked.length > 0 && picked.length === names.length) {
+    const on = sub === "enable";
+    saveAccess(
+      paired.home,
+      picked.reduce((a, t) => setTool(a, t, on), access),
+    );
+    for (const t of picked) console.log(`${TOOL_LABELS[t]} ${on ? "on" : "off"}.`);
     return 0;
   }
   console.error(
-    `Usage: agentes-runner tools [list | enable <tool> | disable <tool>] (tools: ${TOOL_NAMES.join(", ")})`,
+    `Usage: agentes-runner tools [list | enable <tool>… | disable <tool>…] (tools: ${TOOL_NAMES.join(", ")})`,
   );
   return 1;
 }
@@ -1558,10 +1564,11 @@ async function main(argv: string[]): Promise<number> {
         console.error("Usage: agentes-runner mcp --task <taskId> | --run <runId>");
         return 1;
       }
-      if (p.flags.has("relay")) {
+      const local = flagString(p, "relay-local");
+      if (p.flags.has("relay") || local) {
         const { AGENTES_MCP_SOCKET: socketPath, AGENTES_MCP_TOKEN: token } = process.env;
         if (!socketPath || !token) return 1;
-        return runMcpRelay({ taskId, socketPath, token });
+        return runMcpRelay({ taskId, socketPath, token, ...(local ? { local } : {}) });
       }
       return runMcpServer({
         taskId,

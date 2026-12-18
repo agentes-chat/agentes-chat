@@ -17,6 +17,12 @@ export interface S3Settings {
   pathStyle: boolean;
 }
 
+/**
+ * Waits before each try again of a request the storage failed for a moment (unreachable, timed out, 5xx, 429). Every
+ * request here is idempotent (a PUT writes the same bytes to the same key), so trying again is safe.
+ */
+const RETRY_MS = [300, 1500];
+
 /** How long a streamed object may take: the whole read, at the pace of whoever receives it. */
 const STREAM_TIMEOUT_MS = 10 * 60_000;
 
@@ -121,9 +127,16 @@ export function s3Error(status: number, body: string): StorageError {
  */
 export function createS3BlobStore(
   settings: S3Settings,
-  options: { fetch?: S3Fetch; now?: () => Date; timeoutMs?: number; presign?: boolean } = {},
+  options: {
+    fetch?: S3Fetch;
+    now?: () => Date;
+    timeoutMs?: number;
+    presign?: boolean;
+    retryMs?: readonly number[];
+  } = {},
 ): BlobStore {
   const http: S3Fetch = options.fetch ?? ((url, init) => fetch(url, init));
+  const retryMs = options.retryMs ?? RETRY_MS;
   const now = options.now ?? (() => new Date());
   let endpoint: URL;
   try {
@@ -134,17 +147,30 @@ export function createS3BlobStore(
   if (endpoint.protocol !== "https:" && endpoint.protocol !== "http:")
     throw new StorageError("invalid_endpoint", "The endpoint must be an https URL");
 
-  async function send(
-    method: "GET" | "PUT" | "DELETE" | "HEAD",
-    key: string,
-    init: {
-      query?: Record<string, string>;
-      body?: Uint8Array;
-      contentType?: string;
-      range?: ByteRange;
-      timeoutMs?: number;
-    } = {},
-  ): Promise<Response> {
+  type SendInit = {
+    query?: Record<string, string>;
+    body?: Uint8Array;
+    contentType?: string;
+    range?: ByteRange;
+    timeoutMs?: number;
+  };
+
+  /** `sendOnce`, tried again after a moment while the storage fails for a moment; its last answer or error. */
+  async function send(method: "GET" | "PUT" | "DELETE" | "HEAD", key: string, init: SendInit = {}) {
+    for (let attempt = 0; ; attempt++) {
+      const wait = retryMs[attempt];
+      try {
+        const res = await sendOnce(method, key, init);
+        if (wait === undefined || (res.status < 500 && res.status !== 429)) return res;
+        await res.body?.cancel().catch(() => {});
+      } catch (error) {
+        if (wait === undefined || !(error instanceof StorageError && error.code === "network")) throw error;
+      }
+      await new Promise((go) => setTimeout(go, wait));
+    }
+  }
+
+  async function sendOnce(method: "GET" | "PUT" | "DELETE" | "HEAD", key: string, init: SendInit): Promise<Response> {
     const { origin, host, path } = locate(settings, key);
     const query = init.query ?? {};
     const { amzDate, date } = amzDates(now());
@@ -179,6 +205,36 @@ export function createS3BlobStore(
       const reason = error instanceof Error ? error.message : String(error);
       throw new StorageError("network", `Could not reach the storage endpoint: ${reason}`);
     }
+  }
+
+  /** A presigned URL (SigV4 in the query); `headers` are signed too, so the request must send them as they are. */
+  function presign(
+    method: "GET" | "PUT",
+    key: string,
+    expiresInSeconds: number,
+    extra: Record<string, string>,
+    headers: Record<string, string> = {},
+  ): string | null {
+    // An http endpoint is never linked to: a page served over https can't load it (mixed content), and it is most
+    // often a bucket on the server's own network. Its files go through the server.
+    if (options.presign === false || endpoint.protocol === "http:") return null;
+    const { origin, host, path } = locate(settings, key);
+    const { amzDate, date } = amzDates(now());
+    const expires = Math.max(1, Math.min(604_800, Math.round(expiresInSeconds)));
+    const signedHeaders: Record<string, string> = { host, ...headers };
+    const names = Object.keys(signedHeaders).sort();
+    const query: Record<string, string> = {
+      "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+      "X-Amz-Credential": `${settings.accessKeyId}/${date}/${settings.region}/s3/aws4_request`,
+      "X-Amz-Date": amzDate,
+      "X-Amz-Expires": String(expires),
+      "X-Amz-SignedHeaders": names.join(";"),
+      ...extra,
+    };
+    const qs = canonicalQuery(query);
+    const canonicalHeaders = names.map((n) => `${n}:${String(signedHeaders[n]).trim()}\n`).join("");
+    const canonicalRequest = [method, path, qs, canonicalHeaders, names.join(";"), "UNSIGNED-PAYLOAD"].join("\n");
+    return `${origin}${path}?${qs}&X-Amz-Signature=${signature(settings, canonicalRequest, amzDate, date)}`;
   }
 
   const fail = async (res: Response) => s3Error(res.status, await res.text().catch(() => ""));
@@ -229,24 +285,13 @@ export function createS3BlobStore(
       return [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map((m) => decodeXml(m[1] ?? "")).slice(0, limit);
     },
     async signedUrl(key, { expiresInSeconds, filename, contentType }) {
-      // An http endpoint is never linked to: a page served over https can't load it (mixed content), and it is most
-      // often a bucket on the server's own network. Its files go through the server.
-      if (options.presign === false || endpoint.protocol === "http:") return null;
-      const { origin, host, path } = locate(settings, key);
-      const { amzDate, date } = amzDates(now());
-      const expires = Math.max(1, Math.min(604_800, Math.round(expiresInSeconds)));
-      const query: Record<string, string> = {
-        "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
-        "X-Amz-Credential": `${settings.accessKeyId}/${date}/${settings.region}/s3/aws4_request`,
-        "X-Amz-Date": amzDate,
-        "X-Amz-Expires": String(expires),
-        "X-Amz-SignedHeaders": "host",
+      return presign("GET", key, expiresInSeconds, {
         ...(filename ? { "response-content-disposition": attachmentDisposition(filename) } : {}),
         ...(contentType ? { "response-content-type": contentType } : {}),
-      };
-      const qs = canonicalQuery(query);
-      const canonicalRequest = ["GET", path, qs, `host:${host}\n`, "host", "UNSIGNED-PAYLOAD"].join("\n");
-      return `${origin}${path}?${qs}&X-Amz-Signature=${signature(settings, canonicalRequest, amzDate, date)}`;
+      });
+    },
+    async signedPutUrl(key, { expiresInSeconds, contentType }) {
+      return presign("PUT", key, expiresInSeconds, {}, { "content-type": contentType });
     },
   };
 }

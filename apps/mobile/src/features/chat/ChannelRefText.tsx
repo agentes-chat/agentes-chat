@@ -12,7 +12,6 @@ import { channelCardFacts, resolveChannelRef } from "@agenteschat/client/lib/cha
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { Button, Icon, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -20,6 +19,7 @@ import { chatHref } from "../links/logic";
 import { useColors, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { useSheetIfAny } from "../shared/SheetHost";
+import { useRowEnv } from "./row-env";
 
 const NO_CHANNELS: Channel[] = [];
 
@@ -28,8 +28,19 @@ const NO_CHANNELS: Channel[] = [];
  * (topic, counts, Join or Open). A channel the viewer can't see stays the text as written; an archived one is
  * struck through and says so.
  */
-export function ChannelRefText({ name, text, refs }: { name: string; text: string; refs?: Record<string, string> }) {
-  const { t } = useTranslation();
+export function ChannelRefText({
+  name,
+  text,
+  refs,
+  ink,
+}: {
+  name: string;
+  text: string;
+  refs?: Record<string, string>;
+  /** Over a solid bubble of mine: the bubble's words' color, in place of the page's ink that vanished there. */
+  ink?: string | undefined;
+}) {
+  const { t } = useRowEnv();
   const c = useColors();
   const toast = useToast();
   const orgId = useOrgId();
@@ -62,7 +73,7 @@ export function ChannelRefText({ name, text, refs }: { name: string; text: strin
         accessibilityLabel={t("mobile.channelRef.archivedA11y", { name: shown })}
         onPress={() => toast({ title: t("mobile.channelRef.archived", { name: shown }), icon: "archive" })}
         {...card}
-        style={[styles.ref, styles.archived, { color: c.muted }]}
+        style={[styles.ref, styles.archived, { color: ink ?? c.muted }]}
       >
         #{shown}
       </RNText>
@@ -74,7 +85,7 @@ export function ChannelRefText({ name, text, refs }: { name: string; text: strin
       accessibilityLabel={t("mobile.channelRef.a11y", { name: shown })}
       onPress={() => router.push(chatHref(id))}
       {...card}
-      style={[styles.ref, { color: c.ink }]}
+      style={[styles.ref, { color: ink ?? c.ink }]}
     >
       #{shown}
     </RNText>
@@ -99,7 +110,7 @@ function ChannelCardSheet({
   archived: boolean;
   onDone: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t, language } = useRowEnv();
   const orgId = useOrgId();
   const toast = useToast();
   const card = useChannelCard(orgId, channelId);
@@ -116,7 +127,7 @@ function ChannelCardSheet({
       <>
         <SheetTitle
           leading={<Icon name={archivedHere ? "archive" : "hash"} size={20} />}
-          title={`#${name}`}
+          title={name}
           {...(card.isError ? { subtitle: t("channelRefs.gone") } : {})}
         />
         {card.isError || archivedHere ? null : (
@@ -131,7 +142,7 @@ function ChannelCardSheet({
     <>
       <SheetTitle
         leading={<Icon name={c.archived ? "archive" : c.visibility === "private" ? "lock" : "hash"} size={20} />}
-        title={`#${c.name}`}
+        title={c.name}
         subtitle={c.archived ? `${t("channelRefs.archived")} · ${channelCardFacts(t, c)}` : channelCardFacts(t, c)}
       />
       {c.topic ? <Text variant="body">{c.topic}</Text> : null}
@@ -148,7 +159,7 @@ function ChannelCardSheet({
                   toast({ title: t("channel.restored", { channel: c.name }), icon: "check" });
                   openIt();
                 },
-                onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+                onError: (error) => toast({ title: errorText(t, error, language), icon: "x" }),
               })
             }
           />
@@ -165,7 +176,7 @@ function ChannelCardSheet({
               onPress={() =>
                 join.mutate(undefined, {
                   onSuccess: openIt,
-                  onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+                  onError: (error) => toast({ title: errorText(t, error, language), icon: "x" }),
                 })
               }
             />

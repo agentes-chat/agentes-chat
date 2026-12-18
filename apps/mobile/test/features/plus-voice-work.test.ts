@@ -37,21 +37,30 @@ describe("a voice message's play button", () => {
     const voice = src("features/voice/VoiceMessage.tsx");
     expect(voice).toContain("const PLAY = 36;");
     expect(voice).toContain("hitSlop={(TOUCH - PLAY) / 2}");
-    expect(voice).toContain(
-      '<Icon name={playing ? "pause" : "play"} size={17} filled color={canPlay ? c.bg : c.muted} />',
-    );
+    expect(voice).toContain("color={canPlay ? (own?.fill ?? c.bg) : c.muted}");
     expect(voice).toContain("play: { width: PLAY, height: PLAY, borderRadius: PLAY / 2 },");
-    // The words under the wave start past it.
-    expect(voice).toContain("words: { paddingLeft: PLAY + ROW_GAP, paddingBottom: 2, gap: 2 },");
+    // Its words under the wave, on the card's words' edge, three lines until "Ver mais"; in a bubble, the player 8 from
+    // the bubble's sides.
+    expect(voice).toContain("words: { paddingLeft: SPACE[1] },");
+    expect(voice).toContain("barePlayer: { marginHorizontal: -(BUBBLE_X - SPACE[2]) },");
+    expect(voice).toContain("const WORDS_FOLD = 3;");
+    expect(voice).toContain("numberOfLines={open ? undefined : WORDS_FOLD}");
+    expect(voice).toContain("{words && lines > WORDS_FOLD ? (");
   });
 });
 
 describe("the long work's line in a message", () => {
-  test('a quiet line under the bubble: its words open the work, a thin rule and "Parar", neutral until pressed', () => {
+  test("the handed work's bubble: its last update in it, a tap opens the work, Stop the round button, asked first", () => {
     const line = src("features/chat/WorkLine.tsx");
     expect(line).not.toContain("BarAction");
     expect(line).toContain("const go = actions.filter((a) => !a.danger).sort((a, b) => a.rank - b.rank)[0];");
-    expect(line).toContain("color: halt.disabled ? c.faint : pressed ? c.danger : c.ink");
+    expect(line).toContain(
+      'const title = h ? t("mobile.chat.handedTo", { name: g.name, context: g.context }) : t("mobile.chat.inBackground");',
+    );
+    expect(line).toContain("const detail = h ? null : (view.question?.text ?? view.update);");
+    // Stopping ends work that can't be taken back: the system's alert asks first.
+    expect(line).toContain("Alert.alert(");
+    expect(line).toContain('t("mobile.taskManager.stopTitle", { title: work.title }),');
     // No brand blue on an action.
     expect(line).not.toContain("c.agent }]}");
     // On a task's screen it stays the screen's card.

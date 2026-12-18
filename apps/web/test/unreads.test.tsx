@@ -9,8 +9,8 @@ import { notification } from "./fakes/notifications";
 import { renderApp, screen, settle } from "./render";
 
 /**
- * Não lidas (ADR 0260): the list's first row, and one page for everything waiting for the person, the inbox's items
- * that wait or came unread today, then every conversation with unread messages, mentions and DMs first.
+ * Não lidas (ADR 0260): one page for everything waiting for the person, the inbox's items that wait or came unread
+ * today, then every conversation with unread messages, mentions and DMs first. The sidebar's list has no row for it.
  */
 
 afterEach(() => {
@@ -26,7 +26,6 @@ const go = async (state: State, path = `c/${GENERAL_ID}`) => {
   return { ...r, state };
 };
 const nav = () => document.getElementById("app-nav") as HTMLElement;
-const unreadsRow = () => within(nav()).getByRole("link", { name: /^Não lidas/ });
 /** Nothing waits and nothing is unread: what each test adds is all there is. */
 const calm = () => {
   const state = seedState();
@@ -56,29 +55,25 @@ const withUnreadEng = (state: State = calm(), mentions = 0) => {
   return state;
 };
 
-describe("the row on top of the list", () => {
-  test("it opens Não lidas, bold while a conversation has something new, a red count for what waits on me", async () => {
+describe("the sidebar", () => {
+  test("no Não lidas row: the inbox heads the list with what waits counted, Threads is the column's", async () => {
     const state = withUnreadEng();
     state.notifications = [notification({ id: "n1", kind: "approval", waiting: true })];
     await go(state);
-    expect(unreadsRow().getAttribute("href")).toBe(`/org/${ORG_ID}/unreads`);
-    expect(unreadsRow().getAttribute("data-unread")).toBe("true");
-    expect(within(unreadsRow()).getByRole("img", { name: "1 coisa esperando você" }).textContent).toBe("1");
-    // The inbox has no tile of its own any more: Não lidas holds what waits.
+    expect(within(nav()).queryByRole("link", { name: /^Não lidas/ })).toBeNull();
+    const tools = nav().querySelector(".sidebar__block[data-section='tools']") as HTMLElement;
+    const inbox = within(tools).getByRole("link", { name: /^Caixa de entrada/ });
+    expect(inbox.getAttribute("href")).toBe(`/org/${ORG_ID}/notifications`);
+    const count = inbox.querySelector(".ac-count") as HTMLElement;
+    expect(count.textContent).toBe("1");
+    expect(count.getAttribute("aria-label")).toBe("1 coisa esperando você");
     const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
     expect(within(column).queryByRole("link", { name: /Caixa de entrada/ })).toBeNull();
-    // Threads is the list's second row.
     expect(
-      within(nav())
+      within(column)
         .getByRole("link", { name: /^Threads/ })
         .getAttribute("href"),
     ).toBe(`/org/${ORG_ID}/threads`);
-  });
-
-  test("nothing new and nothing waiting: the row alone, not bold", async () => {
-    await go(calm());
-    expect(unreadsRow().getAttribute("data-unread")).toBe("false");
-    expect(unreadsRow().textContent).toBe("Não lidas");
   });
 });
 
@@ -113,9 +108,25 @@ describe("the page", () => {
     await settle(4);
     expect(s.calls.some((c) => c.method === "dms.markRead" && c.args[1] === `dm-${ADA_ID}`)).toBe(true);
     expect(names()).toEqual(["#eng"]);
+    // One left: its own card's Marcar como lida says it, no second button over the list.
+    expect(screen().queryByRole("button", { name: "Marcar tudo como lido" })).toBeNull();
+    const eng = screen().getByRole("article", { name: "#eng" });
+    await act(async () => fireEvent.click(within(eng).getByRole("button", { name: "Marcar como lida" })));
+    await settle(4);
+    expect(s.calls.some((c) => c.method === "dms.markRead" && c.args[1] === ENG_ID)).toBe(true);
+    expect(screen().getByText("Tudo em dia")).toBeTruthy();
+    // All clear, as the inbox's calm screen: the agent stands over the words.
+    expect(document.querySelector(".ac-empty--page .ac-empty__agent")).not.toBeNull();
+  });
+
+  test("Marcar tudo como lido, over two conversations or more, reads them all", async () => {
+    const state = withUnreadEng();
+    seedDm(state, { type: "agent", id: ADA_ID }, { ago: 300, unread: 1, body: "Terminei o relatório" });
+    const { state: s } = await go(state, "unreads");
     await act(async () => fireEvent.click(screen().getByRole("button", { name: "Marcar tudo como lido" })));
     await settle(4);
     expect(s.calls.some((c) => c.method === "dms.markRead" && c.args[1] === ENG_ID)).toBe(true);
+    expect(s.calls.some((c) => c.method === "dms.markRead" && c.args[1] === `dm-${ADA_ID}`)).toBe(true);
     expect(screen().getByText("Tudo em dia")).toBeTruthy();
   });
 

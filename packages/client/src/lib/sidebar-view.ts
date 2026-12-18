@@ -10,7 +10,6 @@ export const AGENT_SORTS = ["workspace", "mine", "working"] as const satisfies r
 /** The view of someone who never changed it. */
 export const SIDEBAR_VIEW_DEFAULT: SidebarView = {
   agentSort: "workspace",
-  showAllAgents: false,
   pins: null,
   favorites: null,
   sections: null,
@@ -133,10 +132,12 @@ export function parseFavorite(key: string): Favorite | null {
  * its favorites.
  */
 export function favoritesOf(
-  view: SidebarView,
+  view: SidebarView | undefined,
   dayOne: readonly string[] = [],
   known: { [K in FavoriteKind]?: readonly string[] | undefined } = {},
 ): string[] {
+  // Until preferences arrive we cannot tell a first visit from an intentionally empty list.
+  if (!view) return [];
   const keys =
     view.favorites ??
     (view.pins

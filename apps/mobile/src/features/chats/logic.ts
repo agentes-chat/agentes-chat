@@ -11,7 +11,8 @@ import type {
   ThreadInfo,
 } from "@agenteschat/client";
 import { hiddenAgentIds, hiddenDm, opensDm } from "@agenteschat/client/lib/audience";
-import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
+import type { ChatAgentList } from "@agenteschat/client/lib/chat-look";
+import { type GroupFaceMembers, groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { dmActivityAt } from "@agenteschat/client/lib/recent";
 import type { ServerCheck, ServerProblem } from "@agenteschat/client/lib/server";
 import { looksUnread, unreadTotal } from "@agenteschat/client/lib/unread";
@@ -51,11 +52,10 @@ export type ConversationRow =
       /** I muted it (it never looks unread): the swipe offers to turn it back on. Only set when true. */
       muted?: boolean;
       /**
-       * A personal workspace's group conversation, from a server that lists its agents (ADR 0159, amendment of
-       * 2026-11-26): they are its face, in place of the channel's #. Absent in a team's workspace or from an older
-       * server.
+       * Who is in it (ADR 0159, amendments of 2026-11-26 and 2026-11-29): its first agents, then its first people other
+       * than me, as its face in place of a #, in both modes. Absent from an older server, which doesn't list them.
        */
-      face?: { agentIds: string[]; count: number };
+      face?: GroupFaceMembers;
     }
   | {
       kind: "dm";
@@ -115,6 +115,12 @@ export function isListedThread(t: Pick<ThreadInfo, "mission" | "title" | "contex
 }
 
 export const threadTitle = (t: Pick<ThreadInfo, "title" | "rootText">) => t.title?.trim() || previewOf(t.rootText);
+
+/**
+ * Two of the server's times (ISO, all written the same way), the later first: compared as plain text, which orders
+ * them as a language's collation does at a fraction of its cost (the home sorts every row on each change).
+ */
+export const latestFirst = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
 
 export { hiddenAgentIds };
 
@@ -198,7 +204,8 @@ export function buildConversations(input: {
   for (const c of input.channels) {
     if (!c.isMember) continue;
     const last = c.lastMessage ?? null;
-    const face = input.personal ? groupFaceOf(c) : null;
+    // Who is in it, as its face in place of a # (ADR 0159, amendment of 2026-11-29): every channel, both modes.
+    const face = groupFaceOf(c);
     rows.push({
       kind: "channel",
       key: `c:${c.id}`,
@@ -223,7 +230,7 @@ export function buildConversations(input: {
     });
   }
   return rows.sort((a, b) => {
-    if (a.at && b.at) return b.at.localeCompare(a.at);
+    if (a.at && b.at) return latestFirst(a.at, b.at);
     if (a.at) return -1;
     if (b.at) return 1;
     return rowName(a).localeCompare(rowName(b));
@@ -295,10 +302,10 @@ export function appBadgeCount(input: {
 // ── The home ────────────────────────────────────────────────────────────────
 
 /**
- * Conversas' collapsible sections, in order, remembered on the phone: Início's widgets, the pinned strip, Recentes, and
- * the channels an administrator reads but isn't in.
+ * Conversas' collapsible sections, in order, remembered on the phone: "Continuar de onde parou", Início's widgets, the
+ * pinned strip, Recentes, and the channels an administrator reads but isn't in.
  */
-export const HOME_SECTIONS = ["widgets", "pinned", "recent", "otherChannels"] as const;
+export const HOME_SECTIONS = ["continue", "widgets", "pinned", "recent", "otherChannels"] as const;
 export type HomeSection = (typeof HOME_SECTIONS)[number];
 /** The kinds of rows: DMs with agents, channels, DMs with people, and threads and missions (their own tab). */
 export type RowKind = "agents" | "channels" | "people" | "threads";
@@ -326,6 +333,26 @@ export const rowsOfKind = (rows: ConversationRow[], kind: RowKind) => rows.filte
  * the pins, so nothing here is put first for them.
  */
 export const recentRows = (rows: ConversationRow[]) => rows.filter((r) => kindOf(r) !== "threads");
+
+/** A conversation's key among Favoritos (`agent:<id>`, `channel:<id>`, `person:<user id>`); null for a thread. */
+export function favoriteKeyOf(r: ConversationRow): string | null {
+  if (r.kind === "channel") return `channel:${r.channelId}`;
+  if (r.kind === "dm") return `${kindOf(r) === "agents" ? "agent" : "person"}:${r.with.id}`;
+  return null;
+}
+
+/**
+ * Recentes while the strip of Favoritos is hidden (Você › Personalizar Conversas): the favorites lead, each in its
+ * place by activity, then the rest, so what the person pinned stays on top.
+ */
+export function favoritesFirst(rows: readonly ConversationRow[], favorites: readonly string[]): ConversationRow[] {
+  const on = new Set(favorites);
+  const isFav = (r: ConversationRow) => {
+    const key = favoriteKeyOf(r);
+    return key !== null && on.has(key);
+  };
+  return [...rows.filter(isFav), ...rows.filter((r) => !isFav(r))];
+}
 
 /**
  * The strip of Favoritos (pure, ADR 0260): the person's favorites (`usePins().favorites`), people, agents and channels
@@ -403,10 +430,10 @@ export function rightHandPin(
   return { pin: rows.find(isIt) ?? agentStarters([agent])[0] ?? null, rows: rows.filter((r) => !isIt(r)) };
 }
 
-/** The Threads tab: threads and missions, by latest activity. */
+/** Threads (pushed from You › Work): threads and missions, by latest activity. */
 export const threadRows = (rows: ConversationRow[]) => rowsOfKind(rows, "threads");
 
-/** The badge of the Threads tab: thread and mission rows with something unread (replies in threads I follow). */
+/** The count on You › Work's Threads row: thread and mission rows with something unread (replies in threads I follow). */
 export const unreadThreadCount = (rows: ConversationRow[]) => threadRows(rows).filter((r) => r.unread > 0).length;
 
 /**
@@ -438,9 +465,9 @@ export function toggleCollapsed<K extends string>(
   return keys.filter((k) => (k === key ? !on : list.includes(k)));
 }
 
-// ── The Threads tab ─────────────────────────────────────────────────────────
+// ── Threads ─────────────────────────────────────────────────────────────────
 
-/** The Threads tab's collapsible sections, in order. */
+/** Threads' collapsible sections, in order. */
 export const THREAD_SECTIONS = ["missions", "threads"] as const;
 export type ThreadSection = (typeof THREAD_SECTIONS)[number];
 
@@ -544,24 +571,71 @@ export type HomeView = "recent" | "sectors";
 
 export const homeViewOf = (stored: string | null): HomeView => (stored === "sectors" ? "sectors" : "recent");
 
-/** One part of Seções: one of the person's channel sections, the channels in none, the direct messages. */
+/**
+ * What Conversas' view menu offers a team: Recentes, Seções and, once the person sees a sector, Setores. Setores is
+ * Seções with the agents apart, in Agentes and a part per sector: the web's "Agentes na lista: Separados", picked here
+ * with the view instead of in the settings (ADR 0260, addendum of 2026-12-17).
+ */
+export type HomeViewChoice = "recent" | "sections" | "bySector";
+
+export const homeViewChoices = (hasSectors: boolean): HomeViewChoice[] =>
+  hasSectors ? ["recent", "sections", "bySector"] : ["recent", "sections"];
+
+/** The choice the menu checks. With no sector to show it is Seções, the agents among the people (`listedSectors`). */
+export function homeViewChoiceOf(view: HomeView, agentsApart: boolean, hasSectors: boolean): HomeViewChoice {
+  if (view === "recent") return "recent";
+  return agentsApart && hasSectors ? "bySector" : "sections";
+}
+
+/**
+ * What a choice changes: the view, kept on this phone, and where the agents are listed, the person's own on every device
+ * (null: left as it is). Recentes leaves the agents' place alone. Seções puts the agents back with the people only where
+ * Setores is offered, so picking it with no sector to show changes nothing on the web.
+ */
+export function pickHomeView(
+  choice: HomeViewChoice,
+  agentsApart: boolean,
+  hasSectors: boolean,
+): { view: HomeView; agentList: ChatAgentList | null } {
+  if (choice === "recent") return { view: "recent", agentList: null };
+  if (choice === "bySector") return { view: "sectors", agentList: agentsApart ? null : "sections" };
+  return { view: "sectors", agentList: agentsApart && hasSectors ? "dms" : null };
+}
+
+/**
+ * The sectors Seções lists the agents by, which is Setores: only with the agents apart and a sector to show. Otherwise
+ * none, and the agents stay in Mensagens diretas as the menu's check says, even where the web lists them apart in a
+ * workspace with no sector: the phone has no other way to put them back.
+ */
+export function listedSectors<T>(agentsApart: boolean, sectors: readonly T[] | undefined): readonly T[] | null {
+  return agentsApart && sectors && sectors.length > 0 ? sectors : null;
+}
+
+/**
+ * One part of Seções: one of the person's channel sections, the channels in none, the direct messages; with the agents
+ * apart, Agentes and each sector too.
+ */
 export interface HomeSectorSection {
-  /** Remembered collapsed by it: `section:<id>`, or `channels`, `dms`. */
+  /** Remembered collapsed by it: `section:<id>`, `sector:<id>`, or `channels`, `agents`, `dms`. */
   key: string;
-  kind: "section" | "channels" | "dms";
-  /** The section's own (its name); null for the other two. */
+  kind: "section" | "channels" | "agents" | "sector" | "dms";
+  /** The section's or the sector's own (its name); null for the other three. */
   group: { id: string; name: string } | null;
   rows: ConversationRow[];
 }
 
 /**
  * Seções, as the web's sidebar (ADR 0260): each of the person's own sections with its channels in their order, then
- * the channels in none, then Mensagens diretas with people and agents together, by latest activity. Threads and
- * missions stay in Recentes and Threads. An empty part is left out.
+ * the channels in none, then Mensagens diretas with people and agents together, by latest activity. In Setores
+ * (`sectors`: the workspace's sectors in their order, from `listedSectors`, ADR 0260's addendum of 2026-12-17) the DMs
+ * with agents leave Mensagens diretas, as on the web with the agents apart: Agentes holds the ones in no sector, then
+ * each sector its own, each by latest activity, and Mensagens diretas the people. Threads and missions stay in
+ * Recentes and Threads. An empty part is left out.
  */
 export function sectorSections(
   rows: readonly ConversationRow[],
   sections: readonly { id: string; name: string; channelIds: readonly string[] }[],
+  sectors: readonly { id: string; name: string; agentIds: readonly string[] }[] | null = null,
 ): HomeSectorSection[] {
   const ordered = recentRows([...rows]);
   const channelRows = ordered.filter((r) => r.kind === "channel");
@@ -576,14 +650,38 @@ export function sectorSections(
     });
     return { key: `section:${g.id}`, kind: "section", group: { id: g.id, name: g.name }, rows: mine };
   });
+  parts.push({
+    key: "channels",
+    kind: "channels",
+    group: null,
+    rows: channelRows.filter((r) => r.kind === "channel" && !placed.has(r.channelId)),
+  });
+  const dms = ordered.filter((r) => r.kind === "dm");
+  if (!sectors) {
+    parts.push({ key: "dms", kind: "dms", group: null, rows: dms });
+    return parts.filter((s) => s.rows.length > 0);
+  }
+  // An agent is in one sector at most; were it listed in two, the first holds it.
+  const sectorOf = new Map<string, string>();
+  for (const g of sectors) for (const id of g.agentIds) if (!sectorOf.has(id)) sectorOf.set(id, g.id);
+  const agentOf = (r: ConversationRow) => (r.kind === "dm" && r.with.type === "agent" ? r.with.id : null);
+  const agentDms = dms.filter((r) => agentOf(r) !== null);
   parts.push(
     {
-      key: "channels",
-      kind: "channels",
+      key: "agents",
+      kind: "agents",
       group: null,
-      rows: channelRows.filter((r) => r.kind === "channel" && !placed.has(r.channelId)),
+      rows: agentDms.filter((r) => !sectorOf.has(agentOf(r) ?? "")),
     },
-    { key: "dms", kind: "dms", group: null, rows: ordered.filter((r) => r.kind === "dm") },
+    ...sectors.map(
+      (g): HomeSectorSection => ({
+        key: `sector:${g.id}`,
+        kind: "sector",
+        group: { id: g.id, name: g.name },
+        rows: agentDms.filter((r) => sectorOf.get(agentOf(r) ?? "") === g.id),
+      }),
+    ),
+    { key: "dms", kind: "dms", group: null, rows: dms.filter((r) => agentOf(r) === null) },
   );
   return parts.filter((s) => s.rows.length > 0);
 }

@@ -11,6 +11,7 @@ import {
   createMemoryPubSub,
   createMemoryRateLimiter,
   createPostgresSearchResolver,
+  createProductAnalyticsSender,
   type DatabaseDriver,
   type ErrorReporter,
   type GifProvider,
@@ -20,9 +21,10 @@ import {
   noPlatformCredentials,
   type S3Fetch,
   TURNSTILE_SCRIPT_URL,
+  type VoiceService,
   type WebPushSender,
 } from "@agenteschat/adapters";
-import { testConfig } from "@agenteschat/config";
+import { productAnalyticsOf, testConfig } from "@agenteschat/config";
 import { eq, isNotNull, like, rowsOf, schema, sql, tracingLogger } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
 import {
@@ -85,8 +87,11 @@ export async function createTestServer(
     github?: { gitUrl: string; apiUrl: string; fetch: typeof fetch };
     /** The working line's first words at a run's start (`intent-line.ts`). Default: none. */
     intents?: IntentWriter;
-    /** Answers of the fake judge (judge.ts). Default: every Noul 0, but an agent's mention needs nothing. */
-    judge?: Parameters<typeof createFakeJudge>[0];
+    /**
+     * Answers of the fake judge (judge.ts). Default: every Noul 0, but an agent's mention needs nothing. Null: the
+     * server's own judge (Jev through `jevFetch`).
+     */
+    judge?: Parameters<typeof createFakeJudge>[0] | null;
     /** The fake schedule reader's table (phrase → answer), on top of `TEST_SCHEDULES`. */
     schedules?: FakeScheduleAnswers;
     /** Fake Apple token revocation (account deletion). */
@@ -138,6 +143,10 @@ export async function createTestServer(
     webDir?: string;
     /** Whether the process counts as overloaded (`watchLoad`); absent = never. */
     overloaded?: () => string | null;
+    /** Product analytics' collector (`ANALYTICS_API_URL` in `env`): a fake fetch; absent = every call fails. */
+    analyticsFetch?: typeof fetch;
+    /** The voice service for calls (ADR 0298), as `createFakeVoiceService`; absent = no calls. */
+    voice?: VoiceService;
   } = {},
 ) {
   const { db, close } = await createTestDatabase();
@@ -172,7 +181,6 @@ export async function createTestServer(
     presence: createMemoryPresence(),
     rateLimiter: createMemoryRateLimiter(),
     keyWrapper,
-    legacyKeyWrappers: [],
     platformCredentials: noPlatformCredentials,
     email,
     platformBlobs,
@@ -182,6 +190,14 @@ export async function createTestServer(
     databases: options.databases ?? null,
     humanCheck: options.humanCheck ?? null,
     gifs,
+    voice: options.voice ?? null,
+    productAnalytics: createProductAnalyticsSender(
+      productAnalyticsOf(config),
+      options.analyticsFetch ??
+        ((async () => {
+          throw new Error("no network in tests");
+        }) as unknown as typeof fetch),
+    ),
   };
   const provider = createFakeProvider(options.reply);
   const embeddings = createFakeEmbeddings();
@@ -199,7 +215,7 @@ export async function createTestServer(
     speechFetch: options.speechFetch,
     resolveHost: options.resolveHost,
     github: options.github,
-    judge: createFakeJudge(options.judge),
+    judge: options.judge === null ? undefined : createFakeJudge(options.judge),
     schedules: createFakeScheduleReader({ ...TEST_SCHEDULES, ...options.schedules }),
     intents: options.intents ?? null,
     toolsOnDemand: false,
@@ -246,6 +262,7 @@ export async function createTestServer(
       speech: engine.speech,
       speechLocal: engine.speechLocal,
       voice: engine.voice,
+      calls: engine.calls,
       live: engine.live,
       liveDeps: engine.liveDeps,
     },
@@ -289,6 +306,7 @@ export async function createTestServer(
     overloaded: options.overloaded,
     // Read at each frame, so a test can spy on it.
     onTyping: (where) => engine.warmWhileTyping(where),
+    onIntent: (signal, where) => engine.noteWakeIntent(signal, where),
   });
   return {
     db,

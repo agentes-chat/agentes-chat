@@ -48,7 +48,6 @@ import { sectionName, useSectionOrder } from "./SidebarOrder";
 export const SIDEBAR_TOOLS = {
   // The inbox: what waits on me, what is new and what I decided, in one place.
   waiting: { to: "/org/$orgId/notifications", icon: "inbox" },
-  proposals: { to: "/org/$orgId/proposals", icon: "bulb" },
   threads: { to: "/org/$orgId/threads", icon: "thread" },
   issues: { to: "/org/$orgId/issues", icon: "issues" },
   wiki: { to: "/org/$orgId/wiki", icon: "book" },
@@ -176,10 +175,10 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
   const save = useSetSidebarItem(org.id, personal);
   const sections = useSectionOrder(org.id, personal);
   const tools = useToolOrder(org.id, personal);
-  // Code only where it has anything for me (ADR 0215 §12); the arrows move a tool past its shown neighbour.
-  // A team's list has Não lidas and Threads as its first rows (ADR 0260): only the column's tools are placed here.
+  // Code only where it has anything for me (ADR 0215 §12); the arrows move a tool past its shown neighbour. A team's
+  // inbox is the first row of its list, never moved: only the column's tools are placed here.
   const shown = offeredTools(tools.order, useOverview(org.id).data?.code, items).filter(
-    (id) => personal || (id !== "waiting" && id !== "threads"),
+    (id) => personal || id !== "waiting",
   );
   // What another device changed since this one loaded shows as the dialog opens.
   useEffect(() => {
@@ -187,7 +186,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
   }, [open, refetch]);
   const options = (id: SidebarItem): SegmentedOption<SidebarPlace>[] => [
     { value: "always", label: t("shell.sidebarSetup.always") },
-    { value: "more", label: t("shell.sidebarSetup.more") },
+    { value: "more", label: id === "routines" ? t("calendar.title") : t("shell.sidebarSetup.more") },
     ...(SIDEBAR_COUNTED.includes(id)
       ? [{ value: "auto" as const, label: t("shell.sidebarSetup.auto"), title: t("shell.sidebarSetup.autoHint") }]
       : []),
@@ -197,15 +196,13 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={t("shell.customizeSidebar")}
-      description={t("shell.sidebarSetup.description")}
       closeLabel={t("common.close")}
-      width={640}
     >
       <DialogBody>
         <ul className="sidebar-setup">
           {shown.map((id, i) => (
             <li key={id} className="sidebar-setup__row">
-              <span className="settings-row__icon" aria-hidden="true">
+              <span className="sidebar-setup__icon" aria-hidden="true">
                 <Icon name={SIDEBAR_TOOLS[id].icon} size={16} />
               </span>
               <span className="sidebar-setup__name">{t(`shell.${id}`)}</span>
@@ -249,7 +246,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
               <h3 className="sidebar-setup__heading">{t("shell.sidebarSetup.order")}</h3>
               <button
                 type="button"
-                className="ac-link ac-link--muted small"
+                className="ac-link ac-link--muted"
                 disabled={sameOrder(sections.order, sidebarSections(personal))}
                 onClick={() => sections.put([...sidebarSections(personal)])}
               >
@@ -260,7 +257,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
             <ol className="sidebar-setup sidebar-setup--order">
               {sections.order.map((id, i) => (
                 <li key={id} className="sidebar-setup__row" data-section={id}>
-                  <span className="settings-row__icon ac-num" aria-hidden="true">
+                  <span className="sidebar-setup__icon ac-num" aria-hidden="true">
                     {i + 1}
                   </span>
                   <span className="sidebar-setup__name">{sectionName(t, id, personal)}</span>
