@@ -175,10 +175,14 @@ export function widgetDataDiff(mine: unknown, theirs: unknown, max = 5): string[
   return out;
 }
 
-/** The data the agent's own update of this routine run gave (`ok`; by this agent run when given), or null. */
+/**
+ * The data the agent's own update of this routine run gave (`ok`; by this agent run when given), or null: its last,
+ * what the widget was left showing, when it updated more than once. Read by the widget's index of its updates.
+ */
 export async function ownUpdate(
   db: Executor,
   orgId: string,
+  widgetId: string,
   routineRunId: string,
   agentRunId?: string,
 ): Promise<Record<string, unknown> | null> {
@@ -188,11 +192,13 @@ export async function ownUpdate(
     .where(
       and(
         eq(dashboardWidgetUpdates.orgId, orgId),
+        eq(dashboardWidgetUpdates.widgetId, widgetId),
         eq(dashboardWidgetUpdates.routineRunId, routineRunId),
         eq(dashboardWidgetUpdates.status, "ok"),
         ...(agentRunId ? [eq(dashboardWidgetUpdates.agentRunId, agentRunId)] : []),
       ),
     )
+    .orderBy(desc(dashboardWidgetUpdates.createdAt))
     .limit(1);
   return row?.spec ?? null;
 }

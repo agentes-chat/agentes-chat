@@ -241,7 +241,8 @@ export async function runRoutineScript(
     }
   }
   const step = { id: runId, orgId };
-  const record = async (outcome: ScriptOutcome, extra: Record<string, unknown> = {}) => {
+  /** `undelivered`: its report never reached its people, so neither its state nor a finished firing is kept. */
+  const record = async (outcome: ScriptOutcome, extra: Record<string, unknown> = {}, undelivered = false) => {
     const calls = ran?.calls.length ?? failure?.calls.length ?? 0;
     const ms = ran?.ms ?? 0;
     await recordFiring(db, {
@@ -252,7 +253,8 @@ export async function runRoutineScript(
       ...(failure && outcome === "error" ? { code: failure.code } : {}),
       calls,
       ms,
-      state: ran && outcome !== "error" ? ran.state : null,
+      state: ran && outcome !== "error" && !undelivered ? ran.state : null,
+      ...(undelivered ? { undelivered: true } : {}),
       ...(data && outcome === "report" ? { data } : {}),
       ...(ran?.ending.kind === "report" && outcome === "report" ? { message: ran.ending.message } : {}),
     });
@@ -312,8 +314,9 @@ export async function runRoutineScript(
     { toolUseId: Bun.randomUUIDv7(), name: "hand_off", input: { message: ending.message } },
   );
   if (handed.type !== "result" || handed.output.isError) {
-    // Blocked where it reports (the routine run was skipped with why) or stopped: nothing else to do.
-    await record("report", { delivered: false });
+    // Blocked where it reports (the routine run was skipped with why) or stopped: nothing else to do. Nobody heard its
+    // news, so its state stays as it came in (the next firing finds that news again) and the firing isn't one it did.
+    await record("report", { delivered: false }, true);
     return { done: true, record: "" };
   }
   await record("report");

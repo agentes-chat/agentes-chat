@@ -47,7 +47,9 @@ times. A tool's answer is `{ text, data, json() }`; `json()` reads its JSON text
 otherwise. A script's call reads the answer whole where a model reads an excerpt (`ToolContext.byScript`, up to
 256,000 characters): `web_fetch` gives it the page's whole text, an API's JSON whole. A failed call throws. Any throw,
 a broken limit or a wrong ending hands the firing to the agent: a failure is never "nothing new". Nor is a silence
-after a call that failed, even one the script caught: that firing escalates, its state as it came in.
+after a read that failed however it failed (an error answer, a call that threw, arguments refused, a tool that isn't
+there, such as one its agent has lost since, or an `ai.choose` with no answer), even one the script caught: that firing
+escalates, its state as it came in.
 
 It runs inside the server in QuickJS compiled to WebAssembly (`quickjs-emscripten-core`, MIT), not on a computer: no
 network, file system or host object but the ones above, with limits on CPU time, memory, stack, wall time, calls,
@@ -90,31 +92,39 @@ instead, an agent on a computer did the work and ended without deciding, with ev
 turn. The question says why the last script went; it is not asked again for 14 days (`routines.script_asked_at`,
 claimed in one statement so two firings never both ask, cleared by an edit of the routine's work), nor within 7 days
 of a retirement for disagreeing or failing, nor in a firing that already proposed one, nor in a confidential thread.
-Whatever ends that turn early (a provider's failure, its plan's limit, an outage, the step cap) ends the firing with
-its record, never as a failure or a wait. The answer only looks and writes: from the question on, the Tool Gateway
-refuses every call of that run but its reads, a directory's search, `pass` and the script's tool (`scriptAnswerAllows`,
-read from the run's `scriptAsked` step, so every brain's calls meet it), so the question can't post, hand off, save,
-update a widget or ask anyone; and it gets four model calls, after which the firing ends with its record. A routine a
-person sent back stays its agent's for 30 days: no question and no tool, so their click holds.
+Whatever ends that turn early (a provider's failure, its plan's limit, an outage, its computer away, full or too old to
+keep its CLI to our tools, the step cap) ends the firing with its record, never as a failure or a wait. The answer only
+looks and writes: from the question on, the Tool Gateway refuses every call of that run but its reads, a directory's
+search, `pass` and the script's tool (`scriptAnswerAllows`, read from the run's `scriptAsked` step, so every brain's
+calls meet it), so the question can't post, hand off, save, update a widget or ask anyone; and it gets four model calls,
+after which the firing ends with its record. On a computer that turn has our tools alone (`BrainTurn.scriptAnswer`, the
+locked turn of ADR 0137 §4, in the same session): a terminal's or the files' own tools never pass through the gateway,
+so they aren't offered. A routine a person sent back stays its agent's for 30 days: no question and no tool, so their
+click holds.
 
 1. **Trial.** The tool runs it at once, its reads real and its message held back. A broken script is refused with
    the error, so the agent fixes it in the same run (three tries a run). Where the agent posted on that firing and the
    trial reports, the two messages are compared as in shadow (below), the judge told that the script's memory started
    empty, so what only memory of earlier firings gives (what changed since the last one) may differ; a difference is
    refused with both messages. The trial's state is the script's start: what the agent saw this firing is already
-   known.
+   known. What the trial made of what it read (the message it would post, its note, its reason, its data, its logs,
+   how it failed) reaches the agent as outside text (`untrustedBlock`), as a handed-over firing's routine block does.
 2. **Shadow.** For the next scheduled firings the script runs first with its message held back, then the agent does
    the firing as always and nothing of the script reaches it (nor the tool to write another). When the firing closes,
    they are compared: silence against silence agrees; the script staying silent where the agent reported, speaking
    where it stayed silent, or failing, retires it. Where both reported, the messages must say the same. Code agrees on
-   the same words, or the same sentence around the same numbers in the same order (each within 0.5%, however it is
-   written: 1.234,5, 1,234.5). Anything else goes to the judge, asked whether the script's message would have told the
+   the same words, or the same sentence around the same numbers in the same order, however written (1.234,5, 1,234.5):
+   whole numbers only when equal, since one may name something (a pull request, a year, a version), others within
+   0.5%, and never when one way of reading both makes them whole and apart (3.412 and 3.415 are 3412 and 3415 in
+   Portuguese). Anything else goes to the judge, asked whether the script's message would have told the
    people the same as the agent's: sure it would (0.8 and up), they agree; likely not (under 0.5), they disagree and
    the script is retired; unsure, no judge, or a run of a confidential thread (which no judge reads), the firing proves
    nothing. Code alone never finds two reports different: a time of day or a word apart is the judge's to weigh. An
    agent that woke itself (`wake_me`) where the script would only have posted disagrees, and a report delivered for an
    agent that handed nothing off proves nothing. An escalation, and a firing the agent didn't finish, prove nothing
-   either way; three escalations in a row retire it, since nothing in shadow tells the agent of them.
+   either way; three escalations in a row retire it, in shadow or at a recheck (§4), since nothing there tells the
+   agent of them. The judge counts amounts within half a percent (a count, a total, a price) and clock times minutes
+   apart as the same, and a number that names something as the same only when equal.
 3. **Active.** Three agreements promote it (a disagreement retires it first). The routine's creator is told once, and
    the routine's page says it with Undo ("Voltar ao agente"), as an applied improvement (ADR 0219).
 
@@ -129,7 +139,10 @@ and the recheck finds later. The judge reads both messages as data, and only eve
 - Its routine's instructions, report policy, destination or agent changing retire it at once: its source changed.
 - It goes back to shadow for one firing every 7 days (routines that fire hourly or more often), 14 days (up to
   daily) or 28 days (rarer), compared as in §3 (its message too): an agreement confirms it until the next, a
-  disagreement retires it.
+  disagreement retires it, an escalation proves nothing, so the next firing is the recheck again.
+- A report nobody received (the routine was paused or deleted, or its creator can no longer post where it reports, as
+  it went out: its routine run is skipped with why) leaves the script's state as it came in and is no firing it did:
+  the next one finds the same news and tells it.
 - A person retires it from the routine's page; a new proposal replaces the live one.
 - A retired script runs no more. The agent's next good firing may write another (30 days on, when a person sent it
   back); the question after it says why the last one went, so it can do better.

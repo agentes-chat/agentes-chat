@@ -39,6 +39,13 @@ test("code says two reports are the same only for the same sentence around the s
   expect(sameReport("Variação: -5%", "Variação: +5%")).toBe(false);
   // Other words, no numbers: code can't tell.
   expect(sameReport("Novo chamado: impressora", "Chegou um chamado da impressora")).toBe(false);
+  // A whole number may name something: another pull request, year or version is never near enough for code alone,
+  // nor is a count that moved (the judge weighs that one).
+  expect(sameReport("PR #4521 foi aprovado", "PR #4530 foi aprovado")).toBe(false);
+  expect(sameReport("Resumo do release 2025", "Resumo do release 2026")).toBe(false);
+  expect(sameReport("Saiu a versão 1.10.250", "Saiu a versão 1.10.251")).toBe(false);
+  expect(sameReport("Há 3.412 visitantes", "Há 3.415 visitantes")).toBe(false);
+  expect(sameReport("PR #4521 foi aprovado", "PR #4521 foi aprovado.")).toBe(true);
 });
 
 const tags = { orgId: "org", agentId: "agent", runId: "run" };

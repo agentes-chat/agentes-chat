@@ -70,9 +70,9 @@ const routine = (over: Partial<Routine> = {}): Routine => ({
 
 /**
  * Rotinas on the fake backend with this routine; sending its script back and its switch are recorded and answered as
- * the server does.
+ * the server does (`fails`: sending it back throws that).
  */
-async function open(r: Routine, runs: RoutineRun[] = []) {
+async function open(r: Routine, runs: RoutineRun[] = [], fails?: Error) {
   const base = createFakeApi(seedState());
   const calls: string[] = [];
   const api: ApiClient = {
@@ -85,6 +85,7 @@ async function open(r: Routine, runs: RoutineRun[] = []) {
         r.script ? { ...r.script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS } : null,
       undoScript: async (_orgId, id) => {
         calls.push(`undoScript:${id}`);
+        if (fails) throw fails;
         if (r.script)
           r.script = { ...r.script, status: "retired", retired: { reason: "undone", at: ago(0), byUserId: null } };
         return structuredClone(r);
@@ -157,6 +158,24 @@ describe("a routine's script on its page", () => {
     await settle(6);
     expect(calls).toEqual(["undoScript:rt-sentry"]);
     expect(screen().getByText("Teste do hábito parado.")).toBeTruthy();
+  });
+
+  // The words are the app's for every failed write (its query client's), not this dialog's own.
+  test("a way back that fails says so, and the habit stays as it was", async () => {
+    const { calls, panel } = await open(routine(), [], new Error("connection reset"));
+    await click(within(section(panel)).getByRole("button", { name: "Voltar ao agente" }));
+    await settle(2);
+    const ask = screen().getByRole("dialog", { name: "Devolver “Erros do Sentry” ao agente?" });
+    await click(within(ask).getByRole("button", { name: "Voltar ao agente" }));
+    await settle(6);
+    expect(calls).toEqual(["undoScript:rt-sentry"]);
+    expect(screen().getByText("Algo deu errado. Tente de novo.")).toBeTruthy();
+    expect(screen().queryByText("A rotina voltou para o agente.")).toBeNull();
+    // The question stays open, to try again or cancel; the habit is as it was.
+    const still = screen().getByRole("dialog", { name: "Devolver “Erros do Sentry” ao agente?" });
+    await click(within(still).getByRole("button", { name: "Cancelar" }));
+    await settle(2);
+    expect(section(screen().getByRole("dialog", { name: "Erros do Sentry" })).textContent).toContain("Virou hábito");
   });
 
   test("who reads the routine but may not change it sees the code, never the way back; who can't read it, neither", async () => {

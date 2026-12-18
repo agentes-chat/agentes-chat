@@ -205,9 +205,11 @@ const PRELUDE = `"use strict";
   const call = globalThis.__hostCall;
   const choose = globalThis.__hostChoose;
   const log = globalThis.__hostLog;
+  const refuse = globalThis.__hostRefuse;
   delete globalThis.__hostCall;
   delete globalThis.__hostChoose;
   delete globalThis.__hostLog;
+  delete globalThis.__hostRefuse;
   const { parse, stringify } = JSON;
   const { freeze, create, assign, defineProperty } = Object;
   const isArray = Array.isArray;
@@ -288,8 +290,10 @@ const PRELUDE = `"use strict";
     const tools = create(null);
     for (const name of names) {
       tools[name] = async (input) => {
-        if (input !== undefined && (input === null || typeof input !== "object" || isArray(input)))
+        if (input !== undefined && (input === null || typeof input !== "object" || isArray(input))) {
+          refuse(name);
           throw new TypeError(name + " takes one object of arguments");
+        }
         return answerOf(name, settle(await call(name, stringify(input ?? {}))));
       };
     }
@@ -308,10 +312,12 @@ const PRELUDE = `"use strict";
           update: not("update() is a widget's: a routine's script ends in report(), silent() or escalate()"),
         };
     const sdk = freeze({
-      // A name its code didn't list, or one this run may no longer use, says so instead of "not a function".
+      // A name its code didn't list, or one this run may no longer use, says so instead of "not a function", and is a
+      // read that failed: caught, the script's silence proves nothing.
       tools: new P(freeze(tools), {
         get(target, key) {
           if (typeof key !== "string" || key in target || key === "then" || key === "toJSON") return target[key];
+          refuse(key);
           throw new TypeError(
             "There is no tool " + key + " here: a script calls only the reads its code names, that its agent may use",
           );
@@ -323,7 +329,10 @@ const PRELUDE = `"use strict";
         ending({ kind: "escalate", reason: S(reason ?? ""), facts: facts === undefined ? null : facts }),
       ai: freeze({
         choose: async (question, choices, facts) => {
-          if (!isArray(choices)) throw new TypeError("ai.choose takes a question, a list of choices and facts");
+          if (!isArray(choices)) {
+            refuse("ai.choose");
+            throw new TypeError("ai.choose takes a question, a list of choices and facts");
+          }
           return settle(await choose(S(question ?? ""), stringify(choices.map(S)), stringify(facts ?? null) ?? "null"));
         },
       }),
@@ -485,6 +494,9 @@ function handedAnswer(answer: ScriptAnswer, limit: number) {
 /** A tool's answer, at most, as handed into the interpreter (the gateway caps text at 50,000 characters already). */
 const ANSWER_CHARS = 256_000;
 
+/** The failed reads a firing names in why it went to its agent: one is enough to send it, a script may make up more. */
+const REFUSED_NAMED = 8;
+
 /**
  * Runtimes QuickJS refused to free since the process started (a handle left open): their interpreter goes with them,
  * but it means something here is wrong. Always 0; tests hold it.
@@ -504,8 +516,11 @@ export async function runScript(
   const started = Date.now();
   const { host } = input;
   const calls: string[] = [];
-  /** The tools whose call failed (the script may have caught it). */
+  /** The reads that failed, however they failed (the script may have caught it): a few names, each cut. */
   const refused = new Set<string>();
+  const refuse = (read: string) => {
+    if (refused.size < REFUSED_NAMED) refused.add(cut(read, 80));
+  };
   const logs: string[] = [];
   const failed = (error: ScriptError) => {
     error.calls = [...calls];
@@ -651,24 +666,31 @@ export async function runScript(
               const name = ctx.getString(nameHandle);
               const inputText = ctx.getString(inputHandle);
               return promised(async () => {
-                if (!host.tools.includes(name)) throw new Error(`There is no tool ${name} here.`);
                 if (calls.length >= SCRIPT_LIMITS.calls)
                   throw breakWith(
                     new ScriptError("script.limit", `The script called more than ${SCRIPT_LIMITS.calls} tools.`),
                   );
-                if (inputText.length > SCRIPT_LIMITS.inputChars)
-                  throw new Error(`${name}'s arguments take at most ${SCRIPT_LIMITS.inputChars} characters as JSON.`);
-                const args = plainObject(JSON.parse(inputText));
-                if (!args) throw new Error(`${name} takes one object of arguments.`);
-                calls.push(name);
-                await slot();
+                // A read that failed however it failed (no such tool here, arguments refused, the call itself
+                // thrown, an error answer): the script may catch it, but its silence can't say nothing is new then.
                 try {
-                  if (broke) throw broke;
-                  const answer = await host.call(name, args);
-                  if (answer.isError) refused.add(name);
-                  return handedAnswer(answer, ANSWER_CHARS);
-                } finally {
-                  release();
+                  if (!host.tools.includes(name)) throw new Error(`There is no tool ${cut(name, 80)} here.`);
+                  if (inputText.length > SCRIPT_LIMITS.inputChars)
+                    throw new Error(`${name}'s arguments take at most ${SCRIPT_LIMITS.inputChars} characters as JSON.`);
+                  const args = plainObject(JSON.parse(inputText));
+                  if (!args) throw new Error(`${name} takes one object of arguments.`);
+                  calls.push(name);
+                  await slot();
+                  try {
+                    if (broke) throw broke;
+                    const answer = await host.call(name, args);
+                    if (answer.isError) refuse(name);
+                    return handedAnswer(answer, ANSWER_CHARS);
+                  } finally {
+                    release();
+                  }
+                } catch (error) {
+                  refuse(name);
+                  throw error;
                 }
               });
             }),
@@ -679,7 +701,6 @@ export async function runScript(
               const choicesText = ctx.getString(choicesHandle);
               const factsText = ctx.getString(factsHandle);
               return promised(async () => {
-                if (!host.choose) throw new Error("ai.choose is not available on this server.");
                 if (++choices > SCRIPT_LIMITS.choices)
                   throw breakWith(
                     new ScriptError(
@@ -687,18 +708,25 @@ export async function runScript(
                       `The script asked ai.choose more than ${SCRIPT_LIMITS.choices} times.`,
                     ),
                   );
-                const listed = JSON.parse(choicesText) as unknown;
-                const options = Array.isArray(listed) ? listed.filter((o): o is string => typeof o === "string") : [];
-                const unique = [...new Set(options.map((o) => o.trim()).filter(Boolean))];
-                if (unique.length < 2 || unique.length > 8 || unique.some((o) => o.length > 80))
-                  throw new Error("ai.choose takes 2 to 8 distinct choices of at most 80 characters.");
-                if (!question.trim() || question.length > 500)
-                  throw new Error("ai.choose's question takes 1 to 500 characters.");
-                if (factsText.length > SCRIPT_LIMITS.factsChars)
-                  throw new Error(`ai.choose's facts take at most ${SCRIPT_LIMITS.factsChars} characters as JSON.`);
-                const picked = await host.choose(question, unique, JSON.parse(factsText));
-                if (!unique.includes(picked)) throw new Error("ai.choose got no clear answer.");
-                return picked;
+                // A choice that failed is a read that failed: the script may catch it, its silence proves nothing.
+                try {
+                  if (!host.choose) throw new Error("ai.choose is not available on this server.");
+                  const listed = JSON.parse(choicesText) as unknown;
+                  const options = Array.isArray(listed) ? listed.filter((o): o is string => typeof o === "string") : [];
+                  const unique = [...new Set(options.map((o) => o.trim()).filter(Boolean))];
+                  if (unique.length < 2 || unique.length > 8 || unique.some((o) => o.length > 80))
+                    throw new Error("ai.choose takes 2 to 8 distinct choices of at most 80 characters.");
+                  if (!question.trim() || question.length > 500)
+                    throw new Error("ai.choose's question takes 1 to 500 characters.");
+                  if (factsText.length > SCRIPT_LIMITS.factsChars)
+                    throw new Error(`ai.choose's facts take at most ${SCRIPT_LIMITS.factsChars} characters as JSON.`);
+                  const picked = await host.choose(question, unique, JSON.parse(factsText));
+                  if (!unique.includes(picked)) throw new Error("ai.choose got no clear answer.");
+                  return picked;
+                } catch (error) {
+                  refuse("ai.choose");
+                  throw error;
+                }
               });
             }),
           ),
@@ -706,6 +734,13 @@ export async function runScript(
             ctx.newFunction("__hostLog", (lineHandle) => {
               if (logs.length < SCRIPT_LIMITS.logLines)
                 logs.push(cut(ctx.getString(lineHandle), SCRIPT_LIMITS.logChars));
+            }),
+          ),
+          // A read the prelude refused before it went out (no such tool here, arguments that aren't one object, a
+          // choice asked without a list): failed like one the host refused.
+          __hostRefuse: hold(
+            ctx.newFunction("__hostRefuse", (nameHandle) => {
+              refuse(ctx.getString(nameHandle));
             }),
           ),
         };

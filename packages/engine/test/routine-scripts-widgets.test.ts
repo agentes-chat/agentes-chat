@@ -23,7 +23,7 @@ import {
   updateRoutine,
   updateWidget,
 } from "../src";
-import { NUMBER_TOLERANCE, widgetDataDiff, widgetFingerprint } from "../src/routine-scripts/widget";
+import { NUMBER_TOLERANCE, ownUpdate, widgetDataDiff, widgetFingerprint } from "../src/routine-scripts/widget";
 import { type Fixture, setup } from "./fixtures";
 import { notificationsOf, routineRow, routineRunRow } from "./routine-fixtures";
 
@@ -331,6 +331,33 @@ test("asked once its update is done, the agent's script must give that update's 
   // Its sources stay the ones the agent named.
   expect(served.view.sources).toEqual(["Loja"]);
   expect(await s.script()).toMatchObject({ status: "active", finished: 1, escalated: 0 });
+});
+
+test("what a script's data are held to is the agent's own update of that firing, its last, by the widget's index", async () => {
+  const s = await widgetWith();
+  const { run, updates: made } = await s.fire();
+  const [mine] = made;
+  if (!mine?.routineRunId || !mine.agentRunId) throw new Error("no update");
+  expect(await ownUpdate(f.db, f.org.id, s.w.id, run.id)).toEqual(mine.spec);
+  expect(await ownUpdate(f.db, f.org.id, s.w.id, run.id, mine.agentRunId)).toEqual(mine.spec);
+  // Another agent run's, another widget's or a failed one: not this agent's update.
+  expect(await ownUpdate(f.db, f.org.id, s.w.id, run.id, crypto.randomUUID())).toBeNull();
+  expect(await ownUpdate(f.db, f.org.id, crypto.randomUUID(), run.id)).toBeNull();
+  await f.db.update(updates).set({ status: "failed" }).where(eq(updates.id, mine.id));
+  expect(await ownUpdate(f.db, f.org.id, s.w.id, run.id)).toBeNull();
+  // Two (a run updates its widget once, but should two ever stand): what the widget was left showing.
+  const later = { kind: "rank", rows: [{ label: "Pro", value: 40 }], unit: "vendas" };
+  await f.db.update(updates).set({ status: "ok" }).where(eq(updates.id, mine.id));
+  await f.db.insert(updates).values({
+    orgId: f.org.id,
+    widgetId: s.w.id,
+    routineRunId: mine.routineRunId,
+    agentRunId: mine.agentRunId,
+    status: "ok",
+    spec: later,
+    createdAt: new Date(mine.createdAt.getTime() + 1000),
+  });
+  expect(await ownUpdate(f.db, f.org.id, s.w.id, run.id)).toEqual(later);
 });
 
 test("an active widget script hands its agent the update it can't make, the read that failed and data the widget refuses", async () => {

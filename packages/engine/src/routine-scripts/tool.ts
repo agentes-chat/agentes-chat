@@ -5,6 +5,7 @@ import type { Judge } from "../judge";
 import type { RoutineBrief } from "../routine-brief";
 import type { ToolGateway } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import { untrustedBlock } from "../untrusted";
 import { agentReport, compareReports } from "./compare";
 import { handedOver, scriptableBrief, scriptableRoutine, scriptHost } from "./run";
 import { checkScript, runScript, SCRIPT_LIMITS, ScriptError, type ScriptRun } from "./sandbox";
@@ -170,6 +171,13 @@ async function triesIn(ctx: ToolContext) {
   return Number(row?.n ?? 0);
 }
 
+/**
+ * What the script made of what it read (its logs, the message it would post, its note, its reason, how it failed, its
+ * data), for the agent: outside text, in the envelope every such text reaches a model in (ADR 0053), as the routine
+ * block of a firing it handed over says it (`scriptContext`).
+ */
+const fromScript = (what: string, text: string, max: number) => untrustedBlock(`script ${what}`, text, max);
+
 /** What the trial's calls and logs were, for the agent. */
 function trail(calls: string[], logs: string[]) {
   const counted = new Map<string, number>();
@@ -177,15 +185,16 @@ function trail(calls: string[], logs: string[]) {
   const callLine = counted.size
     ? `Calls: ${[...counted].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(", ")}.`
     : "No calls.";
-  return logs.length ? `${callLine}\nLogs:\n${logs.map((l) => `  ${l}`).join("\n")}` : callLine;
+  return logs.length ? `${callLine}\nLogs:\n${fromScript("logs", logs.join("\n"), 6000)}` : callLine;
 }
 
 /** How the trial ended, in a line. */
 function endingLine(ended: ScriptRun["ending"]) {
-  if (ended.kind === "report") return `It would have posted:\n${cutText(ended.message, 2000)}`;
-  if (ended.kind === "silent") return `It stayed silent${ended.note ? `: ${cutText(ended.note, 500)}` : "."}`;
+  if (ended.kind === "report") return `It would have posted:\n${fromScript("message", ended.message, 2000)}`;
+  if (ended.kind === "silent")
+    return `It stayed silent${ended.note ? `: ${fromScript("note", ended.note, 500)}` : "."}`;
   if (ended.kind === "update") return "It gave the same data as your update.";
-  return `It handed the firing to you: ${ended.reason}`;
+  return `It handed the firing to you: ${fromScript("reason", ended.reason, 400)}`;
 }
 
 /** Why a widget gets no script, for its agent. */
@@ -284,7 +293,9 @@ export function createRoutineScriptToolSource(deps: {
       const again = left > 0 ? ` Fix it and call ${PROPOSE_SCRIPT_TOOL} again (${left} left in this run).` : "";
       if (!summary) return { content: "Say in `summary` what it does, for the people.", isError: true };
       // A widget's script is tried against this run's own update: it must give the same data.
-      const yours = widget ? await ownUpdate(ctx.db, ctx.orgId, routine.brief.routineRunId, ctx.runId) : null;
+      const yours = widget
+        ? await ownUpdate(ctx.db, ctx.orgId, widget.row.id, routine.brief.routineRunId, ctx.runId)
+        : null;
       if (widget && !yours)
         return {
           content:
@@ -335,7 +346,7 @@ export function createRoutineScriptToolSource(deps: {
           };
         const e = error instanceof ScriptError ? error : new ScriptError("script.threw", String(error));
         return {
-          content: `The trial failed (${e.code}): ${e.message}\n${trail(e.calls, e.logs)}${again}`,
+          content: `The trial failed (${e.code}): ${fromScript("error", e.message, 600)}\n${trail(e.calls, e.logs)}${again}`,
           isError: true,
           data: { script: e.code },
         };
@@ -346,21 +357,21 @@ export function createRoutineScriptToolSource(deps: {
         const ended = ran.ending;
         if (ended.kind !== "update")
           return {
-            content: `The trial didn't update the widget${ended.kind === "escalate" ? `: it handed the update to you (${cutText(ended.reason, 300)})` : ""}. On an update like this one, the script must give the widget's data.\n${trail(ran.calls, ran.logs)}${again}`,
+            content: `The trial didn't update the widget${ended.kind === "escalate" ? `: it handed the update to you, ${fromScript("reason", ended.reason, 300)}` : ""}. On an update like this one, the script must give the widget's data.\n${trail(ran.calls, ran.logs)}${again}`,
             isError: true,
             data: { script: "ending" },
           };
         const checked = widgetData(widget.row, ended.data);
         if (!checked.ok)
           return {
-            content: `The trial's data aren't valid for this widget: ${checked.error}\n${trail(ran.calls, ran.logs)}${again}`,
+            content: `The trial's data aren't valid for this widget: ${fromScript("data", checked.error, 600)}\n${trail(ran.calls, ran.logs)}${again}`,
             isError: true,
             data: { script: "script.data" },
           };
         const differs = widgetDataDiff(checked.spec, yours);
         if (differs.length > 0)
           return {
-            content: `The trial's data aren't the ones you gave update_widget (the script's vs yours):\n${differs.map((d) => `- ${d}`).join("\n")}\nA script that takes over must give what you would: the same words, any note included, and the same numbers. If your update needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
+            content: `The trial's data aren't the ones you gave update_widget (the script's vs yours):\n${fromScript("data", differs.map((d) => `- ${d}`).join("\n"), 3000)}\nA script that takes over must give what you would: the same words, any note included, and the same numbers. If your update needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
             isError: true,
             data: { script: "differs" },
           };
@@ -378,7 +389,7 @@ export function createRoutineScriptToolSource(deps: {
         });
         if (said === "disagreed")
           return {
-            content: `The trial's message doesn't say what you posted on this firing. The script's:\n${cutText(ran.ending.message, 1000)}\nYours:\n${cutText(posted.message, 1000)}\nA script that takes over must post what you would: the same facts and numbers. Its state started empty in this trial, so only what memory of earlier firings gives may differ. If your report needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
+            content: `The trial's message doesn't say what you posted on this firing. The script's:\n${fromScript("message", ran.ending.message, 1000)}\nYours:\n${cutText(posted.message, 1000)}\nA script that takes over must post what you would: the same facts and numbers. Its state started empty in this trial, so only what memory of earlier firings gives may differ. If your report needs judgment a rule can't repeat, write no script.\n${trail(ran.calls, ran.logs)}${again}`,
             isError: true,
             data: { script: "differs" },
           };

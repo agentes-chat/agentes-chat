@@ -265,7 +265,8 @@ export async function widgetChanged(
  * What one firing of the script leaves: its line on the routine run (`routine_runs.script`: mode, ending, calls,
  * time, never its facts; in shadow or at a recheck its report, a widget's data or another's message, until the run is
  * settled), and on the script its state (a firing that ended well) and counts. A failure in shadow retires it at once;
- * while active, the third in a row does. Returns the script when this firing retired it.
+ * while active, the third in a row does, as do three escalations in a row in shadow or at a recheck, which prove
+ * nothing. Returns the script when this firing retired it.
  */
 export async function recordFiring(
   db: Database,
@@ -279,6 +280,8 @@ export async function recordFiring(
     ms: number;
     /** Its state after the firing; null keeps the one it had. */
     state: Record<string, unknown> | null;
+    /** An active script's report that never reached its people (blocked where it reports): no firing it finished. */
+    undelivered?: boolean;
     /** A widget's update in shadow or at a recheck: its checked data, to compare with the agent's. */
     data?: Record<string, unknown>;
     /** Another script's report in shadow or at a recheck: its message, to compare with what the agent posts. */
@@ -310,24 +313,25 @@ export async function recordFiring(
         updatedAt: now,
         ...(input.state && !failed ? { state: input.state } : {}),
         ...(mode === "active" && (outcome === "report" || outcome === "silent")
-          ? { finished: sql`${routineScripts.finished} + 1`, failuresInRow: 0 }
+          ? { ...(input.undelivered ? {} : { finished: sql`${routineScripts.finished} + 1` }), failuresInRow: 0 }
           : {}),
         ...(mode === "active" && outcome === "escalate"
           ? { escalated: sql`${routineScripts.escalated} + 1`, failuresInRow: 0 }
           : {}),
         ...(failed && mode !== "shadow" ? { failuresInRow: sql`${routineScripts.failuresInRow} + 1` } : {}),
-        // In shadow nothing hands its escalations to the agent, so one that escalates every firing would never agree
-        // nor go: escalations in a row there count as failures.
-        ...(mode === "shadow" && outcome === "escalate"
+        // In shadow or at a recheck nothing hands its escalations to the agent, which does that firing anyway, so one
+        // that escalates every firing would never agree nor go (a recheck that proves nothing is followed by another):
+        // escalations in a row there count as failures.
+        ...(mode !== "active" && outcome === "escalate"
           ? { failuresInRow: sql`${routineScripts.failuresInRow} + 1` }
-          : mode === "shadow" && !failed
+          : mode !== "active" && !failed
             ? { failuresInRow: 0 }
             : {}),
       })
       .where(and(eq(routineScripts.id, script.id), ne(routineScripts.status, "retired")))
       .returning();
     if (!row) return null;
-    const stuck = mode === "shadow" && outcome === "escalate" && row.failuresInRow >= RETIRE_AFTER_FAILURES;
+    const stuck = mode !== "active" && outcome === "escalate" && row.failuresInRow >= RETIRE_AFTER_FAILURES;
     if (!failed && !stuck) return null;
     if (!stuck && mode !== "shadow" && row.failuresInRow < RETIRE_AFTER_FAILURES) return null;
     return retireScript(
@@ -400,11 +404,15 @@ export async function settleFiring(
     const line = run?.script;
     if (!run || !line || line.verdict || line.mode === "active") return none;
     const { data, message, ...kept } = line;
-    const ofWidget = (run.target as { type?: unknown }).type === "widget";
+    const target = run.target as { type?: unknown; widgetId?: unknown };
+    const ofWidget = target.type === "widget";
     let verdict: Settled["verdict"] = null;
     if (ofWidget) {
       // Its data against the agent's own update of this run; none (it failed, said it couldn't, was stopped): nothing.
-      const theirs = line.outcome === "report" && data ? await ownUpdate(tx, ended.orgId, ended.routineRunId) : null;
+      const theirs =
+        line.outcome === "report" && data && typeof target.widgetId === "string"
+          ? await ownUpdate(tx, ended.orgId, target.widgetId, ended.routineRunId)
+          : null;
       if (theirs && data) verdict = widgetDataDiff(data, theirs, 1).length === 0 ? "agreed" : "disagreed";
     } else if (
       (line.outcome === "report" || line.outcome === "silent") &&

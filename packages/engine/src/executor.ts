@@ -4791,6 +4791,10 @@ async function executeRunInner(
   ): Promise<"fallback" | "waited" | "failed" | "no" | "back" | "canceled" | "moved"> => {
     const from = plan.kind;
     if (from === "model") return "no";
+    // Its routine's question about a script (ADR 0317) waits for no computer and moves to no other account: whatever
+    // keeps its turn from running (a runner too old to keep the CLI to our tools, its computer away or full, its plan's
+    // limit) ends the firing with its record.
+    if (await endScriptAnswer()) return "failed";
     const t = transcript as Transcript;
     // The computer that helps can't think for it after all (its plan not signed in or its CLI missing there, its limit,
     // gone): its own computer takes the fresh turn back, and that computer isn't tried again for this run. Only its own
@@ -8386,6 +8390,7 @@ function brainTurnOf(
     ...(options.code ? { code: options.code } : {}),
     ...(options.personId ? { personId: options.personId } : {}),
     ...(options.personWaiting ? { personWaiting: true } : {}),
+    ...(plan.kind !== "model" && t.scriptAsked ? { scriptAnswer: true as const } : {}),
   };
 }
 

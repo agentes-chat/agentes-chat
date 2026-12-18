@@ -142,6 +142,41 @@ test("silence after a read that failed goes to the agent, its state as it came i
   expect(ran.state).toEqual({ seen: [1] });
 });
 
+test("however a read failed, a script that caught it can't stay silent: the agent gets the firing", async () => {
+  const caught = (read: string) => `export default async function ({ tools, ai, state, silent }) {
+    state.checked = true;
+    try { ${read}; } catch { return silent("nada novo"); }
+    return silent("ok");
+  }`;
+  const { host } = hostOf({
+    list_issues: () => {
+      throw new Error("socket hang up");
+    },
+  });
+  const failed: [read: string, named: string][] = [
+    // The call itself threw.
+    ["await tools.list_issues({})", "list_issues"],
+    // No such tool here (its agent lost it, or a name the script made up, cut where it is named).
+    ["await tools.send_email({})", "send_email"],
+    [`await tools["${"x".repeat(120)}"]({})`, `${"x".repeat(79)}…`],
+    // Arguments refused before any call: too long, or not one object.
+    [`await tools.list_issues({ q: "x".repeat(${SCRIPT_LIMITS.inputChars}) })`, "list_issues"],
+    ['await tools.list_issues("open")', "list_issues"],
+    // A choice with no judge to ask, or asked without a list.
+    ['await ai.choose("Urgente?", ["sim", "não"])', "ai.choose"],
+    ['await ai.choose("Urgente?", "sim")', "ai.choose"],
+  ];
+  for (const [read, named] of failed) {
+    const ran = await runScript(caught(read), { state: { seen: [1] }, times, host });
+    expect(ran.ending).toEqual({
+      kind: "escalate",
+      reason: `A read failed (${named}) and the script stayed silent: nada novo`,
+      facts: null,
+    });
+    expect(ran.state).toEqual({ seen: [1] });
+  }
+});
+
 const RANK = `export default async function ({ tools, state, update, shown }) {
   const { issues } = (await tools.list_issues({})).json();
   state.before = shown ? shown.rows.length : 0;

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { countQueries, eq, schema } from "@agenteschat/db";
+import { and, countQueries, eq, schema } from "@agenteschat/db";
 import { issuedBy } from "@agenteschat/db/testing";
 import { type ModelRequest, ProviderError, systemText } from "@agenteschat/providers";
 import {
@@ -120,7 +120,12 @@ const reportJudgments = () =>
   (f.context.judge as ReturnType<typeof createFakeJudge>).calls.filter((c) => c.kind === "routine_script_report");
 
 async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
-  const page = { body: priced("100,00"), fail: false, type: "text/html" };
+  /** The page the routine reads; `during` runs while a read waits on it. */
+  const page: { body: string; fail: boolean; type: string; during?: () => Promise<unknown> } = {
+    body: priced("100,00"),
+    fail: false,
+    type: "text/html",
+  };
   f = await setup({
     handOff: true,
     routineScripts: true,
@@ -131,6 +136,7 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true) {
         fetch: async (address) => {
           if (String(address) !== url) throw new Error("unexpected URL");
           if (page.fail) throw new Error("connection reset");
+          await page.during?.();
           return new Response(page.body, { headers: { "Content-Type": page.type } });
         },
       }),
@@ -206,7 +212,10 @@ test("a script is tried with its message held back, proves itself in shadow, the
   expect(first.script).toBeNull();
   const told = lastRead();
   expect(told).toContain("Trial: It would have posted:");
-  expect(told).toContain("O plano Pro agora custa R$ 100,00.");
+  // What the script made of what it read reaches the agent as outside text, never as words of ours.
+  expect(told).toContain(
+    'It would have posted:\\n<external_data source=\\"script message\\">\\nO plano Pro agora custa R$ 100,00.\\n</external_data>',
+  );
   expect(told).toContain("Calls: web_fetch.");
   // The trial's message was held back: the channel has the agent's own report only.
   expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual(["O plano Pro custa R$ 100,00."]);
@@ -760,6 +769,63 @@ test("on a routine that reports every time, an active script's silence goes to i
   expect(run.script).toMatchObject({ mode: "active", outcome: "escalate" });
   expect(lastRead()).toContain("The routine reports every time");
   expect(run.status).toBe("reported");
+});
+
+test("an active script's report that reaches nobody keeps its news for the next firing, and isn't a firing it did", async () => {
+  const s = await scripted();
+  await s.promoted();
+  const before = (await messagesIn(f, f.general.id)).length;
+  s.page.body = priced("120,00");
+  // Its creator leaves the channel while it reads: the firing had started, its report has nowhere to go.
+  let left: (typeof schema.channelMembers.$inferSelect)[] = [];
+  s.page.during = async () => {
+    left = await f.db
+      .delete(schema.channelMembers)
+      .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.userId, f.owner.id)))
+      .returning();
+  };
+  const turns = routineCalls().length;
+  const blocked = await s.fire();
+  expect(left).toHaveLength(1);
+  expect(blocked).toMatchObject({ status: "skipped", code: "creator_no_access" });
+  expect(blocked.script).toMatchObject({ mode: "active", outcome: "report" });
+  expect(routineCalls().length).toBe(turns);
+  expect(await messagesIn(f, f.general.id)).toHaveLength(before);
+  expect(await s.script()).toMatchObject({
+    status: "active",
+    finished: 0,
+    failuresInRow: 0,
+    state: { price: "100,00" },
+  });
+
+  // Back in the channel, the next firing finds the same news and says it.
+  s.page.during = undefined;
+  await f.db.insert(schema.channelMembers).values(left);
+  const told = await s.fire();
+  expect(told.status).toBe("reported");
+  expect(told.script).toMatchObject({ mode: "active", outcome: "report" });
+  const [post] = await messagesIn(f, f.general.id);
+  expect(post?.body).toContain("O plano Pro agora custa R$ 120,00 (antes R$ 100,00).");
+  expect(await s.script()).toMatchObject({ status: "active", finished: 1, state: { price: "120,00" } });
+});
+
+test("at a recheck a script that hands every firing back proves nothing: the third in a row retires it", async () => {
+  const s = await scripted();
+  await s.promoted();
+  s.page.body = "<p>Página em manutenção</p>";
+  for (let i = 1; i <= RETIRE_AFTER_FAILURES; i++) {
+    await f.db.update(schema.routineScripts).set({ reviewedAt: new Date(Date.now() - 15 * DAY) });
+    const recheck = await s.fire();
+    expect(recheck.script).toMatchObject({ mode: "recheck", outcome: "escalate" });
+    expect(recheck.script?.verdict).toBeUndefined();
+    // The agent did the firing: nothing of the script reached it.
+    expect(lastRead()).not.toContain("# Your script");
+  }
+  expect(await s.script()).toMatchObject({
+    status: "retired",
+    retiredReason: "failing",
+    failuresInRow: RETIRE_AFTER_FAILURES,
+  });
 });
 
 test("a proposal that doesn't load, reads what it may not or doesn't end is refused with why, three tries a run", async () => {
