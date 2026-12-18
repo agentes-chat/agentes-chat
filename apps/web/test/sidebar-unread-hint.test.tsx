@@ -145,6 +145,20 @@ describe("the unread hint at the sidebar list's edges", () => {
     expect(on("below")).toBe(false);
   });
 
+  test("a row still under the edge's fade is not seen yet: the hint stays, and goes clear of the fade", async () => {
+    await go(acme(["c03"]));
+    const fade = 40;
+    list().style.setProperty("--sidebar-fade-bottom", `${fade}px`);
+    await scrollList(rect(row("c03")).top - VIEW + ROW / 2);
+    expect(rect(row("c03")).top).toBeLessThan(VIEW);
+    expect(rect(row("c03")).top).toBeGreaterThan(VIEW - fade);
+    expect(on("below")).toBe(true);
+    await act(async () => fireEvent.click(hint("below")));
+    await settle(3);
+    expect(rect(row("c03")).bottom).toBe(VIEW - fade - ROW);
+    expect(on("below")).toBe(false);
+  });
+
   test("with reduced motion, the list jumps there at once", async () => {
     reduced = true;
     await go(acme(["c12"]));

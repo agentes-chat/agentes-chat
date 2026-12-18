@@ -1,5 +1,6 @@
 import { type Span, scrollToReveal } from "@agenteschat/client/lib/unread";
 import { scrollMotion } from "@agenteschat/ui";
+import { fadeOf } from "@/lib/reveal-in";
 
 export type RowSpan = Span & { el: HTMLElement };
 
@@ -21,9 +22,10 @@ export const spansOf = (rows: readonly HTMLElement[]): RowSpan[] =>
     return r.height > 0 ? [{ el, top: r.top, bottom: r.bottom }] : [];
   });
 
+/** The list's clear part: a row still under an edge's fade is not seen yet, so the hint stays until it is out of it. */
 export const viewOf = (list: HTMLElement): Span => {
   const r = list.getBoundingClientRect();
-  return { top: r.top, bottom: r.bottom };
+  return { top: r.top + fadeOf(list, "--sidebar-fade-top"), bottom: r.bottom - fadeOf(list, "--sidebar-fade-bottom") };
 };
 
 /** Scrolls the list until `row` stands wholly in view, a row's height in from the edge (at once under reduced motion). */

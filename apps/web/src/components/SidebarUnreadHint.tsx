@@ -1,5 +1,5 @@
 import { unreadOutOfView } from "@agenteschat/client/lib/unread";
-import { Icon } from "@agenteschat/ui";
+import { Icon, OPEN_LAYER } from "@agenteschat/ui";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { holdsText, unreadStep } from "@/lib/keys";
@@ -8,7 +8,7 @@ import { revealRow, spansOf, unreadNextTo, unreadRowsIn, viewOf } from "@/lib/si
 type Edge = "above" | "below";
 
 /**
- * "Não lidas ↓" in the fade at the list's bottom while an unread conversation is wholly out of view below it, and
+ * "Não lidas ↓" in the fade at the list's bottom while an unread conversation is wholly out of view (or still under the fade) below it, and
  * "Não lidas ↑" at its top for one above. A press scrolls the list to the closest one; it opens nothing. No count: the
  * rows carry theirs. Alt+↓ / Alt+↑ open the next or previous unread conversation from anywhere.
  */
@@ -57,14 +57,20 @@ export function SidebarUnreadHint({ listRef }: { listRef: RefObject<HTMLElement 
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["data-unread", "data-open"],
+      attributeFilter: ["data-unread", "data-open", "data-fade-top", "data-fade-bottom"],
     });
+    // The edge fades grow and shrink over a transition: looked at again once they settle.
+    const onFade = (e: TransitionEvent) => {
+      if (e.target === list) schedule();
+    };
     list.addEventListener("scroll", schedule, { passive: true });
+    list.addEventListener("transitionend", onFade);
     return () => {
       cancelAnimationFrame(frame);
       ro?.disconnect();
       mo.disconnect();
       list.removeEventListener("scroll", schedule);
+      list.removeEventListener("transitionend", onFade);
     };
   }, [listRef]);
 
@@ -74,6 +80,8 @@ export function SidebarUnreadHint({ listRef }: { listRef: RefObject<HTMLElement 
       const list = listRef.current;
       // A field with words in it keeps Alt+↑/↓ (the caret's paragraph moves), a select its list.
       if (!step || !list || e.defaultPrevented || e.target instanceof HTMLSelectElement || holdsText(e.target)) return;
+      // Not behind an open dialog or menu.
+      if (document.querySelector(OPEN_LAYER)) return;
       const row = unreadNextTo(list, step);
       if (!row) return;
       e.preventDefault();
