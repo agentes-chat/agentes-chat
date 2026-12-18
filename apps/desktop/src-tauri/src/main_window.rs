@@ -1530,12 +1530,14 @@ impl Default for Notices {
 const NOTIFY_GAP: Duration = Duration::from_secs(3);
 const NOTIFY_PER_HOUR: usize = 60;
 
-/// Whether one more notification fits the limits at `now` (and counts it).
-fn notice_fits(sent: &mut VecDeque<Instant>, now: Instant) -> bool {
+/// Whether one more notification fits the limits at `now` (and counts it). A call's (`ring`) skips the gap, since a
+/// call can't wait behind a message, and counts toward the hour like any other.
+fn notice_fits(sent: &mut VecDeque<Instant>, now: Instant, ring: bool) -> bool {
     while sent.front().is_some_and(|t| now.duration_since(*t) > Duration::from_secs(3600)) {
         sent.pop_front();
     }
-    if sent.back().is_some_and(|t| now.duration_since(*t) < NOTIFY_GAP) || sent.len() >= NOTIFY_PER_HOUR {
+    let too_soon = !ring && sent.back().is_some_and(|t| now.duration_since(*t) < NOTIFY_GAP);
+    if too_soon || sent.len() >= NOTIFY_PER_HOUR {
         return false;
     }
     sent.push_back(now);
@@ -1548,8 +1550,9 @@ fn notify(app: &AppHandle, request: &Value, site: &Url) {
         json!({ "server": site.origin().ascii_serialization(), "orgId": stop["orgId"], "phoneId": stop["phoneId"] })
     });
     let (title, body) = (request["title"].as_str().unwrap_or_default(), request["body"].as_str().unwrap_or_default());
-    show_notice(app, title, body, url, stop);
-    if request["ring"].as_bool() == Some(true) {
+    let ringing = request["ring"].as_bool() == Some(true);
+    show_notice(app, title, body, url, stop, ringing);
+    if ringing {
         ring(app);
     }
 }
@@ -1566,20 +1569,20 @@ fn ring(app: &AppHandle) {
 /// A notification with the site's limits: `url` (a page of a server of the app's list, the one open or another,
 /// ADR 0154) opens when it is clicked.
 pub fn notice(app: &AppHandle, title: &str, body: &str, url: Url) {
-    show_notice(app, title, body, url, None);
+    show_notice(app, title, body, url, None, false);
 }
 
 /// The notifications' Stop button (`stop_from_notices`).
 const STOP_ACTIONS: &str = "device-stop";
 
 /// `stop`: the server, workspace and phone a Stop button takes back, labelled in the app's language (none before
-/// the labels arrived).
-fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<Value>) {
+/// the labels arrived). `ring`: a call's, which skips the gap between notifications (`notice_fits`).
+fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<Value>, ring: bool) {
     let in_front = app.get_window(LABEL).and_then(|w| w.is_focused().ok()).unwrap_or(false);
     {
         let notices = app.state::<Notices>();
         let mut state = notices.0.lock().unwrap_or_else(|e| e.into_inner());
-        if in_front || !state.on || !notice_fits(&mut state.sent, Instant::now()) {
+        if in_front || !state.on || !notice_fits(&mut state.sent, Instant::now(), ring) {
             return;
         }
     }
@@ -2382,14 +2385,30 @@ mod tests {
     fn notification_limits() {
         let mut sent = VecDeque::new();
         let start = Instant::now();
-        assert!(notice_fits(&mut sent, start));
-        assert!(!notice_fits(&mut sent, start + Duration::from_secs(1)));
+        assert!(notice_fits(&mut sent, start, false));
+        assert!(!notice_fits(&mut sent, start + Duration::from_secs(1), false));
         let mut at = start;
         for _ in 1..NOTIFY_PER_HOUR {
             at += Duration::from_secs(4);
-            assert!(notice_fits(&mut sent, at));
+            assert!(notice_fits(&mut sent, at, false));
         }
-        assert!(!notice_fits(&mut sent, at + Duration::from_secs(10)), "60 an hour");
-        assert!(notice_fits(&mut sent, start + Duration::from_secs(3601)), "an hour later the oldest is gone");
+        assert!(!notice_fits(&mut sent, at + Duration::from_secs(10), false), "60 an hour");
+        assert!(notice_fits(&mut sent, start + Duration::from_secs(3601), false), "an hour later the oldest is gone");
+    }
+
+    #[test]
+    fn a_call_passes_the_gap_and_counts_toward_the_hour() {
+        let mut sent = VecDeque::new();
+        let start = Instant::now();
+        assert!(notice_fits(&mut sent, start, false));
+        assert!(notice_fits(&mut sent, start + Duration::from_secs(1), true), "a call a second after a message");
+        assert_eq!(sent.len(), 2, "the call counts");
+        assert!(!notice_fits(&mut sent, start + Duration::from_secs(2), false), "a message right after it waits");
+        let mut at = start + Duration::from_secs(1);
+        while sent.len() < NOTIFY_PER_HOUR {
+            at += Duration::from_secs(4);
+            assert!(notice_fits(&mut sent, at, false));
+        }
+        assert!(!notice_fits(&mut sent, at + Duration::from_secs(4), true), "past 60 in the hour, a call's too");
     }
 }
