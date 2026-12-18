@@ -664,12 +664,11 @@ function pathsOf(word: string): string[] {
     for (const [i, seg] of w.split("/").entries()) {
       const wild = /[*?[]/.test(seg);
       const own = wild ? seg.replace(GLOB_WILDCARDS, "").length : 0;
-      const names = wild
-        ? [
-            ...(own >= 2 ? SECRET_NAMES.filter((n) => own * 2 >= n.length) : []),
-            ...(system ? SYSTEM_NAMES : []),
-          ].filter((n) => globPattern(seg).test(n))
+      const candidates = wild
+        ? [...(own >= 2 ? SECRET_NAMES.filter((n) => own * 2 >= n.length) : []), ...(system ? SYSTEM_NAMES : [])]
         : [];
+      const pattern = candidates.length ? globPattern(seg) : null;
+      const names = pattern ? candidates.filter((n) => pattern.test(n)) : [];
       const parts = names.length ? names : [seg];
       out = out.flatMap((o) => parts.map((part) => (i === 0 ? part : `${o}/${part}`))).slice(0, 64);
     }
