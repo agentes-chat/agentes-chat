@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { type FakeState, fakeMachinesOf, meWithRole } from "../../test/fake-api";
 import { account, MAC } from "../ai-accounts/shared";
-import { ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
+import { ATLAS_ID, ENG_ID, NOW, ORG_ID, screen, storyI18n } from "../app";
 import { groupFaces } from "../chat/group-faces";
 import { keyFocus, rightClick } from "../plays";
 import { edited, openNav } from "./shell";
@@ -94,11 +94,13 @@ const crowded = edited((s) => {
 export const ManyChannels: StoryObj = { ...screen(path, { state: crowded, play: openNav }), tags: ["long-text"] };
 ManyChannels.name = "Many channels";
 
-const openWorkspaceMenu = async () => {
+/** Opens the menu of the workspace named `name`, by its button's name in the story's language (its German pictures). */
+const openWorkspaceMenu = async (context: { loaded: Record<string, unknown> }, name = "Acme") => {
   await openNav();
-  const [button] = await page().findAllByRole("button", { name: "Acme workspace menu" }, { timeout: 5000 });
+  const label = storyI18n(context).t("shell.workspaceMenuOf", { name });
+  const [button] = await page().findAllByRole("button", { name: label }, { timeout: 5000 });
   await userEvent.click(button as HTMLElement);
-  await expect(await page().findByRole("menu", { name: "Acme workspace menu" }, { timeout: 5000 })).toBeVisible();
+  await expect(await page().findByRole("menu", { name: label }, { timeout: 5000 })).toBeVisible();
 };
 
 /** The workspace menu: its head, the workspace's options, then your workspaces, the one you're in checked. */
@@ -163,13 +165,7 @@ const longNamed = edited((s: FakeState) => {
 export const WorkspaceMenuLongName: StoryObj = {
   ...screen(path, {
     state: longNamed,
-    play: async () => {
-      await openNav();
-      const label = `${LONG_NAME} workspace menu`;
-      const [button] = await page().findAllByRole("button", { name: label }, { timeout: 5000 });
-      await userEvent.click(button as HTMLElement);
-      await expect(await page().findByRole("menu", { name: label }, { timeout: 5000 })).toBeVisible();
-    },
+    play: (context) => openWorkspaceMenu(context, LONG_NAME),
   }),
   tags: ["long-text"],
 };
@@ -177,8 +173,8 @@ WorkspaceMenuLongName.name = "Workspace menu of a long-named workspace";
 
 /** Add workspace's ways, in a menu beside it (under it on a phone): create one here, another account. */
 export const WorkspaceMenuAddWays: StoryObj = screen(path, {
-  play: async () => {
-    await openWorkspaceMenu();
+  play: async (context) => {
+    await openWorkspaceMenu(context);
     await userEvent.click(await page().findByRole("menuitem", { name: "Add workspace" }, { timeout: 5000 }));
     await expect(await page().findByRole("menuitem", { name: "Create a workspace" }, { timeout: 5000 })).toBeVisible();
   },
