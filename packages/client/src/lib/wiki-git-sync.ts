@@ -1,0 +1,189 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
+import { useState } from "react";
+import { useApi } from "../api/context";
+import { keys } from "../api/keys";
+import { useConnections, useGitHubRepos } from "../api/queries";
+import type { Connection, GitHubRepositories, WikiGitResolution, WikiGitSync, WikiGitSyncInput } from "../api/types";
+
+const hosts = ["github", "gitlab", "bitbucket", "git"];
+export const syncIntervals = [1, 5, 15, 30, 60];
+
+export function teamGitAccounts(connections: Connection[]) {
+  return connections.filter(
+    (account) =>
+      hosts.includes(account.connector) &&
+      !account.ownerUserId &&
+      !account.revokedAt &&
+      account.status !== "needs_reconnect",
+  );
+}
+
+export function gitAccountName(account: Connection) {
+  return account.accountLabel && account.label !== account.accountLabel
+    ? `${account.label} · ${account.accountLabel}`
+    : account.label;
+}
+
+/** Only list repositories from the selected host. Its API may return host-prefixed paths. */
+export function syncRepositories(host: string | undefined, listing?: GitHubRepositories) {
+  if (!host || host === "git" || !listing) return [];
+  const paths = new Set<string>();
+  for (const account of [...listing.accounts, ...(listing.elsewhere ?? [])]) {
+    if ((account.host ?? "github") !== host) continue;
+    for (const { fullName } of account.repositories) {
+      paths.add(fullName.startsWith(`${host}:`) ? fullName.slice(host.length + 1) : fullName);
+    }
+  }
+  return [...paths].sort((a, b) => a.localeCompare(b));
+}
+
+export function useWikiGitSetup(orgId: string) {
+  const connections = useConnections(orgId);
+  const accounts = teamGitAccounts(connections.data ?? []);
+  const [selected, setSelected] = useState("");
+  const [repoPath, setRepoPath] = useState("");
+  const [branch, setBranch] = useState("main");
+  const [directory, setDirectory] = useState("wiki");
+  const [interval, setInterval] = useState(5);
+  const connectionId = selected || accounts[0]?.id || "";
+  const account = accounts.find((item) => item.id === connectionId);
+  const listing = useGitHubRepos(orgId, !!account && account.connector !== "git");
+  const repositories = syncRepositories(account?.connector, listing.data);
+  const input = {
+    connectionId,
+    repoPath: repoPath.trim(),
+    branch: branch.trim(),
+    directory: directory.trim(),
+    intervalMinutes: interval || 5,
+    enabled: interval > 0,
+  };
+  const ready = Boolean(account && input.repoPath && input.branch && input.directory);
+  return {
+    accounts,
+    connections,
+    account,
+    repositories,
+    listing,
+    input,
+    ready,
+    repoPath,
+    setRepoPath,
+    branch,
+    setBranch,
+    directory,
+    setDirectory,
+    interval,
+    setInterval,
+    selectAccount: (id: string) => {
+      setSelected(id);
+      setRepoPath("");
+    },
+  };
+}
+
+export type WikiGitAction =
+  | { type: "connect"; input: WikiGitSyncInput }
+  | { type: "run" }
+  | { type: "interval"; sync: WikiGitSync; minutes: number }
+  | { type: "toggle"; enabled: boolean }
+  | { type: "resolve"; id: string; resolution: WikiGitResolution }
+  | { type: "disconnect" };
+
+export function useWikiGitSync(orgId: string, enabled = true) {
+  const { wiki } = useApi();
+  const cache = useQueryClient();
+  const queryKey = keys.wikiGitSync(orgId);
+  const config = useQuery({
+    queryKey,
+    queryFn: () => wiki.gitSync(orgId),
+    enabled,
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.running ? 2_000 : query.state.data ? 30_000 : false),
+  });
+  const action = useMutation({
+    mutationFn: async (command: WikiGitAction) => {
+      switch (command.type) {
+        case "connect":
+          cache.setQueryData(queryKey, await wiki.configureGitSync(orgId, command.input));
+          return wiki.runGitSync(orgId);
+        case "run":
+          return wiki.runGitSync(orgId);
+        case "interval": {
+          const { connectionId, repoPath, branch, directory } = command.sync;
+          cache.setQueryData(
+            queryKey,
+            await wiki.configureGitSync(orgId, {
+              connectionId,
+              repoPath,
+              branch,
+              directory,
+              intervalMinutes: command.minutes,
+            }),
+          );
+          return;
+        }
+        case "toggle":
+          cache.setQueryData(queryKey, await wiki.setGitSyncEnabled(orgId, command.enabled));
+          return;
+        case "disconnect":
+          await wiki.removeGitSync(orgId);
+          cache.setQueryData(queryKey, null);
+          cache.removeQueries({ queryKey: ["org", orgId, "wiki-git-conflict"] });
+          return;
+        case "resolve":
+          cache.setQueryData(queryKey, await wiki.resolveGitConflict(orgId, command.id, command.resolution));
+          if (command.resolution.choice !== "git") return wiki.runGitSync(orgId);
+          return;
+      }
+    },
+    onSettled: async (_result, _error, command) => {
+      // A rejected push may still have brought in other pages. Refresh both the status and the wiki in that case.
+      const changed = ["connect", "run", "resolve"].includes(command.type);
+      await cache.invalidateQueries({ queryKey: changed ? keys.wiki(orgId) : queryKey });
+    },
+  });
+  return { config, action, busy: action.isPending || !!config.data?.running };
+}
+
+export function useWikiGitConflict(orgId: string, id: string) {
+  const { wiki } = useApi();
+  return useQuery({
+    queryKey: keys.wikiGitConflict(orgId, id),
+    queryFn: () => wiki.gitConflict(orgId, id),
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Stable codes are also stored by scheduled runs, when no request is open to report the error. */
+export function wikiGitError(t: TFunction, code: string | null | undefined) {
+  switch (code) {
+    case "wiki.git_invalid_repository":
+      return t("wiki.gitSync.invalidRepository");
+    case "wiki.git_invalid_markdown":
+      return t("wiki.gitSync.invalidMarkdown");
+    case "wiki.git_invalid_branch":
+      return t("wiki.gitSync.branchError");
+    case "wiki.git_invalid_path":
+    case "wiki.git_invalid_directory":
+      return t("wiki.gitSync.folderError");
+    case "wiki.git_too_large":
+    case "wiki.git_file_too_large":
+      return t("wiki.gitSync.sizeError");
+    case "wiki.git_auth_required":
+    case "wiki.git_connection_unavailable":
+      return t("wiki.gitSync.noConnection");
+    case "wiki.git_conflict_changed":
+    case "wiki.git_page_changed":
+      return t("wiki.gitSync.changed");
+    case "wiki.git_push_failed":
+      return t("wiki.gitSync.pushError");
+    case "wiki.git_sync_running":
+      return t("wiki.gitSync.running");
+    default:
+      return t("wiki.gitSync.syncFailed");
+  }
+}
