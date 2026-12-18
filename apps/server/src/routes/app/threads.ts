@@ -111,7 +111,7 @@ const Thread = z
     }),
     mentions: z.number().int().openapi({
       description:
-        "Of `unread`, the replies that mention you, followed or not (red, as a channel's mentions). Left out of `thread.updated` events.",
+        "The unread replies that mention you, followed or not, at most 100, counted apart as a channel's mentions (red): one past the first 100 unread still counts. Left out of `thread.updated` events.",
     }),
     mission: z
       .object({

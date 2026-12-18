@@ -466,6 +466,30 @@ describe("threads I don't follow", () => {
   });
 });
 
+describe("a mention past the first 100 unread replies", () => {
+  test("still counts on its thread, followed or not, as on its channel", async () => {
+    f = await setup();
+    const bia = await withBia();
+    const followed = await post(bia.id, f.general.id, "Bia's topic");
+    const notFollowed = await post(f.owner.id, f.general.id, "Ana's topic");
+    await nextMillisecond();
+    for (const root of [followed, notFollowed]) {
+      for (let i = 0; i < 120; i++)
+        await insertMessage(f.db, {
+          orgId: f.org.id,
+          channelId: f.general.id,
+          threadId: root.id,
+          author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+          body: `step ${i}`,
+        });
+      await post(f.owner.id, f.general.id, "@bia one for you", root.id);
+    }
+    const { threads } = await listThreads(f.db, bia.id, { orgId: f.org.id, channelId: f.general.id });
+    expect(threads.find((t) => t.id === followed.id)).toMatchObject({ following: true, unread: 100, mentions: 1 });
+    expect(threads.find((t) => t.id === notFollowed.id)).toMatchObject({ following: false, unread: 1, mentions: 1 });
+  });
+});
+
 describe("messages moved into a thread (Tirar do canal)", () => {
   test("aren't unread replies for the people who follow it", async () => {
     f = await setup();

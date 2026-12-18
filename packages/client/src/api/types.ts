@@ -7326,8 +7326,8 @@ export interface ThreadInfo {
    */
   unread?: number;
   /**
-   * Of `unread`, the replies that mention you, followed or not (red, as a channel's mentions). Absent from an older
-   * server and in `thread.updated` events.
+   * The unread replies that mention you, followed or not, at most 100, counted apart as a channel's mentions (red).
+   * Absent from an older server and in `thread.updated` events.
    */
   mentions?: number;
   /** The thread's mission, in short (details: `GET …/threads/{id}/mission`). */

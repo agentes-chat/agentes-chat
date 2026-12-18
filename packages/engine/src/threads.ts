@@ -169,7 +169,10 @@ export interface ThreadInfo {
    * replies aren't shown there). As a task's conversation counts them (ADR 0145).
    */
   unread: number;
-  /** Of `unread`, the replies that mention me, followed or not (red, as a channel's mentions). */
+  /**
+   * The unread replies that mention me, followed or not, at most `MAX_THREAD_UNREAD`, counted apart as a channel's
+   * mentions: one past the first `MAX_THREAD_UNREAD` unread still counts (red).
+   */
   mentions: number;
   /** The thread's mission (ADR 0029), in short: details at `GET …/threads/{id}/mission`. */
   mission: ThreadMissionSummary | null;
@@ -1049,8 +1052,9 @@ interface ThreadSqlRow {
   work_runs?: ThreadWorkRun[] | string | null;
   suggested_resolved?: boolean | null;
   following?: boolean | null;
-  /** My unread replies, followed or not, and of them those that mention me (`toView` picks by `following`). */
+  /** My unread replies where I follow the thread, else 0 (`toView` falls back to `mentions`). */
   unread_replies?: number | string | null;
+  /** My unread replies that mention me, followed or not, counted apart. */
   mentions?: number | string | null;
   mission_id?: string | null;
   mission_agent_id?: string | null;
@@ -1308,13 +1312,15 @@ async function queryThreads(
         order by l.last_at desc, l.id desc
         limit ${limit + 1}
       ) p
-      -- One scan of the page's thread for my unread replies (at most MAX_THREAD_UNREAD) and, of them, those that
-      -- mention me, as unreadTaskConversations counts a task's.
-      cross join lateral (select count(*)::int as n,
-          count(*) filter (where ${userId} = any(ur.mentioned_user_ids))::int as m
-        from (select ur.mentioned_user_ids from ${messages} ur
-          where ${unreadReplySql(orgId, userId, sql`p.id`, sql`p.joined_at`)}
-          limit ${MAX_THREAD_UNREAD}) ur) u
+      -- Only the page's threads are counted. My unread replies only where I follow the thread; mentions apart, capped
+      -- on their own: a busy thread's first 100 unread may not hold the one that names me (as listChannels counts).
+      cross join lateral (select
+          case when p.following then (select count(*)::int from (select 1 from ${messages} ur
+            where ${unreadReplySql(orgId, userId, sql`p.id`, sql`p.joined_at`)} limit ${MAX_THREAD_UNREAD}) x) else 0 end
+            as n,
+          (select count(*)::int from (select 1 from ${messages} ur
+            where ${unreadReplySql(orgId, userId, sql`p.id`, sql`p.joined_at`)} and ${userId} = any(ur.mentioned_user_ids)
+            limit ${MAX_THREAD_UNREAD}) y) as m) u
       order by p.last_at desc, p.id desc`),
   );
   const more = rows.length > limit;
