@@ -4486,9 +4486,11 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* It grows into the room past the words, its number at the end: on a line of its own it still starts at the line's
+   start, as a wrapped row's every line does (`strayend`). */
 .ac-fillbar__end {
-  flex: none;
-  margin-left: auto;
+  flex: 1 0 auto;
+  text-align: end;
 }
 /* A label at the end, inset by a space from the top, the bottom and the end: its corners the bar's less that space. */
 .ac-fillbar__tag {
