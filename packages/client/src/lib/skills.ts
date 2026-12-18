@@ -11,7 +11,12 @@ import type {
 } from "../api/types";
 import { errorText } from "./errors";
 import { joinNames, relativeTime } from "./format";
+import { headingOf } from "./markdown";
 import { ownerSplit, ownerTabsShown } from "./owner-split";
+
+/** A save refused because the skill moved past the version it was begun on (`saveSkillText`). */
+export const skillChangedMeanwhile = (error: unknown) =>
+  error instanceof ApiError && error.code === "skill.changed_meanwhile";
 
 /**
  * What a GitHub link holds when `skills.import` answers with skills to pick from, else null. `via`: which of the
@@ -36,14 +41,32 @@ export const skippedSkillText = (t: TFunction, skipped: SkillSkipped) =>
 export const SKILL_FILES_SHOWN = 200;
 
 /** The picked skills' paths after checking (`on`) or unchecking these. */
-export function pickSkills(picked: ReadonlySet<string>, paths: string[], on: boolean): Set<string> {
+export function pickSkills(
+  picked: ReadonlySet<string>,
+  paths: string[],
+  on: boolean,
+  choices: readonly { path: string; name: string }[] = [],
+): Set<string> {
   const next = new Set(picked);
+  const nameOf = new Map(choices.map((c) => [c.path, c.name]));
+  // Two skills of one name can't both be installed: picking one lets go of the other, and "All" takes the first.
+  const twinsOf = (path: string) =>
+    [...next].filter((p) => p !== path && nameOf.get(p) !== undefined && nameOf.get(p) === nameOf.get(path));
   for (const path of paths) {
-    if (on) next.add(path);
-    else next.delete(path);
+    if (!on) {
+      next.delete(path);
+      continue;
+    }
+    const twins = twinsOf(path);
+    if (twins.length > 0 && paths.length > 1) continue;
+    for (const p of twins) next.delete(p);
+    next.add(path);
   }
   return next;
 }
+
+/** How many skills a link's choices can install at once: one of each name. */
+export const pickableCount = (choices: readonly { name: string }[]) => new Set(choices.map((c) => c.name)).size;
 
 /** A repository's link on GitHub, as the import reads it. */
 export const githubRepoLink = (fullName: string) => `https://github.com/${fullName}`;
@@ -153,6 +176,13 @@ export interface SkillText {
   body: string;
   description: string;
 }
+
+/** A skill's text and the version it is on (a draft, Lodi's proposal, the skill read again), and nothing else. */
+export const skillTextOn = (x: SkillText & { version: number }) => ({
+  description: x.description,
+  body: x.body,
+  version: x.version,
+});
 
 /**
  * One way to read a waiting update on the skill's page (`skills.diff.{id}`): what the agents changed since its link
@@ -270,3 +300,12 @@ export const skillsToGive = <T extends Pick<Skill, "ownerUserId">>(skills: reado
 
 /** Whether Skills shows "Equipe | Pessoal": a workspace of one person keeps one library, unless personal ones exist. */
 export const skillsSplit = ownerTabsShown;
+
+/** A skill's text to read under its name: a first heading that only says the name again (`# PR review`) is left out. */
+export function skillBodyToRead(body: string, name: string) {
+  const start = body.length - body.trimStart().length;
+  const end = body.indexOf("\n", start);
+  const first = headingOf(body.slice(start, end < 0 ? undefined : end));
+  if (!first?.title || first.level > 2 || first.title.toLowerCase() !== name.trim().toLowerCase()) return body;
+  return end < 0 ? "" : body.slice(end + 1).replace(/^\s*\n/, "");
+}

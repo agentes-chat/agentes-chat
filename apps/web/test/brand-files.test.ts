@@ -9,7 +9,7 @@ import { PROVIDER_MARKS } from "@agenteschat/ui/brand/marks";
 import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 import { I18nextProvider } from "react-i18next";
-import { ConnectorIcon } from "@/components/ConnectorCatalog";
+import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { DatabaseIcon } from "@/components/DatabaseConnect";
 import { MailIcon, mailChoices } from "@/components/MailConnect";
 import { createI18n } from "@/i18n";
@@ -67,8 +67,9 @@ describe("the brand files the app serves", () => {
     expect(square?.style.getPropertyValue("--connector-icon")).toBe('url("/connectors/square.svg")');
     const paypal = icon("/brands/paypal.svg").querySelector("img");
     expect([paypal?.className, paypal?.getAttribute("src")]).toEqual(["connector-icon__img", "/brands/paypal.svg"]);
-    // Only a file of ours, by its name.
-    expect(icon("/brands/../paypal.svg").textContent).toBe("P");
+    // Only a file of ours, by its name: anything else is the plug.
+    const other = icon("/brands/../paypal.svg");
+    expect([other.querySelector("img"), other.classList.contains("connector-icon--initial")]).toEqual([null, true]);
   });
 
   test("every mailbox card but 'Outro email' draws its maker's mark, a file here, never a letter", () => {

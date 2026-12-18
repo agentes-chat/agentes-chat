@@ -155,7 +155,7 @@ describe("the Drive and messages know the three kinds", () => {
   test("a message's live file is its own card, opening no document", () => {
     const files = src("features/files/MessageFiles.tsx");
     expect(files).toContain("if (detail && opensLive(detail.kind)) {");
-    expect(files).toContain("<LiveFileCard key={d.id} detail={d} width={blockWidth} />");
+    expect(files).toContain("<LiveFileCard detail={d} width={blockWidth} onHold={onHold} />");
     const card = src("features/live-files/LiveFileCard.tsx");
     expect(card).not.toContain("useLiveDoc");
     expect(card).toContain("useLivePresence(orgId, [detail.id])");
@@ -298,7 +298,7 @@ describe("the phone's connection to a live file (ADR 0196 §3)", () => {
   test("open while a screen shows it with the app in front; the background lets it go at once", () => {
     expect(hook).toContain("want(room, who, focused && active, active ? awayMs : 0)");
     expect(hook).toContain("useIsFocused()");
-    expect(hook).toContain("useAppActive()");
+    expect(hook).toContain("useAppActive(INACTIVE_GRACE_MS)");
   });
 
   test("changes the server hasn't stored are kept per server in the app's documents and put back next time", () => {

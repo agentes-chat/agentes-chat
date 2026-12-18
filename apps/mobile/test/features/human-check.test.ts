@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ApiError } from "@agenteschat/client";
+import { signInRefusalText } from "@agenteschat/client/lib/errors";
 import { createHumanCheck, withHumanCheck } from "@agenteschat/client/lib/human-check";
 import appConfig from "../../app.config";
 import {
@@ -16,11 +17,13 @@ import {
   loadsAgain,
   lookUpFailureText,
   lookUpStep,
+  passwordlessWay,
   refusalOf,
   refusalText,
   signUpClosed,
   socialRefusalText,
   socialReturnText,
+  widgetBox,
 } from "../../src/features/auth/human-check";
 import { signUpLinkTarget } from "../../src/features/auth/links";
 import { translator } from "./fixtures";
@@ -84,6 +87,11 @@ describe("the check's WebView", () => {
       language: "pt-BR",
     });
     expect(url).toBe("https://app.agentes.chat/human-check.html?k=1x00000000000000000000AA&a=ask-code&t=dark&l=pt-BR");
+  });
+
+  test("one box for the widget hidden or open, inside the sheet's padding, spanning the sheet on a narrow phone", () => {
+    expect(widgetBox(390)).toEqual({ narrow: false, width: 338, height: 65 });
+    expect(widgetBox(320)).toEqual({ narrow: true, width: 304, height: 65 });
   });
 
   test("reads the server page's messages, and nothing else", () => {
@@ -261,6 +269,23 @@ describe("refusals in the phone's words", () => {
     );
   });
 
+  test("a browser sign-in cancelled shows nothing; one refused in the browser says why in the web's words", async () => {
+    const en = await translator("en");
+    // The browser closed with nothing back, or the person said no at Google or GitHub.
+    expect(socialReturnText(en, { error: null, refused: null }, false, true)).toBeNull();
+    expect(socialReturnText(en, { error: null, refused: "access_denied" }, false, true)).toBeNull();
+    // Refused at the callback: the reason the web's sign-in page gives for the same code.
+    for (const code of ["account_not_linked", "state_mismatch", "unknown_reason"])
+      expect(socialReturnText(en, { error: null, refused: code }, false, true)).toBe(signInRefusalText(en, code, true));
+    expect(socialReturnText(en, { error: null, refused: "state_mismatch" }, false, true)).not.toBe(
+      en("mobile.auth.social.unfinished"),
+    );
+    // A server that didn't say: as before.
+    expect(socialReturnText(en, { error: null, refused: undefined }, false, true)).toBe(
+      en("mobile.auth.social.unfinished"),
+    );
+  });
+
   test("a social sign-in refused in the web's words: an unconfirmed password account, a closed sign-up, an invitation", async () => {
     const pt = await translator("pt-BR");
     const unconfirmed = { status: 401, code: "OAUTH_LINK_ERROR", message: "account not linked" };
@@ -362,6 +387,14 @@ describe("an early-access link on the phone", () => {
       pathname: "/sign-up",
       params: {},
     });
+  });
+
+  test("a linked account offers a usable provider, email, or the existing phone scanner", () => {
+    expect(passwordlessWay(["github"], ["github"], true)).toBe("provider");
+    expect(passwordlessWay(["github"], [], true)).toBe("email");
+    expect(passwordlessWay(["github"], [], false)).toBe("scan");
+    expect(passwordlessWay([], [], true)).toBe("email");
+    expect(passwordlessWay([], [], false)).toBe("desktop");
   });
 
   test("after the lookup, an expired link says so, as on the web; without one, sign-up is closed", () => {

@@ -6,11 +6,19 @@ import { widgetRoutineEnded } from "./dashboards/refresh-ledger";
 import { publishDelivery } from "./delivery";
 import { publishRoutineRuns } from "./events";
 import { deliverRoutineReport, routineDeliveryBlock } from "./hand-off";
+import type { Judge } from "./judge";
 import { releaseRoutineEmails } from "./mail/inbound";
-import { notifyRoutineFailed, notifyRoutineFinished, resolveRoutineTrouble } from "./notification-producers";
+import {
+  notifyRoutineFailed,
+  notifyRoutineFinished,
+  notifyRoutineScriptActive,
+  resolveRoutineTrouble,
+} from "./notification-producers";
 import { enqueue } from "./outbox";
 import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive";
 import { startGatheredRun } from "./routine-events";
+import { releaseHookCalls, WEBHOOK_EVENT } from "./routine-hooks";
+import { type ScriptLineOfRun, settleFiring } from "./routine-scripts/store";
 import { pauseRoutine, ROUTINE_FATIGUE_LIMIT, routineJobAlive } from "./routine-state";
 import { type AgentRun, canceledBy, runErrorDetail } from "./runs";
 
@@ -34,7 +42,8 @@ export type RoutineRunEndStatus = "reported" | "silent" | "failed" | "canceled" 
 /** Statuses a routine run can still end from. */
 const OPEN = ["queued", "starting", "started", "reported"];
 
-type LedgerDeps = { db: Database; pubsub?: PubSub };
+/** `judge`: what tells a routine script's report from its agent's when code can't (`settleFiring`, ADR 0317 §3). */
+type LedgerDeps = { db: Database; pubsub?: PubSub; judge?: Judge | null };
 
 /** A routine run's ids. */
 interface RoutineRunRef {
@@ -55,6 +64,7 @@ export function routineFailureCode(error: string | null | undefined): string {
   // A computer's failure reads as one, whatever its own code (`runner_error`, `timeout`); a CLI's too, whatever its
   // brain's (`claude_failed`, `codex_failed`) and whether it said why.
   if (coded === "computer_failed" || coded === "computer_timeout") return coded;
+  if (coded === "computer_recovering") return "computer_failed";
   if (coded?.startsWith("cli_")) return "cli_failed";
   const plain = /^([a-z][a-z_]*)(?::|$)/.exec(error ?? "");
   if (plain?.[1]) return plain[1];
@@ -82,6 +92,7 @@ export const OUTSIDE_RUN_ERRORS: ReadonlySet<string> = new Set([
   "run.our_error",
   "run.computer_failed",
   "run.computer_timeout",
+  "run.computer_recovering",
   "run.brain_interrupted",
   "run.interrupted",
 ]);
@@ -323,9 +334,17 @@ async function finishRoutineRow(deps: LedgerDeps, ref: RoutineRunRef, end: Routi
         isNull(routineRuns.finishedAt),
       ),
     )
-    .returning({ status: routineRuns.status, code: routineRuns.code, event: routineRuns.event });
+    .returning({
+      status: routineRuns.status,
+      code: routineRuns.code,
+      event: routineRuns.event,
+      // What a script did beside it (ADR 0317 §3), for its settling to read nothing again.
+      script: routineRuns.script,
+      agentRunId: routineRuns.agentRunId,
+    });
   if (!row) return null;
-  await afterRoutineRunEnded(deps, { ...ref, status: row.status, code: row.code, event: row.event });
+  const line = { script: row.script, agentRunId: row.agentRunId };
+  await afterRoutineRunEnded(deps, { ...ref, status: row.status, code: row.code, event: row.event, line });
   return row;
 }
 
@@ -346,13 +365,19 @@ export async function endRoutineRun(
  * streak and resolves its failure and outage notifications; a failure counts in `failures_in_row`
  * (the first after a good run notifies once, with its coded reason for the app to say, unless the right hand tries
  * it once more first: `tellsRoutineFailure`; the fifth in a row pauses the routine: `failing`); the emails of an email run that didn't finish are released to
- * the next run (§6.8); and the event run gathered while it worked starts (§6.3). A widget's routine (ADR 0135 §5)
+ * the next run (§6.8), a webhook run's calls go back to its line (`releaseHookCalls`); and the event run gathered while it worked starts (§6.3). A widget's routine (ADR 0135 §5)
  * tells its widget first (`widgetRoutineEnded`): an end without data counts as a failure, and its widget's own
  * `widget_failed` replaces the routine's notification. Never throws into the ending.
  */
 export async function afterRoutineRunEnded(
   deps: LedgerDeps,
-  ended: RoutineRunRef & { status: string; code: string | null; event: Record<string, unknown> | null },
+  ended: RoutineRunRef & {
+    status: string;
+    code: string | null;
+    event: Record<string, unknown> | null;
+    /** Its script line as the statement that ended it returned it (`settleFiring`); without it, read again. */
+    line?: ScriptLineOfRun;
+  },
 ) {
   const { db } = deps;
   try {
@@ -362,6 +387,17 @@ export async function afterRoutineRunEnded(
       status: ended.status as RoutineRunEndStatus,
     });
     const status: string = widget ?? ended.status;
+    // A firing its script did in shadow or at a recheck, compared with what the agent did (ADR 0317 §3).
+    const settled = await settleFiring(deps, { ...ended, status }).catch(() => null);
+    if (settled?.promoted) {
+      const { id: scriptId, summary } = settled.promoted;
+      await notifyRoutineScriptActive(deps, {
+        orgId: ended.orgId,
+        routineId: ended.routineId,
+        scriptId,
+        summary,
+      }).catch(() => {});
+    }
     if (status === "reported" || status === "silent") {
       await db.update(routines).set({ failuresInRow: 0 }).where(eq(routines.id, ended.routineId));
       await resolveRoutineTrouble(deps, ended.orgId, ended.routineId).catch(() => {});
@@ -395,6 +431,9 @@ export async function afterRoutineRunEnded(
       ended.event?.type === "email.received"
     ) {
       await releaseRoutineEmails(deps, ended.routineRunId);
+    }
+    if (["failed", "canceled", "superseded", "missed"].includes(ended.status) && ended.event?.type === WEBHOOK_EVENT) {
+      await releaseHookCalls(deps, ended.routineRunId, ended);
     }
   } finally {
     await startGatheredRun(deps, ended.routineId).catch(() => false);
@@ -487,6 +526,8 @@ export async function reapRoutineRuns(deps: LedgerDeps, now = new Date()): Promi
     .where(
       and(
         inArray(routineRuns.status, ["queued", "starting"]),
+        // Always true of these states: it lets the open runs' partial index serve the sweep.
+        isNull(routineRuns.finishedAt),
         isNull(routineRuns.agentRunId),
         lt(routineRuns.createdAt, before),
         // Waiting to start (gathered while another worked, or held emails): no job yet, on purpose.
@@ -506,7 +547,13 @@ export async function reapRoutineRuns(deps: LedgerDeps, now = new Date()): Promi
   const gathered = await db
     .selectDistinct({ routineId: routineRuns.routineId })
     .from(routineRuns)
-    .where(and(eq(routineRuns.status, "queued"), sql`${routineRuns.event}->>'gathered' = 'true'`))
+    .where(
+      and(
+        eq(routineRuns.status, "queued"),
+        isNull(routineRuns.finishedAt),
+        sql`${routineRuns.event}->>'gathered' = 'true'`,
+      ),
+    )
     .limit(100);
   for (const g of gathered) await startGatheredRun(deps, g.routineId).catch(() => false);
   return closed;

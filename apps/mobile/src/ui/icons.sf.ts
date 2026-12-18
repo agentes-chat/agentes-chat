@@ -37,6 +37,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   sound: { sf: "speaker.wave.2", fill: "speaker.wave.2.fill" },
   target: { sf: "scope" },
   list: { sf: "list.bullet" },
+  filter: { sf: "line.3.horizontal.decrease" },
   reply: { sf: "text.bubble", fill: "text.bubble.fill" },
   copy: { sf: "doc.on.doc", fill: "doc.on.doc.fill" },
   link: { sf: "link" },
@@ -86,6 +87,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   drive: { sf: "folder", fill: "folder.fill" },
   undo: { sf: "arrow.uturn.backward" },
   issue: { sf: "smallcircle.filled.circle", fill: "smallcircle.filled.circle.fill" },
+  record: { sf: "record.circle", fill: "record.circle.fill" },
   gitPull: { sf: "arrow.triangle.pull" },
   brain: { sf: "brain", fill: "brain.fill" },
   bolt: { sf: "bolt", fill: "bolt.fill" },
@@ -98,12 +100,14 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   text: { sf: "text.alignleft" },
   eye: { sf: "eye", fill: "eye.fill" },
   down: { sf: "arrow.down" },
+  download: { sf: "arrow.down.to.line" },
   wifi: { sf: "wifi" },
   members: { sf: "person.2", fill: "person.2.fill" },
   person: { sf: "person", fill: "person.fill" },
   replyTo: { sf: "arrowshape.turn.up.left", fill: "arrowshape.turn.up.left.fill" },
   swap: { sf: "arrow.left.arrow.right" },
   updown: { sf: "chevron.up.chevron.down" },
+  grip: { sf: "line.3.horizontal" },
   up: { sf: "arrow.up" },
   wallet: { sf: "wallet.bifold", fill: "wallet.bifold.fill" },
   book: { sf: "book", fill: "book.fill" },
@@ -112,6 +116,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   calendar: { sf: "calendar" },
   message: { sf: "message", fill: "message.fill" },
   plug: { sf: "powerplug", fill: "powerplug.fill" },
+  apps: { sf: "square.grid.2x2", fill: "square.grid.2x2.fill" },
   audienceEveryone: { sf: "person.3", fill: "person.3.fill" },
   audienceOwner: { sf: "person.badge.key", fill: "person.badge.key.fill" },
   // Live files and their tools (ADR 0196).
@@ -140,6 +145,13 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   curve: { sf: "point.topleft.down.to.point.bottomright.curvepath" },
   elbow: { sf: "arrow.turn.down.right" },
   heading: { sf: "textformat.size" },
+  call: { sf: "phone", fill: "phone.fill" },
+  callEnd: { sf: "phone.down", fill: "phone.down.fill" },
+  micOff: { sf: "mic.slash", fill: "mic.slash.fill" },
+  video: { sf: "video", fill: "video.fill" },
+  videoOff: { sf: "video.slash", fill: "video.slash.fill" },
+  captions: { sf: "captions.bubble", fill: "captions.bubble.fill" },
+  hand: { sf: "hand.raised", fill: "hand.raised.fill" },
 };
 
 /** The symbol for an icon (its filled form when `filled` and the system has one), or null to draw our own. */
@@ -156,7 +168,7 @@ export function sfSymbolOf(name: IconName, filled = false): SFSymbolName | null 
  */
 export const SF_POINT_SCALE = 0.72;
 
-/** The colors of the system's own Settings tiles (iOS, the same names on Android): one per subject. */
+/** A tile's subject, named after the system's Settings colors; `IconTile` paints each in an agent color (`TILE_COLORS`). */
 export type TileTint =
   | "red"
   | "orange"
@@ -174,15 +186,16 @@ export type TileTint =
 
 /**
  * A row's tile color by its icon, fixed, as the system's Settings give each subject its own: the same icon has the
- * same color on every screen. Icons left out take the system's gray (the Settings' General); a destructive row is red
- * whatever its icon. The agent keeps the brand's blue, the only place the brand's color goes.
+ * same color on every screen. Icons left out take gray (graphite); a destructive row is red whatever its icon. The
+ * agent keeps the brand's own color (the workspace's accent when it has one).
  */
 export const TILE_TINTS: Partial<Record<IconName, TileTint>> = {
-  // Alerts, removing, stopping.
+  // Alerts, removing, stopping. Muting is a quiet, reversible choice: gray, never the red of the leaving beside it.
   bell: "red",
   trash: "red",
   stop: "red",
-  mute: "red",
+  // The calendar, as the system's own Calendar app.
+  calendar: "red",
   // What asks for attention or moves things along.
   flag: "orange",
   bolt: "orange",
@@ -235,7 +248,6 @@ export const TILE_TINTS: Partial<Record<IconName, TileTint>> = {
   pullRequest: "blue",
   // Time and night.
   clock: "indigo",
-  calendar: "indigo",
   moon: "indigo",
   // Thinking.
   brain: "purple",
@@ -251,4 +263,8 @@ export const TILE_TINTS: Partial<Record<IconName, TileTint>> = {
   book: "brown",
   // Ours.
   agent: "agent",
+  // Files made in the Drive: each kind its own color, as the system gives each of its apps.
+  spreadsheet: "teal",
+  slides: "orange",
+  canvas: "cyan",
 };

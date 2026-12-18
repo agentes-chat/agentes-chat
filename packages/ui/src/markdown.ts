@@ -12,7 +12,8 @@ export type MdBlock =
   | { type: "heading"; level: number; text: string }
   | { type: "paragraph"; text: string }
   | { type: "code"; lang: string; text: string }
-  | { type: "list"; ordered: boolean; items: string[] }
+  /** `start`: an ordered list's first number when it isn't 1 ("3. c" goes on as 3). */
+  | { type: "list"; ordered: boolean; start?: number; items: string[] }
   | { type: "quote"; text: string; lines: string[] }
   | { type: "embed"; target: string }
   | { type: "rule" }
@@ -30,9 +31,11 @@ const splitRow = (line: string) =>
     .replace(/^\||\|$/g, "")
     .split("|")
     .map((c) => c.trim());
-const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
-// "429", "-17,2%", "~6,7%", "R$ 1.200", "$3.5k": numbers as people write them in a table.
-const NUMERIC = /^[~≈<>+-]?\s*(R\$|US\$|\$|€)?\s*[+-]?\d[\d.,\s]*(%|k|mil|mi|x)?$/i;
+/** Tested on the trimmed line: a `\s*` at each end beside another reads a long blank run quadratically. */
+const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
+// "429", "-17,2%", "~6,7%", "R$ 1.200", "$3.5k": numbers as people write them in a table. The spaces before the
+// currency belong to it, so a long blank run isn't read once per way to split it.
+const NUMERIC = /^[~≈<>+-]?(?:\s*(R\$|US\$|\$|€))?\s*[+-]?\d[\d.,\s]*(%|k|mil|mi|x)?$/i;
 
 /**
  * A GFM table starting at `lines[i]` (a row with pipes, then the `|---|` rule), or null. Shared by the
@@ -44,7 +47,7 @@ export function tableAt(
 ): { table: Extract<MdBlock, { type: "table" }>; next: number } | null {
   const line = lines[i] ?? "";
   const rule = lines[i + 1] ?? "";
-  if (!line.includes("|") || !TABLE_RULE.test(rule)) return null;
+  if (!line.includes("|") || !TABLE_RULE.test(rule.trim())) return null;
   const header = splitRow(line);
   const marks = splitRow(rule);
   const rows: string[][] = [];
@@ -64,10 +67,24 @@ export function tableAt(
 
 /** `<details>`, an optional `<summary>…</summary>`, then the start of the body, all on the line that opens it. */
 export const DETAILS_OPEN = /^\s*<details>\s*(?:<summary>(.*?)<\/summary>)?(.*)$/i;
-const SUMMARY = /^\s*<summary>(.*?)<\/summary>(.*)$/i;
+const SUMMARY = /^\s*<summary>(.*?)<\/summary>(.*)/i;
 /** `</details>` ends the line that closes the block, after the body's last words or on its own. */
 export const DETAILS_CLOSE = /<\/details>\s*$/i;
 const FENCE = /^\s*```/;
+
+/**
+ * A `#` heading line's level and title, without the `#`s and spaces that may close it (`## Title ##` → "Title"), or
+ * null. Read by index past the opening `#`s: a lazy title followed by `\s*#*\s*$` takes time cubic in a long line.
+ */
+export function headingOf(line: string): { level: number; title: string } | null {
+  const level = /^#{1,6}(?=\s)/.exec(line)?.[0].length;
+  if (!level) return null;
+  const title = line.slice(level).trim();
+  if (/[\n\r\u2028\u2029]/.test(title)) return null;
+  let end = title.length;
+  while (end > 0 && title[end - 1] === "#") end--;
+  return { level, title: title.slice(0, end).trimEnd() };
+}
 
 /**
  * A collapsed block starting at `lines[i]`, written as HTML's `<details>` (ADR 0147: agents put what only some want
@@ -154,10 +171,10 @@ export function parseMarkdown(source: string, options: ParseOptions & { ranges?:
       i++;
       continue;
     }
-    const heading = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    const heading = headingOf(line);
     if (heading) {
       i++;
-      push({ type: "heading", level: (heading[1] as string).length, text: heading[2] ?? "" });
+      push({ type: "heading", level: heading.level, text: heading.title });
       continue;
     }
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
@@ -202,9 +219,22 @@ export function parseMarkdown(source: string, options: ParseOptions & { ranges?:
           i++;
         } else if (items.length && /^\s{2,}\S/.test(lines[i] as string)) {
           items[items.length - 1] += `${join}${(lines[i++] as string).trim()}`;
+        } else if (!(lines[i] as string).trim()) {
+          // A loose list: blank lines between its items (or before an item's indented detail) keep it one list,
+          // so its numbers go on instead of each item starting a list of its own at 1. An indented code fence, quote or
+          // table there is a block of its own: the list ends, and the next item goes on with its number (`start`).
+          let next = i;
+          while (next < lines.length && !(lines[next] as string).trim()) next++;
+          const l = lines[next] ?? "";
+          const after = l.match(LIST);
+          const detail = /^\s{2,}\S/.test(l) && !/^\s*(```|>)/.test(l) && !tableAt(lines, next);
+          const goesOn = after ? /\d/.test(after[1] as string) === ordered : detail;
+          if (!goesOn) break;
+          i = next;
         } else break;
       }
-      push({ type: "list", ordered, items });
+      const first = ordered ? Number.parseInt(item[1] as string, 10) : 1;
+      push({ type: "list", ordered, ...(first !== 1 && { start: first }), items });
       continue;
     }
     const para: string[] = [];
@@ -237,9 +267,24 @@ export const SAFE_URL = /^(https?:|mailto:)/i;
 
 /**
  * A short line's `code` and **bold** spans in order, the rest as typed (a task's title, an option's label): only the
- * marks such a line carries, never a link or a mention that would take the press of what it sits in.
+ * marks such a line carries, never a link or a mention that would take the press of what it sits in. Each of `plain`
+ * (a name someone typed, put in the line) stays as typed: its backticks and asterisks neither mark it nor pair with the
+ * line's own.
  */
-export function codeAndBoldParts(text: string): { text: string; mark?: "code" | "bold" }[] {
+export function codeAndBoldParts(
+  text: string,
+  plain: readonly (string | null | undefined)[] = [],
+): { text: string; mark?: "code" | "bold" }[] {
+  const names = plain.filter((n): n is string => !!n);
+  const hits = names.map((n) => ({ n, at: text.indexOf(n) })).filter((h) => h.at >= 0);
+  if (hits.length) {
+    const first = hits.reduce((a, b) => (b.at < a.at || (b.at === a.at && b.n.length > a.n.length) ? b : a));
+    return [
+      ...codeAndBoldParts(text.slice(0, first.at)),
+      { text: first.n },
+      ...codeAndBoldParts(text.slice(first.at + first.n.length), names),
+    ];
+  }
   return text
     .split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g)
     .filter(Boolean)
@@ -271,6 +316,17 @@ export function firstMentioned<A extends { handle: string }>(text: string, agent
     if (agent) return agent;
   }
   return undefined;
+}
+
+/**
+ * A text's mentions as a message shows them, by the name each handle stands for ("@ada" → "@Ada"), for a line of
+ * plain words (a thread's title). A handle `nameOf` doesn't know stays as typed.
+ */
+export function namedMentions(text: string, nameOf: (handle: string) => string | null | undefined): string {
+  return text.replace(MENTION, (all, before: string, handle: string) => {
+    const name = nameOf(handle);
+    return name ? `${before}@${name}` : all;
+  });
 }
 
 /** Whether a text @mentions `handle`, ignoring case as the backend does. */
@@ -305,9 +361,13 @@ export function wikiLinksIn(text: string): string[] {
   return out;
 }
 
-/** An internal id in a text, after the word naming its kind when one does ("artifact 0193…", "id=0193…"). */
+/**
+ * An internal id in a text, after the word naming its kind when one does ("artifact 0193…", "id=0193…"). The spaces
+ * around the `:` are one alternation, not `\s*[:=]?\s*`: two optional runs side by side read a long blank run
+ * quadratically.
+ */
 const INTERNAL_ID =
-  /(\b(?:artifact|artefato|id)[ _]?(?:id)?\s*[:=]?\s*)?\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/gi;
+  /(\b(?:artifact|artefato|id)[ _]?(?:id)?(?:\s*[:=]\s*|\s*))?\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/gi;
 
 export interface InternalId {
   at: number;

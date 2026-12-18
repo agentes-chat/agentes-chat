@@ -1,6 +1,7 @@
 import type { WikiPageSummary } from "@agenteschat/client";
-import { parseWikiToken, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
+import { headingOf, parseWikiToken, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
 import { type WikiFolder, wikiTree } from "@agenteschat/client/lib/wiki";
+import { latestFirst } from "../chats/logic";
 
 /**
  * The wiki on the phone: the home's parts (Fixadas, Editadas recentemente, Pastas and the
@@ -35,6 +36,7 @@ function folderAt(pages: WikiPageSummary[], path: string): WikiFolder<WikiPageSu
 
 /** The home, or a folder's screen (`folder`): its folders with how many pages each holds, then its pages. */
 export function wikiHome(pages: WikiPageSummary[], folder = ""): WikiHome | null {
+  if (!pages.length) return null;
   const node = folderAt(pages, folder);
   if (!node) return null;
   const top = folder === "";
@@ -42,7 +44,7 @@ export function wikiHome(pages: WikiPageSummary[], folder = ""): WikiHome | null
     pinned: top ? pages.filter((p) => p.pinned).sort(byTitle) : [],
     recent:
       top && pages.length > RECENT_COUNT
-        ? [...pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, RECENT_COUNT)
+        ? [...pages].sort((a, b) => latestFirst(a.updatedAt, b.updatedAt)).slice(0, RECENT_COUNT)
         : [],
     folders: node.folders.map((f) => ({ name: f.name, path: f.path, count: countOf(f) })),
     pages: node.pages,
@@ -221,8 +223,8 @@ export function continueReading(pages: WikiPageSummary[], slugs: string[], count
 export function withoutTitleHeading(body: string, title: string) {
   const lines = body.split("\n");
   const first = lines.findIndex((l) => l.trim() !== "");
-  const heading = first >= 0 ? /^#{1,2}\s+(.+?)\s*#*\s*$/.exec(lines[first] ?? "") : null;
-  if (!heading?.[1] || heading[1].trim().toLowerCase() !== title.trim().toLowerCase()) return body;
+  const heading = first >= 0 ? headingOf(lines[first] ?? "") : null;
+  if (!heading?.title || heading.level > 2 || heading.title.toLowerCase() !== title.trim().toLowerCase()) return body;
   lines[first] = "";
   return lines.join("\n");
 }

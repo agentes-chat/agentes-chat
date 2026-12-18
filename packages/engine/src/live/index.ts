@@ -14,8 +14,10 @@ export {
   type LiveAssetFile,
   type LiveAssetOrigin,
   listAssets,
+  MARK_PICTURE_BYTES,
   type PictureFile,
   putAsset,
+  putMarkPicture,
   readPictureFile,
 } from "./assets";
 export type { PresencePeer } from "./awareness";
@@ -26,6 +28,14 @@ export {
   LIVE_CHECKPOINTS,
   writeCheckpoint,
 } from "./checkpoints";
+export {
+  COMMENT_ON_FILE,
+  type CommentToolDeps,
+  createCommentToolSource,
+  isMediaConversation,
+  LOOK_AT_COMMENT,
+  RESOLVE_COMMENT,
+} from "./comment-tools";
 export {
   admitFileAgents,
   conversationFileId,
@@ -38,13 +48,15 @@ export {
   fileConversationSummaries,
   fileOfConversation,
   fileReadersAmong,
+  isPinned,
   type LiveRef,
   liveRefFor,
   liveRefLine,
   liveRefOf,
+  markWords,
   openFileConversation,
 } from "./conversation";
-export { createLiveFile } from "./create";
+export { createLiveFile, createTableSpreadsheet } from "./create";
 export {
   createLiveDocs,
   INLINE_BYTES,
@@ -58,6 +70,7 @@ export {
   type LiveTiming,
 } from "./docs";
 export { DOCUMENT_TOOL_LIMITS, documentTools } from "./document-tools";
+export { type FileFont, readFileFonts } from "./file-fonts";
 export {
   AGENT_IMAGE_WAIT_MS,
   type AgentImageContext,
@@ -71,11 +84,13 @@ export {
   IMAGE_CALL_TIMEOUT_MS,
   type ImageFailure,
   type ImageModelOption,
+  type ImageProviderSaid,
   type ImageRequestInput,
   type ImageRequestStatus,
   type ImageRequestView,
   imageFailureOf,
   imageModelsFor,
+  imageProviderSaid,
   imageRequestOf,
   LIVE_IMAGE_JOB,
   type LiveImageDeps,
@@ -99,6 +114,16 @@ export {
   type LiveJobDeps,
   liveJobHandlers,
 } from "./jobs";
+export {
+  isMediaKind,
+  isTalkKind,
+  MEDIA_KINDS,
+  type MediaKind,
+  mediaOfFile,
+  mediaOfType,
+  type TalkKind,
+  talkKindOf,
+} from "./media";
 export {
   exportLive,
   type LiveExportFormat,
@@ -129,6 +154,7 @@ export {
   snapshotContent,
   versionDoc,
 } from "./preview";
+export { type ResolveActor, type ResolvedMark, resolveComment, resolvedOf } from "./resolve";
 export { type LiveChangeActor, loadHeadDoc, loadHeadState, type StoredChange } from "./store";
 export {
   type CleanSvg,
@@ -143,6 +169,7 @@ export {
 export { enableSvgRasterizer } from "./svg-raster";
 export {
   carriesLiveFile,
+  chatImageFailure,
   createLiveFileToolSource,
   LIVE_ACTIVITY,
   LIVE_TOOL_LIMITS,

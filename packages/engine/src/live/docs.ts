@@ -146,6 +146,8 @@ export interface LiveDeps extends ArtifactDeps {
   log: LiveLog;
   now?: () => Date;
   timing?: Partial<LiveTiming>;
+  /** An agent's run came into a file (`here`) or left it, in this process: a call it is in shows the file. */
+  onAgentHere?(input: { orgId: string; fileId: string; agentId: string; here: boolean }): Promise<unknown>;
 }
 
 /** A person's socket as a document sees it. */
@@ -794,6 +796,15 @@ export function createLiveDocs(deps: LiveDeps): LiveDocs {
     a.clock = nextClock(a.clock);
     publishAgent(a, null);
     board.changed(a.fileId);
+    agentHere(a, false);
+  }
+
+  function agentHere(a: AgentHere, here: boolean) {
+    deps
+      .onAgentHere?.({ orgId: a.orgId, fileId: a.fileId, agentId: a.user.id, here })
+      .catch((error: unknown) =>
+        log.warn("live agent presence hook failed", { fileId: a.fileId, error: String(error) }),
+      );
   }
 
   async function setAgent(
@@ -807,11 +818,6 @@ export function createLiveDocs(deps: LiveDeps): LiveDocs {
     const state = sanitizePeerState({ ...partial, mode: partial.mode ?? "editing", user }, { user, viewOnly: false });
     if (!state) return null;
     const clientId = agentClientId(who.runId, who.agentId);
-    let list = agents.get(fileId);
-    if (!list) {
-      list = new Map();
-      agents.set(fileId, list);
-    }
     if (!hostedOf(fileId) && !agentChannels.has(fileId)) {
       const [row] = await db
         .select({ channelId: schema.artifacts.channelId })
@@ -819,10 +825,17 @@ export function createLiveDocs(deps: LiveDeps): LiveDocs {
         .where(and(eq(schema.artifacts.id, fileId), eq(schema.artifacts.orgId, orgId)));
       agentChannels.set(fileId, row?.channelId ?? null);
     }
+    // After the read: one that throws leaves no empty list behind for the file.
+    let list = agents.get(fileId);
+    if (!list) {
+      list = new Map();
+      agents.set(fileId, list);
+    }
     let a = list.get(clientId);
     if (!a) {
       a = { orgId, fileId, clientId, user, state, clock: 0, until, held: 0, renew: null };
       list.set(clientId, a);
+      agentHere(a, true);
     }
     a.state = state;
     a.until = until;

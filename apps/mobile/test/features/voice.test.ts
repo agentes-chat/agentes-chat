@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { VOICE_MAX_MS } from "@agenteschat/client/lib/voice";
 import { hidesBody } from "../../src/features/chat/logic";
 import {
-  handleAt,
+  handleMiddle,
+  handleRoom,
   hasWords,
   levelOf,
   localVoiceMessage,
+  mustPrepare,
   nextSpeed,
   peaksOf,
   playedColumns,
@@ -15,7 +17,6 @@ import {
   secondsLeft,
   slideIntent,
   spokenWords,
-  takeBack,
   uploadVerdict,
   voiceFields,
   WAVE_CELL,
@@ -24,6 +25,7 @@ import {
   waveAt,
 } from "../../src/features/voice/logic";
 import { joinM4a } from "../../src/features/voice/m4a";
+import { chatScreenSource } from "./chat-screen-source";
 
 const u32 = (...v: number[]) => {
   const out = new Uint8Array(v.length * 4);
@@ -107,27 +109,78 @@ describe("voice gestures and wave", () => {
   test("speed goes round", () => {
     expect([nextSpeed(1), nextSpeed(1.5), nextSpeed(2)]).toEqual([1.5, 2, 1]);
   });
-  test("a played wave's handle stands flush with its left end before the first column at 0:00, and flush with its right end after the last at the end", () => {
+  test("a played wave's handle rides on the columns: its middle on the first column's at 0:00, halfway between at 0.5, on the last's at the end", () => {
     // Every room the columns leave over (0 to 5), a width between whole points, and the phones' own.
     for (const width of [180, 181, 182, 183, 184, 185, 233.5, 300]) {
       const { count, start } = playedColumns(width);
-      const end = start + count * WAVE_PITCH - (WAVE_PITCH - WAVE_CELL);
-      expect([width, handleAt(0, width), handleAt(1, width) + WAVE_HANDLE]).toEqual([width, 0, width]);
-      // Never on a column: 2 or more between the handle and the first column, and the last column and the handle.
-      expect(start - WAVE_HANDLE).toBeGreaterThanOrEqual(2);
-      expect(handleAt(1, width) - end).toBeGreaterThanOrEqual(2);
+      const first = start + WAVE_CELL / 2;
+      const last = start + (count - 1) * WAVE_PITCH + WAVE_CELL / 2;
+      expect([handleMiddle(0, width), handleMiddle(0.5, width), handleMiddle(1, width)]).toEqual([
+        first,
+        (first + last) / 2,
+        last,
+      ]);
+      // Whole at both ends, the columns on whole points with no more than a column's room left over.
+      expect(first - WAVE_HANDLE / 2).toBeGreaterThanOrEqual(0);
+      expect(last + WAVE_HANDLE / 2).toBeLessThanOrEqual(width);
+      expect(first - WAVE_HANDLE / 2).toBeLessThan(WAVE_PITCH);
       expect(Number.isInteger(start)).toBe(true);
       // A finger on the handle's middle keeps it there; past the ends it holds there.
-      expect(waveAt(handleAt(0.5, width) + WAVE_HANDLE / 2, width)).toBeCloseTo(0.5, 9);
-      expect([waveAt(0, width), waveAt(WAVE_HANDLE / 2, width)]).toEqual([0, 0]);
-      expect([waveAt(width - WAVE_HANDLE / 2, width), waveAt(width, width)]).toEqual([0.999, 0.999]);
+      expect(waveAt(first, width)).toBe(0);
+      expect(waveAt(handleMiddle(0.5, width), width)).toBeCloseTo(0.5, 9);
+      expect([waveAt(0, width), waveAt(width, width), waveAt(last, width)]).toEqual([0, 0.999, 0.999]);
     }
-    // The drawing goes through the same numbers: the columns where `playedColumns` puts them, the handle at
-    // `handleAt`, the played tones up to its middle.
+    // The drawing goes through the same numbers: the columns where `playedColumns` puts them, the handle and the
+    // played tones at `handleMiddle`.
     const bars = readFileSync(join(import.meta.dir, "../../src/features/voice/VoiceBars.tsx"), "utf8");
     expect(bars).toContain("const spread = tail ? null : playedColumns(width);");
-    expect(bars).toContain("handleAt(progress.value, width) + HANDLE / 2");
+    expect(bars).toContain("handleMiddle(progress.value, width)");
     expect(bars).toContain("const handleX = useDerivedValue(() => at.value - HANDLE / 2);");
+  });
+  test("a voice message's wave is the app's own: the sky's cells it was recorded with, never the web's bars", () => {
+    const player = readFileSync(join(import.meta.dir, "../../src/features/voice/VoiceMessage.tsx"), "utf8");
+    expect(player).toContain("const wave = wavePaths(peaks, width, WAVE, false, true);");
+    expect(player).toContain("<PixelWave");
+    expect(player).not.toContain("BarWave");
+    expect(player).toContain("const WAVE = 24;");
+    // Played in who said it (ink when nobody's color), each column's ends in a half tone.
+    expect(player).toContain("const played = tone ?? own?.ink ?? c.ink;");
+    expect(player).toContain("tones={[played, withOpacity(played, ENDS)]}");
+    expect(player).toContain("offEdge={withOpacity(off, ENDS)}");
+    const bars = readFileSync(join(import.meta.dir, "../../src/features/voice/VoiceBars.tsx"), "utf8");
+    expect(bars).toContain("<Group clip={clear} invertClip>");
+    expect(bars).toContain("const ends = !shortSolid || cells > 2;");
+  });
+
+  test("the handle stands in place of the whole columns under it, never half of one", () => {
+    // Columns 4 wide every 6 from 10 (10, 16, 22, 28, 34…); the handle 8 wide.
+    // Centred on a column, as at either end: that column alone.
+    expect(handleRoom(8, 10)).toEqual({ left: 10, width: 4 });
+    expect(handleRoom(14, 10)).toEqual({ left: 16, width: 4 });
+    // Half over two columns: both go. One that ends where it starts, or starts where it ends, stays.
+    expect(handleRoom(19, 10)).toEqual({ left: 16, width: 10 });
+    expect(handleRoom(20, 10)).toEqual({ left: 22, width: 4 });
+  });
+  test("the speed chip keeps one width as the speed goes round, as the web's", () => {
+    const player = readFileSync(join(import.meta.dir, "../../src/features/voice/VoiceMessage.tsx"), "utf8");
+    expect(player).toContain("speed: { width: SPEED_W, height: SPEED_H, borderRadius: 6 },");
+    expect(player).toContain("const SPEED_W = 36;");
+  });
+});
+
+describe("the recorder on Android", () => {
+  test("a recorder a press left prepared is not prepared again (Android refuses it); iOS prepares every take", () => {
+    expect(mustPrepare("android", { canRecord: true })).toBe(false);
+    expect(mustPrepare("android", { canRecord: false })).toBe(true);
+    expect(mustPrepare("ios", { canRecord: true })).toBe(true);
+  });
+  test("every prepare goes through that check, and a recorder that won't start says so", () => {
+    const take = readFileSync(join(import.meta.dir, "../../src/features/voice/useVoiceTake.ts"), "utf8");
+    expect(take.match(/prepareToRecordAsync/g)).toHaveLength(1);
+    expect(take).toContain(
+      "if (mustPrepare(Platform.OS, recorder.getStatus())) await recorder.prepareToRecordAsync();",
+    );
+    expect(take).toContain('toast({ title: t("voice.failed"), icon: "x" });');
   });
 });
 
@@ -196,20 +249,27 @@ describe("a voice note with typed text and files", () => {
     expect(plain).toEqual({ durationMs: "1200", peaks: "[0.5]", clientId: "k1", language: "pt" });
   });
 
-  test("a take the server refuses gives its typed text and files back to the composer it was sent from, and nowhere else", () => {
-    const here = { channelId: "ch", threadId: null };
-    expect(takeBack({ ...item, text: typed }, here)).toEqual({ text: typed, artifacts: [] });
-    expect(takeBack({ ...item, artifacts: files }, here)).toEqual({ text: "", artifacts: files });
-    expect(takeBack({ ...item, text: typed }, { channelId: "other", threadId: null })).toBeNull();
-    expect(takeBack({ ...item, text: typed }, { channelId: "ch", threadId: "t1" })).toBeNull();
-    expect(takeBack(item, here)).toBeNull();
-    const take = src("features/voice/useVoiceTake.ts");
-    expect(take).toMatch(
-      /const back = item \? takeBack\(item, targetRef\.current\) : null;\s*if \(back\) targetRef\.current\.takeBack\?\.\(back\);/,
+  test("in a live file's conversation the upload and the bubble carry what was selected in the file", () => {
+    const liveRef = { artifactId: "f1", kind: "spreadsheet", title: "Plano", selection: { label: "C3 em Custos" } };
+    const fields = Object.fromEntries(voiceFields({ ...item, liveRef }));
+    // Only what the server checks: it writes the file's kind and title itself.
+    expect(JSON.parse(fields.liveRef ?? "")).toEqual({ artifactId: "f1", selection: { label: "C3 em Custos" } });
+    expect(localVoiceMessage({ ...item, liveRef }).meta.liveRef).toEqual(liveRef);
+  });
+
+  test("a refused take stays on its row; deleting it gives its typed text and files back to the field", () => {
+    expect(localVoiceMessage({ ...item, refused: true }).local).toBe("failed");
+    const failure = { status: 429, code: "voice_limit", message: "Too many voice messages" };
+    expect(localVoiceMessage({ ...item, failure }).sendFailure).toEqual(failure);
+    expect(src("features/voice/outbox.ts")).toContain(
+      'onRefused(verdict === "limit" || verdict === "plan" ? verdict : "refused", item);',
     );
-    expect(src("features/voice/outbox.ts")).toContain('onRefused(verdict === "limit" ? "limit" : "refused", item);');
-    const chat = src("features/chat/ChatScreen.tsx");
-    expect(chat).toContain("takeBack: voiceTakeBack,");
+    // Every refusal on the phone, a retried voice note's included, goes through the same words ("voice.plan" too).
+    expect(src("features/chat/screen/useChatSend.tsx")).toContain("const voiceRefused = useSayVoiceRefusal();");
+    expect(src("features/voice/useVoiceOutbox.ts")).toContain("const refused = useSayVoiceRefusal();");
+    const chat = chatScreenSource();
+    expect(chat).toMatch(/const item = discardVoice\(qc, m\.clientId\);\s*if \(item\) voiceTakeBack\(/);
+    expect(src("features/chat/MessageRow.tsx")).toContain('t("voice.discard")');
     // The files come back from what was uploaded for the take, to wait above the field again.
     expect(chat).toMatch(/sentWithVoice\.current\.set\(a\.id, file\)/);
     expect(chat).toMatch(
@@ -231,8 +291,9 @@ describe("a voice note with typed text and files", () => {
     const composer = src("ui/Composer.tsx");
     expect(composer).not.toContain("styles.hidden");
     expect(composer).not.toContain("voice.leading");
-    // The take's row comes before the row of the "+" and the field.
-    expect(composer.indexOf("{voice.bar}")).toBeLessThan(composer.indexOf("<View style={styles.row}>"));
+    // The take's row comes before the field, whose "+" sits inside it at its start.
+    expect(composer.indexOf("{voice.bar}")).toBeLessThan(composer.indexOf("styles.field,"));
+    expect(composer.indexOf("styles.field,")).toBeLessThan(composer.indexOf("{stacked ? null : plus}"));
     // A take may start while files wait; with words typed the send button holds the slot.
     expect(composer).toContain("const mic = voice && !typed ? voice.mic : null;");
     // The field's send hands its words to the take; a take that didn't go gives them back.
@@ -247,8 +308,8 @@ describe("a voice note with typed text and files", () => {
   });
 
   test("sending uploads the waiting files first, and a failed upload keeps the take", () => {
-    const screen = src("features/chat/ChatScreen.tsx");
-    expect(screen).toMatch(/const withVoice = async \(text: string\) => \{[\s\S]{0,200}uploadPending\(pending\)/);
+    const screen = chatScreenSource();
+    expect(screen).toMatch(/const withVoice = async \(typed: string\) => \{[\s\S]{0,600}uploadPending\(pending\)/);
     expect(screen).toContain("prepare: prepareVoice,");
     const take = src("features/voice/useVoiceTake.ts");
     expect(take).toMatch(/if \(!extra\) \{\s*await held\(\);\s*return false;/);
@@ -260,8 +321,15 @@ describe("a voice note with typed text and files", () => {
 
   test("the sent message: the typed words above the player, the words said alone in it; lists show the typed part", () => {
     const row = src("features/chat/MessageRow.tsx");
-    expect(row).toContain("serverBody(t, listedText(m.body, meta), meta, i18n.language, names)");
-    expect(row).toMatch(/\{lead\}\s*\{body \? player : null\}/);
+    expect(src("features/chat/row-text.ts")).toContain(
+      "serverBody(t, listedText(m.body, meta), meta, language, names)",
+    );
+    expect(row).toContain("const { body: rowBody } = rowWordsOf(m, t, language, names);");
+    // In my bubble: the typed words, then the player and the words said, the bubble's own lines.
+    expect(row).toMatch(
+      /\{body \? \(\s*<ClippedMessage[\s\S]*?<\/ClippedMessage>\s*\) : null\}\s*\{player\}\s*<\/View>/,
+    );
+    expect(row).toContain("under={Boolean(body || quote)}");
     expect(src("features/voice/VoiceMessage.tsx")).toContain(
       "const words = useMemo(() => spokenWords(message), [message]);",
     );
