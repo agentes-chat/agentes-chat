@@ -3676,17 +3676,31 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
     width: calc(var(--sidebar-drawer-width) - 2 * var(--space-3));
   }
 }
-/* Follow the edge across the tools as the drawer's menu grows out of its narrower trigger. */
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  .workspace-menu[data-state="open"] .workspace-menu__face {
-    animation: workspace-menu-slide var(--dur-unfold) var(--unfold);
-  }
-  .workspace-menu[data-state="closed"] .workspace-menu__face {
-    animation: workspace-menu-slide var(--dur-base) var(--move) reverse forwards;
+/* Follow the drawer menu's left edge across the tools. Match the clip in ac-grow and ac-shrink, with a
+   distinct return animation so closing after the opening has finished still moves the header back. */
+@media (prefers-reduced-motion: no-preference) {
+  @media (max-width: 760px) {
+    .workspace-menu[data-state="open"] .workspace-menu__face {
+      animation: workspace-menu-in var(--dur-unfold) var(--unfold);
+    }
+    .workspace-menu[data-state="closed"] .workspace-menu__face {
+      animation: workspace-menu-out var(--dur-base) var(--move) forwards;
+    }
   }
 }
-@keyframes workspace-menu-slide {
+@keyframes workspace-menu-in {
   from {
+    translate: var(--sidebar-tool-width) 0;
+  }
+  80% {
+    translate: 0 0;
+  }
+}
+@keyframes workspace-menu-out {
+  20% {
+    translate: 0 0;
+  }
+  to {
     translate: var(--sidebar-tool-width) 0;
   }
 }
