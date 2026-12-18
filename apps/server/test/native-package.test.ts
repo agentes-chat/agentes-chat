@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bunPins, LAUNCHER, packageName, TARGETS } from "../../../scripts/native-package";
+import { bunPins, copyServerPackages, EXTERNAL, LAUNCHER, packageName, TARGETS } from "../../../scripts/native-package";
 
 const installSh = readFileSync(join(import.meta.dir, "../../../install.sh"), "utf8");
 
@@ -19,4 +20,16 @@ test("the package's names and its launcher", () => {
   expect(packageName("1.4.0", "darwin-arm64")).toBe("agentes-native-1.4.0-darwin-arm64.tar.gz");
   expect(LAUNCHER.startsWith("#!/bin/sh\n")).toBe(true);
   expect(LAUNCHER).toContain('exec "$here/../runtime/bun" "$here/../server/native.js" "$@"');
+});
+
+test("the native server can load 1Password and its WASM away from the build tree", async () => {
+  const server = mkdtempSync(join(tmpdir(), "native-vault-"));
+  try {
+    expect(EXTERNAL).toContain("@1password/sdk");
+    copyServerPackages(server);
+    const sdk = await import(Bun.resolveSync("@1password/sdk", server));
+    expect(typeof sdk.createClient).toBe("function");
+  } finally {
+    rmSync(server, { recursive: true, force: true });
+  }
 });
