@@ -210,6 +210,7 @@
     "view": {
       "title": "Sohbetleri göster",
       "sections": "Bölümler",
+      "sectors": "Departmanlar",
       "dms": "Doğrudan mesajlar",
       "channels": "Kanallar"
     },
@@ -3405,6 +3406,8 @@
       "meta_other": "{{count}} dakika · aramada {{people}} kişi",
       "minutes_one": "{{count}} dakika",
       "minutes_other": "{{count}} dakika",
+      "seconds_one": "{{count}} saniye",
+      "seconds_other": "{{count}} saniye",
       "actionItems": "Sonraki adımlar",
       "decisions": "Kararlar",
       "summary": "Özet",

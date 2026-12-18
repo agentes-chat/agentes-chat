@@ -3650,6 +3650,26 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   z-index: var(--z-scrim);
   background: var(--scrim);
 }
+/*
+ * A dialog that is a place of its own (`backdrop`, a computer's settings): the page's own ground over the blurred page
+ * in place of the dark scrim, as under the workspace's menu (`.ac-mo__scrim`), its horizon low behind the dialog.
+ * Where nothing behind it can blur (the desktop app's layer, a web view over the site's), the app sets how much the
+ * ground covers (`--dialog-ground`) and no blur (`--dialog-ground-blur: none`).
+ */
+.ac-dialog__scrim--ground {
+  background: color-mix(in srgb, var(--bg) var(--dialog-ground, 58%), transparent);
+  -webkit-backdrop-filter: var(--dialog-ground-blur, blur(22px) saturate(1.15));
+  backdrop-filter: var(--dialog-ground-blur, blur(22px) saturate(1.15));
+}
+.ac-dialog__backdrop {
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 80%);
+  mask-image: linear-gradient(transparent, #000 80%);
+}
 .ac-dialog {
   position: fixed;
   z-index: var(--z-dialog);
@@ -4075,12 +4095,46 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   padding-inline-start: var(--ring-room);
   padding-bottom: var(--dialog-pad);
 }
+/* A search over the list (`search`): on top of the list's column, its top on the page's first line, the list 12 under
+   it scrolling on its own; the page beside both takes the whole height. */
+.ac-dialog__sections:has(> .ac-dialog__navsearch) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ac-dialog__navsearch {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding-top: var(--dialog-ring);
+}
+.ac-dialog__navsearch + .ac-dialog__nav {
+  grid-column: 1;
+  grid-row: 2;
+  padding-top: var(--space-3);
+}
+.ac-dialog__navsearch ~ .ac-dialog__page {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
 @media (max-width: 640px) {
   .ac-dialog__sections {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     row-gap: var(--space-2);
     padding-inline-start: 0;
+  }
+  /* On a phone the search, then the row, then the page, each over the next. */
+  .ac-dialog__sections:has(> .ac-dialog__navsearch) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .ac-dialog__navsearch {
+    padding-inline: var(--dialog-pad);
+  }
+  .ac-dialog__navsearch + .ac-dialog__nav {
+    padding-top: var(--dialog-ring);
+  }
+  .ac-dialog__navsearch ~ .ac-dialog__page {
+    grid-column: 1;
+    grid-row: 3;
   }
   .ac-dialog__nav {
     flex-direction: row;
@@ -4432,9 +4486,11 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* It grows into the room past the words, its number at the end: on a line of its own it still starts at the line's
+   start, as a wrapped row's every line does (`strayend`). */
 .ac-fillbar__end {
-  flex: none;
-  margin-left: auto;
+  flex: 1 0 auto;
+  text-align: end;
 }
 /* A label at the end, inset by a space from the top, the bottom and the end: its corners the bar's less that space. */
 .ac-fillbar__tag {
@@ -4552,7 +4608,9 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   color: var(--ink);
   text-decoration: none;
 }
-.ac-list__row + .ac-list__row {
+/* Rows of a list, and an item list's (`.ac-itemrow`), stand apart by one hairline. */
+.ac-list__row + .ac-list__row,
+.ac-itemrow + .ac-itemrow {
   border-top: 1px solid var(--line);
 }
 /* A face line in a list (the name risen to its face's top, what ends that line risen with it): the rise takes the
@@ -6641,6 +6699,10 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
   .ac-dialog__scrim[data-state="closed"] {
     animation: ac-fade-out var(--dur-fast) ease-out forwards;
   }
+  /* The horizon comes up after the ground, slower, as under the workspace's menu. */
+  .ac-dialog__scrim[data-state="open"] > .ac-dialog__backdrop {
+    animation: ac-mo-fade 0.9s var(--out) 0.15s both;
+  }
   .ac-dialog[data-state="closed"],
   .ac-details[data-state="closed"] {
     animation: ac-dialog-out var(--dur-fast) var(--out) forwards;
@@ -7051,9 +7113,11 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
 }
 /*
  * A toggle that is on (`aria-pressed`) stays pushed in, hovered or not; a ghost one keeps its hover plate. Keyboard
- * focus still rings it.
+ * focus still rings it. A face of its own (a main action, a tinted one) keeps its face and its words while on, at rest,
+ * hovered and held: under the pointer its face came back beneath the well's ink, one tone on the other (Organize's
+ * "Done" on a board).
  */
-.ac-btn[aria-pressed="true"] {
+.ac-btn[aria-pressed="true"]:where(:not(.ac-btn--primary, .ac-btn--tint)) {
   background: var(--sunken);
   color: var(--ink);
   box-shadow:
@@ -12365,6 +12429,67 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   width: var(--option-face);
   height: var(--option-face);
 }
+/*
+ * SearchSuggest: a search field that suggests as it is typed (the app store's). The field is its anchor, as wide as its
+ * place; the list floats under it at least 360 wide, its corner concentric with its rows' as SearchSelect's. Every row
+ * is a menu's line (32, 40 on touch) led by a square of that line's 20 (an app's tile, or a glyph in its middle), every
+ * row 50 in a list where one has a line under its name (the select lists' rule), that row's lead on its name's line;
+ * the name in the ink with what was typed heavier, quiet words at the end.
+ */
+.ac-searchsuggest {
+  display: block;
+  min-width: 0;
+}
+.ac-searchsuggest__menu.ac-menu {
+  --menu-pad: 6px;
+  width: max(360px, var(--radix-popover-trigger-width, 360px));
+  max-width: calc(100vw - 2 * var(--space-3));
+  max-height: min(440px, var(--radix-popover-content-available-height));
+  padding: 0;
+  overflow: hidden;
+}
+/* A row is a div of the list itself, outside any group, which the list's column rule (`.ac-tz__list > div`) would take. */
+.ac-searchsuggest__option.ac-tz__option {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* As tall as the row's one line (`.ac-tz__option`'s 20), so it never makes the line taller. */
+.ac-searchsuggest__lead {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.ac-searchsuggest__option:has(> .ac-searchsuggest__label > .ac-menu__desc) > .ac-searchsuggest__lead {
+  align-self: flex-start;
+}
+/* A name or an address too long for the row wraps, never cut. */
+.ac-searchsuggest__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ac-searchsuggest__name b {
+  font-weight: 650;
+}
+.ac-searchsuggest__side {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+/* Every result: its words and glyph as heavy as a link's, so the row reads as the way on. */
+.ac-searchsuggest__all .ac-searchsuggest__name {
+  font-weight: 600;
+}
+.ac-searchsuggest__all .ac-searchsuggest__lead {
+  color: var(--ink);
+}
 .ac-recur__period {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13088,7 +13213,8 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
     display: none;
   }
 }
-/* Its corner the field's less its room. A finger's target past the drawn 22: the field's height, as wide. */
+/* Its corner the field's less its room. A finger's target past the drawn 22: the field's height, as wide. No padding:
+   the browser's own (6 a side) left its 14 glyph 6 from the plate's left and 2 from its right. */
 .ac-searchfield__clear {
   position: absolute;
   right: var(--clear-in);
@@ -13098,6 +13224,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   place-items: center;
   width: var(--clear-size);
   height: var(--clear-size);
+  padding: 0;
   border: 0;
   border-radius: calc(var(--tool-r, var(--control-r-md)) - var(--clear-in));
   background: var(--tray, var(--sunken));
@@ -13261,11 +13388,15 @@ html:not([data-pointer]) .ac-filter__clear:focus-visible {
 /* As far from the chip's end as from its top and bottom, its corner the chip's less that room. */
 .ac-filter__clear {
   --in: calc((var(--tool-h, var(--control-h-sm)) - 22px) / 2);
+  /* Square in a squeezed chip too: with no padding a flex item may shrink to its glyph's 14. */
+  flex: none;
   display: inline-grid;
   place-items: center;
   width: 22px;
   height: 22px;
   margin-right: var(--in);
+  /* Its glyph in the plate's middle, not where the browser's own padding puts it. */
+  padding: 0;
   border: 0;
   border-radius: calc(var(--tool-r, var(--control-r-sm)) - var(--in));
   background: transparent;
@@ -15700,6 +15831,47 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   box-shadow: var(--e1), var(--field-ring);
 }
 
+/* One large picture at a time (`PictureCarousel`): the slides side by side in a track that snaps to one, each the
+   track's whole width at the picture's 16:9, a chevron over each side 8 in from it. A mouse drags it: snapping waits
+   until the slide settles, or it would jump instead of gliding. */
+.ac-pics__track {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radius-lg);
+  background: var(--sunken);
+  cursor: grab;
+}
+.ac-pics__track::-webkit-scrollbar {
+  display: none;
+}
+.ac-pics__track[data-drag] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+.ac-pics__slide {
+  display: grid;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.ac-pics > .ac-carousel__arrow {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+.ac-pics > .ac-carousel__arrow:first-child {
+  left: var(--space-2);
+}
+.ac-pics > .ac-carousel__arrow:last-child {
+  right: var(--space-2);
+}
+
 /* Who has access to something (AccessDialog): a search that adds, then one row per person, role or agent. */
 .ac-access {
   display: flex;
@@ -16267,6 +16439,11 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-actline > :is(span, div):empty {
   display: none;
 }
+/* One line of words beside buttons taller than it (a page head's line and its buttons): while the buttons sit beside
+   the words they centre on them, as a notice's and a section head's do. */
+.ac-actline--middle {
+  align-items: center;
+}
 
 /*
  * A wrapping row that ends on one thing (`.ac-tail`: a time left, a status, a link): it ends the first line while it
@@ -16300,37 +16477,55 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 }
 
 /*
- * An item and whose it is (a call's action item, a task's criterion, a checklist line): its owner (`.ac-itemrow__by`, an
- * `ActorWho` or faces) ends the words' first line, never a line of its own under them, and the words past that line take
- * the row's whole width (a float, so a narrow row never squeezes them into a column beside the owner). The owner comes
- * first in the markup, as a float must. What else the item says (a due date) follows its words, muted.
- *   .ac-itemrow > .ac-itemrow__by, .ac-itemrow__text
+ * Items and whose each is (a call's action items and decisions, a recap's parts): one row an item with a hairline
+ * between rows, the words in the facts' size, and the owner (`.ac-itemrow__by`, an `ActorWho`) in one column at the
+ * rows' end that every row shares, so the faces line up, on the words' first line. A row with no owner leaves that
+ * cell empty. What else the item says (a due date) follows its words, muted.
+ *   .ac-itemlist > .ac-itemrow > .ac-itemrow__text, .ac-itemrow__by
  */
-.ac-itemrow {
-  container: ac-itemrow / inline-size;
-  display: flow-root;
-  min-width: 0;
+.ac-itemlist {
+  container: ac-itemlist / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(35%);
+  column-gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
   line-height: 20px;
+}
+.ac-itemrow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  min-width: 0;
+  padding-block: var(--space-2);
   overflow-wrap: anywhere;
 }
+.ac-itemrow:first-child {
+  padding-top: 0;
+}
+.ac-itemrow:last-child {
+  padding-bottom: 0;
+}
+.ac-itemrow__text {
+  grid-column: 1;
+  min-width: 0;
+}
 .ac-itemrow__by {
-  float: inline-end;
-  max-width: 45%;
-  margin-inline-start: var(--space-3);
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
   color: var(--muted);
-  font-size: var(--text-sm);
-  /* The words' 20px line: its baseline sits on theirs. */
-  line-height: inherit;
-  text-align: end;
 }
 /* A long name wraps at its spaces inside its own box, never past it, nor inside a word. */
 .ac-itemrow__by > .ac-who {
   white-space: normal;
   overflow-wrap: normal;
 }
-/* A narrow row (a phone, a side panel) keeps the words their width: the owner is its face, its name in its tip and
+/* A narrow list (a phone, a side panel) keeps the words their width: the owner is its face, its name in its tip and
    for screen readers. */
-@container ac-itemrow (max-width: 479px) {
+@container ac-itemlist (max-width: 479px) {
   .ac-itemrow__by > .ac-who > :not(.ac-avatar) {
     position: absolute;
     width: 1px;
@@ -16915,12 +17110,17 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
 [data-theme="dark"] .ac-call-tile[data-speaking]::after {
   box-shadow: inset 0 0 0 3px var(--call-ring-d);
 }
+/*
+ * One cell exactly the tile's size: a canvas drawn at an older size (a square on a narrow stage) would otherwise size
+ * an auto row by its pixels and keep that shape in a wider tile, its picture cropped.
+ */
 .ac-call-tile__backdrop,
 .ac-call-tile__video {
   position: absolute;
   inset: 0;
   z-index: var(--z-under);
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 .ac-call-tile__video {
   z-index: var(--z-raised);
@@ -16951,6 +17151,9 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   display: grid;
   height: 52%;
   max-height: calc(var(--space-8) * 4);
+  /* A photo's own size is no floor: as a grid item it would grow the face past 52% and push it off the middle. */
+  min-width: 0;
+  min-height: 0;
   aspect-ratio: 1;
   transition: opacity 0.2s ease-out;
 }
@@ -17194,7 +17397,8 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
     opacity: 1;
   }
 }
-.ac-call-tile__silenced {
+.ac-call-tile__silenced,
+.ac-call-tile__camera {
   display: inline-grid;
   color: var(--on-dark-soft);
 }
@@ -17217,6 +17421,149 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   .ac-call-tile__face {
     transition: none;
   }
+}
+
+/* The voice panel's toggles (VoiceToggle): the toggle and its chevron, one plate in two halves, the chevron narrow.
+   Off (muted, deafened), both halves keep the danger tint, a state and not a hover. */
+.ac-voice-toggle {
+  flex: none;
+  display: flex;
+  border-radius: var(--control-r-sm);
+}
+.ac-voice-toggle > .ac-btn:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.ac-voice-toggle > .ac-voice-toggle__more.ac-btn {
+  width: calc(var(--control-h-sm) - var(--space-4));
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  color: var(--ink-muted);
+}
+.ac-voice-toggle > .ac-voice-toggle__more .ac-icon {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+.ac-voice-toggle[data-off] {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.ac-voice-toggle[data-off] > .ac-btn {
+  color: var(--danger);
+}
+.ac-voice-toggle[data-off] > .ac-btn[aria-pressed="true"] {
+  background: none;
+}
+.ac-voice-toggle[data-off] > .ac-btn:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+/* The call over the voice panel (VoiceConnection): the bars and the state, where (pressed, it opens the call) and
+   Leave on one line; the person's own buttons in a row under it, sharing its width. */
+.ac-voice-conn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ac-voice-conn--card {
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  box-shadow: var(--e1);
+}
+/* The bars' tile beside two lines (`.ac-faceline`): the state's capitals start at its top; Leave centres on both. */
+.ac-voice-conn__head {
+  gap: var(--space-2);
+}
+.ac-voice-conn__signal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border-radius: var(--control-r-sm);
+  background: var(--plate);
+  color: var(--ink-muted);
+}
+.ac-voice-conn[data-state="connected"] .ac-voice-conn__signal {
+  color: var(--ok);
+}
+.ac-voice-conn__signal[data-quality="fair"] {
+  color: var(--warn);
+}
+.ac-voice-conn__signal[data-quality="poor"] {
+  color: var(--danger);
+}
+/* The bars the connection doesn't reach, faint; none lit before it is measured or while it isn't up. */
+.ac-voice-conn__signal :is(.ac-signal__1, .ac-signal__2, .ac-signal__3) {
+  opacity: 0.3;
+}
+.ac-voice-conn[data-state="connected"] .ac-voice-conn__signal[data-quality="good"] path,
+.ac-voice-conn[data-state="connected"] .ac-voice-conn__signal[data-quality="fair"] :is(.ac-signal__1, .ac-signal__2),
+.ac-voice-conn[data-state="connected"] .ac-voice-conn__signal[data-quality="poor"] .ac-signal__1 {
+  opacity: 1;
+}
+.ac-voice-conn__words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ac-voice-conn__state {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--warn);
+}
+.ac-voice-conn[data-state="connected"] .ac-voice-conn__state {
+  color: var(--ok);
+}
+.ac-voice-conn[data-state="lost"] .ac-voice-conn__state {
+  color: var(--danger);
+}
+/* The call's place, wrapped whole when long (a channel's name can be one long word): it opens the call, underlined on
+   hover as a link is. */
+.ac-voice-conn__place {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ac-voice-conn__place:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+.ac-voice-conn__leave.ac-btn {
+  flex: none;
+  align-self: center;
+  color: var(--danger);
+}
+.ac-voice-conn__acts {
+  display: flex;
+  gap: var(--space-2);
+}
+/* Each on its plate, as wide as the row shares: a lone icon floating in the card reads as no button. */
+.ac-voice-conn__acts > .ac-btn {
+  flex: 1;
+  width: auto;
+  background: var(--plate);
+}
+.ac-voice-conn__acts > .ac-btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--plate));
+}
+.ac-voice-conn__acts > .ac-btn[aria-pressed="true"] {
+  color: var(--ok);
 }
 
 /* The call's bar (CallControls): its start (the time), the toggles in the middle, leave at the end. Narrow, invite and
@@ -17262,6 +17609,20 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2);
+}
+/* The camera and its chevron, one split control: the two buttons share a border, the chevron narrower. */
+.ac-call-controls__split {
+  display: flex;
+}
+.ac-call-controls__split > .ac-btn:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.ac-call-controls__split > .ac-btn:last-child {
+  width: var(--space-6);
+  border-inline-start-width: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 .ac-call-controls .ac-btn[data-off] {
   color: var(--danger);

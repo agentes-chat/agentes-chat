@@ -28,6 +28,7 @@ import {
   useNotificationCount,
   useOverview,
   usePrefetchRecent,
+  useSetChatPrefs,
   useSetSidebarView,
   useSidebarItems,
   useSidebarView,
@@ -46,7 +47,13 @@ import {
   managesAgent,
   startsDm,
 } from "@agenteschat/client/lib/audience";
-import { agentListOf, type ChatListStyle, listStyleOf } from "@agenteschat/client/lib/chat-look";
+import {
+  agentListOf,
+  CHAT_AGENT_LISTS,
+  type ChatAgentList,
+  type ChatListStyle,
+  listStyleOf,
+} from "@agenteschat/client/lib/chat-look";
 import { workspaceNotes } from "@agenteschat/client/lib/deletion";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { formatTime, listTime, upperFirst } from "@agenteschat/client/lib/format";
@@ -82,6 +89,7 @@ import {
   Avatar,
   AvatarStack,
   Button,
+  CalmHorizon,
   CountBadge,
   CountChip,
   cx,
@@ -127,8 +135,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { CallDock } from "@/calls/CallDock";
+import { useCallState } from "@/calls/CallProvider";
 import { InCallLine, useInCallLine } from "@/calls/presence";
+import { VoiceConnectionPanel, VoiceToggles } from "@/calls/VoicePanel";
 import { VoiceRoster } from "@/calls/VoiceRoster";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useArrived } from "@/hooks/useArrived";
@@ -154,6 +163,7 @@ import { requestChannelDetails } from "@/lib/channel-details";
 import type { MenuEntry } from "@/lib/context-menu";
 import { desktopHasSettingsLayer, onPhoneAsk, openThisDeviceSettings, takePhoneAsk, thisMac } from "@/lib/desktop";
 import { entityMenu } from "@/lib/entity-menu";
+import { openFeedback } from "@/lib/feedback";
 import { keysInTurn, moveStep } from "@/lib/keys";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { navigateAway } from "@/lib/navigate";
@@ -170,7 +180,6 @@ import { AgentWorkLine } from "./AgentWorkLine";
 import { AgoraButton } from "./Agora";
 import { ArchivedChannelsDialog } from "./ArchivedChannelsDialog";
 import { AppStoreLink } from "./app-store-context";
-import { FeedbackMark } from "./arrival/FeedbackDialog";
 import { MenuEntries } from "./DesktopMenus";
 import { useAgentMenu, useChannelMenu, usePersonMenu } from "./entity-menus";
 import { GroupFace } from "./GroupFace";
@@ -188,9 +197,9 @@ import { SidebarGrip } from "./SidebarGrip";
 import { ListLines, RowLabel, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
-import { MenuHorizon, SidebarHorizon, WorkspaceSky } from "./Sky";
+import { SidebarHorizon, WorkspaceSky } from "./Sky";
 import { SetStatusDialog, useSaveStatus } from "./StatusDialog";
-import { SupportChatRow, useSupportChat } from "./SupportChat";
+import { useSupportChat } from "./SupportChat";
 import { closeTabletSidebar, NEW_CHANNEL_EVENT, TABLET_QUERY, useSidebarCollapsed } from "./sidebar-state";
 import { useLocalServerHere } from "./ThisMac";
 // Load these styles with the sidebar. Attaching them on the first click makes WebKit restyle
@@ -655,8 +664,11 @@ export const Sidebar = memo(function Sidebar() {
   );
 
   // The person may list the agents apart (the chat settings' `agentList`), in either mode: a part per sector after the
-  // agents in none.
-  const agentsApart = agentListOf(org.chatPrefs) === "sections";
+  // agents in none. A team's list changes it from its own ⋯ too (`listMenu`), as Aparência does.
+  const agentList = agentListOf(org.chatPrefs);
+  const agentsApart = agentList === "sections";
+  const setChatPrefs = useSetChatPrefs(orgId);
+  const toast = useToast();
   const sectors = useAgentGroups(orgId).data;
   const sectorOf = new Map((sectors ?? []).flatMap((g) => g.agentIds.map((id) => [id, g.id] as const)));
   const bySector = <T extends { id: string }>(rows: T[]) =>
@@ -839,7 +851,9 @@ export const Sidebar = memo(function Sidebar() {
   const newAgentRow = createAgentItem.length > 0 && (
     <AddRow icon="plus" label={t("sidebarAgents.newAgent")} onClick={newAgent} />
   );
-  // Its one choice, "Mostrar", filters agents and people alike (apart, the Agentes part has it too).
+  // Mensagens diretas' ⋯ (apart, Agentes' too): "Mostrar" filters agents and people alike; "Agentes na lista" lists the
+  // agents with the people or apart, by sector, here where it shows rather than only in Aparência (ADR 0260, addendum of
+  // 2026-12-17).
   const listMenu = (label: string) => (
     <MoreMenu label={label} className="sidebar__section-add">
       <MenuRadioGroup
@@ -850,6 +864,19 @@ export const Sidebar = memo(function Sidebar() {
           value,
           label: t(`sidebarDms.shows.${value}`),
         }))}
+      />
+      <MenuSeparator />
+      <MenuRadioGroup
+        label={t("settings.account.chat.agents")}
+        value={agentList}
+        onValueChange={(v) => {
+          if (v === agentList) return;
+          setChatPrefs.mutate(
+            { agentList: v as ChatAgentList },
+            { onError: () => toast.show(t("settings.account.activityFailed"), "error") },
+          );
+        }}
+        options={CHAT_AGENT_LISTS.map((value) => ({ value, label: t(`settings.account.chat.agents_${value}`) }))}
       />
     </MoreMenu>
   );
@@ -980,6 +1007,25 @@ export const Sidebar = memo(function Sidebar() {
     tiles.at(to === -1 ? tiles.length - 1 : Math.min(to, tiles.length - 1))?.focus();
   };
 
+  // No foot in a personal workspace (ADR 0159): the person, the bell and the collapse are on top. A team's is the voice
+  // panel: the call while in one, then the person with their microphone, their sound and Settings (the column's gear
+  // only on the rail).
+  const foot = (
+    <div className="sidebar__foot">
+      <SidebarHorizon working={working} total={dir.agents.length} />
+      {!rail && <VoiceConnectionPanel />}
+      <div className="sidebar__me">
+        <AccountMenu rail={rail} />
+        {!rail && (
+          <div className="sidebar__voice-row">
+            <VoiceToggles />
+            <SettingsEntry inline />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   const main = (
     <>
       <div className="sidebar__top">
@@ -1020,9 +1066,6 @@ export const Sidebar = memo(function Sidebar() {
           : teamList}
       </div>
 
-      {/* While this tab is in a call: where, how long, who, and its controls, wherever the person reads. */}
-      {!rail && <CallDock />}
-
       {/* A personal workspace's end (ADR 0159): one More, holding Início, Go to and every tool not in sight. */}
       {personal && (
         <div className="sidebar__end">
@@ -1034,21 +1077,20 @@ export const Sidebar = memo(function Sidebar() {
       <NewChannelDialog open={creatingChannel} onOpenChange={setCreatingChannel} />
       <SidebarSetupDialog open={customizing} onClose={() => setCustomizing(false)} />
 
-      {/* Beta: the way to the feedback form, a row of its own at the bottom, where this server takes it. Not beside
-          the person's name, which it would leave no room for; the rail has no room for a row's words. */}
-      {/* A personal workspace's Settings, a gear at the start of Send feedback's line; on the rail, the person's menu has
-          them. */}
-      {!rail && <SupportChatRow />}
-      {!rail && <FeedbackMark lead={personal ? <SettingsEntry inline /> : undefined} />}
-      {/* No foot in a personal workspace (ADR 0159): the person, the bell and the collapse are on top. */}
-      {!personal && (
-        <div className="sidebar__foot">
-          <SidebarHorizon working={working} total={dir.agents.length} />
-          <div className="sidebar__me">
-            <AccountMenu rail={rail} />
+      {/* A personal workspace's Settings, a gear on a line of its own at the bottom, after the microphone and the sound
+          (and over them, the call while in one); on the rail, the person's menu has them. Chat with us and Send
+          feedback are in the person's menu. */}
+      {!rail && personal && (
+        <div className="sidebar__gearline">
+          <VoiceConnectionPanel />
+          <div className="sidebar__voice-row">
+            <VoiceToggles />
+            <SettingsEntry inline />
           </div>
         </div>
       )}
+      {/* The rail's foot stays in the list's column; the full sidebar's spans the tool column too (below). */}
+      {!personal && rail && foot}
     </>
   );
 
@@ -1096,10 +1138,11 @@ export const Sidebar = memo(function Sidebar() {
             {railList}
             <span className="sidebar__col-gap" />
             <AgoraButton className="sidebar__agora" align="end" />
-            <SettingsEntry />
+            {rail && <SettingsEntry />}
             <Button {...collapseProps} className="sidebar__collapse" />
           </div>
           <div className="sidebar__main">{main}</div>
+          {!rail && foot}
         </>
       )}
       {!rail && !compact && !float && <SidebarGrip personal={personal} />}
@@ -2478,18 +2521,20 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
   const presence = shown?.presence ?? null;
   const presenceWord = presence ? t(`presence.${presence}`) : undefined;
   const availability = picked ?? availabilityOf(shown?.presence);
-  const line = shown?.status ? personLine(shown.status) : null;
+  // In a call, the foot says so under your name instead of your line, as long as it lasts.
+  const inCall = useCallState((s) => s.status === "connected" || s.status === "reconnecting") && !personal;
+  const line = shown?.status && !inCall ? personLine(shown.status) : null;
   // Under your name: your line, or how you appear (Disponível, Ocupado, Ausente, Oculto) when you wrote none, as the
   // members column says it (`presenceLine`, ADR 0084).
-  const lineWord = presence ? presenceLine(t, presence) : undefined;
+  const lineWord = inCall ? t("call.voice.status") : presence ? presenceLine(t, presence) : undefined;
   const who = [me.user.name, line?.text ?? lineWord].filter(Boolean).join(" · ");
   const under = Boolean(line || lineWord);
 
   const { signOut } = useSignOut();
   const referrals = useAuthConfig().data?.referralsUrl;
   const openReferrals = useOpenReferrals();
-  // The rail has no room for Chat with us' row: the menu has it there.
   const supportChat = useSupportChat();
+  const feedback = useAuthConfig().data?.feedback === true;
   const openSettings = (section?: SettingsSection) =>
     void (section
       ? navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } })
@@ -2625,9 +2670,19 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
             {t("referrals.open")}
           </MenuItem>
         )}
-        {rail && supportChat.chat && (
+        {/* What a sign-in page's code points to: one click from the name, not three pages deep (ADR 0265). */}
+        <MenuItem icon="phone" onSelect={openAfter(() => setPhone(true), OpenOnPhoneDialog.load)}>
+          {t("openOnPhone.title")}
+        </MenuItem>
+        {(supportChat.chat || feedback) && <MenuSeparator />}
+        {supportChat.chat && (
           <MenuItem icon="comment" onSelect={openAfter(() => supportChat.show(true))}>
             {t("supportChat.open")}
+          </MenuItem>
+        )}
+        {feedback && (
+          <MenuItem icon="message" onSelect={openAfter(() => openFeedback())}>
+            {t("feedback.open")}
           </MenuItem>
         )}
         {import.meta.env.DEV && (
@@ -2870,7 +2925,7 @@ function WorkspaceMenu({ summary }: { summary: string | null }) {
         onOpenChange={setOpen}
         anchor={trigger}
         closeLabel={t("common.close")}
-        backdrop={<MenuHorizon />}
+        backdrop={<CalmHorizon />}
         mark={<OrgMark logo={org.logo} size={82} />}
         title={org.name}
         meta={

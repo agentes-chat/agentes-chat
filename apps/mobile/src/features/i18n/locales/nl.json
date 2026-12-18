@@ -210,6 +210,7 @@
     "view": {
       "title": "Gesprekken tonen",
       "sections": "Secties",
+      "sectors": "Afdelingen",
       "dms": "Directe berichten",
       "channels": "Kanalen"
     },
@@ -3405,6 +3406,8 @@
       "meta_other": "{{count}} minuten · {{people}} in het gesprek",
       "minutes_one": "{{count}} minuut",
       "minutes_other": "{{count}} minuten",
+      "seconds_one": "{{count}} seconde",
+      "seconds_other": "{{count}} seconden",
       "actionItems": "Volgende stappen",
       "decisions": "Besluiten",
       "summary": "Samenvatting",

@@ -595,7 +595,7 @@ export const en = {
     code: {
       ask: "Have a code?",
       title: "Type the code",
-      lead: "On a device where you're signed in, open Your account › Open on another device › Computer.",
+      lead: "On a device where you're signed in, click your name and choose Open on another device\u00a0›\u00a0Computer.",
       label: "Sign-in code",
       invalid: "This code expired or was already used. Make a new one on your other device.",
       tries_one: "Too many tries of a sign-in code. Try again in {{count}} minute.",
@@ -689,7 +689,7 @@ export const en = {
       noPassword: "This account signs in from the agentes.chat app.",
       /** Under "What's your email?" on a server the app runs, in a window on another computer: its owner's way in. */
       ownerElsewhere:
-        "Set up this server on your computer? Open agentes.chat there, go to Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Computer, and type the code here.",
+        "Set up this server on your computer? There, click your name and choose Open on another device\u00a0›\u00a0Computer, then type the code here.",
       /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
       noPasswordEmail: "This account has no password yet.",
       noPasswordEmailLead: "I'll email you a code to sign in.",
@@ -7382,6 +7382,16 @@ export const en = {
     camera: {
       title: "Camera",
       sub: "The room {{name}} shows on camera in calls.",
+      /** The picker's button for the room shown; the same button when the room shown is the one in use. */
+      use: "Use this room",
+      inUse: "In use",
+      /** Where the room shown is among them all. */
+      position: "{{n}} of {{total}}",
+      /** The select of the rooms' groups beside the picker, for screen readers. */
+      kind: "Kind of room",
+      /** The chevrons over the picker's sides. */
+      previous: "Previous room",
+      next: "Next room",
       /** A switch: agents of one channel or team whose rooms are offices sit in one office on camera in calls. */
       shareOffice: "Share an office with teammates",
       shareOfficeSub:
@@ -14347,6 +14357,13 @@ export const en = {
     change: "Change look",
     parts: "Look parts",
     use: "Use this look",
+    /** The same button when what is shown is what the agent wears. */
+    inUse: "In use",
+    /** Where the choice shown is among them all. */
+    position: "{{n}} of {{total}}",
+    /** The chevrons over a picker that shows one choice at a time (the eyes, the accessory). */
+    previousOne: "Previous",
+    nextOne: "Next",
     color: "Color",
     eyes: "Eyes",
     accessory: "Accessory",
@@ -16196,6 +16213,13 @@ export const en = {
       appEvents: "The app is missing events",
       appLine: "This server's app",
       eventsLine: "Events",
+      /** The store's search (addendum of 2026-12-17): its suggestions, their groups, the last row, the results. */
+      suggestions: "Suggestions",
+      apps: "Apps",
+      seeResults_one: "See {{count}} result",
+      seeResults_other: "See all {{count}} results",
+      results_one: "{{count}} result for “{{q}}”",
+      results_other: "{{count}} results for “{{q}}”",
     },
     howShort: {
       oneClick: "One click",
@@ -21241,7 +21265,7 @@ export const en = {
         messages: "Messages and alerts",
         ringing: "Ringing",
         calls: "Call start and end",
-        people: "Someone joins or leaves a call",
+        people: "Someone joins, leaves or raises their hand in a call",
         mic: "Mute and unmute",
       },
     },
@@ -25813,6 +25837,8 @@ export const en = {
     title: "Agent package",
     install: "Install package",
     review: "Review contents",
+    /** Under the review's title: what the person can do there before installing. */
+    reviewHint: "Uncheck what you don't want and edit the agents before installing.",
     decline: "Dismiss",
     installed: "{{name}} installed",
     declined: "Package dismissed. Nothing was installed.",
@@ -25831,6 +25857,24 @@ export const en = {
     conflict: "The name “{{name}}” is already in use. Nothing was installed.",
     changed: "The package changed. Send it to Lodi again.",
     closed: "This package was already confirmed or dismissed.",
+    /** The review's sections: the package's agents, then its skills, wiki, board, tasks and routines. */
+    agents: "Agents",
+    /** An item's box in the review: an agent, a skill, a page, the board, a task or a routine. */
+    bring: "Include {{name}}",
+    /** The arrow at the end of an item's line in the review: opens its whole text under it. */
+    showText: "Show the text of {{name}}",
+    edit: "Edit",
+    done: "Done",
+    name: "Name",
+    role: "Role",
+    instructions: "Instructions",
+    skillsOf: "Skills: {{names}}",
+    /** A task's line in the review while the board is left out. */
+    withBoard: "Comes with the board",
+    /** A task's line in the review when its agent is left out or it had none. */
+    nobody: "No one assigned",
+    /** A routine's line in the review when the agent it runs on is left out. */
+    onlyWith: "Only with {{name}}",
   },
   publicLink: {
     title: "Public link",
@@ -26356,8 +26400,8 @@ export const en = {
         left_other: "{{count}} things left.",
         /** Someone who doesn't own the workspace, their own first agent with no AI yet. `{{name}}`: the agent's name. */
         noAi: "{{name}} has no AI to think with yet. Connect one so its first delivery can start.",
-        /** `{{where}}`: the sidebar row's own words (`feedback.open`). Only where the server takes feedback. */
-        feedback: "Tell us what's missing in {{where}}, at the bottom of the sidebar.",
+        /** `{{where}}`: the account menu item's own words (`feedback.open`). Only where the server takes feedback. */
+        feedback: "Tell us what's missing in {{where}}, in the menu that opens from your name.",
         /** The first agent's first delivery, the list's first row (`useFirstDelivery`). */
         delivery: {
           done: "{{name}}'s first delivery is ready",
@@ -26414,15 +26458,13 @@ export const en = {
   },
   /** Chat with us: the support chat a server may offer (`AuthConfig.supportChat`). */
   supportChat: {
-    /** The row under the sidebar's list and its entry in the person's menu; also the chat panel's title. */
+    /** Its entry in the person's menu; also the chat panel's title. */
     open: "Chat with us",
     /** The chat's page or who the person is to it didn't load. Followed by "Try again". */
     failed: "The chat didn't open",
   },
-  /** The feedback form behind the Beta mark (ADR 0160): what the person writes goes by email. */
+  /** The feedback form, from the person's menu (ADR 0160): what the person writes goes by email. */
   feedback: {
-    /** The small label at the end of the Send feedback row. */
-    mark: "Beta",
     open: "Send feedback",
     ask: "What was missing, broke or got in your way?",
     goesCloud: "What you write goes by email to the agentes.chat team, who may use an AI assistant to look into it.",
@@ -28410,9 +28452,7 @@ export const en = {
   call: {
     /** The camera's background picker in a call (the person is cut out on their own device). */
     background: {
-      button: "Background",
       title: "Background",
-      cameraOff: "It shows when your camera is on.",
       failed: "This browser can't change your background, so your camera stays as it is. An up-to-date browser can.",
       choice: {
         off: "None",
@@ -28425,6 +28465,19 @@ export const en = {
         agents: "Agents",
         "agents-night": "Agents at night",
       },
+    },
+    /** The camera's chevron in a call and its panel: my camera's preview, which camera, its backgrounds. */
+    camera: {
+      settings: "Camera settings",
+      /** The preview's name for a screen reader. */
+      preview: "Your camera's preview",
+      /** Over the preview while the camera is off in the call: nothing of it is sent. */
+      onlyYou: "Only you see this",
+      failed: "Your camera couldn't start",
+      /** The label of the select of this device's cameras. */
+      device: "Camera",
+      /** A camera the browser gives no name: the n-th of the list. */
+      numbered: "Camera {{n}}",
     },
     /** An agent's live file on the call's stage, everyone following its cursor, the people in a strip under it. */
     work: {
@@ -28469,6 +28522,44 @@ export const en = {
     stage: "The call",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
+    /** The voice panel at the sidebar's foot (VoicePanel.tsx): the person's microphone and sound, and the call over them. */
+    voice: {
+      /** The call's state over the panel, green once it is up. */
+      connected: "Connected",
+      connecting: "Connecting…",
+      /** Under the person's name while they are in a call, in place of their status. */
+      status: "In a call",
+      /** The headphones toggle: silences every voice in the call on this device, and the microphone with them. */
+      deafen: "Mute what you hear",
+      /** The phone's More list while deafened: the call's voices back on. */
+      undeafen: "Hear the call again",
+      /** The chevron beside the microphone, which opens its devices. */
+      micOptions: "Microphone options",
+      /** The chevron beside the headphones, which opens the speakers. */
+      soundOptions: "Sound options",
+      /** The heading over the microphones. */
+      input: "Input device",
+      /** The heading over the speakers. */
+      output: "Output device",
+      /** The first choice in both lists: whatever the computer itself uses. */
+      systemDefault: "System default",
+      /** A microphone the browser doesn't name yet. */
+      micN: "Microphone {{n}}",
+      /** A speaker the browser doesn't name yet. */
+      speakerN: "Speaker {{n}}",
+      /** Under the speakers, in a browser that can't pick one. */
+      outputSystemOnly: "This browser plays calls through the computer's own speaker.",
+      /** A device picked that couldn't start. */
+      deviceFailed: "That device didn't start. The call stays on the one before.",
+      /** The camera toggle in the panel (pressed while it is on). */
+      camera: "Camera",
+      /** The connection bars' tip: how the connection is and its round trip, in milliseconds. */
+      quality: {
+        good: "Good connection, {{ms}} ms round trip",
+        fair: "Slow connection, {{ms}} ms round trip",
+        poor: "Poor connection, {{ms}} ms round trip",
+      },
+    },
     /** This device's connection to the call dropped: it comes back by itself, then asks after 2 minutes. */
     drop: {
       title: "Reconnecting…",
@@ -28657,6 +28748,9 @@ export const en = {
     titleDm: "Call ended",
     minutes_one: "{{count}} minute",
     minutes_other: "{{count}} minutes",
+    /** A recording under a minute long. */
+    seconds_one: "{{count}} second",
+    seconds_other: "{{count}} seconds",
     joined_one: "{{count}} joined",
     joined_other: "{{count}} joined",
     actionItems: "Action items",

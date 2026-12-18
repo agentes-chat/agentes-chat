@@ -494,6 +494,9 @@
   "chats.view.sections": {
     "value": "Sections"
   },
+  "chats.view.sectors": {
+    "value": "Sectors"
+  },
   "chats.view.dms": {
     "value": "Direct messages"
   },
@@ -8238,6 +8241,12 @@
     "value": {
       "one": "{{count}} minute",
       "other": "{{count}} minutes"
+    }
+  },
+  "phoneCall.recap.seconds": {
+    "value": {
+      "one": "{{count}} second",
+      "other": "{{count}} seconds"
     }
   },
   "phoneCall.recap.actionItems": {

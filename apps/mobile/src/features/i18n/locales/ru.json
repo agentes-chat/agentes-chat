@@ -222,6 +222,7 @@
     "view": {
       "title": "Показывать чаты",
       "sections": "Разделы",
+      "sectors": "Отделы",
       "dms": "Личные сообщения",
       "channels": "Каналы"
     },
@@ -3691,6 +3692,10 @@
       "minutes_few": "{{count}} минуты",
       "minutes_many": "{{count}} минут",
       "minutes_other": "{{count}} минуты",
+      "seconds_one": "{{count}} секунда",
+      "seconds_few": "{{count}} секунды",
+      "seconds_many": "{{count}} секунд",
+      "seconds_other": "{{count}} секунды",
       "actionItems": "Следующие шаги",
       "decisions": "Решения",
       "summary": "Кратко",

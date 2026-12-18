@@ -204,6 +204,7 @@
     "view": {
       "title": "대화 보기",
       "sections": "섹션",
+      "sectors": "부서",
       "dms": "다이렉트 메시지",
       "channels": "채널"
     },
@@ -3262,6 +3263,7 @@
       "title": "통화 요약",
       "meta_other": "{{count}}분 · 통화 참여 {{people}}명",
       "minutes_other": "{{count}}분",
+      "seconds_other": "{{count}}초",
       "actionItems": "다음 할 일",
       "decisions": "결정 사항",
       "summary": "요약",

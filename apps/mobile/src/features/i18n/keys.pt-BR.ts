@@ -231,6 +231,7 @@ export const featureKeysPtBR = {
     view: {
       title: "Ver as conversas",
       sections: "Seções",
+      sectors: "Setores",
       dms: "Mensagens diretas",
       channels: "Canais",
     },
@@ -3556,6 +3557,8 @@ export const featureKeysPtBR = {
       meta_other: "{{count}} minutos · {{people}} na chamada",
       minutes_one: "{{count}} minuto",
       minutes_other: "{{count}} minutos",
+      seconds_one: "{{count}} segundo",
+      seconds_other: "{{count}} segundos",
       actionItems: "Próximos passos",
       decisions: "Decisões",
       summary: "Resumo",
