@@ -70,6 +70,7 @@ import { linkPreviewRoutes } from "./routes/app/link-previews";
 import { liveRoutes } from "./routes/app/live";
 import { machineAccountRoutes } from "./routes/app/machine-accounts";
 import { mailRoutes } from "./routes/app/mail";
+import { captchaRoutes } from "./routes/app/captcha";
 import { managementRoutes } from "./routes/app/management";
 import { memoryRoutes } from "./routes/app/memory";
 import { missionRoutes } from "./routes/app/missions";
@@ -259,6 +260,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", mailRoutes(deps, log));
     api.route("/app", databaseRoutes(deps));
     api.route("/app", managementRoutes(deps));
+    api.route("/app", captchaRoutes(deps));
     api.route("/app", knowledgeRoutes(deps));
     api.route("/app", memoryRoutes(deps));
     api.route("/app", dmRoutes(deps));
