@@ -1296,7 +1296,7 @@
     "value": "Type the code"
   },
   "auth.code.lead": {
-    "value": "On a device where you're signed in, open Your account › Open on another device › Computer."
+    "value": "On a device where you're signed in, click your name and choose Open on another device › Computer."
   },
   "auth.code.label": {
     "value": "Sign-in code"
@@ -1521,7 +1521,7 @@
     "value": "This account signs in from the agentes.chat app."
   },
   "auth.flow.ownerElsewhere": {
-    "value": "Set up this server on your computer? Open agentes.chat there, go to Your account › Open on another device › Computer, and type the code here."
+    "value": "Set up this server on your computer? There, click your name and choose Open on another device › Computer, then type the code here."
   },
   "auth.flow.noPasswordEmail": {
     "value": "This account has no password yet."
@@ -64248,14 +64248,8 @@
   "plugins.error.failed": {
     "value": "Something went wrong with the install."
   },
-  "call.background.button": {
-    "value": "Background"
-  },
   "call.background.title": {
     "value": "Background"
-  },
-  "call.background.cameraOff": {
-    "value": "It shows when your camera is on."
   },
   "call.background.failed": {
     "value": "This browser can't change your background, so your camera stays as it is. An up-to-date browser can."
@@ -64286,6 +64280,24 @@
   },
   "call.background.choice.agents-night": {
     "value": "Agents at night"
+  },
+  "call.camera.settings": {
+    "value": "Camera settings"
+  },
+  "call.camera.preview": {
+    "value": "Your camera's preview"
+  },
+  "call.camera.onlyYou": {
+    "value": "Only you see this"
+  },
+  "call.camera.failed": {
+    "value": "Your camera couldn't start"
+  },
+  "call.camera.device": {
+    "value": "Camera"
+  },
+  "call.camera.numbered": {
+    "value": "Camera {{n}}"
   },
   "call.work.label": {
     "value": "{{name}} working in {{title}}"
@@ -64382,6 +64394,60 @@
   },
   "call.reconnecting": {
     "value": "Reconnecting"
+  },
+  "call.voice.connected": {
+    "value": "Connected"
+  },
+  "call.voice.connecting": {
+    "value": "Connecting…"
+  },
+  "call.voice.status": {
+    "value": "In a call"
+  },
+  "call.voice.deafen": {
+    "value": "Mute what you hear"
+  },
+  "call.voice.undeafen": {
+    "value": "Hear the call again"
+  },
+  "call.voice.micOptions": {
+    "value": "Microphone options"
+  },
+  "call.voice.soundOptions": {
+    "value": "Sound options"
+  },
+  "call.voice.input": {
+    "value": "Input device"
+  },
+  "call.voice.output": {
+    "value": "Output device"
+  },
+  "call.voice.systemDefault": {
+    "value": "System default"
+  },
+  "call.voice.micN": {
+    "value": "Microphone {{n}}"
+  },
+  "call.voice.speakerN": {
+    "value": "Speaker {{n}}"
+  },
+  "call.voice.outputSystemOnly": {
+    "value": "This browser plays calls through the computer's own speaker."
+  },
+  "call.voice.deviceFailed": {
+    "value": "That device didn't start. The call stays on the one before."
+  },
+  "call.voice.camera": {
+    "value": "Camera"
+  },
+  "call.voice.quality.good": {
+    "value": "Good connection, {{ms}} ms round trip"
+  },
+  "call.voice.quality.fair": {
+    "value": "Slow connection, {{ms}} ms round trip"
+  },
+  "call.voice.quality.poor": {
+    "value": "Poor connection, {{ms}} ms round trip"
   },
   "call.drop.title": {
     "value": "Reconnecting…"

@@ -318,7 +318,7 @@ export {
   type PixelStopProps,
   pixelCell,
 } from "./components/PixelMarks";
-export { glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
+export { CalmHorizon, calmHorizonOptions, glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
 export {
   ORBIT_RING,
   ORBIT_STEP_MS,
@@ -474,6 +474,14 @@ export {
 export { type UsageDay, type UsageDayPart, UsageDays, UsageSwatch } from "./components/UsageDays";
 export { VideoPlayer, type VideoPlayerLabels, type VideoPlayerProps } from "./components/VideoPlayer";
 export {
+  VoiceConnection,
+  type VoiceConnectionProps,
+  type VoiceConnectionState,
+  type VoiceDevice,
+  VoiceToggle,
+  type VoiceToggleProps,
+} from "./components/VoicePanel";
+export {
   stopVoicePlayback,
   VoicePlayer,
   type VoicePlayerLabels,
@@ -611,6 +619,7 @@ export { agentNight, type NightMode, type NightState, nightTones } from "./sky/n
 export { teamGround, teamSky } from "./sky/team";
 export {
   agentTones,
+  callTones,
   EYE,
   glowTones,
   mix,

@@ -544,7 +544,7 @@
     "code": {
       "ask": "有登录码吗？",
       "title": "输入登录码",
-      "lead": "在已登录的设备上，打开 你的账号 › 在其他设备上打开 › 电脑。",
+      "lead": "在已登录的设备上，点击你的名字，然后选择“在其他设备上打开 › 电脑”。",
       "label": "登录码",
       "invalid": "这个登录码已过期或已被使用。请在你的另一台设备上重新生成。",
       "tries_other": "登录码尝试次数过多。请在 {{count}} 分钟后重试。"
@@ -624,7 +624,7 @@
       "ownerWaits": "这个服务器正在等待它的所有者。",
       "ownerWaitsLead": "在这台电脑或你的手机上，打开这个服务器的所有者链接（以 /owner#claim=… 结尾）。",
       "noPassword": "这个账号通过 agentes.chat 应用登录。",
-      "ownerElsewhere": "这个服务器装在你的电脑上？在那台电脑上打开 agentes.chat，进入 你的账号 › 在其他设备上打开 › 电脑，然后在这里输入登录码。",
+      "ownerElsewhere": "这个服务器装在你的电脑上？在那台电脑上点击你的名字，选择“在其他设备上打开 › 电脑”，然后在这里输入登录码。",
       "noPasswordEmail": "这个账号还没有密码。",
       "noPasswordEmailLead": "我会通过邮件发给你一个登录验证码。",
       "sendCode": "发送验证码",
@@ -25770,9 +25770,7 @@
   },
   "call": {
     "background": {
-      "button": "背景",
       "title": "背景",
-      "cameraOff": "摄像头开启时显示。",
       "failed": "此浏览器无法更换背景，摄像头将保持原样。最新版浏览器可以。",
       "choice": {
         "off": "无",
@@ -25785,6 +25783,14 @@
         "agents": "智能体",
         "agents-night": "夜晚的智能体"
       }
+    },
+    "camera": {
+      "settings": "摄像头设置",
+      "preview": "你的摄像头预览",
+      "onlyYou": "只有你能看到",
+      "failed": "摄像头无法启动",
+      "device": "摄像头",
+      "numbered": "摄像头 {{n}}"
     },
     "work": {
       "label": "{{name}} 正在编辑 {{title}}",
@@ -25819,6 +25825,28 @@
     "stage": "通话",
     "connecting": "正在连接",
     "reconnecting": "正在重新连接",
+    "voice": {
+      "connected": "已连接",
+      "connecting": "正在连接…",
+      "status": "通话中",
+      "deafen": "静音你听到的声音",
+      "undeafen": "重新听到通话",
+      "micOptions": "麦克风选项",
+      "soundOptions": "声音选项",
+      "input": "输入设备",
+      "output": "输出设备",
+      "systemDefault": "系统默认",
+      "micN": "麦克风 {{n}}",
+      "speakerN": "扬声器 {{n}}",
+      "outputSystemOnly": "此浏览器通过电脑自带的扬声器播放通话。",
+      "deviceFailed": "该设备未能启动。通话仍使用之前的设备。",
+      "camera": "摄像头",
+      "quality": {
+        "good": "连接良好，往返 {{ms}} 毫秒",
+        "fair": "连接较慢，往返 {{ms}} 毫秒",
+        "poor": "连接较差，往返 {{ms}} 毫秒"
+      }
+    },
     "drop": {
       "title": "正在重新连接…",
       "body": "你会回到刚才的位置。",
