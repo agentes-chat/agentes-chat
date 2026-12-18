@@ -7321,10 +7321,15 @@ export interface ThreadInfo {
    */
   following?: boolean;
   /**
-   * Replies you haven't read in a thread you follow (0 otherwise), at most 100. Always sent by the API; absent in
-   * `thread.updated` events (it is per person).
+   * Replies you haven't read: every one in a thread you follow, else only those that mention you, at most 100. Always
+   * sent by the API; absent in `thread.updated` events (it is per person).
    */
   unread?: number;
+  /**
+   * Of `unread`, the replies that mention you, followed or not (red, as a channel's mentions). Absent from an older
+   * server and in `thread.updated` events.
+   */
+  mentions?: number;
   /** The thread's mission, in short (details: `GET …/threads/{id}/mission`). */
   mission?: ThreadMissionSummary | null;
   createdAt: string;
