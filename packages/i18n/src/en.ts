@@ -337,6 +337,8 @@ export const en = {
     tabTitle: "agentes.chat · Your team and your agents, in the same conversation",
   },
   common: {
+    showAllLinks: "Show all links",
+    hideLinkPreview: "Hide preview",
     close: "Close",
     /** A ⋯ button's name when nothing more specific fits. */
     more: "More options",
@@ -16455,6 +16457,24 @@ export const en = {
     },
   },
   githubApp: {
+    syncTitles: {
+      heading: "Sync titles with GitHub Projects",
+      installation: "GitHub installation ID",
+      number: "Project number",
+      remoteProject: "Project node ID",
+      destinations: "Repository node IDs, separated by commas",
+      once: "Import once",
+      inbound: "Update from GitHub",
+      "two-way": "Sync both ways",
+      consent: "Publish changed task titles to public GitHub issues",
+      preview: "Preview public titles",
+      apply: "Confirm this page",
+      next: "Preview next page",
+      failed: "Check project access and configuration before retrying.",
+      result:
+        "Created {{created}}, updated {{updated}}, published {{published}}, conflicts {{conflicts}}, skipped {{skipped}}",
+      hint: "Manual sync of public issue titles only. Comments stay local. The first confirmation fixes the mode and repositories.",
+    },
     privatePreview: "Allow private GitHub previews for one hour",
     revokePreview: "Revoke private GitHub previews",
     title: "GitHub repositories",

@@ -605,6 +605,9 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/push/live-activity": PHONE_ONLY,
   "POST /api/app/push/stale": PHONE_ONLY,
   // PREVIEW
+  "POST /issue-projects/:projectId/github-preview": "read-only page displayed before the person confirms the import",
+  "POST /issue-projects/:projectId/github-sync":
+    "the person confirms the exact page and separately consents to publishing titles",
   "POST /routines/chat-preview": "read-only count shown in the routine editor before saving",
   "POST /agents/:agentId/audience/mail-loss": PREVIEW,
   "POST /roles/:roleId/members/preview": PREVIEW,

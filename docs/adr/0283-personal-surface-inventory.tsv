@@ -2080,6 +2080,8 @@ route	POST /api/app/organizations/{orgId}/data-sharing/agents/{agentId}/{action}
 route	POST /api/app/organizations/{orgId}/data-sharing/pending	personal-safe	guard:pendingSharing	A session is required and policy sources and pending replies stay private to their owner.
 route	POST /api/app/organizations/{orgId}/data-sharing/pending/{id}	personal-safe	guard:decideSharing	A session is required and policy sources and pending replies stay private to their owner.
 route	POST /api/app/organizations/{orgId}/github-preview	personal-safe	guard:mayPreviewLink	Checks message visibility and exact URL before and after the independent reader grant check.
+route	POST /api/app/organizations/{orgId}/issue-projects/{projectId}/github-preview	personal-safe	guard:previewProject	Rechecks the connector manager and posting permissions, active project and bound installation around a read of selected public issues.
+route	POST /api/app/organizations/{orgId}/issue-projects/{projectId}/github-sync	personal-safe	guard:reconcileTitles	Requires connector management, posting permission and a bound installation. Only unrestricted workspace tasks participate in confirmed title sync.
 route	POST /api/app/organizations/{orgId}/personal-keys	personal-safe	guard:requireKeyHolder	The new key belongs to the authenticated member.
 route	POST /api/app/organizations/{orgId}/personal-keys/{credentialId}/check	personal-safe	guard:checkPersonalKey	Tests a key after checking that the current person owns it.
 route	POST /api/external-agents/v1/me/manifest	personal-safe	guard:authenticate	The credential identifies the external agent and workspace.

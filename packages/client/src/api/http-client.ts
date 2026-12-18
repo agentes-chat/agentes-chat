@@ -2157,6 +2157,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       purge: (orgId, id) => request<void>(`${org(orgId)}/artifacts-trash/${enc(id)}`, { method: "DELETE" }),
     },
     issues: {
+      projectTitles: (orgId, projectId, input) =>
+        request(`${org(orgId)}/issue-projects/${enc(projectId)}/github-${input.confirmImport ? "sync" : "preview"}`, {
+          json: input,
+        }),
       list: async (orgId, filters = {}) =>
         (
           await request<{ issues: Issue[] }>(`${org(orgId)}/issues`, {

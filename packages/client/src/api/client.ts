@@ -2056,6 +2056,24 @@ export interface ApiClient {
     ): Promise<SecretRequest>;
   };
   issues: {
+    projectTitles?(
+      orgId: string,
+      projectId: string,
+      input: {
+        installation: string;
+        number: number;
+        remoteProject: string;
+        destinations: string[];
+        cursor?: string;
+        mode?: "once" | "inbound" | "two-way";
+        preview?: string;
+        confirmImport?: true;
+        publishTitles?: boolean;
+      },
+    ): Promise<
+      | { items: { fields: { title: string } }[]; next?: string; preview: string; cursor?: string }
+      | { created: number; updated: number; published: number; conflicts: number; skipped: number; next?: string }
+    >;
     /** `projectId`: only that project's tasks, or `none` for the ones with no project. */
     list(orgId: string, filters?: { q?: string; projectId?: string; mine?: boolean }): Promise<Issue[]>;
     get(orgId: string, number: number): Promise<Issue>;

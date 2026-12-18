@@ -46,6 +46,23 @@ const person = (userId: string) => ({ type: "person" as const, userId });
 const ISSUES = ["issues:read", "issues:write"].map((scope) => ({ connectionId: null, scope }));
 
 describe("issues", () => {
+  test("concurrent pull request links retain both repositories and record each once", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const actor = person(f.owner.id);
+    const task = await createIssue(deps, actor, f.org.id, { title: "Example" });
+    const add = (repo: string) =>
+      updateIssue(deps, actor, f.org.id, task.id, {
+        addPullRequest: { number: 1, url: "https://github.com/example/" + repo + "/pull/1" },
+      });
+    await Promise.all([add("one"), add("one"), add("two")]);
+    const result = await getIssue(f.db, actor, f.org.id, { id: task.id });
+    expect(result.pullRequests).toHaveLength(2);
+    const activity = await listIssueActivity(f.db, actor, f.org.id, task.id);
+    expect(activity.filter((a) => a.event === "pr_linked")).toHaveLength(2);
+    expect(activity.filter((a) => a.event === "status_changed")).toHaveLength(1);
+  });
+
   test("numbers per org, criteria, activity for every change, comments, search", async () => {
     f = await setup();
     const deps = { db: f.db, pubsub: f.pubsub };
