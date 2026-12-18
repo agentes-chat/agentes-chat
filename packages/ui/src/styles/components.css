@@ -2971,6 +2971,17 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   margin: var(--space-2) calc(-1 * var(--menu-pad)) calc(-1 * var(--menu-pad));
 }
 /*
+ * One laid on a card its trigger is a row of (Menu `onCard`): as wide as the card (`useOpenFrom` measures it), its head
+ * row inside its padding as its rows are, so the menu's edge and corner lie on the card's and what the row shows keeps
+ * the card's room around it. The line between the rows and it is a separator's, with a separator's room.
+ */
+.ac-menu[data-head="card"] {
+  width: var(--head-card-width, auto);
+}
+.ac-menu[data-head="card"] > .ac-menu__head {
+  margin: 0;
+}
+/*
  * A select's rows scroll in its viewport: the room at the ends goes inside it, so the last row keeps it once
  * scrolled to the bottom (the menu's own padding, outside the scroll, reads as next to none there).
  */

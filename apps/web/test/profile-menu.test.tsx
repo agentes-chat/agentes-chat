@@ -9,7 +9,8 @@ import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { renderApp, screen, settle } from "./render";
 
-/* The account button at the foot of the sidebar: a menu right above it, me on top, my status in a menu beside it. */
+/* The account button at the foot of the sidebar: a menu laid over it (the button's look its last row), my status in a
+   menu beside it. */
 
 /** A phone: only the compact query matches (the rest goes to the real `matchMedia`). */
 let restore: (() => void) | null = null;
@@ -85,34 +86,45 @@ const openStatus = async () => {
   return screen().getAllByRole("menu")[1] as HTMLElement;
 };
 const names = (els: HTMLElement[]) => els.map((el) => el.getAttribute("aria-label") ?? el.textContent);
+/** The menu's head: the button's own look, laid on the button (Menu `head`). */
+const headOf = (menu: HTMLElement) => menu.querySelector<HTMLElement>(":scope > [data-menu-head]");
 const statusCalls = (state: ReturnType<typeof seedState>) =>
   state.calls.filter((c) => c.method === "orgs.setStatus").map((c) => c.args);
 
 describe("the account menu", () => {
-  test("Enter opens it: me on top, my face first, then five items; Esc closes it and focus is back on the row", async () => {
+  test("Enter opens it over the row: five items, then the row's own look; Esc closes it and focus is back on the row", async () => {
     await go();
     const row = account();
     expect(row.getAttribute("aria-haspopup")).toBe("menu");
     const menu = await openMenu();
     expect(row.getAttribute("aria-expanded")).toBe("true");
-    const head = menu.querySelector(".profile-menu__head");
-    expect(head?.textContent).toContain("Walter");
-    expect(head?.textContent).toContain("@walter · Disponível");
-    expect(head?.querySelector(".ac-presence")?.getAttribute("data-presence")).toBe("online");
     expect(names(within(menu).getAllByRole("menuitem"))).toEqual([
-      "Trocar foto",
       "Definir status",
       "Editar perfil",
       "Configurações",
       "Abrir em outro dispositivo",
       "Sair",
     ]);
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Trocar foto");
-    await press("ArrowDown");
+    // The row's look, last: it opens up and lies on the row, my face, my name and how I appear as the row has them.
+    const head = headOf(menu);
+    expect(menu.lastElementChild).toBe(head);
+    expect(head?.querySelector(".sidebar__user-name.ac-captop")?.textContent).toBe("Walter");
+    expect(head?.querySelector(".sidebar__user-line")?.textContent).toBe("Disponível");
+    expect(head?.querySelector(".ac-presence")?.getAttribute("data-presence")).toBe("online");
+    // For the eyes only: no copy of me for a screen reader, the row says who I am.
+    expect(head?.getAttribute("aria-hidden")).toBe("true");
     expect(document.activeElement?.textContent).toBe("Definir status");
     await press("ArrowDown");
     expect(document.activeElement?.textContent).toBe("Editar perfil");
     await press("Escape");
+    expect(screen().queryByRole("menu")).toBeNull();
+    expect(document.activeElement === row).toBe(true);
+  });
+
+  test("a click on the row's look closes the menu, as one on the row does", async () => {
+    await go();
+    const row = account();
+    await click(headOf(await openMenu()) as HTMLElement);
     expect(screen().queryByRole("menu")).toBeNull();
     expect(document.activeElement === row).toBe(true);
   });
@@ -170,17 +182,16 @@ describe("the account menu", () => {
     expect(statusCalls(state)).toHaveLength(1);
   });
 
-  test("with a line: it sits under my name in a well with when it clears, and what I'm up to opens it to change", async () => {
+  test("with a line: it is under my name on the row's look, and what I'm up to opens it to change", async () => {
     const state = seedState();
     state.statuses = new Map([
       ["u-walter", { availability: "busy", status: { text: "Em reunião", emoji: "📅", until: null } }],
     ]);
     await go(state);
     const menu = await openMenu();
-    expect(menu.querySelector(".profile-menu__head")?.textContent).toContain("@walter · Ocupado");
-    expect(menu.querySelector(".profile-menu__line")?.textContent).toBe("📅Em reuniãoAté você mudar");
-    // Past my face, the first row.
-    await press("ArrowDown");
+    expect(headOf(menu)?.querySelector(".sidebar__user-line")?.textContent).toBe("📅Em reunião");
+    expect(headOf(menu)?.querySelector(".ac-presence")?.getAttribute("data-presence")).toBe("busy");
+    // The first row.
     await press("ArrowRight");
     const status = screen().getAllByRole("menu")[1] as HTMLElement;
     expect(within(status).getByRole("menuitemradio", { name: "Ocupado" }).getAttribute("aria-checked")).toBe("true");
@@ -213,70 +224,17 @@ describe("the account menu", () => {
     expect(document.activeElement === row).toBe(true);
   });
 
-  test("my face on top changes my photo: Enter on it asks how I want to appear, Esc brings focus back to the row", async () => {
-    const { router } = await go();
-    const row = account();
-    const menu = await openMenu();
-    const face = within(menu).getByRole("menuitem", { name: "Trocar foto" });
-    // My face as everywhere, with how I appear; the glyph over it shows on hover and focus, the photo badge on a touch
-    // screen, both for the eyes only.
-    expect(face.getAttribute("title")).toBe("Trocar foto");
-    expect(face.querySelector(".ac-avatar .ac-presence")?.getAttribute("data-presence")).toBe("online");
-    for (const part of [".ac-face-edit__glyph", ".ac-face-edit__badge"])
-      expect(face.querySelector(part)?.getAttribute("aria-hidden")).toBe("true");
-    expect(document.activeElement === face).toBe(true);
-    await press("Enter");
-    await settle(2);
-    expect(screen().queryByRole("menu")).toBeNull();
-    const ask = screen().getByRole("dialog", { name: "Como você quer aparecer?" });
-    expect(within(ask).getByRole("button", { name: /^Criar um avatar/ })).toBeTruthy();
-    expect(within(ask).getByRole("button", { name: /^Enviar uma foto/ })).toBeTruthy();
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
-    await press("Escape");
-    expect(screen().queryByRole("dialog")).toBeNull();
-    expect(document.activeElement === row).toBe(true);
-  });
-
-  test("its question leads where Editar perfil's does: the photo to upload, or the avatar builder", async () => {
-    await go();
-    await click(within(await openMenu()).getByRole("menuitem", { name: "Trocar foto" }));
-    await click(
-      within(screen().getByRole("dialog", { name: "Como você quer aparecer?" })).getByRole("button", {
-        name: /^Enviar uma foto/,
-      }),
-    );
-    const photo = screen().getByRole("dialog", { name: "Foto do perfil" });
-    expect(within(photo).getByRole("button", { name: /Solte uma imagem aqui/ })).toBeTruthy();
-    expect(screen().queryByRole("dialog", { name: "Como você quer aparecer?" })).toBeNull();
-    await press("Escape");
-    expect(screen().queryByRole("dialog")).toBeNull();
-
-    await click(within(await openMenu()).getByRole("menuitem", { name: "Trocar foto" }));
-    await click(
-      within(screen().getByRole("dialog", { name: "Como você quer aparecer?" })).getByRole("button", {
-        name: /^Criar um avatar/,
-      }),
-    );
-    const builder = screen().getByRole("dialog", { name: "Seu avatar" });
-    expect(within(builder).getByRole("radio", { name: "Masculino" })).toBeTruthy();
-    // The photo is one link away there too.
-    await click(within(builder).getByRole("button", { name: "Enviar foto" }));
-    expect(screen().getByRole("dialog", { name: "Foto do perfil" })).toBeTruthy();
-    expect(screen().queryByRole("dialog", { name: "Seu avatar" })).toBeNull();
-  });
-
-  test("a long name and @ are whole on top and at the foot, the name's capitals at the face's top", async () => {
+  test("a long name: the row says it whole in its tip when cut, and its look on the menu shows it too", async () => {
     const long = "Maria Eduarda Albuquerque de Vasconcelos Figueiredo";
     const state = seedState();
     const walter = state.members.find((m) => m.userId === "u-walter");
     if (walter) Object.assign(walter, { name: long, handle: "maria.eduarda.vasconcelos.figueiredo" });
     if (state.me) state.me.user.name = long;
     await go(state);
-    expect(account().querySelector(".sidebar__user-name")?.textContent).toBe(long);
-    const head = (await openMenu()).querySelector(".profile-menu__head");
-    // The name's capitals start at the face's top, as beside any face taller than its line.
-    expect(head?.querySelector(".profile-card__name.ac-captop")?.textContent).toBe(long);
-    expect(head?.textContent).toContain("@maria.eduarda.vasconcelos.figueiredo · Disponível");
+    const name = account().querySelector(".sidebar__user-name");
+    expect(name?.textContent).toBe(long);
+    expect(name?.hasAttribute("data-tip-whole")).toBe(true);
+    expect(headOf(await openMenu())?.querySelector(".sidebar__user-name")?.textContent).toBe(long);
   });
 
   test("my name is in my profile: one Salvar saves it, and the directory shows it at once", async () => {
@@ -343,7 +301,6 @@ describe("the account menu", () => {
       "Oculto",
     ]);
     expect(names(within(menu).getAllByRole("menuitem"))).toEqual([
-      "Trocar foto",
       "O que você está fazendo?",
       "Editar perfil",
       "Configurações",

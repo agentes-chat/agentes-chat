@@ -10,7 +10,8 @@ const OPENING_MS = 400;
  *
  * - `cover` (Menu `head`): the layer moves (`--head-x`, `--head-y`) so its head row, the trigger's own look, lies
  *   exactly on the trigger: its start edge on the trigger's, its top on the trigger's top, or its foot on the trigger's
- *   foot when it opens up and the head is its last row.
+ *   foot when it opens up and the head is its last row. With `card` (Menu `onCard`) the trigger is a row of a card,
+ *   its parent: the layer is as wide as the card (`--head-card-width`) and opens from the card's box.
  * - `grow` (the kit's `ac-grow`): where its opening starts, the trigger's box moved into its own by the least it takes
  *   (on the trigger when it covers it, else on its edge nearest the trigger), as insets of its box (`--grow-top`,
  *   `--grow-right`, `--grow-bottom`, `--grow-left`), with the trigger's corner (`--grow-round`). Without them it only
@@ -18,7 +19,15 @@ const OPENING_MS = 400;
  *   marked `data-grow-row`), so they come in one after another as the layer reaches them; one that arrives while it
  *   opens takes the next count.
  */
-export function useOpenFrom<T extends HTMLElement = HTMLElement>({ grow, cover }: { grow?: boolean; cover?: boolean }) {
+export function useOpenFrom<T extends HTMLElement = HTMLElement>({
+  grow,
+  cover,
+  card,
+}: {
+  grow?: boolean;
+  cover?: boolean;
+  card?: boolean;
+}) {
   const trigger = useRef<T | null>(null);
   const stop = useRef(() => {});
   const content = useCallback(
@@ -42,6 +51,10 @@ export function useOpenFrom<T extends HTMLElement = HTMLElement>({ grow, cover }
         if (!from || !box || el.style.animationName === "none" || el.style.animation === "none") return;
         const t = from.getBoundingClientRect();
         const b = box.getBoundingClientRect();
+        // The card the trigger is a row of: the layer takes its width, and opens from it.
+        const holder = card ? from.parentElement : null;
+        const k = holder?.getBoundingClientRect();
+        if (k) set("--head-card-width", k.width);
         let dx = 0;
         let dy = 0;
         const head = cover ? el.querySelector<HTMLElement>(":scope > [data-menu-head]") : null;
@@ -74,24 +87,25 @@ export function useOpenFrom<T extends HTMLElement = HTMLElement>({ grow, cover }
           row.setAttribute("data-grow-row", "");
         }
         const clamp = (v: number, most: number) => Math.min(Math.max(v, 0), Math.max(most, 0));
-        const x = clamp(t.left - b.left - dx, b.width - t.width);
-        const y = clamp(t.top - b.top - dy, b.height - t.height);
-        const corner = getComputedStyle(from).borderTopLeftRadius;
+        const o = k ?? t;
+        const x = clamp(o.left - b.left - dx, b.width - o.width);
+        const y = clamp(o.top - b.top - dy, b.height - o.height);
+        const corner = getComputedStyle(holder ?? from).borderTopLeftRadius;
         set("--grow-top", y);
-        set("--grow-right", b.width - x - t.width);
-        set("--grow-bottom", b.height - y - t.height);
+        set("--grow-right", b.width - x - o.width);
+        set("--grow-bottom", b.height - y - o.height);
         set("--grow-left", x);
         set(
           "--grow-round",
           corner.endsWith("%")
-            ? (Number.parseFloat(corner) / 100) * Math.min(t.width, t.height)
+            ? (Number.parseFloat(corner) / 100) * Math.min(o.width, o.height)
             : Number.parseFloat(corner) || 0,
         );
       };
       frame = requestAnimationFrame(place);
       stop.current = () => cancelAnimationFrame(frame);
     },
-    [grow, cover],
+    [grow, cover, card],
   );
   return { trigger, content };
 }

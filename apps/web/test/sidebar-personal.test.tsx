@@ -95,7 +95,7 @@ describe("a personal workspace's sidebar", () => {
     expect(nav().querySelector(".sidebar__bell")).toBeNull();
   });
 
-  test("my menu opens down with my account, the settings and my workspaces in it", async () => {
+  test("my menu opens down over my row with my account, the settings and my workspaces in it", async () => {
     await go(personal());
     const me = within(top()).getByRole("button", { name: /^Conta: / });
     me.focus();
@@ -105,13 +105,17 @@ describe("a personal workspace's sidebar", () => {
     });
     await settle(3);
     const menu = screen().getAllByRole("menu")[0] as HTMLElement;
+    // My row's look first, laid on it as a team's workspace menu is on its header: my face and my name, for the eyes.
+    const head = menu.firstElementChild as HTMLElement;
+    expect(head.matches("[data-menu-head]")).toBe(true);
+    expect(head.getAttribute("aria-hidden")).toBe("true");
+    expect(head.querySelector(".sidebar__org-name")?.textContent).toBe("Walter");
+    expect(head.querySelector(".ac-avatar .ac-presence")).toBeTruthy();
     expect(
       within(menu)
         .getAllByRole("menuitem")
         .map((el) => el.getAttribute("aria-label") ?? el.textContent),
     ).toEqual([
-      // My face on top changes my photo.
-      "Trocar foto",
       "Definir status",
       "Editar perfil",
       "Sua conta",

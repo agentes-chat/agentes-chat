@@ -930,6 +930,37 @@ describe("Menu", () => {
     ).toEqual(["1", "0"]);
   });
 
+  test("one laid on the card its trigger is a row of: as wide as the card, a line between its rows and the card's row", async () => {
+    render(
+      <div>
+        <Menu trigger={<Button>Ana</Button>} label="Conta" side="top" grow head={<span>Ana · Disponível</span>} onCard>
+          <MenuItem>Editar perfil</MenuItem>
+          <MenuItem>Sair</MenuItem>
+        </Menu>
+        <Button>Configurações</Button>
+      </div>,
+    );
+    const trigger = body().getByRole("button", { name: "Ana" });
+    trigger.focus();
+    await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    const menu = body().getByRole("menu");
+    expect(menu.getAttribute("data-head")).toBe("card");
+    // The card's row last, on the trigger; a line over it, a separator's.
+    const head = menu.lastElementChild as HTMLElement;
+    expect(head.textContent).toBe("Ana · Disponível");
+    expect(head.previousElementSibling?.getAttribute("role")).toBe("separator");
+    expect(
+      body()
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Editar perfil", "Sair"]);
+    // As wide as the card, and where it grows from.
+    for (const name of ["--head-card-width", "--head-x", "--head-y", "--grow-top", "--grow-left"]) {
+      expect(menu.style.getPropertyValue(name)).toMatch(/px$/);
+    }
+  });
+
   test("on a phone a submenu unfolds its choices under its item, in the same menu", async () => {
     const real = window.matchMedia;
     window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 640px)" })) as typeof window.matchMedia;

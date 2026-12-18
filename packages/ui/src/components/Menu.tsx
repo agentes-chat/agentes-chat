@@ -23,6 +23,7 @@ export function Menu({
   onClosed,
   grow,
   head,
+  onCard,
 }: {
   /** A focusable element (usually a `Button`). */
   trigger: ReactNode;
@@ -47,6 +48,13 @@ export function Menu({
    * trigger does.
    */
   head?: ReactNode;
+  /**
+   * With `head`: the trigger is a row of a card shaped as a menu is (the menu's padding around its rows and its corner),
+   * the trigger's parent. The menu lies on the card, as wide as it, its head row inside its padding as a row is, so its
+   * edge lies on the card's and what the row shows keeps the card's room; a line sets the rows apart from it. With
+   * `grow` it grows from the card's box: the card opens into the menu (the account card at the sidebar's foot).
+   */
+  onCard?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const placed = useSideWithRoom(side);
@@ -55,7 +63,8 @@ export function Menu({
   // this or by Radix (its head row goes on the side it opens from), it scrolls past its room.
   const fit = usePullToFit(ROOM, { flip: !head });
   const at = head ? side : (fit.side ?? placed);
-  const from = useOpenFrom<HTMLButtonElement>({ grow, cover: Boolean(head) });
+  const card = Boolean(head) && Boolean(onCard);
+  const from = useOpenFrom<HTMLButtonElement>({ grow, cover: Boolean(head), card });
   const fitRef = fit.ref;
   const fromRef = from.content;
   const content = useCallback(
@@ -71,6 +80,8 @@ export function Menu({
       {head}
     </div>
   );
+  // On a card, a line between the rows and the card's own row.
+  const line = card && <DropdownMenu.Separator className="ac-menu__separator" />;
   return (
     <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild ref={from.trigger}>
@@ -81,7 +92,7 @@ export function Menu({
           ref={content}
           className={cx("ac-menu ac-menu--dropdown", className)}
           data-grow={grow || undefined}
-          data-head={head ? "" : undefined}
+          data-head={head ? (card ? "card" : "") : undefined}
           align={align}
           side={at}
           sideOffset={head ? 0 : 4 - fit.pull}
@@ -95,7 +106,9 @@ export function Menu({
           }}
         >
           {at !== "top" && headRow}
+          {at !== "top" && line}
           {children}
+          {at === "top" && line}
           {at === "top" && headRow}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

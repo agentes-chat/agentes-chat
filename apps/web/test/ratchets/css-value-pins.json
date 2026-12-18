@@ -49,7 +49,7 @@
   "apps/web/test/notice-island.test.tsx": 2,
   "apps/web/test/notifications.test.tsx": 7,
   "apps/web/test/own-messages.test.tsx": 24,
-  "apps/web/test/page-rhythm-css.test.ts": 15,
+  "apps/web/test/page-rhythm-css.test.ts": 14,
   "apps/web/test/page-width-css.test.ts": 6,
   "apps/web/test/plan-panel-css.test.ts": 4,
   "apps/web/test/plan-replies-css.test.ts": 5,

@@ -92,9 +92,10 @@ they read as the same thing, and people could not tell which one made a workspac
   settles, so the eye follows it, its options coming in one after another as its edge reaches them, and folds back
   onto the header when it closes. The header's sky at its hour (day with its clouds on the Cloud, dusk with its stars
   on a server of one's own) dawns over the menu's top as it opens, clear of the workspace's mark and words, and sets as
-  it closes: the place opening, not a list popping. A wash on a light menu, deeper on a dark one. The account menu at
-  the sidebar's foot has the same sky over your face and name, dawning once its head is in. With reduced motion it is
-  simply there.
+  it closes: the place opening, not a list popping. A wash on a light menu, deeper on a dark one. The account card at
+  the sidebar's foot opens the same way: the menu lies on the card, as wide as it (Menu `onCard`), the card's own look
+  its last row exactly on the card's, a line over it, and the same sky rises from the menu's foot beside your face and
+  name. No copy of you on top: your photo is changed in your profile. With reduced motion it is simply there.
 - Your workspaces is one line a workspace: its mark (one's own face for one's own personal workspace, ADR 0159) and its
   name, the one open checked, another's unread count at its end. Under a name only what tells two apart: being deleted,
   or the day it was made beside one of the same name. The marks are as small as the menu's icons, so every name starts

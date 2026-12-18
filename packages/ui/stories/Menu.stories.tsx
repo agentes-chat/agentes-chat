@@ -227,6 +227,58 @@ export const OnItsTrigger: Story = {
   },
   play: open,
 };
+/**
+ * A menu laid on a card its trigger is a row of (`onCard`): as wide as the card, its edge and corner on the card's, the
+ * trigger's look its last row on the trigger and a line over it (the account card at the sidebar's foot). With `grow`
+ * the card opens into it.
+ */
+export const OnItsCard: Story = {
+  name: "Laid on its card",
+  render: () => {
+    const me = (
+      <>
+        <Avatar size="xs" name="Ana" presence="online" />
+        Ana
+      </>
+    );
+    return (
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          width: 280,
+          marginTop: 240,
+          padding: 4,
+          borderRadius: 14,
+          background: "var(--raised)",
+          boxShadow: "var(--e1)",
+        }}
+      >
+        <Menu
+          trigger={<Button variant="ghost">{me}</Button>}
+          head={<span className="ac-btn ac-btn--ghost">{me}</span>}
+          label="Ana"
+          side="top"
+          grow
+          onCard
+        >
+          <MenuItem icon="edit" onSelect={fn()}>
+            Edit profile
+          </MenuItem>
+          <MenuItem icon="settings" onSelect={fn()}>
+            Settings
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem icon="arrowRight" danger onSelect={fn()}>
+            Sign out
+          </MenuItem>
+        </Menu>
+        <Button variant="ghost" iconOnly icon="cog" aria-label="Preferences" />
+      </div>
+    );
+  },
+  play: open,
+};
 export const LongLabels: Story = {
   name: "Long labels",
   render: (args) => (

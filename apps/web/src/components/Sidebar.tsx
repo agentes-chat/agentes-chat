@@ -51,13 +51,7 @@ import { formatTime, listTime, upperFirst } from "@agenteschat/client/lib/format
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { noInternetAgents, noInternetTip, waitingAgents } from "@agenteschat/client/lib/outages";
 import { can, makesAgents, managesChannel } from "@agenteschat/client/lib/permissions";
-import {
-  AVAILABILITIES,
-  agentFaceWord,
-  isOutOfOffice,
-  presenceOfAvailability,
-  statusEndNote,
-} from "@agenteschat/client/lib/presence";
+import { AVAILABILITIES, agentFaceWord, isOutOfOffice, presenceOfAvailability } from "@agenteschat/client/lib/presence";
 import { type DmListed, dmList } from "@agenteschat/client/lib/recent";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { SERVER_PLACE_ICON } from "@agenteschat/client/lib/server";
@@ -86,7 +80,6 @@ import {
   type IconName,
   Kbd,
   Menu,
-  MenuFace,
   MenuGroup,
   MenuHeading,
   MenuItem,
@@ -196,11 +189,10 @@ import "./calendar/agenda.css";
 import "../pages/calendar.css";
 
 // The account's dialogs come when one first opens: every workspace page holds the sidebar, and these bring the profile
-// and avatar editors, the look of the chat and the sign-in pages.
+// editor (and the avatar's from it), the look of the chat and the sign-in pages.
 const ProfileDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.ProfileDialog));
 const EmailDialog = lazyDialog(() => import("./AccountSettings").then((m) => m.EmailDialog));
 const AddPasswordDialog = lazyDialog(() => import("./AddPassword").then((m) => m.AddPasswordDialog));
-const ChangeAvatarDialog = lazyDialog(() => import("./AvatarBuilder").then((m) => m.ChangeAvatarDialog));
 const DeleteAccountDialog = lazyDialog(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
 const OpenOnPhoneDialog = lazyDialog(() => import("./OpenOnPhone").then((m) => m.OpenOnPhoneDialog));
 
@@ -2435,33 +2427,31 @@ function useOpenReferrals() {
 }
 
 /**
- * The account button: your face with your presence badge; under the name, your line (or how you appear). It opens a
- * menu right above it: you on top (face, name, @ and how you appear, your line in a well), then your status (how you
- * appear, or what you're up to), your profile, your settings (Configurações › Sua conta) and signing out, one line
- * each. Your AI accounts are in Configurações › Uso, not here. The face on top changes your photo, as Editar perfil's
- * Trocar foto does. Deleting the account starts at the bottom of Sua conta, not here beside Sair, where a slip would
- * open it. It and adding a password keep their dialogs here, in the address (`?account=delete`, `?account=password`)
- * on any page: adding a password may ask for a sign-in again, which comes back.
+ * The account button: your face with your presence badge; under the name, your line (or how you appear). Its menu opens
+ * over it (Menu `head`, ADR 0154): the button's own look is the menu's last row, laid on the button, and the menu grows
+ * up out of it, so the card you clicked opens into the menu instead of a copy of you showing above it. Then your status
+ * (how you appear, or what you're up to), your profile (your photo is in it), your settings (Configurações › Sua conta)
+ * and signing out, one line each. Your AI accounts are in Configurações › Uso, not here. Deleting the account starts at
+ * the bottom of Sua conta, not here beside Sair, where a slip would open it. It and adding a password keep their dialogs
+ * here, in the address (`?account=delete`, `?account=password`) on any page: adding a password may ask for a sign-in
+ * again, which comes back.
  *
  * In a personal workspace (`personal`, ADR 0159) it is the sidebar's top row (face, name and ▾, no foot) and its menu,
- * opening down, also holds what the workspace menu held for one person: Your account, Settings and the person's
- * workspaces. Mounted once either way: the dialogs live here.
+ * opening down over it as a team's workspace menu does over its header, also holds what the workspace menu held for one
+ * person: Your account, Settings and the person's workspaces. Mounted once either way: the dialogs live here.
  */
 function AccountMenu({ personal = false, rail = false }: { personal?: boolean; rail?: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { org, me } = useOrg();
-  const dir = useDirectory(org.id);
   const navigate = useNavigate();
   const compact = useMediaQuery(COMPACT_QUERY);
   const saveStatus = useSaveStatus();
   const [profile, setProfile] = useState(false);
-  const [photo, setPhoto] = useState(false);
   const [phone, setPhone] = useState(false);
   const [account, setAccount] = useOpenParam("account");
   const [statusOpen, setStatusOpen] = useState(false);
   const mounted = {
     profile: useEverTrue(profile),
-    photo: useEverTrue(photo),
     phone: useEverTrue(phone),
     email: useEverTrue(account === "email"),
     password: useEverTrue(account === "password"),
@@ -2482,7 +2472,6 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     sessionStore.remove(STORAGE_KEYS.newPasswordAsk);
     setAccount("password");
   }, []);
-  const handle = dir.memberById.get(me.user.id)?.handle;
   // How you appear to yourself, read as the members column reads it (hidden stays hidden), and your line.
   const shown = usePersonPresence(me.user.id);
   const picked = shown?.person.availability;
@@ -2534,14 +2523,47 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     </>
   );
 
+  // Your face, and under your name your line or how you appear: on the button and on the menu that opens over it, laid
+  // out by the same rules so they lie on the button's own. Only the button's name says itself whole in a tip when cut.
+  const face = <MyFace size="sm" className="sidebar__me-face" presence={presence} presenceLabel={presenceWord} />;
+  const lineShown = line ? (
+    <StatusLine emoji={line.emoji} text={line.text} className="sidebar__user-line" />
+  ) : (
+    lineWord && <StatusLine text={lineWord} className="sidebar__user-line" />
+  );
+  // On the rail the button is your face alone: the menu's head says your name beside it on one line, as tall as the
+  // button, so the face lies on the face.
+  const lined = under && !rail;
+
   return (
     <>
       <Menu
         side={personal ? "bottom" : "top"}
-        // In a phone's drawer the foot's menu ends where its row ends: started there, it ran past the drawer's edge.
-        align={compact && !personal ? "end" : "start"}
         className="profile-menu"
         grow
+        // A team's foot: the card opens into the menu, the sky rising from its foot, where the card is. A personal
+        // workspace's top row: the sky comes down from the menu's top, as over a team's header.
+        onCard={!personal}
+        head={
+          personal ? (
+            <span className={cx("workspace-menu__face", rail && "workspace-menu__face--rail")}>
+              <MenuSky />
+              {face}
+              <span className="sidebar__org-text">
+                <span className="sidebar__org-name">{me.user.name}</span>
+              </span>
+            </span>
+          ) : (
+            <span className={cx("profile-menu__face", lined && "ac-faceline")}>
+              {face}
+              <span className="sidebar__user-text">
+                <span className={cx("sidebar__user-name", lined && "ac-captop")}>{me.user.name}</span>
+                {lined && lineShown}
+              </span>
+              <MenuSky rise />
+            </span>
+          )
+        }
         onClosed={() => {
           afterMenu.current?.();
           afterMenu.current = null;
@@ -2556,7 +2578,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
               // Your line, which the row doesn't show: on the rail, whose button it is too.
               title={rail ? who : line?.text}
             >
-              <MyFace size="sm" presence={presence} presenceLabel={presenceWord} />
+              {face}
               <span className="sidebar__org-text">
                 <span className="sidebar__org-name" data-tip-whole="">
                   {me.user.name}
@@ -2574,44 +2596,17 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
               // The name and your line are on it (said whole in the tip when cut): only the rail, a face alone, says them.
               title={rail ? who : undefined}
             >
-              <MyFace size="sm" presence={presence} presenceLabel={presenceWord} />
+              {face}
               <span className="sidebar__user-text">
                 <span className={cx("sidebar__user-name", under && "ac-captop")} data-tip-whole="">
                   {me.user.name}
                 </span>
-                {line ? (
-                  <StatusLine emoji={line.emoji} text={line.text} className="sidebar__user-line" />
-                ) : (
-                  lineWord && <StatusLine text={lineWord} className="sidebar__user-line" />
-                )}
+                {lineShown}
               </span>
             </button>
           )
         }
       >
-        <div className="profile-card__head profile-menu__head">
-          <MenuSky />
-          <MenuFace label={t("photo.change")} onSelect={openAfter(() => setPhoto(true), ChangeAvatarDialog.load)}>
-            <MyFace size="lg" presence={presence} presenceLabel={presenceWord} />
-          </MenuFace>
-          <span className="list-col">
-            <span className="profile-card__name ac-captop">{me.user.name}</span>
-            {/* How you appear in the words the row under it and the members column use ("Disponível", not "Online"). */}
-            <span className="small muted">{[handle && `@${handle}`, lineWord].filter(Boolean).join(" · ")}</span>
-          </span>
-        </div>
-        {line && shown?.status && (
-          <div className="profile-card__status profile-menu__line">
-            <span className="profile-card__status-emoji" aria-hidden="true">
-              {line.emoji}
-            </span>
-            <span>
-              {line.text}
-              <small>{statusEndNote(t, i18n.language, shown.status.until, true)}</small>
-            </span>
-          </div>
-        )}
-        <MenuSeparator />
         {/* A phone has no room beside the menu for another one: there the choices are in it. */}
         {compact ? (
           <>
@@ -2674,7 +2669,6 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
       <SetStatusDialog open={statusOpen} onClose={() => setStatusOpen(false)} />
       <Suspense fallback={null}>
         {mounted.profile && <ProfileDialog focus={profile ? "name" : null} onClose={() => setProfile(false)} />}
-        {mounted.photo && <ChangeAvatarDialog open={photo} onClose={() => setPhoto(false)} />}
         {mounted.phone && (
           <OpenOnPhoneDialog
             open={phone}
