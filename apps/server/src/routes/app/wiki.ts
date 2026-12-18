@@ -237,7 +237,17 @@ export function wikiRoutes(deps: AppDeps) {
     lastSyncedAt: z.string().nullable(),
     lastCommit: z.string().nullable(),
     lastError: z.string().nullable(),
-    conflicts: z.array(z.object({ id: z.uuid(), path: z.string(), pageId: z.uuid().nullable(), kind: z.string(), at: z.string() })),
+    conflicts: z.array(
+      z.object({
+        id: z.uuid(),
+        path: z.string(),
+        pageId: z.uuid().nullable(),
+        kind: z.string(),
+        at: z.string(),
+        wikiBody: z.string(),
+        gitBody: z.string(),
+      }),
+    ),
   }).nullable();
 
   app.openapi(createRoute({

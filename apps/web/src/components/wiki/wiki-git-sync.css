@@ -1,0 +1,93 @@
+.wiki-git-sync__form {
+  gap: var(--space-4);
+}
+
+.wiki-git-sync__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.wiki-git-sync__notice,
+.wiki-git-sync__conflicts {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.wiki-git-sync__status,
+.wiki-git-sync__choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.wiki-git-sync__status {
+  color: var(--ink-muted);
+}
+
+.wiki-git-sync__dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.wiki-git-sync__dot[data-paused] {
+  background: var(--ink-muted);
+}
+
+.wiki-git-sync__error {
+  color: var(--danger);
+}
+
+.wiki-git-sync__conflicts h3,
+.wiki-git-sync__conflicts p {
+  margin: 0 0 var(--space-2);
+}
+
+.wiki-git-sync__conflict {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.wiki-git-sync__conflict code {
+  overflow-wrap: anywhere;
+}
+
+.wiki-git-sync__previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.wiki-git-sync__previews > div {
+  min-width: 0;
+}
+
+.wiki-git-sync__previews strong {
+  color: var(--ink-muted);
+}
+
+.wiki-git-sync__previews pre {
+  max-height: var(--space-32);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 640px) {
+  .wiki-git-sync__pair {
+    grid-template-columns: 1fr;
+  }
+
+  .wiki-git-sync__previews {
+    grid-template-columns: 1fr;
+  }
+}

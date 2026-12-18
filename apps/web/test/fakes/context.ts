@@ -3,10 +3,11 @@
  * the newer endpoints: artifacts, storage, issues/routines/calendar and custom
  * MCP servers. Same shapes as apps/server/src/routes/app/*; nothing here ships.
  */
-import type { Agent, Channel, Me, Member, Message } from "@agenteschat/client";
+import type { Agent, Channel, Me, Member, Message, WikiGitSync } from "@agenteschat/client";
 
 export interface MockContext {
   seed: boolean;
+  gitSync?: WikiGitSync | null;
   now: () => Date;
   /** Real data the seeds attach to. */
   lookup: {

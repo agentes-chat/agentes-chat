@@ -41,7 +41,15 @@ export interface WikiGitSyncView {
   lastSyncedAt: string | null;
   lastCommit: string | null;
   lastError: string | null;
-  conflicts: { id: string; path: string; pageId: string | null; kind: string; at: string }[];
+  conflicts: {
+    id: string;
+    path: string;
+    pageId: string | null;
+    kind: string;
+    at: string;
+    wikiBody: string;
+    gitBody: string;
+  }[];
 }
 
 const safePath = (path: string) =>
@@ -50,7 +58,10 @@ const safePath = (path: string) =>
   !path.includes("\\") &&
   path.split("/").every((part) => part && part !== "." && part !== "..");
 
-function viewOf(sync: typeof wikiGitSyncs.$inferSelect, conflicts: (typeof wikiGitSyncFiles.$inferSelect)[]): WikiGitSyncView {
+function viewOf(
+  sync: typeof wikiGitSyncs.$inferSelect,
+  conflicts: { file: typeof wikiGitSyncFiles.$inferSelect; wikiBody: string }[],
+): WikiGitSyncView {
   return {
     id: sync.id,
     connectionId: sync.connectionId,
@@ -63,8 +74,20 @@ function viewOf(sync: typeof wikiGitSyncs.$inferSelect, conflicts: (typeof wikiG
     lastSyncedAt: sync.lastSyncedAt?.toISOString() ?? null,
     lastCommit: sync.lastCommit,
     lastError: sync.lastError,
-    conflicts: conflicts.flatMap((c) =>
-      c.conflictAt ? [{ id: c.id, path: c.filePath, pageId: c.pageId, kind: c.conflictKind ?? "content", at: c.conflictAt.toISOString() }] : [],
+    conflicts: conflicts.flatMap(({ file, wikiBody }) =>
+      file.conflictAt
+        ? [
+            {
+              id: file.id,
+              path: file.filePath,
+              pageId: file.pageId,
+              kind: file.conflictKind ?? "content",
+              at: file.conflictAt.toISOString(),
+              wikiBody: wikiBody.slice(0, 2_000),
+              gitBody: (file.conflictRemote ?? "").slice(0, 2_000),
+            },
+          ]
+        : [],
     ),
   };
 }
@@ -80,7 +103,7 @@ async function readConfiguration(db: Database, orgId: string) {
     .limit(50);
   const visible = conflicts
     .filter(({ page }) => !page || (!page.restricted && !page.agentsLimited && !page.editorsLimited && !page.agentEditorsLimited))
-    .map(({ file }) => file);
+    .map(({ file, page }) => ({ file, wikiBody: page?.body ?? "" }));
   return viewOf(sync, visible);
 }
 
@@ -477,6 +500,7 @@ async function syncLocked(deps: WikiGitSyncDeps, userId: string, sync: typeof wi
 
 export async function syncWikiGitRepository(deps: WikiGitSyncDeps, userId: string, orgId: string) {
   await requirePermission(deps.db, userId, orgId, "edit_wiki");
+  await requirePermission(deps.db, userId, orgId, "manage_connectors");
   const [sync] = await deps.db.select().from(wikiGitSyncs).where(eq(wikiGitSyncs.orgId, orgId)).limit(1);
   if (!sync) throw new NotFoundError("Git sync is not configured", "wiki.git_sync_missing");
   if (!sync.enabled) throw new ConflictError("Git sync is paused", "wiki.git_sync_paused");

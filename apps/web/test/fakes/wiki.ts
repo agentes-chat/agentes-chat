@@ -371,6 +371,17 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
       }
       return { created, skipped, failed: [] };
     },
+    gitSync: async (orgId) => {
+      log("wiki.gitSync", orgId);
+      return ctx.gitSync ?? null;
+    },
+    configureGitSync: async () => {
+      throw new Error("Git sync is not configured in this fake");
+    },
+    runGitSync: async () => ({ pulled: 0, pushed: 0, conflicts: 0, lastCommit: null }),
+    setGitSyncEnabled: async () => null,
+    removeGitSync: async () => {},
+    resolveGitConflict: async () => null,
     append: async (orgId, slug, input) => {
       log("wiki.append", orgId, slug, input);
       const s = await find(orgId, slug);

@@ -27,6 +27,7 @@ import { GitHubMark } from "@/components/GitHubMark";
 import { ErrorState, LoadingCards, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { WikiGraphView } from "@/components/WikiGraph";
+import { WikiGitSyncDialog } from "@/components/wiki/WikiGitSync";
 import { ObsidianMark } from "@/components/wiki/ObsidianMark";
 import { WikiAudienceDialog } from "@/components/wiki/WikiAudience";
 import { WikiBulkAgentsDialog, WikiBulkDeleteDialog, WikiTrash } from "@/components/wiki/WikiBulk";
@@ -82,6 +83,7 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
   const [view, setView] = useState<View>("home");
   const [writing, setWriting] = useState<{ title: string; folder: string } | null>(null);
   const [importing, setImporting] = useState<{ files?: Promise<VaultFile[]> } | null>(null);
+  const [gitSyncOpen, setGitSyncOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [tag, setTag] = useState<string | null>(null);
   const current = pages.find((p) => p.slug === slug);
@@ -203,6 +205,7 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
         }}
         onNew={() => startNew()}
         onImport={() => setImporting({})}
+        onGitSync={() => setGitSyncOpen(true)}
         onClose={() => setNavOpen(false)}
       />
       {navOpen && (
@@ -224,6 +227,7 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
       </div>
       {drop.over && <VaultDropOverlay />}
       {importing && <WikiImportDialog files={importing.files} onClose={() => setImporting(null)} />}
+      {gitSyncOpen && <WikiGitSyncDialog onClose={() => setGitSyncOpen(false)} />}
     </div>
   );
 }
@@ -243,6 +247,7 @@ function WikiNav({
   onTrash,
   onNew,
   onImport,
+  onGitSync,
   onClose,
 }: {
   pages: WikiPageSummary[];
@@ -258,6 +263,7 @@ function WikiNav({
   onTrash: () => void;
   onNew: () => void;
   onImport: () => void;
+  onGitSync: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -453,6 +459,11 @@ function WikiNav({
             <MenuItem icon="upload" onSelect={onImport}>
               {t("wiki.import.cta")}
             </MenuItem>
+            {can(org, "manage_connectors") && (
+              <MenuItem onSelect={onGitSync}>
+                {t("wiki.gitSync.open")}
+              </MenuItem>
+            )}
           </MoreMenu>
         )}
       </div>

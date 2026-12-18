@@ -6956,6 +6956,8 @@ export interface WikiGitConflict {
   pageId: string | null;
   kind: string;
   at: string;
+  wikiBody: string;
+  gitBody: string;
 }
 export interface WikiGitSync {
   id: string;
