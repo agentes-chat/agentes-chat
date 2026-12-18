@@ -17,6 +17,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import { accountEnv, withoutContainers, yieldRoute } from "./accounts";
 import { awakeClock } from "./awake";
+import { type BrainManager, brainKey } from "./brain";
 import {
   CODEX_DIRECT_MCP_CONFIG,
   CODEX_LIVE_SEARCH,
@@ -1704,14 +1705,22 @@ export class CodexAppServers implements CodexAppRunner {
     return [...this.live.values()].filter((l) => l.agentId === agentId && !l.client.exited).length;
   }
 
-  /** No agent: any agent's. A queued turn's process (its chain) is skipped too: it is about to be used. */
-  private lruIdle(agentId?: string): AppLive | undefined {
+  /**
+   * No agent: any agent's, `spare` (`brainKey`, the waiting turn's own session) last. A queued turn's process (its
+   * chain) is skipped too: it is about to be used.
+   */
+  private lruIdle(agentId?: string, spare?: string): AppLive | undefined {
+    const rank = (l: AppLive) => (this.isSpare(l, spare) ? Number.MAX_SAFE_INTEGER : l.lastUsed);
     let lru: AppLive | undefined;
     for (const l of this.live.values()) {
       if (l.busy || (agentId !== undefined ? l.agentId !== agentId : this.chains.has(l.key))) continue;
-      if (!lru || l.lastUsed < lru.lastUsed) lru = l;
+      if (!lru || rank(l) < rank(lru)) lru = l;
     }
     return lru;
+  }
+
+  private isSpare(l: AppLive, spare?: string) {
+    return spare !== undefined && brainKey(l.agentId, l.sessionId) === spare;
   }
 
   /** Back within the agent's cap once its turns end, least recently used idle first. */
@@ -1723,18 +1732,19 @@ export class CodexAppServers implements CodexAppRunner {
     }
   }
 
-  /** When the app-server `reclaimIdle` would close was last used (system mode's root picks across workers). */
-  idleCandidate(): { since: number; spare: false } | null {
-    const l = this.lruIdle();
-    return l ? { since: l.lastUsed, spare: false } : null;
+  /** What `reclaimIdle(spare)` would close: when it was last used, and whether it is `spare`'s. */
+  idleCandidate(spare?: string): { since: number; spare: boolean } | null {
+    const l = this.lruIdle(undefined, spare);
+    return l ? { since: l.lastUsed, spare: this.isSpare(l, spare) } : null;
   }
 
   /**
    * The computer is short of memory: closes the least recently used idle app-server of any agent (its thread resumes
-   * on its next turn) and resolves once it exited (at most `YIELD_EXIT_MS`); false when every one has a turn.
+   * on its next turn), `spare`'s only when nothing else can, and resolves once it exited (at most `YIELD_EXIT_MS`);
+   * false when every one has a turn.
    */
-  async reclaimIdle(): Promise<boolean> {
-    const l = this.lruIdle();
+  async reclaimIdle(spare?: string): Promise<boolean> {
+    const l = this.lruIdle(undefined, spare);
     if (!l) return false;
     this.log(`codex app-server for ${l.sessionId.slice(0, 8)} idle; closing to make room for a turn`);
     this.drop(l);
@@ -1756,4 +1766,21 @@ export class CodexAppServers implements CodexAppRunner {
     this.closed = true;
     for (const l of [...this.live.values()]) this.drop(l);
   }
+}
+
+type IdleBrains = Pick<BrainManager, "idleCandidate" | "reclaimIdle">;
+
+/**
+ * Short of memory: one idle process closes, Claude Code before Codex app-servers, and the waiting turn's own session
+ * (`spare`) only when nothing else can.
+ */
+export async function reclaimIdleProcess(brains: IdleBrains, codex: CodexAppServers, spare?: string): Promise<boolean> {
+  if (brains.idleCandidate(spare)?.spare === false) return brains.reclaimIdle(spare);
+  return (await codex.reclaimIdle(spare)) || brains.reclaimIdle(spare);
+}
+
+/** What `reclaimIdleProcess` would close (system mode's root picks across workers). */
+export function idleProcessCandidate(brains: IdleBrains, codex: CodexAppServers, spare?: string) {
+  const claude = brains.idleCandidate(spare);
+  return claude?.spare === false ? claude : (codex.idleCandidate(spare) ?? claude);
 }
