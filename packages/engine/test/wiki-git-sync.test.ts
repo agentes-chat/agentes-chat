@@ -8,6 +8,8 @@ import {
   createWikiPage,
   deleteWikiPage,
   getWikiPage,
+  purgeDeletedWikiPages,
+  purgeWikiPages,
   setWikiFolderAudience,
   setWikiPageAudience,
   setWikiPageLock,
@@ -208,6 +210,42 @@ test("deletions always need review, even for an edited or empty page, and a loca
   expect(await w.sync()).toMatchObject({ pushed: 0, pulled: 0, conflicts: 0 });
   expect(w.show("another.md")).toBe("keep my file");
   await expect(w.page(another.id)).rejects.toThrow();
+}, 20_000);
+
+test("manual and scheduled trash purges drop stored Markdown without reimporting the file from Git", async () => {
+  const w = await workspace();
+  const first = await w.create("Manual", "base one");
+  const second = await w.create("Scheduled", "base two");
+  expect(await w.sync()).toMatchObject({ pushed: 2 });
+  await w.edit(first.id, "local change");
+  await w.remote({ "manual.md": "incoming change" });
+  expect(await w.sync()).toMatchObject({ conflicts: 1 });
+  for (const page of [first, second]) await deleteWikiPage(w.wiki, w.actor, w.orgId, page.id);
+  expect(await purgeWikiPages(w.wiki, w.userId, w.orgId, [first.id])).toEqual({ purged: 1, kept: 0 });
+  const files = schema.wikiGitSyncFiles;
+  const mappings = () => w.db.select().from(files).where(eq(files.orgId, w.orgId)).orderBy(files.filePath);
+  const cleared = {
+    pageId: null,
+    blobSha: null,
+    commonBody: "",
+    conflictKind: null,
+    conflictBase: null,
+    conflictRemote: null,
+    conflictAt: null,
+  };
+  expect(await mappings()).toMatchObject([
+    { filePath: "manual.md", ...cleared },
+    { filePath: "scheduled.md", pageId: second.id, commonBody: "base two" },
+  ]);
+  expect(await purgeDeletedWikiPages(w.db, new Date(Date.now() + 31 * 86_400_000))).toBe(1);
+  expect(await mappings()).toMatchObject([
+    { filePath: "manual.md", ...cleared },
+    { filePath: "scheduled.md", ...cleared },
+  ]);
+  expect(await w.sync()).toMatchObject({ pulled: 0, pushed: 0, conflicts: 0 });
+  expect(w.show("manual.md")).toBe("incoming change");
+  expect(w.show("scheduled.md")).toBe("base two");
+  expect(await w.db.select().from(schema.wikiPages).where(eq(schema.wikiPages.orgId, w.orgId))).toHaveLength(0);
 }, 20_000);
 
 test("a limited or locked page is skipped on every run and its conflicts and body cannot be read through sync", async () => {

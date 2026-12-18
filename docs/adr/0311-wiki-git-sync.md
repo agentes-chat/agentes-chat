@@ -50,7 +50,8 @@ while other files keep moving.
 A reviewer can compare both full versions and the common base, keep either version, or edit a combined copy.
 A revision check rejects a decision based on a stale page or a more recent conflict observed by sync. A missing
 file in Git needs an explicit choice to restore it or move the page to the wiki trash. Trashing a page in the
-wiki leaves its Git file in place. Its path stays reserved while the mapping exists.
+wiki leaves its Git file in place. The normal trash purge clears the stored Markdown and conflict copies. The
+path stays reserved until disconnect so the next run cannot silently recreate a permanently deleted page.
 
 Write imported edits through the normal wiki version, link and audit paths. Record the observed Git base in the
 same transaction as incoming changes. After a successful push record the published bases. A failed push leaves
