@@ -191,16 +191,16 @@ export function notificationAudience(): { mine: boolean; background: boolean } {
 
 /**
  * Once at start: the player for the shared code, and audio switched on by the person's first gesture (in the desktop
- * app, at once). Later presses
- * (any click or key) switch it on again ahead of the sound they may bring, so the device is awake by the time the sound
- * plays. Any key, not just Enter: the send sound plays in Enter's own keydown, before a resume started there is done,
- * so typing has to keep the device awake.
+ * app, at once). Later presses (any click or key) switch it on again ahead of the sound they may bring, so the device
+ * is awake by the time the sound plays. Any key, not just Enter: the send sound plays in Enter's own keydown, before a
+ * resume started there is done, so typing has to keep the device awake.
  */
 export function installSounds() {
   setSoundPlayer(play);
   // The desktop app's web view lets audio start without a click (wry's autoplay, on by default: WebView2 runs with
-  // `--autoplay-policy=no-user-gesture-required`). Its page reloads by itself while the window sits in the tray or
-  // behind other apps (an update, the server back), and waiting for a click there kept every sound but a ring off.
+  // `--autoplay-policy=no-user-gesture-required`), as long as no web view of the app passes `additional_browser_args`
+  // (wry then drops its defaults). Its page reloads by itself while the window sits in the tray or behind other apps
+  // (an update, the server back), and waiting for a click there kept every sound but a ring off.
   if (inDesktopApp()) unlocked = true;
   markActive();
   document.addEventListener("visibilitychange", markActive);
