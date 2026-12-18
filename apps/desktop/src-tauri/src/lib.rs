@@ -21,6 +21,8 @@ mod cover;
 mod deep_link;
 mod discover;
 mod dock;
+mod gate;
+mod gate_cloudflare;
 mod graphics;
 mod health;
 mod host_sync;
@@ -416,9 +418,16 @@ async fn runners_list(app: AppHandle) -> Result<Vec<RunnerInfo>, String> {
 /// Off the main thread: writing to a busy runner's stdin pipe must never stall the UI thread.
 #[tauri::command]
 async fn runner_send(app: AppHandle, home_id: String, line: String) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || app.state::<Runners>().send(&home_id, &line))
-        .await
-        .map_err(|e| e.to_string())?
+    // Pairing asks the server before the home names it: the session of the gate in front of it goes first (ADR 0195).
+    // Reading the window's cookies waits for the web view: off the command's own thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(server) = gate::pairing_server(&line) {
+            gate::hand_session(&app, &home_id, &server, true);
+        }
+        app.state::<Runners>().send(&home_id, &line)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Off the main thread: it makes the home's folders and starts its runner.
@@ -824,6 +833,7 @@ pub fn run() {
         .manage(local_server::LocalServer::default())
         .manage(host_sync::HostSync::default())
         .manage(deep_link::PendingLink::default())
+        .manage(gate::GateLogin::default())
         .manage(main_window::Bridge::default())
         .manage(main_window::Notices::default())
         .manage(workspaces::Workspaces::default())
@@ -917,6 +927,7 @@ pub fn run() {
             menus::app_menu_set,
             menus::context_menu,
             cover::page_ready,
+            gate::server_behind_gate,
             cover::cover_retry,
             cover::cover_moved,
             cover::cover_hide,
@@ -924,6 +935,7 @@ pub fn run() {
             cover::cover_server,
             cover::cover_details,
             title_bar::window_button,
+            cover::cover_servers_menu,
             prepare::screen_access,
             prepare::screen_request,
             prepare::disk_access,
@@ -1123,6 +1135,7 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             window_state::remember(window, true);
             // Full screen in or out: the page's title bar keeps or drops the room for the buttons.
             main_window::fit_page(window.app_handle());
+            cover::fit(window.app_handle());
         }
         // Only macOS reports the scale change after the stale resize; on Windows it comes first, before the new size.
         WindowEvent::ScaleFactorChanged { .. } if cfg!(target_os = "macos") && window.label() == main_window::LABEL => {
