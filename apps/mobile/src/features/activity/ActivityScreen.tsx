@@ -71,7 +71,14 @@ import { latestFirst } from "../chats/logic";
 import { dashboardWaitingCard } from "../dashboards/logic";
 import { deviceNoticeOf, isDeviceNotice } from "../devices/logic";
 import { DeviceNoticeActions, DeviceNoticeCard } from "../devices/notices";
-import { type AppHref, IMPROVEMENTS_HREF, notificationHref, notificationWebPath, routineHref } from "../links/logic";
+import {
+  type AppHref,
+  IMPROVEMENTS_HREF,
+  notificationHref,
+  notificationWebPath,
+  routineHref,
+  waitingHref,
+} from "../links/logic";
 import { openWebPath } from "../links/open-web";
 import { useWarm } from "../links/warm";
 import { ChangeRequestCard } from "../right-hand/SettingsCard";
@@ -368,12 +375,6 @@ const FILTER_ICON: Record<ActivityFilter, { icon: IconName; sf: HeaderMenuItem["
   proposals: { icon: "bulb", sf: "lightbulb" },
   done: { icon: "archive", sf: "archivebox" },
 };
-
-/** A question opens on its own screen from both the summary and the list. */
-function waitingHref(n: AppNotification, ai: Parameters<typeof notificationHref>[1]): AppHref | null {
-  const card = waitingCardOf(n);
-  return card.kind === "question" && n.source.questionId ? (`/question/${n.id}` as AppHref) : notificationHref(n, ai);
-}
 
 /**
  * One thing waiting on you, as a row of the list (no card, no buttons): who asks, when it came, and what it is about

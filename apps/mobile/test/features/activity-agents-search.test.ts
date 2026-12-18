@@ -29,7 +29,7 @@ import {
 } from "../../src/features/agents/logic";
 import { featureKeysEn } from "../../src/features/i18n/keys.en";
 import { featureKeysPtBR } from "../../src/features/i18n/keys.pt-BR";
-import { notificationHref } from "../../src/features/links/logic";
+import { notificationHref, waitingHref } from "../../src/features/links/logic";
 import {
   filterResults,
   fold,
@@ -135,14 +135,18 @@ describe("Atividade", () => {
   });
 
   test("a request and a question open on screens of their own; anything else opens where it happened", () => {
-    const screen = readFileSync(join(import.meta.dir, "../../src/features/activity/ActivityScreen.tsx"), "utf8");
-    // A question is answered on its screen, named by its notification; a request's link is its own screen already.
-    expect(screen).toContain(
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: the screen's own template, read as source text
-      'card.kind === "question" && n.source.questionId ? (`/question/${n.id}` as AppHref) : notificationHref(n, ai);',
-    );
+    const ask = notification({
+      id: "n2",
+      kind: "agent_question",
+      waiting: true,
+      source: { questionId: "q1", channelId: "c1" },
+    });
+    expect(waitingHref(ask)).toBe("/question/n2");
+    expect(notificationHref(ask)).toBe("/chat/c1");
+    expect(waitingHref({ ...ask, source: { channelId: "c1" } })).toBe("/chat/c1");
+    expect(waitingHref({ ...ask, id: "bad/path" })).toBe("/chat/c1");
     const request = notification({ id: "n1", kind: "approval", waiting: true, source: { approvalId: "ap1" } });
-    expect(notificationHref(request)).toBe("/approval/ap1");
+    expect(waitingHref(request)).toBe("/approval/ap1");
     for (const route of ["(main,sheet)/question/[id].tsx", "approval/[id].tsx"])
       expect({ route, there: existsSync(join(import.meta.dir, "../../app/(app)", route)) }).toEqual({
         route,
