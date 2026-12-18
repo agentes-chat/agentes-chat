@@ -296,7 +296,15 @@ export interface RoutineRunScript {
    */
   verdict?: "agreed" | "disagreed";
   /** Until the firing closes, its proposed cursor and the cursor it was computed from. Never sent to clients. */
-  pending?: { previous: string | null; readAt: string; state: Record<string, unknown> };
+  pending?: {
+    previous: string | null;
+    readAt: string;
+    state: Record<string, unknown>;
+    /** Predicted by the script. Only an independent agent run can confirm it. */
+    expectedAction?: string;
+  };
+  /** A task action independently confirmed in shadow or at recheck. Never a grant or a tool argument. */
+  checkedAction?: string;
   /** An inconclusive proof is settled once too. */
   settled?: true;
   /**

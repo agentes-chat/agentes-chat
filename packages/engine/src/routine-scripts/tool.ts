@@ -6,6 +6,7 @@ import type { RoutineBrief } from "../routine-brief";
 import type { ToolGateway } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
+import { TASK_ACTIONS } from "./actions";
 import { agentReport, compareReports } from "./compare";
 import { scriptWork } from "./guards";
 import { handedOver, scriptableBrief, scriptableRoutine, scriptHost } from "./run";
@@ -227,11 +228,12 @@ export default async function ({ tools, state, report, silent, escalate, ai, now
 - tools.<name>(args): your reads only (never a write), by their listed names; each answers { text, data, json() } and throws when the tool fails.
 - state: an object you change in place, kept between firings that end well. It starts as this trial leaves it.
 - End with report(message) (posted as-is where the routine reports, as your hand_off would), silent(note) (nothing new: the note is the record) or escalate(reason, facts) (this firing needs you: you run with them).
+- Automate ordinary checks even when exceptions need your judgment. When the original instructions require exactly one workspace task change on an exception, predict it with escalate(reason, facts, "create_issue") (or ${TASK_ACTIONS.slice(1).join(", ")}). You still decide and act. This grants no permission. The first check is independent, with no hints from the script. A missing or different action stops the habit.
 - silent() tells the people nothing changed, so only after reading what it needed: when it can't read or find what it looks for (a field missing, an answer of another shape), it escalates.
 - Await every call and inspect at least one source response (.text, .data or .json()). A failed read or an unfinished call hands the work back to you.
 - ai.choose(question, choices, facts) uses a model for one fixed choice. Prefer a rule where possible.
 - console.log lines come back here. No network, timers or imports; ${SCRIPT_LIMITS.cpuMs / 1000} s of CPU (${SCRIPT_LIMITS.sliceMs} ms at most between calls), ${SCRIPT_LIMITS.memoryBytes / 2 ** 20} MiB and ${SCRIPT_LIMITS.calls} calls a firing.
-It runs once now as a trial, its reads real and its message held back: if you posted on this firing and it reports, its message must say what yours said (the same facts and numbers; its state starts empty, so only what memory of earlier firings gives may differ), or it isn't saved. Then it runs beside you on the next ${PROMOTE_AFTER} scheduled firings and takes over once it agreed with you each time: silent when you were, and saying what you posted when you posted; a difference or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
+It runs once now as a trial, its reads real and its message held back: if you posted on this firing and it reports, its message must say what yours said (the same facts and numbers; its state starts empty, so only what memory of earlier firings gives may differ), or it isn't saved. Then it runs beside you until ${PROMOTE_AFTER} scheduled firings agree (handovers never count): silent when you were, and saying what you posted when you posted; a difference or a failure sends the routine back to you. ${TRIES_PER_RUN} tries a run. summary: what it does, in a sentence for the people who read the routine, in their language.`;
 
 /** A widget's description (ADR 0317, widgets): the same tool, its script ending in the widget's update. */
 const widgetDescription =
@@ -369,6 +371,12 @@ export function createRoutineScriptToolSource(deps: {
           content: `The trial must finish a source read and inspect its .text, .data or .json() on every firing.${again}`,
           isError: true,
           data: { script: "no_read" },
+        };
+      if (ran.ending.kind === "escalate" && ran.ending.expectedAction)
+        return {
+          content: `The trial predicted a task change you did not make. Write the rule for an ordinary firing and reserve that handover for a real exception.${again}`,
+          isError: true,
+          data: { script: "differs" },
         };
       if (widget && yours) {
         const ended = ran.ending;

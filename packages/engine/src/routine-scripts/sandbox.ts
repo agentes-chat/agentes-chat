@@ -8,6 +8,7 @@ import {
   type QuickJSHandle,
   type QuickJSWASMModule,
 } from "quickjs-emscripten-core";
+import { isTaskAction, TASK_ACTIONS, type TaskAction } from "./actions";
 
 /**
  * The interpreter a routine's script runs in (ADR 0317 §1): QuickJS compiled to WebAssembly, inside this process, an
@@ -78,7 +79,7 @@ export type ScriptEnding =
   /** A widget's new data, as the agent would give `update_widget`, and its history line. */
   | { kind: "update"; data: Record<string, unknown>; summary: string }
   /** This firing needs the agent: the same run goes on with the model, with these. */
-  | { kind: "escalate"; reason: string; facts: unknown };
+  | { kind: "escalate"; reason: string; facts: unknown; expectedAction?: TaskAction };
 
 /** Why a script failed, a code the app translates. */
 export type ScriptErrorCode =
@@ -333,8 +334,8 @@ const PRELUDE = `"use strict";
       }),
       state,
       ...endings,
-      escalate: (reason, facts) =>
-        ending({ kind: "escalate", reason: S(reason ?? ""), facts: facts === undefined ? null : facts }),
+      escalate: (reason, facts, expectedAction) =>
+        ending({ kind: "escalate", reason: S(reason ?? ""), facts: facts === undefined ? null : facts, expectedAction }),
       ai: freeze({
         choose: async (question, choices, facts) => {
           if (!isArray(choices)) {
@@ -376,6 +377,7 @@ const PRELUDE = `"use strict";
       message: e.message,
       note: e.note,
       reason: e.reason,
+      expectedAction: e.expectedAction,
       facts,
       data,
       summary: e.summary,
@@ -810,10 +812,13 @@ export async function runScript(
     if ("thrown" in settled) throw new ScriptError(failureCode(settled.thrown), settled.thrown);
     const { ending, state, readSource } = endingOf(settled.raw, Boolean(input.widget));
     const failedRead = refused.size > 0;
+    const observed = readSource && calls.length > 0 && !failedRead;
+    if (ending.kind === "escalate" && ending.expectedAction && !observed)
+      throw new ScriptError("script.tool", "Predict a task action only after inspecting a successful source read.");
     return {
       // Its state stays as it came in: what it kept after a failed read may be what it never read.
       ending: failedRead && ending.kind !== "escalate" ? afterFailure(ending, refused) : ending,
-      readSource: readSource && calls.length > 0 && !failedRead,
+      readSource: observed,
       ...(failedRead ? { readFailed: true } : {}),
       state: failedRead ? input.state : state,
       calls: [...calls],
@@ -926,7 +931,24 @@ function endingOf(raw: string, widget: boolean): Pick<ScriptRun, "ending" | "sta
         facts = JSON.parse(factsText);
       } catch {}
     }
-    return { ending: { kind: "escalate", reason: cut(reason, SCRIPT_LIMITS.reasonChars), facts }, state, readSource };
+    const action = parsed.expectedAction;
+    if (action !== undefined && (widget || !isTaskAction(action)))
+      throw new ScriptError(
+        "script.ending",
+        widget
+          ? "A widget cannot predict a task action."
+          : `The third argument to escalate() must be one of ${TASK_ACTIONS.join(", ")}.`,
+      );
+    return {
+      ending: {
+        kind: "escalate",
+        reason: cut(reason, SCRIPT_LIMITS.reasonChars),
+        facts,
+        ...(action ? { expectedAction: action } : {}),
+      },
+      state,
+      readSource,
+    };
   }
   throw new ScriptError("script.ending", must);
 }

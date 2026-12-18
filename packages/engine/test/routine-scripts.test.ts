@@ -4,8 +4,10 @@ import { issuedBy } from "@agenteschat/db/testing";
 import { type ModelRequest, ProviderError, systemText } from "@agenteschat/providers";
 import {
   addChannelMember,
+  createIssue,
   createRoutineScriptToolSource,
   createWebToolSource,
+  decideApproval,
   drainOutbox,
   firingMode,
   getRoutineScript,
@@ -25,12 +27,13 @@ import {
   takeOverRoutine,
   toolsForRun,
   undoRoutineScript,
+  updateAgent,
   updateRoutine,
 } from "../src";
 import type { RunAuthority } from "../src/authority";
 import type { createFakeJudge } from "../src/judge";
 import { scriptWork } from "../src/routine-scripts/guards";
-import { firingsPerWeek, settleFiring } from "../src/routine-scripts/store";
+import { checkedAction, firingsPerWeek, settleFiring } from "../src/routine-scripts/store";
 import { addRunStep } from "../src/runs";
 import { REFUSALS, scriptAnswerAllows, toolKind } from "../src/tools/run-policy";
 import type { ToolContext } from "../src/tools/types";
@@ -84,6 +87,8 @@ const ASKED = "# A script for this routine";
 interface Plan {
   /** Model a firing whose job also includes a write, or a provider failure during the main turn. */
   issue?: string;
+  why?: string;
+  change?: { name: "update_issue" | "comment_issue"; issue: string };
   failWork?: boolean;
   failAfterProposal?: boolean;
   /** The scripts it proposes, one per call, in order. */
@@ -177,7 +182,15 @@ async function scripted(input: Partial<RoutineInput> = {}, allowed = true, issue
         (!plan.propose || proposalsIn(req) > 0) &&
         !JSON.stringify(req.messages).includes('"name":"create_issue"')
       ) {
-        return { chunks: [], toolUses: [{ name: "create_issue", input: { title: plan.issue } }] };
+        return {
+          chunks: [],
+          toolUses: [{ name: "create_issue", input: { title: plan.issue, ...(plan.why ? { why: plan.why } : {}) } }],
+        };
+      }
+      if (plan.change && !JSON.stringify(req.messages).includes(`"name":"${plan.change.name}"`)) {
+        const { name, issue } = plan.change;
+        const input = name === "update_issue" ? { issue, title: "Reajuste" } : { issue, text: "Mudou o preço" };
+        return { chunks: [], toolUses: [{ name, input }] };
       }
       const handOff = (message: string) => ({
         chunks: [],
@@ -1053,6 +1066,200 @@ test("waiting for a source and discarding the response cannot prove a silent hab
   await s.fire();
   expect(await s.script()).toBeUndefined();
   expect(lastRead()).toContain("inspect");
+}, 30_000);
+
+/** The agent opens a task only when the price changes. A prediction is never a tool call. */
+const TASK_WATCH = SCRIPT.replace(
+  'return report("O plano Pro',
+  'if (before) return escalate("Conferir o reajuste", { currentPrice: found[1] }, "create_issue"); return report("O plano Pro',
+);
+
+async function taskWatcher(code = TASK_WATCH) {
+  const s = await scripted({ prompt: "Confira o preço do Pro e crie uma tarefa quando mudar." }, true, true);
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "issues:write" }]);
+  plan = { answer: [code] };
+  await s.fire();
+  plan = {};
+  expect(await s.script()).toMatchObject({ status: "shadow", agreements: 0 });
+  return s;
+}
+
+test.each(["shadow", "recheck"])(
+  "a task predicted in %s is checked independently and only ordinary runs earn promotion",
+  async (first) => {
+    const s = await taskWatcher();
+    const prove = async () => {
+      plan = {};
+      for (let i = 0; i < PROMOTE_AFTER; i++) expect((await s.fire()).script?.verdict).toBe("agreed");
+      expect((await s.script())?.status).toBe("active");
+    };
+    if (first === "recheck") await prove();
+    s.page.body = priced("120,00");
+    plan = { issue: "Verificar reajuste" };
+    const checked = await s.fire();
+    expect(checked.script).toMatchObject({ mode: first, outcome: "escalate", checkedAction: "create_issue" });
+    expect(checked.script).not.toHaveProperty("pending");
+    expect(checked.script).not.toHaveProperty("verdict");
+    expect(lastRead()).not.toContain("Conferir o reajuste");
+    expect(lastRead()).not.toContain("currentPrice");
+    expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+    expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+    if (first === "shadow") {
+      expect(await s.script()).toMatchObject({ status: "shadow", agreements: 0 });
+      await prove();
+    }
+    const active = await s.script();
+    expect(active?.state).toEqual({ price: "120,00" });
+    s.page.body = priced("130,00");
+    plan = { issue: "Segundo reajuste", news: "Mudou de novo." };
+    const next = await s.fire();
+    expect(next.script).toMatchObject({ mode: "active", outcome: "escalate" });
+    expect(next.script).not.toHaveProperty("checkedAction");
+    expect(next.script).not.toHaveProperty("pending");
+    expect(lastRead()).toContain("Conferir o reajuste");
+    expect(lastRead()).toContain("currentPrice");
+    expect(await s.script()).toMatchObject({
+      status: "active",
+      state: { price: "130,00" },
+      escalated: (active?.escalated ?? 0) + 1,
+    });
+    const calls = routineCalls().length;
+    expect((await s.fire()).script).toMatchObject({ mode: "active", outcome: "silent" });
+    expect(routineCalls()).toHaveLength(calls);
+    expect(await f.db.select().from(schema.issues)).toHaveLength(2);
+  },
+  30_000,
+);
+
+test.each(["different", "missing", "undeclared", "extra"])(
+  "a predicted task change fails validation when the action is %s",
+  async (kind) => {
+    const s = await taskWatcher(
+      kind === "different"
+        ? TASK_WATCH.replace("create_issue", "comment_issue")
+        : kind === "undeclared"
+          ? TASK_WATCH.replace(', "create_issue"', "")
+          : TASK_WATCH,
+    );
+    s.page.body = priced("120,00");
+    plan =
+      kind === "missing" ? {} : { issue: "Verificar", ...(kind === "extra" ? { news: "Reajuste", wake: true } : {}) };
+    const run = await s.fire();
+    expect(run.script).toMatchObject({ mode: "shadow", outcome: "escalate", verdict: "disagreed" });
+    expect(run.script).not.toHaveProperty("checkedAction");
+    expect(await s.script()).toMatchObject({
+      status: "retired",
+      retiredReason: "disagreed",
+      state: { price: "100,00" },
+    });
+  },
+  30_000,
+);
+
+test.each(["update_issue", "comment_issue"] as const)(
+  "a successful %s can be checked too",
+  async (name) => {
+    const s = await taskWatcher(TASK_WATCH.replace("create_issue", name));
+    const issue = await createIssue({ db: f.db, pubsub: f.pubsub }, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Conferir preços",
+    });
+    s.page.body = priced("120,00");
+    plan = { change: { name, issue: issue.id } };
+    expect((await s.fire()).script).toMatchObject({ mode: "shadow", checkedAction: name });
+    expect((await s.script())?.status).toBe("shadow");
+  },
+  30_000,
+);
+
+test("a failed task call does not confirm the prediction", async () => {
+  const s = await taskWatcher(TASK_WATCH.replace("create_issue", "update_issue"));
+  s.page.body = priced("120,00");
+  plan = { change: { name: "update_issue", issue: Bun.randomUUIDv7() } };
+  const run = await s.fire();
+  expect(run.script?.verdict).toBe("disagreed");
+  expect(run.script).not.toHaveProperty("checkedAction");
+  expect((await s.script())?.retiredReason).toBe("disagreed");
+}, 30_000);
+
+test("a declared exception cannot bypass a missing scope", async () => {
+  const s = await taskWatcher();
+  await f.db
+    .delete(schema.agentScopes)
+    .where(and(eq(schema.agentScopes.agentId, f.agent.id), eq(schema.agentScopes.scope, "issues:write")));
+  s.page.body = priced("120,00");
+  plan = { issue: "Conferir" };
+  const run = await s.fire();
+  expect(run.script?.verdict).toBe("disagreed");
+  expect(run.script).not.toHaveProperty("checkedAction");
+  expect(await f.db.select().from(schema.issues)).toHaveLength(0);
+}, 30_000);
+
+test("an exception still waits for approval and the approval never proves the rule", async () => {
+  const s = await taskWatcher();
+  await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
+  s.page.body = priced("120,00");
+  plan = { issue: "Conferir", why: "Criar uma tarefa para analisar o novo preço do plano." };
+  const run = await s.fire();
+  const [approval] = await f.db.select().from(schema.approvals);
+  expect(approval).toMatchObject({ status: "pending", tool: "create_issue", runId: run.agentRunId });
+  expect(await f.db.select().from(schema.issues)).toHaveLength(0);
+  expect((await s.script())?.state).toEqual({ price: "100,00" });
+  await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, approval?.id ?? "", {
+    decision: "approve",
+  });
+  await drainOutbox(f.db, f.handlers);
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  const done = await routineRunRow(f, run.id);
+  expect(done.script).not.toHaveProperty("checkedAction");
+  expect((await s.script())?.retiredReason).toBe("disagreed");
+}, 30_000);
+
+test("a trial predicting an action on an ordinary firing is refused", async () => {
+  const s = await scripted();
+  plan = { answer: [TASK_WATCH.replace("if (before) return escalate", "return escalate")] };
+  await s.fire();
+  expect(await s.script()).toBeUndefined();
+  expect(lastRead()).toContain("predicted a task change");
+}, 30_000);
+
+test("a check belongs only to this workspace, routine, script and action, and expires", async () => {
+  const s = await taskWatcher();
+  s.page.body = priced("120,00");
+  plan = { issue: "Reajuste" };
+  const run = await s.fire();
+  const script = await s.script();
+  if (!script || !run.script) throw new Error("missing script");
+  const now = new Date();
+  expect(await checkedAction(f.db, script, "create_issue", now)).toBe(true);
+  expect(await checkedAction(f.db, script, "update_issue", now)).toBe(false);
+  for (const field of ["id", "orgId", "routineId"])
+    expect(await checkedAction(f.db, { ...script, [field]: Bun.randomUUIDv7() }, "create_issue", now)).toBe(false);
+  expect(await checkedAction(f.db, script, "create_issue", new Date(now.getTime() + 29 * DAY))).toBe(false);
+  const again = await settleFiring({ db: f.db }, { orgId: f.org.id, routineRunId: run.id, status: run.status });
+  expect(again).toEqual({ verdict: null, promoted: null, retired: null });
+  expect(await s.script()).toEqual(script);
+}, 30_000);
+
+test("a failed agent cannot confirm a task or consume the change, and a new check stays blind", async () => {
+  const s = await taskWatcher();
+  for (let i = 0; i < PROMOTE_AFTER; i++) await s.fire();
+  s.page.body = priced("120,00");
+  plan = { failWork: true };
+  const failed = await s.fire();
+  expect(failed.status).toBe("failed");
+  expect(failed.script).not.toHaveProperty("checkedAction");
+  expect(await s.script()).toMatchObject({ status: "active", state: { price: "100,00" } });
+  plan = { issue: "Conferir reajuste" };
+  expect((await s.fire()).script).toMatchObject({ mode: "recheck", checkedAction: "create_issue" });
+  expect(lastRead()).not.toContain("Conferir o reajuste");
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  const reviewedAt = new Date(Date.now() - 29 * DAY);
+  await f.db.update(schema.routineScripts).set({ reviewedAt });
+  s.page.body = priced("140,00");
+  expect((await s.fire()).script).toMatchObject({ mode: "recheck", checkedAction: "create_issue" });
+  expect((await s.script())?.reviewedAt).toEqual(reviewedAt);
+  plan = {};
+  expect((await s.fire()).script).toMatchObject({ mode: "recheck", outcome: "silent", verdict: "agreed" });
 }, 30_000);
 
 test("a failed agent must not consume the change that a script handed over", async () => {
