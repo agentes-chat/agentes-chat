@@ -5616,9 +5616,6 @@
   "shell.yourWorkspaces": {
     "value": "Your workspaces"
   },
-  "shell.youAreHere": {
-    "value": "You are here"
-  },
   "shell.createdOn": {
     "value": "Created on {{date}}"
   },
@@ -5627,6 +5624,18 @@
   },
   "shell.addWorkspace": {
     "value": "Add workspace"
+  },
+  "shell.createWorkspace": {
+    "value": "Create a workspace"
+  },
+  "shell.otherServer": {
+    "value": "Sign in to another server"
+  },
+  "shell.otherServerAny": {
+    "value": "agentes.chat or your team's"
+  },
+  "shell.otherServerTeam": {
+    "value": "Your team's, by its address"
   },
   "shell.addAccount": {
     "value": "Add another account"
@@ -5642,9 +5651,6 @@
   },
   "shell.serverOffline": {
     "value": "offline since {{time}}"
-  },
-  "shell.serverSignedOut": {
-    "value": "not signed in"
   },
   "shell.serverSignIn": {
     "value": "Sign in"
@@ -14842,6 +14848,48 @@
   },
   "notifications.summaryNothing": {
     "value": "Nothing new here."
+  },
+  "notifications.brief.title": {
+    "value": "Today’s summary"
+  },
+  "notifications.brief.attention": {
+    "value": "Needs your attention"
+  },
+  "notifications.brief.follow": {
+    "value": "For your information"
+  },
+  "notifications.brief.changed": {
+    "value": "What changed"
+  },
+  "notifications.brief.reply": {
+    "value": "Reply"
+  },
+  "notifications.brief.access": {
+    "value": "Access"
+  },
+  "notifications.brief.check": {
+    "value": "Review"
+  },
+  "notifications.brief.workspace": {
+    "value": "Workspace access"
+  },
+  "notifications.brief.pending": {
+    "value": {
+      "one": "{{count}} pending item",
+      "other": "{{count}} pending items"
+    }
+  },
+  "notifications.brief.updates": {
+    "value": {
+      "one": "{{count}} update",
+      "other": "{{count}} updates"
+    }
+  },
+  "notifications.brief.review": {
+    "value": {
+      "one": "Review {{count}} pending item",
+      "other": "Review {{count}} pending items"
+    }
   },
   "notifications.readAll": {
     "value": "Mark all as read"
