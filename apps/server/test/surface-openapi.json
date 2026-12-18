@@ -96,7 +96,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "display": {
@@ -143,7 +143,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "display": {
@@ -271,7 +271,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "display": {
@@ -327,7 +327,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "reason": {
@@ -483,7 +483,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "orgId": {
@@ -546,7 +546,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "inboundId": {
@@ -613,7 +613,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "messageId": {
@@ -941,7 +941,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "decision": {
@@ -969,7 +969,7 @@
           "externalId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 128,
+            "maxLength": 160,
             "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
           },
           "option": {
@@ -1334,7 +1334,7 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 128,
+              "maxLength": 160,
               "description": "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands."
             },
             "required": true,

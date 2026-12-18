@@ -57,7 +57,7 @@ const errors = {
   401: errorResponse("Missing or wrong bridge token"),
 };
 
-const ExternalId = z.string().min(1).max(128).openapi({
+const ExternalId = z.string().min(1).max(160).openapi({
   description:
     "The surface's stable, opaque id for the sender. Never a phone number or any address that can change hands.",
 });
