@@ -85,6 +85,8 @@ import type {
   ApprovalsLevel,
   AppsList,
   ArchivedChannel,
+  ArchiveHandover,
+  ArchiveImpact,
   Artifact,
   ArtifactDetail,
   ArtifactFilters,
@@ -422,9 +424,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     agentPackages: {
       review: (orgId, messageId) => request<PackageDetails>(`${org(orgId)}/agent-packages/${enc(messageId)}`),
-      decide: (orgId, messageId, decision, digest) =>
+      decide: (orgId, messageId, decision, digest, choices) =>
         request<{ channelId: string; card: PackageCard }>(`${org(orgId)}/agent-packages/${enc(messageId)}`, {
-          json: { decision, digest },
+          json: { decision, digest, ...(choices && { choices }) },
         }),
     },
     agentForYou: {
@@ -1059,6 +1061,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       remove: async (orgId, groupId) =>
         (await request<{ groups: AgentGroup[] }>(`${org(orgId)}/agent-groups/${enc(groupId)}`, { method: "DELETE" }))
           .groups,
+      merge: async (orgId, groupId, into) =>
+        (
+          await request<{ groups: AgentGroup[] }>(`${org(orgId)}/agent-groups/${enc(groupId)}/merge`, {
+            json: { into },
+          })
+        ).groups,
       move: async (orgId, agentId, input) =>
         (
           await request<{ groups: AgentGroup[] }>(`${org(orgId)}/agents/${enc(agentId)}/group`, {
@@ -1133,7 +1141,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             json: { audience },
           })
         ).mailboxes,
-      archive: (orgId, agentId) => request<void>(`${org(orgId)}/agents/${enc(agentId)}`, { method: "DELETE" }),
+      archive: (orgId, agentId, choices) =>
+        choices
+          ? request<ArchiveHandover>(`${org(orgId)}/agents/${enc(agentId)}/archive`, { json: choices })
+          : request<void>(`${org(orgId)}/agents/${enc(agentId)}`, { method: "DELETE" }).then(() => null),
+      archiveImpact: (orgId, agentId) => request<ArchiveImpact>(`${org(orgId)}/agents/${enc(agentId)}/archive-impact`),
       unarchive: (orgId, agentId) => request<void>(`${org(orgId)}/agents/${enc(agentId)}/unarchive`, { json: {} }),
       purge: (orgId, agentId) =>
         request<void>(`${org(orgId)}/agents/${enc(agentId)}`, { method: "DELETE", query: { purge: "true" } }),

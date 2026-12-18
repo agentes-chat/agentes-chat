@@ -319,7 +319,13 @@ export function notificationHref(
   // has no screen: neither opens anything here, so the tap goes to its web page (`notificationWebPath`).
   if (n.kind === "team_watch") {
     const cause = n.latest?.reason;
-    if (cause === "sign_in" || cause === "sign_in_soon" || cause === "sign_in_hold") return "/ai-accounts";
+    if (cause === "sign_in" || cause === "sign_in_soon" || cause === "sign_in_hold" || cause === "plan_limit")
+      return "/ai-accounts";
+    // The team rubbing: one agent's opens its page; a dashboard's stopped routines, the routines; a wall several agents
+    // hit, the connections. Approvals several agents got have no screen of their own here: their web page.
+    if (cause === "routines_orphaned") return "/routines";
+    if (cause === "access_gap" || cause === "always_candidate")
+      return isSafeId(s.agentId) ? `/agent/${s.agentId}` : cause === "access_gap" ? "/connectors" : null;
     if (cause === "budget_out" || cause === "budget_low") return isSafeId(s.agentId) ? `/agent/${s.agentId}` : "/usage";
     if (cause === "computer") return isSafeId(s.machineId) ? `/settings/devices/${s.machineId}` : "/settings/devices";
     return cause === "connector" || cause === "mailbox" ? "/connectors" : null;
@@ -346,6 +352,8 @@ export function notificationHref(
   if (n.kind === "org_standing") return isSafeId(s.agentId) ? `/agent/${s.agentId}` : null;
   // The month's Composio calls are counted in Uso.
   if (n.kind === "composio_limit") return "/usage";
+  // Small decisions refused past the platform AI (ADR 0079): Uso, where the month's AI is (no purchase on the phone).
+  if (n.kind === "platform_ai_refused") return "/usage";
   // A person's monthly limit (ADR 0141): Uso, where the people's months and one's own are.
   if (n.kind === "usage_limit") return "/usage";
   // A widget's alert or failure opens the widget; an agent asking to publish a dashboard, the dashboard (ADR 0135).

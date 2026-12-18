@@ -179,6 +179,7 @@ export const RESET_ERASES = [
   "calendar_events",
   "calendar_proposals",
   "call_participants",
+  "call_recordings",
   "call_utterances",
   "calls",
   "channel_members",
@@ -192,6 +193,8 @@ export const RESET_ERASES = [
   "context_items",
   "context_proposals",
   "context_usage",
+  "dashboard_widget_samples",
+  "dashboard_widget_recipes",
   "dashboard_widget_updates",
   "dashboard_widgets",
   "dashboards",
@@ -273,10 +276,11 @@ export const RESET_ERASES = [
 
 /**
  * The erased tables that name stored bytes (`blob_key`, in `storage_config_id`'s store): the bytes go after the rows.
- * A file pull's bytes are a Drive version's or a skill's, named again.
+ * A file pull's bytes are a Drive version's or a skill's, named again, as a saved recording's are its Drive file's.
  */
 export const RESET_STORED_FILES = [
   "artifact_versions",
+  "call_recordings",
   "live_assets",
   "voice_clips",
   "skill_files",

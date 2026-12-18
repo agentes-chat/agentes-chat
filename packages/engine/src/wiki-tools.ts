@@ -1,11 +1,14 @@
 import { type ActionRecord, actWithUndo } from "./agent-actions";
 import { getAgentCached } from "./agents";
 import { agentRoom } from "./artifacts";
+import { runAuthorityById } from "./authority";
+import { NotFoundError } from "./errors";
 import { cutText } from "./format";
 import { can, getMembership } from "./organizations";
 import { chosenAudience, personBehindCall, routineCreatorOfCall, visibleToField, wikiActorOfCall } from "./requester";
 import { isRightHand } from "./right-hand";
 import { audienceOfConversation } from "./task-access";
+import { REFUSALS } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import {
   appendToWikiPage,
@@ -16,6 +19,7 @@ import {
   updateWikiPage,
   type WikiActor,
   type WikiDeps,
+  wikiHiddenHere,
   wikiIndex,
   wikiPageHeld,
 } from "./wiki";
@@ -33,6 +37,14 @@ const failed = (error: unknown): ToolOutput => ({
   content: `Failed: ${error instanceof Error ? error.message : String(error)}`,
   isError: true,
 });
+
+/** In place of "Page not found" when only this conversation's audience keeps the page from the run. */
+export const WIKI_PAGE_HIDDEN_HERE =
+  "This wiki page exists, but it is hidden in this conversation: its audience is narrower than the people here. Don't say it doesn't exist or guess what it says. It can be read or edited from a conversation whose members are all in its audience, such as a DM with one of its owners.";
+
+/** Added to the index when pages of the folder exist that this conversation's audience keeps from the run. */
+export const WIKI_FOLDER_HIDDEN_HERE =
+  "Some wiki pages here are hidden in this conversation: their audience is narrower than the people here. Don't say they don't exist. They can be read or edited from a conversation whose members are all in their audience, such as a DM with one of their owners.";
 
 /** Shown when an agent tries to write with nobody who could have asked. */
 export const WIKI_WRITE_REFUSAL =
@@ -77,7 +89,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
   const wiki = (ctx: ToolContext): WikiDeps => ({ ...deps, db: ctx.db });
   const pageRef = { type: "string", minLength: 1, maxLength: 200, description: "Page title or slug" };
 
-  async function writer(ctx: ToolContext): Promise<WikiActor | null> {
+  async function writer(ctx: ToolContext): Promise<Extract<WikiActor, { type: "agent" }> | null> {
     // A routine's instructions are its creator's request, in a room no person reads: a run its report woke sits in a
     // conversation, whose private text is no routine's to publish. An agent's own message is nobody's.
     const inRoom = await agentRoom(ctx.db, ctx.orgId, ctx.channelId);
@@ -89,6 +101,11 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
     if (!can(membership, "edit_wiki") && isRightHand(await getAgentCached(ctx.db, ctx.orgId, ctx.agentId))) return null;
     return { type: "agent", agentId: ctx.agentId, requestedByUserId: userId, channelId: ctx.channelId };
   }
+
+  const pageFailed = async (error: unknown, ctx: ToolContext, ref: string): Promise<ToolOutput> =>
+    error instanceof NotFoundError && (await wikiHiddenHere(ctx.db, await wikiActorOfCall(ctx), ctx.orgId, { ref }))
+      ? { content: WIKI_PAGE_HIDDEN_HERE, isError: true }
+      : failed(error);
 
   const tools: ToolDefinition[] = [
     {
@@ -106,11 +123,13 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
       },
       async execute(input, ctx) {
         try {
-          const index = await wikiIndex(ctx.db, await wikiActorOfCall(ctx), ctx.orgId, {
-            folder: str(input.folder),
-            offset: typeof input.offset === "number" ? input.offset : 0,
-          });
-          return { content: index || "No wiki pages here." };
+          const actor = await wikiActorOfCall(ctx);
+          const offset = typeof input.offset === "number" ? input.offset : 0;
+          const index = await wikiIndex(ctx.db, actor, ctx.orgId, { folder: str(input.folder), offset });
+          const hidden =
+            offset === 0 && (await wikiHiddenHere(ctx.db, actor, ctx.orgId, { folder: str(input.folder) }));
+          if (!hidden) return { content: index || "No wiki pages here." };
+          return { content: [index, WIKI_FOLDER_HIDDEN_HERE].filter(Boolean).join("\n\n") };
         } catch (error) {
           return failed(error);
         }
@@ -201,7 +220,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
               .join("\n\n"),
           };
         } catch (error) {
-          return failed(error);
+          return pageFailed(error, ctx, str(input.page));
         }
       },
     },
@@ -280,6 +299,14 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
         try {
           const mode = str(input.mode);
           const page = str(input.page);
+          // A DM copy that only answers changes only a page hidden where they asked: anything else is the run there's.
+          const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
+          const answerOnly = authority?.kind === "person" ? authority.answerOnly : undefined;
+          if (
+            answerOnly &&
+            !(await wikiPageHeld(ctx.db, { ...actor, channelId: answerOnly.channelId }, ctx.orgId, page))
+          )
+            return { content: REFUSALS.answerOnly, isError: true };
           if (mode === "replace" && typeof input.base_version !== "number") {
             return { content: "Read the page first and pass its version as base_version.", isError: true };
           }
@@ -312,7 +339,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
             data: { wikiPageId: p.id, slug: p.slug, version: p.version },
           };
         } catch (error) {
-          return failed(error);
+          return pageFailed(error, ctx, str(input.page));
         }
       },
     },
@@ -353,7 +380,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
             data: { wikiPageId: p.id },
           };
         } catch (error) {
-          return failed(error);
+          return pageFailed(error, ctx, str(input.page));
         }
       },
     },

@@ -291,7 +291,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
       "Copia el bloque en `SKILL.md`. Comprime solo ese archivo como `create-agent-package.zip`. En **Habilidades › Enseñar algo nuevo › Archivo .zip** en la web o **Habilidades › Instalar habilidad › Subir .zip** en el móvil, elige el ZIP, instala la skill y selecciona el agente que la usará.",
     ask: "Prueba a pedirle «Crea un .agentes para dos agentes de vídeo con un tablero de edición, una guía en la wiki y acceso a Notion solo para el guionista».",
     description:
-      "Usa esta skill para crear, revisar o corregir paquetes .agentes con agentes, skills, wiki, tablero, rutinas y solicitudes MCP para Lodi.",
+      "Usa esta skill para crear, revisar o corregir paquetes .agentes con agentes, skills, wiki, tablero, rutinas, solicitudes MCP y plugins para Lodi.",
     plan: "Define con la persona el papel y las entregas de cada agente, la zona horaria y quién necesita cada app. Usa solo archivos de este equipo.",
     optional:
       "El ejemplo de la skill muestra campos opcionales. Omite lo que no se pidió. Admite hasta 40 skills, 100 páginas, 40 columnas, 100 tareas y 20 rutinas. Para stage usa todo, in_progress, in_review, done o canceled. Usa HH:mm y una zona IANA. Omite weekdays para ejecuciones diarias.",
@@ -312,11 +312,17 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
       "En mcps solicita hasta 10 conexiones. Indica los identificadores en agents y el motivo en why. Usa connector con el ID del catálogo o url con una dirección HTTPS pública sin parámetros. No incluyas claves, tokens, contraseñas, cabeceras ni comandos.",
     signIn:
       "Tras instalar, pulsa **Conectar** en la tarjeta de Lodi e inicia sesión. Introduce la clave solo en el formulario si se solicita. Una cuenta personal nueva da lectura y escritura a los agentes indicados. Para una cuenta existente, usa **Revisar acceso**. Puedes volver después.",
+    plugins: "Solicita plugins",
+    pluginRule:
+      "En plugins solicita hasta 10, cada uno para un agente. Indica el ID en plugin (heygen, whatsapp, x-api, telegram, app-store-connect o google-play), el identificador en agent y el motivo en why. No incluyas claves, cuentas, números de teléfono ni comandos.",
+    pluginInstall:
+      "Tras instalar, pulsa **Instalar** junto a cada plugin en la tarjeta de Lodi y sigue sus pasos. Instalar un plugin activa **Ejecutar código** para su agente.",
+    video: "Convertir los guiones aprobados en videos con avatar.",
     send: "Comprime y envía a Lodi",
     archive:
       "Comprime el contenido de team con manifest.json en la raíz y guarda `team.agentes`. También puedes ejecutar este código con Python 3 desde la carpeta que contiene team.",
     review:
-      "Adjunta un archivo por mensaje a Lodi o menciona a @lodi en un canal. Pulsa **Revisar contenido** y comprueba instrucciones, scripts, conexiones y horarios. Solo quien lo envía puede elegir **Instalar paquete**. Las rutinas se activan. Si un nombre ya existe, no se instala nada. Corrige el paquete y vuelve a enviarlo.",
+      "Adjunta un archivo por mensaje a Lodi o menciona a @lodi en un canal. Pulsa **Revisar contenido** para ver cada elemento con su texto, desmarcar lo que no quieras y editar los agentes. Solo quien lo envía puede elegir **Instalar paquete**. Las rutinas se activan. Un agente cuyo @ ya está en uso recibe el siguiente libre, como @luma-2. Si el nombre de una habilidad o columna ya existe, no se instala nada. Déjalo fuera o corrige el paquete y vuelve a enviarlo.",
   }),
   import: {
     title: "Trae a tus agentes",
@@ -449,7 +455,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "permissions",
         heading: "La memoria no da permisos",
         blocks: [
-          "Nada en la memoria le permite a un agente hacer más. Lo que puede hacer sigue en sus **Herramientas y acceso**.",
+          "Nada en la memoria le permite a un agente hacer más. Lo que puede hacer sigue en sus **Aplicaciones**.",
         ],
       },
       {
@@ -477,14 +483,14 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Una vez, o siempre",
         blocks: [
           "Aprobar cubre una acción exacta, con sus valores. Si el agente cambia algo, vuelve a preguntar.",
-          "**Aprobar siempre** deja que el agente haga ese tipo de acción de ahora en adelante, con cualquier valor, sin preguntar. En la solicitud de una rutina, **Siempre en esta rutina** hace lo mismo solo para esa rutina. **Aprobar siempre** está en el menú **⋯** de la solicitud, no en la tarjeta misma. Aparece solo mientras el agente esté en **Solo lo arriesgado**, también para merge y deploy, pero nunca en envíos de un buzón de correo (los decide su dueño), en solicitudes que el agente eligió hacerle a alguien, ni cuando algo de fuera inició la ejecución, como el webhook de una rutina. **Siempre en esta rutina** no aparece para merge, deploy, rollback y similares. Para deshacerlo, ve a **Herramientas y acceso** en la página del agente, o a los ajustes de la rutina.",
+          "**Aprobar siempre** deja que el agente haga ese tipo de acción de ahora en adelante, con cualquier valor, sin preguntar. En la solicitud de una rutina, **Siempre en esta rutina** hace lo mismo solo para esa rutina. **Aprobar siempre** está en el menú **⋯** de la solicitud, no en la tarjeta misma. Aparece solo mientras el agente esté en **Solo lo arriesgado**, también para merge y deploy, pero nunca en envíos de un buzón de correo (los decide su dueño), en solicitudes que el agente eligió hacerle a alguien, ni cuando algo de fuera inició la ejecución, como el webhook de una rutina. **Siempre en esta rutina** no aparece para merge, deploy, rollback y similares. Para deshacerlo, ve a **Aplicaciones** en la página del agente, o a los ajustes de la rutina.",
         ],
       },
       {
         id: "tool-levels",
         heading: "Cada herramienta de una app conectada",
         blocks: [
-          "Cada herramienta de una app conectada por su dirección tiene su propio nivel, que eliges en **Configuración\u00a0›\u00a0Aplicaciones**, en las herramientas de esa conexión. En la página del agente, **Herramientas y acceso** muestra qué apps y herramientas puede usar.",
+          "Cada herramienta de una app conectada por su dirección tiene su propio nivel, que eliges en **Configuración\u00a0›\u00a0Aplicaciones**, en las herramientas de esa conexión. En la página del agente, **Aplicaciones** muestra qué apps y herramientas puede usar.",
           {
             list: [
               "**Solo mira**: lee y no cambia nada. Nunca pregunta.",
@@ -667,7 +673,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "La página o pantalla que usa un agente, capturas de pantalla incluidas",
             ],
           },
-          "TypeSafe ejecuta Jev en Estados Unidos y no entrena sus modelos con lo que envías. Guarda los datos mientras los necesite para prestar el servicio. Sus planes empresariales ofrecen retención cero.",
+          "TypeSafe ejecuta Jev en Estados Unidos y en otras regiones donde opera, y no entrena sus modelos con lo que envías. Guarda los datos mientras los necesite para prestar el servicio. Sus planes empresariales ofrecen retención cero.",
           "La política de privacidad de TypeSafe: https://typesafe.ai/legal/privacy-policy. Su acuerdo de tratamiento de datos: https://typesafe.ai/legal/data-processing.",
           "Con una clave de OpenRouter, las mismas solicitudes pasan por OpenRouter camino de TypeSafe, bajo los términos de OpenRouter y tu configuración de privacidad allí: https://openrouter.ai/privacy.",
         ],
@@ -1077,6 +1083,14 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "**Crear agente**, en la barra lateral, crea un agente nuevo, o puedes [traer agentes de otra app](/help/import). Cada agente tiene su página, que se abre desde su nombre: sus instrucciones, la IA con la que piensa, quién puede hablarle y quién puede editarlo, sus apps, su computadora, su presupuesto y su memoria.",
           "Un agente usa solo lo que su acceso permite (**Configuración\u00a0›\u00a0Agentes y accesos**) y, en [una computadora](/help/computers), solo lo que la persona de esa computadora permite.",
+        ],
+      },
+      {
+        id: "sectors",
+        heading: "Departamentos",
+        blocks: [
+          "Un departamento agrupa agentes y canales por área, cliente o lo que tenga sentido, y no cambia ningún permiso. **Equipo\u00a0›\u00a0Departamentos** los muestra con quién dirige cada uno, sus agentes y sus canales. El selector **Departamento** de un canal o de un agente termina con **Gestionar departamentos**, que abre esa lista.",
+          "Quien gestiona agentes crea, edita, une y elimina departamentos allí, desde el menú de cada tarjeta. Dos departamentos nunca comparten nombre. Para unir dos duplicados, elige **Unir con otro** en uno de ellos: sus agentes y canales pasan al otro, y se elimina. Eliminar un departamento no elimina agentes ni canales: pasan a **Sin departamento**.",
         ],
       },
       {

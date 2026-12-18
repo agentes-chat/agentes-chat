@@ -987,6 +987,8 @@ export async function createIssue(
   const author = actorOf(actor);
   const source: IssueSource =
     input.source ?? (actor.type === "agent" ? { type: "agent", agentId: actor.agentId } : { type: "manual" });
+  // Before the transaction: on PGlite's one connection a query on `db` inside it would wait on it forever.
+  const afterBy = after ? await orderedFor(db, actor, orgId) : null;
   const row = await db.transaction(async (tx) => {
     const [counter] = await tx
       .insert(issueCounters)
@@ -1013,7 +1015,7 @@ export async function createIssue(
         restricted: scope.restricted,
         audienceUserIds: scope.audienceUserIds,
         parentIssueId: input.parentIssueId ?? null,
-        ...(after ? { afterIssueId: after.id, afterBy: await orderedFor(db, actor, orgId) } : {}),
+        ...(after ? { afterIssueId: after.id, afterBy } : {}),
         ...(files.length ? { artifactIds: files.map((f) => f.id) } : {}),
         createdByType: author.type,
         createdById: author.id,
@@ -2404,8 +2406,15 @@ export async function setIssueAudience(
  * (`dropAssignee`, inside its own transaction).
  */
 export async function unassignGone(deps: IssueDeps, orgId: string, who: WorkActor, taken?: string[]) {
-  const ids = taken ?? (await dropAssignee(deps.db, orgId, who));
+  await announceTasks(deps, orgId, taken ?? (await dropAssignee(deps.db, orgId, who)));
+}
+
+/** Whoever sees these tasks hears who has them now (an archive handed them over, an unarchive gave them back). */
+export async function announceTasks(deps: IssueDeps, orgId: string, ids: readonly string[]) {
   if (ids.length === 0) return;
-  const rows = await deps.db.select().from(issues).where(inArray(issues.id, ids));
+  const rows = await deps.db
+    .select()
+    .from(issues)
+    .where(inArray(issues.id, [...ids]));
   for (const view of await views(deps.db, rows)) await announce(deps, orgId, view, "issue.updated").catch(() => {});
 }

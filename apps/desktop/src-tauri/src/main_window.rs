@@ -307,8 +307,11 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     };
     #[cfg(target_os = "macos")]
     tune_url_cache();
-    let cache_preload = if matches!(start.scheme(), "http" | "https") {
-        crate::cache::preload_script(app, &start.origin().ascii_serialization())
+    let origin = start.origin().ascii_serialization();
+    let cache_preload = if matches!(start.scheme(), "http" | "https")
+        && (!crate::local_server::is_here(app, &origin) || crate::local_server::is_running(app))
+    {
+        crate::cache::preload_script(app, &origin)
     } else {
         String::new()
     };
@@ -366,9 +369,10 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         // chip the app runs on, and that the app says when its window can be seen (`seen`, Windows: seen.rs), and that
         // it catches a connector's sign-in that comes back to this computer (`connectorRelay`, oauth_relay.rs), and
         // that the window has no title bar of the system's and its page draws the window's buttons (`windowButtons`,
-        // Windows: title_bar.rs); nothing else.
+        // Windows: title_bar.rs), and that it takes the language the site shows, which the app's own windows follow
+        // (`locale`); nothing else.
         .initialization_script(format!(
-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons} }});\n{cache_preload}",
+            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, callFloat: true, locale: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons} }});\n{cache_preload}",
             renderer = crate::graphics::renderer(),
             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
             os_version = serde_json::to_string(&crate::prepare::system_version()).unwrap_or_else(|_| "null".into()),
@@ -619,29 +623,39 @@ fn off_window(view: tauri::LogicalSize<f64>, window: tauri::LogicalSize<f64>) ->
 /// Windows the window's pages hear whether it is maximized (title_bar.rs).
 pub fn fit_page(app: &AppHandle) {
     keep_lights(app);
+    if FIT_QUEUED.swap(true, Ordering::AcqRel) {
+        return;
+    }
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let queued = app.run_on_main_thread(move || {
+        FIT_QUEUED.store(false, Ordering::Release);
         let window = handle.get_window(LABEL);
         let full = window.as_ref().is_some_and(in_full_screen);
         // The app layer draws its own title bar: it hears full screen too.
         crate::app_layer::full_screen(&handle, full);
         crate::title_bar::tell(&handle);
         let Some(page) = handle.get_webview(LABEL) else { return };
-        let zoom = crate::menus::current_zoom(&handle).to_string();
+        let zoom = crate::menus::current_zoom(&handle);
+        let bits = zoom.to_bits();
         let mut told = PAGE_TOLD.lock().unwrap_or_else(|e| e.into_inner());
-        if told.as_ref() == Some(&(zoom.clone(), full)) {
+        if *told == Some((bits, full)) {
             return;
         }
         let sent = page.eval(format!(
             "document.documentElement.style.setProperty('--app-zoom','{zoom}');\
              document.documentElement.toggleAttribute('data-fullscreen',{full});"
         ));
-        *told = sent.is_ok().then_some((zoom, full));
+        *told = sent.is_ok().then_some((bits, full));
     });
+    if queued.is_err() {
+        FIT_QUEUED.store(false, Ordering::Release);
+    }
 }
 
-/// The zoom and full screen the page loaded now was told (`fit_page`); a new page load starts with none.
-static PAGE_TOLD: Mutex<Option<(String, bool)>> = Mutex::new(None);
+/// A `fit_page` turn is already queued on the main thread (coalesces 60–120 Hz resize bursts).
+static FIT_QUEUED: AtomicBool = AtomicBool::new(false);
+/// The zoom (`f64::to_bits`) and full screen the page loaded now was told (`fit_page`); a new page load starts with none.
+static PAGE_TOLD: Mutex<Option<(u64, bool)>> = Mutex::new(None);
 
 /// A whole page loaded: it hears the zoom and full screen again. Not as it starts loading: a resize meanwhile is told
 /// to the page being replaced, and the new one would never hear it.
@@ -854,7 +868,10 @@ unsafe fn follow_layout(button: *mut objc2::runtime::AnyObject) {
         let Some(superclass) = this.class().superclass() else { return };
         let _: () = unsafe { msg_send![super(this, superclass), layout] };
         if let Some(origin) = placed_at(this) {
-            let _: () = unsafe { msg_send![this, setFrameOrigin: origin] };
+            let cur: crate::notch::native::CGRect = unsafe { msg_send![this, frame] };
+            if (cur.origin.x - origin.x).abs() > 0.5 || (cur.origin.y - origin.y).abs() > 0.5 {
+                let _: () = unsafe { msg_send![this, setFrameOrigin: origin] };
+            }
         }
     }
 
@@ -978,9 +995,12 @@ fn place_lights(window: &tauri::Window) {
             second.origin.x - first.origin.x
         });
         let mut bar: CGRect = msg_send![container, frame];
-        bar.size.height = TITLE_BAR;
-        bar.origin.y = window_frame.size.height - TITLE_BAR;
-        let _: () = msg_send![container, setFrame: bar];
+        let target_y = window_frame.size.height - TITLE_BAR;
+        if (bar.size.height - TITLE_BAR).abs() > 0.5 || (bar.origin.y - target_y).abs() > 0.5 {
+            bar.size.height = TITLE_BAR;
+            bar.origin.y = target_y;
+            let _: () = msg_send![container, setFrame: bar];
+        }
         let mut at = Vec::with_capacity(3);
         for (i, button) in buttons.into_iter().enumerate() {
             let frame: CGRect = msg_send![button, frame];
@@ -989,7 +1009,9 @@ fn place_lights(window: &tauri::Window) {
                 y: (TITLE_BAR - frame.size.height) / 2.0,
             };
             at.push((button as usize, origin));
-            let _: () = msg_send![button, setFrameOrigin: origin];
+            if (frame.origin.x - origin.x).abs() > 0.5 || (frame.origin.y - origin.y).abs() > 0.5 {
+                let _: () = msg_send![button, setFrameOrigin: origin];
+            }
         }
         LIGHTS_AT.with(|a| *a.borrow_mut() = at);
     }
@@ -1158,6 +1180,8 @@ const MAX_WAITING: usize = 16;
 /// Organizations in the Go menu (⌘⌥1–9 for the first nine).
 const MAX_ORGS: usize = 20;
 const PREF_TABS: &[&str] = &["folders", "tools", "updates", "servers"];
+/// The languages the site may say it shows (`locale`): the app's own (packages/i18n `LOCALE_CODES`), nothing else.
+const APP_LOCALES: &[&str] = &["en", "pt-BR", "es", "fr", "de", "it", "nl", "ja", "ko", "zh-Hans", "id", "tr", "pl", "ru"];
 /// The System Settings lists a page may open (control/this-mac.ts `PRIVACY_PANES`): a call or a voice message, a
 /// call's camera, Wi-Fi pairing.
 const PRIVACY_PANES: &[&str] = &["microphone", "camera", "network"];
@@ -1305,6 +1329,15 @@ fn checked(request: &Value) -> Result<Value, String> {
             Ok(out)
         }
         Some("thisMacHealth") => Ok(json!({ "kind": "thisMacHealth" })),
+        // The language the person reads the site in: the app's own windows follow it until one is picked there.
+        Some("locale") => match text("locale") {
+            Some(code) if APP_LOCALES.contains(&code) => Ok(json!({ "kind": "locale", "locale": code })),
+            _ => Err("unknown locale".into()),
+        },
+        // The call over everything (call_float.rs): on or off, nothing else.
+        Some("callFloat") => {
+            Ok(json!({ "kind": "callFloat", "on": request.get("on").and_then(Value::as_bool).unwrap_or(false) }))
+        }
         Some("localNetwork") => Ok(json!({ "kind": "localNetwork" })),
         // System Settings on one permission's list: the page's way out where the system refused it something.
         Some("privacy") => match text("pane") {
@@ -1356,6 +1389,12 @@ fn checked(request: &Value) -> Result<Value, String> {
                 }
                 out["stop"] = json!({ "orgId": org()?, "phoneId": phone });
             }
+            // A call ringing the person (ADR 0298): the icon keeps calling until they come.
+            match request.get("ring") {
+                None => {}
+                Some(Value::Bool(ring)) => out["ring"] = json!(ring),
+                Some(_) => return Err("bad notification".into()),
+            }
             Ok(out)
         }
         Some("cacheGet") => {
@@ -1364,8 +1403,9 @@ fn checked(request: &Value) -> Result<Value, String> {
         }
         Some("cacheSet") => {
             let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
-            let value = text("value").filter(|v| v.len() <= crate::cache::MAX_VALUE_BYTES).ok_or("bad cache value")?;
-            Ok(json!({ "kind": "cacheSet", "key": key, "value": value }))
+            // The handler moves the validated string out of the original request after checking the server.
+            text("value").filter(|v| v.len() <= crate::cache::MAX_VALUE_BYTES).ok_or("bad cache value")?;
+            Ok(json!({ "kind": "cacheSet", "key": key }))
         }
         Some("cacheRemove") => {
             let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
@@ -1426,6 +1466,18 @@ fn notify(app: &AppHandle, request: &Value, site: &Url) {
     });
     let (title, body) = (request["title"].as_str().unwrap_or_default(), request["body"].as_str().unwrap_or_default());
     show_notice(app, title, body, url, stop);
+    if request["ring"].as_bool() == Some(true) {
+        ring(app);
+    }
+}
+
+/// A call ringing the person while the window is away: the Dock icon bounces (the taskbar button flashes) until they
+/// come, as a call does, where a notification alone is gone in seconds. The ring itself is the page's.
+fn ring(app: &AppHandle) {
+    let Some(window) = app.get_window(LABEL) else { return };
+    if !window.is_focused().unwrap_or(false) {
+        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Critical));
+    }
 }
 
 /// A notification with the site's limits: `url` (a page of a server of the app's list, the one open or another,
@@ -1523,7 +1575,7 @@ pub fn notify_site_set(app: AppHandle, webview: tauri::Webview, on: bool) -> Res
 /// The page's own server, when it is one of the app's (the window shows only those).
 fn page_origin(app: &AppHandle, webview: &tauri::Webview) -> Option<String> {
     let origin = webview.url().ok()?.origin().ascii_serialization();
-    servers::get(app).servers.contains(&origin).then_some(origin)
+    servers::contains(app, &origin).then_some(origin)
 }
 
 /// The system's own dialog before a page pairs this computer: the server's host from the app, the
@@ -1564,8 +1616,9 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
     if webview.label() != LABEL {
         return Err("only the main window asks this".into());
     }
-    let mut request = checked(&request)?;
     let origin = page_origin(&app, &webview).ok_or("not a server of this app")?;
+    let mut original = request;
+    let mut request = checked(&original)?;
     let server_here = crate::local_server::is_here(&app, &origin);
     // The server here's pages count only while its own child answers there: another program can listen on
     // its port while it is down. A page that loaded as it came up waits for that a moment.
@@ -1589,7 +1642,7 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
         }
         Some("cacheSet") => {
             let key = request["key"].as_str().unwrap_or_default();
-            let value = request["value"].as_str().unwrap_or_default().to_string();
+            let Value::String(value) = original["value"].take() else { return Err("bad cache value".into()) };
             crate::cache::set(&app, &origin, key, value)?;
             return Ok(json!({}));
         }
@@ -1609,6 +1662,10 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
                 .await
                 .map_err(|e| e.to_string())?;
             return serde_json::to_value(vitals).map_err(|e| e.to_string());
+        }
+        Some("callFloat") => {
+            crate::call_float::set(&app, request["on"].as_bool().unwrap_or(false))?;
+            return Ok(json!({}));
         }
         Some("badge") => {
             let count = |key: &str| u32::try_from(request[key].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
@@ -1840,6 +1897,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn cache_requests_validate_keys_and_sizes_without_copying_the_snapshot() {
+        let set = |key: &str, value: Value| checked(&json!({ "kind": "cacheSet", "key": key, "value": value }));
+        assert_eq!(set("shell", json!("data")), Ok(json!({ "kind": "cacheSet", "key": "shell" })));
+        assert!(set("shell", json!(false)).is_err());
+        assert!(set("shell", Value::String("x".repeat(crate::cache::MAX_VALUE_BYTES + 1))).is_err());
+        for kind in ["cacheGet", "cacheSet", "cacheRemove"] {
+            assert!(checked(&json!({ "kind": kind, "key": "chat:o/../shell", "value": "x" })).is_err());
+        }
+    }
+
+    #[test]
     fn a_view_more_than_a_point_off_the_window_is_off() {
         let size = |w, h| tauri::LogicalSize::new(w, h);
         assert!(!off_window(size(1512.0, 949.0), size(1512.0, 949.0)));
@@ -1890,23 +1958,23 @@ mod tests {
 
     #[test]
     fn a_burst_of_layouts_places_the_buttons_once_after_it() {
-        use std::sync::atomic::AtomicUsize;
-        use std::sync::Arc;
-        let runs = Arc::new(AtomicUsize::new(0));
-        let counted = runs.clone();
-        let later = debounced(Duration::from_millis(150), move || {
-            counted.fetch_add(1, Ordering::SeqCst);
+        let wait = Duration::from_millis(150);
+        let (placed, placements) = mpsc::channel();
+        let later = debounced(wait, move || {
+            let _ = placed.send(Instant::now());
         });
-        for _ in 0..20 {
+        // Send a real burst. A sleep between signals can outlast the debounce on a busy runner.
+        for count in [20, 1] {
+            for _ in 1..count {
+                later.send(()).unwrap();
+            }
+            let last = Instant::now();
             later.send(()).unwrap();
-            std::thread::sleep(Duration::from_millis(5));
+            let at = placements.recv_timeout(Duration::from_secs(5)).expect("a placement after the burst");
+            assert!(at >= last + wait, "never during the burst or left over from the previous one");
         }
-        assert_eq!(runs.load(Ordering::SeqCst), 0, "not while the burst lasts");
-        std::thread::sleep(Duration::from_millis(600));
-        assert_eq!(runs.load(Ordering::SeqCst), 1, "once after it");
-        later.send(()).unwrap();
-        std::thread::sleep(Duration::from_millis(600));
-        assert_eq!(runs.load(Ordering::SeqCst), 2, "and once more for the next one");
+        drop(later);
+        assert_eq!(placements.recv_timeout(Duration::from_secs(5)), Err(mpsc::RecvTimeoutError::Disconnected));
     }
 
     #[test]
@@ -2094,6 +2162,11 @@ mod tests {
     fn this_computers_settings_from_the_site() {
         assert_eq!(checked(&json!({ "kind": "settings", "x": 1 })), Ok(json!({ "kind": "settings" })));
         assert_eq!(
+            checked(&json!({ "kind": "callFloat", "on": true, "x": 1 })),
+            Ok(json!({ "kind": "callFloat", "on": true }))
+        );
+        assert_eq!(checked(&json!({ "kind": "callFloat", "on": "yes" })), Ok(json!({ "kind": "callFloat", "on": false })));
+        assert_eq!(
             checked(&json!({ "kind": "settings", "section": "folders", "focus": "tools" })),
             Ok(json!({ "kind": "settings", "section": "folders", "focus": "tools" }))
         );
@@ -2144,6 +2217,12 @@ mod tests {
         assert_eq!(health_answer(None, true), json!({ "needs": 0, "server": true }), "before the popover said");
         assert_eq!(checked(&json!({ "kind": "localNetwork", "x": 1 })), Ok(json!({ "kind": "localNetwork" })));
         assert_eq!(
+            checked(&json!({ "kind": "locale", "locale": "pt-BR", "x": 1 })),
+            Ok(json!({ "kind": "locale", "locale": "pt-BR" }))
+        );
+        assert!(checked(&json!({ "kind": "locale", "locale": "pt-PT" })).is_err());
+        assert!(checked(&json!({ "kind": "locale" })).is_err());
+        assert_eq!(
             checked(&json!({ "kind": "privacy", "pane": "microphone" })),
             Ok(json!({ "kind": "privacy", "pane": "microphone" }))
         );
@@ -2168,6 +2247,8 @@ mod tests {
             ok,
             Ok(json!({ "kind": "notify", "title": "Ana mentioned you", "body": "in #general", "path": "/org/o1/c/c1" }))
         );
+        let call = json!({ "kind": "notify", "title": "Ana is calling", "body": "Voice call", "path": "/org/o1/c/c1", "ring": true });
+        assert_eq!(checked(&call).map(|r| r["ring"].clone()), Ok(json!(true)));
         let in_use = json!({ "kind": "notify", "title": "Lia is using Pixel 8", "body": "", "orgId": "o1", "phoneId": "p-1" });
         assert_eq!(checked(&in_use).map(|r| r["stop"].clone()), Ok(json!({ "orgId": "o1", "phoneId": "p-1" })));
         for bad in [
@@ -2179,6 +2260,7 @@ mod tests {
             json!({ "kind": "notify", "title": "x\u{7}", "body": "" }),
             json!({ "kind": "notify", "title": "x", "body": "", "phoneId": "p-1" }),
             json!({ "kind": "notify", "title": "x", "body": "", "orgId": "o1", "phoneId": "../p" }),
+            json!({ "kind": "notify", "title": "x", "body": "", "ring": "yes" }),
         ] {
             assert!(checked(&bad).is_err(), "{bad}");
         }

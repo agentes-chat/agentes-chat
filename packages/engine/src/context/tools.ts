@@ -17,7 +17,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import type { ContentBlock, ModelMessage } from "@agenteschat/providers";
+import type { ModelMessage } from "@agenteschat/providers";
 import { accessLevelNote, accessLinesAt, resolveApps } from "../access";
 import { recordAgentActions } from "../agent-actions";
 import { agentsByHandle, handleOf } from "../agents";
@@ -101,6 +101,7 @@ import { kindFamily, overlap } from "./judgments";
 import { learnTrust } from "./learn";
 import { askedWords, CARD_MAX_AGENTS, proposeChange } from "./proposals";
 import { type ContextDeps, ensureThreadSummary, judgeOf, memoryJudging } from "./summaries";
+import { expandableId, type SavedTool, savedResultEnd } from "./tool-history";
 
 const { agentQuestions, agentRuns, contextItems, messages, outcomes } = schema;
 
@@ -169,16 +170,26 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 /** The tool that reopens what a history shows cut short (token-trim B9, `cutOldToolSteps`). */
 export const EXPAND_TOOL = "expand";
 
+/** Only the run's tool history has this envelope. Expanding a message or a memory keeps the item's own identity. */
+export const expandedToolResult = (name: string, content: string) =>
+  name === EXPAND_TOOL && content.startsWith("Tool call ") && content.includes("\n\nResult:\n");
+
 /** A call of the run whole, as `expand` returns it: its name, arguments and result (null: no such call). */
-function toolCallText(messages: ModelMessage[], id: string): string | null {
-  let call: Extract<ContentBlock, { type: "tool_use" }> | undefined;
-  let result: Extract<ContentBlock, { type: "tool_result" }> | undefined;
+function toolCallText(messages: ModelMessage[], id: string, saved?: SavedTool[]): string | null {
+  let call: Pick<SavedTool, "name" | "input"> | undefined;
+  let result: Pick<SavedTool, "content" | "isError"> | undefined;
   for (const m of messages) {
     if (typeof m.content === "string") continue;
     for (const b of m.content) {
       if (b.type === "tool_use" && b.id === id) call = b;
       else if (b.type === "tool_result" && b.toolUseId === id) result = b;
     }
+  }
+  const shortened = result?.content.endsWith(savedResultEnd(id));
+  if (!call || shortened) {
+    const archived = saved?.find((t) => t.id === id);
+    if (archived) call = result = archived;
+    else if (shortened) return null;
   }
   if (!call && !result) return null;
   return [
@@ -465,7 +476,10 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             .where(and(eq(messages.orgId, ctx.orgId), or(eq(messages.id, threadId), eq(messages.threadId, threadId))));
           if (!(await dm.ofMessages(thread.map((m) => m.id)))) return { content: "Thread not found.", isError: true };
         }
-        const summary = await ensureThreadSummary(deps, ctx.orgId, threadId, { force: true });
+        const summary = await ensureThreadSummary(deps, ctx.orgId, threadId, {
+          force: true,
+          selectedModel: ctx.summaryFallback,
+        });
         return summary
           ? { content: `${from}${itemLabel(summary)} ${summary.content}` }
           : { content: "Nothing to summarize yet." };
@@ -486,27 +500,41 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         const id = str(input.item_id);
         // A call its history shows cut short (`cutOldToolSteps`): whole, from this run's transcript, or an earlier
         // run's of the same computer session (a session started mid-run read the cut in its first message).
-        if (ctx.runId && /^[\w.:-]{1,128}$/.test(id)) {
+        if (ctx.runId && expandableId(id)) {
           const session = ctx.db
             .select({ id: agentRuns.brainSessionId })
             .from(agentRuns)
-            .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, ctx.runId)));
+            .where(
+              and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.agentId, ctx.agentId), eq(agentRuns.id, ctx.runId)),
+            );
           const [run] = await ctx.db
-            .select({ transcript: agentRuns.transcript })
+            .select({ id: agentRuns.id, transcript: agentRuns.transcript })
             .from(agentRuns)
             .where(
               and(
                 eq(agentRuns.orgId, ctx.orgId),
+                eq(agentRuns.agentId, ctx.agentId),
                 or(
-                  eq(agentRuns.id, ctx.runId),
-                  and(eq(agentRuns.agentId, ctx.agentId), eq(agentRuns.brainSessionId, sql`(${session})`)),
+                  and(
+                    or(eq(agentRuns.id, ctx.runId), eq(agentRuns.brainSessionId, sql`(${session})`)),
+                    sql`${agentRuns.transcript} -> 'messages' @> ${JSON.stringify([{ content: [{ type: "tool_use", id }] }])}::jsonb`,
+                  ),
+                  and(
+                    eq(agentRuns.id, ctx.runId),
+                    sql`${agentRuns.transcript} -> 'savedTools' @> ${JSON.stringify([{ id }])}::jsonb`,
+                  ),
                 ),
-                sql`${agentRuns.transcript} -> 'messages' @> ${JSON.stringify([{ content: [{ type: "tool_use", id }] }])}::jsonb`,
               ),
             )
-            .orderBy(desc(agentRuns.createdAt))
+            .orderBy(desc(eq(agentRuns.id, ctx.runId)), desc(agentRuns.createdAt))
             .limit(1);
-          const text = toolCallText((run?.transcript as { messages?: ModelMessage[] } | null)?.messages ?? [], id);
+          const history = run?.transcript as { messages?: ModelMessage[]; savedTools?: SavedTool[] } | null;
+          // Computer sessions share their live calls. An archive belongs only to the run that kept it.
+          const text = toolCallText(
+            history?.messages ?? [],
+            id,
+            run?.id === ctx.runId ? history?.savedTools : undefined,
+          );
           if (text !== null) return { content: text };
         }
         const { channels: allowed, asker } = await recallScope(ctx);
@@ -1058,7 +1086,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             level?: "none" | "read" | "write";
             tools?: { name: string; on: boolean }[];
           }[];
-          const changesText = target !== "agents" || handles.length > 0;
+          // Agents listed for roles or access they're given here change only those when no text change comes.
+          const textGiven = whole !== undefined || replaces !== undefined || change.trim().length > 0;
+          const covered = new Set([...roles.map((r) => handleOf(r.agent)), ...access.map((a) => handleOf(a.agent))]);
+          const textHandles = textGiven ? handles : handles.filter((h) => !covered.has(h));
+          const changesText = target !== "agents" || textHandles.length > 0;
           if (target !== "agents" && (handles.length > 0 || roles.length > 0 || access.length > 0))
             return fail("agents, roles and access go with target agents.");
           if (target === "agents" && !changesText && roles.length === 0 && access.length === 0)
@@ -1104,7 +1136,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             orgId: ctx.orgId,
             agentId: ctx.agentId,
             target: target === "org_context" ? "org_context" : "agent_instructions",
-            agentIds: target === "agents" ? handles.map(idOf) : undefined,
+            agentIds: target === "agents" ? textHandles.map(idOf) : undefined,
             change,
             replaces,
             whole,

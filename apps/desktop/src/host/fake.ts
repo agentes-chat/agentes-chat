@@ -680,6 +680,7 @@ export function createFakeHost(
       os: platform === "mac" ? "macos" : platform,
       arch: platform === "mac" ? "aarch64" : "x86_64",
       system: platform === "mac" ? "15.5" : null,
+      renderer: platform === "linux" ? "cpu" : "gpu",
       details:
         platform === "linux"
           ? `agentes.chat ${version} · Linux · Ubuntu 26.04 LTS · wayland (GNOME) · WebKitGTK 2.50.4 · Intel (i915) · CPU (chosen) · AppImage`
@@ -982,12 +983,21 @@ export function createFakeHost(
         devChanged();
       }, 6000);
     },
-    // A one-time sign-in for the phone, only while people reach it (Tailscale or the person's address).
+    // A one-time sign-in for another device, only while people reach it (Tailscale or the person's address): a new
+    // code each time, as the server makes one.
     phoneLink: async (): Promise<PhoneLink> => {
       if (!local.reach || !local.publicUrl) return Promise.reject("not_served");
       const token = `fake${Date.now().toString(36)}${"x".repeat(32)}`;
       const query = new URLSearchParams({ server: local.publicUrl, token });
-      return { link: `agenteschat://connect?${query}`, server: local.publicUrl, expiresIn: 180 };
+      const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      const code = Array.from({ length: 8 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+      return {
+        link: `agenteschat://connect?${query}`,
+        signIn: `${local.publicUrl}/desktop/handover#token=${token}`,
+        code: `${code.slice(0, 4)}-${code.slice(4)}`,
+        server: local.publicUrl,
+        expiresIn: 180,
+      };
     },
     onNewHostHome: () => () => {},
     // Screen Recording and Full Disk Access take effect once the app opens again, as on a Mac.

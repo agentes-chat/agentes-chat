@@ -442,6 +442,11 @@ export function setupWords(
   return [thinksNow(t, view), ...parts, autonomy].filter(Boolean).join(" · ");
 }
 
+/** Advanced always offers the switch. During setup, a person on their own only sees it if already enabled. */
+export function showPlanReplies({ solo, on, advanced = false }: { solo: boolean; on: boolean; advanced?: boolean }) {
+  return advanced || !solo || on;
+}
+
 /**
  * What "Voltar ao padrão" saves (`advancedDefaults`). On a key a chosen effort goes back to none (`auto`, the
  * provider's default), "Automático" too; on a computer "Automático" keeps picking its own.
@@ -583,4 +588,18 @@ export function orderMoves(
     const index = orderStep(accounts, account.id, step);
     return index === null ? [] : [{ step, index }];
   });
+}
+
+/**
+ * Which step of a name on a package's card shows, as the web's `useFitStep`: the first whose whole width on one line
+ * (`widths`, measured off screen, the largest step first) fits `room`, else the last, where its words wrap. A step not
+ * measured yet is tried as if it fit, and nothing is measured before the card has a width.
+ */
+export function fitStep(room: number, widths: readonly (number | undefined)[], steps: number): number {
+  if (room <= 0) return 0;
+  for (let step = 0; step < steps - 1; step++) {
+    const width = widths[step];
+    if (width === undefined || width <= room) return step;
+  }
+  return steps - 1;
 }
