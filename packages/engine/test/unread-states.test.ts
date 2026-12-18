@@ -8,6 +8,7 @@ import {
   closeThread,
   countUnreadThreads,
   countWaitingThreads,
+  createChannel,
   createThreadFromRange,
   dmReads,
   getThread,
@@ -28,6 +29,7 @@ import {
   postPersonMessage,
   publishMessageCreated,
   setChannelMuted,
+  setThreadFollow,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -487,6 +489,31 @@ describe("a mention past the first 100 unread replies", () => {
     const { threads } = await listThreads(f.db, bia.id, { orgId: f.org.id, channelId: f.general.id });
     expect(threads.find((t) => t.id === followed.id)).toMatchObject({ following: true, unread: 100, mentions: 1 });
     expect(threads.find((t) => t.id === notFollowed.id)).toMatchObject({ following: false, unread: 1, mentions: 1 });
+  });
+});
+
+describe("a channel I read without being in it", () => {
+  test("its threads count nothing unread for me, followed or mentioned, as my channels and the Threads mark", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "admin", "bia");
+    const cris = await addMember(f.db, f.org.id, "member", "cris");
+    await listMembers(f.db, f.org.id); // assigns handles: "@ana" and "@cris" resolve
+    const secret = await createChannel(f.db, bia.id, f.org.id, { name: "segredo", visibility: "private" });
+    await addChannelMember(f.db, bia.id, f.org.id, secret.id, { userId: cris.id });
+    const mentioned = await post(bia.id, secret.id, "Budget");
+    const followed = await post(bia.id, secret.id, "Hiring");
+    // Ana, the owner, reads #segredo without being in it (ADR 0151), and follows one of its threads.
+    await setThreadFollow(deps(), f.owner.id, f.org.id, followed.id, true);
+    await nextMillisecond();
+    for (const root of [mentioned, followed]) await post(bia.id, secret.id, "@ana @cris look", root.id);
+
+    const ana = (await listThreads(f.db, f.owner.id, { orgId: f.org.id, channelId: secret.id })).threads;
+    expect(ana.find((t) => t.id === mentioned.id)).toMatchObject({ following: false, unread: 0, mentions: 0 });
+    expect(ana.find((t) => t.id === followed.id)).toMatchObject({ following: true, unread: 0, mentions: 0 });
+    expect(await countUnreadThreads(f.db, f.owner.id, f.org.id)).toBe(0);
+    // Cris, in the channel, is named the same way.
+    const crisThreads = (await listThreads(f.db, cris.id, { orgId: f.org.id, channelId: secret.id })).threads;
+    expect(crisThreads.find((t) => t.id === mentioned.id)).toMatchObject({ following: false, unread: 1, mentions: 1 });
   });
 });
 

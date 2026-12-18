@@ -1314,13 +1314,14 @@ async function queryThreads(
       ) p
       -- Only the page's threads are counted. My unread replies only where I follow the thread; mentions apart, capped
       -- on their own: a busy thread's first 100 unread may not hold the one that names me (as listChannels counts).
+      -- Nothing in a channel I read without being in it (ADR 0151), as listChannels and the Threads mark count.
       cross join lateral (select
-          case when p.following then (select count(*)::int from (select 1 from ${messages} ur
+          case when p.following and p.joined_at is not null then (select count(*)::int from (select 1 from ${messages} ur
             where ${unreadReplySql(orgId, userId, sql`p.id`, sql`p.joined_at`)} limit ${MAX_THREAD_UNREAD}) x) else 0 end
             as n,
-          (select count(*)::int from (select 1 from ${messages} ur
+          case when p.joined_at is not null then (select count(*)::int from (select 1 from ${messages} ur
             where ${unreadReplySql(orgId, userId, sql`p.id`, sql`p.joined_at`)} and ${userId} = any(ur.mentioned_user_ids)
-            limit ${MAX_THREAD_UNREAD}) y) as m) u
+            limit ${MAX_THREAD_UNREAD}) y) else 0 end as m) u
       order by p.last_at desc, p.id desc`),
   );
   const more = rows.length > limit;
