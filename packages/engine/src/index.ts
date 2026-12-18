@@ -501,6 +501,7 @@ export * from "./wiki";
 export * from "./wiki-dm";
 export * from "./wiki-github";
 export * from "./wiki-git-merge";
+export * from "./wiki-git-sync";
 export * from "./wiki-links";
 export * from "./wiki-tools";
 export * from "./withdraw-request-tool";

@@ -1,6 +1,6 @@
 # 0311. Synchronize wiki pages with a Git repository
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-18
 - Amends: ADR 0023 (wiki pages and versions), ADR 0227 (Git hosts)
 
@@ -18,14 +18,13 @@ same host connection and permissions the workspace already has.
 
 ### Repository and file mapping
 
-- A workspace can connect one repository, branch and directory to its wiki. The directory defaults to `wiki/`; the
-  branch defaults to the repository's default branch. The connection is explicit and can be paused or removed.
+- A workspace connects one repository, branch and Markdown directory to its wiki using an existing team Git connection.
+  The directory defaults to `wiki/`, the branch to `main`, and the sync cadence is configurable. The connection is
+  explicit and can be paused or removed.
 - A Markdown file maps to one wiki page. Its relative path maps to the page's folder and its filename maps to its
-  title. A stable mapping row stores the page id, repository path, last observed Git object id and the last common
-  content. Renames update that mapping instead of creating a second page.
-- Frontmatter may carry only wiki metadata already represented by the page model (title, tags and aliases). Unknown
-  frontmatter is kept as Markdown content or left byte-for-byte intact where the format permits; sync must never
-  discard someone else's frontmatter.
+  title. A stable mapping row stores the page id, repository path and last common content. A rename is a delete plus a
+  new file in this version and therefore needs review.
+- Markdown frontmatter is treated as page content in this version; metadata synchronization is not supported.
 - Only Markdown is synchronized in the first version. Attachments, binary files, wiki access rules and Git submodules
   are out of scope.
 
@@ -35,20 +34,19 @@ same host connection and permissions the workspace already has.
   page. Unchanged sides take the changed side. Changes on both sides are merged only when their edited line ranges do
   not overlap.
 - An overlapping change is a conflict. Keep the wiki page unchanged, save the remote version and common base as
-  conflict data, and stop syncing that file until a member resolves it. The member can keep the wiki version, keep the
-  repository version, or edit a merged version. Other files in the same sync continue.
-- A Git push uses the fetched branch head as its expected parent. If the head moved before the push, fetch and retry
-  once; a second race becomes a conflict. Never force-push or overwrite a newer branch head.
+  conflict data, and stop syncing that file until a member chooses the wiki or repository version. Other files in the
+  same sync continue.
+- A Git push is a normal non-force push. Git rejects it if the branch moved in a way that is not a fast-forward; the
+  sync records the error and tries again on the next run.
 - Multiple page changes in one run are one commit with a generated, plain commit message. The commit author is the
   workspace connection, not an individual member. Wiki saves remain versioned and audited as they are now.
-- A deleted or moved Git file is not automatically trashed or moved in the wiki. Report it as a pending removal for a
-  member to confirm. A wiki deletion is similarly proposed to Git and requires confirmation before removing a file.
+- A deleted Git file is not automatically trashed in the wiki. It becomes a pending conflict for a member to keep the
+  wiki page or accept the deletion. A wiki deletion does not automatically remove the repository file.
 
 ### Scheduling, access and safety
 
-- Members with `edit_wiki` and permission to write to the selected repository can run sync now. An optional schedule
-  checks for remote changes and publishes local changes at a modest interval; it can be paused independently of the
-  connection.
+- Members with `edit_wiki` and `manage_connectors` can configure or run sync. An optional schedule checks for remote
+  changes and publishes local changes at a modest interval; it can be paused independently of the connection.
 - The server stores only repository identity, branch, path and sync metadata. Existing connector credentials are used
   for Git operations and are never returned to an app.
 - A page with a restricted audience, agent-only visibility, or a limited editor list cannot be synchronized. Git
@@ -61,8 +59,8 @@ same host connection and permissions the workspace already has.
 
 - The implementation needs a per-workspace sync configuration and per-file base metadata, plus a conflict state that
   survives restarts. It should use the existing host abstraction rather than hard-code GitHub API calls.
-- The first connection must make clear which branch and folder are selected and show the initial file/page mapping
-  before enabling writes. Existing one-time imports remain independent of this sync.
+- The first run creates pages for repository Markdown files and uploads existing wiki pages in the selected directory.
+  Existing one-time imports remain independent of this sync.
 - Non-overlapping three-way merges reduce routine conflicts. Conflicts remain visible and block only their own files;
   no side is silently discarded.
 - Automatic deletion is deliberately excluded because a transiently incomplete remote tree must not trash wiki data.

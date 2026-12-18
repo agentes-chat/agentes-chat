@@ -440,6 +440,9 @@ import type {
   WikiBulkTarget,
   WikiFolderAudience,
   WikiGraph,
+  WikiGitSync,
+  WikiGitSyncInput,
+  WikiGitSyncResult,
   WikiImportInput,
   WikiImportResult,
   WikiPage,
@@ -2261,6 +2264,12 @@ export interface ApiClient {
     import(orgId: string, input: WikiImportInput): Promise<WikiImportResult>;
     /** The Markdown notes behind a GitHub link and the files they may embed, as a zip (nothing is saved). */
     githubNotes(orgId: string, url: string): Promise<Blob>;
+    gitSync(orgId: string): Promise<WikiGitSync | null>;
+    configureGitSync(orgId: string, input: WikiGitSyncInput): Promise<WikiGitSync>;
+    runGitSync(orgId: string): Promise<WikiGitSyncResult>;
+    setGitSyncEnabled(orgId: string, enabled: boolean): Promise<WikiGitSync | null>;
+    removeGitSync(orgId: string): Promise<void>;
+    resolveGitConflict(orgId: string, conflictId: string, choice: "wiki" | "git"): Promise<WikiGitSync | null>;
     /** Appends a block (e.g. a chat message) with a link back to where it came from. */
     append(
       orgId: string,
