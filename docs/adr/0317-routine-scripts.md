@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-16
+- Superseded in part by [0318](0318-hybrid-routine-habits.md) for task handovers, repairs and usage estimates.
 - Amends [0053](0053-routines-unattended-work.md) §5 and §6 (a scheduled firing may finish without a model),
   [0135](0135-dashboards-and-widgets.md) §5 (a widget's scheduled update may be a proven script's, through
   `update_widget`) and [0308](0308-widget-read-recipes.md) §5 (a scheduled report may now repeat a proven script, never
