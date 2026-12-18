@@ -1,4 +1,4 @@
-# 0311. Synchronize wiki pages with a Git repository
+# 0319. Synchronize wiki pages with a Git repository
 
 - Status: Accepted
 - Date: 2026-12-18
