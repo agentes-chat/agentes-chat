@@ -7618,7 +7618,7 @@
       "done": "Completata",
       "hidden": "Solo gli admin e {{owner}} vedono le esecuzioni.",
       "errors": {
-        "captcha_budget_mismatch": "La franchigia CAPTCHA è cambiata in modo imprevisto. Non è stato addebitato alcun altro importo; il tentativo richiede una revisione.",
+        "captcha_budget_mismatch": "La franchigia CAPTCHA è cambiata in modo imprevisto. Non è stato addebitato alcun altro importo. Il tentativo richiede una revisione.",
         "captcha_cancellation_unsupported": "Questo fornitore CAPTCHA non può annullare il lavoro in corso. Puoi prendere il controllo del browser.",
         "captcha_fallback_not_allowed": "L’altro fornitore CAPTCHA non può essere usato per questo tentativo.",
         "captcha_no_fallback": "Nessun fornitore CAPTCHA può più risolvere questa sfida. Prendi il controllo del browser.",

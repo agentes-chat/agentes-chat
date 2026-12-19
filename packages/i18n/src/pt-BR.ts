@@ -8014,7 +8014,7 @@ export const ptBR = {
         canceled: "Alguém parou a tarefa.",
         interrupted: "Interrompida porque o servidor reiniciou.",
         captcha_budget_mismatch:
-          "A franquia de CAPTCHA mudou inesperadamente. Nenhuma nova cobrança foi feita; a tentativa precisa de revisão.",
+          "A franquia de CAPTCHA mudou inesperadamente. Nenhuma nova cobrança foi feita. A tentativa precisa de revisão.",
         captcha_cancellation_unsupported:
           "Este provedor de CAPTCHA não consegue cancelar o trabalho em andamento. Você pode assumir o navegador.",
         captcha_fallback_not_allowed: "O outro provedor de CAPTCHA não pode ser usado nesta tentativa.",

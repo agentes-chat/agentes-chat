@@ -8309,7 +8309,7 @@ export const en = {
         canceled: "Someone stopped the task.",
         interrupted: "Interrupted by a server restart.",
         captcha_budget_mismatch:
-          "The CAPTCHA budget changed unexpectedly. No further charge was made; the attempt needs review.",
+          "The CAPTCHA budget changed unexpectedly. No further charge was made. The attempt needs review.",
         captcha_cancellation_unsupported:
           "This CAPTCHA provider cannot cancel its in-flight work. You can take over the browser.",
         captcha_fallback_not_allowed: "The other CAPTCHA provider cannot be used for this attempt.",

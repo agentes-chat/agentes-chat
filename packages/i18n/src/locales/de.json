@@ -7331,7 +7331,7 @@
       "done": "Fertig",
       "hidden": "Nur Admins und {{owner}} sehen die Ausführungen.",
       "errors": {
-        "captcha_budget_mismatch": "Das CAPTCHA-Budget hat sich unerwartet geändert. Es wurde keine weitere Gebühr erhoben; der Versuch muss geprüft werden.",
+        "captcha_budget_mismatch": "Das CAPTCHA-Budget hat sich unerwartet geändert. Es wurde keine weitere Gebühr erhoben. Der Versuch muss geprüft werden.",
         "captcha_cancellation_unsupported": "Dieser CAPTCHA-Anbieter kann seine laufende Arbeit nicht abbrechen. Du kannst den Browser übernehmen.",
         "captcha_fallback_not_allowed": "Der andere CAPTCHA-Anbieter darf für diesen Versuch nicht verwendet werden.",
         "captcha_no_fallback": "Kein CAPTCHA-Anbieter kann diese Aufgabe mehr lösen. Übernimm den Browser.",
