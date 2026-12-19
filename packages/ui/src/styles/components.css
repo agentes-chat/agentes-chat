@@ -16232,13 +16232,15 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   width: auto;
   max-width: 100%;
 }
-/*
- * A value wider than the strip (a long name, "Ana, Bruno e mais 5") wraps inside its control instead of ending in "…":
- * the control is alone on its line by then (a wrapping row moves it down whole first), and grows from its 32.
- */
+/* The field keeps its one-line minimum. Its trigger stretches to fill it and can grow with a longer value. */
+.ac-select--wrap {
+  min-height: var(--control-h-md);
+}
+.ac-select--wrap.ac-select--sm {
+  min-height: var(--control-h-sm);
+}
 .ac-select--wrap .ac-select__trigger {
   height: auto;
-  min-height: var(--control-h-md);
   padding-block: var(--space-2);
 }
 .ac-select--wrap.ac-select--sm .ac-select__trigger,
