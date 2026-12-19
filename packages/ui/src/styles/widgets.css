@@ -1759,11 +1759,18 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   margin-inline-end: var(--space-1);
 }
 /* A short reply has the same height as its board tile. Leave space for a two-line note and a button. */
-.wg[data-capped][data-h="2"][data-kind="custom"]:is([data-lit], :has(> .wc-acts > :nth-child(2))) > .wg__body {
+.wg[data-capped][data-h="2"][data-kind="custom"][data-lit] > .wg__body {
   padding-block: var(--space-2);
 }
 .wg[data-capped][data-h="2"][data-kind="custom"] > .wg__say:has(+ .wc-acts) {
   padding-bottom: var(--space-3);
+}
+/* Two actions may stack on a small tile. Leave the controls their full height and give the reading more room. */
+.wg[data-capped][data-h="2"]:not([data-lit]):has(> .wc-acts > :nth-child(2)) > .wg__body {
+  padding-block: var(--space-1);
+}
+.wg[data-capped][data-h="2"]:not([data-lit]):has(> .wc-acts > :nth-child(2)) > :is(.wg__say, .wc-acts) {
+  padding-bottom: var(--space-2);
 }
 .wg[data-capped][data-h="2"][data-lit] .wc-clock {
   --wc-max: calc(var(--text-display) * 1.5);
@@ -1835,6 +1842,21 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   line-height: 18px;
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+/* A clock and two lines of caption take 112px at full size. Let the caption wrap even when space is tight. */
+.wg[data-capped]:not([data-lit]) > .wg__body:has(> .wc > .wc-count[data-clock]:first-child + .wc-cap:last-child) {
+  container: wc-countdown / size;
+}
+@container wc-countdown (height < 112px) {
+  .wc {
+    gap: var(--space-1);
+  }
+  .wc-clock {
+    --wc-max: var(--text-h1);
+  }
+  .wc-cap {
+    line-height: 16px;
+  }
 }
 .wc .wk-goal__track {
   margin: 0;
