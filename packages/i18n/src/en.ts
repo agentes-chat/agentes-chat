@@ -52,6 +52,7 @@ export const en = {
     copied: "Copied",
     code: "Code",
     fullScreen: "Full screen",
+    exitFullScreen: "Exit full screen",
     wrapLines: "Wrap lines",
     /** The tip of a handle that resizes a pane (the Code page's list, conversation and terminal). */
     resizeHint: "Drag to resize · double-click to reset",
@@ -2542,12 +2543,20 @@ export const en = {
     newPasswordSaved: "New password saved.",
     newPasswordReauth: "Sign in again to create a new password.",
     yourWorkspaces: "Your workspaces",
-    youAreHere: "You are here",
     /** Beside a workspace's name, only when another of the person's has the same name. */
     createdOn: "Created on {{date}}",
+    /** The phone's Add workspace: a new one on the server of one's own it is on, its address under it. */
     newWorkspace: "New workspace",
-    /** The desktop app's window to add one (ADR 0154): in place of New workspace on agentes.chat, after it elsewhere. */
+    /** The workspace menus' last line (ADR 0154, addendum of 2026-12-17): the ways to a workspace open beside it. */
     addWorkspace: "Add workspace",
+    /** A way under Add workspace: a new one on the server open now (in the desktop app that server's name is under it). */
+    createWorkspace: "Create a workspace",
+    /** A way under Add workspace in the desktop app: its own window, which signs in to agentes.chat or another server. */
+    otherServer: "Sign in to another server",
+    /** Under "Sign in to another server" on a server of one's own: what that window signs in to. */
+    otherServerAny: "agentes.chat or your team's",
+    /** Under "Sign in to another server" on agentes.chat. */
+    otherServerTeam: "Your team's, by its address",
     /**
      * Another account on this server, signed in beside the one open (ADR 0183): another person's sign-in to the same
      * place, never another workspace.
@@ -2559,7 +2568,7 @@ export const en = {
     serverHere: "The agentes.chat on this {{device}}",
     serverStopped: "stopped",
     serverOffline: "offline since {{time}}",
-    serverSignedOut: "not signed in",
+    /** At the end of a server's line when the app isn't signed in there: the line signs in. */
     serverSignIn: "Sign in",
     wiki: "Wiki",
     settings: "Settings",
@@ -5201,6 +5210,11 @@ export const en = {
       created: "Turned what I learned into the skill <b>{{name}}</b>",
       /** Made when a person asked (`create_skill`), not from its how-tos. */
       created_asked: "Created the skill <b>{{name}}</b>",
+      created_personal: "Created the personal skill <b>{{name}}</b>",
+      created_team: "Created the team skill <b>{{name}}</b>",
+      scope_changed: "Changed who can use <b>{{name}}</b>",
+      scope_changed_personal: "Made <b>{{name}}</b> personal",
+      scope_changed_team: "Shared <b>{{name}}</b> with the team",
       updated: "Fixed the skill <b>{{name}}</b>",
     },
     /** A teammate's settings changed from the right hand's card, by the person who clicked Aplicar (ADR 0137). */
@@ -5413,6 +5427,11 @@ export const en = {
       skill: {
         created: "Turned what I learned into the skills {{refs}}",
         created_asked: "Created the skills {{refs}}",
+        created_personal: "Created the personal skills {{refs}}",
+        created_team: "Created the team skills {{refs}}",
+        scope_changed: "Changed who can use {{refs}}",
+        scope_changed_personal: "Made {{refs}} personal",
+        scope_changed_team: "Shared {{refs}} with the team",
         updated: "Fixed the skills {{refs}}",
       },
       pr: {
@@ -6478,6 +6497,13 @@ export const en = {
     },
   },
   approval: {
+    /** A plan ask's buttons, for the plan's owner or an admin: `person` (first name) is whom it would answer. */
+    planAsk: {
+      once: "Answer {{person}} once",
+      always: "Always for {{person}}",
+      everyone: "Everyone",
+      no: "No",
+    },
     expiredChip: "Expired · {{when}}",
     canceledChip: "Canceled · {{when}}",
     /** After an approved request's outcome on a shared card: it runs in the order asked. */
@@ -6729,6 +6755,10 @@ export const en = {
       /** A deletion whose call names what goes (a key, a file, a page). */
       deleteNamed: "Delete {{target}}",
       vault_make_password: "Make a password",
+      /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
+      answer_with_plan: "Answer {{person}} with {{owner}}'s plan",
+      /** The same ask for a routine's run (`origin` names it): `person` is its creator. */
+      answer_with_plan_routine: "Run the routine “{{routine}}” for {{person}} with {{owner}}'s plan",
       pg_query: "Query {{target}}",
       request_approval: {
         merge: "Merge {{target}}",
@@ -6875,6 +6905,22 @@ export const en = {
     summaryUnread_one: "{{count}} unread",
     summaryUnread_other: "{{count}} unread",
     summaryNothing: "Nothing new here.",
+    brief: {
+      title: "Today’s summary",
+      attention: "Needs your attention",
+      follow: "For your information",
+      changed: "What changed",
+      reply: "Reply",
+      access: "Access",
+      check: "Review",
+      workspace: "Workspace access",
+      pending_one: "{{count}} pending item",
+      pending_other: "{{count}} pending items",
+      updates_one: "{{count}} update",
+      updates_other: "{{count}} updates",
+      review_one: "Review {{count}} pending item",
+      review_other: "Review {{count}} pending items",
+    },
     readAll: "Mark all as read",
     /** Everything in the filter to Done, except what waits on the person. */
     doneAll: "Clear all",
@@ -6978,6 +7024,8 @@ export const en = {
       runFailedManyAny_one: "<b>{{count}} agent</b> couldn't go on",
       runFailedManyAny_other: "<b>{{count}} agents</b> couldn't go on",
       routinePaused: "A routine of <b>{{name}}</b> was paused",
+      /** A routine became a habit (its script, ADR 0317) and took over its runs. `name`: its agent. */
+      routineScript: "A routine of <b>{{name}}</b> became a habit",
       routineStalled: "<b>{{name}}</b> is waiting for the computer to run a routine",
       agentUnreached: "A routine couldn't call <b>{{name}}</b>",
       browserProfileRequest: "<b>{{name}}</b> asks for one more browser profile for <b>{{agent}}</b>",
@@ -8271,6 +8319,19 @@ export const en = {
         provider_said: "The answer from {{provider}}: {{detail}}",
         canceled: "Someone stopped the task.",
         interrupted: "Interrupted by a server restart.",
+        captcha_budget_mismatch:
+          "The CAPTCHA budget changed unexpectedly. No further charge was made. The attempt needs review.",
+        captcha_cancellation_unsupported:
+          "This CAPTCHA provider cannot cancel its in-flight work. You can take over the browser.",
+        captcha_fallback_not_allowed: "The other CAPTCHA provider cannot be used for this attempt.",
+        captcha_no_fallback: "No CAPTCHA provider remains that can solve this challenge. Take over in the browser.",
+        captcha_provider_unavailable:
+          "The CAPTCHA provider is unavailable. Take over in the browser or try again later.",
+        captcha_reconciliation_required: "The CAPTCHA provider's charge needs reconciliation before another attempt.",
+        captcha_submission_in_flight:
+          "The CAPTCHA provider's submission is still being checked. Wait for its result instead of starting another.",
+        invalid_captcha_charge:
+          "The CAPTCHA provider returned an invalid charge. The attempt was not treated as accepted.",
         missing_credential: "The workspace has no {{provider}} key.",
         credential_revoked: "This agent's key was revoked.",
         /** A saved key the server can't decrypt: its secret (AGENTES_SECRET on a self-hosted server) changed since. */
@@ -11301,6 +11362,72 @@ export const en = {
       "It stops running and leaves the list, and the run in progress stops too. Past runs stay in the history.",
     detailsHidden:
       "Only its creator, the agent's owner, whoever can edit the agent, admins and the people in the conversation see this.",
+    /**
+     * A routine's habit (ADR 0317, a routine script in the code): code its agent wrote that does the routine's runs
+     * after proving itself beside the agent. People know it as a habit, the glossary's word, never "script". On
+     * the routine's panel, on its runs, and in the dialog that shows its code. `name`: the agent, unless said otherwise.
+     */
+    script: {
+      title: "Habit",
+      /** Behind the ⓘ beside `title`. `needed`: the matches in a row it takes to take over (3). */
+      hint: "The habit runs code written by the agent. It takes over after {{needed}} matches and can consult AI or hand a run back to the agent.",
+      shadowTitle: "Testing a habit",
+      /** `agreed` of `needed` runs where the habit did as the agent did. */
+      shadowLine: "The habit matched {{name}} on {{agreed}} of {{needed}} runs",
+      activeTitle: "Became a habit",
+      /** `date`: when it took over. `finished`: runs it did alone. `escalated`: the ones it handed to the agent. */
+      activeLine: "Since {{date}}, it completed {{finished}} and handed {{escalated}} to {{name}}",
+      /** `activeLine` before it handed any run to the agent. */
+      activeLineAlone: "Since {{date}}, it completed {{finished}}",
+      /** `activeLine` before it did any run alone. */
+      activeLineHanded: "Since {{date}}, it handed {{escalated}} to {{name}}",
+      /** `activeLine` before its first run. */
+      activeLineSince: "Active since {{date}}",
+      /** A habit that stopped in the last 7 days. */
+      retiredTitle: "Back with {{name}}",
+      /** Why it stopped, under `retiredTitle`. */
+      retired: {
+        failing: "The habit failed, so it stopped",
+        disagreed: "The habit didn't do a run as {{name}} did, so it stopped",
+        edited: "The routine changed, so the habit stopped",
+        agent_changed: "The routine changed agent, so the habit stopped",
+        replaced: "A newer habit took its place",
+        undone: "Someone sent it back to its agent",
+        off: "Habits were turned off for this routine",
+        other: "The habit stopped",
+      },
+      /** What a run's habit did, on the run in the routine's history. */
+      run: {
+        alone: "Done by habit, without AI",
+        mixed: "Done by habit with AI assistance",
+        failed: "The habit failed, and the agent did it",
+        handed: "The habit handed it to the agent",
+        agreed: "The habit ran beside the agent and matched",
+        disagreed: "The habit ran beside the agent and didn't match",
+        tested: "The habit ran beside the agent",
+        testFailed: "The habit failed beside the agent",
+      },
+      see: "See its code",
+      /** The dialog with its code. `name`: the routine. */
+      codeTitle: "Habit of “{{name}}”",
+      /** The reads its code names, by their tool names. */
+      reads: "Reads: {{tools}}",
+      undo: "Back to the agent",
+      /** `name`: the routine. `agent`: its agent. */
+      undoTitle: "Send “{{name}}” back to its agent?",
+      undoBody: "{{agent}} does every run again, with AI, and won't make a habit of it for 30 days.",
+      undone: "The routine is back with its agent.",
+      /** While it is tested beside the agent, who manages the routine may stop the test instead. */
+      stopTest: "Stop the test",
+      /** `name`: the routine. */
+      stopTestTitle: "Stop testing the habit of “{{name}}”?",
+      stopTestBody: "{{agent}} keeps doing every run, with AI, and won't make a habit of it for 30 days.",
+      testStopped: "Habit test stopped.",
+      /** The switch on a routine a habit fits, off by default. On, its agent may be asked for one. Off, it does every run. */
+      allow: "Can become a habit",
+      /** Under `allow`, on or off: what turning it on lets the agent do. `name`: the routine's agent. */
+      allowLine: "When the work repeats the same way, {{name}} can write code to automate the routine.",
+    },
   },
   missions: {
     chip: "Mission · {{done}} of {{count}}",
@@ -12568,7 +12695,9 @@ export const en = {
       others: "Others' personal skills",
       of: "{{name}}'s personal",
       forWhom: "Who it's for",
-      teamLocked: "Only people who manage agents add team skills.",
+      askScope: "Who should be able to see and use the skill {{name}}?",
+      teamLocked:
+        "Only people who manage agents can install skills for the team here. Anyone can ask an agent to create a team skill in chat.",
     },
     agentChange: "{{agent}} changed it {{when}}",
     undoAgentChange: "Undo change",
@@ -14402,6 +14531,63 @@ export const en = {
   wiki: {
     title: "Wiki",
     subtitle: "What the company knows, in linked pages.",
+    gitSync: {
+      open: "Git sync",
+      title: "Sync wiki with Git",
+      description:
+        "Markdown files in this folder will enter the wiki. All unrestricted, unlocked pages will be published to the repository.",
+      noConnection: "Connect a team Git account in Connectors before setting up sync.",
+      connection: "Git account",
+      chooseConnection: "Choose a team account",
+      repository: "Repository",
+      repositoryExample: "Enter the repository path from its host, for example acme/handbook.",
+      enterManually: "Enter path manually",
+      chooseFromList: "Choose from list",
+      branch: "Branch",
+      directory: "Folder",
+      directoryExample: "Use . for the root of the repository.",
+      interval: "Automatic sync",
+      minutes: "Every {{count}} min",
+      active: "Up to date",
+      paused: "Automatic sync paused",
+      lastSync: "Last synced {{date}}",
+      syncFailed: "The latest sync failed. Fix the connection or repository settings, then try again.",
+      saved: "Git sync settings saved.",
+      finished: "Sync finished. Pulled {{pulled}}, pushed {{pushed}}, conflicts {{conflicts}}.",
+      conflicts: "Needs review",
+      conflictDescription: "Compare both versions. Other files keep syncing.",
+      wikiVersion: "Wiki version",
+      gitVersion: "Repository version",
+      gitDeletedPreview: "This file was deleted from the repository.",
+      keepWiki: "Keep wiki version",
+      keepGit: "Keep repository version",
+      acceptDeletion: "Move page to trash",
+      pause: "Pause automatic sync",
+      resume: "Resume automatic sync",
+      syncNow: "Sync now",
+      disconnect: "Disconnect repository",
+      manual: "Manual only",
+      running: "Syncing",
+      connect: "Connect and sync",
+      pending: "Ready to send ({{count}})",
+      noChanges: "No local changes",
+      disconnectHint:
+        "The wiki pages and repository files will stay where they are. Pending conflict reviews will be cleared.",
+      resolution: "Resolution",
+      merge: "Combine and edit",
+      base: "Last common version",
+      resolve: "Resolve conflict",
+      branchError: "Check the branch name and whether it exists.",
+      folderError: "Check the folder and file names. Hidden paths are excluded.",
+      sizeError: "Sync supports up to 2,000 files, 200 KB each and 20 MB in total.",
+      changed: "The page or file changed. Review the latest version and try again.",
+      pushError: "Git refused the push. Check write access and branch protection, then sync again.",
+      invalidRepository: "Enter a repository path on this Git host.",
+      invalidMarkdown: "Use UTF-8 Markdown files without binary content.",
+      frequency: "Change frequency",
+      chooseVersion: "Choose a version",
+      finalVersion: "Final Markdown",
+    },
     how: "How the wiki works",
     nav: "Wiki navigation",
     tree: "Pages",
@@ -14428,6 +14614,12 @@ export const en = {
       edited: "{{agent}} edited {{page}}",
       pause: "Pause motion",
       play: "Resume motion",
+      /** The button and the 0 key: the map's camera back to where it started. */
+      reset: "Reset view",
+      /** Read by screen readers on the map (2D views). */
+      keys: "Drag or arrows to move, wheel or + and − to zoom, 0 to reset",
+      /** Read by screen readers on the brain, which turns. */
+      keysBrain: "Drag or arrows to turn, Shift-drag or wheel-drag to move, wheel or + and − to zoom, 0 to reset",
       linked_one: "{{count}} linked page",
       linked_other: "{{count}} linked pages",
       open: "Open page",
@@ -19712,13 +19904,10 @@ export const en = {
       title: "Browser",
       line: "Share selected tabs with your agents in Chrome or another Chromium browser.",
       connect: "Connect a browser",
-      download: "Download extension",
+      /** Opens the extension's page in the Chrome Web Store in a new tab, whose own button says the same. */
+      store: "Add to Chrome",
       copyLink: "Copy extension link",
       installed: "I’ve installed it",
-      extract: "Extract the ZIP and keep the folder.",
-      address: "Paste this address into a new tab.",
-      developerMode: "Turn on Developer mode.",
-      load: "Click Load unpacked and select the folder you extracted.",
       confirm: "Open agentes.chat",
       toolbar: "In the browser’s extensions menu, select agentes.chat and click Connect.",
       useCode: "Use a code",
@@ -21089,6 +21278,8 @@ export const en = {
     change: {
       mergedWithoutAsking: "Merged in {{repo}} without asking",
       accentChanged: "Changed the workspace's accent color",
+      /** A person retired a routine's script, giving the routine back to its agent (ADR 0317). */
+      routineScriptUndone: "Sent a routine back to its agent",
       pattern: "{{verb}} {{area}}",
       approval: {
         approved: "Approved a request",
@@ -21300,6 +21491,7 @@ export const en = {
       access: "Agents and access",
       connectors: "Apps",
       skills: "Skills",
+      captcha: "Challenge recovery",
       storage: "Storage",
       computers: "Computers",
       devices: "Devices",
@@ -21321,6 +21513,12 @@ export const en = {
       membersPersonal: "People",
     },
     /** A personal workspace's settings list ends with this row, which shows or hides every other section. */
+    captcha: {
+      enabled: "Automatic CAPTCHA solving",
+      disclosureText:
+        "Attempts may share the page URL, the site's public verification key and the verification action. Where required, they also share the user agent returned by the provider. Provider credentials and responses never appear here.",
+      saveFailed: "Couldn't save automatic verification. Try again.",
+    },
     advanced: "Advanced",
     /** An entry's own tab, beside the sections its page holds. */
     tab: { account: "Profile" },
@@ -21338,6 +21536,7 @@ export const en = {
       access: "What each agent can use: one level per app.",
       connectors: "Apps and MCP servers, connected for the team or just for you.",
       skills: "Instructions agents open when they need them.",
+      captcha: "Automatic recovery for browser verification on HTTPS sites, its allowance and data disclosures.",
       storage: "Where the workspace's files live.",
       usage: "The workspace's AI accounts, and how much each person and agent uses.",
       audit: "What agents did outside the conversation and what people changed.",
@@ -23526,7 +23725,11 @@ export const en = {
     },
     create_skill: {
       label: "Create skill",
-      description: "Turns what it did into a skill of its own when a person asks. Shows in Skills, with Undo.",
+      description: "Creates a skill for the person who asked or for the whole team.",
+    },
+    change_skill_scope: {
+      label: "Change skill visibility",
+      description: "Moves a skill between personal and team at its author's request.",
     },
     schedule_reminder: {
       label: "Create reminder",
@@ -23762,6 +23965,10 @@ export const en = {
     browser_ask_person: {
       label: "Ask for help in the browser",
       description: "Asks a person to do something on the page (like signing in) and waits until they're done.",
+    },
+    browser_solve: {
+      label: "Solve CAPTCHA",
+      description: "Asks the workspace's configured provider to solve the current CAPTCHA, then reads the page again.",
     },
     browser_close: {
       label: "Close the browser",
@@ -24135,6 +24342,9 @@ export const en = {
       title: "In the browser",
       live: "Live",
       takeover: "Take over",
+      captchaPending: "Automatic verification in progress",
+      captchaCancelFailed: "Couldn't cancel automatic verification.",
+      captchaCancelRefused: "The provider didn't cancel this attempt. You can take over the browser.",
       stop: "Stop",
       stopAsk: "Stop {{name}}?",
       no: "No",
@@ -24161,6 +24371,7 @@ export const en = {
         browser_make_password: "Made a password",
         browser_wait: "Waited for the page",
         browser_screenshot: "Took a screenshot",
+        browser_solve: "Automatic verification",
         browser_ask_person: "Asked for help",
         browser_close: "Closed the browser",
         browser_profile: "Switched to the profile {{detail}}",

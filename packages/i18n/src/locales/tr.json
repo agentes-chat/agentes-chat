@@ -38,6 +38,7 @@
     "copied": "Kopyalandı",
     "code": "Kod",
     "fullScreen": "Tam ekran",
+    "exitFullScreen": "Tam ekrandan çık",
     "wrapLines": "Satırları kaydır",
     "resizeHint": "Boyutu değiştirmek için sürükleyin · sıfırlamak için çift tıklayın",
     "raw": "Ham",
@@ -2297,16 +2298,18 @@
     "newPasswordSaved": "Yeni şifre kaydedildi.",
     "newPasswordReauth": "Yeni şifre oluşturmak için yeniden giriş yap.",
     "yourWorkspaces": "Çalışma alanlarınız",
-    "youAreHere": "Buradasınız",
     "createdOn": "{{date}} tarihinde oluşturuldu",
     "newWorkspace": "Yeni çalışma alanı",
     "addWorkspace": "Çalışma alanı ekle",
+    "createWorkspace": "Çalışma alanı oluştur",
+    "otherServer": "Başka bir sunucuya giriş yap",
+    "otherServerAny": "agentes.chat ya da ekibinizin sunucusu",
+    "otherServerTeam": "Adresiyle ekibinizin sunucusu",
     "addAccount": "Başka bir hesap ekle",
     "yourServer": "Sunucunuz",
     "serverHere": "Bu {{device}} üzerindeki agentes.chat",
     "serverStopped": "durduruldu",
     "serverOffline": "{{time}} saatinden beri çevrim dışı",
-    "serverSignedOut": "giriş yapılmadı",
     "serverSignIn": "Giriş yap",
     "wiki": "Wiki",
     "settings": "Ayarlar",
@@ -4515,6 +4518,11 @@
     "skill": {
       "created": "Öğrendiklerimi <b>{{name}}</b> becerisine dönüştürdüm",
       "created_asked": "<b>{{name}}</b> becerisini oluşturdum",
+      "created_personal": "<b>{{name}}</b> adlı kişisel beceriyi oluşturdum",
+      "created_team": "Ekip için <b>{{name}}</b> adlı beceriyi oluşturdum",
+      "scope_changed": "<b>{{name}}</b> için erişimi değiştirdim",
+      "scope_changed_personal": "<b>{{name}}</b> için erişimi oluşturan kişiyle sınırladım",
+      "scope_changed_team": "<b>{{name}}</b> becerisini ekiple paylaştım",
       "updated": "<b>{{name}}</b> becerisini düzelttim"
     },
     "agent": {
@@ -4715,6 +4723,11 @@
       "skill": {
         "created": "Öğrendiklerimi becerilere dönüştürdüm: {{refs}}",
         "created_asked": "Becerileri oluşturdum: {{refs}}",
+        "created_personal": "{{refs}} adlı kişisel becerileri oluşturdum",
+        "created_team": "Ekip için {{refs}} adlı becerileri oluşturdum",
+        "scope_changed": "{{refs}} için erişimi değiştirdim",
+        "scope_changed_personal": "{{refs}} için erişimi oluşturan kişiyle sınırladım",
+        "scope_changed_team": "{{refs}} becerilerini ekiple paylaştım",
         "updated": "Becerileri düzelttim: {{refs}}"
       },
       "pr": {
@@ -5691,6 +5704,12 @@
     }
   },
   "approval": {
+    "planAsk": {
+      "once": "{{person}} adlı kişiye bir kez yanıt ver",
+      "always": "{{person}} için her zaman",
+      "everyone": "Herkes",
+      "no": "Hayır"
+    },
     "expiredChip": "Süresi doldu · {{when}}",
     "canceledChip": "İptal edildi · {{when}}",
     "line": {
@@ -5932,7 +5951,9 @@
         "pull_request_review_write": "{{repo}} içinde PR #{{number}} incele",
         "actions_run_trigger": "{{repo}} içinde {{method}} çalıştır",
         "delete_repository": "{{repo}} deposunu sil"
-      }
+      },
+      "answer_with_plan": "{{owner}} adlı kişinin planıyla {{person}} adlı kişiye yanıt ver",
+      "answer_with_plan_routine": "“{{routine}}” rutinini {{person}} için {{owner}} adlı kişinin planıyla çalıştır"
     }
   },
   "home": {
@@ -6050,6 +6071,22 @@
     "summaryUnread_one": "{{count}} okunmamış",
     "summaryUnread_other": "{{count}} okunmamış",
     "summaryNothing": "Burada yeni bir şey yok.",
+    "brief": {
+      "title": "Bugünün özeti",
+      "attention": "İlgilenmeniz gerekenler",
+      "follow": "Takip edilecekler",
+      "changed": "Neler değişti",
+      "reply": "Yanıt",
+      "access": "Erişim",
+      "check": "İnceleme",
+      "workspace": "Çalışma alanına erişim",
+      "pending_one": "{{count}} bekleyen iş",
+      "pending_other": "{{count}} bekleyen iş",
+      "updates_one": "{{count}} güncelleme",
+      "updates_other": "{{count}} güncelleme",
+      "review_one": "Bekleyen {{count}} işi incele",
+      "review_other": "Bekleyen {{count}} işi incele"
+    },
     "readAll": "Tümünü okundu olarak işaretle",
     "doneAll": "Tümünü tamamla",
     "filters": "Bildirimleri filtrele",
@@ -6144,6 +6181,7 @@
       "runFailedManyAny_one": "<b>{{count}} ajan</b> devam edemedi",
       "runFailedManyAny_other": "<b>{{count}} ajan</b> devam edemedi",
       "routinePaused": "<b>{{name}}</b> ajanının bir rutini duraklatıldı",
+      "routineScript": "<b>{{name}}</b> ajanının bir rutini alışkanlığa dönüştü",
       "routineStalled": "<b>{{name}}</b> bir rutini çalıştırmak için bilgisayarı bekliyor",
       "agentUnreached": "Bir rutin <b>{{name}}</b> ajanını çağıramadı",
       "browserProfileRequest": "<b>{{name}}</b>, <b>{{agent}}</b> için bir tarayıcı profili daha istiyor",
@@ -7270,6 +7308,14 @@
       "done": "Bitti",
       "hidden": "Çalıştırmaları yalnızca yöneticiler ve {{owner}} görür.",
       "errors": {
+        "captcha_budget_mismatch": "CAPTCHA bütçesi beklenmedik şekilde değişti. Başka ücret alınmadı. Denemenin incelenmesi gerekiyor.",
+        "captcha_cancellation_unsupported": "Bu CAPTCHA sağlayıcısı devam eden işini iptal edemiyor. Tarayıcıyı devralabilirsin.",
+        "captcha_fallback_not_allowed": "Bu denemede diğer CAPTCHA sağlayıcısı kullanılamaz.",
+        "captcha_no_fallback": "Bu zorluğu çözebilecek CAPTCHA sağlayıcısı kalmadı. Tarayıcıyı devral.",
+        "captcha_provider_unavailable": "CAPTCHA sağlayıcısı kullanılamıyor. Tarayıcıyı devral veya daha sonra tekrar dene.",
+        "captcha_reconciliation_required": "Başka bir denemeden önce CAPTCHA sağlayıcısının ücreti uzlaştırılmalı.",
+        "captcha_submission_in_flight": "CAPTCHA sağlayıcısına yapılan gönderim hâlâ denetleniyor. Yenisini başlatmak yerine sonucu bekle.",
+        "invalid_captcha_charge": "CAPTCHA sağlayıcısı geçersiz bir ücret döndürdü. Deneme kabul edilmiş sayılmadı.",
         "budget_exceeded": "Aylık bütçe bitti.",
         "too_many_tool_calls": "Tek bir çalıştırmadaki araç sınırını aştı.",
         "stuck": "Takıldığı için durdu.",
@@ -10216,7 +10262,52 @@
     },
     "pausedRunningToast": "Rutin duraklatıldı. Süren çalıştırma da durdu.",
     "deleteBodyRunning": "Çalışmayı bırakır ve listeden çıkar, süren çalıştırma da durur. Geçmiş çalıştırmalar geçmişte kalır.",
-    "detailsHidden": "Bunu yalnızca oluşturan kişi, ajanın sahibi, ajanı düzenleyebilenler, yöneticiler ve konuşmadaki kişiler görür."
+    "detailsHidden": "Bunu yalnızca oluşturan kişi, ajanın sahibi, ajanı düzenleyebilenler, yöneticiler ve konuşmadaki kişiler görür.",
+    "script": {
+      "title": "Alışkanlık",
+      "hint": "Alışkanlık, ajanın yazdığı kodu çalıştırır. Sonuçlar {{needed}} kez eşleşince rutini devralır. Gerektiğinde yapay zekaya danışabilir veya işi ajana geri verebilir.",
+      "shadowTitle": "Alışkanlık deneniyor",
+      "shadowLine": "Alışkanlık, {{needed}} çalıştırmanın {{agreed}} tanesinde {{name}} ile aynı sonucu aldı",
+      "activeTitle": "Alışkanlığa dönüştü",
+      "activeLine": "{{date}} tarihinden beri {{finished}} tanesini tamamladı, {{escalated}} tanesini {{name}} ajanına devretti",
+      "activeLineAlone": "{{date}} tarihinden beri {{finished}} tanesini tamamladı",
+      "activeLineHanded": "{{date}} tarihinden beri {{escalated}} tanesini {{name}} ajanına devretti",
+      "activeLineSince": "{{date}} tarihinden beri etkin",
+      "retiredTitle": "Yeniden {{name}} ajanında",
+      "retired": {
+        "failing": "Alışkanlık başarısız oldu, bu yüzden durdu",
+        "disagreed": "Alışkanlık bir çalıştırmayı {{name}} ajanı gibi yapmadı, bu yüzden durdu",
+        "edited": "Rutin değişti, bu yüzden alışkanlık durdu",
+        "agent_changed": "Rutinin ajanı değişti, bu yüzden alışkanlık durdu",
+        "replaced": "Yerini daha yeni bir alışkanlık aldı",
+        "undone": "Biri onu ajanına geri verdi",
+        "off": "Bu rutin için alışkanlıklar kapatıldı",
+        "other": "Alışkanlık durdu"
+      },
+      "run": {
+        "alone": "Alışkanlık yaptı, yapay zeka olmadan",
+        "mixed": "Alışkanlık yapay zeka yardımıyla tamamladı",
+        "failed": "Alışkanlık başarısız oldu, ajan yaptı",
+        "handed": "Alışkanlık işi ajana devretti",
+        "agreed": "Alışkanlık ajanla birlikte çalıştı ve eşleşti",
+        "disagreed": "Alışkanlık ajanla birlikte çalıştı ve eşleşmedi",
+        "tested": "Alışkanlık ajanla birlikte çalıştı",
+        "testFailed": "Alışkanlık ajanla birlikte çalışırken başarısız oldu"
+      },
+      "see": "Kodunu gör",
+      "codeTitle": "“{{name}}” alışkanlığı",
+      "reads": "Okur: {{tools}}",
+      "undo": "Ajana geri ver",
+      "undoTitle": "“{{name}}” ajanına geri verilsin mi?",
+      "undoBody": "{{agent}} her çalıştırmayı yeniden yapay zekayla yapar ve 30 gün boyunca bunu alışkanlık hâline getirmez.",
+      "undone": "Rutin ajanına geri döndü.",
+      "stopTest": "Denemeyi durdur",
+      "stopTestTitle": "“{{name}}” alışkanlığının denemesi durdurulsun mu?",
+      "stopTestBody": "{{agent}} her çalıştırmayı yapay zekayla yapmaya devam eder ve 30 gün boyunca bunu alışkanlık hâline getirmez.",
+      "testStopped": "Alışkanlık denemesi durduruldu.",
+      "allow": "Alışkanlığa dönüşebilir",
+      "allowLine": "İş aynı şekilde tekrarlandığında {{name}}, rutini otomatikleştiren bir kod yazabilir."
+    }
   },
   "missions": {
     "chip": "Misyon · {{done}}/{{count}}",
@@ -11539,7 +11630,8 @@
       "others": "Başkalarının kişisel becerileri",
       "of": "{{name}} kişisel",
       "forWhom": "Kimin için",
-      "teamLocked": "Ekip becerilerini yalnızca ajanları yönetenler ekler."
+      "askScope": "{{name}} becerisini kimler görüp kullanabilsin?",
+      "teamLocked": "Burada ekip için beceri yükleme yetkisi yalnızca ajanları yönetenlerde. Sohbette herkes ekip için bir beceri isteyebilir."
     },
     "agentChange": "{{agent}} {{when}} değiştirdi",
     "undoAgentChange": "Değişikliği geri al",
@@ -13200,6 +13292,9 @@
       "edited": "{{agent}}, {{page}} sayfasını düzenledi",
       "pause": "Hareketi duraklat",
       "play": "Harekete devam et",
+      "reset": "Başlangıç görünümüne dön",
+      "keys": "Taşımak için sürükleyin veya okları kullanın, yakınlaştırmak için tekerleği veya + ve − tuşlarını, başa dönmek için 0",
+      "keysBrain": "Döndürmek için sürükleyin veya okları kullanın, taşımak için Shift veya basılı tekerlek, yakınlaştırmak için tekerlek veya + ve −, başa dönmek için 0",
       "linked_one": "{{count}} bağlantılı sayfa",
       "linked_other": "{{count}} bağlantılı sayfa",
       "open": "Sayfayı aç",
@@ -13670,6 +13765,61 @@
       "saved_message": "bir mesajı kaydetti",
       "created_from_message": "bir mesajdan oluşturuldu",
       "imported": "\"{{source}}\" kaynağından içe aktardı"
+    },
+    "gitSync": {
+      "open": "Git eşitlemesi",
+      "title": "Wiki’yi Git ile eşitle",
+      "description": "Bu klasördeki Markdown dosyaları vikiye alınır. Kısıtlaması olmayan, kilidi açık tüm sayfalar depoda yayımlanır.",
+      "noConnection": "Eşitlemeyi ayarlamadan önce Bağlayıcılar’dan bir ekip Git hesabı bağla.",
+      "connection": "Git hesabı",
+      "chooseConnection": "Ekip hesabı seç",
+      "repository": "Depo",
+      "repositoryExample": "Depo yolunu gir, örneğin acme/handbook.",
+      "enterManually": "Depo yolunu elle gir",
+      "chooseFromList": "Depo listesinden seç",
+      "branch": "Dal",
+      "directory": "Klasör",
+      "directoryExample": "Depo kökü için . kullanın.",
+      "interval": "Otomatik eşitleme",
+      "minutes": "{{count}} dakikada bir",
+      "active": "Eşitleme açık",
+      "paused": "Eşitleme duraklatıldı",
+      "lastSync": "Son eşitleme: {{date}}",
+      "syncFailed": "Son eşitleme başarısız oldu. Bağlantıyı veya depo ayarlarını düzeltip yeniden dene.",
+      "saved": "Eşitleme ayarları kaydedildi.",
+      "finished": "Eşitleme tamamlandı. Alınan {{pulled}}, gönderilen {{pushed}}, çakışma {{conflicts}}.",
+      "conflicts": "İnceleme gerekli",
+      "conflictDescription": "İki sürümü karşılaştırın. Diğer dosyalar eşitlenmeye devam eder.",
+      "keepWiki": "Wiki sürümünü koru",
+      "keepGit": "Depo sürümünü koru",
+      "acceptDeletion": "Sayfayı çöp kutusuna taşı",
+      "pause": "Eşitlemeyi duraklat",
+      "resume": "Eşitlemeyi sürdür",
+      "syncNow": "Şimdi eşitle",
+      "disconnect": "Depo bağlantısını kes",
+      "wikiVersion": "Wiki sürümü",
+      "gitVersion": "Depo sürümü",
+      "gitDeletedPreview": "Bu dosya depodan silindi.",
+      "manual": "Yalnızca elle",
+      "running": "Eşitleniyor",
+      "connect": "Bağlan ve eşitle",
+      "pending": "Gönderime hazır ({{count}})",
+      "noChanges": "Yerel değişiklik yok",
+      "disconnectHint": "Viki sayfaları ve depo dosyaları korunur. Bekleyen çakışma incelemeleri silinir.",
+      "resolution": "Çözüm",
+      "merge": "Birleştir ve düzenle",
+      "base": "Son ortak sürüm",
+      "resolve": "Çakışmayı çöz",
+      "branchError": "Dal adını ve dalın var olup olmadığını kontrol edin.",
+      "folderError": "Klasör ve dosya adlarını kontrol edin. Gizli yollar dahil edilmez.",
+      "sizeError": "En fazla 2.000 dosya, dosya başına 200 KB ve toplam 20 MB desteklenir.",
+      "changed": "Sayfa veya dosya değişti. Son sürümü inceleyip tekrar deneyin.",
+      "pushError": "Git gönderimi reddetti. Yazma iznini ve dal korumasını kontrol edip yeniden eşitleyin.",
+      "invalidRepository": "Bu Git sunucusundaki depo yolunu girin.",
+      "invalidMarkdown": "İkili veri içermeyen UTF-8 Markdown dosyaları kullanın.",
+      "frequency": "Sıklığı değiştir",
+      "chooseVersion": "Bir sürüm seçin",
+      "finalVersion": "Son Markdown metni"
     }
   },
   "run": {
@@ -18422,13 +18572,9 @@
       "title": "Tarayıcı",
       "line": "Chrome veya başka bir Chromium tarayıcısında seçtiğiniz sekmeleri ajanlarınızla paylaşın.",
       "connect": "Tarayıcı bağla",
-      "download": "Uzantıyı indir",
+      "store": "Chrome'a ekle",
       "copyLink": "Uzantı bağlantısını kopyala",
       "installed": "Zaten yükledim",
-      "extract": "ZIP dosyasını çıkarın ve klasörü saklayın.",
-      "address": "Bu adresi yeni bir sekmeye yapıştırın.",
-      "developerMode": "Geliştirici modunu açın.",
-      "load": "Paketlenmemiş öğe yükle seçeneğine tıklayın ve çıkardığınız klasörü seçin.",
       "confirm": "agentes.chat uzantısını açın",
       "toolbar": "Tarayıcının uzantılar menüsünde agentes.chat’i seçin ve Bağlan’a tıklayın.",
       "useCode": "Kod kullan",
@@ -19634,6 +19780,7 @@
     "change": {
       "mergedWithoutAsking": "{{repo}} içinde sormadan birleştirdi",
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
+      "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
         "approved": "Bir isteği onayladı",
@@ -19852,7 +19999,8 @@
       "about": "agentes.chat hakkında",
       "generalPersonal": "Hakkınızda",
       "keysPersonal": "Yapay zeka ve uygulamalar",
-      "membersPersonal": "Kişiler"
+      "membersPersonal": "Kişiler",
+      "captcha": "Sınama kurtarma"
     },
     "advanced": "Gelişmiş",
     "tab": {
@@ -19887,7 +20035,8 @@
       "usagePersonal": "Ajanlarınızın ne kadar yapay zeka kullandığı ve planınız.",
       "connectorsPersonal": "Uygulamalarınız ve MCP sunucularınız, ajanlarınız için bir kez bağlanır.",
       "membersPersonal": "Burada sizinle kimler var.",
-      "rolesPersonal": "Buradaki her kişinin neler yapabileceği. Sahip her şeyi yapabilir."
+      "rolesPersonal": "Buradaki her kişinin neler yapabileceği. Sahip her şeyi yapabilir.",
+      "captcha": "HTTPS sitelerinde tarayıcı doğrulamasının otomatik kurtarılması, aylık ödenek ve paylaşılan veriler."
     },
     "about": {
       "basedOn": "AGENTESCHAT, LLC tarafından geliştirilen <site>agentes.chat</site> tabanlı",
@@ -20218,6 +20367,11 @@
         "jev": "Ajanlar kendiliğinden çıkartmayı yalnızca Jev ile gönderir.",
         "jevLink": "Jev'i kur"
       }
+    },
+    "captcha": {
+      "enabled": "Otomatik CAPTCHA çözme",
+      "disclosureText": "Denemeler sayfa URL’sini, sitenin herkese açık doğrulama anahtarını ve doğrulama eylemini paylaşabilir. Gerektiğinde sağlayıcının döndürdüğü user agent da paylaşılır. Sağlayıcı kimlik bilgileri ve yanıtları burada asla görünmez.",
+      "saveFailed": "Otomatik doğrulama kaydedilemedi. Tekrar deneyin."
     }
   },
   "personalMode": {
@@ -21765,7 +21919,11 @@
     },
     "create_skill": {
       "label": "Beceri oluştur",
-      "description": "Biri istediğinde yaptığını kendi becerisine dönüştürür. Beceriler'de görünür, Geri Al ile."
+      "description": "İsteyen kişi veya tüm ekip için beceri oluşturur."
+    },
+    "change_skill_scope": {
+      "label": "Becerinin görünürlüğünü değiştir",
+      "description": "Oluşturan kişinin isteğiyle kişisel beceriyi ekip becerisine veya ekip becerisini kişisel beceriye dönüştürür."
     },
     "schedule_reminder": {
       "label": "Hatırlatıcı oluştur",
@@ -22006,6 +22164,10 @@
     "browser_profile": {
       "label": "Tarayıcı profili değiştir",
       "description": "Ajanın kendi tarayıcısı ile kullanabileceği paylaşılan profiller arasında geçiş yapar."
+    },
+    "browser_solve": {
+      "label": "Otomatik doğrulama",
+      "description": "Hedef sayfadaki yanıtı denetler. Sağlayıcının çözdüğü CAPTCHA kabul anlamına gelmez."
     },
     "desktop_ask_person": {
       "label": "Masaüstünde yardım iste",
@@ -22373,8 +22535,12 @@
         "browser_ask_person": "Yardım istedi",
         "browser_close": "Tarayıcıyı kapattı",
         "browser_profile": "{{detail}} profiline geçti",
-        "other": "Tarayıcıyı kullandı"
-      }
+        "other": "Tarayıcıyı kullandı",
+        "browser_solve": "Otomatik doğrulama"
+      },
+      "captchaPending": "Otomatik doğrulama sürüyor",
+      "captchaCancelFailed": "Otomatik doğrulama iptal edilemedi.",
+      "captchaCancelRefused": "Sağlayıcı bu denemeyi iptal etmedi. Tarayıcıyı devralabilirsiniz."
     }
   },
   "standing": {

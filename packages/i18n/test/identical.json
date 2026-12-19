@@ -379,9 +379,11 @@
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
       "usageOverview.bar.daysHours",
+      "routines.script.title",
       "agentPackage.skillsOf"
     ],
     "es": [
+      "approval.planAsk.no",
       "call.page.chat",
       "agentPage.voice.looks.natural",
       "artifacts.versionShort",
@@ -702,7 +704,8 @@
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
-      "usageOverview.bar.daysHours"
+      "usageOverview.bar.daysHours",
+      "routines.script.title"
     ],
     "fr": [
       "connectors.store.suggestions",
@@ -1280,6 +1283,7 @@
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
+      "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
       "agentPackage.instructions"
@@ -1851,6 +1855,7 @@
       "agentPackage.skillsOf"
     ],
     "it": [
+      "approval.planAsk.no",
       "call.page.chat",
       "artifacts.versionShort",
       "artifacts.sentIn",
@@ -2295,7 +2300,8 @@
       "usageOverview.bar.budget",
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
-      "usageOverview.bar.hoursMinutes"
+      "usageOverview.bar.hoursMinutes",
+      "routines.script.title"
     ],
     "nl": [
       "call.voice.camera",
@@ -3041,6 +3047,7 @@
       "usageOverview.bar.budget",
       "usageOverview.bar.minutes",
       "usageOverview.bar.days",
+      "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
       "agentPackage.skillsOf"
@@ -5450,6 +5457,7 @@
       "tools.claudeName",
       "tools.codexName",
       "tools.cursorName",
+      "tools.installation",
       "tools.grokName",
       "tools.opencodeName",
       "settings.app.version",
@@ -5481,6 +5489,7 @@
       "tools.claudeName",
       "tools.codexName",
       "tools.cursorName",
+      "tools.installation",
       "tools.grokName",
       "tools.opencodeName",
       "settings.app.version",

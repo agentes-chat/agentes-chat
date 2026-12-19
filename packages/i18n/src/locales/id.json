@@ -38,6 +38,7 @@
     "copied": "Disalin",
     "code": "Kode",
     "fullScreen": "Layar penuh",
+    "exitFullScreen": "Keluar dari layar penuh",
     "wrapLines": "Bungkus baris",
     "resizeHint": "Seret untuk mengubah ukuran · klik dua kali untuk mengembalikan",
     "raw": "Asli",
@@ -2226,16 +2227,18 @@
     "newPasswordSaved": "Kata sandi baru disimpan.",
     "newPasswordReauth": "Masuk lagi untuk membuat kata sandi baru.",
     "yourWorkspaces": "Ruang kerjamu",
-    "youAreHere": "Kamu di sini",
     "createdOn": "Dibuat pada {{date}}",
     "newWorkspace": "Ruang kerja baru",
     "addWorkspace": "Tambah ruang kerja",
+    "createWorkspace": "Buat ruang kerja",
+    "otherServer": "Masuk ke server lain",
+    "otherServerAny": "agentes.chat atau server timmu",
+    "otherServerTeam": "Server timmu, lewat alamatnya",
     "addAccount": "Tambah akun lain",
     "yourServer": "Servermu",
     "serverHere": "agentes.chat di {{device}} ini",
     "serverStopped": "berhenti",
     "serverOffline": "offline sejak {{time}}",
-    "serverSignedOut": "belum masuk",
     "serverSignIn": "Masuk",
     "wiki": "Wiki",
     "settings": "Pengaturan",
@@ -4368,6 +4371,11 @@
     "skill": {
       "created": "Mengubah yang aku pelajari menjadi skill <b>{{name}}</b>",
       "created_asked": "Membuat skill <b>{{name}}</b>",
+      "created_personal": "Membuat skill pribadi <b>{{name}}</b>",
+      "created_team": "Membuat skill <b>{{name}}</b> untuk tim",
+      "scope_changed": "Mengubah siapa yang bisa memakai <b>{{name}}</b>",
+      "scope_changed_personal": "Membatasi <b>{{name}}</b> hanya untuk pembuatnya",
+      "scope_changed_team": "Membagikan <b>{{name}}</b> ke tim",
       "updated": "Memperbaiki skill <b>{{name}}</b>"
     },
     "agent": {
@@ -4567,6 +4575,11 @@
       "skill": {
         "created": "Mengubah yang aku pelajari menjadi skill {{refs}}",
         "created_asked": "Membuat skill {{refs}}",
+        "created_personal": "Membuat skill pribadi {{refs}}",
+        "created_team": "Membuat skill {{refs}} untuk tim",
+        "scope_changed": "Mengubah siapa yang bisa memakai {{refs}}",
+        "scope_changed_personal": "Membatasi {{refs}} hanya untuk pembuatnya",
+        "scope_changed_team": "Membagikan {{refs}} ke tim",
         "updated": "Memperbaiki skill {{refs}}"
       },
       "pr": {
@@ -5511,6 +5524,12 @@
     }
   },
   "approval": {
+    "planAsk": {
+      "once": "Jawab {{person}} sekali",
+      "always": "Selalu untuk {{person}}",
+      "everyone": "Semua orang",
+      "no": "Tidak"
+    },
     "expiredChip": "Kedaluwarsa · {{when}}",
     "canceledChip": "Dibatalkan · {{when}}",
     "line": {
@@ -5741,7 +5760,9 @@
         "pull_request_review_write": "Tinjau PR #{{number}} di {{repo}}",
         "actions_run_trigger": "Jalankan {{method}} di {{repo}}",
         "delete_repository": "Hapus repositori {{repo}}"
-      }
+      },
+      "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
+      "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}"
     }
   },
   "home": {
@@ -5845,6 +5866,19 @@
     "summaryWaiting_other": "{{count}} hal menunggumu",
     "summaryUnread_other": "{{count}} belum dibaca",
     "summaryNothing": "Tidak ada yang baru di sini.",
+    "brief": {
+      "title": "Ringkasan hari ini",
+      "attention": "Perlu perhatian Anda",
+      "follow": "Untuk dipantau",
+      "changed": "Yang berubah",
+      "reply": "Balasan",
+      "access": "Akses",
+      "check": "Tinjauan",
+      "workspace": "Akses ruang kerja",
+      "pending_other": "{{count}} hal tertunda",
+      "updates_other": "{{count}} pembaruan",
+      "review_other": "Tinjau {{count}} hal tertunda"
+    },
     "readAll": "Tandai semua sudah dibaca",
     "doneAll": "Selesaikan semua",
     "filters": "Filter notifikasi",
@@ -5933,6 +5967,7 @@
       "runFailedMany_other": "<b>{{count}} agen</b> tidak bisa melanjutkan: {{cause}}",
       "runFailedManyAny_other": "<b>{{count}} agen</b> tidak bisa melanjutkan",
       "routinePaused": "Rutinitas milik <b>{{name}}</b> dijeda",
+      "routineScript": "Rutinitas milik <b>{{name}}</b> menjadi kebiasaan",
       "routineStalled": "<b>{{name}}</b> menunggu komputer untuk menjalankan rutinitas",
       "agentUnreached": "Rutinitas tidak bisa memanggil <b>{{name}}</b>",
       "browserProfileRequest": "<b>{{name}}</b> meminta satu profil browser lagi untuk <b>{{agent}}</b>",
@@ -7026,6 +7061,14 @@
       "done": "Selesai",
       "hidden": "Hanya admin dan {{owner}} yang melihat proses.",
       "errors": {
+        "captcha_budget_mismatch": "Anggaran CAPTCHA berubah secara tak terduga. Tidak ada biaya lebih lanjut. Percobaan ini perlu ditinjau.",
+        "captcha_cancellation_unsupported": "Penyedia CAPTCHA ini tidak dapat membatalkan pekerjaan yang sedang berjalan. Kamu dapat mengambil alih browser.",
+        "captcha_fallback_not_allowed": "Penyedia CAPTCHA lain tidak dapat digunakan untuk percobaan ini.",
+        "captcha_no_fallback": "Tidak ada penyedia CAPTCHA yang dapat menyelesaikan tantangan ini. Ambil alih browser.",
+        "captcha_provider_unavailable": "Penyedia CAPTCHA tidak tersedia. Ambil alih browser atau coba lagi nanti.",
+        "captcha_reconciliation_required": "Biaya penyedia CAPTCHA harus direkonsiliasi sebelum percobaan lain.",
+        "captcha_submission_in_flight": "Pengiriman ke penyedia CAPTCHA masih diperiksa. Tunggu hasilnya daripada memulai pengiriman lain.",
+        "invalid_captcha_charge": "Penyedia CAPTCHA mengembalikan biaya yang tidak valid. Percobaan ini tidak dianggap diterima.",
         "budget_exceeded": "Anggaran bulanan sudah habis.",
         "too_many_tool_calls": "Melewati batas alat untuk satu proses.",
         "stuck": "Berhenti karena macet.",
@@ -9938,7 +9981,52 @@
     },
     "pausedRunningToast": "Rutinitas dijeda. Proses yang sedang berjalan juga dihentikan.",
     "deleteBodyRunning": "Rutinitas ini berhenti berjalan dan hilang dari daftar, dan proses yang sedang berjalan juga dihentikan. Proses sebelumnya tetap ada di riwayat.",
-    "detailsHidden": "Hanya pembuatnya, pemilik agen, yang bisa mengedit agen, admin, dan orang di percakapan itu yang melihat ini."
+    "detailsHidden": "Hanya pembuatnya, pemilik agen, yang bisa mengedit agen, admin, dan orang di percakapan itu yang melihat ini.",
+    "script": {
+      "title": "Kebiasaan",
+      "hint": "Kebiasaan menjalankan kode buatan agen. Setelah hasilnya cocok {{needed}} kali, kebiasaan mengambil alih rutinitas dan bisa meminta bantuan AI atau mengembalikan tugas ke agen.",
+      "shadowTitle": "Menguji kebiasaan",
+      "shadowLine": "Hasil kebiasaan sama dengan hasil {{name}} dalam {{agreed}} dari {{needed}} proses",
+      "activeTitle": "Menjadi kebiasaan",
+      "activeLine": "Sejak {{date}}, kebiasaan menyelesaikan {{finished}} proses dan menyerahkan {{escalated}} ke {{name}}",
+      "activeLineAlone": "Sejak {{date}}, kebiasaan menyelesaikan {{finished}} proses",
+      "activeLineHanded": "Sejak {{date}}, kebiasaan menyerahkan {{escalated}} proses ke {{name}}",
+      "activeLineSince": "Aktif sejak {{date}}",
+      "retiredTitle": "Kembali ke {{name}}",
+      "retired": {
+        "failing": "Kebiasaannya gagal, jadi dihentikan",
+        "disagreed": "Kebiasaannya tidak mengerjakan satu jalannya seperti {{name}}, jadi dihentikan",
+        "edited": "Rutinitasnya berubah, jadi kebiasaannya dihentikan",
+        "agent_changed": "Rutinitasnya ganti agen, jadi kebiasaannya dihentikan",
+        "replaced": "Kebiasaan yang lebih baru menggantikannya",
+        "undone": "Seseorang mengembalikannya ke agennya",
+        "off": "Kebiasaan dimatikan untuk rutinitas ini",
+        "other": "Kebiasaannya dihentikan"
+      },
+      "run": {
+        "alone": "Dikerjakan oleh kebiasaan, tanpa AI",
+        "mixed": "Dikerjakan oleh kebiasaan dengan bantuan AI",
+        "failed": "Kebiasaannya gagal, lalu agen yang mengerjakannya",
+        "handed": "Kebiasaannya menyerahkannya ke agen",
+        "agreed": "Kebiasaannya berjalan di samping agen dan cocok",
+        "disagreed": "Kebiasaannya berjalan di samping agen dan tidak cocok",
+        "tested": "Kebiasaannya berjalan di samping agen",
+        "testFailed": "Kebiasaannya gagal saat berjalan di samping agen"
+      },
+      "see": "Lihat kodenya",
+      "codeTitle": "Kebiasaan “{{name}}”",
+      "reads": "Membaca: {{tools}}",
+      "undo": "Kembalikan ke agen",
+      "undoTitle": "Kembalikan “{{name}}” ke agennya?",
+      "undoBody": "{{agent}} kembali mengerjakan setiap jalannya, dengan AI, dan tidak membuat kebiasaan selama 30 hari.",
+      "undone": "Rutinitas sudah kembali ke agennya.",
+      "stopTest": "Hentikan pengujian",
+      "stopTestTitle": "Hentikan pengujian kebiasaan “{{name}}”?",
+      "stopTestBody": "{{agent}} tetap mengerjakan setiap jalannya, dengan AI, dan tidak membuat kebiasaan selama 30 hari.",
+      "testStopped": "Pengujian kebiasaan dihentikan.",
+      "allow": "Bisa menjadi kebiasaan",
+      "allowLine": "Saat pekerjaan berulang dengan cara yang sama, {{name}} bisa menulis kode untuk mengotomatiskan rutinitas."
+    }
   },
   "missions": {
     "chip": "Misi · {{done}} dari {{count}}",
@@ -11183,7 +11271,8 @@
       "others": "Skill pribadi orang lain",
       "of": "Pribadi milik {{name}}",
       "forWhom": "Untuk siapa",
-      "teamLocked": "Hanya orang yang mengelola agen yang menambahkan skill tim."
+      "askScope": "Siapa yang boleh melihat dan memakai skill {{name}}?",
+      "teamLocked": "Di sini hanya pengelola agen yang bisa memasang skill untuk tim. Di chat, siapa pun bisa meminta skill untuk tim."
     },
     "agentChange": "{{agent}} mengubahnya {{when}}",
     "undoAgentChange": "Urungkan perubahan",
@@ -12811,6 +12900,9 @@
       "edited": "{{agent}} mengedit {{page}}",
       "pause": "Jeda gerakan",
       "play": "Lanjutkan gerakan",
+      "reset": "Kembali ke tampilan awal",
+      "keys": "Seret atau gunakan tombol panah untuk menggeser, roda atau + dan − untuk memperbesar, 0 untuk kembali ke awal",
+      "keysBrain": "Seret atau gunakan tombol panah untuk memutar, Shift atau roda yang ditekan untuk menggeser, roda atau + dan − untuk memperbesar, 0 untuk kembali ke awal",
       "linked_other": "{{count}} halaman tertaut",
       "open": "Buka halaman",
       "capped": "Menampilkan {{shown}} halaman paling banyak tautan dari {{total}}",
@@ -13236,6 +13328,61 @@
       "saved_message": "menyimpan pesan",
       "created_from_message": "dibuat dari pesan",
       "imported": "diimpor dari \"{{source}}\""
+    },
+    "gitSync": {
+      "open": "Sinkronisasi Git",
+      "title": "Sinkronkan wiki dengan Git",
+      "description": "File Markdown dalam folder ini akan masuk ke wiki. Semua halaman yang tidak dibatasi dan tidak terkunci akan dipublikasikan ke repositori.",
+      "noConnection": "Hubungkan akun Git tim di Konektor sebelum mengatur sinkronisasi.",
+      "connection": "Akun Git",
+      "chooseConnection": "Pilih akun tim",
+      "repository": "Repositori",
+      "repositoryExample": "Masukkan jalur repositori, misalnya acme/handbook.",
+      "enterManually": "Masukkan jalur repositori secara manual",
+      "chooseFromList": "Pilih dari daftar repositori",
+      "branch": "Cabang",
+      "directory": "Direktori",
+      "directoryExample": "Gunakan . untuk direktori utama repositori.",
+      "interval": "Sinkronisasi otomatis",
+      "minutes": "Setiap {{count}} menit",
+      "active": "Sinkronisasi aktif",
+      "paused": "Sinkronisasi dijeda",
+      "lastSync": "Sinkronisasi terakhir: {{date}}",
+      "syncFailed": "Sinkronisasi terakhir gagal. Perbaiki koneksi atau pengaturan repositori lalu coba lagi.",
+      "saved": "Pengaturan sinkronisasi disimpan.",
+      "finished": "Sinkronisasi selesai. Diambil {{pulled}}, dikirim {{pushed}}, konflik {{conflicts}}.",
+      "conflicts": "Perlu ditinjau",
+      "conflictDescription": "Bandingkan kedua versi. File lain tetap disinkronkan.",
+      "keepWiki": "Pertahankan versi wiki",
+      "keepGit": "Pertahankan versi repositori",
+      "acceptDeletion": "Pindahkan halaman ke sampah",
+      "pause": "Jeda sinkronisasi",
+      "resume": "Lanjutkan sinkronisasi",
+      "syncNow": "Sinkronkan sekarang",
+      "disconnect": "Putuskan repositori",
+      "wikiVersion": "Versi wiki",
+      "gitVersion": "Versi repositori",
+      "gitDeletedPreview": "File ini dihapus dari repositori.",
+      "manual": "Hanya manual",
+      "running": "Menyinkronkan",
+      "connect": "Hubungkan dan sinkronkan",
+      "pending": "Siap dikirim ({{count}})",
+      "noChanges": "Tidak ada perubahan lokal",
+      "disconnectHint": "Halaman wiki dan file repositori akan tetap ada. Tinjauan konflik yang tertunda akan dihapus.",
+      "resolution": "Penyelesaian",
+      "merge": "Gabungkan dan edit",
+      "base": "Versi sama terakhir",
+      "resolve": "Selesaikan konflik",
+      "branchError": "Periksa nama cabang dan pastikan cabang itu ada.",
+      "folderError": "Periksa nama folder dan file. Jalur tersembunyi dikecualikan.",
+      "sizeError": "Batasnya 2.000 file, 200 KB per file dan 20 MB secara keseluruhan.",
+      "changed": "Halaman atau file berubah. Tinjau versi terbaru dan coba lagi.",
+      "pushError": "Git menolak pengiriman. Periksa izin tulis dan perlindungan cabang, lalu sinkronkan lagi.",
+      "invalidRepository": "Masukkan jalur repositori di server Git ini.",
+      "invalidMarkdown": "Gunakan file Markdown UTF-8 tanpa konten biner.",
+      "frequency": "Ubah frekuensi",
+      "chooseVersion": "Pilih versi",
+      "finalVersion": "Teks Markdown akhir"
     }
   },
   "run": {
@@ -17903,13 +18050,9 @@
       "title": "Peramban",
       "line": "Bagikan tab pilihan dengan agen di Chrome atau browser Chromium lainnya.",
       "connect": "Hubungkan browser",
-      "download": "Unduh ekstensi",
+      "store": "Tambahkan ke Chrome",
       "copyLink": "Salin tautan ekstensi",
       "installed": "Sudah saya instal",
-      "extract": "Ekstrak file ZIP dan simpan foldernya.",
-      "address": "Tempel alamat ini di tab baru.",
-      "developerMode": "Aktifkan Mode developer.",
-      "load": "Klik Muat yang belum dipaketkan, lalu pilih folder hasil ekstraksi.",
       "confirm": "Buka ekstensi agentes.chat",
       "toolbar": "Di menu ekstensi browser, pilih agentes.chat lalu klik Hubungkan.",
       "useCode": "Gunakan kode",
@@ -19094,6 +19237,7 @@
     "change": {
       "mergedWithoutAsking": "Merge di {{repo}} tanpa bertanya",
       "accentChanged": "Mengubah warna aksen ruang kerja",
+      "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
       "pattern": "{{verb}} {{area}}",
       "approval": {
         "approved": "Menyetujui permintaan",
@@ -19309,7 +19453,8 @@
       "about": "Tentang agentes.chat",
       "generalPersonal": "Tentang kamu",
       "keysPersonal": "AI dan aplikasi",
-      "membersPersonal": "Orang"
+      "membersPersonal": "Orang",
+      "captcha": "Pemulihan tantangan"
     },
     "advanced": "Lanjutan",
     "tab": {
@@ -19344,7 +19489,8 @@
       "usagePersonal": "Seberapa banyak AI yang dipakai agen-agenmu, dan paketmu.",
       "connectorsPersonal": "Aplikasi dan server MCP-mu, dihubungkan sekali untuk agen-agenmu.",
       "membersPersonal": "Siapa yang ada di sini bersamamu.",
-      "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya."
+      "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya.",
+      "captcha": "Pemulihan otomatis verifikasi browser di situs HTTPS, jatah, dan data yang dibagikan."
     },
     "about": {
       "basedOn": "Berdasarkan <site>agentes.chat</site> oleh AGENTESCHAT, LLC",
@@ -19668,6 +19814,11 @@
         "jev": "Agen mengirim stiker sendiri hanya dengan Jev.",
         "jevLink": "Siapkan Jev"
       }
+    },
+    "captcha": {
+      "enabled": "Penyelesaian CAPTCHA otomatis",
+      "disclosureText": "Percobaan dapat membagikan URL halaman, kunci verifikasi publik situs, dan tindakan verifikasi. Jika diperlukan, user agent yang dikembalikan penyedia juga dibagikan. Kredensial dan respons penyedia tidak pernah muncul di sini.",
+      "saveFailed": "Verifikasi otomatis tidak dapat disimpan. Coba lagi."
     }
   },
   "personalMode": {
@@ -21195,7 +21346,11 @@
     },
     "create_skill": {
       "label": "Buat skill",
-      "description": "Mengubah yang dikerjakannya menjadi skill miliknya saat seseorang meminta. Muncul di Skill, dengan Urungkan."
+      "description": "Membuat skill untuk orang yang meminta atau seluruh tim."
+    },
+    "change_skill_scope": {
+      "label": "Ubah visibilitas skill",
+      "description": "Mengubah skill pribadi menjadi skill tim atau sebaliknya atas permintaan pembuatnya."
     },
     "schedule_reminder": {
       "label": "Buat pengingat",
@@ -21436,6 +21591,10 @@
     "browser_profile": {
       "label": "Ganti profil browser",
       "description": "Beralih antara browser milik agen sendiri dan profil bersama yang boleh dipakainya."
+    },
+    "browser_solve": {
+      "label": "Verifikasi otomatis",
+      "description": "Memeriksa jawaban di halaman tujuan. CAPTCHA yang diselesaikan penyedia bukan berarti diterima."
     },
     "desktop_ask_person": {
       "label": "Minta bantuan di desktop",
@@ -21799,8 +21958,12 @@
         "browser_ask_person": "Meminta bantuan",
         "browser_close": "Menutup browser",
         "browser_profile": "Beralih ke profil {{detail}}",
-        "other": "Memakai browser"
-      }
+        "other": "Memakai browser",
+        "browser_solve": "Verifikasi otomatis"
+      },
+      "captchaPending": "Verifikasi otomatis sedang berlangsung",
+      "captchaCancelFailed": "Verifikasi otomatis tidak dapat dibatalkan.",
+      "captchaCancelRefused": "Penyedia tidak membatalkan percobaan ini. Anda dapat mengambil alih browser."
     }
   },
   "standing": {
