@@ -626,6 +626,14 @@ export interface MachineBrowserHooks {
 }
 
 /**
+ * The most a frame sent before the token is checked may hold. A `hello` is a few hundred bytes (its largest field a
+ * workspace path), so 64 KiB leaves room for an app's own additions. A larger one is refused before it is decoded or
+ * parsed: a stranger holding many sockets can't make the server decode and `JSON.parse` `MAX_FRAME_BYTES` on each
+ * before any token is checked (ADR 0025).
+ */
+export const PRE_HELLO_BYTES = 64 * 1024;
+
+/**
  * Default `maxHellos`: a hello's dozen sequential queries hold one database connection at a time, so 16 leaves room
  * in a pool of 20 (`DATABASE_POOL_MAX`'s default) for the rest of the process.
  */
@@ -1862,6 +1870,16 @@ export function createMachineHub(deps: MachineHubDeps) {
     async message(conn: MachineConnection, raw: string | Buffer | Uint8Array) {
       // Any frame is a sign of life, not only a pong (which may queue behind a busy runner's output).
       conn.lastPong = Date.now();
+      // Before a hello is being checked, a frame too large to be one is refused unread. A string's length counts UTF-16
+      // units, never more than its UTF-8 bytes, so no string under the cap is a frame over it. Once a hello is being
+      // checked, frames are read whole, with no extra copy on a runner's hot path.
+      if (!conn.machineId && !conn.authing) {
+        const size = typeof raw === "string" ? raw.length : raw.byteLength;
+        if (size > PRE_HELLO_BYTES) {
+          refuse(conn, "invalid_token", "Send hello first.", MACHINE_CLOSE.badFrame);
+          return;
+        }
+      }
       const text = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
       const frame = parseRunnerFrame(text);
       if (!frame) {
