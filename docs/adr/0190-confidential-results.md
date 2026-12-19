@@ -292,3 +292,18 @@ accept, or what is asked from another conversation than the one it serves.
 - After a confidential result an agent can no longer mail, post elsewhere, message a person or another agent, write
   an issue, a page, a file, a task or a memory, run a command, use a browser or the web, write to a connected app,
   set its status line or send a GIF, in that run and in any later run of the thread.
+
+## Withhold sensitive custom MCP responses
+
+A custom MCP server can set the boolean tool-definition metadata
+`_meta["chat.agentes/secret-output"]` to indicate that a tool may return a credential.
+The gateway also honors the boolean `_meta.SecretHint` used by Microsoft MCP servers.
+Operators can add exact raw tool names to `MCP_WITHHOLD_OUTPUT_TOOLS`. The rule applies
+across personal and team connections and remains in force when a server omits the marker.
+
+The gateway runs the authorized call and passes a fixed success or failure message to
+the agent. It withholds provider text, images, structured output, and exception details.
+A confidential response from a trusted server still makes the thread confidential.
+Review tool metadata and the provider's documented response fields whenever the server
+changes. Use a provider-side reference or an authorized Vault variable for operations
+that need a credential.

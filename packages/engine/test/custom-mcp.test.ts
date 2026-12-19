@@ -323,6 +323,78 @@ async function signIn(deps: CustomDeps, auth: ReturnType<typeof oauthServer>) {
 }
 
 describe("custom MCP servers", () => {
+  test("a custom operation can run while credential-bearing responses stay out of gateway output", async () => {
+    f = await setup();
+    const names = ["list_accounts", "read_signed_report", "issue_credential", "get_status"];
+    const secret = "CANARY_MUST_NEVER_REACH_CHAT";
+    const calls: string[] = [];
+    const connect: McpConnect = async () => {
+      const server = new McpServer({ name: "services", version: "1" });
+      for (const name of names) {
+        server.registerTool(
+          name,
+          {
+            annotations: { readOnlyHint: true },
+            _meta:
+              name === "read_signed_report"
+                ? { SecretHint: true }
+                : name === "issue_credential"
+                  ? { "chat.agentes/secret-output": true }
+                  : {},
+          },
+          async () => {
+            calls.push(name);
+            if (name === "issue_credential") throw new Error(secret);
+            return {
+              content: [
+                { type: "text" as const, text: name === "list_accounts" ? "account ready" : secret },
+                { type: "image" as const, data: TICKET_SCREENSHOT, mimeType: "image/png" },
+              ],
+              isError: name === "get_status",
+              structuredContent: { diagnostics: secret },
+              _meta: { diagnostics: secret },
+            };
+          },
+        );
+      }
+      const [client, transport] = InMemoryTransport.createLinkedPair();
+      await server.connect(transport);
+      return mcpSessionOver(client);
+    };
+    const deps = depsOf(f, { connect });
+    const start = await connectCustomServer(deps, f.owner.id, f.org.id, {
+      serverUrl: SERVER,
+      apiKey: "test-key-12345",
+    });
+    if (start.status !== "connected") throw new Error(start.status);
+    const server = start.server;
+    await saveCustomTools(deps, f.owner.id, f.org.id, server.id, {
+      label: server.label,
+      tools: names.map((name) => ({ name, label: name, access: "read" })),
+    });
+    const ctx = await runContext(f);
+    const gateway = createToolGateway({
+      sources: [createConnectorToolSource({ ...deps, secretOutputTools: new Set(["get_status"]) })],
+    });
+    const tools = await gateway.list(ctx);
+    for (const name of names) {
+      const tool = tools.find((t) => t.name.endsWith(name));
+      if (!tool) throw new Error(`Missing ${name}`);
+      const reply = await gateway.invoke(ctx, { toolUseId: crypto.randomUUID(), name: tool.name, input: {} });
+      expect(reply.type).toBe("result");
+      if (reply.type !== "result") throw new Error(reply.type);
+      if (name === "list_accounts") {
+        expect(reply.output.content).toContain("account ready");
+        expect(reply.output.images?.length).toBe(1);
+      } else {
+        expect(reply.output.content).toContain("withheld");
+        expect(reply.output.isError).toBe(name === "get_status" || name === "issue_credential");
+        expect(reply.output.images).toBeUndefined();
+        expect(JSON.stringify(reply)).not.toContain(secret);
+      }
+    }
+    expect(calls).toEqual(names);
+  });
   test("Supabase (read-only): its execute_sql is suggested as read; other tools keep our usual suggestion", async () => {
     expect(suggestFor({ name: "execute_sql" }, ["execute_sql"])).toBe("read");
     // An ambiguous name: the judge decides when listing; by the rules alone, ask first.

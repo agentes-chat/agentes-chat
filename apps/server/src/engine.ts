@@ -645,6 +645,11 @@ export function buildEngine(o: EngineOptions) {
         judge: context.judge,
         githubApp: githubAppAccess,
         callerIdentity: mcpCallerIdentity(config),
+        secretOutputTools: new Set(
+          config.MCP_WITHHOLD_OUTPUT_TOOLS?.split(",")
+            .map((name) => name.trim())
+            .filter(Boolean),
+        ),
       }),
       // Connectors of our own (ADR 0170): no MCP server, every tool served here.
       createNativeConnectorToolSource({

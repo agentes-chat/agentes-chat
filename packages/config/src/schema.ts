@@ -1011,6 +1011,13 @@ export const envVars = {
     section: "Connectors",
     secret: true,
   },
+  MCP_WITHHOLD_OUTPUT_TOOLS: {
+    schema: z.string().optional(),
+    description:
+      "Comma-separated raw custom MCP tool names whose responses are withheld across personal and team connections.",
+    section: "Connectors",
+    example: "issue_temporary_credential,read_service_password",
+  },
   MCP_CALLER_IDENTITY: {
     schema: z
       .string()
