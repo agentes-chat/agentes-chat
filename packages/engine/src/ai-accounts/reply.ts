@@ -14,9 +14,10 @@ export const PLAN_ANSWER_TOOL = "answer_with_plan";
 
 /**
  * Who a run answers besides its agent's owner: the person behind it, or for a routine's run its creator
- * (`accountablePerson`, any trigger), so a routine never thinks on a plan that wouldn't answer them in a chat. Null
- * when that is the owner or nobody. A run an integration app's message started (ADR 0251) answers someone outside:
- * `app:<id>`, nobody's id, so only an account whose audience is everyone takes it.
+ * (`accountablePerson`, any trigger), so a routine never thinks on a plan that wouldn't answer them in a chat. So does
+ * a run a routine's work or report woke (an agent it asked, its work coming back): its routine's creator (`brief`).
+ * Null when that is the owner or nobody. A run an integration app's message started (ADR 0251) answers someone
+ * outside: `app:<id>`, nobody's id, so only an account whose audience is everyone takes it.
  */
 export async function runAsker(
   db: Executor,
@@ -24,8 +25,9 @@ export async function runAsker(
   run: Pick<AgentRun, "orgId" | "id">,
 ): Promise<string | null> {
   const authority = await runAuthorityById(db, run.orgId, run.id).catch(() => null);
+  const woken = authority?.kind === "unattended" ? (authority.brief?.creatorUserId ?? null) : null;
   if (fromApp(authority)) return `app:${authority.appId ?? ""}`;
-  const person = authority ? accountablePerson(authority) : null;
+  const person = woken ?? (authority ? accountablePerson(authority) : null);
   return person && person !== agent.ownerUserId ? person : null;
 }
 

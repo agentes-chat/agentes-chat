@@ -103,6 +103,16 @@ export async function insertPlanAsk(
   return row ?? null;
 }
 
+/** Whether a run waits on its plan's owner: a plan ask of its own still pending. */
+export async function asksPlanOwner(db: Executor, runId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: approvals.id })
+    .from(approvals)
+    .where(and(eq(approvals.runId, runId), eq(approvals.tool, PLAN_ANSWER_TOOL), eq(approvals.status, "pending")))
+    .limit(1);
+  return Boolean(row);
+}
+
 /**
  * "Always for <person>" (`everyone` false) or "Everyone" on a plan ask: the plan's "Atender todos" takes them from now
  * on, through `setAccountPermissions` (its owner or an administrator, audited, its owner emailed when someone else
