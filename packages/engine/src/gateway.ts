@@ -1277,7 +1277,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         agent = await withEffectiveBudget(db, row);
       }
       const key = await imageKey(call.orgId, info.provider, model, agent);
-      if (key.endpoint && key.endpoint.style !== "openai")
+      if (key.endpoint && key.endpoint.style === "anthropic")
         throw new ValidationError("This endpoint makes no pictures", "images.model_unavailable");
       const personId = call.personId ?? null;
       if (personId) await assertPersonUnderLimit(db, call.orgId, personId, now());
@@ -1403,7 +1403,8 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           const parsed = parseCustomModel(id);
           if (!parsed || !looksLikeImageModel(parsed.model)) continue;
           const row = await usableCredentialRow(db, orgId, parsed.credentialId);
-          if (row?.provider === "custom" && row.options?.endpoint?.style === "openai") out.push(id);
+          const endpoint = row?.options?.endpoint;
+          if (row?.provider === "custom" && endpoint && endpoint.style !== "anthropic") out.push(id);
         }
       }
       return out;

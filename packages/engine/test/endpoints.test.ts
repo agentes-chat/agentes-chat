@@ -48,6 +48,7 @@ const selfHost = { allowPrivate: true, resolveHost };
 const addEndpoint = (
   fx: Fixture,
   models: EndpointModel[] = [{ id: "llama-4", prices: endpointPricesFromUsd({ input: 1, output: 2 }) }],
+  style: "openai" | "openai-responses" = "openai",
 ) =>
   createCredential(
     fx.db,
@@ -58,7 +59,12 @@ const addEndpoint = (
       provider: "custom",
       label: "OpenGateway",
       apiKey: "gw-key-1234567",
-      endpoint: { style: "openai", baseURL: "https://gw.example/v1/chat/completions/", models },
+      endpoint: {
+        style,
+        baseURL:
+          style === "openai-responses" ? "https://gw.example/v1/responses/" : "https://gw.example/v1/chat/completions/",
+        models,
+      },
     },
     { net: cloud },
   );
@@ -82,6 +88,9 @@ describe("the address", () => {
   test("the path the SDK adds is left out", async () => {
     expect(await endpointAddress("https://gw.example/v1/chat/completions?x=1", "openai", cloud)).toBe(
       "https://gw.example/v1",
+    );
+    expect(await endpointAddress("https://gw.example/openai/v1/responses/", "openai-responses", cloud)).toBe(
+      "https://gw.example/openai/v1",
     );
     expect(await endpointAddress("https://gw.example/anthropic/v1/messages", "anthropic", cloud)).toBe(
       "https://gw.example/anthropic",
@@ -389,26 +398,29 @@ describe("calls", () => {
     expect(f.provider.calls.at(-1)?.endpoint).toEqual({ style: "openai", baseURL: "https://gw.example/v1" });
   });
 
-  test("an agent on an endpoint model: its key and address, the admin's prices, tokens and cost recorded", async () => {
-    f = await setup({ reply: () => ({ chunks: ["ok"], usage: { inputTokens: 1000, outputTokens: 100 } }) });
-    const cred = await addEndpoint(f);
-    const model = customModelId(cred.id, "llama-4");
-    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { model, credentialId: cred.id });
-    const result = await f.gateway.stream({
-      orgId: f.org.id,
-      agentId: f.agent.id,
-      system: "s",
-      messages: [{ role: "user", content: "hi" }],
-      maxTokens: 100,
-      onDelta() {},
-    });
-    const sent = f.provider.calls.at(-1);
-    expect(sent?.apiKey).toBe("gw-key-1234567");
-    expect(sent?.endpoint).toEqual({ style: "openai", baseURL: "https://gw.example/v1" });
-    expect(result.costNanoUsd).toBe(1000 * 1000 + 100 * 2000);
-    const [record] = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.agentId, f.agent.id));
-    expect(record).toMatchObject({ provider: "custom", model, credentialId: cred.id, orgId: f.org.id });
-  });
+  test.each(["openai", "openai-responses"] as const)(
+    "an agent on a %s endpoint: its key and address, the admin's prices, tokens and cost recorded",
+    async (style) => {
+      f = await setup({ reply: () => ({ chunks: ["ok"], usage: { inputTokens: 1000, outputTokens: 100 } }) });
+      const cred = await addEndpoint(f, undefined, style);
+      const model = customModelId(cred.id, "llama-4");
+      await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { model, credentialId: cred.id });
+      const result = await f.gateway.stream({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        system: "s",
+        messages: [{ role: "user", content: "hi" }],
+        maxTokens: 100,
+        onDelta() {},
+      });
+      const sent = f.provider.calls.at(-1);
+      expect(sent?.apiKey).toBe("gw-key-1234567");
+      expect(sent?.endpoint).toEqual({ style, baseURL: "https://gw.example/v1" });
+      expect(result.costNanoUsd).toBe(1000 * 1000 + 100 * 2000);
+      const [record] = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.agentId, f.agent.id));
+      expect(record).toMatchObject({ provider: "custom", model, credentialId: cred.id, orgId: f.org.id });
+    },
+  );
 
   test("an unpriced model: cost 0 with its tokens, so a budget never stops it; a priced one is stopped", async () => {
     f = await setup({

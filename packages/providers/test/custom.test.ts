@@ -672,6 +672,53 @@ describe("calls", () => {
     await expect(slow.text()).rejects.toThrow();
   });
 
+  test("Responses sends the deployment name, tools and output limit to the selected endpoint", async () => {
+    const model = customModelId(CRED, "assistant-deployment");
+    const call = {
+      type: "function_call",
+      id: "item_1",
+      call_id: "call_1",
+      name: "check",
+      arguments: "{}",
+      status: "completed",
+    };
+    const response = { id: "response_1", model: "assistant-deployment", status: "completed", output: [call] };
+    const { fetcher, requests } = scripted(
+      sse([
+        { type: "response.created", response: { ...response, status: "in_progress", output: [] } },
+        { type: "response.output_item.added", output_index: 0, item: call },
+        { type: "response.output_item.done", output_index: 0, item: call },
+        { type: "response.completed", response },
+      ]),
+    );
+    const result = await createCustomProvider({ fetch: fetcher, maxRetries: 0 }).stream(
+      {
+        model,
+        system: "s",
+        messages: [{ role: "user", content: "hi" }],
+        maxTokens: 123,
+        tools: [{ name: "check", description: "Check", inputSchema: { type: "object" } }],
+      },
+      {
+        apiKey: "test",
+        endpoint: { style: "openai-responses", baseURL: "https://gw.example/v1" },
+        onDelta: () => {},
+      },
+    );
+    expect(requests[0]?.url).toBe("https://gw.example/v1/responses");
+    expect(requests[0]?.headers.get("authorization")).toBe("Bearer test");
+    expect(requests[0]?.body).toMatchObject({
+      model: "assistant-deployment",
+      max_output_tokens: 123,
+      tools: [{ type: "function", name: "check" }],
+    });
+    expect(result).toMatchObject({
+      model,
+      stopReason: "tool_use",
+      content: [{ type: "tool_use", id: "call_1", name: "check", input: {} }],
+    });
+  });
+
   test("a call without an endpoint fails", async () => {
     const call = createCustomProvider().stream(
       { model: id, system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 1 },

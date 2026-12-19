@@ -1056,7 +1056,7 @@ export interface Credential {
 }
 
 /** The API a workspace's own endpoint speaks: OpenAI's Chat Completions or Anthropic's Messages. */
-export type EndpointStyle = "openai" | "anthropic";
+export type EndpointStyle = "openai" | "openai-responses" | "anthropic";
 
 /** Per million tokens, in US dollars. A cache price left out is the input's. */
 export interface EndpointPrices {
