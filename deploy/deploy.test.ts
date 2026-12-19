@@ -406,12 +406,13 @@ describe("deploy/backup/backup.sh", () => {
     expect(schedule(undefined, "0,6,12,18")).toMatchObject({ maxAge: "8h", sleep: 1 * 3600 + 40 * 60 });
     // One hour: a dump a day.
     expect(schedule(undefined, "06")).toMatchObject({ maxAge: "26h", sleep: 19 * 3600 + 40 * 60 });
+    expect(schedule(undefined, "\t2")).toMatchObject({ err: "", maxAge: "26h", sleep: 15 * 3600 + 40 * 60 });
     // Empty, as compose passes it unset: the interval's schedule, without a word.
     expect(schedule("6", "")).toMatchObject({ err: "", maxAge: "8h", sleep: 4 * 3600 + 40 * 60 });
   });
 
   test("a BACKUP_HOURS that isn't a list of hours says so and keeps the interval's schedule", () => {
-    for (const at of ["24", "2,x", "8.5", "-1", "002"]) {
+    for (const at of ["24", "2,x", "0,x", "2,2.0", "11,11x", "0,-0", "8.5", "-1", "002"]) {
       const run = schedule("6", at);
       expect(run.err).toContain(`BACKUP_HOURS=${at} is not a list of UTC hours`);
       expect(run).toMatchObject({ maxAge: "8h", sleep: 4 * 3600 + 40 * 60 });

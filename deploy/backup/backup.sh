@@ -1,7 +1,8 @@
 #!/bin/sh
 # The `backup` service of docker-compose.yml: every day at 03:00 UTC (or every BACKUP_INTERVAL_HOURS
-# hours from then, or at each UTC hour of BACKUP_HOURS, such as 2,8), a pg_dump of the database to an S3-compatible bucket, deleting dumps older than
-# BACKUP_RETENTION_DAYS (14 by default). With BACKUP_AGE_RECIPIENT set, an age public key, the dump is
+# hours from then, or at each UTC hour of BACKUP_HOURS, such as 2,8), a pg_dump of the database to an
+# S3-compatible bucket, deleting dumps older than BACKUP_RETENTION_DAYS (14 by default). With
+# BACKUP_AGE_RECIPIENT set, an age public key, the dump is
 # encrypted to it before it leaves the server, and the bucket alone is not enough to read it. Settings
 # and the restore: https://agentes.chat/docs/install-on-a-server#backups
 #   backup.sh             the schedule (what the service runs)
@@ -72,18 +73,22 @@ case "${1:-}" in
         hours=24
         ;;
     esac
-    # BACKUP_HOURS, when set, replaces the interval: its hours sorted, each once, without leading zeros (08 would
-    # read as octal), and the longest gap between two of them, the next day's first included.
+    # BACKUP_HOURS, when set, replaces the interval: each item checked as written, without leading zeros
+    # (08 would read as octal), then sorted, each once; and the longest gap between two of them, the next
+    # day's first included.
     at=
     if [ -n "${BACKUP_HOURS:-}" ]; then
-      at=$(echo "$BACKUP_HOURS" | tr ',' '\n' | tr -d ' ' | sed '/^$/d; s/^0\([0-9]\)$/\1/' | sort -nu)
-      gap=0
-      prev=
+      at=$(echo "$BACKUP_HOURS" | tr ',' '\n' | tr -d ' \t' | sed '/^$/d; s/^0\([0-9]\)$/\1/')
       for h in $at; do
         case $h in
           [0-9] | 1[0-9] | 2[0-3]) ;;
           *) at= && break ;;
         esac
+      done
+      [ -z "$at" ] || at=$(echo "$at" | sort -nu)
+      gap=0
+      prev=
+      for h in $at; do
         [ -z "$prev" ] || [ $((h - prev)) -le "$gap" ] || gap=$((h - prev))
         prev=$h
       done
