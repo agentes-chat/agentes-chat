@@ -22,7 +22,15 @@ import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
 import { NativeError } from "./native/types";
-import { clientAuth, connectorClientUrl, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
+import {
+  clientAuth,
+  connectorClientUrl,
+  entraRegistration,
+  getOAuthClient,
+  type McpOAuthDeps,
+  mcpTokenTarget,
+  probeMcpServer,
+} from "./oauth-mcp";
 import {
   DESKTOP_OAUTH_RETURN,
   isDesktopReturn,
@@ -675,6 +683,11 @@ export async function renameConnection(db: Database, actorId: string, orgId: str
 export async function moveConnectionToTeam(db: Database, actorId: string, orgId: string, id: string) {
   const c = await connectionFor(db, actorId, orgId, id, "move");
   if (!c.ownerUserId) return c;
+  if (c.oauthClientId) {
+    const client = await getOAuthClient(db, c.oauthClientId);
+    if (client && entraRegistration(client.issuer))
+      throw new ConflictError("Your delegated Entra identity stays personal", "connector.personal_required");
+  }
   // A one-click account was made under its person's own user at the hosted adapter, which refuses it under any other.
   if (c.composioAccountId) {
     throw new ConflictError(
@@ -1507,7 +1520,7 @@ async function refreshTokens(
     token = await tokenRequest(
       deps,
       client.tokenEndpoint,
-      { ...refresh, resource: c.resource ?? undefined, ...auth.form },
+      { ...refresh, ...mcpTokenTarget(client, c.resource), ...auth.form },
       auth.headers,
       undefined,
       namedTokenFetch(deps),
@@ -1649,7 +1662,7 @@ async function completeMcpOAuth(
       // The one the authorization was asked with (RFC 6749 §4.1.3).
       redirect_uri: row.redirectUri ?? oauthRedirectUri(deps.publicUrl),
       code_verifier: verifier,
-      ...(row.resource ? { resource: row.resource } : {}),
+      ...mcpTokenTarget(client, row.resource),
       ...auth.form,
     },
     auth.headers,

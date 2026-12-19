@@ -508,7 +508,7 @@ export function customConnectorRoutes(deps: AppDeps) {
   const OwnClient = z
     .object({
       redirectUri: z.string().openapi({ description: "The redirect URI to register in the app: our OAuth callback." }),
-      issuer: z.string().openapi({ description: "The authorization server the MCP server named." }),
+      issuer: z.string().openapi({ description: "The OAuth registration key, used when removing this client." }),
       client: z
         .object({
           clientId: z.string(),
