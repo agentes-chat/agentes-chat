@@ -172,7 +172,7 @@ export const SENDABLE = String.raw`(form) => {
   if (controls.some((e) => /(^|\s)cc-/.test(e.getAttribute('autocomplete') || ''))) return null;
   const s = submits[0];
   const label = s ? [s.value, s.textContent, s.getAttribute('aria-label'), s.getAttribute('formaction')].join(' ') : '';
-  if (/(^|[^\p{L}])(pay|purchase|buy|order|checkout|donat|delete|remove|transfer|subscri|pag(ar|amento|ue|o|are|a)(?!\p{L})|compr|finaliz|encomend|exclu|apag|remov|doa(r|ção|cao)|suscrib|elimin|borr|don(ar|ner|a)(?!\p{L})|achet|command|supprim|abonn|bezahl|kauf|bestell|lösch|losch|entfern|spend|überweis|acquist|ordin|cancell)/iu.test(label)) return null;
+  if (/(^|[^\p{L}])(pay|purchase|buy|order|checkout|donat|delete|remove|transfer|subscri|pag(ar|amento|ue|o|are|a)(?!\p{L})|compr|finaliz|encomend|exclu|apag|remov|doa(r|ção|cao)|suscrib|elimin|borr|don(ar|ner|a)(?!\p{L})|achet|command|supprim|abonn|bezahl|kauf|bestell|lösch|losch|entfern|spend|überweis|acquist|ordin|cancel|pedid|delet|kündig|kundig|assin|contrat|zahl|don(?!\p{L}))/iu.test(label)) return null;
   return { submitter: s || null };
 }`;
 

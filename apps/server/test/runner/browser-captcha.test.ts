@@ -433,6 +433,14 @@ describe("which forms the runner may send", () => {
       "Acheter",
       "Supprimer",
       "Acquista",
+      "Fazer pedido",
+      "Hacer pedido",
+      "Deletar conta",
+      "Cancelar assinatura",
+      "Kündigen",
+      "Jetzt zahlen",
+      "Faire un don",
+      "Contratar",
     ]) {
       expect(sendable(form(label))).toBeNull();
     }
