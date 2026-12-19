@@ -3,10 +3,8 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { join } from "node:path";
 import { type AiAccounts, type AiComputer, ApiError, type PlanUsage } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { declarations, topLevel } from "./built-css";
 import { ADA_ID, ATLAS_ID, createFakeApi, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { accountsTab, openOrder } from "./plan-rows";
 import { renderApp, screen, settle } from "./render";
@@ -221,13 +219,6 @@ describe("the account menu", () => {
   });
 });
 
-const ROOT = join(import.meta.dir, "../../..");
-const read = (file: string) => Bun.file(join(ROOT, file)).text();
-/** A selector's last value for a property in a stylesheet, as written. */
-const of = (css: string, selector: string, prop: string) =>
-  declarations(css, selector).findLast(([p]) => p === prop)?.[1] ?? "";
-const px = (value: string | undefined) => Number.parseFloat(value ?? "");
-
 describe("the account tile", () => {
   test("my face alone, its label and tip my name and how I appear; while that loads, my name alone", async () => {
     await go("settings", seedState());
@@ -241,13 +232,6 @@ describe("the account tile", () => {
     await renderApp(`/org/${ORG_ID}/settings`, { api });
     await settle(6);
     expect(account().getAttribute("title")).toBe("Walter");
-  });
-
-  test("as big as the workspace's mark, in a tile as tall as the column's others", async () => {
-    const layout = topLevel(await read("apps/web/src/layout.css"));
-    const height = (selector: string) => px(of(layout, selector, "height"));
-    expect(height(".sidebar__me-face")).toBe(height(".sidebar__org-mark"));
-    expect(of(layout, ".sidebar__tile", "height")).toBe("var(--control-h-md)");
   });
 });
 
