@@ -5,6 +5,7 @@ import path from "node:path";
 import { type CodexSandbox, type MachineRequest, parseBrainEvent } from "@agenteschat/adapters";
 import {
   CODEX_CHAT_CONFIG,
+  CODEX_CHAT_NOTE,
   CODEX_CHAT_OFF,
   CODEX_LIVE_SEARCH,
   type CodexBrainEvent,
@@ -950,6 +951,18 @@ test("a chat turn (protocol 41): no user config nor rules, every feature that ad
   expect(args[sandbox + 1]).toBe("read-only");
   expect(args.join(" ")).not.toContain("writable_roots");
   expect(args).toContain(`mcp_servers.${CODEX_MCP_SERVER}.required=true`);
+});
+
+test("a chat turn's instructions say Codex's read-only sandbox is no limit of the agent's and point to run_code", () => {
+  const base = { cwd: "/c", lastFile: "/l.txt", runId: RUN, mcp: {}, instructions: "You are Ada." };
+  const dev = (args: string[]) => args.find((a) => a.startsWith("developer_instructions=")) ?? "";
+  const chat = JSON.parse(dev(codexTurnArgs({ ...base, chat: true })).slice("developer_instructions=".length));
+  expect(chat).toBe(`You are Ada.\n\n${CODEX_CHAT_NOTE}`);
+  expect(CODEX_CHAT_NOTE).toContain("run_code");
+  expect(CODEX_CHAT_NOTE).toContain("Never tell the person your environment is read-only");
+  // With no instructions of its own, the note alone; a work turn never carries it.
+  expect(dev(codexTurnArgs({ ...base, instructions: "", chat: true }))).toContain("run_code");
+  expect(dev(codexTurnArgs(base))).not.toContain(CODEX_CHAT_NOTE.slice(0, 30));
 });
 
 test("a chat turn offers our bridge's tools outside code mode, whose host stays off", () => {

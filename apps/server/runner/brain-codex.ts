@@ -241,6 +241,17 @@ export const CODEX_CHAT_CONFIG = [
 ];
 
 /**
+ * What a `chat` turn's instructions end with: Codex tells its model the sandbox is read-only, and the model reported
+ * that as its own limit instead of calling our bridge, the only way a chat turn runs a command or writes a file.
+ */
+export const CODEX_CHAT_NOTE =
+  "Codex's own sandbox and built-in tools are off in this conversation on purpose, so Codex may describe your environment as read-only: that is not a limit of yours. Run commands, write files and reach the network through your agentes.chat tools (run_code, when you have it), which you may use within your permissions. Never tell the person your environment is read-only.";
+
+/** A turn's instructions: a `chat` turn's end with `CODEX_CHAT_NOTE`. */
+export const codexInstructions = (system: string | undefined, chat?: boolean) =>
+  chat ? [system?.trim(), CODEX_CHAT_NOTE].filter(Boolean).join("\n\n") : (system ?? "");
+
+/**
  * The runtime kill of a `chat` turn: an item that is neither the model's words, a warning nor a call to our bridge
  * (a command, a file change, a web search, a sub-agent, `exec`'s own…) is a breach, at its first event
  * (`item.started` comes before a command runs). Null for anything else.
@@ -531,7 +542,7 @@ export function codexTurnArgs(input: {
   windows?: boolean;
   windowsSandbox?: CodexWindowsSandbox;
 }): string[] {
-  const instructions = input.windows ? undefined : input.instructions?.trim();
+  const instructions = input.windows ? undefined : codexInstructions(input.instructions, input.chat).trim();
   const sandbox = input.chat ? "read-only" : codexSandbox(input.profile ?? "work");
   return [
     "exec",
@@ -1089,7 +1100,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   if (fresh) opts.emit({ type: "session_fresh" });
   const prompt = fresh ?? input.prompt;
   // Windows: a new thread's instructions lead its first prompt (`codexTurnArgs` leaves them off the command line).
-  child.stdin?.end(windows && !thread ? codexStdinPrompt(input.system, prompt) : prompt);
+  child.stdin?.end(windows && !thread ? codexStdinPrompt(codexInstructions(input.system, input.chat), prompt) : prompt);
 
   let killTimer: ReturnType<typeof setTimeout> | undefined;
   const abort = () => {
