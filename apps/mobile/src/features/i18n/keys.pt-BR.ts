@@ -3595,6 +3595,10 @@ export const featureKeysPtBR = {
       writing: "Escrevendo o resumo",
       failed: "Não foi possível escrever o resumo",
       readTranscript: "Ler a transcrição",
+      charmTitle: "Ata do Charm",
+      charmMeta_one: "{{count}} minuto · gravado no Charm",
+      charmMeta_other: "{{count}} minutos · gravado no Charm",
+      charmNoTranscript: "Esta gravação não tem transcrição",
     },
     recording: {
       record: "Gravar",

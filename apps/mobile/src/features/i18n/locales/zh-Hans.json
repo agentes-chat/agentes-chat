@@ -1022,9 +1022,9 @@
       "apps": "AI 应用, MCP",
       "computers": "设备, 机器, 电脑, 手机",
       "storage": "文件, S3, 存储",
+      "captcha": "captcha, 验证, 浏览器, HTTPS, 额度",
       "import": "导出, 导入, 迁移",
-      "audit": "日志, 历史",
-      "captcha": "captcha, 验证, 浏览器, HTTPS, 额度"
+      "audit": "日志, 历史"
     }
   },
   "homeLayout": {
@@ -3306,7 +3306,10 @@
       "missing": "请从聊天中的消息打开纪要",
       "writing": "正在撰写总结",
       "failed": "无法撰写总结",
-      "readTranscript": "阅读文字记录"
+      "readTranscript": "阅读文字记录",
+      "charmTitle": "Charm 会议纪要",
+      "charmMeta_other": "{{count}} 分钟 · 在 Charm 上录制",
+      "charmNoTranscript": "此录音没有转写文本"
     },
     "recording": {
       "record": "录制",

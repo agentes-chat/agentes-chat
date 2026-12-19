@@ -1268,9 +1268,9 @@
       "apps": "aplikacje AI, MCP",
       "computers": "urządzenia, maszyny, komputer, telefon",
       "storage": "pliki, S3, przechowywanie",
+      "captcha": "captcha, weryfikacja, przeglądarka, HTTPS, limit",
       "import": "eksport, import, migracja",
-      "audit": "dziennik, historia",
-      "captcha": "captcha, weryfikacja, przeglądarka, HTTPS, limit"
+      "audit": "dziennik, historia"
     }
   },
   "homeLayout": {
@@ -3744,7 +3744,13 @@
       "missing": "Otwórz podsumowanie z jego wiadomości na czacie",
       "writing": "Piszę podsumowanie",
       "failed": "Nie udało się napisać podsumowania",
-      "readTranscript": "Przeczytaj transkrypcję"
+      "readTranscript": "Przeczytaj transkrypcję",
+      "charmTitle": "Notatka z Charma",
+      "charmMeta_one": "{{count}} minuta · nagrane na Charmie",
+      "charmMeta_few": "{{count}} minuty · nagrane na Charmie",
+      "charmMeta_many": "{{count}} minut · nagrane na Charmie",
+      "charmMeta_other": "{{count}} minuty · nagrane na Charmie",
+      "charmNoTranscript": "To nagranie nie ma transkrypcji"
     },
     "recording": {
       "record": "Nagrywaj",

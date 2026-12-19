@@ -8,7 +8,7 @@ import { shareMadeText } from "../files/source";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
-import { callClock, callMinutes, identityOf, transcriptParagraphs } from "./logic";
+import { callClock, callMinutes, identityOf, type RecapSource, transcriptParagraphs } from "./logic";
 import { useTranscript } from "./queries";
 import { ActionItemRow, RecapFaces, recapOpened } from "./RecapCard";
 
@@ -17,23 +17,25 @@ type Tab = "recap" | "transcript";
 /**
  * A call's whole recap (ADR 0297), opened from its card: when and how long, who was in it, then Recap (action items
  * first, decisions, the summary by section) or Transcript (what each one said, merged by speaker), as the web's panel.
+ * A Charm recording's minutes (ADR 0320) have their summary first and a transcript with no speakers.
  */
-export function RecapScreen({ callId }: { callId: string }) {
+export function RecapScreen({ callId, source = "call" }: { callId: string; source?: RecapSource }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const dir = useDirectory();
-  const card = recapOpened(callId);
+  const card = recapOpened(source, callId);
   // A recap that couldn't be written opens on what was said.
   const [tab, setTab] = useState<Tab>(card && recapStateOf(card) === "failed" ? "transcript" : "recap");
-  const transcript = useTranscript(callId, tab === "transcript");
+  const transcript = useTranscript(source, callId, tab === "transcript");
+  const untitled = t(source === "charm" ? "mobile.phoneCall.recap.charmTitle" : "mobile.phoneCall.recap.title");
   if (!card)
     return (
       <>
-        <PushedHeader title={t("mobile.phoneCall.recap.title")} />
+        <PushedHeader title={untitled} />
         <EmptyState icon="call" title={t("mobile.phoneCall.recap.missing")} />
       </>
     );
-  const title = card.title || t("mobile.phoneCall.recap.title");
+  const title = card.title || untitled;
   const turns = transcriptParagraphs(transcript.data?.items ?? []);
   const nameOf = (speaker: string) => {
     const who = identityOf(speaker);
@@ -61,7 +63,9 @@ export function RecapScreen({ callId }: { callId: string }) {
             .filter(Boolean)
             .join(" · ")}
         </Text>
-        <RecapFaces card={card} ground={colors.bg} size={28} max={card.participants.length} />
+        {source === "call" ? (
+          <RecapFaces card={card} ground={colors.bg} size={28} max={card.participants.length} />
+        ) : null}
         <Segmented
           items={[
             { key: "recap", label: t("mobile.phoneCall.recap.tabRecap") },
@@ -73,6 +77,7 @@ export function RecapScreen({ callId }: { callId: string }) {
         />
         {tab === "recap" ? (
           <>
+            {card.summary ? <Text variant="body">{card.summary}</Text> : null}
             {card.actionItems.length > 0 ? (
               <View style={styles.block}>
                 <GroupedHeader>{t("mobile.phoneCall.recap.actionItems")}</GroupedHeader>
@@ -121,7 +126,13 @@ export function RecapScreen({ callId }: { callId: string }) {
         ) : transcript.isError ? (
           <LoadFailed onRetry={() => void transcript.refetch()} />
         ) : (transcript.data?.items.length ?? 0) === 0 ? (
-          <EmptyState icon="captions" title={t("mobile.phoneCall.recap.noTranscript")} size="inline" />
+          <EmptyState
+            icon="captions"
+            title={t(
+              source === "charm" ? "mobile.phoneCall.recap.charmNoTranscript" : "mobile.phoneCall.recap.noTranscript",
+            )}
+            size="inline"
+          />
         ) : (
           <>
             <View style={styles.shares}>
@@ -142,10 +153,16 @@ export function RecapScreen({ callId }: { callId: string }) {
             </View>
             {turns.map((p) => (
               <View key={`${p.speaker}:${p.startMs}`} style={styles.paragraph}>
-                <Text variant="label">
-                  {nameOf(p.speaker)}
-                  <Text variant="footnote" tone="muted">{`  ${callClock(p.startMs)}`}</Text>
-                </Text>
+                {p.speaker ? (
+                  <Text variant="label">
+                    {nameOf(p.speaker)}
+                    <Text variant="footnote" tone="muted">{`  ${callClock(p.startMs)}`}</Text>
+                  </Text>
+                ) : (
+                  <Text variant="footnote" tone="muted">
+                    {callClock(p.startMs)}
+                  </Text>
+                )}
                 <Text variant="body">{p.text}</Text>
               </View>
             ))}

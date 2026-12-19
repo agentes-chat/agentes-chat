@@ -3834,6 +3834,11 @@ export const featureKeysEn = {
       writing: "Writing the recap",
       failed: "The recap couldn't be written",
       readTranscript: "Read the transcript",
+      /** A Charm recording's minutes (the Charm is the voice gadget; the name stays as is). */
+      charmTitle: "Charm minutes",
+      charmMeta_one: "{{count}} minute · recorded on the Charm",
+      charmMeta_other: "{{count}} minutes · recorded on the Charm",
+      charmNoTranscript: "This recording has no transcript",
     },
     recording: {
       record: "Record",

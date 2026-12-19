@@ -1186,9 +1186,9 @@
       "apps": "app di IA, MCP",
       "computers": "dispositivi, macchine, computer, telefono",
       "storage": "file, S3, archiviazione",
+      "captcha": "captcha, verifica, browser, HTTPS, franchigia",
       "import": "esporta, importa, migra",
-      "audit": "registro, cronologia",
-      "captcha": "captcha, verifica, browser, HTTPS, franchigia"
+      "audit": "registro, cronologia"
     }
   },
   "homeLayout": {
@@ -3588,7 +3588,12 @@
       "missing": "Apri il riepilogo dal suo messaggio nella chat",
       "writing": "Sto scrivendo il riepilogo",
       "failed": "Non è stato possibile scrivere il riepilogo",
-      "readTranscript": "Leggi la trascrizione"
+      "readTranscript": "Leggi la trascrizione",
+      "charmTitle": "Verbale del Charm",
+      "charmMeta_one": "{{count}} minuto · registrato sul Charm",
+      "charmMeta_many": "{{count}} minuti · registrato sul Charm",
+      "charmMeta_other": "{{count}} minuti · registrato sul Charm",
+      "charmNoTranscript": "Questa registrazione non ha una trascrizione"
     },
     "recording": {
       "record": "Registra",

@@ -4,7 +4,8 @@ import { useEffect, useMemo } from "react";
 import { useRealtime } from "@/providers/realtime";
 import { useOrgId } from "../shared/hooks";
 import { callsApiOf } from "./api";
-import type { CallLook, CallPresence, CallView } from "./types";
+import type { RecapSource } from "./logic";
+import type { CallLook, CallPresence, CallView, TranscriptItem } from "./types";
 
 /** The calls' own query keys, under the workspace's. */
 export const callKeys = {
@@ -14,6 +15,7 @@ export const callKeys = {
   presence: (orgId: string) => ["calls", orgId, "live", "presence"] as const,
   call: (orgId: string, callId: string) => ["calls", orgId, "call", callId] as const,
   transcript: (orgId: string, callId: string) => ["calls", orgId, "transcript", callId] as const,
+  charmTranscript: (orgId: string, recordingId: string) => ["calls", orgId, "charm-transcript", recordingId] as const,
   voices: (orgId: string) => ["calls", orgId, "voices"] as const,
 };
 
@@ -103,12 +105,16 @@ export function useCall(callId: string | null) {
   return q;
 }
 
-export function useTranscript(callId: string, enabled: boolean) {
+/** A recap's transcript: a call's, by speaker, or a Charm recording's, whose lines have none (`speaker` empty). */
+export function useTranscript(source: RecapSource, id: string, enabled: boolean) {
   const calls = useCalls();
   const orgId = useOrgId();
   return useQuery({
-    queryKey: callKeys.transcript(orgId, callId),
-    queryFn: () => calls.transcript(orgId, callId),
+    queryKey: source === "charm" ? callKeys.charmTranscript(orgId, id) : callKeys.transcript(orgId, id),
+    queryFn: async (): Promise<{ items: TranscriptItem[] }> =>
+      source === "charm"
+        ? { items: (await calls.charmTranscript(orgId, id)).items.map((line) => ({ ...line, speaker: "" })) }
+        : calls.transcript(orgId, id),
     enabled,
     retry: false,
   });
@@ -142,8 +148,11 @@ export function useSetAgentVoice(agentId: string) {
 }
 
 /** "Make tasks" on a recap: once, for everyone; the recap message comes back changed on its conversation's events. */
-export function useMakeTasks(callId: string) {
+export function useMakeTasks(source: RecapSource, id: string) {
   const calls = useCalls();
   const orgId = useOrgId();
-  return useMutation({ mutationFn: () => calls.makeTasks(orgId, callId), meta: { silent: true } });
+  return useMutation({
+    mutationFn: () => (source === "charm" ? calls.charmMakeTasks(orgId, id) : calls.makeTasks(orgId, id)),
+    meta: { silent: true },
+  });
 }

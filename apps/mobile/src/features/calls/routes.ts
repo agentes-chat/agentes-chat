@@ -41,6 +41,13 @@ export interface CallsApi {
   mutePerson(orgId: string, callId: string, userId: string): Promise<unknown>;
   transcript(orgId: string, callId: string): Promise<{ items: TranscriptItem[] }>;
   makeTasks(orgId: string, callId: string): Promise<unknown>;
+  /** What a Charm recording heard (ADR 0320): lines with no speaker. */
+  charmTranscript(
+    orgId: string,
+    recordingId: string,
+  ): Promise<{ items: { startMs: number; endMs: number; text: string }[] }>;
+  /** "Make tasks" on a Charm recording's minutes, once. */
+  charmMakeTasks(orgId: string, recordingId: string): Promise<unknown>;
   voices(orgId: string): Promise<VoiceOption[]>;
   /** The address of a voice's short sample (audio), fetched with the session. */
   previewUrl(orgId: string, voiceId: string, lang: string): string;
@@ -84,6 +91,9 @@ export function callsOver(request: Requester, base: string): CallsApi {
       request(`${call(orgId, callId)}/people/${enc(userId)}/mute`, { method: "POST", json: {} }),
     transcript: (orgId, callId) => request(`${call(orgId, callId)}/transcript`),
     makeTasks: (orgId, callId) => request(`${call(orgId, callId)}/recap/tasks`, { method: "POST", json: {} }),
+    charmTranscript: (orgId, recordingId) => request(`${org(orgId)}/charm-recordings/${enc(recordingId)}/transcript`),
+    charmMakeTasks: (orgId, recordingId) =>
+      request(`${org(orgId)}/charm-recordings/${enc(recordingId)}/tasks`, { method: "POST", json: {} }),
     voices: (orgId) => request(`${org(orgId)}/voices`),
     previewUrl: (orgId, voiceId, lang) => `${base}${org(orgId)}/voices/${enc(voiceId)}/preview?lang=${enc(lang)}`,
     setAgentVoice: (orgId, agentId, patch) =>

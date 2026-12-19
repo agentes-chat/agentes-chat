@@ -1104,9 +1104,9 @@
       "apps": "yapay zekâ uygulamaları, MCP",
       "computers": "cihazlar, makineler, bilgisayar, telefon",
       "storage": "dosyalar, S3, depolama",
+      "captcha": "captcha, doğrulama, tarayıcı, HTTPS, kota",
       "import": "dışa aktar, içe aktar, taşı",
-      "audit": "kayıt, geçmiş",
-      "captcha": "captcha, doğrulama, tarayıcı, HTTPS, kota"
+      "audit": "kayıt, geçmiş"
     }
   },
   "homeLayout": {
@@ -3452,7 +3452,11 @@
       "missing": "Özeti sohbetteki mesajından aç",
       "writing": "Özet yazılıyor",
       "failed": "Özet yazılamadı",
-      "readTranscript": "Dökümü oku"
+      "readTranscript": "Dökümü oku",
+      "charmTitle": "Charm tutanağı",
+      "charmMeta_one": "{{count}} dakika · Charm’da kaydedildi",
+      "charmMeta_other": "{{count}} dakika · Charm’da kaydedildi",
+      "charmNoTranscript": "Bu kaydın dökümü yok"
     },
     "recording": {
       "record": "Kaydet",

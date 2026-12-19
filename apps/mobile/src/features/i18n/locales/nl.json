@@ -1104,9 +1104,9 @@
       "apps": "AI-apps, MCP",
       "computers": "apparaten, machines, computer, telefoon",
       "storage": "bestanden, S3, opslag",
+      "captcha": "captcha, verificatie, browser, HTTPS, tegoed",
       "import": "exporteren, importeren, migreren",
-      "audit": "logboek, geschiedenis",
-      "captcha": "captcha, verificatie, browser, HTTPS, tegoed"
+      "audit": "logboek, geschiedenis"
     }
   },
   "homeLayout": {
@@ -3452,7 +3452,11 @@
       "missing": "Open de samenvatting via het bericht in de chat",
       "writing": "Samenvatting wordt geschreven",
       "failed": "De samenvatting kon niet worden geschreven",
-      "readTranscript": "Transcript lezen"
+      "readTranscript": "Transcript lezen",
+      "charmTitle": "Charm-notulen",
+      "charmMeta_one": "{{count}} minuut · opgenomen op de Charm",
+      "charmMeta_other": "{{count}} minuten · opgenomen op de Charm",
+      "charmNoTranscript": "Deze opname heeft geen transcript"
     },
     "recording": {
       "record": "Opnemen",

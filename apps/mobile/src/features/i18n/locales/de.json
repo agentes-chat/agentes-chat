@@ -1104,9 +1104,9 @@
       "apps": "KI-Apps, MCP",
       "computers": "Geräte, Rechner, Computer, Handy",
       "storage": "Dateien, S3, Speicher",
+      "captcha": "captcha, Verifizierung, Browser, HTTPS, Kontingent",
       "import": "exportieren, importieren, migrieren",
-      "audit": "Protokoll, Verlauf",
-      "captcha": "captcha, Verifizierung, Browser, HTTPS, Kontingent"
+      "audit": "Protokoll, Verlauf"
     }
   },
   "homeLayout": {
@@ -3452,7 +3452,11 @@
       "missing": "Öffne die Zusammenfassung über ihre Nachricht im Chat",
       "writing": "Zusammenfassung wird geschrieben",
       "failed": "Die Zusammenfassung konnte nicht geschrieben werden",
-      "readTranscript": "Transkript lesen"
+      "readTranscript": "Transkript lesen",
+      "charmTitle": "Charm-Protokoll",
+      "charmMeta_one": "{{count}} Minute · auf dem Charm aufgenommen",
+      "charmMeta_other": "{{count}} Minuten · auf dem Charm aufgenommen",
+      "charmNoTranscript": "Für diese Aufnahme gibt es kein Transkript"
     },
     "recording": {
       "record": "Aufnehmen",

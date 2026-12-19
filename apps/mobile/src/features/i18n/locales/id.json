@@ -1022,9 +1022,9 @@
       "apps": "aplikasi AI, MCP",
       "computers": "perangkat, mesin, komputer, ponsel",
       "storage": "file, S3, penyimpanan",
+      "captcha": "captcha, verifikasi, browser, HTTPS, kuota",
       "import": "ekspor, impor, migrasi",
-      "audit": "log, riwayat",
-      "captcha": "captcha, verifikasi, browser, HTTPS, kuota"
+      "audit": "log, riwayat"
     }
   },
   "homeLayout": {
@@ -3306,7 +3306,10 @@
       "missing": "Buka ringkasan dari pesannya di chat",
       "writing": "Menulis ringkasan",
       "failed": "Ringkasan tidak dapat ditulis",
-      "readTranscript": "Baca transkrip"
+      "readTranscript": "Baca transkrip",
+      "charmTitle": "Notulen Charm",
+      "charmMeta_other": "{{count}} menit · direkam di Charm",
+      "charmNoTranscript": "Rekaman ini tidak punya transkrip"
     },
     "recording": {
       "record": "Rekam",
