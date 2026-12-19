@@ -17,14 +17,14 @@ afterEach(() => {
 });
 
 const CHAT = { url: "https://chat.example.com", websiteToken: "site-token" };
-const ROW = "Fale com a gente";
+const ROW = "Fale conosco";
 const click = (el: Element) => act(async () => fireEvent.click(el));
 const open = async (state = seedState({ authConfig: { supportChat: CHAT } }), search = "") => {
   const r = await renderApp(`/org/${ORG_ID}${search}`, { api: createFakeApi(state) });
   await settle(6);
   return { ...r, state };
 };
-/** Chat with us in the person's menu, or null where there is none (Radix menus open from the keyboard here). */
+/** Contact us in the person's menu, or null where there is none (Radix menus open from the keyboard here). */
 const chatItem = async () => {
   const account = screen().getByRole("button", { name: /^Conta: / });
   account.focus();
@@ -59,7 +59,7 @@ const fromPage = (data: object, origin = CHAT.url) =>
     );
   });
 
-describe("Chat with us", () => {
+describe("Contact us", () => {
   test("not in the person's menu where the server has no support chat, nor in the desktop app", async () => {
     await open(seedState());
     expect(await chatItem()).toBeNull();
@@ -69,7 +69,7 @@ describe("Chat with us", () => {
     expect(await chatItem()).toBeNull();
   });
 
-  test("the menu's Chat with us opens the chat's page in a panel, told who I am once it loads; its token is kept for next time", async () => {
+  test("the menu's Contact us opens the chat's page in a panel, told who I am once it loads; its token is kept for next time", async () => {
     const { router, state } = await open();
     await openChat();
     expect(router.state.location.search).toMatchObject({ support: "chat" });
@@ -163,7 +163,7 @@ describe("Chat with us", () => {
     expect(setUser.user).not.toHaveProperty("email");
   });
 
-  test("on the rail, the person's menu has Chat with us, and it opens the panel", async () => {
+  test("on the rail, the person's menu has Contact us, and it opens the panel", async () => {
     const { router } = await open();
     const nav = document.getElementById("app-nav") as HTMLElement;
     const toggle = () => within(nav).getByRole("button", { name: /barra lateral$/ });
@@ -260,7 +260,7 @@ describe("Contact us in the desktop app", () => {
       await open();
       await act(async () => win().__agentesMenu?.("helpCenter"));
       await act(async () => win().__agentesMenu?.("whatsNew"));
-      expect(opened).toEqual(["https://agentes.chat/pt/docs", "https://agentes.chat/pt/changelog"]);
+      expect(opened).toEqual(["https://agentes.chat/pt/docs", "https://agentes.chat/pt/atualizacoes"]);
     } finally {
       window.open = realOpen;
     }

@@ -93,7 +93,8 @@ enum Route {
     /// Opens in the person's browser (or their mail app) instead.
     Outside,
     /// Loads inside the site's page and nowhere else: the server's support chat, framed in its side panel (the web
-    /// view asks about frames too on macOS and Linux). A new window from it opens in the browser.
+    /// view asks about frames too on macOS and Linux). A new window from it opens in the browser. The handler gets
+    /// only the address, never whether it is a frame: a same-window link there would stay too, and the site has none.
     Frame,
     /// Goes nowhere: a scheme the system would hand to some other app (file:, smb:, an app's own links), which a
     /// page or a link someone wrote must never be able to launch.
