@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { desktopPlatform } from "@/lib/desktop";
+import { canEscapeTool, desktopBack } from "@/lib/return-to";
 import { useNavDrawer } from "./NavDrawer";
 import { useOrg } from "./org-context";
 import { WorkspaceSky } from "./Sky";
@@ -37,8 +38,14 @@ export function DesktopTitleBar() {
   // ⌘[ and ⌘], as in every Mac app.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (e.key === "Escape" && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
+        if (!canEscapeTool(e.target)) return;
+        desktopBack(router, true);
+        return;
+      }
       if (!e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
-      if (e.key === "[") router.history.back();
+      if (e.key === "[") desktopBack(router);
       else if (e.key === "]") router.history.forward();
       else return;
       e.preventDefault();
@@ -70,7 +77,7 @@ export function DesktopTitleBar() {
           icon="chevronLeft"
           aria-label={t("shell.titleBar.back")}
           title={`${t("shell.titleBar.back")} (${backKeys})`}
-          onClick={() => router.history.back()}
+          onClick={() => desktopBack(router)}
         />
         <Button
           variant="ghost"
