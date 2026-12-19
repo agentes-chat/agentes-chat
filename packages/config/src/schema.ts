@@ -1114,7 +1114,7 @@ export const envVars = {
             : value,
         z.array(z.string()),
       )
-      .default("[]"),
+      .default([]),
     description:
       "Operator-only comma-separated domains (`example.com` includes subdomains) or HTTPS URL prefixes where automatic CAPTCHA recovery is disabled. Empty by default; never exposed to workspace users or agents.",
     section: "Agents",
