@@ -3211,8 +3211,15 @@
     {
       "idx": 478,
       "version": "7",
-      "when": 1797648095736,
-      "tag": "0478_widget_looks",
+      "when": 1797644951350,
+      "tag": "0478_captcha_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 479,
+      "version": "7",
+      "when": 1797653667851,
+      "tag": "0479_widget_looks",
       "breakpoints": true
     }
   ]

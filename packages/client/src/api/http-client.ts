@@ -103,6 +103,9 @@ import type {
   BrowserProfile,
   CalendarEvent,
   CalendarRange,
+  CaptchaCancellation,
+  CaptchaPolicy,
+  CaptchaSettings,
   Channel,
   ChannelCard,
   ChannelMember,
@@ -670,6 +673,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<VaultConnection>(`${org(orgId)}/vault/connections/${enc(connectionId)}/sync`, { json: {} }),
       removeConnection: (orgId, connectionId) =>
         request<void>(`${org(orgId)}/vault/connections/${enc(connectionId)}`, { method: "DELETE" }),
+    },
+    captcha: {
+      get: (orgId) => request<CaptchaSettings>(`${org(orgId)}/captcha`),
+      save: (orgId, input) => request<CaptchaPolicy>(`${org(orgId)}/captcha`, { method: "PUT", json: input }),
+      cancel: (orgId, attemptId) =>
+        request<CaptchaCancellation>(`${org(orgId)}/captcha/${enc(attemptId)}/cancel`, { json: {} }),
     },
     gifs: {
       search: (orgId, query) =>
@@ -1422,7 +1431,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       get: (orgId, id) => request<Approval>(`${org(orgId)}/approvals/${enc(id)}`),
       approve: (orgId, id, reason, always, via) =>
         request<Approval>(`${org(orgId)}/approvals/${enc(id)}/approve`, {
-          json: { ...(reason ? { reason } : {}), ...(always ? { always: true } : {}), ...(via ? { via } : {}) },
+          json: {
+            ...(reason ? { reason } : {}),
+            ...(always === "everyone" ? { everyone: true } : always ? { always: true } : {}),
+            ...(via ? { via } : {}),
+          },
         }),
       refuse: (orgId, id, reason, via) =>
         request<Approval>(`${org(orgId)}/approvals/${enc(id)}/refuse`, {
