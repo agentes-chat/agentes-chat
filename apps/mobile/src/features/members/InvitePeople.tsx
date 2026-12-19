@@ -96,7 +96,7 @@ const ADDRESS_PENDING = "…\n\u00a0\n\u00a0";
 /**
  * Convidar pessoas (ADR 0090 §5, 0184), the web's one-screen dialog as a pushed screen: E-mail or Link on top, then
  * the same fields under both, each label over its field: Para (by e-mail), Cargo, Canais and Agentes, the cargos
- * bringing their own channels and agents. A server that sends no email invites through links only. A personal
+ * bringing their own channels and agents. Without mail, share each invitation privately. A personal
  * workspace first asks who they are (ADR 0159 §4, `WhoQuestion`) on a screen of its own: "Family or friends" pushes the
  * form over it (`?family=1`, the same address with what opened it), so the system's back returns to the question.
  */
@@ -159,8 +159,8 @@ function InviteForm({ family }: { family: boolean }) {
   const { orgId } = useOrg();
   const c = useColors();
   const toast = useToast();
-  const byLink = !sendsEmail(useAuthConfig().data);
-  const [mode, setMode] = useState<"email" | "link">(byLink ? "link" : "email");
+  const manual = !sendsEmail(useAuthConfig().data);
+  const [mode, setMode] = useState<"email" | "link">(manual ? "link" : "email");
   const people = usePeople(orgId).data ?? [];
   const invitations = useAllInvitations(orgId).data ?? [];
   const channels = useChannels(orgId).data ?? [];
@@ -264,7 +264,7 @@ function InviteForm({ family }: { family: boolean }) {
       const news = batchNews(t, results, names);
       if (news)
         toast({
-          title: news.title,
+          title: manual && !news.failed ? t("invites.linksReady") : news.title,
           ...(news.subtitle ? { subtitle: news.subtitle } : {}),
           ...(news.failed ? { icon: "x" as const } : {}),
         });
@@ -317,7 +317,13 @@ function InviteForm({ family }: { family: boolean }) {
               <Button
                 variant="primary"
                 wide
-                label={ready.length > 0 ? t("members.dialog.send", { count: ready.length }) : t("members.invite")}
+                label={
+                  manual
+                    ? t("invites.makeAddressLinks")
+                    : ready.length > 0
+                      ? t("members.dialog.send", { count: ready.length })
+                      : t("members.invite")
+                }
                 disabled={ready.length === 0 || full || longNote}
                 loading={inviteMany.isPending}
                 onPress={() => void send()}
@@ -327,21 +333,24 @@ function InviteForm({ family }: { family: boolean }) {
         : {})}
       locked={sending}
     >
-      {byLink ? null : (
-        <View style={styles.how}>
-          <Segmented
-            wide
-            items={[
-              { key: "email", label: t("invites.byEmail"), icon: "mail" },
-              { key: "link", label: t("invites.byLink"), icon: "link" },
-            ]}
-            value={mode}
-            onChange={(key) => setMode(key === "link" ? "link" : "email")}
-          />
-        </View>
-      )}
+      <View style={styles.how}>
+        <Segmented
+          wide
+          items={[
+            { key: "email", label: t(manual ? "invites.byAddress" : "invites.byEmail"), icon: "mail" },
+            { key: "link", label: t("invites.byLink"), icon: "link" },
+          ]}
+          value={mode}
+          onChange={(key) => setMode(key === "link" ? "link" : "email")}
+        />
+      </View>
       <MembersFullNote />
       <OnlyYouNote />
+      {manual && mode === "email" && (
+        <Note icon="lock" inset>
+          {t("invites.manualDelivery")}
+        </Note>
+      )}
       {mode === "email" ? (
         <>
           <Gap />

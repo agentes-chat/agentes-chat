@@ -169,10 +169,8 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
   const dir = useDirectory(org.id);
   const again = useInviteDialog();
   const held = usePlanHold() !== null;
-  // A server that sends no email invites through the link only.
-  const byLink = !sendsEmail(useAuthConfig().data);
-  const [how, setHow] = useState<"mail" | "link">("mail");
-  const mode = byLink ? "link" : how;
+  const manual = !sendsEmail(useAuthConfig().data);
+  const [mode, setHow] = useState<"mail" | "link">(manual ? "link" : "mail");
   const invitations = useAllInvitations(org.id);
   const channels = useChannels(org.id).data ?? [];
   const full = membersFull(useWorkspaceLimits(org.id).data) !== null;
@@ -266,7 +264,7 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
         : t("members.dialog.sentMany", { count: sent.length });
     if (sent.length > 0) {
       playSound("approved");
-      toast.show(words, "info", {
+      toast.show(manual ? t("invites.linksReady") : words, "info", {
         label: t("members.dialog.again"),
         run: () => again?.open({ ...sending, exact: true }),
       });
@@ -331,20 +329,23 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
             <LocalOnlyInvites />
             <MembersFull onChat={onClose} />
             <OnlyYouNote orgId={org.id} viewerId={me.user.id} />
-            {!byLink && (
-              <Segmented
-                block
-                label={t("invites.how")}
-                value={mode}
-                onValueChange={setHow}
-                options={[
-                  { value: "mail", label: t("invites.byEmail"), mark: <Icon name="mail" size={16} /> },
-                  { value: "link", label: t("invites.byLink"), mark: <Icon name="link" size={16} /> },
-                ]}
-              />
-            )}
+            <Segmented
+              block
+              label={t("invites.how")}
+              value={mode}
+              onValueChange={setHow}
+              options={[
+                {
+                  value: "mail",
+                  label: t(manual ? "invites.byAddress" : "invites.byEmail"),
+                  mark: <Icon name="mail" size={16} />,
+                },
+                { value: "link", label: t("invites.byLink"), mark: <Icon name="link" size={16} /> },
+              ]}
+            />
             {mode === "mail" ? (
               <>
+                {manual && <p>{t("invites.manualDelivery")}</p>}
                 <Field label={toLabel} id="invite-to">
                   <ChipField
                     tokens={tokens}
@@ -437,9 +438,11 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
               >
                 {failure?.kind === "offline"
                   ? t("common.retry")
-                  : ready.length
-                    ? t("members.dialog.send", { count: ready.length })
-                    : t("members.invite")}
+                  : manual
+                    ? t("invites.makeAddressLinks")
+                    : ready.length
+                      ? t("members.dialog.send", { count: ready.length })
+                      : t("members.invite")}
               </Button>
             </>
           ) : (
