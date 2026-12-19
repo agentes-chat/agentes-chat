@@ -142,6 +142,13 @@ async function currentAttempt() {
   return row;
 }
 describe("application and verification of a solved artifact", () => {
+  /** The same site's challenge, in the document the target answered with. */
+  const again = {
+    kind: "hcaptcha_standard",
+    origin: "https://example.com",
+    sitekey: "public-sitekey",
+    widget: { id: "fresh", fingerprint: "fresh" },
+  };
   const cases: {
     name: string;
     page: Browser;
@@ -160,24 +167,29 @@ describe("application and verification of a solved artifact", () => {
     },
     {
       name: "a target that answers with the challenge again rejects it",
-      page: browser(
-        { status: "applied", submission: "navigated" },
-        { status: "detected", descriptor: { widget: { id: "fresh", fingerprint: "fresh" } } },
-      ),
+      page: browser({ status: "applied", submission: "navigated" }, { status: "detected", descriptor: again }),
       state: "rejected",
       errorClass: "challenge_remains",
       feedback: "rejected",
       calls: ["browser.captcha.apply", "browser.captcha.detect"],
     },
     {
-      name: "a page changed in place that shows the challenge again rejects it",
+      name: "a page changed in place that still shows the challenge is unclear: the old widget may just be reset",
+      page: browser({ status: "applied", submission: "changed" }, { status: "detected", descriptor: again }),
+      state: "manual_required",
+      errorClass: "verification_unclear",
+      feedback: "unknown",
+      calls: ["browser.captcha.apply", "browser.captcha.detect"],
+    },
+    {
+      name: "a new document with another site's challenge is unclear, not this target's rejection",
       page: browser(
-        { status: "applied", submission: "changed" },
-        { status: "detected", descriptor: { widget: { id: "fresh", fingerprint: "fresh" } } },
+        { status: "applied", submission: "navigated" },
+        { status: "detected", descriptor: { ...again, origin: "https://login.example.net", sitekey: "other-sitekey" } },
       ),
-      state: "rejected",
-      errorClass: "challenge_remains",
-      feedback: "rejected",
+      state: "manual_required",
+      errorClass: "verification_unclear",
+      feedback: "unknown",
       calls: ["browser.captcha.apply", "browser.captcha.detect"],
     },
     {

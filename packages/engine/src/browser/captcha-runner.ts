@@ -67,8 +67,8 @@ export function captchaRunnerOperations(deps: CaptchaRunnerDeps) {
 
     /**
      * One fresh read after the target answered the single submission; no second submission and no new provider task.
-     * The challenge shown again is the target's rejection; no challenge on the same site is acceptance; anything else,
-     * and a target that hasn't answered, stays with a person.
+     * A new document showing the same challenge again is the target's rejection; no challenge on the same site is
+     * acceptance; anything else, and a target that hasn't answered, stays with a person.
      */
     async verify(
       row: CaptchaAttemptRow,
@@ -80,7 +80,18 @@ export function captchaRunnerOperations(deps: CaptchaRunnerDeps) {
         return { status: "manual_required", error: "verification_unclear" };
       }
       const detected = await deps.hub.call(row.machineId, { op: "browser.captcha.detect", agent: scope });
-      if (detected.status === "detected") return { status: "rejected", error: "challenge_remains" };
+      if (detected.status === "detected") {
+        // Only a new document that shows this site's own challenge again is its answer. A page changed in place can be
+        // the old widget reset after either outcome, and another site's challenge says nothing about this one.
+        const again =
+          applied.submission === "navigated" &&
+          detected.descriptor.origin === row.origin &&
+          detected.descriptor.kind === row.kind &&
+          detected.descriptor.sitekey === row.sitekey;
+        return again
+          ? { status: "rejected", error: "challenge_remains" }
+          : { status: "manual_required", error: "verification_unclear" };
+      }
       if (detected.status !== "none" && detected.status !== "cleared") {
         return { status: "manual_required", error: "verification_unclear" };
       }

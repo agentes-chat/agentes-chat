@@ -465,6 +465,7 @@ export interface CaptchaTiming {
 const TIMING: CaptchaTiming = { answerMs: 10_000, settleMs: 1_500, pollMs: 250 };
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const RESTORE_MS = 3_000;
 
 /**
  * What the target did with the submission, read until it answers or `answerMs` runs out: a new top document
@@ -613,8 +614,12 @@ export async function applyCaptcha(o: {
     return sent ? { status: "applied", submission: "unchanged" } : { status: "refused", reason: "unavailable" };
   } finally {
     // An empty override drops this connection's own; the tab's other DevTools clients keep theirs.
+    // Bounded: a browser that stopped answering must not hold the runner; closing the socket drops the override too.
     if (page && overridden) {
-      await page.call("Network.setUserAgentOverride", { userAgent: "" }, undefined, true).catch(() => {});
+      await Promise.race([
+        page.call("Network.setUserAgentOverride", { userAgent: "" }, undefined, true).catch(() => {}),
+        pause(RESTORE_MS),
+      ]);
     }
     page?.close();
   }
