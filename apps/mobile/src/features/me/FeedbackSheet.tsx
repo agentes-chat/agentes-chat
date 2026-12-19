@@ -10,11 +10,10 @@ import { Button, SheetScreen, Text, useTheme, useToast } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { SheetHeader } from "../new/parts";
 import { goBack } from "../shared/parts";
-import { overLimit, TextArea, type TextLimit } from "../shared/TextArea";
-import { phoneFeedbackFacts } from "./logic";
+import { TextArea, type TextLimit } from "../shared/TextArea";
+import { FEEDBACK_MAX, feedbackReady, phoneFeedbackFacts } from "./logic";
 
-/** As the server takes it (`FEEDBACK_MAX` in packages/engine/src/feedback.ts). */
-const LIMIT: TextLimit = { max: 4000 };
+const LIMIT: TextLimit = { max: FEEDBACK_MAX };
 
 /**
  * Send feedback (ADR 0160) on the phone: the web's form in words alone, by email to whoever reads this server's
@@ -57,7 +56,7 @@ export function FeedbackSheet() {
       setSent(true);
     },
   });
-  const ready = text.trim() !== "" && !overLimit(text, LIMIT) && !send.isPending;
+  const ready = feedbackReady(text, send.isPending);
 
   if (sent)
     return (

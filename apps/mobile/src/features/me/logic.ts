@@ -1,5 +1,6 @@
 import type { AuthConfig, StartChoice } from "@agenteschat/client";
 import { startPlace } from "@agenteschat/client/lib/home";
+import { tooLongToSend } from "@agenteschat/client/lib/message-length";
 
 /**
  * Você's work rows, account form, photo uploads and workspace navigation.
@@ -226,3 +227,10 @@ export function phoneFeedbackFacts(phone: {
   ];
   return facts.filter(([, v]) => v !== "");
 }
+
+/** As the server takes a feedback (`FEEDBACK_MAX` in packages/engine/src/feedback.ts). */
+export const FEEDBACK_MAX = 4000;
+
+/** The feedback form sends only words within the limit, and never again while one is on its way. */
+export const feedbackReady = (text: string, sending: boolean) =>
+  text.trim() !== "" && !tooLongToSend(text, FEEDBACK_MAX) && !sending;

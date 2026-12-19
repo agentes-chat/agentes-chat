@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AuthConfig, OrgSummary } from "@agenteschat/client";
 import { changelogUrl, docsUrl } from "@agenteschat/i18n/docs";
-import { helpRows, phoneFeedbackFacts } from "../../src/features/me/logic";
+import { FEEDBACK_MAX, feedbackReady, helpRows, phoneFeedbackFacts } from "../../src/features/me/logic";
 import { findSettings, prepareSettings, settingsIndex } from "../../src/features/settings/settings-search";
 
 const server = (more: Partial<AuthConfig>) => more as AuthConfig;
@@ -24,6 +24,14 @@ describe("Help on Você", () => {
     expect(changelogUrl("es")).toBe("https://agentes.chat/es/changelog");
   });
 
+  test("the form sends words within the limit, and never while one is on its way", () => {
+    expect(feedbackReady("", false)).toBe(false);
+    expect(feedbackReady("   ", false)).toBe(false);
+    expect(feedbackReady("The board froze", false)).toBe(true);
+    expect(feedbackReady("The board froze", true)).toBe(false);
+    expect(feedbackReady("x".repeat(FEEDBACK_MAX + 1), false)).toBe(false);
+  });
+
   test("a feedback tells what the app knows of the phone, empty values left out", () => {
     const facts = phoneFeedbackFacts({ app: "1.4.0", os: "android 35", language: "en", theme: "dark", zone: "" });
     expect(facts.map(([k]) => k)).toEqual(["App", "System", "Language", "Theme", "Local time"]);
@@ -32,7 +40,7 @@ describe("Help on Você", () => {
   test("searching settings for help finds Contact us and Send feedback, only where the server has them", () => {
     const t = (key: string) =>
       ({
-        "supportChat.open": "Contact us",
+        "supportChat.open": "Fale conosco",
         "feedback.open": "Send feedback",
         "mobile.settingsSearch.words.contact": "help, support, contact, question, chat",
         "mobile.settingsSearch.words.feedback": "bug, problem, idea, suggestion, report",
