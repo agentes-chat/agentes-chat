@@ -253,8 +253,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   position: relative;
-  height: 14rem;
-  overflow: auto;
+  min-height: 14rem;
   border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
 }
 .wd-edit__preview[data-board] {
@@ -278,7 +277,7 @@
 }
 
 .wd__actions {
-  width: 100%;
+  flex: 1 1 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -218,10 +218,10 @@ function WidgetActions({
               {t("widgets.organize.start")}
             </Button>
           )}
-          <Button variant="primary" size="sm" icon="edit" onClick={() => setEditing(true)}>
-            {t("widgets.panel.edit")}
-          </Button>
         </div>
+        <Button variant="primary" size="sm" icon="edit" onClick={() => setEditing(true)}>
+          {t("widgets.panel.edit")}
+        </Button>
       </DialogFooter>
       {editing && <EditWidgetDialog orgId={orgId} widget={widget} onClose={() => setEditing(false)} />}
       <RemoveWidgetDialog

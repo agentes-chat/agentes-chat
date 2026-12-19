@@ -38,7 +38,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/lib/toast";
-import { useBoardLabels, useWidgetCardParts, widgetTitle } from "./parts";
+import { useBoardLabels, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
 import "./widgets.css";
 
 /** Columns change the width, rows change the height. The little grid shows the footprint on an eight-column board. */
@@ -52,18 +52,10 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
   const [initial] = useState(() => widgetSettings(widget));
   const [draft, setDraft] = useState(initial);
   const [onBoard, setOnBoard] = useState(false);
-  const [frame, width, height] = useElementSize<HTMLDivElement>();
-  const board = useBoardLabels();
-  const layout = sizeToLayout(draft.size);
-  // A square cell stands in for a desktop column. Scale the entire card, including its text and charts, to fit.
-  const span = (cells: number) => cells * (BOARD_ROW + BOARD_GAP) - BOARD_GAP;
-  const cardWidth = span(layout.w);
-  const cardHeight = span(layout.h);
-  const scale = Math.min(1, width / cardWidth, height / cardHeight);
   const patch = widgetSettingsPatch(initial, draft);
   const dirty = Object.keys(patch).length > 0;
   const ready = dirty && patch.title !== "" && !update.isPending;
-  const { color, agent, status, step, working, words } = useWidgetCardParts(widget, { now: useNow(60_000) });
+  const { color } = useWidgetAgent(widget.agentId);
   const save = () => {
     if (!ready) return;
     update.mutate(
@@ -101,27 +93,7 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
                   { value: "board", label: t("widgets.panel.onBoard") },
                 ]}
               />
-              <div ref={frame} className="wd-edit__preview" data-board={onBoard || undefined}>
-                <WidgetCard
-                  inert
-                  calm={onBoard}
-                  {...(onBoard && {
-                    board,
-                    style: { width: cardWidth, height: cardHeight, transform: `translate(-50%, -50%) scale(${scale})` },
-                  })}
-                  title={draft.title.trim() || widgetTitle(t, widget)}
-                  size={layout}
-                  spec={widget.spec}
-                  status={status}
-                  agent={agent}
-                  color={color}
-                  look={draft.look}
-                  words={words}
-                  step={step}
-                  working={working}
-                  locale={i18n.language}
-                />
-              </div>
+              <WidgetPreview widget={widget} draft={draft} onBoard={onBoard} />
               <Field
                 group
                 label={t("widgets.sizes.label")}
@@ -186,5 +158,50 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
         </Button>
       </DialogFooter>
     </Dialog>
+  );
+}
+
+/** The dialog portal mounts after its owner. Measure from inside the portal, when the frame exists. */
+function WidgetPreview({
+  widget,
+  draft,
+  onBoard,
+}: {
+  widget: Widget;
+  draft: ReturnType<typeof widgetSettings>;
+  onBoard: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const { color, agent, status, step, working, words } = useWidgetCardParts(widget, { now: useNow(60_000) });
+  const [frame, width, height] = useElementSize<HTMLDivElement>();
+  const board = useBoardLabels();
+  const layout = sizeToLayout(draft.size);
+  // A square cell stands in for a desktop column. Scale the entire card, including its text and charts, to fit.
+  const span = (cells: number) => cells * (BOARD_ROW + BOARD_GAP) - BOARD_GAP;
+  const cardWidth = span(layout.w);
+  const cardHeight = span(layout.h);
+  const scale = width && height ? Math.min(1, width / cardWidth, height / cardHeight) : 1;
+  return (
+    <div ref={frame} className="wd-edit__preview" data-board={onBoard || undefined}>
+      <WidgetCard
+        inert
+        calm={onBoard}
+        {...(onBoard && {
+          board,
+          style: { width: cardWidth, height: cardHeight, transform: `translate(-50%, -50%) scale(${scale})` },
+        })}
+        title={draft.title.trim() || widgetTitle(t, widget)}
+        size={layout}
+        spec={widget.spec}
+        status={status}
+        agent={agent}
+        color={color}
+        look={draft.look}
+        words={words}
+        step={step}
+        working={working}
+        locale={i18n.language}
+      />
+    </div>
   );
 }
