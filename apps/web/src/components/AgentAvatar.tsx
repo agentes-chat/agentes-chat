@@ -2,7 +2,15 @@ import type { Actor } from "@agenteschat/client";
 import { agentStateIn } from "@agenteschat/client";
 import { type AgentFace, agentFaceWord, isOutOfOffice } from "@agenteschat/client/lib/presence";
 import { splitAtNames } from "@agenteschat/client/lib/text";
-import { type AgentAppearance, type AgentState, Avatar, type AvatarProps, PixelSpinner } from "@agenteschat/ui";
+import {
+  type AgentAppearance,
+  type AgentState,
+  Avatar,
+  type AvatarProps,
+  brandArt,
+  LogoMark,
+  PixelSpinner,
+} from "@agenteschat/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -277,4 +285,14 @@ function MemberAvatar({ id, name, ...rest }: Omit<AvatarProps, "kind" | "imageUr
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   return <Avatar kind="person" name={name} imageUrl={dir.memberById.get(id)?.image} {...rest} />;
+}
+
+/**
+ * The product speaking as itself (sign-in, the pages around it): agentes.chat's own agent, or under a brand of one's
+ * own (ADR 0316) the brand's mark in the same frame, never agentes.chat's agent.
+ */
+export function ProductAvatar(props: Omit<AgentAvatarProps, "name" | "agentId" | "agent" | "appearance">) {
+  const brand = brandArt();
+  if (!brand) return <AgentAvatar {...props} name="agentes.chat" />;
+  return <LogoMark size={56} label={brand.name} />;
 }
