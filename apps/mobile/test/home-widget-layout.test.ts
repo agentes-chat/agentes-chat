@@ -19,7 +19,9 @@ interface Element {
 function elements(file: string, xml: string): Element[] {
   const top: Element[] = [];
   const open: Element[] = [];
-  for (const m of xml.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<(\/?)([A-Za-z][\w.]*)([^>]*?)(\/?)>/g)) {
+  // Consume a whole comment as one token. Joining the surrounding text can invent tags.
+  for (const m of xml.matchAll(/<!--[\s\S]*?-->|<(\/?)([A-Za-z][\w.]*)([^>]*?)(\/?)>/g)) {
+    if (!m[2]) continue;
     if (m[1]) {
       open.pop();
       continue;
@@ -27,7 +29,7 @@ function elements(file: string, xml: string): Element[] {
     const attrs = Object.fromEntries(
       [...(m[3] ?? "").matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)].map((a) => [a[1] ?? "", a[2] ?? ""]),
     );
-    const element: Element = { file, tag: m[2] ?? "", attrs, children: [] };
+    const element: Element = { file, tag: m[2], attrs, children: [] };
     (open.at(-1)?.children ?? top).push(element);
     if (!m[4]) open.push(element);
   }
@@ -38,6 +40,13 @@ const everyElement = (list: Element[]): Element[] => list.flatMap((e) => [e, ...
 
 const files = readdirSync(LAYOUTS).filter((f) => f.endsWith(".xml"));
 const all = everyElement(files.flatMap((file) => elements(file, readFileSync(join(LAYOUTS, file), "utf8"))));
+
+test("examples inside XML comments do not change the layout tree", () => {
+  const xml = "<FrameLayout><!-- </FrameLayout><View/> --><TextView/><!-- <Space/> --></FrameLayout>";
+  const tree = elements("sample.xml", xml);
+  expect(tree).toHaveLength(1);
+  expect(tree[0]?.children.map((child) => child.tag)).toEqual(["TextView"]);
+});
 
 /** What RemoteViews inflates on every Android the app runs on: CheckBox, RadioButton, RadioGroup and Switch wait for 12. */
 const REMOTE = new Set([
