@@ -288,6 +288,7 @@
       "start": "Jalankan server",
       "choose": "Pilih akses",
       "netTitle": "Bagaimana perangkat lain akan terhubung ke server?",
+      "later": "Nanti saja",
       "netLead": "Gunakan jaringan pribadi atau alamat HTTPS Anda sendiri.",
       "addressFormat": "Gunakan alamat HTTPS saja, misalnya https://agentes.example.com, tanpa jalur atau info login.",
       "getTailscale": "Instal Tailscale di sini dan di perangkat lain, lalu konfirmasi akses.",
@@ -439,7 +440,8 @@
     "fail": {
       "start": "agentes.chat tidak berjalan di {{device}} ini.",
       "database": "Database tidak berhasil disiapkan.",
-      "account": "Akunmu tidak berhasil dibuat."
+      "account": "Akunmu tidak berhasil dibuat.",
+      "computer": "{{device}} ini tidak dapat terhubung ke agentes.chat."
     },
     "reason": {
       "https": "HTTPS mati di jaringan Tailscale-mu",
@@ -720,6 +722,26 @@
     }
   },
   "tools": {
+    "accessHelp": "Gunakan sakelar untuk memilih apa yang boleh dipakai agen. Instalasi tidak mengubah izin.",
+    "beforePairing": "Hubungkan ruang kerja untuk memilih apa yang boleh dipakai agen.",
+    "installation": "Instalasi",
+    "agentAccess": "Akses agen",
+    "allowUse": "Izinkan agen menggunakan {{name}}",
+    "allowed": "Diizinkan",
+    "blocked": "Diblokir",
+    "installFirst": "Instal dulu",
+    "byWorkspace": "Per ruang kerja",
+    "noSwitch": "Tidak berlaku",
+    "included": "Bawaan",
+    "manualInstall": "Manual",
+    "unavailable": "Tidak tersedia",
+    "installed": "Terinstal",
+    "toolsInstalled": "Terinstal",
+    "desktopInstalled": "Terinstal",
+    "browserUse": "Membuka situs di profil terpisah.",
+    "commandUse": "Menjalankan perintah dengan izinmu.",
+    "developerAbout": "Alat ini tidak memiliki izin tersendiri. Agen bisa menggunakannya lewat Perintah atau program pengodean yang kamu izinkan.",
+    "desktopAbout": "Setiap agen punya desktop Linux sendiri. Untuk mengendalikannya, agen juga perlu akses ke Perintah. Untuk membuka situs di sana, agen perlu akses ke browser.",
     "claudeName": "Claude Code",
     "claudeDesc": "Menulis dan mengubah kode di folder yang diizinkan, dengan akun Claude-mu. Menjalankan perintahnya sendiri di folder agen, bahkan saat Perintah mati.",
     "codexName": "Codex",
@@ -753,7 +775,7 @@
     "lookPath": "agentes.chat mencari di PATH shell login-mu.",
     "lookPathWindows": "agentes.chat mencari di PATH.",
     "stillMissing": "{{tool}} masih belum ditemukan. Jalankan perintah di atas, lalu periksa lagi.",
-    "install": "Pasangkan untuk saya",
+    "install": "Instal",
     "installing": "Memasang {{tool}}. Butuh sekitar satu menit.",
     "installFailed": "Tidak bisa memasang: {{message}}",
     "gitMissing": "{{tool}} butuh Git for Windows di komputer ini.",
@@ -942,6 +964,7 @@
       "diagCopied": "Detail disalin, tanpa kata sandi atau file",
       "showMore": "Tampilkan lainnya",
       "empty": "Belum ada apa-apa di sini.",
+      "incomplete": "Sebagian aktivitas tidak dapat dimuat.",
       "today": "Hari ini",
       "yesterday": "Kemarin",
       "you": "Kamu",
@@ -1018,6 +1041,9 @@
       "server": "Server di {{device}} ini",
       "activity": "Aktivitas",
       "app": "Pengaturan aplikasi",
+      "search": "Cari pengaturan",
+      "clearSearch": "Hapus pencarian",
+      "noResults": "Pengaturan tidak ditemukan",
       "needs_other": "{{count}} hal butuh kamu"
     },
     "away": {
@@ -1028,13 +1054,15 @@
       "rename": "Ganti nama",
       "allSet": "Semua beres",
       "always": "Selalu siap",
-      "who": "Siapa yang memakai {{device}} ini"
+      "who": "Akses ruang kerja",
+      "withoutAccess": "Ruang kerja tanpa akses",
+      "empty": "Belum ada ruang kerja yang terhubung."
     },
     "essentials": {
       "on": "Menyala",
       "allOn": "Semua menyala",
-      "restOn": "Semua yang lain",
-      "everythingOn": "Semuanya",
+      "optional": "Pengaturan opsional",
+      "active": "Pengaturan aktif",
       "turnOn": "Nyalakan",
       "turnOnAgain": "Nyalakan lagi",
       "permissions": "Izin macOS",
@@ -1243,5 +1271,19 @@
     "bringAllToFront": "Bawa semua ke depan",
     "help": "Bantuan",
     "downloaded": "Unduhan selesai"
+  },
+  "programs": {
+    "title": "Apa yang ingin Anda instal untuk agen?",
+    "lead": "Anda juga bisa menginstalnya nanti di Folder dan alat.",
+    "tools": "Alat pengembangan",
+    "desktop": "Desktop virtual untuk agen",
+    "install": "Instal dan lanjutkan",
+    "permission": "Sistem mungkin meminta izin untuk menginstal dengan {{manager}}.",
+    "manual": "Instal melalui sistem Anda.",
+    "checkFailed": "Program di {{device}} ini tidak dapat diperiksa.",
+    "failed": "Masih belum tersedia. Coba lagi atau instal nanti.",
+    "wait": "Jika Anda melanjutkan sekarang, hanya instalasi yang sedang berjalan yang akan selesai.",
+    "leave": "Lanjutkan tanpa menunggu",
+    "installed": "{{name}} berhasil diinstal."
   }
 }

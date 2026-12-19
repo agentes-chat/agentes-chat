@@ -19,6 +19,9 @@ next action as a temporary network failure.
 - Name the action that starts installation. Choosing other devices opens the access screen even when Tailscale
   is connected. Detection updates the available action. Only confirmation starts setup with access enabled.
   The person can still install locally from that screen.
+- On a fresh installation, keep the optional programs step from [0265](0265-desktop-one-window.md) §3 after the
+  access choice. Back returns to the form or access screen with the previous answers. Retrying server setup
+  uses the confirmed access choice and skips the program check.
 - Use the card's footer for the next action, including opening Tailscale or approving HTTPS. During setup, show
   progress and allow cancellation. Keep the information already entered when returning to a choice.
 - If access fails after installation, say that the server runs locally. Offer to correct an address that leads to

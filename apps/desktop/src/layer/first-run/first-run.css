@@ -117,6 +117,23 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* A long list of optional programs scrolls inside the card so the person can always skip it. */
+.dk-flow[data-step="programs"] .dk-first__card {
+  max-height: 100%;
+}
+.dk-flow[data-step="programs"] .dk-flow__body {
+  overflow-y: auto;
+}
+.dk-flow[data-step="programs"] :is(.dk-flow__foot, .dk-flow__acts) {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.dk-flow[data-step="programs"] .dk-flow__acts {
+  justify-content: flex-end;
+}
+.dk-flow[data-step="programs"] .dk-first__glyph {
+  width: var(--space-8);
+}
 
 /* ── type ── */
 .dk-first__h1 {
@@ -202,12 +219,16 @@
   flex-direction: column;
   border-top: 1px solid var(--line);
 }
-.dk-first__row {
+.dk-first__row,
+.dk-first__pick {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--line);
+}
+label.dk-first__pick {
+  cursor: pointer;
 }
 .dk-first__rowtext {
   flex: 1;
@@ -565,6 +586,16 @@
 @media (prefers-reduced-motion: reduce) {
   .dk-first {
     animation: none;
+  }
+}
+
+/* Leave room for all five programs on shorter screens. */
+@media (max-height: 700px) {
+  .dk-flow[data-step="programs"] .dk-first__art {
+    display: none;
+  }
+  .dk-flow[data-step="programs"] :is(.dk-first__pick, .dk-first__row) {
+    padding-block: var(--space-2);
   }
 }
 

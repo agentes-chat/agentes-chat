@@ -33,6 +33,7 @@ import { Access } from "./Access";
 import { ProblemLine } from "./discovery";
 import { Flow } from "./Flow";
 import { Phone } from "./Phone";
+import { Programs } from "./Programs";
 import { HereSetup, type Setup } from "./Setup";
 
 /** The footer submits the same form as Enter in a field. */
@@ -67,7 +68,9 @@ export function RunHere({
   const [answering, setAnswering] = useState<string | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(start === "net" || start === "address" ? "ana@example.com" : "");
+  const [email, setEmail] = useState(
+    start === "net" || start === "address" || start === "programs" ? "ana@example.com" : "",
+  );
   const [usage, setUsage] = useState(true);
   const [network, setNetwork] = useState(start === "net" || start === "address");
   const [place, setPlace] = useState<LocalPlace>(network ? "everywhere" : "here");
@@ -75,6 +78,10 @@ export function RunHere({
   const [tried, setTried] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
+  // Keep the confirmed choice while the person prepares optional programs, including a local-only fallback.
+  const [programs, setPrograms] = useState<{ where: LocalPlace; through?: ReachWay } | null>(
+    start === "programs" ? { where: "here" } : null,
+  );
   const [setup, setSetup] = useState<Setup | null>(null);
   const [phone, setPhone] = useState(start === "done");
   const [problem, setProblem] = useState<{ problem: ConnectProblem; host: string } | null>(null);
@@ -123,7 +130,7 @@ export function RunHere({
     };
   }, [host, status, readFailed]);
 
-  const busy = setup !== null;
+  const busy = setup !== null || programs !== null;
   useEffect(() => {
     onBusy(busy);
     return () => onBusy(false);
@@ -183,7 +190,10 @@ export function RunHere({
     },
     [host, ask, usage, backToSteps],
   );
-  const startSetup = (where: LocalPlace, through?: ReachWay) => void runSetup(where, { name, email }, through);
+  const startSetup = (where: LocalPlace, through?: ReachWay) => {
+    if (status?.installed === "none") setPrograms({ where, through });
+    else void runSetup(where, { name, email }, through);
+  };
 
   /** Set up already: access alone runs again, through `through` (its address changed, or Try again). */
   const reachAgain = useCallback(
@@ -246,7 +256,7 @@ export function RunHere({
   back.current = goBack;
 
   // Esc goes back a step (the setup and the phone's code have their own).
-  const ownKeys = setup !== null || phone;
+  const ownKeys = busy || phone;
   useEffect(() => {
     if (ownKeys) return;
     const onKey = (e: KeyboardEvent) => {
@@ -267,7 +277,7 @@ export function RunHere({
         port={status?.port ?? null}
         previouslyShared={!!status?.reach}
         onCancel={cancelSetup}
-        onRetry={() => startSetup(setup.way ? "everywhere" : "here", setup.way ?? undefined)}
+        onRetry={() => void runSetup(setup.way ? "everywhere" : "here", { name, email }, setup.way ?? undefined)}
         onContinue={finish}
         onSkipReach={() => {
           skipped.current = true;
@@ -376,6 +386,17 @@ export function RunHere({
       </Flow>
     );
   }
+
+  if (programs)
+    return (
+      <Programs
+        onBack={() => setPrograms(null)}
+        onContinue={() => {
+          setPrograms(null);
+          void runSetup(programs.where, { name, email }, programs.through);
+        }}
+      />
+    );
 
   if (network)
     return (

@@ -15,6 +15,7 @@ describe("equal side padding", () => {
       ".dk-first__found",
       ".dk-first__numbered",
       ".dk-first__owner",
+      ".dk-first__rows",
       ".dk-first__fields",
     ]) {
       expect({ selector, rule: rule(selector) !== undefined }).toEqual({ selector, rule: true });
@@ -83,6 +84,13 @@ describe("The first run's frame (ADR 0265 §3)", () => {
       expect(rule(selector)).not.toContain("max-width");
     }
   });
+
+  test("optional programs: rows with a hairline, no card behind them", async () => {
+    const rule = ruleIn(await firstRunCss());
+    expect(rule(".dk-first__pick")).toContain("border-bottom: 1px solid var(--line);");
+    expect(rule(".dk-first__pick")).not.toContain("background");
+    expect(rule(".dk-first__pick")).not.toContain("border-left");
+  });
 });
 
 describe("row titles", () => {
@@ -120,6 +128,7 @@ describe("This Mac is the kit's dialog (DK-02, DK-09)", () => {
     "Server",
     "Servers",
     "Settings",
+    "SettingsSearch",
     "ThisMac",
     "Tools",
     "Updates",

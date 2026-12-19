@@ -291,6 +291,7 @@
       "start": "Server starten",
       "choose": "Toegang kiezen",
       "netTitle": "Hoe maken andere apparaten verbinding met de server?",
+      "later": "Later doen",
       "netLead": "Gebruik een privénetwerk of je eigen HTTPS-adres.",
       "addressFormat": "Gebruik alleen het HTTPS-adres, zoals https://agentes.example.com, zonder pad of inloggegevens.",
       "getTailscale": "Installeer Tailscale hier en op je andere apparaten. Bevestig daarna de toegang.",
@@ -442,7 +443,8 @@
     "fail": {
       "start": "agentes.chat is niet gestart op deze {{device}}.",
       "database": "De database is niet voorbereid.",
-      "account": "Je account is niet aangemaakt."
+      "account": "Je account is niet aangemaakt.",
+      "computer": "Deze {{device}} kon geen verbinding maken met agentes.chat."
     },
     "reason": {
       "https": "HTTPS staat uit op je Tailscale-netwerk",
@@ -723,6 +725,26 @@
     }
   },
   "tools": {
+    "accessHelp": "Kies met de schakelaars wat agents mogen gebruiken. Installeren verandert de rechten niet.",
+    "beforePairing": "Verbind een werkruimte om te kiezen wat agents mogen gebruiken.",
+    "installation": "Installatie",
+    "agentAccess": "Toegang voor agents",
+    "allowUse": "Agents toestaan om {{name}} te gebruiken",
+    "allowed": "Toegestaan",
+    "blocked": "Geblokkeerd",
+    "installFirst": "Eerst installeren",
+    "byWorkspace": "Per werkruimte",
+    "noSwitch": "Niet van toepassing",
+    "included": "Ingebouwd",
+    "manualInstall": "Handmatig",
+    "unavailable": "Niet beschikbaar",
+    "installed": "Geïnstalleerd",
+    "toolsInstalled": "Geïnstalleerd",
+    "desktopInstalled": "Geïnstalleerd",
+    "browserUse": "Opent websites in een apart profiel.",
+    "commandUse": "Voert opdrachten uit met jouw rechten.",
+    "developerAbout": "Deze hulpmiddelen hebben geen aparte toestemming. Agents kunnen ze gebruiken via Opdrachten of een toegestaan programmeerhulpmiddel.",
+    "desktopAbout": "Elke agent heeft een eigen Linux-bureaublad. Voor de bediening is ook toegang tot Opdrachten nodig. Om er websites te openen is toegang tot de browser nodig.",
     "claudeName": "Claude Code",
     "claudeDesc": "Schrijft en wijzigt code in de toegestane mappen, met je Claude-account. Voert eigen opdrachten uit in de map van de agent, ook als Opdrachten uit staat.",
     "codexName": "Codex",
@@ -756,7 +778,7 @@
     "lookPath": "agentes.chat zoekt in de PATH van je login-shell.",
     "lookPathWindows": "agentes.chat zoekt in de PATH.",
     "stillMissing": "{{tool}} is nog steeds niet gevonden. Voer de opdracht hierboven uit en controleer dan opnieuw.",
-    "install": "Voor mij installeren",
+    "install": "Installeren",
     "installing": "{{tool}} wordt geïnstalleerd. Dat duurt ongeveer een minuut.",
     "installFailed": "Installeren lukte niet: {{message}}",
     "gitMissing": "{{tool}} heeft Git for Windows nodig op deze computer.",
@@ -946,6 +968,7 @@
       "diagCopied": "Details gekopieerd, zonder wachtwoorden of bestanden",
       "showMore": "Meer tonen",
       "empty": "Hier is nog niets.",
+      "incomplete": "Niet alle activiteit kon worden geladen.",
       "today": "Vandaag",
       "yesterday": "Gisteren",
       "you": "Jij",
@@ -1022,6 +1045,9 @@
       "server": "Server op deze {{device}}",
       "activity": "Activiteit",
       "app": "App-instellingen",
+      "search": "Instellingen zoeken",
+      "clearSearch": "Zoekopdracht wissen",
+      "noResults": "Geen instellingen gevonden",
       "needs_one": "{{count}} ding heeft je nodig",
       "needs_other": "{{count}} dingen hebben je nodig"
     },
@@ -1033,13 +1059,15 @@
       "rename": "Naam wijzigen",
       "allSet": "Alles in orde",
       "always": "Altijd klaar",
-      "who": "Wie deze {{device}} gebruikt"
+      "who": "Toegang voor werkruimtes",
+      "withoutAccess": "Werkruimtes zonder toegang",
+      "empty": "Geen werkruimtes verbonden."
     },
     "essentials": {
       "on": "Aan",
       "allOn": "Alles aan",
-      "restOn": "Al het andere",
-      "everythingOn": "Alles",
+      "optional": "Optionele instellingen",
+      "active": "Ingeschakelde instellingen",
       "turnOn": "Aanzetten",
       "turnOnAgain": "Weer aanzetten",
       "permissions": "macOS-toestemmingen",
@@ -1248,5 +1276,19 @@
     "bringAllToFront": "Alles naar voorgrond",
     "help": "Help",
     "downloaded": "Download voltooid"
+  },
+  "programs": {
+    "title": "Wat wil je voor je agenten installeren?",
+    "lead": "Je kunt deze programma’s ook later installeren via Mappen en hulpmiddelen.",
+    "tools": "Ontwikkelhulpmiddelen",
+    "desktop": "Virtueel bureaublad voor agenten",
+    "install": "Installeren en doorgaan",
+    "permission": "Je systeem kan om toestemming vragen voor installatie via {{manager}}.",
+    "manual": "Installeer dit via je systeem.",
+    "checkFailed": "We konden de programma’s op deze {{device}} niet controleren.",
+    "failed": "Nog niet beschikbaar. Probeer het opnieuw of installeer het later.",
+    "wait": "Als je nu doorgaat, wordt alleen de huidige installatie afgerond.",
+    "leave": "Doorgaan zonder te wachten",
+    "installed": "{{name}} is geïnstalleerd."
   }
 }

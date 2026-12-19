@@ -294,6 +294,7 @@
       "start": "Avvia server",
       "choose": "Scegli l’accesso",
       "netTitle": "Come accederanno al server gli altri dispositivi?",
+      "later": "Più tardi",
       "netLead": "Usa una rete privata o un tuo indirizzo HTTPS.",
       "addressFormat": "Usa solo l’indirizzo HTTPS, come https://agentes.example.com, senza percorso o credenziali.",
       "getTailscale": "Installa Tailscale qui e sugli altri dispositivi, poi conferma l’accesso.",
@@ -445,7 +446,8 @@
     "fail": {
       "start": "agentes.chat non si è avviato su questo {{device}}.",
       "database": "Il database non è stato preparato.",
-      "account": "Il tuo account non è stato creato."
+      "account": "Il tuo account non è stato creato.",
+      "computer": "Questo {{device}} non è riuscito a connettersi ad agentes.chat."
     },
     "reason": {
       "https": "HTTPS è disattivato sulla tua rete Tailscale",
@@ -726,6 +728,26 @@
     }
   },
   "tools": {
+    "accessHelp": "Usa gli interruttori per scegliere cosa possono usare gli agenti. L’installazione non cambia i permessi.",
+    "beforePairing": "Collega uno spazio di lavoro per scegliere cosa possono usare gli agenti.",
+    "installation": "Installazione",
+    "agentAccess": "Accesso agenti",
+    "allowUse": "Consenti agli agenti di usare {{name}}",
+    "allowed": "Consentito",
+    "blocked": "Bloccato",
+    "installFirst": "Prima installa",
+    "byWorkspace": "Per spazio di lavoro",
+    "noSwitch": "Non applicabile",
+    "included": "Incluso",
+    "manualInstall": "Manuale",
+    "unavailable": "Non disponibile",
+    "installed": "Installato",
+    "toolsInstalled": "Installati",
+    "desktopInstalled": "Installato",
+    "browserUse": "Apre i siti in un profilo separato.",
+    "commandUse": "Esegue comandi con i tuoi permessi.",
+    "developerAbout": "Questi strumenti non hanno un permesso separato. Gli agenti possono usarli tramite Comandi o un programma di sviluppo autorizzato.",
+    "desktopAbout": "Ogni agente ha un desktop Linux separato. Per controllarlo serve anche l’accesso a Comandi. Per aprire siti sul desktop serve l’accesso al browser.",
     "claudeName": "Claude Code",
     "claudeDesc": "Scrive e modifica il codice nelle cartelle consentite, con il tuo account Claude. Esegue i propri comandi nella cartella dell'agente, anche con Comandi disattivato.",
     "codexName": "Codex",
@@ -759,7 +781,7 @@
     "lookPath": "agentes.chat cerca nel PATH della tua shell di login.",
     "lookPathWindows": "agentes.chat cerca nel PATH.",
     "stillMissing": "{{tool}} non è ancora stato trovato. Esegui il comando qui sopra, poi controlla di nuovo.",
-    "install": "Installa per me",
+    "install": "Installa",
     "installing": "Installazione di {{tool}}. Ci vuole circa un minuto.",
     "installFailed": "Impossibile installare: {{message}}",
     "gitMissing": "{{tool}} ha bisogno di Git for Windows su questo computer.",
@@ -950,6 +972,7 @@
       "diagCopied": "Dettagli copiati, senza password né file",
       "showMore": "Mostra altro",
       "empty": "Ancora niente qui.",
+      "incomplete": "Impossibile caricare tutte le attività.",
       "today": "Oggi",
       "yesterday": "Ieri",
       "you": "Tu",
@@ -1026,6 +1049,9 @@
       "server": "Server su questo {{device}}",
       "activity": "Attività",
       "app": "Impostazioni dell'app",
+      "search": "Cerca impostazioni",
+      "clearSearch": "Cancella ricerca",
+      "noResults": "Nessuna impostazione trovata",
       "needs_one": "{{count}} cosa ha bisogno di te",
       "needs_many": "{{count}} cose hanno bisogno di te",
       "needs_other": "{{count}} cose hanno bisogno di te"
@@ -1038,13 +1064,15 @@
       "rename": "Rinomina",
       "allSet": "Tutto a posto",
       "always": "Sempre pronto",
-      "who": "Chi usa questo {{device}}"
+      "who": "Accesso degli spazi di lavoro",
+      "withoutAccess": "Spazi di lavoro senza accesso",
+      "empty": "Nessuno spazio di lavoro connesso."
     },
     "essentials": {
       "on": "Attivo",
       "allOn": "Tutto attivo",
-      "restOn": "Tutto il resto",
-      "everythingOn": "Tutto",
+      "optional": "Impostazioni facoltative",
+      "active": "Impostazioni attive",
       "turnOn": "Attiva",
       "turnOnAgain": "Riattiva",
       "permissions": "Permessi di macOS",
@@ -1253,5 +1281,19 @@
     "bringAllToFront": "Porta tutto in primo piano",
     "help": "Aiuto",
     "downloaded": "Download completato"
+  },
+  "programs": {
+    "title": "Cosa vuoi installare per i tuoi agenti?",
+    "lead": "Puoi installare questi programmi anche in seguito da Cartelle e strumenti.",
+    "tools": "Strumenti di sviluppo",
+    "desktop": "Desktop virtuale degli agenti",
+    "install": "Installa e continua",
+    "permission": "Il sistema potrebbe chiederti il permesso di installare con {{manager}}.",
+    "manual": "Installa il programma dal sistema.",
+    "checkFailed": "Non è stato possibile verificare i programmi su questo {{device}}.",
+    "failed": "Non è ancora disponibile. Riprova o installalo più tardi.",
+    "wait": "Se continui ora, verrà completata solo l’installazione in corso.",
+    "leave": "Continua senza attendere",
+    "installed": "Installazione di {{name}} completata."
   }
 }

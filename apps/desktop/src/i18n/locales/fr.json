@@ -294,6 +294,7 @@
       "start": "Démarrer le serveur",
       "choose": "Choisir l’accès",
       "netTitle": "Comment les autres appareils accéderont-ils au serveur ?",
+      "later": "Plus tard",
       "netLead": "Utilisez un réseau privé ou votre propre adresse HTTPS.",
       "addressFormat": "Utilisez une adresse HTTPS comme https://agentes.example.com, sans chemin ni identifiants.",
       "getTailscale": "Installez Tailscale ici et sur vos autres appareils, puis confirmez l’accès.",
@@ -445,7 +446,8 @@
     "fail": {
       "start": "agentes.chat n'a pas démarré sur ce {{device}}.",
       "database": "La base de données n'a pas été préparée.",
-      "account": "Votre compte n'a pas été créé."
+      "account": "Votre compte n'a pas été créé.",
+      "computer": "Ce {{device}} n’a pas pu se connecter à agentes.chat."
     },
     "reason": {
       "https": "HTTPS est désactivé sur votre réseau Tailscale",
@@ -726,6 +728,26 @@
     }
   },
   "tools": {
+    "accessHelp": "Les interrupteurs déterminent ce que les agents peuvent utiliser. L’installation ne change pas les autorisations.",
+    "beforePairing": "Connectez un espace de travail pour choisir ce que les agents peuvent utiliser.",
+    "installation": "Installation",
+    "agentAccess": "Accès des agents",
+    "allowUse": "Autoriser les agents à utiliser {{name}}",
+    "allowed": "Autorisé",
+    "blocked": "Bloqué",
+    "installFirst": "À installer",
+    "byWorkspace": "Par espace de travail",
+    "noSwitch": "Sans objet",
+    "included": "Intégré",
+    "manualInstall": "Manuelle",
+    "unavailable": "Indisponible",
+    "installed": "Installé",
+    "toolsInstalled": "Installés",
+    "desktopInstalled": "Installé",
+    "browserUse": "Ouvre les sites dans un profil distinct.",
+    "commandUse": "Exécute les commandes avec vos droits.",
+    "developerAbout": "Ces outils n’ont pas d’autorisation distincte. Les agents peuvent les utiliser via les commandes ou un logiciel de développement autorisé.",
+    "desktopAbout": "Chaque agent a son propre bureau Linux. Pour le contrôler, il lui faut aussi l’accès aux commandes. Pour y ouvrir des sites, il lui faut l’accès au navigateur.",
     "claudeName": "Claude Code",
     "claudeDesc": "Écrit et modifie du code dans les dossiers autorisés, avec votre compte Claude. Exécute ses propres commandes dans le dossier de l'agent, même avec Commandes désactivé.",
     "codexName": "Codex",
@@ -759,7 +781,7 @@
     "lookPath": "agentes.chat cherche dans le PATH de votre shell de connexion.",
     "lookPathWindows": "agentes.chat cherche dans le PATH.",
     "stillMissing": "{{tool}} est toujours introuvable. Lancez la commande ci-dessus, puis vérifiez à nouveau.",
-    "install": "Installer pour moi",
+    "install": "Installer",
     "installing": "Installation de {{tool}}. Cela prend environ une minute.",
     "installFailed": "Impossible d'installer : {{message}}",
     "gitMissing": "{{tool}} a besoin de Git for Windows sur cet ordinateur.",
@@ -950,6 +972,7 @@
       "diagCopied": "Détails copiés, sans mots de passe ni fichiers",
       "showMore": "Afficher plus",
       "empty": "Rien ici pour l'instant.",
+      "incomplete": "Impossible de charger toute l’activité.",
       "today": "Aujourd'hui",
       "yesterday": "Hier",
       "you": "Vous",
@@ -1026,6 +1049,9 @@
       "server": "Serveur sur ce {{device}}",
       "activity": "Activité",
       "app": "Paramètres de l'app",
+      "search": "Rechercher un réglage",
+      "clearSearch": "Effacer la recherche",
+      "noResults": "Aucun réglage trouvé",
       "needs_one": "{{count}} chose a besoin de vous",
       "needs_many": "{{count}} choses ont besoin de vous",
       "needs_other": "{{count}} choses ont besoin de vous"
@@ -1038,13 +1064,15 @@
       "rename": "Renommer",
       "allSet": "Tout est en ordre",
       "always": "Toujours prêt",
-      "who": "Qui utilise ce {{device}}"
+      "who": "Accès des espaces de travail",
+      "withoutAccess": "Espaces de travail sans accès",
+      "empty": "Aucun espace de travail connecté."
     },
     "essentials": {
       "on": "Activé",
       "allOn": "Tout est activé",
-      "restOn": "Tout le reste",
-      "everythingOn": "Tout",
+      "optional": "Réglages facultatifs",
+      "active": "Réglages activés",
       "turnOn": "Activer",
       "turnOnAgain": "Réactiver",
       "permissions": "Autorisations macOS",
@@ -1253,5 +1281,19 @@
     "bringAllToFront": "Tout ramener au premier plan",
     "help": "Aide",
     "downloaded": "Téléchargement terminé"
+  },
+  "programs": {
+    "title": "Que souhaitez-vous installer pour vos agents ?",
+    "lead": "Vous pourrez aussi installer ces programmes plus tard dans Dossiers et outils.",
+    "tools": "Outils de développement",
+    "desktop": "Bureau virtuel des agents",
+    "install": "Installer et continuer",
+    "permission": "Le système peut vous demander une autorisation pour installer avec {{manager}}.",
+    "manual": "Installez ce programme depuis votre système.",
+    "checkFailed": "Impossible de vérifier les programmes sur ce {{device}}.",
+    "failed": "Ce programme reste indisponible. Réessayez ou installez-le plus tard.",
+    "wait": "Si vous continuez maintenant, seule l’installation en cours se terminera.",
+    "leave": "Continuer sans attendre",
+    "installed": "Installation de {{name}} terminée."
   }
 }

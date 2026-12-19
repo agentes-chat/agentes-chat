@@ -297,6 +297,7 @@
       "start": "Uruchom serwer",
       "choose": "Wybierz sposób dostępu",
       "netTitle": "Jak inne urządzenia mają łączyć się z serwerem?",
+      "later": "Zrób to później",
       "netLead": "Użyj sieci prywatnej lub własnego adresu HTTPS.",
       "addressFormat": "Podaj tylko adres HTTPS, np. https://agentes.example.com, bez ścieżki i danych logowania.",
       "getTailscale": "Zainstaluj Tailscale tutaj i na innych urządzeniach, a potem potwierdź dostęp.",
@@ -448,7 +449,8 @@
     "fail": {
       "start": "agentes.chat nie uruchomił się na tym urządzeniu ({{device}}).",
       "database": "Baza danych nie została przygotowana.",
-      "account": "Twoje konto nie zostało utworzone."
+      "account": "Twoje konto nie zostało utworzone.",
+      "computer": "Urządzenie {{device}} nie mogło połączyć się z agentes.chat."
     },
     "reason": {
       "https": "HTTPS jest wyłączone w twojej sieci Tailscale",
@@ -729,6 +731,26 @@
     }
   },
   "tools": {
+    "accessHelp": "Przełącznikami wybierasz, z czego mogą korzystać agenci. Instalacja nie zmienia uprawnień.",
+    "beforePairing": "Połącz przestrzeń roboczą, aby wybrać, z czego mogą korzystać agenci.",
+    "installation": "Instalacja",
+    "agentAccess": "Dostęp agentów",
+    "allowUse": "Zezwól agentom na używanie narzędzia {{name}}",
+    "allowed": "Dozwolony",
+    "blocked": "Zablokowany",
+    "installFirst": "Najpierw zainstaluj",
+    "byWorkspace": "Według przestrzeni",
+    "noSwitch": "Nie dotyczy",
+    "included": "Wbudowane",
+    "manualInstall": "Ręczna",
+    "unavailable": "Niedostępne",
+    "installed": "Zainstalowano",
+    "toolsInstalled": "Zainstalowano",
+    "desktopInstalled": "Zainstalowano",
+    "browserUse": "Otwiera strony w osobnym profilu.",
+    "commandUse": "Wykonuje polecenia z twoimi uprawnieniami.",
+    "developerAbout": "Te narzędzia nie mają osobnego uprawnienia. Agenci mogą z nich korzystać przez polecenia lub dozwolony program do pisania kodu.",
+    "desktopAbout": "Każdy agent ma osobny pulpit systemu Linux. Sterowanie nim wymaga też dostępu do poleceń, a otwieranie na nim stron wymaga dostępu do przeglądarki.",
     "claudeName": "Claude Code",
     "claudeDesc": "Pisze i zmienia kod w dozwolonych folderach, z twoim kontem Claude. Uruchamia własne polecenia w folderze agenta, nawet gdy Polecenia są wyłączone.",
     "codexName": "Codex",
@@ -762,7 +784,7 @@
     "lookPath": "agentes.chat szuka w PATH twojej powłoki logowania.",
     "lookPathWindows": "agentes.chat szuka w PATH.",
     "stillMissing": "Nadal nie znaleziono {{tool}}. Uruchom polecenie powyżej, a potem sprawdź ponownie.",
-    "install": "Zainstaluj za mnie",
+    "install": "Zainstaluj",
     "installing": "Instalowanie {{tool}}. Potrwa to około minuty.",
     "installFailed": "Nie udało się zainstalować: {{message}}",
     "gitMissing": "{{tool}} potrzebuje Git for Windows na tym komputerze.",
@@ -954,6 +976,7 @@
       "diagCopied": "Szczegóły skopiowane, bez haseł i plików",
       "showMore": "Pokaż więcej",
       "empty": "Nic tu jeszcze nie ma.",
+      "incomplete": "Nie udało się wczytać całej aktywności.",
       "today": "Dzisiaj",
       "yesterday": "Wczoraj",
       "you": "Ty",
@@ -1030,6 +1053,9 @@
       "server": "Serwer na tym urządzeniu ({{device}})",
       "activity": "Aktywność",
       "app": "Ustawienia aplikacji",
+      "search": "Szukaj ustawień",
+      "clearSearch": "Wyczyść wyszukiwanie",
+      "noResults": "Nie znaleziono ustawień",
       "needs_one": "{{count}} sprawa wymaga twojej uwagi",
       "needs_few": "{{count}} sprawy wymagają twojej uwagi",
       "needs_many": "{{count}} spraw wymaga twojej uwagi",
@@ -1043,13 +1069,15 @@
       "rename": "Zmień nazwę",
       "allSet": "Wszystko gotowe",
       "always": "Zawsze gotowe",
-      "who": "Kto korzysta z tego urządzenia ({{device}})"
+      "who": "Dostęp przestrzeni roboczych",
+      "withoutAccess": "Przestrzenie robocze bez dostępu",
+      "empty": "Brak połączonych przestrzeni roboczych."
     },
     "essentials": {
       "on": "Włączone",
       "allOn": "Wszystko włączone",
-      "restOn": "Wszystko inne",
-      "everythingOn": "Wszystko",
+      "optional": "Ustawienia opcjonalne",
+      "active": "Włączone ustawienia",
       "turnOn": "Włącz",
       "turnOnAgain": "Włącz ponownie",
       "permissions": "Uprawnienia macOS",
@@ -1258,5 +1286,19 @@
     "bringAllToFront": "Przenieś wszystko na wierzch",
     "help": "Pomoc",
     "downloaded": "Pobieranie zakończone"
+  },
+  "programs": {
+    "title": "Co zainstalować dla agentów?",
+    "lead": "Możesz też zainstalować te programy później w sekcji Foldery i narzędzia.",
+    "tools": "Narzędzia programistyczne",
+    "desktop": "Pulpit wirtualny dla agentów",
+    "install": "Zainstaluj i kontynuuj",
+    "permission": "System może poprosić o zgodę na instalację przy użyciu {{manager}}.",
+    "manual": "Zainstaluj program w systemie.",
+    "checkFailed": "Nie udało się sprawdzić programów na urządzeniu {{device}}.",
+    "failed": "Program jest nadal niedostępny. Spróbuj ponownie lub zainstaluj go później.",
+    "wait": "Jeśli przejdziesz dalej, zakończy się tylko bieżąca instalacja.",
+    "leave": "Kontynuuj bez czekania",
+    "installed": "Zainstalowano {{name}}."
   }
 }
