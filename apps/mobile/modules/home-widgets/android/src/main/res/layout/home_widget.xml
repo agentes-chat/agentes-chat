@@ -110,7 +110,7 @@
     android:maxLines="1"
     android:ellipsize="end"
     android:visibility="gone" />
-  <!-- A countdown's last day, run by the system's clock: one in each voice the Home Screen has. -->
+  <!-- The system clock, one in each voice the Home Screen has. -->
   <Chronometer
     android:id="@+id/home_widget_clock"
     style="@style/HomeWidgetClock"

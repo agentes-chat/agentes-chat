@@ -110,12 +110,13 @@ internal object HomeCards {
   }
 
   /**
-   * A countdown becomes the system's clock a day before its time and says its words at it (ADR 0320 §7). Wake the
+   * A countdown switches to the system clock at 99:59:59 and says its words at zero (ADR 0320 §7). Wake the
    * provider at the next of those turns to draw it again, without waking the phone for it.
    */
   private fun nextTurn(context: Context) {
     val now = System.currentTimeMillis()
-    val next = all(context).mapNotNull { countdownAt(it) }.flatMap { listOf(it - DAY_MS, it) }.filter { it > now }.minOrNull()
+    val next = all(context).mapNotNull { countdownAt(it) }.flatMap { listOf(it - CLOCK_WINDOW_MS, it) }
+      .filter { it > now }.minOrNull()
     val alarms = context.getSystemService(AlarmManager::class.java) ?: return
     val intent = Intent(context, HomeWidgetProvider::class.java).setAction(HomeWidgetProvider.TURN)
     val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

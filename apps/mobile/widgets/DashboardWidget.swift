@@ -113,10 +113,12 @@ private struct Entry: TimelineEntry {
   let card: Card?
 }
 
-/// A countdown becomes the system's clock a day before its time and says its words at it (ADR 0320 §7).
+/// The system clock fits while the hours have at most two digits (ADR 0320 §7).
+private let clockWindow: TimeInterval = 100 * 3_600 - 1
+
 private func turning(_ entry: Entry) -> Timeline<Entry> {
   guard let to = entry.card?.countdownDate else { return Timeline(entries: [entry], policy: .never) }
-  let turns = [to.addingTimeInterval(-86_400), to].filter { $0 > entry.date }
+  let turns = [to.addingTimeInterval(-clockWindow), to].filter { $0 > entry.date }
   return Timeline(entries: [entry] + turns.map { Entry(date: $0, card: entry.card) }, policy: .never)
 }
 
@@ -358,11 +360,11 @@ private struct CardView: View {
     let big = Font.system(.title, design: design, weight: .bold)
     let reserve: CGFloat = scenic ? 96 : 0
     if let to = card.countdownDate {
-      // Run by the system's clock (ADR 0320 §7): the time left in words, its last day a clock, then its words.
+      // The timeline entry at the exact boundary must already show the running clock.
       Group {
         if to <= now {
           Text(verbatim: card.countdown?.done ?? card.value)
-        } else if to.timeIntervalSince(now) < 86_400 {
+        } else if to.timeIntervalSince(now) <= clockWindow {
           Text(timerInterval: now...to, countsDown: true)
         } else {
           Text(to, style: .relative)

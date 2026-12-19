@@ -63,8 +63,9 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    Android draw the ground's colours for the system's theme, the texture, and the voice in the system's nearest
    design (rounded, monospaced). A custom widget shows its first number, word or countdown. When space permits,
    the card includes its caption or the agent's note. For a simple reading the app renders two small PNGs from the
-   kit's landscape, one per theme. The system runs the countdown in its last day. Before that iOS shows the
-   remaining time and Android shows the target date and time. Its buttons open the widget in the app (an
+   kit's landscape, one per theme. The system clock runs while the hours fit in two digits, starting at
+   99:59:59. For longer intervals iOS shows the remaining time and Android shows the target date and time.
+   Its buttons open the widget in the app (an
    `open` button opens its address). The session stays out of the widget store (ADR 0307 §3).
 
 ## Consequences

@@ -24,7 +24,8 @@ import java.util.TimeZone
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-internal const val DAY_MS = 86_400_000L
+/** Through 99:59:59 the system's elapsed-time clock fits in the same eight characters as the last day. */
+internal const val CLOCK_WINDOW_MS = (100 * 3_600L - 1) * 1_000
 
 /** A ground's colours in one theme (ADR 0320 §7), as the app wrote them for the card (features/home-widgets/card.ts). */
 internal class Tones(
@@ -118,11 +119,11 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
       views.setColorInt(android.R.id.background, "setBackgroundColor", look.light.ground, look.dark.ground)
       views.setViewOutlinePreferredRadiusDimen(android.R.id.background, R.dimen.home_widget_radius)
     } else {
-      views.setInt(android.R.id.background, "setBackgroundResource", 0)
+      // Keep the root's rounded surface. Its outline clips the art and charts to the same corners as the fill.
       visible(R.id.home_widget_ground, true)
       paint(R.id.home_widget_ground, "setColorFilter") { it.ground }
     }
-    // The texture's cells need the clip to the corners, which comes with Android 12.
+    // The launcher resolves the texture's two palettes on Android 12 and later.
     val dots = look.dots && perTheme
     visible(R.id.home_widget_dots, dots)
     visible(R.id.home_widget_fade, dots)
@@ -178,23 +179,25 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   if (compact && stamp.isNotEmpty()) room -= 4 + 14 * scale
   if (status.isNotEmpty()) room -= 4 + 15 * scale
   val labeled = chart != null && room >= 64 * scale + 24 && canLabelBars(chart, width - 32, scale)
-  // A countdown's last day runs on the system's clock, which counts down with the app asleep. Its words once there.
+  // The system keeps time with the app asleep. At the target replace the clock with the completion message.
   val left = countdownAt(card)?.let { it - System.currentTimeMillis() }
-  val clock = !labeled && left != null && left > 0 && left < DAY_MS && Build.VERSION.SDK_INT >= 24
+  val clock = !labeled && left != null && left in 1..CLOCK_WINDOW_MS && Build.VERSION.SDK_INT >= 24
   val value = when {
     labeled || clock -> ""
     left != null && left <= 0 -> card?.optJSONObject("countdown")?.optString("done").orEmpty()
     else -> card?.optString("value").orEmpty()
   }
   text(R.id.home_widget_value, voiced(value))
+  // A launcher can reapply this update to the same views, including when changing voice or withdrawing the card.
+  visible(R.id.home_widget_clock, clock && family != "monospace")
+  visible(R.id.home_widget_mono_clock, clock && family == "monospace")
   if (clock) {
     val id = if (family == "monospace") R.id.home_widget_mono_clock else R.id.home_widget_clock
-    // Leave enough room for "23:59:59" at the widest point of the last day.
+    // Reserve space for the widest time so the digits never move as a second ticks.
     val size = minOf(30f, (width - 32 - reserve) / (5f * scale))
     views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, max(12f, size))
     views.setChronometer(id, SystemClock.elapsedRealtime() + left, null, true)
     views.setChronometerCountDown(id, true)
-    visible(id, true)
   }
   val reading = value.isNotEmpty() || clock
   if (reading) room -= 8 + 36 * scale
