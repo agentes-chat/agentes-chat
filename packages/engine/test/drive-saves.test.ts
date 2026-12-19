@@ -473,7 +473,9 @@ describe("a routine's own files", () => {
     expect((await call(run, "list_artifacts", {})).content).toContain(theirs.id);
     expect((await call(run, "read_artifact", { artifact_id: theirs.id })).content).toContain("lista de fornecedores");
     await drainOutbox(f.db, f.handlers);
-    expect((await call(run, "search_context", { query: "fornecedores", kinds: ["file"] })).content).toContain(theirs.id);
+    expect((await call(run, "search_context", { query: "fornecedores", kinds: ["file"] })).content).toContain(
+      theirs.id,
+    );
   });
 
   test("never another person's DM, nor that DM's files from a routine reporting where others read", async () => {
