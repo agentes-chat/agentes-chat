@@ -14,6 +14,8 @@ const { withDangerousMod, withEntitlementsPlist, withInfoPlist, withXcodeProject
  * (`group.<bundle id>`, the Live Activity's too): both name it in their Info.plist (`AgentesAppGroup`). The app gets
  * the Communication Notifications entitlement and declares the intent it presents (`INSendMessageIntent`, which
  * plugins/with-share-suggestions.js declares as well). Signing is the app's: automatic, with the team from APPLE_TEAM_ID.
+ * EAS signs with its own profiles instead, one per target it is told about, so the extension is listed for it too
+ * (`withNotificationServiceEas`).
  */
 const TARGET = "NotificationService";
 /** Where the extension's source is, seen from ios/. */
@@ -314,8 +316,34 @@ const withExtensionTarget = (config) =>
     return cfg;
   });
 
+/**
+ * The extension in EAS's list of app extensions (`extra.eas.build.experimental.ios.appExtensions`), where expo-widgets,
+ * the share extension and the watch targets list theirs. An EAS build makes a profile only for the targets on that list;
+ * one left off is signed with Xcode's wildcard team profile, which can't carry the app group, and the archive fails
+ * ("doesn't support the group.<bundle id> App Group"). Its entitlements go with it, so EAS turns the app group on for its
+ * App ID.
+ */
+function withNotificationServiceEas(config) {
+  const bundle = bundleOf(config);
+  config.extra ??= {};
+  config.extra.eas ??= {};
+  config.extra.eas.build ??= {};
+  config.extra.eas.build.experimental ??= {};
+  config.extra.eas.build.experimental.ios ??= {};
+  config.extra.eas.build.experimental.ios.appExtensions ??= [];
+  const list = config.extra.eas.build.experimental.ios.appExtensions;
+  if (!list.some((e) => e.targetName === TARGET)) {
+    list.push({
+      targetName: TARGET,
+      bundleIdentifier: `${bundle}.${TARGET}`,
+      entitlements: extensionEntitlements(bundle),
+    });
+  }
+  return config;
+}
+
 module.exports = function withNotificationService(config) {
-  const withEntitlements = withEntitlementsPlist(config, (mod) => {
+  const withEntitlements = withEntitlementsPlist(withNotificationServiceEas(config), (mod) => {
     mod.modResults = withCommunication(mod.modResults, bundleOf(mod));
     return mod;
   });
@@ -331,3 +359,4 @@ module.exports.extensionEntitlements = extensionEntitlements;
 module.exports.withCommunication = withCommunication;
 module.exports.withAppGroupKey = withAppGroupKey;
 module.exports.targetSettings = targetSettings;
+module.exports.withNotificationServiceEas = withNotificationServiceEas;
