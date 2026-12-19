@@ -163,35 +163,42 @@ export const HandedWaitsOnYou: StoryObj = screen(DM, {
  * One agent asked one: the line opens their conversation, its header naming the two as the line does, each face by its
  * name. The press that opened it leaves no tip over the dialog.
  */
-export const TalkOpened: StoryObj = screen(DM, {
-  state: (s) => {
-    asksTwo(0)(s);
-    const one = s.consultations?.[DM_ID]?.find((q) => q.id === "q3") as RunConsultation;
-    s.consultations = { [DM_ID]: [one] };
-    s.consultationConversations = {
-      q3: {
-        consultation: one,
-        messages: [
-          {
-            id: "dm-q",
-            channelId: "dm-lodi-atlas",
-            threadId: null,
-            author: { type: "agent", id: LODI_ID },
-            body: one.question,
-            mentionedAgentIds: [],
-            agentRunId: RUN,
-            createdAt: at(-5),
-          } as Message,
-        ],
-      },
-    };
-    return s;
-  },
-  play: async () => {
-    await userEvent.click(await onPage(".talk-line button"));
-    await dialogOpen();
-  },
-});
+const openTalk = (steerableAgentIds?: string[]) =>
+  screen(DM, {
+    state: (s) => {
+      asksTwo(0)(s);
+      const one = s.consultations?.[DM_ID]?.find((q) => q.id === "q3") as RunConsultation;
+      s.consultations = { [DM_ID]: [one] };
+      s.consultationConversations = {
+        q3: {
+          consultation: one,
+          steerableAgentIds,
+          messages: [
+            {
+              id: "dm-q",
+              channelId: "dm-lodi-atlas",
+              threadId: null,
+              author: { type: "agent", id: LODI_ID },
+              body: one.question,
+              mentionedAgentIds: [],
+              agentRunId: RUN,
+              createdAt: at(-5),
+            } as Message,
+          ],
+        },
+      };
+      return s;
+    },
+    play: async () => {
+      await userEvent.click(await onPage(".talk-line button"));
+      await dialogOpen();
+      if (steerableAgentIds?.length) await onPage(".consult-dialog__composer textarea");
+    },
+  });
+
+export const TalkOpened: StoryObj = openTalk();
+
+export const TalkWithGuidance: StoryObj = openTalk([ATLAS_ID, LODI_ID]);
 
 /**
  * The one asked is at its AI plan's limit: the talk says so, never that it waits for an answer (a limit that lifts much

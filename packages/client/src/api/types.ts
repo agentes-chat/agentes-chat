@@ -2256,9 +2256,11 @@ export interface RunConsultation {
 /**
  * One question opened beside the conversation that asked it ("Theo ⇄ Iris", `GET …/consultations/{id}`): the
  * question as it went into the agents' DM, the consulted agent's messages there and the cards it posted where the
- * person asked, oldest first. Read only.
+ * person asked, oldest first, and any guidance sent through the exchange.
  */
 export interface ConsultationConversation {
+  /** Exact participants the signed-in requester may guide while this exchange is open. */
+  steerableAgentIds?: string[];
   consultation: RunConsultation;
   messages: Message[];
   /** How many other questions the two agents have from this conversation. Older servers send none. */

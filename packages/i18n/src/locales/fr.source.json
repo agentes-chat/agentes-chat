@@ -51649,6 +51649,9 @@
   "chat.consultPanel.readOnly": {
     "value": "Read only."
   },
+  "chat.consultPanel.chooseRecipient": {
+    "value": "Mention one available agent to send your message."
+  },
   "chat.consultPanel.steer": {
     "value": "To change course, talk to {{name}}."
   },

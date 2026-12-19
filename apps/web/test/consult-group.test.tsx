@@ -181,6 +181,72 @@ const push = (socket: { push: (f: unknown) => void }, event: Record<string, unkn
 /** Ada's question going out, live: "Ada está perguntando para Atlas…" on the working line. */
 const asking = { type: "agent.consulting", runId: RUN, agentId: ADA_ID, consultedAgentId: ATLAS_ID };
 
+describe("guidance during a delegation", () => {
+  async function openGuidance(steerableAgentIds: string[], over: Partial<RunConsultation> = {}) {
+    const c = consultation(over);
+    const state = withTalk(withAsk([c]), c);
+    const exchange = state.consultationConversations?.[c.id];
+    if (!exchange) throw new Error("Missing exchange fixture");
+    exchange.steerableAgentIds = steerableAgentIds;
+    await open(state);
+    await act(async () => fireEvent.click(rowButton()));
+    await settle(3);
+    return { state, exchange, dialog: within(panel() as HTMLElement) };
+  }
+
+  test("sends to the consulted run by default and shows the person's message inside the exchange", async () => {
+    const { state, dialog } = await openGuidance([ADA_ID, ATLAS_ID]);
+    const field = dialog.getByRole("combobox", { name: "Mensagem para Atlas" }) as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: "Inclua os dados de ontem." } });
+    await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
+    await settle(3);
+    expect(state.calls.find((call) => call.method === "agents.steerConsultation")?.args).toEqual([
+      ORG_ID,
+      ENG_ID,
+      "q1",
+      { agentId: ATLAS_ID, runId: "atlas-run", body: "Inclua os dados de ontem." },
+    ]);
+    expect(dialog.getByText("Inclua os dados de ontem.")).toBeTruthy();
+    expect(state.messages.some((message) => message.body === "Inclua os dados de ontem.")).toBe(false);
+    expect(field.value).toBe("");
+  });
+
+  test("waits for an explicit @mention when only the asking run is available", async () => {
+    const { state, dialog } = await openGuidance([ADA_ID]);
+    const field = dialog.getByRole("combobox", { name: "Mensagem para Atlas" });
+    fireEvent.change(field, { target: { value: "Confira os resultados." } });
+    await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
+    expect(state.calls.some((call) => call.method === "agents.steerConsultation")).toBe(false);
+    expect(dialog.getByText("Mencione um agente disponível para enviar a mensagem.")).toBeTruthy();
+
+    fireEvent.change(field, { target: { value: "@ada @atlas Confira os resultados." } });
+    await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
+    expect(state.calls.some((call) => call.method === "agents.steerConsultation")).toBe(false);
+
+    fireEvent.change(field, { target: { value: "@ada Confira os resultados." } });
+    expect(dialog.getByRole("combobox", { name: "Mensagem para Ada" })).toBe(field);
+    await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
+    await settle(3);
+    expect(state.calls.find((call) => call.method === "agents.steerConsultation")?.args).toEqual([
+      ORG_ID,
+      ENG_ID,
+      "q1",
+      { agentId: ADA_ID, runId: RUN, body: "@ada Confira os resultados." },
+    ]);
+  });
+
+  test("stays read only without permission or after the exchange closes", async () => {
+    const denied = await openGuidance([]);
+    expect(denied.dialog.queryByRole("combobox")).toBeNull();
+    expect(denied.dialog.getByText("Só leitura.")).toBeTruthy();
+    cleanup();
+
+    const closed = await openGuidance([ADA_ID, ATLAS_ID], { status: "answered", answer: ANSWER });
+    expect(closed.dialog.queryByRole("combobox")).toBeNull();
+    expect(closed.dialog.getByText("Só leitura.")).toBeTruthy();
+  });
+});
+
 describe("the talk line before the reply that asked (ConsultPairRow)", () => {
   test("still out: the two faces, 'Ada ⇄ Atlas' and 'perguntando', right before the reply; no subject, clock or answer", async () => {
     await open(withAsk([consultation({})]));

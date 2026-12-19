@@ -21737,6 +21737,7 @@
       "where": "#{{channel}} · entre agentes",
       "whereDm": "Entre agentes",
       "readOnly": "Solo lectura.",
+      "chooseRecipient": "Menciona a un agente disponible para enviar tu mensaje.",
       "steer": "Para cambiar el rumbo, habla con {{name}}.",
       "talk": "Hablar con {{name}}",
       "missing": "Esta conversación ya no está aquí.",

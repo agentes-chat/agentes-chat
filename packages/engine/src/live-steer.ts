@@ -5,6 +5,7 @@ import type { SteerMessage, SteerReply } from "./brains/types";
 import { confidentialThread, isConfidential, stubOf, thinksAsThread, unsealed } from "./confidential";
 import { attachedLine, taskNotice } from "./context";
 import { publishChannelEvent } from "./events";
+import { consultationGuidanceSql } from "./message-origin";
 import { ACTIVE_RUN_STATUSES, BOUNDARY_IN_FLIGHT, releaseInbox, returnInFlight, stoppedToSend } from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, addRunStep } from "./runs";
@@ -171,7 +172,17 @@ export async function renderSteered(
     .from(messages)
     .leftJoin(users, eq(users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
-    .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids), isNull(messages.deletedAt)));
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        inArray(messages.id, ids),
+        isNull(messages.deletedAt),
+        or(
+          sql`not ${consultationGuidanceSql}`,
+          options.runId ? sql`${messages.meta} #>> '{consultationGuidance,runId}' = ${options.runId}` : undefined,
+        ),
+      ),
+    );
   // A confidential message (ADR 0190): its words only for a run of its own thread that the lock holds and that
   // thinks with what first read the thread. For any other reader the stub, with nothing of its meta (a notice's
   // text is there).
@@ -194,6 +205,8 @@ export async function renderSteered(
   const askAfter = rows.filter((m) => sayHow.has(m.id)).at(-1)?.id;
   return rows.map((m) => {
     const name = m.name ?? "someone";
+    if (m.meta.consultationGuidance)
+      return { id: m.id, text: `[Guidance from ${name} for this consultation]: ${m.body}` };
     const works = m.meta.steeredWorkIds;
     const passedOn = Boolean(options.workId) && Array.isArray(works) && works.includes(options.workId);
     const line = passedOn
@@ -247,7 +260,7 @@ export async function readAtToolBoundary(
     if (run?.status !== "running" || run.pendingMessageIds.length === 0) return null;
     // A triage that says "after the task" or "for someone else" is written before the message leaves the inbox.
     const settled = await tx
-      .select({ id: messages.id, authorType: messages.authorType, createdAt: messages.createdAt })
+      .select({ id: messages.id, authorType: messages.authorType, guidance: consultationGuidanceSql })
       .from(messages)
       .where(
         and(
@@ -255,6 +268,7 @@ export async function readAtToolBoundary(
           inArray(messages.id, run.pendingMessageIds),
           or(
             ne(messages.authorType, "person"),
+            consultationGuidanceSql,
             lt(messages.createdAt, cutoff),
             sql`exists (select 1 from ${agentRunSteps} where ${agentRunSteps.runId} = ${run.id}
               and ${agentRunSteps.data}->'steerTriage'->>'messageId' = ${messages.id}::text
@@ -265,7 +279,7 @@ export async function readAtToolBoundary(
     const ready = new Set(settled.map((m) => m.id));
     const ids = run.pendingMessageIds.filter((id) => ready.has(id));
     if (ids.length === 0) return null;
-    const people = settled.filter((m) => m.authorType === "person").map((m) => m.id);
+    const people = settled.filter((m) => m.authorType === "person" && !m.guidance).map((m) => m.id);
     // Under the run's lock, as the fast reply posts (`postReply`): one acknowledgement for all it takes, never two.
     // A step for each keeps the fast reply away from every one of them (`answersItself`, `talker.ts`); `line`: they
     // are owed one `say_now` line between them (`linesOwed`), unless a fast reply already answered one.

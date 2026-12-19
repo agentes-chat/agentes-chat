@@ -16,7 +16,7 @@ type Opened = {
 
 test("an opened question: its part of the agents' DM, to whoever reads the conversation that asked", async () => {
   const owner = browser(t);
-  await signUp(owner, "owner@example.com");
+  const me = ((await (await signUp(owner, "owner@example.com")).json()) as { user: { id: string } }).user;
   const { orgId, channelId, agentId, credentialId } = await seedOrg(owner);
   const infra = (await (
     await owner(`/api/app/organizations/${orgId}/agents`, {
@@ -33,7 +33,7 @@ test("an opened question: its part of the agents' DM, to whoever reads the conve
   const reply = await insertMessage(t.db, {
     orgId,
     channelId,
-    author: { type: "agent", agentId, runId: null, hop: 0, stretchId: null },
+    author: { type: "person", userId: me.id },
     body: "Vou perguntar ao Infra.",
   });
   const [asker] = await t.db
@@ -81,6 +81,7 @@ test("an opened question: its part of the agents' DM, to whoever reads the conve
   });
   await t.db.insert(schema.agentConsultations).values({
     id: consultationId,
+    forUserId: me.id,
     orgId,
     askerRunId: asker?.id ?? "",
     askerAgentId: agentId,
@@ -114,6 +115,17 @@ test("an opened question: its part of the agents' DM, to whoever reads the conve
     consultations: { id: string; consultedRunId: string | null }[];
   };
   expect(list.consultations[0]).toMatchObject({ id: consultationId, consultedRunId: target?.id });
+  const path = `/api/app/organizations/${orgId}/channels/${channelId}/consultations/${consultationId}`;
+  expect(opened).toMatchObject({ steerableAgentIds: [infra.id, agentId] });
+  const guide = (runId: string, to: string, body: string) =>
+    owner(`${path}/guidance`, { json: { agentId: to, runId, body } });
+  expect((await guide(asker.id, infra.id, "Wrong recipient")).status).toBe(403);
+  expect((await guide(target.id, infra.id, "   ")).status).toBe(400);
+  expect((await guide(target.id, infra.id, "Review only")).status).toBe(200);
+  expect((await guide(asker.id, agentId, "@dev confirm the scope")).status).toBe(200);
+  const updated = (await (await owner(path)).json()) as Opened;
+  expect(updated.messages.slice(-2).map((m) => m.body)).toEqual(["Review only", "@dev confirm the scope"]);
+  expect((await owner(`/api/app/organizations/${orgId}/channels/${dm.id}/messages`)).status).toBe(403);
   // Its part done, Infra waits on what it handed to Dev: the list says so (ADR 0095).
   await t.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, target.id));
   await t.db.insert(schema.agentConsultations).values({
@@ -136,6 +148,8 @@ test("an opened question: its part of the agents' DM, to whoever reads the conve
     kind: "question",
     waiting: "agents",
   });
+  expect(await (await owner(path)).json()).toMatchObject({ steerableAgentIds: [agentId] });
+  expect((await guide(target.id, infra.id, "Already finished")).status).toBe(403);
   // A question that wasn't asked from here: not found.
   const missing = `/api/app/organizations/${orgId}/channels/${channelId}/consultations/${crypto.randomUUID()}`;
   const other = await owner(missing);

@@ -20524,6 +20524,7 @@
       "where": "#{{channel}} · antar-agen",
       "whereDm": "Antar-agen",
       "readOnly": "Hanya baca.",
+      "chooseRecipient": "Sebut satu agen yang tersedia untuk mengirim pesan Anda.",
       "steer": "Untuk mengubah arah, bicaralah dengan {{name}}.",
       "talk": "Bicara dengan {{name}}",
       "missing": "Percakapan ini sudah tidak ada di sini.",

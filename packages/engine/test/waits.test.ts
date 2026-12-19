@@ -18,9 +18,13 @@ import {
   type MachineStatus,
   openConsultationsIn,
   postPersonMessage,
+  releaseHeldInbox,
+  releaseInbox,
   resumeRunWithResult,
   stopChecksSettled,
 } from "../src";
+import { queueConsultationGuidance, wakePendingConsultationGuidance } from "../src/consultation-steering";
+import { renderSteered } from "../src/live-steer";
 import { currentWaits, detachWaits, onMessageWhileWaiting } from "../src/waits";
 import { type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -308,6 +312,54 @@ describe("waits of a computer brain (bridged calls)", () => {
       false,
     );
   });
+});
+
+test("consultation guidance stays on a held run and ends with it unread", async () => {
+  f = await setup({});
+  await say("@dev hi");
+  const [run] = await runs();
+  if (!run) throw new Error("no run");
+  await f.db.update(schema.agentRuns).set({ status: "waiting_approval" }).where(eq(schema.agentRuns.id, run.id));
+  const sent = await f.db.transaction(async (tx) => {
+    const [message] = await tx
+      .insert(schema.messages)
+      .values({
+        orgId: run.orgId,
+        channelId: run.channelId,
+        authorType: "person",
+        authorUserId: f.owner.id,
+        body: "Check the setting before going on.",
+        meta: { consultationGuidance: { consultationId: Bun.randomUUIDv7(), runId: run.id } },
+      })
+      .returning();
+    if (!message) throw new Error("no message");
+    expect(await queueConsultationGuidance(tx, run, message.id)).toBe(true);
+    return message;
+  });
+  expect(await releaseHeldInbox(f.db, f.pubsub, run.id)).toBeNull();
+  expect((await runs()).map((r) => r.pendingMessageIds)).toEqual([[sent.id]]);
+  expect(await renderSteered(f.db, run.orgId, [sent.id], { runId: Bun.randomUUIDv7() })).toEqual([]);
+  expect(await renderSteered(f.db, run.orgId, [sent.id], { runId: run.id })).toEqual([
+    { id: sent.id, text: expect.stringContaining(sent.body) },
+  ]);
+
+  const waitId = Bun.randomUUIDv7();
+  await f.db
+    .update(schema.agentRuns)
+    .set({
+      status: "waiting_input",
+      transcript: { outage: { machineId: Bun.randomUUIDv7(), waitId } },
+    })
+    .where(eq(schema.agentRuns.id, run.id));
+  await wakePendingConsultationGuidance(f.db, run);
+  await wakePendingConsultationGuidance(f.db, run);
+  const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+  expect(jobs.filter((job) => job.payload.wait === waitId).map((job) => job.payload.runId)).toEqual([run.id]);
+
+  await f.db.update(schema.agentRuns).set({ status: "canceled" }).where(eq(schema.agentRuns.id, run.id));
+  expect(await releaseInbox(f.db, f.pubsub, run, { reason: "canceled" })).toBeNull();
+  expect((await runs()).map((r) => r.pendingMessageIds)).toEqual([[]]);
+  expect(await f.db.transaction((tx) => queueConsultationGuidance(tx, run, sent.id))).toBe(false);
 });
 
 // ── Agents talking to each other ─────────────────────────────────────────────

@@ -22726,7 +22726,7 @@ export const en = {
       /** That row's place: where the person asked ("in #eng"). */
       askedIn: "in {{channel}}",
     },
-    /** A question opened in the panel over the conversation ("Theo ⇄ Iris"): what the two agents said, read only. */
+    /** The exchange opened in the panel over the conversation ("Theo ⇄ Iris"). */
     consultPanel: {
       label: "Conversation between {{from}} and {{to}}",
       /** The phone's bar (the web draws the arrows as an icon between the names). */
@@ -22734,6 +22734,7 @@ export const en = {
       where: "#{{channel}} · between agents",
       whereDm: "Between agents",
       readOnly: "Read only.",
+      chooseRecipient: "Mention one available agent to send your message.",
       steer: "To change course, talk to {{name}}.",
       talk: "Talk to {{name}}",
       missing: "This conversation is no longer here.",

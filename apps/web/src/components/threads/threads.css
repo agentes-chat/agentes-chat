@@ -278,12 +278,16 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   margin-inline: 6px;
   color: var(--faint);
 }
-/* Two agents' conversation in its dialog: the list is the dialog's scroll area between its head and its read-only
-   foot, as tall as its messages up to the dialog's own cap. */
+/* The exchange scrolls between the head and the composer or read-only footer. */
 .consult-dialog__list {
   flex: 0 1 auto;
   min-height: 120px;
   padding-top: 4px;
+}
+.consult-dialog__composer {
+  flex: none;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--dialog-pad) var(--dialog-pad);
 }
 /* On a phone the list runs edge to edge (`.channel__messages`): its rows stand on the sheet's sides, the title's and
    the day lines' edge, and the quiet lines under them (who is at work, the answer) on the words' column. */

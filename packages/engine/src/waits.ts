@@ -127,7 +127,7 @@ export interface Detach {
  * the queued message at its loop top. The wait itself stays open (the card,
  * the consultation). False: the run doesn't wait on any of them (anymore).
  */
-export async function detachWaits(db: Database, runId: string, waits: Detach[]): Promise<boolean> {
+export async function detachWaits(db: Executor, runId: string, waits: Detach[]): Promise<boolean> {
   if (waits.length === 0) return false;
   return db.transaction(async (tx) => {
     const [row] = await tx

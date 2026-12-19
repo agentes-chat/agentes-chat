@@ -22497,6 +22497,7 @@
       "where": "#{{channel}} · między agentami",
       "whereDm": "Między agentami",
       "readOnly": "Tylko do odczytu.",
+      "chooseRecipient": "Wspomnij jednego dostępnego agenta, aby wysłać wiadomość.",
       "steer": "Aby zmienić kierunek, porozmawiaj z {{name}}.",
       "steer_female": "Aby zmienić kierunek, porozmawiaj z {{name}}.",
       "talk": "Porozmawiaj z {{name}}",

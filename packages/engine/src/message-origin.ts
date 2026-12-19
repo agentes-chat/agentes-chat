@@ -3,6 +3,9 @@ import { type SQL, schema, sql } from "@agenteschat/db";
 const { messages } = schema;
 type MessageOrigin = schema.MessageOrigin;
 
+/** Human guidance has an exact inbox recipient and stays out of ordinary conversation history. */
+export const consultationGuidanceSql = sql<boolean>`${messages.meta} ? 'consultationGuidance'`;
+
 /**
  * The one rule for whose words a message carries (ADR 0250): text a person typed in our own apps (`app`), wrote from
  * their own linked outside chat (`surface` with `meta.ownWords`, set only by the bridge's insert for a linked sender's

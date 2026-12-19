@@ -7,6 +7,7 @@ import {
   cancelFollowUp,
   channelCard,
   consultationConversation,
+  consultationSteeringTargets,
   consultationsIn,
   createChannel,
   handedConversation,
@@ -28,6 +29,7 @@ import {
   QUOTE_TEXT_CHARS,
   requireChannelAccess,
   STICKER_MOODS,
+  steerConsultation,
   ValidationError,
   withPersonFacts,
 } from "@agenteschat/engine";
@@ -601,11 +603,43 @@ export function chatRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/channels/{channelId}/consultations/{consultationId}/guidance",
+      tags,
+      security,
+      summary: "Guide one participant in an active delegation you requested",
+      request: {
+        params: ChannelParams.extend({ consultationId: z.uuid() }),
+        body: body(z.object({ runId: z.uuid(), agentId: z.uuid(), body: z.string().trim().min(1).max(8000) }).strict()),
+      },
+      responses: { 200: json(z.object({ messageId: z.uuid() })), 429: errorResponse("Too many messages"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, channelId, consultationId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const limit = await adapters.rateLimiter.consume(`post:${userId}`, { limit: 30, windowMs: 10000 });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      return c.json(
+        await steerConsultation(
+          { db, pubsub: adapters.pubsub },
+          userId,
+          orgId,
+          channelId,
+          consultationId,
+          c.req.valid("json"),
+        ),
+        200,
+      );
+    },
+  );
+
+  app.openapi(
+    createRoute({
       method: "get",
       path: "/organizations/{orgId}/channels/{channelId}/consultations/{consultationId}",
       tags,
       security,
-      summary: "One question asked from here, opened: what the two agents said for it (read only)",
+      summary: "Open an exchange and see who can receive guidance",
       description:
         "The question as it went into the agents' DM, the consulted agent's messages there and the cards it posted here (approvals, questions, secret requests), oldest first. Only this question's part of their DM; `whole=1` adds the other questions between the two agents asked from here (`others` counts them). Also from the DM of the agent it was asked of, where it left its trace, for a person who reads where it was asked. 404 otherwise.",
       request: {
@@ -613,7 +647,14 @@ export function chatRoutes(deps: AppDeps) {
         query: z.object({ whole: z.literal("1").optional() }),
       },
       responses: {
-        200: json(z.object({ consultation: Consultation, messages: z.array(Message), others: z.number().int() })),
+        200: json(
+          z.object({
+            consultation: Consultation,
+            messages: z.array(Message),
+            others: z.number().int(),
+            steerableAgentIds: z.array(z.uuid()),
+          }),
+        ),
         ...errors,
       },
     }),
@@ -640,6 +681,8 @@ export function chatRoutes(deps: AppDeps) {
           },
           messages: found.messages,
           others: found.others,
+          steerableAgentIds:
+            q.status === "open" ? await consultationSteeringTargets(db, userId, orgId, channelId, consultationId) : [],
         },
         200,
       );

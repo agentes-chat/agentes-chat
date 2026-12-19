@@ -33,6 +33,7 @@ import { personAgentDmKey } from "./dms";
 import { cutText, wordCount } from "./format";
 import type { ModelGateway } from "./gateway";
 import { mediaOf } from "./media";
+import { consultationGuidanceSql } from "./message-origin";
 import { readableBody, voiceOf } from "./message-preview";
 import { type Message, replyExcerpt } from "./messages";
 import { isQuietNotice } from "./notices";
@@ -66,7 +67,7 @@ registerDocumentBuilder("message", async (db, orgId, id) => {
   const [m] = await db
     .select()
     .from(messages)
-    .where(and(eq(messages.id, id), eq(messages.orgId, orgId)));
+    .where(and(eq(messages.id, id), eq(messages.orgId, orgId), sql`not ${consultationGuidanceSql}`));
   // A notice only its agent reads, or one written for the agent that is never news, is nobody's to find. Nor is a
   // message of a confidential thread (ADR 0190): the job that asks for it deletes what was indexed before the mark.
   if (!m || m.deletedAt || isQuietNotice(m.meta) || isConfidential(m.meta)) return null;
@@ -488,6 +489,7 @@ export async function runQueryText(
         lt(messages.createdAt, trigger.createdAt),
         isNull(messages.deletedAt),
         sql`coalesce(${messages.meta}->>'confidential', '') <> 'true'`,
+        sql`not ${consultationGuidanceSql}`,
       ),
     )
     .orderBy(desc(messages.createdAt))

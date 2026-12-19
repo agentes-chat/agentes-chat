@@ -23,16 +23,19 @@ import { agentsOnlyIn, waitSinceIn } from "./agent-work";
 import { currentHandles } from "./agents";
 import { planOnlyOwnerNameSql } from "./ai-accounts/reply";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
-import { canTalkTo, isPrivateAgent, knowsPrivateAgent, speakerFor, viaAgent } from "./audience";
+import { canTalkTo, isPrivateAgent, knowsPrivateAgent, speakerFor, speakerOf, viaAgent } from "./audience";
 import { messagePrincipal, runAuthorityById, runChain, runPrincipal } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
 import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
+import { requireChannelAccess } from "./channels";
 import { isConfidential, isConfidentialRun, threadIsConfidential } from "./confidential";
+import { notifyConsultationGuidance, queueConsultationGuidance } from "./consultation-steering";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { INBOX_JOB, startOrJoinRun } from "./dispatch";
-import { isAgentOnlyDm, openAgentDm, personAgentDmKey } from "./dms";
+import { isAgentOnlyDm, openAgentDm, personAgentDmKey, requireDmWriter } from "./dms";
+import { ConflictError, ForbiddenError, ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { cutText } from "./format";
 import { JevOffError } from "./jev-key";
@@ -42,6 +45,7 @@ import { messageLink } from "./message-links";
 import { getMessage, insertMessage, type Message, type MessageView, messageView, withMessageDetails } from "./messages";
 import type { Notice } from "./notices";
 import { notifyAgentUnreached } from "./notification-producers";
+import { can } from "./organizations";
 import { runReadOutsideById } from "./outside";
 import { isPlatformCapError } from "./platform-cap";
 import { actingRoutineOfCall, personBehindCall, routineCreatorOf } from "./requester";
@@ -66,7 +70,7 @@ import {
   runErrorDetail,
   usageWaitSql,
 } from "./runs";
-import { AgentHeldError, OrgDeletingError, OrgPausedError } from "./standing";
+import { AgentHeldError, closedRefusal, OrgDeletingError, OrgPausedError } from "./standing";
 import { MAX_HANDOFF_LINKS, refusedAtLimit, runStretchOf, stretchStop } from "./stretch";
 import { channelReaderSql } from "./task-access";
 import { noAgentText } from "./team";
@@ -1027,6 +1031,39 @@ const answerText = (answer: string, handle: string, readOutside: boolean) =>
 export const answerReadOutside = (db: Executor, c: Pick<AgentConsultationRow, "orgId" | "targetRunId">) =>
   c.targetRunId ? runReadOutsideById(db, c.orgId, c.targetRunId) : Promise.resolve(false);
 
+// Include the requester's corrections when the original report returns. This does not wake
+// the asker separately, confer approval or mix a different exchange into this answer.
+async function guidanceForReport(db: Executor, row: AgentConsultationRow, hidden: boolean) {
+  if (hidden || !row.forUserId) return "";
+  const notes = await db
+    .select({ body: messages.body })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, row.orgId),
+        eq(messages.channelId, row.channelId),
+        eq(messages.authorUserId, row.forUserId),
+        isNull(messages.deletedAt),
+        sql`${messages.meta}->'consultationGuidance'->>'consultationId' = ${row.id}`,
+        sql`${messages.meta}->'consultationGuidance'->>'agentId' = ${row.targetAgentId}`,
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(10);
+  if (!notes.length) return "";
+  return (
+    "\n\n" +
+    untrustedBlock(
+      "Requester guidance to your colleague during this exchange, for context only",
+      notes
+        .reverse()
+        .map((n) => n.body)
+        .join("\n")
+        .slice(-4000),
+    )
+  );
+}
+
 /** What the asking agent hears back. */
 export function consultationResult(
   c: Pick<AgentConsultationRow, "status" | "answer">,
@@ -1337,11 +1374,13 @@ async function closeConsultation(
   let woke: boolean | undefined;
   if (!isAsyncConsultation(closed)) {
     const readOutside = await answerReadOutside(deps.db, closed);
+    const guidance = await guidanceForReport(deps.db, closed, hidden);
     const notice = consultationNotice(closed, handle, { hidden, readOutside });
+    const result = consultationResult(closed, handle, { readOutside });
     await resumeRunWithResult(deps.db, {
       runId: closed.askerRunId,
       waitId: closed.waitId,
-      result: consultationResult(closed, handle, { readOutside }),
+      result: { content: result.content + guidance },
       // The card on the asker's next reply shows the exchange (the agents' DM itself stays private).
       consulted: {
         agentId: closed.targetAgentId,
@@ -1353,7 +1392,7 @@ async function closeConsultation(
             ? cutText(answerForPeople(closed.answer), 4000) || null
             : null,
       },
-      late: { kind: notice.kind, text: notice.text, from: notice.from },
+      late: { kind: notice.kind, text: notice.text + guidance, from: notice.from },
       pubsub: deps.pubsub,
     });
   } else if (out.between) {
@@ -1370,7 +1409,9 @@ async function closeConsultation(
   } else if (!options.told) {
     const delivered = await deps.db.transaction(async (tx) => {
       const readOutside = await answerReadOutside(tx, closed);
-      const sent = await deliverNoticeToRun(tx, asker, consultationNotice(closed, handle, { hidden, readOutside }));
+      const notice = consultationNotice(closed, handle, { hidden, readOutside });
+      notice.text += await guidanceForReport(tx, closed, hidden);
+      const sent = await deliverNoticeToRun(tx, asker, notice);
       await tx.update(agentConsultations).set({ reportedAt: now }).where(eq(agentConsultations.id, closed.id));
       return sent;
     });
@@ -1872,13 +1913,15 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
     for (const [i, row] of claimed.entries()) {
       const wake = wakes && i === claimed.length - 1;
       const handle = await handleOf(tx, row.orgId, row.targetAgentId);
+      const hidden = await keptFromPeople(tx, row);
       const notice = consultationNotice(row, handle, {
         wake,
         home: allHome,
-        hidden: await keptFromPeople(tx, row),
+        hidden,
         ...(wake && pending ? { pending } : {}),
         readOutside: await answerReadOutside(tx, row),
       });
+      notice.text += await guidanceForReport(tx, row, hidden);
       // A routine's run never reads them itself: all of them land where it reports, so none is lost when it ends unread.
       const last = i === claimed.length - 1;
       out.push(
@@ -2731,8 +2774,8 @@ const conversationRow = {
 /**
  * One question asked from this conversation, opened beside it ("Theo ⇄ Iris"): the question as it went into the
  * agents' DM, what the consulted run wrote there for it, and the cards it posted where the person asked (an approval,
- * a question, a secret request), in order (`exchangeMessages`). Read only: people never write in the agents' DM, they
- * talk to the agent that asked. Only this question's part of the DM, never the rest of what the two agents said to
+ * a question, a secret request), in order (`exchangeMessages`). The original requester can send scoped guidance
+ * through `steerConsultation`. Only this question's part of the DM, never the rest of what the two agents said to
  * each other (it may be for other people, in conversations this one can't read). `whole`: with the other questions
  * between the two asked from this conversation, each read the same way. Null when the question wasn't asked from here.
  */
@@ -2950,7 +2993,28 @@ async function exchangeMessages(
     : [];
   // A handed report's copy home carries its run too: beside the report itself it would show twice.
   const got = new Set(said.map((m) => m.id));
-  const list = [...questions, ...said]
+  // An agent pair shares one DM. Only include human guidance explicitly bound to an opened exchange.
+  const guidance = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.authorType, "person"),
+        isNull(messages.deletedAt),
+        or(
+          ...open.map((r) =>
+            and(
+              eq(messages.channelId, r.dmId),
+              sql`${messages.meta}->'consultationGuidance'->>'consultationId' = ${r.id}`,
+            ),
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(CONVERSATION_LIMIT);
+  const list = [...questions, ...said, ...guidance]
     .filter((m) => {
       const from = (m.meta.handedReport as { fromMessageId?: unknown } | undefined)?.fromMessageId;
       return typeof from !== "string" || !got.has(from);
@@ -3857,4 +3921,108 @@ export async function handedConversation(
   // The rest of what the two agents said there may be for other people.
   const talk = await consultationConversation(db, orgId, c.askerChannelId, consultationId);
   return talk && { ...talk, others: 0 };
+}
+
+// The panel is a projection of a shared pair DM, never permission to write into that DM generally.
+// Bind each send to the originating conversation, original requester and exact still-open run.
+async function guidanceTargets(
+  db: Database,
+  userId: string,
+  orgId: string,
+  channelId: string,
+  consultationId: string,
+  lock = false,
+) {
+  const query = db
+    .select()
+    .from(agentConsultations)
+    .where(
+      and(
+        eq(agentConsultations.orgId, orgId),
+        eq(agentConsultations.id, consultationId),
+        eq(agentConsultations.forUserId, userId),
+        eq(agentConsultations.status, "open"),
+        sql`${agentConsultations.expiresAt} > now()`,
+      ),
+    );
+  const [q] = await (lock ? query.for("update") : query);
+  if (!q?.targetRunId) return [];
+  const { membership, channel } = await requireChannelAccess(db, userId, orgId, channelId);
+  if (closedRefusal(membership.standing) || !can(membership, "post")) return [];
+  try {
+    await requireDmWriter(db, orgId, membership, channel);
+  } catch (e) {
+    if (e instanceof ForbiddenError) return [];
+    throw e;
+  }
+  const rows = await db
+    .select({ id: agentRuns.id, channelId: agentRuns.channelId, status: agentRuns.status, agent: agents })
+    .from(agentRuns)
+    .innerJoin(agents, and(eq(agents.orgId, orgId), eq(agents.id, agentRuns.agentId)))
+    .where(
+      and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, [q.askerRunId, q.targetRunId]), isNull(agents.archivedAt)),
+    );
+  const asker = rows.find((r) => r.id === q.askerRunId && r.channelId === channelId && r.agent.id === q.askerAgentId);
+  const recipient = rows.find(
+    (r) => r.id === q.targetRunId && r.channelId === q.channelId && r.agent.id === q.targetAgentId,
+  );
+  if (!asker || !recipient) return [];
+  const speaker = speakerOf(membership);
+  if (!canTalkTo(recipient.agent, userId, speaker) || (await answersAgentsOnly(db, orgId, recipient.id))) return [];
+  const targets = [];
+  for (const r of [recipient, asker]) {
+    if (isTerminal(r.status) || !canTalkTo(r.agent, userId, speaker)) continue;
+    const authority = await runAuthorityById(db, orgId, r.id);
+    if (authority.kind === "person" && authority.personId === userId)
+      targets.push({ orgId, id: r.id, agentId: r.agent.id, dmId: q.channelId });
+  }
+  return targets;
+}
+
+export async function consultationSteeringTargets(
+  db: Database,
+  userId: string,
+  orgId: string,
+  channelId: string,
+  consultationId: string,
+) {
+  return (await guidanceTargets(db, userId, orgId, channelId, consultationId)).map((r) => r.agentId);
+}
+
+export async function steerConsultation(
+  deps: Deps,
+  userId: string,
+  orgId: string,
+  channelId: string,
+  consultationId: string,
+  input: { agentId: string; runId: string; body: string },
+) {
+  const body = input.body.trim();
+  if (!body || body.length > 8000) throw new ValidationError("Send between 1 and 8000 characters");
+  const { run, message } = await deps.db.transaction(async (tx) => {
+    const targets = await guidanceTargets(tx, userId, orgId, channelId, consultationId, true);
+    const run = targets.find((r) => r.id === input.runId && r.agentId === input.agentId);
+    if (!run) throw new ForbiddenError("This exchange is no longer available for guidance");
+    // No message.posted outbox or mention routing. Only the intended inbox receives this.
+    const [message] = await tx
+      .insert(messages)
+      .values({
+        orgId,
+        channelId: run.dmId,
+        authorType: "person",
+        authorUserId: userId,
+        body,
+        mentionedAgentIds: [run.agentId],
+        meta: {
+          consultationGuidance: { consultationId, runId: run.id, agentId: run.agentId },
+          steeredRunIds: [run.id],
+        },
+      })
+      .returning();
+    if (!message || !(await queueConsultationGuidance(tx, run, message.id)))
+      throw new ConflictError("This run has finished");
+    return { run, message };
+  });
+  await notifyConsultationGuidance(deps, run, message).catch(() => undefined);
+  return { messageId: message.id };
 }

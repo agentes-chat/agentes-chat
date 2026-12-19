@@ -21089,6 +21089,7 @@
       "where": "#{{channel}} · ajanlar arasında",
       "whereDm": "Ajanlar arasında",
       "readOnly": "Yalnızca okuma.",
+      "chooseRecipient": "Mesajınızı göndermek için müsait bir ajandan bahsedin.",
       "steer": "Yönü değiştirmek için {{name}} ile konuşun.",
       "talk": "{{name}} ile konuş",
       "missing": "Bu konuşma artık burada değil.",

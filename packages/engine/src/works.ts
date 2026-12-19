@@ -31,7 +31,7 @@ import { cutMarked, cutText } from "./format";
 import { linkIssueToWork, setWorkIssueState } from "./issues";
 import { deliverLive, renderSteered } from "./live-steer";
 import { messageLink } from "./message-links";
-import { ownTyped } from "./message-origin";
+import { consultationGuidanceSql, ownTyped } from "./message-origin";
 import { insertMessage, type Message, messageView, replyExcerpt } from "./messages";
 import { missionOfThread } from "./missions";
 import { enqueue } from "./outbox";
@@ -1866,7 +1866,14 @@ export async function steerWork(
     .select({ id: messages.id, userId: messages.authorUserId, name: users.name })
     .from(messages)
     .leftJoin(users, eq(users.id, messages.authorUserId))
-    .where(and(eq(messages.orgId, from.orgId), inArray(messages.id, ids), eq(messages.authorType, "person")));
+    .where(
+      and(
+        eq(messages.orgId, from.orgId),
+        inArray(messages.id, ids),
+        eq(messages.authorType, "person"),
+        sql`not ${consultationGuidanceSql}`,
+      ),
+    );
   if (people.length === 0) return { ok: false, reason: "Only a person's message can be passed on." };
   let delivered = 0;
   const kept = new Set<string>();

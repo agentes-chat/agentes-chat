@@ -21171,6 +21171,7 @@
       "where": "#{{channel}} · unter Agenten",
       "whereDm": "Unter Agenten",
       "readOnly": "Nur lesen.",
+      "chooseRecipient": "Erwähne einen verfügbaren Agenten, um deine Nachricht zu senden.",
       "steer": "Um die Richtung zu ändern, sprich mit {{name}}.",
       "talk": "Mit {{name}} sprechen",
       "missing": "Diese Unterhaltung ist nicht mehr da.",

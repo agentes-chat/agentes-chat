@@ -4115,6 +4115,29 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (whole) return state.wholeConversations?.[consultationId] ?? null;
         return state.consultationConversations?.[consultationId] ?? null;
       },
+      steerConsultation: async (orgId, channelId, consultationId, input) => {
+        log("agents.steerConsultation", orgId, channelId, consultationId, input);
+        const exchange = state.consultationConversations?.[consultationId];
+        const run = exchange?.consultation;
+        const runId = input.agentId === run?.agentId ? run?.runId : run?.consultedRunId;
+        if (run?.status !== "open" || runId !== input.runId || !exchange?.steerableAgentIds?.includes(input.agentId)) {
+          throw new ApiError(409, "conflict", "This delegation is no longer accepting guidance for this agent");
+        }
+        const message: Message = {
+          id: id("msg"),
+          channelId: exchange.messages[0]?.channelId ?? channelId,
+          threadId: null,
+          author: { type: "person", id: requireMe().user.id },
+          body: input.body,
+          mentionedAgentIds: [],
+          agentRunId: null,
+          createdAt: new Date().toISOString(),
+        };
+        exchange.messages.push(message);
+        const whole = state.wholeConversations?.[consultationId];
+        if (whole && whole.messages !== exchange.messages) whole.messages.push(message);
+        return { messageId: message.id };
+      },
       run: async (_orgId, runId) => {
         // An approval's run: the one in `runs`, else one made from the request (the review reads its steps).
         const asked = state.approvals.find((a) => a.runId === runId);

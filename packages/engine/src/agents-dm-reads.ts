@@ -1,6 +1,7 @@
-import { and, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { feedingBrief, messageRoot, type RunAuthority, runAuthorityById } from "./authority";
 import { isAgentOnlyDm } from "./dms";
+import { consultationGuidanceSql } from "./message-origin";
 import { routineCreatorOf } from "./requester";
 import { isRoutineRoomKey } from "./routine-brief";
 
@@ -77,7 +78,7 @@ export async function agentsDmReads(
     const found = await db
       .select({ id: messages.id })
       .from(messages)
-      .where(and(eq(messages.orgId, orgId), inArray(messages.id, unique)));
+      .where(and(eq(messages.orgId, orgId), inArray(messages.id, unique), sql`not ${consultationGuidanceSql}`));
     if (found.length !== unique.length) return false;
     return (await Promise.all(unique.map(personOf))).every((p) => p === reader);
   };

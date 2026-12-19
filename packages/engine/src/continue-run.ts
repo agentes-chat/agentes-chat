@@ -14,7 +14,7 @@ import { getMessage } from "./messages";
 import { requireActiveMembership } from "./organizations";
 import { enqueue } from "./outbox";
 import { personCanPost } from "./routine-state";
-import { ACTIVE_RUN_STATUSES, takeInbox } from "./run-inbox";
+import { ACTIVE_RUN_STATUSES, takeInbox, withoutConsultationGuidance } from "./run-inbox";
 import { placeAfter } from "./run-scope";
 import { runState } from "./run-state";
 import { continuableEnd, replyThreadOf } from "./runs";
@@ -356,7 +356,11 @@ export async function restartAfterStopAndSend(
       // Already handed on (the message is no longer there): nothing to restart; undo the insert.
       const unread = await takeInbox(tx, stopped.id);
       if (said.id !== reply.read && !unread.includes(said.id)) throw new AlreadyHandedOn();
-      const rest = unread.filter((id) => id !== said.id);
+      const rest = await withoutConsultationGuidance(
+        tx,
+        stopped.orgId,
+        unread.filter((id) => id !== said.id),
+      );
       if (rest.length > 0)
         await tx.update(agentRuns).set({ pendingMessageIds: rest }).where(eq(agentRuns.id, newRunId));
       if (replyId) {

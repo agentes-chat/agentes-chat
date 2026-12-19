@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, gte, inArray, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, gte, inArray, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { announceAgentStatus } from "./agent-status";
 import { getAgentCached } from "./agents";
 import { inMission } from "./auto-model";
@@ -36,7 +36,7 @@ import { getMessage, insertMessage, type Message, messageView } from "./messages
 import { notifyCatchUpClosed, notifyCatchUpClosedAsker } from "./notification-producers";
 import { openRequestsOf } from "./open-requests";
 import { withdrawQuestion } from "./questions";
-import { releaseInbox } from "./run-inbox";
+import { pendingConsultationGuidanceId, releaseInbox } from "./run-inbox";
 import { resumeRunWithResult } from "./run-resume";
 import { joinsRun, placeAfter } from "./run-scope";
 import { runState } from "./run-state";
@@ -278,10 +278,10 @@ async function closeParked(deps: ParkedDeps, run: AgentRun, r: Release): Promise
         transcript: agentRuns.transcript,
       })
       .from(agentRuns)
-      .where(eq(agentRuns.id, run.id))
+      .where(and(eq(agentRuns.id, run.id), isNull(pendingConsultationGuidanceId)))
       .for("update");
     // Compare-and-set: a message that joined since it was judged makes it run instead, as the catch-up check does. Gone
-    // on meanwhile and waiting on something else (a person's answer), it isn't ended either.
+    // on meanwhile, or holding a person's guidance for its next turn, it isn't ended either.
     if (!held || !parkedWaitOf(held) || held.pending.join() !== run.pendingMessageIds.join()) return null;
     // A waiting run ends only from `running` (ADR 0008): both moves in one transaction, so nobody sees it working.
     if (!(await transitionRun(tx, run.id, "waiting_input", "running"))) return null;

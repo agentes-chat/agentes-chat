@@ -6,6 +6,7 @@ import { systemText } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import {
   type AgentRun,
+  addChannelMember,
   addRunStep,
   answerNow,
   answerQuestion,
@@ -57,6 +58,7 @@ import {
   updateChannel,
   wakesLater,
 } from "../src";
+import { consultationSteeringTargets, steerConsultation } from "../src/consultations";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
 import { ALL_GITHUB_SCOPES, fakeGithub } from "./tool-fixtures";
@@ -806,6 +808,143 @@ describe("ask_agent", () => {
     expect((await fromShop())?.messages[0]?.body).toBe("How is staging deployed?");
     // Never a question whose reply landed somewhere else.
     expect(await consultationConversation(f.db, f.org.id, shop.id, otherId)).toBeNull();
+  });
+
+  test("only the original requester can steer the exact active consulted run from the asking channel", async () => {
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let holding = true;
+    f = await setup({
+      askAgent: true,
+      reply: consultReply(() => {
+        const reply = answer("Staging deploys with deploy.sh.");
+        if (!holding) return reply;
+        holding = false;
+        started.resolve();
+        return { ...reply, hold: release.promise };
+      }),
+    });
+    const { db, org, owner, general, pubsub } = f;
+    const infra = await addInfra();
+    const colleague = await addMember(db, org.id, "member", "bia");
+    await addChannelMember(db, owner.id, org.id, general.id, { userId: colleague.id });
+    const otherChannel = await createChannel(db, owner.id, org.id, { name: "shop" });
+    await post("@dev how do we deploy to staging?");
+    const work = drainOutbox(db, f.handlers);
+    const body = "Please check whether release is the staging branch.";
+    const steer = (id: string, userId: string, channelId: string, runId: string, agentId: string) =>
+      steerConsultation({ db, pubsub }, userId, org.id, channelId, id, { runId, agentId, body });
+    const targets = (id: string, userId: string, channelId: string) =>
+      consultationSteeringTargets(db, userId, org.id, channelId, id);
+
+    try {
+      await Promise.race([started.promise, work]);
+      const [row] = await consultations();
+      if (!row?.targetRunId) throw new Error("the consulted run didn't start");
+      const { id, targetRunId, askerRunId } = row;
+      expect(row).toMatchObject({ forUserId: owner.id, status: "open" });
+      expect((await runs()).find((run) => run.id === targetRunId)?.status).toBe("running");
+      expect(await targets(id, owner.id, general.id)).toEqual([infra.id]);
+      expect(await targets(id, colleague.id, general.id)).toEqual([]);
+      expect(await targets(id, owner.id, otherChannel.id)).toEqual([]);
+
+      await expect(steer(id, owner.id, general.id, askerRunId, infra.id)).rejects.toThrow();
+      await expect(steer(id, owner.id, general.id, targetRunId, f.agent.id)).rejects.toThrow();
+      await expect(steer(id, owner.id, otherChannel.id, targetRunId, infra.id)).rejects.toThrow();
+      await expect(steer(id, colleague.id, general.id, targetRunId, infra.id)).rejects.toThrow();
+
+      const { messageId } = await steer(id, owner.id, general.id, targetRunId, infra.id);
+      const opened = await consultationConversation(db, org.id, general.id, id);
+      const sent = opened?.messages.filter((message) => message.body === body);
+      expect(sent).toMatchObject([{ id: messageId, author: { type: "person", id: owner.id } }]);
+      const all = await runs();
+      expect(all.filter((run) => run.pendingMessageIds.includes(messageId)).map((run) => run.id)).toEqual([
+        targetRunId,
+      ]);
+      expect(all.some((run) => run.triggerMessageId === messageId)).toBe(false);
+      const members = await db
+        .select({ agentId: schema.channelMembers.agentId, userId: schema.channelMembers.userId })
+        .from(schema.channelMembers)
+        .where(eq(schema.channelMembers.channelId, row.channelId));
+      expect(members.map((member) => member.agentId).sort()).toEqual([f.agent.id, infra.id].sort());
+      expect(members.every((member) => member.userId === null)).toBe(true);
+    } finally {
+      release.resolve();
+      await work;
+    }
+
+    const [closed] = await consultations();
+    if (!closed?.targetRunId) throw new Error("the consulted run disappeared");
+    expect(closed.status).toBe("answered");
+    const consultedCalls = f.provider.calls.map((call) => call.request).filter(inAgentDm);
+    expect(consultedCalls.some((request) => JSON.stringify(request.messages).includes(body))).toBe(true);
+    expect(await targets(closed.id, owner.id, general.id)).toEqual([]);
+    await expect(steer(closed.id, owner.id, general.id, closed.targetRunId, infra.id)).rejects.toThrow();
+  });
+
+  test("consultation guidance can target the asking agent while its run waits for an answer", async () => {
+    const reply = consultReply(() => answer("Staging deploys with deploy.sh."));
+    const body = "Please verify the changelog too.";
+    f = await setup({
+      askAgent: true,
+      askUser: true,
+      reply: (request) => {
+        if (inAgentDm(request)) return reply(request);
+        const last = lastText(request);
+        if (last.includes("The person answered:") || last.includes(body)) return answer("I’ll verify the changelog.");
+        if (last.includes("tool_result")) {
+          return {
+            chunks: [],
+            toolUses: [
+              {
+                name: "ask_user",
+                input: {
+                  why: "I need the service to write the right deployment steps.",
+                  question: "Which service are you asking about?",
+                  choices: ["Web", "API"],
+                },
+              },
+            ],
+          };
+        }
+        return reply(request);
+      },
+    });
+    const { db, org, owner, general, pubsub } = f;
+    const infra = await addInfra();
+    const handlers: JobHandlers = {
+      ...f.handlers,
+      "agent_run.execute": async (job, context) => {
+        const run = (await runs()).find((candidate) => candidate.id === job.payload.runId);
+        if (run?.agentId !== infra.id) await f.handlers["agent_run.execute"]?.(job, context);
+      },
+    };
+    await post("@dev how do we deploy to staging?");
+    await drainOutbox(db, handlers);
+    const [row] = await consultations();
+    if (!row?.targetRunId) throw new Error("the consulted run didn't start");
+    expect((await runs()).find((run) => run.id === row.askerRunId)?.status).toBe("waiting_input");
+    const targets = await consultationSteeringTargets(db, owner.id, org.id, general.id, row.id);
+    expect(targets.sort()).toEqual([f.agent.id, infra.id].sort());
+
+    const { messageId } = await steerConsultation({ db, pubsub }, owner.id, org.id, general.id, row.id, {
+      runId: row.askerRunId,
+      agentId: f.agent.id,
+      body,
+    });
+    const all = await runs();
+    expect(all.filter((run) => run.pendingMessageIds.includes(messageId)).map((run) => run.id)).toEqual([
+      row.askerRunId,
+    ]);
+    const opened = await consultationConversation(db, org.id, general.id, row.id);
+    expect(opened?.messages).toContainEqual(expect.objectContaining({ id: messageId, body }));
+
+    const [question] = await db.select().from(schema.agentQuestions);
+    if (!question) throw new Error("the asking run didn't request input");
+    await answerQuestion({ db, pubsub }, owner.id, org.id, question.id, { choice: "Web" });
+    await drainOutbox(db, handlers);
+    const askerCalls = f.provider.calls.map((call) => call.request).filter((request) => !inAgentDm(request));
+    expect(askerCalls.some((request) => JSON.stringify(request.messages).includes(body))).toBe(true);
   });
 
   test("each question opens its own exchange, also when a run at work took the next one; whole adds the rest", async () => {

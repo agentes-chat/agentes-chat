@@ -1,6 +1,7 @@
 import { and, desc, type Executor, eq, gt, inArray, isNull, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import { ago, andList, cutText, possessive } from "./format";
 import type { Judge, JudgeAnswer, JudgeQuestion } from "./judge";
+import { consultationGuidanceSql } from "./message-origin";
 import { landedAfterSql } from "./message-place";
 import { stripSentinel } from "./reply-policy";
 import { inChannelRun } from "./run-scope";
@@ -201,6 +202,7 @@ export async function triageSnapshot(
   const skip = [...askIds, ...releasedAsksOf({ transcript: run.transcript ?? null })];
   const news = and(
     isNull(messages.deletedAt),
+    sql`not ${consultationGuidanceSql}`,
     sql`not (${messages.id} = any(${`{${skip.join(",")}}`}::uuid[]))`,
     sql`${messages.authorAgentId} is distinct from ${run.agentId}::uuid`,
     // A promise ("I'll answer when it resets") is no answer, nor is a notice.
@@ -233,7 +235,14 @@ export async function triageSnapshot(
       .from(messages)
       .leftJoin(users, eq(users.id, messages.authorUserId))
       .leftJoin(agents, eq(agents.id, messages.authorAgentId))
-      .where(and(eq(messages.orgId, run.orgId), inArray(messages.id, askIds), isNull(messages.deletedAt))),
+      .where(
+        and(
+          eq(messages.orgId, run.orgId),
+          inArray(messages.id, askIds),
+          isNull(messages.deletedAt),
+          sql`not ${consultationGuidanceSql}`,
+        ),
+      ),
     postedWhere(conversation(run)),
     postedWhere(
       and(eq(messages.orgId, run.orgId), eq(messages.channelId, run.channelId), inArray(messages.threadId, askIds)),

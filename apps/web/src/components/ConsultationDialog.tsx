@@ -1,4 +1,4 @@
-import { keys, type Message, useConsultations, useExchangeConversation } from "@agenteschat/client";
+import { type Agent, keys, type Message, useConsultations, useExchangeConversation } from "@agenteschat/client";
 import {
   byExchange,
   type ConsultLineState,
@@ -14,15 +14,18 @@ import {
   openableConsultation,
   thoughtWithLine,
 } from "@agenteschat/client/lib/consult-group";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { dayLabel, firstName, joinNames, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { tooLongText, tooLongToSend } from "@agenteschat/client/lib/message-length";
 import { buildTimeline } from "@agenteschat/client/lib/timeline";
-import { Button, cx, DayDivider, Dialog, DialogFooter, EmptyState, Icon, Segmented } from "@agenteschat/ui";
+import { Button, Composer, cx, DayDivider, Dialog, DialogFooter, EmptyState, Icon, Segmented } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { anchorsScroll, markNewest } from "@/chat/anchor";
+import { tokenizeBody } from "@/chat/body";
 import { MessageBody } from "@/chat/MessageBody";
 import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
 import { consultLineLabel } from "@/components/ConsultGroup";
@@ -38,9 +41,9 @@ import { useToast } from "@/lib/toast";
  * A question an agent asked another from this conversation, opened over it in a dialog ("Theo ⇄ Iris", from its line
  * in the reply's block), as a long message opens whole: the question as it went to the other agent, what that agent
  * wrote, and the cards it posted here (an approval, a question, a secret request), drawn as the conversation draws
- * them (`renderMessage`). Read only: people don't write in the agents' DM; to change course they talk to the agent
- * that asked (`onTalk` puts its handle in the composer). The DM sends this page no events: it reloads while the
- * question is out. It holds what was said for that question alone, with its own count and time; "Ver a conversa
+ * them (`renderMessage`). The person who started an active delegation can send guidance to its participants when
+ * the server allows it. The DM sends this page no events: it reloads while the question is out. It holds what was
+ * said for that question alone. "Ver a conversa
  * inteira" puts the two agents' other questions from here around it, staying on this one. Opened from a row of several asked agents (`group`), it is named as the row is ("Theo ⇄ Atlas e
  * mais 1") and offers one choice per agent, saying where each stands, to read each exchange in turn.
  */
@@ -104,20 +107,29 @@ export function ConsultationDialog({
   const c = query.data?.consultation;
   const list = query.messages;
   const { own, all } = query;
+  const steerable = query.data?.steerableAgentIds ?? [];
   const whole = wholeOf === consultationId && Boolean(all.data);
   const openWhole = () => {
     setWholeOf(consultationId);
     if (all.isError) void all.refetch();
   };
-  const scroller = useRef<HTMLElement>(null);
+  const messageList = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    if (scroller.current) markNewest(scroller.current);
+    if (messageList.current) markNewest(messageList.current);
   });
   // What came before lands above: the exchange keeps its place.
   const exchangeTop = useRef<HTMLDivElement>(null);
+  const sentId = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (whole) exchangeTop.current?.scrollIntoView({ block: "start" });
   }, [whole]);
+  useLayoutEffect(() => {
+    if (!sentId.current || !list?.some((message) => message.id === sentId.current)) return;
+    messageList.current
+      ?.querySelector(`[data-message-id="${CSS.escape(sentId.current)}"]`)
+      ?.scrollIntoView({ block: "center" });
+    sentId.current = null;
+  }, [list]);
   const now = useNow(c?.status === "open" || items.some((i) => i.status === "open"));
   // The agent every question of the row shares: its asker, or, for a line of several asking one agent ("Theo and Iris
   // ⇄ Atlas"), the one they asked, so the dialog offers one choice per asker.
@@ -134,6 +146,22 @@ export function ConsultationDialog({
   const head = several ? dir.agentById.get(askerOf ?? "") : asker;
   const consulted = dir.agentById.get(
     c?.consultedAgentId ?? (items.find((i) => i.id === pick) ?? items[0])?.consultedAgentId ?? "",
+  );
+  const composer = c?.status === "open" && consulted && steerable.length > 0 && (
+    <ConsultationComposer
+      key={c.id}
+      consulted={consulted}
+      participants={[
+        { agent: consulted, runId: c.consultedRunId },
+        ...(asker ? [{ agent: asker, runId: c.runId }] : []),
+      ]}
+      steerable={steerable}
+      channelId={channelId}
+      consultationId={c.id}
+      onSent={(id) => {
+        sentId.current = id;
+      }}
+    />
   );
   const from = agentGrammar(asker?.name ?? t("channel.unknownAgent"));
   const to = agentGrammar(consulted?.name ?? t("channel.unknownAgent"));
@@ -189,6 +217,17 @@ export function ConsultationDialog({
         {t("chat.consultPanel.steer", { name: from.name, context: from.context })}
       </span>
     </span>
+  );
+  const consultedRun = c?.status === "open" ? c.consultedRunId : null;
+  const stopAction = consultedRun && (
+    <Button
+      size="sm"
+      variant="danger"
+      disabled={stop.isPending || stop.isSuccess}
+      onClick={() => stop.mutate(consultedRun)}
+    >
+      {t("work.stop")}
+    </Button>
   );
   // Where the question stands, right under its last words (later exchanges come after it).
   const outcome = c && state && (
@@ -264,6 +303,7 @@ export function ConsultationDialog({
             }
           />
         }
+        actions={composer ? stopAction : undefined}
         closeLabel={t("common.close")}
         className="consult-dialog"
       >
@@ -286,7 +326,7 @@ export function ConsultationDialog({
           />
         )}
         <section
-          ref={scroller}
+          ref={messageList}
           className="channel__messages consult-dialog__list"
           // Its rows are drawn whole where the browser can't hold the place (layout.css): it never marks them sized.
           data-manual-anchor={anchorsScroll() ? undefined : ""}
@@ -308,26 +348,119 @@ export function ConsultationDialog({
           )}
           {rows}
         </section>
-        <DialogFooter bar note={readOnly}>
-          {/* The line that opened it says only who asked whom: stopping the asked agent's work happens here. */}
-          {c?.status === "open" && c.consultedRunId && (
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={stop.isPending || stop.isSuccess}
-              onClick={() => stop.mutate(c.consultedRunId as string)}
-            >
-              {t("work.stop")}
-            </Button>
-          )}
-          {asker && (
-            <Button size="sm" icon="message" onClick={() => onTalk(asker.handle)}>
-              {t("chat.consultPanel.talk", { name: from.name, context: from.context })}
-            </Button>
-          )}
-        </DialogFooter>
+        {composer || (
+          <DialogFooter bar note={readOnly}>
+            {stopAction}
+            {asker && (
+              <Button size="sm" icon="message" onClick={() => onTalk(asker.handle)}>
+                {t("chat.consultPanel.talk", { name: from.name, context: from.context })}
+              </Button>
+            )}
+          </DialogFooter>
+        )}
       </Dialog>
     </ChannelActionsContext.Provider>
+  );
+}
+
+type Participant = { agent: Pick<Agent, "id" | "name" | "handle">; runId: string | null };
+const MAX_GUIDANCE_LENGTH = 8_000;
+
+function ConsultationComposer({
+  consulted,
+  participants,
+  steerable,
+  channelId,
+  consultationId,
+  onSent,
+}: {
+  consulted: Participant["agent"];
+  participants: Participant[];
+  steerable: string[];
+  channelId: string;
+  consultationId: string;
+  onSent: (messageId: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const api = useApi();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [text, setText] = useState("");
+  const isAvailable = ({ agent, runId }: Participant) => Boolean(runId && steerable.includes(agent.id));
+  const draft = text.trimStart();
+  const tokens = tokenizeBody(draft);
+  const handles = new Set(tokens.flatMap((token) => (token.type === "mention" ? [token.handle.toLowerCase()] : [])));
+  const mentioned = participants.filter(({ agent }) => handles.has(agent.handle.toLowerCase()));
+  // A leading @mention addresses a recipient. Ambiguous or unavailable recipients must be corrected before sending.
+  const leading = tokens[0];
+  const unknownRecipient =
+    leading?.type === "mention" &&
+    !mentioned.some(({ agent }) => agent.handle.toLowerCase() === leading.handle.toLowerCase());
+  const pickingRecipient = mentioned.length === 0 && /^@[\w-]*$/.test(draft);
+  const recipient = unknownRecipient || mentioned.length > 1 ? undefined : (mentioned[0] ?? participants[0]);
+  const recipientAvailable = Boolean(recipient && isAvailable(recipient));
+  const tooLong = tooLongToSend(text, MAX_GUIDANCE_LENGTH);
+  const canSend = recipientAvailable && !pickingRecipient && !tooLong;
+  const steer = useMutation({
+    mutationFn: (input: { agentId: string; runId: string; body: string }) =>
+      api.agents.steerConsultation(org.id, channelId, consultationId, input),
+    onSuccess: ({ messageId }, { body }) => {
+      setText((draft) => (draft.trim() === body ? "" : draft));
+      onSent(messageId);
+    },
+    onError: (error) => toast.show(errorText(t, error, i18n.language), "error"),
+    // The whole conversation uses the same key prefix as this exchange.
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.consultation(org.id, channelId, consultationId) }),
+  });
+  const label = t("channel.composerDm", { name: recipient?.agent.name ?? consulted.name });
+  const notice = tooLong
+    ? tooLongText(t, i18n.language, text.trim().length, MAX_GUIDANCE_LENGTH)
+    : !recipientAvailable && !pickingRecipient
+      ? t("chat.consultPanel.chooseRecipient")
+      : undefined;
+  return (
+    <div className="consult-dialog__composer">
+      <Composer
+        value={text}
+        onChange={setText}
+        label={label}
+        placeholder={label}
+        sendLabel={t("channel.send")}
+        sendBlocked={!canSend || steer.isPending}
+        notice={notice}
+        onSend={(body) => {
+          if (canSend && !steer.isPending && recipient?.runId) {
+            steer.mutate({ agentId: recipient.agent.id, runId: recipient.runId, body });
+          }
+        }}
+        add={{ button: t("composer.add.button"), mention: t("composer.add.mention") }}
+        mentions={{
+          listLabel: t("mentions.list"),
+          search: (query) =>
+            participants
+              .filter(isAvailable)
+              .map(({ agent }) => ({
+                key: agent.id,
+                insert: agent.handle,
+                label: agent.name,
+                leading: <AgentAvatar agentId={agent.id} name={agent.name} size="xs" />,
+              }))
+              .filter(({ insert, label }) =>
+                [insert, label].some((value) => value.toLowerCase().includes(query.toLowerCase())),
+              ),
+        }}
+        pills={
+          recipient &&
+          recipientAvailable && (
+            <span className="ac-composer__pill">
+              <AgentAvatar agentId={recipient.agent.id} name={recipient.agent.name} size="xs" framed />
+              <span className="ac-composer__pill-text">{recipient.agent.name}</span>
+            </span>
+          )
+        }
+      />
+    </div>
   );
 }
 

@@ -1264,6 +1264,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             request<{ consultations: RunConsultation[] }>(`${org(orgId)}/channels/${enc(channelId)}/consultations`),
           )) ?? { consultations: [] }
         ).consultations,
+      steerConsultation: (orgId, channelId, consultationId, input) =>
+        request<{ messageId: string }>(
+          `${org(orgId)}/channels/${enc(channelId)}/consultations/${enc(consultationId)}/guidance`,
+          { json: input },
+        ),
       consultation: (orgId, channelId, consultationId, whole) =>
         nullOn(404, () =>
           request<ConsultationConversation>(

@@ -21823,6 +21823,7 @@
       "where": "#{{channel}} · entre agents",
       "whereDm": "Entre agents",
       "readOnly": "Lecture seule.",
+      "chooseRecipient": "Mentionnez un agent disponible pour envoyer votre message.",
       "steer": "Pour changer de cap, parlez à {{name}}.",
       "steer_female": "Pour changer de cap, parlez à {{name}}.",
       "talk": "Parler à {{name}}",
