@@ -92,6 +92,10 @@ case "$*" in
 "image inspect --format {{index"*) cat "$state/speech-label" 2>/dev/null ;;
 "image inspect --format "*) id_of "$5" ;;
 "build "*" -") cat >"$state/dockerfile" && tag agentes:next sha256:versioned ;;
+"compose ps --quiet backup") [[ ! -f $state/backup-image ]] || echo c0ffee ;;
+"inspect --format {{.Image}} c0ffee") cat "$state/backup-image" ;;
+"inspect --format {{index .Config.Labels "*" c0ffee") echo h1 ;;
+"compose config --hash backup") echo "backup $(cat "$state/backup-hash" 2>/dev/null || echo h1)" ;;
 "build --quiet --tag agentes-backup:current deploy/backup") tag agentes-backup:current "$(cat "$state/backup-build" 2>/dev/null || echo sha256:backup)" ;;
 "build "*" deploy/speech") [[ ! -f $state/speech-fails ]] && echo "\${4#*=}" >"$state/speech-label" ;;
 "compose up --detach speech") [[ ! -f $state/speech-down ]] ;;
@@ -296,12 +300,14 @@ esac
   test("a version with no migration the database lacks goes ahead while a dump runs, unless compose would recreate the backup container", () => {
     const env = "AGENTES_IMAGE=agentes:current\nRUN_MIGRATIONS_ON_BOOT=false\n";
     const looks = (calls: string[]) => calls.filter((call) => call.includes("pg_stat_activity")).length;
-    // A server with the backup service, whose next build gives `built`, and a dump that outlasts the wait.
+    // A server whose backup container runs `sha256:backup`, whose next backup build gives `built`, and a dump that
+    // outlasts the wait.
     const dumping = (from: string, applied: number, built = "sha256:backup") => {
       const at = server(from, env, 1000);
       writeFileSync(join(at.state, "applied"), String(applied));
       writeFileSync(join(at.state, "services"), "postgres\nagentes\nbackup\n");
       writeFileSync(join(at.state, "tags"), "agentes:current sha256:old\nagentes-backup:current sha256:backup\n");
+      writeFileSync(join(at.state, "backup-image"), "sha256:backup");
       writeFileSync(join(at.state, "backup-build"), built);
       return at;
     };
@@ -310,7 +316,7 @@ esac
       expect(run.out).toContain("a dump of the database is still running after 5 minutes");
     };
 
-    // The database has the second version's migration already, and the backup image comes out the same.
+    // The database has the second version's migration already, and the backup container is the service's.
     const nothingNew = dumping(commits.first, 2000).deploy([commits.second]);
     expect({ code: nothingNew.code, out: nothingNew.out }).toMatchObject({ code: 0 });
     expect(looks(nothingNew.calls)).toBe(0);
@@ -320,10 +326,19 @@ esac
     const migration = dumping(commits.first, 1000).deploy([commits.second]);
     stopped(migration);
     expect(looks(migration.calls)).toBeGreaterThan(1);
-    // A new backup image, or a changed compose file: compose would recreate the container that runs the dump.
-    stopped(dumping(commits.first, 2000, "sha256:fresh").deploy([commits.second]));
+
+    // A new backup image: compose would recreate the container that runs the dump. A deploy again, once the first
+    // stopped, finds the tag on the new image already, and the container still on the old one.
+    const fresh = dumping(commits.first, 2000, "sha256:fresh");
+    stopped(fresh.deploy([commits.second]));
+    writeFileSync(join(fresh.state, "dumping"), "1000");
+    stopped(fresh.deploy([commits.second]));
+    // Its settings changed, or the compose file did.
+    const settings = dumping(commits.first, 2000);
+    writeFileSync(join(settings.state, "backup-hash"), "h2");
+    stopped(settings.deploy([commits.second]));
     stopped(dumping(commits.third, 2000).deploy([commits.fourth]));
-  });
+  }, 30_000);
 });
 
 // The backup service's schedule, with stand-ins for the clock, the bucket and the wait: the stand-in for `sleep`

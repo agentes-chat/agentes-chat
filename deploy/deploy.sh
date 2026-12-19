@@ -104,19 +104,24 @@ main() {
     # In the image, not in the container's environment: a rollback to it, or a restart by hand, keeps its version.
     docker build --quiet --tag agentes:next - <<<$'FROM agentes:next\nENV APP_VERSION='"$version" >/dev/null
   fi
-  # An image that comes out different (deploy/backup changed, or a pruned build cache fetched newer packages)
-  # has compose recreate the backup container, ending a dump it runs.
-  local backup_kept=1 backup_id
+  # Compose recreates the backup container, ending a dump it runs, when the container's image or settings differ
+  # from the service's: a new image (deploy/backup changed, a pruned build cache fetched newer packages, or an
+  # earlier deploy built one and failed) or a changed setting. Compared as compose does, with the running container.
+  local backup_kept=1 container
   if docker compose config --services | grep -x backup >/dev/null; then
-    backup_id=$(docker image inspect --format '{{.Id}}' agentes-backup:current 2>/dev/null || true)
     docker build --quiet --tag agentes-backup:current deploy/backup
-    [[ $(docker image inspect --format '{{.Id}}' agentes-backup:current) == "$backup_id" ]] || backup_kept=
+    container=$(docker compose ps --quiet backup 2>/dev/null || true)
+    [[ -n $container &&
+      $(docker inspect --format '{{.Image}}' "$container" 2>/dev/null) == \
+      "$(docker image inspect --format '{{.Id}}' agentes-backup:current)" &&
+      $(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$container" 2>/dev/null) == \
+      "$(docker compose config --hash backup 2>/dev/null | awk '{ print $2 }')" ]] || backup_kept=
   fi
 
   # A dump in progress (the backup service's pg_dump) holds every table until it ends: a migration that
   # changes one would wait for it, and the running app's requests to that table would wait behind it.
   # A version with no migration the database lacks goes ahead (dumps of a big database take hours), unless
-  # compose would recreate the backup container: a new backup image, or a changed compose file.
+  # compose would recreate the backup container (above) or, with a changed compose file, another service.
   local waited=0 newest applied dump_holds=1
   newest=$(grep -o '"when": *[0-9]*' packages/db/migrations/meta/_journal.json 2>/dev/null | grep -o "[0-9]*$" | sort -n | tail -1 || true)
   # Drizzle applies each migration whose "when" is past the newest recorded created_at.
