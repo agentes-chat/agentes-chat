@@ -2,7 +2,7 @@ import type { CaptchaSolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, schema } from "@agenteschat/db";
 import { NotFoundError } from "../errors";
 import type { MachineCaller } from "../machine-hub";
-import { BusyJobError, enqueue, PermanentJobError } from "../outbox";
+import { BusyJobError, enqueue, type JobHandlers, PermanentJobError } from "../outbox";
 import { resumeRunWithResult } from "../run-resume";
 import {
   advanceCaptchaAttempt,
@@ -173,7 +173,7 @@ export async function runCaptchaJob(deps: CaptchaJobDeps, attemptId: string, org
   await resumeCaptchaRun(deps, row);
 }
 
-export function captchaJobHandlers(deps: CaptchaJobDeps) {
+export function captchaJobHandlers(deps: CaptchaJobDeps): JobHandlers {
   return {
     [CAPTCHA_ADVANCE_JOB]: async (job: { orgId: string | null; payload: Record<string, unknown> }) => {
       if (!job.orgId || typeof job.payload.attemptId !== "string")
