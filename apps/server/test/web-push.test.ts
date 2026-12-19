@@ -195,3 +195,16 @@ describe("the service worker", () => {
     }
   });
 });
+
+test("push registration only looks up other sessions when a device cookie is present", async () => {
+  const { otherDeviceUsers } = await import("../src/auth");
+  const single = new Headers({ cookie: "app.session_token=value_multi-foo" });
+  expect(
+    await otherDeviceUsers(single, "current", async () => {
+      throw Error("single session");
+    }),
+  ).toEqual([]);
+  const multi = new Headers({ cookie: "app.session_token_multi-foo=value" });
+  const sessions = ["current", "other", "other"].map((id) => ({ user: { id } }));
+  expect(await otherDeviceUsers(multi, "current", async () => sessions)).toEqual(["other"]);
+});

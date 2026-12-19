@@ -1712,3 +1712,14 @@ export function appleTokenRevoker(config: Config, http: typeof fetch = fetch): A
     if (!res.ok) throw new Error(`Apple refused the token revocation (${res.status})`);
   };
 }
+
+/** Push registration only needs other verified account ids. Never renew an idle account as a side effect. */
+export async function otherDeviceUsers(
+  headers: Headers,
+  currentUserId: string,
+  list: () => Promise<readonly { user: { id: string } }[]>,
+): Promise<string[]> {
+  if (![...parseCookies(headers.get("cookie") ?? "").keys()].some((name) => name.includes("_multi-"))) return [];
+  const sessions = await list();
+  return [...new Set(sessions.map((s) => s.user.id).filter((id) => id !== currentUserId))];
+}

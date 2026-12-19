@@ -13,7 +13,7 @@ import {
   vapidKeys,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
-import { deviceAccountsOf, sessionOf } from "../../auth";
+import { otherDeviceUsers, sessionOf } from "../../auth";
 import { apiError, errorResponse } from "../../http/errors";
 import {
   type AppDeps,
@@ -237,8 +237,8 @@ export function pushRoutes(deps: AppDeps) {
       const session = await sessionOf(deps.auth, c.req.raw.headers);
       const sessionId = session?.session.id;
       // The browser's other accounts (ADR 0183), read from its own cookies: each keeps hearing its pushes here.
-      const { accounts } = await deviceAccountsOf(deps.auth, c.req.raw.headers);
-      const sharedWith = accounts.filter((a) => !a.current).map((a) => a.user.id);
+      const headers = c.req.raw.headers;
+      const sharedWith = await otherDeviceUsers(headers, user.id, () => deps.auth.api.listDeviceSessions({ headers }));
       if (!sessionId || !(await registerPushDevice(db, user.id, { ...input, sessionId, sharedWith }))) {
         return apiError(c, 401, "unauthorized", "Sign in to continue");
       }
