@@ -12,6 +12,7 @@ import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { Button, liquidHere, padPastFold, Text, useFoldRoom, useTheme } from "@/ui";
 import { COMPOSER_FIELD, ComposerFloat, type ComposerFloatSlot } from "@/ui/Composer";
 import { EDGE_BLUR, EdgeBlur } from "@/ui/EdgeBlur";
+import { extendDockFade } from "@/ui/edge-blur";
 import { composerGlass } from "@/ui/field-surface";
 import { agentLook } from "../../shared/logic";
 import { AskDock } from "../AskDock";
@@ -29,7 +30,6 @@ import { TeamStalledLine } from "../TeamStalledLine";
 import { withOpacity } from "../turn";
 import type { ListPlacement } from "./ChatList";
 import { DOCK_SIDE, JUMP_END } from "./constants";
-import { GlassGround } from "./GlassGround";
 import { ChatComposer, FarGate, ToLatest } from "./parts";
 import type { ChatData } from "./useChatData";
 import type { ChatRows } from "./useChatRows";
@@ -43,7 +43,7 @@ const COMPOSER_INPUT_ID = "chat-composer";
 const BOX_TOP = 6;
 /**
  * How far over the box's top the conversation starts fading into the page's color, so a message goes softly under the
- * field instead of being cut at the box. On iOS a soft edge blurs the words under the glass or wallpaper.
+ * field instead of being cut at the box. On iOS a soft edge blurs the words under wallpaper.
  */
 const EDGE_LEAD = 32;
 
@@ -412,14 +412,14 @@ export function ChatDock({
 /**
  * The composer's box: what stands over the field and the field (or what stands in its place), on the conversation's
  * own ground. The conversation fades under the box, no hard edge above it: over a background, into the background
- * itself (`wall`), lined up with the one behind as the keyboard moves the box. On a plain page under the field's glass,
- * a soft edge the conversation shows through (`GlassGround`); under a solid field, its short fade (`DOCK_FADE`).
+ * itself (`wall`), lined up with the one behind as the keyboard moves the box. On a plain page, use only the page's
+ * own color. It hides passing messages without tinting the empty space around the glass when the list is at rest.
  */
 export function DockBox({
   ref,
   onLayout,
   bottomPad,
-  lead = true,
+  lead: allowLead = true,
   side,
   wall,
   boxHeight,
@@ -432,8 +432,7 @@ export function DockBox({
   /** Under the field: the home indicator's room (part of it hides behind the open keyboard, `lift`). */
   bottomPad: number;
   /**
-   * The soft edge reaches `EDGE_LEAD` over the box's top; off, it starts at the top (the working line stands right
-   * over it).
+   * Allow the fade to reach above the box unless the working line stands right over it.
    */
   lead?: boolean;
   /** The box's sides past the fold (ADR 0212), when the conversation spans it. */
@@ -448,6 +447,7 @@ export function DockBox({
 }) {
   const theme = useTheme();
   const c = theme.colors;
+  const lead = extendDockFade({ allowLead, glass: composerGlass(liquidHere, theme), wallpaper: wall !== null });
   return (
     <View ref={ref} onLayout={onLayout} style={[styles.composer, { paddingBottom: bottomPad }, side]}>
       {/* Over a background: the blur under its ground, growing toward the foot (the ground's fade is its wash). */}
@@ -465,14 +465,6 @@ export function DockBox({
           box={boxHeight}
           keyboard={keyboardAt}
           lift={lift}
-        />
-      ) : EDGE_BLUR && composerGlass(liquidHere, theme) ? (
-        <GlassGround
-          lead={lead ? EDGE_LEAD : 0}
-          atRest={BOX_TOP + COMPOSER_FIELD}
-          foot={bottomPad}
-          color={c.bg}
-          style={lead && styles.groundLead}
         />
       ) : (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, lead && styles.groundLead]}>
