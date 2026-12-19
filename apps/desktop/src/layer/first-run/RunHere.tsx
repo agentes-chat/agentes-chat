@@ -476,22 +476,18 @@ export function RunHere({
           />
         </Field>
         <div className="dk-first__notices">
-          <p className="dk-first__notice">
-            <span className="dk-first__glyph">
-              <Icon name="computer" size={16} />
-            </span>
+          <p className="dk-first__notice ac-iconline">
+            <Icon name="computer" size={16} />
             {t("desktop.first.run.keepOpen")}
           </p>
           {ask && (
             <>
-              <p className="dk-first__notice">
-                <span className="dk-first__glyph">
-                  <Icon name="code" size={16} />
-                </span>
+              <p className="dk-first__notice ac-iconline">
+                <Icon name="code" size={16} />
                 {t("desktop.first.run.commands")}
               </p>
               <div className="dk-first__check">
-                <label htmlFor="here-usage">
+                <label className="ac-iconline" htmlFor="here-usage">
                   <span className="dk-first__glyph">
                     <Checkbox
                       id="here-usage"
