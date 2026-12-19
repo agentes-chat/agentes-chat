@@ -863,7 +863,7 @@ const STATUS: Shot[] = [
 ];
 
 /**
- * A widget's look (ADR 0320): a board of looks at rest, a number on its own screen in its look with the picker under it,
+ * A widget's look (ADR 0320): a board at rest, a number on its own screen and in the editor's preview,
  * the custom kind's countdown and checklist, and Ada's reply that made it.
  */
 const LK = inWorld("looks");
@@ -871,6 +871,7 @@ const LOOKS: Shot[] = [
   LK("Files", "Board", "Looks at rest", main("board/[id].tsx"), `/board/${LOOKS_BOARD_ID}`),
   LK("Files", "Widget", "A countdown over a day", main("widget/[id].tsx"), `/widget/${SKY_WIDGET_ID}`),
   LK("Files", "Widget", "Night look", main("widget/[id].tsx"), `/widget/${LOOK_WIDGET_ID}`),
+  LK("Files", "Edit widget", "Night look", main("widget-edit/[id].tsx"), `/widget-edit/${LOOK_WIDGET_ID}`),
   LK("Files", "Widget", "A launch's countdown", main("widget/[id].tsx"), `/widget/${CUSTOM_WIDGET_ID}`),
   LK("Chat", "Conversation", "A widget in Ada's reply", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),
 ];

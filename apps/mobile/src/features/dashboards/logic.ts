@@ -645,6 +645,28 @@ export function mixHex(a: string, b: string, share: number): string {
     .join("")}`;
 }
 
+/** Keep the agent by the board title. A pending refresh still needs room below the trend for its reason. */
+export function widgetAgentLayout({
+  showAgent,
+  byTitle,
+  hasLook,
+  waiting,
+  speaking,
+}: {
+  showAgent: boolean;
+  byTitle: boolean;
+  hasLook: boolean;
+  waiting: boolean;
+  speaking: boolean;
+}) {
+  const anchored = showAgent && byTitle;
+  return {
+    anchored,
+    rests: showAgent && !speaking && (waiting || (!anchored && !hasLook)),
+    trendLast: !showAgent || speaking || (anchored && !waiting),
+  };
+}
+
 /**
  * The series a card draws edge to edge along its bottom: a number's trend, a line on the home's strip (`compact`: its
  * last value and note stand above it), or a line with no note on a board (no axis to keep inside the padding). Null

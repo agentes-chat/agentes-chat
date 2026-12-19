@@ -76,6 +76,7 @@ import {
   softCardColor,
   topRoundedPath,
   type WidgetTone,
+  widgetAgentLayout,
   widgetTones,
 } from "./logic";
 import { Days, Funnel, Rank, Share, Stats, Status } from "./WidgetKinds";
@@ -1210,7 +1211,6 @@ export function WidgetCard({
   const waits = status !== w.status;
   // The agent's word: on every card but the ones that bring their own (`footer`), and those that want none (`null`).
   const agentFoot = footer === undefined;
-  const anchored = calm && agentFoot && head === undefined;
   const working = agentFoot && !waits && (status === "building" || status === "updating");
   // A failure in its agent's words (ADR 0135 §22): one short line, on a card and on the widget's own screen alike,
   // never the reason's paragraph (its screen's history says why, beside Resolve or Connect).
@@ -1226,6 +1226,13 @@ export function WidgetCard({
           ? (widgetStepActivity(t, w.step) ??
             t(status === "building" ? "widgets.doing.building" : "widgets.doing.updating"))
           : noteOf(w.spec);
+  const { anchored, rests, trendLast } = widgetAgentLayout({
+    showAgent: agentFoot,
+    byTitle: calm && head === undefined,
+    hasLook: looked,
+    waiting: waits,
+    speaking: Boolean(said),
+  });
   const shownBody =
     body !== undefined ? (
       body
@@ -1304,7 +1311,6 @@ export function WidgetCard({
   // The trend closes the card (under the agent's word, or on a card with no foot of the agent's) and runs into its
   // bottom edge; only over the agent at rest does it end short of it, its dither thinned out by then. Closing the card,
   // a growing trend's least height takes in that margin too, so no card changes size.
-  const trendLast = !agentFoot || Boolean(said) || (anchored && !waits);
   const trendBox = grows
     ? [styles.trendGrows, trendLast ? null : styles.trendOverRest]
     : [styles.bleedBox, compact ? styles.bleedBoxCompact : null];
@@ -1327,8 +1333,6 @@ export function WidgetCard({
   const buttons =
     customSpec && !compact && agentFoot && shownButtons(customSpec, custom?.can).length > 0 ? customSpec : null;
   const taped = hasTape(customSpec);
-  // A board keeps its speaker beside the title. A wait still gets the whole foot for its reason.
-  const rests = !said && ((!anchored && !looked) || waits);
   const footShown = Boolean((!anchored && said) || trend || rests || buttons);
   // Over the whole card, out to its edges: a pressable card's content sits inside its padding.
   const edges = onPress ? [styles.edgeOut, { left: -padX, right: -padX }] : StyleSheet.absoluteFill;
