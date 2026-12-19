@@ -98,7 +98,7 @@ import { toolLabelRoutes } from "./routes/app/tool-labels";
 import { trackerRoutes } from "./routes/app/tracker";
 import { vaultRoutes } from "./routes/app/vault";
 import { viewRoutes } from "./routes/app/views";
-import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
+import { speechKeyRoutes, voiceOutRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
 import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
@@ -112,6 +112,7 @@ import {
 import { deviceAppRoutes, registerConnectLinkInfo, registerConnectScripts } from "./routes/devices";
 import { driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
 import { registerFonts } from "./routes/fonts";
+import { gadgetAppRoutes, registerGadgetFirmwareRoutes, registerGadgetPublicRoutes } from "./routes/gadgets";
 import { registerGitProxy } from "./routes/git";
 import { githubAppRoutes, registerGitHubAppWebhook } from "./routes/github-app";
 import { registerHealth } from "./routes/health";
@@ -303,6 +304,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", agentImportRoutes(deps));
     api.route("/app", sandboxRoutes(deps));
     api.route("/app", machineAppRoutes(deps));
+    // Voice gadgets paired to a person, talking to their right hand.
+    api.route("/app", gadgetAppRoutes(deps));
     api.route("/app", deviceWaitRoutes(deps));
     api.route("/app", deviceAppRoutes(deps));
     api.route("/app", browserDeviceSettings(deps));
@@ -321,6 +324,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", feedbackRoutes(deps));
     api.route("/app", gifKeyRoutes(deps));
     api.route("/app", speechKeyRoutes(deps));
+    api.route("/app", voiceOutRoutes(deps));
     api.route("/app", voiceRoutes(deps));
     api.route("/app", callRoutes(deps));
     api.route("/app", surfaceRoutes(deps));
@@ -339,6 +343,8 @@ export function createApp(options: AppOptions) {
     registerPluginTokens(api, deps);
     // A call's hidden recording viewer: its own secret, its own routes.
     registerRecorderRoutes(api, deps);
+    registerGadgetPublicRoutes(api, deps);
+    registerGadgetFirmwareRoutes(api, deps);
     registerConnectLinkInfo(api, deps);
     registerDesktopRoutes(
       api,

@@ -774,3 +774,10 @@ It holds for the whole conversation, not only one message, since the chip sits o
 was made and the line under the run's last message here (`linedTasksOf` and `chippedTasksOf`,
 `packages/client/src/lib/issues.ts`; `HandedTaskChips` on the web, `useChatRows` and `MessageRow` on the phone). A task
 with no line here keeps its chip. Its `issue.created` receipt stays left out either way.
+
+## Addendum (2026-12-09): its voice on Charms
+
+`voice` joins `RIGHT_HAND_EDITABLE`: the right hand speaks on Charms in a voice of its own, as any agent can, picked by
+whoever edits it in its settings ("Voz no Charm", for the whole workspace, since one right hand answers everyone). Null
+is the server's voice. Code: `right-hand.ts`; web `RightHandSettings.tsx` (`RightHandVoiceCard`), `AgentVoice.tsx`
+(`AgentVoiceDialog`, `useAgentVoiceLabel`, shared with the agent overview's row in `pages/agent/Work.tsx`).

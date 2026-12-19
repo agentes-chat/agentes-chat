@@ -158,6 +158,22 @@ describe("the defaults", () => {
     }
   });
 
+  test("my own message sent from a Charm says 'via Charm' (ADR 0119), on its own row too", async () => {
+    const state = seedState();
+    const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "x" });
+    const fromCharm = {
+      ...said(channelId, "w1", "u-walter", "Me dá um card com três opções", 20),
+      meta: { via: { kind: "app", name: "Charm", brand: null, gadgetId: "g1" }, voice: { durationMs: 2000 } },
+    } as Message;
+    state.messages = [...state.messages.filter((m) => m.channelId !== channelId), fromCharm];
+    await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(state) });
+    await settle(10);
+    const mine = row("w1");
+    expect(mine.classList.contains("ac-msg--own")).toBe(true);
+    const shown = [...mine.querySelectorAll<HTMLElement>(".ac-msg__via .ac-msg__via-label")];
+    expect(shown.map((t) => t.textContent)).toEqual(["via Charm"]);
+  });
+
   test("a DM whose sides say who spoke shows no face; one in Esquerda, and a channel, keep it", async () => {
     await openDm();
     expect(row("a1").querySelector(".ac-msg__avatar")).toBeNull();
