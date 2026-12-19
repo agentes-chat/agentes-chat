@@ -8,6 +8,7 @@
  *     [--replace-text <old>=<new>]...                   the old server's address → this one's
  *     [--rename-suffix <word>]                          added to a taken skill or wiki slug (default `moved`)
  *     [--source-files <folder> | db | s3]               where the source's files are (s3: SOURCE_S3_* variables)
+ *     [--same-server]                                   the source workspace is on this server too: deleted here first
  *     [--commit]                                        writes; without it, a dry run
  */
 import { createDiskBlobStore, createPostgresBlobStore, createS3BlobStore } from "@agenteschat/adapters";
@@ -29,7 +30,7 @@ export async function runTransferCommand(args: string[]): Promise<number> {
   const flags = new Set<string>();
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] ?? "";
-    if (arg === "--commit") {
+    if (arg === "--commit" || arg === "--same-server") {
       flags.add(arg);
       continue;
     }
@@ -80,6 +81,7 @@ export async function runTransferCommand(args: string[]): Promise<number> {
       mapUsers: Object.fromEntries(pairs(many.get("--map-user") ?? [], "--map-user")),
       replaceText: pairs(many.get("--replace-text") ?? [], "--replace-text"),
       renameSuffix: one("--rename-suffix") ?? "moved",
+      sameServer: flags.has("--same-server"),
       commit: flags.has("--commit"),
       files: sourceFiles ? { source: sourceFiles, target: platformBlobStore(config, target.db) } : undefined,
       log: (line) => process.stderr.write(`${line}\n`),

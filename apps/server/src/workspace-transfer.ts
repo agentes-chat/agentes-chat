@@ -23,6 +23,7 @@
  */
 import type { BlobStore } from "@agenteschat/adapters";
 import { type Database, rowsOf, type SQL, sql } from "@agenteschat/db";
+import { PURGED_BY_HAND } from "@agenteschat/engine";
 
 /** Encrypted with the source server's key, or bound to a sign-in there: listed for a new sign-in, never copied. */
 export const RESIGN_TABLES = [
@@ -118,6 +119,12 @@ export interface TransferOptions {
   replaceText?: [string, string][];
   /** Added to a slug or name already taken here (`-old`). */
   renameSuffix: string;
+  /**
+   * The source workspace is on this server too (two workspaces of one database): it is deleted here, in the same
+   * transaction and before its copy goes in, so the copy keeps its ids. The source must then be a copy of this database
+   * taken after the source workspace stopped.
+   */
+  sameServer?: boolean;
   /** Writes; without it the transaction is rolled back. */
   commit: boolean;
   /** Where the source's files are, and where this server keeps its own; without them files are not copied. */
@@ -314,6 +321,12 @@ export async function transferWorkspace(options: TransferOptions): Promise<Trans
   if (!targetOrg) throw new Error(`No workspace ${targetOrgId} on this server.`);
   const [sourceOrg] = await rows<{ id: string }>(source, sql`select id from organizations where id = ${sourceOrgId}`);
   if (!sourceOrg) throw new Error(`No workspace ${sourceOrgId} in the source database.`);
+  if (sourceOrgId === targetOrgId) throw new Error("The source and target workspaces are the same.");
+  const [sourceHere] = await rows<{ id: string }>(target, sql`select id from organizations where id = ${sourceOrgId}`);
+  if (sourceHere && !options.sameServer)
+    throw new Error(
+      `Workspace ${sourceOrgId} is on this server too: run with --same-server and a copy of this database as the source.`,
+    );
 
   const skipped = new Set<string>([...RESIGN_TABLES, ...TRANSIENT_TABLES, ...KEPT_TABLES]);
   const orgTables = [...catalog.tables.values()].filter((t) => t.hasOrg).map((t) => t.name);
@@ -392,6 +405,19 @@ export async function transferWorkspace(options: TransferOptions): Promise<Trans
   try {
     await target.transaction(async (tx) => {
       const db = tx as unknown as Database;
+      if (sourceHere) {
+        // The source workspace leaves this server first, as its deletion would (cascades and `PURGED_BY_HAND`), while
+        // the foreign keys still cascade: its copy then goes in with the same ids.
+        for (const table of PURGED_BY_HAND)
+          await db.execute(sql`delete from ${ident(table)} where org_id = ${sourceOrgId}`);
+        await db.execute(sql`delete from organizations where id = ${sourceOrgId}`);
+        for (const table of orgTables) {
+          const left = await countOrg(db, table, sourceOrgId);
+          if (left) report.problems.push(`${table}: ${left} rows of the source workspace left after deleting it here`);
+        }
+        if (report.problems.length) throw new Error(`Deleting the source here:\n${report.problems.join("\n")}`);
+        log(`deleted workspace ${sourceOrgId} here before its copy`);
+      }
       // Rows go in parents-first, but cycles and rows that point to what is not copied need the foreign keys checked
       // at the end instead: this session's triggers (the foreign keys' too) wait, and the checks below replace them.
       await db.execute(sql`set local session_replication_role = replica`);

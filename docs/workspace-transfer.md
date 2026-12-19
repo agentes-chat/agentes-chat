@@ -38,4 +38,13 @@ Settings › Import carries only agents, skills, public channels, routines and s
    - Check the routines that came over.
    - Drop the scratch database.
 
+## Two workspaces of the same server
+
+When both workspaces are on this server, the source is read from a copy of this database and `--same-server` is added. The source's ids are already here, so inside the same transaction the command first deletes the source workspace here, then copies it in from the copy under the same ids. The command refuses a source that is on this server unless the flag is given.
+
+1. **Pause the source workspace** (its routines and agents) so nothing runs twice or writes after the dump.
+2. **Dump this database and restore it as the copy**: `pg_dump -Fc -d <database> -f now.dump && createdb ws_copy && pg_restore -d ws_copy --no-owner now.dump`. The copy is already at this version, so it needs no `migrate`.
+3. **Dry run, then `--commit`**, with `SOURCE_DATABASE_URL=<ws_copy address>`, `--same-server` and `--source-files <this FILES_DIR | db | s3>`. Files are copied from the source workspace's folder to the target's.
+4. **Afterwards**, as above. Once the files are checked, remove the source workspace's files folder (`orgs/<source id>`), then drop `ws_copy` and delete the dump. Both hold a copy of every workspace.
+
 `--source-files s3` reads the old bucket from `SOURCE_S3_ENDPOINT`, `SOURCE_S3_BUCKET`, `SOURCE_S3_ACCESS_KEY_ID`, `SOURCE_S3_SECRET_ACCESS_KEY`, `SOURCE_S3_REGION` and `SOURCE_S3_PATH_STYLE`. `db` reads the copy's own `blobs` table.

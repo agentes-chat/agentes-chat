@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { type Database, rowsOf, sql } from "@agenteschat/db";
-import { createTestDatabase } from "@agenteschat/db/testing";
+import { cloneTestDatabase, createTestDatabase } from "@agenteschat/db/testing";
 import { createAgent, createOrganization, openPersonAgentDm } from "@agenteschat/engine";
 import { transferWorkspace } from "../src/workspace-transfer";
 
@@ -238,3 +238,67 @@ test("a workspace moves into another one: people matched by email, shared rows m
   );
   expect(leftover[0]?.n).toBe(0);
 });
+
+// Two workspaces of one server merge: the source is read from a copy of this database and deleted here first.
+test.skipIf(Boolean(process.env.TEST_DATABASE_URL))(
+  "a workspace moves into another one of the same server, read from a copy of its database",
+  async () => {
+    const server = await createTestDatabase();
+    closers.push(server.close);
+    const db = server.db;
+    const ana = await person(db, "Ana", "ana@example.com");
+    const { organization: here } = await createOrganization(db, ana, { name: "Personal" });
+    await createAgent(db, ana, here.id, { name: "Reviewer", handle: "reviewer" }, { model: "claude-sonnet-5-5" });
+    await issue(db, here.id, 1, "Here one", ana);
+    await skill(db, here.id, "builder");
+
+    const { organization: there, general: thereGeneral } = await createOrganization(db, ana, { name: "Client" });
+    await createAgent(db, ana, there.id, { name: "Reviewer", handle: "reviewer" }, { model: "claude-sonnet-5-5" });
+    const max = await createAgent(db, ana, there.id, { name: "Max", handle: "max" }, { model: "claude-sonnet-5-5" });
+    const hello = await message(db, there.id, thereGeneral.id, { agent: max.id }, "Hello from the client");
+    for (const n of [1, 2]) await issue(db, there.id, n, `There ${n}`, ana);
+    await skill(db, there.id, "builder");
+
+    if (!server.pglite) throw new Error("needs PGlite");
+    const copy = await cloneTestDatabase(server.pglite);
+    closers.push(copy.close);
+    const options = {
+      source: copy.db,
+      target: db,
+      sourceOrgId: there.id,
+      targetOrgId: here.id,
+      mergeAgents: { reviewer: "reviewer" },
+      renameSuffix: "client",
+    };
+
+    // Without the flag it refuses, since the same ids are already here.
+    await expect(transferWorkspace({ ...options, commit: false })).rejects.toThrow("--same-server");
+
+    const dry = await transferWorkspace({ ...options, sameServer: true, commit: false });
+    expect(dry.problems).toEqual([]);
+    const still = await q<{ n: number }>(db, sql`select count(*)::int as n from organizations where id = ${there.id}`);
+    expect(still[0]?.n).toBe(1);
+
+    const report = await transferWorkspace({ ...options, sameServer: true, commit: true });
+    expect(report.problems).toEqual([]);
+    expect(report.people.map((p) => p.outcome)).toEqual(["matched"]);
+    const gone = await q<{ n: number }>(db, sql`select count(*)::int as n from organizations where id = ${there.id}`);
+    expect(gone[0]?.n).toBe(0);
+    const [moved] = await q<{ org_id: string; author_agent_id: string }>(
+      db,
+      sql`select org_id, author_agent_id from messages where id = ${hello}`,
+    );
+    expect(moved).toEqual({ org_id: here.id, author_agent_id: max.id });
+    expect(report.issueNumbers).toEqual([
+      { from: 1, to: 2 },
+      { from: 2, to: 3 },
+    ]);
+    const skills = await q<{ slug: string }>(db, sql`select slug from skills where org_id = ${here.id} order by slug`);
+    expect(skills.map((s) => s.slug)).toEqual(["builder", "builder-client"]);
+    const handles = await q<{ handle: string }>(
+      db,
+      sql`select handle from agents where org_id = ${here.id} order by handle`,
+    );
+    expect(handles.map((a) => a.handle)).toEqual(["lodi", "max", "reviewer"]);
+  },
+);

@@ -30,6 +30,13 @@ export async function createTestDatabase(): Promise<{ db: Database; close: () =>
   return { db: db as unknown as Database, close: () => client.close(), pglite: client };
 }
 
+/** A second PGlite database holding the rows `pglite` holds now, as a dump of it restored elsewhere would. */
+export async function cloneTestDatabase(pglite: PGlite): Promise<{ db: Database; close: () => Promise<void> }> {
+  const client = new PGlite({ extensions: PGLITE_EXTENSIONS, loadDataDir: await pglite.dumpDataDir("none") });
+  const db = trackTransactions(drizzlePglite(client, { schema, casing: "snake_case", logger: tracingLogger }));
+  return { db: db as unknown as Database, close: () => client.close() };
+}
+
 /**
  * Migrations run into a template database whose data directory is then loaded by every fresh database (much
  * faster than migrating each time). The template is kept in this process and in a file in the system's
