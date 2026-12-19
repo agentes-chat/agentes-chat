@@ -138,7 +138,8 @@ test("the OpenAPI document is the committed contract (ADR 0187)", async () => {
 
 let ana: Browser | null = null;
 let anaOrg = "";
-const SENDER = "sender-2002";
+// A parent WhatsApp business-scoped id includes the country and ENT prefixes.
+const SENDER = `US.ENT.${"a".repeat(128)}`;
 
 /** Ana, her workspace, and this sender linked to her account there (once per file). */
 async function linked() {
@@ -249,6 +250,7 @@ test("refused: bad shapes 400, unknown sender 404, wrong or operator token 401, 
     { externalId: SENDER, inboundId: "bad-5", files: Array.from({ length: 11 }, () => file) },
     { externalId: SENDER, inboundId: "bad-6", text: "hi", replyTo: "not-a-uuid" },
     { externalId: SENDER, inboundId: "bad-7", text: "hi", nudge: "not-a-uuid" },
+    { externalId: "x".repeat(161), inboundId: "bad-8", text: "hi" },
   ];
   for (const fields of shapes) {
     expect(await send(fields)).toMatchObject({ status: 400, code: "invalid_request" });
