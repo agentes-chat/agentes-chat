@@ -16,6 +16,7 @@ import {
   codexChatBreach,
   codexContextOverride,
   codexEffort,
+  codexInstructions,
   codexProfileOf,
   codexRulesNear,
   codexThreadKey,
@@ -953,16 +954,15 @@ test("a chat turn (protocol 41): no user config nor rules, every feature that ad
   expect(args).toContain(`mcp_servers.${CODEX_MCP_SERVER}.required=true`);
 });
 
-test("a chat turn's instructions say Codex's read-only sandbox is no limit of the agent's and point to run_code", () => {
-  const base = { cwd: "/c", lastFile: "/l.txt", runId: RUN, mcp: {}, instructions: "You are Ada." };
-  const dev = (args: string[]) => args.find((a) => a.startsWith("developer_instructions=")) ?? "";
-  const chat = JSON.parse(dev(codexTurnArgs({ ...base, chat: true })).slice("developer_instructions=".length));
-  expect(chat).toBe(`You are Ada.\n\n${CODEX_CHAT_NOTE}`);
+test("a chat turn with run_code is told Codex's read-only sandbox is no limit of the agent's; one without isn't", () => {
+  const tools = "read_file run_code web_search";
+  expect(codexInstructions("You are Ada.", true, tools)).toBe(`You are Ada.\n\n${CODEX_CHAT_NOTE}`);
+  expect(codexInstructions("", true, tools)).toBe(CODEX_CHAT_NOTE);
   expect(CODEX_CHAT_NOTE).toContain("run_code");
-  expect(CODEX_CHAT_NOTE).toContain("Never tell the person your environment is read-only");
-  // With no instructions of its own, the note alone; a work turn never carries it.
-  expect(dev(codexTurnArgs({ ...base, instructions: "", chat: true }))).toContain("run_code");
-  expect(dev(codexTurnArgs(base))).not.toContain(CODEX_CHAT_NOTE.slice(0, 30));
+  // Run code or the computer's Commands off: the turn really runs no commands. A work turn never carries the note.
+  expect(codexInstructions("You are Ada.", true, "read_file web_search")).toBe("You are Ada.");
+  expect(codexInstructions("You are Ada.", true)).toBe("You are Ada.");
+  expect(codexInstructions("You are Ada.", false, tools)).toBe("You are Ada.");
 });
 
 test("a chat turn offers our bridge's tools outside code mode, whose host stays off", () => {

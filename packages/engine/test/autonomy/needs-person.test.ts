@@ -175,7 +175,7 @@ describe("a step that needs the person is never a blocker", () => {
     const tried = ['list_files {"path":"reports"} → ok'];
     const nudge = untriedNudge([], tried, new Set(["run_code", "web_search"]));
     expect(nudge).toContain("Asked to run a command or change a file? You have run_code");
-    expect(nudge).toContain("never say your session is read-only");
+    expect(nudge).toContain("never call your session read-only unless run_code refused for that");
     expect(untriedNudge([], tried, new Set(["web_search"]))).not.toContain("run_code");
   });
 
