@@ -658,6 +658,18 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     ]) {
       expect([c, code(c)]).toEqual([c, expect.any(String)]);
     }
+    // A glob alternation whose first name ends in `.pub` still names the key after it.
+    for (const c of [
+      "cat ~/.ssh/@(x.pub|deploy)",
+      "cat ~/.ssh/?(a.pub|deploy)",
+      "cat ~/.ssh/(a.pub|deploy)",
+      "zsh -c 'cat ~/.ssh/(a.pub|deploy)'",
+    ]) {
+      expect([c, code(c), reads(c)]).toEqual([c, expect.any(String), true]);
+    }
+    for (const c of ["(cat ~/.ssh/a.pub)", "ssh notes-box '(cat ~/.ssh/a.pub)'"]) {
+      expect([c, code(c), reads(c)]).toEqual([c, null, false]);
+    }
     expect(reads("cat ~/.ssh/id_ed25519")).toBe(true);
     expect(reads("cat ~/.ssh/authorized_keys")).toBe(true);
   });
@@ -687,9 +699,25 @@ describe("runs outside a mission: only obvious harm is refused", () => {
       "find ~ -name x -o -name '.netrc'",
       "cat find ! -name ~/.ssh/id_rsa",
       "find ~/.ssh ! -name 'x'",
+      // Negated twice, a name is looked for again; after a primary whose values aren't known, `!` may be a value.
+      "find ~ ! ! -name .netrc -print0 | xargs -0 cat",
+      "find ~ -not -not -name .netrc | xargs cat",
+      "find ~ ! \\( ! -name .netrc \\) | xargs cat",
+      "find ~ -fprintf out ! -name .netrc",
     ]) {
       expect([c, code(c)]).toEqual([c, expect.any(String)]);
     }
+    for (const c of [
+      "find ~ ! ! -name id_ed25519 -print0 | xargs -0 cat",
+      "find ~ -not -not -name id_ed25519 | xargs cat",
+      "find ~ ! \\( ! -name id_ed25519 \\) | xargs cat",
+      "find ~ -newer ! -name id_ed25519",
+      "find ~ -fprintf out ! -name id_ed25519",
+    ]) {
+      expect([c, reads(c)]).toEqual([c, true]);
+    }
+    // A negated group of names left out still leaves them out.
+    expect(reads("find /srv ! \\( -name '*token*' -o -name '.env*' \\) -type f")).toBe(false);
   });
 
   test("a secret's refusal names what it refused and how to go on", () => {

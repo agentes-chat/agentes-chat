@@ -478,7 +478,7 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
  */
 const SECRET_DIR_PATTERN = `(^|/)(${SECRET_DIRS.filter((d) => d !== ".ssh")
   .map(escapeRe)
-  .join("|")})(/|$)|(^|/)\\.ssh($|/(?!(config|known_hosts(\\.old)?|[^/\\s;|&'"]+\\.pub)($|[\\s;|&)'"])))`;
+  .join("|")})(/|$)|(^|/)\\.ssh($|/(?!(config|known_hosts(\\.old)?|[^/\\s;|&'"(){},]+\\.pub)($|[\\s;|&)'"])))`;
 
 /** The system's own secrets, by absolute path: password hashes, sudo rules, ssh host keys, a process's environment. */
 const SYSTEM_SECRETS = [
@@ -840,13 +840,13 @@ export function secretRead(
   if (SECRET_VARIABLE.test(command)) return true;
   const cmds = simpleCommands(command);
   if (cmds) {
-    return cmds.some(
-      (s) =>
-        s.argv
-          .slice(1)
-          .some((a, n) => !sshKeyArg(s.argv, n + 1) && !findExclusion(s.argv, n + 1) && namesSecret(a, scope)) ||
-        s.reads.some((r) => namesSecret(r, scope)),
-    );
+    return cmds.some((s) => {
+      const left = findExclusions(s.argv);
+      return (
+        s.argv.slice(1).some((a, n) => !sshKeyArg(s.argv, n + 1) && !left.has(n + 1) && namesSecret(a, scope)) ||
+        s.reads.some((r) => namesSecret(r, scope))
+      );
+    });
   }
   // Not plainly readable: any word that names a secret.
   return commandParts(command).some((part) => {
@@ -862,14 +862,44 @@ export function secretRead(
 }
 
 /**
- * A name `find` leaves out (`! -iname '*token*'`, `-not -name 'id_*'`): it only keeps files away, so nothing it
- * matches is read, however much it looks like a secret's name.
+ * The names `find` leaves out (`! -iname '*token*'`, `-not -name 'id_*'`), by their index in its words: they only keep
+ * files away, so nothing they match is read, however much they look like a secret's name. Each name test's polarity is
+ * read through every `!`, `-not` and negated group (`! ! -name x` and `! \( ! -name x \)` look for `x`). Only an
+ * expression of primaries whose values are known is read; any other (`-exec`, `-fprintf`, an unknown one) leaves
+ * nothing out, so a value can never pass for an operator.
  */
 const FIND_NAME_TESTS = /^-(i?name|i?path|i?wholename|i?regex|i?lname)$/;
-function findExclusion(argv: readonly string[], at: number) {
-  if (baseName(argv[0] ?? "") !== "find") return false;
-  const not = argv[at - 2];
-  return FIND_NAME_TESTS.test(argv[at - 1] ?? "") && (not === "!" || not === "-not");
+const FIND_ONE_VALUE =
+  /^-(x?type|maxdepth|mindepth|newer|perm|user|group|uid|gid|size|[amc]time|[amc]min|inum|links|samefile|fstype|regextype)$/;
+const FIND_NO_VALUE =
+  /^-(print0?|prune|empty|true|false|readable|writable|executable|nouser|nogroup|depth|xdev|mount|follow|noleaf|ls|quit|daystart|[HLP])$/;
+function findExclusions(argv: readonly string[]): Set<number> {
+  const out = new Set<number>();
+  if (baseName(argv[0] ?? "") !== "find") return out;
+  const groups = [false];
+  let not = false;
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i] ?? "";
+    const top = groups.at(-1) as boolean;
+    if (a === "!" || a === "-not") not = !not;
+    else if (a === "(" || a === "\\(") {
+      groups.push(top !== not);
+      not = false;
+    } else if (a === ")" || a === "\\)") {
+      if (groups.length < 2) return new Set();
+      groups.pop();
+      not = false;
+    } else if (/^(-o|-or|-a|-and|,)$/.test(a) || FIND_NO_VALUE.test(a)) not = false;
+    else if (FIND_NAME_TESTS.test(a)) {
+      if (top !== not) out.add(i + 1);
+      not = false;
+      i++;
+    } else if (FIND_ONE_VALUE.test(a)) {
+      not = false;
+      i++;
+    } else if (a.startsWith("-")) return new Set();
+  }
+  return out;
 }
 
 /** ssh, scp and sftp read the key they are given (`-i`, `-o IdentityFile=`) to sign in; it never leaves the computer. */
@@ -3121,7 +3151,7 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
       // A name `find` leaves out is a pattern, never a command (`sudo find /srv ! -iname '*token*'`).
       const programs = [argv, ...runs.map((r) => r.argv)];
       if (head === "sudo") programs.push(sudoCommand(argv.slice(1)) ?? []);
-      const left = new Set(programs.flatMap((a) => a.filter((_, n) => findExclusion(a, n))));
+      const left = new Set(programs.flatMap((a) => [...findExclusions(a)].map((n) => a[n])));
       for (const q of quoted) if (!left.has(q)) looseScan(q, !code && CODE_RUNNERS.test(reader), depth + 1, out);
     }
     words = [];
@@ -3808,7 +3838,8 @@ function commandProblem(s: Loose, scope: CommandScope, opts: BadActorOptions = {
     const why = writeProblem(file, scope, opts);
     if (why) return why;
   }
-  const keys = new Set(s.argv.filter((_, i) => i > 0 && (sshKeyArg(s.argv, i) || findExclusion(s.argv, i))));
+  const left = findExclusions(s.argv);
+  const keys = new Set(s.argv.filter((_, i) => i > 0 && (sshKeyArg(s.argv, i) || left.has(i))));
   for (const word of [...s.raw, ...s.reads]) {
     if (written.includes(word) || keys.has(word) || keys.has(bareWord(word)) || (s.raw.includes(word) && folder(word)))
       continue;

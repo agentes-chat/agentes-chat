@@ -523,9 +523,12 @@ was refused too.
 2. **The folder itself** may be made, listed and given a mode outside a mission (`mkdir`, `ls`, `stat`, `chmod` without
    `-R`). Copying, archiving or reading it whole stays refused.
 3. **A name `find` leaves out is a pattern, not a file read** (`find /srv ! -iname '*token*' ! -iname '*.env*'`, `-not
-   -name`): an agent that keeps secrets out of its search was refused for naming them. Only a name test right after `!`
-   or `-not` of `find` itself (behind `sudo` and launchers too) is left out of the check; a name `find` looks for, or
-   one it runs a command on, still counts.
+   -name`): an agent that keeps secrets out of its search was refused for naming them. A name test of `find` itself
+   (behind `sudo` and launchers too) whose polarity, read through every `!`, `-not` and negated group, is negative is
+   left out of the check (`! ! -name x` and `! ( ! -name x )` look for `x`, so they still count). Only an expression
+   of primaries whose values are known is read; with any other (`-exec`, `-fprintf`, an unknown one) nothing is left
+   out. In `~/.ssh`, a `*.pub` name holds no parentheses, braces or commas, so a glob alternation (`@(a.pub|key)`)
+   never passes for a public key.
 4. **A secret's refusal says what it refused and how to go on**: the word that named it (`The secret it names:
    ~/.aws/credentials.`), that ssh, scp and sftp use a key given with `-i` without showing it, that the public ssh files
    may be read, and that a value the work needs is asked of the person with `request_secret`. The rest of the
