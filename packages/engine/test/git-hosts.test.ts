@@ -601,6 +601,35 @@ describe("the git proxy on another host", () => {
     ).rejects.toMatchObject({ code: "connector.key_refused" });
   });
 
+  test("the account check uses the configured host path and distinguishes refusals from outages", async () => {
+    f = await setup();
+    const calls: string[] = [];
+    const serverUrl = "https://git.example.com/gitlab";
+    let status = 200;
+    const http = (async (input: string | URL | Request) => {
+      calls.push(String(input));
+      if (status === 0) throw new Error("unreachable");
+      return Response.json({ id: 9, username: "acme-bot" }, { status });
+    }) as typeof fetch;
+    const connectors: ConnectorDeps = {
+      db: f.db,
+      keyWrappers: [f.keyWrapper],
+      publicUrl: PUBLIC_URL,
+      resolveHost: async () => ["93.184.216.34"],
+      http,
+    };
+    const connect = () =>
+      createApiKeyConnection(connectors, f.owner.id, f.org.id, { connector: "gitlab", serverUrl, apiKey: TEAM_TOKEN });
+    expect(await connect()).toMatchObject({ serverUrl, accountLabel: "acme-bot" });
+    expect(calls).toEqual([`${serverUrl}/api/v4/user`]);
+    status = 403;
+    await expect(connect()).rejects.toMatchObject({ code: "connector.key_refused" });
+    status = 503;
+    await expect(connect()).rejects.toMatchObject({ code: "connector.busy" });
+    status = 0;
+    await expect(connect()).rejects.toMatchObject({ code: "connector.busy" });
+  });
+
   test("a fetch goes to GitLab at the repository's own path, with the team's token", async () => {
     const w = await world();
     const res = await w.call("acme/web/app.git/info/refs", { query: "?service=git-upload-pack" });

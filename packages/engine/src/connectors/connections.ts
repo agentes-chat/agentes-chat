@@ -10,6 +10,7 @@ import { ConflictError, ForbiddenError, MisconfiguredError, NotFoundError, Valid
 import { publishPersonEvent } from "../events";
 import { forgetInstallationTokens } from "../git/github-app";
 import { gitHostOf, tokenOfSecret } from "../git/hosts";
+import { hostAt } from "../git/hosts/reach";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import { can, requireChangePermission, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
@@ -546,15 +547,19 @@ async function gitAccount(
   const host = gitHostOf(connector);
   const token = tokenOfSecret(secret);
   if (!host?.account || !token || (host.id === "github" && !personal)) return null;
+  const at = hostAt(host, serverUrl, deps);
   let failed = false;
-  const typed = Boolean(CONNECTOR_CATALOG[connector]?.address);
-  const network = deps.http ?? (typed ? outboundFetch({ resolveHost: deps.resolveHost }) : fetch);
   const http = (async (...args: Parameters<typeof fetch>) => {
-    const res = await network(...args);
-    if (!res.ok && res.status !== 401 && res.status !== 403) failed = true;
-    return res;
+    try {
+      const res = await at.fetch(...args);
+      if (!res.ok && res.status !== 401 && res.status !== 403) failed = true;
+      return res;
+    } catch (error) {
+      failed = true;
+      throw error;
+    }
   }) as typeof fetch;
-  const account = await host.account(host.at(serverUrl, http), token).catch(() => {
+  const account = await host.account({ ...at, fetch: http }, token).catch(() => {
     failed = true;
     return null;
   });
