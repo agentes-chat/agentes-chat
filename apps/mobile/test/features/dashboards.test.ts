@@ -31,7 +31,6 @@ import {
   bleedTip,
   boardMenuKeys,
   confirmTitle,
-  countdownPieces,
   dashboardWaitingCard,
   destinationsOf,
   ditherCells,
@@ -896,20 +895,6 @@ describe("a widget's look (ADR 0320)", () => {
     expect(dotsFigure("12\u00a0480")).toBe("12.480");
     expect(dotsFigure("42")).toBe("42");
     expect(dotsFigure("12\u202f480,5")).toBe("12.480.5");
-  });
-
-  test("a countdown's words: its numbers large, its units small beside them", () => {
-    expect(countdownPieces("3 d 4 h")).toEqual([
-      { text: "3", digits: true },
-      { text: " d ", digits: false },
-      { text: "4", digits: true },
-      { text: " h", digits: false },
-    ]);
-    expect(
-      countdownPieces("12:04:09")
-        .filter((p) => p.digits)
-        .map((p) => p.text),
-    ).toEqual(["12", "04", "09"]);
   });
 
   test("the picker: Standard first, then every ground, the last row kept as wide as the others", () => {

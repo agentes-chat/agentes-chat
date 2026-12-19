@@ -769,6 +769,71 @@ describe("a widget's look (ADR 0320 §1)", () => {
     expect(plain.container.querySelector(".wg__rest .wg__name")?.textContent).toBe("Theo");
   });
 
+  test("focus, selection and hover keep the board quiet and the agent only appears once", () => {
+    const { container } = card(
+      { kind: "kpi", value: 24, note: "Best day this week." },
+      {
+        look: SUN,
+        calm: true,
+        on: true,
+        onOpen: () => {},
+      },
+    );
+    const tile = container.querySelector("article") as HTMLElement;
+    fireEvent.pointerEnter(tile, { pointerType: "mouse" });
+    fireEvent.focus(tile.querySelector("button") as HTMLElement);
+    expect(tile.hasAttribute("data-lit")).toBe(false);
+    expect(tile.hasAttribute("data-voice")).toBe(false);
+    expect(tile.querySelector("canvas.wg__landscape")).toBeNull();
+    expect(tile.querySelector(".wg__peek")).toBeNull();
+    expect(tile.querySelectorAll(".face")).toHaveLength(1);
+    expect(tile.querySelector(".wg__sayface .face")).toBeTruthy();
+    expect(tile.querySelector(".wg__line")?.textContent).toBe("Best day this week.");
+  });
+
+  test("in its panel a simple reading has the full scene, with one note and no duplicate title", () => {
+    const { container } = card(
+      { kind: "kpi", value: 24, note: "Best day this week." },
+      {
+        look: SUN,
+        inPanel: true,
+        agent: { name: "Theo", face: "tile", peek: <span className="speaker">T</span> },
+      },
+    );
+    const tile = container.querySelector("article") as HTMLElement;
+    expect(tile.getAttribute("data-voice")).toBe("display");
+    expect(tile.getAttribute("aria-label")).toBe("Vendas hoje");
+    expect(tile.querySelector(".wg__head")).toBeNull();
+    expect(tile.querySelector("canvas.wg__landscape")).toBeTruthy();
+    expect(tile.querySelector(".wg__sayface .speaker")).toBeTruthy();
+    expect(tile.querySelector(".wg__saybub")?.getAttribute("title")).toBeNull();
+  });
+
+  test("the reading opens the panel, local controls act without also opening it", () => {
+    let opens = 0;
+    let presses = 0;
+    const { container } = card(DAYS, {
+      calm: true,
+      look: SUN,
+      onOpen: () => {
+        opens++;
+      },
+      custom: {
+        press: () => {
+          presses++;
+        },
+      },
+    });
+    const click = (s: string) => fireEvent.click(container.querySelector(s) as HTMLElement);
+    click(".wk-num > span");
+    expect(opens).toBe(1);
+    click(".wg__title");
+    expect(opens).toBe(2);
+    click(".wc-btn");
+    expect(presses).toBe(1);
+    expect(opens).toBe(2);
+  });
+
   test("a custom widget's buttons close it after what its agent says, its tape along the card's own foot", () => {
     const { container } = card(DAYS, { look: SUN });
     const article = container.querySelector("article") as HTMLElement;
@@ -800,11 +865,11 @@ describe("a widget's look (ADR 0320 §1)", () => {
     expect(open?.querySelector(".ac-icon")).toBeTruthy();
   });
 
-  test("a countdown under a day is a clock, its words for a screen reader; further off, its units small", () => {
+  test("a countdown labels all three groups both above and below a day, including for screen readers", () => {
     const words = {
       ...WORDS,
       custom: {
-        left: ({ d, h, m }: { d: number; h: number; m: number }) => (d > 0 ? `${d} d ${h} h` : `${h} h ${m} min`),
+        units: { d: "dias", h: "horas", m: "min", s: "seg" },
         leftDone: "Agora",
         stars: (v: string) => v,
         checked: (done: number, total: number) => `${done}/${total}`,
@@ -814,16 +879,16 @@ describe("a widget's look (ADR 0320 §1)", () => {
     const { container } = card({ kind: "custom", parts: [{ type: "countdown", to: soon }] }, { look: SUN, words });
     const count = container.querySelector(".wc-count") as HTMLElement;
     expect(count.hasAttribute("data-clock")).toBe(true);
-    expect(count.querySelector(".ac-visually-hidden")?.textContent).toBe("1 h 30 min");
-    expect(count.querySelectorAll(".wc-colon")).toHaveLength(2);
-    expect(count.querySelector("[aria-hidden] > span")?.textContent).toBe("1");
+    expect(count.querySelector(".ac-visually-hidden")?.textContent).toMatch(/^horas: 1, min: 30, seg: \d+$/);
+    expect([...count.querySelectorAll("small")].map((s) => s.textContent)).toEqual(["horas", "min", "seg"]);
+    expect(count.querySelector(".wc-group")?.firstChild?.textContent).toBe("01");
     cleanup();
     const later = new Date(Date.now() + 3 * 86_400_000 + 4 * 3_600_000 + 60_000).toISOString();
     const far = card({ kind: "custom", parts: [{ type: "countdown", to: later }] }, { look: SUN, words });
     const farCount = far.container.querySelector(".wc-count") as HTMLElement;
-    expect(farCount.hasAttribute("data-clock")).toBe(false);
-    expect(farCount.textContent).toBe("3 d 4 h");
-    expect([...farCount.querySelectorAll("small")].map((s) => s.textContent?.trim())).toEqual(["d", "h"]);
+    expect(farCount.hasAttribute("data-clock")).toBe(true);
+    expect(farCount.querySelector(".ac-visually-hidden")?.textContent).toMatch(/^dias: 3, horas: 4, min: [01]$/);
+    expect([...farCount.querySelectorAll("small")].map((s) => s.textContent)).toEqual(["dias", "horas", "min"]);
   });
 
   test("a goal's ten cells: how many it reaches, the last one in part", () => {

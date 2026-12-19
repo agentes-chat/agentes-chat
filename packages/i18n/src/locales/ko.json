@@ -22759,10 +22759,10 @@
       "went": "{{pct}} 다음 단계로",
       "fewer": "적음",
       "more": "많음",
-      "leftDays": "{{d}}일 {{h}}시간",
-      "leftHours": "{{h}}시간 {{m}}분",
-      "leftMinutes": "{{m}}분",
-      "leftSeconds": "{{s}}초",
+      "leftDays": "일",
+      "leftHours": "시간",
+      "leftMinutes": "분",
+      "leftSeconds": "초",
       "leftDone": "지금",
       "stars": "5점 중 {{value}}점",
       "checked": "{{total}}개 중 {{done}}개"
@@ -22770,7 +22770,7 @@
     "look": {
       "label": "모양",
       "standard": "기본",
-      "hint": "대시보드에서는 기본 색으로 있다가 가리키거나 열면 자기 색을 보여 줘요.",
+      "hint": "대시보드에는 차분한 색상으로 표시됩니다. 전체 디자인을 보려면 위젯을 열거나 휴대폰 홈 화면에 추가하세요.",
       "ground": "배경",
       "voice": "글꼴",
       "texture": "질감",

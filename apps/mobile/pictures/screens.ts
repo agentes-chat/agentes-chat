@@ -39,6 +39,7 @@ import {
   SESSION_ID,
   SHOP_FOLDER,
   SIGN_IN_FLOWS,
+  SKY_WIDGET_ID,
   TEMPLATE_ID,
   VAULT_CONNECTION_ID,
   VAULT_ITEM_ID,
@@ -868,6 +869,7 @@ const STATUS: Shot[] = [
 const LK = inWorld("looks");
 const LOOKS: Shot[] = [
   LK("Files", "Board", "Looks at rest", main("board/[id].tsx"), `/board/${LOOKS_BOARD_ID}`),
+  LK("Files", "Widget", "A countdown over a day", main("widget/[id].tsx"), `/widget/${SKY_WIDGET_ID}`),
   LK("Files", "Widget", "Night look", main("widget/[id].tsx"), `/widget/${LOOK_WIDGET_ID}`),
   LK("Files", "Widget", "A launch's countdown", main("widget/[id].tsx"), `/widget/${CUSTOM_WIDGET_ID}`),
   LK("Chat", "Conversation", "A widget in Ada's reply", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),

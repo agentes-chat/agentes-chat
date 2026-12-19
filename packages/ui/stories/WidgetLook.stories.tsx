@@ -3,7 +3,7 @@ import { fn } from "storybook/test";
 import { WIDGET_GROUNDS, WIDGET_VOICES, type WidgetLook } from "../src/widgets/look";
 import type { KpiWidgetSpec } from "../src/widgets/spec";
 import { WidgetCard } from "../src/widgets/WidgetCard";
-import { agent, DAYS, LOOK_WORDS, WORDS } from "./widget-samples";
+import { agent, DAYS, LAUNCH, LOOK_WORDS, WORDS } from "./widget-samples";
 
 const SUN: WidgetLook = { ground: "sun", voice: "display", texture: "plain" };
 
@@ -51,10 +51,21 @@ type Story = StoryObj<typeof meta>;
 /** Alone (its panel, a reply), a widget always shows its look. */
 export const InItsLook: Story = { name: "In its look" };
 
-/** On a board it rests in the standard card: only its tape keeps the ground's tone, its button plated. */
+/** The clock at a narrow width in its panel, with the message below the reading. */
+export const Launch: Story = {
+  name: "Countdown in the panel",
+  args: {
+    title: "Acme 2.0",
+    spec: LAUNCH,
+    inPanel: true,
+    look: { ground: "night", voice: "display", texture: "dots" },
+  },
+};
+
+/** On a board it rests in the standard card, with the button plated. */
 export const AtRest: Story = { name: "At rest on a board", args: { calm: true, onOpen: fn() } };
 
-/** On a board while its panel is open: lit, as under the pointer. */
+/** On a board while its panel is open, the same quiet corner as on hover. */
 export const OpenOnABoard: Story = { name: "Open on a board", args: { calm: true, on: true, onOpen: fn() } };
 
 /** A kind of the twelve in a look: its line and its number take the ground's accent. */

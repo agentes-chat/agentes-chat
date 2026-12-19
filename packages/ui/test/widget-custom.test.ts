@@ -245,18 +245,21 @@ describe("reading a custom widget", () => {
 });
 
 describe("a countdown", () => {
-  test("is a clock under a day: hours, minutes and seconds, or minutes and seconds under an hour", () => {
-    expect(clockOf(((4 * 60 + 12) * 60 + 9) * 1000)).toEqual(["4", "12", "09"]);
-    expect(clockOf((25 * 60 + 40) * 1000)).toEqual(["25", "40"]);
-    expect(clockOf(DAY_MS)).toBeNull();
+  test("keeps three columns, with minutes in the last one until the last day", () => {
+    expect(clockOf(102 * DAY_MS + 2 * 3_600_000 + 18 * 60_000)?.label).toBe("102:02:18");
+    expect(clockOf(DAY_MS)?.groups.map((g) => g.key)).toEqual(["d", "h", "m"]);
+    expect(clockOf(DAY_MS - 1)?.label).toBe("23:59:59");
+    expect(clockOf((25 * 60 + 40) * 1000)?.label).toBe("00:25:40");
+    expect(clockOf(470)?.label).toBe("00:00:01");
     expect(clockOf(0)).toBeNull();
   });
 
-  test("draws again each second as a clock, sparingly further off, never once its time came", () => {
-    expect(countdownDelay(90_000)).toBe(1000);
-    expect(countdownDelay(DAY_MS + 500)).toBe(1000);
-    expect(countdownDelay(DAY_MS + 4000)).toBe(4000);
-    expect(countdownDelay(3 * DAY_MS)).toBe(10_000);
+  test("draws when the next group changes, down to the last millisecond", () => {
+    expect(countdownDelay(321)).toBe(321);
+    expect(countdownDelay(90_750)).toBe(751);
+    expect(countdownDelay(DAY_MS + 500)).toBe(501);
+    expect(countdownDelay(DAY_MS)).toBe(1);
+    expect(countdownDelay(3 * DAY_MS + 59_999)).toBe(60_000);
     expect(countdownDelay(0)).toBeNull();
   });
 });

@@ -24998,10 +24998,10 @@
       "went": "{{pct}} poszło dalej",
       "fewer": "mniej",
       "more": "więcej",
-      "leftDays": "{{d}} d {{h}} godz.",
-      "leftHours": "{{h}} godz. {{m}} min",
-      "leftMinutes": "{{m}} min",
-      "leftSeconds": "{{s}} s",
+      "leftDays": "dni",
+      "leftHours": "godz.",
+      "leftMinutes": "min",
+      "leftSeconds": "sek.",
       "leftDone": "Teraz",
       "stars": "{{value}} z 5",
       "checked": "{{done}} z {{total}}"
@@ -25009,7 +25009,7 @@
     "look": {
       "label": "Wygląd",
       "standard": "Standardowy",
-      "hint": "Na dashboardzie ma standardowe kolory i pokazuje własne, gdy na niego wskażesz lub go otworzysz.",
+      "hint": "Na pulpicie kolory są stonowane. Otwórz widżet lub dodaj go do ekranu głównego telefonu, aby zobaczyć pełny wygląd.",
       "ground": "Tło",
       "voice": "Czcionka",
       "texture": "Faktura",

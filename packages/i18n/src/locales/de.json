@@ -23514,10 +23514,10 @@
       "went": "{{pct}} machten weiter",
       "fewer": "weniger",
       "more": "mehr",
-      "leftDays": "{{d}} T {{h}} Std.",
-      "leftHours": "{{h}} Std. {{m}} Min.",
-      "leftMinutes": "{{m}} Min.",
-      "leftSeconds": "{{s}} s",
+      "leftDays": "Tage",
+      "leftHours": "Std.",
+      "leftMinutes": "Min.",
+      "leftSeconds": "Sek.",
       "leftDone": "Jetzt",
       "stars": "{{value}} von 5",
       "checked": "{{done}} von {{total}}"
@@ -23525,7 +23525,7 @@
     "look": {
       "label": "Aussehen",
       "standard": "Standard",
-      "hint": "Auf einem Dashboard bleibt es in den Standardfarben und zeigt seine eigenen, wenn du darauf zeigst oder es öffnest.",
+      "hint": "Im Dashboard bleiben die Farben dezent. Öffne das Widget oder füge es dem Startbildschirm deines Smartphones hinzu, um das vollständige Design zu sehen.",
       "ground": "Hintergrund",
       "voice": "Schrift",
       "texture": "Textur",

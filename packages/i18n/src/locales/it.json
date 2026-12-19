@@ -24339,10 +24339,10 @@
       "went": "{{pct}} ha proseguito",
       "fewer": "meno",
       "more": "più",
-      "leftDays": "{{d}} g {{h}} h",
-      "leftHours": "{{h}} h {{m}} min",
-      "leftMinutes": "{{m}} min",
-      "leftSeconds": "{{s}} s",
+      "leftDays": "giorni",
+      "leftHours": "ore",
+      "leftMinutes": "min",
+      "leftSeconds": "s",
       "leftDone": "Ora",
       "stars": "{{value}} su 5",
       "checked": "{{done}} su {{total}}"
@@ -24350,7 +24350,7 @@
     "look": {
       "label": "Aspetto",
       "standard": "Standard",
-      "hint": "In una dashboard resta nei colori standard e mostra i suoi quando lo indichi o lo apri.",
+      "hint": "Nella dashboard i colori sono tenui. Apri il widget o aggiungilo alla schermata Home del telefono per vedere il design completo.",
       "ground": "Sfondo",
       "voice": "Carattere",
       "texture": "Trama",

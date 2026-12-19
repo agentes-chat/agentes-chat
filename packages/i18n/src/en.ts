@@ -25440,10 +25440,10 @@ export const en = {
       fewer: "fewer",
       more: "more",
       /** A custom widget's countdown (ADR 0320 §4): the time left, as "2 d 4 h", "3 h 12 min", "8 min" or "40 s". */
-      leftDays: "{{d}} d {{h}} h",
-      leftHours: "{{h}} h {{m}} min",
-      leftMinutes: "{{m}} min",
-      leftSeconds: "{{s}} s",
+      leftDays: "days",
+      leftHours: "hours",
+      leftMinutes: "min",
+      leftSeconds: "sec",
       /** Its time came, and its agent wrote nothing for it. */
       leftDone: "Now",
       /** A custom widget's stars, for a screen reader. */
@@ -25460,7 +25460,7 @@ export const en = {
       /** The first ground: the standard card, with no look of its own. */
       standard: "Standard",
       /** Behind the ⓘ beside `label`. */
-      hint: "On a dashboard it rests in the standard colors and shows its own when you point at it or open it.",
+      hint: "Colors stay subtle on the dashboard. Open the widget or add it to your phone’s Home Screen to see its full design.",
       ground: "Background",
       voice: "Type",
       texture: "Texture",

@@ -1257,12 +1257,11 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   display: flex;
   align-items: center;
   gap: 4px;
-  animation: wg-arr-in 0.24s var(--spring) both;
+  animation: wg-arr-in 0.16s ease-out both;
 }
 @keyframes wg-arr-in {
   from {
     opacity: 0;
-    transform: scale(0.8);
   }
 }
 .wgrid[data-arrange] .wb-cell {
@@ -1493,11 +1492,8 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 
 /*
  * ── A widget's look (ADR 0320) ─────────────────────────────────────────
- * Its ground lies under everything the card draws (`.wg__ground`, under the content in the card's own layer) and comes
- * in by `useGroundDither`: 2px cells in a Bayer order, its mask written on it step by step. Once lit, the kit's tones in
- * the card are the ground's: its ink, its muted words, its lines, its plates, its main action. On a board at rest
- * (`data-calm` without `data-lit`) the card is the standard one, its ground's tone only in its charts
- * (`--wg-s`, `--wg-tile`) and its main button plated.
+ * On a board only a corner takes the chart's tone, in a Bayer order. The full ground, voice and texture belong to
+ * standalone cards. Their contents inherit the ground's ink and plates.
  */
 .wg[data-look] {
   isolation: isolate;
@@ -1513,7 +1509,45 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   mask-size: 8px 8px;
   pointer-events: none;
 }
-.wg__ground[data-step="0"] {
+.wg[data-openable] {
+  cursor: pointer;
+}
+.wg[data-panel] {
+  min-height: 0;
+}
+.wg[data-panel]:not([data-look]) > .wg__body {
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+.wg[data-landscape] > .wg__ground {
+  overflow: hidden;
+}
+.wg__landscape {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(57%, 280px);
+  max-height: 100%;
+  object-fit: contain;
+  object-position: bottom right;
+  image-rendering: pixelated;
+}
+/* Leave the bright end of the sky clear. The note has its own plate, so it can use more of the width. */
+.wg[data-landscape] > .wg__say {
+  padding-inline-end: 25%;
+}
+.wg[data-landscape]:not([data-capped]) {
+  min-height: 208px;
+}
+.wg[data-lit]:not([data-capped]) > .wg__body {
+  padding: var(--space-6) calc(var(--space-4) + var(--space-1)) var(--space-4);
+}
+.wg[data-lit][data-landscape] > .wg__body {
+  padding-inline-end: 34%;
+}
+.wg[data-calm] > .wg__ground {
+  background: radial-gradient(ellipse at top right, color-mix(in srgb, var(--wg-s) 14%, transparent), transparent 68%);
+  box-shadow: none;
+}
+.wg[data-calm] > .wg__ground[data-step="0"] {
   visibility: hidden;
 }
 /* The dotted texture: the kit's 2px dither in the ground's line tone, whole in the top corner and thinning from it. */
@@ -1549,18 +1583,18 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 /* Its voice: its large numbers and words in the app's own face (as every card's), a display face, a monospace or
    dots. A wider face shrinks a long figure sooner (`--wk-fit` is measured in the app's face). */
-.wg[data-voice="display"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word) {
+.wg[data-voice="display"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word, .wc-clock) {
   font-family: var(--font-brand, var(--font-sans));
   font-size-adjust: none;
   letter-spacing: -0.035em;
 }
-.wg[data-voice="mono"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word) {
+.wg[data-voice="mono"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word, .wc-clock) {
   font-family: var(--font-mono);
   font-size-adjust: none;
   font-variant-ligatures: none;
   letter-spacing: -0.05em;
 }
-.wg[data-voice="dots"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word) {
+.wg[data-voice="dots"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word, .wc-clock) {
   font-family: var(--font-dot, var(--font-mono));
   font-size-adjust: none;
   font-weight: 800;
@@ -1594,12 +1628,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   position: absolute;
   opacity: 0;
 }
-/*
- * The frame of a card with a look: the standard card's corners and title, its agent's face in the top corner in
- * place of the time (the head's buttons take its place under the pointer, as they take the time's), no name at its
- * foot, what its agent says a quiet caption, and its large numbers larger, a figure filling the card's width before it
- * shrinks (`--wk-fit`).
- */
+/* A look shows the agent once, beside the note when there is one or in the head otherwise. */
 .wg__by {
   display: inline-flex;
   flex: none;
@@ -1613,12 +1642,39 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
     display: none;
   }
 }
-.wg[data-look] .wg__sayface {
-  display: none;
+/* Leave space for the two actions only while visible. Long titles keep their ellipsis. */
+.wg[data-look]:is(:hover, :focus-within, :has(.wg__acts [data-state="open"])) .wg__head:has(.wg__acts) .wg__title {
+  padding-inline-end: calc(2 * var(--control-h-sm));
 }
-.wg[data-look] .wg__line {
-  overflow: visible;
+@media (hover: none) {
+  .wg[data-look] .wg__head:has(.wg__acts) .wg__title {
+    padding-inline-end: calc(2 * var(--control-h-sm));
+  }
+}
+.wg[data-look] .wg__title {
+  font-size: var(--text-md);
+  color: var(--ink2);
+  letter-spacing: normal;
+}
+.wg[data-look] .wg__saybub {
+  margin-top: 0;
+}
+.wg:is([data-lit], [data-panel]) .wg__saybub {
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.wg:is([data-lit], [data-panel]) .wg__line {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
+  background: color-mix(in srgb, var(--ink) 11%, var(--wg-bg));
+  color: var(--ink);
   white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wg[data-lit][data-capped] .wg__line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .wg[data-look] > :is(.wg__body, .wc-acts):last-child {
   padding-bottom: var(--space-4);
@@ -1631,36 +1687,21 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   clip-path: inset(0 round 0 0 var(--radius-section) var(--radius-xs));
 }
 .wg[data-look] .wk-num {
-  font-size: calc(var(--text-display) * 2);
-  line-height: 0.94;
+  font-size: calc(var(--text-display) * 1.5);
+  line-height: 1;
 }
-.wg[data-look] .wk-num small {
+.wg[data-calm] :is(.wk-num, .wc-clock) {
+  font-weight: 640;
+}
+.wg[data-lit] .wk-num {
+  font-size: calc(var(--text-display) * 2);
+}
+.wg[data-lit] .wk-num small {
   font-size: var(--text-h2);
 }
-.wg[data-look] .wc-num {
-  font-size: calc(var(--text-display) * 3);
-  line-height: 0.875;
-}
-/* A countdown on a look speaks in dots, in its ground's tone, as large as its card's width lets it. */
-.wg[data-look] .wc-count {
-  container-type: inline-size;
-  font-family: var(--font-dot, var(--font-mono));
-  font-size-adjust: none;
-  font-weight: 800;
-  font-variation-settings: "ROND" 100;
-  letter-spacing: 0;
-  line-height: 0.86;
-}
-.wg[data-look] .wc-count > time {
-  font-size: min(calc(var(--text-display) * 3), calc(100cqi / (var(--wc-chars, 6) * 0.62)));
-}
-/* Its units in the app's face, a quarter of its digits, on their baseline. */
-.wg[data-look] .wc-count small {
-  margin-inline: 0.08em 0.18em;
-  font-family: var(--font-sans);
-  font-size: 0.26em;
-  font-weight: 600;
-  font-variation-settings: normal;
+.wg[data-lit] .wc-clock {
+  --wc-max: calc(var(--text-display) * 1.75);
+  color: var(--wg-s);
 }
 /* A goal on a look: ten cells 3 apart, the reached ones in its tone, as its other parts are drawn in pixels. */
 .wg[data-look] .wk-goal__track {
@@ -1727,40 +1768,45 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   overflow-wrap: anywhere;
 }
 .wc-count {
-  color: var(--wg-s);
+  container-type: inline-size;
   font-variant-numeric: tabular-nums;
 }
-.wc-count small {
-  font: inherit;
+.wc-clock {
+  display: flex;
+  gap: 0.35em;
+  width: fit-content;
+  font-size: min(var(--wc-max, calc(var(--text-display) * 1.5)), calc(100cqi / (var(--wc-chars) * 0.65)));
+  line-height: 1;
+  white-space: nowrap;
 }
-/* A clock's colon: two round dots in the digits' tone, blinking each second. */
-.wc-colon {
-  display: inline-flex;
+.wc-group {
+  display: flex;
+  position: relative;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.2em;
-  width: 0.28em;
-  height: 0.7em;
-  vertical-align: baseline;
   align-items: center;
-  animation: wc-tick 1s steps(1) infinite;
+  gap: var(--space-1);
 }
-.wc-colon > i {
-  display: block;
+.wc-group small {
+  font-family: var(--font-sans);
+  font-size: min(var(--text-sm), 0.48em);
+  font-weight: 500;
+  line-height: 1.2;
+  font-variation-settings: normal;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+/* The separators belong to the digit row and stay still. */
+.wc-group + .wc-group::before {
+  content: "";
+  position: absolute;
+  top: 0.33em;
+  left: -0.22em;
   width: 0.09em;
   height: 0.09em;
   border-radius: 50%;
   background: currentColor;
-}
-@keyframes wc-tick {
-  50% {
-    opacity: 0.3;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wc-colon {
-    animation: none;
-  }
+  box-shadow: 0 0.25em currentColor;
+  opacity: 0.45;
 }
 .wc-cap {
   margin: 0;

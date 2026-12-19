@@ -799,13 +799,6 @@ export const dotsFigure = (text: string): string =>
     .map((piece) => (piece.sep ? "." : piece.text))
     .join("");
 
-/** A countdown said in words ("3 d 4 h"): its numbers large, its units small beside them. */
-export const countdownPieces = (text: string): { text: string; digits: boolean }[] =>
-  text
-    .split(/(\d+)/)
-    .filter(Boolean)
-    .map((piece) => ({ text: piece, digits: /^\d+$/.test(piece) }));
-
 /** A look as the picker offers it: Standard (no look of its own) or a ground. */
 export type LookChoice = WidgetGround | "standard";
 

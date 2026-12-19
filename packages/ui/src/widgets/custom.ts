@@ -241,8 +241,8 @@ export function initialsOf(name: string): string {
 
 /** The words a custom widget draws with, in the reader's language (the apps fill them from `widgets.kindWords.*`). */
 export interface CustomWords {
-  /** The time a countdown has left, by its two largest units: "2 d 4 h", "3 h 12 min", "8 min", "40 s". */
-  left: (time: TimeLeft) => string;
+  /** Short labels below the clock's digits, in the reader's language. */
+  units: Record<keyof TimeLeft, string>;
   /** A countdown whose time came, when its agent wrote nothing for it. */
   leftDone: string;
   /** Stars, for a screen reader: "4 of 5". */
@@ -269,37 +269,35 @@ export function timeLeft(ms: number): TimeLeft {
   };
 }
 
-/** A countdown's words now: the time left, or once it came its agent's words (else the reader's "Now"). */
-export function countdownText(ms: number, done: string | undefined, words: CustomWords | undefined): string {
-  if (ms <= 0) return done ?? words?.leftDone ?? "";
-  const t = timeLeft(ms);
-  if (words) return words.left(t);
-  // Without words: a clock, which every language reads.
-  const two = (n: number) => String(n).padStart(2, "0");
-  return t.d > 0 ? `${t.d}:${two(t.h)}:${two(t.m)}` : `${t.h}:${two(t.m)}:${two(t.s)}`;
-}
-
-/** A day: under it a countdown is a clock. */
+/** A day. Above it the least significant group counts minutes. */
 export const DAY_MS = 86_400_000;
 
-/**
- * A countdown's clock under a day (ADR 0320 §1): hours, minutes and seconds ("4", "12", "09"), or minutes and seconds
- * under an hour ("25", "40"). Null a day or more away and once its time came: its words say it then.
- */
-export function clockOf(ms: number): string[] | null {
-  if (ms <= 0 || ms >= DAY_MS) return null;
-  const t = timeLeft(ms);
-  const two = (n: number) => String(n).padStart(2, "0");
-  return t.h > 0 ? [String(t.h), two(t.m), two(t.s)] : [two(t.m), two(t.s)];
+/** A single reading for the visible clock and its accessible name, on the web and phone (ADR 0320 §1). */
+export function clockOf(ms: number, words?: CustomWords) {
+  if (ms <= 0) return null;
+  // Never show zero while the last second is still running.
+  const t = timeLeft(Math.max(ms, 1000));
+  const keys: (keyof TimeLeft)[] = t.d ? ["d", "h", "m"] : ["h", "m", "s"];
+  const groups = keys.map((key) => ({
+    key,
+    digits: String(t[key]).padStart(2, "0"),
+    unit: words?.units[key],
+  }));
+  return {
+    groups,
+    label: words
+      ? keys.map((key) => `${words.units[key]}: ${t[key]}`).join(", ")
+      : groups.map((g) => g.digits).join(":"),
+    // The two separators together take the width of one digit.
+    chars: groups.reduce((n, g) => n + g.digits.length, 1),
+  };
 }
 
-/**
- * How long a countdown waits before it draws again: a second once it is a clock (and in its last second as words),
- * else until a day is left, ten seconds at most. Null once its time came.
- */
+/** Redraw only when a displayed group changes, including the switch from days to hours and the final word. */
 export function countdownDelay(ms: number): number | null {
   if (ms <= 0) return null;
-  return ms < DAY_MS + 1000 ? 1000 : Math.min(10_000, ms - DAY_MS);
+  if (ms <= 1000) return ms;
+  return (ms % (ms >= DAY_MS ? 60_000 : 1000)) + 1;
 }
 
 // ── Checking a spec ──────────────────────────────────────────────────────────

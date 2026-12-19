@@ -399,6 +399,7 @@ export const WIDGET_ID = "widget-revenue";
 export const LOOKS_BOARD_ID = "board-studio";
 export const LOOK_WIDGET_ID = "widget-signups";
 export const CUSTOM_WIDGET_ID = "widget-launch";
+export const SKY_WIDGET_ID = "widget-countdown";
 export const MACHINE_ID = "00000000-0000-4000-8000-000000000951";
 export const OFFICE_PC_ID = "00000000-0000-4000-8000-000000000952";
 export const AUDIT_ID = "audit-merge";
@@ -1356,6 +1357,26 @@ function looksApi(api: ApiClient) {
     layout: { position: 2, w: 8, h: 2 },
     spec: LAUNCH,
     look: { ground: "sun", voice: "dots", texture: "plain" },
+  });
+  boards?.addWidget(LOOKS_BOARD_ID, {
+    id: SKY_WIDGET_ID,
+    agentId: ADA_ID,
+    title: "Acme 2.0",
+    layout: { position: 3, w: 8, h: 2 },
+    spec: {
+      kind: "custom",
+      parts: [
+        {
+          type: "countdown",
+          to: new Date(NOW.getTime() + (2 * 24 + 4) * 3_600_000 + 16 * 60_000).toISOString(),
+          done: "We're live",
+        },
+        { type: "caption", text: "Launch at 6 pm" },
+      ],
+      note: "I sent the invitations.",
+      buttons: [{ label: "Open the plan", primary: true, action: { open: "https://example.com/launch" } }],
+    },
+    look: { ground: "night", voice: "display", texture: "dots" },
   });
 }
 

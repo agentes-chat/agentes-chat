@@ -29,6 +29,7 @@ export function WidgetLookPicker({
   color,
   onChange,
   words,
+  hint,
   disabled = false,
 }: {
   look: WidgetLook | null;
@@ -36,6 +37,7 @@ export function WidgetLookPicker({
   color: WidgetColor;
   onChange: (look: WidgetLook | null) => void;
   words: WidgetLookWords;
+  hint?: { name: string; text: string };
   disabled?: boolean;
 }) {
   const pick = (choice: Choice) =>
@@ -46,7 +48,7 @@ export function WidgetLookPicker({
     );
   return (
     <div className="wlp">
-      <Field label={words.ground} group>
+      <Field label={words.ground} group {...(hint ? { hint } : {})}>
         <Grounds current={look?.ground ?? "standard"} color={color} words={words} disabled={disabled} onPick={pick} />
       </Field>
       {look && (

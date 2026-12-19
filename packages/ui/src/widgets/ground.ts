@@ -1,11 +1,5 @@
-/**
- * A widget's ground coming in and going (ADR 0320 §3): on a board a widget with a look rests in the standard card, and
- * its ground fills the card in 2 px cells on a 4 × 4 Bayer order, eight steps over 240 ms, when someone points at it,
- * focuses it with the keyboard or opens it; leaving runs it back from wherever it got to. Its ink turns halfway. Under
- * reduced motion it changes at once. The steps are written on the ground's element as they go, so the card renders
- * again only when its ink turns.
- */
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+/** A calm card's corner fills in a Bayer order, reversing from its current step when the pointer leaves. */
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { GROUND_STEP_MS, GROUND_STEPS, groundCells } from "./look";
 
 export { GROUND_STEP_MS, GROUND_STEPS };
@@ -40,21 +34,22 @@ function paint(el: HTMLElement, step: number) {
   el.style.setProperty("-webkit-mask-image", mask);
 }
 
-/**
- * Drives a ground toward its look (`want`) or away from it, a step every 30 ms, and says when its ink has turned
- * (`true` from step 4 on). `live` false: no ground (no look), nothing runs.
- */
-export function useGroundDither(ground: RefObject<HTMLElement | null>, live: boolean, want: boolean): boolean {
+/** Update the layer directly. The chart, ink and layout stay still through the transition. */
+export function useGroundDither(ground: RefObject<HTMLElement | null>, live: boolean, want: boolean) {
   const step = useRef(want ? GROUND_STEPS : 0);
-  const [lit, setLit] = useState(want);
   useLayoutEffect(() => {
     const el = ground.current;
-    if (!live || !el) return;
+    if (!el) return;
+    if (!live) {
+      // A card can move between the board and a standalone preview mid-transition.
+      step.current = 0;
+      paint(el, GROUND_STEPS);
+      return;
+    }
     const target = want ? GROUND_STEPS : 0;
     const go = (next: number) => {
       step.current = next;
       paint(el, next);
-      setLit(next >= GROUND_STEPS / 2);
     };
     if (step.current === target || reduced()) {
       go(target);
@@ -67,5 +62,4 @@ export function useGroundDither(ground: RefObject<HTMLElement | null>, live: boo
     }, GROUND_STEP_MS);
     return () => clearInterval(timer);
   }, [ground, live, want]);
-  return live && lit;
 }

@@ -22767,10 +22767,10 @@
       "went": "{{pct}} が次へ",
       "fewer": "少ない",
       "more": "多い",
-      "leftDays": "{{d}}日{{h}}時間",
-      "leftHours": "{{h}}時間{{m}}分",
-      "leftMinutes": "{{m}}分",
-      "leftSeconds": "{{s}}秒",
+      "leftDays": "日",
+      "leftHours": "時間",
+      "leftMinutes": "分",
+      "leftSeconds": "秒",
       "leftDone": "今",
       "stars": "5点中{{value}}点",
       "checked": "{{total}}件中{{done}}件"
@@ -22778,7 +22778,7 @@
     "look": {
       "label": "見た目",
       "standard": "標準",
-      "hint": "ダッシュボードでは標準の色で表示され、ポインタを合わせたり開いたりすると独自の色になります。",
+      "hint": "ダッシュボードでは控えめな配色で表示されます。ウィジェットを開くか、スマートフォンのホーム画面に追加すると、デザイン全体を確認できます。",
       "ground": "背景",
       "voice": "書体",
       "texture": "質感",

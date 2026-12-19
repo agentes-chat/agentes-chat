@@ -493,7 +493,7 @@ export function contrast(a: string, b: string): number {
 
 // ── Drawing a look, on every surface ─────────────────────────────────────────
 
-/** Steps from the standard card to the look on a calm board (ADR 0320 §3): each lights two of the sixteen cells. */
+/** Steps of the corner tint on a calm board (ADR 0320 §3): each lights two of the sixteen cells. */
 export const GROUND_STEPS = 8;
 /** One step's time: eight make 240 ms. */
 export const GROUND_STEP_MS = 30;

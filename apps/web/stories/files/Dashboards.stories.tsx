@@ -297,8 +297,9 @@ const LAUNCH: CustomWidgetSpec = {
   kind: "custom",
   parts: [
     { type: "countdown", to: "2026-10-17T18:00:00Z", done: "We're live" },
-    { type: "caption", text: "Acme 2.0 goes live on Friday at 6 pm" },
+    { type: "caption", text: "Acme 2.0 goes live at 6 pm" },
   ],
+  note: "I sent the invitations.",
   buttons: [{ label: "Open the plan", primary: true, action: { open: "https://example.com/launch" } }],
 };
 
@@ -349,7 +350,7 @@ const prepareLooks = (api: ApiClient) => {
     format: "custom",
     layout: { position: 0, w: 2, h: 2 },
     spec: LAUNCH,
-    look: { ground: "night", voice: "mono", texture: "plain" },
+    look: { ground: "night", voice: "display", texture: "dots" },
   });
   fake.addWidget(LOOKS, {
     agentId: ATLAS_ID,
@@ -383,17 +384,28 @@ const prepareLooks = (api: ApiClient) => {
   });
 };
 
-/** A board at rest: each widget in the standard card, its look only in its charts and its tape (ADR 0320 §3). */
+/** A board at rest: each widget in the standard card, its look only in its charts (ADR 0320 §3). */
 export const BoardLooks: StoryObj = {
   ...withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}`, { prepare: prepareLooks }),
   parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/dashboards/$dashboardId" } },
 };
 
-/** A custom widget opened: in its look, its board's card lit behind the panel, and its Look to pick (ADR 0320 §1). */
+/** A custom widget opened: in its look, its board quiet behind the panel (ADR 0320 §1). */
 export const WidgetLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
   prepare: prepareLooks,
   play: async () => {
     await dialogOpen();
+  },
+});
+
+/** Change the look while the full reading stays visible above the controls. */
+export const ChangeLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
+  prepare: prepareLooks,
+  play: async () => {
+    await dialogOpen();
+    const summary = await onPage(".wd__sec summary");
+    summary.click();
+    await onPage(".wd__sec details[open] .wlp");
   },
 });
 

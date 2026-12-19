@@ -22951,10 +22951,10 @@
       "went": "{{pct}} 进入下一步",
       "fewer": "少",
       "more": "多",
-      "leftDays": "{{d}} 天 {{h}} 小时",
-      "leftHours": "{{h}} 小时 {{m}} 分",
-      "leftMinutes": "{{m}} 分钟",
-      "leftSeconds": "{{s}} 秒",
+      "leftDays": "天",
+      "leftHours": "小时",
+      "leftMinutes": "分",
+      "leftSeconds": "秒",
       "leftDone": "现在",
       "stars": "{{value}}/5",
       "checked": "{{done}}/{{total}}"
@@ -22962,7 +22962,7 @@
     "look": {
       "label": "外观",
       "standard": "标准",
-      "hint": "在仪表盘上它保持标准配色，指向或打开它时才显示自己的颜色。",
+      "hint": "看板上的配色较为柔和。打开小组件或将其添加到手机主屏幕，即可查看完整的设计。",
       "ground": "背景",
       "voice": "字体",
       "texture": "纹理",

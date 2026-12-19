@@ -18,8 +18,8 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Icon,
-  InfoHint,
   InlineName,
   Input,
   Locked,
@@ -210,6 +210,7 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
     <>
       <WidgetCard
         className="wd__big"
+        inPanel
         title={widgetTitle(t, widget)}
         spec={widget.spec}
         status={status}
@@ -250,21 +251,20 @@ function LookSection({ orgId, widget, color }: { orgId: string; widget: WidgetDe
   const label = t("widgets.look.label");
   return (
     <section className="wd__sec" aria-label={label}>
-      <h3 className="ac-hintline">
-        <span>{label}</span>
-        <InfoHint name={t("common.about", { label })}>{t("widgets.look.hint")}</InfoHint>
-      </h3>
-      <WidgetLookPicker
-        look={widget.look ?? null}
-        color={color}
-        words={words}
-        onChange={(look) =>
-          update.mutate(
-            { widgetId: widget.id, look },
-            { onError: (e) => toast.show(errorText(t, e, i18n.language), "error") },
-          )
-        }
-      />
+      <Disclosure summary={`${label} · ${widget.look ? words.grounds[widget.look.ground] : words.standard}`}>
+        <WidgetLookPicker
+          hint={{ name: t("common.about", { label }), text: t("widgets.look.hint") }}
+          look={widget.look ?? null}
+          color={color}
+          words={words}
+          onChange={(look) =>
+            update.mutate(
+              { widgetId: widget.id, look },
+              { onError: (e) => toast.show(errorText(t, e, i18n.language), "error") },
+            )
+          }
+        />
+      </Disclosure>
     </section>
   );
 }
@@ -294,7 +294,7 @@ function HowItUpdates({
       <ul className="wd__rows">
         <PanelRow
           icon="routines"
-          title={t(`widgets.schedules.${widget.schedule}`)}
+          title={widget.canEdit ? t("routines.form.frequency") : t(`widgets.schedules.${widget.schedule}`)}
           sub={
             widget.schedule === "manual"
               ? null

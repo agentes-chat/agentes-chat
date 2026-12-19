@@ -11,7 +11,7 @@ export const face = <Avatar kind="agent" name="Ada" size="xs" appearance={{ colo
 export const agent = { face, name: "Ada" };
 
 export const CUSTOM_WORDS: CustomWords = {
-  left: ({ d, h, m, s }) => (d > 0 ? `${d} d ${h} h` : h > 0 ? `${h} h ${m} min` : m > 0 ? `${m} min` : `${s} s`),
+  units: { d: "days", h: "hours", m: "min", s: "sec" },
   leftDone: "Now",
   stars: (value) => `${value} of 5`,
   checked: (done, total) => `${done} of ${total}`,
@@ -61,10 +61,10 @@ export const DAYS: CustomWidgetSpec = {
 export const LAUNCH: CustomWidgetSpec = {
   kind: "custom",
   parts: [
-    { type: "word", text: "Acme 2.0" },
     { type: "countdown", to: "2026-10-17T18:00:00Z", done: "We're live" },
-    { type: "caption", text: "Launch on Friday at 6 pm" },
+    { type: "caption", text: "Acme 2.0 launches at 6 pm" },
   ],
+  note: "I sent the invitations.",
   buttons: [
     { label: "Open the plan", primary: true, action: { open: "https://example.com/launch" } },
     { label: "Ask Ada", action: { ask: "@ada", text: "What's left before the launch?" } },

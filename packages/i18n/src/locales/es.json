@@ -24169,10 +24169,10 @@
       "went": "{{pct}} siguieron",
       "fewer": "menos",
       "more": "más",
-      "leftDays": "{{d}} d {{h}} h",
-      "leftHours": "{{h}} h {{m}} min",
-      "leftMinutes": "{{m}} min",
-      "leftSeconds": "{{s}} s",
+      "leftDays": "días",
+      "leftHours": "horas",
+      "leftMinutes": "min",
+      "leftSeconds": "s",
       "leftDone": "Ahora",
       "stars": "{{value}} de 5",
       "checked": "{{done}} de {{total}}"
@@ -24180,7 +24180,7 @@
     "look": {
       "label": "Aspecto",
       "standard": "Estándar",
-      "hint": "En un panel queda con los colores estándar y muestra los suyos cuando lo señalas o lo abres.",
+      "hint": "En el panel, los colores son discretos. Abre el widget o añádelo a la pantalla de inicio del teléfono para ver el diseño completo.",
       "ground": "Fondo",
       "voice": "Letra",
       "texture": "Textura",

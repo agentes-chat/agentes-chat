@@ -198,7 +198,7 @@ describe("My Home as a mural (ADR 0135)", () => {
     }
   });
 
-  test("a widget being updated: its balloon says what its agent is doing; under the pointer it peeks", async () => {
+  test("a widget being updated: its agent stays beside the activity when the pointer enters the board", async () => {
     const s = setup();
     Object.assign(s.sales, {
       status: "updating",
@@ -217,7 +217,8 @@ describe("My Home as a mural (ADR 0135)", () => {
     // No time while it works.
     expect(card.querySelector(".wg__time")).toBeNull();
     await act(async () => fireEvent.pointerEnter(card, { pointerType: "mouse" }));
-    expect(card.querySelector(".wg__peek .ac-avatar")).toBeTruthy();
+    expect(card.querySelector(".wg__peek")).toBeNull();
+    expect(foot.querySelector(".ac-avatar--running")).toBeTruthy();
   });
 
   test("Resolve runs a failed widget again; Update now runs any", async () => {

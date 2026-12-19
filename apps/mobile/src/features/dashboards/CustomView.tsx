@@ -9,7 +9,6 @@ import {
   checksOf,
   clockOf,
   countdownDelay,
-  countdownText,
   customActionKind,
   fillText,
   initialsOf,
@@ -22,21 +21,11 @@ import { Canvas, Rect } from "@shopify/react-native-skia";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
-import { Button, Icon, LineIcon, RowPressable, Text, useReducedMotion, useTheme } from "@/ui";
+import { Button, Icon, LineIcon, RowPressable, Text, useTheme } from "@/ui";
 import { Line } from "../chat/ChartCard";
 import { AgentFace } from "../shared/Face";
 import { DitherShape } from "./Dither";
 import {
-  countdownPieces,
   dotsFigure,
   formatWidgetNumber,
   goalShare,
@@ -51,7 +40,7 @@ import { PixelProgress, useCardLook, voiceStyle } from "./WidgetLook";
 /**
  * The custom kind on the phone (ADR 0320 §4, §5), as the web draws it from the same spec: its parts top to bottom,
  * 8 apart, and its buttons at the card's foot (`CustomButtons`, drawn by the card under what its agent says). On a
- * card with a look its large numbers and words speak in its voice, a countdown in dots as a clock under a day, and its
+ * card with a look its large numbers and words speak in its voice, a countdown as a labelled clock, and its
  * progress in ten cells; its charts take the card's tone, as every kind's do.
  */
 
@@ -70,16 +59,14 @@ export interface CustomHandlers {
 }
 
 /** A number part's size: a look's fills the card's width (shrinking past it), the standard card's is a number's. */
-const NUMBER = { look: 64, lookBig: 72, standard: 30, standardBig: 40 } as const;
+const NUMBER = { look: 52, lookBig: 64, standard: 30, standardBig: 40 } as const;
 /** A countdown's largest size on a look: its card's width shrinks it. */
-const COUNT_MAX = { card: 64, big: 72 } as const;
+const COUNT_MAX = { card: 40, big: 56 } as const;
 /** A bars part's height. */
 const BARS_H = 56;
 /** A dots part's largest cell, and the room between cells. */
 const DOT_MAX = 14;
 const DOT_GAP = 4;
-/** A clock's colon: lit, then faint, this long each. */
-const BLINK_MS = 500;
 /** People's initials: their faces' side. */
 const FACE = 24;
 /** A checklist's box, on its words' first line. */
@@ -201,9 +188,9 @@ function CustomNumber({
 }) {
   const { colors: c } = useTheme();
   const look = useCardLook();
-  const size = look ? (big ? NUMBER.lookBig : NUMBER.look) : big ? NUMBER.standardBig : NUMBER.standard;
-  const voice = look ? voiceStyle(look.voice) : null;
-  const affix = [styles.affix, voice, { color: c.muted }, look ? styles.affixLook : null];
+  const size = look?.lit ? (big ? NUMBER.lookBig : NUMBER.look) : big ? NUMBER.standardBig : NUMBER.standard;
+  const voice = look?.lit ? voiceStyle(look.voice) : null;
+  const affix = [styles.affix, voice, { color: c.muted }, look?.lit ? styles.affixLook : null];
   return (
     <View style={styles.figure} accessible accessibilityLabel={[prefix, text, unit].filter(Boolean).join(" ")}>
       {prefix ? <Text style={affix}>{prefix}</Text> : null}
@@ -214,7 +201,7 @@ function CustomNumber({
         style={[
           styles.num,
           voice,
-          { fontSize: size, lineHeight: Math.round(size * (look ? 1 : 1.13)), color: c.ink },
+          { fontSize: size, lineHeight: Math.round(size * (look?.lit ? 1 : 1.13)), color: c.ink },
           styles.shrink,
         ]}
       >
@@ -234,7 +221,7 @@ function Word({ text, big }: { text: string; big: boolean }) {
     <Text
       style={[
         styles.word,
-        look ? voiceStyle(look.voice) : null,
+        look?.lit ? voiceStyle(look.voice) : null,
         { fontSize: size, lineHeight: Math.round(size * 1.15), color: c.ink },
       ]}
     >
@@ -243,11 +230,7 @@ function Word({ text, big }: { text: string; big: boolean }) {
   );
 }
 
-/**
- * A countdown to a time. A day or more away it says the time left in words ("3 d 4 h"), its numbers large and its
- * units small; under a day it is a clock ("4:12:09", "25:40" under an hour) whose colon blinks, ticking each second.
- * On a look it speaks in dots, as large as its card's width lets it; on the standard card, in the card's tone.
- */
+/** One reading for the three columns and the accessible timer. */
 function Countdown({
   to,
   done,
@@ -261,7 +244,7 @@ function Countdown({
   color: WidgetTone;
   big: boolean;
 }) {
-  const { scheme } = useTheme();
+  const { scheme, colors: c } = useTheme();
   const look = useCardLook();
   const at = Date.parse(to);
   const [now, setNow] = useState(() => Date.now());
@@ -273,79 +256,46 @@ function Countdown({
     const timer = setTimeout(() => setNow(Date.now()), delay);
     return () => clearTimeout(timer);
   }, [at, left]);
-  const text = countdownText(left, done, words);
+  const clock = clockOf(left, words);
+  const text = clock?.label ?? done ?? words.leftDone;
   if (!text) return null;
-  const tone = widgetTones(color, scheme === "dark").stroke;
-  const clock = clockOf(left);
-  const pieces = clock ? null : countdownPieces(text);
-  // How wide it reads, in digits: a colon and a unit's letter take less than a digit (the web's measure).
-  const chars = clock
-    ? clock.join("").length + (clock.length - 1) * 0.3
-    : (pieces ?? []).reduce((n, p) => n + (p.digits ? p.text.length : p.text.length * 0.4), 0);
-  const most = look ? (big ? COUNT_MAX.big : COUNT_MAX.card) : big ? 32 : 28;
-  const size = look && width > 0 ? Math.min(most, Math.floor(width / (Math.max(1, chars) * 0.62))) : most;
+  const most = big ? COUNT_MAX.big : COUNT_MAX.card;
+  const size = clock && width > 0 ? Math.min(most, Math.floor(width / (clock.chars * 0.68))) : most;
+  const tone = look && !look.lit ? c.ink : widgetTones(color, scheme === "dark").stroke;
   const digits = [
     styles.count,
-    look ? styles.countDots : null,
-    { fontSize: size, lineHeight: Math.round(size * (look ? 0.92 : 1.15)), color: tone },
+    look?.lit ? voiceStyle(look.voice) : null,
+    { fontSize: size, lineHeight: Math.ceil(size * 1.12), color: tone },
   ];
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   return (
     <View onLayout={onLayout} accessible accessibilityRole="timer" accessibilityLabel={text}>
       {clock ? (
         <View style={styles.clock} importantForAccessibility="no-hide-descendants">
-          {clock.map((group, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the clock's groups, in order
-            <View key={i} style={styles.clock}>
-              {i > 0 ? <Colon size={size} color={tone} /> : null}
-              <Text style={digits}>{group}</Text>
+          {clock.groups.map(({ key, digits: value, unit }, i) => (
+            <View key={key} style={styles.clock}>
+              {i > 0 ? (
+                <Text style={[digits, styles.colon, { width: Math.floor(size * 0.34) }]} maxFontSizeMultiplier={1}>
+                  :
+                </Text>
+              ) : null}
+              <View style={[styles.group, { width: Math.floor(size * 0.66 * value.length) }]}>
+                <Text style={digits} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit>
+                  {value}
+                </Text>
+                <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
+                  {unit}
+                </Text>
+              </View>
             </View>
           ))}
         </View>
       ) : (
-        <Text style={digits} importantForAccessibility="no-hide-descendants">
-          {(pieces ?? []).map((p, i) =>
-            p.digits ? (
-              p.text
-            ) : (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the words' pieces, in order
-              <Text key={i} style={[styles.unitSmall, { fontSize: Math.round(size * 0.3) }]}>
-                {p.text}
-              </Text>
-            ),
-          )}
+        <Text style={styles.word} importantForAccessibility="no-hide-descendants">
+          {text}
         </Text>
       )}
     </View>
-  );
-}
-
-/** A clock's colon: two round dots in the digits' tone, blinking each second (still with reduced motion). */
-function Colon({ size, color }: { size: number; color: string }) {
-  const reduced = useReducedMotion();
-  const on = useSharedValue(1);
-  useEffect(() => {
-    if (reduced) {
-      on.value = 1;
-      return;
-    }
-    // Half a second lit, half a second faint, as the web's `steps(1)`: no fade between.
-    on.value = withRepeat(
-      withSequence(
-        withDelay(BLINK_MS, withTiming(0.3, { duration: 0 })),
-        withDelay(BLINK_MS, withTiming(1, { duration: 0 })),
-      ),
-      -1,
-    );
-    return () => cancelAnimation(on);
-  }, [reduced, on]);
-  const blink = useAnimatedStyle(() => ({ opacity: on.value }));
-  const dot = Math.max(3, Math.round(size * 0.09));
-  return (
-    <Animated.View style={[styles.colon, { width: Math.round(size * 0.28), gap: Math.round(size * 0.2) }, blink]}>
-      <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color }} />
-      <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color }} />
-    </Animated.View>
   );
 }
 
@@ -737,10 +687,9 @@ const styles = StyleSheet.create({
   affixLook: { fontSize: 20 },
   word: { fontWeight: "700", letterSpacing: -0.5 },
   count: { fontWeight: "700", fontVariant: ["tabular-nums"] },
-  countDots: { fontFamily: voiceStyle("dots").fontFamily, fontWeight: "normal", letterSpacing: 0 },
-  unitSmall: { fontWeight: "600", letterSpacing: 0 },
-  clock: { flexDirection: "row", alignItems: "center" },
-  colon: { alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+  clock: { flexDirection: "row", alignItems: "flex-start" },
+  group: { alignItems: "center" },
+  colon: { opacity: 0.55, textAlign: "center" },
   track: { borderRadius: 4, borderWidth: 1.5, overflow: "hidden", justifyContent: "center" },
   axis: { flexDirection: "row", gap: DOT_GAP, paddingTop: 4 },
   axisLabel: { flex: 1, minWidth: 0, textAlign: "center" },

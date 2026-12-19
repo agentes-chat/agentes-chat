@@ -57165,16 +57165,16 @@
     "value": "more"
   },
   "widgets.kindWords.leftDays": {
-    "value": "{{d}} d {{h}} h"
+    "value": "days"
   },
   "widgets.kindWords.leftHours": {
-    "value": "{{h}} h {{m}} min"
+    "value": "hours"
   },
   "widgets.kindWords.leftMinutes": {
-    "value": "{{m}} min"
+    "value": "min"
   },
   "widgets.kindWords.leftSeconds": {
-    "value": "{{s}} s"
+    "value": "sec"
   },
   "widgets.kindWords.leftDone": {
     "value": "Now"
@@ -57192,7 +57192,7 @@
     "value": "Standard"
   },
   "widgets.look.hint": {
-    "value": "On a dashboard it rests in the standard colors and shows its own when you point at it or open it."
+    "value": "Colors stay subtle on the dashboard. Open the widget or add it to your phone’s Home Screen to see its full design."
   },
   "widgets.look.ground": {
     "value": "Background"

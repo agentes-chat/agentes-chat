@@ -306,11 +306,14 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
 
             {/* Its look, under the card that shows it (ADR 0320 §1): each choice saved as it is made. */}
             {w.canEdit ? (
-              <LookPicker
-                look={w.look ?? null}
-                color={look.color}
-                onChange={(next) => update.mutate({ widgetId: w.id, look: next }, { onError: failed })}
-              />
+              <>
+                <View style={styles.gap} />
+                <LookPicker
+                  look={w.look ?? null}
+                  color={look.color}
+                  onChange={(next) => update.mutate({ widgetId: w.id, look: next }, { onError: failed })}
+                />
+              </>
             ) : null}
 
             {screen || w.canEdit ? (

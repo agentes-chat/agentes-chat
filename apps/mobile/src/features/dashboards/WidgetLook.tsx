@@ -1,9 +1,11 @@
+import { LANDSCAPE_H, LANDSCAPE_W, landscape } from "@agenteschat/ui/widgets/landscape";
 import {
   GROUND_STEP_MS,
   GROUND_STEPS,
   type GroundTones,
   goalCells,
   groundCells,
+  type WidgetGround,
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
@@ -24,15 +26,12 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
 import { fonts, useReducedMotion, useTheme } from "@/ui";
 import { ThemeColorsOverride, ThemeSchemeOverride } from "@/ui/theme";
-import { cellImage } from "./cell-image";
+import { CellImage, cellImage } from "./cell-image";
 import { DitherShape } from "./Dither";
 import { lookColors, tapeStripes, type WidgetTone, widgetTones } from "./logic";
 
 /**
- * A widget's look on the phone (ADR 0320): its ground, which comes in over the standard card in 2-point cells on the
- * 4 × 4 Bayer order while a calm card is pressed, the ground's colors on what the card draws once lit, the voice of
- * its large numbers and words, its texture, and a custom widget's tape. The web's card draws the same from the same
- * rules (`@agenteschat/ui/widgets/look`).
+ * Only a corner responds to a press on a board. A standalone widget shows its whole ground (ADR 0320).
  */
 
 /** Hard cell edges, as the web's `image-rendering: pixelated`. */
@@ -70,18 +69,13 @@ function textureFade(width: number, height: number) {
   return { start: vec(width, 0), end: vec(width - height * k, width * k) };
 }
 
-/**
- * The ground under everything a card with a look draws, out to its edges: its color, its texture and its edge (the
- * card's own corners, `round` and the cut `cut`), masked by the order's step. Calm, it rests at no cell; `want` brings
- * it in a step every 30 ms (240 ms in all) and taking it away runs it back from where it got to; with reduced motion it
- * changes at once. `onLit` hears when the ink turns, halfway. Only this layer draws again each step: the card renders
- * again when its ink turns.
- */
+/** Only this layer draws again during the eight steps of a press. The text and data keep their colors. */
 export function GroundLayer({
   tones,
   texture,
   want,
-  onLit,
+  corner,
+  scene,
   round,
   cut,
   style,
@@ -89,7 +83,9 @@ export function GroundLayer({
   tones: GroundTones;
   texture: WidgetTexture;
   want: boolean;
-  onLit: (lit: boolean) => void;
+  /** Chart ink when this is a quiet card on a board. */
+  corner: string | null;
+  scene: WidgetGround | null;
   round: number;
   cut: number;
   style: StyleProp<ViewStyle>;
@@ -98,8 +94,8 @@ export function GroundLayer({
   const [step, setStep] = useState(want ? GROUND_STEPS : 0);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const target = want ? GROUND_STEPS : 0;
-  const lit = step >= GROUND_STEPS / 2;
-  useEffect(() => onLit(lit), [lit, onLit]);
+  const { scheme } = useTheme();
+  const art = useMemo(() => (scene ? landscape(scene, scheme === "dark") : null), [scene, scheme]);
   useEffect(() => {
     if (step === target) return;
     if (reduced) {
@@ -115,6 +111,7 @@ export function GroundLayer({
     setBox((b) => (b.width === width && b.height === height ? b : { width, height }));
   };
   const { width, height } = box;
+  const cell = Math.min((width * 0.6) / LANDSCAPE_W, height / LANDSCAPE_H, 2);
   const fade = useMemo(() => textureFade(width, height), [width, height]);
   // Its edge, a point wide inside the card's: transparent on a ground dark enough to need none.
   const edge = useMemo(() => {
@@ -132,8 +129,30 @@ export function GroundLayer({
       {step > 0 && width > 0 && height > 0 ? (
         <Canvas style={StyleSheet.absoluteFill}>
           <Group layer>
-            <Rect x={0} y={0} width={width} height={height} color={tones.ground} />
-            {texture === "dots" ? (
+            {corner ? (
+              <Rect x={0} y={0} width={width} height={height} opacity={0.14}>
+                <LinearGradient
+                  start={fade.start}
+                  end={fade.end}
+                  colors={[corner, `${corner}00`]}
+                  positions={[0, 0.68]}
+                />
+              </Rect>
+            ) : (
+              <Rect x={0} y={0} width={width} height={height} color={tones.ground} />
+            )}
+            {art ? (
+              <CellImage
+                cells={art.cells}
+                tones={art.tones}
+                cols={LANDSCAPE_W}
+                rows={LANDSCAPE_H}
+                cell={cell}
+                x={width - LANDSCAPE_W * cell}
+                y={height - LANDSCAPE_H * cell}
+              />
+            ) : null}
+            {!corner && texture === "dots" ? (
               <Group layer>
                 <Rect x={0} y={0} width={width} height={height} color={tones.line} />
                 <Rect x={0} y={0} width={width} height={height} blendMode="dstIn">
@@ -156,7 +175,7 @@ export function GroundLayer({
                 </Rect>
               </Group>
             ) : null}
-            <RoundedRect rect={edge} color={tones.ring} style="stroke" strokeWidth={1} />
+            {!corner ? <RoundedRect rect={edge} color={tones.ring} style="stroke" strokeWidth={1} /> : null}
             {step < GROUND_STEPS ? (
               <Rect x={0} y={0} width={width} height={height} blendMode="dstIn">
                 <ImageShader

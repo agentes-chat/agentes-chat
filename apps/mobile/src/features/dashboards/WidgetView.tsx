@@ -16,7 +16,7 @@ import type {
 } from "@agenteschat/client";
 import { widgetCardStatus, widgetStepActivity } from "@agenteschat/client";
 import type { ChartSpec } from "@agenteschat/client/lib/chart";
-import type { AgentColorName } from "@agenteschat/ui/agent/engine";
+import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import {
   areaCells,
   areaClip,
@@ -27,6 +27,7 @@ import {
   nearestPoint,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
+import { hasLandscape } from "@agenteschat/ui/widgets/landscape";
 import type { WidgetLook } from "@agenteschat/ui/widgets/look";
 import { phoneSpan } from "@agenteschat/ui/widgets/spec";
 import { Canvas, DashPathEffect, Group, Path, Rect, Skia, Line as SkiaLine } from "@shopify/react-native-skia";
@@ -388,10 +389,10 @@ function SpecBody({
  * in dots its separators are round dots (`dotsFigure`). Null on the standard card.
  */
 const numberLook = (look: CardLook | null, big: boolean): StyleProp<TextStyle> =>
-  look ? [big ? styles.numLookBig : styles.numLook, voiceStyle(look.voice)] : null;
+  look?.lit ? [big ? styles.numLookBig : styles.numLook, voiceStyle(look.voice)] : null;
 const lookFit = (look: CardLook | null) => (look ? { adjustsFontSizeToFit: true, minimumFontScale: 0.4 } : {});
 const affixStyle = (look: CardLook | null): StyleProp<TextStyle> =>
-  look ? [styles.affix, voiceStyle(look.voice), styles.affixLook] : styles.affix;
+  look?.lit ? [styles.affix, voiceStyle(look.voice), styles.affixLook] : styles.affix;
 const voicedFigure = (text: string, look: CardLook | null) => (look?.voice === "dots" ? dotsFigure(text) : text);
 
 /** The big number: what comes before and after it smaller, how it moved and the note each on a line, its trend. */
@@ -1166,7 +1167,7 @@ export function WidgetCard({
   compact?: boolean;
   /**
    * On a board or the home's strip (ADR 0320 §3): with a look, it rests in the standard card, its ground's tone only in
-   * its charts, and its ground dithers in while a finger is on it. Alone (its screen, a preview) it shows its look.
+   * its charts, and a corner takes that tone while pressed. Alone (its screen, a preview) it shows its look.
    */
   calm?: boolean;
   /** What a custom widget's buttons and ticks do here (ADR 0320 §5). */
@@ -1182,15 +1183,12 @@ export function WidgetCard({
   const padX = compact ? COMPACT_PAD : PAD_X;
   const look = useAgentLook(w.agentId);
   const words = useWidgetWords();
-  // Its look (ADR 0320): alone it shows it; calm (a board, the strip) it rests in the standard card and its ground
-  // dithers in while a finger is on it, the ink turning halfway (`lit`, from the ground's own steps).
+  // A press on the board only tints the corner. Opening the card shows its full look (ADR 0320 §3).
   const cardLook = w.look ?? null;
   const looked = Boolean(cardLook);
   const resting = looked && calm;
   const [pressed, setPressed] = useState(false);
-  const want = looked && (!calm || pressed);
-  const [litNow, setLit] = useState(want);
-  const lit = looked && litNow;
+  const lit = looked && !calm;
   const dark = scheme === "dark";
   const shade = useMemo(() => (cardLook ? lookShade(cardLook, lit, dark) : null), [cardLook, lit, dark]);
   const tone: WidgetTone = shade ? shade.chart : look.color;
@@ -1208,6 +1206,7 @@ export function WidgetCard({
   const title = shownWidgetTitle(w.title, w.kind, (key) => t(key));
   // A refresh that waits stands still and says what for: its data as it was, or (with none yet) under a still sweep.
   const status = widgetCardStatus({ status: w.status, wait: w.wait ?? null }, words.now);
+  const scene = lit && status === "ok" && hasLandscape(w.spec) ? (cardLook?.ground ?? null) : null;
   const waits = status !== w.status;
   // The agent's word: on every card but the ones that bring their own (`footer`), and those that want none (`null`).
   const agentFoot = footer === undefined;
@@ -1338,8 +1337,9 @@ export function WidgetCard({
         <GroundLayer
           tones={shade.tones}
           texture={cardLook.texture}
-          want={want}
-          onLit={setLit}
+          want={lit || pressed}
+          corner={resting ? widgetTones(tone, dark).stroke : null}
+          scene={scene}
           round={CARD_ROUND}
           cut={CARD_CUT}
           style={edges}
@@ -1402,7 +1402,7 @@ export function WidgetCard({
                 </Text>
               ) : null}
               {number ? null : mark}
-              {looked ? (
+              {looked && !said ? (
                 // Who looks after it, in its sky tile (its aura while it works): the card's title names the card.
                 <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                   <AgentFace agentId={w.agentId} size={CORNER_FACE} live={false} framed aura={working} />
@@ -1414,9 +1414,10 @@ export function WidgetCard({
           )}
           {above}
           <View
-            style={
-              compact ? (kept ? styles.bodyCompactKept : styles.bodyCompact) : kept ? styles.bodyKept : styles.body
-            }
+            style={[
+              compact ? (kept ? styles.bodyCompactKept : styles.bodyCompact) : kept ? styles.bodyKept : styles.body,
+              scene ? styles.scenicBody : null,
+            ]}
             onLayout={horizon ? (e) => setBodyTop(e.nativeEvent.layout.y) : undefined}
           >
             {shownBody === undefined ? (
@@ -1448,20 +1449,31 @@ export function WidgetCard({
                 style={[styles.bottom, kept ? styles.bottomGrows : null, { marginHorizontal: -padX, marginTop: -gap }]}
               >
                 {said ? (
-                  <View style={[{ paddingHorizontal: padX }, trend || buttons ? null : styles.balloonLast]}>
+                  <View
+                    style={[
+                      { paddingHorizontal: padX },
+                      scene ? styles.scenicNote : null,
+                      trend || buttons ? null : styles.balloonLast,
+                    ]}
+                  >
                     <SayBalloon
                       agentId={w.agentId}
                       text={said}
                       working={working}
                       compact={compact}
                       whole={!onPress}
-                      bare={looked}
+                      bubble={lit || (big && !calm)}
                     />
                   </View>
                 ) : null}
                 {buttons ? (
                   <View
-                    style={[{ paddingHorizontal: padX }, styles.buttons, trend || rests ? null : styles.balloonLast]}
+                    style={[
+                      { paddingHorizontal: padX },
+                      scene && buttons.buttons?.length === 1 ? styles.scenicBody : null,
+                      styles.buttons,
+                      trend || rests ? null : styles.balloonLast,
+                    ]}
                   >
                     <CustomButtons spec={buttons} handlers={custom} wide={wide || large} />
                   </View>
@@ -1480,7 +1492,7 @@ export function WidgetCard({
           )}
           {/* Its tape's room under what closes the card, so the stripes never touch it (kept at rest: no jump). */}
           {taped && !compact ? <View style={styles.tapeRoom} /> : null}
-          {taped && (!resting || lit) ? (
+          {taped && !resting ? (
             <Tape style={[styles.tape, onPress ? { left: -padX, right: -padX, bottom: -PAD_Y } : null]} />
           ) : null}
           {working ? (
@@ -1492,7 +1504,7 @@ export function WidgetCard({
       </CardLookProvider>
     </>
   );
-  if (!onPress) return <View style={[styles.card, surface]}>{content}</View>;
+  if (!onPress) return <View style={[styles.card, surface, scene ? styles.scenicCard : null]}>{content}</View>;
   return (
     <PressScale
       to={0.98}
@@ -1500,7 +1512,7 @@ export function WidgetCard({
       {...(resting ? { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) } : {})}
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
-      style={[styles.card, surface]}
+      style={[styles.card, surface, scene ? styles.scenicCard : null]}
       contentStyle={compact ? [styles.cardIn, styles.cardInCompact] : styles.cardIn}
       fill={false}
     >
@@ -1520,23 +1532,26 @@ function SayBalloon({
   working,
   compact,
   whole,
-  bare = false,
+  bubble,
 }: {
   agentId: string;
   text: string;
   working: boolean;
   compact: boolean;
   whole: boolean;
-  /** On a card with a look (ADR 0320 §1): a quiet caption, whole, its agent's face in the card's corner instead. */
-  bare?: boolean;
+  bubble: boolean;
 }) {
+  const { colors: c } = useTheme();
   const variant = compact ? "caption" : "footnote";
-  if (bare)
+  if (bubble)
     return (
-      <View style={styles.balloon} accessibilityRole={working ? "progressbar" : undefined}>
-        <Text variant={variant} tone="muted" numberOfLines={compact ? 2 : undefined} style={styles.shrink}>
-          {`${text}${WRAP_SLACK}`}
-        </Text>
+      <View style={[styles.balloon, styles.speaking]} accessibilityRole={working ? "progressbar" : undefined}>
+        <AgentFace agentId={agentId} size={28} live={false} aura={working} />
+        <View style={[styles.speech, { backgroundColor: mixHex(c.bg, c.ink, 0.11) }]}>
+          <Text variant={variant} numberOfLines={whole ? undefined : 2}>
+            {text}
+          </Text>
+        </View>
       </View>
     );
   return (
@@ -1625,6 +1640,11 @@ const styles = StyleSheet.create({
     // Two widgets side by side stand as tall as each other.
     flexGrow: 1,
   },
+  scenicCard: { minHeight: 196 },
+  scenicBody: { paddingRight: "32%" },
+  scenicNote: { paddingRight: "21%" },
+  speaking: { alignItems: "flex-end", gap: 8 },
+  speech: { flexShrink: 1, borderRadius: 16, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8 },
   cardIn: { gap: GAP, flexGrow: 1 },
   cardInCompact: { gap: GAP_COMPACT },
   head: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },

@@ -22870,10 +22870,10 @@
       "went": "{{pct}} lanjut",
       "fewer": "lebih sedikit",
       "more": "lebih banyak",
-      "leftDays": "{{d}} hari {{h}} jam",
-      "leftHours": "{{h}} jam {{m}} mnt",
-      "leftMinutes": "{{m}} mnt",
-      "leftSeconds": "{{s}} dtk",
+      "leftDays": "hari",
+      "leftHours": "jam",
+      "leftMinutes": "mnt",
+      "leftSeconds": "dtk",
       "leftDone": "Sekarang",
       "stars": "{{value}} dari 5",
       "checked": "{{done}} dari {{total}}"
@@ -22881,7 +22881,7 @@
     "look": {
       "label": "Tampilan",
       "standard": "Standar",
-      "hint": "Di dasbor, widget ini memakai warna standar dan menampilkan warnanya sendiri saat kamu menunjuk atau membukanya.",
+      "hint": "Warna di dasbor tetap lembut. Buka widget atau tambahkan ke layar utama ponsel untuk melihat desain lengkapnya.",
       "ground": "Latar",
       "voice": "Huruf",
       "texture": "Tekstur",

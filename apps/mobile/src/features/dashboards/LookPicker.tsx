@@ -7,10 +7,20 @@ import {
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
-import { GROUPED_ROW, GroupedField, GroupedHeader, GroupedList, PressScale, Segmented, useTheme } from "@/ui";
+import {
+  GROUPED_ROW,
+  GroupedField,
+  GroupedList,
+  Icon,
+  PressScale,
+  RowPressable,
+  Segmented,
+  Text,
+  useTheme,
+} from "@/ui";
 import { type LookChoice, lookChoices, voiceNameInFullInk, type WidgetTone, widgetTones } from "./logic";
 import { voiceFace } from "./WidgetLook";
 
@@ -48,6 +58,7 @@ export function LookPicker({
   const { colors: c } = useTheme();
   const words = useMemo(() => widgetLookWords(t), [t]);
   const label = t("widgets.look.label");
+  const [open, setOpen] = useState(false);
   const current: LookChoice = look?.ground ?? "standard";
   const pick = (choice: LookChoice) => {
     if (choice === current) return;
@@ -58,42 +69,59 @@ export function LookPicker({
     );
   };
   return (
-    <>
-      <GroupedHeader hint={{ name: t("common.about", { label }), text: t("widgets.look.hint") }}>{label}</GroupedHeader>
-      <GroupedList>
-        <Grounds current={current} color={color} words={words} disabled={disabled} onPick={pick} />
-        {look ? (
-          <GroupedField label={words.voice} stacked>
-            <Segmented
-              wide
-              value={look.voice}
-              onChange={(voice) => onChange({ ...look, voice: voice as WidgetVoice })}
-              items={WIDGET_VOICES.map((v) => ({
-                key: v,
-                // Each type's name in its own type, the dots one in full ink while it isn't taken.
-                label: (
-                  <RNText style={[voiceFace(v), voiceNameInFullInk(v, look.voice, disabled) ? { color: c.ink } : null]}>
-                    {words.voices[v]}
-                  </RNText>
-                ),
-                accessibilityLabel: words.voices[v],
-                disabled,
-              }))}
-            />
-          </GroupedField>
-        ) : null}
-        {look ? (
-          <GroupedField label={words.texture} stacked>
-            <Segmented
-              wide
-              value={look.texture}
-              onChange={(texture) => onChange({ ...look, texture: texture as WidgetTexture })}
-              items={WIDGET_TEXTURES.map((x) => ({ key: x, label: words.textures[x], disabled }))}
-            />
-          </GroupedField>
-        ) : null}
-      </GroupedList>
-    </>
+    <GroupedList>
+      <RowPressable
+        style={styles.summary}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((was) => !was)}
+      >
+        <Text style={styles.label}>{label}</Text>
+        <Text variant="small" tone="muted">
+          {look ? words.grounds[look.ground] : words.standard}
+        </Text>
+        <Icon name={open ? "chev" : "right"} size={16} color={c.muted} />
+      </RowPressable>
+      {open ? (
+        <GroupedField
+          label={words.ground}
+          stacked
+          hint={{ name: t("common.about", { label }), text: t("widgets.look.hint") }}
+        >
+          <Grounds current={current} color={color} words={words} disabled={disabled} onPick={pick} />
+        </GroupedField>
+      ) : null}
+      {open && look ? (
+        <GroupedField label={words.voice} stacked>
+          <Segmented
+            wide
+            value={look.voice}
+            onChange={(voice) => onChange({ ...look, voice: voice as WidgetVoice })}
+            items={WIDGET_VOICES.map((v) => ({
+              key: v,
+              // Each type's name in its own type, the dots one in full ink while it isn't taken.
+              label: (
+                <RNText style={[voiceFace(v), voiceNameInFullInk(v, look.voice, disabled) ? { color: c.ink } : null]}>
+                  {words.voices[v]}
+                </RNText>
+              ),
+              accessibilityLabel: words.voices[v],
+              disabled,
+            }))}
+          />
+        </GroupedField>
+      ) : null}
+      {open && look ? (
+        <GroupedField label={words.texture} stacked>
+          <Segmented
+            wide
+            value={look.texture}
+            onChange={(texture) => onChange({ ...look, texture: texture as WidgetTexture })}
+            items={WIDGET_TEXTURES.map((x) => ({ key: x, label: words.textures[x], disabled }))}
+          />
+        </GroupedField>
+      ) : null}
+    </GroupedList>
   );
 }
 
@@ -159,10 +187,18 @@ function Grounds({
 }
 
 const styles = StyleSheet.create({
+  summary: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: GROUPED_ROW.minHeight,
+    gap: 8,
+    paddingHorizontal: GROUPED_ROW.padX,
+    paddingVertical: GROUPED_ROW.padY,
+  },
+  label: { flex: 1 },
   grounds: {
     gap: SWATCH_GAP,
-    paddingHorizontal: GROUPED_ROW.padX,
-    paddingVertical: 16,
+    paddingVertical: 8,
   },
   row: { flexDirection: "row", gap: SWATCH_GAP },
   slot: { flex: 1, aspectRatio: 1 },

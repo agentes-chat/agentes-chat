@@ -23693,10 +23693,10 @@
       "went": "{{pct}} ging door",
       "fewer": "minder",
       "more": "meer",
-      "leftDays": "{{d}} d {{h}} u",
-      "leftHours": "{{h}} u {{m}} min",
-      "leftMinutes": "{{m}} min",
-      "leftSeconds": "{{s}} s",
+      "leftDays": "dagen",
+      "leftHours": "uur",
+      "leftMinutes": "min",
+      "leftSeconds": "sec",
       "leftDone": "Nu",
       "stars": "{{value}} van 5",
       "checked": "{{done}} van {{total}}"
@@ -23704,7 +23704,7 @@
     "look": {
       "label": "Uiterlijk",
       "standard": "Standaard",
-      "hint": "Op een dashboard blijft hij in de standaardkleuren en toont hij zijn eigen kleuren als je ernaar wijst of hem opent.",
+      "hint": "Op het dashboard blijven de kleuren subtiel. Open de widget of voeg deze toe aan het startscherm van je telefoon om het volledige ontwerp te zien.",
       "ground": "Achtergrond",
       "voice": "Letter",
       "texture": "Textuur",

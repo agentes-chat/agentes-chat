@@ -14,7 +14,6 @@ import {
   checksOf,
   clockOf,
   countdownDelay,
-  countdownText,
   customActionKind,
   fillText,
   initialsOf,
@@ -294,10 +293,7 @@ function CustomNumber({
   );
 }
 
-/**
- * A countdown to a time. A day or more away it says the time left in words ("3 d 4 h"); under a day it is a clock
- * ("4:12:09", "25:40" under an hour) whose colons blink, ticking each second, its words for a screen reader.
- */
+/** The labels stay in the same row beneath the clock when days give way to hours. */
 function Countdown({ to, done, words }: { to: string; done?: string | undefined; words: CustomWords | undefined }) {
   const at = Date.parse(to);
   const [now, setNow] = useState(() => Date.now());
@@ -308,48 +304,31 @@ function Countdown({ to, done, words }: { to: string; done?: string | undefined;
     const timer = setTimeout(() => setNow(Date.now()), delay);
     return () => clearTimeout(timer);
   }, [at, left]);
-  const text = countdownText(left, done, words);
+  const clock = clockOf(left, words);
+  const text = clock?.label ?? done ?? words?.leftDone;
   if (!text) return null;
-  const clock = clockOf(left);
-  // How wide it reads, in digits: a clock's colon and a unit's letter take less than a digit.
-  const chars = clock
-    ? clock.join("").length + (clock.length - 1) * 0.3
-    : /\d/.test(text)
-      ? [...text].reduce((n, c) => n + (/\d/.test(c) ? 1 : 0.4), 0)
-      : text.length;
   return (
-    <p
-      className="wc-count"
-      data-done={left <= 0 || undefined}
-      data-clock={clock ? "" : undefined}
-      style={{ "--wc-chars": chars } as CSSProperties}
-    >
+    <p className="wc-count" data-clock={clock ? "" : undefined}>
       <time dateTime={Number.isNaN(at) ? undefined : new Date(at).toISOString()}>
         {clock ? (
           <>
             <span className="ac-visually-hidden">{text}</span>
-            <span aria-hidden="true">
-              {clock.map((group, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: the clock's groups, in order
-                <span key={i}>
-                  {i > 0 && (
-                    <span className="wc-colon">
-                      <i />
-                      <i />
-                    </span>
-                  )}
-                  {group}
+            <span
+              className="wc-clock"
+              aria-hidden="true"
+              dir="ltr"
+              style={{ "--wc-chars": clock.chars } as CSSProperties}
+            >
+              {clock.groups.map(({ key, digits, unit }) => (
+                <span className="wc-group" key={key}>
+                  {digits}
+                  {unit && <small>{unit}</small>}
                 </span>
               ))}
             </span>
           </>
         ) : (
-          // Its numbers large, its units ("d", "h") small beside them.
           text
-            .split(/(\d+)/)
-            .filter(Boolean)
-            // biome-ignore lint/suspicious/noArrayIndexKey: the words' pieces, in order
-            .map((piece, i) => (/^\d+$/.test(piece) ? <span key={i}>{piece}</span> : <small key={i}>{piece}</small>))
         )}
       </time>
     </p>

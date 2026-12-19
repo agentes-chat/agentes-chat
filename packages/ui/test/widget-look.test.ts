@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { hasLandscape, LANDSCAPE_H, LANDSCAPE_W, landscape } from "../src/widgets/landscape";
 import {
   contrast,
   figurePieces,
@@ -110,5 +111,28 @@ describe("drawing a look, the same on every surface", () => {
     expect(goalCells(70)).toEqual({ cells: 7, part: false });
     expect(goalCells(100)).toEqual({ cells: 10, part: false });
     expect(goalCells(130)).toEqual({ cells: 10, part: false });
+  });
+});
+
+describe("the landscape of a standalone reading", () => {
+  test("only a single reading with optional captions leaves room for the picture", () => {
+    const number = { type: "number", value: 3 } as const;
+    expect(hasLandscape({ kind: "custom", parts: [number, { type: "caption", text: "Today" }] })).toBe(true);
+    expect(hasLandscape({ kind: "custom", parts: [{ type: "countdown", to: "2026-12-25T12:00:00Z" }] })).toBe(true);
+    expect(hasLandscape({ kind: "custom", parts: [number, { type: "progress", value: 0.3 }] })).toBe(false);
+    expect(hasLandscape({ kind: "kpi", value: 43, spark: [1, 2, 3] })).toBe(false);
+    expect(hasLandscape(null)).toBe(false);
+  });
+
+  test("every cell has an ink in both themes, with transparent space for the reading", () => {
+    for (const ground of WIDGET_GROUNDS) {
+      for (const dark of [true, false]) {
+        const { cells, tones } = landscape(ground, dark);
+        expect(cells.length).toBe(LANDSCAPE_W * LANDSCAPE_H);
+        expect(cells.every((n) => tones[n] !== undefined)).toBe(true);
+        expect(cells.every((n, i) => i % LANDSCAPE_W !== 0 || tones[n] === null)).toBe(true);
+        expect(tones[cells[33 * LANDSCAPE_W + 82] ?? 0]).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+    }
   });
 });

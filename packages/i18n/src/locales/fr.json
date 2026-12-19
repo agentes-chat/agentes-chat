@@ -24319,10 +24319,10 @@
       "went": "{{pct}} ont continué",
       "fewer": "moins",
       "more": "plus",
-      "leftDays": "{{d}} j {{h}} h",
-      "leftHours": "{{h}} h {{m}} min",
-      "leftMinutes": "{{m}} min",
-      "leftSeconds": "{{s}} s",
+      "leftDays": "jours",
+      "leftHours": "heures",
+      "leftMinutes": "min",
+      "leftSeconds": "s",
       "leftDone": "Maintenant",
       "stars": "{{value}} sur 5",
       "checked": "{{done}} sur {{total}}"
@@ -24330,7 +24330,7 @@
     "look": {
       "label": "Apparence",
       "standard": "Standard",
-      "hint": "Sur un tableau de bord, il garde les couleurs standard et montre les siennes quand vous le pointez ou l'ouvrez.",
+      "hint": "Les couleurs restent discrètes sur le tableau de bord. Ouvrez le widget ou ajoutez-le à l’écran d’accueil de votre téléphone pour voir son apparence complète.",
       "ground": "Fond",
       "voice": "Police",
       "texture": "Texture",

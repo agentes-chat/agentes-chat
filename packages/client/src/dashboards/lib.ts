@@ -347,14 +347,12 @@ export function widgetFailureText(t: TFunction, failure: WidgetFailure | null, n
 /** A custom widget's words in the reader's language (ADR 0320 §4): its countdown's time left, its stars, its checks. */
 export function customWidgetWords(t: TFunction): CustomWords {
   return {
-    left: ({ d, h, m, s }) =>
-      d > 0
-        ? t("widgets.kindWords.leftDays", { d, h })
-        : h > 0
-          ? t("widgets.kindWords.leftHours", { h, m })
-          : m > 0
-            ? t("widgets.kindWords.leftMinutes", { m })
-            : t("widgets.kindWords.leftSeconds", { s }),
+    units: {
+      d: t("widgets.kindWords.leftDays"),
+      h: t("widgets.kindWords.leftHours"),
+      m: t("widgets.kindWords.leftMinutes"),
+      s: t("widgets.kindWords.leftSeconds"),
+    },
     leftDone: t("widgets.kindWords.leftDone"),
     stars: (value) => t("widgets.kindWords.stars", { value }),
     checked: (done, total) => t("widgets.kindWords.checked", { done, total }),
