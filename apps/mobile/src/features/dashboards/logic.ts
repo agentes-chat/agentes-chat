@@ -779,7 +779,8 @@ export function lookColors<C extends object>(base: C, t: GroundTones): C {
     plateSoft: t.plate,
     sunken: t.plate,
     surfaceSunken: t.plate,
-    tonal: t.plate,
+    // A secondary action can cross the illustration. Resolve its fill against the ground before drawing it.
+    tonal: mixHex(t.ink, t.ground, 0.11),
     chip: t.plate,
     ok: t.good,
     success: t.good,

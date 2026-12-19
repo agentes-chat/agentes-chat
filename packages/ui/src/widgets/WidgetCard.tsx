@@ -90,8 +90,8 @@ export type WidgetCardProps = {
   /** On a board in Organize: its controls in place of `actions`. */
   organize?: WidgetOrganize | null;
   /**
-   * On a board: the card is as tall as its rows (its cell's height, ADR 0135 §23) and content past it fades out under
-   * "See more", which opens the widget (`onOpen`).
+   * In a fixed-height tile (board or reply), "See more" opens the whole widget. A custom tile puts the affordance
+   * in the title because its own controls can take up most of the space below the reading.
    */
   board?: CardBoardLabels;
   /** Its look (ADR 0320 §1): a ground, a voice and a texture. Null or absent, the standard card. */
@@ -168,7 +168,7 @@ export function WidgetCard({
   const looked = Boolean(look);
   const resting = looked && calm;
   const lit = looked && !calm;
-  const openable = calm && !organize && onOpen;
+  const openable = (calm || board) && !organize && onOpen;
   const scenic = lit && status === "ok" && hasLandscape(spec);
   useGroundDither(ground, resting, resting && (near || keyed || on));
   const shade = look ? lookShade(look, lit, dark) : null;
@@ -176,7 +176,14 @@ export function WidgetCard({
   const tone = useMemo<WidgetColor>(() => (chart ? [chart, chart] : color), [chart, color]);
   const body = useRef<HTMLDivElement>(null);
   const capped = Boolean(board) && !organize;
-  const cut = useCardCut(body, capped && Boolean(onOpen));
+  const customTile = spec?.kind === "custom";
+  const cut = useCardCut(body, capped && Boolean(onOpen), customTile ? 12 : undefined);
+  const expand =
+    customTile && board && cut.cut
+      ? cut.hidden
+        ? `${board.seeMore}, ${board.hidden(cut.hidden)}`
+        : board.seeMore
+      : undefined;
   // The peeking face is drawn once the pointer first comes (a frame later, so its first rise animates too).
   const [peek, setPeek] = useState<"none" | "mounted" | "on">("none");
   useEffect(() => {
@@ -272,7 +279,8 @@ export function WidgetCard({
         {!inPanel && (
           <div className="wg__head">
             {onOpen && !organize ? (
-              <button type="button" className="wg__title" onClick={onOpen}>
+              <button type="button" className="wg__title" onClick={onOpen} title={expand} aria-description={expand}>
+                {expand && <Icon name="expand" size={16} />}
                 {title}
               </button>
             ) : (
@@ -350,7 +358,7 @@ export function WidgetCard({
             custom={custom}
             customApart
           />
-          {board && cut.cut && onOpen && (
+          {board && !customTile && cut.cut && onOpen && (
             <CardMore
               label={board.seeMore}
               hiddenLabel={cut.hidden ? board.hidden(cut.hidden) : undefined}

@@ -214,8 +214,15 @@ describe("the card's new parts", () => {
     expect(balloon).toContain('const variant = compact ? "caption" : "footnote";');
     expect(balloon).toContain('<Text variant={variant} tone="muted" numberOfLines={whole ? undefined : 1}');
     expect(balloon).not.toContain("look.name");
-    // A quiet line, no fill, padding or corner of its own (a gray balloon was the heaviest thing on the card).
-    expect(balloon).not.toContain("backgroundColor");
+    // The board keeps its quiet line even when pressed. The agent speaks in a bubble in the open widget and replies.
+    expect(view).toContain("const lit = looked && !calm;");
+    expect(view).toContain("bubble={lit || (big && !calm)}");
+    const quiet = balloon.indexOf("<View style={styles.balloon}");
+    expect(quiet).toBeGreaterThan(balloon.indexOf("if (bubble)"));
+    const speaking = balloon.slice(0, quiet);
+    expect(speaking).toContain("styles.speech, { backgroundColor:");
+    expect(speaking).toContain("numberOfLines={whole ? undefined : 2}");
+    expect(balloon.slice(quiet)).not.toMatch(/backgroundColor|styles\.speech/);
     for (const part of ["gap: 7,", "marginTop: BALLOON_TOP,"])
       expect({ part, in: style("balloon").includes(part) }).toEqual({ part, in: true });
     expect(style("balloon")).not.toMatch(/padding|borderRadius/);
@@ -258,7 +265,7 @@ describe("the card's new parts", () => {
     expect(view).toContain("const REST_TOP = 6;");
     // What it waits for in the same place, on one line ("…" past it; whole on its screen); a failure is never the
     // foot's: the balloon says it.
-    expect(view).not.toContain("numberOfLines={whole ? undefined : 2}");
+    expect(rest).not.toContain("numberOfLines={whole ? undefined : 2}");
     expect(rest).toContain('<Text variant="caption" tone="muted" numberOfLines={lines} style={styles.grow}>');
     expect(rest).not.toContain("c.warn");
     expect(rest).not.toContain("failed");

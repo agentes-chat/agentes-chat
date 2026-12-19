@@ -834,6 +834,36 @@ describe("a widget's look (ADR 0320 §1)", () => {
     expect(opens).toBe(2);
   });
 
+  test("a short custom reply expands from the title or the reading, with no control over its digits", () => {
+    const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("wg__body") ? 140 : 0;
+      },
+    });
+    try {
+      let opens = 0;
+      const { container } = card(DAYS, {
+        className: "wg--reply",
+        look: SUN,
+        board: { seeMore: "Ver mais", hidden: (n) => `mais ${n}` },
+        onOpen: () => {
+          opens++;
+        },
+      });
+      const title = container.querySelector(".wg__title") as HTMLButtonElement;
+      expect(title.getAttribute("aria-description")).toBe("Ver mais");
+      expect(container.querySelector(".ac-card-more")).toBeNull();
+      fireEvent.click(title);
+      fireEvent.click(container.querySelector(".wk-num") as HTMLElement);
+      expect(opens).toBe(2);
+    } finally {
+      if (was) Object.defineProperty(HTMLElement.prototype, "scrollHeight", was);
+      else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+    }
+  });
+
   test("a custom widget's buttons close it after what its agent says, its tape along the card's own foot", () => {
     const { container } = card(DAYS, { look: SUN });
     const article = container.querySelector("article") as HTMLElement;

@@ -62,6 +62,18 @@ export const Launch: Story = {
   },
 };
 
+/** The same reading in a fixed-height reply, including the agent's words and both actions. */
+export const LaunchReply: Story = {
+  name: "Countdown in a narrow reply",
+  args: {
+    ...Launch.args,
+    inPanel: false,
+    className: "wg--reply",
+    board: { seeMore: "See more", hidden: (count) => `${count} more` },
+    onOpen: fn(),
+  },
+};
+
 /** On a board it rests in the standard card, with the button plated. */
 export const AtRest: Story = { name: "At rest on a board", args: { calm: true, onOpen: fn() } };
 

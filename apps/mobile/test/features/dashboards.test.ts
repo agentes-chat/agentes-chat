@@ -886,6 +886,7 @@ describe("a widget's look (ADR 0320)", () => {
     const colors = lookColors({ bg: "#ffffff", ink: "#000000", action: "#0000ff", amber: "#ff8800" }, t);
     expect(colors).toMatchObject({ bg: t.ground, surfaceRaised: t.ground, ink: t.ink, muted: t.muted, line: t.line });
     expect(colors).toMatchObject({ plate: t.plate, ok: t.good, danger: t.bad, action: t.go, onAction: t.goInk });
+    expect(colors).toMatchObject({ tonal: mixHex(t.ink, t.ground, 0.11) });
     // A color the look has no say on stays the app's.
     expect(colors.amber).toBe("#ff8800");
   });

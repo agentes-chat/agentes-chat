@@ -1750,6 +1750,28 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   display: flex;
   flex-direction: column;
 }
+/* A custom tile can have two rows of controls. Keep its reading clear, with expansion in the title and only
+   the last 12px of the clipped content fading out (the row count uses the same distance). */
+.wg[data-kind="custom"][data-cut] > .wg__body {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-3)), transparent calc(100% - var(--space-1)));
+}
+.wg__title > .ac-icon {
+  margin-inline-end: var(--space-1);
+  vertical-align: text-bottom;
+}
+/* A short reply has the same height as its board tile. Leave space for a two-line note and a button. */
+.wg[data-capped][data-h="2"][data-kind="custom"]:is([data-lit], :has(> .wc-acts > :nth-child(2))) > .wg__body {
+  padding-block: var(--space-2);
+}
+.wg[data-capped][data-h="2"][data-kind="custom"] > .wg__say:has(+ .wc-acts) {
+  padding-bottom: var(--space-3);
+}
+.wg[data-capped][data-h="2"][data-lit] .wc-clock {
+  --wc-max: calc(var(--text-display) * 1.5);
+}
+.wg[data-capped][data-h="2"][data-lit] .wg__line {
+  padding-block: var(--space-1);
+}
 .wc {
   display: flex;
   flex: 1;
@@ -1988,6 +2010,13 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 .wc-btn:not([data-primary]):hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 10%, var(--plate));
+}
+/* A second action can cross the water in a narrow scene. Give it the same solid surface as the speech bubble. */
+.wg[data-landscape] .wc-btn:not([data-primary]) {
+  background: color-mix(in srgb, var(--ink) 11%, var(--wg-bg));
+}
+.wg[data-landscape] .wc-btn:not([data-primary]):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 18%, var(--wg-bg));
 }
 .wc-btn[data-primary]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--action) 88%, var(--on-action));
