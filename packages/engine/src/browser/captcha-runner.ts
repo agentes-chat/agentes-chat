@@ -58,26 +58,32 @@ export function captchaRunnerOperations(deps: CaptchaRunnerDeps) {
         ...(artifact.userAgent ? { userAgent: artifact.userAgent } : {}),
         expiresAt: Math.min(row.widgetExpiresAt.getTime(), row.deadlineAt.getTime()),
       });
-      if (result.status === "applied") return { status: "applied" };
+      if (result.status === "applied") {
+        return { status: "applied", ...(result.submission ? { submission: result.submission } : {}) };
+      }
       if (result.status === "stale" || result.reason === "expired") return { status: "stale", error: result.reason };
       return { status: "refused", error: result.reason ?? "application_refused" };
     },
 
-    async verify(row: CaptchaAttemptRow, scope: AgentScope): Promise<CaptchaVerification> {
+    /**
+     * One fresh read after the target answered the single submission; no second submission and no new provider task.
+     * The challenge shown again is the target's rejection; no challenge on the same site is acceptance; anything else,
+     * and a target that hasn't answered, stays with a person.
+     */
+    async verify(
+      row: CaptchaAttemptRow,
+      scope: AgentScope,
+      applied: Extract<CaptchaRunnerResult, { status: "applied" }>,
+    ): Promise<CaptchaVerification> {
       if (!row.machineId || !row.widgetId) return { status: "stale", error: "widget_binding_missing" };
-      const detected = await deps.hub.call(row.machineId, { op: "browser.captcha.detect", agent: scope });
-      if (detected.status === "detected") {
-        if (
-          detected.descriptor.widget.fingerprint !== row.challengeFingerprint ||
-          detected.descriptor.widget.id !== row.widgetId
-        ) {
-          return { status: "stale", error: "widget_changed" };
-        }
-        return { status: "rejected", error: "challenge_remains" };
+      if (applied.submission !== "navigated" && applied.submission !== "changed") {
+        return { status: "manual_required", error: "verification_unclear" };
       }
-      if (detected.status === "ambiguous") return { status: "stale", error: "ambiguous" };
-      if (detected.status === "unsupported") return { status: "rejected", error: "unsupported_verification" };
-      if (detected.status === "none") return { status: "rejected", error: "expected_state_not_observed" };
+      const detected = await deps.hub.call(row.machineId, { op: "browser.captcha.detect", agent: scope });
+      if (detected.status === "detected") return { status: "rejected", error: "challenge_remains" };
+      if (detected.status !== "none" && detected.status !== "cleared") {
+        return { status: "manual_required", error: "verification_unclear" };
+      }
       const read = await deps.freshRead(row, scope);
       if (!read.url || new URL(read.url).origin !== row.origin) return { status: "stale", error: "fresh_read_origin" };
       if (!captchaVerificationScore(row, read)) return { status: "score_too_low", error: "score_or_action" };
