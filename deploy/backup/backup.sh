@@ -69,7 +69,9 @@ if [ "${S3_PROVIDER:-}" != AWS ]; then export AWS_S3_FORCE_PATH_STYLE=true; fi
 export WALG_COMPRESSION_METHOD=zstd
 if [ -n "${BACKUP_PGP_PUBLIC_KEY:-}" ]; then
   # Armored, on several lines or on one with literal \n between them (the form an .env line holds).
-  printf '%s\n' "$BACKUP_PGP_PUBLIC_KEY" | awk '{ gsub(/\\n/, "\n"); print }' >"${notes}/public.asc"
+  # Written whole and renamed: the pusher's parallel steps each write it while others read it.
+  printf '%s\n' "$BACKUP_PGP_PUBLIC_KEY" | awk '{ gsub(/\\n/, "\n"); print }' >"${notes}/public.asc.$$"
+  mv "${notes}/public.asc.$$" "${notes}/public.asc"
   export WALG_PGP_KEY_PATH="${notes}/public.asc"
 fi
 
@@ -150,12 +152,23 @@ write_status() {
 push_wal_forever() {
   jobs=${BACKUP_WAL_PUSH_JOBS:-4}
   while :; do
-    batch=$(find "$spool" -maxdepth 1 -type f -name '[0-9A-F]*' | sort | head -n $((jobs * 8)))
+    batch=$(find "$spool" -maxdepth 1 -type f -name '[0-9A-F]*' | sort | head -n "$jobs")
     if [ -z "$batch" ]; then
       write_status
       sleep 5 &
       wait $!
-    elif ! printf '%s\n' "$batch" | xargs -n 1 -P "$jobs" "$0" wal-push; then
+      continue
+    fi
+    pids=""
+    for file in $batch; do
+      "$0" wal-push "$file" &
+      pids="$pids $!"
+    done
+    failed=""
+    for pid in $pids; do
+      wait "$pid" || failed=1
+    done
+    if [ -n "$failed" ]; then
       write_status
       # The bucket is unreachable or refusing: the segments wait in the spool, and Postgres keeps archiving.
       sleep 30 &
