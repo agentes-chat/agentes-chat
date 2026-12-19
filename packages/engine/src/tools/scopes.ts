@@ -422,8 +422,11 @@ export async function setAgentScopes(
     orgId,
     grants.map((g) => g.connectionId),
   );
+  const held = await freshGrantedKeys(db, orgId, agentId);
   for (const grant of grants) {
     if (grant.connectionId && mail.has(grant.connectionId)) continue;
+    // A built-in row the catalog has since dropped may be sent back as held (`setAgentAccess`).
+    if (!grant.connectionId && held.has(grantKey(null, grant.scope))) continue;
     const problem =
       (await builtinOnly(db, orgId, grant)) ?? (grant.connectionId ? await validate(db, orgId, grant) : null);
     if (problem) throw new ValidationError(problem);
@@ -442,7 +445,6 @@ export async function setAgentScopes(
           ne(schema.connectorConnections.ownerUserId, actorId),
         ),
       );
-    const held = await freshGrantedKeys(db, orgId, agentId);
     for (const g of grants)
       if (theirs.some((t) => t.id === g.connectionId) && !held.has(grantKey(g.connectionId, g.scope)))
         throw new ForbiddenError("Only its person gives a personal connection to an agent");
