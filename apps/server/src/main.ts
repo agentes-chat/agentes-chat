@@ -5,7 +5,8 @@
  * self-host setup (`npx @agenteschat/setup`) for servers without Node, run in
  * the directory mounted as the working directory. `main.ts telemetry`
  * (`docker compose run --rm agentes telemetry`) prints the next usage report
- * and sends nothing.
+ * and sends nothing. `main.ts transfer-workspace` moves a workspace of another
+ * server into one of this server (`workspace-transfer.ts`).
  */
 import { loadConfig } from "@agenteschat/config";
 import { createDatabase } from "@agenteschat/db";
@@ -46,6 +47,14 @@ if (process.argv[2] === "password-link") {
   process.stderr.write(`Works once, until ${link.expiresAt.toLocaleString()}.\n`);
   await new Promise((resolve) => process.stdout.write("", resolve));
   process.exit(0);
+}
+
+// `main.ts transfer-workspace` (docs/workspace-transfer.md): one workspace of another server, read
+// from a migrated copy of its database (SOURCE_DATABASE_URL), moved into a workspace of this one. A dry run unless
+// `--commit`; the report goes to stdout as JSON.
+if (process.argv[2] === "transfer-workspace") {
+  const { runTransferCommand } = await import("./workspace-transfer-command");
+  process.exit(await runTransferCommand(process.argv.slice(3)));
 }
 
 if (process.argv[2] === "telemetry") {
