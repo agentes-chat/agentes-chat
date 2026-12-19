@@ -522,6 +522,14 @@ export function buildEngine(o: EngineOptions) {
     artifacts,
     hub: machineHub,
   };
+  const connectorTools = createConnectorToolSource({
+    ...connectorDeps,
+    artifacts,
+    log: o.log,
+    judge: context.judge,
+    githubApp: githubAppAccess,
+    callerIdentity: mcpCallerIdentity(config),
+  });
   const tools = createToolGateway({
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
@@ -529,7 +537,7 @@ export function buildEngine(o: EngineOptions) {
       // The person shares where they are, once, from a card (ADR 0277).
       createAskLocationToolSource(),
       // Missing something a request needs: ask for it (an approval card) instead of failing.
-      createPermissionToolSource(),
+      createPermissionToolSource({ servedAgents: connectorTools.servedAgents }),
       // The agent browser asks a person for help (ADR 0040 §6).
       createBrowserHandoffToolSource({ pubsub: adapters.pubsub, machines: { hub: machineHub } }),
       // The agent takes back a request for a person it no longer needs (listed while it has one open).
@@ -644,14 +652,7 @@ export function buildEngine(o: EngineOptions) {
       createContextToolSource(context),
       createNotebookToolSource(),
       createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost"),
-      createConnectorToolSource({
-        ...connectorDeps,
-        artifacts,
-        log: o.log,
-        judge: context.judge,
-        githubApp: githubAppAccess,
-        callerIdentity: mcpCallerIdentity(config),
-      }),
+      connectorTools,
       // Connectors of our own (ADR 0170): no MCP server, every tool served here.
       createNativeConnectorToolSource({
         ...connectorDeps,
