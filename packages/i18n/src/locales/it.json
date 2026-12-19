@@ -27803,6 +27803,10 @@
     "csvSpeaker": "Chi parla",
     "csvText": "Parole",
     "recorded": "Registrata",
-    "watch": "Guarda"
+    "watch": "Guarda",
+    "charmTitle": "Verbale: {{title}}",
+    "charmTitleNone": "Verbale del Charm",
+    "charmRecorded": "Registrato sul Charm",
+    "charmNoTranscript": "Questa registrazione non ha una trascrizione."
   }
 }

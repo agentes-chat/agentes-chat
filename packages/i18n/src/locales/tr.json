@@ -26857,6 +26857,10 @@
     "csvSpeaker": "Konuşan",
     "csvText": "Söylenen",
     "recorded": "Kaydedildi",
-    "watch": "İzle"
+    "watch": "İzle",
+    "charmTitle": "Tutanak: {{title}}",
+    "charmTitleNone": "Charm tutanağı",
+    "charmRecorded": "Charm’da kaydedildi",
+    "charmNoTranscript": "Bu kaydın dökümü yok."
   }
 }

@@ -29156,6 +29156,11 @@ export const en = {
     /** A recording of the call, one row each, with Watch. */
     recorded: "Recorded",
     watch: "Watch",
+    /** A Charm recording's minutes (the Charm is the voice gadget; the name stays as is). */
+    charmTitle: "Minutes: {{title}}",
+    charmTitleNone: "Charm minutes",
+    charmRecorded: "Recorded on the Charm",
+    charmNoTranscript: "This recording has no transcript.",
   },
 };
 

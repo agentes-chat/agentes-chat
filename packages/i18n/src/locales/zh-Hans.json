@@ -26332,6 +26332,10 @@
     "csvSpeaker": "发言人",
     "csvText": "内容",
     "recorded": "已录制",
-    "watch": "观看"
+    "watch": "观看",
+    "charmTitle": "会议纪要：{{title}}",
+    "charmTitleNone": "Charm 会议纪要",
+    "charmRecorded": "在 Charm 上录制",
+    "charmNoTranscript": "此录音没有转写文本。"
   }
 }

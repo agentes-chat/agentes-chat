@@ -27120,6 +27120,10 @@
     "csvSpeaker": "Spreker",
     "csvText": "Gezegd",
     "recorded": "Opgenomen",
-    "watch": "Bekijken"
+    "watch": "Bekijken",
+    "charmTitle": "Notulen: {{title}}",
+    "charmTitleNone": "Charm-notulen",
+    "charmRecorded": "Opgenomen op de Charm",
+    "charmNoTranscript": "Deze opname heeft geen transcript."
   }
 }

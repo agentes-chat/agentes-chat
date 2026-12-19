@@ -27783,6 +27783,10 @@
     "csvSpeaker": "Qui parle",
     "csvText": "Propos",
     "recorded": "Enregistré",
-    "watch": "Regarder"
+    "watch": "Regarder",
+    "charmTitle": "Compte rendu : {{title}}",
+    "charmTitleNone": "Compte rendu du Charm",
+    "charmRecorded": "Enregistré sur le Charm",
+    "charmNoTranscript": "Cet enregistrement n’a pas de transcription."
   }
 }

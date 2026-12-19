@@ -65507,5 +65507,17 @@
   },
   "callRecap.watch": {
     "value": "Watch"
+  },
+  "callRecap.charmTitle": {
+    "value": "Minutes: {{title}}"
+  },
+  "callRecap.charmTitleNone": {
+    "value": "Charm minutes"
+  },
+  "callRecap.charmRecorded": {
+    "value": "Recorded on the Charm"
+  },
+  "callRecap.charmNoTranscript": {
+    "value": "This recording has no transcript."
   }
 }

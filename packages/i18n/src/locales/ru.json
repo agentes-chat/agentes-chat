@@ -28414,6 +28414,10 @@
     "csvSpeaker": "Кто говорил",
     "csvText": "Слова",
     "recorded": "Записано",
-    "watch": "Смотреть"
+    "watch": "Смотреть",
+    "charmTitle": "Протокол: {{title}}",
+    "charmTitleNone": "Протокол с Charm",
+    "charmRecorded": "Записано на Charm",
+    "charmNoTranscript": "У этой записи нет расшифровки."
   }
 }

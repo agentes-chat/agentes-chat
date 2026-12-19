@@ -26139,6 +26139,10 @@
     "csvSpeaker": "말한 사람",
     "csvText": "내용",
     "recorded": "녹화됨",
-    "watch": "보기"
+    "watch": "보기",
+    "charmTitle": "회의록: {{title}}",
+    "charmTitleNone": "Charm 회의록",
+    "charmRecorded": "Charm에서 녹음됨",
+    "charmNoTranscript": "이 녹음에는 스크립트가 없습니다."
   }
 }

@@ -28356,5 +28356,9 @@ export const ptBR = {
     csvText: "Fala",
     recorded: "Gravada",
     watch: "Assistir",
+    charmTitle: "Ata: {{title}}",
+    charmTitleNone: "Ata do Charm",
+    charmRecorded: "Gravado no Charm",
+    charmNoTranscript: "Esta gravação não tem transcrição.",
   },
 } satisfies LocaleStrings;

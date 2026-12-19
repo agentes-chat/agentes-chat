@@ -26941,6 +26941,10 @@
     "csvSpeaker": "Wer",
     "csvText": "Gesagt",
     "recorded": "Aufgezeichnet",
-    "watch": "Ansehen"
+    "watch": "Ansehen",
+    "charmTitle": "Protokoll: {{title}}",
+    "charmTitleNone": "Charm-Protokoll",
+    "charmRecorded": "Auf dem Charm aufgenommen",
+    "charmNoTranscript": "Für diese Aufnahme gibt es kein Transkript."
   }
 }

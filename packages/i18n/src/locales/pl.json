@@ -28522,6 +28522,10 @@
     "csvSpeaker": "Kto mówi",
     "csvText": "Wypowiedź",
     "recorded": "Nagrano",
-    "watch": "Obejrzyj"
+    "watch": "Obejrzyj",
+    "charmTitle": "Notatka: {{title}}",
+    "charmTitleNone": "Notatka z Charma",
+    "charmRecorded": "Nagrane na Charmie",
+    "charmNoTranscript": "To nagranie nie ma transkrypcji."
   }
 }

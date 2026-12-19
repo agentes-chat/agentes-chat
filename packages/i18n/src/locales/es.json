@@ -27632,6 +27632,10 @@
     "csvSpeaker": "Quién habló",
     "csvText": "Lo que dijo",
     "recorded": "Grabada",
-    "watch": "Ver"
+    "watch": "Ver",
+    "charmTitle": "Acta: {{title}}",
+    "charmTitleNone": "Acta del Charm",
+    "charmRecorded": "Grabado en el Charm",
+    "charmNoTranscript": "Esta grabación no tiene transcripción."
   }
 }

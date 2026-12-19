@@ -26251,6 +26251,10 @@
     "csvSpeaker": "Pembicara",
     "csvText": "Ucapan",
     "recorded": "Direkam",
-    "watch": "Tonton"
+    "watch": "Tonton",
+    "charmTitle": "Notulen: {{title}}",
+    "charmTitleNone": "Notulen Charm",
+    "charmRecorded": "Direkam di Charm",
+    "charmNoTranscript": "Rekaman ini tidak punya transkrip."
   }
 }
