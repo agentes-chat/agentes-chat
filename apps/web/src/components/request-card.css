@@ -1014,6 +1014,10 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq-open {
   max-width: var(--msg-card-w);
 }
+/* In Bolhas it stops short of the clock in the row's margin. */
+:where(article[data-look="bubbles"]) .rq-open {
+  max-width: min(var(--msg-card-w), 100% - var(--bubble-clear));
+}
 .rq-open .rq__details {
   align-self: stretch;
   margin-top: 0;

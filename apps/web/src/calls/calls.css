@@ -797,6 +797,10 @@
   max-width: var(--msg-card-w);
   margin-top: var(--space-2);
 }
+/* In Bolhas, in someone else's message, it stops short of the clock in the row's margin, as the kit's cards. */
+:where(article[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body) > .call-recap {
+  max-width: min(var(--msg-card-w), 100% - var(--bubble-clear));
+}
 
 /* A recording's card: the recap's width, a 16:9 box held in every state (saving, the video, why it failed). */
 .call-recording {
