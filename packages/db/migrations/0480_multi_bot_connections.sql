@@ -1,0 +1,4 @@
+-- deploy-safe: the index is built again in this migration, narrower; the previous version keeps one Telegram or Slack connection per owner, which it still allows
+DROP INDEX IF EXISTS "connector_connections_one_active";--> statement-breakpoint
+ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "event_connection_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "connector_connections_one_active" ON "connector_connections" USING btree ("org_id","connector",coalesce("owner_user_id", '')) WHERE "connector_connections"."revoked_at" is null and "connector_connections"."connector" not in ('telegram', 'slack-app');
