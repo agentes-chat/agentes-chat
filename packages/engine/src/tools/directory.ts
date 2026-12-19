@@ -584,11 +584,13 @@ function onDemandTools(
   const label = "other";
   // Its search lists a person's own connection's tools (only ever in that person's runs): its call is theirs to read.
   const personal = [...tools, ...loaded].find((t) => t.ownerUserId)?.ownerUserId;
+  const search =
+    "Search by task, or by service or program for plugins. Shows tool names, inputs, approvals and how to request access. Search before saying you can't do something.";
   const find: ToolDefinition = {
     name: ON_DEMAND_FIND,
     description: every
-      ? `Search all your tools${every.length ? ` (the conversation's and ${every.join(", ")})` : ""} by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Call one directly, or with \`${ON_DEMAND_USE}\`. It also tells which tools you aren't allowed to use yet and how to ask for them. Search by service or program name for installed plugins too. Search before saying you can't do something.`
-      : `More tools you have, loaded when you need them: ${areas.join(", ")}. Find them by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then run one with \`${ON_DEMAND_USE}\` ({"tool": its name, "arguments": its input}). It also tells which tools you aren't allowed to use yet and how to ask for them. Search by service or program name for installed plugins too. Search before saying you can't do something.`,
+      ? `Search all your tools${every.length ? ` (the conversation's and ${every.join(", ")})` : ""}. ${search} Call one directly or with \`${ON_DEMAND_USE}\`.`
+      : `More tools available on demand: ${areas.join(", ")}. ${search} Run one with \`${ON_DEMAND_USE}\` ({"tool": its name, "arguments": its input}).`,
     inputSchema: {
       type: "object",
       properties: {

@@ -659,7 +659,7 @@ export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {
 export const WHY_MIN_CHARS = 40;
 export const WHY_MAX_CHARS = 1000;
 export const WHY_GUIDANCE =
-  "In the person's language, explain what you need and why. For an action, lead with exactly what you will read, change or send, on which account, file or other target. Mention any lasting access or cost. Never include secrets. People see this on the card.";
+  "In the person's language, explain what you need and why. Name the action, target and any cost or lasting access. This goes on the card. No secrets.";
 export const WHY_REFUSAL = `Say why first, in \`why\`: at least ${WHY_MIN_CHARS} characters (at most ${WHY_MAX_CHARS}). ${WHY_GUIDANCE}`;
 
 /** A reason people can read whole: one too short or too long is refused, never cut to fit. */

@@ -371,7 +371,7 @@ const whyAsks = (requireApproval: boolean) =>
         why: {
           type: "string",
           maxLength: WHY_MAX_CHARS,
-          description: `Needed if the computer holds this command for approval (at least ${WHY_MIN_CHARS} characters). Including it never triggers approval. ${WHY_GUIDANCE}`,
+          description: `Required if held for approval (min ${WHY_MIN_CHARS} chars). Never triggers approval. ${WHY_GUIDANCE}`,
         },
       };
 
