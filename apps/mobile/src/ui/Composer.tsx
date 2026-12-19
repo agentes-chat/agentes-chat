@@ -58,7 +58,7 @@ import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { TINT_TEXT } from "./Button";
 import { composerLayout } from "./composer-layout";
 import { FADE_OUT, RISE_IN } from "./entrances";
-import { composerGlass, composerSurface } from "./field-surface";
+import { composerGlass, composerSurface, quietFill } from "./field-surface";
 import { Glass, liquidHere } from "./Glass";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
@@ -508,7 +508,9 @@ export function Composer({
   const typed = text.trim().length > 0;
   const [wraps, setWraps] = useState(false);
   const { stacked, left, right } = composerLayout(text, wraps, Boolean(onPlus), INSET, SEND, FIELD_GAP);
-  const plus = onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null;
+  const plus = onPlus ? (
+    <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} glass={glass} />
+  ) : null;
   const take = voice?.send ?? null;
   const has = typed || sendEmpty || Boolean(take);
   // The mic held: the field is the recording, nothing else shows around it.
@@ -732,8 +734,9 @@ export function Composer({
         <Animated.View
           entering={reducedMotion ? undefined : RISE_IN}
           exiting={reducedMotion ? undefined : FADE_OUT}
-          style={[styles.bar, surface]}
+          style={[styles.bar, glass ? null : surface]}
         >
+          {glass ? <Glass liquid interactive={false} style={styles.fieldGlass} /> : null}
           {voice.bar}
         </Animated.View>
       ) : null}
@@ -826,7 +829,7 @@ export function Composer({
             hitSlop={BOX_SLOP}
             style={styles.sendBox}
           >
-            {/* A quiet round button: the neutral fill, the "+"'s at the capsule's other end. */}
+            {/* A quiet round button, as the "+" at the capsule's other end (`quietFill`). */}
             <PressScale
               to={0.9}
               unstable_pressDelay={0}
@@ -834,7 +837,7 @@ export function Composer({
               accessibilityRole="button"
               accessibilityLabel={mediaButton.label}
               hitSlop={INSET}
-              style={[styles.media, { backgroundColor: colors.chip }]}
+              style={[styles.media, quietFill(colors, glass)]}
             >
               <View style={styles.center}>
                 <Icon name="sticker" size={ANDROID ? ANDROID_GLYPH : 20} color={colors.muted} />
@@ -876,10 +879,13 @@ const PlusButton = memo(function PlusButton({
   label,
   onPress,
   anchor,
+  glass,
 }: {
   label: string;
   onPress: () => void;
   anchor?: PlusAnchor | undefined;
+  /** The capsule is Liquid Glass: the glyph alone, no disc (`quietFill`). */
+  glass: boolean;
 }) {
   const { colors } = useTheme();
   const out = anchor?.out;
@@ -900,7 +906,7 @@ const PlusButton = memo(function PlusButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={INSET}
-      style={[styles.media, { backgroundColor: colors.chip }]}
+      style={[styles.media, quietFill(colors, glass)]}
     >
       {/* Measured where it doesn't move: the glyph inside slides. */}
       <View ref={anchor?.ref} collapsable={false} style={styles.center}>
@@ -1249,11 +1255,14 @@ const styles = StyleSheet.create({
   },
   formatButton: { width: FORMAT_BUTTON, height: FORMAT_BUTTON, borderRadius: FORMAT_BUTTON / 2 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  // Not clipped to its box (`Glass` clips by default): the shadow the system draws around its glass is what sets the
+  // capsule off a plain page.
   fieldGlass: {
     ...StyleSheet.absoluteFill,
     pointerEvents: "none",
     borderRadius: FIELD / 2,
     borderCurve: "continuous",
+    overflow: "visible",
   },
   // The composer's whole width; its height grows with the words, from the one line's.
   field: {

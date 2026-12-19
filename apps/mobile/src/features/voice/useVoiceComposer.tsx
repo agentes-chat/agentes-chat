@@ -159,9 +159,14 @@ export function useVoiceComposer(
     agentId?: string | null;
     /** The mic's fill, the field's send button's (`ComposerProps.accent`): the ink when left out. */
     accent?: string | undefined;
+    /**
+     * The field is Liquid Glass (`composerGlass`): the take's row above it is the same glass, with no color of its own
+     * for a growing recording to fade into, so the wave fades out by itself (`PixelWave`'s `fade: null`).
+     */
+    glass?: boolean;
   },
 ): ComposerVoice | null {
-  const { enabled, agentId = null, accent, ...rest } = input;
+  const { enabled, agentId = null, accent, glass = false, ...rest } = input;
   const { t } = useTranslation();
   const c = useColors();
   const { scheme, reducedMotion } = useTheme();
@@ -342,7 +347,8 @@ export function useVoiceComposer(
       onWidth={take.setWidth}
       height={LIVE_WAVE}
       handle={handle}
-      {...(handle ? {} : { fade: surface })}
+      // Held, the take covers the field with its surface; in the row above a glass field there is none.
+      {...(handle ? {} : { fade: glass && !holding ? null : surface })}
     />
   );
   // The wave and the scrub on it, one piece for the held field and the bar; thrown away, it folds into the trash.

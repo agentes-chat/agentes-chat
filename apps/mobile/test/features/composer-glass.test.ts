@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contrastRatio } from "../../src/lib/nav";
-import { composerGlass, composerSurface, fieldEdges } from "../../src/ui/field-surface";
+import { composerGlass, composerSurface, fieldEdges, quietFill } from "../../src/ui/field-surface";
 import { appColors, sheetColors } from "../../src/ui/palette";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -73,11 +73,17 @@ describe("the message field is one raised capsule on both systems", () => {
     );
   });
 
-  test("the quiet buttons sit on the neutral fill, and the one filled circle is the mic, send or stop", () => {
+  test("the quiet buttons sit on the neutral fill, the glyph alone on the glass; the one filled circle is the mic, send or stop", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const colors = appColors(scheme);
+      expect(quietFill(colors, false)).toEqual({ backgroundColor: colors.chip });
+      // A grey disc on the glass read as a sticker stuck on it.
+      expect(quietFill(colors, true)).toBeNull();
+    }
     const composer = src("ui/Composer.tsx");
     const voice = src("features/voice/useVoiceComposer.tsx");
     // The "+" and the stickers.
-    expect(composer.match(/style=\{\[styles\.media, \{ backgroundColor: colors\.chip \}\]\}/g)).toHaveLength(2);
+    expect(composer.match(/style=\{\[styles\.media, quietFill\(colors, glass\)\]\}/g)).toHaveLength(2);
     // Send and stop, and the mic at rest in their place: in ink, or in a conversation with an agent its action tone.
     expect(composer).toContain("const fill = accent ?? colors.ink;");
     expect(composer.match(/style=\{\[styles\.send, \{ backgroundColor: fill \}/g)).toHaveLength(2);

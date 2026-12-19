@@ -39,6 +39,15 @@ export function composerGlass(available: boolean, settings: { moreContrast: bool
   return available && !settings.moreContrast && !settings.reducedTransparency;
 }
 
+/**
+ * The fill under the field's quiet buttons (the "+" and the stickers): the neutral one on a solid capsule; none on the
+ * glass, where a grey disc read as a sticker stuck on it, and the glyph alone is the button, as the system draws the
+ * buttons in its own glass field.
+ */
+export function quietFill(colors: AppColors, glass: boolean): { backgroundColor: string } | null {
+  return glass ? null : { backgroundColor: colors.chip };
+}
+
 /** The capsule and a voice take float over the chat. Light keeps each system's own edge. */
 export function composerSurface(colors: AppColors, edges: FieldEdges, os: OS) {
   const backgroundColor = colors.raised;
