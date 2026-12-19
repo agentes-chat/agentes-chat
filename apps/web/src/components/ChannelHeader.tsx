@@ -99,6 +99,7 @@ export function ChannelHeader({
             variant="ghost"
             iconOnly
             icon="sidebar"
+            data-open-right-swipe=""
             className="channel__icon channel__side-toggle"
             aria-label={t("sideColumn.title")}
             aria-pressed={columnOpen}

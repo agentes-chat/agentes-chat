@@ -195,6 +195,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
                 variant="ghost"
                 iconOnly
                 icon="sidebar"
+                data-open-right-swipe=""
                 className="channel__icon dm-side-toggle"
                 aria-label={t("agentSide.label")}
                 aria-pressed={side.open}

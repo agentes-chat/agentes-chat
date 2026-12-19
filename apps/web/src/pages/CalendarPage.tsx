@@ -496,6 +496,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
                 size="sm"
                 iconOnly
                 icon="sidebar"
+                data-open-right-swipe=""
                 aria-label={panel ? t("calendar.hidePanel") : t("calendar.showPanel")}
                 aria-expanded={panel}
                 onClick={() => setPanel((p) => !p)}
