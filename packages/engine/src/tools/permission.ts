@@ -102,7 +102,7 @@ export function createPermissionToolSource(): ToolSource {
       const labels = new Map(missing.map((m) => [m.id, m.label]));
       const tool: ToolDefinition = {
         name: REQUEST_PERMISSION_TOOL,
-        description: `Ask a person to turn on something you don't have yet, when the request needs it: instead of giving up, working around it or telling the person to do it themselves. A card asks an admin; your turn pauses until they decide. ${
+        description: `Ask a person to turn on something you don't have yet when the request needs it. The card tells an admin that access stays on. In your reason, explain the first action you plan to take with it, its target and how it serves the request. Your turn pauses until they decide. ${
           missing.length
             ? `Not yet on for you: ${missing.map((m) => `${m.id} (${m.label})`).join("; ")}.`
             : "Everything you can be given is already on."

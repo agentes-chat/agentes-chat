@@ -145,7 +145,7 @@ import { inSessionFolder, sessionFolder, shownPath } from "./session-paths";
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
 import { maskSecrets } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
-import { WHY_MAX_CHARS } from "./tools/run-policy";
+import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
 import {
   grantedScopeKeys,
   grantKey,
@@ -371,8 +371,7 @@ const whyAsks = (requireApproval: boolean) =>
         why: {
           type: "string",
           maxLength: WHY_MAX_CHARS,
-          description:
-            "Your reason, for a person: shown on the approval card only if the computer holds this command for them (what you found and why it's needed). It never makes the call ask: what the command does decides that.",
+          description: `Needed if the computer holds this command for approval (at least ${WHY_MIN_CHARS} characters). Including it never triggers approval. ${WHY_GUIDANCE}`,
         },
       };
 
