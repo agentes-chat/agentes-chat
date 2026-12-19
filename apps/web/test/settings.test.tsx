@@ -7,6 +7,7 @@ setupDom();
 import { localeInfo } from "@agenteschat/i18n/locale";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { detectedLocale } from "@/i18n";
+import { applyDesktopDevice } from "@/lib/desktop";
 import { setNavigateAway } from "@/lib/navigate";
 import {
   connectedNames,
@@ -239,6 +240,27 @@ describe("Configurações do workspace", () => {
     } finally {
       delete win.__agentesDesktop;
       delete win.__TAURI_INTERNALS__;
+    }
+  });
+
+  test("Notificações: the computer's row says which computer: the download's name in a browser, This PC on Windows", async () => {
+    const title = () =>
+      document.getElementById("notice-mac-help")?.closest(".ac-setrow")?.querySelector(".ac-setrow__title")
+        ?.textContent;
+    await go(seedState(), "settings/notifications");
+    expect(title()).toBe("Computador");
+    cleanup();
+    const win = window as { __agentesDesktop?: unknown };
+    win.__agentesDesktop = { version: "0.20.0", platform: "windows" };
+    try {
+      const { services } = await go(seedState(), "settings/notifications");
+      // main.tsx names the device in the app; here the language's change redraws the page with it.
+      applyDesktopDevice(services.i18n, "windows");
+      await showIn(services, "en");
+      await showIn(services, "pt-BR");
+      expect(title()).toBe("Este PC");
+    } finally {
+      delete win.__agentesDesktop;
     }
   });
 
