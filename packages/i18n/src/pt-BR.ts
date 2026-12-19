@@ -3914,6 +3914,7 @@ export const ptBR = {
       title_other: "{{count}} pedidos de {{name}} esperam você",
       line: "Esperando desde {{since}}.",
       action: "Ver e aprovar",
+      decide: "Decidir",
     },
     budget: {
       title: "Orçamento do {{name}}: {{from}} → {{to}}",
@@ -4043,6 +4044,24 @@ export const ptBR = {
       stop: "Parar de acompanhar",
       stopped: "Não acompanho mais. Se quiser de volta, me peça.",
       helpPick: "Me ajude a escolher",
+    },
+    learned: {
+      line: "Aprendido por {{name}}",
+      action: "Abrir",
+    },
+    note: {
+      moved: "Em relação à semana passada: {{moves}}.",
+      up: "{{name}} subiu {{change}}%",
+      down: "{{name}} caiu {{change}}%",
+      same: "{{name}} igual",
+      from: "{{name}} foi de {{before}} para {{value}}",
+      none: "Ainda não vejo sua receita nem seus cadastros. Conecte cobrança ou analytics e eu conto aqui como o negócio andou.",
+      connect: "Conectar um app",
+    },
+    team: {
+      title: "Seu time",
+      more_one: "{{count}} coisa para ver",
+      more_other: "{{count}} coisas para ver",
     },
     why: {
       idle: "Sem trabalho há 4 semanas, sem rotina e sem tarefa aberta.",

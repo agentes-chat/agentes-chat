@@ -3926,7 +3926,8 @@
       "title_many": "{{count}} próśb od {{name}} czeka na ciebie",
       "title_other": "{{count}} próśb od {{name}} czeka na ciebie",
       "line": "Czeka od {{since}}.",
-      "action": "Zobacz i zatwierdź"
+      "action": "Zobacz i zatwierdź",
+      "decide": "Zdecyduj"
     },
     "budget": {
       "title": "Budżet {{name}}: {{from}} → {{to}}",
@@ -4067,6 +4068,26 @@
       "stop": "Przestań śledzić",
       "stopped": "Już tego nie śledzę. Poproś mnie, a znowu zacznę.",
       "helpPick": "Pomóż mi wybrać"
+    },
+    "learned": {
+      "line": "Nauczył się tego {{name}}",
+      "action": "Otwórz"
+    },
+    "note": {
+      "moved": "W porównaniu z zeszłym tygodniem: {{moves}}.",
+      "up": "{{name}} w górę o {{change}}%",
+      "down": "{{name}} w dół o {{change}}%",
+      "same": "{{name}} bez zmian",
+      "from": "{{name}} z {{before}} na {{value}}",
+      "none": "Nie widzę jeszcze Twoich przychodów ani rejestracji. Połącz rozliczenia lub analitykę, a powiem Ci tutaj, jak zmienia się biznes.",
+      "connect": "Połącz aplikację"
+    },
+    "team": {
+      "title": "Twój zespół",
+      "more_one": "{{count}} rzecz do przejrzenia",
+      "more_few": "{{count}} rzeczy do przejrzenia",
+      "more_many": "{{count}} rzeczy do przejrzenia",
+      "more_other": "{{count}} rzeczy do przejrzenia"
     },
     "why": {
       "idle": "Od 4 tygodni bez pracy, bez rutyny i bez otwartego zadania.",

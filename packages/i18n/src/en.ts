@@ -4155,6 +4155,8 @@ export const en = {
       title_other: "{{count}} requests from {{name}} wait for you",
       line: "Waiting since {{since}}.",
       action: "Review and approve",
+      /** The morning note's one button on the row. */
+      decide: "Decide",
     },
     budget: {
       title: "{{name}}'s budget: {{from}} → {{to}}",
@@ -4299,6 +4301,31 @@ export const en = {
       stop: "Stop tracking",
       stopped: "No longer tracked. Ask me to track it again.",
       helpPick: "Help me pick",
+    },
+    /** A fact about the business an agent saved today, on the morning note. `{{name}}` is the agent. */
+    learned: {
+      line: "Learned by {{name}}",
+      action: "Open",
+    },
+    /**
+     * The morning note's one sentence on how the business moved, from the numbers the reader named, each against last
+     * week. `{{moves}}` joins the moves ("MRR up 7%, Trials down 8% and Churn the same"). `none`: no number named and
+     * no billing or analytics app connected.
+     */
+    note: {
+      moved: "On last week: {{moves}}.",
+      up: "{{name}} up {{change}}%",
+      down: "{{name}} down {{change}}%",
+      same: "{{name}} the same",
+      from: "{{name}} from {{before}} to {{value}}",
+      none: "I can't see your revenue or signups yet. Connect billing or analytics and I'll say here how the business moved.",
+      connect: "Connect an app",
+    },
+    /** The morning note's closed row over the team's upkeep and suggestions. */
+    team: {
+      title: "Your team",
+      more_one: "{{count}} thing to look at",
+      more_other: "{{count}} things to look at",
     },
     /** Why the week's review proposes a change, where the proposal shows by itself. */
     why: {

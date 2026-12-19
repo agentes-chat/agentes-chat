@@ -14,7 +14,11 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { teamWeekOn, teamWeekWhen } from "@agenteschat/client/lib/right-hand-prefs";
 import {
+  kpiGood,
+  kpiValueText,
   markedAtFirst,
+  morningNote,
+  noteSentence,
   opensPlace,
   skipsAlone,
   type TeamWeekCard,
@@ -45,6 +49,7 @@ import {
   Button,
   Disclosure,
   Icon,
+  IconButton,
   type IconName,
   LineIcon,
   PressScale,
@@ -159,8 +164,12 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
   const suggested = open.filter((r) => !teamWeekRowPlace(r.row));
   // The reader's own numbers lead the card, above its counts, and stay when the rest is put away.
   const kpis = card.rows.filter((row) => row.kind === "kpi");
-  const places = card.rows.filter((row) => opensPlace(row) && row.kind !== "kpi");
-  const groups = teamWeekGroups(card.rows);
+  // The day's card is a morning note: its items and its numbers on its face, the rest under "Seu time", closed.
+  const note = card.period === "day" ? morningNote(card) : null;
+  const [teamOpen, setTeamOpen] = useState(false);
+  const listed = note ? note.team : card.rows;
+  const places = listed.filter((row) => opensPlace(row) && row.kind !== "kpi");
+  const groups = teamWeekGroups(listed);
   const sectionKey = teamWeekSectionKey(card);
   const dismissed = !!card.dismissedAt;
   const lodi = dir.agents.find(isRightHand);
@@ -201,6 +210,209 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
       setApplying(false);
     }
   };
+  const rowsList = (
+    <>
+      {places.map((row, i) => {
+        const text = teamWeekRowText(t, locale, row, names, waiting.data?.items);
+        return (
+          <PlaceRow
+            key={row.id}
+            divider={i > 0}
+            row={row}
+            state={stateOf.get(row.id) ?? "open"}
+            title={text.title}
+            line={text.line}
+            action={text.action}
+            doneText={teamWeekDoneText(t, row, lodiName)}
+            endedText={ended(row)}
+            onOpen={() => void apply(row).catch(failed)}
+            onLess={() => less(row)}
+            busy={applying || act.isPending}
+          />
+        );
+      })}
+      {groups.map((group, i) => (
+        // A hairline between groups, as between rows that open a place; none inside a group.
+        <View
+          key={group.agentId ?? group.rows[0]?.id}
+          style={[styles.group, places.length + i > 0 && [styles.divided, { borderTopColor: c.line2 }]]}
+        >
+          {group.agentId ? (
+            <View style={styles.groupHead}>
+              <AgentFace agentId={group.agentId} size={FACE} live={false} />
+              <Text variant="subhead" style={[styles.semibold, styles.fill]}>
+                {teamWeekGroupTitle(t, group, names)}
+              </Text>
+            </View>
+          ) : null}
+          {group.rows.map((row) => {
+            const text = teamWeekItemText(t, locale, row, names);
+            if (isFix(row))
+              return (
+                <FixRow
+                  key={row.id}
+                  message={message}
+                  row={row}
+                  state={stateOf.get(row.id) ?? "open"}
+                  lead={!group.agentId}
+                  title={text.title}
+                  line={text.line}
+                  endedText={ended(row)}
+                  proposal={proposals.find((p) => p.id === row.proposalId)}
+                  onLess={() => less(row)}
+                  busy={applying || act.isPending}
+                />
+              );
+            return (
+              <MarkRow
+                key={row.id}
+                row={row}
+                state={stateOf.get(row.id) ?? "open"}
+                lead={!group.agentId}
+                marked={isMarked(row)}
+                title={text.title}
+                line={text.line}
+                doneText={teamWeekDoneText(t, row, lodiName)}
+                endedText={ended(row)}
+                onLess={() => less(row)}
+                applying={applying}
+                busy={applying || act.isPending}
+                onToggle={() => setMarks((m) => ({ ...m, [row.id]: !(m[row.id] ?? markedAtFirst(row)) }))}
+                onSkip={
+                  skipsAlone(row)
+                    ? () => act.mutateAsync({ messageId: message.id, act: { rowId: row.id, skip: true } }).catch(failed)
+                    : undefined
+                }
+              />
+            );
+          })}
+        </View>
+      ))}
+    </>
+  );
+  const applyButton =
+    !dismissed && marked.length > 0 ? (
+      <Button
+        variant="primary"
+        wide
+        label={teamWeekApplyLabel(t, marked)}
+        loading={applying}
+        onPress={() => void applyAll()}
+      />
+    ) : null;
+  if (note) {
+    const sentence = noteSentence(t, locale, note.kpis, names.join);
+    const head = note.kpis[0];
+    const good = head ? kpiGood(head) : null;
+    const toLook = note.team.filter((row) => (stateOf.get(row.id) ?? "open") === "open").length;
+    return (
+      <View style={cardTop}>
+        {frame.face}
+        <View style={[styles.card, frame.style, { paddingHorizontal: edges.x, paddingTop: edges.y }]}>
+          <View style={styles.head}>
+            <Text variant="cardKind" style={styles.fill}>
+              {t(teamWeekTitleKey(card))}
+            </Text>
+            {head ? (
+              <Text variant="footnote" tone="muted">
+                {`${head.name} `}
+                <Text variant="footnote" tone="ink" style={styles.semibold}>
+                  {kpiValueText(locale, head)}
+                </Text>
+                {head.change ? (
+                  <Text variant="footnote" style={[styles.semibold, { color: good ? c.ok : c.danger }]}>
+                    {` ${head.change > 0 ? "↑" : "↓"}${Math.abs(head.change)}%`}
+                  </Text>
+                ) : null}
+              </Text>
+            ) : null}
+            <IconButton icon="more" small label={t("teamWeek.schedule.title")} onPress={openRightHandSettings} />
+          </View>
+          {sentence ? (
+            <Text variant="subhead" tone="ink" style={styles.weekLead}>
+              {sentence}
+            </Text>
+          ) : null}
+          {card.business === "none" ? (
+            <View style={styles.connect}>
+              <Text variant="subhead" tone="ink">
+                {t("teamWeek.note.none")}
+              </Text>
+              <Button
+                variant="secondary"
+                wide
+                label={t("teamWeek.note.connect")}
+                onPress={() => router.push("/connectors/store" as never)}
+              />
+            </View>
+          ) : null}
+          {dismissed ? (
+            <Text variant="footnote" tone="muted" style={styles.section}>
+              {t("teamWeek.dismissed")}
+            </Text>
+          ) : (
+            <>
+              {note.items.length > 0 ? (
+                <View style={styles.noteItems}>
+                  {note.items.map((row, i) => {
+                    const text = teamWeekRowText(t, locale, row, names, waiting.data?.items);
+                    return (
+                      <NoteItem
+                        key={row.id}
+                        divider={i > 0}
+                        row={row}
+                        state={stateOf.get(row.id) ?? "open"}
+                        title={text.title}
+                        line={text.line}
+                        action={row.kind === "approvals" ? t("teamWeek.approvals.decide") : text.action}
+                        doneText={teamWeekDoneText(t, row, lodiName)}
+                        endedText={ended(row)}
+                        onOpen={() => void apply(row).catch(failed)}
+                      />
+                    );
+                  })}
+                </View>
+              ) : null}
+              {note.team.length > 0 ? (
+                <View style={[styles.team, { borderTopColor: c.line2 }]}>
+                  <PressScale
+                    to={0.98}
+                    fill={false}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: teamOpen }}
+                    onPress={() => setTeamOpen((v) => !v)}
+                    contentStyle={styles.teamHead}
+                  >
+                    <View style={styles.lead}>
+                      <Icon name="members" size={KIND_ICON} color={c.muted} />
+                    </View>
+                    <Text variant="subhead" style={[styles.semibold, styles.fill]}>
+                      {t("teamWeek.team.title")}
+                      {toLook > 0 ? (
+                        <Text variant="footnote" tone="muted">
+                          {`  ${t("teamWeek.team.more", { count: toLook })}`}
+                        </Text>
+                      ) : null}
+                    </Text>
+                    <View style={teamOpen ? styles.chevOpen : null}>
+                      <Disclosure color={c.faint} />
+                    </View>
+                  </PressScale>
+                  {teamOpen ? (
+                    <View style={styles.teamBody}>
+                      {rowsList}
+                      {applyButton}
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+            </>
+          )}
+          <View style={styles.noteEnd} />
+        </View>
+      </View>
+    );
+  }
   return (
     // Its week ("How the team's week went, Oct 28 to Nov 3") is the message's text, above.
     <View style={cardTop}>
@@ -250,98 +462,12 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
         ) : places.length + groups.length > 0 ? (
           <View style={sectionKey ? styles.section : styles.single}>
             {sectionKey ? <Text variant="cardKind">{t(sectionKey)}</Text> : null}
-            {places.map((row, i) => {
-              const text = teamWeekRowText(t, locale, row, names, waiting.data?.items);
-              return (
-                <PlaceRow
-                  key={row.id}
-                  divider={i > 0}
-                  row={row}
-                  state={stateOf.get(row.id) ?? "open"}
-                  title={text.title}
-                  line={text.line}
-                  action={text.action}
-                  doneText={teamWeekDoneText(t, row, lodiName)}
-                  endedText={ended(row)}
-                  onOpen={() => void apply(row).catch(failed)}
-                  onLess={() => less(row)}
-                  busy={applying || act.isPending}
-                />
-              );
-            })}
-            {groups.map((group, i) => (
-              // A hairline between groups, as between rows that open a place; none inside a group.
-              <View
-                key={group.agentId ?? group.rows[0]?.id}
-                style={[styles.group, places.length + i > 0 && [styles.divided, { borderTopColor: c.line2 }]]}
-              >
-                {group.agentId ? (
-                  <View style={styles.groupHead}>
-                    <AgentFace agentId={group.agentId} size={FACE} live={false} />
-                    <Text variant="subhead" style={[styles.semibold, styles.fill]}>
-                      {teamWeekGroupTitle(t, group, names)}
-                    </Text>
-                  </View>
-                ) : null}
-                {group.rows.map((row) => {
-                  const text = teamWeekItemText(t, locale, row, names);
-                  if (isFix(row))
-                    return (
-                      <FixRow
-                        key={row.id}
-                        message={message}
-                        row={row}
-                        state={stateOf.get(row.id) ?? "open"}
-                        lead={!group.agentId}
-                        title={text.title}
-                        line={text.line}
-                        endedText={ended(row)}
-                        proposal={proposals.find((p) => p.id === row.proposalId)}
-                        onLess={() => less(row)}
-                        busy={applying || act.isPending}
-                      />
-                    );
-                  return (
-                    <MarkRow
-                      key={row.id}
-                      row={row}
-                      state={stateOf.get(row.id) ?? "open"}
-                      lead={!group.agentId}
-                      marked={isMarked(row)}
-                      title={text.title}
-                      line={text.line}
-                      doneText={teamWeekDoneText(t, row, lodiName)}
-                      endedText={ended(row)}
-                      onLess={() => less(row)}
-                      applying={applying}
-                      busy={applying || act.isPending}
-                      onToggle={() => setMarks((m) => ({ ...m, [row.id]: !(m[row.id] ?? markedAtFirst(row)) }))}
-                      onSkip={
-                        skipsAlone(row)
-                          ? () =>
-                              act
-                                .mutateAsync({ messageId: message.id, act: { rowId: row.id, skip: true } })
-                                .catch(failed)
-                          : undefined
-                      }
-                    />
-                  );
-                })}
-              </View>
-            ))}
+            {rowsList}
           </View>
         ) : null}
         <View style={styles.foot}>
           {/* What the marked rows do, in one tap: gone once nothing open is left marked. */}
-          {!dismissed && marked.length > 0 ? (
-            <Button
-              variant="primary"
-              wide
-              label={teamWeekApplyLabel(t, marked)}
-              loading={applying}
-              onPress={() => void applyAll()}
-            />
-          ) : null}
+          {applyButton}
           <View style={styles.controls}>
             {!dismissed && open.length > 0 ? (
               <RowAction
@@ -377,7 +503,73 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
 
 /** What leads a row about no agent, where a face would be: its kind's icon. */
 const kindIcon = (row: TeamWeekRow): IconName =>
-  row.kind === "kpi" ? "chart" : row.kind === "unanswered" ? "help" : row.kind === "stalled" ? "issue" : "clock";
+  row.kind === "kpi"
+    ? "chart"
+    : row.kind === "learned"
+      ? "bulb"
+      : row.kind === "unanswered"
+        ? "help"
+        : row.kind === "stalled"
+          ? "issue"
+          : "clock";
+
+/**
+ * One of the morning note's items: the face (or the kind's icon), the title over its line, and its one button beside
+ * them. Done, the check and what was done in its line's place, and no button.
+ */
+function NoteItem({
+  divider,
+  row,
+  state,
+  title,
+  line,
+  action,
+  doneText,
+  endedText,
+  onOpen,
+}: {
+  divider: boolean;
+  row: TeamWeekRow;
+  state: TeamWeekRowState;
+  title: string;
+  line: string;
+  action: string;
+  doneText: string;
+  endedText: string;
+  onOpen: () => void;
+}) {
+  const c = useColors();
+  const agentId = "agentId" in row ? row.agentId : null;
+  return (
+    <View style={[styles.noteItem, divider && [styles.divided, { borderTopColor: c.line2 }]]}>
+      <View style={styles.lead}>
+        {agentId ? (
+          <AgentFace agentId={agentId} size={FACE} live={false} />
+        ) : (
+          <Icon name={kindIcon(row)} size={KIND_ICON} color={row.kind === "waiting" ? c.amber : c.muted} />
+        )}
+      </View>
+      <View style={styles.fill}>
+        <Text variant="subhead" tone={state === "open" ? "ink" : "muted"} style={styles.semibold}>
+          {title}
+        </Text>
+        {state === "done" ? (
+          <View style={styles.line}>
+            <LineIcon name="check" size={13} color={c.ok} variant="footnote" />
+            <Text variant="footnote" tone="ok" style={[styles.semibold, styles.fill]}>
+              {doneText}
+            </Text>
+          </View>
+        ) : (
+          <Text variant="footnote" tone="muted">
+            {state === "open" ? line : endedText}
+          </Text>
+        )}
+      </View>
+      {state === "open" ? <Button variant="secondary" size="sm" label={action} onPress={onOpen} /> : null}
+    </View>
+  );
+}
 
 /**
  * A row that opens where it is (approvals, what waits on the reader, an agent that stopped): one tap on the whole
@@ -806,5 +998,14 @@ const styles = StyleSheet.create({
   /** The reader's own numbers, right under the head or the lead, before the counts. */
   kpis: { marginTop: 12 },
   foot: { marginTop: 12, paddingBottom: 4, gap: 8 },
+  // The morning note: its offer to connect an app, its items, and "Seu time" under a hairline.
+  connect: { marginTop: 12, gap: 12 },
+  noteItems: { marginTop: 16 },
+  noteItem: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  team: { marginTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  teamHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: TOUCH },
+  chevOpen: { transform: [{ rotate: "90deg" }] },
+  teamBody: { gap: 12, paddingTop: 4 },
+  noteEnd: { height: 12 },
   ...teamWeekControls(os),
 });

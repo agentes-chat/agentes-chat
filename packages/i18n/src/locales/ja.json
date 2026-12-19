@@ -3486,7 +3486,8 @@
     "approvals": {
       "title_other": "{{name}} の依頼 {{count}} 件があなたを待っています",
       "line": "{{since}} から待っています。",
-      "action": "確認して承認"
+      "action": "確認して承認",
+      "decide": "判断する"
     },
     "budget": {
       "title": "{{name}} の予算: {{from}} → {{to}}",
@@ -3594,6 +3595,23 @@
       "stop": "追跡をやめる",
       "stopped": "追跡をやめました。また追跡したいときは私に頼んでください。",
       "helpPick": "選ぶのを手伝って"
+    },
+    "learned": {
+      "line": "{{name}} が学んだこと",
+      "action": "開く"
+    },
+    "note": {
+      "moved": "先週と比べて：{{moves}}。",
+      "up": "{{name}} は {{change}}% 増",
+      "down": "{{name}} は {{change}}% 減",
+      "same": "{{name}} は変わらず",
+      "from": "{{name}} は {{before}} から {{value}} に",
+      "none": "まだ売上や登録数が見えません。請求か分析のアプリをつなぐと、ビジネスの動きをここでお伝えします。",
+      "connect": "アプリをつなぐ"
+    },
+    "team": {
+      "title": "あなたのチーム",
+      "more_other": "確認することが {{count}} 件"
     },
     "why": {
       "idle": "4 週間仕事がなく、ルーティンも未完了のタスクもありません。",

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { teamWeekWhen } from "@agenteschat/client/lib/right-hand-prefs";
 import {
   markedAtFirst,
+  morningNote,
   opensPlace,
   skipsAlone,
   type TeamWeekRow,
@@ -41,17 +42,20 @@ test("an agent's message with the week's card draws it under its words, after th
 
 test("suggestions sit under their agent's face, a line each with no button; the footer's day and hour open Settings", () => {
   const card = src("right-hand/TeamWeekCard.tsx");
-  // No row has a button of its own: the card's one button applies what is marked.
-  expect(card).not.toContain('variant="secondary"');
-  expect(card).not.toContain('size="sm"');
-  // What opens a place leads the section, then the rest by agent, in the order each agent first shows.
-  expect(card).toContain('const places = card.rows.filter((row) => opensPlace(row) && row.kind !== "kpi");');
+  // No row of the week's has a button of its own: the card's one button applies what is marked.
+  const rowsOnly = card.slice(card.indexOf("export function PlaceRow("));
+  expect(rowsOnly).not.toContain('variant="secondary"');
+  expect(rowsOnly).not.toContain('size="sm"');
+  // What opens a place leads the section, then the rest by agent, in the order each agent first shows (on the day's
+  // card, of what "Seu time" holds).
+  expect(card).toContain("const listed = note ? note.team : card.rows;");
+  expect(card).toContain('const places = listed.filter((row) => opensPlace(row) && row.kind !== "kpi");');
   // The numbers the reader named lead the card, above its rows; no card draws counts of work done (any card's, old
   // ones holding them too).
-  expect(card.indexOf("{kpis.map((row, i) => {")).toBeLessThan(card.indexOf("{places.map((row, i) => {"));
+  expect(card.indexOf("{kpis.map((row, i) => {")).toBeLessThan(card.lastIndexOf("{rowsList}"));
   expect(card).not.toContain("teamWeek.stat.");
   expect(card).not.toContain("teamWeek.worked");
-  expect(card).toContain("const groups = teamWeekGroups(card.rows);");
+  expect(card).toContain("const groups = teamWeekGroups(listed);");
   // One face per group with its title beside it; under it each row's words leave out the agent's name.
   expect(card).toContain("<AgentFace agentId={group.agentId} size={FACE} live={false} />");
   expect(card).toContain("{teamWeekGroupTitle(t, group, names)}");
@@ -119,7 +123,7 @@ test("each suggestion is a line to mark: marked as the card shows, flipped by a 
 test("the card's one button applies the marked rows and says what they do; it goes once none is marked", () => {
   const card = src("right-hand/TeamWeekCard.tsx");
   expect(card).toContain("const marked = open.filter((r) => !opensPlace(r.row) && isMarked(r.row)).map((r) => r.row);");
-  expect(card).toContain("{!dismissed && marked.length > 0 ? (");
+  expect(card).toContain("!dismissed && marked.length > 0 ? (");
   expect(card).toContain("label={teamWeekApplyLabel(t, marked)}");
   expect(card).toContain("for (const row of marked) await apply(row);");
   // Not now stays while anything is open.
@@ -381,4 +385,59 @@ test("a number the reader named: its value and how it moved, in their language, 
   const card = src("right-hand/TeamWeekCard.tsx");
   expect(card).toContain('place.to === "board"');
   expect(card).toContain("lessLabel={t(teamWeekLessOf(row).key)}");
+});
+
+test("the day's card on the phone is a morning note: one button per item, three at most, Seu time closed at first", () => {
+  const card = src("right-hand/TeamWeekCard.tsx");
+  const item = card.slice(card.indexOf("function NoteItem("), card.indexOf("export function PlaceRow("));
+  // Exactly one control on an item: its button, gone once it is done. No "Less of this", no chevron.
+  expect(item.match(/<Button /g)).toHaveLength(1);
+  expect(item).not.toContain("LessAction");
+  expect(item).not.toContain("<Disclosure");
+  expect(card).toContain(
+    '{state === "open" ? <Button variant="secondary" size="sm" label={action} onPress={onOpen} /> : null}',
+  );
+  // "Seu time" starts closed and holds the week's rows and their one button.
+  expect(card).toContain("const [teamOpen, setTeamOpen] = useState(false);");
+  expect(card).toContain("accessibilityState={{ expanded: teamOpen }}");
+  expect(card.indexOf("{teamOpen ? (")).toBeLessThan(card.indexOf("{rowsList}"));
+  // No number named and no billing or analytics app: one line and one way to connect one.
+  expect(card).toContain('card.business === "none"');
+  expect(card).toContain('router.push("/connectors/store" as never)');
+  // What an agent learned opens the conversation it was learned in: a workspace fact is in no agent's memory list.
+  expect(card).not.toContain("/memory/");
+
+  const day = teamWeekCardOf({
+    actionCard: {
+      kind: "team_week",
+      forUserId: "u1",
+      period: "day",
+      from: "2026-11-19",
+      to: "2026-11-20",
+      timezone: "UTC",
+      stats: { done: 14, stuck: 0, waiting: 2, spentNanoUsd: 0, budgetNanoUsd: 0 },
+      rows: [{ id: "howto:1", kind: "howto", agentId: "dev", itemId: "i1", title: "Weekly sales report", uses: 19 }],
+      moreRows: [
+        { id: "waiting", kind: "waiting", count: 2, ids: ["n1", "n2"], agentId: null, since: "2026-11-06T14:13:00Z" },
+        { id: "learned:i9", kind: "learned", agentId: "dev", channelId: "c9", title: "Annual plans renew in March" },
+      ],
+    },
+  });
+  const note = morningNote({ rows: day?.rows ?? [] });
+  expect(note.items.map((r) => r.id)).toEqual(["waiting", "learned:i9"]);
+  expect(note.team.map((r) => r.id)).toEqual(["howto:1"]);
+  const t = tOf("pt-BR");
+  const names = {
+    agent: () => "Dev",
+    handle: () => null,
+    channel: () => "general",
+    usd: () => "",
+    join: (l: string[]) => l.join(", "),
+    since: () => "",
+  };
+  expect(teamWeekRowText(t, "pt-BR", note.items[1] as TeamWeekRow, names)).toEqual({
+    title: "Annual plans renew in March",
+    line: "Aprendido por Dev",
+    action: "Abrir",
+  });
 });

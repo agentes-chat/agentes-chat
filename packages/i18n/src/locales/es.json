@@ -3775,7 +3775,8 @@
       "title_many": "{{count}} pedidos de {{name}} te esperan",
       "title_other": "{{count}} pedidos de {{name}} te esperan",
       "line": "Esperando desde {{since}}.",
-      "action": "Ver y aprobar"
+      "action": "Ver y aprobar",
+      "decide": "Decidir"
     },
     "budget": {
       "title": "Presupuesto de {{name}}: {{from}} → {{to}}",
@@ -3905,6 +3906,25 @@
       "stop": "Dejar de seguir",
       "stopped": "Ya no lo sigo. Pídeme que lo vuelva a seguir.",
       "helpPick": "Ayúdame a elegir"
+    },
+    "learned": {
+      "line": "Lo aprendió {{name}}",
+      "action": "Abrir"
+    },
+    "note": {
+      "moved": "Respecto a la semana pasada: {{moves}}.",
+      "up": "{{name}} sube un {{change}} %",
+      "down": "{{name}} baja un {{change}} %",
+      "same": "{{name}} igual",
+      "from": "{{name}} pasa de {{before}} a {{value}}",
+      "none": "Todavía no veo tus ingresos ni tus registros. Conecta la facturación o la analítica y te contaré aquí cómo se movió el negocio.",
+      "connect": "Conectar una app"
+    },
+    "team": {
+      "title": "Tu equipo",
+      "more_one": "{{count}} cosa por revisar",
+      "more_many": "{{count}} cosas por revisar",
+      "more_other": "{{count}} cosas por revisar"
     },
     "why": {
       "idle": "Sin trabajo desde hace 4 semanas, sin rutina y sin tarea abierta.",

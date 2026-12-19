@@ -9,7 +9,11 @@ import { proposalWhy } from "../src/lib/proposals";
 import { legacyPatch, lodiPrefsOf, teamWeekOn, teamWeekWhen } from "../src/lib/right-hand-prefs";
 import {
   appliesInBulk,
+  kpiGood,
   markedAtFirst,
+  morningNote,
+  NOTE_ITEMS,
+  noteSentence,
   opensPlace,
   skipsAlone,
   type TeamWeekCard,
@@ -521,4 +525,84 @@ test("a row put away by Menos disso says how to bring it back", () => {
   expect(teamWeekEndedKey({ less: { [row.id]: at } }, row, "skipped")).toBe("teamWeek.lessDone");
   expect(teamWeekEndedKey({}, row, "skipped")).toBe("teamWeek.skipped");
   expect(teamWeekEndedKey({ less: { [row.id]: at } }, row, "gone")).toBe("teamWeek.gone");
+});
+
+const kpi = (over: Partial<Extract<TeamWeekRow, { kind: "kpi" }>>): Extract<TeamWeekRow, { kind: "kpi" }> => ({
+  id: `kpi:${over.name ?? "MRR"}`,
+  kind: "kpi",
+  kpiId: over.name ?? "MRR",
+  name: "MRR",
+  value: 18400,
+  prefix: "$",
+  before: 17200,
+  change: 7,
+  higherIsBetter: true,
+  place: null,
+  ...over,
+});
+
+test("the morning note: numbers lead, three items at most with one button each, the rest under the team's closed row", () => {
+  const rows: TeamWeekRow[] = [
+    kpi({}),
+    { id: "approvals:caio", kind: "approvals", agentId: "caio", approvalIds: ["ap1"], since: "2026-11-02T12:00:00Z" },
+    { id: "approvals:ada", kind: "approvals", agentId: "ada", approvalIds: ["ap2"], since: "2026-11-02T13:00:00Z" },
+    { id: "waiting", kind: "waiting", count: 1, ids: ["w1"], agentId: "ada", since: "2026-11-02T12:00:00Z" },
+    { id: "learned:i1", kind: "learned", agentId: "juno", channelId: "c1", title: "The comparison page sells best" },
+    {
+      id: "stuck:nora:c",
+      kind: "stuck",
+      agentId: "nora",
+      channelId: "c",
+      dm: false,
+      code: "computer",
+      count: 1,
+      held: true,
+    },
+    { id: "howto:i2", kind: "howto", agentId: "ada", itemId: "i2", title: "Reconcile payouts", uses: 6 },
+  ];
+  const note = morningNote({ rows });
+  expect(note.kpis.map((r) => r.id)).toEqual(["kpi:MRR"]);
+  expect(note.items).toHaveLength(NOTE_ITEMS);
+  expect(note.items.map((r) => r.kind)).toEqual(["approvals", "approvals", "waiting"]);
+  // Past three, an item waits with the team's upkeep and suggestions, never on the card's face.
+  expect(note.team.map((r) => r.id)).toEqual(["learned:i1", "stuck:nora:c", "howto:i2"]);
+  // Every item opens one place: none is marked and applied with the team's suggestions.
+  expect(note.items.every((r) => opensPlace(r) && !appliesInBulk(r))).toBe(true);
+  expect(teamWeekRowPlace(rows[4] as TeamWeekRow)).toEqual({ to: "channel", channelId: "c1" });
+  // A card with nothing for the team draws no team row.
+  expect(morningNote({ rows: rows.slice(0, 2) }).team).toEqual([]);
+});
+
+test("the note's sentence says how the numbers moved, in every language, with no count of work", () => {
+  const join = (parts: string[]) => parts.join(", ");
+  const en = tOf("en");
+  expect(noteSentence(en, "en", [], join)).toBeNull();
+  expect(
+    noteSentence(
+      en,
+      "en",
+      [
+        kpi({}),
+        kpi({ name: "Trials", value: 41, prefix: undefined, before: 45, change: -8 }),
+        kpi({ name: "Churn", value: 2, prefix: undefined, before: 2, change: 0 }),
+        kpi({ name: "Signups", value: 9, prefix: undefined, before: null, change: null }),
+      ],
+      join,
+    ),
+  ).toBe("On last week: MRR up 7%, Trials down 8%, Churn the same.");
+  // Nothing from last week for any of them yet.
+  expect(noteSentence(en, "en", [kpi({ before: null, change: null })], join)).toBe(
+    "Nothing from last week to compare yet",
+  );
+  expect(kpiGood(kpi({}))).toBe(true);
+  expect(kpiGood(kpi({ name: "Churn", change: 12, higherIsBetter: false }))).toBe(false);
+  for (const lng of LOCALE_CODES) {
+    const t = tOf(lng);
+    const said = noteSentence(t, lng, [kpi({}), kpi({ name: "Trials", value: 41, before: 45, change: -8 })], join);
+    expect(said).toContain("MRR");
+    expect(said).toContain("Trials");
+    expect(said).not.toContain("{{");
+    expect(t("teamWeek.note.none")).not.toContain("teamWeek.");
+    expect(t("teamWeek.team.more", { count: 2 })).toContain("2");
+  }
 });

@@ -3774,7 +3774,8 @@
       "title_many": "{{count}} richieste di {{name}} ti aspettano",
       "title_other": "{{count}} richieste di {{name}} ti aspettano",
       "line": "In attesa da {{since}}.",
-      "action": "Vedi e approva"
+      "action": "Vedi e approva",
+      "decide": "Decidi"
     },
     "budget": {
       "title": "Budget di {{name}}: {{from}} → {{to}}",
@@ -3904,6 +3905,25 @@
       "stop": "Smetti di seguire",
       "stopped": "Non lo seguo più. Chiedimi di seguirlo di nuovo.",
       "helpPick": "Aiutami a scegliere"
+    },
+    "learned": {
+      "line": "Imparato da {{name}}",
+      "action": "Apri"
+    },
+    "note": {
+      "moved": "Rispetto alla settimana scorsa: {{moves}}.",
+      "up": "{{name}} su del {{change}}%",
+      "down": "{{name}} giù del {{change}}%",
+      "same": "{{name}} invariato",
+      "from": "{{name}} da {{before}} a {{value}}",
+      "none": "Non vedo ancora i tuoi ricavi né le iscrizioni. Collega la fatturazione o gli analytics e ti dirò qui come si è mosso il business.",
+      "connect": "Collega un'app"
+    },
+    "team": {
+      "title": "Il tuo team",
+      "more_one": "{{count}} cosa da guardare",
+      "more_many": "{{count}} cose da guardare",
+      "more_other": "{{count}} cose da guardare"
     },
     "why": {
       "idle": "Nessun lavoro da 4 settimane, nessuna routine e nessuna attività aperta.",

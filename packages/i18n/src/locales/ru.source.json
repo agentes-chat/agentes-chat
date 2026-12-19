@@ -9009,6 +9009,9 @@
   "teamWeek.approvals.action": {
     "value": "Review and approve"
   },
+  "teamWeek.approvals.decide": {
+    "value": "Decide"
+  },
   "teamWeek.budget.title": {
     "value": "{{name}}'s budget: {{from}} → {{to}}"
   },
@@ -9272,6 +9275,42 @@
   },
   "teamWeek.kpi.helpPick": {
     "value": "Help me pick"
+  },
+  "teamWeek.learned.line": {
+    "value": "Learned by {{name}}"
+  },
+  "teamWeek.learned.action": {
+    "value": "Open"
+  },
+  "teamWeek.note.moved": {
+    "value": "On last week: {{moves}}."
+  },
+  "teamWeek.note.up": {
+    "value": "{{name}} up {{change}}%"
+  },
+  "teamWeek.note.down": {
+    "value": "{{name}} down {{change}}%"
+  },
+  "teamWeek.note.same": {
+    "value": "{{name}} the same"
+  },
+  "teamWeek.note.from": {
+    "value": "{{name}} from {{before}} to {{value}}"
+  },
+  "teamWeek.note.none": {
+    "value": "I can't see your revenue or signups yet. Connect billing or analytics and I'll say here how the business moved."
+  },
+  "teamWeek.note.connect": {
+    "value": "Connect an app"
+  },
+  "teamWeek.team.title": {
+    "value": "Your team"
+  },
+  "teamWeek.team.more": {
+    "value": {
+      "one": "{{count}} thing to look at",
+      "other": "{{count}} things to look at"
+    }
   },
   "teamWeek.why.idle": {
     "value": "No work in 4 weeks, no routine and no open task."
