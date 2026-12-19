@@ -81,15 +81,42 @@ const WIDGET: WidgetDetail = {
   history: HISTORY,
 };
 
+/** `?sample=launch` shows the landscape, `?sample=sales` the chart. The timing run keeps its original fixture. */
+function example(sample?: string): WidgetDetail {
+  if (sample === "sales") return { ...WIDGET, look: { ground: "plum", voice: "display", texture: "plain" } };
+  if (sample !== "launch") return WIDGET;
+  return {
+    ...WIDGET,
+    title: "Acme 2.0",
+    prompt: "Conte os dias para o lançamento.",
+    dashboard: { ...WIDGET.dashboard, title: "Lançamento" },
+    format: "custom",
+    kind: "custom",
+    schedule: "manual",
+    nextRunAt: null,
+    spec: {
+      kind: "custom",
+      parts: [
+        { type: "countdown", to: at(18, 2), done: "Já estamos no ar!" },
+        { type: "caption", text: "Lançamento às 18h" },
+      ],
+      note: "Os convites já foram enviados.",
+      buttons: [{ label: "Abrir plano", primary: true, action: { open: "https://example.com/plan" } }],
+    },
+    look: { ground: "night", voice: "display", texture: "dots" },
+    history: [],
+  };
+}
+
 /**
  * Measuring builds only: a widget's own screen (`WidgetScreen`, as its board pushes it) over a stand-in widget, with
  * "Ask Ada for a change" at its foot, the page running under it. Nothing reaches the server: the screen has a cache of
  * its own with the widget in it, and an API that never answers.
  */
 export default function PreviewKitWidget() {
-  const { ms } = useLocalSearchParams<{ ms?: string }>();
+  const { ms, sample } = useLocalSearchParams<{ ms?: string; sample?: string }>();
   const orgId = useOrgId();
-  const [cache] = useState(() => previewCache(orgId));
+  const [cache] = useState(() => previewCache(orgId, example(sample)));
   const [api] = useState(silentApi);
   useEffect(() => () => cache.clear(), [cache]);
   useTour([
@@ -108,11 +135,11 @@ export default function PreviewKitWidget() {
 }
 
 /** The screen's own cache: the widget and who the stand-ins are, never read again from the server. */
-function previewCache(orgId: string): QueryClient {
+function previewCache(orgId: string, widget: WidgetDetail): QueryClient {
   const cache = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY, refetchOnWindowFocus: false } },
   });
-  cache.setQueryData(keys.widget(orgId, WIDGET_ID), WIDGET);
+  cache.setQueryData(keys.widget(orgId, WIDGET_ID), widget);
   cache.setQueryData(keys.me, PREVIEW_ME_ROW);
   cache.setQueryData(keys.agents(orgId), [PREVIEW_AGENT_ROW]);
   cache.setQueryData(keys.formerAgents(orgId), []);
