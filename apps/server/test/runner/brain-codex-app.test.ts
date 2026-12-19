@@ -164,6 +164,105 @@ test("version gate and the app-server command line: our overrides, our bridge pe
   expect(limited[limited.indexOf("sandbox_workspace_write.writable_roots=[]") - 1]).toBe("-c");
 });
 
+test.skipIf(!posix)("delegation has sanitized child activity and separate, deduplicated plan usage", async () => {
+  let approvalPrompts = 0;
+  const t = await setup({
+    ask: async () => {
+      approvalPrompts++;
+      return { ok: false, error: "unexpected child approval" };
+    },
+  });
+  const ctx = { ...t.ctx, codexVersion: () => "codex-cli 0.172.0" };
+  const work = start(ctx, request(1, "DELEGATE", { nativeDelegation: true, model: "gpt-6" }));
+  await work.done;
+  const started = work.events.find((e) => e.type === "tool_started");
+  expect(started).toMatchObject({ type: "tool_started", name: "codex_subagent" });
+  expect(work.events.find((e) => e.type === "tool_call")).toEqual({
+    type: "tool_call",
+    id: started?.id ?? "",
+    name: "codex_subagent",
+    input: {},
+    executed: { content: "Codex subagent completed." },
+  });
+  expect(work.events.filter((e) => e.type === "usage")).toEqual([
+    { type: "usage", source: "plan", model: "child-model", input: 24, output: 5, cacheRead: 10 },
+    {
+      type: "usage",
+      source: "plan",
+      model: "gpt-6",
+      input: 10,
+      output: 3,
+      cacheRead: 2,
+      calls: 1,
+      maxContext: 10,
+      lastContext: 10,
+    },
+  ]);
+  expect(work.events.at(-1)).toMatchObject({ type: "done", text: "child decision: decline" });
+  expect(approvalPrompts).toBe(0);
+  expect(JSON.stringify(work.events)).not.toContain("private child");
+  expect(t.rpcs("thread/start")[0]).toMatchObject({ sandbox: "workspace-write", approvalPolicy: "untrusted" });
+  expect(t.rpcs("thread/resume")).toHaveLength(1);
+  expect(t.runs.size).toBe(0);
+  expect(t.app.size).toBe(0);
+});
+
+test.skipIf(!posix)("canceling a delegated turn revokes its bridge and stops its process", async () => {
+  const t = await setup();
+  const work = start(
+    { ...t.ctx, codexVersion: () => "codex-cli 0.172.0" },
+    request(1, "DELEGATE WAIT", { nativeDelegation: true }),
+  );
+  await waitFor(() => t.rpcs("thread/resume").length === 1);
+  const client = t.app.process(AGENT.id, SESSION);
+  expect(client?.exited).toBe(false);
+  work.abort.abort();
+  await work.done;
+  expect(work.events.at(-1)).toMatchObject({ type: "error", code: "canceled" });
+  expect(client?.exited).toBe(true);
+  expect(t.runs.size).toBe(0);
+});
+
+test.skipIf(!posix)("an app-server crash after delegation never replays the turn through exec", async () => {
+  const t = await setup();
+  const work = start(
+    { ...t.ctx, codexVersion: () => "codex-cli 0.172.0" },
+    request(1, "DELEGATE CRASH", { nativeDelegation: true }),
+  );
+  await work.done;
+  expect(t.starts().map((s) => s.start)).toEqual(["app-server"]);
+  expect(work.events.find((e) => e.type === "tool_call")).toMatchObject({
+    name: "codex_subagent",
+    executed: { content: "Codex subagent stopped.", isError: true },
+  });
+  expect(work.events.at(-1)).toMatchObject({ type: "error", code: "codex_failed", worked: true });
+  expect(t.runs.size).toBe(0);
+});
+
+test.skipIf(!posix)(
+  "legacy defaults remain and explicit off follows the session across a process restart",
+  async () => {
+    const t = await setup();
+    const ctx = { ...t.ctx, codexVersion: () => "codex-cli 0.172.0" };
+    await start(ctx, request(1, "hello")).done;
+    expect(JSON.stringify(t.starts()[0]?.args)).not.toContain("features.multi_agent");
+    await start(ctx, request(2, "hello", { nativeDelegation: false })).done;
+    const off = t.starts()[1]?.args;
+    expect(off).toContain("agents.enabled=false");
+    expect(off).toContain("features.multi_agent=false");
+    expect(off).toContain("features.multi_agent_v2=false");
+    await start(
+      ctx,
+      request(3, "hello", {
+        nativeDelegation: true,
+        permissions: { mode: "plan" },
+      }),
+    ).done;
+    expect(t.starts()[2]?.args).toContain("agents.enabled=false");
+    expect(t.rpcs("thread/resume").at(-1)).toMatchObject({ sandbox: "read-only", approvalPolicy: "untrusted" });
+  },
+);
+
 test.skipIf(!posix)(
   "turns stream as exec's events; the thread starts once with the instructions and the process lives on",
   async () => {
@@ -394,12 +493,16 @@ test.skipIf(!posix)(
       requestId,
       order: `2026-11-01T00:00:00.000Z|${requestId}`,
     });
-    const turn = start({ ...t.ctx, secretsDir }, request(1, "LEAK"));
+    const turn = start(
+      { ...t.ctx, secretsDir, codexVersion: () => "codex-cli 0.172.0" },
+      request(1, "LEAK", { nativeDelegation: true }),
+    );
     await turn.done;
     const streamed = turn.events.flatMap((e) => (e.type === "text_delta" ? [e.text] : []));
     expect(streamed.length).toBeGreaterThan(1);
     expect(streamed.join("")).toBe("The key you asked about: [secret:FAKE_SECRET] ok");
     expect(JSON.stringify(turn.events)).not.toContain(value.slice(0, 5));
+    expect(t.starts()[0]?.args).toContain("agents.enabled=false");
   },
   20_000,
 );
@@ -585,9 +688,13 @@ test.skipIf(!posix)(
 
 test.skipIf(!posix)("an HTTP bridge (its token is per run) runs with exec", async () => {
   const t = await setup();
-  const turn = start(t.ctx, request(9, "hi", { mcp: { token: "tok", url: "https://bridge.example/mcp" } }));
+  const turn = start(
+    { ...t.ctx, codexVersion: () => "codex-cli 0.172.0" },
+    request(9, "hi", { nativeDelegation: true, mcp: { token: "tok", url: "https://bridge.example/mcp" } }),
+  );
   await turn.done;
   expect(t.starts().map((s) => s.start)).toEqual(["exec"]);
+  expect(t.starts()[0]?.args).toContain("agents.enabled=false");
   expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "exec: hi" });
 });
 

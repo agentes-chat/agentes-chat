@@ -406,6 +406,21 @@ On the phone the account hid behind a menu row and a sheet, a line asked before 
 - **Server.** `session_fresh` becomes the run's context step `{ sessionFresh: true }`, so how often a resume found nothing to resume can be counted.
 - Not covered: a Cursor `--resume` of a chat Cursor no longer has still fails the turn (no retry as a new chat there).
 
+## Supervised Codex subagents
+
+An explicit `brain.turn.nativeDelegation` request enables Codex 0.172.0's multi-agent v2 tools on a Unix work turn in
+app-server mode. Codex keeps the selected lead model and allows model overrides for children. The session can have
+up to four open threads including the lead. Restricted turns, Windows, turns with runner-held secrets and the exec
+fallback do not honor an enable request. An explicit disable also overrides the CLI's own multi-agent settings.
+An omitted preference retains the previous runtime behavior.
+
+Codex passes the parent's sandbox to its children. The runner declines any child command or file approval request.
+If a child calls a bridge tool, it uses the same run and remains subject to the Tool Gateway's scopes and approvals.
+Only the lead's messages are posted. The runner reports child activity without prompts, commands or thread IDs, and
+records child token usage separately where the app-server reports it. The runner retires the process and revokes its
+bridge at the end of a supervised turn, including cancellation. The next turn resumes the lead's saved thread. An
+app-server exit during a supervised turn reports an error without replaying work through exec.
+
 ## Addendum (2026-12-19): changing an agent's AI on the phone
 
 The profile gives “Thinks with” and “Usage” separate rows. The account, the plan window and the monthly budget can each use the full text column. People who can change the agent's AI open its settings from “Thinks with”. Usage still opens the breakdown.
