@@ -470,6 +470,16 @@ const SECRET_KEY_FILES = ["*.pem", "*.key", "*.p8", "id_rsa", "id_ed25519", "id_
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
+/**
+ * The secret folders by path. `~/.ssh` holds private keys under any name, but where to connect (`config`), the hosts it
+ * trusts (`known_hosts`) and public keys (`*.pub`) are no secret: ssh reads them to connect, and people read them to
+ * set a connection up. `authorized_keys` stays one, as a write there lets another machine sign in. Such a file ends at
+ * the word's end or where a command sent to another machine goes on (`ssh host 'cat ~/.ssh/config; ls'`).
+ */
+const SECRET_DIR_PATTERN = `(^|/)(${SECRET_DIRS.filter((d) => d !== ".ssh")
+  .map(escapeRe)
+  .join("|")})(/|$)|(^|/)\\.ssh($|/(?!(config|known_hosts(\\.old)?|[^/\\s;|&'"]+\\.pub)($|[\\s;|&)'"])))`;
+
 /** The system's own secrets, by absolute path: password hashes, sudo rules, ssh host keys, a process's environment. */
 const SYSTEM_SECRETS = [
   "^/etc/(shadow|gshadow|sudoers|master\\.passwd)$",
@@ -485,7 +495,7 @@ const SYSTEM_SECRETS = [
  * scan from every `/` of a long word to its end.
  */
 const SECRET_PATH = new RegExp(
-  `(^|/)(${SECRET_DIRS.map(escapeRe).join("|")})(/|$)|^~/(${HOME_SECRETS.map(escapeRe).join("|")})(/|$)|(^|/)(${SECRET_FILES.map(escapeRe).join("|")}|\\.env(\\.(?!(example|sample|template|dist|defaults)$)[\\w.-]+)?|id_[a-z0-9]+(\\.pub)?|[^/]*\\.pem|[^/]*\\.key|[^/]*\\.p8)$|(^|/)(${SECRET_SIGN_IN_FILES.map((f) => escapeRe(f).replaceAll("\\*", "[^/]+")).join("|")})$|${SYSTEM_SECRETS.join("|")}`,
+  `${SECRET_DIR_PATTERN}|^~/(${HOME_SECRETS.map(escapeRe).join("|")})(/|$)|(^|/)(${SECRET_FILES.map(escapeRe).join("|")}|\\.env(\\.(?!(example|sample|template|dist|defaults)$)[\\w.-]+)?|id_[a-z0-9]+|[^/]*\\.pem|[^/]*\\.key|[^/]*\\.p8)$|(^|/)(${SECRET_SIGN_IN_FILES.map((f) => escapeRe(f).replaceAll("\\*", "[^/]+")).join("|")})$|${SYSTEM_SECRETS.join("|")}`,
   "i",
 );
 
@@ -2391,7 +2401,7 @@ export const unaskedMessage = (message: string) => {
 
 /** Told to the agent when a call reads a secret. */
 export const SECRET_MESSAGE =
-  "Agents never read secrets (keys, tokens, credentials, .env files). Do the work without them; if a search pattern only looks like one, search another way.";
+  "Agents never read secrets (private keys, tokens, credentials, .env files, credential folders). To sign in with an SSH key, give it to ssh, scp or sftp with -i: they use it without showing it. The config, known_hosts and *.pub files in ~/.ssh can be read. For a value the work needs, ask the person for it with request_secret. If a search pattern only looks like a secret, search another way.";
 /**
  * A file Claude Code saved a tool's too-large output to (`<config>/projects/<cwd>/<session>/tool-results/…`), in a
  * sign-in's folder no tool of a turn reads.
@@ -2643,7 +2653,7 @@ export function forbiddenReason(
  */
 const SECRET_STORE = new RegExp(
   [
-    `(^|/)(${SECRET_DIRS.map(escapeRe).join("|")})(/|$)`,
+    SECRET_DIR_PATTERN,
     `^~/(${HOME_SECRETS.map(escapeRe).join("|")})(/|$)`,
     `(^|/)(${SECRET_FILES.filter((f) => !f.startsWith("credentials"))
       .map(escapeRe)
@@ -3226,10 +3236,31 @@ export function badActorRefusal(
 ): { message: string; code: string } {
   const r = BAD_ACTOR[reason];
   const hint = reason === SECRETS && namesPluginFolder(input) ? PLUGIN_SECRET_MESSAGE : r?.hint;
+  const named = reason === SECRETS ? namedSecret(input) : undefined;
   return {
-    message: `This was refused because ${reason}. ${hint ? `${hint} ` : ""}Plain commands, scripts, installs, ssh and HTTP calls of any kind still run, so carry on with the rest of the work; if it truly needs this step, tell the person in plain words what is needed and why. ${NO_TERMINAL_COMMANDS}`,
+    message: `This was refused because ${reason}.${named ? ` The secret it names: ${named}.` : ""} ${hint ? `${hint} ` : ""}Plain commands, scripts, installs, ssh and HTTP calls of any kind still run, so carry on with the rest of the work; if it truly needs this step, tell the person in plain words what is needed and why. ${NO_TERMINAL_COMMANDS}`,
     code: r?.code ?? "rules",
   };
+}
+
+/**
+ * The word of a refused call that names a secret, so its refusal says exactly what was refused: a credential store
+ * first (what `badActorReason` refuses), then any secret by name (what `secretRead` refuses).
+ */
+function namedSecret(input?: Record<string, unknown> | string | null): string | undefined {
+  const texts = typeof input === "string" ? [input] : Object.values(input ?? {}).filter((v) => typeof v === "string");
+  const words = (texts as string[])
+    .flatMap((t) => t.split(/[\s'"`;|&()<>,]+/))
+    .map((w) =>
+      w
+        .replace(/^--?[\w-]+=/, "")
+        .replace(/^[A-Za-z_]\w*=/, "")
+        .replace(/^@/, ""),
+    )
+    .filter(Boolean);
+  const named =
+    words.find((w) => storeSecret(w, { cwd: "/nonexistent", folders: [] })) ?? words.find((w) => namesSecret(w));
+  return named && named.length > 200 ? `${named.slice(0, 200)}…` : named;
 }
 
 /** An address or another machine's path (`host:/srv`, `user@host:~/x`): not this computer's file (`C:\\x` is). */
@@ -3754,18 +3785,28 @@ function commandProblem(s: Loose, scope: CommandScope, opts: BadActorOptions = {
   const windows = windowsProblem(cmd, args, scope);
   if (windows) return windows;
   const written = writeTargets(cmd, args, s.writes);
+  const folder = (w: string) => sshFolderOnly(cmd, args) && SSH_FOLDER.test(w);
   for (const file of written) {
+    if (folder(file)) continue;
     const why = writeProblem(file, scope, opts);
     if (why) return why;
   }
   const keys = new Set(s.argv.filter((_, i) => i > 0 && sshKeyArg(s.argv, i)));
   for (const word of [...s.raw, ...s.reads]) {
-    if (written.includes(word) || keys.has(word)) continue;
+    if (written.includes(word) || keys.has(word) || (s.raw.includes(word) && folder(word))) continue;
     const why = wordProblem(word, scope);
     if (why) return why;
   }
   return null;
 }
+
+/** `~/.ssh` itself, made, listed or given its mode (`mkdir -p ~/.ssh`, `chmod 700 ~/.ssh`): no key in it is read. */
+const SSH_FOLDER = /(^|\/)\.ssh\/?$/i;
+const sshFolderOnly = (cmd: string, args: readonly string[]) =>
+  cmd === "mkdir" ||
+  cmd === "ls" ||
+  cmd === "stat" ||
+  (cmd === "chmod" && !args.some((a) => /^-[a-zA-Z]*R/.test(a) || a === "--recursive"));
 
 /** A change to the system: its services, users, disks, kernel settings and boot. */
 function systemChange(cmd: string, args: readonly string[]): boolean {
