@@ -144,6 +144,16 @@ describe("run policy table", () => {
       });
   });
 
+  test("browser_evaluate is decided as browser_do is, for every kind of run (it acts in the page)", () => {
+    expect(toolKind(builtIn("browser_evaluate", "browser:use"))).toEqual(
+      toolKind(builtIn("browser_do", "browser:use")),
+    );
+    for (const who of [person, unattended, reportWoke, routine("read"), routine("act")])
+      expect(toolPolicy(who, builtIn("browser_evaluate", "browser:use"))).toEqual(
+        toolPolicy(who, builtIn("browser_do", "browser:use")),
+      );
+  });
+
   test("unattended: it works as the agent itself, with every tool a person's run has but hand_off", () => {
     for (const tool of [
       builtIn("react"),

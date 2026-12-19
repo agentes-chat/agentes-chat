@@ -3,6 +3,8 @@ import { getAgent } from "./agents";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import {
+  BROWSER_EVALUATE_INFO,
+  BROWSER_EVALUATE_TOOL,
   BROWSER_SCOPE,
   BROWSER_TOOL_INFO,
   BROWSER_TOOLS,
@@ -157,6 +159,15 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
   [BROWSER_SCOPE]: [...BROWSER_TOOLS, PERSONAL_BROWSER],
   [DESKTOP_SCOPE]: Object.keys(DESKTOP_TOOL_INFO),
 };
+
+/**
+ * Lists `browser_evaluate` with the browser's tools on the access page, or takes it off (`BROWSER_EVALUATE`, set once
+ * when the server starts): a tool the server doesn't offer has no row there.
+ */
+export function listBrowserEvaluate(on: boolean) {
+  const rest = (BUILTIN_TOOLS[BROWSER_SCOPE] ?? []).filter((name) => name !== BROWSER_EVALUATE_TOOL);
+  BUILTIN_TOOLS[BROWSER_SCOPE] = on ? [...rest, BROWSER_EVALUATE_TOOL] : rest;
+}
 
 /**
  * Tools a built-in scope carries with no row of their own on the access page: turned off with their scope.
@@ -454,6 +465,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
     description: "Uses tabs the person shares in a connected browser, on request in their direct conversation.",
   },
   ...BROWSER_TOOL_INFO,
+  [BROWSER_EVALUATE_TOOL]: BROWSER_EVALUATE_INFO,
   ...DESKTOP_TOOL_INFO,
 };
 
