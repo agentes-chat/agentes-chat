@@ -8,6 +8,7 @@ import {
   type CaptchaObservation,
   captchaFingerprint,
   detectCaptcha,
+  SENDABLE,
 } from "../../runner/browser-captcha";
 
 const TOKEN = "fake-solution-token-not-for-output";
@@ -399,6 +400,49 @@ test("a form a person must send is refused before the user agent changes or the 
     page = new CaptchaPage("ws://127.0.0.1:9222/devtools/page/tab-1");
     frames[0] = { id: "top", loaderId: "document-1", url: PAGE };
   }
+});
+
+describe("which forms the runner may send", () => {
+  const sendable = new Function(`return ${SENDABLE}`)() as (form: unknown) => { submitter: unknown } | null;
+  const form = (label: string) => {
+    const button = {
+      tagName: "BUTTON",
+      type: "submit",
+      disabled: false,
+      value: "",
+      textContent: label,
+      getAttribute: () => null,
+    };
+    const field = { tagName: "INPUT", type: "text", disabled: false, getAttribute: () => null };
+    return { tagName: "FORM", isConnected: true, elements: [field, button] };
+  };
+
+  test("a form whose button pays, buys or deletes is left to a person, in any of the app's languages", () => {
+    for (const label of [
+      "Pay now",
+      "Pagar",
+      "Finalizar compra",
+      "Excluir conta",
+      "Apagar",
+      "Eliminar cuenta",
+      "Borrar",
+      "Bezahlen",
+      "Kaufen",
+      "Löschen",
+      "Payer",
+      "Acheter",
+      "Supprimer",
+      "Acquista",
+    ]) {
+      expect(sendable(form(label))).toBeNull();
+    }
+  });
+
+  test("an ordinary form is sent", () => {
+    for (const label of ["Send", "Enviar", "Entrar", "Continuar", "Absenden", "Envoyer", "Sign in", "Next page"]) {
+      expect(sendable(form(label))).not.toBeNull();
+    }
+  });
 });
 
 describe("the target's answer to the one submission", () => {

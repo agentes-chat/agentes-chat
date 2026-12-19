@@ -164,7 +164,7 @@ const DISCOVER_SCRIPT = String.raw`(() => {
  * would move money or take a payment card. Null means a person sends it (several ways to send it, a disabled control,
  * a payment, purchase or deletion), so no click the agent didn't plan for happens on its behalf.
  */
-const SENDABLE = String.raw`(form) => {
+export const SENDABLE = String.raw`(form) => {
   if (!form || !form.isConnected || form.tagName !== 'FORM') return null;
   const controls = [...form.elements];
   const submits = controls.filter((e) => (e.tagName === 'BUTTON' || e.tagName === 'INPUT') && (e.type === 'submit' || e.type === 'image'));
@@ -172,7 +172,7 @@ const SENDABLE = String.raw`(form) => {
   if (controls.some((e) => /(^|\s)cc-/.test(e.getAttribute('autocomplete') || ''))) return null;
   const s = submits[0];
   const label = s ? [s.value, s.textContent, s.getAttribute('aria-label'), s.getAttribute('formaction')].join(' ') : '';
-  if (/\b(pay|purchase|buy|order|checkout|donat|delete|remove|transfer)/i.test(label)) return null;
+  if (/(^|[^\p{L}])(pay|purchase|buy|order|checkout|donat|delete|remove|transfer|subscri|pag(ar|amento|ue|o|are|a)(?!\p{L})|compr|finaliz|encomend|exclu|apag|remov|doa(r|ção|cao)|suscrib|elimin|borr|don(ar|ner|a)(?!\p{L})|achet|command|supprim|abonn|bezahl|kauf|bestell|lösch|losch|entfern|spend|überweis|acquist|ordin|cancell)/iu.test(label)) return null;
   return { submitter: s || null };
 }`;
 
