@@ -19,6 +19,8 @@ type Candidate = {
   sitekey: string;
   action?: string;
   providerUrl?: string;
+  providerObjectId?: string;
+  submit?: true;
   applicable: boolean;
   cleared?: boolean;
   instance?: string;
@@ -43,6 +45,7 @@ class CaptchaPage implements StreamSocket {
   calls: Call[] = [];
   sentTokens: unknown[] = [];
   closed = false;
+  userAgents: unknown[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onclose: (() => void) | null = null;
@@ -63,39 +66,77 @@ class CaptchaPage implements StreamSocket {
       case "Page.createIsolatedWorld":
         result = { executionContextId: 1 };
         break;
-      case "Runtime.evaluate": {
-        const expression = String(call.params.expression);
-        if (expression === "navigator.userAgent") result = { result: { value: USER_AGENT } };
-        else {
-          const found = (candidates.get("top") ?? []).map((c) => ({
-            ...c,
-            response: c.response?.objectId ? { objectId: c.response.objectId } : undefined,
-          }));
-          result = { result: { value: { candidates: found, providerFrame: found.some((c) => !!c.providerUrl) } } };
-        }
+      case "Network.setUserAgentOverride":
+        this.userAgents.push(call.params.userAgent);
         break;
-      }
-      case "DOM.requestNode": {
-        const objectId = String(call.params.objectId);
-        const f = fields.get(objectId);
-        result = { nodeId: f?.nodeId ?? 0 };
-        break;
-      }
-      case "DOM.setAttributeValue": {
-        const id = [...fields].find(([, f]) => f.nodeId === call.params.nodeId)?.[0];
-        if (id) {
-          const f = fields.get(id);
-          if (f) f.instance = String(call.params.value);
-        }
-        result = {};
-        break;
-      }
       case "Runtime.callFunctionOn": {
         const id = String(call.params.objectId);
+        if (call.params.functionDeclaration?.includes("providerFrame") && !call.params.arguments) {
+          result = { result: { objectId: "discovery-array" } };
+          break;
+        }
+        if (id === "discovery-result") {
+          result = { result: { objectId: "discovery-array" } };
+          break;
+        }
+        if (call.params.arguments) {
+          const declaration = String(call.params.functionDeclaration);
+          if (declaration.includes('setAttribute("data-agentes-captcha-instance"')) {
+            const f = fields.get(id);
+            if (f) f.instance = String((call.params.arguments as { value?: unknown }[])[0]?.value ?? "");
+            result = { result: { value: true } };
+            break;
+          }
+        }
+        if (id === "recaptcha-api") {
+          this.sentTokens.push(call.params.functionDeclaration, call.params.arguments);
+          result = { result: { value: call.params.arguments?.some((arg) => arg.value === TOKEN) } };
+          break;
+        }
         const f = fields.get(id);
         const args = call.params.arguments as { value?: unknown }[] | undefined;
         this.sentTokens.push(args?.[0]?.value);
         result = { result: { value: !!f && f.instance === widgetInstance && args?.[0]?.value === TOKEN } };
+        break;
+      }
+      case "Runtime.evaluate": {
+        const expression = String(call.params.expression);
+        if (expression === "navigator.userAgent") result = { result: { value: USER_AGENT } };
+        else if (expression === "window.grecaptcha") result = { result: { objectId: "recaptcha-api" } };
+        else if (expression.includes("window.grecaptcha.execute")) {
+          this.sentTokens.push(expression);
+          result = { result: { value: expression.includes(TOKEN) } };
+        } else {
+          result = { result: { objectId: "discovery-result" } };
+        }
+        break;
+      }
+      case "Runtime.getProperties": {
+        const objectId = String(call.params.objectId);
+        if (objectId === "discovery-array") {
+          result = {
+            result: [
+              {
+                name: "0",
+                value: { type: "boolean", value: (candidates.get("top") ?? []).some((item) => !!item.providerUrl) },
+              },
+              ...(candidates.get("top") ?? []).map((_, index) => ({
+                name: String(index + 1),
+                value: { type: "object", objectId: `candidate-${index}` },
+              })),
+            ],
+          };
+          break;
+        }
+        const index = Number(objectId.replace("candidate-", ""));
+        const c = Number.isInteger(index) ? candidates.get("top")?.[index] : undefined;
+        if (!c) break;
+        result = {
+          result: Object.entries(c).map(([name, value]) => ({
+            name,
+            value: value && typeof value === "object" ? { type: "object", ...value } : { type: typeof value, value },
+          })),
+        };
         break;
       }
     }
@@ -122,7 +163,7 @@ function candidate(kind: BrowserCaptchaKind = "turnstile"): Candidate {
   return {
     kind,
     sitekey: `${kind}-site-key`,
-    ...(kind === "recaptcha_v3" ? { action: "checkout" } : {}),
+    ...(kind === "recaptcha_v3" ? { action: "checkout", submit: true } : {}),
     ...(kind === "turnstile"
       ? { providerUrl: frames[1]?.url }
       : kind === "recaptcha_v2"
@@ -133,6 +174,7 @@ function candidate(kind: BrowserCaptchaKind = "turnstile"): Candidate {
     applicable: true,
     cleared: false,
     response: { objectId: String(widgetObject) },
+    ...(kind === "recaptcha_v3" ? {} : { providerObjectId: "provider-object" }),
   };
 }
 
@@ -289,6 +331,20 @@ test("changed tab, document, origin, sitekey, widget and user agent refuse witho
   expect(await applyCaptcha({ bridge, observation: o, request: request(o, { userAgent: "different-agent" }) })).toEqual(
     { status: "refused", reason: "user_agent" },
   );
+});
+
+test("reCAPTCHA v3 supplies its artifact to the action-bound submit handler, not an isolated-world write", async () => {
+  fixture("recaptcha_v3");
+  const o = await observation();
+  const result = await applyCaptcha({ bridge, observation: o, request: request(o) });
+  expect(result).toEqual({ status: "applied" });
+  expect(JSON.stringify(result)).not.toContain(TOKEN);
+  const [expression, args] = page.sentTokens;
+  expect(String(expression)).toContain("key !== sitekey || options.action !== action");
+  expect(JSON.stringify(args)).toContain(TOKEN);
+  expect(String(expression)).toContain("document.forms[0].requestSubmit()");
+  expect(String(expression)).toContain("api.execute = execute");
+  expect(page.userAgents).toEqual([USER_AGENT, ""]);
 });
 
 test("the fingerprint binds both the structured challenge and its random instance, not the token", () => {

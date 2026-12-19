@@ -41,6 +41,8 @@ interface Candidate {
   sitekey: string;
   action?: string;
   providerUrl?: string;
+  providerObjectId?: string;
+  submit?: true;
   applicable: boolean;
   cleared: boolean;
   instance?: string;
@@ -50,15 +52,39 @@ interface Candidate {
 /**
  * The top document owns the provider's hidden response field. Its live provider frame is evidence of a visible
  * standard challenge; merely loading a provider script or having a provider-like class is not. ReCAPTCHA v3 is
- * recognized only by an explicit render key, action and structured response field.
+ * recognized only by its render key and one literal action on one form's submission path.
  */
+const V3_SITEKEYS = `() => {
+  const keys = new Set();
+  for (const script of document.querySelectorAll('script[src]')) {
+    try {
+      const u = new URL(script.src);
+      if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.pathname === '/recaptcha/api.js') {
+        const key = u.searchParams.get('render');
+        if (key) keys.add(key);
+      }
+    } catch {}
+  }
+  return [...keys];
+}`;
+
+const V3_ACTION = String.raw`() => {
+  const actions = new Set();
+  for (const script of [...document.querySelectorAll('script:not([src])')].slice(0, 32)) {
+    for (const match of (script.textContent || '').slice(0, 100_000).matchAll(/\.execute\([^,]+,\s*\{\s*action\s*:\s*\\?"([^"\\]+)\\?"/g)) {
+      if (match[1].length <= 128) actions.add(match[1]);
+    }
+  }
+  return actions.size === 1 ? [...actions][0] : null;
+}`;
+
 const DISCOVER_SCRIPT = String.raw`(() => {
   const text = (v, max) => typeof v === 'string' && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v) ? v.trim() : '';
   const provider = (raw) => {
     try {
       const u = new URL(raw);
       const host = u.hostname.toLowerCase();
-      if ((host === 'hcaptcha.com' || host.endsWith('.hcaptcha.com')) && u.pathname.startsWith('/captcha/')) return 'hcaptcha_standard';
+      if ((host === 'hcaptcha.com' || host.endsWith('.hcaptcha.com')) && (u.pathname.startsWith('/captcha/') || u.pathname.endsWith('/static/hcaptcha.html'))) return 'hcaptcha_standard';
       if (/(^|\.)google\.[a-z.]+$/.test(host) || host === 'recaptcha.net' || host.endsWith('.recaptcha.net')) {
         if (u.pathname.includes('/recaptcha/') && u.pathname.endsWith('/anchor')) return 'recaptcha_v2';
       }
@@ -74,6 +100,7 @@ const DISCOVER_SCRIPT = String.raw`(() => {
   const roots = [...document.querySelectorAll('[data-sitekey]')].slice(0, 32);
   const out = [];
   let providerFrame = false;
+  const v3Keys = new Set(__V3_SITEKEYS__);
   for (const frame of document.querySelectorAll('iframe')) if (provider(frame.src)) providerFrame = true;
   for (const root of roots) {
     const hcaptcha = root.classList.contains('h-captcha');
@@ -102,24 +129,35 @@ const DISCOVER_SCRIPT = String.raw`(() => {
     const associated = owned ? [] : [...scope.querySelectorAll('textarea[name="' + name + '"],input[name="' + name + '"]')].slice(0, 8);
     const response = owned || (associated.length === 1 ? associated[0] : null);
     let providerUrl;
+    let providerFrameObject;
     if (kind !== 'recaptcha_v3') {
       for (const frame of root.querySelectorAll('iframe')) {
         if (shown(frame) && provider(frame.src) === (recaptcha ? 'recaptcha_v2' : kind)) {
           providerUrl = frame.src;
+          providerFrameObject = frame;
           break;
         }
       }
     }
     out.push({
-      kind, sitekey, action: action || undefined, providerUrl,
+      kind, sitekey, action: action || undefined, providerUrl, providerFrameObject,
       applicable: !!response && (kind === 'recaptcha_v3' || !!providerUrl),
       cleared: associated.length === 1 && kind !== 'recaptcha_v3' && !providerUrl,
       instance: response && response.getAttribute('data-agentes-captcha-instance') || undefined,
       response,
     });
   }
+  if (v3Keys.size === 1 && document.forms.length === 1) {
+    const action = __V3_ACTION__;
+    if (action) out.push({
+      kind: 'recaptcha_v3', sitekey: [...v3Keys][0], action, submit: true,
+      applicable: true, cleared: false,
+    });
+  }
   return { candidates: out.slice(0, 32), providerFrame };
-})()`;
+})()`
+  .replace("__V3_SITEKEYS__", `(${V3_SITEKEYS})()`)
+  .replace("__V3_ACTION__", `(${V3_ACTION})()`);
 
 const WRITE_RESPONSE = `function(token) {
   if (!this || !/^(TEXTAREA|INPUT)$/.test(this.tagName) || !this.isConnected) return false;
@@ -129,6 +167,25 @@ const WRITE_RESPONSE = `function(token) {
   this.dispatchEvent(new Event('input', { bubbles: true }));
   this.dispatchEvent(new Event('change', { bubbles: true }));
   return this.isConnected && this.value === token;
+}`;
+
+/** The main-world call returns before the site's async submit handler consumes the artifact. It is restored at once. */
+const APPLY_V3 = `function(sitekey, action, token) {
+  const execute = this.execute;
+  const api = this;
+  try {
+    api.execute = function(key, options) {
+      if (key !== sitekey || options.action !== action) return Promise.reject(new Error('challenge'));
+      return Promise.resolve(token);
+    };
+    if (document.forms.length !== 1) return false;
+    document.forms[0].requestSubmit();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    api.execute = execute;
+  }
 }`;
 
 export function captchaFingerprint(d: Omit<BrowserCaptchaDescriptor, "widget">, widgetId: string): string {
@@ -185,9 +242,14 @@ function candidate(raw: unknown): Candidate | null {
     sitekey: raw.sitekey,
     ...(typeof raw.action === "string" && raw.action.length <= 128 ? { action: raw.action } : {}),
     ...(typeof raw.providerUrl === "string" ? { providerUrl: raw.providerUrl } : {}),
+    ...(isObject(raw.providerFrameObject) && typeof raw.providerFrameObject.objectId === "string"
+      ? { providerObjectId: raw.providerFrameObject.objectId }
+      : {}),
     applicable: raw.applicable === true,
     cleared: raw.cleared === true,
     ...(typeof raw.instance === "string" && raw.instance.length <= 64 ? { instance: raw.instance } : {}),
+    ...(raw.form === true ? { form: true } : {}),
+    ...(raw.submit === true ? { submit: true as const } : {}),
     ...(isObject(raw.response) && typeof raw.response.objectId === "string"
       ? { response: { objectId: raw.response.objectId } }
       : {}),
@@ -204,21 +266,50 @@ async function discover(page: Cdp, frameId: string): Promise<{ candidates: Candi
   const read = await page.call("Runtime.evaluate", {
     expression: DISCOVER_SCRIPT,
     contextId: world.executionContextId,
-    returnByValue: true,
+    returnByValue: false,
   });
-  const result = isObject(read.result) && isObject(read.result.value) ? read.result.value : null;
+  const objectId = isObject(read.result) && typeof read.result.objectId === "string" ? read.result.objectId : null;
+  if (!objectId) return { candidates: [], providerFrame: false };
+  const mapped = await page.call("Runtime.callFunctionOn", {
+    objectId,
+    functionDeclaration: `function() {
+      return [this.providerFrame, ...this.candidates.map((candidate) => ({ ...candidate }))];
+    }`,
+    returnByValue: false,
+  });
+  const arrayId = isObject(mapped.result) && typeof mapped.result.objectId === "string" ? mapped.result.objectId : null;
+  if (!arrayId) return { candidates: [], providerFrame: false };
+  const properties = await page.call("Runtime.getProperties", { objectId: arrayId, ownProperties: true });
+  const items = Array.isArray(properties.result) ? properties.result : [];
+  const providerPresent = items.find((item) => isObject(item) && item.name === "0");
+  const candidates: Candidate[] = [];
+  for (const item of items.slice(1, 33)) {
+    if (!isObject(item) || !isObject(item.value) || typeof item.value.objectId !== "string") continue;
+    const fields = await page.call("Runtime.getProperties", { objectId: item.value.objectId, ownProperties: true });
+    const raw: Record<string, unknown> = {};
+    for (const field of Array.isArray(fields.result) ? fields.result : []) {
+      if (isObject(field) && typeof field.name === "string" && isObject(field.value)) {
+        raw[field.name] = field.value.type === "object" ? field.value : field.value.value;
+      }
+    }
+    const parsed = candidate(raw);
+    if (parsed) candidates.push(parsed);
+  }
   return {
-    candidates: Array.isArray(result?.candidates)
-      ? result.candidates.map(candidate).filter((c): c is Candidate => c !== null)
-      : [],
-    providerFrame: result?.providerFrame === true,
+    candidates,
+    providerFrame: isObject(providerPresent?.value) && providerPresent.value.value === true,
   };
 }
 
 function providerFrame(frames: Frame[], c: Candidate): Frame | null {
-  if (!c.providerUrl) return null;
+  if (c.kind === "recaptcha_v3" || !c.providerUrl) return null;
   const wanted = frameAddress(c.providerUrl);
-  return frames.find((f) => frameAddress(f.url) === wanted) ?? null;
+  return (
+    frames.find((f) => frameAddress(f.url) === wanted) ??
+    (c.providerObjectId
+      ? { id: `provider-element:${c.providerObjectId}`, loaderId: c.providerObjectId, url: c.providerUrl }
+      : null)
+  );
 }
 
 function challenge(c: Candidate, top: Frame, now: number): BrowserCaptchaDescriptor {
@@ -273,15 +364,23 @@ export async function detectCaptcha(o: {
       return found.providerFrame ? { status: "unsupported", kind: "unknown" } : { status: "none" };
     }
     const c = applicable[0] as Candidate;
-    if (!c.response?.objectId) return { status: "unsupported", kind: c.kind };
+    if (c.kind === "recaptcha_v3" ? c.submit !== true : !c.response?.objectId) {
+      return { status: "unsupported", kind: c.kind };
+    }
     const descriptor = challenge(c, top, (o.now ?? Date.now)());
-    const field = await page.call("DOM.requestNode", { objectId: c.response.objectId });
-    if (typeof field.nodeId !== "number" || field.nodeId <= 0) return { status: "unsupported", kind: c.kind };
-    await page.call("DOM.setAttributeValue", {
-      nodeId: field.nodeId,
-      name: INSTANCE_ATTRIBUTE,
-      value: descriptor.widget.id,
-    });
+    if (c.kind !== "recaptcha_v3" && c.response?.objectId) {
+      const marked = await page.call("Runtime.callFunctionOn", {
+        objectId: c.response.objectId,
+        functionDeclaration: `function(instance) {
+          if (!this || !/^(TEXTAREA|INPUT)$/.test(this.tagName) || !this.isConnected) return false;
+          this.setAttribute("${INSTANCE_ATTRIBUTE}", instance);
+          return this.getAttribute("${INSTANCE_ATTRIBUTE}") === instance;
+        }`,
+        arguments: [{ value: descriptor.widget.id }],
+        returnByValue: true,
+      });
+      if (!isObject(marked.result) || marked.result.value !== true) return { status: "unsupported", kind: c.kind };
+    }
     const live = providerFrame(frames, c);
     return {
       status: "detected",
@@ -303,21 +402,23 @@ export async function detectCaptcha(o: {
 async function userAgentMatches(page: Cdp, frameId: string, expected?: string): Promise<boolean> {
   // Without a provider user agent, the browser's own identity remains untouched.
   if (expected === undefined) return true;
+  const read = await page.call("Runtime.evaluate", { expression: "navigator.userAgent", returnByValue: true });
+  const main = isObject(read.result) && read.result.value === expected;
   const world = await page.call("Page.createIsolatedWorld", {
     frameId,
     worldName: "agentes-captcha-user-agent-check",
     grantUniveralAccess: false,
   });
   if (typeof world.executionContextId !== "number") return false;
-  const read = await page.call("Runtime.evaluate", {
+  const isolated = await page.call("Runtime.evaluate", {
     expression: "navigator.userAgent",
     contextId: world.executionContextId,
     returnByValue: true,
   });
-  return isObject(read.result) && read.result.value === expected;
+  return main && isObject(isolated.result) && isolated.result.value === expected;
 }
 
-/** Refills only the marked live field. A boolean result proves the write without returning the solution string. */
+/** Refills a visible widget's field, or supplies v3 to its bound submit handler. No artifact reaches the result. */
 export async function applyCaptcha(o: {
   bridge: CaptchaBridge;
   observation: CaptchaObservation;
@@ -334,24 +435,60 @@ export async function applyCaptcha(o: {
     const d = o.observation.descriptor;
     if (!top || top.loaderId !== o.observation.documentLoaderId) return { status: "stale", reason: "document" };
     if (top.url !== d.pageUrl || origin(top.url) !== d.origin) return { status: "stale", reason: "origin" };
-    const provider = o.observation.providerFrameId ? frames.find((f) => f.id === o.observation.providerFrameId) : null;
-    if (o.observation.providerFrameId && (!provider || provider.loaderId !== o.observation.providerLoaderId)) {
+    const provider = o.observation.providerFrameId?.startsWith("provider-element:")
+      ? null
+      : o.observation.providerFrameId
+        ? frames.find((f) => f.id === o.observation.providerFrameId)
+        : null;
+    if (
+      o.observation.providerFrameId?.startsWith("provider-element:")
+        ? o.observation.providerLoaderId !== o.observation.providerFrameId.slice("provider-element:".length)
+        : o.observation.providerFrameId && (!provider || provider.loaderId !== o.observation.providerLoaderId)
+    ) {
       return { status: "stale", reason: "document" };
     }
     const found = await discover(page, top.id);
-    const matching = found.candidates.filter((c) => c.instance === d.widget.id);
+    const matching = found.candidates.filter((c) =>
+      d.kind === "recaptcha_v3"
+        ? c.kind === d.kind && c.sitekey === d.sitekey && c.action === d.action && c.submit === true && c.applicable
+        : c.instance === d.widget.id,
+    );
     if (matching.length !== 1) return { status: "stale", reason: "widget" };
     const c = matching[0] as Candidate;
     if (c.sitekey !== d.sitekey) return { status: "stale", reason: "sitekey" };
-    if (c.kind !== d.kind || c.action !== d.action || !c.applicable || !c.response?.objectId) {
+    if (
+      c.kind !== d.kind ||
+      c.action !== d.action ||
+      !c.applicable ||
+      (d.kind === "recaptcha_v3" ? c.submit !== true : !c.response?.objectId)
+    ) {
       return { status: "stale", reason: "widget" };
     }
-    if (d.kind !== "recaptcha_v3" && providerFrame(frames, c)?.id !== o.observation.providerFrameId) {
+    if (d.kind !== "recaptcha_v3" && (!c.providerUrl || providerFrame(frames, c)?.id !== o.observation.providerFrameId)) {
       return { status: "stale", reason: "widget" };
+    }
+    if (d.kind === "recaptcha_v3" && o.request.userAgent) {
+      await page.call("Network.setUserAgentOverride", { userAgent: o.request.userAgent });
     }
     if (!(await userAgentMatches(page, top.id, o.request.userAgent))) {
       return { status: "refused", reason: "user_agent" };
     }
+    if (d.kind === "recaptcha_v3") {
+      const api = await page.call("Runtime.evaluate", { expression: "window.grecaptcha", returnByValue: false });
+      const apiId = isObject(api.result) && typeof api.result.objectId === "string" ? api.result.objectId : null;
+      if (!apiId) return { status: "refused", reason: "widget" };
+      const written = await page.call("Runtime.callFunctionOn", {
+        objectId: apiId,
+        functionDeclaration: APPLY_V3,
+        arguments: [{ value: d.sitekey }, { value: d.action }, { value: o.request.token }],
+        returnByValue: true,
+        userGesture: false,
+      });
+      return isObject(written.result) && written.result.value === true
+        ? { status: "applied" }
+        : { status: "refused", reason: "widget" };
+    }
+    if (!c.response?.objectId) return { status: "refused", reason: "widget" };
     const written = await page.call("Runtime.callFunctionOn", {
       objectId: c.response.objectId,
       functionDeclaration: WRITE_RESPONSE,
@@ -364,6 +501,9 @@ export async function applyCaptcha(o: {
   } catch {
     return { status: "refused", reason: "unavailable" };
   } finally {
+    if (page && o.observation.descriptor.kind === "recaptcha_v3" && o.request.userAgent) {
+      await page.call("Network.setUserAgentOverride", { userAgent: "" }).catch(() => {});
+    }
     page?.close();
   }
 }
