@@ -117,6 +117,21 @@ export const Board: StoryObj = {
   parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/dashboards/$dashboardId" } },
 };
 
+/**
+ * A board while it is organized: Done is its header's main action, on the main action's own face (its hover and press
+ * are the kit's Button stories, "Toggles on, hovered and held").
+ */
+export const BoardOrganizing: StoryObj = {
+  ...withBoards(`/org/${ORG_ID}/dashboards/${BOARD}`, {
+    prepare: prepareBoards,
+    play: async () => {
+      await press("Organize");
+      await within(document.body).findByRole("button", { name: "Done" }, { timeout: 5000 });
+    },
+  }),
+  parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/dashboards/$dashboardId" } },
+};
+
 /** A board still to be filled. */
 export const BoardEmpty: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/dash-empty`, { prepare: prepareBoards });
 
@@ -277,7 +292,7 @@ export const PinChart: StoryObj = withBoards(`/org/${ORG_ID}/c/${ENG_ID}`, {
   },
 });
 
-/** A launch's countdown and its plan's address (ADR 0310 §4, §5). */
+/** A launch's countdown and its plan's address (ADR 0320 §4, §5). */
 const LAUNCH: CustomWidgetSpec = {
   kind: "custom",
   parts: [
@@ -368,13 +383,13 @@ const prepareLooks = (api: ApiClient) => {
   });
 };
 
-/** A board at rest: each widget in the standard card, its look only in its charts and its tape (ADR 0310 §3). */
+/** A board at rest: each widget in the standard card, its look only in its charts and its tape (ADR 0320 §3). */
 export const BoardLooks: StoryObj = {
   ...withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}`, { prepare: prepareLooks }),
   parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/dashboards/$dashboardId" } },
 };
 
-/** A custom widget opened: in its look, its board's card lit behind the panel, and its Look to pick (ADR 0310 §1). */
+/** A custom widget opened: in its look, its board's card lit behind the panel, and its Look to pick (ADR 0320 §1). */
 export const WidgetLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
   prepare: prepareLooks,
   play: async () => {
@@ -384,7 +399,7 @@ export const WidgetLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOK
 
 /**
  * Widgets their agent made in a conversation, in its reply, drawn as they are now and as high as on their board: a
- * narrow one and a whole one three rows high, every part of it in sight (ADR 0310 §6).
+ * narrow one and a whole one three rows high, every part of it in sight (ADR 0320 §6).
  */
 export const ReplyWidget: StoryObj = withBoards(`/org/${ORG_ID}/c/${ENG_ID}`, {
   prepare: prepareLooks,

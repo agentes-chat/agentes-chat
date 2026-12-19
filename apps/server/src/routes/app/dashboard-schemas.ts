@@ -42,7 +42,7 @@ const Width = z.union([z.literal(2), z.literal(4), z.literal(8)]);
 const Height = z.union([z.literal(2), z.literal(3), z.literal(4)]);
 const Delta = z.object({ text: z.string(), up: z.boolean().openapi({ description: "The good direction, any sign." }) });
 
-/** A custom widget's value of `data` (ADR 0310 §4): a number, a text, a list of names or a checklist. */
+/** A custom widget's value of `data` (ADR 0320 §4): a number, a text, a list of names or a checklist. */
 const CustomValue = z.union([
   z.number(),
   z.string(),
@@ -234,7 +234,7 @@ export const WidgetLook = z
   .object({ ground: z.enum(WIDGET_GROUNDS), voice: z.enum(WIDGET_VOICES), texture: z.enum(WIDGET_TEXTURES) })
   .openapi("WidgetLook", {
     description:
-      "How a widget is drawn (ADR 0310): a ground of the palette (each with its light and dark tones), a voice for its large numbers and words, a texture. On a board it rests in the standard colours and shows its look under the pointer.",
+      "How a widget is drawn (ADR 0320): a ground of the palette (each with its light and dark tones), a voice for its large numbers and words, a texture. On a board it rests in the standard colours and shows its look under the pointer.",
   });
 
 /** The tool call a widget's run is in while it builds or updates (the card's foot says it in words). */
@@ -429,7 +429,7 @@ export const WidgetUpdate = z
       .nullable()
       .openapi({
         description:
-          "A person's press on a custom widget (ADR 0310 §5): a button (its label) or a checklist's item (its text, ticked now or not). Null for its agent's update.",
+          "A person's press on a custom widget (ADR 0320 §5): a button (its label) or a checklist's item (its text, ticked now or not). Null for its agent's update.",
       }),
   })
   .openapi("WidgetUpdate");

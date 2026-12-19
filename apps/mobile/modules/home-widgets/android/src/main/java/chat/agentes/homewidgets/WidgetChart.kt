@@ -53,7 +53,7 @@ private fun tint(color: Int): Paint {
   return Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
 }
 
-/** `tones`: a look's ground, ink and muted words in place of the surface's (ADR 0310 §7). */
+/** `tones`: a look's ground, ink and muted words in place of the surface's (ADR 0320 §7). */
 internal fun drawChart(
   context: Context, chart: JSONObject, color: Int, shade: Int, width: Int, height: Int, labeled: Boolean,
   tones: Tones? = null,

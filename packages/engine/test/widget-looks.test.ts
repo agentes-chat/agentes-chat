@@ -19,7 +19,7 @@ import {
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
-/** ADR 0310: a widget's look, the custom kind's data that people press, and who chooses what. */
+/** ADR 0320: a widget's look, the custom kind's data that people press, and who chooses what. */
 
 let f: Fixture;
 afterEach(async () => {
@@ -181,7 +181,7 @@ describe("the agent's look", () => {
       lookSetByUser: false,
     });
     expect(results[0]).toContain("Added widget");
-    // Its reply draws it (ADR 0310 §6): its ids, the apps read it for whoever sees its board, and the size it was made
+    // Its reply draws it (ADR 0320 §6): its ids, the apps read it for whoever sees its board, and the size it was made
     // at, the room its reply holds while it loads.
     const replies = await f.db.select().from(schema.messages).where(eq(schema.messages.authorType, "agent"));
     expect(replies.map((m) => (m.meta as { widgets?: unknown }).widgets).filter(Boolean)).toEqual([

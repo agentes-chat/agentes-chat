@@ -171,7 +171,7 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
       return ok ? key : null;
     },
     /**
-     * Where a press on a card's button on the Home Screen goes (ADR 0310 §7): the address its `open` button opens, for
+     * Where a press on a card's button on the Home Screen goes (ADR 0320 §7): the address its `open` button opens, for
      * a choice of this scope only. Null: the widget opens in the app, where a change counts.
      */
     pressedAddress(scope: WidgetScope, key: unknown): string | null {

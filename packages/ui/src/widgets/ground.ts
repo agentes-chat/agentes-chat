@@ -1,5 +1,5 @@
 /**
- * A widget's ground coming in and going (ADR 0310 §3): on a board a widget with a look rests in the standard card, and
+ * A widget's ground coming in and going (ADR 0320 §3): on a board a widget with a look rests in the standard card, and
  * its ground fills the card in 2 px cells on a 4 × 4 Bayer order, eight steps over 240 ms, when someone points at it,
  * focuses it with the keyboard or opens it; leaving runs it back from wherever it got to. Its ink turns halfway. Under
  * reduced motion it changes at once. The steps are written on the ground's element as they go, so the card renders

@@ -10,7 +10,7 @@ private struct Card: Decodable {
   let chart: Chart?
   let delta: Delta?
   let agent, face: String?
-  /// Its look (ADR 0310 §7): its ground's colours in each theme, the voice of its reading and its texture.
+  /// Its look (ADR 0320 §7): its ground's colours in each theme, the voice of its reading and its texture.
   let look: Look?
   /// A custom widget's countdown: the time it counts to (`toISOString()`) and its words once there.
   let countdown: Countdown?
@@ -108,7 +108,7 @@ private struct Entry: TimelineEntry {
   let card: Card?
 }
 
-/// A countdown becomes the system's clock a day before its time and says its words at it (ADR 0310 §7).
+/// A countdown becomes the system's clock a day before its time and says its words at it (ADR 0320 §7).
 private func turning(_ entry: Entry) -> Timeline<Entry> {
   guard let to = entry.card?.countdownDate else { return Timeline(entries: [entry], policy: .never) }
   let turns = [to.addingTimeInterval(-86_400), to].filter { $0 > entry.date }
@@ -166,7 +166,7 @@ struct DashboardWidget: Widget {
   }
 }
 
-/// The card on its ground: a look's own (ADR 0310 §7), else the system's.
+/// The card on its ground: a look's own (ADR 0320 §7), else the system's.
 @available(iOS 17.0, *)
 private struct Dressed: View {
   let entry: Entry
@@ -236,7 +236,7 @@ private struct CardView: View {
   private var tones: Card.Tones? { card?.look.map { scheme == .dark ? $0.dark : $0.light } }
   private var quiet: Color { tones.map { hexColor($0.muted) } ?? .secondary }
 
-  /// Its reading's voice in the system's nearest design (ADR 0310 §7).
+  /// Its reading's voice in the system's nearest design (ADR 0320 §7).
   private var design: Font.Design {
     switch card?.look?.voice {
     case "display": return .rounded
@@ -320,7 +320,7 @@ private struct CardView: View {
   @ViewBuilder private func reading(_ card: Card, _ ink: Color) -> some View {
     let big = Font.system(.title, design: design, weight: .bold)
     if let to = card.countdownDate {
-      // Run by the system's clock (ADR 0310 §7): the time left in words, its last day a clock, then its words.
+      // Run by the system's clock (ADR 0320 §7): the time left in words, its last day a clock, then its words.
       Group {
         if to <= now {
           Text(verbatim: card.countdown?.done ?? card.value)
@@ -366,7 +366,7 @@ private struct CardView: View {
     }
   }
 
-  /// A custom widget's main button, where the system gives a widget more than one place to tap (ADR 0310 §7): the app
+  /// A custom widget's main button, where the system gives a widget more than one place to tap (ADR 0320 §7): the app
   /// opens the address its card keeps, else the widget.
   @ViewBuilder private func press(_ card: Card) -> some View {
     if !small, let main = card.button, let url = URL(string: "agenteschat://home-widget/\(card.key)?press=button") {

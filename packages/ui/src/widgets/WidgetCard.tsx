@@ -92,16 +92,16 @@ export type WidgetCardProps = {
    * "See more", which opens the widget (`onOpen`).
    */
   board?: CardBoardLabels;
-  /** Its look (ADR 0310 §1): a ground, a voice and a texture. Null or absent, the standard card. */
+  /** Its look (ADR 0320 §1): a ground, a voice and a texture. Null or absent, the standard card. */
   look?: WidgetLook | null | undefined;
   /**
-   * On a board (ADR 0310 §3): with a look, it rests in the standard card, its ground's tone only in its charts, and
+   * On a board (ADR 0320 §3): with a look, it rests in the standard card, its ground's tone only in its charts, and
    * shows its look under the pointer, on the keyboard's focus, while pressed and while `on`.
    */
   calm?: boolean;
   /** Open beside the board (its side panel): a calm card shows its look. */
   on?: boolean;
-  /** A custom widget's buttons and ticks (ADR 0310 §5): without them, they wait. */
+  /** A custom widget's buttons and ticks (ADR 0320 §5): without them, they wait. */
   custom?: CustomHandlers | undefined;
   className?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "title" | "color">;
@@ -122,7 +122,7 @@ const FLASH_MS = 1200;
  * light in the agent's tone runs round the card's edge and the balloon says what the agent is doing, its face in its
  * aura; the last data stays readable. New data flashes once in the agent's tone and a number counts up to it. Under the
  * pointer the card stays put and its agent, on its own with no tile, peeks over the top edge. A failure greys the last
- * data out and the agent says why in its balloon, the way out (Resolve, Connect) beside it. With a look (ADR 0310) the
+ * data out and the agent says why in its balloon, the way out (Resolve, Connect) beside it. With a look (ADR 0320) the
  * card takes its ground, voice and texture, its agent's face sits in its top corner (no name at its foot, no time, no
  * peek), what the agent says is a quiet caption and its numbers grow; on a board (`calm`) it rests in the standard
  * card's surface and ink and its ground dithers in under the pointer, on the keyboard's focus and while it is open
@@ -365,7 +365,7 @@ export function WidgetCard({
 }
 
 /**
- * What a look gives the card now (ADR 0310 §3): its ground's tones in the reader's theme, whether what is drawn on it
+ * What a look gives the card now (ADR 0320 §3): its ground's tones in the reader's theme, whether what is drawn on it
  * draws as on a dark card, and its charts' tone: the ground's own once lit, else the tone it keeps on the standard
  * card.
  */

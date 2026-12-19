@@ -91,7 +91,7 @@ const GLYPHS: Record<WidgetKind | "auto", ReactNode> = {
 /**
  * The small drawing of a widget's format (ADR 0135), for the format chips and lists: a number, numbers side by side,
  * a line, bars, a ranking, days, health, a funnel, parts of a whole, a list, a summary, a goal, a custom widget's parts
- * and buttons (ADR 0310), or "auto". Decorative: the chip's word names it.
+ * and buttons (ADR 0320), or "auto". Decorative: the chip's word names it.
  */
 export function WidgetGlyph({ kind, size = 28 }: { kind: WidgetKind | "auto"; size?: number }) {
   return (

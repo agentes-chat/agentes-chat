@@ -23,7 +23,7 @@ const PREVIEW_HEIGHT = 360;
  * zooms the card into its screen (iOS 18+); a long press lifts it into the system's preview with the widget drawn
  * big, and for whoever edits the board the system's menu under it (Update now, Organize, Remove, confirmed).
  * Tapping the preview opens the widget. Elsewhere (Android) the card just opens it. On the board a card with a look
- * rests in the standard card and its ground dithers in under the finger (`calm`, ADR 0310 §3).
+ * rests in the standard card and its ground dithers in under the finger (`calm`, ADR 0320 §3).
  * `board`: the board's route id for Organize (`home` for My Home) and whether it is My Home (Remove's words).
  */
 export const WidgetPeek = memo(function WidgetPeek({
@@ -69,7 +69,7 @@ export const WidgetPeek = memo(function WidgetPeek({
     }),
     [w, compact],
   );
-  // A custom widget's buttons and ticks work on the board too (ADR 0310 §5).
+  // A custom widget's buttons and ticks work on the board too (ADR 0320 §5).
   const custom = useCustomHandlers(w);
   if (Platform.OS !== "ios") {
     return <WidgetCard widget={data} compact={compact} calm custom={custom} onPress={() => router.push(href)} />;

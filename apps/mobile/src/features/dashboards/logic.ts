@@ -93,7 +93,7 @@ export function widgetTones(color: WidgetTone | string, dark: boolean): { stroke
 }
 
 /**
- * A widget's tone: its agent's color, or the pair a look gives its charts, drawn as is (ADR 0310: its ground's accent
+ * A widget's tone: its agent's color, or the pair a look gives its charts, drawn as is (ADR 0320: its ground's accent
  * once lit, the tone it keeps at rest on a board).
  */
 export type WidgetTone = AgentColorName | SkyPair;
@@ -734,10 +734,10 @@ export function agentsMatching<T extends { name: string; role?: string | null }>
   return agents.filter((a) => foldWords(a.name).includes(q) || foldWords(a.role ?? "").includes(q));
 }
 
-// ── A widget's look (ADR 0310) ───────────────────────────────────────────────
+// ── A widget's look (ADR 0320) ───────────────────────────────────────────────
 
 /**
- * What a look gives the card now (ADR 0310 §3), as the web's card reads it: its ground's tones in the reader's theme,
+ * What a look gives the card now (ADR 0320 §3), as the web's card reads it: its ground's tones in the reader's theme,
  * whether what is drawn on it draws as on a dark card, and its charts' tone, the ground's accent once lit and the tone
  * it keeps on the standard card at rest.
  */
@@ -752,7 +752,7 @@ export function lookShade(
 }
 
 /**
- * The app's colors on a lit ground (ADR 0310 §1), as the web's lit card remaps the kit's: the ground under everything,
+ * The app's colors on a lit ground (ADR 0320 §1), as the web's lit card remaps the kit's: the ground under everything,
  * its ink and muted words, its lines, its plates, the status pair, and its main button's fill and words (`go`).
  */
 export function lookColors<C extends object>(base: C, t: GroundTones): C {
@@ -810,7 +810,7 @@ export const countdownPieces = (text: string): { text: string; digits: boolean }
 export type LookChoice = WidgetGround | "standard";
 
 /**
- * The look picker's choices in rows of `columns` (ADR 0310 §1): Standard first, then the grounds, the last row filled
+ * The look picker's choices in rows of `columns` (ADR 0320 §1): Standard first, then the grounds, the last row filled
  * with empty places so its swatches keep the others' width.
  */
 export function lookChoices(columns: number): (LookChoice | null)[][] {
@@ -832,13 +832,13 @@ export function lookChoices(columns: number): (LookChoice | null)[][] {
 export const voiceNameInFullInk = (voice: WidgetVoice, chosen: WidgetVoice, disabled: boolean): boolean =>
   voice === "dots" && voice !== chosen && !disabled;
 
-/** Whether a custom widget draws its warning tape along its card's foot (ADR 0310 §4). */
+/** Whether a custom widget draws its warning tape along its card's foot (ADR 0320 §4). */
 export const hasTape = (spec: WidgetSpec | null | undefined): boolean =>
   spec?.kind === "custom" && spec.parts.some((part) => part.type === "tape");
 
 /**
  * A custom widget's buttons this person can carry out here, each with its place in the widget's own list (what a press
- * names): one they can't (`can` says no) isn't drawn (ADR 0310 §5).
+ * names): one they can't (`can` says no) isn't drawn (ADR 0320 §5).
  */
 export function shownButtons(
   spec: CustomWidgetSpec,

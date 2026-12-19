@@ -44,7 +44,7 @@ export interface ButtonProps {
   danger?: boolean;
   /** A notification's primary action can use its agent's accessible action tone under white text. */
   tint?: string | undefined;
-  /** The words' color on `tint` where white doesn't read on it (a widget's ground's main button, ADR 0310). */
+  /** The words' color on `tint` where white doesn't read on it (a widget's ground's main button, ADR 0320). */
   tintInk?: string | undefined;
   /** A quiet action said as words (`ghost`, `text`), in the muted color: a request's Decline beside its main one. */
   muted?: boolean;

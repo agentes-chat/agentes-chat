@@ -40,25 +40,25 @@ export interface HomeCard {
   delta?: { text: string; up: boolean };
   chart?: Chart;
   /**
-   * Its look (ADR 0310 §7): its ground's colours in each theme, the voice of its reading and its texture. On the Home
+   * Its look (ADR 0320 §7): its ground's colours in each theme, the voice of its reading and its texture. On the Home
    * Screen a widget is alone, so it always shows it. Absent: the standard card.
    */
   look?: { voice: WidgetVoice; texture: WidgetTexture; light: HomeTones; dark: HomeTones };
   /**
-   * A custom widget's countdown, when it is the card's reading (ADR 0310 §7): the time it counts to, run by the
+   * A custom widget's countdown, when it is the card's reading (ADR 0320 §7): the time it counts to, run by the
    * system's clock, and its words once there. `value` says that time, so the card stays the same as time passes
    * (the store reloads the system's widgets only for a changed card) and is right wherever the countdown isn't drawn.
    */
   countdown?: { to: string; done: string };
   /**
-   * A custom widget's main button (ADR 0310 §7): its words, and the address an `open` one opens. Any other opens the
+   * A custom widget's main button (ADR 0320 §7): its words, and the address an `open` one opens. Any other opens the
    * widget in the app, where a change counts.
    */
   button?: { label: string; url?: string };
 }
 
 /**
- * A ground's colours in one theme (ADR 0310 §7): what the native views paint and write with, each `#rrggbb` (the
+ * A ground's colours in one theme (ADR 0320 §7): what the native views paint and write with, each `#rrggbb` (the
  * texture's cells laid over the ground). The Home Screen draws no edge: the wallpaper is around it.
  */
 export type HomeTones = Pick<
@@ -202,7 +202,7 @@ function content(spec: WidgetSpec, locale: string, clock: Clock): Content {
 }
 
 /**
- * A custom widget (ADR 0310 §7): its first number, word or countdown, with its captions, or else its first list's
+ * A custom widget (ADR 0320 §7): its first number, word or countdown, with its captions, or else its first list's
  * rows; and its main button.
  */
 function customContent(

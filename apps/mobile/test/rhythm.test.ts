@@ -108,7 +108,7 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
   const button = source("Button.tsx");
   expect(button).toMatch(/const SMALL: ButtonMetrics = \{\s*height: 34,\s*radius: controlRadius\(34\),\s*padding: 14,/);
   // The wide one is 50 tall. The primary uses ink by default, with an optional tint for notifications, its words white
-  // unless the tint asks for its own (`tintInk`: a widget's ground's main button, ADR 0310).
+  // unless the tint asks for its own (`tintInk`: a widget's ground's main button, ADR 0320).
   // A request's other choices use the keys of its card (`DecisionKeys`) in place of the usual tonal fill.
   expect(button).toMatch(
     /md: \{ height: 50, radius: controlRadius\(50\), padding: 22, text: "headline", weight: weights\.semibold \},/,
@@ -146,15 +146,16 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
   expect(sized.map((f) => relative(SRC, f))).toEqual([]);
 });
 
-test("a chip's label wraps inside it instead of ending in …, its icon on the first line; one line is the 24 pill", () => {
+test("a chip wraps with its icon on the first line, 24 tall by default and 20 when compact", () => {
   const chip = source("Chip.tsx");
   const label = chip.slice(chip.indexOf("<RNText maxFontSizeMultiplier"), chip.indexOf("{label}"));
   expect(label).not.toContain("numberOfLines");
   expect(chip).toContain('alignItems: "flex-start"');
-  expect(chip).toContain("paddingVertical: (HEIGHT - LINE) / 2");
+  expect(chip).toContain("const height = compact ? 20 : HEIGHT;");
+  expect(chip).toContain("paddingVertical: (height - LINE) / 2");
   // The pill on iOS; on Android the same 24 with Material's small corner (8), the shape of its chips.
   expect(chip).toContain("const CORNER = ANDROID ? 8 : HEIGHT / 2;");
-  expect(chip).toContain("borderRadius: CORNER,");
+  expect(chip).toContain("borderRadius: compact ? 4 : CORNER,");
   expect(chip).toContain('<View style={{ height: line, justifyContent: "center" }}>');
 });
 

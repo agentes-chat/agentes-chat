@@ -2,7 +2,7 @@
  * Widgets (ADR 0135), without React: what a widget shows (`WidgetSpec`), checked the same way by the server, the
  * agents' tools and the apps, plus the small rules every surface shares (schedules, sizes, the chat chart block as a
  * widget). The web draws a spec with the components in this folder; the phone with its own renderer. The custom kind's
- * parts and buttons are in `custom.ts`, a widget's look in `look.ts` (ADR 0310).
+ * parts and buttons are in `custom.ts`, a widget's look in `look.ts` (ADR 0320).
  */
 
 import { type CustomWidgetSpec, checkCustom, customHeadline } from "./custom";

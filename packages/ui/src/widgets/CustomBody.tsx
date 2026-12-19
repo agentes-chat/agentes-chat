@@ -28,7 +28,7 @@ import { formatWidgetNumber, isMarkUnit, useCountUp, widgetDigits } from "./form
 import type { WidgetSpec } from "./spec";
 import { ditherTile, goalFill, type WidgetColor, widgetTones } from "./tiles";
 
-/** What a custom widget's buttons and ticks do (ADR 0310 §5): the app's to carry out. */
+/** What a custom widget's buttons and ticks do (ADR 0320 §5): the app's to carry out. */
 export interface CustomHandlers {
   /** A change (a button's `set`, `add` or `pick`, a checklist's tick): the app sends it. Without it, they wait. */
   press?: (press: CustomPress) => void;
@@ -53,7 +53,7 @@ const ACTION_ICONS: Record<ReturnType<typeof customActionKind>, IconName | null>
 };
 
 /**
- * A custom widget (ADR 0310 §4): its parts top to bottom, then its buttons. On a card (`apart`) the card draws its
+ * A custom widget (ADR 0320 §4): its parts top to bottom, then its buttons. On a card (`apart`) the card draws its
  * buttons under its body (`CustomButtons`) and its tape along its own foot, so a cut never hides them. Its large
  * numbers and words speak in the widget's voice (the card's `data-voice`); its charts take `color` as every kind's do.
  */
@@ -90,7 +90,7 @@ export const hasTape = (spec: WidgetSpec | null): boolean =>
   spec?.kind === "custom" && spec.parts.some((part) => part.type === "tape");
 
 /**
- * A custom widget's buttons (ADR 0310 §5), the main one filled. One this person can't carry out here isn't drawn, as
+ * A custom widget's buttons (ADR 0320 §5), the main one filled. One this person can't carry out here isn't drawn, as
  * Ask isn't for who can't talk to its agent; without handlers (a preview) they show and wait, and a change waits for
  * the one on its way.
  */

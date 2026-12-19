@@ -214,7 +214,7 @@ export function DitherLine({
   className,
 }: {
   values: readonly number[];
-  /** An agent color, as `AgentAvatar` takes it, or a look's pair (ADR 0310). */
+  /** An agent color, as `AgentAvatar` takes it, or a look's pair (ADR 0320). */
   color: WidgetColor;
   height: number;
   bleed?: boolean;

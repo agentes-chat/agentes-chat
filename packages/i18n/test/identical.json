@@ -1,6 +1,8 @@
 {
   "app": {
     "pt-BR": [
+      "connectors.store.apps",
+      "call.page.chat",
       "agentPage.voice.looks.natural",
       "artifacts.versionShort",
       "surface.approval.branch",
@@ -289,7 +291,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.sections.blush",
       "portrait.options.lips.nude",
       "portrait.options.mark.piercing",
@@ -371,6 +372,15 @@
       "codeSessions.summary.offline",
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
+      "agentPage.camera.scenes.office",
+      "agentPage.camera.scenes.cafe",
+      "usageOverview.bar.minutes",
+      "usageOverview.bar.hours",
+      "usageOverview.bar.hoursMinutes",
+      "usageOverview.bar.days",
+      "usageOverview.bar.daysHours",
+      "routines.script.title",
+      "agentPackage.skillsOf",
       "widgets.kindWords.leftDays",
       "widgets.kindWords.leftHours",
       "widgets.kindWords.leftMinutes",
@@ -380,6 +390,7 @@
       "widgets.look.voices.mono"
     ],
     "es": [
+      "call.page.chat",
       "agentPage.voice.looks.natural",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
@@ -601,7 +612,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.sections.color",
       "portrait.options.hair.afro",
       "portrait.options.hair.bob",
@@ -695,6 +705,13 @@
       "plugins.settings.title",
       "settings.kinds.video",
       "settings.sounds.volumeNormal",
+      "agentPage.camera.scenes.cafe",
+      "usageOverview.bar.minutes",
+      "usageOverview.bar.hours",
+      "usageOverview.bar.hoursMinutes",
+      "usageOverview.bar.days",
+      "usageOverview.bar.daysHours",
+      "routines.script.title",
       "widgets.kindWords.leftDays",
       "widgets.kindWords.leftHours",
       "widgets.kindWords.leftMinutes",
@@ -704,6 +721,9 @@
       "widgets.look.voices.mono"
     ],
     "fr": [
+      "connectors.store.suggestions",
+      "call.page.chat",
+      "call.page.agent",
       "agentPage.archive.groups.routines",
       "callRecap.minutes",
       "chat.consultPair.exchangeQuestion",
@@ -1040,6 +1060,7 @@
       "peopleUsage.limits.people",
       "peopleUsage.now.routine",
       "agentPicker.list",
+      "call.inviteAgents",
       "dashboards.about",
       "dashboards.meta.widgets",
       "dashboards.newWidget.suggestions",
@@ -1090,7 +1111,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.sections.mood",
       "portrait.sections.blush",
       "portrait.options.hair.afro",
@@ -1269,6 +1289,17 @@
       "settings.sounds.style",
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
+      "agentPage.camera.kinds.studios",
+      "agentPage.camera.scenes.studio",
+      "agentPage.camera.scenes.cafe",
+      "usageOverview.bar.budget",
+      "usageOverview.bar.minutes",
+      "usageOverview.bar.hours",
+      "usageOverview.bar.hoursMinutes",
+      "routines.script.title",
+      "call.background.choice.agents",
+      "agentPackage.agents",
+      "agentPackage.instructions",
       "widgets.kindWords.leftHours",
       "widgets.kindWords.leftMinutes",
       "widgets.kindWords.leftSeconds",
@@ -1280,6 +1311,9 @@
       "widgets.look.voices.mono"
     ],
     "de": [
+      "connectors.store.apps",
+      "call.page.chat",
+      "call.page.agent",
       "call.voiceWords.warm",
       "artifacts.versionShort",
       "artifacts.sentIn",
@@ -1712,7 +1746,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.options.hair.afro",
       "portrait.options.hair.bob",
       "portrait.options.lips.nude",
@@ -1834,6 +1867,14 @@
       "newAgent.steps.tools.name",
       "newAgent.steps.tools.title",
       "settings.sounds.volumeNormal",
+      "agentPage.camera.kinds.studios",
+      "agentPage.camera.scenes.studio",
+      "agentPage.camera.scenes.cafe",
+      "wiki.scene.graph",
+      "wiki.scene.live",
+      "usageOverview.bar.budget",
+      "agentPackage.name",
+      "agentPackage.skillsOf",
       "widgets.kindWords.leftSeconds",
       "widgets.look.standard",
       "widgets.look.grounds.sand",
@@ -1842,6 +1883,7 @@
       "widgets.look.voices.mono"
     ],
     "it": [
+      "call.page.chat",
       "artifacts.versionShort",
       "artifacts.sentIn",
       "surface.approval.branch",
@@ -2188,7 +2230,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.sections.blush",
       "portrait.options.hair.afro",
       "portrait.options.lips.nude",
@@ -2282,6 +2323,12 @@
       "usageOverview.chart.budgetMoney",
       "usageOverview.pick.label",
       "settings.sounds.volume",
+      "agentPage.camera.scenes.studio",
+      "usageOverview.bar.budget",
+      "usageOverview.bar.minutes",
+      "usageOverview.bar.hours",
+      "usageOverview.bar.hoursMinutes",
+      "routines.script.title",
       "widgets.kindWords.leftHours",
       "widgets.kindWords.leftMinutes",
       "widgets.kindWords.leftSeconds",
@@ -2292,6 +2339,12 @@
       "widgets.look.voices.mono"
     ],
     "nl": [
+      "call.voice.camera",
+      "call.camera.device",
+      "call.camera.numbered",
+      "connectors.store.apps",
+      "call.page.chat",
+      "call.page.agent",
       "agentPage.archive.groups.routines",
       "call.voiceWords.warm",
       "callRecap.transcript",
@@ -2779,6 +2832,7 @@
       "peopleUsage.drawer.routine",
       "peopleUsage.now.routine",
       "agentPicker.list",
+      "call.inviteAgents",
       "dashboards.back",
       "dashboards.meta.widgets",
       "dashboards.newWidget.place.channel",
@@ -2848,7 +2902,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "usageViews.accounts.title",
       "portrait.sections.blush",
       "portrait.options.hair.afro",
@@ -3020,6 +3073,19 @@
       "newAgent.steps.tools.name",
       "newAgent.steps.tools.title",
       "settings.sounds.volume",
+      "agentPage.camera.title",
+      "agentPage.camera.scenes.studio",
+      "agentPage.camera.scenes.lab",
+      "agentPage.camera.scenes.cafe",
+      "wiki.scene.live",
+      "wiki.scene.live",
+      "usageOverview.bar.budget",
+      "usageOverview.bar.minutes",
+      "usageOverview.bar.days",
+      "routines.script.title",
+      "call.background.choice.agents",
+      "agentPackage.agents",
+      "agentPackage.skillsOf",
       "widgets.kindWords.leftMinutes",
       "widgets.kindWords.leftSeconds",
       "widgets.look.voices.sans",
@@ -3180,7 +3246,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "devices.android.drivers.samsung",
       "install.page.beta",
       "install.scene.finder",
@@ -3374,7 +3439,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "install.page.beta",
       "install.scene.finder",
       "devices.armBuild",
@@ -3555,7 +3619,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "install.page.beta",
       "devices.armBuild",
       "machines.oneClick.tools.claude",
@@ -3596,6 +3659,7 @@
       "format.tokensBillions"
     ],
     "id": [
+      "call.page.chat",
       "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
@@ -3877,7 +3941,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.options.hair.afro",
       "portrait.options.hair.bob",
       "portrait.options.hair.mohawk",
@@ -3960,6 +4023,8 @@
       "codeSessions.summary.offline",
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
+      "agentPage.camera.scenes.studio",
+      "agentPackage.edit",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono"
@@ -4144,7 +4209,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.options.hair.afro",
       "portrait.options.hair.mohawk",
       "portrait.options.lips.nude",
@@ -4204,6 +4268,7 @@
       "widgets.look.voices.mono"
     ],
     "pl": [
+      "call.page.agent",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "rightHand.place.online",
@@ -4459,7 +4524,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "portrait.options.hair.afro",
       "portrait.options.hair.bob",
       "portrait.options.lips.nude",
@@ -4562,6 +4626,8 @@
       "codeSessions.summary.offline",
       "live.conversation.what.element",
       "usageOverview.chart.limit",
+      "agentPage.camera.scenes.studio",
+      "usageOverview.bar.minutes",
       "widgets.kindWords.leftMinutes",
       "widgets.kindWords.leftSeconds",
       "widgets.look.voices.sans",
@@ -4719,7 +4785,6 @@
       "openOnPhone.appStore",
       "openOnPhone.googlePlay",
       "arrival.welcome.ready.word",
-      "feedback.mark",
       "devices.android.drivers.samsung",
       "install.page.beta",
       "install.scene.finder",
@@ -4864,7 +4929,8 @@
       "aiHub.pickRoles",
       "aiHub.choice.api",
       "aiHub.audience.rolesCount",
-      "voice.nowPlayingFile"
+      "voice.nowPlayingFile",
+      "files.album.videos"
     ],
     "fr": [
       "dashboards.example.stats3",
@@ -4960,7 +5026,8 @@
       "chats.view.sections",
       "sections.title",
       "settings.machine.agents",
-      "settings.machine.version"
+      "settings.machine.version",
+      "files.album.photos"
     ],
     "de": [
       "arrival.tour.live",
@@ -5106,7 +5173,8 @@
       "aiHub.choice.account",
       "aiHub.choice.api",
       "voice.nowPlayingFile",
-      "taskManager.routine"
+      "taskManager.routine",
+      "files.album.videos"
     ],
     "nl": [
       "arrival.tour.live",
@@ -5208,7 +5276,8 @@
       "taskManager.sections.later",
       "taskManager.routine",
       "voice.nowPlayingFile",
-      "settings.machine.agents"
+      "settings.machine.agents",
+      "files.album.videos"
     ],
     "ja": [
       "devices.os.android",
@@ -5316,7 +5385,8 @@
       "coding.commit",
       "aiHub.orderGroup",
       "aiHub.choice.model",
-      "aiHub.choice.api"
+      "aiHub.choice.api",
+      "files.album.videos"
     ],
     "pl": [
       "devices.status.offline",
@@ -5391,7 +5461,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "es": [
       "common.hours",
@@ -5412,7 +5484,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "fr": [
       "common.hours",
@@ -5439,7 +5513,9 @@
       "tools.cursorName",
       "tools.grokName",
       "tools.opencodeName",
-      "settings.app.version"
+      "settings.app.version",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "de": [
       "connect.placeholder",
@@ -5469,7 +5545,9 @@
       "tools.grokName",
       "tools.opencodeName",
       "settings.app.version",
-      "permissionAsk.panes.automation"
+      "permissionAsk.panes.automation",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "it": [
       "common.hours",
@@ -5493,7 +5571,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "nl": [
       "common.minutes",
@@ -5526,7 +5606,9 @@
       "tools.cursorName",
       "tools.grokName",
       "tools.opencodeName",
-      "permissionAsk.panes.camera"
+      "permissionAsk.panes.camera",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ja": [
       "connect.placeholder",
@@ -5542,7 +5624,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ko": [
       "connect.placeholder",
@@ -5557,7 +5641,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "zh-Hans": [
       "connect.placeholder",
@@ -5572,7 +5658,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "id": [
       "connect.placeholder",
@@ -5593,7 +5681,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "tr": [
       "connect.placeholder",
@@ -5608,7 +5698,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "pl": [
       "common.minutes",
@@ -5626,7 +5718,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ],
     "ru": [
       "connect.placeholder",
@@ -5640,7 +5734,9 @@
       "tools.codexName",
       "tools.cursorName",
       "tools.grokName",
-      "tools.opencodeName"
+      "tools.opencodeName",
+      "settings.server.appStore",
+      "settings.server.googlePlay"
     ]
   }
 }

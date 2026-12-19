@@ -149,7 +149,7 @@ export interface ToolSideEffects {
   tasks?: HandedTask[];
   /** Routine runs it started (`run_routine_now`): each one's card on its reply (`meta.routineRuns`). */
   routineRuns?: StartedRoutineRun[];
-  /** Widgets it made (`create_widget`, ADR 0310 §6): each one drawn on its reply for whoever sees its board. */
+  /** Widgets it made (`create_widget`, ADR 0320 §6): each one drawn on its reply for whoever sees its board. */
   widgets?: MadeWidget[];
   /** A report it offered about the app (`offer_feedback`, ADR 0160 §12), for its next reply (`meta.feedbackOffer`). */
   feedbackOffer?: PendingFeedbackOffer;
@@ -948,8 +948,8 @@ export interface PauseRequests {
     /** The person the agent said it is for; else `impliedAddressee` reads it from the run. */
     requestedForUserId?: string | null;
     why?: string;
-    /** `location`: `ask_location`, the person shares their location once (ADR 0277). */
-    kind?: "location";
+    /** Only the requester may give a location or choose who can see their skill. */
+    kind?: "location" | "skill";
   }[];
   secretRequestIds: string[];
 }
@@ -1110,9 +1110,9 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   const reader = async (userId: string | null | undefined) =>
     userId && (await readableChannelIds(tx, run.orgId, userId, [asked.channelId])).size > 0 ? userId : null;
   for (const ask of requests.questions) {
-    // A location is the asker's alone to share (ADR 0277): never the room's, even where they can't read it.
+    // A location (ADR 0277) or a skill audience is the requester’s choice alone, even in a room they left.
     const requestedForUserId =
-      ask.kind === "location"
+      ask.kind === "location" || ask.kind === "skill"
         ? (ask.requestedForUserId ?? null)
         : ((await reader(ask.requestedForUserId)) ??
           (await impliedAddressee(tx, run, asked, ask.text)) ??

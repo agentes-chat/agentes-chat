@@ -155,7 +155,7 @@ describe("the dashboard data on the Home Screen", () => {
   });
 });
 
-describe("a widget's look and a custom widget on the Home Screen (ADR 0310 §7)", () => {
+describe("a widget's look and a custom widget on the Home Screen (ADR 0320 §7)", () => {
   const NOW = Date.parse("2026-12-15T12:00:00Z");
   const launch: CustomWidgetSpec = {
     kind: "custom",

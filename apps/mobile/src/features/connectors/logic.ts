@@ -14,8 +14,10 @@ import { checkedLevel, namesAndMore, whoMode } from "@agenteschat/client/lib/con
 import { heldWhole, joinNames } from "@agenteschat/client/lib/format";
 import { plainInline } from "@agenteschat/client/lib/markdown";
 import { messagePath, parseMessageLink } from "@agenteschat/client/lib/message-links";
+import { connectorSearchDoc, pluginSearchDoc, rankStore } from "@agenteschat/client/lib/store-search";
 import { matchesWords } from "@agenteschat/ui/search";
 import type { TFunction } from "i18next";
+import { isPluginTile, type StoreDef } from "./plugins";
 
 export { type ConnectionTab, connectionTabs } from "@agenteschat/client/lib/connected";
 /** Shared with the web's connect flow. */
@@ -136,10 +138,20 @@ export function suggestionsOf<P extends { id: string; on: ReadonlySet<string> }>
   return out;
 }
 
-/** Search over the name, id and description (and the text shown in the app's language). */
-export function searchConnectors(list: ConnectorDef[], query: string, shown: (d: ConnectorDef) => string = () => "") {
-  const q = query.trim().toLowerCase();
-  return q ? list.filter((d) => `${d.label} ${d.id} ${d.description} ${shown(d)}`.toLowerCase().includes(q)) : list;
+/**
+ * The app store's search, the web's (ADR 0016 addendum of 2026-12-17): the services and plugins that match, best first
+ * (`rankStore`: accents, case, the words' order, a plural or a slip of the keys don't matter; the name weighs most, then
+ * what else it is called, its category, what it does and what agents could do with it).
+ */
+export function searchStore<T extends { def: StoreDef }>(
+  t: TFunction,
+  exists: (key: string) => boolean,
+  rows: readonly T[],
+  query: string,
+): T[] {
+  const docOf = ({ def }: T) =>
+    isPluginTile(def) ? pluginSearchDoc(t, exists, def.recipe) : connectorSearchDoc(t, def);
+  return rankStore(rows, query, docOf).map((hit) => hit.item);
 }
 
 /** The connected row's mailboxes: a sign-in still pending (or left unfinished) has no name or address to show. */
@@ -503,8 +515,8 @@ export function serverIconUri(base: string, image: string | null | undefined): s
 
 /**
  * Whether a service has a mark of its own to draw (`ConnectorIcon`): the catalog's icon, its maker's, or the icon a
- * server connected by address gave. Without one (a server with no icon, the catalog still loading) it is a monogram on
- * a color tile, which a line of words never carries: there the service goes by its name.
+ * server connected by address gave. Without one (a server with no icon, the catalog still loading) it is a plug on
+ * a neutral tile, which a line of words never carries: there the service goes by its name.
  */
 export function hasOwnMark(def: Pick<ConnectorDef, "iconUrl"> | null, image?: string | null): boolean {
   const icon = def?.iconUrl ?? "";
@@ -513,13 +525,6 @@ export function hasOwnMark(def: Pick<ConnectorDef, "iconUrl"> | null, image?: st
 
 /** A brand color we can trust ("#rrggbb"), else null. */
 export const brandOf = (color: string | null) => (color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null);
-
-/** "GitHub" → "G", "Google Drive" → "GD": the monogram of a service without an icon. */
-export function monogram(label: string): string {
-  const words = label.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}` : (words[0]?.[0] ?? "?");
-  return letters.toUpperCase();
-}
 
 /** A plausible MCP server address (https only, like the server). */
 export function isHttpsUrl(value: string): boolean {

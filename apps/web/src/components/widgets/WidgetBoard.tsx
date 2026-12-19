@@ -76,7 +76,7 @@ export interface WidgetBoardProps {
   onOpen: (widgetId: string) => void;
   /** "Change when it updates" (else it opens the widget, whose panel changes it). */
   onChangeSchedule?: (widgetId: string) => void;
-  /** The widget whose panel is open: it keeps its look on while the board rests (ADR 0310 §3). */
+  /** The widget whose panel is open: it keeps its look on while the board rests (ADR 0320 §3). */
   openId?: string | null;
 }
 

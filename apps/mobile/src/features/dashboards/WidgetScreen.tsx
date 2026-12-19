@@ -112,7 +112,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
   const needsAi = useWidgetLacksAi(orgId, w);
   const aiWay = useWidgetAiWay(needsAi ? w.agentId : null, w.failure?.detail);
   const pick = usePickMenu();
-  // A custom widget's buttons and ticks work here (ADR 0310 §5).
+  // A custom widget's buttons and ticks work here (ADR 0320 §5).
   const custom = useCustomHandlers(w);
   const home = w.dashboard.kind === "home";
   const screen = w.draft ? null : homeWidgets;
@@ -304,7 +304,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               ) : null
             ) : null}
 
-            {/* Its look, under the card that shows it (ADR 0310 §1): each choice saved as it is made. */}
+            {/* Its look, under the card that shows it (ADR 0320 §1): each choice saved as it is made. */}
             {w.canEdit ? (
               <LookPicker
                 look={w.look ?? null}

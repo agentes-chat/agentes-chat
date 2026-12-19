@@ -234,7 +234,7 @@ describe("the card's new parts", () => {
     expect(balloonAt).toBeGreaterThan(0);
     expect(trendAt).toBeGreaterThan(balloonAt);
     expect(view.indexOf("{rests ? (\n                  <RestFoot", trendAt)).toBeGreaterThan(trendAt);
-    // With a look (ADR 0310) its agent is the face in the corner: the foot stays only for what a refresh waits on.
+    // With a look (ADR 0320) its agent is the face in the corner: the foot stays only for what a refresh waits on.
     expect(view).toContain("const rests = !said && (!looked || waits);");
     expect(view).toContain("{ marginHorizontal: -padX, marginTop: -gap }");
     expect(view).toContain("trendGrows: { flexGrow: 1, marginTop: TREND_TOP },");
@@ -267,7 +267,7 @@ describe("the card's new parts", () => {
       'agentFoot && compact && !working && !waits && status === "ok" && w.refreshedAt && !noteOf(w.spec)',
     );
     expect(view).toContain("!unitEnd &&\n    !footTime\n      ? words.ago(w.refreshedAt)");
-    // With a look its agent's face has the title line's corner: its screen says when (ADR 0310 §1).
+    // With a look its agent's face has the title line's corner: its screen says when (ADR 0320 §1).
     expect(view).toContain("agentFoot &&\n    !looked &&\n    !working &&");
     // With the word the body leaves the note to it.
     expect(view).toContain("showNote={!agentFoot}");

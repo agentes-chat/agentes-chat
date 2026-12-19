@@ -29,7 +29,7 @@ import { DitherShape } from "./Dither";
 import { lookColors, tapeStripes, type WidgetTone, widgetTones } from "./logic";
 
 /**
- * A widget's look on the phone (ADR 0310): its ground, which comes in over the standard card in 2-point cells on the
+ * A widget's look on the phone (ADR 0320): its ground, which comes in over the standard card in 2-point cells on the
  * 4 × 4 Bayer order while a calm card is pressed, the ground's colors on what the card draws once lit, the voice of
  * its large numbers and words, its texture, and a custom widget's tape. The web's card draws the same from the same
  * rules (`@agenteschat/ui/widgets/look`).
@@ -177,7 +177,7 @@ export function GroundLayer({
 }
 
 /**
- * What a lit card draws, in its ground's colors (ADR 0310 §1): the theme a dark ground needs (a chart's dither, the
+ * What a lit card draws, in its ground's colors (ADR 0320 §1): the theme a dark ground needs (a chart's dither, the
  * system's own controls) and its ink, muted words, lines, plates and status pair over the app's. Without `tones` (at
  * rest, or no look) the app's own: the same tree either way, so nothing in the card mounts again when its ink turns.
  */
@@ -219,7 +219,7 @@ export const CardLookProvider = LookContext.Provider;
 export const useCardLook = () => useContext(LookContext);
 
 /**
- * A voice's type on the phone (ADR 0310 §1): the system's own font, the app's display face (Funnel Display, as its
+ * A voice's type on the phone (ADR 0320 §1): the system's own font, the app's display face (Funnel Display, as its
  * large titles), the system's monospace, or Doto's dots. The phone carries one file of each brand face, so the weight
  * is the file's.
  */
@@ -251,7 +251,7 @@ export function voiceFace(voice: WidgetVoice): TextStyle {
 }
 
 /**
- * A custom widget's warning tape (ADR 0310 §4): ink stripes along the card's foot, out to its edges and clipped by its
+ * A custom widget's warning tape (ADR 0320 §4): ink stripes along the card's foot, out to its edges and clipped by its
  * corners. A calm card at rest hides it.
  */
 export function Tape({ style }: { style: StyleProp<ViewStyle> }) {
@@ -278,7 +278,7 @@ const CELLS = 10;
 const CELL_GAP = 3;
 
 /**
- * Progress on a look (ADR 0310 §1): ten cells 3 apart, the reached ones in the card's tone, the one reached only in
+ * Progress on a look (ADR 0320 §1): ten cells 3 apart, the reached ones in the card's tone, the one reached only in
  * part dithered, the rest in the card's line, as its other parts are drawn in pixels.
  */
 export function PixelProgress({ pct, color, height = 12 }: { pct: number; color: WidgetTone; height?: number }) {

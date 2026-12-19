@@ -238,7 +238,7 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
 }
 
 /**
- * Its look (ADR 0310 §1), for whoever edits it: Standard or a ground, then its type and texture, each saved as it is
+ * Its look (ADR 0320 §1), for whoever edits it: Standard or a ground, then its type and texture, each saved as it is
  * picked and shown at once on the card above (a refusal puts the last one back and says why). Once a person picks
  * it, its agent keeps it (§2). What a look does on a board is behind the ⓘ.
  */
@@ -439,7 +439,7 @@ function AlertEdit({
 
 /**
  * One update in the history: when, and what it showed, alerted, changed, or why it failed; a person's press on a
- * custom widget says who pressed what (ADR 0310 §5).
+ * custom widget says who pressed what (ADR 0320 §5).
  */
 function HistoryRow({ update, name, now }: { update: WidgetUpdate; name: string; now: number }) {
   const { t, i18n } = useTranslation();

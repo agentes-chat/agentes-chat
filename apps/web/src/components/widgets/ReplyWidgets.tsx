@@ -17,7 +17,7 @@ import { WidgetPanel } from "./WidgetPanel";
 const REPLY_HEIGHTS: Record<WidgetHeight, number> = { 2: 252, 3: 384, 4: 516 };
 
 /**
- * The widgets an agent made in its reply (ADR 0310 §6), each as it is now and in its look, for whoever sees its board:
+ * The widgets an agent made in its reply (ADR 0320 §6), each as it is now and in its look, for whoever sees its board:
  * one this person can't see (another's board, a widget since removed) isn't drawn. A press on one opens its panel in
  * place, as on a board, where it is pressed, changed or updated.
  */

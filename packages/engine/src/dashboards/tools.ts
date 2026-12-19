@@ -35,7 +35,7 @@ import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../too
 import { dashboardRights, dashboardSeerSql, viewerOf } from "./access";
 import { proposeDashboardAudience } from "./proposals";
 import { recipeSchema, type WidgetRecipeRequest } from "./recipe-field";
-import { applyWidgetUpdate, refreshWidgetNow, UPDATE_WIDGET_TOOL } from "./refresh";
+import { applyWidgetUpdate, refreshWidgetNow, UPDATE_WIDGET_TOOL, WIDGET_SUMMARY_MAX } from "./refresh";
 import { WIDGET_KIND_MANUAL } from "./refresh-context";
 import { widgetNeedsAi } from "./refresh-ledger";
 import {
@@ -75,7 +75,7 @@ const { dashboards, dashboardWidgets, messages, orgRoles, users, agents } = sche
  *   the run (else the accountable person), private; a wider `audience` becomes a proposal to them.
  * - `create_widget` `{ dashboard_id?, title, prompt, kind?, schedule, alert?, size?, look?, data?, sources? }`: on a
  *   board that person edits (default: their home); `data` (a `WidgetSpec`) shows at once, else the first build is
- *   queued. `look` draws it in a ground, a voice and a texture of the palette (ADR 0310).
+ *   queued. `look` draws it in a ground, a voice and a texture of the palette (ADR 0320).
  * - `share_dashboard` `{ dashboard_id, audience?, roles?, why?, edit?, edit_roles? }`: narrower applies (on a board
  *   the agent made or the person manages), wider is a proposal; a routine's or unattended run only ever proposes.
  *   Who edits (`edit`, `edit_roles`) applies at once: editing isn't seeing (ADR 0135 §8).
@@ -262,7 +262,7 @@ const SCHEDULE_WORDS: Record<WidgetSchedule, string> = {
   manual: "only when someone asks",
 };
 
-/** A widget's `look` as the tools take it (ADR 0310 §1): words of the palette, never colours. */
+/** A widget's `look` as the tools take it (ADR 0320 §1): words of the palette, never colours. */
 const lookSchema = (description: string) => ({
   type: ["object", "null"],
   description: `${description} A ground (${WIDGET_GROUNDS.join(", ")}), a voice for its big numbers and words (sans, the app's own; display, large and round; mono; dots, a dot-matrix face) and a texture (plain; dots, a fine dither from a corner). null is the standard look.`,
@@ -552,7 +552,7 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
           : "";
         return {
           content: `Added widget ${row.id} «${row.title}» to ${where}, updated ${SCHEDULE_WORDS[schedule]}. ${shows}${alertText} Tell ${person.name} where it is.`,
-          // The reply draws it (`meta.widgets`, ADR 0310 §6) for whoever sees its board.
+          // The reply draws it (`meta.widgets`, ADR 0320 §6) for whoever sees its board.
           data: {
             widget: { id: row.id, dashboardId: board.id },
             madeWidget: { id: row.id, dashboardId: board.id, w: row.w, h: row.h },
@@ -662,7 +662,7 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
       type: "object",
       properties: {
         data: { ...dataSchema, description: "The widget's new data (see this run's instructions)" },
-        summary: { type: "string", maxLength: 280 },
+        summary: { type: "string", maxLength: WIDGET_SUMMARY_MAX },
         recipe: recipeSchema,
         sources: { type: "array", items: { type: "string", maxLength: 80 }, maxItems: 12 },
         title: { type: "string", minLength: 1, maxLength: WIDGET_AGENT_TITLE_MAX },
@@ -686,6 +686,7 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
           routineRunId: brief.routineRunId,
           agentRunId: ctx.runId,
           replay: ctx.widgetReplay,
+          script: ctx.scriptDelivery,
           update: {
             ...(input.recipe ? { recipe: input.recipe as WidgetRecipeRequest } : {}),
             ...(input.data !== undefined && input.failed === undefined ? { spec: input.data as WidgetSpec } : {}),

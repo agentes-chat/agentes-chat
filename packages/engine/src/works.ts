@@ -16,6 +16,7 @@ import {
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { plainLines } from "@agenteschat/ui/markdown";
+import { notifiedIds } from "./approvals";
 import { type AuthorityRun, runAuthority, samePrincipal } from "./authority";
 import { confidentialThreadSql, threadIsConfidential } from "./confidential";
 import { answersHandOffs, consultationOrigin, settleHandedWorkTrace } from "./consultations";
@@ -47,11 +48,11 @@ import { ago, stepLine } from "./talker-snapshot";
 import { channelReaderSql } from "./task-access";
 import { nameWork } from "./thread-assess";
 import { maskCredentials } from "./tool-detail";
-import type { ToolContext } from "./tools/types";
 
 const {
   agentConsultations,
   agentQuestions,
+  approvals,
   agentRunSteps,
   agentWorks,
   agentRuns,
@@ -226,6 +227,11 @@ export interface WorkView {
   lastUpdate: { text: string; at: string; seq: number } | null;
   /** Waiting on an answer: what its run asked (the first if it asked several), and the message that holds the card. */
   question: { text: string; messageId: string | null; requestedForUserId: string | null } | null;
+  /**
+   * Waiting on an approval: who it was asked of (`notifiedIds`, as its inbox item and push went), so the apps say "your
+   * approval" only to them (ADR 0084 addendum of 2026-12-18), never to whoever only asked for the work.
+   */
+  approval: { askedOf: string[] } | null;
   plan: WorkPlanItem[];
   issue: { id: string; number: number } | null;
   resultMessageId: string | null;
@@ -290,6 +296,20 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
     )
     .orderBy(desc(agentRuns.createdAt));
   const asking = runs.filter((r) => r.status === "waiting_input" && !r.code && !r.waitingMachineId).map((r) => r.id);
+  const approving = runs.filter((r) => r.status === "waiting_approval").map((r) => r.id);
+  const askedOf = new Map<string, Set<string>>();
+  if (approving.length) {
+    const pending = await db
+      .select()
+      .from(approvals)
+      .where(and(eq(approvals.orgId, orgId), inArray(approvals.runId, approving), eq(approvals.status, "pending")));
+    for (const a of pending) {
+      if (!a.runId) continue;
+      const ids = askedOf.get(a.runId) ?? new Set<string>();
+      for (const id of await notifiedIds(db, a)) ids.add(id);
+      askedOf.set(a.runId, ids);
+    }
+  }
   const questions = asking.length
     ? await db
         .select({
@@ -425,6 +445,7 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
             requestedForUserId: asked.requestedForUserId,
           }
         : null,
+      approval: state === "waiting_approval" && run ? { askedOf: [...(askedOf.get(run.id) ?? [])].sort() } : null,
       plan: w.plan,
       issue: w.issueId && numbers.has(w.issueId) ? { id: w.issueId, number: numbers.get(w.issueId) as number } : null,
       resultMessageId: w.resultMessageId,
@@ -826,58 +847,6 @@ export async function moveRun(
       threadId: null,
     });
   await deps.pubsub.publish(workTopic(run.id), { type: "run.moved", runId: run.id }).catch(() => {});
-}
-
-/**
- * A turn asked at the top of a person's channel or DM that hands work to other agents (`tell_agent`, `ask_agent`)
- * goes on under the message that asked it (ADR 0095 addendum of 2026-12-11): `reply_in_thread`, so the rest of the
- * turn, and every run of the chain through `consultationOrigin`, lands in that one thread. True when it moved now.
- */
-export async function moveHandOffTurnToThread(deps: { db: Database; pubsub?: PubSub }, ctx: ToolContext) {
-  if (ctx.background || replyThreadOf(ctx) !== null) return false;
-  const channel = await getChannelCached(deps.db, ctx.orgId, ctx.channelId);
-  if (!channel || (channel.kind !== "channel" && channel.kind !== "dm") || isAgentOnlyDm(channel)) return false;
-  const run = await deps.db.transaction(async (tx) => {
-    const [moved] = await tx
-      .update(agentRuns)
-      .set({ replyInThread: true, updatedAt: new Date() })
-      .where(
-        and(
-          eq(agentRuns.id, ctx.runId),
-          eq(agentRuns.orgId, ctx.orgId),
-          eq(agentRuns.replyInThread, false),
-          eq(agentRuns.background, false),
-          isNull(agentRuns.workId),
-          eq(agentRuns.threadRootId, agentRuns.triggerMessageId),
-        ),
-      )
-      .returning({ id: agentRuns.id, agentId: agentRuns.agentId, threadRootId: agentRuns.threadRootId });
-    if (!moved) return null;
-    // Only this move out of the main timeline marks the root. A channel that already replied in threads keeps
-    // its original policy, even if the switch changes while the other agent works.
-    await tx
-      .update(messages)
-      .set({ meta: sql`${messages.meta} || '{"handOffThread":true}'::jsonb` })
-      .where(
-        and(
-          eq(messages.orgId, ctx.orgId),
-          eq(messages.channelId, ctx.channelId),
-          eq(messages.id, moved.threadRootId),
-          isNull(messages.threadId),
-          eq(messages.authorType, "person"),
-        ),
-      );
-    return moved;
-  });
-  if (!run) return false;
-  localMoves.add(run.id);
-  if (deps.pubsub) {
-    const at = { channelId: ctx.channelId, agentId: run.agentId, runId: run.id };
-    await publishChannelEvent(deps.pubsub, { type: "agent.idle", ...at, threadId: null });
-    await publishChannelEvent(deps.pubsub, { type: "agent.thinking", ...at, threadId: run.threadRootId });
-    await deps.pubsub.publish(workTopic(run.id), { type: "run.moved", runId: run.id }).catch(() => {});
-  }
-  return true;
 }
 
 /**
@@ -1558,9 +1527,11 @@ export async function followUpWork(
           body: "Asks passed on to a background work that ended.",
           notice: {
             kind: "work_follow_up",
-            text: quoted.map((q) => cutMarked(q.text, ASK_QUOTE_MAX)).join("\n\n"),
+            // Each with its id: the run it wakes answers each one before it may pass (`passedOnAsks`).
+            text: quoted.map((q) => `(message ${q.id}) ${cutMarked(q.text, ASK_QUOTE_MAX)}`).join("\n\n"),
             refs: {
               workId: work.id,
+              asks: quoted.map((q) => q.id).join(","),
               endRunId: run.id,
               personId,
               ...(work.title ? { title: work.title } : {}),

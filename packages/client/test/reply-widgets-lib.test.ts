@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { replyWidgetsOf } from "../src/lib/reply-widgets";
 
-describe("a reply's widgets (ADR 0310 §6)", () => {
+describe("a reply's widgets (ADR 0320 §6)", () => {
   test("each keeps the size it was made at, the room the reply holds while it loads", () => {
     const refs = replyWidgetsOf({
       widgets: [

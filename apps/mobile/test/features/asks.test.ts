@@ -7,6 +7,7 @@ import {
   approvalMayWait,
   askEndedAt,
   cardShows,
+  changeCardsOf,
   lastDecidedAt,
   MAX_TIMER_MS,
   type Measurable,
@@ -173,6 +174,39 @@ describe("the request dock over the composer", () => {
     expect(store.getDock().entries).toEqual([]);
   });
 
+  test("an approval from elsewhere docks even with inline local cards, and cannot reappear after deciding", () => {
+    const store = new AskStore();
+    const elsewhere = [{ messageId: "elsewhere", id: "other" }];
+    store.put(ask("local", 1));
+    store.setElsewhere(elsewhere);
+    expect(ids(store)).toEqual(["elsewhere"]);
+    expect(store.waiting().map((a) => a.id)).toEqual(["local"]);
+    store.fold(true);
+    expect(store.getDock().folded).toBe(true);
+    store.settle("other");
+    store.setElsewhere(elsewhere);
+    expect(ids(store)).toEqual([]);
+    store.setElsewhere([{ messageId: "elsewhere", id: "next" }]);
+    expect(store.getDock()).toMatchObject({ front: "elsewhere", folded: false });
+    store.setElsewhere([]);
+    expect(store.getDock().front).toBeNull();
+  });
+
+  test("a single dock steps from local cards to other conversations and back", () => {
+    const store = new AskStore(true);
+    store.setElsewhere([{ messageId: "other", id: "b" }]);
+    store.put(ask("a", 1));
+    expect(ids(store)).toEqual(["m-a", "other"]);
+    expect(store.getDock().front).toBe("m-a");
+    store.step(1);
+    expect(store.getDock().front).toBe("other");
+    store.fold(true);
+    store.setElsewhere([{ messageId: "other", id: "c" }]);
+    expect(store.getDock()).toMatchObject({ front: "other", folded: false });
+    store.setElsewhere([]);
+    expect(store.getDock().front).toBe("m-a");
+  });
+
   test("its steps go round the stack, and a stub brings its card forward, open", () => {
     const store = new AskStore(true);
     for (const [id, order] of [
@@ -257,9 +291,22 @@ describe("which messages may ask something", () => {
     expect(mayAsk({ author: agent, meta: { secretRequest: { id: "s1" } } })).toBe(true);
   });
 
-  test("a change an agent proposed asks nobody: its review applies it or leaves it out (ADR 0219)", () => {
-    expect(mayAsk({ author: agent, meta: { proposalId: "p1" } })).toBe(false);
-    expect(mayAsk({ author: agent, meta: { memoryUpdates: [{ action: "proposed", proposalId: "p1" }] } })).toBe(false);
+  test("a change an agent proposed may ask the person to make it (ADR 0092, amendment of 2026-12-08)", () => {
+    expect(mayAsk({ author: agent, meta: { proposalId: "p1" } })).toBe(true);
+    expect(mayAsk({ author: agent, meta: { memoryUpdates: [{ action: "proposed", proposalId: "p1" }] } })).toBe(true);
+  });
+
+  test("the cards of changes that may ask: the agent's, and the right hand's unless its decision was handed over", () => {
+    const updates = { memoryUpdates: [{ action: "proposed", proposalId: "p1", proposalIds: ["p1", "p2"] }] };
+    expect(changeCardsOf(updates)).toEqual([["p1", "p2"]]);
+    // What it learned or saved is no change of anyone's setup.
+    expect(changeCardsOf({ memoryUpdates: [{ action: "saved", itemId: "m1" }] })).toEqual([]);
+    expect(changeCardsOf({ proposalId: "p3" })).toEqual([["p3"]]);
+    const settings = { kind: "settings_proposal", forUserId: "u1", proposalIds: ["p4"] };
+    expect(changeCardsOf({ actionCard: settings })).toEqual([["p4"]]);
+    const handed = { ...settings, delegate: { agentId: "lodi", state: "approved", reason: "" } };
+    expect(changeCardsOf({ actionCard: handed })).toEqual([]);
+    expect(changeCardsOf(undefined)).toEqual([]);
   });
 
   test("no such key, or a person's message", () => {

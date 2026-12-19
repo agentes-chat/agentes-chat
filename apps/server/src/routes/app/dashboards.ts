@@ -460,7 +460,7 @@ export function dashboardRoutes(deps: AppDeps) {
       security,
       summary: "Press a custom widget's button, or tick its checklist",
       description:
-        "Whoever sees its board, as answering a poll (ADR 0310 §5): it changes only the widget's own data, by the rule its spec states, and is kept in its history with who pressed. A button that opens, goes or asks is the app's and never comes here (400 `widget.press_invalid`, as a button or an item it doesn't have); a widget being built or that isn't custom: 409 `widget.press_not_ready`.",
+        "Whoever sees its board, as answering a poll (ADR 0320 §5): it changes only the widget's own data, by the rule its spec states, and is kept in its history with who pressed. A button that opens, goes or asks is the app's and never comes here (400 `widget.press_invalid`, as a button or an item it doesn't have); a widget being built or that isn't custom: 409 `widget.press_not_ready`.",
       request: { params: WidgetParams, body: body(WidgetPressBody) },
       responses: { 200: json(Widget), ...errors },
     }),

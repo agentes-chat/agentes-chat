@@ -35,7 +35,7 @@ export interface WidgetWords {
   /** The ends of the days' key: "fewer" … "more". */
   fewer: string;
   more: string;
-  /** A custom widget's (ADR 0310): its countdown's time left, its stars, its checklist. */
+  /** A custom widget's (ADR 0320): its countdown's time left, its stars, its checklist. */
   custom?: CustomWords;
 }
 
@@ -60,7 +60,7 @@ export interface WidgetBodyProps {
    */
   withNote?: boolean;
   words?: WidgetWords;
-  /** A custom widget's buttons and ticks (ADR 0310 §5): without them, they wait. */
+  /** A custom widget's buttons and ticks (ADR 0320 §5): without them, they wait. */
   custom?: CustomHandlers | undefined;
   /** On a card, which draws a custom widget's buttons and tape itself (`CustomButtons`, `hasTape`). */
   customApart?: boolean;

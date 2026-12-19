@@ -95,7 +95,7 @@ function Delta({ delta, style }: { delta?: { text: string; up: boolean } | undef
 export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTone; wide: boolean }) {
   const { i18n } = useTranslation();
   const { colors: c } = useTheme();
-  // On a card with a look its numbers speak in its voice (ADR 0310 §1).
+  // On a card with a look its numbers speak in its voice (ADR 0320 §1).
   const look = useCardLook();
   const voice = look ? voiceStyle(look.voice) : null;
   const figure = (text: string) => (look?.voice === "dots" ? dotsFigure(text) : text);

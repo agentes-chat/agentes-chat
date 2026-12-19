@@ -1,0 +1,82 @@
+# 0320. Widget looks, the custom kind and calm boards
+
+- Status: Proposed
+- Date: 2026-12-15
+- Amends: ADR 0135 (dashboards and widgets) and ADR 0307 (widgets on the phone's Home Screen)
+
+## Context
+
+Every widget is drawn the same way: the twelve kinds of ADR 0135 in the app's own card. People ask for widgets that
+feel like theirs, and for things none of the twelve shows: the minutes left before the next meeting, a counter the
+team presses, the days without an incident in large type with a button that resets them, who picks lunch today.
+Some fit a kind but want another face; some fit none.
+
+A board where every widget wears its own colour is loud. Colour helps a widget stand out when it is alone (in a
+conversation, open on its own, on the phone's Home Screen) and gets in the way when twenty of them sit together.
+
+## Decision
+
+1. **Two looks.** A widget is drawn in the standard look, today's card, unless it has a look (`look`): a ground, a
+   voice and a texture. Ten grounds (`paper`, `graphite`, `night`, `sea`, `leaf`, `lime`, `sun`, `clay`, `plum`,
+   `sand`), each with a light and a dark version for the reader's theme; four voices for its large numbers and words
+   (`sans`, the app's own font; `display`; `mono`; `dots`); two textures (`plain` and `dots`, the kit's 2 px dither
+   thinning from a corner). Data names only these words. The palettes are the apps', in one table every surface
+   reads (`@agenteschat/ui/widgets/look`), so a ground stays legible in both themes and an agent can't pick an
+   unreadable pair of colours. A card with a look keeps the standard card's corners and title; its agent's face sits
+   in its top corner (no name at its foot, no time: its panel says when), what its agent says reads as a caption, its
+   large numbers grow to fill the card's width, and a countdown speaks in dots, as a clock under a day.
+2. **Who chooses it.** Whoever edits the board sets or clears a widget's look in its Visual (the web's side panel,
+   the phone's widget screen). It applies at once and stays (`dashboard_widgets.look_set_by_user`): an agent never
+   changes a look a person chose. An agent gives one with `look` on `create_widget` and `edit_widget`, the second
+   only when the person asks (`look: null` brings the standard look back), and on `update_widget` only on a first
+   build or a change request, as with the title (ADR 0135 §17). The twelve kinds keep the standard look until
+   someone asks for another. A custom widget (point 4) is made by its agent, look included.
+3. **Calm boards.** On a board (a board's page, Início's mural, the phone's board and its strip on Chats) a widget
+   with a look rests neutral: the standard card's surface and ink, its ground's tone only in its charts, its buttons
+   plated. Its look shows under the pointer, on keyboard focus, while it is pressed and while it is open in the
+   side panel. The change is an ordered dither: the ground fills the card in 2 px cells on a 4 × 4 Bayer order in
+   eight steps over 240 ms, the ink turning halfway, and leaving runs it back. With reduced motion it changes at
+   once. Alone (the side panel, the widget's screen, a conversation, the Home Screen) a widget always shows its
+   look.
+4. **The custom kind.** A thirteenth kind, `custom`, for what the twelve don't show. Its spec is parts drawn top to
+   bottom, at most two buttons at its foot, and `data`: named values the parts read and the buttons change. The
+   parts are a number (with a prefix and a unit), a word, a caption (whose `{key}` reads a value), a countdown to a
+   time, a progress bar, bars, a line, dots (a row or a grid of cells), a list, a checklist, people, stars and a
+   striped tape along the foot. `validateWidgetSpec` checks it as it checks the other kinds: each part's fields,
+   at most 8 parts, 2 buttons, 16 values, text clipped at a word's end, every key a part or a button names present
+   in `data`. A person asks for it as a format ("Custom"), or an agent picks it for an ask none of the twelve fits.
+5. **Buttons.** A button opens an `https` address (in a new tab, or the phone's in-app browser), goes to a place in
+   the app (an agent's conversation, a channel, a board, the task manager, the inbox), asks an agent (its
+   conversation opens with the words ready to send, so the person sends them and nothing is said in their name,
+   ADR 0250), or changes the widget's own data: sets values, adds to a number, or picks one value of a list at
+   random. A checklist's items tick. A change is the server's (`POST …/widgets/{id}/press`), in one transaction
+   under the widget's lock, for whoever sees the board, like answering a poll: it changes only that widget's data,
+   by the rule its spec states, and it is kept in the widget's history with who pressed. A refresh reads the data
+   as people left it, and a value its agent leaves out of `update_widget` keeps what people made of it.
+6. **The agent's tools.** `look` on `create_widget` and `edit_widget`, the custom kind's shape in the refresh
+   run's manual (`WIDGET_KIND_MANUAL`), and `read_widget` says the look. A widget an agent makes in a conversation
+   shows in its reply (`meta.widgets`), drawn with its look, for whoever sees its board; opening it opens the widget.
+7. **The phone's Home Screen.** The compact view of ADR 0307 §3 carries the look's ground, voice and texture. iOS and
+   Android draw the ground's colours for the system's theme, the texture, and the voice in the system's nearest
+   design (rounded, monospaced). A custom widget shows its first number, word or countdown with its caption, and a
+   countdown runs by the system's clock. Its buttons open the widget in the app (an `open` button opens its
+   address), where a change counts: the session stays out of the widget store (ADR 0307 §3).
+
+## Consequences
+
+- Migration: `dashboard_widgets.look` (jsonb, null for the standard look) and `look_set_by_user`.
+- One more kind everywhere a kind is switched on: the spec, the refresh run's manual, the apps' renderers, the
+  history's headline, the Home Screen's summary.
+- A press is a write by anyone who sees a board: it is bounded to the widget's own data and its spec's rules, never
+  a tool, a run or a message.
+- On a board the colour is a reward for attention, not a fixed decoration: a screenshot of a board at rest looks like
+  today's board.
+
+## Alternatives considered
+
+- **Free colours, or a theme per board.** Hex colours from an agent fail contrast in one of the two themes; a board
+  theme makes every widget the same again.
+- **HTML widgets, like live blocks (ADR 0113).** A Home Screen can't run a page, a board of running pages is heavy,
+  and a page can't be checked the way a spec is.
+- **A press as the person's message to the agent.** Slow (a run per press), costly, and it would put words in their
+  name.
