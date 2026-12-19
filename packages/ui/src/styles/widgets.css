@@ -1757,7 +1757,6 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 .wg__title > .ac-icon {
   margin-inline-end: var(--space-1);
-  vertical-align: text-bottom;
 }
 /* A short reply has the same height as its board tile. Leave space for a two-line note and a button. */
 .wg[data-capped][data-h="2"][data-kind="custom"]:is([data-lit], :has(> .wc-acts > :nth-child(2))) > .wg__body {

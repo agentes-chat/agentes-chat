@@ -854,6 +854,7 @@ describe("a widget's look (ADR 0320 §1)", () => {
       });
       const title = container.querySelector(".wg__title") as HTMLButtonElement;
       expect(title.getAttribute("aria-description")).toBe("Ver mais");
+      expect(title.querySelector(".ac-icon--inline")).not.toBeNull();
       expect(container.querySelector(".ac-card-more")).toBeNull();
       fireEvent.click(title);
       fireEvent.click(container.querySelector(".wk-num") as HTMLElement);

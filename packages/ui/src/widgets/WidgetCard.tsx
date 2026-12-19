@@ -280,7 +280,7 @@ export function WidgetCard({
           <div className="wg__head">
             {onOpen && !organize ? (
               <button type="button" className="wg__title" onClick={onOpen} title={expand} aria-description={expand}>
-                {expand && <Icon name="expand" size={16} />}
+                {expand && <Icon name="expand" size={16} inline />}
                 {title}
               </button>
             ) : (
