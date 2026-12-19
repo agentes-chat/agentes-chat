@@ -347,8 +347,7 @@ export const codexModels = (): BrainModelOption[] =>
  * - the reserve in its order. An alias the CLI says runs another model now (`resolved`) takes the CLI's name and that
  *   model's catalog row (none: no price or window until a row lands), and the model it ran before follows it by its
  *   full id, so an agent can stay on it.
- * - then each listed model none of those runs, by the CLI's name. Its older ones (`overflow`) only when it is
- *   `current`, the agent's own choice.
+ * - then each listed model none of those runs, by the CLI's name. Include older models the CLI marks as overflow.
  *
  * A runner that lists none shows the reserve alone.
  */
@@ -373,10 +372,9 @@ export function withListed(
     out.push({ ...alias, label, ...(now ? { modelId: now } : {}) }, { value: before, label: r.label, modelId: before });
     runs.push(resolved, before);
   }
-  const shown = listed.filter((m) => !m.overflow || m.id === current);
   // A full id the CLI also lists under a new alias shows once, as the alias.
-  const aliased = new Set(shown.flatMap((m) => (m.resolved ? [m.resolved] : [])));
-  for (const m of shown) {
+  const aliased = new Set(listed.flatMap((m) => (m.resolved ? [m.resolved] : [])));
+  for (const m of listed) {
     if (out.some((o) => o.value === m.id) || runs.includes(m.id)) continue;
     if (!m.resolved && aliased.has(m.id) && m.id !== current) continue;
     const modelId = catalogModelOf(m.resolved ?? m.id);
