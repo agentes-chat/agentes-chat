@@ -11,7 +11,7 @@
 #     read-only mount of the data directory, read at BACKUP_DISK_RATE_LIMIT MiB/s at most (120). With
 #     BACKUP_PGP_PUBLIC_KEY set, an armored OpenPGP public key, everything is encrypted to it first.
 # Either way the bucket alone is not enough to read a backup made with a key, and the server holds no
-# private key. Settings and the restore: SELF_HOSTING.md, Backups and restore.
+# private key. Settings and the restore: https://agentes.chat/docs/install-on-a-server#backups
 #   backup.sh             the schedule (what the service runs)
 #   backup.sh now         one dump, right away
 #   backup.sh list        the dumps in the bucket (pitr: the base backups)
@@ -27,7 +27,7 @@
 set -eu
 
 if [ -z "${S3_BACKUP_BUCKET:-}" ]; then
-  echo "backup: off, S3_BACKUP_BUCKET is not set (SELF_HOSTING.md, Backups and restore)" >&2
+  echo "backup: off, S3_BACKUP_BUCKET is not set (https://agentes.chat/docs/install-on-a-server#backups)" >&2
   # The service idles instead of exiting, which restart: unless-stopped would turn into a loop.
   [ "$#" -gt 0 ] || exec sleep infinity
   exit 1
@@ -310,7 +310,7 @@ case "${1:-}" in
     fi
     if [ ! -w "${PGDATA%/*/*}" ]; then
       echo "backup: the data directory is read-only here: run the restore with BACKUP_PGDATA_MODE=rw" \
-        "(SELF_HOSTING.md, Backups and restore)" >&2
+        "(https://agentes.chat/docs/install-on-a-server#backups)" >&2
       exit 1
     fi
     if [ -n "${BACKUP_PGP_PUBLIC_KEY:-}" ]; then
