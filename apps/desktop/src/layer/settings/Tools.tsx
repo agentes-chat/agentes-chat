@@ -25,12 +25,12 @@ import { CLI_INSTALL, toolsHere } from "../../control/this-mac";
 import { usePending } from "../../hooks";
 import { OrgTile } from "../../ui/bits";
 import { ProgramHelp } from "../../ui/ProgramHelp";
-import { hintFor } from "../../ui/settings";
+import { hintFor, SettingsSummary } from "../../ui/settings";
 import { useToast } from "../../ui/Toast";
 import { ToolAccounts } from "./Accounts";
 
 /** The coding programs agents think with, each with a switch of its own. */
-const CLIS: { tool: Cli; kind: string }[] = [
+export const CLIS: { tool: Cli; kind: string }[] = [
   { tool: "claude", kind: "claude_code" },
   { tool: "codex", kind: "codex" },
   { tool: "cursor", kind: "cursor" },
@@ -91,6 +91,11 @@ export function Tools() {
     });
   const flipCommands = (home: Home, on: boolean) => (on ? setAsking(home) : void setCommands(home, false));
   const rowFor = (id: AppProgram) => programs.rows?.find((row) => row.id === id);
+  // Search targets the switch when there is one, otherwise the tool's name.
+  const toolTitle = (id: AppProgram) => {
+    const name = programName(t, id);
+    return paired && id !== "tools" ? name : <span data-focus={`tool-${id}`}>{name}</span>;
+  };
   const permission = (allowed: boolean) => t(allowed ? "desktop.tools.allowed" : "desktop.tools.blocked");
   const allowUse = (name: string) => t("desktop.tools.allowUse", { name });
   const checkLabel = t("desktop.tools.checkAgain");
@@ -180,7 +185,7 @@ export function Tools() {
         key={cli}
         lead={<ProviderLogo id={kind} size="sm" off={!available} />}
         htmlFor={paired ? `tool-${cli}` : undefined}
-        title={name}
+        title={toolTitle(cli)}
         hint={hintFor(t, name, t(`desktop.tools.${cli}Desc`))}
         status={note}
         value={paired && permission(allowed)}
@@ -242,7 +247,7 @@ export function Tools() {
     return (
       <SettingRow
         lead={toolIcon(id === "tools" ? "code" : "computer")}
-        title={name}
+        title={toolTitle(id)}
         hint={hintFor(t, name, t(id === "tools" ? "desktop.tools.developerAbout" : "desktop.tools.desktopAbout"))}
         htmlFor={paired && id === "desktop" ? "tool-desktop" : undefined}
         value={paired && access}
@@ -326,7 +331,7 @@ export function Tools() {
           status={status("browser") ?? t("desktop.tools.browserUse")}
           value={paired && permission(tools.browser === true)}
           htmlFor={paired ? "tool-browser" : undefined}
-          title={t("desktop.tools.browserName")}
+          title={toolTitle("browser")}
           hint={hintFor(t, t("desktop.tools.browserName"), t("desktop.tools.browserLogins"))}
         >
           {installButton(rowFor("browser"))}
@@ -344,7 +349,7 @@ export function Tools() {
           <SettingRow
             lead={toolIcon("computerLinux")}
             htmlFor={only ? "tool-commands" : undefined}
-            title={t("desktop.tools.commandsName")}
+            title={<span data-focus="commands">{t("desktop.tools.commandsName")}</span>}
             status={t("desktop.tools.commandUse")}
             value={only ? permission(only.access?.tools.commands === true) : t("desktop.tools.byWorkspace")}
             hint={hintFor(t, t("desktop.tools.commandsName"), t("desktop.tools.commandsAbout"))}
@@ -354,6 +359,7 @@ export function Tools() {
                   {homes.map((h) => (
                     <SettingRow
                       key={h.homeId}
+                      nested
                       lead={
                         <span className="dk-tool-mark">
                           <OrgTile logo={h.logo} />
@@ -378,7 +384,11 @@ export function Tools() {
         {systemRow("desktop")}
         {here.map(cliRow)}
         {away.length > 0 && (
-          <Disclosure summary={t("desktop.settings.access.notHere")}>
+          <Disclosure
+            summary={
+              <SettingsSummary icon="download" label={t("desktop.settings.access.notHere")} count={away.length} />
+            }
+          >
             <Section alignRows>{away.map(cliRow)}</Section>
           </Disclosure>
         )}

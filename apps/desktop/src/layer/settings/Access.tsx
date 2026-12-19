@@ -21,7 +21,9 @@ export function Access() {
           <div className="dk-group" data-focus="folders">
             <Folders />
           </div>
-          <AgentFolders />
+          <div className="dk-group" data-focus="agentfolders">
+            <AgentFolders />
+          </div>
           <Phones homes={homes} />
         </>
       )}

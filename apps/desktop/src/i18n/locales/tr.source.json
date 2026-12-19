@@ -2402,6 +2402,9 @@
   "prefs.activity.empty": {
     "value": "Nothing here yet."
   },
+  "prefs.activity.incomplete": {
+    "value": "Some activity could not be loaded."
+  },
   "prefs.activity.today": {
     "value": "Today"
   },
@@ -2594,6 +2597,15 @@
   "settings.nav.app": {
     "value": "App settings"
   },
+  "settings.nav.search": {
+    "value": "Search settings"
+  },
+  "settings.nav.clearSearch": {
+    "value": "Clear search"
+  },
+  "settings.nav.noResults": {
+    "value": "No settings found"
+  },
   "settings.nav.needs": {
     "value": {
       "one": "{{count}} thing needs you",
@@ -2616,7 +2628,13 @@
     "value": "Always ready"
   },
   "settings.overview.who": {
-    "value": "Who uses this {{device}}"
+    "value": "Workspace access"
+  },
+  "settings.overview.withoutAccess": {
+    "value": "Workspaces without access"
+  },
+  "settings.overview.empty": {
+    "value": "No workspaces connected."
   },
   "settings.essentials.on": {
     "value": "On"
@@ -2624,11 +2642,11 @@
   "settings.essentials.allOn": {
     "value": "All on"
   },
-  "settings.essentials.restOn": {
-    "value": "Everything else"
+  "settings.essentials.optional": {
+    "value": "Optional settings"
   },
-  "settings.essentials.everythingOn": {
-    "value": "Everything"
+  "settings.essentials.active": {
+    "value": "Enabled settings"
   },
   "settings.essentials.turnOn": {
     "value": "Turn on"
