@@ -8013,6 +8013,20 @@ export const ptBR = {
         provider_said: "A resposta de {{provider}}: {{detail}}",
         canceled: "Alguém parou a tarefa.",
         interrupted: "Interrompida porque o servidor reiniciou.",
+        captcha_budget_mismatch:
+          "A franquia de CAPTCHA mudou inesperadamente. Nenhuma nova cobrança foi feita; a tentativa precisa de revisão.",
+        captcha_cancellation_unsupported:
+          "Este provedor de CAPTCHA não consegue cancelar o trabalho em andamento. Você pode assumir o navegador.",
+        captcha_fallback_not_allowed: "O outro provedor de CAPTCHA não pode ser usado nesta tentativa.",
+        captcha_no_fallback: "Não resta nenhum provedor de CAPTCHA para este desafio. Assuma o navegador.",
+        captcha_provider_unavailable:
+          "O provedor de CAPTCHA está indisponível. Assuma o navegador ou tente de novo mais tarde.",
+        captcha_reconciliation_required:
+          "A cobrança do provedor de CAPTCHA precisa ser reconciliada antes de outra tentativa.",
+        captcha_submission_in_flight:
+          "O envio ao provedor de CAPTCHA ainda está sendo verificado. Espere o resultado em vez de iniciar outro.",
+        invalid_captcha_charge:
+          "O provedor de CAPTCHA devolveu uma cobrança inválida. A tentativa não foi considerada aceita.",
         missing_credential: "Falta uma chave {{provider}} no workspace.",
         credential_revoked: "A chave deste agente foi revogada.",
         credential_unreadable:

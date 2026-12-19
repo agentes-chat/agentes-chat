@@ -7331,6 +7331,14 @@
       "done": "Fertig",
       "hidden": "Nur Admins und {{owner}} sehen die Ausführungen.",
       "errors": {
+        "captcha_budget_mismatch": "Das CAPTCHA-Budget hat sich unerwartet geändert. Es wurde keine weitere Gebühr erhoben; der Versuch muss geprüft werden.",
+        "captcha_cancellation_unsupported": "Dieser CAPTCHA-Anbieter kann seine laufende Arbeit nicht abbrechen. Du kannst den Browser übernehmen.",
+        "captcha_fallback_not_allowed": "Der andere CAPTCHA-Anbieter darf für diesen Versuch nicht verwendet werden.",
+        "captcha_no_fallback": "Kein CAPTCHA-Anbieter kann diese Aufgabe mehr lösen. Übernimm den Browser.",
+        "captcha_provider_unavailable": "Der CAPTCHA-Anbieter ist nicht verfügbar. Übernimm den Browser oder versuche es später noch einmal.",
+        "captcha_reconciliation_required": "Die Gebühr des CAPTCHA-Anbieters muss vor einem weiteren Versuch abgeglichen werden.",
+        "captcha_submission_in_flight": "Die Einreichung beim CAPTCHA-Anbieter wird noch geprüft. Warte auf ihr Ergebnis, statt eine weitere zu starten.",
+        "invalid_captcha_charge": "Der CAPTCHA-Anbieter hat eine ungültige Gebühr gemeldet. Der Versuch wurde nicht als akzeptiert behandelt.",
         "budget_exceeded": "Das Monatsbudget ist aufgebraucht.",
         "too_many_tool_calls": "Das Tool-Limit für eine Ausführung wurde überschritten.",
         "stuck": "Gestoppt, weil er feststeckte.",
@@ -22230,6 +22238,10 @@
     "browser_profile": {
       "label": "Browserprofil wechseln",
       "description": "Wechselt zwischen dem eigenen Browser des Agenten und den geteilten Profilen, die er nutzen darf."
+    },
+    "browser_solve": {
+      "label": "Automatische Bestätigung",
+      "description": "Prüft die Antwort auf der Zielseite. Ein gelöster CAPTCHA des Anbieters ist keine Annahme."
     },
     "desktop_ask_person": {
       "label": "Auf dem Desktop um Hilfe bitten",

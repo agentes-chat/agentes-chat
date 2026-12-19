@@ -7029,6 +7029,14 @@
       "done": "완료",
       "hidden": "실행 내역은 관리자와 {{owner}}님만 볼 수 있어요.",
       "errors": {
+        "captcha_budget_mismatch": "CAPTCHA 허용량이 예상치 못하게 변경되었습니다. 추가 요금은 청구되지 않았으며 이 시도는 검토가 필요합니다.",
+        "captcha_cancellation_unsupported": "이 CAPTCHA 제공업체는 진행 중인 작업을 취소할 수 없습니다. 브라우저를 인계받을 수 있습니다.",
+        "captcha_fallback_not_allowed": "이 시도에는 다른 CAPTCHA 제공업체를 사용할 수 없습니다.",
+        "captcha_no_fallback": "이 챌린지를 해결할 CAPTCHA 제공업체가 남아 있지 않습니다. 브라우저에서 직접 처리하세요.",
+        "captcha_provider_unavailable": "CAPTCHA 제공업체를 사용할 수 없습니다. 브라우저를 인계받거나 나중에 다시 시도하세요.",
+        "captcha_reconciliation_required": "다른 시도를 하기 전에 CAPTCHA 제공업체의 요금을 대조해야 합니다.",
+        "captcha_submission_in_flight": "CAPTCHA 제공업체에 제출한 작업을 아직 확인하고 있습니다. 다른 제출을 시작하지 말고 결과를 기다리세요.",
+        "invalid_captcha_charge": "CAPTCHA 제공업체가 잘못된 요금을 반환했습니다. 이 시도는 수락된 것으로 처리되지 않았습니다.",
         "budget_exceeded": "월 예산을 다 썼어요.",
         "too_many_tool_calls": "한 번의 실행에서 도구 사용 한도를 넘었어요.",
         "stuck": "막혀서 중지했어요.",
@@ -21510,6 +21518,10 @@
     "browser_profile": {
       "label": "브라우저 프로필 전환",
       "description": "에이전트 자신의 브라우저와 사용할 수 있는 공유 프로필 사이를 전환해요."
+    },
+    "browser_solve": {
+      "label": "자동 확인",
+      "description": "대상 페이지에서 응답을 확인합니다. 제공업체가 해결한 CAPTCHA가 수락은 아닙니다."
     },
     "desktop_ask_person": {
       "label": "데스크톱에서 도움 요청",

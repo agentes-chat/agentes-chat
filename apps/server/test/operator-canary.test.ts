@@ -934,9 +934,7 @@ beforeAll(async () => {
       deadlineAt: soon,
     },
   ]);
-  await db
-    .insert(schema.captchaBudgetMonths)
-    .values({ orgId, periodStart: new Date("2026-12-01"), reservedNanoUsd: 1_000_000 });
+  await db.insert(schema.captchaBudgetMonths).values({ orgId, periodStart: "2026-12-01", reservedNanoUsd: 1_000_000 });
   hidden.push("canary-provider-attempt", "canary-provider-unknown");
   // A member's request for help, with its words kept as on a server that lets its operator read them.
   const [asked] = await db

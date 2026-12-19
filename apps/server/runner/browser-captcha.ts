@@ -59,7 +59,7 @@ const V3_SITEKEYS = `() => {
   for (const script of document.querySelectorAll('script[src]')) {
     try {
       const u = new URL(script.src);
-      if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.pathname === '/recaptcha/api.js') {
+      if ((u.hostname === 'google.com' || u.hostname.endsWith('.google.com')) && u.pathname === '/recaptcha/api.js') {
         const key = u.searchParams.get('render');
         if (key) keys.add(key);
       }
@@ -464,7 +464,10 @@ export async function applyCaptcha(o: {
     ) {
       return { status: "stale", reason: "widget" };
     }
-    if (d.kind !== "recaptcha_v3" && (!c.providerUrl || providerFrame(frames, c)?.id !== o.observation.providerFrameId)) {
+    if (
+      d.kind !== "recaptcha_v3" &&
+      (!c.providerUrl || providerFrame(frames, c)?.id !== o.observation.providerFrameId)
+    ) {
       return { status: "stale", reason: "widget" };
     }
     if (d.kind === "recaptcha_v3" && o.request.userAgent) {

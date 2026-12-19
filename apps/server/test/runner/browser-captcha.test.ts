@@ -71,7 +71,7 @@ class CaptchaPage implements StreamSocket {
         break;
       case "Runtime.callFunctionOn": {
         const id = String(call.params.objectId);
-        if (call.params.functionDeclaration?.includes("providerFrame") && !call.params.arguments) {
+        if (String(call.params.functionDeclaration).includes("providerFrame") && !call.params.arguments) {
           result = { result: { objectId: "discovery-array" } };
           break;
         }
@@ -90,7 +90,11 @@ class CaptchaPage implements StreamSocket {
         }
         if (id === "recaptcha-api") {
           this.sentTokens.push(call.params.functionDeclaration, call.params.arguments);
-          result = { result: { value: call.params.arguments?.some((arg) => arg.value === TOKEN) } };
+          result = {
+            result: {
+              value: (call.params.arguments as { value?: unknown }[] | undefined)?.some((arg) => arg.value === TOKEN),
+            },
+          };
           break;
         }
         const f = fields.get(id);

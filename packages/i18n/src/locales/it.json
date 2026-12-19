@@ -7618,6 +7618,14 @@
       "done": "Completata",
       "hidden": "Solo gli admin e {{owner}} vedono le esecuzioni.",
       "errors": {
+        "captcha_budget_mismatch": "La franchigia CAPTCHA è cambiata in modo imprevisto. Non è stato addebitato alcun altro importo; il tentativo richiede una revisione.",
+        "captcha_cancellation_unsupported": "Questo fornitore CAPTCHA non può annullare il lavoro in corso. Puoi prendere il controllo del browser.",
+        "captcha_fallback_not_allowed": "L’altro fornitore CAPTCHA non può essere usato per questo tentativo.",
+        "captcha_no_fallback": "Nessun fornitore CAPTCHA può più risolvere questa sfida. Prendi il controllo del browser.",
+        "captcha_provider_unavailable": "Il fornitore CAPTCHA non è disponibile. Prendi il controllo del browser o riprova più tardi.",
+        "captcha_reconciliation_required": "L’addebito del fornitore CAPTCHA deve essere riconciliato prima di un altro tentativo.",
+        "captcha_submission_in_flight": "La richiesta al fornitore CAPTCHA è ancora in verifica. Attendi il risultato invece di avviarne un’altra.",
+        "invalid_captcha_charge": "Il fornitore CAPTCHA ha restituito un addebito non valido. Il tentativo non è stato considerato accettato.",
         "budget_exceeded": "Il budget mensile è esaurito.",
         "too_many_tool_calls": "Ha superato il limite di strumenti per un'esecuzione.",
         "stuck": "Interrotta perché si era bloccata.",
@@ -22912,6 +22920,10 @@
     "browser_profile": {
       "label": "Cambia profilo del browser",
       "description": "Passa dal browser dell'agente ai profili condivisi che può usare, e viceversa."
+    },
+    "browser_solve": {
+      "label": "Verifica automatica",
+      "description": "Controlla la risposta sulla pagina di destinazione. Un CAPTCHA risolto dal fornitore non è un’accettazione."
     },
     "desktop_ask_person": {
       "label": "Chiedi aiuto sul desktop",

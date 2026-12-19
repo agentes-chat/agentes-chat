@@ -8308,6 +8308,19 @@ export const en = {
         provider_said: "The answer from {{provider}}: {{detail}}",
         canceled: "Someone stopped the task.",
         interrupted: "Interrupted by a server restart.",
+        captcha_budget_mismatch:
+          "The CAPTCHA budget changed unexpectedly. No further charge was made; the attempt needs review.",
+        captcha_cancellation_unsupported:
+          "This CAPTCHA provider cannot cancel its in-flight work. You can take over the browser.",
+        captcha_fallback_not_allowed: "The other CAPTCHA provider cannot be used for this attempt.",
+        captcha_no_fallback: "No CAPTCHA provider remains that can solve this challenge. Take over in the browser.",
+        captcha_provider_unavailable:
+          "The CAPTCHA provider is unavailable. Take over in the browser or try again later.",
+        captcha_reconciliation_required: "The CAPTCHA provider's charge needs reconciliation before another attempt.",
+        captcha_submission_in_flight:
+          "The CAPTCHA provider's submission is still being checked. Wait for its result instead of starting another.",
+        invalid_captcha_charge:
+          "The CAPTCHA provider returned an invalid charge. The attempt was not treated as accepted.",
         missing_credential: "The workspace has no {{provider}} key.",
         credential_revoked: "This agent's key was revoked.",
         /** A saved key the server can't decrypt: its secret (AGENTES_SECRET on a self-hosted server) changed since. */

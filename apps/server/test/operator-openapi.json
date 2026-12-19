@@ -14331,7 +14331,7 @@
                       "provider": {
                         "type": ["string", "null"]
                       },
-                      "providerAttemptId": {
+                      "providerAttemptDigest": {
                         "type": ["string", "null"]
                       },
                       "reservedNanoUsd": {
@@ -14350,7 +14350,7 @@
                       "attemptId",
                       "orgId",
                       "provider",
-                      "providerAttemptId",
+                      "providerAttemptDigest",
                       "reservedNanoUsd",
                       "actualNanoUsd",
                       "createdAt"
