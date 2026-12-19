@@ -16,20 +16,20 @@ afterEach(() => {
 });
 
 const CHAT = { url: "https://chat.example.com", websiteToken: "site-token" };
-const ROW = "Fale com a gente";
+const ROW = "Fale conosco";
 const click = (el: Element) => act(async () => fireEvent.click(el));
 const open = async (state = seedState({ authConfig: { supportChat: CHAT } }), search = "") => {
   const r = await renderApp(`/org/${ORG_ID}${search}`, { api: createFakeApi(state) });
   await settle(6);
   return { ...r, state };
 };
-/** Chat with us in the person's menu, or null where there is none (Radix menus open from the keyboard here). */
+/** Contact us in the Help menu, or null where there is none (Radix menus open from the keyboard here). */
 const chatItem = async () => {
-  const account = screen().getByRole("button", { name: /^Conta: / });
-  account.focus();
+  const help = screen().getByRole("button", { name: "Ajuda" });
+  help.focus();
   await act(async () => {
-    fireEvent.keyDown(account, { key: "Enter" });
-    fireEvent.keyUp(account, { key: "Enter" });
+    fireEvent.keyDown(help, { key: "Enter" });
+    fireEvent.keyUp(help, { key: "Enter" });
   });
   await settle(2);
   const item = screen().queryByRole("menuitem", { name: ROW });
@@ -58,8 +58,8 @@ const fromPage = (data: object, origin = CHAT.url) =>
     );
   });
 
-describe("Chat with us", () => {
-  test("not in the person's menu where the server has no support chat, nor in the desktop app", async () => {
+describe("Contact us", () => {
+  test("not in the Help menu where the server has no support chat, nor in the desktop app", async () => {
     await open(seedState());
     expect(await chatItem()).toBeNull();
     cleanup();
@@ -68,7 +68,7 @@ describe("Chat with us", () => {
     expect(await chatItem()).toBeNull();
   });
 
-  test("the menu's Chat with us opens the chat's page in a panel, told who I am once it loads; its token is kept for next time", async () => {
+  test("the Help menu's Contact us opens the chat's page in a panel, told who I am once it loads; its token is kept for next time", async () => {
     const { router, state } = await open();
     await openChat();
     expect(router.state.location.search).toMatchObject({ support: "chat" });
@@ -162,7 +162,7 @@ describe("Chat with us", () => {
     expect(setUser.user).not.toHaveProperty("email");
   });
 
-  test("on the rail, the person's menu has Chat with us, and it opens the panel", async () => {
+  test("on the rail, the Help menu has Contact us, and it opens the panel", async () => {
     const { router } = await open();
     const nav = document.getElementById("app-nav") as HTMLElement;
     const toggle = () => within(nav).getByRole("button", { name: /barra lateral$/ });
@@ -171,11 +171,11 @@ describe("Chat with us", () => {
     try {
       expect(nav.getAttribute("data-rail")).toBe("true");
       expect(screen().queryByRole("link", { name: ROW })).toBeNull();
-      const account = screen().getByRole("button", { name: /^Conta: / });
-      account.focus();
+      const help = screen().getByRole("button", { name: "Ajuda" });
+      help.focus();
       await act(async () => {
-        fireEvent.keyDown(account, { key: "Enter" });
-        fireEvent.keyUp(account, { key: "Enter" });
+        fireEvent.keyDown(help, { key: "Enter" });
+        fireEvent.keyUp(help, { key: "Enter" });
       });
       await settle(2);
       const menu = screen().getAllByRole("menu")[0] as HTMLElement;

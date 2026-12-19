@@ -6,17 +6,18 @@ import { outdatedKeys, SURFACES } from "./i18n";
 
 /**
  * These speak of writing to us and send nobody to a support channel: a sent report shows the code to quote when
- * writing about it. By surface and key.
+ * writing about it. Contact us and the full workspace's line name the support chat, shown only where the server has
+ * one. By surface and key.
  */
 const WRITTEN_TO: Record<string, string[]> = {
-  app: ["problemReport.sentText", "problemReport.sentTextReply"],
+  app: ["problemReport.sentText", "problemReport.sentTextReply", "supportChat.open", "limits.members.fullTeam"],
   desktop: ["report.sentText", "report.sentTextReply"],
 };
 
 describe("what the apps say", () => {
   test("no surface sends people to write in: there is no support channel to write to", () => {
     const writeIn =
-      /send us|contact us|write to us|let us know|reach out|our support|support team|pra gente|fale com a gente|nos avise|entre em contato|contate o suporte/i;
+      /\bsend us\b|contact us|write to us|let us know|reach out|our support|support team|pra gente|fale com a gente|nos avise|entre em contato|contate o suporte/i;
     const said = Object.entries(SURFACES).flatMap(([surface, s]) =>
       [...flatten(s.en), ...flatten(s.ptBR)].map(([key, text]) => ({ surface, key, text })),
     );

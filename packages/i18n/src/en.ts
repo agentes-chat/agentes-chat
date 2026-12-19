@@ -24709,14 +24709,14 @@ export const en = {
       fullAdmin: "Upgrade the plan to bring more people in.",
       /**
        * To whoever manages billing when no one pays: a plan the agentes.chat team set up, which only the team changes.
-       * Followed by the "Chat with us" button that opens the support chat.
+       * Followed by the "Contact us" button that opens the support chat.
        */
-      fullTeam: "This workspace's plan was set up by the agentes.chat team. To bring more people in, chat with us.",
+      fullTeam: "This workspace's plan was set up by the agentes.chat team. To bring more people in, contact us.",
       /** The billing button beside a full workspace, to whoever pays for its plan. */
       upgrade: "Upgrade plan",
       /** On a request to join that can't be approved in a full workspace, to whoever manages billing and pays. */
       approveUpgrade: "To approve, upgrade the plan.",
-      /** The same when no one pays (a plan the agentes.chat team set up). Followed by "Chat with us". */
+      /** The same when no one pays (a plan the agentes.chat team set up). Followed by "Contact us". */
       approveTeam: "To approve, ask us for more room.",
       /** The same when someone else pays: only the payer changes the plan. */
       approveAskPayer: "To approve, ask {{payer}}, who pays for this workspace.",
@@ -26628,8 +26628,8 @@ export const en = {
         left_other: "{{count}} things left.",
         /** Someone who doesn't own the workspace, their own first agent with no AI yet. `{{name}}`: the agent's name. */
         noAi: "{{name}} has no AI to think with yet. Connect one so its first delivery can start.",
-        /** `{{where}}`: the account menu item's own words (`feedback.open`). Only where the server takes feedback. */
-        feedback: "Tell us what's missing in {{where}}, in the menu that opens from your name.",
+        /** `{{where}}`: the Help menu item's own words (`feedback.open`). Only where the server takes feedback. */
+        feedback: "Tell us what's missing in {{where}}, in the Help menu (?) at the bottom left.",
         /** The first agent's first delivery, the list's first row (`useFirstDelivery`). */
         delivery: {
           done: "{{name}}'s first delivery is ready",
@@ -26684,14 +26684,27 @@ export const en = {
       later: "Not now",
     },
   },
-  /** Chat with us: the support chat a server may offer (`AuthConfig.supportChat`). */
+  /** Contact us: the support chat a server may offer (`AuthConfig.supportChat`). */
   supportChat: {
-    /** Its entry in the person's menu; also the chat panel's title. */
-    open: "Chat with us",
+    /** Its entry in the Help menu; also the chat panel's title. */
+    open: "Contact us",
     /** The chat's page or who the person is to it didn't load. Followed by "Try again". */
     failed: "The chat didn't open",
   },
-  /** The feedback form, from the person's menu (ADR 0160): what the person writes goes by email. */
+  /**
+   * The Help menu: a "?" tile at the foot of a team's tool column, beside Settings in a personal workspace's sidebar,
+   * and a group in Go to found by its keywords.
+   */
+  help: {
+    title: "Help",
+    /** The public docs site's index, in a new tab. */
+    center: "Help center",
+    /** The public site's changelog, in a new tab. */
+    whatsNew: "What's new",
+    /** Words that find the Help group in Go to, space-separated. */
+    keywords: "help support contact question docs guide",
+  },
+  /** The feedback form, from the Help menu (ADR 0160): what the person writes goes by email. */
   feedback: {
     open: "Send feedback",
     ask: "What was missing, broke or got in your way?",

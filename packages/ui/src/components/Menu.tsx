@@ -216,6 +216,7 @@ export function MenuItem({
   children,
   description,
   hint,
+  stacked,
 }: {
   onSelect?: () => void;
   icon?: IconName;
@@ -238,10 +239,15 @@ export function MenuItem({
   description?: ReactNode;
   /** Quiet text on the right: the current value of what it opens ("Só o que é arriscado"). */
   hint?: ReactNode;
+  /**
+   * The name and the description each said whole, the description under the name, even beside a face (whose list
+   * otherwise keeps both on one line and cuts the description): your own row atop your menu.
+   */
+  stacked?: boolean;
 }) {
   return (
     <DropdownMenu.Item
-      className={cx("ac-menu__item", danger && "ac-menu__item--danger")}
+      className={cx("ac-menu__item", danger && "ac-menu__item--danger", stacked && "ac-menu__item--stacked")}
       // Typeahead starts at the name, even when a picture before it contains initials.
       textValue={typeof children === "string" ? children : undefined}
       aria-current={current || undefined}

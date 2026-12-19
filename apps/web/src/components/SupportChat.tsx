@@ -38,7 +38,7 @@ export function useSupportChat() {
 }
 
 /**
- * "Chat with us" as a button beside words that send the person to us, opening the chat; `onOpen` first (a dialog it
+ * "Contact us" as a button beside words that send the person to us, opening the chat; `onOpen` first (a dialog it
  * sits in closes). Where there is no chat here, how else to reach us.
  */
 export function SupportChatButton({
