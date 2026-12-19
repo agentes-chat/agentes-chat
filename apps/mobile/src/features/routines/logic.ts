@@ -54,6 +54,11 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "deploy.succeeded",
   "telegram.message",
+  "slack.message",
+  "slack.dm",
+  "slack.mention",
+  "slack.channel_message",
+  "slack.reaction",
 ];
 
 /** An email routine whose mailbox needs reconnecting (or whose watch fails, or that MillionSend refused). */
