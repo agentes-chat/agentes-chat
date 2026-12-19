@@ -371,6 +371,8 @@ export {
   widgetLookWords,
   widgetNeedsAi,
   widgetPressText,
+  widgetSettings,
+  widgetSettingsPatch,
   widgetSizeHint,
   widgetStepActivity,
   widgetStepWords,

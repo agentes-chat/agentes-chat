@@ -25051,6 +25051,10 @@ export const ptBR = {
       sent: "{{name}} está refazendo o widget.",
       updated: "Atualizado",
       rename: "Renomear",
+      edit: "Editar widget",
+      preview: "Prévia",
+      expanded: "Aberto",
+      onBoard: "No painel",
       titleLabel: "Título do widget",
     },
     notice: {

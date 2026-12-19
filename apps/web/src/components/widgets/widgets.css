@@ -236,3 +236,54 @@
 .reply-widgets__wait--narrow {
   width: 240px;
 }
+
+/* The preview and its board footprint sit together, above the other settings on narrow screens. */
+.wd-edit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-6);
+}
+.wd-edit__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+  min-width: 0;
+}
+.wd-edit__preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  height: 14rem;
+  overflow: auto;
+  border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
+}
+.wd-edit__preview[data-board] {
+  overflow: hidden;
+  background-color: var(--plate-soft);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: var(--space-3) var(--space-3);
+}
+.wd-edit__preview[data-board] > .wg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+.wd-edit__sizes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.wd-edit__size {
+  padding-inline: var(--space-1);
+}
+
+.wd__actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wd__remove {
+  margin-inline-end: auto;
+}

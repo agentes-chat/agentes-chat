@@ -23049,6 +23049,10 @@
       "sent": "{{name}} sedang membuat ulang widget-nya.",
       "updated": "Diperbarui",
       "rename": "Ganti nama",
+      "edit": "Ubah widget",
+      "preview": "Pratinjau",
+      "expanded": "Terbuka",
+      "onBoard": "Di dasbor",
       "titleLabel": "Judul widget"
     },
     "notice": {

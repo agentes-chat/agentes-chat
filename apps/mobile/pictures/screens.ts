@@ -240,7 +240,7 @@ const WORK: Shot[] = [
   W("Files", "Share board", "Loaded", main("board-share/[id].tsx"), `/board-share/${BOARD_ID}`),
   W("Files", "New board", "Blank", main("board-new.tsx"), "/board-new"),
   W("Files", "Widget", "Revenue", main("widget/[id].tsx"), `/widget/${WIDGET_ID}`),
-  W("Files", "Edit widget", "Title", main("widget-edit/[id].tsx"), `/widget-edit/${WIDGET_ID}`),
+  W("Files", "Edit widget", "Settings", main("widget-edit/[id].tsx"), `/widget-edit/${WIDGET_ID}`),
   W("Files", "Edit widget", "Alert", main("widget-edit/[id].tsx"), `/widget-edit/${WIDGET_ID}?field=alert`),
   W("Files", "New widget", "On a board", main("widget-new.tsx"), `/widget-new?dashboardId=${BOARD_ID}`),
   W("Files", "Wiki", "Loaded", main("wiki/index.tsx"), "/wiki"),

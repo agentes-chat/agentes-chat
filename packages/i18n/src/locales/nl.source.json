@@ -57542,6 +57542,18 @@
   "widgets.panel.rename": {
     "value": "Rename"
   },
+  "widgets.panel.edit": {
+    "value": "Edit widget"
+  },
+  "widgets.panel.preview": {
+    "value": "Preview"
+  },
+  "widgets.panel.expanded": {
+    "value": "Open widget"
+  },
+  "widgets.panel.onBoard": {
+    "value": "On dashboard"
+  },
   "widgets.panel.titleLabel": {
     "value": "Widget title"
   },

@@ -22938,6 +22938,10 @@
       "sent": "{{name}}이(가) 위젯을 다시 만들고 있어요.",
       "updated": "업데이트됨",
       "rename": "이름 변경",
+      "edit": "위젯 편집",
+      "preview": "미리보기",
+      "expanded": "열었을 때",
+      "onBoard": "대시보드에서",
       "titleLabel": "위젯 제목"
     },
     "notice": {

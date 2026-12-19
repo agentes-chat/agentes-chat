@@ -110,7 +110,8 @@
   min-height: 30px;
   padding: 16px 20px 0;
 }
-.wg__face {
+.wg__face,
+.wg__face > [aria-hidden] {
   display: inline-flex;
   flex: none;
 }
@@ -204,15 +205,8 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   line-height: 18px;
   color: var(--faint);
 }
-/*
- * What the agent says about the data (ADR 0135 §22): a quiet line right after the block, no fill of its own (a gray
- * balloon was the heaviest thing on the card), its face in its tile first, one line and the rest in "…" (the whole
- * sentence on hover). Under a number it sits right under it and how it moved, and the trend takes the rest of the
- * card; after any other block it closes the card. After a failure it says why on the same line, the way out beside it.
- * With nothing to say, its face and name close the card; a wait says what for in the same place. No hairline: the card
- * is one surface. Its row aligns by baseline: the way out stands on the balloon's words, and the row keeps to its top
- * when it takes the card's free height.
- */
+/* The agent's line (ADR 0135 §22). It sits below the title on a board and after the reading on a standalone
+   card. Resolve or Connect sits beside a failure on the same baseline. */
 .wg__say {
   display: flex;
   flex: none;
@@ -1628,7 +1622,20 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   position: absolute;
   opacity: 0;
 }
-/* A look shows the agent once, beside the note when there is one or in the head otherwise. */
+/* The speaker on a board always has the same place. Its one-line balloon opens from that corner. */
+.wg[data-anchored] > .wg__head + .wg__say {
+  flex: none;
+  padding: var(--space-2) calc(var(--space-4) + var(--space-1)) 0;
+}
+.wg[data-anchored] .wg__saybub {
+  margin: 0;
+}
+.wg[data-anchored] .wg__line {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs) var(--radius-section) var(--radius-section);
+  background: color-mix(in srgb, var(--ink) 5%, var(--wg-bg));
+}
+/* An expanded card with its own title and no line keeps the face in the far corner. */
 .wg__by {
   display: inline-flex;
   flex: none;
@@ -1643,11 +1650,13 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   }
 }
 /* Leave space for the two actions only while visible. Long titles keep their ellipsis. */
-.wg[data-look]:is(:hover, :focus-within, :has(.wg__acts [data-state="open"])) .wg__head:has(.wg__acts) .wg__title {
+.wg:is([data-look], [data-anchored]):is(:hover, :focus-within, :has(.wg__acts [data-state="open"]))
+  .wg__head:has(.wg__acts)
+  .wg__title {
   padding-inline-end: calc(2 * var(--control-h-sm));
 }
 @media (hover: none) {
-  .wg[data-look] .wg__head:has(.wg__acts) .wg__title {
+  .wg:is([data-look], [data-anchored]) .wg__head:has(.wg__acts) .wg__title {
     padding-inline-end: calc(2 * var(--control-h-sm));
   }
 }
@@ -1702,6 +1711,23 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-lit] .wc-clock {
   --wc-max: calc(var(--text-display) * 1.75);
   color: var(--wg-s);
+}
+/* Give a solitary figure the space its owner chose for it. Trends keep the room under their reading. */
+.wg[data-anchored]:is([data-kind="kpi"], [data-kind="goal"]) > .wg__body:last-child:has(> .wk-num) {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+.wg[data-anchored]:is([data-kind="kpi"], [data-kind="goal"]) > .wg__body:last-child > * {
+  flex-shrink: 0;
+}
+.wg[data-anchored][data-kind="kpi"] > .wg__body:last-child .wk-num {
+  font-size: calc(var(--text-display) * 2);
+  line-height: 1;
+}
+.wg[data-anchored]:is([data-h="3"], [data-h="4"]) > .wg__body:last-child .wk-num {
+  font-size: calc(var(--text-display) * 2.5);
+  line-height: 1;
 }
 /* A goal on a look: ten cells 3 apart, the reached ones in its tone, as its other parts are drawn in pixels. */
 .wg[data-look] .wk-goal__track {
@@ -1769,7 +1795,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-capped][data-h="2"]:not([data-lit]):has(> .wc-acts > :nth-child(2)) > .wg__body {
   padding-block: var(--space-1);
 }
-.wg[data-capped][data-h="2"]:not([data-lit]):has(> .wc-acts > :nth-child(2)) > :is(.wg__say, .wc-acts) {
+.wg[data-capped][data-h="2"]:not([data-lit]):has(> .wc-acts > :nth-child(2)) > .wc-acts {
   padding-bottom: var(--space-2);
 }
 .wg[data-capped][data-h="2"][data-lit] .wc-clock {

@@ -23130,6 +23130,10 @@
       "sent": "{{name}} 正在重做小组件。",
       "updated": "已更新",
       "rename": "重命名",
+      "edit": "编辑小组件",
+      "preview": "预览",
+      "expanded": "展开后",
+      "onBoard": "在看板上",
       "titleLabel": "小组件标题"
     },
     "notice": {

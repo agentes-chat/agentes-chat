@@ -56,7 +56,6 @@ import { useDirectory, useOrgId, useOwnsAgent, usePullRefresh } from "../shared/
 import { FocusLive, goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { useCustomHandlers } from "./custom-actions";
 import { useAgentLook, useWidgetAiWay, useWidgetWords } from "./hooks";
-import { LookPicker } from "./LookPicker";
 import { HOME, shownWidgetTitle } from "./logic";
 import { usePickMenu } from "./menu";
 import { MissingScreen } from "./parts";
@@ -71,17 +70,15 @@ const FIELD_RADIUS = 24;
 const HISTORY_SHOWN = 10;
 
 /**
- * A widget, pushed from its board (ADR 0135), its name in the compact bar (a detail, not a list: no large title) and
- * not again in its card, which draws just its data: the widget big (after a failure its agent says it couldn't update
- * in the card, with Resolve under it, and the history says why) or what its refresh waits for (with Continue now on a pause), its title (renamed on a screen of its own; a person's title is kept: the
- * agent no longer changes it), how it updates (its schedule, picked in the app's picker; the alert and its condition,
- * on a screen of its own; what the agent reads; its routine), the latest updates, "Update now" and the remove; at the
- * bottom, "Ask <agent> for a change" goes to the agent, who redoes it in place.
+ * A widget opened from a board (ADR 0135). Its compact bar carries the title. Right below the reading,
+ * editors can change the widget, organize the board or adjust the schedule and alert. The latest updates
+ * explain failures and the bottom composer sends change requests to the agent.
  */
 export function WidgetScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const q = useWidget(orgId, id);
+  const { org } = useOrg();
   const w = q.data;
   if (!w)
     return (
@@ -92,7 +89,7 @@ export function WidgetScreen({ id }: { id: string }) {
         gone={t("dashboards.errors.widgetNotFound")}
       />
     );
-  return <Detail key={w.id} widget={w} refetch={q.refetch} />;
+  return <Detail key={w.id} widget={org?.deletion || w.draft ? { ...w, canEdit: false } : w} refetch={q.refetch} />;
 }
 
 function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => Promise<unknown> }) {
@@ -304,32 +301,27 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               ) : null
             ) : null}
 
-            {/* Its look, under the card that shows it (ADR 0320 §1): each choice saved as it is made. */}
-            {w.canEdit ? (
-              <>
-                <View style={styles.gap} />
-                <LookPicker
-                  look={w.look ?? null}
-                  color={look.color}
-                  onChange={(next) => update.mutate({ widgetId: w.id, look: next }, { onError: failed })}
-                />
-              </>
-            ) : null}
-
             {screen || w.canEdit ? (
               <>
                 <View style={styles.gap} />
                 <GroupedList>
-                  {screen ? <HomeWidgetRow store={screen} widget={w} /> : null}
                   {w.canEdit ? (
-                    <GroupedRow
-                      icon="pen"
-                      label={t("mobile.dashboards.widget.title")}
-                      value={shown}
-                      chevron
-                      onPress={() => router.push(widgetEditHref(w.id, "title"))}
-                    />
+                    <>
+                      <GroupedRow
+                        icon="pen"
+                        label={t("widgets.panel.edit")}
+                        chevron
+                        onPress={() => router.push(widgetEditHref(w.id, "title"))}
+                      />
+                      <GroupedRow
+                        icon="list"
+                        label={t("widgets.organize.start")}
+                        chevron
+                        onPress={() => router.push(`/board-organize/${home ? HOME : w.dashboard.id}`)}
+                      />
+                    </>
                   ) : null}
+                  {screen ? <HomeWidgetRow store={screen} widget={w} /> : null}
                 </GroupedList>
               </>
             ) : null}

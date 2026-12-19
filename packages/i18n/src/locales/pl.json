@@ -25177,6 +25177,10 @@
       "sent": "{{name}} tworzy widżet od nowa.",
       "updated": "Zaktualizowano",
       "rename": "Zmień nazwę",
+      "edit": "Edytuj widżet",
+      "preview": "Podgląd",
+      "expanded": "Po otwarciu",
+      "onBoard": "Na pulpicie",
       "titleLabel": "Tytuł widżetu"
     },
     "notice": {

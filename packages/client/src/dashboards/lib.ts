@@ -1,5 +1,6 @@
 import type { CustomWords } from "@agenteschat/ui/widgets/custom";
 import {
+  sameLook,
   WIDGET_GROUNDS,
   WIDGET_TEXTURES,
   WIDGET_VOICES,
@@ -8,7 +9,7 @@ import {
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
-import { sizeToLayout } from "@agenteschat/ui/widgets/spec";
+import { layoutToSize, sizeToLayout } from "@agenteschat/ui/widgets/spec";
 import type { TFunction } from "i18next";
 import type { AiStatus } from "../api/types";
 import { activityVerb, toolActivity } from "../lib/activity";
@@ -24,6 +25,7 @@ import type {
   DashboardList,
   DashboardSummary,
   HomeTile,
+  UpdateWidgetInput,
   Widget,
   WidgetCostEstimate,
   WidgetFailure,
@@ -245,6 +247,30 @@ export function resizeItem<T extends { id: string; w: WidgetWidth; h: WidgetHeig
   size: { w: WidgetWidth; h: WidgetHeight },
 ): T[] {
   return items.map((x) => (x.id === id ? { ...x, w: size.w, h: size.h } : x));
+}
+
+/** Capture once when the editor opens. A live refresh can change the data under the preview while editing. */
+export function widgetSettings(widget: Pick<Widget, "title" | "layout" | "schedule" | "look">) {
+  return {
+    title: widget.title,
+    size: layoutToSize(widget.layout),
+    schedule: widget.schedule,
+    look: widget.look ?? null,
+  };
+}
+
+/** Only a deliberate change should pin the title or the look against future agent updates (ADR 0320 §2).
+ * Comparing with the opening snapshot also leaves concurrent edits to untouched fields alone. */
+export function widgetSettingsPatch(
+  original: ReturnType<typeof widgetSettings>,
+  draft: ReturnType<typeof widgetSettings>,
+): UpdateWidgetInput {
+  const patch: UpdateWidgetInput = {};
+  if (draft.title.trim() !== original.title.trim()) patch.title = draft.title.trim();
+  if (draft.size !== original.size) patch.size = draft.size;
+  if (draft.schedule !== original.schedule) patch.schedule = draft.schedule;
+  if (!sameLook(original.look, draft.look)) patch.look = draft.look;
+  return patch;
 }
 
 /**

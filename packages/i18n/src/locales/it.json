@@ -24518,6 +24518,10 @@
       "sent": "{{name}} sta rifacendo il widget.",
       "updated": "Aggiornato",
       "rename": "Rinomina",
+      "edit": "Modifica widget",
+      "preview": "Anteprima",
+      "expanded": "Aperto",
+      "onBoard": "Nella dashboard",
       "titleLabel": "Titolo del widget"
     },
     "notice": {

@@ -28,6 +28,7 @@ const meta = {
         "components/dashboards/NewWidgetDialog.tsx",
         "components/dashboards/ShareDialog.tsx",
         "components/widgets/WidgetBoard.tsx",
+        "components/widgets/EditWidgetDialog.tsx",
         "components/widgets/RemoveWidgetDialog.tsx",
         "components/widgets/WidgetPanel.tsx",
         "components/widgets/PinToDashboard.tsx",
@@ -237,7 +238,7 @@ const widgetMenu = async () => {
   return within(await within(document.body).findByRole("menu", {}, { timeout: 5000 }));
 };
 
-/** A widget's ⋯: open, update, ask for a change, when it updates, remove. */
+/** A widget's ⋯: open, edit, update, ask for a change, remove. */
 export const WidgetMenu: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${BOARD}`, {
   prepare: prepareBoards,
   play: async () => {
@@ -398,14 +399,24 @@ export const WidgetLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOK
   },
 });
 
-/** Change the look while the full reading stays visible above the controls. */
+/** Edit the title, schedule, footprint and look against a live preview. */
 export const ChangeLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
   prepare: prepareLooks,
   play: async () => {
     await dialogOpen();
-    const summary = await onPage(".wd__sec summary");
-    summary.click();
-    await onPage(".wd__sec details[open] .wlp");
+    await userEvent.click(await within(document.body).findByRole("button", { name: "Edit widget" }));
+    await onPage(".wd-edit .wlp");
+  },
+});
+
+/** Choosing a footprint switches to the scaled board card. */
+export const WidgetSizePreview: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
+  prepare: prepareLooks,
+  play: async () => {
+    await dialogOpen();
+    await userEvent.click(await within(document.body).findByRole("button", { name: "Edit widget" }));
+    await userEvent.click(await within(document.body).findByRole("button", { name: "4 × 3" }));
+    await onPage(".wd-edit__preview[data-board]");
   },
 });
 

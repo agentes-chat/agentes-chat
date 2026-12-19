@@ -1210,6 +1210,7 @@ export function WidgetCard({
   const waits = status !== w.status;
   // The agent's word: on every card but the ones that bring their own (`footer`), and those that want none (`null`).
   const agentFoot = footer === undefined;
+  const anchored = calm && agentFoot && head === undefined;
   const working = agentFoot && !waits && (status === "building" || status === "updating");
   // A failure in its agent's words (ADR 0135 §22): one short line, on a card and on the widget's own screen alike,
   // never the reason's paragraph (its screen's history says why, beside Resolve or Connect).
@@ -1303,7 +1304,7 @@ export function WidgetCard({
   // The trend closes the card (under the agent's word, or on a card with no foot of the agent's) and runs into its
   // bottom edge; only over the agent at rest does it end short of it, its dither thinned out by then. Closing the card,
   // a growing trend's least height takes in that margin too, so no card changes size.
-  const trendLast = !agentFoot || Boolean(said);
+  const trendLast = !agentFoot || Boolean(said) || (anchored && !waits);
   const trendBox = grows
     ? [styles.trendGrows, trendLast ? null : styles.trendOverRest]
     : [styles.bleedBox, compact ? styles.bleedBoxCompact : null];
@@ -1326,9 +1327,9 @@ export function WidgetCard({
   const buttons =
     customSpec && !compact && agentFoot && shownButtons(customSpec, custom?.can).length > 0 ? customSpec : null;
   const taped = hasTape(customSpec);
-  // With a look its agent is the face in the corner: nobody rests at the foot, but what a refresh waits for does.
-  const rests = !said && (!looked || waits);
-  const footShown = Boolean(said || trend || rests || buttons);
+  // A board keeps its speaker beside the title. A wait still gets the whole foot for its reason.
+  const rests = !said && ((!anchored && !looked) || waits);
+  const footShown = Boolean((!anchored && said) || trend || rests || buttons);
   // Over the whole card, out to its edges: a pressable card's content sits inside its padding.
   const edges = onPress ? [styles.edgeOut, { left: -padX, right: -padX }] : StyleSheet.absoluteFill;
   const content = (
@@ -1373,8 +1374,11 @@ export function WidgetCard({
           ) : null}
           {head === undefined ? (
             <View style={[styles.head, large ? styles.headTop : null]}>
-              {/* With the agent's foot its face is down there; a preview with no foot keeps it before the title; with
-                  a look it has the title line's corner. */}
+              {anchored ? (
+                <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <AgentFace agentId={w.agentId} size={16} live={false} framed aura={working} />
+                </View>
+              ) : null}
               {compact || agentFoot || looked ? null : <AgentFace agentId={w.agentId} size={16} live={false} />}
               <Text variant="label" tone="muted" numberOfLines={large ? 2 : 1} style={[styles.title, styles.grow]}>
                 {title}
@@ -1402,7 +1406,7 @@ export function WidgetCard({
                 </Text>
               ) : null}
               {number ? null : mark}
-              {looked && !said ? (
+              {looked && !anchored && !said ? (
                 // Who looks after it, in its sky tile (its aura while it works): the card's title names the card.
                 <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                   <AgentFace agentId={w.agentId} size={CORNER_FACE} live={false} framed aura={working} />
@@ -1412,6 +1416,16 @@ export function WidgetCard({
           ) : (
             head
           )}
+          {anchored && said ? (
+            <View
+              style={[styles.boardBubble, { backgroundColor: mixHex(c.raised, c.ink, 0.05) }]}
+              accessibilityRole={working ? "progressbar" : undefined}
+            >
+              <Text variant={compact ? "caption" : "footnote"} tone="muted" numberOfLines={1}>
+                {said}
+              </Text>
+            </View>
+          ) : null}
           {above}
           <View
             style={[
@@ -1448,7 +1462,7 @@ export function WidgetCard({
               <View
                 style={[styles.bottom, kept ? styles.bottomGrows : null, { marginHorizontal: -padX, marginTop: -gap }]}
               >
-                {said ? (
+                {!anchored && said ? (
                   <View
                     style={[
                       { paddingHorizontal: padX },
@@ -1703,7 +1717,14 @@ const styles = StyleSheet.create({
   trendGrows: { flexGrow: 1, marginTop: TREND_TOP },
   // Over the agent at rest the trend ends this far over it; closing the card it runs into the card's bottom edge.
   trendOverRest: { marginBottom: TREND_BOTTOM },
-  // A quiet line, no fill of its own (a gray balloon was the heaviest thing on the card), as the web's.
+  boardBubble: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderTopLeftRadius: 4,
+  },
   balloon: {
     flexDirection: "row",
     alignItems: "flex-start",

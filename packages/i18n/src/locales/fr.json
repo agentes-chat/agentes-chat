@@ -24498,6 +24498,10 @@
       "sent": "{{name}} refait le widget.",
       "updated": "Mis à jour",
       "rename": "Renommer",
+      "edit": "Modifier le widget",
+      "preview": "Aperçu",
+      "expanded": "Ouvert",
+      "onBoard": "Sur le tableau de bord",
       "titleLabel": "Titre du widget"
     },
     "notice": {

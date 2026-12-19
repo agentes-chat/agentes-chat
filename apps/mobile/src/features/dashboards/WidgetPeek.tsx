@@ -13,6 +13,7 @@ import type { CustomHandlers } from "./CustomView";
 import { useCustomHandlers } from "./custom-actions";
 import { useAgentLook } from "./hooks";
 import { shownWidgetTitle } from "./logic";
+import { widgetEditHref } from "./WidgetEditScreen";
 import { useWidgetSurface, WidgetCard, type WidgetCardData } from "./WidgetView";
 
 /** The long press's preview: the widget drawn big, as tall as this. */
@@ -117,6 +118,9 @@ export const WidgetPeek = memo(function WidgetPeek({
       {/* Only for whoever edits the board: someone who only sees it gets the preview alone. */}
       {canEdit ? (
         <Link.Menu>
+          <Link.MenuAction icon="pencil" onPress={() => router.push(widgetEditHref(w.id, "title"))}>
+            {t("widgets.panel.edit")}
+          </Link.MenuAction>
           <Link.MenuAction icon="arrow.clockwise" onPress={updateNow}>
             {t("widgets.menu.refresh")}
           </Link.MenuAction>

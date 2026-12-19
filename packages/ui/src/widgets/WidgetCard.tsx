@@ -60,8 +60,8 @@ export type WidgetCardProps = {
   locale: string;
   /**
    * Who looks after it: its face in its tile (an `AgentAvatar` 16 high, `xs` and framed, wearing its aura while it
-   * works on the widget), in the balloon of what it says or, with nothing to say, beside its name at the card's foot;
-   * with a look, in the card's top corner. `peek`: the agent alone, with no tile, as it peeks over the card's top edge.
+   * works on the widget). On a board it stays by the title. A standalone card can use `peek`, the agent without
+   * its tile, beside a speech bubble or peeking over the card's top edge.
    */
   agent: { face: ReactNode; peek?: ReactNode; name: string };
   /**
@@ -116,16 +116,10 @@ export interface CardBoardLabels {
 const FLASH_MS = 1200;
 
 /**
- * A widget on a board (ADR 0135): a neutral card with the cut corner, its title with when its data was read, the
- * block it shows, what its agent says about the data, and a number's trend edge to edge down to the card's bottom.
- * What the agent says is a balloon right after the block (under a number and how it moved), its face inside, one line
- * (the whole sentence on hover); with nothing to say, its face and name close the card (§22). Building or updating, a
- * light in the agent's tone runs round the card's edge and the balloon says what the agent is doing, its face in its
- * aura; the last data stays readable. New data flashes once in the agent's tone and a number counts up to it. Under the
- * pointer the card stays put and its agent, on its own with no tile, peeks over the top edge. A failure greys the last
- * data out and the agent says why in its balloon, the way out (Resolve, Connect) beside it. A look (ADR 0320)
- * colours the charts and the hover on a board. A standalone card also wears the full ground and voice, with the
- * agent's note in a speech bubble. A custom widget's buttons follow the note.
+ * A widget on a board (ADR 0135, ADR 0320). Its agent stays by the title with a one-line balloon underneath.
+ * The reading follows, then a custom widget's actions or a number's trend. During updates the last data stays
+ * readable while the balloon says what the agent is doing. On failure the balloon says why, with a way out.
+ * A standalone card shows the full ground and voice, with the agent speaking beside the reading.
  */
 export function WidgetCard({
   title,
@@ -199,6 +193,23 @@ export function WidgetCard({
     : busy
       ? (step ?? (status === "building" ? working?.building : working?.updating))
       : noteOfSpec(spec);
+  // On the board the speaker stays beside the title, even when a refresh replaces the note or clears it.
+  const anchored = calm && !organize && !inPanel;
+  const balloon =
+    !footer && line ? (
+      <div className="wg__say" role={busy || failed ? "status" : undefined} data-busy={busy || undefined}>
+        <p className="wg__saybub" title={failed ? (failed.detail ?? failed.line) : busy || inPanel ? undefined : line}>
+          {!anchored && (
+            <span className="wg__sayface" aria-hidden="true">
+              {(lit || inPanel) && !busy ? (agent.peek ?? agent.face) : agent.face}
+            </span>
+          )}
+          <span className="ac-visually-hidden">{`${agent.name}: `}</span>
+          <span className="wg__line">{line}</span>
+        </p>
+        {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}
+      </div>
+    ) : null;
   const grip = (e: KeyboardEvent<HTMLButtonElement>) => {
     const delta =
       e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : 0;
@@ -222,6 +233,7 @@ export function WidgetCard({
       data-voice={lit ? look?.voice : undefined}
       data-texture={lit ? look?.texture : undefined}
       data-calm={resting || undefined}
+      data-anchored={anchored || undefined}
       data-panel={inPanel || undefined}
       data-openable={openable ? "" : undefined}
       data-lit={lit || undefined}
@@ -278,6 +290,12 @@ export function WidgetCard({
         )}
         {!inPanel && (
           <div className="wg__head">
+            {anchored && (
+              <span className="wg__face" title={agent.name}>
+                <span aria-hidden="true">{agent.face}</span>
+                {!balloon && <span className="ac-visually-hidden">{agent.name}</span>}
+              </span>
+            )}
             {onOpen && !organize ? (
               <button type="button" className="wg__title" onClick={onOpen} title={expand} aria-description={expand}>
                 {expand && <Icon name="expand" size={16} inline />}
@@ -287,7 +305,7 @@ export function WidgetCard({
               <span className="wg__title">{title}</span>
             )}
             {when && status === "ok" && !organize && !looked && <span className="wg__time">{when}</span>}
-            {looked && !organize && (footer || !line) && (
+            {looked && !anchored && !organize && (footer || !line) && (
               <span className="wg__by">
                 <span aria-hidden="true">{agent.face}</span>
                 <span className="ac-visually-hidden">{agent.name}</span>
@@ -344,6 +362,7 @@ export function WidgetCard({
             )}
           </div>
         )}
+        {anchored && balloon}
         <div ref={body} className={cx("wg__body", flash && "wg__flash")}>
           <WidgetBody
             spec={spec}
@@ -367,21 +386,7 @@ export function WidgetCard({
             />
           )}
         </div>
-        {!footer && line ? (
-          <div className="wg__say" role={busy || failed ? "status" : undefined} data-busy={busy || undefined}>
-            <p
-              className="wg__saybub"
-              title={failed ? (failed.detail ?? failed.line) : busy || inPanel ? undefined : line}
-            >
-              <span className="wg__sayface" aria-hidden="true">
-                {(lit || inPanel) && !busy ? (agent.peek ?? agent.face) : agent.face}
-              </span>
-              <span className="ac-visually-hidden">{`${agent.name}: `}</span>
-              <span className="wg__line">{line}</span>
-            </p>
-            {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}
-          </div>
-        ) : null}
+        {!anchored && balloon}
         {/* A custom widget's buttons close it: a cut card fades its parts, never its buttons. */}
         {spec?.kind === "custom" && status !== "building" && (
           <CustomButtons spec={spec} locale={locale} handlers={custom} />
@@ -395,7 +400,7 @@ export function WidgetCard({
         />
         {footer ? (
           <div className="wg__foot wg__foot--note">{footer}</div>
-        ) : line || looked ? null : (
+        ) : line || looked || anchored ? null : (
           <div className="wg__foot wg__rest">
             <span className="wg__sayface">{agent.face}</span>
             <b className="wg__name">{agent.name}</b>

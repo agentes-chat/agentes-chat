@@ -23872,6 +23872,10 @@
       "sent": "{{name}} maakt de widget opnieuw.",
       "updated": "Bijgewerkt",
       "rename": "Hernoemen",
+      "edit": "Widget bewerken",
+      "preview": "Voorbeeld",
+      "expanded": "Geopend",
+      "onBoard": "Op dashboard",
       "titleLabel": "Titel van de widget"
     },
     "notice": {

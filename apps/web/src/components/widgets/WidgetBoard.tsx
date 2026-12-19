@@ -31,6 +31,7 @@ import { useTranslation } from "react-i18next";
 import { useNow } from "@/hooks/useNow";
 import { type GridMove, useGridDrag } from "@/lib/grid-drag";
 import { useToast } from "@/lib/toast";
+import { EditWidgetDialog } from "./EditWidgetDialog";
 import { useBoardLabels, useWidgetCardParts, widgetTitle } from "./parts";
 import { RemoveWidgetDialog } from "./RemoveWidgetDialog";
 import "./widgets.css";
@@ -74,8 +75,6 @@ export interface WidgetBoardProps {
    */
   homeTiles?: { boardId: string; tiles: HomeTile[] };
   onOpen: (widgetId: string) => void;
-  /** "Change when it updates" (else it opens the widget, whose panel changes it). */
-  onChangeSchedule?: (widgetId: string) => void;
   /** The widget whose panel is open: it keeps its look on while the board rests (ADR 0320 §3). */
   openId?: string | null;
 }
@@ -84,25 +83,18 @@ export interface WidgetBoardProps {
  * A board's grid (ADR 0135 §23): fixed cells, 8 columns and rows 120 high, each widget `w` × `h` of them (2×2 up to
  * 8×4) and a home board's fixed tiles among them. A card is as big as its cells, never as what it holds, so cards side
  * by side line up whatever they say; a widget is added from the header's "+", not from a tile on the board. Each card
- * has Update now and its menu (Open, Update now, Ask for a change, Change when it updates, Remove), a failure's
+ * has Update now and its menu (Open, Update now, Edit widget, Ask for a change, Remove), a failure's
  * Resolve, and in Organize: drag with a mouse or a finger (`useGridDrag`: the card lifts, the others slide out of its
  * way, a pixel well marks where it lands), the grip's keys, the size menu, remove. Every change is saved at once
  * (`useSaveLayout`, optimistic) and the cells slide to their new places; a remove asks first (`RemoveWidgetDialog`).
  */
-export function WidgetBoard({
-  orgId,
-  board,
-  arranging,
-  tiles,
-  homeTiles,
-  onOpen,
-  onChangeSchedule,
-  openId = null,
-}: WidgetBoardProps) {
+export function WidgetBoard({ orgId, board, arranging, tiles, homeTiles, onOpen, openId = null }: WidgetBoardProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const save = useSaveLayout(orgId);
   const [removing, setRemoving] = useState<Widget | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = board.canEdit && editingId ? board.widgets.find((w) => w.id === editingId && !w.draft) : null;
   const now = useNow(60_000);
   const helpId = useId();
   const fixed = homeTiles ? homeTiles.tiles : board.kind === "home" ? board.tiles : [];
@@ -232,7 +224,7 @@ export function WidgetBoard({
               open={openId === item.id}
               now={now}
               onOpen={() => onOpen(item.id)}
-              onChangeSchedule={() => (onChangeSchedule ?? onOpen)(item.id)}
+              onEdit={() => setEditingId(item.id)}
               onSize={(size) => {
                 grid.animateNext();
                 commit(resizeItem(shown, item.id, sizeToLayout(size)));
@@ -242,6 +234,9 @@ export function WidgetBoard({
           );
         })}
       </div>
+      {editing && (
+        <EditWidgetDialog key={editing.id} orgId={orgId} widget={editing} onClose={() => setEditingId(null)} />
+      )}
       <RemoveWidgetDialog
         orgId={orgId}
         widget={removing}
@@ -265,7 +260,7 @@ function BoardWidget({
   open,
   now,
   onOpen,
-  onChangeSchedule,
+  onEdit,
   onSize,
   onRemove,
 }: {
@@ -280,7 +275,7 @@ function BoardWidget({
   open: boolean;
   now: number;
   onOpen: () => void;
-  onChangeSchedule: () => void;
+  onEdit: () => void;
   onSize: (size: WidgetSize) => void;
   onRemove: () => void;
 }) {
@@ -333,6 +328,11 @@ function BoardWidget({
             <MenuItem icon="expand" onSelect={onOpen}>
               {t("widgets.menu.open")}
             </MenuItem>
+            {editable && !widget.draft && (
+              <MenuItem icon="edit" onSelect={onEdit}>
+                {t("widgets.panel.edit")}
+              </MenuItem>
+            )}
             {editable && (
               <MenuItem icon="refresh" disabled={busy} onSelect={update}>
                 {t("widgets.menu.refresh")}
@@ -341,11 +341,6 @@ function BoardWidget({
             {editable && (
               <MenuItem icon="message" onSelect={onOpen}>
                 {t("widgets.menu.change", { name })}
-              </MenuItem>
-            )}
-            {editable && (
-              <MenuItem icon="clock" onSelect={onChangeSchedule}>
-                {t("widgets.menu.schedule")}
               </MenuItem>
             )}
             {editable && <MenuSeparator />}

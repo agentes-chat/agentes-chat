@@ -25643,6 +25643,10 @@ export const en = {
       sent: "{{name}} is redoing the widget.",
       updated: "Updated",
       rename: "Rename",
+      edit: "Edit widget",
+      preview: "Preview",
+      expanded: "Open widget",
+      onBoard: "On dashboard",
       titleLabel: "Widget title",
     },
     notice: {

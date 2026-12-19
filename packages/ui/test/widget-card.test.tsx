@@ -787,7 +787,8 @@ describe("a widget's look (ADR 0320 §1)", () => {
     expect(tile.querySelector("canvas.wg__landscape")).toBeNull();
     expect(tile.querySelector(".wg__peek")).toBeNull();
     expect(tile.querySelectorAll(".face")).toHaveLength(1);
-    expect(tile.querySelector(".wg__sayface .face")).toBeTruthy();
+    expect(tile.querySelector(".wg__head .wg__face .face")).toBeTruthy();
+    expect(tile.querySelector(".wg__head + .wg__say .wg__sayface")).toBeNull();
     expect(tile.querySelector(".wg__line")?.textContent).toBe("Best day this week.");
   });
 

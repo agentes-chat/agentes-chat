@@ -25,10 +25,11 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    unreadable pair of colours. On the web and phone the countdown has three labelled columns. They show days,
    hours and minutes until the final day, then hours, minutes and seconds. The clock redraws when a displayed
    unit changes. Its separators stay still.
-2. **Who chooses it.** Whoever edits the board sets or clears a widget's look in its Visual (the web's side panel,
-   the phone's widget screen). It applies at once and stays (`dashboard_widgets.look_set_by_user`): an agent never
-   changes a look a person chose. An agent gives one with `look` on `create_widget` and `edit_widget`, the second
-   only when the person asks (`look: null` brings the standard look back), and on `update_widget` only on a first
+2. **Who chooses it.** Whoever edits the board opens Edit widget from the card menu or its detail. The editor
+   previews the title, footprint and look both on the board and opened. Save sends just the changed fields, including
+   the schedule, in one update. Cancel discards the draft. A choice of look, including a return to Standard, stays
+   (`dashboard_widgets.look_set_by_user`). Changing another field leaves the agent's choices alone.
+   The agent can supply `look` on `create_widget` and on `edit_widget` when asked (`look: null` brings the standard look back), and on `update_widget` only on a first
    build or a change request, as with the title (ADR 0135 §17). The twelve kinds keep the standard look until
    someone asks for another. A custom widget (point 4) is made by its agent, look included.
 3. **Calm boards.** A dashboard, the home mural and the strip on Chats keep their usual surface, type and ink.
@@ -40,7 +41,8 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    A widget opened on its own, in a reply or on a phone's Home Screen shows the full palette. The agent appears
    beside its note, which becomes a speech bubble where there is room. A single number or countdown without a
    chart can carry a still pixel landscape. The kit draws it from the chosen ground. Data and controls keep
-   their own space. The palette and lettering controls open on demand under Visual.
+   their own space. On the board the face stays beside the title, with a one-line speech bubble below it when the
+   agent has something to say. This spot stays the same during refreshes, failures, hover and keyboard focus.
 4. **The custom kind.** A thirteenth kind, `custom`, for what the twelve don't show. Its spec is parts drawn top to
    bottom, at most two buttons at its foot, and `data`: named values the parts read and the buttons change. The
    parts are a number (with a prefix and a unit), a word, a caption (whose `{key}` reads a value), a countdown to a

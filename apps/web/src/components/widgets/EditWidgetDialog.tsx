@@ -1,0 +1,190 @@
+import {
+  useUpdateWidget,
+  type Widget,
+  type WidgetSchedule,
+  widgetLookWords,
+  widgetSettings,
+  widgetSettingsPatch,
+  widgetSizeHint,
+} from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  Field,
+  Input,
+  Locked,
+  Segmented,
+  Select,
+  useElementSize,
+  WidgetCard,
+  WidgetLookPicker,
+  WidgetSizeGlyph,
+} from "@agenteschat/ui";
+import {
+  BOARD_GAP,
+  BOARD_ROW,
+  layoutToSize,
+  sizeText,
+  sizeToLayout,
+  WIDGET_HEIGHTS,
+  WIDGET_LIMITS,
+  WIDGET_SCHEDULES,
+  WIDGET_WIDTHS,
+} from "@agenteschat/ui/widgets/spec";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNow } from "@/hooks/useNow";
+import { useToast } from "@/lib/toast";
+import { useBoardLabels, useWidgetCardParts, widgetTitle } from "./parts";
+import "./widgets.css";
+
+/** Columns change the width, rows change the height. The little grid shows the footprint on an eight-column board. */
+const sizes = WIDGET_HEIGHTS.flatMap((h) => WIDGET_WIDTHS.map((w) => ({ w, h, size: layoutToSize({ w, h }) })));
+
+/** The same editor from the card's menu and its side panel. Preview the latest data, save only the choices made here. */
+export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; widget: Widget; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const update = useUpdateWidget(orgId);
+  const [initial] = useState(() => widgetSettings(widget));
+  const [draft, setDraft] = useState(initial);
+  const [onBoard, setOnBoard] = useState(false);
+  const [frame, width, height] = useElementSize<HTMLDivElement>();
+  const board = useBoardLabels();
+  const layout = sizeToLayout(draft.size);
+  // A square cell stands in for a desktop column. Scale the entire card, including its text and charts, to fit.
+  const span = (cells: number) => cells * (BOARD_ROW + BOARD_GAP) - BOARD_GAP;
+  const cardWidth = span(layout.w);
+  const cardHeight = span(layout.h);
+  const scale = Math.min(1, width / cardWidth, height / cardHeight);
+  const patch = widgetSettingsPatch(initial, draft);
+  const dirty = Object.keys(patch).length > 0;
+  const ready = dirty && patch.title !== "" && !update.isPending;
+  const { color, agent, status, step, working, words } = useWidgetCardParts(widget, { now: useNow(60_000) });
+  const save = () => {
+    if (!ready) return;
+    update.mutate(
+      { widgetId: widget.id, ...patch },
+      {
+        onSuccess: () => {
+          onClose();
+          toast.show(t("common.saved"));
+        },
+        onError: (e) => toast.show(errorText(t, e, i18n.language), "error"),
+      },
+    );
+  };
+  return (
+    <Dialog
+      open
+      title={t("widgets.panel.edit")}
+      closeLabel={t("common.close")}
+      onOpenChange={(open) => !open && !update.isPending && onClose()}
+      size="lg"
+      unsaved={dirty}
+    >
+      <DialogBody>
+        <Locked when={update.isPending}>
+          <div className="wd-edit">
+            <div className="wd-edit__column">
+              <Segmented
+                size="sm"
+                block
+                label={t("widgets.panel.preview")}
+                value={onBoard ? "board" : "expanded"}
+                onValueChange={(value) => setOnBoard(value === "board")}
+                options={[
+                  { value: "expanded", label: t("widgets.panel.expanded") },
+                  { value: "board", label: t("widgets.panel.onBoard") },
+                ]}
+              />
+              <div ref={frame} className="wd-edit__preview" data-board={onBoard || undefined}>
+                <WidgetCard
+                  inert
+                  calm={onBoard}
+                  {...(onBoard && {
+                    board,
+                    style: { width: cardWidth, height: cardHeight, transform: `translate(-50%, -50%) scale(${scale})` },
+                  })}
+                  title={draft.title.trim() || widgetTitle(t, widget)}
+                  size={layout}
+                  spec={widget.spec}
+                  status={status}
+                  agent={agent}
+                  color={color}
+                  look={draft.look}
+                  words={words}
+                  step={step}
+                  working={working}
+                  locale={i18n.language}
+                />
+              </div>
+              <Field
+                group
+                label={t("widgets.sizes.label")}
+                labelAside={<span aria-live="polite">{widgetSizeHint(t, draft.size)}</span>}
+              >
+                <div className="wd-edit__sizes">
+                  {sizes.map(({ w, h, size }) => (
+                    <Button
+                      key={size}
+                      className="wd-edit__size"
+                      variant={size === draft.size ? "primary" : "default"}
+                      aria-pressed={size === draft.size}
+                      title={widgetSizeHint(t, size)}
+                      size="sm"
+                      onClick={() => {
+                        setDraft({ ...draft, size });
+                        setOnBoard(true);
+                      }}
+                    >
+                      <WidgetSizeGlyph w={w} h={h} />
+                      {sizeText(size)}
+                    </Button>
+                  ))}
+                </div>
+              </Field>
+            </div>
+            <div className="wd-edit__column">
+              <Field label={t("widgets.panel.titleLabel")}>
+                <Input
+                  value={draft.title}
+                  maxLength={WIDGET_LIMITS.title}
+                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                />
+              </Field>
+              <Field label={t("routines.form.frequency")}>
+                <Select<WidgetSchedule>
+                  value={draft.schedule}
+                  onValueChange={(schedule) => setDraft({ ...draft, schedule })}
+                  options={WIDGET_SCHEDULES.map((s) => ({ value: s, label: t(`widgets.schedules.${s}`) }))}
+                />
+              </Field>
+              <WidgetLookPicker
+                look={draft.look}
+                color={color}
+                words={widgetLookWords(t)}
+                hint={{ name: t("common.about", { label: t("widgets.look.label") }), text: t("widgets.look.hint") }}
+                onChange={(look) => {
+                  setDraft({ ...draft, look });
+                  setOnBoard(false);
+                }}
+              />
+            </div>
+          </div>
+        </Locked>
+      </DialogBody>
+      <DialogFooter>
+        <Button disabled={update.isPending} onClick={onClose}>
+          {t("common.cancel")}
+        </Button>
+        <Button variant="primary" loading={update.isPending} disabled={!ready} onClick={save}>
+          {t("common.save")}
+        </Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}

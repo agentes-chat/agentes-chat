@@ -23611,6 +23611,10 @@
       "sent": "{{name}} widget'ı yeniden yapıyor.",
       "updated": "Güncellendi",
       "rename": "Yeniden adlandır",
+      "edit": "Widget’ı düzenle",
+      "preview": "Önizleme",
+      "expanded": "Açık",
+      "onBoard": "Panelde",
       "titleLabel": "Widget başlığı"
     },
     "notice": {

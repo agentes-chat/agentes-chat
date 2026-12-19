@@ -24348,6 +24348,10 @@
       "sent": "{{name}} está rehaciendo el widget.",
       "updated": "Actualizado",
       "rename": "Cambiar nombre",
+      "edit": "Editar widget",
+      "preview": "Vista previa",
+      "expanded": "Abierto",
+      "onBoard": "En el panel",
       "titleLabel": "Título del widget"
     },
     "notice": {
