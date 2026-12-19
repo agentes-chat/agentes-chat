@@ -349,10 +349,10 @@ function Dock({ dm, step: stepMs, only }: { dm: boolean; step: number; only: str
             >
               <DockNotices>
                 {s === "noai" ? <NoAiBanner banner={{ kind: "agent", agentId: PREVIEW_AGENT }} /> : null}
-                {s === "reply" && !dm ? (
-                  <TypingLine typing={[{ id: PREVIEW_OTHER_MEMBER.userId, kind: "typing" }]} />
-                ) : null}
               </DockNotices>
+              {s === "reply" && !dm ? (
+                <TypingLine typing={[{ id: PREVIEW_OTHER_MEMBER.userId, kind: "typing" }]} />
+              ) : null}
               {s === "locked" ? (
                 <AgentLocked agent={LOCKED} />
               ) : (

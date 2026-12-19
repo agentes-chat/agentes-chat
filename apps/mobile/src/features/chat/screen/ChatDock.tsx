@@ -347,11 +347,11 @@ export function ChatDock({
               />
             </Animated.View>
           ) : null}
-          {/* People typing or recording, right above the composer: never inside the agents' working line. */}
-          {member && !awayAsk && !waitingFirst ? (
-            <LiveTypingLine typing={live.typing} meId={meId} threadId={threadId} />
-          ) : null}
         </DockNotices>
+        {/* People typing or recording, right above the composer: never inside the agents' working line. */}
+        {member && !awayAsk && !waitingFirst ? (
+          <LiveTypingLine typing={live.typing} meId={meId} threadId={threadId} />
+        ) : null}
         {/* The requests waiting for me here, over the field and wider than it: from the screen's sides down behind the
             field to the box's foot, a sheet the field stands in (`AskDock`). */}
         {member ? (
