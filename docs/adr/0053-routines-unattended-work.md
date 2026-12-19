@@ -527,7 +527,8 @@ was refused too.
    (behind `sudo` and launchers too) whose polarity, read through every `!`, `-not` and negated group, is negative is
    left out of the check (`! ! -name x` and `! ( ! -name x )` look for `x`, so they still count). Only an expression
    of primaries whose values are known is read; with any other (`-exec`, `-fprintf`, an unknown one) nothing is left
-   out. In `~/.ssh`, a `*.pub` name holds no parentheses, braces or commas, so a glob alternation (`@(a.pub|key)`)
+   out. With an action of its own (`-print`, `-prune`), a name with an `-o` or `,` after it counts again: `! -name K -o
+   -print` prints `K` alone. In `~/.ssh`, a `*.pub` name holds no parentheses, braces or commas, so a glob alternation (`@(a.pub|key)`)
    never passes for a public key.
 4. **A secret's refusal says what it refused and how to go on**: the word that named it (`The secret it names:
    ~/.aws/credentials.`), that ssh, scp and sftp use a key given with `-i` without showing it, that the public ssh files

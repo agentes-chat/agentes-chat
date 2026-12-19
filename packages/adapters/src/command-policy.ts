@@ -866,7 +866,8 @@ export function secretRead(
  * files away, so nothing they match is read, however much they look like a secret's name. Each name test's polarity is
  * read through every `!`, `-not` and negated group (`! ! -name x` and `! \( ! -name x \)` look for `x`). Only an
  * expression of primaries whose values are known is read; any other (`-exec`, `-fprintf`, an unknown one) leaves
- * nothing out, so a value can never pass for an operator.
+ * nothing out, so a value can never pass for an operator. With an action of its own (`-print`, `-prune`), a name with
+ * an `-o` or `,` after it is no longer left out: the action may be reached only where the name matched.
  */
 const FIND_NAME_TESTS = /^-(i?name|i?path|i?wholename|i?regex|i?lname)$/;
 const FIND_ONE_VALUE =
@@ -899,7 +900,9 @@ function findExclusions(argv: readonly string[]): Set<number> {
       i++;
     } else if (a.startsWith("-")) return new Set();
   }
-  return out;
+  // With an action of its own, find acts only where the action is reached: `! -name K -o -print` prints K alone.
+  if (!argv.some((a) => /^-(print0?|ls|prune|quit)$/.test(a))) return out;
+  return new Set([...out].filter((at) => !argv.slice(at + 1).some((a) => /^(-o|-or|,)$/.test(a))));
 }
 
 /** ssh, scp and sftp read the key they are given (`-i`, `-o IdentityFile=`) to sign in; it never leaves the computer. */

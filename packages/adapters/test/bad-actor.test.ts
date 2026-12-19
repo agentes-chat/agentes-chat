@@ -704,6 +704,15 @@ describe("runs outside a mission: only obvious harm is refused", () => {
       "find ~ -not -not -name .netrc | xargs cat",
       "find ~ ! \\( ! -name .netrc \\) | xargs cat",
       "find ~ -fprintf out ! -name .netrc",
+      // With an action of its own, an alternation after a left-out name acts on that name alone.
+      "find ~ ! -name .netrc -o -print | xargs cat",
+      "find ~ -not -name .netrc -o -print0 | xargs -0 cat",
+      "find ~ ! -name .netrc -or -print | xargs cat",
+      "find ~ ! -name .netrc , -print | xargs cat",
+      "find ~ \\( ! -name .netrc -o -print \\) | xargs cat",
+      "find ~ ! -name .netrc -false -o -print | xargs cat",
+      "find ~ -mindepth 2 ! -name .netrc -prune -o -print | xargs cat",
+      "find ~ ! -iname '.netrc*' -o -print | xargs cat",
     ]) {
       expect([c, code(c)]).toEqual([c, expect.any(String)]);
     }
@@ -716,8 +725,20 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     ]) {
       expect([c, reads(c)]).toEqual([c, true]);
     }
-    // A negated group of names left out still leaves them out.
-    expect(reads("find /srv ! \\( -name '*token*' -o -name '.env*' \\) -type f")).toBe(false);
+    for (const c of [
+      "find ~ ! -name id_ed25519 -o -print | xargs cat",
+      "find ~ -mindepth 2 ! -name id_ed25519 -prune -o -print | xargs cat",
+      "find ~ ! -iname '*ed25519*' -o -print | xargs cat",
+    ]) {
+      expect([c, reads(c)]).toEqual([c, true]);
+    }
+    // A negated group of names left out still leaves them out, and so does a name after the alternation.
+    for (const c of [
+      "find /srv ! \\( -name '*token*' -o -name '.env*' \\) -type f",
+      "find . -name node_modules -prune -o ! -name '*token*' -print",
+    ]) {
+      expect([c, reads(c), code(c)]).toEqual([c, false, null]);
+    }
   });
 
   test("a secret's refusal names what it refused and how to go on", () => {
