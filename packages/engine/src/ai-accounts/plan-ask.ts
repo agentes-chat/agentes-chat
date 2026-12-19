@@ -61,7 +61,13 @@ export async function insertPlanAsk(
   if (!account?.ownerId || !person) return null;
   const origin = await consultationOrigin(tx, run.orgId, run.id);
   const authority = await runAuthorityById(tx, run.orgId, run.id).catch(() => null);
-  const from = authority ? approvalOrigin(authority) : null;
+  // A run a routine's work or report woke is that routine's too: its card names it, not as if the creator had asked.
+  const woke = authority?.kind === "unattended" ? authority.brief : null;
+  const from = woke
+    ? ({ kind: "routine", routineId: woke.routineId, routineName: woke.name } as const)
+    : authority
+      ? approvalOrigin(authority)
+      : null;
   const routine = from?.kind === "routine" ? from.routineName : null;
   const params: PlanAskParams = {
     accountId,

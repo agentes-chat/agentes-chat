@@ -38,6 +38,7 @@ import {
 } from "../src";
 import { runAsker } from "../src/ai-accounts/reply";
 import { agentAiState } from "../src/ai-status";
+import { deliverNotice } from "../src/delivery";
 import { type AccountSwitch, movedAccountPlan, nextAccountPlan } from "../src/spill";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -2223,4 +2224,68 @@ test("a run a routine's work woke answers the routine's creator too", async () =
   });
   const [woken] = await fx.db.transaction((tx) => createAgentRuns(tx, note as never, [fx.agent.id], "mention", {}));
   expect(await runAsker(fx.db, fx.agent, woken ?? { orgId: fx.org.id, id: "" })).toBe(walter.id);
+});
+
+test("Answer once covers the firing and the run its report wakes; a woken run on another plan asks, naming the routine", async () => {
+  const { fx, walter, account } = await world();
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  const { routine, fire } = await routineOf(fx, walter.id, { type: "dm" });
+  await fire();
+  await drainOutbox(fx.db, handlers);
+  const [fired] = await agentRunsOf(fx);
+  const [ask] = await planAsks(fx, fired?.id ?? "");
+  await decideApproval({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, ask?.id ?? "", {
+    decision: "approve",
+  });
+  await drainOutbox(fx.db, handlers);
+  expect((await runById(fx, fired?.id ?? ""))?.status).toBe("done");
+  const [routineRun] = await fx.db
+    .select()
+    .from(schema.routineRuns)
+    .where(eq(schema.routineRuns.routineId, routine.id));
+  const dm = await openPersonAgentDm(fx.db, fx.org.id, walter.id, fx.agent.id);
+  const report = () =>
+    fx.db.transaction((tx) =>
+      deliverNotice(tx, {
+        orgId: fx.org.id,
+        agentId: fx.agent.id,
+        channelId: dm.id,
+        threadId: null,
+        hop: 0,
+        stretchId: null,
+        notice: {
+          kind: "routine_handoff",
+          text: "Numbers are up.",
+          from: `Routine «${routine.name}»`,
+          refs: {
+            runId: fired?.id ?? "",
+            routineId: routine.id,
+            routineRunId: routineRun?.id ?? "",
+            routineName: routine.name,
+            report: "always",
+          },
+        },
+      }),
+    );
+  await report();
+  await drainOutbox(fx.db, handlers);
+  const [, woken] = await agentRunsOf(fx);
+  expect(woken?.status).toBe("done");
+  expect(await planAsks(fx, woken?.id ?? "")).toEqual([]);
+  expect(seen).toHaveLength(2);
+
+  // The grant was for that plan: on another plan of its owner's, the woken run asks, as the routine's.
+  await account(OWN2, fx.owner.id);
+  await fx.db.update(schema.agents).set({ brainAccountId: OWN2 }).where(eq(schema.agents.id, fx.agent.id));
+  await report();
+  await drainOutbox(fx.db, handlers);
+  const [, , other] = await agentRunsOf(fx);
+  expect(other?.status).toBe("waiting_approval");
+  const [again] = await planAsks(fx, other?.id ?? "");
+  expect(again).toMatchObject({
+    params: { accountId: OWN2, personId: walter.id },
+    origin: { kind: "routine", routineId: routine.id, routineName: "Morning numbers" },
+  });
+  expect(again?.title).toContain("Morning numbers");
 });
