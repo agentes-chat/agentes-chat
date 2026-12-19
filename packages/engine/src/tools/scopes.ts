@@ -184,11 +184,6 @@ export const BUILTIN_SCOPES: Record<string, { label: string; description: string
     label: "Use a browser",
     description: "Browse in the agent's own browser or in tabs a person shares through the extension.",
   },
-  "captcha:solve": {
-    label: "Automatic verification",
-    description:
-      "Use the workspace's configured verification provider on its approved sites, within its spending allowance.",
-  },
   "desktop:use": {
     label: "Use its desktop",
     description:
@@ -256,7 +251,6 @@ export const DEFAULT_AGENT_SCOPES = [
   "sandbox:run",
   "browser:use",
   "desktop:use",
-  "captcha:solve",
   "vault:read",
   "vault:write",
 ];
@@ -329,14 +323,8 @@ export function impliedByWrite(scope: string) {
   return m ? `${m[1]}:write` : null;
 }
 
-/** Computer access and third-party verification always need separate explicit grants. */
-export const NOT_IN_ALL: ReadonlySet<string> = new Set([
-  "sandbox:run",
-  "sandbox:files",
-  "browser:use",
-  "desktop:use",
-  "captcha:solve",
-]);
+/** Computer access always needs separate explicit grants. */
+export const NOT_IN_ALL: ReadonlySet<string> = new Set(["sandbox:run", "sandbox:files", "browser:use", "desktop:use"]);
 
 export const isAllowed = (state: AccessState) => state === "granted" || state === "inherited";
 
