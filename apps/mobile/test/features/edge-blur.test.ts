@@ -1,22 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { edgeStrengths, edgeWash, extendDockFade } from "../../src/ui/edge-blur";
+import { edgeStrengths, edgeWash } from "../../src/ui/edge-blur";
 
 describe("the conversation's soft edge under the bar and the field", () => {
-  test("on a plain page the glass field only fades messages inside the dock", () => {
-    expect(extendDockFade({ allowLead: true, glass: true, wallpaper: false })).toBe(false);
-    expect(extendDockFade({ allowLead: true, glass: false, wallpaper: false })).toBe(true);
-    expect(extendDockFade({ allowLead: true, glass: true, wallpaper: true })).toBe(true);
-    expect(extendDockFade({ allowLead: true, glass: false, wallpaper: true })).toBe(true);
-  });
-
-  test("the fade always stops below the working line", () => {
-    for (const glass of [false, true]) {
-      for (const wallpaper of [false, true]) {
-        expect(extendDockFade({ allowLead: false, glass, wallpaper })).toBe(false);
-      }
-    }
-  });
-
   test("the mask stays strong behind the status bar and fades through the name without a step at the bar", () => {
     // iPhone with a 59pt status bar, 54pt navigation bar, name down to 139pt, 8pt gap and 44pt fade.
     const band = 191;

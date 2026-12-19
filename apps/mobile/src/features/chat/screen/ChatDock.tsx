@@ -12,14 +12,14 @@ import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { Button, liquidHere, padPastFold, Text, useFoldRoom, useTheme } from "@/ui";
 import { COMPOSER_FIELD, ComposerFloat, type ComposerFloatSlot } from "@/ui/Composer";
 import { EDGE_BLUR, EdgeBlur } from "@/ui/EdgeBlur";
-import { extendDockFade } from "@/ui/edge-blur";
 import { composerGlass } from "@/ui/field-surface";
 import { agentLook } from "../../shared/logic";
 import { AskDock } from "../AskDock";
 import { type useAwayAsk, WaitingHereBar } from "../asks";
 import { ChatPeek } from "../ChatPeek";
-import { DOCK_FADE, WallpaperUnder } from "../ChatWallpaper";
+import { WallpaperUnder } from "../ChatWallpaper";
 import type { useComposerRequest } from "../composer-request";
+import { dockFade } from "../dock-height";
 import type { KeyboardValues } from "../list-end";
 import { insertRef, refQuery } from "../mentions";
 import { NoAiBanner } from "../NoAiBanner";
@@ -41,12 +41,6 @@ import { LineAskBar, LiveTypingLine, LiveWorkingLine } from "./work-line";
 const COMPOSER_INPUT_ID = "chat-composer";
 /** The box's room over the field (its top padding). */
 const BOX_TOP = 6;
-/**
- * How far over the box's top the conversation starts fading into the page's color, so a message goes softly under the
- * field instead of being cut at the box. On iOS a soft edge blurs the words under wallpaper.
- */
-const EDGE_LEAD = 32;
-
 /** A style handed to an animated view (the capsule's and its neighbours' rest at the dock's sides). */
 type AnimatedViewStyle = ComponentProps<typeof Animated.View>["style"];
 
@@ -419,7 +413,7 @@ export function DockBox({
   ref,
   onLayout,
   bottomPad,
-  lead: allowLead = true,
+  lead = true,
   side,
   wall,
   boxHeight,
@@ -447,12 +441,12 @@ export function DockBox({
 }) {
   const theme = useTheme();
   const c = theme.colors;
-  const lead = extendDockFade({ allowLead, glass: composerGlass(liquidHere, theme), wallpaper: wall !== null });
+  const fade = dockFade({ lead, glass: composerGlass(liquidHere, theme), wallpaper: wall !== null });
   return (
     <View ref={ref} onLayout={onLayout} style={[styles.composer, { paddingBottom: bottomPad }, side]}>
       {/* Over a background: the blur under its ground, growing toward the foot (the ground's fade is its wash). */}
       {EDGE_BLUR && wall ? (
-        <View pointerEvents="none" style={[styles.edge, lead ? styles.edgeAt : styles.edgeTop]}>
+        <View pointerEvents="none" style={[styles.edge, fade]}>
           <EdgeBlur edge="bottom" color={c.bg} hold={0} wash={false} style={StyleSheet.absoluteFill} />
         </View>
       ) : null}
@@ -467,10 +461,8 @@ export function DockBox({
           lift={lift}
         />
       ) : (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, lead && styles.groundLead]}>
-          <View style={lead ? styles.fadeLead : styles.fadeBand}>
-            <LinearGradient colors={[withOpacity(c.bg, 0), c.bg]} style={styles.grow} />
-          </View>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: fade.top }]}>
+          <LinearGradient colors={[withOpacity(c.bg, 0), c.bg]} style={{ height: fade.height }} />
           <View style={[styles.grow, { backgroundColor: c.bg }]} />
         </View>
       )}
@@ -482,13 +474,6 @@ export function DockBox({
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   edge: { position: "absolute", left: 0, right: 0 },
-  // From `EDGE_LEAD` over the box's top down to where its ground is solid; or from the top.
-  edgeAt: { top: -EDGE_LEAD, height: EDGE_LEAD + DOCK_FADE },
-  edgeTop: { top: 0, height: DOCK_FADE },
-  fadeBand: { height: DOCK_FADE },
-  // The ground's fade from `EDGE_LEAD` over the box's top: solid where it was (`DOCK_FADE` under the top).
-  groundLead: { top: -EDGE_LEAD },
-  fadeLead: { height: EDGE_LEAD + DOCK_FADE },
   composer: { paddingHorizontal: DOCK_SIDE, paddingTop: BOX_TOP },
   // The requests' dock past the box's sides, to the screen's (or to the fold's, ADR 0212).
   sheet: { marginHorizontal: -DOCK_SIDE },

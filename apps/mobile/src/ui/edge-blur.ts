@@ -1,10 +1,5 @@
 export type Edge = "top" | "bottom";
 
-/** On a plain page the glass field needs only the short fade inside the dock. Keep the working line above it sharp. */
-export function extendDockFade(options: { allowLead: boolean; glass: boolean; wallpaper: boolean }): boolean {
-  return options.allowLead && (options.wallpaper || !options.glass);
-}
-
 /**
  * The alpha mask applied directly to a single iOS material. The status bar stays blurred, then the effect
  * tapers through the title and reaches zero before the band's end. UIKit interpolates the samples in one
