@@ -30,6 +30,14 @@ const at = (strings: unknown, key: string): unknown =>
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src/features/dashboards", path), "utf8");
 
 describe("the newer widget kinds on the phone (ADR 0135)", () => {
+  test("an open card has its text's ground before the first canvas frame, a board keeps its surface", () => {
+    const look = src("WidgetLook.tsx");
+    const layer = look.slice(look.indexOf("export function GroundLayer("), look.indexOf("export function LookTheme("));
+    expect(layer).toContain("!corner && { backgroundColor: tones.ground }");
+    expect(layer).toContain("<Canvas key={tones.ground}");
+    expect(layer).not.toContain("color={tones.ground}");
+  });
+
   test("every kind may carry the agent's one line; none, or blank, says nothing", () => {
     expect(noteOf({ kind: "rank", rows: [], note: " Up this week. " })).toBe("Up this week.");
     expect(noteOf({ kind: "text", items: ["a"] })).toBe("");

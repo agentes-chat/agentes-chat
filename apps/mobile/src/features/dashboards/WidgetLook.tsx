@@ -124,10 +124,12 @@ export function GroundLayer({
       bottomLeft: corner(cut),
     };
   }, [width, height, round, cut]);
+  // Apply the ground in the same native update as the text, even before onLayout. Skia can finish a frame
+  // later, so discard the previous palette's drawing when changing grounds. A board keeps its own surface.
   return (
-    <View pointerEvents="none" style={style} onLayout={onLayout}>
+    <View pointerEvents="none" style={[style, !corner && { backgroundColor: tones.ground }]} onLayout={onLayout}>
       {step > 0 && width > 0 && height > 0 ? (
-        <Canvas style={StyleSheet.absoluteFill}>
+        <Canvas key={tones.ground} style={StyleSheet.absoluteFill}>
           <Group layer>
             {corner ? (
               <Rect x={0} y={0} width={width} height={height} opacity={0.14}>
@@ -138,9 +140,7 @@ export function GroundLayer({
                   positions={[0, 0.68]}
                 />
               </Rect>
-            ) : (
-              <Rect x={0} y={0} width={width} height={height} color={tones.ground} />
-            )}
+            ) : null}
             {art ? (
               <CellImage
                 cells={art.cells}
