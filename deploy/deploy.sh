@@ -36,6 +36,9 @@
 #   docker compose up --detach --wait $(docker compose config --services | grep -vx speech)
 set -euo pipefail
 
+# One query's answer from the compose project's database.
+sql() { docker compose exec -T postgres psql -U agentes -d agentes -tAc "$1"; }
+
 main() {
   cd "$(dirname "${BASH_SOURCE[0]}")/.."
   if [[ -n ${1:-} && ! $1 =~ ^[0-9a-f]{40}$ ]]; then
@@ -107,8 +110,17 @@ main() {
 
   # A dump in progress (the backup service's pg_dump) holds every table until it ends: a migration that
   # changes one would wait for it, and the running app's requests to that table would wait behind it.
-  local waited=0
-  while [[ $(docker compose exec -T postgres psql -U agentes -d agentes -tAc \
+  # A version with no migration the database lacks goes ahead (dumps of a big database take hours), unless
+  # it changes the backup service, whose container compose would recreate, ending the dump.
+  local waited=0 newest applied dump_holds=1
+  newest=$(grep -o '"when": *[0-9]*' packages/db/migrations/meta/_journal.json 2>/dev/null | grep -o "[0-9]*$" | sort -n | tail -1 || true)
+  # Drizzle applies each migration whose "when" is past the newest recorded created_at.
+  applied=$(sql "select max(created_at) from drizzle.__drizzle_migrations" 2>/dev/null || true)
+  if [[ $newest =~ ^[0-9]+$ && $applied =~ ^[0-9]+$ ]] && ((newest <= applied)) &&
+    git diff --quiet "$previous" HEAD -- docker-compose.yml deploy/backup; then
+    dump_holds=
+  fi
+  while [[ -n $dump_holds && $(sql \
     "select 1 from pg_stat_activity where application_name = 'pg_dump' and datname = current_database() limit 1" \
     2>/dev/null) == 1 ]]; do
     if ((waited >= 300)); then
