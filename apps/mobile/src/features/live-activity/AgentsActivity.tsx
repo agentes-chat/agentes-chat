@@ -39,11 +39,13 @@ import type { IslandProps } from "./props";
  * - A paused agent has no timer (counting from when its work began read as hours of work): in the open island and on
  *   the Lock Screen its line ends with when it runs again, the server's word and the time the system draws in the
  *   phone's own zone and format ("runs at 9:30 PM"), or nothing when that isn't known.
+ * - Past its stale date (no update reached it, so the work may be over): no timer, hourglass or count of agents at
+ *   work, and the server's `stale` line in place of each step.
  *
  * It runs in the widget extension's own runtime (the `widget` directive): no hooks, no state, and nothing from this
  * module's scope but the components it imports, so its colors and helpers live inside it.
  */
-function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvironment) {
+function AgentsActivityLayout(props: IslandProps, environment: LiveActivityEnvironment) {
   "widget";
   const AMBER = "#ffb340";
   const GREEN = "#34c759";
@@ -53,6 +55,11 @@ function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvi
   const first = agents[0];
   const tone = props?.tone ?? "working";
   const accent = tone === "waiting" ? AMBER : tone === "done" ? GREEN : "#ffffff";
+  // Past its stale date with no update: the server may not have reached it (a push-started activity whose token never
+  // came back), so the work may be over. No timer and no "working", the server's line for it instead.
+  const stale = environment?.isStale === true && tone !== "done";
+  const step = (agent: IslandProps["agents"][number] | undefined) =>
+    stale ? (props?.stale ?? "") : (agent?.step ?? "");
 
   // A face: the agent's picture the app left in the widgets directory, or a plain dot in its place.
   const face = (agent: IslandProps["agents"][number] | undefined, size: number) =>
@@ -79,8 +86,9 @@ function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvi
   // runs again instead, a little smaller than a timer (a word and a time are wider than figures), and nothing when
   // that isn't known: its line already says what it waits for.
   const clock = (agent: IslandProps["agents"][number] | undefined, size: number, color = DIM) => {
-    if (agent?.state === "paused" && agent.resumesAt) return resume(agent.resumesAt, Math.min(size, 15), color);
-    if (agent?.state !== "working")
+    if (!stale && agent?.state === "paused" && agent.resumesAt)
+      return resume(agent.resumesAt, Math.min(size, 15), color);
+    if (stale || agent?.state !== "working")
       return (
         <Text modifiers={[font({ size, weight: "semibold" }), foregroundStyle(accent)]}>
           {agent?.state === "done" ? "✓" : ""}
@@ -107,7 +115,7 @@ function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvi
   // The end of the closed island and of the open one's top: the time while agents work; a request's or the end's short
   // word otherwise, as wide as its letters.
   const end = (size: number, color?: string) =>
-    tone !== "working" && props?.trailing ? (
+    tone !== "working" && props?.trailing && !stale ? (
       <Text modifiers={[font({ size, weight: "semibold" }), foregroundStyle(accent), lineLimit(1)]}>
         {props.trailing}
       </Text>
@@ -120,10 +128,10 @@ function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvi
       {face(agent, size)}
       <VStack alignment="leading" spacing={1}>
         <Text modifiers={[font({ size: nameSize, weight: "semibold" }), lineLimit(1)]}>{agent.name}</Text>
-        <Text modifiers={[font({ size: nameSize - 1 }), foregroundStyle(DIM), lineLimit(1)]}>{agent.step}</Text>
+        <Text modifiers={[font({ size: nameSize - 1 }), foregroundStyle(DIM), lineLimit(1)]}>{step(agent)}</Text>
       </VStack>
       <Spacer />
-      {agent.state === "waiting" ? (
+      {agent.state === "waiting" && !stale ? (
         <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(AMBER), lineLimit(1)]}>
           {props.trailing ?? ""}
         </Text>
@@ -146,7 +154,7 @@ function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvi
         <HStack spacing={6} alignment="center">
           <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(DIM)]}>agentes.chat</Text>
           <Spacer />
-          {tone === "working" && several ? (
+          {tone === "working" && several && !stale ? (
             <Text modifiers={[font({ size: 13 }), foregroundStyle(DIM), lineLimit(1)]}>{props.headline}</Text>
           ) : props?.more ? (
             <Text modifiers={[font({ size: 13 }), foregroundStyle(DIM)]}>{`+${props.more}`}</Text>
@@ -158,14 +166,20 @@ function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvi
     compactLeading: face(first, 22),
     // A paused first agent: an hourglass in amber, as large as the time would be, never a timer.
     compactTrailing:
-      first?.state === "paused" ? <Image systemName="hourglass" size={14} color={AMBER} /> : end(14, "#ffffff"),
+      first?.state === "paused" && !stale ? (
+        <Image systemName="hourglass" size={14} color={AMBER} />
+      ) : (
+        end(14, "#ffffff")
+      ),
     minimal: face(first, 20),
     // Open: the face and who on the leading side of the top, the time on the trailing side, against the camera's row.
     expandedLeading: (
       <HStack spacing={10} alignment="center" modifiers={[widgetURL(url)]}>
         {face(first, 40)}
         <VStack alignment="leading" spacing={1}>
-          <Text modifiers={[font({ size: 16, weight: "semibold" }), lineLimit(1)]}>{props?.headline ?? ""}</Text>
+          <Text modifiers={[font({ size: 16, weight: "semibold" }), lineLimit(1)]}>
+            {(stale ? first?.name : props?.headline) ?? ""}
+          </Text>
           {first ? (
             <Text modifiers={[font({ size: 13 }), foregroundStyle(DIM), lineLimit(1)]}>{first.where}</Text>
           ) : null}
@@ -181,9 +195,7 @@ function AgentsActivityLayout(props: IslandProps, _environment: LiveActivityEnvi
       ) : (
         // What it does against the leading edge: the spacer takes the rest of the row (a lone text sat centred).
         <HStack spacing={0} modifiers={[padding({ top: 10 }), widgetURL(url)]}>
-          <Text modifiers={[font({ size: 15 }), lineLimit(2), multilineTextAlignment("leading")]}>
-            {first?.step ?? ""}
-          </Text>
+          <Text modifiers={[font({ size: 15 }), lineLimit(2), multilineTextAlignment("leading")]}>{step(first)}</Text>
           <Spacer />
         </HStack>
       ),
