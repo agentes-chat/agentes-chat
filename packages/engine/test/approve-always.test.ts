@@ -1041,6 +1041,8 @@ describe("why Aprovar sempre is off", () => {
     const cases: [string, ToolDefinition, object, RunAuthority | null, ApprovalsLevel, AlwaysOffAtAsk | null][] = [
       ["a person's run", tool(), {}, person, "risky", null],
       ["the agent always asks", tool(), {}, person, "always", "level"],
+      ["the requester must decide", tool({ requesterApproval: "ana" }), {}, person, "risky", "once"],
+      ["the requester must decide, always asks", tool({ requesterApproval: "ana" }), {}, person, "always", "once"],
       ["always asks, a mailbox too", mail, {}, person, "always", "level"],
       ["a mailbox's action", mail, {}, person, "risky", "mail"],
       ["an integration app fed the run", tool(), {}, app, "risky", "outside"],
