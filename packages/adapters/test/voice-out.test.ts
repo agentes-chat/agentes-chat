@@ -99,6 +99,26 @@ test("gemini 2.x: the voice as a prebuilt voice", async () => {
   expect(body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe("Kore");
 });
 
+test("24→16 kHz preserves 5 kHz but rejects the 11 kHz alias at 5 kHz", () => {
+  function amplitudeAt5k(hz: number) {
+    const tone = new Int16Array(2400).map((_, i) => Math.round(12000 * Math.sin((2 * Math.PI * hz * i) / 24000)));
+    const bytes = resamplePcm16(new Uint8Array(tone.buffer), 24_000, 16_000);
+    // Exclude edge transients and measure an integer number of cycles in both quadratures.
+    const samples = new Int16Array(bytes.buffer).subarray(16, -16);
+    let sin = 0;
+    let cos = 0;
+    for (const [i, sample] of samples.entries()) {
+      const angle = (2 * Math.PI * 5000 * i) / 16000;
+      sin += sample * Math.sin(angle);
+      cos += sample * Math.cos(angle);
+    }
+    return (2 * Math.hypot(sin, cos)) / samples.length;
+  }
+  const pass = amplitudeAt5k(5000);
+  expect(pass).toBeGreaterThan(11900);
+  expect(amplitudeAt5k(11000)).toBeLessThan(pass / 1000);
+});
+
 describe("streamed speech", () => {
   test("the resampler gives the same samples whatever the pieces", () => {
     const pcm = new Int16Array(301).map((_, i) => Math.round(Math.sin(i / 7) * 10_000));
@@ -107,17 +127,19 @@ describe("streamed speech", () => {
     const next = createPcmResampler(24_000, 16_000);
     const parts: Uint8Array[] = [];
     for (let at = 0; at < bytes.byteLength; at += 37) parts.push(next(bytes.subarray(at, at + 37)));
-    const joined = new Uint8Array(parts.reduce((n, p) => n + p.byteLength, 0));
-    let at = 0;
-    for (const p of parts) {
-      joined.set(p, at);
-      at += p.byteLength;
-    }
-    const a = new Int16Array(whole.buffer, whole.byteOffset, whole.byteLength / 2);
-    const b = new Int16Array(joined.buffer);
-    expect(Math.abs(a.length - b.length)).toBeLessThanOrEqual(1);
-    for (let i = 0; i < Math.min(a.length, b.length); i++)
-      expect(Math.abs((a[i] ?? 0) - (b[i] ?? 0))).toBeLessThanOrEqual(1);
+    expect(parts[0]?.length).toBeGreaterThan(0);
+    parts.push(next());
+    expect(Buffer.concat(parts)).toEqual(Buffer.from(whole));
+    expect(next().length).toBe(0);
+  });
+
+  test("OpenAI drains even a response shorter than the filter window", async () => {
+    const f = fakeFetch(() => new Response(pcm(11), { headers: { "x-sample-rate": "24000" } }));
+    const voice = createOpenAiVoiceOut({ baseUrl: "http://tts.example/v1", voice: "nova", fetch: f.fn });
+    const parts: Uint8Array[] = [];
+    for await (const piece of voice.stream("Oi", { sampleRate: 16_000 })) parts.push(piece);
+    expect(Buffer.concat(parts)).toEqual(Buffer.from(resamplePcm16(pcm(11), 24_000, 16_000)));
+    expect(Buffer.concat(parts).length).toBe(14);
   });
 
   test("Gemini's events come out as PCM at the rate asked", async () => {
@@ -136,7 +158,7 @@ describe("streamed speech", () => {
     let bytes = 0;
     for await (const pcm of voice.stream("Oi", { sampleRate: 16_000 })) bytes += pcm.byteLength;
     expect(asked).toContain(":streamGenerateContent?alt=sse");
-    expect(Math.abs(bytes - 320 * 2)).toBeLessThanOrEqual(4);
+    expect(bytes).toBe(320 * 2);
   });
 });
 

@@ -3235,6 +3235,13 @@
       "when": 1797693333923,
       "tag": "0481_gadget_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 482,
+      "version": "7",
+      "when": 1797694283458,
+      "tag": "0482_charm_reminders_capture_views_notices",
+      "breakpoints": true
     }
   ]
 }

@@ -45,6 +45,9 @@ import {
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
+import { CHARM_REC_RELEASE_JOB, CHARM_REC_SWEEP_JOB, releaseHeldSegments, sweepCharmRecordings } from "./charm-rec";
+import { postCharmRecap } from "./charm-rec-minutes";
+import { CHARM_REC_RECAP_JOB } from "./charm-rec-words";
 import { COMPUTER_DOWN_JOB, noticeComputerDown } from "./computer-down";
 import { crowdedAgents, publishQueueChanged } from "./computer-queue";
 import { forgetComposioAccount } from "./connectors/composio";
@@ -261,6 +264,8 @@ export interface JobDeps extends RunExecutorDeps {
   skills?: SkillDeps;
   /** Voice messages (job `voice.transcribe`, ADR 0100). */
   voice?: VoiceDeps;
+  /** The minutes of a Charm's recordings (job `charm.rec.recap`, ADR 0320): the workspace's summary model. */
+  charmMinutesModel?: (orgId: string) => Promise<string | null>;
   /** The Vault's sources (job `vault.sync`, ADR 0144); absent: connections aren't read again. */
   vault?: VaultDeps;
   /** Connectors: job `org.delete` revokes a workspace's GitHub OAuth grants at GitHub before its rows go. */
@@ -1136,6 +1141,23 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [CALL_RECORDING_LIMIT_JOB]: async (job) => {
       if (deps.calls) await recordingLimitReached(deps.calls, String(job.payload.recordingId));
+    },
+    [CHARM_REC_RECAP_JOB]: async (job) => {
+      if (!deps.charmMinutesModel) throw new PermanentJobError("no summary model configured");
+      await postCharmRecap(
+        { db: deps.db, pubsub: deps.pubsub, gateway: deps.gateway, resolveModel: deps.charmMinutesModel },
+        String(job.payload.recordingId),
+      );
+    },
+    [CHARM_REC_RELEASE_JOB]: async (job) => {
+      if (!deps.voice) throw new PermanentJobError("no voice engine configured");
+      await releaseHeldSegments(
+        { db: deps.db, pubsub: deps.pubsub, voice: deps.voice },
+        String(job.payload.recordingId),
+      );
+    },
+    [CHARM_REC_SWEEP_JOB]: async () => {
+      await sweepCharmRecordings(deps.db);
     },
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");

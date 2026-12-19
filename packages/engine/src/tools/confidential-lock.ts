@@ -37,6 +37,7 @@ const SELF = new Set([
   "set_reply_style",
   "set_call_voice",
   "call_me_on_charm",
+  "end_call",
   "wait_for_device",
   "commit_co_author",
 ]);

@@ -157,6 +157,9 @@ export type CallRecordingEvent = {
   recording: CallRecordingView;
 };
 
+/** `meta.charmRecap`: the minutes of a conversation a Charm recorded (ADR 0320), a call's recap card in shape. */
+export type CharmRecapCard = Omit<CallRecapCard, "callId"> & { recordingId: string; summary: string };
+
 export type CallUtteranceView = {
   speaker: string;
   kind: "person" | "agent";

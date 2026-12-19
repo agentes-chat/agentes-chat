@@ -7,6 +7,8 @@
  * - `elevenlabs`: ElevenLabs' text to speech, raw PCM at the rate asked.
  */
 
+import { create24To16 } from "./pcm-24-to-16";
+
 export const VOICE_OUT_PROVIDERS = ["openai", "gemini", "elevenlabs"] as const;
 export type VoiceOutProviderId = (typeof VOICE_OUT_PROVIDERS)[number];
 
@@ -209,7 +211,7 @@ export function createGeminiVoiceOut(config: GeminiVoiceOutConfig): VoiceOut {
         throw new VoiceOutError(`The voice service answered ${res.status}: ${detail}`, res.status);
       }
       let rate = 0;
-      const resample = { from: 0, next: null as ((pcm: Uint8Array) => Uint8Array) | null };
+      let next: ReturnType<typeof createPcmResampler> | undefined;
       for await (const data of sseData(bodyChunks(res))) {
         let event: { candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[] };
         try {
@@ -223,15 +225,19 @@ export function createGeminiVoiceOut(config: GeminiVoiceOutConfig): VoiceOut {
           let bytes: Uint8Array = new Uint8Array(Buffer.from(inline.data, "base64"));
           const wav = pcmOfWav(bytes);
           if (wav) bytes = wav.pcm;
-          rate = wav?.rate ?? (Number(/rate=(\d+)/.exec(inline.mimeType ?? "")?.[1]) || rate || 24_000);
-          if (resample.from !== rate) {
-            resample.from = rate;
-            resample.next = createPcmResampler(rate, sampleRate);
+          const from = wav?.rate ?? (Number(/rate=(\d+)/.exec(inline.mimeType ?? "")?.[1]) || rate || 24_000);
+          if (!next || rate !== from) {
+            const tail = next?.();
+            if (tail?.byteLength) yield tail;
+            rate = from;
+            next = createPcmResampler(rate, sampleRate);
           }
-          const out = resample.next ? resample.next(bytes) : bytes;
+          const out = next(bytes);
           if (out.byteLength) yield out;
         }
       }
+      const tail = next?.();
+      if (tail?.byteLength) yield tail;
     },
   };
 }
@@ -284,18 +290,22 @@ async function* resampledStream(chunks: AsyncIterable<Uint8Array>, from: number,
     const out = next(chunk);
     if (out.byteLength) yield out;
   }
+  const tail = next();
+  if (tail.byteLength) yield tail;
 }
 
-/**
- * A resampler for 16-bit mono PCM that arrives in pieces: a piece may end mid-sample, and the line between two samples
- * may cross pieces, so it keeps the odd byte, the last sample and where the next output falls.
- */
-export function createPcmResampler(from: number, to: number): (pcm: Uint8Array) => Uint8Array {
+/** Feed arbitrary mono PCM16 pieces, then call without arguments to drain the filter at EOF. */
+export function createPcmResampler(from: number, to: number): (pcm?: Uint8Array) => Uint8Array {
+  if (from === 24_000 && to === 16_000) {
+    const process = create24To16();
+    return (pcm) => process(pcm ?? new Uint8Array(), pcm === undefined);
+  }
   let odd: number | null = null;
   let last: number | null = null;
   let pos = 0; // where the next output sample falls, counted from `last` (0 = on it)
   const step = from / to;
   return (pcm) => {
+    if (!pcm) return new Uint8Array();
     let bytes = pcm;
     if (odd !== null) {
       const joined = new Uint8Array(pcm.byteLength + 1);
@@ -589,8 +599,9 @@ export async function listVoiceOutOptions(
   }
 }
 
-/** Linear resampling of 16-bit mono PCM: good enough for speech on a small speaker. */
+/** Mono PCM16, with anti-alias filtering for the 24 kHz speech to 16 kHz gadget path. */
 export function resamplePcm16(pcm: Uint8Array, from: number, to: number): Uint8Array {
+  if (from === 24_000 && to === 16_000) return create24To16()(pcm, true);
   const input = new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.byteLength / 2));
   const length = Math.floor((input.length * to) / from);
   const out = new Int16Array(length);

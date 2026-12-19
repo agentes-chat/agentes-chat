@@ -133,7 +133,7 @@ export function createCharmReachToolSource(deps: { pubsub?: PubSub } = {}): Tool
 }
 
 /** Whether the person has a Charm here on which this agent may talk to them. */
-async function charmPeer(db: Database, orgId: string, userId: string, agentId: string) {
+export async function charmPeer(db: Database, orgId: string, userId: string, agentId: string) {
   const [gadget] = await db
     .select()
     .from(gadgets)

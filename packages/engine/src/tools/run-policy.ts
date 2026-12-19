@@ -67,7 +67,8 @@ export type ToolKind =
   /**
    * `set_status` (the agent's own line next to its name, ADR 0084), `withdraw_request` (its own open requests) and
    * `set_reply_style` (how the person behind the run asked to be talked to, ADR 0147), `call_me_on_charm` (where
-   * this agent reaches that person, ADR 0295): nothing else.
+   * this agent reaches that person, ADR 0295), `end_call` (hangs up the Charm call the run answers, ADR 0295):
+   * nothing else.
    */
   | { kind: "self" }
   /** Speaks in the run's own conversation (a reaction, a question, a card people act on). */
@@ -134,6 +135,10 @@ const ELSEWHERE = new Set([
   "tell_agent",
   "schedule_reminder",
   "cancel_reminder",
+  // A reminder that rings on the person's Charm (ADR 0295).
+  "charm_reminder",
+  // A notice on the Charm of the person the run works for (ADR 0322): a routine's way to tell its maker.
+  "charm_notify",
   "schedule_action",
   "create_routine",
   "update_routine",
@@ -159,7 +164,7 @@ const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "s
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
 
 /** What a routine may use of `ELSEWHERE`, by name. */
-const ROUTINE_REACH = new Set(["post_message", "send_dm", "ask_agent", "tell_agent"]);
+const ROUTINE_REACH = new Set(["post_message", "send_dm", "ask_agent", "tell_agent", "charm_notify"]);
 
 /**
  * What a run an integration app's message started reads without asking (ADR 0252): the web holds nothing of ours. A
@@ -188,6 +193,9 @@ const HERE = new Set([
   "share_artifact",
   // A picture from the web on the reply, here (ADR 0217).
   "show_image",
+  // A screen on the Charm the person talks to the agent from, or asked to be called on (ADR 0321): this
+  // conversation's own way, as a card is; the tool refuses any other.
+  "charm_show",
   // A link to a page of ours on the reply, for who reads it on an outside chat (ADR 0187 §12).
   "send_view_link",
   "propose_mission",
@@ -382,6 +390,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
     tool.name === "set_reply_style" ||
     tool.name === "set_call_voice" ||
     tool.name === "call_me_on_charm" ||
+    tool.name === "end_call" ||
     tool.name === "commit_co_author" ||
     tool.name === "wait_for_device" ||
     tool.name === "ignore_usage_limit" ||

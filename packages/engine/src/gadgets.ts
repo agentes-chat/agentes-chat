@@ -608,7 +608,8 @@ export function noteGadgetFeatures(gadgetId: string, list: readonly string[]) {
   features.set(gadgetId, new Set(list));
 }
 
-const gadgetCan = (gadgetId: string, feature: string) => features.get(gadgetId)?.has(feature) ?? false;
+/** Whether the gadget announced `feature` when it last connected to this process. */
+export const gadgetCan = (gadgetId: string, feature: string) => features.get(gadgetId)?.has(feature) ?? false;
 
 /**
  * "Find device": the gadget beeps loudly until it is found, and stops by itself after this long (it says so on its

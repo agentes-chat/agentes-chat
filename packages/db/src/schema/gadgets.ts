@@ -1,5 +1,17 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
 import { organizations } from "./tenancy";
@@ -36,8 +48,22 @@ export const gadgets = pgTable(
     lastSeenAt: timestamp({ withTimezone: true }),
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Which agents' notices the Charm takes (its Ajustes, sent in `prefs`, ADR 0322): `off`, `urgent` or `all`. Null:
+     * it never said (a firmware without notices), which takes none.
+     */
+    notices: text(),
+    /** The Charm is in focus mode: only urgent notices ring there now, the rest wait on it (ADR 0322). */
+    focus: boolean().notNull().default(false),
+    /** "Resumo ao acordar": the first screen of the day brings the morning card (ADR 0322). */
+    morning: boolean().notNull().default(false),
+    /**
+     * The places that have at least one of the Charm's networks (`casa`, `trabalho`), never the networks themselves.
+     * Null: it never said (a firmware without places), which takes no reminder by place.
+     */
+    places: text().array(),
   },
-  (t) => [index().on(t.orgId, t.userId)],
+  (t) => [index().on(t.orgId, t.userId), check("gadgets_notices", sql`${t.notices} in ('off', 'urgent', 'all')`)],
 );
 
 /**
@@ -149,4 +175,233 @@ export const gadgetSeen = pgTable(
     seenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.gadgetId, t.decisionId] })],
+);
+
+/**
+ * A reminder an agent set for a person on their Charm ("me lembra às 15h de ligar pro médico", ADR 0295): it rings on
+ * the Charm at `at`, with the agent's face and the text, until the person says Ok or snoozes it ten minutes. The server
+ * keeps it and sends it to the person's Charms (the nearest few, which the Charm keeps and rings by its own clock, with
+ * or without a connection by then); what the person chose there comes back here. `status`: `pending` (waiting for its
+ * time, or snoozed), `missed` (it went by without ringing, or rang and nobody stopped it: `missed_why`), `done` (Ok) or
+ * `cancelled` (by the agent, or by the person asking it).
+ */
+export const charmReminders = pgTable(
+  "charm_reminders",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    agentId: uuid()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    text: text().notNull(),
+    /**
+     * When it rings: as the agent set it, then moved by each snooze. Null while it waits for a place (`place`): a
+     * snooze of one that rang there gives it a time.
+     */
+    at: timestamp({ withTimezone: true }),
+    /** When the agent set it for (a snooze moves `at`, not this); null for one set for a place. */
+    setFor: timestamp({ withTimezone: true }),
+    /**
+     * Where it rings instead of a time (ADR 0322): `casa` or `trabalho`, when the Charm arrives at a network of that
+     * place. Only Charms that announced `places` get it.
+     */
+    place: text(),
+    status: text().notNull().default("pending"),
+    /** Why it was missed: `off` (the Charm was off at that time), `late` (it reached the Charm after its time), `unanswered`. */
+    missedWhy: text(),
+    snoozes: integer().notNull().default(0),
+    doneAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index().on(t.orgId, t.userId, t.status, t.at),
+    check("charm_reminders_place", sql`${t.place} in ('casa', 'trabalho')`),
+    check("charm_reminders_rings", sql`${t.at} is not null or ${t.place} is not null`),
+  ],
+);
+
+/**
+ * A notice an agent sent to a person's Charm with `charm_notify` (ADR 0322): the one way an agent reaches the Charm
+ * unasked, and only for a person who turned notices on there. It waits here until a Charm of theirs says it was seen
+ * (the row is deleted then) or `expires_at` (12 hours), at most 10 per person; every connected Charm whose Ajustes take
+ * it gets it at once and again on each connection.
+ */
+export const charmNotices = pgTable(
+  "charm_notices",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    agentId: uuid()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    text: text().notNull(),
+    /** Rings even in focus and on a Charm that takes only urgent notices. */
+    urgent: boolean().notNull().default(false),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.orgId, t.userId, t.createdAt)],
+);
+
+/**
+ * What a Charm told about its person's day (ADR 0322): arriving at or leaving a place (`place`, `arrived`) and the
+ * first screen of the day (`wake`). `at` is when it happened by the Charm's clock, or when it reached the server. Kept
+ * 30 days; nothing but the morning card reads them yet.
+ */
+export const charmEvents = pgTable(
+  "charm_events",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gadgetId: uuid()
+      .notNull()
+      .references(() => gadgets.id, { onDelete: "cascade" }),
+    kind: text().notNull(),
+    place: text(),
+    arrived: boolean(),
+    at: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index().on(t.gadgetId, t.kind, t.at),
+    check("charm_events_kind", sql`${t.kind} in ('place', 'wake')`),
+    check("charm_events_place", sql`${t.place} in ('casa', 'trabalho')`),
+  ],
+);
+
+/**
+ * A screen an agent showed on a person's Charm (ADR 0321): a list to check off, a card, a step-by-step or named timers.
+ * Kept because what the Charm sends back names items by id, maybe days later (back from a market without signal). The
+ * newest 20 per person stay; a closed one stays among them, so a Charm that was off hears it closed when it connects.
+ */
+export const charmViews = pgTable(
+  "charm_views",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    agentId: uuid()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    /** `list`, `card`, `steps` or `timers`. */
+    kind: text().notNull(),
+    title: text().notNull(),
+    /** What the kind shows, as its frame carries it (items, lines, steps, timers), with the person's changes in. */
+    body: jsonb().$type<Record<string, unknown>>().notNull(),
+    closedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.orgId, t.userId, t.updatedAt)],
+);
+
+/**
+ * A conversation a Charm recorded (ADR 0320): its segments go to the speech engines as voice clips but post no message;
+ * once it ended and every segment has its words, its minutes are posted as a card in the person's DM with the
+ * recording's agent. `key` is the Charm's own id for it, unique per gadget, so frames sent again find the same row.
+ */
+export const charmRecordings = pgTable(
+  "charm_recordings",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gadgetId: uuid()
+      .notNull()
+      .references(() => gadgets.id, { onDelete: "cascade" }),
+    /** Who posts the minutes, in the person's DM with it. */
+    agentId: uuid()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    channelId: uuid().notNull(),
+    key: text().notNull(),
+    state: text().$type<"live" | "paused" | "ended">().notNull().default("live"),
+    /** How many segments the Charm says it recorded (`rec.stop`); null until it stops. */
+    segments: integer(),
+    startedAt: timestamp({ withTimezone: true }).notNull(),
+    endedAt: timestamp({ withTimezone: true }),
+    /** Last frame or segment: a recording silent for hours ends by itself. */
+    lastActivityAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    recapMessageId: uuid(),
+    title: text(),
+    summary: text(),
+    /** When the Charm was told its minutes were posted (`rec.done`). */
+    toldAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex().on(t.gadgetId, t.key),
+    index().on(t.state, t.lastActivityAt),
+    index().on(t.orgId, t.userId),
+    check("charm_recordings_state", sql`${t.state} in ('live', 'paused', 'ended')`),
+  ],
+);
+
+/**
+ * One segment of a Charm's recording (at most 30 s of speech). `held`: over the day's voice limit, its audio kept here
+ * (`heldBlobKey`) until a clip may be made; `pending`: a clip waits for its words; `done`: its words are in `text`;
+ * `dropped`: nothing could be made of it.
+ */
+export const charmRecordingSegments = pgTable(
+  "charm_recording_segments",
+  {
+    recordingId: uuid()
+      .notNull()
+      .references(() => charmRecordings.id, { onDelete: "cascade" }),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    seq: integer().notNull(),
+    /** When it was said by the Charm's clock; null when it had none. */
+    saidAt: timestamp({ withTimezone: true }),
+    /** Where in the recording it starts, as the Charm counted it. */
+    offsetMs: integer(),
+    durationMs: integer().notNull(),
+    state: text().$type<"held" | "pending" | "done" | "dropped">().notNull(),
+    clipId: uuid(),
+    storageConfigId: uuid(),
+    heldBlobKey: text(),
+    text: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.recordingId, t.seq] }),
+    index().on(t.orgId),
+    check("charm_recording_segments_state", sql`${t.state} in ('held', 'pending', 'done', 'dropped')`),
+  ],
 );

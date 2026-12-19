@@ -21,6 +21,7 @@ import {
 import { type ArtifactActor, requesterSharedChannels } from "./artifacts";
 import { UUID } from "./authority";
 import { requireChannelAccess } from "./channels";
+import { fileSegmentWords, recordingSegmentOf } from "./charm-rec-words";
 import { threadIsConfidential } from "./confidential";
 import { markChannelRead } from "./dms";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -411,12 +412,17 @@ export async function transcribeVoiceClip(
     place.get(clip.blobKey),
     noEngine ? Promise.resolve([]) : namesFor(deps.db, clip.orgId),
   ]);
-  if (!stored) return void (await dropClip(deps, clip, "refused"));
+  // A segment of a Charm's recording (ADR 0320): its words go onto the recording, never into a message.
+  const segment = recordingSegmentOf(clip.via);
+  if (!stored) return void (await (segment ? fileSegmentWords(deps.db, clip, null) : dropClip(deps, clip, "refused")));
   const readAt = performance.now();
   let words: Awaited<ReturnType<typeof wordsOf>> = null;
   // No engine at all: nothing to wait for, the recording goes now as audio.
   if (!noEngine) {
-    const recorded = keepRecording(deps, { channelId: clip.channelId, threadId: clip.threadId, userId: clip.userId });
+    // Nobody is shown "recording audio…" for a segment: the person is not writing to anyone.
+    const recorded = segment
+      ? async () => undefined
+      : keepRecording(deps, { channelId: clip.channelId, threadId: clip.threadId, userId: clip.userId });
     try {
       words = await wordsOf(deps, clip, stored.body, terms);
     } catch (error) {
@@ -426,6 +432,12 @@ export async function transcribeVoiceClip(
     }
   }
   const spokeAt = performance.now();
+  if (segment) {
+    const heard = words
+      ? { text: words.text, engine: words.engine.id, costNanoUsd: costOf(words.engine, clip.durationMs) }
+      : null;
+    return void (await fileSegmentWords(deps.db, clip, heard));
+  }
   const typed = clip.text ?? "";
   if (words && !words.text && !typed && !clip.attachments?.length) return void (await dropClip(deps, clip, "silent"));
   const expiresAt = expiryOf(clip.createdAt, deps.retentionDays);
