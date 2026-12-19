@@ -862,6 +862,7 @@ async function boot(
           return offer && isNewerFirmware(offer.version, running) ? offer : null;
         });
       },
+      wakeWorkers: workers.wakeAll,
       decisions: () => ({
         memory: memoryJudging(engine.context),
         gateway: engine.context.gateway,

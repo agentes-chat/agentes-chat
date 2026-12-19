@@ -44,7 +44,10 @@ import {
   createBrowserToolSource,
   createCalendarToolSource,
   createCallVoiceToolSource,
+  createCharmNotifyToolSource,
   createCharmReachToolSource,
+  createCharmReminderToolSource,
+  createCharmShowToolSource,
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
@@ -60,6 +63,7 @@ import {
   createDriveLinkToolSource,
   createEgressFetch,
   createEgressRelay,
+  createEndCallToolSource,
   createFeedbackToolSource,
   createFindAgentToolSource,
   createFollowUpToolSource,
@@ -556,6 +560,15 @@ export function buildEngine(o: EngineOptions) {
       ...(adapters.voice ? [createCallVoiceToolSource(adapters.voice)] : []),
       // "Call me on the Charm": a person away asks an agent to reach them on their Charm (ADR 0295).
       createCharmReachToolSource({ pubsub: adapters.pubsub }),
+      // Reminders an agent sets for a person on their Charm, rung by the Charm's own clock (ADR 0295), or at a place
+      // (ADR 0322).
+      createCharmReminderToolSource({ pubsub: adapters.pubsub }),
+      // Screens an agent shows on the Charm the conversation is on: a list, a card, steps, timers (ADR 0321).
+      createCharmShowToolSource({ pubsub: adapters.pubsub }),
+      // A notice on the person's Charm, when they turned notices on there: the one unasked way in (ADR 0322).
+      createCharmNotifyToolSource({ pubsub: adapters.pubsub }),
+      // Hanging up a call on the Charm, offered only in a turn said in one (ADR 0295).
+      createEndCallToolSource(),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -1062,6 +1075,8 @@ export function buildEngine(o: EngineOptions) {
     : undefined;
   const jobDeps: JobDeps = {
     calls,
+    // A Charm recording's minutes (ADR 0320) on the workspace's summary model, as a call's recap.
+    charmMinutesModel: (orgId) => resolveSummaryModel(context, orgId),
     feedbackBlobs: adapters.platformBlobs,
     feedbackFetch: o.http,
     accountEmails: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, support: config.SUPPORT_EMAIL } : null,

@@ -47,6 +47,7 @@ import { calendarRoutes } from "./routes/app/calendar";
 import { callRoutes } from "./routes/app/calls";
 import { captchaRoutes } from "./routes/app/captcha";
 import { channelRoutes } from "./routes/app/channels";
+import { charmRecordingRoutes } from "./routes/app/charm-recordings";
 import { chatRoutes } from "./routes/app/chat";
 import { codeSessionRoutes } from "./routes/app/code-sessions";
 import { connectorRoutes } from "./routes/app/connectors";
@@ -327,6 +328,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", voiceOutRoutes(deps));
     api.route("/app", voiceRoutes(deps));
     api.route("/app", callRoutes(deps));
+    api.route("/app", charmRecordingRoutes(deps));
     api.route("/app", surfaceRoutes(deps));
     api.route("/app", viewRoutes(deps));
     api.route("/app", webhookAdminRoutes(deps));
