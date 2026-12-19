@@ -1,5 +1,5 @@
 import type { Message } from "../api/types";
-import { parseMarkdown, plainLines } from "./markdown";
+import { listItems, parseMarkdown, plainLines } from "./markdown";
 
 /**
  * A long message from one agent to another in a conversation (ADR 0034): the apps show its first paragraph and
@@ -70,8 +70,11 @@ export function foldTalk(source: string, perLine: number): TalkFold | null {
         return linesOf(b.text, perLine);
       case "quote":
         return linesOf(b.lines.join("\n"), perLine);
-      case "list":
-        return b.items.reduce((n, item) => n + linesOf(item, perLine - 2), 0);
+      case "list": {
+        let lines = 0;
+        for (const item of listItems(b)) lines += linesOf(item.text, Math.max(1, perLine - 2 - 2 * item.depth));
+        return lines;
+      }
       case "code":
         return b.text.split("\n").length + 1;
       case "table":

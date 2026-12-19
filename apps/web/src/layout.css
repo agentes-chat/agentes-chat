@@ -2123,6 +2123,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 
 /* Rendered Markdown (artifact documents). Mono only for code. */
 .md {
+  --md-task-box-size: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3449,6 +3450,8 @@ html:not([data-pointer]) .table-card__more:focus-visible {
  * quiet, bold marks without shouting, links in the text's own color. A document (`.md` alone) keeps its own.
  */
 .md--message {
+  --md-list-indent: 22px;
+  --md-list-marker-gap: var(--space-2);
   display: block;
   max-width: none;
   line-height: inherit;
@@ -3491,26 +3494,39 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 }
 .md--message ul {
   list-style: none;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 .md--message ol {
   list-style: none;
-  padding-left: 0;
+  padding-inline-start: 0;
   /* From the list's own first number when it isn't 1 (`counter-reset` on the list, markdown.tsx). */
   counter-reset: md-ol;
 }
 .md--message li + li {
   margin-top: 6px;
 }
+.md--message li > :is(ul, ol) {
+  --md-list-indent: var(--space-4);
+  --md-list-marker-gap: var(--space-1);
+  margin-block: var(--space-1) 0;
+}
+@media (max-width: 640px) {
+  .md--message li > :is(ul, ol) {
+    --md-list-indent: var(--space-3);
+  }
+  .md--message li > :is(ul, ol) > li + li {
+    margin-block-start: var(--space-1);
+  }
+}
 .md--message ul > li:not(.md__task) {
   position: relative;
-  padding-left: 22px;
+  padding-inline-start: var(--md-list-indent);
 }
 /* A small square pixel marker instead of the default bullet. */
 .md--message ul > li:not(.md__task)::before {
   content: "";
   position: absolute;
-  left: 6px;
+  inset-inline-start: calc((var(--md-list-indent) - var(--space-3)) / 2);
   top: 0.62em;
   width: 5px;
   height: 5px;
@@ -3524,17 +3540,18 @@ html:not([data-pointer]) .table-card__more:focus-visible {
     top: calc(0.5lh - 2.5px);
   }
 }
-/* Numbers drawn as the square is: faint, by their digits, ending 15px in (a longer one reaches left, never into the
-   words), the words at 22px. */
+/* Numbers drawn as the square is: faint, aligned to the end of the space before the words. */
+.md--message ol > li {
+  counter-increment: md-ol;
+}
 .md--message ol > li:not(.md__task) {
   position: relative;
-  padding-left: 22px;
-  counter-increment: md-ol;
+  padding-inline-start: var(--md-list-indent);
 }
 .md--message ol > li:not(.md__task)::before {
   content: counter(md-ol) ".";
   position: absolute;
-  right: calc(100% - 15px);
+  inset-inline-end: calc(100% - var(--md-list-indent) + var(--md-list-marker-gap));
   color: var(--faint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3547,10 +3564,13 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   background: var(--plate);
   color: var(--ink-muted);
 }
-/* A message's list has no indent to pull a task back into: its box starts on the text's edge. `.md` too, so this
-   outranks the wiki's `.md .md__task` pull-back further down, which a message (`md md--message`) also matches. */
+/* A message's task box starts on the text's edge. The combined selector outranks the wiki's task pull-back.
+   Its child list starts under its label. */
 .md.md--message .md__task {
-  margin-left: 0;
+  margin-inline-start: 0;
+}
+.md--message .md__task > :is(ul, ol) {
+  margin-inline-start: calc(var(--md-task-box-size) + var(--space-2));
 }
 .md--message a.ac-link {
   color: inherit;
@@ -6569,29 +6589,40 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   color: var(--muted);
 }
 /* Markdown extras (wiki pages): tasks and callouts. */
-.md .md__task,
-.md--message .md__task {
+.md .md__task {
   list-style: none;
+  margin-inline-start: -1.2em;
+}
+.md__task > .md__task-line,
+.wiki-rich .md__task:not(:has(> :is(ul, ol))) {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: baseline;
-  margin-left: -1.2em;
+}
+.wiki-rich .md__task:has(> :is(ul, ol)) > .md__task-box {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+}
+.md__task-label {
+  min-width: 0;
 }
 .md__task-box {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: var(--md-task-box-size);
+  height: var(--md-task-box-size);
   border-radius: 4px;
   border: 1.5px solid var(--line-strong);
   transform: translateY(2px);
 }
 /* Done: the kit checkbox's look, its fill and its tick (a square inside a square read as a stop button). */
-.md__task[data-done] .md__task-box {
+.md__task[data-done] > .md__task-box,
+.md__task[data-done] > .md__task-line > .md__task-box {
   position: relative;
   background: var(--action);
   border-color: var(--action);
 }
-.md__task[data-done] .md__task-box::after {
+.md__task[data-done] > .md__task-box::after,
+.md__task[data-done] > .md__task-line > .md__task-box::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -6603,7 +6634,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 6.2 2.3 2.3 4.7-5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / 10px no-repeat;
 }
-.md__task[data-done] > span:last-child {
+.md__task[data-done] > .md__task-line > .md__task-label {
   color: var(--muted);
   text-decoration: line-through;
 }

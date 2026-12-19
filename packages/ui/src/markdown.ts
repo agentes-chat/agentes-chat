@@ -12,8 +12,7 @@ export type MdBlock =
   | { type: "heading"; level: number; text: string }
   | { type: "paragraph"; text: string }
   | { type: "code"; lang: string; text: string }
-  /** `start`: an ordered list's first number when it isn't 1 ("3. c" goes on as 3). */
-  | { type: "list"; ordered: boolean; start?: number; items: string[] }
+  | MdList
   | { type: "quote"; text: string; lines: string[] }
   | { type: "embed"; target: string }
   | { type: "rule" }
@@ -21,10 +20,85 @@ export type MdBlock =
   /** Collapsed until opened (`detailsAt`): `body` is Markdown of its own. */
   | { type: "details"; summary: string; body: string };
 
+export interface MdList {
+  type: "list";
+  ordered: boolean;
+  /** An ordered list's first number when it isn't 1 ("3. c" goes on as 3). */
+  start?: number;
+  items: string[];
+  /** Child lists in source order, by the index of their parent item. */
+  sublists?: Record<number, MdList[]>;
+}
+
 /** A column's alignment: from the separator (`:---`, `:---:`, `---:`), else right when every cell is a number. */
 export type TableAlign = "left" | "center" | "right";
 
-const LIST = /^\s*([-*+]|\d+[.)])\s+(.*)$/;
+const LIST = /^(\s*)([-*+•]|\d+[.)])\s+([^\r\n]*)\r?$/;
+// Limit nesting in rendered messages, including the padding it can use. Deeper markers still produce list items.
+const MAX_LIST_DEPTH = 8;
+
+/** A tab moves to the next four-column stop, including after spaces. */
+function indentWidth(indent: string): number {
+  let width = 0;
+  for (const char of indent) width += char === "\t" ? 4 - (width % 4) : 1;
+  return width;
+}
+
+/** A Markdown list and the first line it leaves. Reports item source lines in reading order when requested. */
+export function listAt(
+  lines: readonly string[],
+  i: number,
+  join: string,
+  onItem?: (line: number) => void,
+  depth = 1,
+): { list: MdList; next: number } | null {
+  const first = LIST.exec(lines[i] ?? "");
+  if (!first) return null;
+  const indent = indentWidth(first[1] ?? "");
+  const ordinal = Number.parseInt(first[2] ?? "", 10);
+  const ordered = !Number.isNaN(ordinal);
+  const list: MdList = { type: "list", ordered, ...(ordered && ordinal !== 1 && { start: ordinal }), items: [] };
+  while (i < lines.length) {
+    let next = i;
+    while (next < lines.length && !lines[next]?.trim()) next++;
+    const line = lines[next] ?? "";
+    if (!line) break;
+    const marker = LIST.exec(line);
+    const width = indentWidth(marker?.[1] ?? /^\s*/.exec(line)?.[0] ?? "");
+    if (marker) {
+      if (width < indent) break;
+      if (width > indent && depth < MAX_LIST_DEPTH) {
+        const child = listAt(lines, next, join, onItem, depth + 1);
+        if (!child) break;
+        const parent = list.items.length - 1;
+        list.sublists ??= {};
+        list.sublists[parent] ??= [];
+        list.sublists[parent].push(child.list);
+        i = child.next;
+        continue;
+      }
+      if (/^\d/.test(marker[2] ?? "") !== ordered) break;
+      list.items.push(marker[3] ?? "");
+      onItem?.(next);
+    } else {
+      if (width < indent + 2) break;
+      // A fence, quote or table has its own block parser.
+      if (/^\s*(```|>)/.test(line) || tableAt(lines, next)) break;
+      list.items[list.items.length - 1] += `${join}${line.trim()}`;
+    }
+    i = next + 1;
+  }
+  return { list, next: i };
+}
+
+/** A list's items in reading order, with each item's depth and number. */
+export function* listItems(list: MdList, depth = 0): Generator<{ text: string; depth: number; ordinal?: number }> {
+  for (const [index, text] of list.items.entries()) {
+    yield { text, depth, ...(list.ordered && { ordinal: (list.start ?? 1) + index }) };
+    for (const child of list.sublists?.[index] ?? []) yield* listItems(child, depth + 1);
+  }
+}
+
 const splitRow = (line: string) =>
   line
     .trim()
@@ -208,33 +282,10 @@ export function parseMarkdown(source: string, options: ParseOptions & { ranges?:
       push({ type: "embed", target: (embed[1] ?? "").trim() });
       continue;
     }
-    const item = line.match(LIST);
-    if (item) {
-      const ordered = /\d/.test(item[1] as string);
-      const items: string[] = [];
-      while (i < lines.length) {
-        const m = (lines[i] as string).match(LIST);
-        if (m && /\d/.test(m[1] as string) === ordered) {
-          items.push(m[2] ?? "");
-          i++;
-        } else if (items.length && /^\s{2,}\S/.test(lines[i] as string)) {
-          items[items.length - 1] += `${join}${(lines[i++] as string).trim()}`;
-        } else if (!(lines[i] as string).trim()) {
-          // A loose list: blank lines between its items (or before an item's indented detail) keep it one list,
-          // so its numbers go on instead of each item starting a list of its own at 1. An indented code fence, quote or
-          // table there is a block of its own: the list ends, and the next item goes on with its number (`start`).
-          let next = i;
-          while (next < lines.length && !(lines[next] as string).trim()) next++;
-          const l = lines[next] ?? "";
-          const after = l.match(LIST);
-          const detail = /^\s{2,}\S/.test(l) && !/^\s*(```|>)/.test(l) && !tableAt(lines, next);
-          const goesOn = after ? /\d/.test(after[1] as string) === ordered : detail;
-          if (!goesOn) break;
-          i = next;
-        } else break;
-      }
-      const first = ordered ? Number.parseInt(item[1] as string, 10) : 1;
-      push({ type: "list", ordered, ...(first !== 1 && { start: first }), items });
+    const foundList = listAt(lines, i, join);
+    if (foundList) {
+      i = foundList.next;
+      push(foundList.list);
       continue;
     }
     const para: string[] = [];
@@ -447,7 +498,13 @@ export const plainInline = (text: string): string =>
 export function plainLines(source: string): string[] {
   return parseMarkdown(source, { breaks: true })
     .flatMap((b) =>
-      b.type === "paragraph" ? [b.text] : b.type === "list" ? b.items : b.type === "quote" ? b.lines : [],
+      b.type === "paragraph"
+        ? [b.text]
+        : b.type === "list"
+          ? Array.from(listItems(b), (item) => item.text)
+          : b.type === "quote"
+            ? b.lines
+            : [],
     )
     .flatMap((text) => text.split("\n"))
     .map((line) => looseMarks(plainInline(line)).replace(/\s+/g, " ").trim())
@@ -484,7 +541,8 @@ export function plainLine(source: string, shown = Number.POSITIVE_INFINITY): str
     .flatMap((b) => {
       if (b.type === "code") return [b.text];
       if (b.type === "paragraph" || b.type === "heading") return [plainProse(b.text)];
-      if (b.type === "list") return b.items.map((item) => plainProse(item.replace(/^\[[ xX]\]\s+/, "")));
+      if (b.type === "list")
+        return Array.from(listItems(b), ({ text }) => plainProse(text.replace(/^\[[ xX]\]\s+/, "")));
       if (b.type === "quote") return b.lines.map(plainProse);
       if (b.type === "table") return [...b.header, ...b.rows.flat()].map(plainProse);
       return b.type === "embed" ? [b.target] : [];

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { WikiPageSummary } from "@agenteschat/client";
+import { toggleTask } from "@agenteschat/client/lib/wiki";
 import {
   continueReading,
   docBlocks,
@@ -123,6 +124,20 @@ describe("wiki text", () => {
     expect(blocks[2]).toMatchObject({ kind: "task", done: true, line: 3 });
     expect(blocks[3]).toMatchObject({ kind: "task", done: false, line: 4 });
     expect(blocks[5]).toEqual({ kind: "code", text: "code" });
+  });
+
+  test("nested list rows keep their depth, numbers and toggleable source lines", () => {
+    const source = "- Release\n\n  3. Review\n    - [ ] Confirm\n  4. Publish\n- Share";
+    const blocks = docBlocks(source);
+    expect(blocks).toMatchObject([
+      { kind: "bullet", depth: 0, ordinal: null },
+      { kind: "bullet", depth: 1, ordinal: "3" },
+      { kind: "task", depth: 2, line: 3, done: false },
+      { kind: "bullet", depth: 1, ordinal: "4" },
+      { kind: "bullet", depth: 0, ordinal: null },
+    ]);
+    const task = blocks.find((block) => block.kind === "task");
+    expect(task && toggleTask(source, task.line)).toBe(source.replace("[ ]", "[x]"));
   });
 
   test("slugs from the route", () => {

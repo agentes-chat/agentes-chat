@@ -9,7 +9,7 @@ import { tapHaptic } from "../shared/parts";
 import { ChartCard } from "./ChartCard";
 import { CodeCard } from "./CodeCard";
 import { keepOpen, keptOpen } from "./kept-sizes";
-import { blockGap, blocksOf, CHAT_TEXT_MAX_SCALE, type ChatText, type Inline } from "./logic";
+import { blockGap, blocksOf, CHAT_TEXT_MAX_SCALE, type ChatText, type Inline, LIST_DEPTH_INDENT } from "./logic";
 import { chipLineOf, useRowLook, WordsSurfaceContext } from "./look";
 import { Spans } from "./MessageSpans";
 import { TableCard } from "./TableCard";
@@ -120,11 +120,12 @@ export const MessageText = memo(function MessageText({
                 {spans(b.inline, chipHead)}
               </Text>
             );
-          case "bullet":
+          case "bullet": {
+            const indent = b.depth ? { marginStart: b.depth * LIST_DEPTH_INDENT } : undefined;
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: the blocks of one text, in order
-              <View key={i} style={[styles.bullet, above]}>
-                {b.ordinal ? (
+              <View key={i} style={[styles.bullet, above, indent]}>
+                {b.ordinal !== null ? (
                   <Text variant={variant} tone="faint" style={[line, styles.ordinal, inked]} {...fit}>
                     {`${b.ordinal}.`}
                   </Text>
@@ -139,6 +140,7 @@ export const MessageText = memo(function MessageText({
                 </Text>
               </View>
             );
+          }
           case "details":
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: the blocks of one text, in order

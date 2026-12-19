@@ -1,5 +1,12 @@
 import type { WikiPageSummary } from "@agenteschat/client";
-import { headingOf, parseWikiToken, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
+import {
+  headingOf,
+  listAt,
+  listItems,
+  parseWikiToken,
+  type TableAlign,
+  tableAt,
+} from "@agenteschat/client/lib/markdown";
 import { type WikiFolder, wikiTree } from "@agenteschat/client/lib/wiki";
 import { latestFirst } from "../chats/logic";
 
@@ -84,8 +91,8 @@ export type DocRun = { kind: "text"; text: string } | { kind: "link"; title: str
 export type DocBlock =
   | { kind: "heading"; level: number; runs: DocRun[] }
   | { kind: "paragraph"; runs: DocRun[] }
-  | { kind: "bullet"; runs: DocRun[]; ordinal: string | null }
-  | { kind: "task"; runs: DocRun[]; done: boolean; line: number }
+  | { kind: "bullet"; runs: DocRun[]; ordinal: string | null; depth: number }
+  | { kind: "task"; runs: DocRun[]; done: boolean; line: number; depth: number }
   | { kind: "quote"; runs: DocRun[] }
   | { kind: "code"; text: string }
   | { kind: "table"; header: string[]; rows: string[][]; align: TableAlign[] }
@@ -143,22 +150,38 @@ export function docBlocks(body: string): DocBlock[] {
       continue;
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    const task = /^\s*[-*]\s+\[([ xX])\]\s?(.*)$/.exec(line);
-    const bullet = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line);
     const quote = /^>\s?(.*)$/.exec(line);
     if (heading) {
       flush();
       out.push({ kind: "heading", level: heading[1]?.length ?? 2, runs: docRuns(heading[2] ?? "") });
-    } else if (task) {
-      flush();
-      out.push({ kind: "task", runs: docRuns(task[2] ?? ""), done: task[1] !== " ", line: n });
-    } else if (bullet) {
-      flush();
-      out.push({ kind: "bullet", runs: docRuns(bullet[2] ?? ""), ordinal: bullet[1] ?? null });
     } else if (quote) {
       flush();
       out.push({ kind: "quote", runs: docRuns(quote[1] ?? "") });
-    } else para.push(line);
+    } else {
+      const sourceLines: number[] = [];
+      const found = listAt(lines, n, "\n", (at) => sourceLines.push(at));
+      if (!found) {
+        para.push(line);
+        continue;
+      }
+      flush();
+      let item = 0;
+      for (const { text, ordinal, depth } of listItems(found.list)) {
+        const at = sourceLines[item++] as number;
+        const task = /^\s*[-*]\s+\[([ xX])\]/.exec(lines[at] ?? "");
+        if (task) {
+          out.push({ kind: "task", runs: docRuns(text.slice(3).trim()), done: task[1] !== " ", line: at, depth });
+        } else {
+          out.push({
+            kind: "bullet",
+            runs: docRuns(text.trimEnd()),
+            ordinal: ordinal === undefined ? null : String(ordinal),
+            depth,
+          });
+        }
+      }
+      n = found.next - 1;
+    }
   }
   flush();
   return out;

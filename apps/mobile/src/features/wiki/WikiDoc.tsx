@@ -4,6 +4,7 @@ import { memo, useMemo } from "react";
 import { Pressable, Text as RNText, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, Text } from "@/ui";
 import { RADIUS } from "@/ui/radius";
+import { SPACE } from "@/ui/rhythm";
 import { parseInline } from "../chat/logic";
 import { Spans, Table } from "../chat/MessageSpans";
 import { useColors } from "../shared/hooks";
@@ -52,6 +53,7 @@ function Block({
 }) {
   const c = useColors();
   const runs = (r: DocRun[]) => <Runs runs={r} pages={pages} onOpenLink={onOpenLink} />;
+  const itemIndent = (b.kind === "bullet" || b.kind === "task") && b.depth ? { marginStart: b.depth * SPACE[3] } : null;
   switch (b.kind) {
     case "heading":
       return (
@@ -67,7 +69,7 @@ function Block({
       );
     case "bullet":
       return (
-        <View style={styles.item}>
+        <View style={[styles.item, itemIndent]}>
           <Text variant="body" tone="faint" style={styles.mark}>
             {b.ordinal ? `${b.ordinal}.` : "•"}
           </Text>
@@ -78,7 +80,7 @@ function Block({
       );
     case "task":
       return (
-        <View style={styles.item}>
+        <View style={[styles.item, itemIndent]}>
           <Pressable
             onPress={
               onToggleTask

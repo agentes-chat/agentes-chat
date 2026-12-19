@@ -1,4 +1,11 @@
-import { INLINE, type MdRangedBlock, parseMarkdown, parseWikiToken, SAFE_URL } from "@agenteschat/client/lib/markdown";
+import {
+  INLINE,
+  type MdList,
+  type MdRangedBlock,
+  parseMarkdown,
+  parseWikiToken,
+  SAFE_URL,
+} from "@agenteschat/client/lib/markdown";
 
 /**
  * The wiki's visual editor works on the page as it reads (the same `.md` elements) and saves Markdown, the format
@@ -25,7 +32,7 @@ export interface RichDoc {
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const TASK = /^\[( |x|X)\]\s+(.*)$/;
+const TASK = /^\[( |x|X)\]\s+([\s\S]*)$/;
 const CALLOUT = /^\[!([\w-]+)\][+-]?\s*(.*)$/i;
 /** Obsidian's callout kinds in the reader's three looks (the same rule as `Markdown`). */
 const calloutLook = (kind: string) =>
@@ -77,6 +84,20 @@ function rawHtml(source: string, label: string, tag: "span" | "p") {
   return `<${tag} class="wiki-rich__raw" contenteditable="false" data-md="${esc(source)}">${esc(label)}</${tag}>`;
 }
 
+function listHtml(list: MdList, at?: number): string {
+  const tag = list.ordered ? "ol" : "ul";
+  const source = at !== undefined ? ` data-b="${at}"` : "";
+  const start = list.start !== undefined ? ` start="${list.start}"` : "";
+  const items = list.items.map((item, index) => {
+    const children = (list.sublists?.[index] ?? []).map((child) => listHtml(child)).join("");
+    const task = item.match(TASK);
+    if (!task) return `<li>${inlineHtml(item)}${children}</li>`;
+    const done = task[1] !== " ";
+    return `<li class="md__task"${done ? " data-done" : ""}><span class="md__task-box" contenteditable="false"></span>${inlineHtml(task[2] ?? "")}${children}</li>`;
+  });
+  return `<${tag}${source}${start}>${items.join("")}</${tag}>`;
+}
+
 function blockHtml(b: MdRangedBlock, at: number): string {
   const tag = (name: string, inner: string, extra = "") => `<${name} data-b="${at}"${extra}>${inner}</${name}>`;
   switch (b.type) {
@@ -88,17 +109,8 @@ function blockHtml(b: MdRangedBlock, at: number): string {
       return tag("p", inlineHtml(b.text));
     case "code":
       return tag("pre", `<code>${esc(b.text)}</code>`, b.lang ? ` data-lang="${esc(b.lang)}"` : "");
-    case "list": {
-      const items = b.items
-        .map((item) => {
-          const task = item.match(TASK);
-          if (!task) return `<li>${inlineHtml(item)}</li>`;
-          const done = task[1] !== " ";
-          return `<li class="md__task"${done ? " data-done" : ""}><span class="md__task-box" contenteditable="false"></span>${inlineHtml(task[2] ?? "")}</li>`;
-        })
-        .join("");
-      return tag(b.ordered ? "ol" : "ul", items, b.start ? ` start="${b.start}"` : "");
-    }
+    case "list":
+      return listHtml(b, at);
     case "quote": {
       const callout = (b.lines[0] ?? "").match(CALLOUT);
       if (callout) {
@@ -268,7 +280,8 @@ function listMarkdown(list: HTMLElement, depth = 0): string {
   const ordered = list.tagName === "OL";
   const indent = "  ".repeat(depth);
   const out: string[] = [];
-  let n = Number.parseInt(list.getAttribute("start") ?? "", 10) || 1;
+  const start = Number.parseInt(list.getAttribute("start") ?? "", 10);
+  let n = Number.isNaN(start) ? 1 : start;
   for (const li of Array.from(list.children)) {
     if (li.tagName !== "LI") continue;
     const own = list.ownerDocument.createElement("div");

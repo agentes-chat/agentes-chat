@@ -5,7 +5,10 @@ import {
   firstMentioned,
   headingOf,
   internalIds,
+  listItems,
   parseMarkdown,
+  plainLine,
+  plainLines,
   readsAsPageTitle,
   tableAt,
 } from "../src/lib/markdown";
@@ -216,6 +219,68 @@ describe("numbered lists", () => {
       { type: "paragraph", text: "intro" },
       { type: "list", ordered: true, start: 3, items: ["c", "d"] },
     ]);
+  });
+});
+
+describe("nested lists", () => {
+  test("two spaces, tabs, blank lines and dedents keep mixed lists within the right item", () => {
+    const source = [
+      "- Backend",
+      "  - two generation architectures",
+      "",
+      "    5. first",
+      "\t6. second",
+      "  - tests",
+      "  3) checklist",
+      "- Frontend",
+      "",
+      "Done.",
+    ].join("\n");
+    const blocks = parseMarkdown(source, { ranges: true });
+    expect(blocks[0]).toMatchObject({
+      type: "list",
+      range: [0, 8],
+      items: ["Backend", "Frontend"],
+      sublists: {
+        0: [
+          {
+            type: "list",
+            ordered: false,
+            items: ["two generation architectures", "tests"],
+            sublists: { 0: [{ type: "list", ordered: true, start: 5, items: ["first", "second"] }] },
+          },
+          { type: "list", ordered: true, start: 3, items: ["checklist"] },
+        ],
+      },
+    });
+    expect(plainLines(source)).toEqual([
+      "Backend",
+      "two generation architectures",
+      "first",
+      "second",
+      "tests",
+      "checklist",
+      "Frontend",
+      "Done.",
+    ]);
+    expect(plainLine(source)).toBe("Backend two generation architectures first second tests checklist Frontend Done.");
+  });
+
+  test("list-like text inside a fence is code, even when the fence follows an item", () => {
+    const blocks = parseMarkdown("- Backend\n  ```md\n  - inside code\n  ```\n- Frontend");
+    expect(blocks.map((block) => block.type)).toEqual(["list", "code", "list"]);
+    expect(blocks[1]).toMatchObject({ text: "  - inside code" });
+  });
+
+  test("deep indentation is bounded and retains every item", () => {
+    const source = Array.from({ length: 150 }, (_, i) => `${"  ".repeat(i)}- item ${i}`).join("\n");
+    const [list] = parseMarkdown(source);
+    expect(list?.type).toBe("list");
+    if (list?.type !== "list") return;
+    const items = Array.from(listItems(list));
+    expect(items.map(({ text }) => text)).toEqual(Array.from({ length: 150 }, (_, i) => `item ${i}`));
+    expect(items.some(({ depth }) => depth > 1)).toBe(true);
+    expect(Math.max(...items.map(({ depth }) => depth))).toBeLessThan(150);
   });
 });
 

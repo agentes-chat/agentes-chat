@@ -1,7 +1,15 @@
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
 import { loneIdRef, splitIdRefs } from "@agenteschat/client/lib/id-refs";
 import { linkPill, sitePill } from "@agenteschat/client/lib/link-pills";
-import { headingId, INLINE, MENTION, parseMarkdown, parseWikiToken, SAFE_URL } from "@agenteschat/client/lib/markdown";
+import {
+  headingId,
+  INLINE,
+  type MdList,
+  MENTION,
+  parseMarkdown,
+  parseWikiToken,
+  SAFE_URL,
+} from "@agenteschat/client/lib/markdown";
 import { parseFileLink, parseMessageLink } from "@agenteschat/client/lib/message-links";
 import { splitPhones } from "@agenteschat/client/lib/phones";
 import { CLOSE_QUOTE, OPEN_QUOTE, splitQuoted, wholeQuote } from "@agenteschat/client/lib/quoted-words";
@@ -282,8 +290,43 @@ export interface MarkdownProps {
   bare?: boolean;
 }
 
-const TASK = /^\[( |x|X)\]\s+(.*)$/;
+const TASK = /^\[( |x|X)\]\s+([\s\S]*)$/;
 const CALLOUT = /^\[!([\w-]+)\][+-]?\s*(.*)$/i;
+
+/** Each child list belongs to its parent <li>. */
+function renderList(
+  list: MdList,
+  key: string,
+  inline: (text: string, key: string) => ReactNode,
+  message: boolean,
+): ReactNode {
+  const L = list.ordered ? "ol" : "ul";
+  const from = message && list.start !== undefined ? { counterReset: `md-ol ${list.start - 1}` } : undefined;
+  return (
+    <L key={key} start={list.start} style={from} role={message ? "list" : undefined}>
+      {list.items.map((item, index) => {
+        const itemKey = `${key}-${index}`;
+        const children = list.sublists?.[index] ?? [];
+        const task = item.match(TASK);
+        const done = task && task[1] !== " ";
+        return (
+          <li key={itemKey} className={task ? "md__task" : undefined} data-done={done || undefined}>
+            {task ? (
+              <span className="md__task-line">
+                <span className="md__task-box" role="img" aria-label={done ? "✓" : "○"} />
+                <span className="md__task-label">{inline(task[2] ?? "", itemKey)}</span>
+              </span>
+            ) : (
+              inline(item, itemKey)
+            )}
+            {children.map((child, i) => renderList(child, `${itemKey}-list${i}`, inline, message))}
+          </li>
+        );
+      })}
+    </L>
+  );
+}
+
 /**
  * Texts parsed already, by source: a row drawn again (the conversation opened again, scrolled back to) shows its
  * words without parsing them again. Never mutated. Weighed by characters, not texts: the wiki editor's preview parses
@@ -362,32 +405,8 @@ export function Markdown({
         if (lang === "mermaid" && !excerpt) return <MermaidOrCode key={k} text={b.text} />;
         return <CodeBlock key={k} lang={b.lang} text={b.text} />;
       }
-      case "list": {
-        const L = b.ordered ? "ol" : "ul";
-        // A message draws its own numbers (layout.css `.md--message ol`): its counter starts where the list does.
-        const from =
-          message && b.ordered && b.start !== undefined ? { counterReset: `md-ol ${b.start - 1}` } : undefined;
-        return (
-          <L key={k} start={b.start} style={from}>
-            {b.items.map((item, j) => {
-              // "- [ ] tarefa" / "- [x] feita": a task with our own (read-only) box.
-              const task = item.match(TASK);
-              if (task) {
-                const done = task[1] !== " ";
-                return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: static list
-                  <li key={j} className="md__task" data-done={done || undefined}>
-                    <span className="md__task-box" role="img" aria-label={done ? "✓" : "○"} />
-                    <span>{inline(task[2] ?? "", `${k}-${j}`)}</span>
-                  </li>
-                );
-              }
-              // biome-ignore lint/suspicious/noArrayIndexKey: static list
-              return <li key={j}>{inline(item, `${k}-${j}`)}</li>;
-            })}
-          </L>
-        );
-      }
+      case "list":
+        return renderList(b, k, inline, message);
       case "quote": {
         // "> [!note] Título" + lines → a callout (neutral card with an icon), as in Obsidian.
         const callout = (b.lines[0] ?? "").match(CALLOUT);

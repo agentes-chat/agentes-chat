@@ -23,7 +23,7 @@ import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
 import { capitalize } from "@agenteschat/client/lib/format";
 import { loneIdRef, splitIdRefs } from "@agenteschat/client/lib/id-refs";
 import { issueWorkOf } from "@agenteschat/client/lib/issues";
-import { detailsAt, MENTION, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
+import { detailsAt, listAt, listItems, MENTION, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
 import { messageMediaOf } from "@agenteschat/client/lib/media";
 import {
   answeredNotices,
@@ -1266,7 +1266,7 @@ export type Inline =
 export type Block =
   | { kind: "paragraph"; inline: Inline[] }
   | { kind: "heading"; inline: Inline[] }
-  | { kind: "bullet"; inline: Inline[]; ordinal: string | null }
+  | { kind: "bullet"; inline: Inline[]; ordinal: string | null; depth?: number }
   | { kind: "quote"; inline: Inline[] }
   | { kind: "code"; lang: string; text: string }
   | { kind: "table"; header: Inline[][]; rows: Inline[][][]; align: TableAlign[] }
@@ -1278,6 +1278,8 @@ export type Block =
  * items 6 apart and 8 under the sentence that opens them, a heading 20 under what it ends and 4 over what it opens.
  */
 export const TEXT_RHYTHM = { block: 12, item: 6, intoList: 8, heading: 20, underHeading: 4 } as const;
+/** The indent of each nested list level, in the conversation and the text selection sheet. */
+export const LIST_DEPTH_INDENT = space[3];
 
 /** `TEXT_RHYTHM` above a block of `kind` coming after one of `prev` (none: the text's first, nothing above it). */
 export function blockGap(prev: Block["kind"] | undefined, kind: Block["kind"]): number {
@@ -1485,7 +1487,6 @@ const FENCE_SPLIT_RE = /```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g;
 const OPEN_FENCE_RE = /```([a-zA-Z0-9_+-]*)\n([\s\S]*)$/;
 const OPENING_FENCE_RE = /```[a-zA-Z0-9_+-]*$/;
 const HEADING_RE = /^#{1,6}\s+(.*)$/;
-const BULLET_RE = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/;
 const QUOTE_RE = /^>\s?(.*)$/;
 
 /**
@@ -1761,10 +1762,18 @@ function textBlocks(chunk: string, out: Block[]) {
       flush();
       out.push({ kind: "heading", inline: parseInline(heading[1] ?? "") });
     } else {
-      const bullet = BULLET_RE.exec(line);
-      if (bullet) {
+      const list = listAt(lines, n, "\n");
+      if (list) {
         flush();
-        out.push({ kind: "bullet", inline: parseInline(bullet[2] ?? ""), ordinal: bullet[1] ?? null });
+        for (const { text, depth, ordinal } of listItems(list.list)) {
+          out.push({
+            kind: "bullet",
+            inline: parseInline(text.trimEnd()),
+            ordinal: ordinal === undefined ? null : String(ordinal),
+            ...(depth > 0 && { depth }),
+          });
+        }
+        n = list.next - 1;
       } else para.push(line);
     }
   }
