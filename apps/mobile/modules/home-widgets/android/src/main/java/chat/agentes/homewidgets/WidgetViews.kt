@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -71,6 +74,22 @@ internal fun countdownAt(card: JSONObject?): Long? {
   return runCatching { format.parse(to)?.time }.getOrNull()
 }
 
+/** Match fitEnd in the launcher's available dp. Some hosts ignore RemoteViews' outline when drawing a bitmap. */
+private fun sceneBitmap(context: Context, source: Bitmap, width: Int, height: Int): Bitmap {
+  // Enlarge the original cells by whole pixels before the launcher scales the scene to the tile.
+  val bitmap = Bitmap.createBitmap(360, 300, Bitmap.Config.ARGB_8888)
+  val fit = minOf(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height)
+  val radius = context.resources.getDimension(R.dimen.home_widget_radius) /
+    (context.resources.displayMetrics.density * fit)
+  val canvas = Canvas(bitmap)
+  canvas.clipPath(Path().apply {
+    // Only the bottom right touches a corner. The other edges fade into the ground.
+    addRoundRect(-radius, -radius, bitmap.width.toFloat(), bitmap.height.toFloat(), radius, radius, Path.Direction.CW)
+  })
+  canvas.drawBitmap(source, null, Rect(0, 0, bitmap.width, bitmap.height), Paint().apply { isFilterBitmap = false })
+  return bitmap
+}
+
 /** One full RemoteViews update, including the empty state after sign-out or removal (ADR 0307). */
 internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): RemoteViews {
   val views = RemoteViews(context.packageName, R.layout.home_widget)
@@ -119,7 +138,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
       views.setColorInt(android.R.id.background, "setBackgroundColor", look.light.ground, look.dark.ground)
       views.setViewOutlinePreferredRadiusDimen(android.R.id.background, R.dimen.home_widget_radius)
     } else {
-      // Keep the root's rounded surface. Its outline clips the art and charts to the same corners as the fill.
+      // Older hosts draw the rounded shape under the artwork.
       visible(R.id.home_widget_ground, true)
       paint(R.id.home_widget_ground, "setColorFilter") { it.ground }
     }
@@ -147,13 +166,15 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
     look != null && status.isEmpty() && chart == null && height >= (if (compact) 168 else 112) * scale
   }
   val reserve = if (art != null && !compact) (width * 0.31f).roundToInt() else 0
+  val leftInset = (width * 0.43f).roundToInt()
+  val topInset = ((if (compact) 100 else 36) * scale).roundToInt()
+  fun scene(key: String) = image(art?.optString(key))?.let {
+    sceneBitmap(context, it, width - leftInset, height - topInset)
+  }
+  val current = if (perTheme) null else scene(if (nightNow) "dark" else "light")
   for ((id, key) in listOf(R.id.home_widget_day_scene to "light", R.id.home_widget_night_scene to "dark")) {
-    val png = art?.optString(if (perTheme) key else if (nightNow) "dark" else "light")
-    // Scale whole pixels first, so the launcher's interpolation keeps the steps in the hills.
-    val scene = image(png)?.let { Bitmap.createScaledBitmap(it, 360, 300, false) }
-    views.setImageViewBitmap(id, scene)
-    val top = ((if (compact) 100 else 36) * scale).roundToInt()
-    views.setViewPadding(id, px((width * 0.43f).roundToInt()), px(top), 0, 0)
+    views.setImageViewBitmap(id, if (perTheme) scene(key) else current)
+    views.setViewPadding(id, px(leftInset), px(topInset), 0, 0)
   }
   for (id in intArrayOf(R.id.home_widget_value, R.id.home_widget_clock, R.id.home_widget_mono_clock,
       R.id.home_widget_increase, R.id.home_widget_decrease, R.id.home_widget_detail)) {
