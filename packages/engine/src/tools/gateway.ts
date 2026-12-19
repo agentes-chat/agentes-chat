@@ -73,6 +73,7 @@ import { lineLocale, relayedRefusal, routineCreatorOf } from "../requester";
 import { isRightHand, RIGHT_HAND_NOT_OFFERED } from "../right-hand";
 import { type RoutineBrief, routineBriefOf } from "../routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineKeysAllowed, routineKeysKind } from "../routine-keys";
+import { isTaskAction } from "../routine-scripts/actions";
 import { addRunStep } from "../runs";
 import { describeWhen } from "../schedule";
 import { REQUEST_SECRET_TOOL } from "../secrets";
@@ -1694,6 +1695,8 @@ export function createToolGateway(deps: {
       const detail = toolDetail(call.name, call.input);
       const command = toolCommand(call.name, call.input);
       const widgetRead = widget && tool && !ctx.confidential ? widgetReadOf(tool) : null;
+      const checkScript =
+        authority?.kind === "routine" && authority.brief?.scripts && !ctx.byScript && !ctx.scriptDelivery;
       await record(ctx.db, step, "tool_call", {
         ...(widgetRead ? { widgetRead } : {}),
         ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
@@ -1701,13 +1704,17 @@ export function createToolGateway(deps: {
         ...(ctx.byScript ? { byScript: true } : {}),
         // Only count a firing as proof when all of the agent's work can be done by a read-only script.
         // Classify the resolved tool now. Its name alone cannot tell a connector read from a write later.
-        ...(authority?.kind === "routine" &&
-        authority.brief?.scripts &&
-        !ctx.byScript &&
-        !ctx.scriptDelivery &&
+        ...(checkScript && tool && scriptCompatible(tool, call.input, !!widget) ? { scriptCompatible: true } : {}),
+        // This is still an incompatible write. Only a specific escalation can predict one such agent call.
+        ...(checkScript &&
+        !widget &&
         tool &&
-        scriptCompatible(tool, call.input, !!widget)
-          ? { scriptCompatible: true }
+        !tool.connectionId &&
+        !tool.external &&
+        !isSensitive(tool) &&
+        tool.scope === "issues:write" &&
+        isTaskAction(tool.name)
+          ? { scriptAction: tool.name }
           : {}),
         toolUseId: call.toolUseId,
         name: call.name,

@@ -3,11 +3,18 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { ApiClient, Routine, RoutineRun, RoutineScript } from "@agenteschat/client";
+import {
+  type ApiClient,
+  keys,
+  type Routine,
+  type RoutineRun,
+  type RoutineScript,
+  type RoutineScriptImpact,
+} from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { FAKE_ROUTINE_SCRIPT, FAKE_ROUTINE_SCRIPT_TOOLS, routineRun } from "./fakes/planning";
-import { renderApp, screen, settle } from "./render";
+import { renderApp, screen, settle, showIn } from "./render";
 
 /** ADR 0317: a routine's script on its page, its code, the way back to its agent, and what it did on each run. */
 
@@ -72,7 +79,7 @@ const routine = (over: Partial<Routine> = {}): Routine => ({
  * Rotinas on the fake backend with this routine; sending its script back and its switch are recorded and answered as
  * the server does (`fails`: sending it back throws that).
  */
-async function open(r: Routine, runs: RoutineRun[] = [], fails?: Error) {
+async function open(r: Routine, runs: RoutineRun[] = [], fails?: Error, impact?: RoutineScriptImpact) {
   const base = createFakeApi(seedState());
   const calls: string[] = [];
   const api: ApiClient = {
@@ -82,7 +89,7 @@ async function open(r: Routine, runs: RoutineRun[] = [], fails?: Error) {
       list: async () => [structuredClone(r)],
       runs: async () => structuredClone(runs),
       script: async () =>
-        r.script ? { ...r.script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS } : null,
+        r.script ? { ...r.script, code: FAKE_ROUTINE_SCRIPT, tools: FAKE_ROUTINE_SCRIPT_TOOLS, impact } : null,
       undoScript: async (_orgId, id) => {
         calls.push(`undoScript:${id}`);
         if (fails) throw fails;
@@ -101,12 +108,12 @@ async function open(r: Routine, runs: RoutineRun[] = [], fails?: Error) {
       },
     },
   };
-  await renderApp(`/org/${ORG_ID}/routines`, { api });
+  const { services } = await renderApp(`/org/${ORG_ID}/routines`, { api });
   await settle(8);
   const row = screen().getByRole("article", { name: r.name });
   await click(within(row).getByRole("button", { name: r.name }));
   await settle(4);
-  return { calls, panel: screen().getByRole("dialog", { name: r.name }) };
+  return { calls, services, api, panel: screen().getByRole("dialog", { name: r.name }) };
 }
 
 const section = (panel: HTMLElement) => within(panel).getByRole("region", { name: "Hábito" });
@@ -118,7 +125,7 @@ describe("a routine's script on its page", () => {
     expect(box.textContent).toContain("Virou hábito");
     expect(box.textContent).toMatch(/Desde .+, concluiu 12 e passou 1 para Atlas/);
 
-    await click(within(box).getByRole("button", { name: "Ver o código" }));
+    await click(within(box).getByRole("button", { name: "Ver uso e código" }));
     await settle(4);
     const code = screen().getByRole("dialog", { name: "Hábito de “Erros do Sentry”" });
     expect(code.textContent).toContain("Avisa os erros novos do Sentry do dia.");
@@ -140,6 +147,102 @@ describe("a routine's script on its page", () => {
     expect(after.textContent).toContain("Alguém devolveu a rotina ao agente");
     // Back with its agent: nothing more to send back.
     expect(within(after).queryByRole("button", { name: "Voltar ao agente" })).toBeNull();
+  });
+
+  test("a replacement never shows the earlier habit’s code or totals while the new detail loads", async () => {
+    const r = routine();
+    const { panel, services, api } = await open(r, [], undefined, {
+      runs: 7,
+      withoutAI: 4,
+      tokens: 7500,
+      elapsedMs: 1200,
+      costNanoUsd: null,
+      change: null,
+    });
+    await click(within(section(panel)).getByRole("button", { name: "Ver uso e código" }));
+    await settle(4);
+    const detail = () => screen().getByRole("dialog", { name: "Hábito de “Erros do Sentry”" });
+    expect(detail().textContent).toContain("7.500 tokens");
+    const summary = "Avisa só os erros críticos.";
+    const next = script({ id: "rs-2", status: "shadow", summary });
+    const pending = Promise.withResolvers<Awaited<ReturnType<ApiClient["routines"]["script"]>>>();
+    api.routines.script = () => pending.promise;
+    await act(async () => {
+      services.queryClient.setQueryData(keys.routines(ORG_ID), [{ ...r, script: next }]);
+    });
+    await settle(4);
+    expect(detail().textContent).not.toContain("7.500 tokens");
+    expect(detail().textContent).not.toContain("sentry_list_issues");
+    pending.resolve({ ...next, code: "export default () => silent()", tools: [] });
+    await settle(4);
+    expect(detail().textContent).toContain(summary);
+    expect(detail().textContent).toContain("export default () => silent()");
+  });
+
+  test("the detail distinguishes total use from estimates for the comparable subset", async () => {
+    const { panel } = await open(routine(), [], undefined, {
+      runs: 5,
+      withoutAI: 4,
+      tokens: 6300,
+      elapsedMs: 12700,
+      costNanoUsd: 19_000_000,
+      change: { runs: 4, tokens: -28400, elapsedMs: -34100, costNanoUsd: -67_000_000 },
+    });
+    await click(within(section(panel)).getByRole("button", { name: "Ver uso e código" }));
+    await settle(4);
+    const code = within(screen().getByRole("dialog", { name: "Hábito de “Erros do Sentry”" }));
+    const total = code.getByRole("region", { name: "Últimos 7 dias" });
+    expect(total.textContent).toContain("4 de 5 execuções sem IA");
+    expect(total.textContent).toContain("6.300 tokens");
+    expect(total.textContent).toContain("12,7 s");
+    expect(total.textContent).toContain("0,02");
+    const change = code.getByRole("region", { name: "Diferença estimada em relação ao agente" });
+    expect(change.textContent).toContain("4 execuções");
+    expect(change.textContent).toContain("−28.400 tokens");
+    expect(change.textContent).toContain("−34,1 s");
+    expect(change.textContent).toContain("0,07");
+    await click(within(change).getByRole("button"));
+    await settle(2);
+    expect(screen().getByRole("tooltip").textContent).toContain("pelo menos três testes");
+  });
+
+  test("large counts and increases stay visible, and unavailable costs stay out", async () => {
+    const { panel, services } = await open(routine(), [], undefined, {
+      runs: 672,
+      withoutAI: 490,
+      tokens: 182_340_578,
+      elapsedMs: 12_800_000,
+      costNanoUsd: null,
+      change: { runs: 621, tokens: 12_678_901, elapsedMs: -241, costNanoUsd: null },
+    });
+    await click(within(section(panel)).getByRole("button", { name: "Ver uso e código" }));
+    await settle(4);
+    const code = screen().getByRole("dialog", { name: "Hábito de “Erros do Sentry”" });
+    expect(code.textContent).toContain("182.340.578 tokens");
+    expect(code.textContent).toContain("+12.678.901 tokens");
+    expect(code.textContent).toContain("−241 ms");
+    expect(code.textContent).not.toContain("US$");
+    await showIn(services, "de");
+    expect(code.textContent).toContain("ohne KI");
+    expect(code.textContent).toContain("+12.678.901");
+  });
+
+  test("an incomplete week shows known values alone", async () => {
+    const { panel } = await open(routine(), [], undefined, {
+      runs: 2,
+      withoutAI: 1,
+      tokens: null,
+      elapsedMs: 8100,
+      costNanoUsd: null,
+      change: null,
+    });
+    await click(within(section(panel)).getByRole("button", { name: "Ver uso e código" }));
+    await settle(4);
+    const code = screen().getByRole("dialog", { name: "Hábito de “Erros do Sentry”" });
+    expect(code.textContent).toContain("1 de 2 execuções sem IA");
+    expect(code.textContent).toContain("8,1 s");
+    expect(code.textContent).not.toContain("tokens");
+    expect(code.textContent).not.toContain("Diferença estimada");
   });
 
   test("tested beside the agent: how many runs matched, and Parar o teste for who manages it", async () => {
@@ -178,7 +281,7 @@ describe("a routine's script on its page", () => {
 
   test("who reads the routine but may not change it sees the code, never the way back; who can't read it, neither", async () => {
     const reader = await open(routine({ canManage: false }));
-    expect(within(section(reader.panel)).getByRole("button", { name: "Ver o código" })).toBeTruthy();
+    expect(within(section(reader.panel)).getByRole("button", { name: "Ver uso e código" })).toBeTruthy();
     expect(within(section(reader.panel)).queryByRole("button", { name: "Voltar ao agente" })).toBeNull();
     cleanup();
     const outsider = await open(routine({ canManage: false, script: script({ summary: null }) }));

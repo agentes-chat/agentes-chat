@@ -1,16 +1,18 @@
 import type { Routine, RoutineRunScript } from "@agenteschat/client";
 import { useRoutineScript } from "@agenteschat/client";
 import { highlightCode } from "@agenteschat/client/lib/code";
-import { routineScriptWords, runScriptLine } from "@agenteschat/client/lib/routine-script";
+import { can } from "@agenteschat/client/lib/permissions";
+import { habitImpactWords, routineScriptWords, runScriptLine } from "@agenteschat/client/lib/routine-script";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { useOrg } from "@/providers/org";
 import { CARD_PAD, GroupedHeader, GroupedList, GroupedRow, LineIcon, Sheet, SheetBar, SkeletonList, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { CodeText, CopyButton } from "../chat/CodeCard";
 import { confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useOrgId } from "../shared/hooks";
+import { useColors } from "../shared/hooks";
 import { useRoutineControls } from "./hooks";
 import { runScriptIcon, SCRIPT_ICON, scriptChoices } from "./logic";
 
@@ -123,8 +125,12 @@ function ScriptCode({
   open: boolean;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
-  const code = useRoutineScript(useOrgId(), r.id, open);
+  const { t, i18n } = useTranslation();
+  const { org, orgId } = useOrg();
+  const c = useColors();
+  const code = useRoutineScript(orgId, r.id, open, r.script?.id);
+  const impact = habitImpactWords(t, code.data?.impact, i18n.language, can(org, "view_usage"));
+  const description = code.data?.summary ?? summary;
   const text = code.data?.code ?? null;
   const lines = useMemo(() => (text === null ? [] : highlightCode(text, "js")), [text]);
   return (
@@ -137,13 +143,28 @@ function ScriptCode({
       <Text variant="title" accessibilityRole="header">
         {t("routines.script.codeTitle", { name: title })}
       </Text>
-      {summary ? <Text tone="muted">{summary}</Text> : null}
+      {description ? <Text tone="muted">{description}</Text> : null}
       {code.isError ? (
         <LoadFailed onRetry={() => void code.refetch()} />
       ) : code.data === undefined ? (
         <SkeletonList rows={3} />
       ) : code.data ? (
         <>
+          {impact.map(({ title, hint, facts }) => (
+            <View key={title}>
+              <GroupedHeader hint={{ name: t("common.about", { label: title }), text: hint }}>{title}</GroupedHeader>
+              <View style={styles.facts}>
+                {facts.map((fact) => (
+                  <View key={fact.key} style={styles.fact}>
+                    <LineIcon variant="footnote" name={fact.icon} size={14} color={c.muted} />
+                    <Text variant="footnote" tone="muted" style={styles.shrink}>
+                      {fact.text}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ))}
           {code.data.tools.length > 0 ? (
             <Text variant="footnote" tone="muted">
               {t("routines.script.reads", { tools: code.data.tools.join(", ") })}
@@ -181,5 +202,7 @@ const styles = StyleSheet.create({
   code: { paddingHorizontal: CARD_PAD, paddingVertical: SPACE[3] },
   // The web's icon line: 8 between the icon and its words.
   run: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
+  facts: { flexDirection: "row", flexWrap: "wrap", columnGap: SPACE[3], rowGap: SPACE[1] },
+  fact: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[1], maxWidth: "100%" },
   shrink: { flexShrink: 1, minWidth: 0 },
 });

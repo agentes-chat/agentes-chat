@@ -9,6 +9,7 @@ import type { ToolContext } from "../tools/types";
 import { type ScriptDelivery, scriptWork } from "./guards";
 import { runScript, ScriptError, type ScriptHost, type ScriptRun } from "./sandbox";
 import {
+  checkedAction,
   firingMode,
   firingsPerWeek,
   liveScript,
@@ -268,7 +269,7 @@ export async function runRoutineScript(
   }
   // A widget a script may not redo now (a verified read repeats it, ADR 0308): the agent's, as before.
   if (widget && !widget.eligible) return AGENT;
-  const mode = firingMode(script, () => firingsPerWeek(row.routine, now, 7 * 24), now);
+  let mode = firingMode(script, () => firingsPerWeek(row.routine, now, 7 * 24), now);
   const { host, sealed, choices } = await scriptHost(deps, ctx, script.tools);
   let ran: ScriptRun | null = null;
   let failure: ScriptError | null = null;
@@ -326,6 +327,9 @@ export async function runRoutineScript(
     }
     return AGENT;
   };
+  // Withhold even the reason and facts until the agent has independently done this action.
+  const expectedAction = ran?.ending.kind === "escalate" && ran.readSource ? ran.ending.expectedAction : undefined;
+  if (mode === "active" && expectedAction && !(await checkedAction(db, script, expectedAction, now))) mode = "recheck";
   const step = { id: runId, orgId };
   const record = async (outcome: ScriptOutcome, extra: Record<string, unknown> = {}) => {
     const calls = ran?.calls.length ?? failure?.calls.length ?? 0;
@@ -338,6 +342,7 @@ export async function runRoutineScript(
         routineRunId: brief.routineRunId,
         mode,
         outcome,
+        expectedAction,
         ...(failure && outcome === "error" ? { code: failure.code } : {}),
         calls,
         choices: choices(),
@@ -385,8 +390,8 @@ export async function runRoutineScript(
   // A widget's update is its report (ADR 0135 §5: the run that redid its widget `reported`).
   const outcome: ScriptOutcome = ending.kind === "update" ? "report" : ending.kind;
   if (mode !== "active") {
-    await record(outcome);
-    return fallback();
+    const recorded = await record(outcome);
+    return fallback(!!expectedAction && !recorded);
   }
   // A routine that reports every time never ends silent by a script: its agent writes that firing's message.
   if (ending.kind === "silent" && brief.report === "always") {
@@ -396,7 +401,15 @@ export async function runRoutineScript(
     return fallback(!recorded);
   }
   if (ending.kind === "escalate") {
-    const recorded = await record("escalate", { reason: ending.reason, facts: ending.facts });
+    // Use a turn already going to the agent. Never spend an extra model call looking for improvements.
+    const handed = script.escalated + 1;
+    const review = !widget && !expectedAction && handed % 3 === 0 && handed >= script.finished;
+    const recorded = await record("escalate", {
+      reason: ending.reason,
+      facts: ending.facts,
+      ...(expectedAction ? { taskHandover: true } : {}),
+      ...(review ? { review: { handed, runs: handed + script.finished } } : {}),
+    });
     return fallback(!recorded);
   }
   if (ending.kind === "silent") {
@@ -447,7 +460,12 @@ export async function runRoutineScript(
 
 /** The mode and ending a firing left on the run's trail, for the routine block of the run the agent takes over. */
 export interface ScriptTrail {
+  scriptId: string;
   mode: ScriptMode;
+  /** This agent still has to decide about a task. Never ask it to rewrite the rule on this turn. */
+  taskHandover?: true;
+  /** Server counters, never part of the script's facts. */
+  review?: { handed: number; runs: number };
   outcome: ScriptOutcome;
   reason?: string;
   facts?: unknown;

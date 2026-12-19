@@ -11036,7 +11036,13 @@
         "tested": "Nawyk działał obok agenta",
         "testFailed": "Nawyk zawiódł, działając obok agenta"
       },
-      "see": "Zobacz jego kod",
+      "see": "Zobacz zużycie i kod",
+      "impact": {
+        "withoutAI": "{{runs}}, w tym {{n}} bez AI",
+        "weekHint": "Sumy obejmują testy i wykonania przekazane agentowi.",
+        "change": "Szacowana różnica względem agenta",
+        "changeHint": "Porównanie opiera się na średniej agenta z co najmniej trzech testów z tym samym wynikiem."
+      },
       "codeTitle": "Nawyk rutyny „{{name}}”",
       "reads": "Odczytuje: {{tools}}",
       "undo": "Oddaj agentowi",

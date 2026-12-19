@@ -5,6 +5,7 @@ import {
   calendarRange,
   createChannel,
   createRoutine,
+  getRoutineScript,
   getRoutineView,
   insertMessage,
   listRoutineRuns,
@@ -63,7 +64,13 @@ async function routineRun(
   return run as typeof schema.routineRuns.$inferSelect;
 }
 
-async function usage(runId: string, tokens: number, billedTo: string, costNanoUsd = 0) {
+async function usage(
+  runId: string,
+  tokens: number,
+  billedTo: string,
+  costNanoUsd = 0,
+  extra: Partial<typeof schema.usageRecords.$inferInsert> = {},
+) {
   await f.db.insert(schema.usageRecords).values({
     orgId: f.org.id,
     agentId: f.agent.id,
@@ -75,10 +82,161 @@ async function usage(runId: string, tokens: number, billedTo: string, costNanoUs
     outputTokens: 0,
     costNanoUsd,
     billedTo,
+    ...extra,
   });
 }
 
 const daily = (phrase = "todo dia às 9h") => ({ type: "schedule" as const, phrase });
+
+/** A watcher proved last week. Only its own scheduled checks should contribute to this week's figures. */
+async function watcher() {
+  f = await setup();
+  const routine = await createRoutine(routineDeps(), f.owner.id, f.org.id, {
+    agentId: f.agent.id,
+    prompt: "Avise quando mudar.",
+    target: { type: "channel", channelId: f.general.id },
+    trigger: daily(),
+  });
+  const scriptId = crypto.randomUUID();
+  const ago = (hours: number) => new Date(Date.now() - hours * HOUR);
+  await f.db.insert(schema.routineScripts).values({
+    id: scriptId,
+    orgId: f.org.id,
+    routineId: routine.id,
+    agentId: f.agent.id,
+    status: "active",
+    agreements: 3,
+    code: "export default () => {}",
+    summary: "Confere preços",
+    createdAt: ago(250),
+    promotedAt: ago(180),
+  });
+  const measure = async (
+    hours: number,
+    ms: number | null,
+    mark: Partial<schema.RoutineRunScript> = {},
+    over: Partial<typeof schema.routineRuns.$inferInsert> = {},
+  ) => {
+    const end = ago(hours);
+    const a = await agentRun("done", { startedAt: ms === null ? null : new Date(end.getTime() - ms), finishedAt: end });
+    await routineRun(routine.id, hours, {
+      agentRunId: a.id,
+      status: "silent",
+      finishedAt: end,
+      brain: "model",
+      script: { scriptId, mode: "active", outcome: "silent", ms: 20, calls: 1, ...mark },
+      ...over,
+    });
+    return a.id;
+  };
+  const reference = async (count = 3) => {
+    for (let i = 0; i < count; i++) {
+      const id = await measure(200 + i, 1100, { mode: "shadow", verdict: "agreed", ms: 100 });
+      await usage(id, 90 + i * 10, "org", 1000, { outputTokens: 20, cacheReadTokens: 30, cacheWriteTokens: 50 });
+      // This judgment is overhead of proof. It cannot increase the reference price.
+      await usage(id, 500, "org", 2000, { kind: "router" });
+    }
+  };
+  const impact = async (user = f.owner.id) => (await getRoutineScript(f.db, user, f.org.id, routine.id))?.impact;
+  return { measure, reference, impact, routine };
+}
+
+describe("a habit's measured usage and estimated change", () => {
+  test("the total includes handovers, tests and choices, and the estimate compares only like runs", async () => {
+    const { measure, reference, impact, routine } = await watcher();
+    await reference();
+    expect(await impact()).toBeUndefined();
+    await measure(6, 100);
+    const assisted = await measure(5, 300, { choices: 2 });
+    await usage(assisted, 10, "org", 80, { kind: "router", cacheReadTokens: 5 });
+    await usage(assisted, 10, "org", 20, { kind: "router", outputTokens: 5 });
+    const handed = await measure(4, 2000, { outcome: "escalate" });
+    await usage(handed, 500, "org", 2000);
+    await measure(3, 100, { outcome: "report" }, { status: "reported" });
+    const tested = await measure(2, 500, { mode: "recheck", outcome: "escalate" });
+    await usage(tested, 300, "org", 500);
+    const failed = await measure(1, 1000, { outcome: "error" }, { status: "failed" });
+    await usage(failed, 50, "org", 100);
+    // A different program, an old firing, an open one and a manual firing are all outside the window.
+    await measure(7, 1, { scriptId: crypto.randomUUID() });
+    await measure(170, 1);
+    await measure(8, 1, {}, { finishedAt: null });
+    await measure(9, 1, {}, { trigger: "manual" });
+    await usage(assisted, 4200, "org", 9000, { orgId: crypto.randomUUID(), agentId: null });
+    expect(await impact()).toEqual({
+      runs: 6,
+      withoutAI: 2,
+      tokens: 880,
+      elapsedMs: 4000,
+      costNanoUsd: 2700,
+      change: { runs: 2, tokens: -370, elapsedMs: -1600, costNanoUsd: -1900 },
+    });
+    const member = await addMember(f.db, f.org.id, "member", "Bia");
+    expect(await impact(member.id)).toMatchObject({
+      tokens: 880,
+      costNanoUsd: null,
+      change: { tokens: -370, costNanoUsd: null },
+    });
+    expect((await getRoutineView(f.db, f.owner.id, f.org.id, routine.id)).script).not.toHaveProperty("impact");
+  });
+
+  test("an expensive choice shows an increase and a plan or an unpriced call never claims money saved", async () => {
+    const { measure, reference, impact } = await watcher();
+    await reference();
+    const expensive = await measure(1, 2400, { choices: 1 });
+    await usage(expensive, 400, "org", 1500, { kind: "router" });
+    expect((await impact())?.change).toEqual({ runs: 1, tokens: 200, elapsedMs: 1400, costNanoUsd: 500 });
+    for (const patch of [{ billedTo: "plan" }, { billedTo: "platform" }, { billedTo: "org", costEstimated: true }]) {
+      await f.db.update(schema.usageRecords).set(patch).where(eq(schema.usageRecords.runId, expensive));
+      expect(await impact()).toMatchObject({ costNanoUsd: null, change: { costNanoUsd: null, tokens: 200 } });
+    }
+  });
+
+  test("no extrapolation from another brain, an inconclusive check, or fewer than three agreements", async () => {
+    const { measure, reference, impact } = await watcher();
+    await reference(2);
+    await usage(await measure(4, 500, { mode: "recheck" }), 100, "org");
+    await usage(await measure(3, 500, { mode: "recheck", verdict: "agreed" }, { brain: "codex" }), 300, "plan");
+    await measure(1, 100);
+    expect(await impact()).toEqual({
+      runs: 3,
+      withoutAI: 1,
+      tokens: 400,
+      elapsedMs: 1100,
+      costNanoUsd: null,
+      change: null,
+    });
+  });
+
+  test("an incomplete model call with no tokens recorded is never counted as a run without AI", async () => {
+    const { measure, reference, impact } = await watcher();
+    await reference();
+    const id = await measure(1, 150);
+    await usage(id, 0, "org", 0, { kind: "router", partial: true });
+    expect(await impact()).toEqual({
+      runs: 1,
+      withoutAI: 0,
+      tokens: null,
+      elapsedMs: 150,
+      costNanoUsd: null,
+      change: null,
+    });
+  });
+
+  test("a missing or partial usage record and a missing timestamp never turn into zero use", async () => {
+    const { measure, reference, impact } = await watcher();
+    await reference();
+    const id = await measure(1, null, { choices: 1 });
+    const unknown = { runs: 1, withoutAI: 0, tokens: null, elapsedMs: null, costNanoUsd: null, change: null };
+    expect(await impact()).toEqual(unknown);
+    await usage(id, 30, "org", 20, { kind: "router", partial: true });
+    expect(await impact()).toEqual(unknown);
+    await f.db.update(schema.usageRecords).set({ partial: false }).where(eq(schema.usageRecords.runId, id));
+    expect(await impact()).toMatchObject({ tokens: 30, elapsedMs: null, change: { tokens: -170, elapsedMs: null } });
+    await measure(2, 100, { outcome: "escalate" });
+    expect(await impact()).toMatchObject({ runs: 2, tokens: null, costNanoUsd: null });
+  });
+});
 
 describe("routine views", () => {
   test("readers see prompt, records and links; outsiders see outcomes only, and no prompt for a private routine", async () => {

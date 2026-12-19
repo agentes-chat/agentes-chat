@@ -1,13 +1,22 @@
 import type { Routine, RoutineRunScript, RoutineScript } from "@agenteschat/client";
 import { useRoutineAction, useRoutineScript } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { doneByScript, habitShown, routineScriptWords, runScriptLine } from "@agenteschat/client/lib/routine-script";
+import { can } from "@agenteschat/client/lib/permissions";
+import {
+  doneByScript,
+  habitImpactWords,
+  habitShown,
+  routineScriptWords,
+  runScriptLine,
+} from "@agenteschat/client/lib/routine-script";
 import {
   Button,
   DetailsSection,
   Dialog,
   DialogBody,
   DialogFooter,
+  FactLine,
+  HintLine,
   Icon,
   type IconName,
   InfoHint,
@@ -150,15 +159,16 @@ function ScriptCode({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const code = useRoutineScript(org.id, r.id, open);
+  const code = useRoutineScript(org.id, r.id, open, r.script?.id);
+  const impact = habitImpactWords(t, code.data?.impact, i18n.language, can(org, "view_usage"));
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title={t("routines.script.codeTitle", { name: title })}
-      description={summary ?? undefined}
+      description={code.data?.summary ?? summary ?? undefined}
       closeLabel={t("common.close")}
       size="lg"
     >
@@ -170,6 +180,16 @@ function ScriptCode({
         ) : (
           code.data && (
             <div className="routine-script__code">
+              {impact.map(({ title, hint, facts }) => (
+                <section key={title} aria-label={title}>
+                  <p className="small">
+                    <HintLine name={t("common.about", { label: title })} hint={hint}>
+                      <b>{title}</b>
+                    </HintLine>
+                  </p>
+                  <FactLine facts={facts} />
+                </section>
+              ))}
               {code.data.tools.length > 0 && (
                 <p className="small muted">{t("routines.script.reads", { tools: code.data.tools.join(", ") })}</p>
               )}

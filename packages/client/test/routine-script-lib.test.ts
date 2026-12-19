@@ -1,8 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
-import type { Routine, RoutineScript } from "../src/api/types";
-import { doneByScript, habitShown, routineScriptWords, runScriptLine } from "../src/lib/routine-script";
+import type { Routine, RoutineScript, RoutineScriptImpact } from "../src/api/types";
+import {
+  doneByScript,
+  habitImpactWords,
+  habitShown,
+  routineScriptWords,
+  runScriptLine,
+} from "../src/lib/routine-script";
 
 /** ADR 0317: a routine's script in words, on its page and on each run. */
 
@@ -150,5 +156,57 @@ describe("what a run's script did", () => {
     expect(runScriptLine(en, { mode: "shadow", outcome: "error" })).toBe("The habit failed beside the agent");
     expect(runScriptLine(en, { mode: "shadow", outcome: "escalate" })).toBe("The habit ran beside the agent");
     expect(doneByScript({ mode: "recheck", outcome: "report", verdict: "agreed" })).toBe(false);
+  });
+});
+
+describe("habit usage on both web and phone", () => {
+  const impact: RoutineScriptImpact = {
+    runs: 3,
+    withoutAI: 1,
+    tokens: 12345,
+    elapsedMs: 2570,
+    costNanoUsd: 250_000_000,
+    change: { runs: 1, tokens: -4642, elapsedMs: 217, costNanoUsd: 32_000 },
+  };
+
+  test("shows the measured week and signs savings and increases for just the runs compared", () => {
+    const groups = habitImpactWords(en, impact, "en", true);
+    expect(groups.map((g) => g.facts.map((f) => f.text))).toEqual([
+      ["1 of 3 runs without AI", "12,345 tokens", "2.6 s", "$0.25"],
+      ["1 run", "−4,642 tokens", "+217 ms", "+<$0.0001"],
+    ]);
+  });
+
+  test("a change of access hides both amounts even with a previously cached response", () => {
+    const groups = habitImpactWords(pt, impact, "pt-BR", false);
+    expect(groups.map((g) => g.facts.map((f) => f.text))).toEqual([
+      ["1 de 3 execuções sem IA", "12.345 tokens", "2,6 s"],
+      ["1 execução", "−4.642 tokens", "+217 ms"],
+    ]);
+  });
+
+  test("absence, unknowns and genuine zeros stay distinct", () => {
+    expect(habitImpactWords(en, undefined, "en", true)).toEqual([]);
+    const week = { runs: 1, withoutAI: 0, elapsedMs: 0, tokens: null, costNanoUsd: null, change: null };
+    expect(habitImpactWords(en, week, "en", true).map((g) => g.facts.map((f) => f.text))).toEqual([
+      ["0 of 1 run without AI", "0s"],
+    ]);
+    const zero = { runs: 1, tokens: 0, elapsedMs: 0, costNanoUsd: 0 };
+    const groups = habitImpactWords(en, { ...zero, withoutAI: 1, change: zero }, "en", true);
+    expect(groups[1]?.facts.map((f) => f.text)).toEqual(["1 run", "0 tokens", "0s", "$0.00"]);
+  });
+
+  test("all languages fill the counts, units and hints", () => {
+    for (const locale of Object.keys(resources)) {
+      const groups = habitImpactWords(translator(locale), impact, locale, true);
+      expect(groups).toHaveLength(2);
+      for (const group of groups) {
+        expect(group.facts).toHaveLength(4);
+        for (const value of [group.title, group.hint, ...group.facts.map((f) => f.text)]) {
+          expect(value).toBeTruthy();
+          expect(value).not.toMatch(/\{\{|routines\.|usageViews\.|peopleUsage\./);
+        }
+      }
+    }
   });
 });

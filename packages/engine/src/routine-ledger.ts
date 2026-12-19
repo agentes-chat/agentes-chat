@@ -343,7 +343,8 @@ async function finishRoutineRow(deps: LedgerDeps, ref: RoutineRunRef, end: Routi
       agentRunId: routineRuns.agentRunId,
     });
   if (!row) return null;
-  const line = { script: row.script, agentRunId: row.agentRunId };
+  // A published report survives an agent failure. Only the agent's actual ending can prove a habit.
+  const line = { script: row.script, agentRunId: row.agentRunId, agentDone: end.status === "done" };
   await afterRoutineRunEnded(deps, { ...ref, status: row.status, code: row.code, event: row.event, line });
   return row;
 }

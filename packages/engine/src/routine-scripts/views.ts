@@ -1,4 +1,5 @@
 import { and, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import type { RoutineScriptImpact } from "./impact";
 import {
   firingsPerWeek,
   PROMOTE_AFTER,
@@ -41,6 +42,8 @@ export interface RoutineScriptView {
 /** The live script, for people who read the current routine's instructions. */
 export interface RoutineScriptDetail extends RoutineScriptView {
   code: string;
+  /** This week's recorded usage and the estimated change on comparable runs. */
+  impact?: RoutineScriptImpact;
   /** The reads its code names: the only tools it may call. */
   tools: string[];
 }

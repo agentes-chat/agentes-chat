@@ -193,7 +193,70 @@ test("script: its readers read the code, and only who may change the routine sen
   });
 });
 
-test("run history exposes choices without exposing a habit's private cursor or held-back results", async () => {
+test("habit details include recorded use, with money only for viewers of workspace costs", async () => {
+  const { api, routine, orgId, owner } = await withRoutine();
+  const at = new Date(Date.now() - 60_000);
+  const scriptId = crypto.randomUUID();
+  const agentId = String(routine.agentId);
+  const runId = crypto.randomUUID();
+  await t.db.insert(schema.routineScripts).values({
+    id: scriptId,
+    agentId,
+    orgId,
+    routineId: routine.id,
+    code: "export default () => {}",
+    summary: "Checa o dia.",
+    status: "active",
+    agreements: 3,
+    promotedAt: at,
+    createdAt: at,
+  });
+  await t.db.insert(schema.agentRuns).values({
+    id: runId,
+    orgId,
+    agentId,
+    channelId: (routine.target as { channelId: string }).channelId,
+    threadRootId: crypto.randomUUID(),
+    triggerMessageId: crypto.randomUUID(),
+    trigger: "mention",
+    hop: 0,
+    status: "done",
+    startedAt: at,
+    background: true,
+  });
+  await t.db.insert(schema.routineRuns).values({
+    orgId,
+    routineId: routine.id,
+    agentRunId: runId,
+    at,
+    createdAt: at,
+    trigger: "schedule",
+    status: "silent",
+    brain: "model",
+    finishedAt: new Date(at.getTime() + 450),
+    script: { scriptId, mode: "active", outcome: "silent", ms: 400, calls: 1, choices: 1 },
+  });
+  await t.db.insert(schema.usageRecords).values({
+    orgId,
+    agentId,
+    runId,
+    kind: "router",
+    provider: "test",
+    model: "small",
+    requestedModel: "small",
+    inputTokens: 47,
+    outputTokens: 3,
+    costNanoUsd: 8012,
+  });
+  const path = `/routines/${routine.id}/script`;
+  const recorded = { runs: 1, withoutAI: 0, tokens: 50, elapsedMs: 450, change: null };
+  expect(await (await api(path)).json()).toMatchObject({ script: { impact: { ...recorded, costNanoUsd: 8012 } } });
+  const member = await joinByInvitation(t, owner, orgId, "reader@example.com");
+  const read = await member(`/api/app/organizations/${orgId}${path}`);
+  expect(await read.json()).toMatchObject({ script: { impact: { ...recorded, costNanoUsd: null } } });
+});
+
+test("run history exposes choices but keeps the cursor, action checks and held-back results private", async () => {
   const { api, routine, orgId } = await withRoutine();
   const at = new Date();
   const earlier = new Date(at.getTime() - 60_000);
@@ -232,11 +295,40 @@ test("run history exposes choices without exposing a habit's private cursor or h
       data: { label: "held result" },
     },
   });
+  const exception = { mode: "recheck", outcome: "escalate" } as const;
+  const checked = new Date(earlier.getTime() - 60_000);
+  const pending = new Date(earlier.getTime() - 120_000);
+  for (const [time, proof] of [
+    [checked, { checkedAction: "create_issue", settled: true }],
+    [
+      pending,
+      { pending: { previous: null, readAt: pending.toISOString(), state: {}, expectedAction: "update_issue" } },
+    ],
+  ] as const) {
+    await t.db.insert(schema.routineRuns).values({
+      orgId,
+      routineId: routine.id,
+      at: time,
+      createdAt: time,
+      trigger: "schedule",
+      status: "silent",
+      finishedAt: time,
+      script: {
+        ...exception,
+        scriptId: crypto.randomUUID(),
+        calls: 1,
+        ms: 40,
+        ...proof,
+      },
+    });
+  }
   const history = await api(`/routines/${routine.id}/runs`);
   expect(history.status).toBe(200);
   const { runs } = (await history.json()) as { runs: { script: unknown }[] };
-  expect(runs.map((r) => r.script)).toEqual([mark, { mode: "shadow", outcome: "report" }]);
+  expect(runs.map((r) => r.script)).toEqual([mark, { mode: "shadow", outcome: "report" }, exception, exception]);
   const list = (await (await api("/routines")).json()) as { routines: { lastRun: { script: unknown } }[] };
   expect(list.routines[0]?.lastRun.script).toEqual(mark);
-  expect(JSON.stringify(list)).not.toMatch(/private cursor|unconfirmed message|held result/);
+  expect(JSON.stringify(list)).not.toMatch(
+    /private cursor|unconfirmed message|held result|checkedAction|expectedAction|create_issue|update_issue/,
+  );
 });

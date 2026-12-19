@@ -96,6 +96,55 @@ test("escalate hands the agent its reason and facts", async () => {
   });
 });
 
+test.each(["create_issue", "update_issue", "comment_issue"])(
+  "an escalation predicts %s without calling it or trusting the facts",
+  async (action) => {
+    const { host, seen } = hostOf({ list_issues: () => issues([7]) });
+    const run = await runScript(
+      `export default async ({ tools, escalate }) => {
+        const id = (await tools.list_issues()).json().issues[0].id;
+        return escalate("Investigate", { id, expectedAction: "send_dm" }, "${action}");
+      }`,
+      { state: {}, times, host },
+    );
+    expect(run.ending).toEqual({
+      kind: "escalate",
+      reason: "Investigate",
+      facts: { id: 7, expectedAction: "send_dm" },
+      expectedAction: action,
+    });
+    expect(seen).toEqual([{ name: "list_issues", input: {} }]);
+  },
+);
+
+test.each(["send_dm", "run_approved_action", "connector_action", "", null, { action: "create_issue" }])(
+  "rejects a prediction outside the task tools (%p)",
+  async (action) => {
+    const { host } = hostOf({ list_issues: () => issues([7]) });
+    const err = await failure(
+      runScript(
+        `export default async ({ tools, escalate }) =>
+        escalate("Investigate", (await tools.list_issues()).text, ${JSON.stringify(action)})`,
+        { state: {}, times, host },
+      ),
+    );
+    expect(err.code).toBe("script.ending");
+  },
+);
+
+test("a widget, a discarded response and a caught failure cannot predict an action", async () => {
+  const { host } = hostOf({ list_issues: () => issues([7]), broken: () => ({ text: "offline", isError: true }) });
+  const predict = (before: string) => `export default async ({ tools, escalate }) => {
+    ${before}
+    return escalate("Investigate", {}, "create_issue");
+  }`;
+  const input = { state: {}, times, host };
+  const read = "(await tools.list_issues()).text;";
+  expect((await failure(runScript(predict(read), { ...input, widget: { shown: {} } }))).code).toBe("script.ending");
+  for (const before of ["", "await tools.list_issues();", `${read}try { await tools.broken() } catch {}`])
+    expect((await failure(runScript(predict(before), input))).code).toBe("script.tool");
+});
+
 test("a tool's error, an answer that isn't JSON and an unknown tool all fail the firing", async () => {
   const broken = hostOf({ list_issues: () => ({ text: "upstream timeout", isError: true }) });
   const tool = await failure(runScript(WATCH, { state: {}, times, host: broken.host }));

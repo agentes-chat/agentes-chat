@@ -1,7 +1,22 @@
-import { and, type Database, desc, type Executor, eq, isNull, ne, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { confidentialThreadSql } from "../confidential";
 import { cronOccurrences } from "../cron";
 import type { Judge } from "../judge";
 import { ruleOccurrences, type ScheduleRule } from "../rrule";
+import { isTaskAction, type TaskAction } from "./actions";
 import { firingReportVerdict, type ReportVerdict } from "./compare";
 import { lockScriptDelivery, lockScriptWork } from "./guards";
 import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
@@ -13,7 +28,7 @@ import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
  * `tool.ts`.
  */
 
-const { routineScripts, routineRuns, routines, agentRunSteps } = schema;
+const { routineScripts, routineRuns, routines, agentRuns, agentRunSteps, approvals } = schema;
 
 export type RoutineScriptRow = typeof routineScripts.$inferSelect;
 export type RoutineRunScript = schema.RoutineRunScript;
@@ -76,29 +91,120 @@ export function scriptableKind(
 /** After a person sent the routine back to its agent, how long it stays the agent's: no script, nor an invitation. */
 export const SENT_BACK_HOLD = 30 * DAY;
 
-/**
- * One write, an approval or work on a computer disqualifies even a silent firing. The gateway marks only
- * reproducible calls at resolution time. Fail closed on other calls, including those from older workers.
- */
+/** The gateway marks reproducible calls when it resolves the tool. Older workers leave writes unclassified. */
+const agentOnly = sql`(
+  (${agentRunSteps.kind} = 'tool_call' and ${agentRunSteps.data}->>'byScript' is distinct from 'true'
+    and ${agentRunSteps.data}->>'scriptCompatible' is distinct from 'true')
+  or (${agentRunSteps.kind} = 'context' and ${agentRunSteps.data} ? 'cliTool')
+  or ${agentRunSteps.kind} = 'approval'
+  or (${agentRunSteps.kind} = 'tool_result' and ${agentRunSteps.data} ? 'approvalId')
+)`;
+
+/** A proposal or an ordinary firing can never excuse a write. */
 export async function requiresAgent(db: Executor, orgId: string, runId: string): Promise<boolean> {
   const [step] = await db
     .select({ id: agentRunSteps.runId })
     .from(agentRunSteps)
+    .where(and(eq(agentRunSteps.orgId, orgId), eq(agentRunSteps.runId, runId), agentOnly))
+    .limit(1);
+  return !!step;
+}
+
+/**
+ * Exactly one predicted task change and its successful result, with no other agent-only work. Never infer
+ * success from an attempted call, a tool's name alone, the agent's prose or the script's facts.
+ * Ignore confidential threads, even if the task was created before the thread became confidential.
+ */
+async function matchesAction(db: Executor, orgId: string, runId: string, action: TaskAction): Promise<boolean> {
+  const { kind, data, seq } = agentRunSteps;
+  const rows = await db
+    .select({
+      kind,
+      agentId: agentRuns.agentId,
+      id: sql<string | null>`${data}->>'toolUseId'`,
+      action: sql<string | null>`${data}->>'scriptAction'`,
+      approvalId: sql<string | null>`${data}->>'approvalId'`,
+      successful: sql<boolean>`${data}->>'name' = ${action} and ${data}->'isError' = 'false'::jsonb
+        and ${data}->>'external' is distinct from 'true' and coalesce(${data} #>> '{data,issue,id}', '') <> ''`,
+    })
+    .from(agentRunSteps)
+    .innerJoin(agentRuns, and(eq(agentRuns.id, agentRunSteps.runId), eq(agentRuns.orgId, orgId)))
     .where(
       and(
         eq(agentRunSteps.orgId, orgId),
         eq(agentRunSteps.runId, runId),
-        sql`(
-        (${agentRunSteps.kind} = 'tool_call' and ${agentRunSteps.data}->>'byScript' is distinct from 'true'
-          and ${agentRunSteps.data}->>'scriptCompatible' is distinct from 'true')
-        or (${agentRunSteps.kind} = 'context' and ${agentRunSteps.data} ? 'cliTool')
-        or ${agentRunSteps.kind} = 'approval'
-        or (${agentRunSteps.kind} = 'tool_result' and ${agentRunSteps.data} ? 'approvalId')
-      )`,
+        sql`not ${confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`)}`,
+        or(agentOnly, and(eq(kind, "tool_result"), sql`${data}->>'name' = ${action}`)),
+      ),
+    )
+    .orderBy(seq)
+    .limit(4);
+  const call = rows[0];
+  const result = rows.at(-1);
+  if (
+    call?.kind !== "tool_call" ||
+    call.action !== action ||
+    !call.id ||
+    result?.kind !== "tool_result" ||
+    result.id !== call.id ||
+    result.successful !== true
+  )
+    return false;
+  if (rows.length === 2) return result.approvalId === null;
+
+  // The only allowed extra step is a person approving this exact call. The gateway rechecks the action
+  // hash and grants before it runs. A decision on its own, or one prepared for a future slot, never counts.
+  const request = rows[1];
+  if (
+    rows.length !== 3 ||
+    request?.kind !== "approval" ||
+    request.id !== call.id ||
+    !request.approvalId ||
+    result.approvalId !== request.approvalId
+  )
+    return false;
+  const [executed] = await db
+    .select({ id: approvals.id })
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.orgId, orgId),
+        eq(approvals.runId, runId),
+        eq(approvals.agentId, call.agentId),
+        eq(approvals.toolUseId, call.id),
+        eq(approvals.tool, action),
+        eq(approvals.scope, "issues:write"),
+        isNull(approvals.connectionId),
+        isNull(approvals.runAt),
+        eq(approvals.status, "approved"),
+        isNotNull(approvals.decidedByUserId),
+        isNotNull(approvals.decidedAt),
+        isNotNull(approvals.executedAt),
+        sql`${approvals.result}->'isError' = 'false'::jsonb`,
       ),
     )
     .limit(1);
-  return !!step;
+  return executed?.id === request.approvalId;
+}
+
+/** Only an independent, recent observation of this action for this exact program can end a blind check. */
+export async function checkedAction(db: Executor, script: RoutineScriptRow, action: TaskAction, now: Date) {
+  const [proof] = await db
+    .select({ id: routineRuns.id })
+    .from(routineRuns)
+    .where(
+      and(
+        eq(routineRuns.orgId, script.orgId),
+        eq(routineRuns.routineId, script.routineId),
+        gte(routineRuns.createdAt, new Date(now.getTime() - recheckAfter(0))),
+        sql`${routineRuns.script}->>'scriptId' = ${script.id}
+      and ${routineRuns.script}->>'mode' in ('shadow','recheck')
+      and ${routineRuns.script}->>'checkedAction' = ${action}`,
+      ),
+    )
+    .orderBy(desc(routineRuns.createdAt))
+    .limit(1);
+  return !!proof;
 }
 
 /** A routine is asked for a script when it fires at least this often in a week (weekday mornings and up). */
@@ -336,6 +442,7 @@ export async function recordFiring(
     routineRunId: string;
     mode: ScriptMode;
     outcome: ScriptOutcome;
+    expectedAction?: TaskAction;
     code?: string;
     calls: number;
     choices: number;
@@ -360,7 +467,12 @@ export async function recordFiring(
     ms: input.ms,
     ...(input.state && !(mode === "active" && outcome === "report")
       ? {
-          pending: { previous: script.lastRunAt?.toISOString() ?? null, readAt: now.toISOString(), state: input.state },
+          pending: {
+            previous: script.lastRunAt?.toISOString() ?? null,
+            readAt: now.toISOString(),
+            state: input.state,
+            ...(outcome === "escalate" && input.expectedAction ? { expectedAction: input.expectedAction } : {}),
+          },
         }
       : {}),
     ...(input.data && mode !== "active" ? { data: input.data } : {}),
@@ -368,7 +480,7 @@ export async function recordFiring(
   };
   return db.transaction(async (tx) => {
     if (
-      mode === "active" &&
+      (mode === "active" || (mode === "recheck" && input.expectedAction)) &&
       (outcome === "silent" || outcome === "escalate") &&
       !(await lockScriptDelivery(tx, script.orgId, script.routineId, {
         scriptId: script.id,
@@ -423,10 +535,12 @@ export async function recordFiring(
 export interface ScriptLineOfRun {
   script: RoutineRunScript | null;
   agentRunId: string | null;
+  /** The ledger closes before the executor marks the agent done. A delivered report alone proves nothing. */
+  agentDone: boolean;
 }
 
 /** The line of a routine run no script ran beside (a reminder's): nothing to settle. */
-export const NO_SCRIPT_LINE: ScriptLineOfRun = { script: null, agentRunId: null };
+export const NO_SCRIPT_LINE: ScriptLineOfRun = { script: null, agentRunId: null, agentDone: false };
 
 /** What settling a shadow or recheck firing did to the script. */
 export interface Settled {
@@ -453,8 +567,13 @@ export async function settleFiring(
   const [peek] = ended.line
     ? [ended.line]
     : await db
-        .select({ script: routineRuns.script, agentRunId: routineRuns.agentRunId })
+        .select({
+          script: routineRuns.script,
+          agentRunId: routineRuns.agentRunId,
+          agentDone: sql<boolean>`${agentRuns.status} = 'done'`,
+        })
         .from(routineRuns)
+        .leftJoin(agentRuns, and(eq(agentRuns.id, routineRuns.agentRunId), eq(agentRuns.orgId, ended.orgId)))
         .where(runWhere);
   if (!peek?.script || peek.script.verdict || peek.script.settled) return none;
   const attempted = peek.script;
@@ -462,8 +581,12 @@ export async function settleFiring(
   // A script's own report committed with the message or widget. A refused one has no state to confirm.
   if (active && attempted.outcome === "report") return none;
   const agentRan = !active || attempted.outcome !== "silent";
-  const incompatible = !!(agentRan && peek.agentRunId && (await requiresAgent(db, ended.orgId, peek.agentRunId)));
-  const completed = ended.status === "reported" || ended.status === "silent";
+  const completed = peek.agentDone && (ended.status === "reported" || ended.status === "silent");
+  const predicted = attempted.outcome === "escalate" && completed ? attempted.pending?.expectedAction : undefined;
+  const expected = isTaskAction(predicted) ? predicted : null;
+  const incompatible = expected
+    ? !peek.agentRunId || !(await matchesAction(db, ended.orgId, peek.agentRunId, expected))
+    : !!(agentRan && peek.agentRunId && (await requiresAgent(db, ended.orgId, peek.agentRunId)));
   const held = attempted.message;
   const said: ReportVerdict =
     !incompatible && held && attempted.outcome === "report" && ended.status === "reported" && peek.agentRunId
@@ -493,6 +616,15 @@ export async function settleFiring(
       .for("update");
     const current = !!script && (!pending || (script.lastRunAt?.toISOString() ?? null) === pending.previous);
     const target = run.target as { type?: unknown; widgetId?: unknown };
+    const checked =
+      !active &&
+      expected &&
+      !incompatible &&
+      current &&
+      target.type !== "widget" &&
+      pending?.expectedAction === expected
+        ? expected
+        : null;
     let verdict: Settled["verdict"] = null;
     if (incompatible && !active) verdict = "disagreed";
     else if (!active && completed && current && (line.outcome === "report" || line.outcome === "silent")) {
@@ -510,7 +642,14 @@ export async function settleFiring(
     }
     await tx
       .update(routineRuns)
-      .set({ script: { ...kept, settled: true, ...(verdict ? { verdict } : {}) } })
+      .set({
+        script: {
+          ...kept,
+          settled: true,
+          ...(checked ? { checkedAction: checked } : {}),
+          ...(verdict ? { verdict } : {}),
+        },
+      })
       .where(runWhere);
     if (!script) return none;
     const retire = async (reason: "disagreed" | "failing") => ({
@@ -526,7 +665,8 @@ export async function settleFiring(
     if (!current || !completed || line.outcome === "error") return none;
     const cursor = pending ? { state: pending.state, lastRunAt: new Date(pending.readAt) } : {};
     const where = and(eq(routineScripts.orgId, ended.orgId), eq(routineScripts.id, script.id));
-    if (active) {
+    // A confirmed exception proves only the handover. It never promotes a script or postpones its regular review.
+    if (active || (checked && line.mode === "recheck")) {
       await tx
         .update(routineScripts)
         .set({

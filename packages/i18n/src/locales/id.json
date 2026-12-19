@@ -10013,7 +10013,13 @@
         "tested": "Kebiasaannya berjalan di samping agen",
         "testFailed": "Kebiasaannya gagal saat berjalan di samping agen"
       },
-      "see": "Lihat kodenya",
+      "see": "Lihat penggunaan dan kode",
+      "impact": {
+        "withoutAI": "{{n}} dari {{runs}} tanpa AI",
+        "weekHint": "Total mencakup pengujian dan eksekusi yang diserahkan kepada agen.",
+        "change": "Perkiraan selisih dengan agen",
+        "changeHint": "Perbandingan menggunakan rata-rata agen dari setidaknya tiga pengujian dengan hasil yang sama."
+      },
       "codeTitle": "Kebiasaan “{{name}}”",
       "reads": "Membaca: {{tools}}",
       "undo": "Kembalikan ke agen",

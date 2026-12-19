@@ -10349,7 +10349,13 @@
         "tested": "Die Gewohnheit lief neben dem Agenten",
         "testFailed": "Die Gewohnheit ist neben dem Agenten fehlgeschlagen"
       },
-      "see": "Code ansehen",
+      "see": "Verbrauch und Code ansehen",
+      "impact": {
+        "withoutAI": "{{n}} von {{runs}} ohne KI",
+        "weekHint": "Die Summen enthalten Tests und an den Agenten übergebene Läufe.",
+        "change": "Geschätzter Unterschied zum Agenten",
+        "changeHint": "Als Vergleich dient der Durchschnitt des Agenten aus mindestens drei Tests mit demselben Ergebnis."
+      },
       "codeTitle": "Gewohnheit von „{{name}}“",
       "reads": "Liest: {{tools}}",
       "undo": "Zurück an den Agenten",
