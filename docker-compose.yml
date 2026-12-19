@@ -50,9 +50,9 @@ services:
       retries: 10
 
   backup:
-    # A pg_dump a day (or every BACKUP_INTERVAL_HOURS), or continuous backups (BACKUP_MODE=pitr), to an
-    # S3-compatible bucket, and the restore: SELF_HOSTING.md, Backups. On with backup in COMPOSE_PROFILES and
-    # S3_BACKUP_BUCKET with the S3_* credentials in .env.
+    # A pg_dump a day (or every BACKUP_INTERVAL_HOURS, or at the UTC hours of BACKUP_HOURS), or continuous
+    # backups (BACKUP_MODE=pitr), to an S3-compatible bucket, and the restore: SELF_HOSTING.md, Backups. On with
+    # backup in COMPOSE_PROFILES and S3_BACKUP_BUCKET with the S3_* credentials in .env.
     image: "${AGENTES_BACKUP_IMAGE:-ghcr.io/agentes-chat/backup:latest}"
     profiles: ["backup"]
     # The postgres service's uid (pgvector's Debian image): a base backup reads its data directory.
@@ -68,6 +68,7 @@ services:
       S3_BACKUP_BUCKET: "${S3_BACKUP_BUCKET:-}"
       BACKUP_RETENTION_DAYS: "${BACKUP_RETENTION_DAYS:-}"
       BACKUP_INTERVAL_HOURS: "${BACKUP_INTERVAL_HOURS:-}"
+      BACKUP_HOURS: "${BACKUP_HOURS:-}"
       BACKUP_AGE_RECIPIENT: "${BACKUP_AGE_RECIPIENT:-}"
       BACKUP_PART_SIZE: "${BACKUP_PART_SIZE:-}"
       BACKUP_MODE: "${BACKUP_MODE:-}"
