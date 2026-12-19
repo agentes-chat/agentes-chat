@@ -3,6 +3,7 @@ package chat.agentes.homewidgets
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Paint
@@ -85,12 +86,15 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val delta = card?.optJSONObject("delta")
   val chart = card?.optJSONObject("chart")
   val agent = card?.optString("agent").orEmpty()
-  val face = card?.optString("face")?.let {
-    runCatching {
-      val bytes = Base64.decode(it, Base64.DEFAULT)
+  fun px(dp: Int) = (dp * context.resources.displayMetrics.density).roundToInt()
+  fun image(png: String?): Bitmap? {
+    if (png.isNullOrEmpty()) return null
+    return runCatching {
+      val bytes = Base64.decode(png, Base64.DEFAULT)
       BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }.getOrNull()
   }
+  val face = image(card?.optString("face"))
 
   fun visible(id: Int, show: Boolean) = views.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
   fun text(id: Int, label: CharSequence) {
@@ -137,6 +141,24 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
     paint(R.id.home_widget_increase, "setTextColor") { it.good }
     paint(R.id.home_widget_decrease, "setTextColor") { it.bad }
   }
+  // Keep the stamp above the sky and the reading to its left. A narrow tile has room below the reading instead.
+  val art = card?.optJSONObject("art")?.takeIf {
+    look != null && status.isEmpty() && chart == null && height >= (if (compact) 168 else 112) * scale
+  }
+  val reserve = if (art != null && !compact) (width * 0.31f).roundToInt() else 0
+  for ((id, key) in listOf(R.id.home_widget_day_scene to "light", R.id.home_widget_night_scene to "dark")) {
+    val png = art?.optString(if (perTheme) key else if (nightNow) "dark" else "light")
+    // Scale whole pixels first, so the launcher's interpolation keeps the steps in the hills.
+    val scene = image(png)?.let { Bitmap.createScaledBitmap(it, 360, 300, false) }
+    views.setImageViewBitmap(id, scene)
+    val top = ((if (compact) 100 else 36) * scale).roundToInt()
+    views.setViewPadding(id, px((width * 0.43f).roundToInt()), px(top), 0, 0)
+  }
+  for (id in intArrayOf(R.id.home_widget_value, R.id.home_widget_clock, R.id.home_widget_mono_clock,
+      R.id.home_widget_increase, R.id.home_widget_decrease, R.id.home_widget_detail)) {
+    views.setViewPadding(id, 0, 0, px(reserve), 0)
+  }
+
   // Its voice in the system's nearest family: Android has no rounded one, so a display voice is the heaviest sans.
   val family = when (look?.voice) {
     "display" -> "sans-serif-black"
@@ -167,6 +189,9 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   text(R.id.home_widget_value, voiced(value))
   if (clock) {
     val id = if (family == "monospace") R.id.home_widget_mono_clock else R.id.home_widget_clock
+    // Leave enough room for "23:59:59" at the widest point of the last day.
+    val size = minOf(30f, (width - 32 - reserve) / (5f * scale))
+    views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, max(12f, size))
     views.setChronometer(id, SystemClock.elapsedRealtime() + left, null, true)
     views.setChronometerCountDown(id, true)
     visible(id, true)
@@ -192,9 +217,24 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   text(R.id.home_widget_decrease, if (up) "" else change)
   if (change.isNotEmpty()) room -= 4 + 17 * scale
 
+  val said = card?.optString("note").orEmpty()
+  val speechHeight = 8 + 12 + 17 * scale
+  val showSpeech = look != null && !compact && !labeled && said.isNotEmpty() && status.isEmpty() &&
+    room >= speechHeight + (if (chart != null) 48 else 8)
+  visible(R.id.home_widget_speech, showSpeech)
+  visible(R.id.home_widget_speaker, showSpeech && face != null)
+  views.setImageViewBitmap(R.id.home_widget_speaker, if (showSpeech) face else null)
+  text(R.id.home_widget_note, if (showSpeech) said else "")
+  if (showSpeech) {
+    paint(R.id.home_widget_bubble, "setColorFilter") { it.line }
+    paint(R.id.home_widget_note, "setTextColor") { it.ink }
+    views.setViewPadding(R.id.home_widget_speech, 0, 0, px(reserve / 2), 0)
+    room -= speechHeight
+  }
+
   val lines = card?.optJSONArray("lines")
   val detail = when {
-    labeled -> ""
+    labeled || (showSpeech && lines?.optString(0) == said) -> ""
     lines == null -> context.getString(R.string.home_widget_empty)
     else -> (0 until lines.length()).joinToString("\n") { lines.optString(it) }
   }
@@ -204,8 +244,9 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val note = showDetail && reading
   val size = if (note && width < 160 * scale) 12f else 13f
   val textWidth = if (note) Paint().apply { textSize = size * scale }.measureText(detail) else 0f
-  val withFace = note && face != null && (textWidth <= width - 56 || textWidth > width - 32)
-  val noteLines = if (textWidth > width - 32) 2 else 1
+  val available = width - reserve
+  val withFace = !showSpeech && note && face != null && (textWidth <= available - 56 || textWidth > available - 32)
+  val noteLines = if (textWidth > available - 32) 2 else 1
   val maxLines = if (note) minOf(noteLines, count) else max(1, count)
   visible(R.id.home_widget_detail, showDetail)
   views.setTextViewTextSize(R.id.home_widget_lines, TypedValue.COMPLEX_UNIT_SP, size)
@@ -218,7 +259,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val byline = when {
     labeled -> listOf(chart?.optString("unit").orEmpty(), chart?.optString("note").orEmpty().ifEmpty { agent })
       .filter { it.isNotEmpty() }.joinToString(" · ")
-    chart == null && room > 24 + 17 * scale && !withFace && !withButton -> agent
+    chart == null && room > 24 + 17 * scale && !withFace && !showSpeech && !withButton -> agent
     else -> ""
   }
   val footer = byline.isNotEmpty() && room >= 40 + 76 * scale
@@ -231,7 +272,6 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   // The trend runs to the edges of the surface. Other charts follow the text insets.
   val inset = if (chart?.optString("style") == "line") 0 else 16
   val bottom = if (footer) 0 else inset
-  fun px(dp: Int) = (dp * context.resources.displayMetrics.density).roundToInt()
   views.setViewPadding(R.id.home_widget_chart, px(inset), 0, px(inset), px(bottom))
   val plotHeight = (room - 8 - bottom).roundToInt()
   // A cached RemoteViews can be inflated under either theme. A single bitmap would leave the day ink on a

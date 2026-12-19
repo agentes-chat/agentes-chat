@@ -10,14 +10,16 @@ import {
   safeOpenUrl,
   textOf,
 } from "@agenteschat/ui/widgets/custom";
+import { hasLandscape } from "@agenteschat/ui/widgets/landscape";
 import {
   type GroundTones,
   groundTones,
+  type WidgetGround,
   type WidgetLook,
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
-import { clipText, kpiText } from "@agenteschat/ui/widgets/spec";
+import { clipText, kpiText, noteOfSpec } from "@agenteschat/ui/widgets/spec";
 import { parseDay, shareParts } from "../dashboards/kinds";
 import { formatWidgetNumber, formatWithUnit, goalShare, shownWidgetTitle, widgetTones } from "../dashboards/logic";
 import { type AgentColor, previewOf } from "../shared/logic";
@@ -37,6 +39,11 @@ export interface HomeCard {
   dark: string;
   agent?: string;
   face?: string;
+  /** A real agent note, distinct from a value's caption. Never a prompt or the cause of a failure. */
+  note?: string;
+  /** A static illustration for a single reading. The store renders it once per ground, before the native write. */
+  scene?: WidgetGround;
+  art?: { light: string; dark: string };
   delta?: { text: string; up: boolean };
   chart?: Chart;
   /**
@@ -290,6 +297,8 @@ export function homeCard(
         : say(w.status === "updating" ? "widgets.doing.updating" : "widgets.doing.building");
   const clock = { now, done: say("widgets.kindWords.leftDone") };
   const data: Content = w.spec ? content(w.spec, locale, clock) : { value: "", lines: [] };
+  const decorated = !status && data.value ? w.look : null;
+  const note = decorated && noteOfSpec(w.spec);
   // An absolute date and time stay accurate while the phone is offline or the app is asleep.
   const at = w.refreshedAt && new Date(w.refreshedAt);
   return {
@@ -303,6 +312,8 @@ export function homeCard(
     dark: readableInk(typeof color === "string" ? widgetTones(color, true).stroke : color.dark, dark),
     ...(typeof color !== "string" && color.agent ? { agent: line(color.agent) } : {}),
     ...(typeof color !== "string" && color.face ? { face: color.face } : {}),
+    ...(note ? { note: line(note) } : {}),
+    ...(decorated && hasLandscape(w.spec) ? { scene: decorated.ground } : {}),
     ...(data.delta ? { delta: data.delta } : {}),
     ...(data.chart ? { chart: data.chart } : {}),
     ...(w.look ? { look: lookOf(w.look) } : {}),

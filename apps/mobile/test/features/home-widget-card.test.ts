@@ -194,6 +194,30 @@ describe("a widget's look and a custom widget on the Home Screen (ADR 0320 §7)"
     expect(homeCard("pick", { ...w, look: null }, "teal", "en", name).look).toBeUndefined();
   });
 
+  test("shares only a plain note and a kit scene for a healthy standalone reading", () => {
+    const look = { ground: "night", voice: "display", texture: "dots" } as const;
+    const spec = { ...launch, note: "Invitations sent.", data: { ...launch.data, private: "PRIVATE" } };
+    const w = { ...source, spec, kind: spec.kind, look };
+    const card = homeCard("pick", w, "teal", "en", name, NOW);
+    expect(card.note).toBe("Invitations sent.");
+    expect(card.lines).toEqual(["Doors open at 3 PM"]);
+    expect(card.scene).toBe("night");
+    expect(JSON.stringify(card)).not.toContain("PRIVATE");
+    expect(custom(spec).scene).toBeUndefined();
+    const failed = homeCard("pick", { ...w, status: "failed" }, card, "en", name, NOW);
+    expect(failed.note).toBeUndefined();
+    expect(failed.scene).toBeUndefined();
+    const chart = homeCard(
+      "pick",
+      { ...w, kind: "kpi", spec: { kind: "kpi", value: 12, spark: [1, 2, 3] } },
+      card,
+      "en",
+      name,
+      NOW,
+    );
+    expect(chart.scene).toBeUndefined();
+  });
+
   test("a countdown runs by the system's clock: the card says its time and stays the same as time passes", () => {
     const card = custom(launch);
     expect(card.countdown).toEqual({ to: "2026-12-15T17:42:00.000Z", done: "We're live" });

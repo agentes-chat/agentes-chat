@@ -30,6 +30,21 @@
     android:scaleType="fitXY"
     android:src="@drawable/home_widget_fade"
     android:visibility="gone" />
+  <!-- The launcher selects the palette even if it changes theme without waking the app. -->
+  <ImageView
+    android:id="@+id/home_widget_day_scene"
+    style="@style/HomeWidgetLightChart"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitEnd" />
+  <ImageView
+    android:id="@+id/home_widget_night_scene"
+    style="@style/HomeWidgetDarkChart"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitEnd" />
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -151,6 +166,50 @@
       android:includeFontPadding="false"
       android:maxLines="4"
       android:ellipsize="end" />
+  </LinearLayout>
+  <!-- Only an actual note gets a balloon. The title, stamp, reading and action have priority. -->
+  <LinearLayout
+    android:id="@+id/home_widget_speech"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginEnd="16dp"
+    android:layout_marginTop="8dp"
+    android:gravity="bottom"
+    android:visibility="gone">
+    <ImageView
+      android:id="@+id/home_widget_speaker"
+      android:layout_width="22dp"
+      android:layout_height="22dp"
+      android:layout_marginEnd="6dp"
+      android:importantForAccessibility="no" />
+    <RelativeLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content">
+      <ImageView
+        android:id="@+id/home_widget_bubble"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignStart="@+id/home_widget_note"
+        android:layout_alignEnd="@+id/home_widget_note"
+        android:layout_alignTop="@+id/home_widget_note"
+        android:layout_alignBottom="@+id/home_widget_note"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/home_widget_bubble" />
+      <TextView
+        android:id="@+id/home_widget_note"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:textSize="13sp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end" />
+    </RelativeLayout>
   </LinearLayout>
   <FrameLayout
     android:id="@+id/home_widget_chart"

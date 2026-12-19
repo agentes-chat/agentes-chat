@@ -9,7 +9,12 @@ private struct Card: Decodable {
   let lines: [String]
   let chart: Chart?
   let delta: Delta?
-  let agent, face: String?
+  let agent, face, note: String?
+  let art: Art?
+
+  struct Art: Decodable {
+    let light, dark: String
+  }
   /// Its look (ADR 0320 §7): its ground's colours in each theme, the voice of its reading and its texture.
   let look: Look?
   /// A custom widget's countdown: the time it counts to (`toISOString()`) and its words once there.
@@ -156,7 +161,7 @@ struct DashboardWidget: Widget {
     } else {
       return StaticConfiguration(kind: "DashboardWidget", provider: LatestCard()) { entry in
         CardView(card: entry.card, now: entry.date).background {
-          if let look = entry.card?.look { Ground(look: look) }
+          if let look = entry.card?.look { Ground(look: look, art: entry.card?.art) }
         }
       }
       .configurationDisplayName("Dashboard widget")
@@ -173,7 +178,7 @@ private struct Dressed: View {
 
   var body: some View {
     if let look = entry.card?.look {
-      CardView(card: entry.card, now: entry.date).containerBackground(for: .widget) { Ground(look: look) }
+      CardView(card: entry.card, now: entry.date).containerBackground(for: .widget) { Ground(look: look, art: entry.card?.art) }
     } else {
       CardView(card: entry.card, now: entry.date).containerBackground(.background, for: .widget)
     }
@@ -184,12 +189,27 @@ private struct Dressed: View {
 /// whole at the top corner and gone 62% of the way to the opposite one, as the app draws it.
 private struct Ground: View {
   let look: Card.Look
+  let art: Card.Art?
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     let tones = scheme == .dark ? look.dark : look.light
     ZStack {
       hexColor(tones.ground)
+      if let art, !textSize.isAccessibilitySize,
+         let data = Data(base64Encoded: scheme == .dark ? art.dark : art.light),
+         let image = UIImage(data: data) {
+        // A small widget has room below its reading. Leave the header and stamp clear in both families.
+        GeometryReader { box in
+          let top: CGFloat = family == .systemSmall ? 100 : 36
+          let width = min(box.size.width * 0.57, max(0, box.size.height - top) * 1.2)
+          Image(uiImage: image).resizable().interpolation(.none)
+            .frame(width: width, height: width / 1.2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        }
+      }
       if look.texture == "dots" {
         GeometryReader { box in
           let w = max(1, box.size.width)
@@ -231,6 +251,7 @@ private struct CardView: View {
 
   private var small: Bool { family == .systemSmall }
   private var inset: CGFloat { small ? 12 : 16 }
+  private var scenic: Bool { card?.art != nil && !small && !textSize.isAccessibilitySize }
 
   /// A look's colours in the system's theme.
   private var tones: Card.Tones? { card?.look.map { scheme == .dark ? $0.dark : $0.light } }
@@ -300,12 +321,28 @@ private struct CardView: View {
     Text(verbatim: text).font(.caption2).foregroundStyle(quiet).lineLimit(1).minimumScaleFactor(0.75)
   }
 
-  private func caption(_ card: Card, _ text: String) -> some View {
+  private func caption(_ card: Card, _ text: String, bubble: Bool = false) -> some View {
     HStack(spacing: 6) {
       if let png = card.face, let bytes = Data(base64Encoded: png), let face = UIImage(data: bytes) {
-        Image(uiImage: face).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+        Image(uiImage: face).resizable().interpolation(.none)
+          .frame(width: bubble ? 22 : 16, height: bubble ? 22 : 16).accessibilityHidden(true)
       }
-      Text(verbatim: text).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+      if bubble, let tones {
+        Text(verbatim: text).font(.caption).lineLimit(1).minimumScaleFactor(0.85)
+          .foregroundStyle(hexColor(tones.ink))
+          .padding(.horizontal, 10).padding(.vertical, 6)
+          .background {
+            let fill = hexColor(tones.line)
+            if #available(iOS 17.0, *) {
+              UnevenRoundedRectangle(topLeadingRadius: 13, bottomLeadingRadius: 3,
+                bottomTrailingRadius: 13, topTrailingRadius: 13).fill(fill)
+            } else {
+              RoundedRectangle(cornerRadius: 13, style: .continuous).fill(fill)
+            }
+          }
+      } else {
+        Text(verbatim: text).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+      }
     }
   }
 
@@ -319,6 +356,7 @@ private struct CardView: View {
 
   @ViewBuilder private func reading(_ card: Card, _ ink: Color) -> some View {
     let big = Font.system(.title, design: design, weight: .bold)
+    let reserve: CGFloat = scenic ? 96 : 0
     if let to = card.countdownDate {
       // Run by the system's clock (ADR 0320 §7): the time left in words, its last day a clock, then its words.
       Group {
@@ -331,11 +369,11 @@ private struct CardView: View {
         }
       }
       .font(big).monospacedDigit().foregroundStyle(ink)
-      .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, inset).layoutPriority(2)
+      .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, inset).padding(.trailing, reserve).layoutPriority(2)
     } else if !card.value.isEmpty {
       Text(verbatim: card.value).font(big).monospacedDigit()
         .foregroundStyle(tones == nil ? Color.primary : ink)
-        .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, inset).layoutPriority(2)
+        .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, inset).padding(.trailing, reserve).layoutPriority(2)
     }
     if let delta = card.delta {
       // Use the app's ok and danger inks in each scheme, including against a white widget surface.
@@ -343,12 +381,14 @@ private struct CardView: View {
       let negative = tones?.bad ?? (scheme == .dark ? "#F08A80" : "#B42A20")
       Text(verbatim: delta.text).font(.subheadline.weight(.medium))
         .foregroundStyle(hexColor(delta.up ? positive : negative))
-        .lineLimit(1).padding(.horizontal, inset).layoutPriority(1)
+        .lineLimit(1).padding(.horizontal, inset).padding(.trailing, reserve).layoutPriority(1)
     }
     let shown = !card.value.isEmpty || card.countdownDate != nil
-    if !card.lines.isEmpty {
+    if let note = card.note, !note.isEmpty, !small, textSize <= .large {
+      caption(card, note, bubble: true).padding(.horizontal, inset).padding(.trailing, reserve / 2)
+    } else if !card.lines.isEmpty {
       if shown, let line = card.lines.first {
-        caption(card, line).foregroundStyle(quiet).padding(.horizontal, inset).layoutPriority(1)
+        caption(card, line).foregroundStyle(quiet).padding(.horizontal, inset).padding(.trailing, reserve).layoutPriority(1)
       } else {
         Text(verbatim: card.lines.joined(separator: "\n"))
           .font(.subheadline).foregroundStyle(quiet).lineLimit(small ? 3 : 4)

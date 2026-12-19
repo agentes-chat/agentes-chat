@@ -22,22 +22,25 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    (`sans`, the app's own font; `display`; `mono`; `dots`); two textures (`plain` and `dots`, the kit's 2 px dither
    thinning from a corner). Data names only these words. The palettes are the apps', in one table every surface
    reads (`@agenteschat/ui/widgets/look`), so a ground stays legible in both themes and an agent can't pick an
-   unreadable pair of colours. A card with a look keeps the standard card's corners and title; its agent's face sits
-   in its top corner (no name at its foot, no time: its panel says when), what its agent says reads as a caption, its
-   large numbers grow to fill the card's width, and a countdown speaks in dots, as a clock under a day.
+   unreadable pair of colours. On the web and phone the countdown has three labelled columns. They show days,
+   hours and minutes until the final day, then hours, minutes and seconds. The clock redraws when a displayed
+   unit changes. Its separators stay still.
 2. **Who chooses it.** Whoever edits the board sets or clears a widget's look in its Visual (the web's side panel,
    the phone's widget screen). It applies at once and stays (`dashboard_widgets.look_set_by_user`): an agent never
    changes a look a person chose. An agent gives one with `look` on `create_widget` and `edit_widget`, the second
    only when the person asks (`look: null` brings the standard look back), and on `update_widget` only on a first
    build or a change request, as with the title (ADR 0135 §17). The twelve kinds keep the standard look until
    someone asks for another. A custom widget (point 4) is made by its agent, look included.
-3. **Calm boards.** On a board (a board's page, Início's mural, the phone's board and its strip on Chats) a widget
-   with a look rests neutral: the standard card's surface and ink, its ground's tone only in its charts, its buttons
-   plated. Its look shows under the pointer, on keyboard focus, while it is pressed and while it is open in the
-   side panel. The change is an ordered dither: the ground fills the card in 2 px cells on a 4 × 4 Bayer order in
-   eight steps over 240 ms, the ink turning halfway, and leaving runs it back. With reduced motion it changes at
-   once. Alone (the side panel, the widget's screen, a conversation, the Home Screen) a widget always shows its
-   look.
+3. **Calm boards.** A dashboard, the home mural and the strip on Chats keep their usual surface, type and ink.
+   Charts carry a touch of the chosen colour. Hovering, focusing with the keyboard, pressing and selecting tint
+   a corner in 2 px cells on a 4 × 4 Bayer order. Eight steps take 240 ms and reverse on leaving. Reduced motion
+   applies the change at once. The title is the keyboard target. Clicking a reading opens it too, leaving text
+   selection, charts and each control to handle their own gestures.
+
+   A widget opened on its own, in a reply or on a phone's Home Screen shows the full palette. The agent appears
+   beside its note, which becomes a speech bubble where there is room. A single number or countdown without a
+   chart can carry a still pixel landscape. The kit draws it from the chosen ground. Data and controls keep
+   their own space. The palette and lettering controls open on demand under Visual.
 4. **The custom kind.** A thirteenth kind, `custom`, for what the twelve don't show. Its spec is parts drawn top to
    bottom, at most two buttons at its foot, and `data`: named values the parts read and the buttons change. The
    parts are a number (with a prefix and a unit), a word, a caption (whose `{key}` reads a value), a countdown to a
@@ -58,9 +61,11 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    shows in its reply (`meta.widgets`), drawn with its look, for whoever sees its board; opening it opens the widget.
 7. **The phone's Home Screen.** The compact view of ADR 0307 §3 carries the look's ground, voice and texture. iOS and
    Android draw the ground's colours for the system's theme, the texture, and the voice in the system's nearest
-   design (rounded, monospaced). A custom widget shows its first number, word or countdown with its caption, and a
-   countdown runs by the system's clock. Its buttons open the widget in the app (an `open` button opens its
-   address), where a change counts: the session stays out of the widget store (ADR 0307 §3).
+   design (rounded, monospaced). A custom widget shows its first number, word or countdown. When space permits,
+   the card includes its caption or the agent's note. For a simple reading the app renders two small PNGs from the
+   kit's landscape, one per theme. The system runs the countdown in its last day. Before that iOS shows the
+   remaining time and Android shows the target date and time. Its buttons open the widget in the app (an
+   `open` button opens its address). The session stays out of the widget store (ADR 0307 §3).
 
 ## Consequences
 
@@ -69,8 +74,8 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
   history's headline, the Home Screen's summary.
 - A press is a write by anyone who sees a board: it is bounded to the widget's own data and its spec's rules, never
   a tool, a run or a message.
-- On a board the colour is a reward for attention, not a fixed decoration: a screenshot of a board at rest looks like
-  today's board.
+- The board keeps the same layout during hover and while the panel is open. The landscape needs no network,
+  animation timer or interaction with an agent.
 
 ## Alternatives considered
 
