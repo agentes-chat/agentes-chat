@@ -842,7 +842,9 @@ export function secretRead(
   if (cmds) {
     return cmds.some(
       (s) =>
-        s.argv.slice(1).some((a, n) => !sshKeyArg(s.argv, n + 1) && namesSecret(a, scope)) ||
+        s.argv
+          .slice(1)
+          .some((a, n) => !sshKeyArg(s.argv, n + 1) && !findExclusion(s.argv, n + 1) && namesSecret(a, scope)) ||
         s.reads.some((r) => namesSecret(r, scope)),
     );
   }
@@ -857,6 +859,17 @@ export function secretRead(
         (namesSecret(bareWord(w), scope) || namesSecret(w, scope, "shell")),
     );
   });
+}
+
+/**
+ * A name `find` leaves out (`! -iname '*token*'`, `-not -name 'id_*'`): it only keeps files away, so nothing it
+ * matches is read, however much it looks like a secret's name.
+ */
+const FIND_NAME_TESTS = /^-(i?name|i?path|i?wholename|i?regex|i?lname)$/;
+function findExclusion(argv: readonly string[], at: number) {
+  if (baseName(argv[0] ?? "") !== "find") return false;
+  const not = argv[at - 2];
+  return FIND_NAME_TESTS.test(argv[at - 1] ?? "") && (not === "!" || not === "-not");
 }
 
 /** ssh, scp and sftp read the key they are given (`-i`, `-o IdentityFile=`) to sign in; it never leaves the computer. */
@@ -3105,7 +3118,11 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
     }
     fed = sep === "|" && /^(echo|printf)$/.test(head) ? [...quoted, argv.slice(1).join(" ")] : [];
     if (code || RUNS_ITS_WORDS.test(reader) || RUNS_ITS_WORDS.test(rawHead)) {
-      for (const q of quoted) looseScan(q, !code && CODE_RUNNERS.test(reader), depth + 1, out);
+      // A name `find` leaves out is a pattern, never a command (`sudo find /srv ! -iname '*token*'`).
+      const programs = [argv, ...runs.map((r) => r.argv)];
+      if (head === "sudo") programs.push(sudoCommand(argv.slice(1)) ?? []);
+      const left = new Set(programs.flatMap((a) => a.filter((_, n) => findExclusion(a, n))));
+      for (const q of quoted) if (!left.has(q)) looseScan(q, !code && CODE_RUNNERS.test(reader), depth + 1, out);
     }
     words = [];
     quoted = [];
@@ -3791,9 +3808,10 @@ function commandProblem(s: Loose, scope: CommandScope, opts: BadActorOptions = {
     const why = writeProblem(file, scope, opts);
     if (why) return why;
   }
-  const keys = new Set(s.argv.filter((_, i) => i > 0 && sshKeyArg(s.argv, i)));
+  const keys = new Set(s.argv.filter((_, i) => i > 0 && (sshKeyArg(s.argv, i) || findExclusion(s.argv, i))));
   for (const word of [...s.raw, ...s.reads]) {
-    if (written.includes(word) || keys.has(word) || (s.raw.includes(word) && folder(word))) continue;
+    if (written.includes(word) || keys.has(word) || keys.has(bareWord(word)) || (s.raw.includes(word) && folder(word)))
+      continue;
     const why = wordProblem(word, scope);
     if (why) return why;
   }

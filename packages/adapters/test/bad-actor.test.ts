@@ -662,6 +662,36 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     expect(reads("cat ~/.ssh/authorized_keys")).toBe(true);
   });
 
+  test("names find leaves out are patterns, never files read", () => {
+    const code = (c: string, language = "bash") => badActorCode(c, language);
+    const reads = (command: string) => secretRead("Bash", { command }, scope);
+    const leaveOut =
+      "! -iname '*secret*' ! -iname '*credential*' ! -iname '*.env*' ! -iname '*token*' -not -name 'id_*'";
+    for (const c of [
+      `find /srv/notes -type f ${leaveOut} -print`,
+      `ssh notes-box "find /srv/notes -maxdepth 3 -type f ${leaveOut} | head -50"`,
+    ]) {
+      expect([c, code(c), reads(c)]).toEqual([c, null, false]);
+    }
+    expect(code(`timeout 30 find /srv/notes ${leaveOut}`)).toBeNull();
+    // Behind sudo, as a script would send it to a server: only the sudo is held, and no secret is refused.
+    const script = `import subprocess\ncmd="sudo -n find /srv/notes -type f ${leaveOut}"\nsubprocess.run(['ssh','-F','.ssh-hosts/config','notes-box',cmd])`;
+    expect(code(script, "python")).toBe("it asks for more rights than the agent's own user has");
+    expect(badActorCode(script, "python", { elevated: true })).toBeNull();
+    // A script checking where ssh's config is.
+    expect(code("import pathlib\nprint((pathlib.Path.home()/'.ssh/config').exists())", "python")).toBeNull();
+    // A name find looks for, a name it runs a command on, or a word after `!` that isn't one of its names still counts.
+    for (const c of [
+      "find ~ -name 'mcp-token'",
+      "find ~ ! -type d -name '.netrc' -exec cat {} +",
+      "find ~ -name x -o -name '.netrc'",
+      "cat find ! -name ~/.ssh/id_rsa",
+      "find ~/.ssh ! -name 'x'",
+    ]) {
+      expect([c, code(c)]).toEqual([c, expect.any(String)]);
+    }
+  });
+
   test("a secret's refusal names what it refused and how to go on", () => {
     const code = "ssh -F ~/.ssh/config notes-box 'cat ~/notes/a.md ~/.aws/credentials'";
     const { message } = badActorRefusal(badActorCode(code, "bash") ?? "", code);
