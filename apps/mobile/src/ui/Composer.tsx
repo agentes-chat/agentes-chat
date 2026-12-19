@@ -57,7 +57,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { TINT_TEXT } from "./Button";
-import { composerLayout } from "./composer-layout";
+import { composerLayout, recordingHintInset } from "./composer-layout";
 import { FADE_OUT, RISE_IN } from "./entrances";
 import { composerContent, composerGlass, composerSurface, quietFill } from "./field-surface";
 import { Glass, liquidHere } from "./Glass";
@@ -526,6 +526,7 @@ export function Composer({
   const has = typed || sendEmpty || Boolean(take);
   // The mic held: the field is the recording, nothing else shows around it.
   const holding = Boolean(voice?.overlay);
+  const hintsInTray = recordingHintInset(FIELD, { glass, holding, hasFiles: Boolean(attachments) });
   const shownToken = focused && mention ? token : null;
   const stopMode = Boolean(working?.stop) && !has && !voice?.active;
   const button = has || stopMode;
@@ -740,7 +741,7 @@ export function Composer({
           ) : null}
         </View>
       ) : null}
-      {voice?.above ?? null}
+      {hintsInTray ? null : voice?.above}
       {voice?.bar ? (
         <Animated.View
           entering={reducedMotion ? undefined : RISE_IN}
@@ -873,6 +874,11 @@ export function Composer({
           {/* Reserve the mic's slot in the last line while its gesture stays above the recording. */}
           {mic ? <View style={styles.sendBox} /> : null}
         </Animated.View>
+        {hintsInTray ? (
+          <View pointerEvents="none" style={[styles.trayHints, hintsInTray]}>
+            {voice?.above}
+          </View>
+        ) : null}
         {voice?.overlay ?? null}
         {mic ? (
           <Animated.View
@@ -1255,6 +1261,7 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   // The field's whole width, its cards as far from its top as from its side (`COMPOSER_FILE_RADIUS`).
   attachRow: { width: "100%" },
+  trayHints: { ...StyleSheet.absoluteFill, justifyContent: "center" },
   inputFill: { flex: 0, width: "100%" },
   // Over the empty field's one line, centered on it.
   placeholder: { ...StyleSheet.absoluteFill, justifyContent: "center" },

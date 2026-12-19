@@ -278,7 +278,9 @@ export function useVoiceComposer(
     transform: [{ translateX: x.value * 0.6 }],
     opacity: 1 + x.value / 140,
   }));
-  const lockStyle = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(-30, y.value * 0.4) }] }));
+  const lockStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(glass ? -8 : -30, y.value * 0.4) }],
+  }));
   // On the way to the cancel line the clock gives way to the trash, which stays once slid off.
   const clockStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.max(towardTrash(x.value), binned.value) }));
   const trashStyle = useAnimatedStyle(() => ({ opacity: Math.max(towardTrash(x.value), binned.value) }));
@@ -381,14 +383,24 @@ export function useVoiceComposer(
     ? `${voiceClock(take.seconds * 1000)} / ${voiceClock(take.total * 1000)}`
     : voiceClock(take.total * 1000);
 
-  // Held: the field keeps its mic (the gesture lives there) and the live take is drawn over it.
+  const lockHint =
+    holding && !folding ? (
+      <>
+        <Icon name="lock" size={14} color={c.muted} />
+        <Text variant="footnote" tone="muted" numberOfLines={glass ? 2 : 1} style={glass && styles.guideText}>
+          {t("mobile.voice.slideUpToLock")}
+        </Text>
+      </>
+    ) : null;
+
+  // The waveform and mic share the bottom line on glass even when a file makes the field taller.
   const overlay = holding ? (
     <Animated.View
       entering={reducedMotion ? undefined : FADE_IN}
       exiting={reducedMotion ? undefined : FADE_OUT}
-      style={[styles.overlay, styles.overlayLive, surface && { backgroundColor: surface }]}
+      style={[styles.overlay, styles.overlayLive, surface ? { backgroundColor: surface } : styles.glassTake]}
     >
-      {folding ? null : (
+      {folding || glass ? null : (
         <Animated.View
           entering={reducedMotion ? undefined : RISE_IN}
           exiting={reducedMotion ? undefined : FADE_OUT}
@@ -398,10 +410,7 @@ export function useVoiceComposer(
           <Animated.View style={lockStyle}>
             {/* The blur on iOS, over whatever passes behind it. */}
             <Glass interactive={false} style={styles.capsule} intensity={50}>
-              <Icon name="lock" size={14} color={c.muted} />
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {t("mobile.voice.slideUpToLock")}
-              </Text>
+              {lockHint}
             </Glass>
           </Animated.View>
         </Animated.View>
@@ -470,16 +479,23 @@ export function useVoiceComposer(
     <Animated.View
       entering={reducedMotion ? undefined : RISE_IN}
       exiting={reducedMotion ? undefined : FADE_OUT}
+      style={glass && styles.guides}
       pointerEvents="none"
     >
-      <Animated.View style={[styles.hint, hintStyle]}>
+      <Animated.View style={[styles.hint, glass ? styles.guide : styles.hintInset, hintStyle]}>
         <View style={styles.chev}>
-          <Icon name="chev" size={13} color={c.faint} />
+          <Icon name="chev" size={13} color={glass ? c.muted : c.faint} />
         </View>
-        <Text variant="footnote" tone="faint" numberOfLines={1}>
+        <Text
+          variant="footnote"
+          tone={glass ? "muted" : "faint"}
+          numberOfLines={glass ? 2 : 1}
+          style={glass && styles.guideText}
+        >
           {t("mobile.voice.slideToCancel")}
         </Text>
       </Animated.View>
+      {glass ? <Animated.View style={[styles.hint, styles.guide, lockStyle]}>{lockHint}</Animated.View> : null}
     </Animated.View>
   ) : locked ? (
     <Animated.View
@@ -535,6 +551,7 @@ const styles = StyleSheet.create({
   // Held: the text starts where the field's words do (14); the mic's slot (its inset and size) and a 12 gap stay free at
   // the end.
   overlayLive: { paddingLeft: 14, paddingRight: INSET + MIC + 12 },
+  glassTake: { top: "auto", height: LEAD },
   face: { width: 22, height: 22 },
   time: { flexShrink: 0, fontVariant: ["tabular-nums"] },
   // The clock and the trash that takes its place on the way to the cancel line, at its start.
@@ -558,12 +575,20 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   capsuleInk: { flexShrink: 0 },
-  // Starts where the field's text starts: past the "+" in the capsule, its inset, its size and the gap after it.
-  hint: {
+  // On glass, both hints fit in one row above the wave, outside the way back to the latest messages.
+  guides: {
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    gap: 2,
-    minHeight: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 12,
+  },
+  guide: { flexShrink: 1, gap: 4 },
+  guideText: { flexShrink: 1 },
+  hint: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 20 },
+  // On a solid field the cancel hint starts where the field's text starts.
+  hintInset: {
     paddingLeft: FIELD_COLUMNS.inset + FIELD_COLUMNS.button + FIELD_COLUMNS.gap,
     paddingBottom: 8,
   },
