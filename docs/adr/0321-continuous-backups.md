@@ -1,4 +1,4 @@
-# 0320. Continuous backups with WAL-G and a basic_archive spool
+# 0321. Continuous backups with WAL-G and a basic_archive spool
 
 - Status: Accepted
 - Date: 2026-12-19
