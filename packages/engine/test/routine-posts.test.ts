@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
-import { addChannelMember, createAgent, drainOutbox, openDm, runRoutineNow } from "../src";
+import { addChannelMember, createAgent, drainOutbox, insertMessage, openDm, runRoutineNow } from "../src";
 import { runAuthorityById } from "../src/authority";
 import { reachNote, reachOf } from "../src/reach";
 import { routineCreatorOf } from "../src/requester";
@@ -265,6 +265,52 @@ test("a routine set to act wakes the agent it mentions even when the mention jud
   const [posted] = await messagesIn(f, f.general.id);
   const opsRuns = (await f.db.select().from(schema.agentRuns)).filter((r) => r.agentId === ops.id);
   expect(opsRuns.map((r) => r.triggerMessageId)).toEqual([posted?.id as string]);
+});
+
+test("a routine set to act wakes the agent it mentions while that agent works in a thread, even when triage reads news", async () => {
+  const order = "@ops revisa o PR https://github.com/example/repo/pull/42 no commit abc1234.";
+  f = await setup({
+    handOff: true,
+    // The brakes' triage reads a status update with nothing to do now.
+    judge: (kind) => (kind === "alert_triage" ? "news" : undefined),
+    reply: (req) => {
+      if (!isRoutine(req)) return { chunks: ["Revisando o PR #42."] };
+      if (seen(req).includes("Posted.")) return { chunks: ["Chamei o ops."] };
+      return { chunks: [], toolUses: [{ name: "hand_off", input: { message: order } }] };
+    },
+  });
+  const ops = await opsInGeneral();
+  // Ops is already at work in a thread of the same channel, on something a person asked before.
+  const asked = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "@ops faz o deploy da 2.14",
+  });
+  const [busy] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: ops.id,
+      channelId: f.general.id,
+      threadRootId: asked.id,
+      triggerMessageId: asked.id,
+      replyInThread: true,
+      trigger: "mention",
+      status: "running",
+      hop: 1,
+    })
+    .returning();
+  const routine = await channelRoutine(f, { prompt: "Peça as revisões pendentes.", access: "act" });
+  await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
+  await drainOutbox(f.db, f.handlers);
+
+  const posted = (await messagesIn(f, f.general.id)).find((m) => m.body === order);
+  const [decision] = await f.db.select().from(schema.routingDecisions);
+  expect([decision?.strategy, decision?.selectedAgentIds]).toEqual(["mention-routine", [ops.id]]);
+  const opsRuns = (await f.db.select().from(schema.agentRuns)).filter((r) => r.agentId === ops.id);
+  expect(opsRuns.filter((r) => r.id !== busy?.id).map((r) => r.triggerMessageId)).toEqual([posted?.id as string]);
+  expect((await f.db.select().from(schema.autonomySignals)).map((s) => s.kind)).not.toContain("news");
 });
 
 test("a routine set to act whose creator is gone says it couldn't call the agent, not that it only looks", async () => {
