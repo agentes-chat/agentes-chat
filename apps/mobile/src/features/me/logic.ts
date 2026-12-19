@@ -193,3 +193,36 @@ export function workspacesBeyond(
 
 /** Affiliates shows only where the server has a referral service (ADR 0192). */
 export const offersReferrals = (server: AuthConfig | undefined) => Boolean(server?.referralsUrl);
+
+/** A row of Você's Help, in its order. */
+export type HelpRow = "contact" | "docs" | "feedback" | "news";
+
+/** Help on Você: Contact us and Send feedback only where the server has a support chat and takes feedback. */
+export const helpRows = (server: AuthConfig | undefined): HelpRow[] => [
+  ...(server?.supportChat ? (["contact"] as const) : []),
+  "docs",
+  ...(server?.feedback ? (["feedback"] as const) : []),
+  "news",
+];
+
+/**
+ * What a feedback from the phone tells whoever reads the email, as the web's form does (`deviceFacts`): labels in plain
+ * English, never shown on screen, empty values left out.
+ */
+export function phoneFeedbackFacts(phone: {
+  app: string;
+  os: string;
+  language: string;
+  theme: string;
+  zone: string;
+}): [string, string][] {
+  const facts: [string, string][] = [
+    ["App", phone.app],
+    ["System", phone.os],
+    ["Language", phone.language],
+    ["Theme", phone.theme],
+    ["Time zone", phone.zone],
+    ["Local time", new Date().toISOString()],
+  ];
+  return facts.filter(([, v]) => v !== "");
+}
