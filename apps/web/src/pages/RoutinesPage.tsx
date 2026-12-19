@@ -3139,9 +3139,11 @@ export function RoutineDialog({
                 </div>
                 {editing && !cron && timezone}
                 {!cron && wasUtc && !isUtc(zone) && (
-                  <p className="routine-utc-hint small ac-iconline">
-                    <Icon name="waiting" size={14} />
-                    <span>{t("routines.form.utcHint", { zone: timezoneName(zone, i18n.language) })}</span>
+                  <p className="routine-utc-hint small ac-actline ac-actline--middle">
+                    <span className="ac-iconline">
+                      <Icon name="waiting" size={14} />
+                      <span>{t("routines.form.utcHint", { zone: timezoneName(zone, i18n.language) })}</span>
+                    </span>
                     <Button variant="link" onClick={() => setZone("UTC")}>
                       {t("routines.form.keepUtc")}
                     </Button>
