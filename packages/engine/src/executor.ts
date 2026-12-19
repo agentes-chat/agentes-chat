@@ -780,6 +780,11 @@ export interface Transcript {
    */
   held?: string;
   /**
+   * `held` was written before the run called any tool: an "I can't" it never tried. Once a call ran after it, the
+   * run's next words replace it, never joined to it.
+   */
+  heldBlind?: true;
+  /**
    * Its last message was a reply judged `untried` and posted at once (`shownNudge`): the next words go out below it,
    * unless they only say there is nothing to add (`heldWords`).
    */
@@ -3107,6 +3112,8 @@ async function executeRunInner(
     if (!held) return words;
     if (!words || words.trim() === held.trim()) return held;
     const r = await read(held);
+    // A blind give-up (`heldBlind`) is never joined to what the retry got: only kept when the retry adds nothing.
+    if (transcript?.heldBlind && transcript.executedCalls) return r === "held" ? held : words;
     return r === "reply" ? words : r === "held" ? held : `${held}\n\n${words}`;
   };
 
@@ -8003,9 +8010,15 @@ async function executeRunInner(
       if (decision.outcome === "continue" && decision.nudge) {
         // A give-up judged untried in a person's conversation goes out now: they read it while the run tries again, and
         // only what that adds goes out below it. In an agents' DM, where nobody waits on it, it is held back (`held`):
-        // it reads as unseen, and goes out if nothing better comes.
-        const shown = decision.rule === "untried" && !betweenAgents;
-        if (decision.rule === "untried" && !shown) t.held = text;
+        // it reads as unseen, and goes out if nothing better comes. So is one from a run that called no tool yet: its
+        // "I can't" or "that tool isn't available" was never tried, and the retry almost always does it.
+        const blind = !t.executedCalls && !decision.judgeError;
+        const shown = decision.rule === "untried" && !betweenAgents && !blind;
+        if (decision.rule === "untried" && !shown) {
+          t.held = text;
+          if (blind) t.heldBlind = true;
+          else delete t.heldBlind;
+        }
         // A check that couldn't run says so in its own nudge (`uncheckedNudge`).
         const nudge = shown
           ? shownNudge(decision.nudge)
