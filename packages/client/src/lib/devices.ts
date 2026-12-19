@@ -547,7 +547,7 @@ export function browserAccess(list: DevicesList | undefined, browser: PersonalBr
   return (list?.browserAgents ?? []).filter((a) => browser.agentIds.includes(a.id));
 }
 
-export type DeviceFilter = "all" | "computers" | "phones" | "browsers";
+export type DeviceFilter = "all" | "computers" | "phones" | "browsers" | "gadgets";
 
 export type DeviceRow =
   | { kind: "computer"; device: ComputerDevice }
@@ -573,7 +573,7 @@ const matches = (q: string, ...words: (string | null | undefined)[]) =>
 export function deviceRows(list: readonly ComputerDevice[], filter: DeviceFilter, query = ""): DeviceRow[] {
   const q = fold(query.trim());
   const rows: DeviceRow[] = [];
-  if (filter === "browsers") return rows;
+  if (filter === "browsers" || filter === "gadgets") return rows;
   for (const d of sortDevices(list)) {
     const self = matches(q, d.name, d.hostname, d.os);
     const phones = d.phones.filter((p) => self || matches(q, p.name, p.model));
