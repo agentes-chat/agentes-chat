@@ -346,6 +346,26 @@ describe("calls", () => {
     expect(req?.headers.get("user-agent")).not.toStartWith("agentes.chat/");
   });
 
+  test.each([
+    ["https://example.openai.azure.com/openai/v1", true],
+    ["https://example.services.ai.azure.com/openai/v1/", true],
+    ["https://example.cognitiveservices.azure.com/openai/v1", true],
+    ["https://example.openai.azure.com/v1", false],
+    ["https://example.openai.azure.com.example.org/openai/v1", false],
+    ["https://gw.example/v1", false],
+  ])("Chat Completions sends the right output limit at %s", async (baseURL, azureV1) => {
+    const { fetcher, requests } = scripted(
+      chat([{ choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }] }]),
+    );
+    await createCustomProvider({ fetch: fetcher, maxRetries: 0 }).stream(
+      { model: id, system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 123 },
+      { apiKey: "test", endpoint: { style: "openai", baseURL }, onDelta: () => {} },
+    );
+    const body = requests[0]?.body;
+    expect(body?.[azureV1 ? "max_completion_tokens" : "max_tokens"]).toBe(123);
+    expect(body?.[azureV1 ? "max_tokens" : "max_completion_tokens"]).toBeUndefined();
+  });
+
   test("Chat Completions: an effort the endpoint refuses goes again with the nearest it takes, then stays mapped", async () => {
     // Mistral's own words for a model without `medium` (deepseek-v4-1-flash-1017, seen 2026-11-19).
     const refusal = JSON.stringify({
