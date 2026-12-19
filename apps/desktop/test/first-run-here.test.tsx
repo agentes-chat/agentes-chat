@@ -504,13 +504,73 @@ describe("Preparing the agents' programs", () => {
     );
   });
 
+  test("manual programs keep one detail under the name and put help beside it", () =>
+    firstRun(
+      "linux",
+      async (screen) => {
+        await toPrograms(screen, "computer");
+        const rows = screen.el.querySelectorAll(".dk-first__rows > *");
+        expect(rows).toHaveLength(5);
+        for (const row of rows) {
+          expect(row.firstElementChild?.classList.contains("ac-brand--sm")).toBe(true);
+          expect(row.querySelector(".dk-first__rowtext")?.children.length).toBeLessThanOrEqual(2);
+        }
+        expect(rows[0]?.querySelector("small")?.textContent).toContain("ripgrep");
+        expect(rows[0]?.lastElementChild?.textContent).toBe("Copy install command");
+        expect(rows[4]?.querySelector("small")?.textContent).toContain("TigerVNC");
+        expect(rows[4]?.lastElementChild?.textContent).toBe("Install this through your system.");
+      },
+      {
+        here,
+        programs: "manual",
+        host: (host) => {
+          const read = host.appPrograms;
+          host.appPrograms = async (install) =>
+            (await read(install)).map((row) =>
+              row.id === "tools" ? { ...row, aptCommand: "sudo apt install git" } : row,
+            );
+        },
+      },
+    ));
+
+  test("the download status and any error take the place of the program detail", async () => {
+    let finish!: () => void;
+    const download = new Promise<void>((done) => {
+      finish = done;
+    });
+    await firstRun(
+      "first",
+      async (screen) => {
+        await toPrograms(screen);
+        const text = () => screen.el.querySelector(".dk-first__rowtext");
+        expect(text()?.querySelector("small")?.textContent).toBe("Chrome for Testing");
+        await screen.press("Install and continue");
+        expect(text()?.children).toHaveLength(2);
+        expect(text()?.querySelector("small")?.textContent).toBe("Installing…");
+        await act(async () => finish());
+        await until(() => screen.button("Try again"));
+        expect(text()?.children).toHaveLength(2);
+        expect(text()?.querySelector('[role="alert"]')?.textContent).toContain("still unavailable");
+      },
+      {
+        here,
+        host: (host) => {
+          host.appPrograms = async (install) => {
+            if (install.length) await download;
+            return [{ id: "browser", state: "download" }];
+          };
+        },
+      },
+    );
+  });
+
   test("Back and Do it later install nothing, even without a package manager", () =>
     firstRun(
       "first",
       async (screen) => {
         await toPrograms(screen);
         expect(screen.el.querySelector("#prepare-tools")).toBeNull();
-        expect(screen.el.textContent).toContain("Install this through your system.");
+        expect(screen.button("Homebrew")?.closest(".dk-first__rowtext")).toBeNull();
         await screen.press("Homebrew");
         expect(screen.opened).toEqual(["https://brew.sh/"]);
         await screen.press("Check again");

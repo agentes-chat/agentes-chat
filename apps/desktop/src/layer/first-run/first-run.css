@@ -131,9 +131,6 @@
 .dk-flow[data-step="programs"] .dk-flow__acts {
   justify-content: flex-end;
 }
-.dk-flow[data-step="programs"] .dk-first__glyph {
-  width: var(--space-8);
-}
 
 /* ── type ── */
 .dk-first__h1 {

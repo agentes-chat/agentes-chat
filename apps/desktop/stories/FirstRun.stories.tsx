@@ -84,6 +84,7 @@ export const Programs: StoryObj = {
 };
 
 export const ProgramsLinux: StoryObj = desktopWindow("window=app&scenario=linux&first=programs&programs=missing");
+export const ProgramsLinuxManual: StoryObj = desktopWindow("window=app&scenario=linux&first=programs&programs=manual");
 export const ProgramsManual: StoryObj = first("programs", "&programs=manual");
 export const ProgramFailed: StoryObj = first("programs", "&programs=failed", {
   play: async () => {
