@@ -26047,6 +26047,7 @@ export const ptBR = {
   supportChat: {
     open: "Fale com a gente",
     failed: "O chat não abriu",
+    offer: "Uma pessoa do suporte pode ajudar com isso",
   },
   /** The feedback form, from the person's menu (ADR 0160): what the person writes goes by email. */
   feedback: {

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useOrg } from "./org-context";
 import { RequestDone } from "./RequestCard";
+import { useSupportChat } from "./SupportChat";
 import "./agent-actions.css";
 
 /**
@@ -117,6 +118,36 @@ export function FeedbackOfferRow({ message, offer }: { message: Message; offer: 
           </span>
         </span>
         {open && <div className="ag-fb__open">{report}</div>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The Contact us button an agent put under its reply (`meta.contactOffer`), for the person the run worked for: the
+ * feedback offer's row, one sentence and the button that opens the support chat. None where this app has no chat.
+ */
+export function ContactOfferRow() {
+  const { t } = useTranslation();
+  const { chat, show } = useSupportChat();
+  if (!chat) return null;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
+    <div className="ag-rcs" role="group" aria-label={t("supportChat.open")}>
+      <div className="ag-rc ac-msgcard ag-fb">
+        <span className="ag-rc__ic" aria-hidden="true">
+          <Icon name="comment" size={16} />
+        </span>
+        <span className="ac-actline">
+          <span className="ag-rc__tx">
+            <span className="ag-rc__sentence">{t("supportChat.offer")}</span>
+          </span>
+          <span className="ag-fb__acts">
+            <button type="button" className="ag-rc__btn ag-fb__send" onClick={() => show(true)}>
+              {t("supportChat.open")}
+            </button>
+          </span>
+        </span>
       </div>
     </div>
   );

@@ -59787,6 +59787,9 @@
   "supportChat.failed": {
     "value": "The chat didn't open"
   },
+  "supportChat.offer": {
+    "value": "A person on the support team can help with this"
+  },
   "feedback.open": {
     "value": "Send feedback"
   },

@@ -26690,6 +26690,8 @@ export const en = {
     open: "Chat with us",
     /** The chat's page or who the person is to it didn't load. Followed by "Try again". */
     failed: "The chat didn't open",
+    /** Beside its button, under an agent's reply that offers it (`offer_contact_us`). */
+    offer: "A person on the support team can help with this",
   },
   /** The feedback form, from the person's menu (ADR 0160): what the person writes goes by email. */
   feedback: {
