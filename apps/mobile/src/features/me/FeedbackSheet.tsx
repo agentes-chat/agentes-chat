@@ -6,7 +6,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useOrgMaybe } from "@/providers/org";
-import { Button, GroupedFooter, SheetScreen, Text, useTheme, useToast } from "@/ui";
+import { Button, SheetScreen, Text, useTheme, useToast } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
 import { SheetHeader } from "../new/parts";
 import { goBack } from "../shared/parts";
 import { overLimit, TextArea, type TextLimit } from "../shared/TextArea";
@@ -96,7 +97,9 @@ export function FeedbackSheet() {
           limit={LIMIT}
           minHeight={132}
         />
-        <GroupedFooter>{t(team ? "feedback.goesCloud" : "feedback.goesServer")}</GroupedFooter>
+        <Text variant="footnote" tone="muted" style={styles.note}>
+          {t(team ? "feedback.goesCloud" : "feedback.goesServer")}
+        </Text>
       </View>
       <Button
         variant="primary"
@@ -111,6 +114,8 @@ export function FeedbackSheet() {
 }
 
 const styles = StyleSheet.create({
-  sent: { gap: 4 },
-  buttons: { gap: 8 },
+  sent: { gap: SPACE[1] },
+  buttons: { gap: SPACE[2] },
+  // Under the field's words, as far in as they are (the field's own lines under it start there too).
+  note: { paddingHorizontal: SPACE[4], paddingTop: SPACE[2] },
 });
