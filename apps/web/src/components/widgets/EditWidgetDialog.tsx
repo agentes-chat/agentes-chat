@@ -38,7 +38,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/lib/toast";
-import { useBoardLabels, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
+import { OPEN_WIDGET_SIZE, useBoardLabels, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
 import "./widgets.css";
 
 /** Columns change the width, rows change the height. The little grid shows the footprint on an eight-column board. */
@@ -172,7 +172,9 @@ function WidgetPreview({
   onBoard: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const { color, agent, status, step, working, words } = useWidgetCardParts(widget, { now: useNow(60_000) });
+  const { color, agent, status, step, working, words, when, footer, failure, custom } = useWidgetCardParts(widget, {
+    now: useNow(60_000),
+  });
   const [frame, width, height] = useElementSize<HTMLDivElement>();
   const board = useBoardLabels();
   const layout = sizeToLayout(draft.size);
@@ -191,7 +193,7 @@ function WidgetPreview({
           style: { width: cardWidth, height: cardHeight, transform: `translate(-50%, -50%) scale(${scale})` },
         })}
         title={draft.title.trim() || widgetTitle(t, widget)}
-        size={layout}
+        size={onBoard ? layout : OPEN_WIDGET_SIZE}
         spec={widget.spec}
         status={status}
         agent={agent}
@@ -200,6 +202,10 @@ function WidgetPreview({
         words={words}
         step={step}
         working={working}
+        when={when}
+        footer={footer}
+        failure={failure}
+        custom={custom && { can: custom.can, face: custom.face }}
         locale={i18n.language}
       />
     </div>

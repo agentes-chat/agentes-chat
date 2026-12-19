@@ -29,6 +29,9 @@ import { colorOf } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useCustomHandlers } from "./custom-actions";
 
+/** The open reading always uses the same chart and action layout, regardless of its footprint on the board. */
+export const OPEN_WIDGET_SIZE = { w: 4, h: 4 } as const;
+
 /** The widget's agent as a board shows it: its name and its color (sky when it is gone). */
 export function useWidgetAgent(agentId: string) {
   const { t } = useTranslation();

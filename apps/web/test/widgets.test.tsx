@@ -748,6 +748,7 @@ describe("a widget's side panel", () => {
     const s = setup();
     const { state, sales } = await open(`/org/${ORG_ID}/home?widget=${s.sales.id}`, s);
     const panel = screen().getByRole("dialog", { name: "Vendas hoje" });
+    const expanded = within(panel).getByRole("article");
     const edit = within(panel).getByRole("button", { name: "Editar widget" });
     expect(edit.closest(".ac-dialog__foot")).not.toBeNull();
     await click(edit);
@@ -759,7 +760,10 @@ describe("a widget's side panel", () => {
     await click(editor.getByRole("button", { name: "4 × 3" }));
     expect(editor.getByText("Metade da largura · 3 linhas")).toBeTruthy();
     expect(editor.getByRole("radio", { name: "No painel", checked: true })).toBeTruthy();
-    expect(editor.getByRole("article", { hidden: true }).hasAttribute("data-anchored")).toBe(true);
+    const boardPreview = editor.getByRole("article", { hidden: true });
+    expect(boardPreview.hasAttribute("data-anchored")).toBe(true);
+    expect(boardPreview.getAttribute("data-w")).toBe("4");
+    expect(boardPreview.getAttribute("data-h")).toBe("3");
     await click(editor.getByRole("radio", { name: "Noite" }));
     expect(editor.getByRole("radio", { name: "Aberto", checked: true })).toBeTruthy();
     const title = editor.getByRole("textbox", { name: "Título do widget" });
@@ -769,8 +773,8 @@ describe("a widget's side panel", () => {
     await pick(editor.getByRole("combobox", { name: "Frequência" }), "Todo dia às 8h");
     const preview = editor.getByRole("article", { name: "Vendas", hidden: true });
     expect(preview.getAttribute("data-look")).toBe("night");
-    expect(preview.getAttribute("data-w")).toBe("4");
-    expect(preview.getAttribute("data-h")).toBe("3");
+    expect(preview.getAttribute("data-w")).toBe(expanded.getAttribute("data-w"));
+    expect(preview.getAttribute("data-h")).toBe(expanded.getAttribute("data-h"));
     expect(preview.querySelector(".wk-num")?.textContent).toBe("R$18.420");
     expect(calls(state, "dashboards.updateWidget")).toHaveLength(0);
     await click(save);
@@ -795,6 +799,39 @@ describe("a widget's side panel", () => {
     expect(widget("Vendas").hasAttribute("data-organize")).toBe(true);
     expect(widget("Vendas").getAttribute("data-w")).toBe("4");
     expect(widget("Vendas").getAttribute("data-h")).toBe("3");
+  });
+
+  test("the editor previews the open widget's actions without triggering them or exposing unavailable ones", async () => {
+    const s = setup();
+    const coffees = s.fake.addWidget(s.home.id, {
+      title: "Cafés",
+      agentId: ADA_ID,
+      layout: { position: 5, w: 2, h: 2 },
+      spec: {
+        kind: "custom",
+        parts: [{ type: "number", key: "cups" }],
+        data: { cups: 3 },
+        buttons: [
+          { label: "Mais um", action: { add: { cups: 1 } } },
+          { label: "Pedir mais", action: { ask: "@absent", text: "Comprar café" } },
+        ],
+      },
+    });
+    const { state } = await open(`/org/${ORG_ID}/home?widget=${coffees.id}`, s);
+    const panel = within(screen().getByRole("dialog", { name: "Cafés" }));
+    const expanded = panel.getByRole("article");
+    expect(panel.getByRole("button", { name: "Mais um" }).hasAttribute("disabled")).toBe(false);
+    await click(panel.getByRole("button", { name: "Editar widget" }));
+    const editor = within(screen().getByRole("dialog", { name: "Editar widget" }));
+    const preview = editor.getByRole("article", { hidden: true });
+    expect(preview.getAttribute("data-w")).toBe(expanded.getAttribute("data-w"));
+    expect(preview.textContent).not.toContain("Pedir mais");
+    const button = within(preview).getByText("Mais um").closest("button");
+    expect(button?.disabled).toBe(true);
+    await act(async () => button?.click());
+    expect(calls(state, "dashboards.pressWidget")).toHaveLength(0);
+    await click(editor.getByRole("radio", { name: "No painel" }));
+    expect(editor.getByRole("article", { hidden: true }).getAttribute("data-w")).toBe("2");
   });
 
   test("Edit from the card menu can cancel changes without mutating the card", async () => {

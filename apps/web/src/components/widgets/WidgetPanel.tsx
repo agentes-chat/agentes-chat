@@ -36,7 +36,7 @@ import { useOrg } from "@/components/org-context";
 import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/lib/toast";
 import { EditWidgetDialog } from "./EditWidgetDialog";
-import { failureText, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
+import { failureText, OPEN_WIDGET_SIZE, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
 import { RemoveWidgetDialog } from "./RemoveWidgetDialog";
 import "./widgets.css";
 
@@ -256,7 +256,7 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
         spec={widget.spec}
         status={status}
         color={color}
-        size={{ w: 4, h: 4 }}
+        size={OPEN_WIDGET_SIZE}
         locale={i18n.language}
         {...parts}
       />
