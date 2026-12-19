@@ -13,6 +13,7 @@ import type {
   CallTranscriptItem,
   CallView,
   CallVoiceOption,
+  CharmRecordingLine,
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import { callIdentity } from "@agenteschat/client/lib/call-card";
@@ -92,7 +93,13 @@ export interface FakeVoiceCalls {
   recordAnswer?: "recording" | "starting" | `recording.${string}`;
   /** Whether the server records calls (`GET …/calls/available`'s `recording`); true unless a test turns it off. */
   recordable?: boolean;
+  /** A Charm recording's minutes by recording id (`meta.charmRecap`, ADR 0320), and what each recording heard. */
+  charmRecaps: Record<string, CharmRecapFake>;
+  charmTranscripts: Record<string, CharmRecordingLine[]>;
 }
+
+/** `meta.charmRecap` as the server writes it: a call's recap in shape, named by its recording, with a summary. */
+export type CharmRecapFake = Omit<CallRecapCard, "callId"> & { recordingId: string; summary: string };
 
 export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCalls => ({
   available: true,
@@ -105,6 +112,8 @@ export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCa
   ],
   transcripts: {},
   recaps: {},
+  charmRecaps: {},
+  charmTranscripts: {},
   ...patch,
 });
 
@@ -258,6 +267,20 @@ export function createFakeCalls(
         startedAt: call.recording?.startedAt ?? null,
         stoppedAt: new Date().toISOString(),
       };
+    },
+    charmTranscript: async (_orgId, recordingId) => ({ items: calls().charmTranscripts[recordingId] ?? [] }),
+    charmMakeTasks: async (_orgId, recordingId) => {
+      record("calls.charmMakeTasks", recordingId);
+      const card = calls().charmRecaps[recordingId];
+      if (!card) throw new ApiError(404, "charm_recording.no_recap", "This recording has no minutes yet");
+      if (card.state === "tasks_made") throw new ApiError(409, "charm_recording.tasks_made", "Tasks were made already");
+      const made: CharmRecapFake = {
+        ...card,
+        state: "tasks_made",
+        actionItems: card.actionItems.map((item, i) => ({ ...item, taskNumber: 100 + i })),
+      };
+      calls().charmRecaps[recordingId] = made;
+      return made;
     },
     voices: async () => calls().voices,
     voicePreviewUrl: (orgId, voiceId, lang) => `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}`,

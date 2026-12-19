@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { callRecapOf, callRecordingOf } from "../lib/call-card";
+import { callRecapOf, callRecordingOf, charmRecapOf } from "../lib/call-card";
 import { callKeys } from "./queries";
 import {
   CALL_CHANNEL_EVENTS,
@@ -58,6 +58,18 @@ export function callRecapUpdateOf(event: {
   if (typeof e.channelId !== "string" || typeof e.messageId !== "string") return null;
   const recap = callRecapOf({ callRecap: e.recap });
   return recap ? { channelId: e.channelId, messageId: e.messageId, recap } : null;
+}
+
+/** `charm_recap.updated` (ADR 0320): a Charm recording's minutes card changed (tasks made). */
+export function charmRecapUpdateOf(event: {
+  type: string;
+}): { channelId: string; messageId: string; recap: unknown } | null {
+  if (event.type !== "charm_recap.updated") return null;
+  const e = event as { channelId?: unknown; messageId?: unknown; recap?: unknown };
+  if (typeof e.channelId !== "string" || typeof e.messageId !== "string") return null;
+  return charmRecapOf({ charmRecap: e.recap })
+    ? { channelId: e.channelId, messageId: e.messageId, recap: e.recap }
+    : null;
 }
 
 /** `call.ringing` for me: who calls, from where (null for any other event). */

@@ -879,6 +879,7 @@
   color: var(--muted);
 }
 
+.call-recap__summary,
 .call-recap__part p,
 .call-recap__line {
   margin: 0;
