@@ -54,6 +54,8 @@ const STEP_ICON: Record<string, IconName> = {
   browser_read: "doc",
   browser_click: "right",
   browser_fill: "pen",
+  browser_focus: "pen",
+  browser_type: "pen",
   browser_select: "list",
   browser_check: "check",
   browser_press: "right",
