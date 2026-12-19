@@ -5,7 +5,7 @@ import {
   useFeedbackOffer,
   useSetChatPrefs,
 } from "@agenteschat/client";
-import { EventPillAction, Icon } from "@agenteschat/ui";
+import { Button, EventPillAction, Icon } from "@agenteschat/ui";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useOrg } from "./org-context";
@@ -143,9 +143,9 @@ export function ContactOfferRow() {
             <span className="ag-rc__sentence">{t("supportChat.offer")}</span>
           </span>
           <span className="ag-fb__acts">
-            <button type="button" className="ag-rc__btn ag-fb__send" onClick={() => show(true)}>
+            <Button variant="bare" className="ag-rc__btn ag-fb__send" onClick={() => show(true)}>
               {t("supportChat.open")}
-            </button>
+            </Button>
           </span>
         </span>
       </div>
