@@ -31,8 +31,9 @@ COPY --from=walg /wal-g /usr/local/bin/wal-g
 COPY NOTICE /usr/share/doc/agentes-backup/NOTICE
 COPY --from=walg /licenses /usr/share/doc/agentes-backup/wal-g
 COPY --chmod=755 backup.sh /usr/local/bin/backup.sh
-# The compose file runs it as the postgres service's uid, which has no home in this image.
-ENV HOME=/tmp
+# The compose file runs it as the postgres service's uid, which this image's /etc/passwd lacks: WAL-G (pure Go)
+# then takes the user's name from USER, and everything takes its home from HOME.
+ENV HOME=/tmp USER=postgres
 # This entrypoint replaces the image's own, which is what steps down from root.
 USER postgres
 ENTRYPOINT ["/usr/local/bin/backup.sh"]
