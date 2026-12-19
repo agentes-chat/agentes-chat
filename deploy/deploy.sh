@@ -104,20 +104,25 @@ main() {
     # In the image, not in the container's environment: a rollback to it, or a restart by hand, keeps its version.
     docker build --quiet --tag agentes:next - <<<$'FROM agentes:next\nENV APP_VERSION='"$version" >/dev/null
   fi
+  # An image that comes out different (deploy/backup changed, or a pruned build cache fetched newer packages)
+  # has compose recreate the backup container, ending a dump it runs.
+  local backup_kept=1 backup_id
   if docker compose config --services | grep -x backup >/dev/null; then
+    backup_id=$(docker image inspect --format '{{.Id}}' agentes-backup:current 2>/dev/null || true)
     docker build --quiet --tag agentes-backup:current deploy/backup
+    [[ $(docker image inspect --format '{{.Id}}' agentes-backup:current) == "$backup_id" ]] || backup_kept=
   fi
 
   # A dump in progress (the backup service's pg_dump) holds every table until it ends: a migration that
   # changes one would wait for it, and the running app's requests to that table would wait behind it.
   # A version with no migration the database lacks goes ahead (dumps of a big database take hours), unless
-  # it changes the backup service, whose container compose would recreate, ending the dump.
+  # compose would recreate the backup container: a new backup image, or a changed compose file.
   local waited=0 newest applied dump_holds=1
   newest=$(grep -o '"when": *[0-9]*' packages/db/migrations/meta/_journal.json 2>/dev/null | grep -o "[0-9]*$" | sort -n | tail -1 || true)
   # Drizzle applies each migration whose "when" is past the newest recorded created_at.
   applied=$(sql "select max(created_at) from drizzle.__drizzle_migrations" 2>/dev/null || true)
-  if [[ $newest =~ ^[0-9]+$ && $applied =~ ^[0-9]+$ ]] && ((newest <= applied)) &&
-    git diff --quiet "$previous" HEAD -- docker-compose.yml deploy/backup; then
+  if [[ -n $backup_kept && $newest =~ ^[0-9]+$ && $applied =~ ^[0-9]+$ ]] && ((newest <= applied)) &&
+    git diff --quiet "$previous" HEAD -- docker-compose.yml; then
     dump_holds=
   fi
   while [[ -n $dump_holds && $(sql \

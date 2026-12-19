@@ -69,9 +69,8 @@ describe("deploy/deploy.sh", () => {
     // A later version whose compose file has a service the versions before it don't have.
     writeFileSync(join(work, "services"), "postgres\nagentes\nnewcomer\nspeech\n");
     commits.third = commit(work, "third");
-    // A later version that changes the backup service.
-    mkdirSync(join(work, "deploy/backup"), { recursive: true });
-    writeFileSync(join(work, "deploy/backup/backup.sh"), "#!/bin/sh\n");
+    // A later version that changes the compose file.
+    writeFileSync(join(work, "docker-compose.yml"), "services: {}\n");
     commits.fourth = commit(work, "fourth");
     git(work, "push", "--quiet", "origin", "HEAD:main");
 
@@ -93,6 +92,7 @@ case "$*" in
 "image inspect --format {{index"*) cat "$state/speech-label" 2>/dev/null ;;
 "image inspect --format "*) id_of "$5" ;;
 "build "*" -") cat >"$state/dockerfile" && tag agentes:next sha256:versioned ;;
+"build --quiet --tag agentes-backup:current deploy/backup") tag agentes-backup:current "$(cat "$state/backup-build" 2>/dev/null || echo sha256:backup)" ;;
 "build "*" deploy/speech") [[ ! -f $state/speech-fails ]] && echo "\${4#*=}" >"$state/speech-label" ;;
 "compose up --detach speech") [[ ! -f $state/speech-down ]] ;;
 "compose up --detach --wait "*) [[ ! -f $state/unhealthy ]] ;;
@@ -293,31 +293,36 @@ esac
     expect(stuck.head()).toBe(commits.first);
   });
 
-  test("a version with no migration the database lacks goes ahead while a dump runs, unless it changes the backup service", () => {
+  test("a version with no migration the database lacks goes ahead while a dump runs, unless compose would recreate the backup container", () => {
     const env = "AGENTES_IMAGE=agentes:current\nRUN_MIGRATIONS_ON_BOOT=false\n";
     const looks = (calls: string[]) => calls.filter((call) => call.includes("pg_stat_activity")).length;
-    const dumping = (from: string, applied: number) => {
+    // A server with the backup service, whose next build gives `built`, and a dump that outlasts the wait.
+    const dumping = (from: string, applied: number, built = "sha256:backup") => {
       const at = server(from, env, 1000);
       writeFileSync(join(at.state, "applied"), String(applied));
+      writeFileSync(join(at.state, "services"), "postgres\nagentes\nbackup\n");
+      writeFileSync(join(at.state, "tags"), "agentes:current sha256:old\nagentes-backup:current sha256:backup\n");
+      writeFileSync(join(at.state, "backup-build"), built);
       return at;
     };
+    const stopped = (run: { code: number | null; out: string }) => {
+      expect(run.code).toBe(1);
+      expect(run.out).toContain("a dump of the database is still running after 5 minutes");
+    };
 
-    // The database has the second version's migration already: nothing for a dump to hold.
+    // The database has the second version's migration already, and the backup image comes out the same.
     const nothingNew = dumping(commits.first, 2000).deploy([commits.second]);
     expect({ code: nothingNew.code, out: nothingNew.out }).toMatchObject({ code: 0 });
     expect(looks(nothingNew.calls)).toBe(0);
     expect(nothingNew.calls).toContain("AGENTES_IMAGE=agentes:next docker compose run --rm agentes migrate");
 
-    // It lacks it: the migration waits for the dump, and stops the deploy when the dump outlasts the wait.
+    // It lacks it: the migration waits for the dump.
     const migration = dumping(commits.first, 1000).deploy([commits.second]);
-    expect(migration.code).toBe(1);
-    expect(migration.out).toContain("a dump of the database is still running after 5 minutes");
+    stopped(migration);
     expect(looks(migration.calls)).toBeGreaterThan(1);
-
-    // Recreating the backup service's container would end the dump.
-    const backup = dumping(commits.third, 2000).deploy([commits.fourth]);
-    expect(backup.code).toBe(1);
-    expect(backup.out).toContain("a dump of the database is still running after 5 minutes");
+    // A new backup image, or a changed compose file: compose would recreate the container that runs the dump.
+    stopped(dumping(commits.first, 2000, "sha256:fresh").deploy([commits.second]));
+    stopped(dumping(commits.third, 2000).deploy([commits.fourth]));
   });
 });
 
