@@ -131,14 +131,17 @@ export const phoneAliases = (p: MachinePhoneRow) => [p.model, p.serial].filter(B
 
 /**
  * Whom the agent works for on a device: the person behind the message (a hand-off's root person), a woken task's or
- * mission's requester, a routine's creator, else the agent's owner.
+ * mission's requester, a routine's creator, else the agent's owner. The right hand's owner is only accountable for it
+ * (the workspace's), not someone it works for: a run of it with nobody behind it works for no one, so it gets only
+ * what is open to everyone, never the owner's own computers.
  */
 export async function deviceRequester(ctx: ToolContext): Promise<string | null> {
   const person = await taskRequester(ctx).catch(() => null);
   if (person) return person;
   const routine = accountablePerson(await runAuthorityById(ctx.db, ctx.orgId, ctx.runId));
   if (routine) return routine;
-  return (await getAgentCached(ctx.db, ctx.orgId, ctx.agentId))?.ownerUserId ?? null;
+  const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
+  return isRightHand(agent) ? null : (agent?.ownerUserId ?? null);
 }
 
 /** The computer the run's agent works on when it names none: its own, or the right hand's seat's (`toolMachineId`). */

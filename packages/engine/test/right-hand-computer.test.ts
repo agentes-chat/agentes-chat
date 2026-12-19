@@ -83,7 +83,7 @@ async function home(system = true, kind: "host" | "connected" = "host") {
 async function lodiRun(
   lodiId: string,
   userId: string,
-  options: { channelId?: string; routine?: boolean } = {},
+  options: { channelId?: string; routine?: boolean; nobody?: boolean } = {},
 ): Promise<ToolContext> {
   const place = options.channelId ?? (await openPersonAgentDm(f.db, f.org.id, userId, lodiId)).id;
   const routineBrief = {
@@ -100,7 +100,10 @@ async function lodiRun(
   const trigger = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId: place,
-    author: { type: "person", userId },
+    // `nobody`: a run no person asked for (one the agent woke itself to).
+    author: options.nobody
+      ? { type: "agent", agentId: lodiId, runId: null, hop: 1, stretchId: null }
+      : { type: "person", userId },
     body: "run it",
     ...(options.routine ? { meta: { background: true, routineBrief } } : {}),
   });
@@ -275,6 +278,17 @@ test("another computer works like any agent's: in the run's seat when its rule l
   expect(await f.db.select().from(schema.deviceAccessRequests)).toMatchObject([
     { requesterUserId: f.owner.id, machineId: laptop.machineId, status: "pending" },
   ]);
+
+  // A run nobody asked for works for no one: not for the workspace's owner, whom the agent only answers to.
+  const ownersLaptop = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+    name: "Ana's laptop",
+    ...RUNNER,
+  });
+  await fakeRunner(hub, { exec: () => ({ exitCode: 0, stdout: "ok\n", stderr: "" }) }).hello(ownersLaptop.token);
+  const nobodys = await lodiRun(lodi.id, bia.id, { nobody: true });
+  const unasked = await call(nobodys, "run_code", { language: "bash", code: "ls", computer: "Ana's laptop" });
+  expect(unasked.isError).toBe(true);
+  expect(unasked.content).toContain("Nobody can be asked for it");
 });
 
 test("a computer that runs every agent as one user gives each person a place there, driven only by who connected it", async () => {

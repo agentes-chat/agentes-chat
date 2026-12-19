@@ -548,7 +548,9 @@ any agent of theirs did the same work there. The owner decided the right hand ha
   person's. Naming a computer is one call's target, as for any agent, never a new home.
 - **A run reaches a computer only for the person it works for.** A channel run works in the shared seat and is checked
   against the person behind the message, so one person's own computer is not opened to a channel unless its rule lets
-  that person in, as for any agent in that channel.
+  that person in, as for any agent in that channel. A run nobody asked for (one it woke itself to) works for no one
+  (`deviceRequester`): the agent's owner is only accountable for it, so such a run reaches only computers open to
+  everyone or the workspace's own, never the owner's.
 - **What one person's seat holds stays theirs.** On another computer the seat is a folder or OS user of that
   computer's own, under that computer's owner, who may read it as they read any agent's there: the exposure any agent
   has on a computer it names.
