@@ -1,4 +1,11 @@
-import { type CallRecapCard, type Message, useCallTranscript, useMakeRecapTasks } from "@agenteschat/client";
+import {
+  type CallRecapCard,
+  type Message,
+  useCallTranscript,
+  useCharmTranscript,
+  useMakeCharmRecapTasks,
+  useMakeRecapTasks,
+} from "@agenteschat/client";
 import {
   parseCallIdentity,
   recapCanMakeTasks,
@@ -22,6 +29,7 @@ import {
   TabPanel,
   Tabs,
 } from "@agenteschat/ui";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, ActorWho } from "@/components/AgentAvatar";
@@ -102,10 +110,18 @@ function RecapRecordings({ card }: { card: CallRecapCard }) {
   );
 }
 
-function RecapBody({ card }: { card: CallRecapCard }) {
+/**
+ * Where a recap comes from: a call (ADR 0297) or a conversation a Charm recorded (ADR 0320, `callId` holds the
+ * recording's id). A recording names no one in its transcript and has a summary of its own.
+ */
+export type RecapSource = "call" | "charm";
+type RecapView = CallRecapCard & { summary?: string };
+
+function RecapBody({ card }: { card: RecapView }) {
   const { t } = useTranslation();
   return (
     <>
+      {card.summary && <p className="call-recap__summary">{card.summary}</p>}
       {card.actionItems.length > 0 && (
         <section className="call-recap__sec">
           <h3 className="ac-grouphead">{t("callRecap.actionItems")}</h3>
@@ -131,11 +147,13 @@ function RecapBody({ card }: { card: CallRecapCard }) {
 /** Recap and Transcript, read whole (no audio is kept). */
 function RecapDialog({
   card,
+  source,
   open,
   onOpenChange,
   first = "recap",
 }: {
-  card: CallRecapCard;
+  card: RecapView;
+  source: RecapSource;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   /** The tab it opens on: the transcript when the recap couldn't be written. */
@@ -144,13 +162,21 @@ function RecapDialog({
   const { t } = useTranslation();
   const { org } = useOrg();
   const [tab, setTab] = useState<"recap" | "transcript">(first);
-  const transcript = useCallTranscript(org.id, card.callId, open && tab === "transcript");
+  const reading = open && tab === "transcript";
+  const callLines = useCallTranscript(org.id, card.callId, reading && source === "call");
+  const charmLines = useCharmTranscript(org.id, card.callId, reading && source === "charm");
+  const transcript = source === "charm" ? charmLines : callLines;
   const nameOf = (speaker: string) => {
     const who = parseCallIdentity(speaker);
     return (who && card.participants.find((p) => p.kind === who.kind && p.id === who.id)?.name) ?? "";
   };
-  const turns = transcriptTurns(transcript.data?.items ?? []);
-  const title = card.title || t("callRecap.titleDm");
+  // A recording's lines have no speaker: one voice, read in time order.
+  const turns = transcriptTurns(
+    source === "charm"
+      ? (charmLines.data?.items ?? []).map((line) => ({ ...line, speaker: "", lang: null }))
+      : (callLines.data?.items ?? []),
+  );
+  const title = card.title || (source === "charm" ? t("callRecap.charmTitleNone") : t("callRecap.titleDm"));
   // The transcript to keep, made here from what the tab shows: plain text, or a CSV a spreadsheet opens.
   const download = (ext: "txt" | "csv") => {
     const body =
@@ -199,7 +225,7 @@ function RecapDialog({
           {transcript.isPending ? (
             <LoadingList />
           ) : turns.length === 0 ? (
-            <Notice>{t("callRecap.noTranscript")}</Notice>
+            <Notice>{source === "charm" ? t("callRecap.charmNoTranscript") : t("callRecap.noTranscript")}</Notice>
           ) : (
             <div className="call-recap__lines">
               <div className="ac-acts">
@@ -213,7 +239,7 @@ function RecapDialog({
               {turns.map((line) => (
                 <p key={`${line.speaker}:${line.startMs}`} className="call-recap__line">
                   <time>{taskClock(line.startMs)}</time>
-                  <b>{nameOf(line.speaker)}</b>
+                  {line.speaker && <b>{nameOf(line.speaker)}</b>}
                   <span>{line.text}</span>
                 </p>
               ))}
@@ -225,8 +251,18 @@ function RecapDialog({
   );
 }
 
+const titleOf = (t: TFunction, card: RecapView, source: RecapSource) =>
+  source === "charm"
+    ? card.title
+      ? t("callRecap.charmTitle", { title: card.title })
+      : t("callRecap.charmTitleNone")
+    : card.title
+      ? t("callRecap.title", { title: card.title })
+      : t("callRecap.titleDm");
+
 /**
- * A call's recap in its conversation (ADR 0297): there the moment the call ends, writing, then action items with their
+ * A call's recap in its conversation (ADR 0297), or the minutes of a conversation a Charm recorded (ADR 0320, with its
+ * summary first): there the moment the call ends, writing, then action items with their
  * owners first, then decisions; Make tasks turns the items into tasks once; Open the recap shows the summary and the
  * transcript. A recap that couldn't be written opens on the transcript. Posted with no sender, its `time` leads its
  * facts.
@@ -235,27 +271,31 @@ export function RecapCard({
   message,
   card,
   time,
+  source = "call",
 }: {
   message: Pick<Message, "channelId">;
-  card: CallRecapCard;
+  card: RecapView;
   time?: string;
+  source?: RecapSource;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
-  const make = useMakeRecapTasks(org.id, message.channelId);
+  const makeCall = useMakeRecapTasks(org.id, message.channelId);
+  const makeCharm = useMakeCharmRecapTasks(org.id, message.channelId);
+  const make = source === "charm" ? makeCharm : makeCall;
   const [open, setOpen] = useState(false);
   const state = recapStateOf(card);
   const facts = [
     ...(time ? [time] : []),
     t("callRecap.minutes", { count: minutesOf(card) }),
-    t("callRecap.joined", { count: card.participants.length }),
+    source === "charm" ? t("callRecap.charmRecorded") : t("callRecap.joined", { count: card.participants.length }),
   ].join(" · ");
   return (
     <Card className="call-recap" aria-label={t("callRecap.open")}>
       <CardHeader
-        icon={"volume"}
-        title={card.title ? t("callRecap.title", { title: card.title }) : t("callRecap.titleDm")}
+        icon={source === "charm" ? "mic" : "volume"}
+        title={titleOf(t, card, source)}
         subtitle={facts}
         action={card.participants.length > 0 && <RecapFaces card={card} />}
       />
@@ -291,6 +331,7 @@ export function RecapCard({
       {open && (
         <RecapDialog
           card={card}
+          source={source}
           open={open}
           onOpenChange={setOpen}
           first={state === "failed" ? "transcript" : "recap"}

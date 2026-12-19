@@ -1186,9 +1186,9 @@
       "apps": "apps d'IA, MCP",
       "computers": "appareils, machines, ordinateur, téléphone",
       "storage": "fichiers, S3, stockage",
+      "captcha": "captcha, vérification, navigateur, HTTPS, quota",
       "import": "exporter, importer, migrer",
-      "audit": "journal, historique",
-      "captcha": "captcha, vérification, navigateur, HTTPS, quota"
+      "audit": "journal, historique"
     }
   },
   "homeLayout": {
@@ -2002,6 +2002,29 @@
     "pick": "Choisir un ordinateur",
     "noScreenHelp": "Autorisez son écran ou son navigateur dans Accès.",
     "openAccess": "Ouvrir Accès"
+  },
+  "charm": {
+    "title": "Connecter ce Charm ?",
+    "lead": "Vérifiez que le code est le même que celui affiché sur l'écran du Charm.",
+    "code": "Le code",
+    "model": "Modèle {{model}} · firmware {{firmware}}",
+    "warning": "N'acceptez que si le Charm est avec vous en ce moment.",
+    "name": "Nom",
+    "defaultName": "Charm de {{name}}",
+    "accept": "Accepter",
+    "deny": "Ce n'était pas moi",
+    "confirmed": {
+      "title": "Charm connecté",
+      "text": "C'est fait. Le Charm peut maintenant parler à vos agents."
+    },
+    "denied": {
+      "title": "Non connecté",
+      "text": "Le Charm n'a pas été connecté. S'il n'était pas à vous, personne n'a obtenu d'accès."
+    },
+    "gone": {
+      "title": "Code expiré",
+      "text": "Ce code a déjà reçu une réponse ou a expiré. Demandez-en un nouveau au Charm."
+    }
   },
   "devices": {
     "title": "Appareils",
@@ -3565,7 +3588,12 @@
       "missing": "Ouvrez le compte rendu depuis son message dans le chat",
       "writing": "Rédaction du résumé",
       "failed": "Le résumé n'a pas pu être rédigé",
-      "readTranscript": "Lire la transcription"
+      "readTranscript": "Lire la transcription",
+      "charmTitle": "Compte rendu du Charm",
+      "charmMeta_one": "{{count}} minute · enregistré sur le Charm",
+      "charmMeta_many": "{{count}} minutes · enregistré sur le Charm",
+      "charmMeta_other": "{{count}} minutes · enregistré sur le Charm",
+      "charmNoTranscript": "Cet enregistrement n’a pas de transcription"
     },
     "recording": {
       "record": "Enregistrer",

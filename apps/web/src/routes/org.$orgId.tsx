@@ -28,6 +28,7 @@ import { DesktopDragStrip } from "@/components/DesktopDragStrip";
 import { MenuBarActions } from "@/components/DesktopMenus";
 import { DesktopTitleBar } from "@/components/DesktopTitleBar";
 import { DetailsHost } from "@/components/DetailsHost";
+import { CharmRequests } from "@/components/devices/CharmRequests";
 import { InvitedBanner } from "@/components/InvitedBanner";
 import { InviteDialogProvider } from "@/components/invite/InviteDialog";
 import { LeaveChannelDialog } from "@/components/LeaveChannelDialog";
@@ -226,6 +227,7 @@ function OrgLayout() {
                                         {/* An agent's "Who thinks" over a page with no conversation's panel (a no-AI notice). */}
                                         <AgentBrainPanelHost>
                                           <PushOpens />
+                                          <CharmRequests />
                                           {/* What reaches me while I'm here, at the top of the work area (ADR 0071 §9). */}
                                           {!focused && <NoticeIsland />}
                                           <Arrival />

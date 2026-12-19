@@ -1186,9 +1186,9 @@
       "apps": "app di IA, MCP",
       "computers": "dispositivi, macchine, computer, telefono",
       "storage": "file, S3, archiviazione",
+      "captcha": "captcha, verifica, browser, HTTPS, franchigia",
       "import": "esporta, importa, migra",
-      "audit": "registro, cronologia",
-      "captcha": "captcha, verifica, browser, HTTPS, franchigia"
+      "audit": "registro, cronologia"
     }
   },
   "homeLayout": {
@@ -2002,6 +2002,29 @@
     "pick": "Scegli un computer",
     "noScreenHelp": "Consenti schermo o browser in Accesso.",
     "openAccess": "Apri Accesso"
+  },
+  "charm": {
+    "title": "Collegare questo Charm?",
+    "lead": "Controlla che il codice sia lo stesso che compare sullo schermo del Charm.",
+    "code": "Codice",
+    "model": "Modello {{model}} · firmware {{firmware}}",
+    "warning": "Accetta solo se il Charm è con te in questo momento.",
+    "name": "Nome",
+    "defaultName": "Charm di {{name}}",
+    "accept": "Accetta",
+    "deny": "Non sono stato io",
+    "confirmed": {
+      "title": "Charm collegato",
+      "text": "Fatto. Il Charm ora può parlare con i tuoi agenti."
+    },
+    "denied": {
+      "title": "Non collegato",
+      "text": "Il Charm non è stato collegato. Se non era tuo, nessuno ha ottenuto l'accesso."
+    },
+    "gone": {
+      "title": "Codice scaduto",
+      "text": "Questo codice ha già avuto risposta o è scaduto. Chiedine uno nuovo al Charm."
+    }
   },
   "devices": {
     "title": "Dispositivi",
@@ -3565,7 +3588,12 @@
       "missing": "Apri il riepilogo dal suo messaggio nella chat",
       "writing": "Sto scrivendo il riepilogo",
       "failed": "Non è stato possibile scrivere il riepilogo",
-      "readTranscript": "Leggi la trascrizione"
+      "readTranscript": "Leggi la trascrizione",
+      "charmTitle": "Verbale del Charm",
+      "charmMeta_one": "{{count}} minuto · registrato sul Charm",
+      "charmMeta_many": "{{count}} minuti · registrato sul Charm",
+      "charmMeta_other": "{{count}} minuti · registrato sul Charm",
+      "charmNoTranscript": "Questa registrazione non ha una trascrizione"
     },
     "recording": {
       "record": "Registra",

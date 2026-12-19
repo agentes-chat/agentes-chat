@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { openMenu } from "./catalog";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, fakeBrowserOf, GENERAL_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
-import { type FakeRoom, fakeMediaRooms, fakeVoiceCalls, fakeVolumes } from "./fakes/calls";
+import { type CharmRecapFake, type FakeRoom, fakeMediaRooms, fakeVoiceCalls, fakeVolumes } from "./fakes/calls";
 import { pick } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";
 
@@ -1277,6 +1277,38 @@ describe("a dropped call", () => {
     if (!bar) throw new Error("no call bar");
     expect(bar.textContent).toContain("Reconectando…");
     expect(bar.querySelector(".call-drop-line")).not.toBeNull();
+  });
+});
+
+describe("the minutes of a conversation the Charm recorded", () => {
+  test("the summary first, Make tasks once on the recording, and its transcript with no speaker", async () => {
+    const state = seedState();
+    const { callId: _call, ...card } = recap();
+    const minutes: CharmRecapFake = {
+      ...card,
+      recordingId: "rec-1",
+      title: "Planejamento",
+      summary: "Walter e Maya repassaram a semana do lançamento.",
+      participants: [],
+    };
+    state.voiceCalls = fakeVoiceCalls({
+      charmRecaps: { "rec-1": minutes },
+      charmTranscripts: { "rec-1": [{ startMs: 4000, endMs: 9000, text: "Vamos repassar a semana." }] },
+    });
+    state.messages.push({ ...recapMessage(recap()), id: "m-minutes", meta: { charmRecap: minutes } });
+    await open(state);
+    const cardEl = screen().getByRole("region", { name: "Abrir o resumo" });
+    expect(cardEl.textContent).toContain("Ata: Planejamento");
+    expect(cardEl.textContent).toContain("Gravado no Charm");
+    expect(cardEl.textContent).toContain("Walter e Maya repassaram a semana do lançamento.");
+    await click(within(cardEl).getByRole("button", { name: "Criar tarefas" }));
+    expect(state.calls.some((c) => c.method === "calls.charmMakeTasks" && c.args[0] === "rec-1")).toBe(true);
+    expect(state.calls.some((c) => c.method === "calls.makeTasks")).toBe(false);
+    await click(within(cardEl).getByRole("button", { name: "Abrir o resumo" }));
+    const panel = screen().getByRole("dialog", { name: "Planejamento" });
+    await act(async () => fireEvent.mouseDown(within(panel).getByRole("tab", { name: "Transcrição" }), { button: 0 }));
+    await settle(8);
+    expect(panel.textContent).toContain("Vamos repassar a semana.");
   });
 });
 

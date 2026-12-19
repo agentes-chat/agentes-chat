@@ -10,7 +10,15 @@ import { SPACE } from "@/ui/rhythm";
 import { AskButtons } from "../chat/asks";
 import { Face } from "../shared/Face";
 import { useDirectory } from "../shared/hooks";
-import { callMinutes, callRecapOf, mayMakeTasks } from "./logic";
+import {
+  callMinutes,
+  callRecapOf,
+  charmRecapOf,
+  mayMakeTasks,
+  type RecapSource,
+  type RecapView,
+  recapOf,
+} from "./logic";
 import { useMakeTasks } from "./queries";
 import type { CallRecapCard } from "./types";
 
@@ -94,8 +102,9 @@ export function RecapFaces({
 }
 
 /** Recaps opened from their card, for the full recap's screen (it opens from the card, never on its own). */
-const opened = new Map<string, CallRecapCard>();
-export const recapOpened = (callId: string) => opened.get(callId) ?? null;
+const opened = new Map<string, RecapView>();
+const openedKey = (source: RecapSource, id: string) => `${source}:${id}`;
+export const recapOpened = (source: RecapSource, id: string) => opened.get(openedKey(source, id)) ?? null;
 
 /** Who an action item is for, in words. */
 export function ownerName(
@@ -113,38 +122,53 @@ export function ownerName(
  * A call's recap in its conversation (ADR 0297), posted with no sender (`isSystemLine`): there the moment the call
  * ends, writing, then its title wrapping whole, when, the call's length and who was in it, their faces under that line,
  * action items with who they are for, "Make tasks" once for everyone and the whole recap with its transcript a tap away,
- * side by side. A recap that couldn't be written opens on the transcript.
+ * side by side. A recap that couldn't be written opens on the transcript. The minutes of a conversation a Charm
+ * recorded (ADR 0320) are the same card on the agent's message, named by the recording, with their summary first.
  */
 export function RecapCard({ message, time }: { message: Message; time?: string }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const toast = useToast();
-  const posted = callRecapOf(message.meta);
-  const make = useMakeTasks(posted?.callId ?? "");
+  const posted = recapOf(message.meta);
+  const source = posted?.source ?? "call";
+  const make = useMakeTasks(source, posted?.card.callId ?? "");
   // "Make tasks" answers with the card as it is now (its task numbers): shown at once, before the message's update.
-  const card = (make.data ? callRecapOf({ callRecap: make.data }) : null) ?? posted;
+  const made: RecapView | null = make.data
+    ? source === "charm"
+      ? charmRecapOf({ charmRecap: make.data })
+      : callRecapOf({ callRecap: make.data })
+    : null;
+  const card = made ?? posted?.card;
   if (!card) return null;
   const state = recapStateOf(card);
   const items = card.actionItems.slice(0, ITEMS_ON_CARD);
   const rest = card.actionItems.length - items.length;
   const open = () => {
-    opened.set(card.callId, card);
-    router.push(`/call-recap/${card.callId}`);
+    opened.set(openedKey(source, card.callId), card);
+    router.push(source === "charm" ? `/call-recap/${card.callId}?source=charm` : `/call-recap/${card.callId}`);
   };
   return (
     <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
       <View style={styles.head}>
-        <Text variant="cardTitle">{card.title || t("mobile.phoneCall.recap.title")}</Text>
+        <Text variant="cardTitle">
+          {card.title || t(source === "charm" ? "mobile.phoneCall.recap.charmTitle" : "mobile.phoneCall.recap.title")}
+        </Text>
         <Text variant="footnote" tone="muted">
           {[
             time,
-            t("mobile.phoneCall.recap.meta", { count: callMinutes(card.durationMs), people: card.participants.length }),
+            source === "charm"
+              ? t("mobile.phoneCall.recap.charmMeta", { count: callMinutes(card.durationMs) })
+              : t("mobile.phoneCall.recap.meta", {
+                  count: callMinutes(card.durationMs),
+                  people: card.participants.length,
+                }),
           ]
             .filter(Boolean)
             .join(" · ")}
         </Text>
-        <RecapFaces card={card} ground={colors.raised} />
+        {source === "call" ? <RecapFaces card={card} ground={colors.raised} /> : null}
       </View>
+      {card.summary ? <Text variant="subhead">{card.summary}</Text> : null}
       {state === "writing" ? (
         <View style={styles.state} accessibilityRole="progressbar" accessibilityLiveRegion="polite">
           <PixelOrbit color="sky" size={14} />

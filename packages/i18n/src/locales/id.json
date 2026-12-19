@@ -5731,6 +5731,8 @@
       },
       "deleteNamed": "Hapus {{target}}",
       "vault_make_password": "Buat kata sandi",
+      "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
+      "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}",
       "pg_query": "Kueri {{target}}",
       "request_approval": {
         "merge": "Lakukan merge {{target}}",
@@ -5760,9 +5762,7 @@
         "pull_request_review_write": "Tinjau PR #{{number}} di {{repo}}",
         "actions_run_trigger": "Jalankan {{method}} di {{repo}}",
         "delete_repository": "Hapus repositori {{repo}}"
-      },
-      "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
-      "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}"
+      }
     }
   },
   "home": {
@@ -5984,6 +5984,9 @@
       "catchUpClosedAskerTaskAny": "<b>{{name}}</b> tidak menjawab: {{who}} membatalkan tugasnya",
       "machineConnected": "<b>{{name}}</b> menghubungkan komputer <b>{{label}}</b>",
       "machineConnectedAny": "<b>{{name}}</b> menghubungkan komputer",
+      "gadgetUpdate": "Versi <b>{{version}}</b> tersedia untuk Charm <b>{{label}}</b> kamu",
+      "gadgetUpdateImportant": "Pembaruan penting <b>{{version}}</b> untuk Charm <b>{{label}}</b> kamu",
+      "gadgetPairRequest": "Charm kamu <b>{{label}}</b> minta terhubung, dengan kode <b>{{code}}</b>",
       "browserHandoff": "<b>{{name}}</b> butuh kamu di browser",
       "secretRequest": "<b>{{name}}</b> meminta rahasia darimu",
       "desktopHandoff": "<b>{{name}}</b> butuh kamu di komputer",
@@ -6466,7 +6469,8 @@
         "brain": "Berpikir dengan",
         "brainWith": "Berpikir dengan {{plan}}",
         "browser": "Browser",
-        "effort": "Upaya {{level}}"
+        "effort": "Upaya {{level}}",
+        "voice": "Suara di Charm"
       },
       "browser": {
         "off": "tidak menjelajah situs web",
@@ -7061,14 +7065,6 @@
       "done": "Selesai",
       "hidden": "Hanya admin dan {{owner}} yang melihat proses.",
       "errors": {
-        "captcha_budget_mismatch": "Anggaran CAPTCHA berubah secara tak terduga. Tidak ada biaya lebih lanjut. Percobaan ini perlu ditinjau.",
-        "captcha_cancellation_unsupported": "Penyedia CAPTCHA ini tidak dapat membatalkan pekerjaan yang sedang berjalan. Kamu dapat mengambil alih browser.",
-        "captcha_fallback_not_allowed": "Penyedia CAPTCHA lain tidak dapat digunakan untuk percobaan ini.",
-        "captcha_no_fallback": "Tidak ada penyedia CAPTCHA yang dapat menyelesaikan tantangan ini. Ambil alih browser.",
-        "captcha_provider_unavailable": "Penyedia CAPTCHA tidak tersedia. Ambil alih browser atau coba lagi nanti.",
-        "captcha_reconciliation_required": "Biaya penyedia CAPTCHA harus direkonsiliasi sebelum percobaan lain.",
-        "captcha_submission_in_flight": "Pengiriman ke penyedia CAPTCHA masih diperiksa. Tunggu hasilnya daripada memulai pengiriman lain.",
-        "invalid_captcha_charge": "Penyedia CAPTCHA mengembalikan biaya yang tidak valid. Percobaan ini tidak dianggap diterima.",
         "budget_exceeded": "Anggaran bulanan sudah habis.",
         "too_many_tool_calls": "Melewati batas alat untuk satu proses.",
         "stuck": "Berhenti karena macet.",
@@ -7093,6 +7089,14 @@
         "provider_said": "Jawaban dari {{provider}}: {{detail}}",
         "canceled": "Seseorang menghentikan tugas.",
         "interrupted": "Terputus karena server dimulai ulang.",
+        "captcha_budget_mismatch": "Anggaran CAPTCHA berubah secara tak terduga. Tidak ada biaya lebih lanjut. Percobaan ini perlu ditinjau.",
+        "captcha_cancellation_unsupported": "Penyedia CAPTCHA ini tidak dapat membatalkan pekerjaan yang sedang berjalan. Kamu dapat mengambil alih browser.",
+        "captcha_fallback_not_allowed": "Penyedia CAPTCHA lain tidak dapat digunakan untuk percobaan ini.",
+        "captcha_no_fallback": "Tidak ada penyedia CAPTCHA yang dapat menyelesaikan tantangan ini. Ambil alih browser.",
+        "captcha_provider_unavailable": "Penyedia CAPTCHA tidak tersedia. Ambil alih browser atau coba lagi nanti.",
+        "captcha_reconciliation_required": "Biaya penyedia CAPTCHA harus direkonsiliasi sebelum percobaan lain.",
+        "captcha_submission_in_flight": "Pengiriman ke penyedia CAPTCHA masih diperiksa. Tunggu hasilnya daripada memulai pengiriman lain.",
+        "invalid_captcha_charge": "Penyedia CAPTCHA mengembalikan biaya yang tidak valid. Percobaan ini tidak dianggap diterima.",
         "missing_credential": "Ruang kerja tidak punya kunci {{provider}}.",
         "credential_revoked": "Kunci agen ini sudah dicabut.",
         "credential_unreadable": "Kunci API yang disimpan tidak bisa dibuka, biasanya karena rahasia server berubah setelah kunci itu disimpan. Tempel lagi kuncinya di Kunci AI.",
@@ -12115,7 +12119,78 @@
       "ownerPhone": "Pilih di Pengaturan › Suara di web atau di aplikasi desktop. Sampai saat itu, pesan suara terkirim sebagai audio yang bisa diputar semua orang, dan agen tidak bisa mendengarnya."
     }
   },
+  "agentVoice": {
+    "title": "Suara di Charm",
+    "subtitle": "Cara bicaranya di Charm suara",
+    "server": "Suara server ({{voice}})",
+    "serverHint": "Untuk setiap agen tanpa suara sendiri",
+    "serverPlain": "Suara server",
+    "hear": "Dengarkan",
+    "sample": "Halo! Aku {{name}}, dan ini suaraku."
+  },
   "voiceSetup": {
+    "gadget": {
+      "title": "Suara Charm",
+      "providerHint": {
+        "gemini": "30 suara yang berbahasa Portugis, dengan kunci Google AI Studio",
+        "elevenlabs": "Suara-suara di akunmu, termasuk yang dikloning",
+        "openai": "OpenAI, atau server dengan format yang sama (Groq, Edge, Kokoro)"
+      },
+      "url": "Alamat server",
+      "urlHint": "OpenAI: https://api.openai.com/v1. Groq: https://api.groq.com/openai/v1. Atau server suara milikmu sendiri.",
+      "keyKept": "Kunci tersimpan berakhiran {{hint}}. Biarkan kosong untuk mempertahankannya.",
+      "keyServer": "Memakai kunci yang diatur di server. Biarkan kosong untuk mempertahankannya.",
+      "voice": "Suara",
+      "voicePick": "Pilih suara",
+      "voiceSearch": "Cari suara",
+      "voiceNone": "Tidak ada suara dengan nama itu",
+      "styles": {
+        "bright": "Cerah",
+        "upbeat": "Riang",
+        "informative": "Informatif",
+        "firm": "Tegas",
+        "excitable": "Bersemangat",
+        "youthful": "Muda",
+        "breezy": "Ringan",
+        "easygoing": "Santai",
+        "breathy": "Berdesah",
+        "clear": "Jernih",
+        "smooth": "Halus",
+        "gravelly": "Serak",
+        "soft": "Lembut",
+        "even": "Seimbang",
+        "mature": "Dewasa",
+        "forward": "Lugas",
+        "friendly": "Ramah",
+        "casual": "Kasual",
+        "gentle": "Lemah lembut",
+        "lively": "Hidup",
+        "knowledgeable": "Berwawasan",
+        "warm": "Hangat"
+      },
+      "model": "Model",
+      "defaultModel": "Bawaan penyedia",
+      "hear": "Dengar",
+      "save": "Simpan",
+      "forget": "Lupakan",
+      "saved": "Tersimpan. Charm berbicara dengan suara ini mulai balasan berikutnya.",
+      "sample": "Hai, beginilah suaraku di Charm-mu.",
+      "inUse": "Dipakai: {{provider}}, suara {{voice}}",
+      "inUseEnv": "Dipakai: pengaturan server ({{provider}}, suara {{voice}})",
+      "none": "Belum ada suara: Charm menampilkan balasan sebagai teks",
+      "defaultVoice": "bawaan",
+      "paidOnly": "Paket berbayar",
+      "errors": {
+        "failed": "Penyedia suara tidak berbicara dengan data ini. Periksa kunci, alamat, dan suaranya.",
+        "keyInvalid": "Penyedia menolak kunci. Pastikan kunci tersalin utuh, atau buat yang baru.",
+        "keyPermissions": "Kunci kurang izin. Di ElevenLabs, buat kunci dengan Text to Speech serta akses baca ke Voices dan Models.",
+        "noCredit": "Kredit akun penyedia suara sudah habis. Tunggu pembaruan bulanan atau ganti paket.",
+        "voicePaid": "Suara ini hanya bisa dipakai di paket berbayar penyedia. Pilih suara lain atau ganti paket.",
+        "voiceMissing": "Suara ini sudah tidak ada di penyedia. Pilih yang lain.",
+        "busy": "Penyedia suara sedang sibuk. Coba lagi beberapa detik lagi.",
+        "blocked": "Penyedia memblokir akun gratis karena aktivitas tidak biasa, yang sering terjadi pada panggilan dari server. Paket berbayar menyelesaikannya."
+      }
+    },
     "title": "Yang mengubah suara menjadi teks",
     "switch": {
       "title": "Pesan suara",
@@ -12879,6 +12954,61 @@
   "wiki": {
     "title": "Wiki",
     "subtitle": "Yang diketahui perusahaan, dalam halaman yang saling terhubung.",
+    "gitSync": {
+      "open": "Sinkronisasi Git",
+      "title": "Sinkronkan wiki dengan Git",
+      "description": "File Markdown dalam folder ini akan masuk ke wiki. Semua halaman yang tidak dibatasi dan tidak terkunci akan dipublikasikan ke repositori.",
+      "noConnection": "Hubungkan akun Git tim di Konektor sebelum mengatur sinkronisasi.",
+      "connection": "Akun Git",
+      "chooseConnection": "Pilih akun tim",
+      "repository": "Repositori",
+      "repositoryExample": "Masukkan jalur repositori, misalnya acme/handbook.",
+      "enterManually": "Masukkan jalur repositori secara manual",
+      "chooseFromList": "Pilih dari daftar repositori",
+      "branch": "Cabang",
+      "directory": "Direktori",
+      "directoryExample": "Gunakan . untuk direktori utama repositori.",
+      "interval": "Sinkronisasi otomatis",
+      "minutes": "Setiap {{count}} menit",
+      "active": "Sinkronisasi aktif",
+      "paused": "Sinkronisasi dijeda",
+      "lastSync": "Sinkronisasi terakhir: {{date}}",
+      "syncFailed": "Sinkronisasi terakhir gagal. Perbaiki koneksi atau pengaturan repositori lalu coba lagi.",
+      "saved": "Pengaturan sinkronisasi disimpan.",
+      "finished": "Sinkronisasi selesai. Diambil {{pulled}}, dikirim {{pushed}}, konflik {{conflicts}}.",
+      "conflicts": "Perlu ditinjau",
+      "conflictDescription": "Bandingkan kedua versi. File lain tetap disinkronkan.",
+      "wikiVersion": "Versi wiki",
+      "gitVersion": "Versi repositori",
+      "gitDeletedPreview": "File ini dihapus dari repositori.",
+      "keepWiki": "Pertahankan versi wiki",
+      "keepGit": "Pertahankan versi repositori",
+      "acceptDeletion": "Pindahkan halaman ke sampah",
+      "pause": "Jeda sinkronisasi",
+      "resume": "Lanjutkan sinkronisasi",
+      "syncNow": "Sinkronkan sekarang",
+      "disconnect": "Putuskan repositori",
+      "manual": "Hanya manual",
+      "running": "Menyinkronkan",
+      "connect": "Hubungkan dan sinkronkan",
+      "pending": "Siap dikirim ({{count}})",
+      "noChanges": "Tidak ada perubahan lokal",
+      "disconnectHint": "Halaman wiki dan file repositori akan tetap ada. Tinjauan konflik yang tertunda akan dihapus.",
+      "resolution": "Penyelesaian",
+      "merge": "Gabungkan dan edit",
+      "base": "Versi sama terakhir",
+      "resolve": "Selesaikan konflik",
+      "branchError": "Periksa nama cabang dan pastikan cabang itu ada.",
+      "folderError": "Periksa nama folder dan file. Jalur tersembunyi dikecualikan.",
+      "sizeError": "Batasnya 2.000 file, 200 KB per file dan 20 MB secara keseluruhan.",
+      "changed": "Halaman atau file berubah. Tinjau versi terbaru dan coba lagi.",
+      "pushError": "Git menolak pengiriman. Periksa izin tulis dan perlindungan cabang, lalu sinkronkan lagi.",
+      "invalidRepository": "Masukkan jalur repositori di server Git ini.",
+      "invalidMarkdown": "Gunakan file Markdown UTF-8 tanpa konten biner.",
+      "frequency": "Ubah frekuensi",
+      "chooseVersion": "Pilih versi",
+      "finalVersion": "Teks Markdown akhir"
+    },
     "how": "Cara kerja wiki",
     "nav": "Navigasi wiki",
     "tree": "Halaman",
@@ -13328,61 +13458,6 @@
       "saved_message": "menyimpan pesan",
       "created_from_message": "dibuat dari pesan",
       "imported": "diimpor dari \"{{source}}\""
-    },
-    "gitSync": {
-      "open": "Sinkronisasi Git",
-      "title": "Sinkronkan wiki dengan Git",
-      "description": "File Markdown dalam folder ini akan masuk ke wiki. Semua halaman yang tidak dibatasi dan tidak terkunci akan dipublikasikan ke repositori.",
-      "noConnection": "Hubungkan akun Git tim di Konektor sebelum mengatur sinkronisasi.",
-      "connection": "Akun Git",
-      "chooseConnection": "Pilih akun tim",
-      "repository": "Repositori",
-      "repositoryExample": "Masukkan jalur repositori, misalnya acme/handbook.",
-      "enterManually": "Masukkan jalur repositori secara manual",
-      "chooseFromList": "Pilih dari daftar repositori",
-      "branch": "Cabang",
-      "directory": "Direktori",
-      "directoryExample": "Gunakan . untuk direktori utama repositori.",
-      "interval": "Sinkronisasi otomatis",
-      "minutes": "Setiap {{count}} menit",
-      "active": "Sinkronisasi aktif",
-      "paused": "Sinkronisasi dijeda",
-      "lastSync": "Sinkronisasi terakhir: {{date}}",
-      "syncFailed": "Sinkronisasi terakhir gagal. Perbaiki koneksi atau pengaturan repositori lalu coba lagi.",
-      "saved": "Pengaturan sinkronisasi disimpan.",
-      "finished": "Sinkronisasi selesai. Diambil {{pulled}}, dikirim {{pushed}}, konflik {{conflicts}}.",
-      "conflicts": "Perlu ditinjau",
-      "conflictDescription": "Bandingkan kedua versi. File lain tetap disinkronkan.",
-      "keepWiki": "Pertahankan versi wiki",
-      "keepGit": "Pertahankan versi repositori",
-      "acceptDeletion": "Pindahkan halaman ke sampah",
-      "pause": "Jeda sinkronisasi",
-      "resume": "Lanjutkan sinkronisasi",
-      "syncNow": "Sinkronkan sekarang",
-      "disconnect": "Putuskan repositori",
-      "wikiVersion": "Versi wiki",
-      "gitVersion": "Versi repositori",
-      "gitDeletedPreview": "File ini dihapus dari repositori.",
-      "manual": "Hanya manual",
-      "running": "Menyinkronkan",
-      "connect": "Hubungkan dan sinkronkan",
-      "pending": "Siap dikirim ({{count}})",
-      "noChanges": "Tidak ada perubahan lokal",
-      "disconnectHint": "Halaman wiki dan file repositori akan tetap ada. Tinjauan konflik yang tertunda akan dihapus.",
-      "resolution": "Penyelesaian",
-      "merge": "Gabungkan dan edit",
-      "base": "Versi sama terakhir",
-      "resolve": "Selesaikan konflik",
-      "branchError": "Periksa nama cabang dan pastikan cabang itu ada.",
-      "folderError": "Periksa nama folder dan file. Jalur tersembunyi dikecualikan.",
-      "sizeError": "Batasnya 2.000 file, 200 KB per file dan 20 MB secara keseluruhan.",
-      "changed": "Halaman atau file berubah. Tinjau versi terbaru dan coba lagi.",
-      "pushError": "Git menolak pengiriman. Periksa izin tulis dan perlindungan cabang, lalu sinkronkan lagi.",
-      "invalidRepository": "Masukkan jalur repositori di server Git ini.",
-      "invalidMarkdown": "Gunakan file Markdown UTF-8 tanpa konten biner.",
-      "frequency": "Ubah frekuensi",
-      "chooseVersion": "Pilih versi",
-      "finalVersion": "Teks Markdown akhir"
     }
   },
   "run": {
@@ -18094,7 +18169,8 @@
       "all": "Semua",
       "computers": "Komputer",
       "phones": "Ponsel",
-      "browsers": "Peramban"
+      "browsers": "Peramban",
+      "gadgets": "Charm"
     },
     "how": "Cara kerja perangkat",
     "back": "Perangkat",
@@ -18175,6 +18251,50 @@
     },
     "helpUseHint": "Hanya sebagai cadangan: agenmu datang ke sini saat komputer tim penuh atau tidak ada. Utamakan untuk agen saya: permintaan, rutinitas, dan pekerjaan panjang mereka dimulai di sini setiap kali komputer ini kosong, dan balasan untuk orang hanya saat komputer tim penuh atau tidak ada. Keduanya memakai akun AI yang login di komputer ini.",
     "helpUseTeamHint": "Hanya sebagai cadangan: agen siapa pun datang ke sini saat komputernya penuh atau tidak ada, memakai akun AI yang login oleh pemiliknya di komputer ini. Utamakan untuk agen saya: permintaan, rutinitas, dan pekerjaan panjang agenmu dimulai di sini setiap kali komputer ini kosong.",
+    "gadgets": {
+      "title": "Charm",
+      "kind": "Charm · {{model}}",
+      "errors": {
+        "notFound": "Charm ini sudah tidak ada. Muat ulang halaman.",
+        "offline": "Charm tidak terhubung. Nyalakan dan periksa Wi-Fi-nya.",
+        "screenTimeout": "Charm tidak mengirim layarnya tepat waktu. Pastikan menyala lalu coba lagi.",
+        "codeNotFound": "Kode ini tidak dikenal atau sudah kedaluwarsa. Mulai lagi di Charm.",
+        "noRightHand": "Asisten ruang kerja ini tidak bisa berbicara denganmu sekarang.",
+        "agentUnavailable": "Agen ini tidak bisa berbicara denganmu dari Charm.",
+        "invitedElsewhere": "Charm ini meminta ke orang lain, atau untuk workspace lain. Hanya orang itu yang bisa menerimanya.",
+        "findUnsupported": "Firmware Charm ini terlalu lama untuk dicari lewat bunyi. Perbarui lewat menu ⋯ lalu coba lagi."
+      },
+      "ready": "Terhubung",
+      "offline": "Offline",
+      "busy": "Memperbarui",
+      "version": "Versi {{version}}",
+      "available": "Versi baru: {{version}}",
+      "onlyYou": "Hanya kamu",
+      "screen": "Lihat layar",
+      "screenTitle": "Layar {{name}}",
+      "screenText": "Yang ditampilkan Charm sekarang. Gambar hanya dikirim saat kamu memintanya.",
+      "screenAlt": "Layar Charm",
+      "screenLive": "Langsung",
+      "screenAgain": "Gambar baru",
+      "screenDownload": "Unduh PNG",
+      "screenTimeout": "Charm tidak mengirim layarnya. Perlu firmware 0.16.0 atau yang lebih baru: perbarui dari menu ⋯.",
+      "screenOffline": "Charm sedang offline. Nyalakan lalu coba lagi.",
+      "update": "Perbarui ke {{version}}",
+      "updateHint": "Charm-mu memasangnya sekarang lalu memulai ulang. Biarkan tetap menyala.",
+      "asked": "Dikirim ke Charm",
+      "installing": "Memasang {{version}} · Charm memulai ulang sendiri",
+      "busyText": "Charm sedang dalam percakapan: coba setelah selesai",
+      "failed": "Tidak diperbarui: {{why}}",
+      "offlineHint": "Nyalakan Charm untuk memperbaruinya",
+      "find": "Temukan perangkat",
+      "stopFind": "Hentikan bunyi",
+      "findAsked": "Memanggil Charm…",
+      "findRinging": "Berbunyi di Charm…",
+      "findStop": "Hentikan",
+      "remove": "Hapus",
+      "removeTitle": "Hapus {{name}}?",
+      "removeText": "Charm langsung berhenti berbicara dengan agenmu. Untuk memakainya lagi, pasangkan lagi."
+    },
     "helpWorkspace": "Komputer membantu saat komputer tim penuh atau tidak ada",
     "helpWorkspaceHint": "Setiap komputer hanya membantu jika pemiliknya mengizinkan. Mati: tidak ada yang membantu, apa pun pilihan pemiliknya.",
     "shareInternet": "Agen memakai internet komputer ini",
@@ -18407,7 +18527,21 @@
       "android": "Ponsel Android",
       "androidLine": "Lewat komputer mana pun yang terhubung",
       "iphone": "iPhone",
-      "iphoneLine": "Lewat Mac"
+      "iphoneLine": "Lewat Mac",
+      "charms": "Gadget suara",
+      "charm": "Agentes Charm",
+      "charmLine": "Gadget suara: pasang lewat browser dan terima di sini"
+    },
+    "charm": {
+      "title": "Hubungkan Charm",
+      "step1": "Pasang firmware di Charm, jika belum.",
+      "open": "Buka halaman pemasangan",
+      "step2": "Di halaman pengaturan Charm, sambungkan ke Wi-Fi dengan alamat server ini:",
+      "step3": "Di Charm, ketuk Minta terhubung, atau ketik di sini kode yang ditampilkannya.",
+      "code": "Kode di Charm",
+      "codeFormat": "Enam huruf dan angka, seperti yang ditampilkan Charm",
+      "waiting": "Menunggu Charm kamu",
+      "waitingHelp": "Minta terhubung sampai di sini jika Charm berada di internet yang sama dengan komputer ini. Di jaringan lain, ketik kodenya."
     },
     "computer": {
       "title": "Hubungkan komputer lain",
@@ -18822,6 +18956,29 @@
     },
     "titleCloud": "{{name}} berhenti merespons sejak {{ago}}",
     "cloudSub": "Sedang kami tangani"
+  },
+  "gadgetConnect": {
+    "title": "Hubungkan Charm ini?",
+    "asking": "Sebuah Charm minta terhubung",
+    "lead": "Pastikan kodenya sama dengan yang tampil di layar Charm.",
+    "name": "Nama",
+    "defaultName": "Charm {{name}}",
+    "code": "Kode",
+    "talksTo": "Charm akan berbicara untukmu dengan {{name}} dan agen lain yang kamu ajak bicara, masing-masing di DM-mu dengan mereka.",
+    "model": "Model {{model}} · firmware {{firmware}}",
+    "warning": "Terima hanya jika Charm sedang bersamamu sekarang.",
+    "org": "Ruang kerja",
+    "confirm": "Terima",
+    "deny": "Bukan saya",
+    "loading": "Mencari Charm…",
+    "expiredTitle": "Kode kedaluwarsa",
+    "expired": "Kode ini sudah kedaluwarsa. Minta kode baru di Charm.",
+    "missing": "Kodenya tidak ada. Pindai kode QR di Charm.",
+    "doneTitle": "Charm terhubung",
+    "done": "Selesai. Charm sekarang bisa berbicara dengan {{name}}.",
+    "deniedTitle": "Tidak terhubung",
+    "denied": "Charm tidak dihubungkan. Jika itu bukan milikmu, tidak ada yang mendapat akses.",
+    "home": "Buka agentes"
   },
   "connect": {
     "title": "Hubungkan komputer ini?",
@@ -19438,6 +19595,7 @@
       "access": "Agen dan akses",
       "connectors": "Aplikasi",
       "skills": "Skill",
+      "captcha": "Pemulihan tantangan",
       "storage": "Penyimpanan",
       "computers": "Komputer",
       "devices": "Perangkat",
@@ -19453,8 +19611,12 @@
       "about": "Tentang agentes.chat",
       "generalPersonal": "Tentang kamu",
       "keysPersonal": "AI dan aplikasi",
-      "membersPersonal": "Orang",
-      "captcha": "Pemulihan tantangan"
+      "membersPersonal": "Orang"
+    },
+    "captcha": {
+      "enabled": "Penyelesaian CAPTCHA otomatis",
+      "disclosureText": "Percobaan dapat membagikan URL halaman, kunci verifikasi publik situs, dan tindakan verifikasi. Jika diperlukan, user agent yang dikembalikan penyedia juga dibagikan. Kredensial dan respons penyedia tidak pernah muncul di sini.",
+      "saveFailed": "Verifikasi otomatis tidak dapat disimpan. Coba lagi."
     },
     "advanced": "Lanjutan",
     "tab": {
@@ -19474,6 +19636,7 @@
       "access": "Yang bisa dipakai tiap agen: satu tingkat per aplikasi.",
       "connectors": "Aplikasi dan server MCP, dihubungkan untuk tim atau hanya untukmu.",
       "skills": "Instruksi yang dibuka agen saat dibutuhkan.",
+      "captcha": "Pemulihan otomatis verifikasi browser di situs HTTPS, jatah, dan data yang dibagikan.",
       "storage": "Tempat file ruang kerja disimpan.",
       "usage": "Akun AI ruang kerja, dan berapa banyak yang dipakai tiap orang dan tiap agen.",
       "audit": "Apa yang dilakukan agen di luar percakapan dan apa yang diubah orang.",
@@ -19489,8 +19652,7 @@
       "usagePersonal": "Seberapa banyak AI yang dipakai agen-agenmu, dan paketmu.",
       "connectorsPersonal": "Aplikasi dan server MCP-mu, dihubungkan sekali untuk agen-agenmu.",
       "membersPersonal": "Siapa yang ada di sini bersamamu.",
-      "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya.",
-      "captcha": "Pemulihan otomatis verifikasi browser di situs HTTPS, jatah, dan data yang dibagikan."
+      "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya."
     },
     "about": {
       "basedOn": "Berdasarkan <site>agentes.chat</site> oleh AGENTESCHAT, LLC",
@@ -19814,11 +19976,6 @@
         "jev": "Agen mengirim stiker sendiri hanya dengan Jev.",
         "jevLink": "Siapkan Jev"
       }
-    },
-    "captcha": {
-      "enabled": "Penyelesaian CAPTCHA otomatis",
-      "disclosureText": "Percobaan dapat membagikan URL halaman, kunci verifikasi publik situs, dan tindakan verifikasi. Jika diperlukan, user agent yang dikembalikan penyedia juga dibagikan. Kredensial dan respons penyedia tidak pernah muncul di sini.",
-      "saveFailed": "Verifikasi otomatis tidak dapat disimpan. Coba lagi."
     }
   },
   "personalMode": {
@@ -21584,6 +21741,10 @@
       "label": "Minta bantuan di browser",
       "description": "Meminta seseorang melakukan sesuatu di halaman (misalnya masuk) dan menunggu sampai selesai."
     },
+    "browser_solve": {
+      "label": "Verifikasi otomatis",
+      "description": "Memeriksa jawaban di halaman tujuan. CAPTCHA yang diselesaikan penyedia bukan berarti diterima."
+    },
     "browser_close": {
       "label": "Tutup browser",
       "description": "Menutup browser agen. Login tetap tersimpan."
@@ -21591,10 +21752,6 @@
     "browser_profile": {
       "label": "Ganti profil browser",
       "description": "Beralih antara browser milik agen sendiri dan profil bersama yang boleh dipakainya."
-    },
-    "browser_solve": {
-      "label": "Verifikasi otomatis",
-      "description": "Memeriksa jawaban di halaman tujuan. CAPTCHA yang diselesaikan penyedia bukan berarti diterima."
     },
     "desktop_ask_person": {
       "label": "Minta bantuan di desktop",
@@ -21929,6 +22086,9 @@
       "title": "Di browser",
       "live": "Langsung",
       "takeover": "Ambil alih",
+      "captchaPending": "Verifikasi otomatis sedang berlangsung",
+      "captchaCancelFailed": "Verifikasi otomatis tidak dapat dibatalkan.",
+      "captchaCancelRefused": "Penyedia tidak membatalkan percobaan ini. Anda dapat mengambil alih browser.",
       "stop": "Hentikan",
       "stopAsk": "Hentikan {{name}}?",
       "no": "Tidak",
@@ -21955,15 +22115,12 @@
         "browser_make_password": "Membuat kata sandi",
         "browser_wait": "Menunggu halaman",
         "browser_screenshot": "Mengambil tangkapan layar",
+        "browser_solve": "Verifikasi otomatis",
         "browser_ask_person": "Meminta bantuan",
         "browser_close": "Menutup browser",
         "browser_profile": "Beralih ke profil {{detail}}",
-        "other": "Memakai browser",
-        "browser_solve": "Verifikasi otomatis"
-      },
-      "captchaPending": "Verifikasi otomatis sedang berlangsung",
-      "captchaCancelFailed": "Verifikasi otomatis tidak dapat dibatalkan.",
-      "captchaCancelRefused": "Penyedia tidak membatalkan percobaan ini. Anda dapat mengambil alih browser."
+        "other": "Memakai browser"
+      }
     }
   },
   "standing": {
@@ -26094,6 +26251,10 @@
     "csvSpeaker": "Pembicara",
     "csvText": "Ucapan",
     "recorded": "Direkam",
-    "watch": "Tonton"
+    "watch": "Tonton",
+    "charmTitle": "Notulen: {{title}}",
+    "charmTitleNone": "Notulen Charm",
+    "charmRecorded": "Direkam di Charm",
+    "charmNoTranscript": "Rekaman ini tidak punya transkrip."
   }
 }

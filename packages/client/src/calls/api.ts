@@ -11,6 +11,7 @@ import type {
   CallTranscriptItem,
   CallView,
   CallVoiceOption,
+  CharmRecordingLine,
   MediaRequest,
   MediaResponse,
 } from "./types";
@@ -57,6 +58,10 @@ export interface CallsApi {
   ): Promise<CallRecordingView>;
   /** Stops it; a recording already stopped answers as it is. */
   stopRecording(orgId: string, callId: string, recordingId: string): Promise<CallRecordingView>;
+  /** What a Charm recording heard (ADR 0320), line by line. */
+  charmTranscript(orgId: string, recordingId: string): Promise<{ items: CharmRecordingLine[] }>;
+  /** "Make tasks" on a Charm recording's minutes, once; the card as it is now (`meta.charmRecap`). */
+  charmMakeTasks(orgId: string, recordingId: string): Promise<unknown>;
   voices(orgId: string): Promise<CallVoiceOption[]>;
   /** The address of a voice's sample, for an `<audio>` (same origin on the web). */
   voicePreviewUrl(orgId: string, voiceId: string, lang: CallPreviewLang): string;
@@ -96,6 +101,10 @@ export function createCallsApi(request: Requester, options: { base?: string } = 
       request<CallRecordingView>(`${call(orgId, callId)}/recordings`, { json: input }),
     stopRecording: (orgId, callId, recordingId) =>
       request<CallRecordingView>(`${call(orgId, callId)}/recordings/${enc(recordingId)}`, { method: "DELETE" }),
+    charmTranscript: (orgId, recordingId) =>
+      request<{ items: CharmRecordingLine[] }>(`${org(orgId)}/charm-recordings/${enc(recordingId)}/transcript`),
+    charmMakeTasks: (orgId, recordingId) =>
+      request<unknown>(`${org(orgId)}/charm-recordings/${enc(recordingId)}/tasks`, { json: {} }),
     voices: (orgId) => request<CallVoiceOption[]>(`${org(orgId)}/voices`),
     voicePreviewUrl: (orgId, voiceId, lang) => `${base}${org(orgId)}/voices/${enc(voiceId)}/preview?lang=${lang}`,
   };

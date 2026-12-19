@@ -33,7 +33,7 @@ import { ComputerNow } from "./ComputerNow";
 import { CardHead, useAgentEdit } from "./context";
 import { EditDialog } from "./EditDialog";
 import { BudgetEditor } from "./SettingsTab";
-import { useBrainLine, useWhere, WorkNotes } from "./Work";
+import { useBrainLine, useWhere, VoiceRow, WorkNotes } from "./Work";
 
 /**
  * Overview › How it works: when it asks before acting, who thinks (the model and its effort changed right there, the
@@ -76,6 +76,7 @@ export function HowItWorks() {
               onOpen={() => openWork("browser")}
             />
           )}
+          <VoiceRow />
           <UsageRow />
         </SettingRows>
       </Card>

@@ -5713,6 +5713,8 @@
       },
       "deleteNamed": "{{target}}を削除",
       "vault_make_password": "パスワードを作成",
+      "answer_with_plan": "{{owner}}さんのプランで{{person}}さんに返信",
+      "answer_with_plan_routine": "{{owner}}さんのプランで{{person}}さんのルーティン「{{routine}}」を実行",
       "pg_query": "{{target}}を照会",
       "request_approval": {
         "merge": "{{target}}をマージ",
@@ -5742,9 +5744,7 @@
         "pull_request_review_write": "{{repo}}のPR #{{number}}をレビュー",
         "actions_run_trigger": "{{repo}}で{{method}}を実行",
         "delete_repository": "リポジトリ{{repo}}を削除"
-      },
-      "answer_with_plan": "{{owner}}さんのプランで{{person}}さんに返信",
-      "answer_with_plan_routine": "{{owner}}さんのプランで{{person}}さんのルーティン「{{routine}}」を実行"
+      }
     }
   },
   "home": {
@@ -5963,6 +5963,9 @@
       "catchUpClosedAskerTaskAny": "<b>{{name}}</b>は返信しませんでした。{{who}}がタスクをキャンセルしました",
       "machineConnected": "<b>{{name}}</b>がコンピューター<b>{{label}}</b>を接続しました",
       "machineConnectedAny": "<b>{{name}}</b>がコンピューターを接続しました",
+      "gadgetUpdate": "Charm <b>{{label}}</b> にバージョン <b>{{version}}</b> が利用できます",
+      "gadgetUpdateImportant": "Charm <b>{{label}}</b> の重要なアップデート <b>{{version}}</b>",
+      "gadgetPairRequest": "あなたの Charm <b>{{label}}</b> が接続を求めています。コードは <b>{{code}}</b> です",
       "browserHandoff": "<b>{{name}}</b>がブラウザであなたの手助けを必要としています",
       "secretRequest": "<b>{{name}}</b>があなたにシークレットを求めました",
       "desktopHandoff": "<b>{{name}}</b>がコンピューターであなたの手助けを必要としています",
@@ -6444,7 +6447,8 @@
         "brain": "考えるAI",
         "brainWith": "{{plan}}で考える",
         "browser": "ブラウザ",
-        "effort": "思考レベル: {{level}}"
+        "effort": "思考レベル: {{level}}",
+        "voice": "Charm での声"
       },
       "browser": {
         "off": "Webサイトは閲覧しません",
@@ -7039,14 +7043,6 @@
       "done": "完了",
       "hidden": "実行履歴を見られるのは管理者と{{owner}}だけです。",
       "errors": {
-        "captcha_budget_mismatch": "CAPTCHA の利用枠が予期せず変更されました。追加料金は発生していません。この試行は確認が必要です。",
-        "captcha_cancellation_unsupported": "この CAPTCHA プロバイダーは進行中の処理をキャンセルできません。ブラウザーを引き継げます。",
-        "captcha_fallback_not_allowed": "この試行では別の CAPTCHA プロバイダーを使用できません。",
-        "captcha_no_fallback": "このチャレンジを解決できる CAPTCHA プロバイダーがありません。ブラウザーで対応してください。",
-        "captcha_provider_unavailable": "CAPTCHA プロバイダーを利用できません。ブラウザーで対応するか、後でもう一度お試しください。",
-        "captcha_reconciliation_required": "別の試行の前に CAPTCHA プロバイダーの料金を照合する必要があります。",
-        "captcha_submission_in_flight": "CAPTCHA プロバイダーへの送信をまだ確認しています。別の送信を始めずに結果をお待ちください。",
-        "invalid_captcha_charge": "CAPTCHA プロバイダーが無効な料金を返しました。この試行は受理されたものとして扱われませんでした。",
         "budget_exceeded": "月間予算を使い切りました。",
         "too_many_tool_calls": "1回の実行でのツール使用上限を超えました。",
         "stuck": "行き詰まったため停止しました。",
@@ -7071,6 +7067,14 @@
         "provider_said": "{{provider}}からの応答: {{detail}}",
         "canceled": "誰かがタスクを停止しました。",
         "interrupted": "サーバーの再起動で中断されました。",
+        "captcha_budget_mismatch": "CAPTCHA の利用枠が予期せず変更されました。追加料金は発生していません。この試行は確認が必要です。",
+        "captcha_cancellation_unsupported": "この CAPTCHA プロバイダーは進行中の処理をキャンセルできません。ブラウザーを引き継げます。",
+        "captcha_fallback_not_allowed": "この試行では別の CAPTCHA プロバイダーを使用できません。",
+        "captcha_no_fallback": "このチャレンジを解決できる CAPTCHA プロバイダーがありません。ブラウザーで対応してください。",
+        "captcha_provider_unavailable": "CAPTCHA プロバイダーを利用できません。ブラウザーで対応するか、後でもう一度お試しください。",
+        "captcha_reconciliation_required": "別の試行の前に CAPTCHA プロバイダーの料金を照合する必要があります。",
+        "captcha_submission_in_flight": "CAPTCHA プロバイダーへの送信をまだ確認しています。別の送信を始めずに結果をお待ちください。",
+        "invalid_captcha_charge": "CAPTCHA プロバイダーが無効な料金を返しました。この試行は受理されたものとして扱われませんでした。",
         "missing_credential": "ワークスペースに{{provider}}のキーがありません。",
         "credential_revoked": "このエージェントのキーは無効化されています。",
         "credential_unreadable": "保存されたAPIキーを開けません。多くの場合、キーの保存後にサーバーのシークレットが変わったことが原因です。AIキーでキーをもう一度貼り付けてください。",
@@ -12060,7 +12064,78 @@
       "ownerPhone": "Web かデスクトップアプリの 設定 › 音声 で選んでください。それまでは、ボイスメッセージは誰でも再生できる音声として送られ、エージェントには聞こえません。"
     }
   },
+  "agentVoice": {
+    "title": "ガジェットの声",
+    "subtitle": "音声ガジェットでの話し方",
+    "server": "サーバーの声 ({{voice}})",
+    "serverHint": "自分の声がないエージェントすべて",
+    "serverPlain": "サーバーの声",
+    "hear": "聞く",
+    "sample": "こんにちは！{{name}}です。これが私の声です。"
+  },
   "voiceSetup": {
+    "gadget": {
+      "title": "Charm の声",
+      "providerHint": {
+        "gemini": "ポルトガル語を話す 30 の声（Google AI Studio のキーで利用）",
+        "elevenlabs": "アカウントの声（クローンした声も含む）",
+        "openai": "OpenAI、または同じ形式のサーバー（Groq、Edge、Kokoro）"
+      },
+      "url": "サーバーのアドレス",
+      "urlHint": "OpenAI: https://api.openai.com/v1。Groq: https://api.groq.com/openai/v1。または自分の音声サーバー。",
+      "keyKept": "保存済みのキー（末尾 {{hint}}）。そのままにするには空欄のままにしてください。",
+      "keyServer": "サーバーに設定されたキーを使用中です。そのままにするには空欄のままにしてください。",
+      "voice": "声",
+      "voicePick": "声を選ぶ",
+      "voiceSearch": "声を検索",
+      "voiceNone": "その名前の声はありません",
+      "styles": {
+        "bright": "明るい",
+        "upbeat": "陽気",
+        "informative": "説明調",
+        "firm": "きっぱり",
+        "excitable": "はつらつ",
+        "youthful": "若々しい",
+        "breezy": "軽やか",
+        "easygoing": "のんびり",
+        "breathy": "ささやき声",
+        "clear": "はっきり",
+        "smooth": "なめらか",
+        "gravelly": "しゃがれ声",
+        "soft": "やわらか",
+        "even": "落ち着いた",
+        "mature": "大人っぽい",
+        "forward": "率直",
+        "friendly": "親しみやすい",
+        "casual": "気さく",
+        "gentle": "やさしい",
+        "lively": "いきいき",
+        "knowledgeable": "博識",
+        "warm": "あたたかい"
+      },
+      "model": "モデル",
+      "defaultModel": "プロバイダーの既定",
+      "hear": "聞く",
+      "save": "保存",
+      "forget": "削除",
+      "saved": "保存しました。Charm は次の返信からこの声で話します。",
+      "sample": "こんにちは、あなたの Charm ではこんな声で話します。",
+      "inUse": "使用中: {{provider}}、声 {{voice}}",
+      "inUseEnv": "使用中: サーバーの設定（{{provider}}、声 {{voice}}）",
+      "none": "まだ声がありません: Charm は返信をテキストで表示します",
+      "defaultVoice": "既定",
+      "paidOnly": "有料プラン",
+      "errors": {
+        "failed": "この内容では音声プロバイダーが話しませんでした。キー、アドレス、音声を確認してください。",
+        "keyInvalid": "プロバイダーがキーを拒否しました。キー全体がコピーされているか確認するか、新しいキーを作成してください。",
+        "keyPermissions": "キーの権限が足りません。ElevenLabs で Text to Speech と、Voices と Models の読み取り権限を持つキーを作成してください。",
+        "noCredit": "音声プロバイダーのアカウントのクレジットがなくなりました。毎月の更新を待つか、プランを変更してください。",
+        "voicePaid": "この音声はプロバイダーの有料プランでのみ使えます。別の音声を選ぶか、プランを変更してください。",
+        "voiceMissing": "この音声はプロバイダーにもう存在しません。別の音声を選んでください。",
+        "busy": "音声プロバイダーが混み合っています。数秒後にもう一度お試しください。",
+        "blocked": "プロバイダーが通常と異なるアクティビティのため無料アカウントをブロックしました。サーバーからの呼び出しでよく起こります。有料プランで解決します。"
+      }
+    },
     "title": "音声をテキストにするサービス",
     "switch": {
       "title": "ボイスメッセージ",
@@ -12823,6 +12898,61 @@
   "wiki": {
     "title": "Wiki",
     "subtitle": "会社の知識を、リンクでつながったページにまとめます。",
+    "gitSync": {
+      "open": "Git 同期",
+      "title": "Wiki を Git と同期",
+      "description": "このフォルダーの Markdown ファイルをウィキに取り込みます。制限もロックもないすべてのページがリポジトリに公開されます。",
+      "noConnection": "同期を設定する前に、コネクターでチームの Git アカウントを接続してください。",
+      "connection": "Git アカウント",
+      "chooseConnection": "チームアカウントを選択",
+      "repository": "リポジトリ",
+      "repositoryExample": "リポジトリのパスを入力します（例: acme/handbook）。",
+      "enterManually": "リポジトリのパスを手動で入力",
+      "chooseFromList": "リポジトリ一覧から選択",
+      "branch": "ブランチ",
+      "directory": "フォルダー",
+      "directoryExample": "リポジトリのルートには . を指定します。",
+      "interval": "自動同期",
+      "minutes": "{{count}} 分ごと",
+      "active": "同期中",
+      "paused": "同期を一時停止中",
+      "lastSync": "最終同期: {{date}}",
+      "syncFailed": "前回の同期に失敗しました。接続またはリポジトリ設定を修正して、もう一度お試しください。",
+      "saved": "同期設定を保存しました。",
+      "finished": "同期完了。取得 {{pulled}}、送信 {{pushed}}、競合 {{conflicts}}。",
+      "conflicts": "確認が必要",
+      "conflictDescription": "両方のバージョンを比較してください。他のファイルの同期は続行されます。",
+      "wikiVersion": "Wiki のバージョン",
+      "gitVersion": "リポジトリのバージョン",
+      "gitDeletedPreview": "このファイルはリポジトリから削除されました。",
+      "keepWiki": "Wiki のバージョンを保持",
+      "keepGit": "リポジトリのバージョンを保持",
+      "acceptDeletion": "ページをゴミ箱に移動",
+      "pause": "一時停止",
+      "resume": "再開",
+      "syncNow": "今すぐ同期",
+      "disconnect": "リポジトリを切断",
+      "manual": "手動のみ",
+      "running": "同期中",
+      "connect": "接続して同期",
+      "pending": "送信待ち（{{count}}）",
+      "noChanges": "ローカルの変更はありません",
+      "disconnectHint": "ウィキのページとリポジトリのファイルは保持されます。確認待ちの競合は削除されます。",
+      "resolution": "解決方法",
+      "merge": "結合して編集",
+      "base": "最後の共通バージョン",
+      "resolve": "競合を解決",
+      "branchError": "ブランチ名とブランチが存在するかを確認してください。",
+      "folderError": "フォルダー名とファイル名を確認してください。隠しパスは除外されます。",
+      "sizeError": "上限は 2,000 ファイル、各 200 KB、合計 20 MB です。",
+      "changed": "ページまたはファイルが変更されました。最新版を確認してもう一度お試しください。",
+      "pushError": "Git がプッシュを拒否しました。書き込み権限とブランチ保護を確認して、再度同期してください。",
+      "invalidRepository": "この Git サーバーのリポジトリのパスを入力してください。",
+      "invalidMarkdown": "バイナリデータを含まない UTF-8 の Markdown ファイルを使用してください。",
+      "frequency": "頻度を変更",
+      "chooseVersion": "バージョンを選択",
+      "finalVersion": "最終版の Markdown"
+    },
     "how": "Wikiのしくみ",
     "nav": "Wikiのナビゲーション",
     "tree": "ページ",
@@ -13272,61 +13402,6 @@
       "saved_message": "メッセージを保存",
       "created_from_message": "メッセージから作成",
       "imported": "「{{source}}」からインポート"
-    },
-    "gitSync": {
-      "open": "Git 同期",
-      "title": "Wiki を Git と同期",
-      "description": "このフォルダーの Markdown ファイルをウィキに取り込みます。制限もロックもないすべてのページがリポジトリに公開されます。",
-      "noConnection": "同期を設定する前に、コネクターでチームの Git アカウントを接続してください。",
-      "connection": "Git アカウント",
-      "chooseConnection": "チームアカウントを選択",
-      "repository": "リポジトリ",
-      "repositoryExample": "リポジトリのパスを入力します（例: acme/handbook）。",
-      "enterManually": "リポジトリのパスを手動で入力",
-      "chooseFromList": "リポジトリ一覧から選択",
-      "branch": "ブランチ",
-      "directory": "フォルダー",
-      "directoryExample": "リポジトリのルートには . を指定します。",
-      "interval": "自動同期",
-      "minutes": "{{count}} 分ごと",
-      "active": "同期中",
-      "paused": "同期を一時停止中",
-      "lastSync": "最終同期: {{date}}",
-      "syncFailed": "前回の同期に失敗しました。接続またはリポジトリ設定を修正して、もう一度お試しください。",
-      "saved": "同期設定を保存しました。",
-      "finished": "同期完了。取得 {{pulled}}、送信 {{pushed}}、競合 {{conflicts}}。",
-      "conflicts": "確認が必要",
-      "conflictDescription": "両方のバージョンを比較してください。他のファイルの同期は続行されます。",
-      "keepWiki": "Wiki のバージョンを保持",
-      "keepGit": "リポジトリのバージョンを保持",
-      "acceptDeletion": "ページをゴミ箱に移動",
-      "pause": "一時停止",
-      "resume": "再開",
-      "syncNow": "今すぐ同期",
-      "disconnect": "リポジトリを切断",
-      "wikiVersion": "Wiki のバージョン",
-      "gitVersion": "リポジトリのバージョン",
-      "gitDeletedPreview": "このファイルはリポジトリから削除されました。",
-      "manual": "手動のみ",
-      "running": "同期中",
-      "connect": "接続して同期",
-      "pending": "送信待ち（{{count}}）",
-      "noChanges": "ローカルの変更はありません",
-      "disconnectHint": "ウィキのページとリポジトリのファイルは保持されます。確認待ちの競合は削除されます。",
-      "resolution": "解決方法",
-      "merge": "結合して編集",
-      "base": "最後の共通バージョン",
-      "resolve": "競合を解決",
-      "branchError": "ブランチ名とブランチが存在するかを確認してください。",
-      "folderError": "フォルダー名とファイル名を確認してください。隠しパスは除外されます。",
-      "sizeError": "上限は 2,000 ファイル、各 200 KB、合計 20 MB です。",
-      "changed": "ページまたはファイルが変更されました。最新版を確認してもう一度お試しください。",
-      "pushError": "Git がプッシュを拒否しました。書き込み権限とブランチ保護を確認して、再度同期してください。",
-      "invalidRepository": "この Git サーバーのリポジトリのパスを入力してください。",
-      "invalidMarkdown": "バイナリデータを含まない UTF-8 の Markdown ファイルを使用してください。",
-      "frequency": "頻度を変更",
-      "chooseVersion": "バージョンを選択",
-      "finalVersion": "最終版の Markdown"
     }
   },
   "run": {
@@ -18037,7 +18112,8 @@
       "all": "すべて",
       "computers": "コンピューター",
       "phones": "スマートフォン",
-      "browsers": "ブラウザ"
+      "browsers": "ブラウザ",
+      "gadgets": "Charms"
     },
     "how": "デバイスのしくみ",
     "back": "デバイス",
@@ -18118,6 +18194,50 @@
     },
     "helpUseHint": "予備としてだけ: チームのコンピューターが満杯または不在のとき、あなたのエージェントがここに来ます。自分のエージェントを優先: エージェントの依頼、ルーティン、長い作業は、このコンピューターが空いていればいつでもここで始まります。人への返信は、チームのコンピューターが満杯または不在のときだけです。どちらもこのコンピューターでサインインしている AI アカウントを使います。",
     "helpUseTeamHint": "予備としてだけ: だれのエージェントでも、自分のコンピューターが満杯または不在のときにここに来ます。そのオーナーがこのコンピューターでサインインしている AI アカウントを使います。自分のエージェントを優先: あなたのエージェントの依頼、ルーティン、長い作業は、このコンピューターが空いていればいつでもここで始まります。",
+    "gadgets": {
+      "title": "Charms",
+      "kind": "Charm · {{model}}",
+      "errors": {
+        "notFound": "この Charm はもう存在しません。ページを再読み込みしてください。",
+        "offline": "Charm が接続されていません。電源を入れて Wi-Fi を確認してください。",
+        "screenTimeout": "Charm が時間内に画面を送りませんでした。電源が入っているか確認して、もう一度お試しください。",
+        "codeNotFound": "このコードは存在しないか、期限切れです。Charm で最初からやり直してください。",
+        "noRightHand": "このワークスペースのアシスタントは今あなたと話せません。",
+        "agentUnavailable": "このエージェントは Charm からあなたと話せません。",
+        "invitedElsewhere": "この Charm は別の人、または別のワークスペースにリクエストしました。その人だけが承認できます。",
+        "findUnsupported": "この Charm のファームウェアは古すぎて、音では探せません。⋯ メニューから更新して、もう一度お試しください。"
+      },
+      "ready": "接続中",
+      "offline": "オフライン",
+      "busy": "更新中",
+      "version": "バージョン {{version}}",
+      "available": "新しいバージョン: {{version}}",
+      "onlyYou": "自分だけ",
+      "screen": "画面を見る",
+      "screenTitle": "{{name}} の画面",
+      "screenText": "Charm がいま表示しているもの。画像はあなたが求めたときだけ送られます。",
+      "screenAlt": "Charm の画面",
+      "screenLive": "ライブ",
+      "screenAgain": "新しい画像",
+      "screenDownload": "PNG をダウンロード",
+      "screenTimeout": "Charm から画面が届きませんでした。ファームウェア 0.16.0 以降が必要です: ⋯ メニューから更新してください。",
+      "screenOffline": "Charm がオフラインです。電源を入れてもう一度お試しください。",
+      "update": "{{version}} に更新",
+      "updateHint": "Charm がいまインストールして再起動します。電源を入れたままにしてください。",
+      "asked": "Charm に送信しました",
+      "installing": "{{version}} をインストール中 · Charm は自動で再起動します",
+      "busyText": "Charm は会話中です: 終わってからお試しください",
+      "failed": "更新されませんでした: {{why}}",
+      "offlineHint": "更新するには Charm の電源を入れてください",
+      "find": "デバイスを探す",
+      "stopFind": "鳴らすのを止める",
+      "findAsked": "Charm を呼び出し中…",
+      "findRinging": "Charm が鳴っています…",
+      "findStop": "停止",
+      "remove": "削除",
+      "removeTitle": "{{name}} を削除しますか？",
+      "removeText": "すぐにエージェントと話さなくなります。また使うには、もう一度ペアリングしてください。"
+    },
     "helpWorkspace": "チームのコンピューターが満杯または不在のとき、ほかのコンピューターが手伝う",
     "helpWorkspaceHint": "各コンピューターはオーナーが許可した場合だけ手伝います。オフ：オーナーの選択に関係なく、どれも手伝いません。",
     "shareInternet": "エージェントがこのコンピューターのインターネットを使う",
@@ -18350,7 +18470,21 @@
       "android": "Androidスマートフォン",
       "androidLine": "接続済みのどのコンピューターからでも",
       "iphone": "iPhone",
-      "iphoneLine": "Mac経由"
+      "iphoneLine": "Mac経由",
+      "charms": "音声ガジェット",
+      "charm": "Agentes Charm",
+      "charmLine": "音声ガジェット。ブラウザでインストールして、ここで承認します"
+    },
+    "charm": {
+      "title": "Charm を接続",
+      "step1": "まだなら、Charm にファームウェアをインストールします。",
+      "open": "インストールページを開く",
+      "step2": "Charm の設定ページで、このサーバーのアドレスとともに Wi-Fi に接続します:",
+      "step3": "Charm で「接続をリクエスト」をタップするか、表示されたコードをここに入力します。",
+      "code": "Charm に表示されたコード",
+      "codeFormat": "Charm に表示される6文字の英数字",
+      "waiting": "Charm を待っています",
+      "waitingHelp": "Charm がこのコンピューターと同じインターネットにあるとき、「接続をリクエスト」はここに届きます。別のネットワークではコードを入力してください。"
     },
     "computer": {
       "title": "ほかのコンピューターを接続",
@@ -18765,6 +18899,29 @@
     },
     "titleCloud": "{{name}}が{{ago}}から応答していません",
     "cloudSub": "対応中です"
+  },
+  "gadgetConnect": {
+    "title": "この Charm を接続しますか？",
+    "asking": "Charm が接続をリクエストしています",
+    "lead": "コードが Charm の画面に表示されているものと同じか確認してください。",
+    "name": "名前",
+    "defaultName": "{{name}}の Charm",
+    "code": "コード",
+    "talksTo": "あなたの代わりに {{name}} や、あなたが話す他のエージェントと、それぞれのあなたとの DM で話します。",
+    "model": "モデル {{model}} · ファームウェア {{firmware}}",
+    "warning": "Charm がいま手元にある場合だけ承認してください。",
+    "org": "ワークスペース",
+    "confirm": "承認",
+    "deny": "自分ではありません",
+    "loading": "Charm を探しています…",
+    "expiredTitle": "コードの期限切れ",
+    "expired": "このコードは期限切れです。Charm で新しいコードを表示してください。",
+    "missing": "コードがありません。Charm の QR コードを読み取ってください。",
+    "doneTitle": "Charm を接続しました",
+    "done": "完了です。Charm は {{name}} と話せるようになりました。",
+    "deniedTitle": "接続されませんでした",
+    "denied": "Charm は接続されませんでした。あなたのものでなければ、誰もアクセスしていません。",
+    "home": "agentes へ"
   },
   "connect": {
     "title": "このコンピューターを接続しますか？",
@@ -19381,6 +19538,7 @@
       "access": "エージェントとアクセス",
       "connectors": "アプリ",
       "skills": "スキル",
+      "captcha": "チャレンジの復旧",
       "storage": "ストレージ",
       "computers": "コンピューター",
       "devices": "デバイス",
@@ -19396,8 +19554,12 @@
       "about": "agentes.chat について",
       "generalPersonal": "あなたについて",
       "keysPersonal": "AIとアプリ",
-      "membersPersonal": "メンバー",
-      "captcha": "チャレンジの復旧"
+      "membersPersonal": "メンバー"
+    },
+    "captcha": {
+      "enabled": "CAPTCHA を自動で解決",
+      "disclosureText": "試行では、ページ URL、サイトの公開確認キー、確認アクションが共有されることがあります。必要な場合は、プロバイダーから返されたユーザーエージェントも共有されます。プロバイダーの認証情報と応答はここに表示されません。",
+      "saveFailed": "自動確認を保存できませんでした。もう一度お試しください。"
     },
     "advanced": "詳細設定",
     "tab": {
@@ -19417,6 +19579,7 @@
       "access": "各エージェントが使えるもの。アプリごとに1つのレベル。",
       "connectors": "チーム用、またはあなた専用に接続するアプリとMCPサーバー。",
       "skills": "エージェントが必要なときに開く指示。",
+      "captcha": "HTTPS サイトのブラウザ確認の自動復旧、月間利用枠、共有データ。",
       "storage": "ワークスペースのファイルの保存先。",
       "usage": "ワークスペースのAIアカウントと、各メンバーと各エージェントの利用量。",
       "audit": "会話の外でエージェントが行ったことと、人が変更したこと。",
@@ -19432,8 +19595,7 @@
       "usagePersonal": "エージェントが使うAIの量と、あなたのプラン。",
       "connectorsPersonal": "あなたのアプリとMCPサーバー。一度接続すればエージェントが使えます。",
       "membersPersonal": "ここで一緒にいる人。",
-      "rolesPersonal": "ここで各メンバーができること。オーナーはすべてできます。",
-      "captcha": "HTTPS サイトのブラウザ確認の自動復旧、月間利用枠、共有データ。"
+      "rolesPersonal": "ここで各メンバーができること。オーナーはすべてできます。"
     },
     "about": {
       "basedOn": "AGENTESCHAT, LLC の <site>agentes.chat</site> をもとにしています",
@@ -19757,11 +19919,6 @@
         "jev": "エージェントが自分からステッカーを送るのは、Jevを使っている場合だけです。",
         "jevLink": "Jevを設定"
       }
-    },
-    "captcha": {
-      "enabled": "CAPTCHA を自動で解決",
-      "disclosureText": "試行では、ページ URL、サイトの公開確認キー、確認アクションが共有されることがあります。必要な場合は、プロバイダーから返されたユーザーエージェントも共有されます。プロバイダーの認証情報と応答はここに表示されません。",
-      "saveFailed": "自動確認を保存できませんでした。もう一度お試しください。"
     }
   },
   "personalMode": {
@@ -21527,6 +21684,10 @@
       "label": "ブラウザで助けを求める",
       "description": "ページ上での操作（ログインなど）を人に依頼し、終わるまで待ちます。"
     },
+    "browser_solve": {
+      "label": "自動確認",
+      "description": "対象ページで回答を確認します。プロバイダーが解決した CAPTCHA は受理とは限りません。"
+    },
     "browser_close": {
       "label": "ブラウザを閉じる",
       "description": "エージェントのブラウザを閉じます。ログイン情報は保存されたままです。"
@@ -21534,10 +21695,6 @@
     "browser_profile": {
       "label": "ブラウザのプロファイルを切り替え",
       "description": "エージェント専用のブラウザと、使える共有プロファイルを切り替えます。"
-    },
-    "browser_solve": {
-      "label": "自動確認",
-      "description": "対象ページで回答を確認します。プロバイダーが解決した CAPTCHA は受理とは限りません。"
     },
     "desktop_ask_person": {
       "label": "デスクトップで助けを求める",
@@ -21872,6 +22029,9 @@
       "title": "ブラウザ内",
       "live": "ライブ",
       "takeover": "操作を代わる",
+      "captchaPending": "自動確認を実行中",
+      "captchaCancelFailed": "自動確認をキャンセルできませんでした。",
+      "captchaCancelRefused": "プロバイダーはこの試行をキャンセルしませんでした。ブラウザを引き継げます。",
       "stop": "停止",
       "stopAsk": "{{name}}を停止しますか？",
       "no": "いいえ",
@@ -21898,15 +22058,12 @@
         "browser_make_password": "パスワードを作成しました",
         "browser_wait": "ページを待ちました",
         "browser_screenshot": "スクリーンショットを撮りました",
+        "browser_solve": "自動確認",
         "browser_ask_person": "助けを求めました",
         "browser_close": "ブラウザを閉じました",
         "browser_profile": "プロファイル{{detail}}に切り替えました",
-        "other": "ブラウザを使用しました",
-        "browser_solve": "自動確認"
-      },
-      "captchaPending": "自動確認を実行中",
-      "captchaCancelFailed": "自動確認をキャンセルできませんでした。",
-      "captchaCancelRefused": "プロバイダーはこの試行をキャンセルしませんでした。ブラウザを引き継げます。"
+        "other": "ブラウザを使用しました"
+      }
     }
   },
   "standing": {
@@ -25990,6 +26147,10 @@
     "csvSpeaker": "話した人",
     "csvText": "発言",
     "recorded": "録画済み",
-    "watch": "見る"
+    "watch": "見る",
+    "charmTitle": "議事録: {{title}}",
+    "charmTitleNone": "Charm の議事録",
+    "charmRecorded": "Charm で録音",
+    "charmNoTranscript": "この録音には文字起こしがありません。"
   }
 }

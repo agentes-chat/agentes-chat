@@ -78,6 +78,10 @@ export const RESET_KEEPS = [
   "machine_rpc",
   // A personal browser stays paired to its owner. Access and pending actions go with the agents.
   "browser_devices",
+  // A person's Charms (ADR 0295) and how they pair, as their computers.
+  "gadgets",
+  "gadget_pair_codes",
+  "gadget_invites",
   "connector_connections",
   "connector_tool_pins",
   // Kept connectors' tool names in a language: words, never anything made in the workspace.
@@ -210,6 +214,19 @@ export const RESET_ERASES = [
   "drive_folders",
   "first_agent_proposals",
   "first_deliveries",
+  // "Call me on the Charm" and what a Charm already saw (ADR 0295): about agents' asks the reset erases.
+  "gadget_reach",
+  "gadget_seen",
+  // Reminders an agent set to ring on a Charm: the agents' work, which the reset erases.
+  "charm_reminders",
+  // Screens an agent showed on a Charm (ADR 0321): the agents' work too.
+  "charm_views",
+  // A Charm's recordings and their minutes (ADR 0320): the clips' bytes are voice clips', erased with them.
+  "charm_recordings",
+  "charm_recording_segments",
+  // Notices agents sent to a Charm, and what a Charm told of its person's day (ADR 0322): made in the workspace.
+  "charm_notices",
+  "charm_events",
   "github_items",
   "github_poll_cursors",
   "import_items",
@@ -293,7 +310,14 @@ export const RESET_STORED_FILES = [
   "voice_clips",
   "skill_files",
   "machine_file_pulls",
+  // A held segment of a Charm's recording keeps its audio under `held_blob_key` (ADR 0320).
+  "charm_recording_segments",
 ] as const;
+
+/** The column that names the bytes, where it is not `blob_key`. */
+const STORED_KEY: Partial<Record<(typeof RESET_STORED_FILES)[number], string>> = {
+  charm_recording_segments: "held_blob_key",
+};
 
 /** Messages deleted per statement before the reset's transaction. */
 export const MESSAGE_BATCH = 5000;
@@ -503,10 +527,11 @@ async function anOwner(db: Database, orgId: string) {
 
 /** Every stored file a reset erases (`RESET_STORED_FILES`), and the words read from the Drive's versions. */
 async function storedFiles(db: Database, orgId: string) {
-  const named = RESET_STORED_FILES.map(
-    (table) => sql`select storage_config_id as "storageConfigId", blob_key as "blobKey" from ${sql.identifier(table)}
-      where org_id = ${orgId}::uuid and blob_key is not null`,
-  );
+  const named = RESET_STORED_FILES.map((table) => {
+    const key = sql.identifier(STORED_KEY[table] ?? "blob_key");
+    return sql`select storage_config_id as "storageConfigId", ${key} as "blobKey" from ${sql.identifier(table)}
+      where org_id = ${orgId}::uuid and ${key} is not null`;
+  });
   const words = sql`select storage_config_id, blob_key || ${transcriptKey("")} from artifact_versions
     where org_id = ${orgId}::uuid`;
   return rowsOf<{ storageConfigId: string | null; blobKey: string }>(

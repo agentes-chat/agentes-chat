@@ -1022,9 +1022,9 @@
       "apps": "AIアプリ, MCP",
       "computers": "デバイス, マシン, コンピュータ, スマホ",
       "storage": "ファイル, S3, ストレージ",
+      "captcha": "captcha, 検証, ブラウザ, HTTPS, 利用枠",
       "import": "エクスポート, インポート, 移行",
-      "audit": "ログ, 履歴",
-      "captcha": "captcha, 検証, ブラウザ, HTTPS, 利用枠"
+      "audit": "ログ, 履歴"
     }
   },
   "homeLayout": {
@@ -1790,6 +1790,29 @@
     "pick": "コンピューターを選ぶ",
     "noScreenHelp": "画面かブラウザを「アクセス」で許可してください。",
     "openAccess": "アクセスを開く"
+  },
+  "charm": {
+    "title": "この Charm を接続しますか？",
+    "lead": "コードが Charm の画面に表示されているものと同じか確認してください。",
+    "code": "コード",
+    "model": "モデル {{model}} · ファームウェア {{firmware}}",
+    "warning": "Charm がいま手元にある場合だけ承認してください。",
+    "name": "名前",
+    "defaultName": "{{name}}の Charm",
+    "accept": "承認",
+    "deny": "自分ではありません",
+    "confirmed": {
+      "title": "Charm を接続しました",
+      "text": "完了しました。Charm がエージェントと話せるようになりました。"
+    },
+    "denied": {
+      "title": "接続されませんでした",
+      "text": "Charm は接続されませんでした。あなたのものでなければ、誰もアクセスしていません。"
+    },
+    "gone": {
+      "title": "コードの期限切れ",
+      "text": "このコードはすでに応答済みか、期限切れです。Charm で新しいコードを表示してください。"
+    }
   },
   "devices": {
     "title": "デバイス",
@@ -3283,7 +3306,10 @@
       "missing": "チャットのメッセージからまとめを開いてください",
       "writing": "まとめを書いています",
       "failed": "まとめを書けませんでした",
-      "readTranscript": "文字起こしを読む"
+      "readTranscript": "文字起こしを読む",
+      "charmTitle": "Charm の議事録",
+      "charmMeta_other": "{{count}} 分 · Charm で録音",
+      "charmNoTranscript": "この録音には文字起こしがありません"
     },
     "recording": {
       "record": "録画",

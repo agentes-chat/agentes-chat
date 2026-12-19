@@ -14,7 +14,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor, within } from "storybook/test";
 import { type FakeState, fakeLiveOf, seedDm } from "../../test/fake-api";
-import { type FakeRoom, fakeMediaRooms, fakeVoiceCalls } from "../../test/fakes/calls";
+import { type CharmRecapFake, type FakeRoom, fakeMediaRooms, fakeVoiceCalls } from "../../test/fakes/calls";
 import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, goTo, NOW, ORG_ID, screen, serverSays } from "../app";
 import { dialogOpen, onPage, openMenu, press } from "../plays";
 import { openNav } from "../shell/shell";
@@ -978,6 +978,54 @@ export const RecapTranscript: StoryObj = screen(ENG, {
   play: async () => {
     await press("Open the recap");
     await dialogOpen("Standup");
+    await press("Transcript", "tab");
+  },
+});
+
+const minutes = (): CharmRecapFake => {
+  const { callId: _call, ...card } = recap("posted");
+  return {
+    ...card,
+    recordingId: "rec-planning",
+    title: "Planning the launch",
+    summary: "Walter and Maya went over the launch week. The iOS release waits for the new icons.",
+    participants: [],
+  };
+};
+
+const withMinutes = (s: FakeState) => {
+  s.voiceCalls = fakeVoiceCalls({
+    charmRecaps: { "rec-planning": minutes() },
+    charmTranscripts: {
+      "rec-planning": [
+        { startMs: 4_000, endMs: 9_000, text: "Let's go over the launch week." },
+        { startMs: 12_000, endMs: 18_000, text: "The icons are the last thing for iOS." },
+      ],
+    },
+  });
+  s.messages.push({
+    id: "m-minutes",
+    channelId: ENG_ID,
+    threadId: null,
+    author: { type: "agent", id: ATLAS_ID },
+    body: "Minutes: Planning the launch",
+    mentionedAgentIds: [],
+    agentRunId: null,
+    meta: { charmRecap: minutes() },
+    createdAt: at(-15),
+  } as Message);
+  return s;
+};
+
+/** The minutes of a conversation recorded on the Charm: the summary first, then the items, Make tasks and Open. */
+export const CharmMinutes: StoryObj = screen(ENG, { state: withMinutes });
+
+/** The Charm minutes opened whole, on their Transcript tab: lines with no speaker. */
+export const CharmMinutesTranscript: StoryObj = screen(ENG, {
+  state: withMinutes,
+  play: async () => {
+    await press("Open the recap");
+    await dialogOpen("Planning the launch");
     await press("Transcript", "tab");
   },
 });

@@ -5,6 +5,7 @@ import {
   type BrowserLive,
   CALL_SWEEP_JOB,
   type CallsEngine,
+  CHARM_REC_SWEEP_JOB,
   type ConnectorDeps,
   type ContextDeps,
   claimStuckPhoneSetups,
@@ -319,6 +320,8 @@ export const WORKER_INTERVALS_MS = {
   liveActivityChannels: 5 * 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
   calls: 60_000,
+  /** Charm recordings looked at for their idle end and their minutes past a gap (ADR 0320): hours, so minutes do. */
+  charmRecordings: 10 * 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
   autonomyDigest: 10 * 60_000,
   /** Widget tests nobody confirmed within a day go, with their routines (ADR 0135 §16). */
@@ -521,6 +524,18 @@ export function startWorkers(deps: WorkerDeps) {
     every("calls", WORKER_INTERVALS_MS.calls, async () => {
       const minute = Math.floor(Date.now() / WORKER_INTERVALS_MS.calls);
       await enqueue(db, { orgId: null, kind: CALL_SWEEP_JOB, payload: {}, dedupeKey: `${CALL_SWEEP_JOB}:${minute}` });
+    });
+  }
+  if (deps.voice) {
+    // Every process may queue it: the window in its key lets one through.
+    every("charmRecordings", WORKER_INTERVALS_MS.charmRecordings, async () => {
+      const window = Math.floor(Date.now() / WORKER_INTERVALS_MS.charmRecordings);
+      await enqueue(db, {
+        orgId: null,
+        kind: CHARM_REC_SWEEP_JOB,
+        payload: {},
+        dedupeKey: `${CHARM_REC_SWEEP_JOB}:${window}`,
+      });
     });
   }
   // Next months' message partitions (the boot made this one), and what the server keeps only a while.

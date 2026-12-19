@@ -1,11 +1,12 @@
-import type {
-  AppNotification,
-  ComputerDevice,
-  DeviceAudience,
-  DeviceStatus,
-  DevicesList,
-  MachineTool,
-  PhoneDevice,
+import {
+  ApiError,
+  type AppNotification,
+  type ComputerDevice,
+  type DeviceAudience,
+  type DeviceStatus,
+  type DevicesList,
+  type MachineTool,
+  type PhoneDevice,
 } from "@agenteschat/client";
 import { maintenanceLine, maintenanceShort } from "@agenteschat/client/lib/computer-maintenance";
 import { offlineCauseText } from "@agenteschat/client/lib/devices";
@@ -372,3 +373,6 @@ export function deviceWaitOf(meta: Record<string, unknown> | null | undefined): 
     over: state !== null && state !== "waiting",
   };
 }
+
+/** A Charm's code that is gone (answered, refused or expired, ADR 0295): the sheet says so instead of retrying. */
+export const charmGone = (error: unknown) => error instanceof ApiError && error.status === 404;

@@ -464,6 +464,33 @@ export function callRecapOf(meta: unknown): CallRecapCard | null {
   };
 }
 
+/** Where a recap comes from: a call (ADR 0297) or a conversation a Charm recorded (ADR 0320). */
+export type RecapSource = "call" | "charm";
+
+/** A recap as the apps draw it: a recording's minutes also carry their summary. */
+export type RecapView = CallRecapCard & { summary?: string };
+
+/**
+ * `meta.charmRecap` of a message (ADR 0320): a call's recap in shape, named by its recording (`callId` holds the
+ * recording's id), with its summary; null when it has none or it isn't one.
+ */
+export function charmRecapOf(meta: unknown): RecapView | null {
+  if (!meta || typeof meta !== "object") return null;
+  const r = (meta as Record<string, unknown>).charmRecap;
+  if (!r || typeof r !== "object") return null;
+  const c = r as Record<string, unknown>;
+  const card = callRecapOf({ callRecap: { ...c, callId: c.recordingId } });
+  return card ? { ...card, summary: str(c.summary) ?? "" } : null;
+}
+
+/** The recap a message carries and where it comes from, or null. */
+export function recapOf(meta: unknown): { card: RecapView; source: RecapSource } | null {
+  const call = callRecapOf(meta);
+  if (call) return { card: call, source: "call" };
+  const charm = charmRecapOf(meta);
+  return charm ? { card: charm, source: "charm" } : null;
+}
+
 /** "Make tasks" shows while the recap's items have none yet, and only when it has items. */
 export const mayMakeTasks = (card: CallRecapCard) => card.state === "posted" && card.actionItems.length > 0;
 

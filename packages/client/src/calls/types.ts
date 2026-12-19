@@ -193,6 +193,13 @@ export interface CallTranscriptItem {
   lang: string | null;
 }
 
+/** A line a Charm recording heard (ADR 0320): no speaker, the recorder doesn't tell voices apart. */
+export interface CharmRecordingLine {
+  startMs: number;
+  endMs: number;
+  text: string;
+}
+
 export interface CallRecapOwner {
   kind: CallParticipantKind;
   id: string;

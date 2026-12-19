@@ -380,7 +380,11 @@
       "usageOverview.bar.days",
       "usageOverview.bar.daysHours",
       "routines.script.title",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind",
+      "gadgetConnect.org"
     ],
     "es": [
       "approval.planAsk.no",
@@ -705,7 +709,10 @@
       "usageOverview.bar.hoursMinutes",
       "usageOverview.bar.days",
       "usageOverview.bar.daysHours",
-      "routines.script.title"
+      "routines.script.title",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind"
     ],
     "fr": [
       "connectors.store.suggestions",
@@ -1286,7 +1293,13 @@
       "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
-      "agentPackage.instructions"
+      "agentPackage.instructions",
+      "voiceSetup.gadget.styles.informative",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind",
+      "devices.gadgets.version",
+      "gadgetConnect.code"
     ],
     "de": [
       "connectors.store.apps",
@@ -1852,7 +1865,16 @@
       "wiki.scene.live",
       "usageOverview.bar.budget",
       "agentPackage.name",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "voiceSetup.gadget.styles.warm",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind",
+      "devices.gadgets.offline",
+      "devices.gadgets.version",
+      "devices.gadgets.screenLive",
+      "gadgetConnect.code",
+      "gadgetConnect.org"
     ],
     "it": [
       "approval.planAsk.no",
@@ -2301,7 +2323,9 @@
       "usageOverview.bar.minutes",
       "usageOverview.bar.hours",
       "usageOverview.bar.hoursMinutes",
-      "routines.script.title"
+      "routines.script.title",
+      "devices.gadgets.kind",
+      "devices.gadgets.offline"
     ],
     "nl": [
       "call.voice.camera",
@@ -3050,7 +3074,16 @@
       "routines.script.title",
       "call.background.choice.agents",
       "agentPackage.agents",
-      "agentPackage.skillsOf"
+      "agentPackage.skillsOf",
+      "voiceSetup.gadget.styles.warm",
+      "voiceSetup.gadget.model",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind",
+      "devices.gadgets.offline",
+      "devices.gadgets.screenLive",
+      "gadgetConnect.code",
+      "gadgetConnect.model"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3246,7 +3279,10 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind"
     ],
     "ko": [
       "artifacts.versionShort",
@@ -3436,7 +3472,10 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind"
     ],
     "zh-Hans": [
       "artifacts.versionShort",
@@ -3616,7 +3655,10 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind"
     ],
     "id": [
       "call.page.chat",
@@ -3984,7 +4026,11 @@
       "settings.sounds.volume",
       "settings.sounds.volumeNormal",
       "agentPage.camera.scenes.studio",
-      "agentPackage.edit"
+      "agentPackage.edit",
+      "voiceSetup.gadget.model",
+      "devices.gadgets.kind",
+      "devices.gadgets.offline",
+      "gadgetConnect.model"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4219,7 +4265,9 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "settings.sounds.volumeNormal"
+      "settings.sounds.volumeNormal",
+      "voiceSetup.gadget.model",
+      "devices.gadgets.kind"
     ],
     "pl": [
       "call.page.agent",
@@ -4581,7 +4629,10 @@
       "live.conversation.what.element",
       "usageOverview.chart.limit",
       "agentPage.camera.scenes.studio",
-      "usageOverview.bar.minutes"
+      "usageOverview.bar.minutes",
+      "voiceSetup.gadget.model",
+      "devices.gadgets.kind",
+      "devices.gadgets.offline"
     ],
     "ru": [
       "artifacts.versionShort",
@@ -4769,7 +4820,10 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
-      "plugins.heygen.name"
+      "plugins.heygen.name",
+      "devices.filter.gadgets",
+      "devices.gadgets.title",
+      "devices.gadgets.kind"
     ]
   },
   "mobile-base": {

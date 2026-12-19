@@ -3214,6 +3214,34 @@
       "when": 1797644951350,
       "tag": "0478_captcha_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 479,
+      "version": "7",
+      "when": 1797693072150,
+      "tag": "0479_gadgets",
+      "breakpoints": true
+    },
+    {
+      "idx": 480,
+      "version": "7",
+      "when": 1797693324178,
+      "tag": "0480_gadget_reach",
+      "breakpoints": true
+    },
+    {
+      "idx": 481,
+      "version": "7",
+      "when": 1797693333923,
+      "tag": "0481_gadget_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 482,
+      "version": "7",
+      "when": 1797694283458,
+      "tag": "0482_charm_reminders_capture_views_notices",
+      "breakpoints": true
     }
   ]
 }

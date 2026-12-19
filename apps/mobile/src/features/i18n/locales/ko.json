@@ -1022,9 +1022,9 @@
       "apps": "AI 앱, MCP",
       "computers": "기기, 머신, 컴퓨터, 휴대폰",
       "storage": "파일, S3, 저장소",
+      "captcha": "captcha, 확인, 브라우저, HTTPS, 허용량",
       "import": "내보내기, 가져오기, 이전",
-      "audit": "로그, 기록",
-      "captcha": "captcha, 확인, 브라우저, HTTPS, 허용량"
+      "audit": "로그, 기록"
     }
   },
   "homeLayout": {
@@ -1790,6 +1790,29 @@
     "pick": "컴퓨터 선택",
     "noScreenHelp": "접근 권한에서 화면이나 브라우저를 허용하세요.",
     "openAccess": "접근 권한 열기"
+  },
+  "charm": {
+    "title": "이 Charm을 연결할까요?",
+    "lead": "코드가 Charm 화면에 보이는 것과 같은지 확인하세요.",
+    "code": "코드",
+    "model": "모델 {{model}} · 펌웨어 {{firmware}}",
+    "warning": "Charm이 지금 곁에 있을 때만 수락하세요.",
+    "name": "이름",
+    "defaultName": "{{name}}의 Charm",
+    "accept": "수락",
+    "deny": "제가 아니에요",
+    "confirmed": {
+      "title": "Charm 연결됨",
+      "text": "완료되었습니다. 이제 Charm이 에이전트와 대화할 수 있습니다."
+    },
+    "denied": {
+      "title": "연결되지 않음",
+      "text": "Charm이 연결되지 않았어요. 당신의 것이 아니었다면 아무도 접근하지 못했어요."
+    },
+    "gone": {
+      "title": "코드 만료",
+      "text": "이 코드는 이미 처리되었거나 만료되었습니다. Charm에서 새 코드를 받으세요."
+    }
   },
   "devices": {
     "title": "기기",
@@ -3283,7 +3306,10 @@
       "missing": "채팅의 메시지에서 요약을 여세요",
       "writing": "요약을 쓰는 중",
       "failed": "요약을 쓰지 못했습니다",
-      "readTranscript": "대화록 읽기"
+      "readTranscript": "대화록 읽기",
+      "charmTitle": "Charm 회의록",
+      "charmMeta_other": "{{count}}분 · Charm에서 녹음됨",
+      "charmNoTranscript": "이 녹음에는 스크립트가 없습니다"
     },
     "recording": {
       "record": "녹화",

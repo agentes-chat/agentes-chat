@@ -1186,9 +1186,9 @@
       "apps": "apps de IA, MCP",
       "computers": "dispositivos, máquinas, computadora, teléfono",
       "storage": "archivos, S3, almacenamiento",
+      "captcha": "captcha, verificación, navegador, HTTPS, franquicia",
       "import": "exportar, importar, migrar",
-      "audit": "registro, historial",
-      "captcha": "captcha, verificación, navegador, HTTPS, franquicia"
+      "audit": "registro, historial"
     }
   },
   "homeLayout": {
@@ -2002,6 +2002,29 @@
     "pick": "Elegir computadora",
     "noScreenHelp": "Permite su pantalla o navegador en Acceso.",
     "openAccess": "Abrir Acceso"
+  },
+  "charm": {
+    "title": "¿Conectar este Charm?",
+    "lead": "Comprueba que el código sea el mismo que aparece en la pantalla del Charm.",
+    "code": "Código",
+    "model": "Modelo {{model}} · firmware {{firmware}}",
+    "warning": "Acepta solo si el Charm está contigo ahora mismo.",
+    "name": "Nombre",
+    "defaultName": "Charm de {{name}}",
+    "accept": "Aceptar",
+    "deny": "No fui yo",
+    "confirmed": {
+      "title": "Charm conectado",
+      "text": "Listo. El Charm ya puede hablar con tus agentes."
+    },
+    "denied": {
+      "title": "No conectado",
+      "text": "El Charm no se conectó. Si no era tuyo, nadie obtuvo acceso."
+    },
+    "gone": {
+      "title": "Código vencido",
+      "text": "Este código ya se respondió o caducó. Pide uno nuevo en el Charm."
+    }
   },
   "devices": {
     "title": "Dispositivos",
@@ -3565,7 +3588,12 @@
       "missing": "Abre el resumen desde su mensaje en el chat",
       "writing": "Escribiendo el resumen",
       "failed": "No se pudo escribir el resumen",
-      "readTranscript": "Leer la transcripción"
+      "readTranscript": "Leer la transcripción",
+      "charmTitle": "Acta del Charm",
+      "charmMeta_one": "{{count}} minuto · grabado en el Charm",
+      "charmMeta_many": "{{count}} minutos · grabado en el Charm",
+      "charmMeta_other": "{{count}} minutos · grabado en el Charm",
+      "charmNoTranscript": "Esta grabación no tiene transcripción"
     },
     "recording": {
       "record": "Grabar",

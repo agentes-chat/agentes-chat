@@ -1104,9 +1104,9 @@
       "apps": "yapay zekâ uygulamaları, MCP",
       "computers": "cihazlar, makineler, bilgisayar, telefon",
       "storage": "dosyalar, S3, depolama",
+      "captcha": "captcha, doğrulama, tarayıcı, HTTPS, kota",
       "import": "dışa aktar, içe aktar, taşı",
-      "audit": "kayıt, geçmiş",
-      "captcha": "captcha, doğrulama, tarayıcı, HTTPS, kota"
+      "audit": "kayıt, geçmiş"
     }
   },
   "homeLayout": {
@@ -1898,6 +1898,29 @@
     "pick": "Bilgisayar seç",
     "noScreenHelp": "Ekranına veya tarayıcısına Erişim'den izin verin.",
     "openAccess": "Erişim'i aç"
+  },
+  "charm": {
+    "title": "Bu Charm bağlansın mı?",
+    "lead": "Kodun Charm'ın ekranındakiyle aynı olduğunu kontrol et.",
+    "code": "Kod",
+    "model": "Model {{model}} · yazılım {{firmware}}",
+    "warning": "Yalnızca Charm şu an yanındaysa kabul et.",
+    "name": "Ad",
+    "defaultName": "{{name}} adlı kişinin Charm'ı",
+    "accept": "Kabul et",
+    "deny": "Ben değildim",
+    "confirmed": {
+      "title": "Charm bağlandı",
+      "text": "Tamam. Charm artık ajanlarınla konuşabilir."
+    },
+    "denied": {
+      "title": "Bağlanmadı",
+      "text": "Charm bağlanmadı. Senin değilse kimse erişim kazanmadı."
+    },
+    "gone": {
+      "title": "Kodun süresi doldu",
+      "text": "Bu koda zaten yanıt verildi ya da süresi doldu. Charm'dan yenisini iste."
+    }
   },
   "devices": {
     "title": "Cihazlar",
@@ -3429,7 +3452,11 @@
       "missing": "Özeti sohbetteki mesajından aç",
       "writing": "Özet yazılıyor",
       "failed": "Özet yazılamadı",
-      "readTranscript": "Dökümü oku"
+      "readTranscript": "Dökümü oku",
+      "charmTitle": "Charm tutanağı",
+      "charmMeta_one": "{{count}} dakika · Charm’da kaydedildi",
+      "charmMeta_other": "{{count}} dakika · Charm’da kaydedildi",
+      "charmNoTranscript": "Bu kaydın dökümü yok"
     },
     "recording": {
       "record": "Kaydet",

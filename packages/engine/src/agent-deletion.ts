@@ -30,6 +30,7 @@ const {
   budgetReservations,
   channelMembers,
   channels,
+  charmNotices,
   contextItems,
   contextProposals,
   dbAgentPolicies,
@@ -165,6 +166,8 @@ export async function eraseAgent(deps: AgentDeletionDeps, actorId: string, orgId
       agentBudgetPeriods,
       budgetReservations,
       channelMembers,
+      // What it said to a Charm and still waits there (ADR 0322): a notice from nobody.
+      charmNotices,
     ]) {
       await tx.delete(table).where(and(eq(table.orgId, orgId), eq(table.agentId, agentId)));
     }

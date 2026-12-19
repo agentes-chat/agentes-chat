@@ -2119,6 +2119,20 @@ export const featureKeysEn = {
     openAccess: "Open Access",
   },
   // Bring your own devices: computers people connect and the phones those reach, as agents' targets.
+  charm: {
+    title: "Connect this Charm?",
+    lead: "Check that the code is the same one on the Charm's screen.",
+    code: "Code",
+    model: "Model {{model}} · firmware {{firmware}}",
+    warning: "Only accept if the Charm is with you right now.",
+    name: "Name",
+    defaultName: "{{name}}'s Charm",
+    accept: "Accept",
+    deny: "It wasn't me",
+    confirmed: { title: "Charm connected", text: "Done. The Charm can now talk to your agents." },
+    denied: { title: "Not connected", text: "The Charm was not connected. If it wasn't yours, nobody got access." },
+    gone: { title: "Code expired", text: "This code was answered or expired. Ask the Charm for a new one." },
+  },
   devices: {
     title: "Devices",
     empty: { title: "No devices yet", text: "Connect a computer, then plug a phone into it." },
@@ -3820,6 +3834,11 @@ export const featureKeysEn = {
       writing: "Writing the recap",
       failed: "The recap couldn't be written",
       readTranscript: "Read the transcript",
+      /** A Charm recording's minutes (the Charm is the voice gadget; the name stays as is). */
+      charmTitle: "Charm minutes",
+      charmMeta_one: "{{count}} minute · recorded on the Charm",
+      charmMeta_other: "{{count}} minutes · recorded on the Charm",
+      charmNoTranscript: "This recording has no transcript",
     },
     recording: {
       record: "Record",

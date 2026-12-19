@@ -20,6 +20,7 @@ import { NotFoundError } from "./errors";
 import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, takeStepWords } from "./events";
 import { type PendingFeedbackOffer, pendingFeedbackOfferOf } from "./feedback-offers";
 import { pgSafeStringify } from "./format";
+import { type CallEnder, END_CALL_TOOL, endsCallOf } from "./gadget-call";
 import type { Judge } from "./judge";
 import { queueLiveActivityRun } from "./live-activity-queue";
 import { insertMessage, type Message, messageView } from "./messages";
@@ -133,6 +134,8 @@ export interface ToolSideEffects {
   mediaSent?: boolean;
   /** A mission `report` card was posted: it is the answer, an empty final reply posts nothing. */
   reported?: boolean;
+  /** It hung up the Charm call this turn was said in (`end_call`, ADR 0295): its reply carries `meta.endsCall`. */
+  endsCall?: CallEnder;
   /** Nobody called it by name and it called `pass` (reply-policy.ts): the run ends without a message. */
   passed?: { reason: string };
   /** The GitHub repository the run last worked in (`owner/name`), for "Trabalhando em" and Atividade. */
@@ -327,6 +330,8 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
   if (data.reacted) t.reacted = true;
   if (data.mediaSent) t.mediaSent = true;
   if (data.reported) t.reported = true;
+  const ender = endsCallOf({ endsCall: data.endCall });
+  if (ender) t.endsCall = ender;
   // Only the `pass` tool's `{ reason }` (reply-policy.ts) ends the run without a message: a phone flow's `passed` says
   // whether its test did, and never swallows the reply.
   const passed = typeof data.passed === "object" ? (data.passed as { reason?: unknown } | null) : undefined;
@@ -402,6 +407,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.reacted) t.reacted = true;
   if (e.mediaSent) t.mediaSent = true;
   if (e.reported) t.reported = true;
+  if (e.endsCall) t.endsCall = e.endsCall;
   if (e.passed) t.passed = e.passed;
   if (e.repo) t.repo = e.repo;
   if (e.deniedRepo) t.deniedRepo = e.deniedRepo;
@@ -425,6 +431,8 @@ const hasEffects = (e: ToolSideEffects) =>
       e.reacted ||
       e.mediaSent ||
       e.reported ||
+      // A Charm call's hang-up (`end_call`, ADR 0295): dropped here, the reply would not carry `meta.endsCall`.
+      e.endsCall ||
       e.passed ||
       e.repo ||
       e.deniedRepo ||
@@ -821,13 +829,18 @@ export async function bridgeToolsFor(deps: RunToolsDeps, id: BridgeIdentity): Pr
   // Our own tools before the connectors': a cap on the list (`MCP_TOOLS_MAX`) only ever drops connector tools.
   const ordered = [...tools.filter((t) => !t.connectionId), ...tools.filter((t) => t.connectionId)];
   const authority = run ? await runAuthorityById(deps.db, run.orgId, run.id) : null;
-  // The line before slow work (ADR 0207) is in hand from the first round, never behind a computer brain's tool search.
+  // The line before slow work (ADR 0207) and a call's hang-up (`end_call`, listed only in a turn of a Charm call, ADR
+  // 0295) are in hand from the first round, never behind a computer brain's tool search: a call's turn is a few
+  // seconds, and a hang-up it had to search for is one it writes as words instead.
   if (!(authority?.kind === "routine" && authority.brief?.widget))
-    return ordered.map((t) => (isSayNow(t.name) ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
+    return ordered.map((t) => (inHandFirst(t.name) ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
   // A widget's refresh (ADR 0135 §5): what it reads with and answers through, in hand from the first round.
   let room = WIDGET_UP_FRONT_MAX;
   return ordered.map((t) => (widgetUpFront(t) && room-- > 0 ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
 }
+
+/** What a computer brain holds from its first round (`bridgeToolsFor`). */
+const inHandFirst = (name: string) => isSayNow(name) || name === END_CALL_TOOL;
 
 /** The gateway's own refusals, as codes (the gateway returns them as plain error text). */
 function codeOf(content: string, data?: Record<string, unknown>) {

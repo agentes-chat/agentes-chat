@@ -148,6 +148,20 @@ export function recapStateOf(card: CallRecapCard, now = Date.now()): CallRecapSt
   return card.state === "writing" && now - Date.parse(card.endedAt) > RECAP_WRITING_MAX_MS ? "failed" : card.state;
 }
 
+/** A Charm recording's minutes card (`meta.charmRecap`, ADR 0320). */
+export type CharmRecapView = CallRecapCard & { summary: string };
+
+/**
+ * A Charm recording's minutes from `meta.charmRecap` (ADR 0320): the same card as a call's recap, named by its
+ * recording (`callId` holds the recording's id), with the summary. Checked like a call's; null when there is none.
+ */
+export function charmRecapOf(meta: unknown): CharmRecapView | null {
+  if (!isObj(meta) || !isObj(meta.charmRecap)) return null;
+  const c = meta.charmRecap;
+  const card = callRecapOf({ callRecap: { ...c, callId: c.recordingId } });
+  return card ? { ...card, summary: str(c.summary) ?? "" } : null;
+}
+
 /** Whether "Make tasks" can still be pressed: once, and only with items to make. */
 export const recapCanMakeTasks = (card: CallRecapCard) => card.state === "posted" && card.actionItems.length > 0;
 

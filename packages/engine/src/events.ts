@@ -19,7 +19,14 @@ import type { ChoicesView, PollView } from "./blocks";
 import type { BrainPhase } from "./brains/types";
 import type { BrowserHandoffView } from "./browser/handoff";
 import type { CalendarEventView, CalendarProposalView } from "./calendar";
-import type { CallMediaList, CallRecapCard, CallRecordingCard, CallRoomEvent, CallView } from "./calls/types";
+import type {
+  CallMediaList,
+  CallRecapCard,
+  CallRecordingCard,
+  CallRoomEvent,
+  CallView,
+  CharmRecapCard,
+} from "./calls/types";
 import type { CliProgress, CliToolSummary } from "./cli-tools";
 import type { CodeSuggestion } from "./code-suggestions";
 import { isConfidential, wordsOf } from "./confidential";
@@ -822,6 +829,14 @@ export type ChannelEvent =
       threadId: string | null;
       messageId: string;
       recording: CallRecordingCard;
+    }
+  /** The minutes card of a Charm's recording changed (ADR 0320): the message's whole `meta.charmRecap` now. */
+  | {
+      type: "charm_recap.updated";
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      recap: CharmRecapCard;
     };
 
 const INLINE_LIMIT = 6000;

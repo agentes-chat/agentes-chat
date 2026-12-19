@@ -304,6 +304,7 @@ import type { PendingFeedbackOffer } from "./feedback-offers";
 import { deliverySummary } from "./first-delivery";
 import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
 import { cutText, hasQuestionMark, withoutShown } from "./format";
+import type { CallEnder } from "./gadget-call";
 import type { ModelGateway } from "./gateway";
 import { type CodeSetup, codeStart } from "./git/machine";
 import { agentRepositoryList, repositoriesPrompt } from "./git/repos";
@@ -835,6 +836,8 @@ export interface Transcript {
   mediaSent?: boolean;
   /** A mission `report` card was posted this run: it is the answer, an empty final reply posts nothing. */
   reported?: boolean;
+  /** It hung up the Charm call this turn was said in (`end_call`), not yet on a posted message (`meta.endsCall`). */
+  endsCall?: CallEnder;
   /** Nobody called it by name and it called `pass`: the run ends without a message. */
   passed?: { reason: string };
   /** `pass` was in its first call's tools: listed for good, continuations included (`createPassToolSource`). */
@@ -9133,7 +9136,7 @@ const FEEDBACK_SEND = "feedbackSend";
  * message being posted (the "memory updated", file preview, mission link, code session,
  * "message from @agent", browser and desktop cards, the phone lines), a report it offered about the app (its row under
  * the reply), the views it sent a link to on the outside chat (their buttons in the app), the routine runs it started
- * (their cards) and that a file it opened reached it as text only.
+ * (their cards), that a file it opened reached it as text only, and that it hung up the Charm call.
  */
 function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const updates = t.memoryUpdates ?? [];
@@ -9150,7 +9153,9 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const textOnly = t.filesTextOnly === true;
   const toolOff = t.toolOff;
   const views = t.views ?? [];
+  const endsCall = t.endsCall;
   if (
+    !endsCall &&
     !offer &&
     !textOnly &&
     !toolOff &&
@@ -9181,7 +9186,10 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.filesTextOnly = undefined;
   t.toolOff = undefined;
   t.views = [];
+  t.endsCall = undefined;
   const meta: Record<string, unknown> = {};
+  // The Charm hangs up once this reply is heard (ADR 0295): the words themselves never control the call.
+  if (endsCall) meta.endsCall = { by: endsCall };
   // Its reply carries the way out: another AI for this agent ("Trocar modelo" under it).
   if (textOnly) meta.filesTextOnly = true;
   if (toolOff) meta.toolOff = toolOff;

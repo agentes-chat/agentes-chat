@@ -1268,9 +1268,9 @@
       "apps": "aplikacje AI, MCP",
       "computers": "urządzenia, maszyny, komputer, telefon",
       "storage": "pliki, S3, przechowywanie",
+      "captcha": "captcha, weryfikacja, przeglądarka, HTTPS, limit",
       "import": "eksport, import, migracja",
-      "audit": "dziennik, historia",
-      "captcha": "captcha, weryfikacja, przeglądarka, HTTPS, limit"
+      "audit": "dziennik, historia"
     }
   },
   "homeLayout": {
@@ -2114,6 +2114,29 @@
     "pick": "Wybierz komputer",
     "noScreenHelp": "Zezwól na ekran lub przeglądarkę w Dostępie.",
     "openAccess": "Otwórz Dostęp"
+  },
+  "charm": {
+    "title": "Połączyć tego Charma?",
+    "lead": "Sprawdź, czy kod jest taki sam jak na ekranie Charma.",
+    "code": "Kod",
+    "model": "Model {{model}} · oprogramowanie {{firmware}}",
+    "warning": "Akceptuj tylko wtedy, gdy Charm jest teraz przy tobie.",
+    "name": "Nazwa",
+    "defaultName": "Charm: {{name}}",
+    "accept": "Akceptuj",
+    "deny": "To nie ja",
+    "confirmed": {
+      "title": "Charm połączony",
+      "text": "Gotowe. Charm może teraz rozmawiać z twoimi agentami."
+    },
+    "denied": {
+      "title": "Nie połączono",
+      "text": "Charm nie został połączony. Jeśli nie był twój, nikt nie uzyskał dostępu."
+    },
+    "gone": {
+      "title": "Kod wygasł",
+      "text": "Ten kod został już obsłużony albo wygasł. Poproś Charma o nowy."
+    }
   },
   "devices": {
     "title": "Urządzenia",
@@ -3721,7 +3744,13 @@
       "missing": "Otwórz podsumowanie z jego wiadomości na czacie",
       "writing": "Piszę podsumowanie",
       "failed": "Nie udało się napisać podsumowania",
-      "readTranscript": "Przeczytaj transkrypcję"
+      "readTranscript": "Przeczytaj transkrypcję",
+      "charmTitle": "Notatka z Charma",
+      "charmMeta_one": "{{count}} minuta · nagrane na Charmie",
+      "charmMeta_few": "{{count}} minuty · nagrane na Charmie",
+      "charmMeta_many": "{{count}} minut · nagrane na Charmie",
+      "charmMeta_other": "{{count}} minuty · nagrane na Charmie",
+      "charmNoTranscript": "To nagranie nie ma transkrypcji"
     },
     "recording": {
       "record": "Nagrywaj",

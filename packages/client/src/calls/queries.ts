@@ -20,6 +20,8 @@ export const callKeys = {
   presence: (orgId: string) => ["org", orgId, "calls", "live", "presence"] as const,
   one: (orgId: string, callId: string) => ["org", orgId, "calls", "one", callId] as const,
   transcript: (orgId: string, callId: string) => ["org", orgId, "calls", "transcript", callId] as const,
+  charmTranscript: (orgId: string, recordingId: string) =>
+    ["org", orgId, "charm-recordings", "transcript", recordingId] as const,
   voices: (orgId: string) => ["org", orgId, "calls", "voices"] as const,
 };
 
@@ -142,6 +144,26 @@ export function useRemovePersonFromCall(orgId: string, callId: string) {
 export function useMutePersonInCall(orgId: string, callId: string) {
   const api = useApi();
   return useCallWrite(orgId, (userId: string) => api.calls.mutePerson(orgId, callId, userId));
+}
+
+/** What a Charm recording heard (ADR 0320), as transcript items with no speaker. */
+export function useCharmTranscript(orgId: string, recordingId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: callKeys.charmTranscript(orgId, recordingId),
+    queryFn: () => api.calls.charmTranscript(orgId, recordingId),
+    enabled,
+  });
+}
+
+/** "Make tasks" on a Charm recording's minutes (ADR 0320): the conversation's messages ask again. */
+export function useMakeCharmRecapTasks(orgId: string, channelId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (recordingId: string) => api.calls.charmMakeTasks(orgId, recordingId),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) }),
+  });
 }
 
 /** "Make tasks" on a recap card: the card's message is published again by the server; the list reads it anyway. */

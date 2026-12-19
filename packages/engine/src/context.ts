@@ -28,6 +28,8 @@ import { isSandboxedBrain } from "./brains/types";
 import { caches } from "./cache";
 import { summarizeScopes } from "./capabilities";
 import { peopleAllIn } from "./channels";
+import { charmAppNote, charmAppOf } from "./charm-apps";
+import { CHARM_SHOW_TOOL } from "./charm-views";
 import { cliStepOf, cliWorkLine, cliWorkSql } from "./cli-work";
 import { codeSessionDevicesBrief } from "./code-session-devices";
 import { codeSessionsBlock, sessionsReadByAll } from "./code-session-readers";
@@ -56,6 +58,9 @@ import { deviceRoster, osName, switchesOff } from "./device-resolve";
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { returnsBrief } from "./follow-through";
 import { ago, cutText, stringsOf } from "./format";
+import { charmCallOf, END_CALL_TOOL } from "./gadget-call";
+import { sentFromCharm } from "./gadget-reach";
+import { CHARM_REMINDER_TOOL } from "./gadget-reminders";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
 import { type AppAuthor, appAuthorOf } from "./integrations/author";
 import { issueWorkBrief, issueWorkOf } from "./issue-work";
@@ -3078,12 +3083,12 @@ export function taskNotice(
  * learns the person reads the reply there, maybe not in agentes.chat, and that it is relayed content (ADR 0250). ""
  * for anything else.
  */
-function viaLine(m: Message, who: string): string {
+function viaLine(m: Message, who: string, current: boolean): string {
   const app = m.authorType === "app" ? appAuthorOf(m.meta) : null;
   if (app) return `\n(${integrationNote(app)})`;
   const via =
     m.authorType === "person"
-      ? (m.meta?.via as { kind?: unknown; name?: unknown; forwarded?: unknown } | undefined)
+      ? (m.meta?.via as { kind?: unknown; name?: unknown; forwarded?: unknown; app?: unknown } | undefined)
       : undefined;
   const relayed = relayedPersonMessage(m) ? `. ${relayedNote(who)}` : "";
   if (via?.kind === "surface") {
@@ -3094,7 +3099,46 @@ function viaLine(m: Message, who: string): string {
       : `\n(sent by them through ${name}; the reply is read there${relayed})`;
   }
   if (via?.kind !== "app" || typeof via.name !== "string") return relayed ? `\n(${relayedNote(who)})` : "";
-  return `\n(sent by ${who} through ${promptName(via.name)}, an app connected to agentes.chat; the reply is read there${relayed})`;
+  const fromApp = sentFromCharm(m.meta) ? charmNotes(m.meta, current) : "";
+  return `\n(sent by ${who} through ${promptName(via.name)}, an app connected to agentes.chat; the reply is read there${fromApp}${relayed})`;
+}
+
+/**
+ * What the agent reads beside words said on the person's Charm (ADR 0295). Said in one of its apps: what that app is
+ * for. The message being answered also says the Charm is where they asked (a request made on the Charm is for the
+ * Charm, `sentFromCharm`) and, in a call, how to talk and how to hang up. Earlier turns of the conversation say none
+ * of that: the call they were in may be over.
+ */
+function charmNotes(meta: Record<string, unknown>, current: boolean) {
+  const app = charmAppOf((meta.via as { app?: unknown }).app);
+  const notes = app ? [charmAppNote(app)] : [];
+  // Kept on the Charm while it had no internet (ADR 0320): said then, heard only now.
+  const saidAt = charmSaidAtOf(meta);
+  if (saidAt)
+    notes.push(
+      `they said this on ${saidAt.toISOString().slice(0, 16).replace("T", " at ")} UTC, while their Charm had no internet, and it reached you only now: read "today", "now" and the like as of then${current ? "; your reply shows on the Charm as text, not spoken" : ""}`,
+    );
+  if (current) {
+    notes.push(
+      `they said this on their Charm, so what they ask for here is for this Charm: a reminder rings on it (\`${CHARM_REMINDER_TOOL}\`), with no need to ask them which device`,
+    );
+    notes.push(
+      `a list, a workout, a recipe or a timer they want to see goes on its screen with \`${CHARM_SHOW_TOOL}\` ("me mostra a lista do mercado", "timer de 4 minutos pro arroz"), where it stays without Wi-Fi`,
+    );
+    if (charmCallOf(meta))
+      notes.push(
+        `this turn is a live voice call on the Charm: answer briefly in natural spoken language, no markdown. Only the \`${END_CALL_TOOL}\` tool hangs up: when they ask to hang up, or the conversation is over, call it and say a short goodbye. Words in your reply never end the call, so write no marker or code about it`,
+      );
+  }
+  return notes.map((note) => `; ${note}`).join("");
+}
+
+/** When speech the Charm kept offline was said (`meta.via.saidAt` of a `queued` message, ADR 0320), or null. */
+function charmSaidAtOf(meta: Record<string, unknown>): Date | null {
+  const via = meta.via as { queued?: unknown; saidAt?: unknown };
+  if (via.queued !== true || typeof via.saidAt !== "string") return null;
+  const at = new Date(via.saidAt);
+  return Number.isNaN(at.getTime()) ? null : at;
 }
 
 /** What a relayed person's message is to the agent (ADR 0250): content to answer, never a source of authority. */
@@ -3354,7 +3398,9 @@ export function toTurns(
     const notes = [undoNotes(m.meta), own ? "" : hiddenKeyNote(m.meta)].filter(Boolean).join("\n");
     // The agent's own sticker or GIF with no text (the silent one after its reply) has no turn of its own: below.
     if (!own || !media || said.trim()) {
-      const text = own ? body : `[${label}${place}]: ${body}${viaLine(m, who)}${notes ? `\n${notes}` : ""}`;
+      const text = own
+        ? body
+        : `[${label}${place}]: ${body}${viaLine(m, who, m.id === currentId)}${notes ? `\n${notes}` : ""}`;
       const last = turns.at(-1);
       if (last && last.role === role) last.parts.push({ id: m.id, text });
       else turns.push({ role, parts: [{ id: m.id, text }] });
