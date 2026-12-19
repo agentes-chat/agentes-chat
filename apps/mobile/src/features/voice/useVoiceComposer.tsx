@@ -31,6 +31,7 @@ import {
 } from "@/ui";
 import { TINT_TEXT } from "@/ui/Button";
 import { COMPOSER_FIELD, FIELD_COLUMNS } from "@/ui/Composer";
+import { voiceSurface } from "@/ui/field-surface";
 import { withOpacity } from "../chat/turn";
 import { Face } from "../shared/Face";
 import { useColors, useDirectory } from "../shared/hooks";
@@ -159,10 +160,7 @@ export function useVoiceComposer(
     agentId?: string | null;
     /** The mic's fill, the field's send button's (`ComposerProps.accent`): the ink when left out. */
     accent?: string | undefined;
-    /**
-     * The field is Liquid Glass (`composerGlass`): the take's row above it is the same glass, with no color of its own
-     * for a growing recording to fade into, so the wave fades out by itself (`PixelWave`'s `fade: null`).
-     */
+    /** The held take and the hands-free row both follow the field's Liquid Glass setting. */
     glass?: boolean;
   },
 ): ComposerVoice | null {
@@ -184,9 +182,7 @@ export function useVoiceComposer(
   const binned = useSharedValue(0);
 
   const agent = agentId ? dir.agentById.get(agentId) : undefined;
-  // What the take is drawn on: the field's own surface (`Composer`), raised on every system, so the field's words go
-  // out of sight under it.
-  const surface = c.raised;
+  const surface = voiceSurface(c, glass);
   // The mic is the field's one filled circle while nothing is typed: the send button's fill and glyph color.
   const micFill = accent ?? c.ink;
   const micInk = accent ? TINT_TEXT : c.bg;
@@ -347,8 +343,7 @@ export function useVoiceComposer(
       onWidth={take.setWidth}
       height={LIVE_WAVE}
       handle={handle}
-      // Held, the take covers the field with its surface; in the row above a glass field there is none.
-      {...(handle ? {} : { fade: glass && !holding ? null : surface })}
+      {...(handle ? {} : { fade: surface })}
     />
   );
   // The wave and the scrub on it, one piece for the held field and the bar; thrown away, it folds into the trash.
@@ -391,7 +386,7 @@ export function useVoiceComposer(
     <Animated.View
       entering={reducedMotion ? undefined : FADE_IN}
       exiting={reducedMotion ? undefined : FADE_OUT}
-      style={[styles.overlay, styles.overlayLive, { backgroundColor: surface }]}
+      style={[styles.overlay, styles.overlayLive, surface && { backgroundColor: surface }]}
     >
       {folding ? null : (
         <Animated.View

@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { durations } from "@agenteschat/tokens";
 import { contrastRatio } from "../../src/lib/nav";
-import { composerGlass, composerSurface, fieldEdges, quietFill } from "../../src/ui/field-surface";
+import {
+  composerContent,
+  composerGlass,
+  composerSurface,
+  fieldEdges,
+  quietFill,
+  quoteSurface,
+  voiceSurface,
+} from "../../src/ui/field-surface";
 import { appColors, sheetColors } from "../../src/ui/palette";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -97,25 +106,36 @@ describe("the message field is one raised capsule on both systems", () => {
     expect(voice).toContain('accessibilityLabel={t("voice.holdToRecord")}');
   });
 
-  test("a take held stands on the field's own surface, over parts that stay as they are", () => {
-    const composer = src("ui/Composer.tsx");
-    const voice = src("features/voice/useVoiceComposer.tsx");
-    expect(voice).toContain("const surface = c.raised;");
-    expect(voice).toContain("style={[styles.overlay, styles.overlayLive, { backgroundColor: surface }]}");
-    // Nothing under it fades out to make room: the take's surface covers the field.
-    expect(composer).not.toMatch(/useVeil|veil\.style|VEIL_IN/);
-    expect(voice).toMatch(
-      /const overlay = holding \? \(\s*<Animated\.View\s+entering=\{reducedMotion \? undefined : FADE_IN\}\s+exiting=\{reducedMotion \? undefined : FADE_OUT\}/,
-    );
+  test("replies and recordings keep opaque fills only with a solid field", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const colors = appColors(scheme);
+      expect(quoteSurface(colors, true)).toBeNull();
+      expect(voiceSurface(colors, true)).toBeNull();
+      for (const solid of [colors, appColors(scheme, "android")]) {
+        expect(quoteSurface(solid, false)).toEqual({ borderRadius: 10, backgroundColor: solid.sunken });
+        expect(voiceSurface(solid, false)).toBe(solid.raised);
+      }
+    }
   });
 
-  test("what stands by the field has a plain surface of its own: the way back, a line over it, a waiting file", () => {
+  test("only holding the mic on glass hides the field contents, with no delay under Reduce Motion", () => {
+    for (const holding of [true, false]) {
+      expect(composerContent(false, holding, false)).toBeNull();
+      expect(composerContent(true, holding, false)).toMatchObject({
+        opacity: holding ? 0 : 1,
+        transitionDuration: holding ? durations.base : durations.fast,
+      });
+      expect(composerContent(true, holding, true)).toMatchObject({
+        opacity: holding ? 0 : 1,
+        transitionDuration: 0,
+      });
+    }
+  });
+
+  test("the way back, notices and waiting files keep their own surfaces", () => {
     expect(src("features/chat/screen/parts.tsx")).toContain(
       // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's source, as written
       "style={[styles.jump, { backgroundColor: colors.raised, boxShadow: `${shadows.e2}, ${shadows.top}` }]}",
-    );
-    expect(src("features/chat/QuoteLine.tsx")).toContain(
-      "<View style={[styles.bar, ANDROID && styles.barTall, { backgroundColor: c.sunken }]}>",
     );
     // A quiet notice is a hairline with no fill; a failure stands on its tint.
     expect(src("ui/Notice.tsx")).toContain("? { backgroundColor: withAlpha(colors.danger, 0.09) }");
@@ -130,7 +150,6 @@ describe("the message field is one raised capsule on both systems", () => {
     expect(widget).toContain('accessibilityLabel={t("widgets.panel.send")}');
     for (const file of [
       "features/chat/screen/parts.tsx",
-      "features/chat/QuoteLine.tsx",
       "ui/Notice.tsx",
       "features/chat/AttachmentStrip.tsx",
       "features/dashboards/WidgetScreen.tsx",
