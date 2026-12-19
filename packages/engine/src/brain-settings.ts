@@ -861,8 +861,9 @@ const NO_ACCOUNTS: BrainAccounts = { accounts: [], canManageAccounts: false, acc
 const planPersonOf = (agent: Pick<Agent, "ownerUserId">, userId: string) => agent.ownerUserId ?? userId;
 
 /**
- * The accounts on the agent's computer it may think with: its owner's, every one that serves the whole workspace
- * (ADR 0059 §3), and the one it uses; and whether the caller adds one there for it (`manages`: who manages the agent).
+ * The accounts on the agent's computer (the right hand's: on every computer) it may think with: its owner's, every one
+ * that serves the whole workspace (ADR 0059 §3), and the one it uses; and whether the caller adds one there for it
+ * (`manages`: who manages the agent).
  */
 async function brainAccounts(
   db: Database,
@@ -873,9 +874,12 @@ async function brainAccounts(
   manages = false,
   roleIds: readonly string[] = [],
 ): Promise<BrainAccounts> {
-  if (!machine) return NO_ACCOUNTS;
-  const supported = machine.protocol >= ACCOUNTS_PROTOCOL;
-  const accounts = await listMachineAccounts({ db }, orgId, machine.id, userId);
+  const rightHand = isRightHand(agent);
+  if (!machine && !rightHand) return NO_ACCOUNTS;
+  // The right hand is on no computer (ADR 0137 §1): its plans are on every one, and picking one picks its computer
+  // (`settingsAgent`). Any other agent's are its own computer's.
+  const places = machine && !rightHand ? [machine.id] : await liveMachineIds(db, orgId);
+  const accounts = (await Promise.all(places.map((id) => listMachineAccounts({ db }, orgId, id, userId)))).flat();
   const [serving, [current]] = await Promise.all([
     accountsServing(
       db,
@@ -890,6 +894,7 @@ async function brainAccounts(
           .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, agent.brainAccountId)))
       : Promise.resolve([]),
   ]);
+  const supported = machine !== null && machine.protocol >= ACCOUNTS_PROTOCOL;
   return {
     replyOwnerOnly: current?.replyMode === "owner",
     accounts: accounts
@@ -899,6 +904,15 @@ async function brainAccounts(
     accountsSupported: supported,
   };
 }
+
+const liveMachineIds = async (db: Database, orgId: string) =>
+  (
+    await db
+      .select({ id: schema.machines.id })
+      .from(schema.machines)
+      .where(and(eq(schema.machines.orgId, orgId), isNull(schema.machines.deletedAt)))
+      .orderBy(schema.machines.createdAt)
+  ).map((m) => m.id);
 
 interface BrainDeps {
   db: Database;
