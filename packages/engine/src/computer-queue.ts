@@ -72,6 +72,37 @@ export const ROOM_RANK_AGE_MS = 10 * 60_000;
 
 const inLine = and(eq(agentRuns.status, "waiting_input"), sql`${runState}->'waitingForBrain'->>'code' = 'busy'`);
 const waitingForRoom = (machineId: string) => and(eq(agentRuns.waitingMachineId, machineId), inLine);
+
+/**
+ * Whether `machineId` would take one more agent's turn now: online, not paused, nothing in its line, and clear
+ * headroom (`roomIsClear`) less the turns asked there within `ROOM_REPORT_MS`, as `roomGate` reads it. A spilled run
+ * waiting for room elsewhere goes back to such a home (`spillGoesHome`).
+ */
+export async function roomClearOn(db: Executor, orgId: string, machineId: string): Promise<boolean> {
+  const [m] = await db
+    .select({
+      online: machines.online,
+      paused: machines.paused,
+      freeGb: sql<number | null>`(${machines.size}->'room'->>'freeGb')::float8`,
+    })
+    .from(machines)
+    .where(and(eq(machines.id, machineId), eq(machines.orgId, orgId), isNull(machines.deletedAt)));
+  if (!m?.online || m.paused || m.freeGb == null) return false;
+  const [waiting] = await db.select({ id: agentRuns.id }).from(agentRuns).where(waitingForRoom(machineId)).limit(1);
+  if (waiting) return false;
+  const [asked] = await db
+    .select({ recent: sql<number>`count(*)::int` })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        eq(agentRuns.status, "running"),
+        sql`${runState}->'roomAsk'->>'machineId' = ${machineId}`,
+        sql`(${runState}->'roomAsk'->>'at')::bigint > ${Date.now() - ROOM_REPORT_MS}::bigint`,
+      ),
+    );
+  return roomIsClear(Number(m.freeGb), Number(asked?.recent ?? 0));
+}
 /**
  * The line as people read it: also the run asking from it (`computerWaitOf`), which the computer may still refuse.
  * Read as gone, its row went away at every ask, and a person's message starts one the moment the apps read the line.
