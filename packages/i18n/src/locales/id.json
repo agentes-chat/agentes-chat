@@ -6569,6 +6569,10 @@
           "haiku": "Cepat dan ringan. Untuk tugas sederhana."
         },
         "context": "Jendela konteks",
+        "delegation": {
+          "title": "Subagen",
+          "hint": "Izinkan delegasi jika alat pemrograman dan izin mendukungnya."
+        },
         "contextText": {
           "200000": "Lebih murah dan lebih cepat. Meringkas lebih awal di percakapan panjang.",
           "400000": "Mengingat banyak, dan setiap jawaban lebih murah daripada dengan 1M.",

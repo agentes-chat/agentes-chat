@@ -14,6 +14,7 @@ import {
   OPENCODE_ACP_PROTOCOL,
   SPEED_PROTOCOL,
 } from "@agenteschat/adapters";
+import { MACHINE_PROTOCOL_VERSION, NATIVE_DELEGATION_PROTOCOL } from "@agenteschat/adapters/machine-protocol";
 import { eq, schema } from "@agenteschat/db";
 import { MODEL_CATALOG } from "@agenteschat/providers";
 import { CODING_PLANS, claudeCodeModel, learnPlanModels, planOf } from "@agenteschat/providers/plans";
@@ -47,7 +48,13 @@ import {
   normalizeBrainModel,
   withListed,
 } from "../src/brain-settings";
-import { accountFields, contextFields, recordPlanUsage, speedFields } from "../src/brains/claude-code";
+import {
+  accountFields,
+  contextFields,
+  delegationFields,
+  recordPlanUsage,
+  speedFields,
+} from "../src/brains/claude-code";
 import { brainAccountFor, brainSpeedFor, planIsOwners } from "../src/brains/select";
 import { paysExtraUsage } from "../src/usage-pause";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
@@ -602,6 +609,39 @@ describe("Criar agente: what a new agent could think with", () => {
     await everyoneWithout(fx.db, fx.org.id, "create_agents");
     await expect(newAgentBrainMachines(deps, bia.id, fx.org.id)).rejects.toBeInstanceOf(ForbiddenError);
   });
+});
+
+test("stores, audits and resets a native delegation preference", async () => {
+  const { fx, deps, row, audits } = await world();
+  const save = (input: Parameters<typeof setAgentBrain>[4]) =>
+    setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, input);
+  await expect(save({ nativeDelegation: true })).rejects.toBeInstanceOf(ValidationError);
+  expect((await save({ brain: "claude_code", nativeDelegation: true })).nativeDelegation).toBe(true);
+  expect((await save({ model: "opus" })).nativeDelegation).toBe(true);
+  await expect(save({ nativeDelegation: "true" })).rejects.toBeInstanceOf(ValidationError);
+  expect((await save({ nativeDelegation: false })).nativeDelegation).toBe(false);
+  expect((await audits("agent.brain")).at(-1)?.details).toMatchObject({
+    from: { nativeDelegation: true },
+    to: { nativeDelegation: false },
+  });
+  await save({ nativeDelegation: null });
+  expect((await row())?.nativeDelegation).toBeNull();
+});
+
+test("sends native delegation only to compatible runners and brains", () => {
+  const protocol = NATIVE_DELEGATION_PROTOCOL;
+  expect(protocol).toBe(115);
+  expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(protocol);
+  const on = { nativeDelegation: true };
+  const off = { nativeDelegation: false };
+  expect(delegationFields(protocol, {}, "codex")).toEqual(off);
+  expect(delegationFields(protocol, {}, "claude_code")).toEqual({});
+  for (const kind of ["codex", "claude_code"]) {
+    expect(delegationFields(protocol, on, kind)).toEqual(on);
+    expect(delegationFields(protocol, off, kind)).toEqual(off);
+    expect(delegationFields(protocol - 1, off, kind)).toEqual({});
+  }
+  expect(delegationFields(protocol, on, "cursor")).toEqual({});
 });
 
 describe("context window (Configuração avançada)", () => {

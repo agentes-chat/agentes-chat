@@ -321,6 +321,8 @@ export const agents = pgTable(
      * brain compacts past it, Claude Code and Codex compact there too. Null = the model's own window.
      */
     contextTokens: integer(),
+    /** Null follows the brain’s native delegation default. */
+    nativeDelegation: boolean(),
     /** Sites its browser may open (ADR 0040, `*.example.com` matches the domain too); null = any site. */
     browserAllowedDomains: text().array(),
     /**

@@ -6794,6 +6794,10 @@
           "haiku": "Hızlı ve hafif. Basit görevler için."
         },
         "context": "Bağlam penceresi",
+        "delegation": {
+          "title": "Alt ajanlar",
+          "hint": "Kodlama aracı ve izinler desteklediğinde görev dağıtımına izin verir."
+        },
         "contextText": {
           "200000": "Daha ucuz ve daha hızlı. Uzun sohbetlerde erkenden özetler.",
           "400000": "Çok şey hatırlar ve her yanıt 1M ile olduğundan daha ucuzdur.",

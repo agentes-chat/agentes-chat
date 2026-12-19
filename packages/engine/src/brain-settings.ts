@@ -796,6 +796,7 @@ export interface AgentBrainView {
   speed: BrainSpeed;
   /** Include a previously stored non-preset limit so it can be seen and cleared. New choices use CONTEXT_LIMITS. */
   contextTokens: number | null;
+  nativeDelegation?: boolean | null;
   /**
    * The accounts on its computer it may think with, both kinds ([] without a computer): its owner's, every one that
    * serves the whole workspace (ADR 0059 §3), and the one it thinks with; emails only of the caller's own.
@@ -1015,6 +1016,7 @@ function view(
     effort: isBrainEffortSetting(agent.brainEffort) ? agent.brainEffort : null,
     speed: isBrainSpeed(agent.brainSpeed) ? agent.brainSpeed : "standard",
     contextTokens: isContextTokens(agent.contextTokens) ? agent.contextTokens : null,
+    nativeDelegation: agent.nativeDelegation ?? null,
     ...listed,
     // The right hand keeps its audience: the switch says whether other people's DMs think with the plan. Any other
     // agent answers only its owner when it does itself, or when its plan's "Atender todos" does.
@@ -1489,6 +1491,7 @@ export interface AgentBrainInput {
   speed?: unknown;
   /** One of `CONTEXT_LIMITS`, or null for the model's window; kept through brain switches. Omitted = keep it. */
   contextTokens?: unknown;
+  nativeDelegation?: unknown;
 }
 
 const EVERYONE: AgentAudience = { mode: "everyone", userIds: [], roleIds: [] };
@@ -1533,6 +1536,9 @@ export async function setAgentBrain(
   const access = await agentBrainAccess(deps.db, userId, orgId, agentId, input.scope);
   const { admin, membership } = access;
   const { roleIds } = membership;
+  if (input.nativeDelegation !== undefined && (access.scope === "mine" || isRightHand(access.agent))) {
+    throw new ValidationError("Native delegation belongs to a workspace agent", "brain.invalid");
+  }
   if (access.scope === "mine") return setPersonalBrain(deps, userId, orgId, access.agent, input);
   const rightHand = isRightHand(access.agent);
   const agent = await settingsAgent(deps.db, access.agent, userId, input.account);
@@ -1548,6 +1554,13 @@ export async function setAgentBrain(
   }
   const pinned = (input.accountPinned as boolean | undefined) ?? agent.brainAccountPinned;
   const brain = (input.brain as BrainKind | undefined) ?? from;
+  if (
+    input.nativeDelegation != null &&
+    (typeof input.nativeDelegation !== "boolean" || (brain !== "codex" && brain !== "claude_code"))
+  ) {
+    throw new ValidationError("Choose a delegation setting for Codex or Claude Code", "brain.invalid");
+  }
+  const nativeDelegation = input.nativeDelegation === undefined ? agent.nativeDelegation : input.nativeDelegation;
   const changed = brain !== from;
   const [machine, machines] = await Promise.all([
     agentMachine(deps.db, orgId, agent.machineId),
@@ -1656,6 +1669,7 @@ export async function setAgentBrain(
     effort !== agent.brainEffort ||
     speed !== agent.brainSpeed ||
     contextTokens !== agent.contextTokens ||
+    nativeDelegation !== agent.nativeDelegation ||
     planForOthers !== agent.planForOthers ||
     pinned !== agent.brainAccountPinned;
   if (!thinks && !audience) return view(agent, machine, machines, accounts, userId, roleIds, admin);
@@ -1703,6 +1717,7 @@ export async function setAgentBrain(
         brainEffort: effort,
         brainSpeed: speed,
         contextTokens,
+        nativeDelegation,
         planForOthers,
         // The people and roles lists stay while it is its owner's only, for when it is let out again.
         ...(audience
@@ -1765,9 +1780,10 @@ export async function setAgentBrain(
           effort: agent.brainEffort,
           speed: agent.brainSpeed,
           contextTokens: agent.contextTokens,
+          nativeDelegation: agent.nativeDelegation,
           accountPinned: agent.brainAccountPinned,
         },
-        to: { brain, model, account, effort, speed, contextTokens, accountPinned: pinned },
+        to: { brain, model, account, effort, speed, contextTokens, nativeDelegation, accountPinned: pinned },
         ...(rightHand ? { planForOthers: { from: agent.planForOthers, to: planForOthers } } : {}),
         ...options.audit,
       },
@@ -1806,6 +1822,7 @@ export async function setAgentBrain(
     brainEffort: effort,
     brainSpeed: speed,
     contextTokens,
+    nativeDelegation,
     planForOthers,
     ...(audience ? { audienceMode: audience.mode } : {}),
   };

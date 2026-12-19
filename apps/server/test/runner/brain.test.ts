@@ -804,6 +804,19 @@ test("command line: stream-json both ways, opus falls back to sonnet, strict MCP
   });
 });
 
+test("explicitly disabling native delegation excludes Claude agents and workflows", () => {
+  const locked = brainProfileLaunch("work", false, false, false, true, false, false);
+  expect(locked.builtinTools).toEqual(BRAIN_BUILTIN_TOOLS);
+  expect(locked.allowedTools).toEqual(["WebSearch"]);
+  expect(locked.disallowedTools).toContain("Agent");
+  expect(locked.disallowedTools).toContain("Workflow");
+  const personal = brainProfileLaunch("work", true, false, false, false, false, false);
+  expect(personal.allowedTools).toEqual(["WebSearch"]);
+  expect(personal.disallowedTools).toContain("Agent");
+  expect(personal.disallowedTools).toContain("Skill");
+  expect(personal.disableSlashCommands).toBe(true);
+});
+
 test("profiles (ADR 0053 §3): plan has our tools only, no settings files, no edits or web, our prompt", () => {
   const base = {
     session: SESSION(1),

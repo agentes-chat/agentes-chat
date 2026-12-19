@@ -282,6 +282,7 @@ export interface HostedTask {
 export type HostedExit = Pick<ExitFile, "exitCode" | "signal" | "reason" | "error">;
 
 export interface TaskSecrets {
+  hasValues?: boolean;
   env: Record<string, string>;
   redact: (text: string) => string;
   /** The longest secret − 1: what streamed text holds back so a value split between batches is still caught. */

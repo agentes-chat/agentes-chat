@@ -126,6 +126,7 @@ import {
   turnAsks,
   withHiddenTools,
 } from "./mcp";
+import { NATIVE_DELEGATION_GUIDANCE } from "./native-delegation";
 import { isInside, resolveForAgent, runTmpEnv } from "./paths";
 import { resetIso } from "./plan-usage";
 import { claudeAtLeast, REPO_PLUGIN_MIN_CLAUDE, repoPlugin, repoPluginPrint } from "./repo-plugin";
@@ -1142,6 +1143,7 @@ export interface ClaudeLaunch {
    * no Claude in Chrome (its setup adds its tools to the allowed ones).
    */
   noSlashCommands?: boolean;
+  disableSlashCommands?: boolean;
   /** `--debug-file`: the CLI's own debug log, read for a slow or failed turn (`cli-debug.ts`). */
   debugFile?: string;
 }
@@ -1176,6 +1178,8 @@ export const BRAIN_BUILTIN_TOOLS = [
 export const CODE_SESSION_TOOLS = ["Agent", "Task", "Skill", "Workflow"] as const;
 /** Of those, what the CLI would ask our prompt tool about: nothing in a workflow's call for our rules to check. */
 export const CODE_SESSION_ALLOWED = ["Workflow"] as const;
+// Skills, slash commands and workflows can launch subagents as well.
+const DELEGATION_DENIED_TOOLS = [...CODE_SESSION_TOOLS, "SlashCommand", "TeamCreate"] as const;
 /** A plan turn's own tools (ADR 0053 §3, 0109): reading, a shell our prompt tool keeps read-only, ToolSearch; no edits. */
 export const PLAN_BUILTIN_TOOLS = ["Bash", "Read", "Glob", "Grep", "ToolSearch", ...NATIVE_SEARCH_TOOLS] as const;
 /** Claude Code's web tool that ours replaces on a brain turn. */
@@ -1240,6 +1244,7 @@ export function brainProfileLaunch(
    * a `chat` turn otherwise never needs.
    */
   localMcp = false,
+  nativeDelegation?: boolean,
 ): Pick<
   ClaudeLaunch,
   | "strictMcp"
@@ -1250,6 +1255,7 @@ export function brainProfileLaunch(
   | "allowedTools"
   | "disallowedTools"
   | "noSlashCommands"
+  | "disableSlashCommands"
 > {
   if (mode === "chat") {
     return {
@@ -1294,18 +1300,25 @@ export function brainProfileLaunch(
       allowedTools: NATIVE_SEARCH_TOOLS,
     };
   }
+  const off = nativeDelegation === false;
   return {
     strictMcp: !personalMcp,
     promptTool: true,
     permissionMode: asksFirst ? "default" : "acceptEdits",
     // With the owner's own MCP servers their user settings load too, and every tool of Claude Code but WebFetch. Only
     // "user": the folder's `.claude/settings*.json` and `.mcp.json` stay off (ADR 0117), as the agent can write them.
+    ...(off ? { disableSlashCommands: true } : {}),
     ...(personalMcp
-      ? { settingSources: "user", disallowedTools: WEB_BUILTIN_TOOLS, allowedTools: NATIVE_SEARCH_TOOLS }
+      ? {
+          settingSources: "user",
+          allowedTools: NATIVE_SEARCH_TOOLS,
+          disallowedTools: off ? [...WEB_BUILTIN_TOOLS, ...DELEGATION_DENIED_TOOLS] : WEB_BUILTIN_TOOLS,
+        }
       : {
           settingSources: "",
-          builtinTools: code ? [...BRAIN_BUILTIN_TOOLS, ...CODE_SESSION_TOOLS] : BRAIN_BUILTIN_TOOLS,
-          allowedTools: code ? [...CODE_SESSION_ALLOWED, ...NATIVE_SEARCH_TOOLS] : NATIVE_SEARCH_TOOLS,
+          builtinTools: code && !off ? [...BRAIN_BUILTIN_TOOLS, ...CODE_SESSION_TOOLS] : BRAIN_BUILTIN_TOOLS,
+          allowedTools: code && !off ? [...CODE_SESSION_ALLOWED, ...NATIVE_SEARCH_TOOLS] : NATIVE_SEARCH_TOOLS,
+          ...(off ? { disallowedTools: DELEGATION_DENIED_TOOLS } : {}),
         }),
   };
 }
@@ -1344,7 +1357,8 @@ export function claudeBrainArgs(l: ClaudeLaunch): string[] {
     ...(l.settingSources !== undefined ? ["--setting-sources", l.settingSources] : []),
     ...(l.builtinTools ? ["--tools", l.builtinTools.join(",")] : []),
     ...(l.disallowedTools?.length ? ["--disallowedTools", l.disallowedTools.join(",")] : []),
-    ...(l.noSlashCommands ? ["--disable-slash-commands", "--no-chrome"] : []),
+    ...(l.noSlashCommands || l.disableSlashCommands ? ["--disable-slash-commands"] : []),
+    ...(l.noSlashCommands ? ["--no-chrome"] : []),
     ...(l.debugFile ? ["--debug-file", l.debugFile] : []),
     l.resume ? "--resume" : "--session-id",
     l.session,
@@ -2942,6 +2956,7 @@ export class BrainManager {
       zone: turnZoneEnv(req.timeZone).TZ ?? null,
       // A code session's turn starts with its session's tools and the repository's plugin (ADR 0215 §6).
       code: req.codeSession === true,
+      delegation: req.nativeDelegation ?? null,
     });
   }
 
@@ -3454,7 +3469,12 @@ export class BrainManager {
     // `chat` or `files` turn too (they follow their own setting, not Run code; ADR 0252 addendum 2026-12-03).
     const localMcp = mode !== "plan" && !delegated ? req.localMcp : undefined;
     // A code session's turn (ADR 0215) on the agent's own Claude Code: its subagents and skills, and the worktree's.
-    const codeTurn = req.codeSession === true && mode === "work" && !delegated && req.personalMcp !== true;
+    const codeTurn =
+      req.codeSession === true &&
+      mode === "work" &&
+      !delegated &&
+      req.personalMcp !== true &&
+      req.nativeDelegation !== false;
     const launch = brainProfileLaunch(
       mode,
       req.personalMcp === true,
@@ -3462,12 +3482,15 @@ export class BrainManager {
       asks === "always",
       codeTurn,
       (localMcp?.servers?.length ?? 0) > 0,
+      req.nativeDelegation,
     );
-    const system = typeof req.system === "string" ? req.system : "";
+    const delegation =
+      !ctx.secrets?.hasValues && launch.builtinTools?.includes("Agent") === true ? NATIVE_DELEGATION_GUIDANCE : "";
+    const system = [typeof req.system === "string" ? req.system : "", delegation].filter(Boolean).join("\n\n");
     const ranKey = ranKeyOf(req, session);
     // A `chat` turn reads nothing of the folder, its CLAUDE.md included. No settings source loads the folder's.
     const withRepo = launch.settingSources !== undefined && mode !== "chat";
-    const keptSystem = this.keptSystemFile(ctx.agent.id, ranKey, cwd, withRepo);
+    const keptSystem = this.keptSystemFile(ctx.agent.id, ranKey, cwd, withRepo, delegation);
     // Protocol 40: what holds for the conversation opens the session's first message instead (`turnPrompt`). The
     // checkout's instructions stay at the end of this text, under Claude Code's last cache breakpoint that sessions
     // share: everything after it (the first message) is written again for each new session.
@@ -3750,9 +3773,11 @@ export class BrainManager {
    * launch shape too: another `cwd` (a checkout cloned meanwhile) or one where Claude Code reads `CLAUDE.md` itself
    * breaks the cached prefix anyway, and needs that folder's instructions in, or out of, the text.
    */
-  private keptSystemFile(agentId: string, ranKey: string, cwd: string, withRepo: boolean) {
+  private keptSystemFile(agentId: string, ranKey: string, cwd: string, withRepo: boolean, delegation: string) {
     const name = createHash("sha256")
-      .update(JSON.stringify([agentId, ranKey, cwd, withRepo]))
+      .update(
+        JSON.stringify(delegation ? [agentId, ranKey, cwd, withRepo, delegation] : [agentId, ranKey, cwd, withRepo]),
+      )
       .digest("hex")
       .slice(0, 32);
     return path.join(this.opts.root, "sessions", `${name}.txt`);

@@ -6824,6 +6824,10 @@
           "haiku": "Schnell und leicht. Für einfache Aufgaben."
         },
         "context": "Kontextfenster",
+        "delegation": {
+          "title": "Subagenten",
+          "hint": "Erlaubt das Delegieren, wenn das Programmierwerkzeug und die Berechtigungen es zulassen."
+        },
         "contextText": {
           "200000": "Günstiger und schneller. Fasst lange Unterhaltungen früh zusammen.",
           "400000": "Merkt sich viel, und jede Antwort kostet weniger als mit 1M.",

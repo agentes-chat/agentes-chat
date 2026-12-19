@@ -7041,6 +7041,10 @@
           "haiku": "Rápido y ligero. Para tareas simples."
         },
         "context": "Ventana de contexto",
+        "delegation": {
+          "title": "Subagentes",
+          "hint": "Permite delegar cuando la herramienta de programación y los permisos lo permiten."
+        },
         "contextText": {
           "200000": "Más barato y rápido. Resume antes en las conversaciones largas.",
           "400000": "Recuerda mucho, y cada respuesta cuesta menos que con 1M.",

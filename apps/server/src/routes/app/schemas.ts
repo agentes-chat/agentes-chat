@@ -1512,6 +1512,7 @@ export const AgentBrain = z
     contextTokens: z.number().int().nullable().openapi({
       description: "Its saved token limit, including older values outside the current presets. Null uses the default.",
     }),
+    nativeDelegation: z.boolean().nullable().optional(),
     accounts: z.array(MachineAccount).openapi({
       description:
         "The agent's owner's accounts on its computer, both kinds, and the one it thinks with (ADR 0059); every one there for `canUseOthersPlans`.",

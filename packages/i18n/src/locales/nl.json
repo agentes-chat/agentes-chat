@@ -6842,6 +6842,10 @@
           "haiku": "Snel en licht. Voor simpele taken."
         },
         "context": "Contextvenster",
+        "delegation": {
+          "title": "Subagenten",
+          "hint": "Staat delegeren toe als de programmeertool en machtigingen het ondersteunen."
+        },
         "contextText": {
           "200000": "Goedkoper en sneller. Vat lange gesprekken eerder samen.",
           "400000": "Onthoudt veel, en elk antwoord kost minder dan met 1M.",

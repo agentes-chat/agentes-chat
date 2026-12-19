@@ -8282,6 +8282,7 @@ export async function warmAtClaim(
       ...(plan.account ? { account: plan.account } : {}),
       ...(plan.effort ? { effort: plan.effort } : {}),
       ...(agent.contextTokens ? { contextTokens: agent.contextTokens } : {}),
+      ...(agent.nativeDelegation !== null ? { nativeDelegation: agent.nativeDelegation } : {}),
       timeZone,
     });
   const auto = needsAutoChoice(agent, base);
@@ -8453,6 +8454,7 @@ function brainTurnOf(
     ...(plan.effort ? { effort: plan.effort } : {}),
     ...(speed ? { speed } : {}),
     ...(agent.contextTokens ? { contextTokens: agent.contextTokens } : {}),
+    ...(agent.nativeDelegation !== null ? { nativeDelegation: agent.nativeDelegation } : {}),
     ...(plan.kind !== "model" && zone ? { timeZone: zone } : {}),
     trigger,
     ...(options.code ? { code: options.code } : {}),

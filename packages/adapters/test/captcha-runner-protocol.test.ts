@@ -16,7 +16,7 @@ const request = {
 
 test("protocol 114 carries the two narrow CAPTCHA operations and their browser capability", () => {
   expect(BROWSER_CAPTCHA_PROTOCOL).toBe(114);
-  expect(MACHINE_PROTOCOL_VERSION).toBe(BROWSER_CAPTCHA_PROTOCOL);
+  expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(BROWSER_CAPTCHA_PROTOCOL);
   expect(MACHINE_OPS).toContain("browser.captcha.detect");
   expect(MACHINE_OPS).toContain("browser.captcha.apply");
   expect(parseBrowserInfo({ available: true, captcha: true })).toEqual({ available: true, captcha: true });

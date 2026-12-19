@@ -1,7 +1,7 @@
 import type { AgentSignedOut } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { type FakeState, LODI_ID, withRightHand } from "../../test/fake-api";
+import { type FakeState, fakeAgentBrain, LODI_ID, withRightHand } from "../../test/fake-api";
 import { ADA_ID, ORG_ID, screen } from "../app";
 import { onPage } from "../plays";
 
@@ -61,6 +61,17 @@ const click = async (name: string | RegExp) => {
 export const Overview: StoryObj = screen(page(), {
   play: async () => {
     await expect((await body().findAllByRole("tab", { name: /Overview/ }))[0]).toBeVisible();
+  },
+});
+
+export const Subagents: StoryObj = screen(page(), {
+  prepare: (api) => {
+    api.agents.brain = async () => fakeAgentBrain(ADA_ID, { brain: "codex", nativeDelegation: true });
+  },
+  play: async () => {
+    await click("Change who thinks");
+    await click(/^More options/);
+    await expect(await body().findByRole("switch", { name: "Subagents" })).toBeChecked();
   },
 });
 

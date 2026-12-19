@@ -7687,6 +7687,10 @@ export const en = {
           haiku: "Fast and light. For simple tasks.",
         },
         context: "Context window",
+        delegation: {
+          title: "Subagents",
+          hint: "Allow delegation when the coding tool and permissions support it.",
+        },
         contextText: {
           auto: "What the model takes.",
           autoSummarizes: "On Claude Code and Codex, summarizes the conversation at {{size}}.",

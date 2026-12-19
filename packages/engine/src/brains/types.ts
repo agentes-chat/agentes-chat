@@ -191,6 +191,7 @@ export interface BrainTurn {
   speed?: BrainSpeed;
   /** Computer brains: the agent's context limit in tokens (`agents.context_tokens`); absent: the model's window. */
   contextTokens?: number;
+  nativeDelegation?: boolean;
   /** Computer brains: a person waits on this turn (the line's first rank); the runner holds a slot for one. */
   personWaiting?: boolean;
   /**

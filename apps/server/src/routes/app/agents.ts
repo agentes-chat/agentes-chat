@@ -2341,6 +2341,10 @@ export function agentRoutes(deps: AppDeps) {
               .optional()
               .openapi({ description: "`auto` = picked per run; null = the CLI's default; omitted = keep." }),
             speed: BrainSpeed.optional().openapi({ description: "Omitted = keep." }),
+            nativeDelegation: z.boolean().nullable().optional().openapi({
+              description:
+                "Allow native subagents on eligible Codex or Claude Code turns. Null restores the brain’s default.",
+            }),
             contextTokens: ContextLimit.nullable().optional().openapi({
               description:
                 "The most context it reads, any brain (Claude Code and Codex compact there, the API brain drops old tool results); null = its model's window; omitted = keep.",

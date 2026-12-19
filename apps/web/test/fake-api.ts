@@ -4042,6 +4042,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           account: input.account !== undefined ? input.account : changed ? null : b.account,
           effort: input.effort !== undefined ? input.effort : b.effort,
           speed: input.speed ?? b.speed,
+          ...(input.nativeDelegation !== undefined ? { nativeDelegation: input.nativeDelegation } : {}),
           onlyOwner,
         };
         brains.set(agentId, next);

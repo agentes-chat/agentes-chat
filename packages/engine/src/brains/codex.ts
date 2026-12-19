@@ -14,6 +14,7 @@ import {
   GROK_PROTOCOL,
   GROK_WINDOWS_PROTOCOL,
   LOCKED_BRAIN_PROTOCOL,
+  NATIVE_DELEGATION_PROTOCOL,
   OPENCODE_ACP_PROTOCOL,
   OPENCODE_PROTOCOL,
   type PubSub,
@@ -33,6 +34,7 @@ import {
   callTurnThroughDrops,
   cliOutdated,
   contextFields,
+  delegationFields,
   speedFields,
   steerOnMachine,
 } from "./claude-code";
@@ -330,6 +332,19 @@ export class CodexBrain implements Brain {
       yield { type: "error", code: "machine_offline", message: "The computer is offline.", retryable: true };
       return;
     }
+    if (
+      this.kind === "codex" &&
+      turn.nativeDelegation === false &&
+      (status.protocol ?? 0) < NATIVE_DELEGATION_PROTOCOL
+    ) {
+      yield {
+        type: "error",
+        code: "runner_outdated",
+        message: "Update the runner to enforce the native delegation setting.",
+        retryable: true,
+      };
+      return;
+    }
     if (status.paused) {
       const message = pausedMessage(status.name ?? "", status.paused.until, status.paused.timezone);
       yield { type: "error", code: "machine_paused", message, retryable: true };
@@ -465,6 +480,7 @@ export class CodexBrain implements Brain {
         this.kind === "antigravity" && !antigravityTakesEffort(turn.model) ? { ...turn, effort: undefined } : turn,
       ),
       ...contextFields(status.protocol, turn, this.kind),
+      ...delegationFields(status.protocol ?? 0, turn, this.kind),
       ...speedFields(status.protocol, turn),
       ...(permissions ? { permissions } : {}),
       ...(this.deps.keepAlive === false ? { keepAlive: false } : {}),

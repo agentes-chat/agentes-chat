@@ -8,7 +8,9 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 114;
+export const MACHINE_PROTOCOL_VERSION = 115;
+/** Runners that enforce the per-agent native subagent preference. */
+export const NATIVE_DELEGATION_PROTOCOL = 115;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -3365,6 +3367,8 @@ export interface BrainTurnRequest {
   freeTier?: boolean;
   /** Protocol 28: the most context it reads, in tokens; absent: the model's own window. */
   contextTokens?: number;
+  /** Native subagent preference within the turn’s own permissions. */
+  nativeDelegation?: boolean;
   /**
    * A person waits on this turn (first rank of the computer's line): it may take the runner's reserved slot
    * (`PERSON_TURN_MIN_FREE_BYTES`). No protocol step: a runner that doesn't read it admits the turn like any other.
@@ -3601,6 +3605,7 @@ export type BrainWarmRequest = Pick<
   | "account"
   | "effort"
   | "contextTokens"
+  | "nativeDelegation"
   | "codeSession"
   | "timeZone"
 > & {

@@ -7066,6 +7066,10 @@
           "haiku": "Rapide et léger. Pour les tâches simples."
         },
         "context": "Fenêtre de contexte",
+        "delegation": {
+          "title": "Sous-agents",
+          "hint": "Autorise la délégation si l’outil de programmation et les permissions le permettent."
+        },
         "contextText": {
           "200000": "Moins cher et plus rapide. Résume tôt dans les longues conversations.",
           "400000": "Retient beaucoup, et chaque réponse coûte moins qu'avec 1M.",

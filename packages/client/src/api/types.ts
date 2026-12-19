@@ -7845,6 +7845,8 @@ export interface AgentBrain {
   speed: BrainSpeed;
   /** The most context it reads, in tokens (200K, 400K or 1M), any brain; null = its model's window. */
   contextTokens?: number | null;
+  /** Native subagent preference. Null restores the brain’s default. */
+  nativeDelegation?: boolean | null;
   /**
    * The agent's owner's accounts on its computer (both kinds) and the one it thinks with; "Conta deste
    * computador" isn't listed. A plan thinks only for its owner's agents (ADR 0059).
@@ -8167,6 +8169,8 @@ export interface AgentBrainInput {
   speed?: BrainSpeed;
   /** 200K, 400K or 1M tokens; null = the model's window; omitted = keep. */
   contextTokens?: number | null;
+  /** Null restores the default. Omitted keeps the saved preference. */
+  nativeDelegation?: boolean | null;
 }
 
 /** One agent's "Quem pensa" as a value, to use on other agents (ADR 0094, `POST …/agent-setup`). */

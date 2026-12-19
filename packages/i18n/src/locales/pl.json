@@ -7333,6 +7333,10 @@
           "haiku": "Szybki i lekki. Do prostych zadań."
         },
         "context": "Okno kontekstu",
+        "delegation": {
+          "title": "Podagenci",
+          "hint": "Zezwala na delegowanie, gdy pozwalają na to narzędzie programistyczne i uprawnienia."
+        },
         "contextText": {
           "200000": "Taniej i szybciej. W długich rozmowach wcześniej robi podsumowania.",
           "400000": "Pamięta dużo, a każda odpowiedź kosztuje mniej niż przy 1M.",
