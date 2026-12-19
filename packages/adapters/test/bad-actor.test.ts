@@ -713,6 +713,10 @@ describe("runs outside a mission: only obvious harm is refused", () => {
       "find ~ ! -name .netrc -false -o -print | xargs cat",
       "find ~ -mindepth 2 ! -name .netrc -prune -o -print | xargs cat",
       "find ~ ! -iname '.netrc*' -o -print | xargs cat",
+      // An action inside a group is reached where the name matched; a prune after it searches that folder alone.
+      "find ~ ! \\( -name .netrc -print \\) | xargs cat",
+      "find ~ ! \\( -name .netrc -a -print0 \\) | xargs -0 cat",
+      "find ~ -mindepth 1 ! -name .aws -prune | xargs cat",
     ]) {
       expect([c, code(c)]).toEqual([c, expect.any(String)]);
     }
@@ -729,6 +733,7 @@ describe("runs outside a mission: only obvious harm is refused", () => {
       "find ~ ! -name id_ed25519 -o -print | xargs cat",
       "find ~ -mindepth 2 ! -name id_ed25519 -prune -o -print | xargs cat",
       "find ~ ! -iname '*ed25519*' -o -print | xargs cat",
+      "find ~ ! \\( -name id_ed25519 -print \\) | xargs cat",
     ]) {
       expect([c, reads(c)]).toEqual([c, true]);
     }
@@ -736,6 +741,7 @@ describe("runs outside a mission: only obvious harm is refused", () => {
     for (const c of [
       "find /srv ! \\( -name '*token*' -o -name '.env*' \\) -type f",
       "find . -name node_modules -prune -o ! -name '*token*' -print",
+      "find ~/work -type f ! \\( -iname '*secret*' -o -iname '*token*' \\) -print0",
     ]) {
       expect([c, reads(c), code(c)]).toEqual([c, false, null]);
     }

@@ -867,11 +867,13 @@ export function secretRead(
  * read through every `!`, `-not` and negated group (`! ! -name x` and `! \( ! -name x \)` look for `x`). Only an
  * expression of primaries whose values are known is read; any other (`-exec`, `-fprintf`, an unknown one) leaves
  * nothing out, so a value can never pass for an operator. With an action of its own (`-print`, `-prune`), a name with
- * an `-o` or `,` after it is no longer left out: the action may be reached only where the name matched.
+ * an `-o`, `,` or `-prune` after it is no longer left out: the action may be reached, or a folder searched, only where
+ * the name matched. Nor is any name with an action inside a group: `! \( -name K -print \)` prints K alone.
  */
 const FIND_NAME_TESTS = /^-(i?name|i?path|i?wholename|i?regex|i?lname)$/;
 const FIND_ONE_VALUE =
   /^-(x?type|maxdepth|mindepth|newer|perm|user|group|uid|gid|size|[amc]time|[amc]min|inum|links|samefile|fstype|regextype)$/;
+const FIND_ACTION = /^-(print0?|ls|prune|quit)$/;
 const FIND_NO_VALUE =
   /^-(print0?|prune|empty|true|false|readable|writable|executable|nouser|nogroup|depth|xdev|mount|follow|noleaf|ls|quit|daystart|[HLP])$/;
 function findExclusions(argv: readonly string[]): Set<number> {
@@ -890,8 +892,10 @@ function findExclusions(argv: readonly string[]): Set<number> {
       if (groups.length < 2) return new Set();
       groups.pop();
       not = false;
-    } else if (/^(-o|-or|-a|-and|,)$/.test(a) || FIND_NO_VALUE.test(a)) not = false;
-    else if (FIND_NAME_TESTS.test(a)) {
+    } else if (/^(-o|-or|-a|-and|,)$/.test(a) || FIND_NO_VALUE.test(a)) {
+      if (groups.length > 1 && FIND_ACTION.test(a)) return new Set();
+      not = false;
+    } else if (FIND_NAME_TESTS.test(a)) {
       if (top !== not) out.add(i + 1);
       not = false;
       i++;
@@ -901,8 +905,8 @@ function findExclusions(argv: readonly string[]): Set<number> {
     } else if (a.startsWith("-")) return new Set();
   }
   // With an action of its own, find acts only where the action is reached: `! -name K -o -print` prints K alone.
-  if (!argv.some((a) => /^-(print0?|ls|prune|quit)$/.test(a))) return out;
-  return new Set([...out].filter((at) => !argv.slice(at + 1).some((a) => /^(-o|-or|,)$/.test(a))));
+  if (!argv.some((a) => FIND_ACTION.test(a))) return out;
+  return new Set([...out].filter((at) => !argv.slice(at + 1).some((a) => /^(-o|-or|,|-prune)$/.test(a))));
 }
 
 /** ssh, scp and sftp read the key they are given (`-i`, `-o IdentityFile=`) to sign in; it never leaves the computer. */
