@@ -231,6 +231,8 @@ const DEFAULT_CONFIG = { maxConcurrentTasks: 3, taskMaxSeconds: 4 * 3600, brainI
 
 export class FakeRunner {
   private seed: FakeOrgSeed | null;
+  // As in RunnerDaemon, a late check must never replace a newer tool or permission event.
+  private statusSeq = 0;
   private paused: RunnerPause = { paused: false };
   private connection: ControlStatus["connection"];
   private config: ControlConfig;
@@ -652,6 +654,7 @@ export class FakeRunner {
   private status(): ControlStatus {
     const s = this.seed;
     return {
+      seq: ++this.statusSeq,
       paired: !!s,
       server: this.server,
       org: s ? { ...s.org, ...(s.logo ? { logoEtag: `"${s.org.id}.png"` } : {}) } : undefined,
