@@ -227,6 +227,7 @@ export async function createTestServer(
   await engine.jevKey.ready();
   await gifKey.ready();
   await engine.githubApp.ready();
+  await engine.voiceOut.ready();
   const { handlers } = engine;
   const auth = createAuth({
     db,

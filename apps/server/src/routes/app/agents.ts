@@ -262,6 +262,10 @@ const AgentFields = z.object({
     description:
       "In a call, it shares an office with teammates whose rooms are offices too. Who edits its instructions may change it.",
   }),
+  voice: z.string().trim().max(64).nullable().optional().openapi({
+    description:
+      "Its own voice on Charms, by the name the speech provider in use gives it (`GET /voice-out/agent-voices`); null: the server's voice. Who edits its instructions can change it.",
+  }),
   brakes: AgentBrakes.partial().optional().openapi({
     description: "Its autonomy brakes (ADR 0131); the fields given change, the rest stay. Needs `manage_agents`.",
   }),

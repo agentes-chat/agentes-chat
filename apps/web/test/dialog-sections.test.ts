@@ -46,6 +46,8 @@ const SECTION_COMPONENTS = new Set([
   "FlowFooter",
   "JoinRequestForm",
   "Joined",
+  "CharmConfirm",
+  "CharmFlow",
 ]);
 
 /** What lies under the dialog's sections and holds nothing of its own (the full screen's night, ADR 0058 §19). */

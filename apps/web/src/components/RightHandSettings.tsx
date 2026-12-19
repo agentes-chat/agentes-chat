@@ -73,6 +73,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { AudienceChoice } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { LookRows, modelOptions } from "@/components/AgentFields";
+import { AgentVoiceDialog, useAgentVoiceLabel } from "@/components/AgentVoice";
 import { RightHandApprovalsCard } from "@/components/ApprovalCover";
 import { AiChoiceDialog } from "@/components/ai/AiChoiceDialog";
 import { type ModelPickerForm, ModelPickerTrigger } from "@/components/ai/ModelPicker";
@@ -133,6 +134,7 @@ export function RightHandSettingsSection({ agent }: { agent: Agent }) {
             title={t("rightHand.settings.groupWorkspace")}
             note={`· ${t("rightHand.settings.groupAdmins")}`}
           />
+          <RightHandVoiceCard agent={agent} />
           <RightHandForm agent={agent} />
         </section>
       )}
@@ -437,6 +439,25 @@ function RightHandPowersRow() {
         </DialogBody>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * The voice it speaks in on Charms, for the whole workspace (one right hand answers everyone): its own, or the
+ * server's. Only where Charms have a voice set up.
+ */
+function RightHandVoiceCard({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const label = useAgentVoiceLabel(agent);
+  const [open, setOpen] = useState(false);
+  if (!label) return null;
+  return (
+    <Card>
+      <SettingRows>
+        <SettingRow id="rh-voice" title={t("agentVoice.title")} status={label} onOpen={() => setOpen(true)} />
+      </SettingRows>
+      {open && <AgentVoiceDialog agent={agent} onClose={() => setOpen(false)} />}
+    </Card>
   );
 }
 

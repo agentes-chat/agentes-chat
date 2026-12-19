@@ -6129,6 +6129,8 @@
       },
       "deleteNamed": "Borrar {{target}}",
       "vault_make_password": "Crear una contraseña",
+      "answer_with_plan": "Responder a {{person}} con el plan de {{owner}}",
+      "answer_with_plan_routine": "Ejecutar la rutina «{{routine}}» para {{person}} con el plan de {{owner}}",
       "pg_query": "Consultar {{target}}",
       "request_approval": {
         "merge": "Hacer merge de {{target}}",
@@ -6158,9 +6160,7 @@
         "pull_request_review_write": "Revisar el PR #{{number}} en {{repo}}",
         "actions_run_trigger": "Ejecutar {{method}} en {{repo}}",
         "delete_repository": "Eliminar el repositorio {{repo}}"
-      },
-      "answer_with_plan": "Responder a {{person}} con el plan de {{owner}}",
-      "answer_with_plan_routine": "Ejecutar la rutina «{{routine}}» para {{person}} con el plan de {{owner}}"
+      }
     }
   },
   "home": {
@@ -6435,6 +6435,9 @@
       "catchUpClosedAskerTaskAny": "<b>{{name}}</b> no respondió: {{who}} canceló la tarea",
       "machineConnected": "<b>{{name}}</b> conectó la computadora <b>{{label}}</b>",
       "machineConnectedAny": "<b>{{name}}</b> conectó una computadora",
+      "gadgetUpdate": "La versión <b>{{version}}</b> está disponible para tu Charm <b>{{label}}</b>",
+      "gadgetUpdateImportant": "Actualización importante <b>{{version}}</b> para tu Charm <b>{{label}}</b>",
+      "gadgetPairRequest": "Tu Charm <b>{{label}}</b> pide conectarse, con el código <b>{{code}}</b>",
       "browserHandoff": "<b>{{name}}</b> te necesita en el navegador",
       "secretRequest": "<b>{{name}}</b> te pidió un secreto",
       "desktopHandoff": "<b>{{name}}</b> te necesita en la computadora",
@@ -6936,7 +6939,8 @@
         "brain": "Piensa con",
         "brainWith": "Piensa con {{plan}}",
         "browser": "Navegador",
-        "effort": "Esfuerzo {{level}}"
+        "effort": "Esfuerzo {{level}}",
+        "voice": "Voz en los Charms"
       },
       "browser": {
         "off": "no navega por sitios web",
@@ -7577,14 +7581,6 @@
       "done": "Terminada",
       "hidden": "Solo los admins y {{owner}} ven las ejecuciones.",
       "errors": {
-        "captcha_budget_mismatch": "La franquicia de CAPTCHA cambió inesperadamente. No se hizo ningún otro cargo. La tentativa necesita revisión.",
-        "captcha_cancellation_unsupported": "Este proveedor de CAPTCHA no puede cancelar su trabajo en curso. Puedes tomar el control del navegador.",
-        "captcha_fallback_not_allowed": "El otro proveedor de CAPTCHA no se puede usar para esta tentativa.",
-        "captcha_no_fallback": "No queda ningún proveedor de CAPTCHA que pueda resolver este desafío. Toma el control del navegador.",
-        "captcha_provider_unavailable": "El proveedor de CAPTCHA no está disponible. Toma el control del navegador o inténtalo de nuevo más tarde.",
-        "captcha_reconciliation_required": "El cargo del proveedor de CAPTCHA debe conciliarse antes de otra tentativa.",
-        "captcha_submission_in_flight": "La solicitud al proveedor de CAPTCHA sigue verificándose. Espera el resultado en lugar de iniciar otra.",
-        "invalid_captcha_charge": "El proveedor de CAPTCHA devolvió un cargo no válido. La tentativa no se consideró aceptada.",
         "budget_exceeded": "Se agotó el presupuesto mensual.",
         "too_many_tool_calls": "Superó el límite de herramientas de una ejecución.",
         "stuck": "Se detuvo porque se trabó.",
@@ -7609,6 +7605,14 @@
         "provider_said": "La respuesta de {{provider}}: {{detail}}",
         "canceled": "Alguien detuvo la tarea.",
         "interrupted": "Interrumpida por un reinicio del servidor.",
+        "captcha_budget_mismatch": "La franquicia de CAPTCHA cambió inesperadamente. No se hizo ningún otro cargo. La tentativa necesita revisión.",
+        "captcha_cancellation_unsupported": "Este proveedor de CAPTCHA no puede cancelar su trabajo en curso. Puedes tomar el control del navegador.",
+        "captcha_fallback_not_allowed": "El otro proveedor de CAPTCHA no se puede usar para esta tentativa.",
+        "captcha_no_fallback": "No queda ningún proveedor de CAPTCHA que pueda resolver este desafío. Toma el control del navegador.",
+        "captcha_provider_unavailable": "El proveedor de CAPTCHA no está disponible. Toma el control del navegador o inténtalo de nuevo más tarde.",
+        "captcha_reconciliation_required": "El cargo del proveedor de CAPTCHA debe conciliarse antes de otra tentativa.",
+        "captcha_submission_in_flight": "La solicitud al proveedor de CAPTCHA sigue verificándose. Espera el resultado en lugar de iniciar otra.",
+        "invalid_captcha_charge": "El proveedor de CAPTCHA devolvió un cargo no válido. La tentativa no se consideró aceptada.",
         "missing_credential": "El espacio de trabajo no tiene clave de {{provider}}.",
         "credential_revoked": "La clave de este agente fue revocada.",
         "credential_unreadable": "La clave de API guardada no se puede abrir, normalmente porque el secreto del servidor cambió después de guardarla. Vuelve a pegar la clave en Claves de IA.",
@@ -12959,7 +12963,78 @@
       "ownerPhone": "Elígelo en Configuración › Voz en la web o en la app de escritorio. Hasta entonces, los mensajes de voz van como audio que todos pueden escuchar, y los agentes no los oyen."
     }
   },
+  "agentVoice": {
+    "title": "Voz en el Charm",
+    "subtitle": "Cómo habla en los Charms",
+    "server": "Voz del servidor ({{voice}})",
+    "serverHint": "La de todo agente sin voz propia",
+    "serverPlain": "Voz del servidor",
+    "hear": "Escuchar",
+    "sample": "¡Hola! Soy {{name}} y esta es mi voz."
+  },
   "voiceSetup": {
+    "gadget": {
+      "title": "Voz de los Charms",
+      "providerHint": {
+        "gemini": "30 voces que hablan portugués, con una clave de Google AI Studio",
+        "elevenlabs": "Las voces de tu cuenta, incluidas las clonadas",
+        "openai": "OpenAI, o un servidor con el mismo formato (Groq, Edge, Kokoro)"
+      },
+      "url": "Dirección del servidor",
+      "urlHint": "OpenAI: https://api.openai.com/v1. Groq: https://api.groq.com/openai/v1. O un servidor de voz propio.",
+      "keyKept": "Clave guardada que termina en {{hint}}. Déjalo vacío para mantenerla.",
+      "keyServer": "Se usa la clave configurada en el servidor. Déjalo vacío para mantenerla.",
+      "voice": "Voz",
+      "voicePick": "Elige una voz",
+      "voiceSearch": "Buscar voces",
+      "voiceNone": "Ninguna voz con ese nombre",
+      "styles": {
+        "bright": "Brillante",
+        "upbeat": "Alegre",
+        "informative": "Informativa",
+        "firm": "Firme",
+        "excitable": "Entusiasta",
+        "youthful": "Juvenil",
+        "breezy": "Ligera",
+        "easygoing": "Tranquila",
+        "breathy": "Susurrante",
+        "clear": "Nítida",
+        "smooth": "Suave",
+        "gravelly": "Ronca",
+        "soft": "Delicada",
+        "even": "Equilibrada",
+        "mature": "Madura",
+        "forward": "Directa",
+        "friendly": "Simpática",
+        "casual": "Desenfadada",
+        "gentle": "Amable",
+        "lively": "Vivaz",
+        "knowledgeable": "Experta",
+        "warm": "Cálida"
+      },
+      "model": "Modelo",
+      "defaultModel": "Predeterminado del proveedor",
+      "hear": "Escuchar",
+      "save": "Guardar",
+      "forget": "Olvidar",
+      "saved": "Guardada. Los Charms hablan con esta voz desde su próxima respuesta.",
+      "sample": "Hola, así voy a sonar en tu Charm.",
+      "inUse": "En uso: {{provider}}, voz {{voice}}",
+      "inUseEnv": "En uso: la configuración del servidor ({{provider}}, voz {{voice}})",
+      "none": "Aún sin voz: los Charms muestran las respuestas como texto",
+      "defaultVoice": "predeterminada",
+      "paidOnly": "Plan de pago",
+      "errors": {
+        "failed": "El proveedor de voz no habló con estos datos. Revisa la clave, la dirección y la voz.",
+        "keyInvalid": "El proveedor rechazó la clave. Comprueba que se copió completa, o crea otra.",
+        "keyPermissions": "A la clave le faltan permisos. En ElevenLabs, crea una con Text to Speech y con lectura de Voices y de Models.",
+        "noCredit": "La cuenta del proveedor de voz se quedó sin créditos. Espera a la renovación mensual o cambia de plan.",
+        "voicePaid": "Esta voz solo funciona en el plan de pago del proveedor. Elige otra voz o cambia de plan.",
+        "voiceMissing": "Esta voz ya no existe en el proveedor. Elige otra.",
+        "busy": "El proveedor de voz está ocupado ahora. Inténtalo de nuevo en unos segundos.",
+        "blocked": "El proveedor bloqueó la cuenta gratuita por actividad inusual, algo que suele pasar con llamadas desde servidores. Un plan de pago lo resuelve."
+      }
+    },
     "title": "Qué convierte la voz en texto",
     "switch": {
       "title": "Mensajes de voz",
@@ -13748,6 +13823,61 @@
   "wiki": {
     "title": "Wiki",
     "subtitle": "Lo que sabe la empresa, en páginas enlazadas.",
+    "gitSync": {
+      "open": "Sincronización de Git",
+      "title": "Sincronizar la wiki con Git",
+      "description": "Los archivos Markdown de esta carpeta pasarán a la wiki. Todas las páginas sin restricciones ni bloqueos se publicarán en el repositorio.",
+      "noConnection": "Conecta una cuenta de Git del equipo en Conectores antes de configurar la sincronización.",
+      "connection": "Cuenta de Git",
+      "chooseConnection": "Elige una cuenta del equipo",
+      "repository": "Repositorio",
+      "repositoryExample": "Introduce la ruta del repositorio, por ejemplo acme/manual.",
+      "enterManually": "Introducir la ruta del repositorio manualmente",
+      "chooseFromList": "Elegir de la lista de repositorios",
+      "branch": "Rama",
+      "directory": "Carpeta",
+      "directoryExample": "Usa . para la raíz del repositorio.",
+      "interval": "Sincronización automática",
+      "minutes": "Cada {{count}} min",
+      "active": "Sincronización activa",
+      "paused": "Sincronización pausada",
+      "lastSync": "Última sincronización: {{date}}",
+      "syncFailed": "La última sincronización falló. Corrige la conexión o la configuración del repositorio y vuelve a intentarlo.",
+      "saved": "Configuración de sincronización guardada.",
+      "finished": "Sincronización terminada. Recibidas {{pulled}}, enviadas {{pushed}}, conflictos {{conflicts}}.",
+      "conflicts": "Requiere revisión",
+      "conflictDescription": "Compara las dos versiones. Los demás archivos se siguen sincronizando.",
+      "wikiVersion": "Versión de la wiki",
+      "gitVersion": "Versión del repositorio",
+      "gitDeletedPreview": "Este archivo se eliminó del repositorio.",
+      "keepWiki": "Conservar la versión de la wiki",
+      "keepGit": "Conservar la versión del repositorio",
+      "acceptDeletion": "Mover la página a la papelera",
+      "pause": "Pausar sincronización",
+      "resume": "Reanudar sincronización",
+      "syncNow": "Sincronizar ahora",
+      "disconnect": "Desconectar repositorio",
+      "manual": "Solo manual",
+      "running": "Sincronizando",
+      "connect": "Conectar y sincronizar",
+      "pending": "Por enviar ({{count}})",
+      "noChanges": "Sin cambios locales",
+      "disconnectHint": "Se conservarán las páginas de la wiki y los archivos del repositorio. Se descartarán las revisiones de conflictos pendientes.",
+      "resolution": "Resolución",
+      "merge": "Combinar y editar",
+      "base": "Última versión común",
+      "resolve": "Resolver conflicto",
+      "branchError": "Comprueba el nombre de la rama y si existe.",
+      "folderError": "Revisa los nombres de los archivos y la carpeta. Se excluyen las rutas ocultas.",
+      "sizeError": "El límite es de 2000 archivos, 200 KB por archivo y 20 MB en total.",
+      "changed": "La página o el archivo cambió. Revisa la última versión y vuelve a intentarlo.",
+      "pushError": "Git rechazó el envío. Revisa los permisos de escritura y la protección de la rama y sincroniza de nuevo.",
+      "invalidRepository": "Introduce la ruta de un repositorio de este servidor Git.",
+      "invalidMarkdown": "Usa archivos Markdown en UTF-8 sin contenido binario.",
+      "frequency": "Cambiar frecuencia",
+      "chooseVersion": "Elige una versión",
+      "finalVersion": "Texto final en Markdown"
+    },
     "how": "Cómo funciona la wiki",
     "nav": "Navegación de la wiki",
     "tree": "Páginas",
@@ -14269,61 +14399,6 @@
       "saved_message": "guardó un mensaje",
       "created_from_message": "creada a partir de un mensaje",
       "imported": "importada desde “{{source}}”"
-    },
-    "gitSync": {
-      "open": "Sincronización de Git",
-      "title": "Sincronizar la wiki con Git",
-      "description": "Los archivos Markdown de esta carpeta pasarán a la wiki. Todas las páginas sin restricciones ni bloqueos se publicarán en el repositorio.",
-      "noConnection": "Conecta una cuenta de Git del equipo en Conectores antes de configurar la sincronización.",
-      "connection": "Cuenta de Git",
-      "chooseConnection": "Elige una cuenta del equipo",
-      "repository": "Repositorio",
-      "repositoryExample": "Introduce la ruta del repositorio, por ejemplo acme/manual.",
-      "enterManually": "Introducir la ruta del repositorio manualmente",
-      "chooseFromList": "Elegir de la lista de repositorios",
-      "branch": "Rama",
-      "directory": "Carpeta",
-      "directoryExample": "Usa . para la raíz del repositorio.",
-      "interval": "Sincronización automática",
-      "minutes": "Cada {{count}} min",
-      "active": "Sincronización activa",
-      "paused": "Sincronización pausada",
-      "lastSync": "Última sincronización: {{date}}",
-      "syncFailed": "La última sincronización falló. Corrige la conexión o la configuración del repositorio y vuelve a intentarlo.",
-      "saved": "Configuración de sincronización guardada.",
-      "finished": "Sincronización terminada. Recibidas {{pulled}}, enviadas {{pushed}}, conflictos {{conflicts}}.",
-      "conflicts": "Requiere revisión",
-      "conflictDescription": "Compara las dos versiones. Los demás archivos se siguen sincronizando.",
-      "keepWiki": "Conservar la versión de la wiki",
-      "keepGit": "Conservar la versión del repositorio",
-      "acceptDeletion": "Mover la página a la papelera",
-      "pause": "Pausar sincronización",
-      "resume": "Reanudar sincronización",
-      "syncNow": "Sincronizar ahora",
-      "disconnect": "Desconectar repositorio",
-      "wikiVersion": "Versión de la wiki",
-      "gitVersion": "Versión del repositorio",
-      "gitDeletedPreview": "Este archivo se eliminó del repositorio.",
-      "manual": "Solo manual",
-      "running": "Sincronizando",
-      "connect": "Conectar y sincronizar",
-      "pending": "Por enviar ({{count}})",
-      "noChanges": "Sin cambios locales",
-      "disconnectHint": "Se conservarán las páginas de la wiki y los archivos del repositorio. Se descartarán las revisiones de conflictos pendientes.",
-      "resolution": "Resolución",
-      "merge": "Combinar y editar",
-      "base": "Última versión común",
-      "resolve": "Resolver conflicto",
-      "branchError": "Comprueba el nombre de la rama y si existe.",
-      "folderError": "Revisa los nombres de los archivos y la carpeta. Se excluyen las rutas ocultas.",
-      "sizeError": "El límite es de 2000 archivos, 200 KB por archivo y 20 MB en total.",
-      "changed": "La página o el archivo cambió. Revisa la última versión y vuelve a intentarlo.",
-      "pushError": "Git rechazó el envío. Revisa los permisos de escritura y la protección de la rama y sincroniza de nuevo.",
-      "invalidRepository": "Introduce la ruta de un repositorio de este servidor Git.",
-      "invalidMarkdown": "Usa archivos Markdown en UTF-8 sin contenido binario.",
-      "frequency": "Cambiar frecuencia",
-      "chooseVersion": "Elige una versión",
-      "finalVersion": "Texto final en Markdown"
     }
   },
   "run": {
@@ -19211,7 +19286,8 @@
       "all": "Todos",
       "computers": "Computadoras",
       "phones": "Teléfonos",
-      "browsers": "Navegadores"
+      "browsers": "Navegadores",
+      "gadgets": "Charms"
     },
     "how": "Cómo funcionan los dispositivos",
     "back": "Dispositivos",
@@ -19298,6 +19374,50 @@
     },
     "helpUseHint": "Solo como reserva: tus agentes vienen aquí cuando la computadora del equipo esté llena o fuera. Primero para mis agentes: sus pedidos, rutinas y trabajos largos empiezan aquí siempre que esté libre, y las respuestas a personas solo cuando la del equipo esté llena o fuera. Las dos opciones usan las cuentas de IA conectadas en esta computadora.",
     "helpUseTeamHint": "Solo como reserva: los agentes de cualquier persona vienen aquí cuando su computadora esté llena o fuera, usando la cuenta de IA que su dueño conectó en esta computadora. Primero para mis agentes: los pedidos, rutinas y trabajos largos de tus agentes empiezan aquí siempre que esté libre.",
+    "gadgets": {
+      "title": "Charms",
+      "kind": "Charm · {{model}}",
+      "errors": {
+        "notFound": "Este Charm ya no existe. Recarga la página.",
+        "offline": "El Charm está desconectado. Enciéndelo y revisa su Wi-Fi.",
+        "screenTimeout": "El Charm no envió su pantalla a tiempo. Comprueba que esté encendido e inténtalo de nuevo.",
+        "codeNotFound": "Este código no existe o caducó. Empieza de nuevo en el Charm.",
+        "noRightHand": "El asistente de este espacio de trabajo no puede hablar contigo ahora.",
+        "agentUnavailable": "Este agente no puede hablar contigo desde el Charm.",
+        "invitedElsewhere": "Este Charm se lo pidió a otra persona, o para otro espacio de trabajo. Solo esa persona puede aceptarlo.",
+        "findUnsupported": "El firmware de este Charm es demasiado antiguo para encontrarlo por sonido. Actualízalo desde el menú ⋯ e inténtalo de nuevo."
+      },
+      "ready": "Conectado",
+      "offline": "Desconectado",
+      "busy": "Actualizando",
+      "version": "Versión {{version}}",
+      "available": "Nueva versión: {{version}}",
+      "onlyYou": "Solo tú",
+      "screen": "Ver la pantalla",
+      "screenTitle": "Pantalla de {{name}}",
+      "screenText": "Lo que muestra el Charm ahora. Solo envía la imagen cuando la pides.",
+      "screenAlt": "La pantalla del Charm",
+      "screenLive": "En vivo",
+      "screenAgain": "Nueva imagen",
+      "screenDownload": "Descargar PNG",
+      "screenTimeout": "El Charm no envió su pantalla. Necesita el firmware 0.16.0 o más reciente: actualízalo desde el menú ⋯.",
+      "screenOffline": "El Charm está desconectado. Enciéndelo y vuelve a intentarlo.",
+      "update": "Actualizar a {{version}}",
+      "updateHint": "Tu Charm la instala ahora y se reinicia. Mantenlo encendido.",
+      "asked": "Enviado al Charm",
+      "installing": "Instalando {{version}} · el Charm se reinicia solo",
+      "busyText": "El Charm está en una conversación: inténtalo cuando termine",
+      "failed": "No se actualizó: {{why}}",
+      "offlineHint": "Enciende el Charm para actualizarlo",
+      "find": "Encontrar dispositivo",
+      "stopFind": "Dejar de sonar",
+      "findAsked": "Llamando al Charm…",
+      "findRinging": "Sonando en el Charm…",
+      "findStop": "Parar",
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar {{name}}?",
+      "removeText": "Deja de hablar con tus agentes al instante. Para volver a usarlo, vincúlalo de nuevo."
+    },
     "helpWorkspace": "Las computadoras ayudan cuando la computadora del equipo está llena o fuera",
     "helpWorkspaceHint": "Cada computadora ayuda solo si su dueño lo permite. Desactivado: ninguna ayuda, elija lo que elija su dueño.",
     "shareInternet": "Los agentes usan el internet de esta computadora",
@@ -19536,7 +19656,21 @@
       "android": "Teléfono Android",
       "androidLine": "A través de cualquier computadora conectada",
       "iphone": "iPhone",
-      "iphoneLine": "A través de una Mac"
+      "iphoneLine": "A través de una Mac",
+      "charms": "Gadgets de voz",
+      "charm": "Agentes Charm",
+      "charmLine": "El gadget de voz: instálalo en el navegador y acéptalo aquí"
+    },
+    "charm": {
+      "title": "Conectar un Charm",
+      "step1": "Instala el firmware en el Charm, si aún no lo tiene.",
+      "open": "Abrir la página de instalación",
+      "step2": "En la página de configuración del Charm, conéctalo al Wi-Fi con la dirección de este servidor:",
+      "step3": "En el Charm, toca Pedir conexión, o escribe aquí el código que muestra.",
+      "code": "El código del Charm",
+      "codeFormat": "Seis letras y números, como los muestra el Charm",
+      "waiting": "Esperando tu Charm",
+      "waitingHelp": "Pedir conexión llega aquí cuando el Charm está en la misma internet que esta computadora. En otra red, escribe su código."
     },
     "computer": {
       "title": "Conectar otra computadora",
@@ -19967,6 +20101,29 @@
     },
     "titleCloud": "{{name}} dejó de responder {{ago}}",
     "cloudSub": "Estamos en ello"
+  },
+  "gadgetConnect": {
+    "title": "¿Conectar este Charm?",
+    "asking": "Un Charm pide conectarse",
+    "lead": "Comprueba que el código sea el mismo que aparece en la pantalla del Charm.",
+    "name": "Nombre",
+    "defaultName": "Charm de {{name}}",
+    "code": "Código",
+    "talksTo": "Hablará por ti con {{name}} y con los demás agentes con los que hablas, cada uno en tu DM con él.",
+    "model": "Modelo {{model}} · firmware {{firmware}}",
+    "warning": "Acepta solo si el Charm está contigo ahora mismo.",
+    "org": "Espacio de trabajo",
+    "confirm": "Aceptar",
+    "deny": "No fui yo",
+    "loading": "Buscando el Charm…",
+    "expiredTitle": "Código vencido",
+    "expired": "Este código venció. Pide uno nuevo en el Charm.",
+    "missing": "Falta el código. Escanea el código QR del Charm.",
+    "doneTitle": "Charm conectado",
+    "done": "Listo. El Charm ya puede hablar con {{name}}.",
+    "deniedTitle": "No conectado",
+    "denied": "El Charm no se conectó. Si no era tuyo, nadie obtuvo acceso.",
+    "home": "Ir a agentes"
   },
   "connect": {
     "title": "¿Conectar esta computadora?",
@@ -20603,6 +20760,7 @@
       "access": "Agentes y accesos",
       "connectors": "Aplicaciones",
       "skills": "Habilidades",
+      "captcha": "Recuperación de desafíos",
       "storage": "Almacenamiento",
       "computers": "Computadoras",
       "devices": "Dispositivos",
@@ -20618,8 +20776,12 @@
       "about": "Acerca de agentes.chat",
       "generalPersonal": "Sobre ti",
       "keysPersonal": "IA y apps",
-      "membersPersonal": "Personas",
-      "captcha": "Recuperación de desafíos"
+      "membersPersonal": "Personas"
+    },
+    "captcha": {
+      "enabled": "Resolución automática de CAPTCHA",
+      "disclosureText": "Los intentos pueden compartir la URL de la página, la clave pública de verificación del sitio y la acción de verificación. Cuando sea necesario, también comparten el user agent devuelto por el proveedor. Las credenciales y respuestas del proveedor nunca aparecen aquí.",
+      "saveFailed": "No se pudo guardar la verificación automática. Inténtalo de nuevo."
     },
     "advanced": "Avanzado",
     "tab": {
@@ -20639,6 +20801,7 @@
       "access": "Lo que puede usar cada agente: un nivel por app.",
       "connectors": "Apps y servidores MCP, conectados para el equipo o solo para ti.",
       "skills": "Instrucciones que los agentes abren cuando las necesitan.",
+      "captcha": "Recuperación automática de verificaciones del navegador en sitios HTTPS, franquicia y datos compartidos.",
       "storage": "Dónde viven los archivos del espacio de trabajo.",
       "usage": "Las cuentas de IA del espacio de trabajo, y cuánto usa cada persona y cada agente.",
       "audit": "Lo que los agentes hicieron fuera de la conversación y lo que cambió la gente.",
@@ -20654,8 +20817,7 @@
       "usagePersonal": "Cuánta IA usan tus agentes, y tu plan.",
       "connectorsPersonal": "Tus apps y servidores MCP, conectados una vez para tus agentes.",
       "membersPersonal": "Quién está aquí contigo.",
-      "rolesPersonal": "Lo que cada persona de aquí puede hacer. Quien es propietario puede hacerlo todo.",
-      "captcha": "Recuperación automática de verificaciones del navegador en sitios HTTPS, franquicia y datos compartidos."
+      "rolesPersonal": "Lo que cada persona de aquí puede hacer. Quien es propietario puede hacerlo todo."
     },
     "about": {
       "basedOn": "Basado en <site>agentes.chat</site> de AGENTESCHAT, LLC",
@@ -20993,11 +21155,6 @@
         "jev": "Los agentes envían stickers por su cuenta solo con Jev.",
         "jevLink": "Configurar Jev"
       }
-    },
-    "captcha": {
-      "enabled": "Resolución automática de CAPTCHA",
-      "disclosureText": "Los intentos pueden compartir la URL de la página, la clave pública de verificación del sitio y la acción de verificación. Cuando sea necesario, también comparten el user agent devuelto por el proveedor. Las credenciales y respuestas del proveedor nunca aparecen aquí.",
-      "saveFailed": "No se pudo guardar la verificación automática. Inténtalo de nuevo."
     }
   },
   "personalMode": {
@@ -22813,6 +22970,10 @@
       "label": "Pedir ayuda en el navegador",
       "description": "Le pide a una persona que haga algo en la página (como iniciar sesión) y espera a que termine."
     },
+    "browser_solve": {
+      "label": "Verificación automática",
+      "description": "Comprueba la respuesta en la página de destino. Un CAPTCHA resuelto del proveedor no es aceptación."
+    },
     "browser_close": {
       "label": "Cerrar el navegador",
       "description": "Cierra el navegador del agente. Las sesiones quedan guardadas."
@@ -22820,10 +22981,6 @@
     "browser_profile": {
       "label": "Cambiar perfil del navegador",
       "description": "Cambia entre el navegador propio del agente y los perfiles compartidos que puede usar."
-    },
-    "browser_solve": {
-      "label": "Verificación automática",
-      "description": "Comprueba la respuesta en la página de destino. Un CAPTCHA resuelto del proveedor no es aceptación."
     },
     "desktop_ask_person": {
       "label": "Pedir ayuda en el escritorio",
@@ -23166,6 +23323,9 @@
       "title": "En el navegador",
       "live": "En vivo",
       "takeover": "Tomar el control",
+      "captchaPending": "Verificación automática en curso",
+      "captchaCancelFailed": "No se pudo cancelar la verificación automática.",
+      "captchaCancelRefused": "El proveedor no canceló este intento. Puedes tomar el control del navegador.",
       "stop": "Detener",
       "stopAsk": "¿Detener a {{name}}?",
       "no": "No",
@@ -23192,15 +23352,12 @@
         "browser_make_password": "Creó una contraseña",
         "browser_wait": "Esperó a la página",
         "browser_screenshot": "Tomó una captura de pantalla",
+        "browser_solve": "Verificación automática",
         "browser_ask_person": "Pidió ayuda",
         "browser_close": "Cerró el navegador",
         "browser_profile": "Cambió al perfil {{detail}}",
-        "other": "Usó el navegador",
-        "browser_solve": "Verificación automática"
-      },
-      "captchaPending": "Verificación automática en curso",
-      "captchaCancelFailed": "No se pudo cancelar la verificación automática.",
-      "captchaCancelRefused": "El proveedor no canceló este intento. Puedes tomar el control del navegador."
+        "other": "Usó el navegador"
+      }
     }
   },
   "standing": {

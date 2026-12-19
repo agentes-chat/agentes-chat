@@ -10,8 +10,11 @@ RUN python -I /fonts-src/build.py /fonts-src/fonts.lock.json /fonts
 
 FROM oven/bun:1.4.4
 WORKDIR /app
-# The wiki sync worker uses Git's smart HTTP transport for connected repositories.
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+# The wiki sync worker uses Git's smart HTTP transport for connected repositories. libopus (Xiph, BSD-3-Clause)
+# encodes a voice gadget's speech as Opus, a tenth of PCM; without it speech goes as PCM.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git libopus0 \
+ && rm -rf /var/lib/apt/lists/*
 # A named volume mounted on an empty image directory takes its owner: FILES_DIR in docker-compose.yml.
 RUN install -d -o bun -g bun /data/files /data/speech
 COPY . .

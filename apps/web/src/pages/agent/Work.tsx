@@ -53,11 +53,13 @@ import {
   LogoMark,
   OptionList,
   SettingNote,
+  SettingRow,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NO_COMPUTER, useNoComputer } from "@/components/AgentComputer";
+import { AgentVoiceDialog, useAgentVoiceLabel } from "@/components/AgentVoice";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { SiteIcon } from "@/components/browser/SiteIcon";
 import { ToolOffWayOut, useToolOneClick } from "@/components/devices/ToolOneClick";
@@ -81,7 +83,7 @@ import "@/components/browser/browser.css";
  * saves at once. Who thinks has a dialog of its own (`brain/`), each of its screens saving its own change.
  */
 
-export type WorkDialog = "brain" | "computer" | "browser";
+export type WorkDialog = "brain" | "computer" | "browser" | "voice";
 
 /**
  * Who thinks, in words: "Pensa com Claude" (or "Pensa com" on an API key), the model with its effort and speed, and the
@@ -415,7 +417,34 @@ export function WorkDialogs({
   if (open === "brain") return <BrainDialog onClose={onClose} at={brainAt} />;
   if (open === "computer") return <ComputerDialog onClose={onClose} />;
   if (open === "browser") return <BrowserDialog onClose={onClose} />;
+  if (open === "voice") return <VoiceDialog onClose={onClose} />;
   return null;
+}
+
+// ── Voz no Charm ────────────────────────────────────────────────────────────
+
+/**
+ * How it works › "Voz no Charm": the voice it speaks in on Charms, its own or the server's. Only where Charms have a
+ * voice set up (Configurações › Voz). Who edits the agent changes it in the dialog; everyone else reads it there.
+ */
+export function VoiceRow() {
+  const { t } = useTranslation();
+  const { agent, openWork } = useAgentEdit();
+  const label = useAgentVoiceLabel(agent);
+  if (!label) return null;
+  return (
+    <SettingRow
+      id="agent-voice"
+      title={t("agentPage.work.cell.voice")}
+      value={label}
+      onOpen={() => openWork("voice")}
+    />
+  );
+}
+
+function VoiceDialog({ onClose }: { onClose: () => void }) {
+  const { agent } = useAgentEdit();
+  return <AgentVoiceDialog agent={agent} onClose={onClose} />;
 }
 
 /** The computers this person may give the agent (the server checks again). */
