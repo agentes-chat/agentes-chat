@@ -329,6 +329,8 @@ import {
   accountFailureCause,
   noteAccountFailure,
   publishAccountsChanged,
+  SIGN_IN_LOOK_WAIT_MS,
+  signedOutSoon,
   touchMachineAccount,
 } from "./machine-accounts";
 import { computerBackSoon, type MachineCaller } from "./machine-hub";
@@ -707,6 +709,8 @@ export interface EngineDeps {
   computerBlipWaitMs?: number;
   /** How long a run waits, still working, for a computer in standby it asked to wake (`COMPUTER_WAKE_WAIT_MS`). */
   computerWakeWaitMs?: number;
+  /** How long a run waits, still working, for the runner's report of a sign-in its turn found ended (`SIGN_IN_LOOK_WAIT_MS`). */
+  signInLookWaitMs?: number;
   /** How long a computer turn is still read after its plan's `limit` event (default `PLAN_LIMIT_GRACE_MS`). */
   planLimitGraceMs?: number;
   /** Runs one Claude plan sign-in thinks for at once (`CLAUDE_PLAN_CONCURRENCY`); unset or 0: no limit. */
@@ -4666,6 +4670,8 @@ async function executeRunInner(
     longWorkHasRoom(planReading(usage, plan.model ?? null, paid && !isRightHand(agent), Date.now(), plan.kind));
   /** Accounts this claim thought with or was refused on: each at most once (a park with a timer separates claims). */
   const triedThisClaim = new Set<string>();
+  /** This claim waited for the runner's report of a sign-in a turn found ended: a second refusal reads it with no wait. */
+  let signInLooked = false;
   /**
    * At its plan's limit the run goes on with the next account of the workspace's order (ADR 0041 §6), in a fresh
    * session there with the conversation so far, quietly: the reply goes on, so no line in the chat, which would also
@@ -4877,7 +4883,7 @@ async function executeRunInner(
     }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
-    // doesn't move it: the runner's next look says whether the account is signed out.
+    // doesn't move it: the runner's next look says whether the account is signed out (the turn waits for it once).
     const next =
       u.code === "plan_limit" && !u.scope
         ? await moveToNextAccount("limit", (await longNow()) ? underTheLine : undefined)
@@ -7115,6 +7121,37 @@ async function executeRunInner(
               later(() => addRunStep(db, run, "context", { autoModelStandIn: { from: from ?? null, to } }));
               continue;
             }
+          }
+          // A sign-in the turn found ended doesn't move the run by itself (a passing refusal must not), but the runner
+          // reports the account after the refusal. The run waits for that report once, still working: signed out, it
+          // goes on with the next account as the runs after it do (`brainUnavailable`); still signed in, the turn goes
+          // again on it. Refused again, the account is read once more with no wait, since the runner's own look can
+          // outlast the wait (its sign-in check has the same budget and queues behind other looks at that account):
+          // signed out by then, the run moves; else it ends as before. Only a plain refusal (`auth_rejected`): one its
+          // provider gave a cause for (a hold) is decided by that cause. Any CLI's account: the runner looks again at
+          // each kind. Never an agent pinned to its account, nor the right hand, whose key stands in.
+          const refusedOn = turnPlan.account;
+          if (
+            error.code === "not_logged_in" &&
+            brainFailure?.cause === "auth_rejected" &&
+            refusedOn &&
+            refusedOn.status !== "signed_out" &&
+            plan.account?.id === refusedOn.id &&
+            !agent.brainAccountPinned &&
+            !isRightHand(agent) &&
+            !transcript.spill &&
+            !turnStaysOnItsComputer(transcript.interruptedTurn?.executed.length ?? 0, transcript.interruptedTurn?.cause)
+          ) {
+            const firstLook = !signInLooked;
+            signInLooked = true;
+            const signedOut = await signedOutSoon(db, run.orgId, refusedOn.id, {
+              waitMs: firstLook ? (deps.signInLookWaitMs ?? SIGN_IN_LOOK_WAIT_MS) : 0,
+              signal,
+              canceled: isCanceled,
+            });
+            if (signedOut === null) return stopCanceled(deltas.text(), deltas.answer());
+            if (signedOut) plan = { ...plan, account: { ...refusedOn, status: "signed_out" } };
+            else if (firstLook) continue;
           }
           const handled = await brainUnavailable({
             code: error.code,

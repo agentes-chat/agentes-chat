@@ -1817,6 +1817,7 @@ test("the agent's account and effort reach its turn; a refused sign-in ends it a
     ...f.jobDeps,
     brains: { claude_code: () => brain },
     machines: { status: async (id) => statusOf(id, { protocol: ACCOUNTS_PROTOCOL }) },
+    signInLookWaitMs: 200,
   });
   await post(f, "@dev oi");
   await drainOutbox(f.db, handlers);
@@ -1825,6 +1826,8 @@ test("the agent's account and effort reach its turn; a refused sign-in ends it a
   // The server never marks it by itself: the computer asks the CLI again and reports (`accounts.changed`).
   const [account] = await f.db.select().from(schema.machineAccounts);
   expect(account?.status).toBe("active");
+  // Still signed in once the wait for that report ended, the turn went again on it once, then the run ended.
+  expect(seen.map((s) => s.account?.id)).toEqual([ACCOUNT, ACCOUNT]);
   const runs = await f.db.select().from(schema.agentRuns);
   expect(runs.map((r) => r.status)).toEqual(["failed"]);
   expect(f.provider.calls).toHaveLength(0);
@@ -1832,7 +1835,7 @@ test("the agent's account and effort reach its turn; a refused sign-in ends it a
   // Until the computer says otherwise, the next turn asks it again.
   await post(f, "@dev de novo");
   await drainOutbox(f.db, handlers);
-  expect(seen.length).toBe(2);
+  expect(seen.length).toBe(4);
   const after = await f.db.select().from(schema.agentRuns);
   expect(after.map((r) => r.status)).toEqual(["failed", "failed"]);
 });

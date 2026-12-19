@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   ACCOUNT_KINDS,
   ACCOUNT_LOGIN_TTL_MS,
@@ -1645,6 +1646,35 @@ export async function noteAccountFailure(
   // A refusal while its status can't be read may be a sign-in that ended: looked at now, once in 10 minutes.
   if (failure.cause === "auth_rejected")
     await queueTeamWatch(db, failure.orgId, `refused:${failure.accountId}:${Math.floor(Date.now() / 600_000)}`);
+}
+
+/**
+ * How long a run whose turn its account's sign-in refused (`not_logged_in`) waits, still working, for the runner to
+ * report that account: one whose sign-in ended reads `signed_out` within a second or two of the refusal.
+ */
+export const SIGN_IN_LOOK_WAIT_MS = 15_000;
+
+/**
+ * Whether the account reads `signed_out` within `waitMs` (default `SIGN_IN_LOOK_WAIT_MS`), read once a second. False:
+ * still signed in when the wait ended, or the account is gone. Null: `canceled` said so.
+ */
+export async function signedOutSoon(
+  db: Executor,
+  orgId: string,
+  accountId: string,
+  options: { waitMs?: number; signal?: AbortSignal; canceled?: () => boolean | Promise<boolean> } = {},
+): Promise<boolean | null> {
+  const until = Date.now() + (options.waitMs ?? SIGN_IN_LOOK_WAIT_MS);
+  for (;;) {
+    const [row] = await db
+      .select({ status: machineAccounts.status })
+      .from(machineAccounts)
+      .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, accountId)));
+    if (row?.status === "signed_out") return true;
+    if (!row || Date.now() >= until) return false;
+    await sleep(Math.min(1_000, until - Date.now()), undefined, { signal: options.signal }).catch(() => {});
+    if (await options.canceled?.()) return null;
+  }
 }
 
 /**
