@@ -144,6 +144,7 @@ import {
 import { type ConnectionOutcome, type Dial, RunnerConnection } from "./connection";
 import { DesktopManager } from "./desktop";
 import { DesktopSessions, type DesktopUser, runnerUser, systemDesktopUser } from "./desktop-session";
+import { proxyForDestination } from "./destination-proxy";
 import { diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
 import { EgressObservation, probeEgress } from "./egress";
 import {
@@ -2083,7 +2084,9 @@ export class RunnerDaemon implements RequestObserver {
           ? startEgressRelay({
               path: path.join(home, EGRESS_RELAY_SOCKET),
               dial: (streamId, target) => streams.dial(streamId, "egress", undefined, target),
-              upstream: () => this.customProxy,
+              upstream: (target) =>
+                this.customProxy ??
+                (this.egressOnly ? null : proxyForDestination(this.config?.destinationProxies, target)),
             })
           : null;
         if (this.egressRelay) this.writeEgressPolicy();
@@ -2406,7 +2409,11 @@ export class RunnerDaemon implements RequestObserver {
     this.borrowsLent = on;
     const server = this.config?.server;
     // A proxy the workspace chose (ADR 0262) runs the loopback proxy on any computer, borrowing or not.
-    if ((on || this.customProxy) && server && !hasOwnProxy(process.env, this.session?.network ?? this.config)) {
+    if (
+      (on || this.customProxy || this.config?.destinationProxies) &&
+      server &&
+      !hasOwnProxy(process.env, this.session?.network ?? this.config)
+    ) {
       this.egressProxy ??= startEgressProxy({
         home: this.opts.home,
         dial: (streamId, target) =>
@@ -2415,7 +2422,8 @@ export class RunnerDaemon implements RequestObserver {
             : Promise.reject(new Error("offline")),
         lent: () => this.borrowsLent,
         only: () => this.egressOnly,
-        upstream: () => this.customProxy,
+        upstream: (target) =>
+          this.customProxy ?? (this.egressOnly ? null : proxyForDestination(this.config?.destinationProxies, target)),
       });
       const proxy = await this.egressProxy.catch((error: unknown) => {
         this.opts.log(`The web proxy for agents didn't start: ${String(error)}`);

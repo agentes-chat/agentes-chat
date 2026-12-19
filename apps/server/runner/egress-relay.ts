@@ -123,14 +123,14 @@ export function startEgressRelay(o: {
   path: string;
   dial: (streamId: string, target: Target) => Promise<DataSocket>;
   /** The proxy the workspace chose for its agents now (ADR 0262): every connection goes through it alone. */
-  upstream?: () => ProxyAddress | null;
+  upstream?: (target: Target) => ProxyAddress | null;
 }): {
   close(): void;
 } {
   rmSync(o.path, { force: true });
   const open: Open = async (target) => {
     if (!isEgressTarget(target)) throw { closeCode: STREAM_CLOSE.refused };
-    const chosen = o.upstream?.();
+    const chosen = o.upstream?.(target);
     if (chosen) return viaChosenProxy(chosen, target);
     return { data: await o.dial(randomBytes(32).toString("base64url"), target) };
   };
@@ -219,7 +219,7 @@ export async function startEgressProxy(o: {
   lent: () => boolean;
   only?: () => boolean;
   /** The proxy the workspace chose for its agents now (ADR 0262): before lending and the usual way, never after. */
-  upstream?: () => ProxyAddress | null;
+  upstream?: (target: Target) => ProxyAddress | null;
   now?: () => number;
   resolve?: (host: string) => Promise<string[]>;
   /** Tests: where a direct connection goes. */
@@ -229,7 +229,7 @@ export async function startEgressProxy(o: {
   const resolve = o.resolve ?? (async (h: string) => (await lookup(h, { all: true })).map((a) => a.address));
   let quietUntil = 0;
   const open: Open = async (target) => {
-    const chosen = o.upstream?.();
+    const chosen = o.upstream?.(target);
     if (chosen) return viaChosenProxy(chosen, target);
     const lent = o.lent();
     const only = lent && (o.only?.() ?? false);

@@ -2541,3 +2541,9 @@ addresses are refused, so nobody can turn the server against its own network. Re
 through a connected computer instead.
 
 </details>
+
+### Route individual runner destinations
+
+In the runner's local `config.json`, set `"destinationProxies": {"git.example.com:443": "http://proxy.example.com:3128"}` and restart the runner. Each key is an exact lowercase DNS name and port. Wildcards and proxy credentials are rejected. Add a separate entry for each port. A failed selected tunnel does not fall back to direct access.
+
+This applies to connections through the runner's loopback proxy and egress relay. An existing operator proxy takes precedence over starting a loopback proxy. The workspace proxy and exclusive lending settings retain priority. Other destinations keep their usual routing. This setting does not enforce network isolation or route server-side connector checks.

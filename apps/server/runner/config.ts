@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { SYSTEM_RUNNER_HOME } from "@agenteschat/adapters/command-policy";
 import { parseAccess, type RunnerAccess, type RunnerPause } from "@agenteschat/adapters/machine-protocol";
+import { type DestinationProxies, destinationProxies } from "./destination-proxy";
 import { validateNetworkMark } from "./network-mark";
 
 /**
@@ -28,6 +29,7 @@ export interface ClaudeSharedLogin {
 
 /** What `pair` writes and `start` reads (`~/.agentes-runner/config.json`, mode 600). */
 export interface RunnerConfig {
+  destinationProxies?: DestinationProxies;
   /** Our server, e.g. `https://app.agentes.chat` (no trailing slash). */
   server: string;
   machineId: string;
@@ -234,6 +236,7 @@ export function normalizeStored(raw: Record<string, unknown>): StoredConfig {
   ) {
     throw new Error("networkLauncher must be an absolute executable path");
   }
+  const routes = destinationProxies(raw.destinationProxies);
   const access = raw.access === undefined ? undefined : parseAccess(raw.access);
   const paused = parsePaused(raw.paused);
   const range = raw.agentUidRange;
@@ -243,6 +246,7 @@ export function normalizeStored(raw: Record<string, unknown>): StoredConfig {
     ? [...new Set(raw.services.flatMap((s) => (typeof s === "string" ? (parseService(s) ?? []) : [])))]
     : [];
   return {
+    ...(routes ? { destinationProxies: routes } : {}),
     ...(text(raw.server) ? { server: text(raw.server) } : {}),
     ...(text(raw.machineId) ? { machineId: text(raw.machineId) } : {}),
     ...(typeof raw.name === "string" ? { name: raw.name.slice(0, 200) } : {}),
