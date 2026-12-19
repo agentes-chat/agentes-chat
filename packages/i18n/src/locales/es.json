@@ -24150,7 +24150,8 @@
       "days": "Días",
       "status": "Estado",
       "funnel": "Embudo",
-      "share": "Partes de un todo"
+      "share": "Partes de un todo",
+      "custom": "Libre"
     },
     "schedules": {
       "half": "Cada 30 minutos",
@@ -24198,7 +24199,50 @@
     "kindWords": {
       "went": "{{pct}} siguieron",
       "fewer": "menos",
-      "more": "más"
+      "more": "más",
+      "leftDays": "días",
+      "leftHours": "horas",
+      "leftMinutes": "min",
+      "leftSeconds": "s",
+      "leftDone": "Ahora",
+      "stars": "{{value}} de 5",
+      "checked": "{{done}} de {{total}}"
+    },
+    "look": {
+      "label": "Aspecto",
+      "standard": "Estándar",
+      "hint": "En el panel, los colores son discretos. Abre el widget o añádelo a la pantalla de inicio del teléfono para ver el diseño completo.",
+      "ground": "Fondo",
+      "voice": "Letra",
+      "texture": "Textura",
+      "grounds": {
+        "paper": "Papel",
+        "graphite": "Grafito",
+        "night": "Noche",
+        "sea": "Mar",
+        "leaf": "Hoja",
+        "lime": "Lima",
+        "sun": "Sol",
+        "clay": "Barro",
+        "plum": "Ciruela",
+        "sand": "Arena"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Puntos"
+      },
+      "textures": {
+        "plain": "Lisa",
+        "dots": "Punteada"
+      }
+    },
+    "press": {
+      "button": "{{name}} pulsó “{{label}}”",
+      "ticked": "{{name}} marcó “{{item}}”",
+      "unticked": "{{name}} desmarcó “{{item}}”",
+      "someone": "Alguien"
     },
     "failure": {
       "resolve": "Resolver",
@@ -24305,6 +24349,10 @@
       "sent": "{{name}} está rehaciendo el widget.",
       "updated": "Actualizado",
       "rename": "Cambiar nombre",
+      "edit": "Editar widget",
+      "preview": "Vista previa",
+      "expanded": "Abierto",
+      "onBoard": "En el panel",
       "titleLabel": "Título del widget"
     },
     "notice": {
@@ -24565,7 +24613,8 @@
         "days": "Un cuadrado por día, a lo largo de semanas",
         "status": "Cómo está cada servicio, con sus últimas comprobaciones",
         "funnel": "Pasos que pierden gente en el camino",
-        "share": "Las partes de un todo"
+        "share": "Las partes de un todo",
+        "custom": "Partes y botones propios, como lo pidas"
       }
     },
     "pinTop": "Fijar arriba",
@@ -24600,7 +24649,10 @@
       "notAgentMessage": "Solo se puede fijar el gráfico de un agente.",
       "promptRequired": "Di qué debe mostrar el widget.",
       "notTested": "Pruébalo antes: el widget se crea cuando la prueba funciona.",
-      "needsAi": "{{agentName}} todavía no puede actualizar este widget. El widget dice por qué."
+      "needsAi": "{{agentName}} todavía no puede actualizar este widget. El widget dice por qué.",
+      "invalidLook": "Ese aspecto no es uno de los que tiene un widget.",
+      "pressInvalid": "Este widget cambió mientras tanto. Inténtalo de nuevo.",
+      "pressNotReady": "Espera a que el widget esté listo y vuelve a pulsar."
     }
   },
   "teamPlan": {

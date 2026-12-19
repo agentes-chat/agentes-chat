@@ -1,4 +1,5 @@
 import { ApiError, type Widget } from "@agenteschat/client";
+import { safeOpenUrl } from "@agenteschat/ui/widgets/custom";
 import { isSafeId } from "../shared/logic";
 import type { HomeCard } from "./card";
 
@@ -67,6 +68,7 @@ interface Storage {
   save: (json: string) => void;
   makeKey: () => string;
   display: WidgetDisplay;
+  draw?: (ground: NonNullable<HomeCard["scene"]>) => HomeCard["art"];
 }
 
 type Source = Pick<Widget, "id" | "dashboardId" | "draft">;
@@ -93,7 +95,7 @@ export type HomeStore = ReturnType<typeof createHomeStore>;
  * cards. The key survives a rename or move, but a new choice after removal gets a new key. Outstanding query results
  * can only update a key that still belongs to the active workspace.
  */
-export function createHomeStore({ read, save, makeKey, display }: Storage) {
+export function createHomeStore({ read, save, makeKey, display, draw }: Storage) {
   let choices = readChoices(read());
   let active: WidgetScope | null = null;
   const listeners = new Set<() => void>();
@@ -119,7 +121,10 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
       if (denied || !inScope(choice, scope)) continue;
       const change = updates.get(choice.key);
       const card = change ? ("card" in change ? change.card : null) : saved.get(choice.key);
-      if (card?.key === choice.key) shown.push(card);
+      if (card?.key !== choice.key) continue;
+      // A saved card already contains its pictures. Draw only for a fresh, authorized reading.
+      const art = change && card.scene && draw?.(card.scene);
+      shown.push(art ? { ...card, art } : card);
     }
     const json = JSON.stringify(shown);
     // A status event may carry the same data. Don't spend another WidgetKit reload on it.
@@ -168,6 +173,15 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
         true,
       );
       return ok ? key : null;
+    },
+    /**
+     * Where a press on a card's button on the Home Screen goes (ADR 0320 §7): the address its `open` button opens, for
+     * a choice of this scope only. Null: the widget opens in the app, where a change counts.
+     */
+    pressedAddress(scope: WidgetScope, key: unknown): string | null {
+      if (!isSafeId(key) || !choices.some((c) => c.key === key && inScope(c, scope))) return null;
+      const url = readCards(display).saved.get(key)?.button?.url;
+      return url ? safeOpenUrl(url) : null;
     },
     withdraw(scope: WidgetScope, key: string) {
       if (!inScope(scope, active) || !choices.some((c) => c.key === key && inScope(c, scope))) return false;

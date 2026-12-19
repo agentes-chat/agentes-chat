@@ -229,10 +229,15 @@ function Board({
           board={board}
           arranging={arranging}
           onOpen={(id) => onWidget(id)}
-          onChangeSchedule={(id) => onWidget(id)}
+          openId={widgetId}
         />
       )}
-      <WidgetPanel orgId={org.id} widgetId={widgetId} onClose={() => onWidget(null)} />
+      <WidgetPanel
+        orgId={org.id}
+        widgetId={widgetId}
+        onClose={() => onWidget(null)}
+        onArrange={board.canEdit && board.widgets.some((w) => w.id === widgetId) ? () => setArranging(true) : undefined}
+      />
       <NewWidgetDialog
         orgId={org.id}
         open={adding}

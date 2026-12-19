@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { WidgetSpec } from "@agenteschat/client";
 import { contrastOf } from "@agenteschat/ui/agent/engine";
+import type { CustomWidgetSpec } from "@agenteschat/ui/widgets/custom";
+import { groundTones } from "@agenteschat/ui/widgets/look";
 import { exampleWidgetSpec, WIDGET_KINDS } from "@agenteschat/ui/widgets/spec";
 import { exampleWordsOf, widgetTones } from "../../src/features/dashboards/logic";
 import { type CardSource, homeCard } from "../../src/features/home-widgets/card";
@@ -150,5 +152,107 @@ describe("the dashboard data on the Home Screen", () => {
       name,
     );
     expect(waiting.status).toBe("agora.sections.waiting");
+  });
+});
+
+describe("a widget's look and a custom widget on the Home Screen (ADR 0320 §7)", () => {
+  const NOW = Date.parse("2026-12-15T12:00:00Z");
+  const launch: CustomWidgetSpec = {
+    kind: "custom",
+    parts: [
+      { type: "countdown", key: "launch", done: "We're live" },
+      { type: "caption", text: "Doors open at 3 PM" },
+    ],
+    buttons: [
+      { label: "Ask Ada", action: { ask: "@ada", text: "How is the launch?" } },
+      { label: "Open the plan", primary: true, action: { open: "https://example.com/launch" } },
+    ],
+    data: { launch: "2026-12-15T17:42:00Z" },
+  };
+  const custom = (spec: CustomWidgetSpec, now = NOW, locale = "en") =>
+    homeCard("pick", { ...source, kind: "custom", spec }, "teal", locale, name, now);
+
+  test("carries its ground's colours in both themes, its voice and its texture, and none for the standard look", () => {
+    const look = { ground: "night", voice: "display", texture: "dots" } as const;
+    const w = { ...source, spec: { kind: "kpi", value: 42 } as const, look };
+    const card = homeCard("pick", w, "teal", "en", name);
+    expect(card.look).toMatchObject({ voice: "display", texture: "dots" });
+    for (const dark of [false, true]) {
+      const tones = groundTones("night", dark);
+      const shown = card.look?.[dark ? "dark" : "light"];
+      expect(shown).toMatchObject({ ground: tones.ground, ink: tones.ink, muted: tones.muted, go: tones.go });
+      // Only what the native views draw with goes to the system, each colour one they read.
+      expect(Object.keys(shown ?? {}).sort()).toEqual(
+        ["accent", "bad", "go", "goInk", "good", "ground", "ink", "line", "muted"].sort(),
+      );
+      for (const color of Object.values(shown ?? {})) expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+      // The texture's cells, see-through on the web and the phone, are laid over the ground.
+      expect(shown?.line).not.toBe(tones.ground);
+    }
+    // A background read keeps the agent's ink and redraws the same card.
+    expect(homeCard("pick", w, card, "en", name)).toEqual(card);
+    expect(homeCard("pick", { ...w, look: null }, "teal", "en", name).look).toBeUndefined();
+  });
+
+  test("shares only a plain note and a kit scene for a healthy standalone reading", () => {
+    const look = { ground: "night", voice: "display", texture: "dots" } as const;
+    const spec = { ...launch, note: "Invitations sent.", data: { ...launch.data, private: "PRIVATE" } };
+    const w = { ...source, spec, kind: spec.kind, look };
+    const card = homeCard("pick", w, "teal", "en", name, NOW);
+    expect(card.note).toBe("Invitations sent.");
+    expect(card.lines).toEqual(["Doors open at 3 PM"]);
+    expect(card.scene).toBe("night");
+    expect(JSON.stringify(card)).not.toContain("PRIVATE");
+    expect(custom(spec).scene).toBeUndefined();
+    const failed = homeCard("pick", { ...w, status: "failed" }, card, "en", name, NOW);
+    expect(failed.note).toBeUndefined();
+    expect(failed.scene).toBeUndefined();
+    const chart = homeCard(
+      "pick",
+      { ...w, kind: "kpi", spec: { kind: "kpi", value: 12, spark: [1, 2, 3] } },
+      card,
+      "en",
+      name,
+      NOW,
+    );
+    expect(chart.scene).toBeUndefined();
+  });
+
+  test("a countdown runs by the system's clock: the card says its time and stays the same as time passes", () => {
+    const card = custom(launch);
+    expect(card.countdown).toEqual({ to: "2026-12-15T17:42:00.000Z", done: "We're live" });
+    expect(card.value).toBe(
+      new Date("2026-12-15T17:42:00Z").toLocaleString("en", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    );
+    expect(card.lines).toEqual(["Doors open at 3 PM"]);
+    // The store reloads the system's widgets only for a changed card.
+    expect(custom(launch, NOW + 60_000)).toEqual(card);
+    // Once its time came it says its agent's words, else the reader's "Now".
+    const after = Date.parse("2026-12-15T18:00:00Z");
+    expect(custom(launch, after).value).toBe("We're live");
+    const plain = { ...launch, parts: [{ type: "countdown", to: "2026-12-15T17:42:00Z" }] } as CustomWidgetSpec;
+    expect(custom(plain).countdown?.done).toBe("widgets.kindWords.leftDone");
+    expect(custom(plain, after).value).toBe("widgets.kindWords.leftDone");
+    // A first number or word is the reading: the countdown after it isn't.
+    const first = { ...launch, parts: [{ type: "number", value: 12, unit: "days" }, ...launch.parts] };
+    expect(custom(first as CustomWidgetSpec)).toMatchObject({ value: "12 days" });
+    expect(custom(first as CustomWidgetSpec).countdown).toBeUndefined();
+    // A time it can't read is no countdown.
+    expect(custom({ ...launch, data: { launch: "soon" } }).countdown).toBeUndefined();
+  });
+
+  test("its main button keeps its words, and only a safe address it opens", () => {
+    expect(custom(launch).button).toEqual({ label: "Open the plan", url: "https://example.com/launch" });
+    const ask = { ...launch, buttons: [{ label: "Ask Ada", action: { ask: "@ada", text: "Status?" } }] };
+    expect(custom(ask as CustomWidgetSpec).button).toEqual({ label: "Ask Ada" });
+    const bad = { ...launch, buttons: [{ label: "Run", action: { open: "javascript:alert(1)" } }] };
+    expect(custom(bad).button).toEqual({ label: "Run" });
+    expect(custom({ ...launch, buttons: [] }).button).toBeUndefined();
+    expect(show({ kind: "kpi", value: 1 }).button).toBeUndefined();
   });
 });

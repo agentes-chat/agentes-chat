@@ -22853,7 +22853,8 @@
       "days": "Hari",
       "status": "Kesehatan",
       "funnel": "Corong",
-      "share": "Bagian dari keseluruhan"
+      "share": "Bagian dari keseluruhan",
+      "custom": "Bebas"
     },
     "schedules": {
       "half": "Setiap 30 menit",
@@ -22899,7 +22900,50 @@
     "kindWords": {
       "went": "{{pct}} lanjut",
       "fewer": "lebih sedikit",
-      "more": "lebih banyak"
+      "more": "lebih banyak",
+      "leftDays": "hari",
+      "leftHours": "jam",
+      "leftMinutes": "mnt",
+      "leftSeconds": "dtk",
+      "leftDone": "Sekarang",
+      "stars": "{{value}} dari 5",
+      "checked": "{{done}} dari {{total}}"
+    },
+    "look": {
+      "label": "Tampilan",
+      "standard": "Standar",
+      "hint": "Warna di dasbor tetap lembut. Buka widget atau tambahkan ke layar utama ponsel untuk melihat desain lengkapnya.",
+      "ground": "Latar",
+      "voice": "Huruf",
+      "texture": "Tekstur",
+      "grounds": {
+        "paper": "Kertas",
+        "graphite": "Grafit",
+        "night": "Malam",
+        "sea": "Laut",
+        "leaf": "Daun",
+        "lime": "Limau",
+        "sun": "Matahari",
+        "clay": "Tanah liat",
+        "plum": "Prem",
+        "sand": "Pasir"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Titik"
+      },
+      "textures": {
+        "plain": "Polos",
+        "dots": "Berbintik"
+      }
+    },
+    "press": {
+      "button": "{{name}} menekan “{{label}}”",
+      "ticked": "{{name}} mencentang “{{item}}”",
+      "unticked": "{{name}} menghapus centang “{{item}}”",
+      "someone": "Seseorang"
     },
     "failure": {
       "resolve": "Selesaikan",
@@ -23006,6 +23050,10 @@
       "sent": "{{name}} sedang membuat ulang widget-nya.",
       "updated": "Diperbarui",
       "rename": "Ganti nama",
+      "edit": "Ubah widget",
+      "preview": "Pratinjau",
+      "expanded": "Terbuka",
+      "onBoard": "Di dasbor",
       "titleLabel": "Judul widget"
     },
     "notice": {
@@ -23256,7 +23304,8 @@
         "days": "Satu kotak per hari, selama berminggu-minggu",
         "status": "Kondisi tiap layanan, dengan pemeriksaan terakhirnya",
         "funnel": "Langkah yang kehilangan orang di tengah jalan",
-        "share": "Bagian-bagian dari keseluruhan"
+        "share": "Bagian-bagian dari keseluruhan",
+        "custom": "Bagian dan tombolnya sendiri, sesuai permintaanmu"
       }
     },
     "pinTop": "Sematkan di atas",
@@ -23291,7 +23340,10 @@
       "notAgentMessage": "Hanya grafik dari agen yang bisa disematkan.",
       "promptRequired": "Sebutkan apa yang harus ditampilkan widget.",
       "notTested": "Uji dulu: widget dibuat setelah ujinya berhasil.",
-      "needsAi": "{{agentName}} belum bisa memperbarui widget ini. Widget-nya menjelaskan alasannya."
+      "needsAi": "{{agentName}} belum bisa memperbarui widget ini. Widget-nya menjelaskan alasannya.",
+      "invalidLook": "Tampilan itu tidak ada untuk widget.",
+      "pressInvalid": "Widget ini berubah sementara itu. Coba lagi.",
+      "pressNotReady": "Tunggu sampai widget siap, lalu tekan lagi."
     }
   },
   "teamPlan": {

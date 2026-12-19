@@ -1,0 +1,142 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { WIDGET_GROUNDS, WIDGET_VOICES, type WidgetLook } from "../src/widgets/look";
+import type { KpiWidgetSpec } from "../src/widgets/spec";
+import { WidgetCard } from "../src/widgets/WidgetCard";
+import { agent, DAYS, LAUNCH, LOOK_WORDS, WORDS } from "./widget-samples";
+
+const SUN: WidgetLook = { ground: "sun", voice: "display", texture: "plain" };
+
+const KPI: KpiWidgetSpec = {
+  kind: "kpi",
+  value: 18420,
+  prefix: "$",
+  delta: { text: "+12%", up: true },
+  note: "Up on the same day last week.",
+  spark: [12, 14, 13, 18, 16, 21, 24, 22, 27],
+  sparkLabels: ["Oct 6", "Oct 7", "Oct 8", "Oct 9", "Oct 10", "Oct 11", "Oct 12", "Oct 13", "Oct 14"],
+};
+
+const press = { press: fn(), go: fn() };
+
+const meta = {
+  title: "Kit/Widgets/WidgetLook",
+  component: WidgetCard,
+  parameters: { layout: "centered" },
+  args: {
+    title: "Days without an incident",
+    spec: DAYS,
+    status: "ok",
+    color: "sky",
+    size: { w: 2, h: 2 },
+    locale: "en",
+    agent,
+    when: "54 min ago",
+    words: WORDS,
+    look: SUN,
+    custom: press,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 280 }}>
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof WidgetCard>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Alone (its panel, a reply), a widget always shows its look. */
+export const InItsLook: Story = { name: "In its look" };
+
+/** The clock at a narrow width in its panel, with the message below the reading. */
+export const Launch: Story = {
+  name: "Countdown in the panel",
+  args: {
+    title: "Acme 2.0",
+    spec: LAUNCH,
+    inPanel: true,
+    look: { ground: "night", voice: "display", texture: "dots" },
+  },
+};
+
+/** The same reading in a fixed-height reply, including the agent's words and both actions. */
+export const LaunchReply: Story = {
+  name: "Countdown in a narrow reply",
+  args: {
+    ...Launch.args,
+    inPanel: false,
+    className: "wg--reply",
+    board: { seeMore: "See more", hidden: (count) => `${count} more` },
+    onOpen: fn(),
+  },
+};
+
+/** On a board it rests in the standard card, with the button plated. */
+export const AtRest: Story = { name: "At rest on a board", args: { calm: true, onOpen: fn() } };
+
+/** On a board while its panel is open, the same quiet corner as on hover. */
+export const OpenOnABoard: Story = { name: "Open on a board", args: { calm: true, on: true, onOpen: fn() } };
+
+/** A kind of the twelve in a look: its line and its number take the ground's accent. */
+export const NumberInALook: Story = {
+  name: "Number in a look",
+  args: { title: "Revenue today", spec: KPI, look: { ground: "sea", voice: "mono", texture: "plain" } },
+};
+
+/** The same at rest: the standard card, its line in the ground's resting tone. */
+export const NumberAtRest: Story = {
+  name: "Number at rest",
+  args: { ...NumberInALook.args, calm: true, onOpen: fn() },
+};
+
+export const Dithered: Story = {
+  args: { look: { ground: "night", voice: "dots", texture: "dots" } },
+};
+
+const gallery = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+  gap: 12,
+  width: "calc(100vw - 32px)",
+} as const;
+
+/** Every ground, in the app's type. */
+export const Grounds: Story = {
+  name: "Every ground",
+  parameters: { layout: "padded" },
+  decorators: [],
+  render: (args) => (
+    <div style={gallery}>
+      {WIDGET_GROUNDS.map((ground) => (
+        <WidgetCard
+          key={ground}
+          {...args}
+          title={LOOK_WORDS.grounds[ground]}
+          look={{ ground, voice: "sans", texture: "plain" }}
+        />
+      ))}
+    </div>
+  ),
+};
+
+/** Every voice on one ground. */
+export const Voices: Story = {
+  name: "Every type",
+  parameters: { layout: "padded" },
+  decorators: [],
+  render: (args) => (
+    <div style={gallery}>
+      {WIDGET_VOICES.map((voice) => (
+        <WidgetCard
+          key={voice}
+          {...args}
+          title={LOOK_WORDS.voices[voice]}
+          look={{ ground: "graphite", voice, texture: "plain" }}
+        />
+      ))}
+    </div>
+  ),
+};

@@ -6,6 +6,7 @@ import {
   useUpdateWidget,
   useWidget,
   widgetCardStatus,
+  widgetPressText,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { upcomingAt, whenAt } from "@agenteschat/client/lib/format";
@@ -34,28 +35,32 @@ import { useSent } from "@/components/EditInPlace";
 import { useOrg } from "@/components/org-context";
 import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/lib/toast";
-import { failureText, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
+import { EditWidgetDialog } from "./EditWidgetDialog";
+import { failureText, OPEN_WIDGET_SIZE, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
 import { RemoveWidgetDialog } from "./RemoveWidgetDialog";
 import "./widgets.css";
 
 /**
  * A widget's side panel (ADR 0135): the widget big, how it updates (its schedule and next run, its alert, what its
- * agent reads), its latest updates, Update now, Remove, and "Ask for a change" to its agent. Whoever edits it renames
- * it in place: a press on the title (or its pencil) opens the field, Enter saves, Esc cancels. Opened from a board
- * (`?widget=<id>`), a notification or a push.
+ * agent reads), Ask for a change and its latest updates. The footer opens the editor or Organize on the current
+ * board. A quick rename stays available on the title. Opened from a board (`?widget=<id>`), a notification or a push.
  */
 export function WidgetPanel({
   orgId,
   widgetId,
   onClose,
+  onArrange,
 }: {
   orgId: string;
   widgetId: string | null;
+  onArrange?: (() => void) | undefined;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const query = useWidget(orgId, widgetId);
-  const widget = widgetId ? query.data : undefined;
+  const { org } = useOrg();
+  const data = widgetId ? query.data : undefined;
+  const widget = data?.canEdit && (org.deletion || data.draft) ? { ...data, canEdit: false } : data;
   const { name } = useWidgetAgent(widget?.agentId ?? "");
   const refresh = useRefreshWidget(orgId);
   const toast = useToast();
@@ -164,20 +169,61 @@ export function WidgetPanel({
           </div>
         )}
       </DialogBody>
-      {widget?.canEdit && <RemoveWidget orgId={orgId} widget={widget} onClose={onClose} />}
+      {widget?.canEdit && (
+        <WidgetActions key={widget.id} orgId={orgId} widget={widget} onClose={onClose} onArrange={onArrange} />
+      )}
     </Dialog>
   );
 }
 
-/** Remove, in the panel's footer: always in view under the scrolling body, never half under its edge. */
-function RemoveWidget({ orgId, widget, onClose }: { orgId: string; widget: WidgetDetail; onClose: () => void }) {
+/** Keep editing in reach even with a long history. Organizing belongs to the board currently behind the panel. */
+function WidgetActions({
+  orgId,
+  widget,
+  onClose,
+  onArrange,
+}: {
+  orgId: string;
+  widget: WidgetDetail;
+  onClose: () => void;
+  onArrange?: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const remove = t(widget.dashboard.kind === "home" ? "widgets.menu.removeHome" : "widgets.menu.removeBoard");
   return (
-    <DialogFooter>
-      <Button variant="ghost" size="sm" icon="trash" onClick={() => setRemoving(true)}>
-        {t(widget.dashboard.kind === "home" ? "widgets.menu.removeHome" : "widgets.menu.removeBoard")}
-      </Button>
+    <>
+      <DialogFooter>
+        <div className="wd__actions">
+          <Button
+            className="wd__remove"
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon="trash"
+            aria-label={remove}
+            title={remove}
+            onClick={() => setRemoving(true)}
+          />
+          {onArrange && (
+            <Button
+              size="sm"
+              icon="grid"
+              onClick={() => {
+                onClose();
+                onArrange();
+              }}
+            >
+              {t("widgets.organize.start")}
+            </Button>
+          )}
+        </div>
+        <Button variant="primary" size="sm" icon="edit" onClick={() => setEditing(true)}>
+          {t("widgets.panel.edit")}
+        </Button>
+      </DialogFooter>
+      {editing && <EditWidgetDialog orgId={orgId} widget={widget} onClose={() => setEditing(false)} />}
       <RemoveWidgetDialog
         orgId={orgId}
         widget={removing ? widget : null}
@@ -185,7 +231,7 @@ function RemoveWidget({ orgId, widget, onClose }: { orgId: string; widget: Widge
         onClose={() => setRemoving(false)}
         onRemoved={onClose}
       />
-    </DialogFooter>
+    </>
   );
 }
 
@@ -205,15 +251,17 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
     <>
       <WidgetCard
         className="wd__big"
+        inPanel
         title={widgetTitle(t, widget)}
         spec={widget.spec}
         status={status}
         color={color}
-        size={{ w: 4, h: 4 }}
+        size={OPEN_WIDGET_SIZE}
         locale={i18n.language}
         {...parts}
       />
       <HowItUpdates orgId={orgId} widget={widget} name={name} now={now} />
+      {widget.canEdit && <AskChange orgId={orgId} widget={widget} name={name} />}
       <section className="wd__sec" aria-label={t("widgets.panel.history")}>
         <h3>{t("widgets.panel.history")}</h3>
         {widget.history.length === 0 ? (
@@ -226,7 +274,6 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
           </ul>
         )}
       </section>
-      {widget.canEdit && <AskChange orgId={orgId} widget={widget} name={name} />}
     </>
   );
 }
@@ -256,7 +303,7 @@ function HowItUpdates({
       <ul className="wd__rows">
         <PanelRow
           icon="routines"
-          title={t(`widgets.schedules.${widget.schedule}`)}
+          title={widget.canEdit ? t("routines.form.frequency") : t(`widgets.schedules.${widget.schedule}`)}
           sub={
             widget.schedule === "manual"
               ? null
@@ -399,7 +446,10 @@ function AlertEdit({
   );
 }
 
-/** One update in the history: when, and what it showed, alerted, changed, or why it failed. */
+/**
+ * One update in the history: when, and what it showed, alerted, changed, or why it failed; a person's press on a
+ * custom widget says who pressed what (ADR 0320 §5).
+ */
 function HistoryRow({ update, name, now }: { update: WidgetUpdate; name: string; now: number }) {
   const { t, i18n } = useTranslation();
   const failed = update.status === "failed";
@@ -408,7 +458,11 @@ function HistoryRow({ update, name, now }: { update: WidgetUpdate; name: string;
       <div className="wd__row">
         <time dateTime={update.at}>{whenAt(t, i18n.language, update.at, new Date(now))}</time>
         <span className="wd__grow" data-tone={failed ? "warn" : undefined}>
-          {failed ? historyFailure(t, update, name) : plainInline(update.summary ?? "") || t("widgets.panel.updated")}
+          {failed
+            ? historyFailure(t, update, name)
+            : update.press
+              ? widgetPressText(t, update.press)
+              : plainInline(update.summary ?? "") || t("widgets.panel.updated")}
           {update.alert && <small>{t("widgets.panel.alerted", { text: update.alert })}</small>}
           {update.change && <small>{t("widgets.panel.changed", { text: update.change })}</small>}
         </span>

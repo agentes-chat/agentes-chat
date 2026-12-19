@@ -23496,7 +23496,8 @@
       "days": "Tage",
       "status": "Zustand",
       "funnel": "Trichter",
-      "share": "Anteile"
+      "share": "Anteile",
+      "custom": "Individuell"
     },
     "schedules": {
       "half": "Alle 30 Minuten",
@@ -23543,7 +23544,50 @@
     "kindWords": {
       "went": "{{pct}} machten weiter",
       "fewer": "weniger",
-      "more": "mehr"
+      "more": "mehr",
+      "leftDays": "Tage",
+      "leftHours": "Std.",
+      "leftMinutes": "Min.",
+      "leftSeconds": "Sek.",
+      "leftDone": "Jetzt",
+      "stars": "{{value}} von 5",
+      "checked": "{{done}} von {{total}}"
+    },
+    "look": {
+      "label": "Aussehen",
+      "standard": "Standard",
+      "hint": "Im Dashboard bleiben die Farben dezent. Öffne das Widget oder füge es dem Startbildschirm deines Smartphones hinzu, um das vollständige Design zu sehen.",
+      "ground": "Hintergrund",
+      "voice": "Schrift",
+      "texture": "Textur",
+      "grounds": {
+        "paper": "Papier",
+        "graphite": "Graphit",
+        "night": "Nacht",
+        "sea": "Meer",
+        "leaf": "Blatt",
+        "lime": "Limette",
+        "sun": "Sonne",
+        "clay": "Ton",
+        "plum": "Pflaume",
+        "sand": "Sand"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Punkte"
+      },
+      "textures": {
+        "plain": "Glatt",
+        "dots": "Gepunktet"
+      }
+    },
+    "press": {
+      "button": "{{name}} hat „{{label}}“ gedrückt",
+      "ticked": "{{name}} hat „{{item}}“ abgehakt",
+      "unticked": "{{name}} hat den Haken bei „{{item}}“ entfernt",
+      "someone": "Jemand"
     },
     "failure": {
       "resolve": "Beheben",
@@ -23650,6 +23694,10 @@
       "sent": "{{name}} baut das Widget neu.",
       "updated": "Aktualisiert",
       "rename": "Umbenennen",
+      "edit": "Widget bearbeiten",
+      "preview": "Vorschau",
+      "expanded": "Geöffnet",
+      "onBoard": "Im Dashboard",
       "titleLabel": "Titel des Widgets"
     },
     "notice": {
@@ -23905,7 +23953,8 @@
         "days": "Ein Quadrat pro Tag, über Wochen",
         "status": "Wie es jedem Dienst geht, mit den letzten Prüfungen",
         "funnel": "Schritte, auf denen Leute abspringen",
-        "share": "Die Teile eines Ganzen"
+        "share": "Die Teile eines Ganzen",
+        "custom": "Eigene Teile und Knöpfe, so wie du es dir wünschst"
       }
     },
     "pinTop": "Oben anheften",
@@ -23940,7 +23989,10 @@
       "notAgentMessage": "Nur das Diagramm eines Agenten kann angeheftet werden.",
       "promptRequired": "Sag, was das Widget zeigen soll.",
       "notTested": "Teste es zuerst: Das Widget wird erstellt, sobald sein Test klappt.",
-      "needsAi": "{{agentName}} kann dieses Widget noch nicht aktualisieren. Das Widget sagt, warum."
+      "needsAi": "{{agentName}} kann dieses Widget noch nicht aktualisieren. Das Widget sagt, warum.",
+      "invalidLook": "Dieses Aussehen gibt es für Widgets nicht.",
+      "pressInvalid": "Dieses Widget hat sich inzwischen geändert. Versuch es noch einmal.",
+      "pressNotReady": "Warte, bis das Widget fertig ist, und drück dann noch einmal."
     }
   },
   "teamPlan": {

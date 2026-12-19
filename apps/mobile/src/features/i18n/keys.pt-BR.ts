@@ -2965,6 +2965,9 @@ export const featureKeysPtBR = {
       share2: "Pessoal",
       share3: "Empresa",
       share4: "Grátis",
+      customUnit: "dias",
+      customCaption: "Recorde: {record} dias",
+      customButton: "Zerar",
     },
     formatAuto: "{{name}} escolhe o melhor",
     /** New widget's card, which is the form. */

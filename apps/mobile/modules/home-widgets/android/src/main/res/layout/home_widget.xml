@@ -1,11 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@android:id/background"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:background="@drawable/home_widget_surface"
-  android:clipToOutline="true"
-  android:orientation="vertical">
+  android:clipToOutline="true">
+  <!-- A widget's look (ADR 0320 §7): its ground, then its texture's cells faded out from the top corner. -->
+  <ImageView
+    android:id="@+id/home_widget_ground"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY"
+    android:src="@drawable/home_widget_fill"
+    android:visibility="gone" />
+  <ImageView
+    android:id="@+id/home_widget_dots"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY"
+    android:src="@drawable/home_widget_dots"
+    android:visibility="gone" />
+  <ImageView
+    android:id="@+id/home_widget_fade"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY"
+    android:src="@drawable/home_widget_fade"
+    android:visibility="gone" />
+  <!-- The launcher selects the palette even if it changes theme without waking the app. -->
+  <ImageView
+    android:id="@+id/home_widget_day_scene"
+    style="@style/HomeWidgetLightChart"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitEnd" />
+  <ImageView
+    android:id="@+id/home_widget_night_scene"
+    style="@style/HomeWidgetDarkChart"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitEnd" />
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -67,6 +110,15 @@
     android:maxLines="1"
     android:ellipsize="end"
     android:visibility="gone" />
+  <!-- The system clock, one in each voice the Home Screen has. -->
+  <Chronometer
+    android:id="@+id/home_widget_clock"
+    style="@style/HomeWidgetClock"
+    android:fontFamily="sans-serif" />
+  <Chronometer
+    android:id="@+id/home_widget_mono_clock"
+    style="@style/HomeWidgetClock"
+    android:fontFamily="monospace" />
   <TextView
     android:id="@+id/home_widget_increase"
     style="@style/HomeWidgetChange"
@@ -114,6 +166,50 @@
       android:includeFontPadding="false"
       android:maxLines="4"
       android:ellipsize="end" />
+  </LinearLayout>
+  <!-- Only an actual note gets a balloon. The title, stamp, reading and action have priority. -->
+  <LinearLayout
+    android:id="@+id/home_widget_speech"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginEnd="16dp"
+    android:layout_marginTop="8dp"
+    android:gravity="bottom"
+    android:visibility="gone">
+    <ImageView
+      android:id="@+id/home_widget_speaker"
+      android:layout_width="22dp"
+      android:layout_height="22dp"
+      android:layout_marginEnd="6dp"
+      android:importantForAccessibility="no" />
+    <RelativeLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content">
+      <ImageView
+        android:id="@+id/home_widget_bubble"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignStart="@+id/home_widget_note"
+        android:layout_alignEnd="@+id/home_widget_note"
+        android:layout_alignTop="@+id/home_widget_note"
+        android:layout_alignBottom="@+id/home_widget_note"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/home_widget_bubble" />
+      <TextView
+        android:id="@+id/home_widget_note"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:textSize="13sp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end" />
+    </RelativeLayout>
   </LinearLayout>
   <FrameLayout
     android:id="@+id/home_widget_chart"
@@ -165,4 +261,52 @@
       android:maxLines="1"
       android:ellipsize="end" />
   </LinearLayout>
-</LinearLayout>
+  <!-- A custom widget's main button, at the card's foot. The room above it is an empty FrameLayout: a Home Screen
+       widget inflates only the classes RemoteViews allows, and a plain View fails the whole card. -->
+  <FrameLayout
+    android:id="@+id/home_widget_push"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:visibility="gone" />
+  <!-- Its plate takes its label's four edges: a FrameLayout sized by the label would leave the plate at the size it asks
+       for, a shape's 1 px. -->
+  <RelativeLayout
+    android:id="@+id/home_widget_button"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginEnd="16dp"
+    android:layout_marginTop="8dp"
+    android:layout_marginBottom="16dp"
+    android:visibility="gone">
+    <ImageView
+      android:id="@+id/home_widget_button_plate"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_alignStart="@+id/home_widget_button_label"
+      android:layout_alignEnd="@+id/home_widget_button_label"
+      android:layout_alignTop="@+id/home_widget_button_label"
+      android:layout_alignBottom="@+id/home_widget_button_label"
+      android:importantForAccessibility="no"
+      android:scaleType="fitXY"
+      android:src="@drawable/home_widget_button" />
+    <TextView
+      android:id="@+id/home_widget_button_label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:minHeight="36dp"
+      android:gravity="center"
+      android:paddingStart="16dp"
+      android:paddingEnd="16dp"
+      android:paddingTop="8dp"
+      android:paddingBottom="8dp"
+      android:textSize="14sp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/home_widget_surface"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:ellipsize="end" />
+  </RelativeLayout>
+  </LinearLayout>
+</FrameLayout>

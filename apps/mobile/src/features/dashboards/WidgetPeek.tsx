@@ -9,8 +9,11 @@ import { widgetHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { useOrgId } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
+import type { CustomHandlers } from "./CustomView";
+import { useCustomHandlers } from "./custom-actions";
 import { useAgentLook } from "./hooks";
 import { shownWidgetTitle } from "./logic";
+import { widgetEditHref } from "./WidgetEditScreen";
 import { useWidgetSurface, WidgetCard, type WidgetCardData } from "./WidgetView";
 
 /** The long press's preview: the widget drawn big, as tall as this. */
@@ -20,7 +23,8 @@ const PREVIEW_HEIGHT = 360;
  * A widget's card on a board or the home's strip that opens its screen, with iOS's own gestures (ADR 0135): a tap
  * zooms the card into its screen (iOS 18+); a long press lifts it into the system's preview with the widget drawn
  * big, and for whoever edits the board the system's menu under it (Update now, Organize, Remove, confirmed).
- * Tapping the preview opens the widget. Elsewhere (Android) the card just opens it.
+ * Tapping the preview opens the widget. Elsewhere (Android) the card just opens it. On the board a card with a look
+ * rests in the standard card and a corner takes its chart colour under the finger (`calm`, ADR 0320 §3).
  * `board`: the board's route id for Organize (`home` for My Home) and whether it is My Home (Remove's words).
  */
 export const WidgetPeek = memo(function WidgetPeek({
@@ -62,11 +66,14 @@ export const WidgetPeek = memo(function WidgetPeek({
       needsAi: widgetNeedsAi(w),
       wait: w.wait,
       step: w.step ?? null,
+      look: w.look ?? null,
     }),
     [w, compact],
   );
+  // A custom widget's buttons and ticks work on the board too (ADR 0320 §5).
+  const custom = useCustomHandlers(w);
   if (Platform.OS !== "ios") {
-    return <WidgetCard widget={data} compact={compact} onPress={() => router.push(href)} />;
+    return <WidgetCard widget={data} compact={compact} calm custom={custom} onPress={() => router.push(href)} />;
   }
   const shown = shownWidgetTitle(w.title, w.kind, (k) => t(k));
   const updateNow = () =>
@@ -100,17 +107,20 @@ export const WidgetPeek = memo(function WidgetPeek({
   return (
     <Link href={href} asChild>
       <Link.Trigger withAppleZoom>
-        <PeekTrigger widget={data} compact={compact} />
+        <PeekTrigger widget={data} compact={compact} custom={custom} />
       </Link.Trigger>
       <Link.Preview style={{ width: width - 32, height: PREVIEW_HEIGHT }}>
         {/* The card fills the preview; the surface behind it keeps its corners from showing white. */}
         <View style={[styles.preview, surface]}>
-          <WidgetCard big widget={{ ...data, w: 8, h: 4 }} />
+          <WidgetCard big widget={{ ...data, w: 8, h: 4 }} custom={custom} />
         </View>
       </Link.Preview>
       {/* Only for whoever edits the board: someone who only sees it gets the preview alone. */}
       {canEdit ? (
         <Link.Menu>
+          <Link.MenuAction icon="pencil" onPress={() => router.push(widgetEditHref(w.id, "title"))}>
+            {t("widgets.panel.edit")}
+          </Link.MenuAction>
           <Link.MenuAction icon="arrow.clockwise" onPress={updateNow}>
             {t("widgets.menu.refresh")}
           </Link.MenuAction>
@@ -132,10 +142,20 @@ export const WidgetPeek = memo(function WidgetPeek({
  * kept as a real view (`collapsable={false}`, never flattened away) lets the card's own corners show. `onPress`
  * comes from the link (`Link.Trigger` passes it on).
  */
-function PeekTrigger({ widget, compact, onPress }: { widget: WidgetCardData; compact: boolean; onPress?: () => void }) {
+function PeekTrigger({
+  widget,
+  compact,
+  custom,
+  onPress,
+}: {
+  widget: WidgetCardData;
+  compact: boolean;
+  custom: CustomHandlers | undefined;
+  onPress?: () => void;
+}) {
   return (
     <View collapsable={false} style={styles.trigger}>
-      <WidgetCard widget={widget} compact={compact} onPress={onPress} />
+      <WidgetCard widget={widget} compact={compact} calm custom={custom} onPress={onPress} />
     </View>
   );
 }
