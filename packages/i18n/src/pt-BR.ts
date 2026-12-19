@@ -24106,15 +24106,14 @@ export const ptBR = {
       fullAdmin: "Aumente o plano para trazer mais gente.",
       /**
        * To whoever manages billing when no one pays: a plan the agentes.chat team set up, which only the team changes.
-       * Followed by the "Fale com a gente" button that opens the support chat.
+       * Followed by the "Fale conosco" button that opens the support chat.
        */
-      fullTeam:
-        "O plano deste workspace foi liberado pelo time da agentes.chat. Para trazer mais gente, fale com a gente.",
+      fullTeam: "O plano deste workspace foi liberado pelo time da agentes.chat. Para trazer mais gente, fale conosco.",
       /** The billing button beside a full workspace, to whoever pays for its plan. */
       upgrade: "Aumentar o plano",
       /** On a request to join that can't be approved in a full workspace, to whoever manages billing and pays. */
       approveUpgrade: "Para aprovar, aumente o plano.",
-      /** The same when no one pays (a plan the agentes.chat team set up). Followed by "Fale com a gente". */
+      /** The same when no one pays (a plan the agentes.chat team set up). Followed by "Fale conosco". */
       approveTeam: "Para aprovar, peça mais vagas para a gente.",
       /** The same when someone else pays: only the payer changes the plan. */
       approveAskPayer: "Para aprovar, peça a {{payer}}, que paga este workspace.",
@@ -26045,9 +26044,9 @@ export const ptBR = {
       later: "Agora não",
     },
   },
-  /** Chat with us: the support chat a server may offer (`AuthConfig.supportChat`). */
+  /** Contact us: the support chat a server may offer (`AuthConfig.supportChat`). */
   supportChat: {
-    open: "Fale com a gente",
+    open: "Fale conosco",
     failed: "O chat não abriu",
     offer: "Uma pessoa do suporte pode ajudar com isso",
   },

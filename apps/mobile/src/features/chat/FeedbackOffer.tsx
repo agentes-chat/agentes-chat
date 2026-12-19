@@ -4,6 +4,7 @@ import { contactOfferFor, feedbackOfferFor } from "@agenteschat/client/lib/feedb
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { SUPPORT_CHAT_ROUTE } from "@/features/me/support-chat";
 import { useOrg } from "@/providers/org";
 import { LineIcon, ROW_CARD_INSET, RowAction, Text, useTheme, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -142,7 +143,7 @@ export function ContactOfferRow({ message: m }: { message: Message }) {
           </Text>
         </View>
         <View style={styles.acts}>
-          <RowAction strong label={t("supportChat.open")} onPress={() => router.push("/me/support-chat" as never)} />
+          <RowAction strong label={t("supportChat.open")} onPress={() => router.push(SUPPORT_CHAT_ROUTE)} />
         </View>
       </View>
     </View>

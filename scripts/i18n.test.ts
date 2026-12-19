@@ -15,6 +15,8 @@ const WRITTEN_TO: Record<string, string[]> = {
     "supportChat.open",
     "supportChat.offer",
     "limits.members.fullTeam",
+    "chat.work.step.offeringContact",
+    "chat.activity.offeringContact",
   ],
   desktop: ["report.sentText", "report.sentTextReply"],
 };

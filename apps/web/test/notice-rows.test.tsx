@@ -74,7 +74,7 @@ test("an agent's Contact us button: only its person sees it, and it opens the su
   ];
   const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(6);
-  const rows = screen().getAllByRole("group", { name: "Fale com a gente" });
+  const rows = screen().getAllByRole("group", { name: "Fale conosco" });
   expect(rows).toHaveLength(1);
   expect(rows[0]?.textContent).toContain("Uma pessoa do suporte pode ajudar com isso");
   await act(async () => fireEvent.click(rows[0]?.querySelector("button") as HTMLElement));
