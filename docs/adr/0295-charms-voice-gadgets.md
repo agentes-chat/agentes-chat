@@ -158,3 +158,115 @@ take its audio, or speak an agent's reply.
   person's permissions, and what the screen can't show whole is the app's.
 - A Charm reaches its person only for what they asked there, or while they asked an agent to call them on it: the rest
   of the workspace never follows them onto the device.
+
+## Hands-free voice calls (2026-12-12)
+
+`call` in both `hello.features` and `ready.features`, with `stream:true`, enables a call on this socket.
+`call.start {agentId}` checks access to the DM, AI and voice before `call.ready {agentId}`. A refusal is a
+`call.end` with a reason for the screen. This is not `call_me_on_charm`: it neither forwards app conversations
+nor changes which decisions the person receives.
+
+The device detects speech and streams one `talk.start {call:true}` at a time, with Opus if negotiated or
+PCM16 otherwise. `talk.cancel` drops the unfinished clip. `talk.end` submits a complete clip through the
+existing transcription pipeline. The message's `via` carries the gadget, a server-generated call ID and the
+turn number. They keep late replies out of the next turn. `talk.interrupt` aborts speech synthesis, not unrelated
+agent work. Hanging up, or the socket dropping, stops nothing the person asked (addendum below).
+
+The agent is asked for short spoken replies. `reply_ms` is measured from the end of a clip to the first outbound
+audio; `max_silence_ms` is a server estimate, not an acoustic measurement.
+
+### Hanging up is a tool, not words (addendum, 2026-12-12)
+
+A first version asked the agent to end its reply with a text marker and read it back with phrase lists. The marker
+reached the conversation, and a person's "pode desligar" was refused for lacking a stated outcome. It is replaced:
+
+- **`end_call {by}`** (`packages/engine/src/gadget-call.ts`) is listed only when the run's trigger is a turn of a
+  call the person said (`meta.via` with the gadget and `callId`). `by: "person"` when they asked to hang up, with no
+  other condition; `by: "agent"` when the agent ends a finished conversation. Its kind is `self`.
+- The run's reply carries `meta.endsCall {by}`, as other tool effects ride on the next posted message
+  (`takeMemoryUpdates`). The reply's words are never read for control.
+- The server holding the call speaks that reply, then sends `call.end {by:"agent"}` once it is heard plus
+  `HANG_UP_GRACE_MS` (3 s). The person speaking again (`talk.start`) or interrupting cancels it. Asked by the agent
+  alone, a reply with a question keeps the call open. A reply with no speech hangs up at once.
+- Hanging up is not the person pressing Stop. Runs of the call are not canceled: what was asked finishes and its
+  reply stays in the conversation, no longer spoken. No "stopped" notice is written.
+- The turn being answered tells the agent it was said on the Charm, so a request made there is for that Charm (a
+  reminder rings on it, with no question about the device); in a call, how to talk and how to hang up. Earlier
+  turns only say where they were said.
+
+### Every brain holds `end_call`, and the person's request is the person's (addendum, 2026-12-13)
+
+On a test instance the agent kept writing the old marker (`[END_CALL]`, then `[ENDCALL]`) where it should call the tool, the
+words reached the Charm and the conversation, and the call stayed open until the person pressed the red button:
+
+- Its conversation held its own replies of the marker's day, each ending in it: the model went on as they did. The
+  marker never left that test instance, so no stored message carries it here.
+- The call's note says only the tool hangs up and that words never end the call.
+- A computer brain (Claude Code, Codex and the ACP brains, through the runner's MCP bridge) gets `end_call` in hand
+  from its first round (`upFront`, as `say_now`), never behind its tool search; and the bridge keeps its effect
+  (`hasEffects` in `run-tools.ts` dropped `endsCall`, so the reply never carried it).
+- When the person asks to hang up in plain words, the server ends the call once the reply to that turn is heard,
+  whether the agent called `end_call` or not, or right after the turn when it ended with no reply (a pass, a
+  failure). `asksToHangUp` (`apps/server/src/realtime/gadget-call.ts`) reads only the last sentence of what they said:
+  the request as a whole clause ("pode desligar", "desliga", "tchau, pode encerrar", "you can hang up"), with
+  courtesies and the agent's name around it, never with a negation or an object that is not the call ("desliga a
+  luz"). Missing a request costs one press of the red button; a wrong hang-up would cost the call, so it reads few
+  forms on purpose. The agent's tool stays the way for everything else (`by: "agent"`, other wordings).
+
+### A segment is not a turn (addendum, 2026-12-13)
+
+Calls on a test instance still waited for the red button after a goodbye. A Charm opens a segment (`talk.start`) on 60 ms of
+sound; on a board with no echo reference (Waveshare 1.54, `BOARD_AEC_REF 0`) the microphone reopens about 400 ms after
+the agent's last word, and the tail of the goodbye, the room or the person's own "tchau" opened one. The server read
+every `talk.start` as a new turn: it cleared the hang-up already set and moved the turn count, so a request and its
+reply no longer matched (turns in the logs skipped numbers: 1, 2, 4, 5, 7). Now:
+
+- A turn is a segment sent to be heard (`talk.end` with enough speech, `GadgetCall.sent`); its number goes in
+  `meta.via.turn`. A segment that the Charm cancels or that is too short is noise and moves nothing.
+- A segment opened after a hang-up is set holds it until its words are known (at most `HANG_UP_HOLD_MAX_MS`). Only
+  real speech keeps the call; no words, courtesies alone ("tchau", "valeu", "obrigado": `onlyCourtesy`) or another
+  request let it go on. Interrupting (`talk.interrupt`) cuts the goodbye short and keeps the hang-up.
+- The reply that ends the call is the one whose run answers the turn of the request: the turn of its trigger
+  message, never the call's count at the moment. A request whose reply is not spoken (a pass, a failure, cut short)
+  ends the call all the same.
+- The server logs each step by sizes and flags, never words: `gadget call heard`, `gadget call reply`,
+  `gadget call segment dropped`, `gadget call hang-up set|held|resumed|canceled`, and `gadget call ended` says a
+  hang-up that was still pending.
+
+On the Charm, a board with no echo reference could also start its next segment more strictly for the first second
+after the agent speaks (the strict threshold it uses while the agent talks); that is firmware work of its own.
+
+For 24 kHz synthesis the adapter filters before decimating to 16 kHz, preserving the filter history across
+chunks and draining it at EOF. The Hann-windowed sinc implementation and MIT attribution live in
+`packages/adapters/src/pcm-24-to-16.ts`.
+
+## Reminders and the Charm's clock (2026-12-12)
+
+- **An agent sets reminders on the Charm.** "Me lembra às 15h de ligar pro médico": the tool `charm_reminder` (`set`,
+  `list`, `cancel`, `packages/engine/src/gadget-reminders.ts`) keeps it in `charm_reminders` (migration 0482), for the
+  person behind the run in their own words (`typedPersonBehindCall`) and an agent of their Charm's list. `at` is a wall
+  time in the person's time zone (`YYYY-MM-DDTHH:MM`; a time skipped by daylight saving moves forward), or
+  `in_minutes`; the text fits the screen (120 characters); ahead of now and within a year; 20 waiting per person. It is
+  `elsewhere` in the run policy (no routine sets one) and stays off the confidential lock's lists.
+- **On the Charm's way only**, as its requests are: the message that started the run came from the Charm, "call me on
+  the Charm" is on for that agent, or the person asked for the reminder on the Charm (`asked_for_charm`, which the
+  agent sets only for their own words). Otherwise the tool refuses and the agent reminds them where they asked.
+- **The Charm keeps it and rings it by its own clock.** A firmware that announces `"reminder"` is sent, after `ready`
+  and after each change (`charm.reminder` user event), `{type:"reminder", op:"sync", ids}` and one `op:"set"` per
+  reminder (the 8 nearest open ones: as many as it keeps in its flash), plus `op:"cancel"` for the one that just left.
+  It rings with the Wi-Fi down or the server gone: Ok or "Adiar 10 min" on the screen, or one minute with nobody and it
+  is missed. The Charm sends `{type:"reminder.answer", id, answer:"ok"|"snooze"|"missed", at?, why?}` when it can, and
+  keeps the choice as its own until the server's answer agrees (the `set` back as chosen, or the `cancel`).
+- **A Charm switched off rings nothing.** Its clock starts again at 1970 when its power is cut, and nothing in it runs:
+  the reminder is missed, and the Charm says so when it is back on with the right time ("Lembrete perdido · toque para
+  ver", the reason "O Charm estava desligado (ou sem hora certa) na hora"), and tells the server (`why:"off"`, or
+  `late` when it arrives after its time). The server keeps it open, as missed, until the person sees it there. Waking
+  a switched-off Charm needs hardware it doesn't have (an RTC alarm on the power latch); the Lembretes app and the
+  Clock app warn while "desligar sozinho" is on.
+- **A firmware without `"reminder"`** (0.23.0 and earlier) is sent no reminder frame; the tool refuses with its version
+  and tells the agent to have the person update it.
+- **The Charm's clock follows the person.** `ready.tz` is `{zone, posix}`: the person's time zone in the workspace,
+  else the workspace's (`personTimezone`), and the POSIX rule the firmware's C library takes, worked out from the zone
+  for the current year (`posixTz` in `gadget-time.ts`: two changes a year as `Mm.w.d/time`; anything else gets the
+  offset of now, renewed on each connection). The Charm applies and keeps it; a server that sends none means
+  Brasília, as before.
