@@ -64,8 +64,12 @@ if [ -n "${S3_ENDPOINT:-}" ]; then export AWS_ENDPOINT="$S3_ENDPOINT"; fi
 export AWS_REGION="${S3_REGION:-auto}"
 export AWS_ACCESS_KEY_ID="${S3_ACCESS_KEY_ID:-}"
 export AWS_SECRET_ACCESS_KEY="${S3_SECRET_ACCESS_KEY:-}"
-# Virtual-hosted names need DNS for each bucket, which R2, MinIO and a store on the compose network don't have.
-if [ "${S3_PROVIDER:-}" != AWS ]; then export AWS_S3_FORCE_PATH_STYLE=true; fi
+# Virtual-hosted names need DNS for each bucket, which R2, MinIO and a store on the compose network don't have; and
+# the AWS SDK's default checksums on every request (aws-chunked uploads) are beyond what many of them accept.
+if [ "${S3_PROVIDER:-}" != AWS ]; then
+  export AWS_S3_FORCE_PATH_STYLE=true
+  export AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED AWS_RESPONSE_CHECKSUM_VALIDATION=WHEN_REQUIRED
+fi
 export WALG_COMPRESSION_METHOD=zstd
 if [ -n "${BACKUP_PGP_PUBLIC_KEY:-}" ]; then
   # Armored, on several lines or on one with literal \n between them (the form an .env line holds).

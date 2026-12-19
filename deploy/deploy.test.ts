@@ -635,6 +635,8 @@ kill -TERM "$PPID"
     expect(run.lines("backup-env")).toEqual(
       expect.arrayContaining([
         "AWS_ENDPOINT=http://s3:8080",
+        "AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED",
+        "AWS_RESPONSE_CHECKSUM_VALIDATION=WHEN_REQUIRED",
         "AWS_S3_FORCE_PATH_STYLE=true",
         "PGDATABASE=agentes",
         "PGHOST=postgres",

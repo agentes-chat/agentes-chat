@@ -798,7 +798,8 @@ jobs:
           docker compose up -d --wait postgres
           test "$(sql 'show archive_mode')" = on
           docker compose up -d backup
-          for _ in $(seq 60); do status 2>/dev/null | jq -e .last_base_backup && break; sleep 5; done
+          for _ in $(seq 60); do status 2>/dev/null | jq -e .last_base_backup >/dev/null && break; sleep 5; done
+          status
           status | jq -e .last_base_backup
           sql 'create table pitr_check (n int)'
           sql 'insert into pitr_check values (1)'
@@ -830,7 +831,7 @@ jobs:
           curl -fs "$URL/api/health" | jq -e '.status == "ok"'
       - name: Logs
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose --profile backup logs --no-color
 
   # Images publish only from a green run on a push to main or a version tag, never from a pull
   # request, so a tag a deployment tracks can never point at a build the tests rejected. main → :edge
