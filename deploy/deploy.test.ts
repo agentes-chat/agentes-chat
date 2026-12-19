@@ -94,6 +94,9 @@ case "$*" in
 "image inspect --format "*) id_of "$5" ;;
 "build "*" -") cat >"$state/dockerfile" && tag agentes:next sha256:versioned ;;
 "compose ps --quiet backup") [[ ! -f $state/backup-image ]] || echo c0ffee ;;
+"compose ps --quiet postgres") [[ ! -f $state/postgres-hash ]] || echo cafe ;;
+"inspect --format {{index .Config.Labels "*" cafe") echo p1 ;;
+"compose config --hash postgres") echo "postgres $(cat "$state/postgres-hash")" ;;
 "inspect --format {{.Image}} c0ffee") cat "$state/backup-image" ;;
 "inspect --format {{index .Config.Labels "*" c0ffee") echo h1 ;;
 "compose config --hash backup") echo "backup $(cat "$state/backup-hash" 2>/dev/null || echo h1)" ;;
@@ -133,10 +136,10 @@ esac
     return {
       state,
       head: () => git(path, "rev-parse", "HEAD"),
-      deploy(args: string[]) {
+      deploy(args: string[], env: Record<string, string> = {}) {
         const run = Bun.spawnSync(["bash", join(path, "deploy/deploy.sh"), ...args], {
           cwd: dir,
-          env: { PATH: `${bin}:${process.env.PATH}`, HOME: dir, STUB_STATE: state, ...identity },
+          env: { PATH: `${bin}:${process.env.PATH}`, HOME: dir, STUB_STATE: state, ...identity, ...env },
         });
         const calls = readFileSync(join(state, "calls"), "utf8").split("\n").filter(Boolean);
         return { code: run.exitCode, out: `${run.stdout}${run.stderr}`, calls };
@@ -299,6 +302,24 @@ esac
     expect(run.out).toContain("a dump of the database is still running after 5 minutes");
     expect(run.calls.filter((call) => call.includes(" migrate") || call.startsWith("docker tag"))).toEqual([]);
     expect(stuck.head()).toBe(commits.first);
+  });
+
+  test("a version that would recreate the postgres container waits for DEPLOY_RESTART_POSTGRES=1", () => {
+    const env = "AGENTES_IMAGE=agentes:current\nRUN_MIGRATIONS_ON_BOOT=false\n";
+    const at = server(commits.first, env);
+    // The running container's definition (p1) is not the one the new compose file asks for.
+    writeFileSync(join(at.state, "postgres-hash"), "p2");
+    const refused = at.deploy([commits.second]);
+    expect(refused.code).not.toBe(0);
+    expect(refused.out).toContain("changes the postgres service, so it would restart the database");
+    expect(refused.calls.filter((call) => call.startsWith("docker build") || call.includes(" migrate"))).toEqual([]);
+    expect(at.head()).toBe(commits.first);
+    const chosen = at.deploy([commits.second], { DEPLOY_RESTART_POSTGRES: "1" });
+    expect({ code: chosen.code, out: chosen.out }).toMatchObject({ code: 0 });
+    expect(at.head()).toBe(commits.second);
+    // The same definition: no restart, nothing to ask.
+    writeFileSync(join(at.state, "postgres-hash"), "p1");
+    expect(at.deploy([commits.third]).code).toBe(0);
   });
 
   test("a version with no migration the database lacks goes ahead while a dump runs, unless compose would recreate the backup container", () => {

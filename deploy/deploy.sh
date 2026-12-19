@@ -87,6 +87,17 @@ main() {
       false
     fi
   fi
+  # Compose recreates the postgres container when its definition changed (its image, command or volumes): a restart
+  # of the database, seconds of failed statements and a cold cache, and another one should the deploy roll back.
+  # Only at a moment someone picked.
+  local db
+  db=$(docker compose ps --quiet postgres 2>/dev/null || true)
+  if [[ -n $db && -z ${DEPLOY_RESTART_POSTGRES:-} &&
+    $(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$db" 2>/dev/null) != \
+    "$(docker compose config --hash postgres 2>/dev/null | awk '{ print $2 }')" ]]; then
+    echo "deploy: ${target:0:7} changes the postgres service, so it would restart the database: deploy it at a quiet moment with DEPLOY_RESTART_POSTGRES=1 before deploy/deploy.sh" >&2
+    false
+  fi
   echo "deploy: ${target:0:7}${version:+ ($version)}"
   if [[ -n ${DEPLOY_IMAGE:-} ]]; then
     docker pull --quiet "$DEPLOY_IMAGE"
