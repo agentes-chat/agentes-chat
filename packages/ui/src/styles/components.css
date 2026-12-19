@@ -17579,9 +17579,20 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1);
 }
-/* The bars' tile beside two lines (`.ac-faceline`): the state's capitals start at its top; Leave centres on both. */
+/* The bars' tile, the state and Leave on one line; where the call is under them at the card's whole width, so in a
+   sidebar's narrow column a state that wraps never stacks three lines beside the tile. */
 .ac-voice-conn__head {
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.ac-voice-conn__words {
+  display: contents;
+}
+.ac-voice-conn__place {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 .ac-voice-conn__signal {
   flex: none;
@@ -17610,12 +17621,6 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 .ac-voice-conn[data-state="connected"] .ac-voice-conn__signal[data-quality="fair"] :is(.ac-signal__1, .ac-signal__2),
 .ac-voice-conn[data-state="connected"] .ac-voice-conn__signal[data-quality="poor"] .ac-signal__1 {
   opacity: 1;
-}
-.ac-voice-conn__words {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 .ac-voice-conn__state {
   font-size: var(--text-sm);
@@ -17654,8 +17659,7 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
   box-shadow: var(--focus-ring);
 }
 .ac-voice-conn__leave.ac-btn {
-  flex: none;
-  align-self: center;
+  grid-area: 1 / 3;
   color: var(--danger);
 }
 .ac-voice-conn__acts {
