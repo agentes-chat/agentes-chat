@@ -4881,6 +4881,12 @@
     "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续",
     "not_shared": "因 <from/> 账号不回复提问的人，改用 <to/> 账号继续"
   },
+  "runJudgeFallback": {
+    "timeout": "模型评判超时，因此改用 {{model}}，推理强度为{{effort}}",
+    "error": "模型评判失败，因此改用 {{model}}，推理强度为{{effort}}",
+    "none": "没有可用的模型评判，因此改用 {{model}}，推理强度为{{effort}}",
+    "topTier": "最强模型"
+  },
   "channelRefs": {
     "list": "频道",
     "label": "频道 #{{name}}",

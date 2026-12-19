@@ -5049,6 +5049,12 @@
     "signed_out": "<from/> hesabının oturumu kapandığı için <to/> hesabıyla devam etti",
     "not_shared": "<from/> hesabı soran kişiye yanıt vermediği için <to/> hesabıyla devam etti"
   },
+  "runJudgeFallback": {
+    "timeout": "Model seçici zaman aşımına uğradı, bu yüzden {{model}} üzerinde {{effort}} çabayla çalıştı",
+    "error": "Model seçici başarısız oldu, bu yüzden {{model}} üzerinde {{effort}} çabayla çalıştı",
+    "none": "Kullanılabilir bir model seçici yoktu, bu yüzden {{model}} üzerinde {{effort}} çabayla çalıştı",
+    "topTier": "en güçlü model"
+  },
   "channelRefs": {
     "list": "Kanallar",
     "label": "#{{name}} kanalı",

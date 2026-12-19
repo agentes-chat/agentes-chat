@@ -11,7 +11,7 @@ import {
   TURN_END_CHECK_BUDGET_MS,
   withJudgeBudget,
 } from "../src";
-import { continuationVerdict } from "../src/continuation";
+import { continuationVerdict, JUDGE_ERROR_WARNING } from "../src/continuation";
 import { type Fixture, setup } from "./fixtures";
 
 /**
@@ -178,9 +178,9 @@ test("the small model judging without Jev: the questions lead as a cached prefix
   const user = textOf(followThrough?.messages[0]?.content ?? "");
   expect(JSON.parse(user)).toEqual({ state: expect.any(Object) });
   const steps = await f.db.select().from(schema.agentRunSteps);
-  // A small model that fails is no platform cap: the turn ends as done, with no self-check turn.
-  expect(steps.some((s) => (s.data.continuation as { rule?: string } | undefined)?.rule === "judge_error")).toBe(true);
-  expect(steps.filter((s) => s.data.nudged === "unchecked")).toHaveLength(0);
+  // A small model that fails never ends the turn early: one self-check turn, warned on the step, then done.
+  expect(steps.some((s) => s.data.warning === JUDGE_ERROR_WARNING)).toBe(true);
+  expect(steps.filter((s) => s.data.nudged === "unchecked")).toHaveLength(1);
   expect(posted.filter((m) => m.body === "Pronto: está salvo.")).toHaveLength(1);
 });
 
@@ -206,7 +206,7 @@ test("a turn end's checks share one wait: a checker that never answers holds the
   expect(elapsed).toBeGreaterThanOrEqual(TURN_END_CHECK_BUDGET_MS - 50);
   expect(elapsed).toBeLessThan(TURN_END_CHECK_BUDGET_MS + 3_000);
   const steps = await f.db.select().from(schema.agentRunSteps);
-  expect(steps.some((s) => (s.data.continuation as { rule?: string } | undefined)?.rule === "judge_error")).toBe(true);
+  expect(steps.some((s) => s.data.warning === JUDGE_ERROR_WARNING)).toBe(true);
 });
 
 test("withJudgeBudget: one wait for all of a turn end's checks; after a timeout the run's later checks fail at once", async () => {
