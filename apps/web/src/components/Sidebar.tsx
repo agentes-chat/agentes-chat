@@ -2595,14 +2595,14 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
             </Button>
           ) : (
             // Your face alone, a tile as the column's others: your name and your line in its tip.
-            <button
-              type="button"
+            <Button
+              variant="bare"
               className="sidebar__tile sidebar__me-tile"
               aria-label={`${t("shell.account")}: ${who}`}
               title={who}
             >
               {face}
-            </button>
+            </Button>
           )
         }
       >
@@ -2610,8 +2610,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
           <>
             {/* You, as the people lists show you: your profile (Editar perfil) opens from here. */}
             <MenuItem
-              stacked
-              leading={<MyFace size="sm" presence={presence} presenceLabel={presenceWord} />}
+              mark={<MyFace size="xs" presence={presence} presenceLabel={presenceWord} />}
               description={line ? <StatusLine emoji={line.emoji} text={line.text} /> : lineWord}
               onSelect={openAfter(() => setProfile(true), ProfileDialog.load)}
             >

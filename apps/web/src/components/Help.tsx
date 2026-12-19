@@ -1,6 +1,6 @@
 import { useAuthConfig } from "@agenteschat/client";
 import { helpCenterUrl, whatsNewUrl } from "@agenteschat/client/lib/server";
-import { Icon, type IconName, Menu, MenuItem, MenuSeparator } from "@agenteschat/ui";
+import { Button, Icon, type IconName, Menu, MenuItem, MenuSeparator } from "@agenteschat/ui";
 import { Fragment, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { openFeedback } from "@/lib/feedback";
@@ -78,9 +78,9 @@ export function HelpMenu({ inline = false }: { inline?: boolean }) {
       label={label}
       className="help-menu"
       trigger={
-        <button type="button" className="sidebar__tile sidebar__help" aria-label={label} title={label}>
+        <Button variant="bare" className="sidebar__tile sidebar__help" aria-label={label} title={label}>
           <Icon name="question" />
-        </button>
+        </Button>
       }
     >
       {actions.map((a) => (
@@ -88,7 +88,6 @@ export function HelpMenu({ inline = false }: { inline?: boolean }) {
           {a.apart && <MenuSeparator />}
           <MenuItem
             icon={a.icon}
-            hint={a.external ? <Icon name="external" size={16} tone="muted" /> : undefined}
             onSelect={() => {
               if (a.external) a.run();
               else afterMenu.current = a.run;

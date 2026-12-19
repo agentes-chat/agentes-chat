@@ -3349,21 +3349,6 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A row said whole (MenuItem `stacked`): its name wraps and its description goes under it, never cut. */
-.ac-menu .ac-menu__item.ac-menu__item--stacked > .ac-menu__label {
-  flex-direction: column;
-  align-items: stretch;
-  overflow: visible;
-}
-.ac-menu .ac-menu__item.ac-menu__item--stacked > .ac-menu__label > :first-child {
-  flex: initial;
-  overflow-wrap: anywhere;
-}
-.ac-menu .ac-menu__item.ac-menu__item--stacked > .ac-menu__label > .ac-menu__desc {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 /* An action in a dropdown with faces, led by a bare glyph: its line goes under its name and wraps at the menu's width,
    as in a menu without faces, its glyph on the name's line. What that line says is the point of it, so it is never
    cut. */

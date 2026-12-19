@@ -64,12 +64,6 @@ describe("Help in a team's workspace", () => {
     const menu = await openHelp();
     expect(itemsOf(menu)).toEqual(["Fale conosco", "Central de ajuda", "Enviar feedback", "Novidades"]);
     expect(menu.querySelectorAll('[role="separator"]')).toHaveLength(1);
-    // The two site pages say they open elsewhere.
-    expect(
-      within(menu)
-        .getAllByRole("menuitem")
-        .map((el) => Boolean(el.querySelector(".ac-menu__hint"))),
-    ).toEqual([false, true, false, true]);
   });
 
   test("without a support chat or feedback here: the docs and what's new only", async () => {
