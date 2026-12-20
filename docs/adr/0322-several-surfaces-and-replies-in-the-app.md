@@ -1,7 +1,7 @@
 # 0322. Several surfaces on one server, and a surface whose replies stay in the app
 
 - Status: Accepted
-- Date: 2026-12-20
+- Date: 2026-12-20 (§6 to §8 added the same day)
 - Extends: ADR 0187 (outside chat surfaces), ADR 0117 (outside content), ADR 0250 (whose words count)
 - Code: config `packages/config/src/schema.ts` (`SURFACES`) and its rules in `index.ts`; engine
   `packages/engine/src/surfaces/config.ts` (`setSurfaces`, `allSurfaces`, `surfaceById`, `surfaceOn`, `replyInApp`,
@@ -11,8 +11,12 @@
   `context.ts` (`appSurfaceTurnLine`, `outsideContextNote`, `viaLine`); server `apps/server/src/surface/app.ts`
   (the token decides the surface, `APP_SURFACE_ROUTES`) and `operator/app.ts`, app routes
   `apps/server/src/routes/app/surfaces.ts` (`surfaces[]`, a code's `surface`); client `lib/surface-links.ts`
-  (`surfacesOf`), `lib/reply.ts` (`outsideQuotesOf`); web `components/SurfaceLink.tsx`, phone
-  `features/me/SurfaceLink.tsx`; contract `apps/server/test/surface-openapi.json`
+  (`surfacesOf`, `surfaceViaName`, `surfaceMarkUrl`, `SURFACE_LINK_RESULTS`, `linksShown`), `lib/reply.ts`
+  (`outsideQuotesOf`), `lib/settings-nav.ts` (`links` under `account`); web `components/SurfaceLink.tsx`
+  (`LinkedAccountsSection`), `routes/surface-link.tsx`, `pages/settings-sections.ts` (`links`), kit
+  `packages/ui/src/components/Avatar.tsx`; phone `features/me/SurfaceLink.tsx` (`LinkedAccountsPage`),
+  `app/(app)/(main,sheet)/me/linked-accounts.tsx`, `features/links/app-links.ts`; db `surface_links.avatar_url`
+  (migration 0482); contract `apps/server/test/surface-openapi.json`
 
 ## Context
 
@@ -32,9 +36,9 @@ A server that already bridges a chat must keep it, with no change to its environ
 
 ### 1. A registry of surfaces, each with its own token
 - `SURFACE_BRIDGE_TOKEN`, `SURFACE_NAME`, `SURFACE_OPEN_URL` and `SURFACE_ONLY` stay one surface, unchanged.
-  `SURFACES` adds more: a JSON array of `{ token, name, openUrl, only?, reply? }`, each field as the variables of the
-  first set it. It is secret (it holds tokens). Every token is at least 32 characters and differs from every other
-  token; names differ in their lower-cased form, the id rows and `meta.via.surface` store.
+  `SURFACES` adds more: a JSON array of `{ token, id?, name, openUrl, only?, reply? }`, each field as the variables of
+  the first set it. It is secret (it holds tokens). Every token is at least 32 characters and differs from every other
+  token; ids differ (what rows and `meta.via.surface` store: `id`, else the lower-cased name, §7).
 - The bearer token of a call to `/api/surface/v1` decides which surface it speaks for (every token compared in
   constant time). Codes, claims, unlinks, a sender's links and posted messages are that surface's: a code works only on
   the surface it was minted for (its row names it; one minted before names none and is the chat surface's), and a
@@ -90,9 +94,55 @@ A server that already bridges a chat must keep it, with no change to its environ
   choosing the workspace and unlinking go by the link, whose surface the server knows.
 - `GET /api/app/auth-config`'s `surface` is true when any surface is bridged, an `app` one alone included: it is
   what tells the apps to ask for the list.
-- Settings › Notifications shows one row per surface. An `app` surface's row, dialog and recorded consent say what
-  it does in its own words, its dialog opens in place (the emailed `?link` is the chat surface's), and it has no
-  unread reminder.
+- Settings shows one row per surface (Linked accounts since §8). An `app` surface's row, dialog and recorded consent
+  say what it does in its own words, its dialog opens in place (the emailed `?link` is the chat surface's), and it has
+  no unread reminder.
+
+### 6. A surface's own sign-in page comes back to the app
+An `app` surface links through a page of its service (sign in on the network, then the service claims the code). That
+page is the service's, never a page of core's, and people should not stay on it: whatever happens there, it sends the
+person back to `${PUBLIC_URL}/surface-link?surface=<id>&result=<pending|denied|expired|failed>` (a 302).
+- `/surface-link` is a page of the web app with no workspace in its address, since the service knows none. Signed in,
+  it sends the person to Linked accounts in the workspace they were last in (`landingFor`), with that surface's
+  dialog open (`?surface=&result=`); signed out, to sign-in, then back there.
+- `pending`: the dialog shows the confirm step of the link that waits, as it would have had the person stayed on it.
+  `denied` (refused on the network), `expired` (the sign-in or the code ran out, or the code was used) and `failed`
+  (the network or the service failed): the dialog's first step, with one line saying what happened over the button
+  that opens the page again. An unknown `result` is none. Closing the dialog takes both out of the address.
+- The dialog opens an `app` surface's page in the same tab, so coming back lands where the person was, and shows no
+  code to type or scan: the page carries it. A chat surface's opens in another tab as before (it is a chat app).
+- The phone opens `/surface-link` from the universal link at its own Linked accounts with the same sheet; a phone
+  that leaves it to the browser lands on the web's, and the phone's sheet reads the links again when the app comes
+  back to the front.
+
+### 7. The sender's picture, and a name that is a symbol
+- `POST /links/claim` takes `avatarUrl`: an `https://` address of at most 500 characters, or null. Core keeps it on
+  the link (`surface_links.avatar_url`) and lists it to the apps, which show it in the confirm step beside the sender
+  and on the linked row (web and phone), initials while it loads or when it fails.
+- The apps load it straight from the surface's own image host, with no referrer. The web app sets no `img-src`
+  limit (its CSP is `frame-ancestors`, `base-uri`, `object-src` and `frame-src`), and the phone loads any `https`
+  image. No proxy through core: fetching an address a bridge sent would let a stolen token make the server reach
+  hosts of its choice. A stolen `app` token could instead show a picture of its choice to a person it linked, which
+  reaches their browser from that host: it learns their address when they open their settings, nothing more.
+- A surface in `SURFACES` takes `id` (lower-case letters, digits, `-` and `_`, at most 32), what rows, codes and
+  `meta.via` store; absent, the lower-cased name as before. So the name people read may be a symbol (a network whose
+  mark is a letter) or change its capitals without ending a link. The apps find a surface's mark by its id
+  (`/connectors/<id>.svg`) and name a message's surface by the server's name for that id.
+
+### 8. Linked accounts, out of Notifications
+- The surfaces' rows and their settings (the workspace that answers, the unread reminder and its hours) are Settings
+  › Your account › Linked accounts on the web (`/settings/links`, a tab beside Notifications) and Você › Linked
+  accounts on the phone (`/me/linked-accounts`). A link is not a notification setting, and people looked for it
+  among their accounts.
+- Shown to an account some bridged surface lets link (`linksShown`); while the list loads, only when it is the
+  section opened.
+- `/settings/notifications?link=…`, which emails sent before, opens Linked accounts with the same dialog, on the web
+  and from the phone's links. The link request email names `/settings/links?link=asked`.
+
+### 9. The answer to a posted message names the person's language
+`POST /messages` answers `locale`, the account's app language. A service that writes to the sender about the message
+(an `app` surface's short public acknowledgement) writes in it, not in a language guessed from a few words of the
+post, which a network's own guess can get wrong.
 
 ## Consequences
 
