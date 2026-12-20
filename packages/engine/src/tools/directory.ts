@@ -571,7 +571,7 @@ export const listsEveryTool = (ctx: { loadedGroups?: readonly string[] | null })
  */
 export function groupsWithin(
   tools: ToolDefinition[],
-  sensitive: IsSensitive,
+  sensitive: IsSensitive = (t) => t.sensitive === true,
   loaded: readonly string[] | null | undefined,
   max: number,
 ): readonly string[] | null | undefined {
