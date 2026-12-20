@@ -16,7 +16,7 @@
   (`LinkedAccountsSection`), `routes/surface-link.tsx`, `pages/settings-sections.ts` (`links`), kit
   `packages/ui/src/components/Avatar.tsx`; phone `features/me/SurfaceLink.tsx` (`LinkedAccountsPage`),
   `app/(app)/(main,sheet)/me/linked-accounts.tsx`, `features/links/app-links.ts`; db `surface_links.avatar_url`
-  (migration 0482); contract `apps/server/test/surface-openapi.json`
+  (migration 0484); contract `apps/server/test/surface-openapi.json`
 
 ## Context
 
