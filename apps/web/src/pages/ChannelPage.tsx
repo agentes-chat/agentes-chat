@@ -294,6 +294,7 @@ import {
   anchorOnScreen,
   anchorShift,
   anchorsScroll,
+  centerChatItem,
   listMover,
   markDrawn,
   markNewest,
@@ -690,16 +691,8 @@ type OlderPages = { pages: MessageType[]; done: boolean; joins?: string };
 /** Scrolls to a message on screen and gives it the soft highlight; false when it isn't there. */
 function highlightMessage(scroller: HTMLElement | null, messageId: string) {
   const el = scroller?.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
-  if (!el) return false;
-  // The rows that just landed are laid out before the scroll. When the scroll is what lays them out first, Chromium's
-  // scroll anchoring doesn't hold the message as the rows above it are drawn in the next frame: the list shows rows far
-  // above it until the second centering below jumps back (the Layout shifts check, `open-at-message`).
-  void scroller?.scrollHeight;
-  el.scrollIntoView?.({ block: "center" });
-  // Rows off screen are laid out at an estimated height until drawn (`content-visibility`): once the
-  // ones around it are drawn, center it again. They are drawn by the next frame's rendering, which runs
-  // after its animation callbacks, so the second centering waits for a task after that frame.
-  requestAnimationFrame(() => setTimeout(() => el.scrollIntoView?.({ block: "center" }), 0));
+  if (!scroller || !el) return false;
+  centerChatItem(scroller, el);
   // A soft plate that fades (CSS; static with reduced motion), one at a time: a thread's root the conversation opened
   // at loses it when the thread sends the person on to a message of the conversation.
   // The unread divider can regroup a row after it lands. React replaces its class list then, so the
