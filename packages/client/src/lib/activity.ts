@@ -122,6 +122,7 @@ export type ActivityKind =
   | "settingStatus"
   | "settingReplyStyle"
   | "settingVoice"
+  | "sharingScreen"
   | "settingCommitLine"
   | "sendingFeedback"
   | "offeringFeedback"
