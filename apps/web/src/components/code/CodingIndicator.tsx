@@ -27,7 +27,7 @@ export function CodingIndicator({ status, children }: { status: Indicator; child
   const { t } = useTranslation();
   const { kind, key, tone } = status;
   return (
-    <span className="coding-status" data-tone={tone}>
+    <span className="ac-iconline coding-status" data-tone={tone}>
       <Icon name={icon[kind]} size={14} />
       {children ?? t(key)}
     </span>

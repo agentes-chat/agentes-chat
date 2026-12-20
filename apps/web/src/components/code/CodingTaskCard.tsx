@@ -94,7 +94,7 @@ export function CodingTaskCard({
       <Disclosure
         summary={data.title}
         meta={<CodingStatus task={data} readOnly={readOnly} />}
-        face={<ProviderLogo id={data.provider} size="xs" />}
+        face={<ProviderLogo id={data.provider} size="sm" />}
       >
         <CodingDetails data={data} readOnly={readOnly} act={act} error={act.error ?? task.error} />
       </Disclosure>

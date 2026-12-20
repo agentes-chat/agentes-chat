@@ -203,7 +203,9 @@ describe("coding in a DM", () => {
     expect(screen().getByRole("combobox", { name: "Responder na thread" })).toBeTruthy();
     const thread = within(screen().getByRole("main"));
     expect(thread.getByText("Which browser?")).toBeTruthy();
-    expect(thread.getByText("Vou conferir o desconto.")).toBeTruthy();
+    const messageList = thread.getByText("Vou conferir o desconto.").closest(".channel__messages");
+    expect(messageList?.hasAttribute("data-faces")).toBe(false);
+    expect(messageList?.querySelector(".ac-msg__avatar")).toBeTruthy();
     expect(thread.queryByRole("button", { name: /Cart discount.*Responder na thread/ })).toBeNull();
     await act(async () => fireEvent.click(screen().getByRole("button", { name: /Voltar para DM/ })));
     await settle(10);

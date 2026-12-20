@@ -2404,11 +2404,12 @@ function ChannelView({
   // `[[` in the composer links wiki pages.
   const wikiPages = useWikiTree(org.id);
   const dmAgent = chrome?.dmAgentId ? dir.agentById.get(chrome.dmAgentId) : undefined;
-  const look = useConversationLook(
+  const conversationLook = useConversationLook(
     Boolean(chrome?.dmAgentId || chrome?.dmPersonId || thread?.channelKind === "dm"),
     dmAgent ? colorOf(dmAgent) : undefined,
   );
-  const namedLook = useMemo(() => ({ ...look, names: true, faces: true }), [look]);
+  const namedLook = useMemo(() => ({ ...conversationLook, names: true, faces: true }), [conversationLook]);
+  const look = session ? namedLook : conversationLook;
   // A search hit is a card of its own, never a bubble inside one: "Ir para" ends its name's line.
   const searchLook = useMemo(
     () => (namedLook.style === "bubbles" ? { ...namedLook, style: "left" as const } : namedLook),
@@ -3371,7 +3372,7 @@ function ChannelView({
     <PushAskContext.Provider value={pushAsk}>
       {/* A thread inside the panel opens profiles in its channel's panel, not inside itself. */}
       <AgentPanelContext.Provider value={chrome?.panel ? outerPanel : openAgentPanel}>
-        <MessageLookContext.Provider value={session ? namedLook : look}>
+        <MessageLookContext.Provider value={look}>
           <ChannelActionsContext.Provider value={actions}>
             {/* A thread's previews open their file beside its conversation, not inside the thread. */}
             <ThreadsAndFiles threads={threadsStore} openFile={thread ? outerFile : openFilePanel}>

@@ -1,4 +1,6 @@
 .coding-entry {
+  /* The app tile has its own size, independent of the surrounding message's avatar. */
+  --name-face: var(--space-6);
   max-width: min(100%, var(--msg-card-w));
   overflow-wrap: anywhere;
 }

@@ -136,7 +136,7 @@ export function ChannelThreadsSection({
                   <Button variant="ghost" className="side-row side-row--press" title={title} onClick={() => go(id)}>
                     <ProviderLogo id={task.provider} size="md" />
                     <span className="side-row__text">
-                      <span className="side-row__title">{title}</span>
+                      <span className="side-row__title ac-captop">{title}</span>
                       <span className="side-row__sub">
                         {codingAppLabel(task.provider)}
                         {" · "}
@@ -254,7 +254,7 @@ function SideLine({
           <Avatar {...face} name={authorName} />
         )}
         <span className="side-row__text">
-          <span className={thread ? "side-row__line" : "side-row__line ac-captop"}>
+          <span className="side-row__line ac-captop">
             <span className="side-row__title">{title}</span>
             {!thread && time}
           </span>

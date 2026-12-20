@@ -2,6 +2,7 @@ import { ResizeHandle } from "@agenteschat/ui";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePageRoom } from "@/components/live/room";
+import { usePageTitle } from "@/lib/page-title";
 import { CodeList } from "./CodeList";
 import { useCodeListWidth } from "./layout";
 import { useCodeKeys } from "./shortcuts";
@@ -20,6 +21,7 @@ const SESSION_ROOM_MIN = 860;
  */
 export function CodePage({ activeId, children }: { activeId: string | null; children?: ReactNode }) {
   const { t } = useTranslation();
+  usePageTitle(activeId ? null : [t("codeSessions.title")]);
   // Kept per person and workspace; the page's other windows follow it (ADR 0215).
   const list = useCodeListWidth();
   const [main, setMain] = useState<HTMLElement | null>(null);

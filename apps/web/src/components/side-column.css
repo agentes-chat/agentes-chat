@@ -270,7 +270,6 @@ html:not([data-pointer]) .side-row--press:focus-visible {
 }
 /* App logos and the thread icon share the same tile beside two lines of text. */
 .side-rows--threads .side-row {
-  align-items: center;
   padding-block: var(--space-2);
 }
 .side-rows--threads .side-row__text {

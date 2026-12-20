@@ -65,7 +65,7 @@ a.coding-side__line {
 a.coding-side__line:hover {
   background: var(--side-hover);
 }
-a.coding-side__line:focus-visible {
+html:not([data-pointer]) a.coding-side__line:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
