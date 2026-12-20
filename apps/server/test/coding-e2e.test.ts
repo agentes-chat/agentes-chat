@@ -411,7 +411,7 @@ async function setup(
       ...(offerContact ? [supportReply] : []),
     ]);
     const task = `/coding-tasks/${taskId}`;
-    const replyToCard = async (targetId = taskId, answer?: string) => {
+    const replyToCard = async (targetId = taskId, answer?: string, followUp = "Could you also cover the phone?") => {
       ask = {
         name: "send_coding_message",
         input: {
@@ -422,7 +422,7 @@ async function setup(
             : "The person asked to extend checkout coverage to the phone app.",
         },
       };
-      const body = answer ? `Please tell T3 Code to use ${answer} for this test.` : "Could you also cover the phone?";
+      const body = answer ? `Please tell T3 Code to use ${answer} for this test.` : followUp;
       const res = await api(path, { json: { body, threadId: root } });
       expect(res.status).toBe(201);
       const { id } = (await res.json()) as { id: string };
@@ -577,6 +577,16 @@ test("two T3 projects named Shop: ask in chat, then launch only the repository c
   expect(prompt()).not.toContain("/private/work/");
 });
 
+test("ordinary project talk keeps the saved T3 project at launch and the same session on follow-up", async () => {
+  const { allow, allowQuestions, request, calls } = await setup();
+  const { replyToCard } = await allow();
+  await replyToCard(undefined, undefined, "The project has a failing test. Could you also cover the phone?");
+  expect(calls.filter((c) => c.name === T3_ACTIONS.send)).toMatchObject([{ args: { threadId } }]);
+  await allowQuestions(true);
+  await request("@dev o projeto tem um bug na busca, corrige", launchProject({}));
+  expect(calls.filter((c) => c.name === T3_ACTIONS.start).map((c) => c.args.projectId)).toEqual(["store", "store"]);
+});
+
 test("an absent or conflicting T3 project never launches in the saved default or creates a coding thread", async () => {
   const { allow, allowQuestions, request, calls, api, path, prompt, t, orgId } = await setup();
   await allow();
@@ -590,7 +600,8 @@ test("an absent or conflicting T3 project never launches in the saved default or
   );
   expect(prompt()).toContain(String.raw`\"status\":\"missing\"`);
   expect(prompt()).toContain("No task started");
-  await request("@dev corrija a busca no projeto Ausente", launchProject({}));
+  await request('@dev corrija a busca no projeto "Ausente"', launchProject({}));
+  await request("@dev corrija a busca no projeto Ausente", launchProject({ project: "Ausente" }));
   await request("@dev melhore a busca também", launchProject({ project: "Absent" }));
   await request("@dev confira a busca no projeto Admin", launchProject({ project: "Admin", project_id: "store" }));
   const attempted = calls.slice(initial);

@@ -47,7 +47,7 @@ import {
 } from "./access";
 import { readChecks } from "./github";
 import { codingRequestTexts, requestedApp } from "./project-request";
-import { projectName, requestedProject, resolveLaunch, resolveProject } from "./projects";
+import { mayReferenceProject, projectName, requestedProject, resolveLaunch, resolveProject } from "./projects";
 import type { CodingSession } from "./provider";
 import { visibleCodingTask } from "./visibility";
 
@@ -707,12 +707,13 @@ export async function taskFromChat(
     const separate =
       "This thread is bound to one coding session. Ask the person to start separate work in the main conversation.";
     if (app && app !== row.provider) throw new ValidationError(separate);
-    if (requestedProject(texts, [])) {
+    if (mayReferenceProject(texts)) {
       const projects = await access.provider.projects().catch(() => null);
       if (!projects) throw new ValidationError("Couldn't verify the project. Nothing sent. Check the connection.");
       // Resolve the full title against the live list. "Store Admin" must never be shortened to "Store".
       const project = requestedProject(texts, projects);
       if (
+        project !== undefined &&
         project !== row.project &&
         resolveProject(projects, { project, projectId: row.projectId }).status !== "matched"
       )
