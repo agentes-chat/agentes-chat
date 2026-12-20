@@ -227,9 +227,12 @@ thread and hand-offs between agents. No history is copied or rewritten.
   A revised report replaces it. If the agent ends silently the saved wording still goes out with the files.
   For short requests read during the work, check whether the same visible report explicitly covers each one
   before starting another turn. This check is limited to the requester's own plain text and a successful
-  report in the same conversation. Recheck the messages in the transaction and record the covered ids on
-  that run. An unread request, another person's words, a stop, uncertain coverage or a failed check still
-  gets follow-up. Identical words in two deliberate conversations are independent.
+  report in the same conversation. Require a calibrated score of at least 0.95 for each request. A binary
+  yes gives no measure of confidence. Skip the check for more than eight messages, requests over 2,000
+  characters or a report over 12,000 characters. Never judge a truncated text. Recheck the messages in
+  the transaction and record the covered ids on that run. An unread request, another person's words,
+  a stop, uncertain coverage or a failed check still gets follow-up. Identical words in two deliberate
+  conversations are independent.
 - **One recovery action.** When the conversation shows a failed work with Continue, the original
   request drops the separate retry for that exact run. An unrelated failure, a newer run and a report
   outside the loaded history keep their own receipts. The card points to the report with its reason.

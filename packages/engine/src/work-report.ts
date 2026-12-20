@@ -106,6 +106,8 @@ export async function reportedAsks(db: Executor, judge: Judge | undefined, orgId
   const entries = report.asks.map((ask, i) => [`request${i + 1}`, ask.body] as const);
   const answers = await judge.ask({
     kind: "work_report_coverage",
+    // A binary fallback reports every yes as 1. Only a calibrated score may cancel a person's follow-up.
+    calibrated: true,
     orgId,
     agentId: report.agentId,
     runId: end.runId,

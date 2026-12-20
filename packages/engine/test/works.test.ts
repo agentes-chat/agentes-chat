@@ -70,6 +70,7 @@ import {
   WORK_IN_BACKGROUND_TOOL,
   WORK_LIMITS,
   whileHeld,
+  withJudgeFallback,
   workBrief,
   workView,
 } from "../src";
@@ -1546,21 +1547,22 @@ const jobIds = async () => [...(((await followUpJobs())[0]?.payload.messageIds ?
 const jobInput = async () => (await followUpJobs())[0]?.payload as FollowUpInput;
 
 /** A report about a change passed on via the main timeline. A read and an answer are separate facts. */
-async function reportedChanges({ read = true, extra = false } = {}) {
+async function reportedChanges({ read = true, count = 1 } = {}) {
   const run = await working("@dev ajusta o roteiro da campanha");
   const { work, anchor } = await moved(run, { title: "Roteiro" });
   const first = await replyHere(anchor.id, "Tira a frase sobre o prazo da abertura");
   const reply = (await runs()).find((r) => r.triggerMessageId === first.id);
   if (!reply) throw new Error("missing reply turn");
-  const second = extra ? await replyHere(anchor.id, "E manda a versão final para a equipe") : null;
+  const changes = [first];
+  for (let i = 1; i < count; i++) {
+    const body = i === 1 ? "E manda a versão final para a equipe" : `Confere a cena ${i} também`;
+    changes.push(await replyHere(anchor.id, body));
+  }
   expect(await steerWork({ db: f.db }, (await runById(reply.id)) as AgentRun, work.id)).toMatchObject({
-    delivered: second ? 2 : 1,
+    delivered: count,
   });
   await finishRun(reply.id);
-  if (read) {
-    await readByWork(run, first.id);
-    if (second) await readByWork(run, second.id);
-  }
+  if (read) for (const change of changes) await readByWork(run, change.id);
   const report = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId: f.general.id,
@@ -1571,8 +1573,8 @@ async function reportedChanges({ read = true, extra = false } = {}) {
   });
   await endWork(deps(), await finishRun(run.id, { replyMessageId: report.id }), "done");
   const end = await jobInput();
-  expect(end.messageIds).toHaveLength(second ? 2 : 1);
-  return { run, work, report, first, second, end };
+  expect(end.messageIds).toHaveLength(count);
+  return { run, work, report, first, second: changes[1], end };
 }
 
 test("a change already addressed in the visible report gets no second reply, even after a job retry", async () => {
@@ -1594,7 +1596,7 @@ test("a change already addressed in the visible report gets no second reply, eve
 
 test("a partial report still owes the change it did not address and names only that request", async () => {
   f = await setup({ workTools: true });
-  const { first, second, end } = await reportedChanges({ extra: true });
+  const { first, second, end } = await reportedChanges({ count: 2 });
   const judge = createFakeJudge((_, id) => (id === "request1" ? 1 : 0.7));
   const [notice] = await followUpWork({ ...deps(), context: { ...f.context, judge } }, f.org.id, end);
   expect(notice?.meta.notice).toMatchObject({ refs: { asks: second?.id } });
@@ -1603,9 +1605,52 @@ test("a partial report still owes the change it did not address and names only t
   expect(await followUpNotices()).toHaveLength(1);
 });
 
+test("an uncalibrated yes after a judge outage cannot cancel a person's pending request", async () => {
+  f = await setup({ workTools: true });
+  const { first, end } = await reportedChanges();
+  const fallback = createFakeJudge(() => 1);
+  const judge = withJudgeFallback({ name: "jev", ask: async () => Promise.reject(new Error("timeout")) }, fallback);
+  const [notice] = await followUpWork({ ...deps(), context: { ...f.context, judge } }, f.org.id, end);
+  expect(notice?.meta.notice).toMatchObject({ refs: { asks: first.id } });
+  expect(fallback.calls).toHaveLength(0);
+});
+
+for (const count of [8, 9]) {
+  test(`coverage checks a batch of ${count} corrections in full or leaves the entire batch owed`, async () => {
+    f = await setup({ workTools: true });
+    const { end } = await reportedChanges({ count });
+    const judge = createFakeJudge(() => 0.95);
+    const notices = await followUpWork({ ...deps(), context: { ...f.context, judge } }, f.org.id, end);
+    if (count === 8) {
+      expect(judge.calls).toHaveLength(1);
+      expect(Object.keys(judge.calls[0]?.questions ?? {})).toHaveLength(8);
+      expect(notices).toHaveLength(0);
+    } else {
+      expect(judge.calls).toHaveLength(0);
+      expect(notices).toHaveLength(1);
+      const notice = notices[0]?.meta.notice as { refs: { asks: string } };
+      expect(notice.refs.asks.split(",").sort()).toEqual([...end.messageIds].sort());
+    }
+  });
+}
+
+test("the whole request and report reach the judge at both text limits, including their last words", async () => {
+  f = await setup({ workTools: true });
+  const { first, report, end } = await reportedChanges();
+  const request = "Sem narração.".padStart(2_000, "a");
+  const answer = "Retirei a narração.".padStart(12_000, "b");
+  await f.db.update(schema.messages).set({ body: request }).where(eq(schema.messages.id, first.id));
+  await f.db.update(schema.messages).set({ body: answer }).where(eq(schema.messages.id, report.id));
+  const judge = createFakeJudge(() => 1);
+  expect(await followUpWork({ ...deps(), context: { ...f.context, judge } }, f.org.id, end)).toEqual([]);
+  expect(judge.calls.map((c) => c.state)).toEqual([{ report: answer, requests: { request1: request } }]);
+});
+
 for (const scenario of [
   "unread",
   "edited",
+  "long request",
+  "long report",
   "withdrawn report",
   "judge unavailable",
   "thread changed",
@@ -1618,6 +1663,13 @@ for (const scenario of [
   test(`a change stays owed with no reliable proof of an answer (${scenario})`, async () => {
     f = await setup({ workTools: true });
     const { first, end, report, work, run } = await reportedChanges({ read: scenario !== "unread" });
+    if (scenario === "long request" || scenario === "long report") {
+      const request = scenario === "long request";
+      await f.db
+        .update(schema.messages)
+        .set({ body: "a".repeat(request ? 2_001 : 12_001) })
+        .where(eq(schema.messages.id, request ? first.id : report.id));
+    }
     if (scenario === "edited report")
       await f.db.update(schema.messages).set({ editedAt: new Date() }).where(eq(schema.messages.id, report.id));
     if (scenario === "attachment") {
