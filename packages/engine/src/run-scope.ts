@@ -29,6 +29,9 @@ export const repliesInThreadSql = (
   threadId: string | null,
   meta?: Record<string, unknown> | null,
 ) => {
+  // An interactive card already chose its conversation when it was posted. Changing the channel preference
+  // later must not split the click from the card. The server, not a client, writes this metadata.
+  if (meta?.choiceReply || meta?.blockReply || meta?.replyToWorkId) return sql<boolean>`false`;
   // A message of one picture, video, PDF or page has no thread under it, its comments being its talk: it is answered
   // in the channel (ADR 0199, addendum of 2026-12-14).
   const file = threadId ? null : oneFileOf(meta);
@@ -102,11 +105,19 @@ export const workKeepsThread = (r: SQL) =>
  * the background gets an answer now: a running work never takes their message, a reply turn of its own answers it and
  * passes a change on with `steer_work` (ADR 0121 addendum 2026-11-06). Only a work waiting on something a person's
  * message moves (browser help, another agent's answer), never on its computer, line or plan, still takes it, and only
- * from who asked for it: anyone else's runs after the work, as them, so it never acts on the asker's access.
+ * from who asked for it. In a shared timeline it must target this work explicitly. Anyone else's runs after the work, as them, so it never acts on the asker's access.
  */
-export const workTakesPersonMessage = (r: SQL, userId: string | null) =>
-  sql`(${r}.work_id is null or (${r}.status = 'waiting_input' and coalesce(${r}.state, ${r}.transcript)->'waitingForBrain' is null and ${workKeepsThread(r)}
-    and exists (select 1 from agent_works w where w.id = ${r}.work_id and w.requested_by_user_id = ${userId})))`;
+export const workTakesPersonMessage = (r: SQL, userId: string | null, target: SQL = sql`null`) =>
+  sql`((${r}.work_id is null and (${target} is null or exists (
+      select 1 from messages mt where mt.org_id = ${r}.org_id and mt.id = ${r}.trigger_message_id
+        and mt.meta->>'replyToWorkId' = ${target})))
+    or (${r}.status = 'waiting_input' and ${r}.waiting_machine_id is null
+      and coalesce(${r}.state, ${r}.transcript)->'waitingForBrain' is null
+      and exists (select 1 from agent_works w where w.org_id = ${r}.org_id and w.id = ${r}.work_id
+        and w.requested_by_user_id = ${userId}
+        and ((${target} is null and (w.own_thread or w.how = 'handed'))
+          or (w.id::text = ${target} and not exists (
+            select 1 from agent_questions q where q.org_id = ${r}.org_id and q.run_id = ${r}.id and q.status = 'open'))))))`;
 
 /**
  * SQL: the run `r` waits on its plan's limit or its budget (a conversation's catch-up): like a run waiting for its

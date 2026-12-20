@@ -193,7 +193,11 @@ export async function startOrJoinRun(
           eq(agentRuns.background, false),
           // A person's message never goes to background work at work: a reply turn answers it (agents' still join).
           message.authorUserId
-            ? workTakesPersonMessage(sql`${agentRuns}`, message.authorUserId)
+            ? workTakesPersonMessage(
+                sql`${agentRuns}`,
+                message.authorUserId,
+                sql`${message.meta?.replyToWorkId ?? null}::text`,
+              )
             : workKeepsThread(sql`${agentRuns}`),
           // In a DM the main timeline is one conversation; each thread (a mission's) is its own.
           sql`(${joinsRun(sql`${agentRuns}`, { thread: threadRootId })} or ${
