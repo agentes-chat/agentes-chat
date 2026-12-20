@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
 import {
+  GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -16,12 +17,12 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AgentFace } from "../shared/Face";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { RowWorkingLine } from "../shared/RowWorkingLine";
 import { usePresenceOf } from "../status/hooks";
-import { CODING_NEW_HREF, sessionChatHref, sessionStateKey, sessionsByRepo, statWords } from "./logic";
+import { sessionChatHref, sessionStateKey, sessionsByRepo, statWords } from "./logic";
 
 /** Sessions whose agent's face moves (a long list stays light). */
 const LIVE_ROWS = 8;
@@ -29,8 +30,8 @@ const LIVE_ROWS = 8;
 type Presence = ReturnType<typeof usePresenceOf>;
 
 /**
- * Code, pushed from You (ADR 0215, the web's Code page on the phone): the large title, "New session" as the bar's
- * "+" (with none yet, the empty state's own button). What waits on me comes first, in a group of its own (each with its
+ * Existing sessions, reached from You. New work starts in the conversation.
+ * What waits on me comes first, in a group of its own (each with its
  * project), then the rest by project, the newest first, as the web's list reads them: the project, and "on the computer"
  * for one only on the agent's computer, as the group's head. Each session: its agent's face (working while it works),
  * its name, then what the agent does there right now in words with its orbit (the agents' line, while that work is
@@ -50,13 +51,11 @@ export function CodingScreen() {
       groups: sessionsByRepo(list.filter((s) => s.work !== "waiting")),
     };
   }, [sessions.data]);
-  const openNew = () => router.push(CODING_NEW_HREF as never);
   let row = 0;
   return (
     <PushedLargeTitle
       title={t("codeSessions.title")}
       grouped
-      actions={[{ icon: "plus", sf: "plus", label: t("codeSessions.list.new"), onPress: openNew }]}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
       {sessions.isLoading ? (
@@ -64,12 +63,11 @@ export function CodingScreen() {
         <SkeletonList rows={4} />
       ) : sessions.isError && !sessions.data ? (
         <LoadFailed onRetry={() => void sessions.refetch()} size="page" />
-      ) : waiting.length + groups.length === 0 ? (
-        <FirstUse place="coding" acts label={t("codeSessions.list.new")} onPress={openNew} />
       ) : (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)}>
           <LayoutAnimationConfig skipEntering>
             <View style={styles.in}>
+              <GroupedFooter>{t("coding.chat")}</GroupedFooter>
               {waiting.length > 0 ? (
                 <View>
                   <GroupedHeader>{t("mobile.coding.waiting")}</GroupedHeader>

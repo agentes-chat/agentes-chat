@@ -13,6 +13,7 @@ import type {
   TypingWho,
   WorkView,
 } from "@agenteschat/client";
+import { codingAcknowledged, codingTaskId, codingUpdateLabel } from "@agenteschat/client";
 import { actionCardOf, agentProposalOf, costlyProposalOf, stretchCardOf } from "@agenteschat/client/lib/action-cards";
 import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
@@ -105,6 +106,10 @@ export function bareLineInset(
   if (placement === "heading") return named ? space[1] + HEADING_FACE + space[2] : 0;
   return placement ? bubbleX : 0;
 }
+
+/** A saved launch has its own thread link. Later updates stay ordinary messages. */
+export const codingLaunchOf = (m: Message) =>
+  m.author?.type === "agent" && m.author.id && !m.local ? codingTaskId(m.meta) : null;
 
 /** In display order after the words. All visible changes share one card, even when the agent made several. */
 export function replyCards(m: Message, requests: number, summary = false, viewer?: string | null) {
@@ -498,6 +503,7 @@ export function standsAlone(m: Message, style: ChatStyle = "left") {
       meta.missionSetup ||
       meta.missionStart ||
       meta.missionLink ||
+      (meta.codingUpdate && codingUpdateLabel(m) !== null) ||
       meta.threadStart ||
       meta.issueWork ||
       meta.issueTaken ||
@@ -770,10 +776,23 @@ function cardSaysItAll(meta: Message["meta"]): boolean {
   return card?.kind === "agent_package" || card?.kind === "open_page" || card?.kind === "rule_choice";
 }
 
+/** A card posted while the agent works never keeps the run's tools. It stands alone only without words or media. */
+export function postedCardLayout(
+  cards: Partial<Record<"actionCard" | "approvalId" | "question" | "secret" | "handoff" | "coding", unknown>>,
+  body: string,
+  hasMedia: boolean,
+) {
+  const posted = Boolean(
+    cards.actionCard || cards.approvalId || cards.question || cards.secret || cards.handoff || cards.coding,
+  );
+  return { keepTurn: !posted, cardRow: posted && !body && !hasMedia };
+}
+
 /** A message the person never needs to read as text (the card says it all; a question's card repeats it). */
 export const hidesBody = (m: Message) =>
   Boolean(
     approvalIdOf(m.meta) ||
+      (codingLaunchOf(m) && !codingAcknowledged(m)) ||
       cardSaysItAll(m.meta) ||
       secretRequestOf(m.meta) ||
       agentProposalOf(m.meta) ||
@@ -1163,6 +1182,7 @@ export const hangsUnder = (
 ): boolean =>
   Boolean(m.local) ||
   thread ||
+  Boolean(codingLaunchOf(m)) ||
   Boolean(m.meta?.missionStart) ||
   reactionPills(reactions ?? m.reactions, meId).length > 0 ||
   artifactsOf(m.meta).length > 0 ||

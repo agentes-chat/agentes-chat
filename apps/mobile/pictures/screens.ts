@@ -271,7 +271,6 @@ const WORK: Shot[] = [
   ),
   W("Files", "Code session diff", "Against main", main("coding/[sessionId]/diff.tsx"), `/coding/${SESSION_ID}/diff`),
   W("Files", "Code session people", "Loaded", main("coding/[sessionId]/people.tsx"), `/coding/${SESSION_ID}/people`),
-  W("Files", "New code session", "Blank", main("coding/new.tsx"), "/coding/new"),
   W("Files", "Share file", "Document", "(app)/file-share.tsx", `/file-share?id=${FIRST_FILE_ID}`, "sheet"),
   // Settings
   W("Settings", "General", "Admin", main("settings/general.tsx"), "/settings/general"),
@@ -359,6 +358,7 @@ const WORK: Shot[] = [
   W("Settings", "Service", "Not connected", main("connectors/service/[id].tsx"), "/connectors/service/linear"),
   W("Settings", "Connect a service", "Sentry's key", main("connectors/connect.tsx"), "/connectors/connect?def=sentry"),
   W("Settings", "Connect by address", "Blank", main("connectors/address.tsx"), "/connectors/address"),
+  W("Settings", "Connect by address", "T3 Code", main("connectors/address.tsx"), "/connectors/address?codingApp=t3"),
   W("Settings", "Plugin", "Telegram", main("connectors/plugin/[id].tsx"), "/connectors/plugin/telegram"),
   W(
     "Settings",
@@ -672,7 +672,6 @@ const EMPTY: Shot[] = [
   E("Chat", "Archived channels", "Empty", main("archived-channels.tsx"), "/archived-channels"),
   E("AI accounts", "AI accounts", "Empty", main("ai-accounts.tsx"), "/ai-accounts"),
   E("AI accounts", "Usage", "Empty", main("usage.tsx"), "/usage"),
-  E("Files", "New code session", "No agent codes", main("coding/new.tsx"), "/coding/new"),
 ];
 
 const L = inWorld("live");
@@ -733,7 +732,6 @@ const FORMS: Shot[] = [
   F("Files", "Board editors", "Admin picked", main("board-edit-roles.tsx"), "/board-edit-roles"),
   F("Files", "Pin to a board", "Ada's chart", main("widget-pin.tsx"), "/widget-pin"),
   F("Settings", "Vault keys", "Review", main("settings/vault-env-review.tsx"), "/settings/vault-env-review"),
-  F("Files", "Where code works", "Ada's repositories", main("coding/where.tsx"), "/coding/where"),
   F("Work", "Task field", "Who does it", main("issues/pick.tsx"), "/issues/pick"),
   F("Agents", "New agent", "Developer AI and apps", main("new-agent/setup.tsx"), "/new-agent/setup"),
   F("Agents", "New agent", "Developer card", main("new-agent/card.tsx"), "/new-agent/card"),
@@ -889,6 +887,41 @@ const CALLS: Shot[] = [
   inWorld("grouped")("Chat", "Conversation", "Grouped messages", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("events")("Chat", "Conversation", "Channel events", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   inWorld("stopped")("Chat", "Conversation", "Stopped replies", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("coding-question")(
+    "Chat",
+    "Conversation",
+    "T3 Code session waiting for a reply",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  inWorld("coding-question")(
+    "Chat",
+    "Thread",
+    "Ada relays a question from T3 Code",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}?thread=coding&end=1`,
+  ),
+  inWorld("coding-threads")(
+    "Chat",
+    "Conversation",
+    "Two independent coding threads",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  inWorld("coding-threads")(
+    "Chat",
+    "Thread",
+    "T3 Code status in a native thread without branch information",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}?thread=coding`,
+  ),
+  inWorld("coding-review")(
+    "Chat",
+    "Thread",
+    "Orca result in a native thread",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}?thread=coding`,
+  ),
   inWorld("thread-approval")(
     "Chat",
     "Conversation",

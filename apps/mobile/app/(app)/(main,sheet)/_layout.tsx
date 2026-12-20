@@ -91,8 +91,6 @@ const NEW_AGENT_ROUTES = [
  * Files, a folder, a diff and who is in it. */
 const CODING_GROUPED_ROUTES = [
   "coding/index",
-  "coding/new",
-  "coding/where",
   "coding/[sessionId]/index",
   "coding/[sessionId]/files",
   "coding/[sessionId]/diff",
