@@ -435,3 +435,26 @@ test("a switch that fails once the message is in keeps the post and says the sen
   await messageIn(globex.id, posted.messageId);
   expect(warned).toEqual(["surface switch failed"]);
 });
+
+test("a message about another linked account's workspace moves the message and the sender to that account", async () => {
+  const anaLink = await link(CHAT);
+  const bea = await addUser(f.db, "bea");
+  const beta = (await createOrganization(f.db, bea.id, { name: "Beta", context: "Beta grows tomatoes." }))
+    .organization;
+  await link(CHAT, SENDER, bea.id, beta.id);
+  // The sender talks to Ana's Acme, as after /workspaces.
+  await switchSenderWorkspace({ db: f.db }, { externalId: SENDER, linkId: anaLink.id, orgId: f.org.id });
+  expect((await activeLink(f.db, SENDER, CHAT))?.userId).toBe(f.owner.id);
+
+  answer = sure("Beta");
+  const posted = await post("how are the tomatoes in Beta?");
+  expect(posted.workspace).toEqual({ id: beta.id, name: "Beta", switched: true });
+  const message = await messageIn(beta.id, posted.messageId);
+  expect(message?.authorUserId).toBe(bea.id);
+  const now = await activeLink(f.db, SENDER, CHAT);
+  expect(now).toMatchObject({ userId: bea.id, orgId: beta.id });
+
+  const next = await post("ok");
+  expect(next.workspace).toEqual({ id: beta.id, name: "Beta", switched: false });
+  expect(surfaceCalls()).toHaveLength(1);
+});
