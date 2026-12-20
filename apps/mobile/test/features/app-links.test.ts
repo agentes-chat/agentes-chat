@@ -159,6 +159,9 @@ describe("web addresses → the app's screens", () => {
       href: "/me/linked-accounts?surface=social&result=pending",
     });
     expect(appLinkFromUrl(`${W}/surface-link?surface=social`)).toEqual({ href: "/me/linked-accounts?surface=social" });
+    // No surface named: Linked accounts alone, no sheet to look for.
+    expect(appLinkFromUrl(`${W}/surface-link?surface=&result=denied`)).toEqual({ href: "/me/linked-accounts" });
+    expect(appLinkFromUrl(`${W}/surface-link`)).toEqual({ href: "/me/linked-accounts" });
   });
 
   test("pages the app lacks, and odd ids, open the website; the app's own links stay as they are", () => {

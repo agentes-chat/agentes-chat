@@ -178,6 +178,7 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
 /** Linked accounts with a surface's sheet open, from a web address's query: `surface` (with `result`) or `link`. */
 function linkedAccountsHref(q: Record<string, string>): string {
   if (q.surface !== undefined) {
+    if (!q.surface) return "/me/linked-accounts";
     const result = isSurfaceLinkResult(q.result) ? `&result=${q.result}` : "";
     return `/me/linked-accounts?surface=${encodeURIComponent(q.surface)}${result}`;
   }
