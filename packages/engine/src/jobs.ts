@@ -1116,7 +1116,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [CALL_SAY_JOB]: async (job) => {
       if (!deps.calls) return;
-      const { callId, agentId, runId, status, personId } = job.payload;
+      const { callId, agentId, runId, status, personId, text } = job.payload;
       await sayRunAnswer(deps.calls, {
         callId: String(callId),
         agentId: String(agentId),
@@ -1125,6 +1125,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           ? { status }
           : {}),
         ...(typeof personId === "string" ? { personId } : {}),
+        ...(typeof text === "string" ? { text } : {}),
       });
     },
     [CALL_SCREEN_OFF_JOB]: async (job) => {
