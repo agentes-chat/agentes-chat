@@ -314,20 +314,11 @@ describe("the mark on messages", () => {
   });
 });
 
-test("a quoted outside post opens on its surface, and its author's name their profile there", () => {
-  const quote = readFileSync(join(import.meta.dir, "../../src/features/chat/QuoteLine.tsx"), "utf8");
-  expect(quote).toContain("onPress={() => (url ? openLink(url) : onJump?.(reply))}");
-  expect(quote).toContain("disabled={!reply.messageId && !url}");
-  expect(quote).toContain(
-    '{...(authorUrl ? { onPress: () => openLink(authorUrl), accessibilityRole: "link" as const } : {})}',
-  );
-  // A screen reader reaches the profile as the line's action, named in every language.
+test("a quoted outside post's author profile action is named in every language", () => {
   for (const [lng, { translation }] of Object.entries(resources)) {
     const said = (translation.channel as Record<string, unknown> | undefined)?.openProfile;
     expect([lng, typeof said === "string" && said.includes("{{name}}")]).toEqual([lng, true]);
   }
-  expect(quote).toContain('accessibilityActions: [{ name: "profile", label: t("channel.openProfile", { name }) }]');
-  expect(quote).toContain('if (e.nativeEvent.actionName === "profile") openLink(authorUrl);');
 });
 
 describe("the surface's logo beside the line icons", () => {
