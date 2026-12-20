@@ -25052,6 +25052,7 @@ export const ptBR = {
       updated: "Atualizado",
       rename: "Renomear",
       edit: "Editar widget",
+      editShort: "Editar",
       preview: "Prévia",
       expanded: "Aberto",
       onBoard: "No painel",

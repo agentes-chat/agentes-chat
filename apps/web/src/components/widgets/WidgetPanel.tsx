@@ -16,11 +16,13 @@ import {
   Composer,
   Dialog,
   DialogBody,
-  DialogFooter,
   Icon,
   InlineName,
   Input,
   Locked,
+  MenuItem,
+  MenuSeparator,
+  MoreMenu,
   Select,
   Spinner,
   Switch,
@@ -42,8 +44,8 @@ import "./widgets.css";
 
 /**
  * A widget's side panel (ADR 0135): the widget big, how it updates (its schedule and next run, its alert, what its
- * agent reads), Ask for a change and its latest updates. The footer opens the editor or Organize on the current
- * board. A quick rename stays available on the title. Opened from a board (`?widget=<id>`), a notification or a push.
+ * agent reads), Ask for a change and its latest updates. The title bar keeps Edit and the menu in reach while
+ * the history scrolls. Opened from a board (`?widget=<id>`), a notification or a push.
  */
 export function WidgetPanel({
   orgId,
@@ -62,11 +64,8 @@ export function WidgetPanel({
   const data = widgetId ? query.data : undefined;
   const widget = data?.canEdit && (org.deletion || data.draft) ? { ...data, canEdit: false } : data;
   const { name } = useWidgetAgent(widget?.agentId ?? "");
-  const refresh = useRefreshWidget(orgId);
   const toast = useToast();
   const update = useUpdateWidget(orgId);
-  const cardStatus = widget ? widgetCardStatus(widget) : null;
-  const busy = cardStatus === "building" || cardStatus === "updating" || refresh.isPending;
   const gone = query.isError && widgetId !== null;
   // Renaming: the field's text while it is open, then what was sent until the widget comes back with it.
   const [naming, setNaming] = useState<string | null>(null);
@@ -101,7 +100,7 @@ export function WidgetPanel({
         onDone={() => setNaming(null)}
       />
     ) : widget?.canEdit ? (
-      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a pointer shortcut; the pencil is the keyboard way
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a pointer shortcut; the menu also offers Rename by keyboard
       <span className="wd__title" onClick={startNaming}>
         {shown}
       </span>
@@ -128,33 +127,15 @@ export function WidgetPanel({
       size="sm"
       className="wd"
       actions={
-        widget?.canEdit ? (
-          <>
-            {naming === null && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="edit"
-                className="wd__pen"
-                aria-label={t("widgets.panel.rename")}
-                title={t("widgets.panel.rename")}
-                onClick={startNaming}
-              />
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              icon="refresh"
-              aria-label={t("widgets.menu.refresh")}
-              title={t("widgets.menu.refresh")}
-              disabled={busy}
-              onClick={() =>
-                refresh.mutate(widget.id, { onError: (e) => toast.show(errorText(t, e, i18n.language), "error") })
-              }
-            />
-          </>
+        widget?.canEdit && naming === null ? (
+          <WidgetPanelActions
+            key={widget.id}
+            orgId={orgId}
+            widget={widget}
+            onRename={startNaming}
+            onClose={onClose}
+            onArrange={onArrange}
+          />
         ) : undefined
       }
     >
@@ -169,60 +150,71 @@ export function WidgetPanel({
           </div>
         )}
       </DialogBody>
-      {widget?.canEdit && (
-        <WidgetActions key={widget.id} orgId={orgId} widget={widget} onClose={onClose} onArrange={onArrange} />
-      )}
     </Dialog>
   );
 }
 
-/** Keep editing in reach even with a long history. Organizing belongs to the board currently behind the panel. */
-function WidgetActions({
+/** The reading needs no footer. Only a form or a confirmation has a decision to make. */
+function WidgetPanelActions({
   orgId,
   widget,
+  onRename,
   onClose,
   onArrange,
 }: {
   orgId: string;
   widget: WidgetDetail;
+  onRename: () => void;
   onClose: () => void;
   onArrange?: (() => void) | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const refresh = useRefreshWidget(orgId);
+  const status = widgetCardStatus(widget);
+  const busy = status === "building" || status === "updating" || refresh.isPending;
   const [removing, setRemoving] = useState(false);
   const [editing, setEditing] = useState(false);
-  const remove = t(widget.dashboard.kind === "home" ? "widgets.menu.removeHome" : "widgets.menu.removeBoard");
   return (
     <>
-      <DialogFooter>
-        <div className="wd__actions">
-          <Button
-            className="wd__remove"
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon="trash"
-            aria-label={remove}
-            title={remove}
-            onClick={() => setRemoving(true)}
-          />
-          {onArrange && (
-            <Button
-              size="sm"
-              icon="grid"
-              onClick={() => {
-                onClose();
-                onArrange();
-              }}
-            >
-              {t("widgets.organize.start")}
-            </Button>
-          )}
-        </div>
-        <Button variant="primary" size="sm" icon="edit" onClick={() => setEditing(true)}>
-          {t("widgets.panel.edit")}
-        </Button>
-      </DialogFooter>
+      <Button
+        size="sm"
+        variant="ghost"
+        icon="edit"
+        aria-label={t("widgets.panel.edit")}
+        onClick={() => setEditing(true)}
+      >
+        {t("widgets.panel.editShort")}
+      </Button>
+      <MoreMenu label={t("widgets.menu.label")}>
+        <MenuItem
+          icon="refresh"
+          disabled={busy}
+          onSelect={() =>
+            refresh.mutate(widget.id, { onError: (e) => toast.show(errorText(t, e, i18n.language), "error") })
+          }
+        >
+          {t("widgets.menu.refresh")}
+        </MenuItem>
+        <MenuItem icon="edit" onSelect={onRename}>
+          {t("widgets.panel.rename")}
+        </MenuItem>
+        {onArrange && (
+          <MenuItem
+            icon="grid"
+            onSelect={() => {
+              onClose();
+              onArrange();
+            }}
+          >
+            {t("widgets.organize.start")}
+          </MenuItem>
+        )}
+        <MenuSeparator />
+        <MenuItem icon="trash" danger onSelect={() => setRemoving(true)}>
+          {t(widget.dashboard.kind === "home" ? "widgets.menu.removeHome" : "widgets.menu.removeBoard")}
+        </MenuItem>
+      </MoreMenu>
       {editing && <EditWidgetDialog orgId={orgId} widget={widget} onClose={() => setEditing(false)} />}
       <RemoveWidgetDialog
         orgId={orgId}

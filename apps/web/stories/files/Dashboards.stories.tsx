@@ -399,6 +399,17 @@ export const WidgetLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOK
   },
 });
 
+/** Secondary actions live beside Edit in the header, leaving the history unobstructed. */
+export const WidgetPanelMenu: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
+  prepare: prepareLooks,
+  play: async () => {
+    await dialogOpen();
+    const panel = within(await within(document.body).findByRole("dialog", { name: "Launch" }));
+    await userEvent.click(await panel.findByRole("button", { name: "More" }));
+    await within(document.body).findByRole("menuitem", { name: "Organize" });
+  },
+});
+
 /** Edit the title, schedule, footprint and look against a live preview. */
 export const ChangeLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}?widget=${LAUNCH_ID}`, {
   prepare: prepareLooks,

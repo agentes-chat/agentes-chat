@@ -57545,6 +57545,9 @@
   "widgets.panel.edit": {
     "value": "Edit widget"
   },
+  "widgets.panel.editShort": {
+    "value": "Edit"
+  },
   "widgets.panel.preview": {
     "value": "Preview"
   },

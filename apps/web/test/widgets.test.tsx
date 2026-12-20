@@ -120,6 +120,14 @@ const NEEDS_AI = "Preciso de uma IA para atualizar";
 const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const gripIn = (title: string) => within(widget(title)).getByRole("button", { name: "Arraste para mover" });
 
+const panelMenu = async (panel: HTMLElement) => {
+  const more = within(panel).getByRole("button", { name: "Mais" });
+  expect(more.closest(".ac-dialog__head")).not.toBeNull();
+  await act(async () => fireEvent.pointerDown(more, { button: 0, ctrlKey: false }));
+  await settle(2);
+  return within(screen().getByRole("menu", { name: "Mais" }));
+};
+
 /** happy-dom lays nothing out: the cells in the board's order, 4 a row, 200×160 with 10px between them. */
 function layGrid() {
   order().forEach((id, k) => {
@@ -723,10 +731,10 @@ describe("a widget's side panel", () => {
     expect(history[0]?.textContent).toContain("R$ 18.420 · +12%");
     expect(history[0]?.textContent).toContain("avisou: pico de pedidos no app");
     expect(history[1]?.textContent).toContain("A última atualização terminou sem dados.");
-    // Remove stays in view in the footer, under the body that scrolls.
-    const remove = within(panel).getByRole("button", { name: "Tirar do Início" });
-    expect(remove.closest(".ac-dialog__foot")).not.toBeNull();
-    expect(remove.closest(".ac-dialog__body")).toBeNull();
+    // Reading the history and asking for a change never need a persistent action bar.
+    expect(panel.querySelector(".ac-dialog__foot")).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Tirar do Início" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Organizar" })).toBeNull();
 
     await pick(within(how).getByRole("combobox", { name: "Mudar quando atualiza" }), "Todo dia · 8h");
     expect(last(state, "dashboards.updateWidget")).toEqual([ORG_ID, sales.id, { schedule: "day" }]);
@@ -750,10 +758,13 @@ describe("a widget's side panel", () => {
     const panel = screen().getByRole("dialog", { name: "Vendas hoje" });
     const expanded = within(panel).getByRole("article");
     const edit = within(panel).getByRole("button", { name: "Editar widget" });
-    expect(edit.closest(".ac-dialog__foot")).not.toBeNull();
+    expect(edit.closest(".ac-dialog__head")).not.toBeNull();
+    expect(edit.textContent).toContain("Editar");
     await click(edit);
     const editor = within(screen().getByRole("dialog", { name: "Editar widget" }));
     const save = editor.getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    const footer = save.closest(".ac-dialog__foot") as HTMLElement;
+    expect(within(footer).getAllByRole("button")).toEqual([editor.getByRole("button", { name: "Cancelar" }), save]);
     expect(save.disabled).toBe(true);
     expect(editor.getAllByRole("button", { name: /[248] × [234]/ })).toHaveLength(9);
     expect(editor.getByRole("button", { name: "2 × 2", pressed: true })).toBeTruthy();
@@ -793,7 +804,8 @@ describe("a widget's side panel", () => {
     expect(screen().queryByRole("dialog", { name: "Editar widget" })).toBeNull();
     const updated = screen().getByRole("dialog", { name: "Vendas" });
     expect(within(updated).getByRole("article").getAttribute("data-look")).toBe("night");
-    await click(within(updated).getByRole("button", { name: "Organizar" }));
+    const menu = await panelMenu(updated);
+    await click(menu.getByRole("menuitem", { name: "Organizar" }));
     await settle(4);
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(widget("Vendas").hasAttribute("data-organize")).toBe(true);
@@ -860,6 +872,7 @@ describe("a widget's side panel", () => {
     await open(`/org/${ORG_ID}/home?widget=${s.sales.id}`, s);
     const panel = within(screen().getByRole("dialog", { name: "Vendas hoje" }));
     expect(panel.queryByRole("button", { name: "Editar widget" })).toBeNull();
+    expect(panel.queryByRole("button", { name: "Mais" })).toBeNull();
     expect(panel.queryByRole("button", { name: "Organizar" })).toBeNull();
     expect(panel.queryByRole("combobox")).toBeNull();
   });
@@ -868,7 +881,9 @@ describe("a widget's side panel", () => {
     const s = setup();
     const { state } = await open(`/org/${ORG_ID}/home?widget=${s.sales.id}`, s);
     const panel = screen().getByRole("dialog", { name: "Vendas hoje" });
-    await click(within(panel).getByRole("button", { name: "Renomear" }));
+    const menu = await panelMenu(panel);
+    await click(menu.getByRole("menuitem", { name: "Renomear" }));
+    await settle(2);
     const field = within(panel).getByRole("textbox", { name: "Título do widget" }) as HTMLInputElement;
     expect(field.value).toBe("Vendas hoje");
     await act(async () => fireEvent.change(field, { target: { value: "Vendas do dia" } }));
@@ -906,7 +921,9 @@ describe("a widget's side panel", () => {
     const s = setup();
     const { state } = await open(`/org/${ORG_ID}/home?widget=${s.orders.id}`, s);
     const panel = screen().getByRole("dialog", { name: "Pedidos por status" });
-    await click(within(panel).getByRole("button", { name: "Tirar do Início" }));
+    const menu = await panelMenu(panel);
+    expect(menu.getByRole("menuitem", { name: "Atualizar agora" })).toBeTruthy();
+    await click(menu.getByRole("menuitem", { name: "Tirar do Início" }));
     await settle(3);
     expect(calls(state, "dashboards.removeWidget")).toHaveLength(0);
     const confirm = screen().getByRole("dialog", { name: "Tirar “Pedidos por status”?" });

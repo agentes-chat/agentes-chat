@@ -33,7 +33,7 @@
   flex: 1 1 auto;
   gap: 20px;
 }
-/* Its title renamed in place: a soft plate under the pointer; the pencil among the head's actions, shown on hover. */
+/* The title is also a shortcut to renaming in place. */
 .wd__title {
   margin: 0 -6px;
   padding: 2px 6px;
@@ -51,19 +51,6 @@
   margin: -2px -6px;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
-}
-.wd .wd__pen {
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.wd .ac-dialog__head:hover .wd__pen,
-.wd .wd__pen:focus-visible {
-  opacity: 1;
-}
-@media (hover: none) {
-  .wd .wd__pen {
-    opacity: 1;
-  }
 }
 /* The widget, big: its head is the panel's. */
 .wd__big {
@@ -274,15 +261,4 @@
 }
 .wd-edit__size {
   padding-inline: var(--space-1);
-}
-
-.wd__actions {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.wd__remove {
-  margin-inline-end: auto;
 }

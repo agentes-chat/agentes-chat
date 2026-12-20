@@ -25644,6 +25644,7 @@ export const en = {
       updated: "Updated",
       rename: "Rename",
       edit: "Edit widget",
+      editShort: "Edit",
       preview: "Preview",
       expanded: "Open widget",
       onBoard: "On dashboard",
