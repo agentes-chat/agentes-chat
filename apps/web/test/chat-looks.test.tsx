@@ -493,6 +493,12 @@ describe("Aparência › Conversa", () => {
       { caption: "Canais", look: "bubbles", size: "md" },
       { caption: "DMs", look: "bubbles", size: "md" },
     ]);
+    // Each sample bubble holds its time after its words, as the conversation's do, in the reader's clock.
+    for (const preview of document.querySelectorAll(".chat-look__preview")) {
+      expect(
+        [...preview.querySelectorAll(".ac-msg__text > .ac-msg__in-time .ac-msg__time")].map((t) => t.textContent),
+      ).toEqual(["14:30", "14:31", "14:32"]);
+    }
   });
 
   test("full messages can be switched on and off without changing other chat choices", async () => {
