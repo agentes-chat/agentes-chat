@@ -539,9 +539,11 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
   const act = (action: "close" | "reopen" | "archive") =>
     action === "reopen"
       ? run(action)
-      : askThreadWork(t, [thread], action, (stop) =>
-          stop ? void stopThreadWork(api, orgId, [thread]).then(() => run(action)) : run(action),
-        );
+      : askThreadWork(t, [thread], action, async (stop) => {
+          if (stop && !(await stopThreadWork(api, orgId, [thread])))
+            return toast({ title: t("agentComputer.kept.stopFailed"), icon: "x" });
+          run(action);
+        });
   const open =
     mission &&
     (mission.status === "active" ||

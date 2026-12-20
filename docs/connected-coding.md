@@ -82,9 +82,15 @@ repositories the connection can access in the coding app.
   request. The web panel opens beside the conversation when there is room. On the phone, use the thread menu.
   Each task in a shared discussion has its own details. Only available information appears. A requester
   with permission can see the connection or computer name.
-- Use the thread title to rename it and its menu to manage it. Archived threads are read-only until restored.
-  Archiving leaves the remote worker running. To interrupt it, choose **Stop** before archiving and wait
-  for the coding app to confirm.
+- Finishing a coding turn makes its result available in the thread. The discussion stays open for review.
+  Marking the session **Settled** in T3 Code organizes that app's inbox. It leaves the discussion in
+  agentes.chat open. Closing the discussion here leaves T3 Code's organization unchanged.
+- Choose **Close** in the thread menu to remove the discussion from **Open threads** and keep its history. A new reply
+  from a person reopens it. An update from the app leaves a manually closed discussion closed.
+  Archiving makes the discussion read-only until restored.
+- When work is active, you can let it finish or explicitly stop it before closing or archiving.
+  If the coding app cannot confirm the stop, the conversation stays available. Check the session
+  before trying again.
 - A GitHub pull request link works on its own. To see merge and CI updates and the lines added and removed
   in the pull request, connect a workspace GitHub account, grant the agent pull request read access and
   include the repository. Checks and commit statuses need read

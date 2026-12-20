@@ -60,8 +60,12 @@ task in a shared discussion has its own details. The ordinary thread list handle
 A plain follow-up by the requester in a dedicated thread addresses its agent. Messages for a teammate must
 also stay out of a pending run. Shared discussions retain their normal routing. The agent can answer in chat
 or send an instruction to the same session with the requester's authority. A direct send through the API still
-records one person’s reply without starting another agent run. Archiving disables controls and leaves the
-remote worker running.
+records one person’s reply without starting another agent run.
+
+A coding turn, the provider's inbox state and the local discussion have independent lifetimes.
+A result or a T3 Code `settled` flag cannot close a shared discussion. Local close and archive leave the
+remote worker running unless the person explicitly chooses to stop it. Archiving disables controls.
+An update can land in a manually closed thread without reopening it. A person's reply reopens it.
 
 A durable job reads updates after the agent's turn ends. A revision
 and lease serialize changes. Committing a state change, its notice and the next job together prevents a late
