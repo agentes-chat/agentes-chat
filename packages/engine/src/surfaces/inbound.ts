@@ -243,9 +243,14 @@ export async function postFromSurface(
   // Once it is in: the sender moves to where it went, as `/workspaces` would move them, so what follows goes there too.
   const seen = async () => {
     await db.update(surfaceLinks).set({ lastSeenAt: new Date() }).where(eq(surfaceLinks.id, link.id));
+    // The message is in either way: a place that changed since the pick (membership, assistant, link) only keeps the
+    // sender where they were, and `switched` says so.
     if (routed?.switched) {
-      await switchLinkWorkspace({ db, pubsub: deps.pubsub }, { externalId: input.externalId, surface }, link.id, orgId);
-      moved = true;
+      await switchLinkWorkspace({ db, pubsub: deps.pubsub }, { externalId: input.externalId, surface }, link.id, orgId)
+        .then(() => {
+          moved = true;
+        })
+        .catch((error: unknown) => deps.warn?.("surface switch failed", { error }));
     }
   };
 

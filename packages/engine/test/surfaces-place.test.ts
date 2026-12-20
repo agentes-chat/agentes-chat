@@ -405,3 +405,33 @@ test("a voice note with words is routed, its resend found where it went, and its
     switched: true,
   });
 });
+
+test("a switch that fails once the message is in keeps the post and says the sender didn't move", async () => {
+  const mine = await link(CHAT);
+  answer = sure("Globex");
+  // The link stops being active while the judge thinks: the message still goes in, the switch can't happen.
+  const racing = {
+    name: "jev",
+    ask: async (request: Parameters<typeof judge.ask>[0]) => {
+      await f.db.update(schema.surfaceLinks).set({ status: "pending" }).where(eq(schema.surfaceLinks.id, mine.id));
+      return judge.ask(request);
+    },
+  };
+  const warned: string[] = [];
+  const posted = await postFromSurface(
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      judge: racing,
+      artifacts: f.artifactDeps,
+      voice: null,
+      rateLimiter: limiter,
+      warn: (message) => warned.push(message),
+    },
+    { externalId: SENDER, inboundId: "race-1", text: "can Ledger send the invoices?", files: [] },
+    CHAT,
+  );
+  expect(posted).toMatchObject({ status: "posted", workspace: { id: globex.id, switched: false } });
+  await messageIn(globex.id, posted.messageId);
+  expect(warned).toEqual(["surface switch failed"]);
+});
