@@ -3370,10 +3370,7 @@ export interface OrgOverview {
   approvalsWaitingForMe: number;
   /** Open proposals the viewer can see and decide. */
   proposalsWaitingForMe?: number;
-  /**
-   * Whether Code has anything for the viewer (ADR 0215 §12): an agent that programs on a computer, or an open session
-   * they take part in. Absent (a server without Code): no.
-   */
+  /** The viewer has an open legacy code session. New coding tasks appear in chat. */
   code?: boolean;
 }
 

@@ -235,17 +235,15 @@ export {
   useCodeSession,
   useCodeSessionLink,
   useCodeSessions,
-  useCodeStart,
   useCodeTerminals,
-  useCreateCodeSession,
   useEndCodeTerminal,
   useKeepCodeSuggestionHere,
   useNewCodeConversation,
-  useOpenCodeSuggestion,
   useRemoveCodeSessionDevice,
   useRetryCodeSession,
   useSaveCodeFile,
 } from "./code";
+export * from "./code/coding";
 export {
   applyDashboardEvent,
   type BarsWidgetSpec,

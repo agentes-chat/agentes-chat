@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { type ConversationCodingTask, openConversationThreads } from "../src/code/coding";
 import type { Message, ThreadInfo } from "../src/index";
 import {
   excludedRuns,
@@ -70,6 +71,45 @@ const thread = (over: Partial<ThreadInfo> = {}): ThreadInfo => ({
   canManage: true,
   createdAt: at(40),
   ...over,
+});
+
+test("open conversations prioritize questions, keep the current thread title and collapse shared tasks", () => {
+  const native = [
+    thread({ id: "regular", lastActivityAt: at(55) }),
+    thread({ id: "done", lastActivityAt: at(54) }),
+    thread({ id: "shared", title: "New title" }),
+    thread({ id: "hidden", state: "archived" }),
+    thread({ id: "closed", state: "closed" }),
+    thread({ id: "elsewhere", channelId: "other" }),
+  ];
+  const task: ConversationCodingTask = {
+    id: "first",
+    threadId: "shared",
+    threadState: "open",
+    title: "Old title",
+    state: "working",
+    agentId: "ada",
+  };
+  const rows = openConversationThreads(
+    native,
+    [
+      task,
+      { ...task, id: "question", state: "waiting", waitingFor: "answer" },
+      { ...task, id: "next", state: "completed" },
+      { ...task, id: "older", threadId: "off-page" },
+      { ...task, id: "archived", threadId: "hidden" },
+      { ...task, id: "closed", threadId: "closed" },
+      { ...task, id: "other", threadId: "elsewhere" },
+      { ...task, id: "done", threadId: "done", state: "completed" },
+      { ...task, id: "gone", threadId: "old", threadState: "closed" },
+      { ...task, id: "missing", threadId: null },
+    ],
+    "c",
+  );
+  expect(rows.map((row) => row.id)).toEqual(["shared", "off-page", "regular", "done"]);
+  expect(rows[0]?.task?.id).toBe("question");
+  expect(rows[0]?.thread?.title).toBe("New title");
+  expect(rows[2]?.task).toBeUndefined();
 });
 
 describe("suggestRange (Criar thread a partir daqui)", () => {
