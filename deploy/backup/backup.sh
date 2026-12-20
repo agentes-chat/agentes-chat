@@ -346,8 +346,8 @@ case "${1:-}" in
           exit 2
         fi
         # Postgres checks a -c setting before it loads its time zone abbreviations, so it refuses the Z of
-        # the documented form there: the same moment with a numeric offset.
-        target="recovery_target_time=$(date -u -d "@${at}" '+%Y-%m-%d %H:%M:%S+00')"
+        # the documented form there: the same moment, fractions of a second kept, with a numeric offset.
+        target="recovery_target_time=$(jq -rn --arg t "$moment" '$t | sub("T"; " ") | sub("(Z|\\+00:00)$"; "+00")')"
         if [ -z "$picked" ]; then
           # The newest base backup that finished before that moment: its WAL leads there.
           base=$(wal-g backup-list --json --detail | jq -r --argjson at "$at" \
@@ -373,11 +373,12 @@ case "${1:-}" in
     chmod 700 "$PGDATA"
     touch "${PGDATA}/recovery.signal"
     echo "backup: replaying WAL to ${target:-the newest pushed WAL}"
-    # This image's postgres replays, on no port. It archives what it writes after the target (the new
+    # This image's postgres replays, on no TCP port; its socket in /tmp is named for port 5432 whatever PGPORT
+    # (from DATABASE_URL) says, as the wait below asks. It archives what it writes after the target (the new
     # timeline's history file first) into the spool, which the service then pushes: a later restore
     # follows the new timeline. No preloaded libraries: replay needs none, and this image may lack them.
     log=/tmp/restore.log
-    set -- -D "$PGDATA" -c listen_addresses= -c unix_socket_directories=/tmp -c shared_preload_libraries= \
+    set -- -D "$PGDATA" -c listen_addresses= -c unix_socket_directories=/tmp -c port=5432 -c shared_preload_libraries= \
       -c hot_standby=off -c archive_mode=on -c archive_library=basic_archive \
       -c "basic_archive.archive_directory=${spool}" -c "restore_command=wal-g wal-fetch %f %p" \
       -c recovery_target_action=promote
