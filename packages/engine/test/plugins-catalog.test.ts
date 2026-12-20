@@ -270,6 +270,20 @@ describe("steps", () => {
     expect(text.indexOf("unset ")).toBeLessThan(text.indexOf(`HEYGEN_OAUTH_RESOURCE="${HEYGEN_SIGN_IN_RESOURCE}"`));
   });
 
+  test("HeyGen's voices are taught with its videos: speech alone stays on HeyGen", () => {
+    // Taught videos alone, a request for a voice alone reads as something HeyGen doesn't do.
+    const { teach } = pluginRecipe("heygen");
+    expect(teach).toContain("the team's videos and voices");
+    expect(teach).toContain(
+      '`heygen model audio tts create --voice-id <voice id> --text "<what it says>" --language pt`',
+    );
+    expect(teach).toContain("`data.audio_url`");
+    expect(teach).toContain("never propose another voice service unless a person asks for one");
+    // Delivered as a file, as a video is; and what makes something still asks, speech included.
+    expect(teach).toContain("a voice's `audio_url` with `curl -sSL -o <file>");
+    expect(teach).toContain("- Every command that makes, changes or deletes something asks a person first.");
+  });
+
   test("Telegram has no program and nothing on a computer; App Store Connect's key stays on the server", () => {
     const telegram = pluginRecipe("telegram");
     expect(telegram.program).toBeNull();
