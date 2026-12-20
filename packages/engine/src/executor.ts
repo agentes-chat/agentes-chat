@@ -135,7 +135,7 @@ import {
 } from "./brains/types";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
-import { browsersPrompt } from "./browser/tools";
+import { browserPlacePrompt, browsersPrompt } from "./browser/tools";
 import { BROWSER_SCOPE } from "./browser/types";
 import { tellBudgetPause } from "./budget-pause";
 import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
@@ -843,6 +843,8 @@ export interface Transcript {
   views?: SurfaceViewRef[];
   /** It sent a GIF or its sticker (`send_gif`, `send_sticker`, ADR 0091): an empty final answer posts nothing. */
   mediaSent?: boolean;
+  /** What `post_message` posted at its own conversation's top level: its reply, never posted twice. */
+  repliedHere?: string;
   /** A mission `report` card was posted this run: it is the answer, an empty final reply posts nothing. */
   reported?: boolean;
   /** Nobody called it by name and it called `pass`: the run ends without a message. */
@@ -3115,7 +3117,8 @@ async function executeRunInner(
    * What it says now only repeats its last message word for word: a brain sent on with a nudge (or after an
    * answer) often opens its next turn with the same line ("Vou procurar…"), and posting it again shows it twice.
    */
-  const repeatsLastPost = (text: string) => text.trim() !== "" && text.trim() === transcript?.lastPosted;
+  const repeatsLastPost = (text: string) =>
+    text.trim() !== "" && (text.trim() === transcript?.lastPosted || text.trim() === transcript?.repliedHere);
   /**
    * What a message of the run says when it held a reply back (`held`): `words` alone when they stand on their own, the
    * held reply with them, or the held reply alone when they add nothing ("nothing to add", "see above", no words, the
@@ -3197,10 +3200,15 @@ async function executeRunInner(
               .then(repositoriesPrompt)
           : "",
         // Its shared browser profiles (ADR 0110), by name. Granted, not listed: on demand (ADR 0043) the tool is one
-        // `use_tool` away, and `promptKey` must not follow tool groups.
-        granted.some((t) => t.name === "browser_profile")
-          ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
-          : "",
+        // `use_tool` away, and `promptKey` must not follow tool groups. Then the country sites place its browser in.
+        Promise.all([
+          granted.some((t) => t.name === "browser_profile")
+            ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
+            : "",
+          granted.some((t) => t.name === "browser_open")
+            ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+            : "",
+        ]).then((parts) => parts.filter(Boolean).join(" ")),
         // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
         every ? workMayStart(ctx) : true,
         every ? someoneAnswers(ctx) : true,
@@ -3678,6 +3686,8 @@ async function executeRunInner(
     let mootCalls = 0;
     /** Its requests settled here: the agent's runs waiting behind them on their card go next (`wakeLine`). */
     const settled: Approval[] = [];
+    /** An approved call started a wait: the run waits on it before going on. */
+    let waitsAgain = false;
     for (const call of transcript.pending.calls) {
       let result = call.result;
       const mootText = moot[call.questionId ?? call.secretRequestId ?? call.waitId ?? call.approvalId ?? ""];
@@ -3738,10 +3748,17 @@ async function executeRunInner(
           // A coding thread opened after approval can already be the visible reply, just as in the live tool loop.
           if (!output.isError && output.data?.codingTaskId && output.data.mediaSent)
             absorbToolData(transcript, output.data);
-          result = { content: output.content, isError: output.isError === true };
           // The approvals screen shows it ran (and what came back).
           const [ran] = await db.select().from(approvals).where(eq(approvals.id, approval.id));
           if (ran) await publishApproval({ db, pubsub: deps.pubsub }, ran, "approval.decided").catch(() => {});
+          // An approved call that starts a wait (`browser_solve`'s attempt) is waited on as in the live tool loop.
+          const wait = !call.bridged && !output.isError ? waitOf(output.data) : null;
+          if (wait) {
+            call.waitId = wait.id;
+            waitsAgain = true;
+            continue;
+          }
+          result = { content: output.content, isError: output.isError === true };
         } else if (approval?.status === "canceled" && mootText) {
           // Replaced by its newer request (`supersedeApprovals`), or no longer asked (`releaseUnasked`): nothing was
           // decided here.
@@ -3754,6 +3771,8 @@ async function executeRunInner(
           }
         }
       }
+      // Kept on the call: when another call still waits, the run waits again and these aren't asked or run twice.
+      if (result) call.result = result;
       const line = `${call.name}${result?.isError ? " (not done)" : ""}: ${result?.content ?? ""}`;
       if (mootText && result?.content === mootText) mootCalls++;
       // Cut in the middle: a result in an outside envelope keeps its end and closing marker. A moot one decided nothing.
@@ -3771,8 +3790,17 @@ async function executeRunInner(
         ...(result?.isError ? { isError: true } : {}),
       });
     }
-    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
     await wakeLine(db, settled).catch(() => {});
+    if (waitsAgain) {
+      if (byPerson) transcript.answerOwed = true;
+      if (!(await transitionRun(db, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) })))
+        throw new PermanentJobError("run changed state while executing");
+      await publishChannelEvent(deps.pubsub, event("waiting_input"));
+      await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
+      await finished("waiting_input");
+      return;
+    }
+    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
     if (bridgedLines.length > 0) {
       resumeText = `What a person decided on your waiting call${bridgedLines.length > 1 ? "s" : ""}:\n${bridgedLines.join("\n")}`;
     }
@@ -4570,7 +4598,7 @@ async function executeRunInner(
     t.postedUpTo = t.messages.length;
     // `silent`: it said nothing anywhere, so its receipt reads "didn't reply" (`receiptsFor`), not "replied". A reaction,
     // a GIF or a sticker it sent earlier was its answer, though none of them counts as a post.
-    const silent = t.postedCount === 0 && !t.reacted && !t.mediaSent;
+    const silent = t.postedCount === 0 && !t.reacted && !t.mediaSent && !t.repliedHere;
     await addRunStep(db, run, "context", {
       passed: { how, ...(reason ? { reason } : {}), ...(silent ? { silent } : {}) },
     });
@@ -7859,6 +7887,7 @@ async function executeRunInner(
         !transcript.answerOwed &&
         !transcript.reacted &&
         !transcript.mediaSent &&
+        !transcript.repliedHere &&
         (transcript.passed ||
           (transcript.takenOver !== undefined &&
             (transcript.executedCalls ?? 0) <= transcript.takenOver &&
@@ -7884,6 +7913,7 @@ async function executeRunInner(
       const silent =
         (!held && Boolean(transcript.reacted) && restatesReaction(said)) ||
         (!held && Boolean(transcript.mediaSent) && !said && noCards) ||
+        (!held && Boolean(transcript.repliedHere) && (!said || repeatsLastPost(said)) && noCards) ||
         (Boolean(transcript.reported) && noCards);
       // Its own words: this turn's, with the reply it held back, or that reply alone when this turn adds nothing. A
       // reply held for its wording is the answer when its rewrite writes nothing (a tool call alone, an empty turn, an

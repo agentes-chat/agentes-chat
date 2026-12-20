@@ -1,6 +1,6 @@
 {
-  "id": "87443ae7-83bd-470c-b3c3-83c7375d8e51",
-  "prevId": "8adf0238-a328-45f7-8220-e9c1a8fc0eb1",
+  "id": "cdc829c0-1546-47ff-bc36-b6a1d6c7e004",
+  "prevId": "ab6d64e9-7018-466a-a4f6-f16bd31df063",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -30027,6 +30027,12 @@
         },
         "profile_name": {
           "name": "profile_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avatar_url": {
+          "name": "avatar_url",
           "type": "text",
           "primaryKey": false,
           "notNull": false
