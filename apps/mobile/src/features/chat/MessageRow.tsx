@@ -967,18 +967,21 @@ function RowBody({
       {when.time(m.createdAt)}
     </Text>
   );
+  // Keep the face with the author's name when a long source wraps onto a second line.
+  const relayFace = source !== null && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null;
   // In channels the first bubble of each turn gets one byline. DMs keep just the tags that carry information.
   const who = (inBubble: boolean) => (
     <View
       style={[
         styles.who,
+        source !== null && styles.relayRow,
         m.author.type === "person" && !inBubble && !compact && styles.whoRoom,
         (inBubble || compact || !words || foldUnderName) && styles.whoTight,
       ]}
     >
-      {source !== null && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null}
       {inBubble && (source !== null || showBubbleAuthor(look.names, Boolean(helping))) ? (
-        <View style={styles.byline}>
+        <View style={[styles.byline, source !== null && styles.relayRow]}>
+          {relayFace}
           {authorName}
           {/* A done reply's work, right after the name (`workPlaceOf`). */}
           {workAt === "name" ? workLine : null}
@@ -986,6 +989,7 @@ function RowBody({
         </View>
       ) : !inBubble ? (
         <>
+          {relayFace}
           {authorName}
           {/* Over a card that comes alone in bubbles, right after the name too. */}
           {workAt === "name" ? workLine : null}
@@ -996,7 +1000,12 @@ function RowBody({
       {source !== null ? (
         <View style={styles.source}>
           <Icon name="redo" size={14} color={c.muted} />
-          <Text variant="caption" tone="muted" style={styles.shrink} maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}>
+          <Text
+            variant="footnote"
+            tone="muted"
+            style={[styles.shrink, timeSize]}
+            maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
+          >
             {source ? t("coding.relayed", { app: source }) : t("coding.update")}
           </Text>
         </View>
@@ -2072,6 +2081,8 @@ const styles = StyleSheet.create({
   slotMark: { marginTop: -1, justifyContent: "center" },
   whoTight: { marginBottom: 0 },
   byline: { flexDirection: "row", alignItems: "baseline", gap: SPACE[2], maxWidth: "100%", flexShrink: 1 },
+  // Faces and the forwarding icon have no text baseline.
+  relayRow: { alignItems: "center" },
   source: { flexDirection: "row", alignItems: "center", gap: SPACE[1], flexShrink: 1 },
   bubbleEnd: { alignSelf: "flex-end" },
   retry: { fontWeight: "600", textDecorationLine: "underline" },
