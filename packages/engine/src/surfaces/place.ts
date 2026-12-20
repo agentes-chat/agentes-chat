@@ -1,7 +1,7 @@
 import type { RateLimiter } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import { cutText, firstName } from "../format";
-import type { Judge } from "../judge";
+import { type Judge, withJudgeBudget } from "../judge";
 import { sentWithClientId } from "../messages";
 import type { SurfaceConfig } from "./config";
 import { type SenderLink, senderLinks, surfaceWorkspaces } from "./links";
@@ -19,6 +19,8 @@ export const PLACE_SURE = 0.6;
 export const PLACE_MARGIN = 0.2;
 /** At most this many places are sketched to the judge, the current one first. */
 export const PLACE_CANDIDATES = 8;
+/** The longest a message waits on its judgment, before it is posted: past it, it stays in the current place. */
+export const PLACE_WAIT_MS = 2_500;
 const SKETCH = { context: 300, agents: 12, channels: 15, people: 15 };
 /** Judgments per sender, the post limits' own: a flood costs no more judgments than it posts messages. */
 const GUESSES_PER_MINUTE = { limit: 20, windowMs: 60_000 };
@@ -74,7 +76,7 @@ export async function routeSurfacePost(
   const ids = candidates.map((_, i) => `w${i}`);
   const workspaces: Record<string, unknown> = {};
   for (const [i, c] of candidates.entries()) workspaces[ids[i] as string] = await sketchOf(db, c);
-  const answers = await deps.judge
+  const answers = await withJudgeBudget(deps.judge, PLACE_WAIT_MS, { timedOut: false })
     .ask({
       orgId: current.orgId,
       kind: "surface_place",

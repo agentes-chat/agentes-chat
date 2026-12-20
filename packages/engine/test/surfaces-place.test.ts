@@ -20,6 +20,7 @@ import {
   switchSenderWorkspace,
   withJudgeFallback,
 } from "../src";
+import { PLACE_WAIT_MS } from "../src/surfaces/place";
 import { addUser, type Fixture, setup } from "./fixtures";
 
 /**
@@ -285,4 +286,34 @@ test("without Jev the small model is never asked, and a /workspaces choice holds
   expect((await messageIn(globex.id, posted.messageId))?.meta.via).toMatchObject({ routedBy: "current" });
   expect(small.calls.filter((c) => c.kind === "surface_place")).toHaveLength(0);
   expect((await activeLink(f.db, SENDER, CHAT))?.orgId).toBe(globex.id);
+});
+
+test("a judge that never answers holds the message no longer than the wait, and it stays", async () => {
+  await link(CHAT);
+  const stuck = { name: "jev", ask: () => new Promise<never>(() => {}) };
+  const started = Date.now();
+  const posted = await postFromSurface(
+    { db: f.db, pubsub: f.pubsub, judge: stuck, artifacts: f.artifactDeps, voice: null, rateLimiter: limiter },
+    { externalId: SENDER, inboundId: "stuck-1", text: "can Ledger send the invoices?", files: [] },
+    CHAT,
+  );
+  expect(Date.now() - started).toBeLessThan(PLACE_WAIT_MS + 1_500);
+  expect(posted).toMatchObject({ status: "posted", workspace: { id: f.org.id, switched: false } });
+});
+
+test("a judge that fails leaves the message in the current workspace", async () => {
+  await link(CHAT);
+  const failing = {
+    name: "jev",
+    ask: async () => {
+      throw new Error("judge down");
+    },
+  };
+  const posted = await postFromSurface(
+    { db: f.db, pubsub: f.pubsub, judge: failing, artifacts: f.artifactDeps, voice: null, rateLimiter: limiter },
+    { externalId: SENDER, inboundId: "failing-1", text: "can Ledger send the invoices?", files: [] },
+    CHAT,
+  );
+  expect(posted).toMatchObject({ status: "posted", workspace: { id: f.org.id, switched: false } });
+  expect((await messageIn(f.org.id, posted.messageId))?.meta.via).toMatchObject({ routedBy: "current" });
 });
