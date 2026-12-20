@@ -1180,7 +1180,8 @@ export function buildEngine(o: EngineOptions) {
         const url = typeof data.url === "string" ? data.url : typeof data.origin === "string" ? data.origin : null;
         if (row.kind === "recaptcha_v3") {
           const assessment = data.assessment;
-          if (!assessment || typeof assessment !== "object") return { url, actionMatches: false };
+          // No assessment on the page: the score is unknown, never read as too low.
+          if (!assessment || typeof assessment !== "object") return { url };
           const verdict = assessment as Record<string, unknown>;
           return {
             url,

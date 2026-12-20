@@ -78,6 +78,9 @@ export interface CaptchaPolicy {
   version: number;
 }
 
+/** reCAPTCHA v3's lowest accepted score: a workspace may ask for more, never less. */
+export const CAPTCHA_MIN_SCORE = 0.9;
+
 export const DEFAULT_CAPTCHA_POLICY: CaptchaPolicy = {
   enabled: true,
   fallback: true,
@@ -89,7 +92,7 @@ export const DEFAULT_CAPTCHA_POLICY: CaptchaPolicy = {
   maxAttemptsPerChallenge: 1,
   maxAttemptsPerRun: 1,
   concurrency: 1,
-  minimumScore: 0.9,
+  minimumScore: CAPTCHA_MIN_SCORE,
   version: 0,
 };
 
@@ -137,9 +140,14 @@ function validated(input: Partial<CaptchaPolicy>): CaptchaPolicy {
       throw new ValidationError("Invalid verification attempt limit");
     return result;
   };
-  const minimumScore = input.minimumScore ?? 0.9;
-  if (typeof minimumScore !== "number" || !Number.isFinite(minimumScore) || minimumScore < 0 || minimumScore > 1) {
-    throw new ValidationError("The verification score threshold must be between zero and one");
+  const minimumScore = input.minimumScore ?? CAPTCHA_MIN_SCORE;
+  if (
+    typeof minimumScore !== "number" ||
+    !Number.isFinite(minimumScore) ||
+    minimumScore < CAPTCHA_MIN_SCORE ||
+    minimumScore > 1
+  ) {
+    throw new ValidationError(`The verification score threshold must be between ${CAPTCHA_MIN_SCORE} and one`);
   }
   return {
     enabled: input.enabled ?? DEFAULT_CAPTCHA_POLICY.enabled,
@@ -152,7 +160,7 @@ function validated(input: Partial<CaptchaPolicy>): CaptchaPolicy {
     maxAttemptsPerChallenge: count(input.maxAttemptsPerChallenge, 1, 3),
     maxAttemptsPerRun: count(input.maxAttemptsPerRun, 1, 5),
     concurrency: count(input.concurrency, 1, 5),
-    minimumScore: input.minimumScore ?? 0.9,
+    minimumScore,
     version: 0,
   };
 }
