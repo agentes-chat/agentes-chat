@@ -34,6 +34,7 @@ import type { IconName } from "@/ui";
 // ── Sections ────────────────────────────────────────────────────────────────
 
 export type SettingsSection =
+  | "approvals"
   | "apps"
   | "integrations"
   | "general"
@@ -89,7 +90,7 @@ export interface SettingsEntry {
 /**
  * The web's settings (`settings.section.*`) in the phone's groups, each thing once, a screen each: the workspace
  * itself (what it is, its GIFs), its people (members, roles), AI and usage, connectors (with skills, the agents' access
- * and the AI apps that reach them), the Vault and Advanced (devices, storage, import and export, the audit). The
+ * and the AI apps that reach them), the Vault and Advanced (approvals, devices, storage, import and export, the audit). The
  * right hand's settings are on its own profile. Each with a neutral icon (the color stays on faces).
  */
 export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
@@ -129,6 +130,8 @@ export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
   },
   // The Vault (ADR 0144): every member keeps their own logins and keys there and sees the team's shared with them.
   { id: "vault", group: "vault", icon: "lock", href: "/settings/vault", allowed: (o) => can(o, "read") },
+  // Who approves for me, and whom I approve for (ADR 0139): set once and rarely, so Advanced's first row, as the web's.
+  { id: "approvals", group: "advanced", icon: "checks", href: "/me/approvals", allowed: () => true },
   // Dispositivos: every member sees the computers and the phones they reach, and connects their own (ADR 0025).
   { id: "computers", group: "advanced", icon: "laptop", href: "/settings/devices", allowed: (o) => can(o, "read") },
   { id: "storage", group: "advanced", icon: "archive", href: "/settings/storage", allowed: (o) => can(o, "configure") },
