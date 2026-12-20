@@ -230,7 +230,7 @@ describe("expected ends stay domain outcomes; technical ones are failures", () =
     ["rejected", "challenge_remains"],
     ["score_too_low", "score_too_low"],
     ["manual_required", "score_unread"],
-    ["manual_required", "decision_not_asked"],
+    ["manual_required", "decision_held"],
     ["manual_required", "decision_unsure"],
     ["manual_required", "operator_blocked"],
     ["stale", "document"],
