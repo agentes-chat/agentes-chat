@@ -534,7 +534,9 @@ describe("calls in a conversation", () => {
     // Never what looks like its camera going off, nor "sharing" over a screen nobody sees.
     expect(within(tile).getByRole("img", { name: /Câmera de Ada/ })).toBeTruthy();
     expect(tile.textContent).not.toContain("Ada está compartilhando a tela");
-    expect(tile.querySelector(".ac-call-tile__video:not([data-hidden]) [hidden] .dsk-screen")).not.toBeNull();
+    expect(
+      tile.querySelector(".ac-call-tile__video:not([data-hidden]) .call-tile-stack__behind .dsk-screen"),
+    ).not.toBeNull();
     expect(tile.querySelector(".ac-call-tile__face")).toBeNull();
   });
 

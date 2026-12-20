@@ -388,11 +388,12 @@ export function CallTile({
           showVideo ? (
             <video ref={video} autoPlay playsInline muted />
           ) : agentScreen && camera ? (
-            <>
+            // Its screen stays mounted (laid out, out of sight) while it can't show, so it keeps trying; the camera
+            // stays in front until it does.
+            <div className="call-tile-stack">
               {agentCamera}
-              {/* Mounted while it can't show, so it keeps trying; the camera stays in front until it does. */}
-              <div hidden>{screen}</div>
-            </>
+              <div className="call-tile-stack__behind">{screen}</div>
+            </div>
           ) : agentScreen ? (
             screen
           ) : camera ? (
