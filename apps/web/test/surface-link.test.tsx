@@ -747,6 +747,34 @@ describe("a message written on the outside chat app", () => {
   });
 });
 
+test("the posts a public surface's message replied to or quoted show as quotes on it, with nothing to open", async () => {
+  for (const style of ["bubbles", "comfortable"] as const) {
+    const state = withChatPrefs(seedState(), { channelStyle: style, dmStyle: style });
+    state.messages = [
+      {
+        id: "m-post",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "person", id: state.me?.user.id ?? "" },
+        body: "send it to Bea please",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: new Date(Date.now() - 60_000).toISOString(),
+        meta: {
+          via: { kind: "surface", surface: "example social", linkId: "link-9" },
+          outsideContext: [{ kind: "quoted", author: "@someone_else", text: "Our launch is on Friday." }],
+        },
+      } as Message,
+    ];
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const quote = document.querySelector(".msg-quote--outside");
+    expect(quote?.tagName).toBe("SPAN");
+    expect(quote?.textContent).toBe("@someone_elseOur launch is on Friday.");
+    cleanup();
+  }
+});
+
 describe("the linked email's undo", () => {
   const undoPage = async (undo: NonNullable<ReturnType<typeof seedState>["surface"]>["undo"], token = "tok-1") => {
     const state = seedState({ me: null });
