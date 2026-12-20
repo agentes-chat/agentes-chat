@@ -710,6 +710,7 @@
       "routines.script.title"
     ],
     "fr": [
+      "call.voice.noise.standard",
       "connectors.store.suggestions",
       "call.page.chat",
       "call.page.agent",
@@ -1861,6 +1862,7 @@
       "agentPackage.skillsOf"
     ],
     "it": [
+      "call.voice.noise.standard",
       "approval.planAsk.no",
       "call.page.chat",
       "artifacts.versionShort",
