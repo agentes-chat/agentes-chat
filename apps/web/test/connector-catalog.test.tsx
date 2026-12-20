@@ -199,6 +199,7 @@ describe("coding apps in the store", () => {
     expect(names(store)).toContain("T3 Code");
     const detail = await openService(store, "T3 Code");
     expectConnector(detail, "Endereço MCP", "Listar projetos do T3 Code");
+    expect(detail.querySelector(".store-kind__text")?.textContent).toBe("MCP");
     expect(detail.textContent).not.toContain("Sharing & access");
     await click(within(detail).getByRole("button", { name: "Conectar T3 Code" }));
     await settle(4);
@@ -223,6 +224,7 @@ describe("coding apps in the store", () => {
     const { store } = await open();
     const detail = await openService(store, "Orca");
     expectConnector(detail, "Computador pareado", "Listar repositórios abertos no Orca");
+    expect(detail.querySelector(".store-kind__text")?.textContent).toBe("Computador");
     expect(detail.textContent).not.toContain("Orchestration");
     expect(detail.textContent).not.toContain("MCP");
     await click(within(detail).getByRole("button", { name: "Conectar Orca" }));

@@ -51,6 +51,7 @@ import {
   pluginMark,
   pluginName,
   pluginWords,
+  type StoreKind,
 } from "@/components/plugins/plugin-store";
 import { useDirectory } from "@/hooks/useDirectory";
 
@@ -112,6 +113,7 @@ interface CodingListing {
 /** One service in the store, including plugins and coding apps. */
 export interface CatalogEntry {
   key: string;
+  kind: StoreKind;
   name: string;
   description: string;
   category: StoreCategory;
@@ -135,7 +137,6 @@ export interface CatalogEntry {
   after: string | null;
   afterTitle?: string;
   account?: string;
-  viaComputer?: boolean;
   loading?: boolean;
   retry?: () => void;
   /** Connected already, the button adds another account (mailboxes, databases, MCP servers) or signs in again. */
@@ -267,6 +268,7 @@ export function useCatalogEntries({
       return [
         {
           key: app.id,
+          kind: app.target,
           name: app.label,
           description: t(app.description),
           category: app.category,
@@ -278,7 +280,6 @@ export function useCatalogEntries({
           look: brandLook(app.iconUrl, app.brandColor),
           ...facts,
           account: listing.connected && listing.names?.length === 1 ? listing.names[0] : undefined,
-          viaComputer: computer,
           loading: listing.loading,
           retry: listing.retry,
           afterTitle: expired ? t("connectors.composio.needsReconnect") : configured ? t("coding.askHint") : undefined,
@@ -302,6 +303,7 @@ export function useCatalogEntries({
     ...(mail?.choices ?? []).map(
       (c): CatalogEntry => ({
         key: `mail-${c}`,
+        kind: "mcp",
         name: mailChoiceName(t, c),
         description: t(`mail.choice.${c}.text`),
         category: "email",
@@ -330,6 +332,7 @@ export function useCatalogEntries({
       ? [
           {
             key: "database",
+            kind: "mcp",
             name: t("database.name"),
             description: t("database.cardText"),
             category: "dev",
@@ -360,6 +363,7 @@ export function useCatalogEntries({
       .map(
         (d): CatalogEntry => ({
           key: d.id,
+          kind: "mcp",
           name: connectorName(t, d),
           description: connectorDescription(t, d),
           category: d.category,
@@ -395,6 +399,7 @@ export function useCatalogEntries({
       const other = PLUGIN_OTHER[recipe.id];
       return {
         key: `plugin:${recipe.id}`,
+        kind: "plugin",
         name: pluginName(t, recipe.id),
         description: t(`plugins.${pluginWords(recipe.id)}.text`),
         category: recipe.category,
@@ -452,7 +457,7 @@ function FeatureCard({ entry, onOpen }: { entry: CatalogEntry; onOpen: (entry: C
           <button type="button" className="store-open store-role__name" onClick={() => onOpen(entry)}>
             {entry.name}
           </button>
-          <KindTag kind={entry.plugin ? "plugin" : "mcp"} />
+          <KindTag kind={entry.kind} />
         </span>
         <span className="store-role__sub">{entry.description}</span>
       </span>
@@ -495,7 +500,7 @@ export function StoreFeatured({
                 <button type="button" className="store-open" onClick={() => onOpen(hero)}>
                   {hero.name}
                 </button>
-                <KindTag kind={hero.plugin ? "plugin" : "mcp"} />
+                <KindTag kind={hero.kind} />
               </h3>
               <p className="store-hero__text">{hero.description}</p>
               <Button
@@ -675,7 +680,7 @@ export function StoreRows({ entries, onOpen }: { entries: CatalogEntry[]; onOpen
             <span className="store-item__text">
               <span className="ac-captop store-namerow">
                 <b>{e.name}</b>
-                {!e.viaComputer && <KindTag kind={e.plugin ? "plugin" : "mcp"} />}
+                <KindTag kind={e.kind} />
               </span>
               <small>{e.description}</small>
             </span>
@@ -874,7 +879,7 @@ function EntryTitle({ entry }: { entry: CatalogEntry }) {
     <FlowTitle tile={entry.icon("lg")}>
       <span className="store-namerow">
         <span>{entry.name}</span>
-        {!entry.viaComputer && <KindTag kind={entry.plugin ? "plugin" : "mcp"} />}
+        <KindTag kind={entry.kind} />
       </span>
     </FlowTitle>
   );
