@@ -19,8 +19,10 @@ import {
   type SurfaceSpeaker,
   senderLinks,
   surfaceWorkspaces,
+  switchLinkWorkspace,
   takeSurfaceCap,
 } from "./links";
+import { routeSurfacePost } from "./place";
 
 /**
  * A linked sender's message from the outside chat surface (ADR 0187), posted as that person in their DM with the
@@ -96,6 +98,13 @@ export type SurfacePosted = {
   /** How many accounts the sender is linked to: past one, the service names the account too, by `account`. */
   accounts: number;
   account: SurfaceSpeaker | null;
+  /**
+   * Where the message went (ADR 0323): `switched` when it looked like it was about another of the sender's places than
+   * the current one, which it now is.
+   */
+  workspace: { id: string; name: string; switched: boolean };
+  /** For the bridge's audit, never sent: how the place was picked, when the sender has several. */
+  routedBy?: "judge" | "current";
   /** A key pasted in the text was taken out before it was kept: the service keeps nothing of the text either. */
   keyHidden?: true;
 };
@@ -132,14 +141,25 @@ export async function postFromSurface(
   const found = input.text ? looksLikeApiKey(input.text) : null;
   const text = found && input.text ? withoutApiKeys(input.text, HIDDEN_KEY) : (input.text ?? null);
   const place = input.nudge ? await nudgePlace(db, input.externalId, input.nudge, surface) : null;
-  const link = place?.link ?? (await requireSenderLink(db, input.externalId, surface));
+  const current = place?.link ?? (await requireSenderLink(db, input.externalId, surface));
+  const clientId = surfaceClientId(surface.id, input.inboundId);
+  const outsideContext = (input.context ?? []).slice(0, SURFACE_CONTEXT_ITEMS).map(contextItem);
+  // The place is the sender's current link and its workspace, or the one of their places the message is about
+  // (ADR 0323), never the service's choice: what a quote or a tap names can't move a message. A nudge's button is the
+  // one exception, and its place is core's own row.
+  const routed =
+    !place && current.orgId
+      ? await routeSurfacePost(
+          { db, judge: deps.judge, rateLimiter: deps.rateLimiter },
+          { current: { ...current, orgId: current.orgId }, surface, text, context: outsideContext, clientId },
+        )
+      : null;
+  const link = routed?.link ?? current;
   const { userId } = link;
-  // The place is the sender's current link and its workspace, never the service's choice: what a quote or a tap
-  // names can't move a message. A nudge's button is the one exception, and its place is core's own row.
-  const orgId = place ? place.orgId : link.orgId;
+  const orgId = place ? place.orgId : (routed?.orgId ?? link.orgId);
   const membership = orgId ? await getMembership(db, userId, orgId) : null;
   if (!orgId || !membership) throw new ConflictError("The person is not in this workspace", "surface.no_workspace");
-  const clientId = surfaceClientId(surface.id, input.inboundId);
+  let moved = false;
   const answer = async (status: SurfacePosted["status"], messageId: string | null, voiceAsFile = false) => ({
     status,
     messageId,
@@ -149,6 +169,8 @@ export async function postFromSurface(
     locale: await personLocale(db, userId),
     workspaces: (await surfaceWorkspaces(db, userId)).length,
     ...(await accountAmong(db, link)),
+    workspace: { id: orgId, name: membership.orgName, switched: moved },
+    ...(routed ? { routedBy: routed.routedBy } : {}),
     ...(found ? { keyHidden: true as const } : {}),
   });
 
@@ -194,6 +216,14 @@ export async function postFromSurface(
     // message comes later, from its job, so the service never learns its id.
     inboundId: input.inboundId,
     ...(input.forwarded ? { forwarded: true } : {}),
+    // Why it landed here when the sender has several places (ADR 0323); never a word of the others.
+    ...(routed
+      ? {
+          routedBy: routed.routedBy,
+          ...(routed.probability === undefined ? {} : { routedP: Math.round(routed.probability * 100) / 100 }),
+          ...(routed.switched ? { switched: true } : {}),
+        }
+      : {}),
   };
   // Files this call stored that no message will show: a refused post, or a resend that lost the race to the first.
   const discard = (keep: string[] = []) =>
@@ -202,9 +232,14 @@ export async function postFromSurface(
         .filter((id) => !keep.includes(id))
         .map((id) => deleteArtifact(deps.artifacts, userId, orgId, id).catch(() => null)),
     );
-  const seen = () => db.update(surfaceLinks).set({ lastSeenAt: new Date() }).where(eq(surfaceLinks.id, link.id));
-
-  const outsideContext = (input.context ?? []).slice(0, SURFACE_CONTEXT_ITEMS).map(contextItem);
+  // Once it is in: the sender moves to where it went, as `/workspaces` would move them, so what follows goes there too.
+  const seen = async () => {
+    await db.update(surfaceLinks).set({ lastSeenAt: new Date() }).where(eq(surfaceLinks.id, link.id));
+    if (routed?.switched) {
+      await switchLinkWorkspace({ db, pubsub: deps.pubsub }, { externalId: input.externalId, surface }, link.id, orgId);
+      moved = true;
+    }
+  };
 
   let voiceAsFile = false;
   if (input.voice) {

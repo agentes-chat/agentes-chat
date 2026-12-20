@@ -203,13 +203,17 @@ test("a text message posts as the linked person in their DM, recorded with whom 
   const res = await send({ externalId: SENDER, inboundId: "in-text-1", text: "Bom dia" });
   expect(res.status).toBe(201);
   expect(res.body).toMatchObject({ status: "posted", voiceAsFile: false, orgId: anaOrg, orgName: "Acme" });
+  // Where it went (ADR 0323), and nothing of how it was picked.
+  expect(res.body.workspace).toEqual({ id: anaOrg, name: "Acme", switched: false });
+  expect(res.body).not.toHaveProperty("routedBy");
   const m = await stored(res.body.messageId);
   expect(m.body).toBe("Bom dia");
   expect(m.meta.via).toMatchObject({ kind: "surface", surface: "example chat" });
   const again = await send({ externalId: SENDER, inboundId: "in-text-1", text: "Bom dia" });
   expect(again.body).toMatchObject({ status: "duplicate", messageId: res.body.messageId });
   const [row] = await t.db.select().from(schema.surfaceCalls).orderBy(asc(schema.surfaceCalls.id)).limit(1);
-  expect(row).toMatchObject({ route: `${SURFACE_PREFIX}/messages`, status: 201, orgId: anaOrg });
+  // One workspace: nothing to route, so no routing mark.
+  expect(row).toMatchObject({ route: `${SURFACE_PREFIX}/messages`, status: 201, orgId: anaOrg, routedBy: null });
   expect(row?.externalHash).toBe(sha256(SENDER).slice(0, 16));
   expect(row?.linkId).not.toBeNull();
 });
