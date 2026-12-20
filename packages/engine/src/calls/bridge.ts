@@ -6,6 +6,7 @@ import { modelInfo } from "@agenteschat/providers";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
+import { browserOnDesktop } from "../browser/handoff";
 import { findMember, plainName } from "../chat-tools";
 import { isConfidential, stubOf } from "../confidential";
 import { nowLine, zoneOf } from "../context";
@@ -36,6 +37,7 @@ import {
 } from "./calls";
 import { agentCamera, officeLinks } from "./camera";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
+import { callScreenOffJob } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
   parseWho,
@@ -435,6 +437,8 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
       persona: agent.instructions.slice(0, CONTEXT_TEXT),
       // It may show its computer's screen in the call when asked (the apps show its live view on its tile).
       computer: (await toolMachineId(db, agent)) !== null,
+      // Its browser runs on its desktop, the one view a call's tile shows: else nothing it does there can show.
+      screen: await browserOnDesktop(db, call.orgId, agentId),
       // The room its camera shows, so it knows where people see it.
       ...(camera ? { camera } : {}),
       // Another agent in the call with a link in common sits in its shared office, when both rooms are offices.
@@ -475,6 +479,8 @@ export async function voiceReply(
     notes?: string;
     maxTokens: number;
     screen?: VoiceScreen;
+    /** The speaker's camera as they started speaking (`speaker` is theirs): only an answer to them sees it. */
+    camera?: VoiceScreen;
     /** The person whose turn this answers (`u:<userId>`): "now" is in their zone, else the workspace's. */
     speaker?: string;
     signal?: AbortSignal;
@@ -483,6 +489,8 @@ export async function voiceReply(
 ) {
   const { call } = await liveCallWith(deps, input.callId, input.agentId);
   const screen = input.screen ? await screenSeen(deps, call, input.screen) : null;
+  const camera =
+    input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera) : null;
   const stage = await stageNote(deps, call, input.agentId);
   const speaker = input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null;
   // Every turn, after the cached conversation: the date, weekday and time stay right however long the call runs.
@@ -514,7 +522,7 @@ export async function voiceReply(
     // A spoken answer starts speaking only once thinking ends: the least the model allows.
     effort: "none",
     system: input.system,
-    messages: screen ? withScreen(spoken, screen) : spoken,
+    messages: withScreen(spoken, screen, camera),
     // On every answer, screen or not: tools lead the cached prefix, so a share starting or ending keeps the cache.
     tools: [SCREEN_TOOL],
     maxTokens: input.maxTokens,
@@ -581,7 +589,7 @@ async function lastCallLines(db: CallsDeps["db"], callId: string) {
 export const SCREEN_TOOL = {
   name: "look_at_shared_screen",
   description:
-    "The call shows you the screen a person shares, as this tool's result, after their last words. Never call it yourself: the newest picture is already there.",
+    "The call shows you the screen a person shares, and the camera of whom you answer as they started speaking, as this tool's result, after their last words. Never call it yourself: the newest pictures are already there.",
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
 };
 
@@ -598,12 +606,21 @@ async function screenSeen(deps: Pick<CallsDeps, "db">, call: CallRow, screen: Vo
 }
 
 /**
- * The talk with the screen's picture as a look's result after the last thing a person said. Everything up to those
- * words stays as the next turn sends it, so the cache point on them still matches next turn.
+ * The talk with the screen's picture, and the speaker's camera, as a look's result after the last thing a person said.
+ * Everything up to those words stays as the next turn sends it, so the cache point on them still matches next turn.
  */
-export function withScreen(messages: ModelMessage[], screen: VoiceScreen & { name: string }): ModelMessage[] {
-  if (messages.at(-1)?.role !== "user") return messages;
+export function withScreen(
+  messages: ModelMessage[],
+  screen: (VoiceScreen & { name: string }) | null,
+  camera: (VoiceScreen & { name: string }) | null = null,
+): ModelMessage[] {
+  if (messages.at(-1)?.role !== "user" || (!screen && !camera)) return messages;
   const id = "call_screen";
+  const said = [
+    screen ? `What ${screen.name} shares on screen in the call, now.` : null,
+    camera ? `${camera.name}'s camera as they started speaking${screen ? " (the last picture)" : ""}.` : null,
+    "Talk about it only when it helps.",
+  ];
   return [
     ...messages,
     { role: "assistant", content: [{ type: "tool_use", id, name: SCREEN_TOOL.name, input: {} }] },
@@ -613,8 +630,8 @@ export function withScreen(messages: ModelMessage[], screen: VoiceScreen & { nam
         {
           type: "tool_result",
           toolUseId: id,
-          content: `What ${screen.name} shares on screen in the call, now. Talk about it only when it helps.`,
-          images: [{ mediaType: screen.mediaType, data: screen.data }],
+          content: said.filter(Boolean).join(" "),
+          images: [screen, camera].flatMap((p) => (p ? [{ mediaType: p.mediaType, data: p.data }] : [])),
         },
       ],
     },
@@ -955,4 +972,10 @@ export async function sayRunAnswer(
   } else if (status === "waiting_approval") text = await line("approval");
   else if (status === "failed") text = await line("failed");
   await deps.voice.say(call.orgId, call.id, input.agentId, text, p.voiceId);
+  // Its work for the call is over: its screen leaves its tile a moment later.
+  if (status === "done" || status === "failed" || status === "canceled")
+    await enqueue(
+      db,
+      callScreenOffJob({ orgId: call.orgId, callId: call.id, agentId: input.agentId, runId: input.runId }, nowOf(deps)),
+    );
 }

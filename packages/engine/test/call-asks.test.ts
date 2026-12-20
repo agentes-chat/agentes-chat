@@ -5,6 +5,8 @@ import {
   applyVoiceEvents,
   CALL_ASK_GUIDANCE,
   type CallsEngine,
+  callScreenIdle,
+  callScreenInUse,
   createCallVoiceToolSource,
   createChannel,
   createJobHandlers,
@@ -256,4 +258,64 @@ test("an agent in a call changes its own voice when asked, kept as chosen", asyn
   await endCall(calls, call.id, "empty");
   // Not in a live call here: not listed.
   expect(await source.tools(ctx)).toHaveLength(0);
+});
+
+test("the agent's tile shows its computer while its work for the call uses it, and leaves a minute after", async () => {
+  const { room, call } = await callWithAgent("asks-screen");
+  const { messageId } = await voiceHandoff(calls, {
+    callId: call.id,
+    agentId: f.agent.id,
+    speaker: `u:${f.owner.id}`,
+    text: "Open the dashboard for us",
+  });
+  const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, messageId));
+  if (!run) throw new Error("no run");
+  const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, runId: run.id, triggerMessageId: messageId };
+  // A browser that runs out of sight (not on its desktop) can't show on the tile: nothing turns on.
+  await callScreenInUse(voice, ctx, "browser_open");
+  expect(voice.shared).toEqual([]);
+  // Its desktop at work for the call: the tile shows it, once per run.
+  await callScreenInUse(voice, { ...ctx, runId: `${run.id}-2` }, "desktop_click");
+  await callScreenInUse(voice, { ...ctx, runId: `${run.id}-2` }, "desktop_type");
+  expect(voice.shared).toEqual([{ callId: call.id, agentId: f.agent.id, on: true }]);
+  // Work a person's chat message woke (no call ask) never touches the tile.
+  const chat = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "hello",
+  });
+  await callScreenInUse(voice, { ...ctx, runId: crypto.randomUUID(), triggerMessageId: chat.id }, "desktop_click");
+  expect(voice.shared).toHaveLength(1);
+  // Its work ends: the screen leaves the tile a minute later, by a job.
+  await sayRunAnswer(calls, { callId: call.id, agentId: f.agent.id, runId: run.id });
+  const [off] = await f.db
+    .select()
+    .from(schema.outbox)
+    .where(eq(schema.outbox.dedupeKey, `call.screen_off:${run.id}`));
+  expect(off?.kind).toBe("call.screen_off");
+  expect((off?.nextAttemptAt.getTime() ?? 0) - Date.now()).toBeGreaterThan(50_000);
+  // Other work of its for the call still running keeps it on; once none runs, off.
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
+  const other = { orgId: f.org.id, callId: call.id, agentId: f.agent.id, runId: crypto.randomUUID() };
+  await callScreenIdle(calls, other);
+  expect(voice.shared).toHaveLength(1);
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+  await callScreenIdle(calls, other);
+  expect(voice.shared.at(-1)).toEqual({ callId: call.id, agentId: f.agent.id, on: false });
+  await endCall(calls, call.id, "empty");
+});
+
+test("an agent in a call stops sharing its screen when asked, and can't show one that runs out of sight", async () => {
+  const { room, call } = await callWithAgent("asks-share");
+  const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, channelId: room.id, runId: "" } as ToolContext;
+  const share = (await createCallVoiceToolSource(voice).tools(ctx)).find((t) => t.name === "share_call_screen");
+  if (!share) throw new Error("not listed in the call");
+  expect((await share.execute({ show: false }, ctx)).isError).toBeFalsy();
+  expect(voice.shared.at(-1)).toEqual({ callId: call.id, agentId: f.agent.id, on: false });
+  // No browser on its desktop here: it says so instead of a tile that shows nothing.
+  const on = await share.execute({ show: true }, ctx);
+  expect(on.isError).toBe(true);
+  expect(voice.shared).toHaveLength(1);
+  await endCall(calls, call.id, "empty");
 });

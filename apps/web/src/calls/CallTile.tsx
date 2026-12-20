@@ -282,7 +282,7 @@ export function CallTile({
       ? t("call.chip.thinking")
       : state === "working"
         ? t("call.chip.working")
-        : member.screenOn
+        : (member.kind === "agent" ? showScreen : member.screenOn)
           ? t("call.sharing", { name: me ? t("call.you") : name })
           : undefined;
   const muted =
@@ -298,8 +298,9 @@ export function CallTile({
   const menu = useTileMenu(member, name, profile);
   const silenced = useCallState((s) => s.silenced.includes(member.identity));
   // An agent's camera is on unless someone turned it off: its room (this call's, else its own) with its face in it.
-  // Its shared screen takes the tile over it.
-  const camera = member.kind === "agent" && member.cameraOn && !joining && !agentScreen;
+  // Its shared screen takes the tile over it while the screen shows; one that can't show leaves the camera, never a
+  // tile that looks as if the camera went off.
+  const camera = member.kind === "agent" && member.cameraOn && !joining && !showScreen;
   const scene = cameraSceneMeta(member.scene) ?? cameraSceneMeta(agent?.cameraScene);
   const office = useOfficeView(member.identity);
   // Its raised hand's place in the line of hands, for its mark; its face looks at the hand while it waits.
@@ -311,6 +312,28 @@ export function CallTile({
       ? t("call.tile.handPlace", { name: shown, place: handPlace })
       : t("call.tile.handRaised", { name: shown })
     : undefined;
+  const screen = agentScreen ? (
+    <Suspense fallback={null}>
+      <AgentScreen agentId={member.id} name={name} onView={setScreenView} />
+    </Suspense>
+  ) : null;
+  const agentCamera = camera ? (
+    <AgentCamera
+      scene={scene?.id ?? "office"}
+      color={color}
+      eyes={lookOf(agent)?.eyes}
+      seed={seedOf(member.id)}
+      mode={member.activity === "thinking" ? "thinking" : member.activity === "speaking" ? "speaking" : "listening"}
+      level={level}
+      gaze={gaze}
+      handUp={handUp}
+      office={office}
+      nodKey={face?.nodKey}
+      nodAmp={face?.nodAmp}
+      reaction={face?.reaction && Date.now() - face.reaction.at < REACTION_FRESH_MS ? face.reaction : null}
+      label={t("call.cameraOf", { name, scene: cameraSceneName(t, scene?.id) })}
+    />
+  ) : null;
   const faceGaze: readonly [number, number] | null =
     handUp && member.activity !== "speaking" && member.activity !== "thinking" ? HAND_GAZE : gaze;
   return (
@@ -363,32 +386,20 @@ export function CallTile({
         video={
           showVideo ? (
             <video ref={video} autoPlay playsInline muted />
+          ) : agentScreen && camera ? (
+            <>
+              {agentCamera}
+              {/* Mounted while it can't show, so it keeps trying; the camera stays in front until it does. */}
+              <div hidden>{screen}</div>
+            </>
           ) : agentScreen ? (
-            <Suspense fallback={null}>
-              <AgentScreen agentId={member.id} name={name} onView={setScreenView} />
-            </Suspense>
+            screen
           ) : camera ? (
-            <AgentCamera
-              scene={scene?.id ?? "office"}
-              color={color}
-              eyes={lookOf(agent)?.eyes}
-              seed={seedOf(member.id)}
-              mode={
-                member.activity === "thinking" ? "thinking" : member.activity === "speaking" ? "speaking" : "listening"
-              }
-              level={level}
-              gaze={gaze}
-              handUp={handUp}
-              office={office}
-              nodKey={face?.nodKey}
-              nodAmp={face?.nodAmp}
-              reaction={face?.reaction && Date.now() - face.reaction.at < REACTION_FRESH_MS ? face.reaction : null}
-              label={t("call.cameraOf", { name, scene: cameraSceneName(t, scene?.id) })}
-            />
+            agentCamera
           ) : undefined
         }
         // Mounted while it can't show too, so it keeps trying; the face stays in front until it does.
-        videoHidden={agentScreen && !showScreen}
+        videoHidden={agentScreen && !showScreen && !camera}
         face={
           member.kind === "agent" ? (
             <HandFace up={handUp} color={color}>
