@@ -627,9 +627,12 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await drain();
   await shown(shortQuestion);
   const questionRows = await rows(dm);
-  const here = questionRows.findLast((m) => m.threadId === null && m.meta.questionId);
-  const there = questionRows.find((m) => m.threadId === invite.anchorMessageId && m.meta.questionId);
-  assert(here && there);
+  const here = questionRows.find((m) => m.body === longQuestion);
+  const there = questionRows.find((m) => m.body === shortQuestion);
+  assert(here?.meta.questionId && there?.meta.questionId);
+  assert.equal(here.threadId, null);
+  assert.equal(there.threadId, invite.anchorMessageId);
+  assert.notEqual(here.meta.questionId, there.meta.questionId);
   assert.equal(await count(".thread-panel .wait-line"), 0, "the main question is out of the thread's composer");
   await shot("09-open-questions");
   step("DM · answer here, then use the link to the other question without quoting it");

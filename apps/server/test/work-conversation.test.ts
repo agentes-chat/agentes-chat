@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
 import { joinByInvitation, ORIGIN } from "./harness";
-import { ask, begin, calculator, choose, progress, say, workConversation } from "./work-conversation";
+import { ask, begin, calculator, choose, progress, say, tool, workConversation } from "./work-conversation";
 
 setDefaultTimeout(30_000);
 let f: Awaited<ReturnType<typeof workConversation>>;
@@ -185,6 +185,54 @@ test("retrying a DM answer cannot answer a thread, but a separate send of the sa
   ]);
   expect(await f.threadRoots(f.dm)).toEqual([root.id]);
 });
+
+for (const complete of [true, false]) {
+  test(`a correction in a deliberate thread gets ${complete ? "no extra" : "one missing"} answer in that thread`, async () => {
+    f.script(say("Vamos preparar o material."));
+    const root = await f.send(f.dm, "Vamos lançar a coleção");
+    await f.drain();
+    const main = (await f.rows(f.dm)).filter((m) => !m.threadId).map((m) => m.id);
+    const release = Promise.withResolvers<void>();
+    const draft = "A versão antiga está pronta.";
+    const correction = "Troca a capa e manda o endereço de leitura";
+    const address = "Para ler, acesse https://example.com/catalogo";
+    const full = `Capa trocada. ${address}`;
+    const report = complete ? full : "Troquei a capa.";
+    f.coverage.set(correction, full);
+    f.script(begin("O catálogo"), { ...say(draft), hold: release.promise });
+    await f.send(f.dm, "Revisa o catálogo", root.id);
+    const running = f.t.drain();
+    let sentId: string;
+    try {
+      for (let i = 0; i < 300 && f.remaining() > 0; i++) await Bun.sleep(20);
+      expect(f.remaining()).toBe(0);
+      const [work] = await f.jobs();
+      if (!work) throw new Error("missing job");
+      f.script(tool("steer_work", { work_id: work.id }), say("Vou ajustar o catálogo."));
+      const sent = await f.read<{ id: string }>(`/channels/${f.dm}/messages`, {
+        json: { threadId: root.id, replyTo: work.anchorMessageId, body: correction },
+      });
+      sentId = sent.id;
+      await f.drain();
+      expect((await f.rows(f.dm)).find((m) => m.id === sentId)?.meta.steeredWorkIds).toEqual([work.id]);
+      f.script(say(report));
+      if (!complete) f.script(say(address));
+    } finally {
+      release.resolve();
+      await running;
+    }
+    await f.drain();
+    const rows = await f.rows(f.dm);
+    expect(rows.filter((m) => !m.threadId).map((m) => m.id)).toEqual(main);
+    expect(await f.threadRoots(f.dm)).toEqual([root.id]);
+    expect(rows.some((m) => m.body === draft)).toBe(false);
+    expect(rows.filter((m) => m.meta.workEnd)).toMatchObject([{ body: report, threadId: root.id }]);
+    const followUps = rows.filter((m) => (m.meta.notice as { kind?: string })?.kind === "work_follow_up");
+    expect(followUps).toHaveLength(complete ? 0 : 1);
+    if (!complete) expect(followUps[0]?.meta.notice).toMatchObject({ refs: { asks: sentId } });
+    expect(rows.filter((m) => m.body === address || m.body === full)).toHaveLength(1);
+  });
+}
 
 test("a work draft survives a silent continuation with one copy of its file", async () => {
   const draft = "Aqui está o simulador. Vou verificar mais uma vez.";
