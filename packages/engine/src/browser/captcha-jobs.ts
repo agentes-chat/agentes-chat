@@ -118,7 +118,7 @@ const DECISION_TEXT: Record<string, string> = {
   ambiguous:
     "Nothing was solved or paid for: the form has more than one way to send it and the request doesn't say which. Ask the person which one.",
   no_instruction:
-    "Nothing was solved or paid for: this task isn't anyone's to finish here (it was stopped, or a message from an outside app started it), so this form isn't sent automatically.",
+    "Nothing was solved or paid for: this task isn't anyone's to finish here (it was stopped, or text from outside the team started it: an outside app's message or a webhook's call), so this form isn't sent automatically.",
   no_enabled_control:
     "Nothing was solved or paid for: every button that sends this form is disabled. Check the form with browser_read.",
   no_form: "Nothing was solved or paid for: the browser gave no summary of the form to decide on.",

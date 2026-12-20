@@ -3757,6 +3757,7 @@ async function executeRunInner(
       if (!(await transitionRun(db, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) })))
         throw new PermanentJobError("run changed state while executing");
       await publishChannelEvent(deps.pubsub, event("waiting_input"));
+      await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
       await finished("waiting_input");
       return;
     }

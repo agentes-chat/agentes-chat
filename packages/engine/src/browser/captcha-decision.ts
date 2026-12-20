@@ -5,6 +5,7 @@ import { typedFor } from "../context/asked";
 import { cutText } from "../format";
 import type { Judge } from "../judge";
 import { redactCredentials } from "../tool-detail";
+import { outsideFed } from "../tools/run-policy";
 
 const { agentRuns, messages } = schema;
 
@@ -17,8 +18,8 @@ const { agentRuns, messages } = schema;
  */
 export type CaptchaDecisionReason =
   /**
-   * Nobody's work to finish: no run, a run that was stopped or ended, or one an integration app's message started
-   * (outside text, which never sends a form by itself).
+   * Nobody's work to finish: no run, a run that was stopped or ended, or one outside text feeds (an integration app's
+   * message, a plain webhook's calls), which never sends a form by itself.
    */
   | "no_instruction"
   /** The instruction is longer than Jev reads whole: a "don't send" could be the part left out. */
@@ -73,7 +74,7 @@ const manual = (reason: CaptchaDecisionReason): CaptchaDecision => ({ outcome: "
  * (`typedFor`: the message its chain roots in, what they wrote into it, the questions they answered), else the person's
  * message that started it (one relayed through a token or a bridge, a routine's brief). A hold only ever stops a send,
  * so words the agent wrote itself (a routine's brief) may count. Null when there is nobody's work to finish: a stopped
- * or ended run, or one an integration app's message started. Masked whole, never cut: `decideCaptchaSubmit` refuses one
+ * or ended run, or one outside text feeds (`outsideFed`: an integration app's message, a plain webhook's calls). Masked whole, never cut: `decideCaptchaSubmit` refuses one
  * too long.
  */
 export async function captchaInstruction(
@@ -94,7 +95,8 @@ export async function captchaInstruction(
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
   if (!run || run.status === "canceled" || run.status === "failed" || run.status === "done") return null;
   const authority = await runAuthorityById(db, orgId, runId);
-  if (authority.kind === "unattended" && authority.reason === "app") return null;
+  // Outside text never sends a form by itself, as the gateway holds its other writes (`outsideFed`).
+  if (outsideFed(authority)) return null;
   const said =
     authority.kind === "person"
       ? await typedFor(

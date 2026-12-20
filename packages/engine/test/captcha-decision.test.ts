@@ -180,6 +180,29 @@ describe("the form is sent unless the person said to wait", () => {
     expect(await decide(fakeJev(), held.id)).toEqual({ outcome: "manual_required", reason: "held" });
   });
 
+  test("a routine fed by its webhook's calls is outside text: its form is nobody's to send", async () => {
+    f = await setup();
+    const meta: RoutineBrief = {
+      routineId: crypto.randomUUID(),
+      routineRunId: crypto.randomUUID(),
+      name: "Signup hook",
+      creatorUserId: f.owner.id,
+      deliverTo: { channelId: f.general.id, threadId: null },
+      access: "act",
+      report: "when_new",
+      trigger: "webhook",
+      webhook: true,
+      dueAt: new Date().toISOString(),
+    };
+    const fired = await byPerson("Fill in the newsletter form with the address in the call.", {
+      meta: { routineBrief: meta, background: true },
+    });
+    const run = await runFor(fired.id, true);
+    const judge = fakeJev();
+    expect(await decide(judge, run.id)).toEqual({ outcome: "manual_required", reason: "no_instruction" });
+    expect(judge.calls).toHaveLength(0);
+  });
+
   test("a request relayed through a token can still say to wait", async () => {
     f = await setup();
     const relayed = await runFor(
