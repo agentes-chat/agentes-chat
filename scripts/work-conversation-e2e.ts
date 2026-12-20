@@ -406,6 +406,51 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await open();
   await shown(second);
   await shot("06-waiting");
+
+  step("DM · change the plan on one card, close only its question and show one answer");
+  const color = "Qual cor uso na capa do catálogo?";
+  script(begin("O catálogo"), ask(color, ["Azul", "Verde"]));
+  await type("Prepara a capa do catálogo");
+  await drain();
+  await shown(color);
+  const catalog = (await jobs()).find((w) => w.title === "O catálogo" && w.status === "live");
+  const catalogQuestion = (await rows(dm)).find((m) => m.body === color);
+  assert(catalog && catalogQuestion?.meta.questionId);
+  const correction = "Não precisa escolher a cor, usa o padrão da marca";
+  const changed = "A capa está pronta com a cor padrão da marca.";
+  f.coverage.set(correction, changed);
+  script(tool("withdraw_request", { id: catalogQuestion.meta.questionId }), say(changed), say(changed));
+  const addressed = await replyTo(catalog.anchorMessageId, correction);
+  assert.equal(addressed.meta.replyToWorkId, catalog.id);
+  await drain();
+  const updated = await rows(dm);
+  assert.deepEqual(updated.find((m) => m.id === addressed.id)?.meta.steeredWorkIds, [catalog.id]);
+  assert.equal(
+    (updated.find((m) => m.id === catalogQuestion.id)?.meta.question as { withdrawn?: boolean })?.withdrawn,
+    true,
+  );
+  const reportsAfterChange = updated.filter((m) => m.body === changed);
+  assert.equal(reportsAfterChange.length, 1);
+  const [answer] = reportsAfterChange;
+  assert(answer?.meta.workEnd);
+  assert.deepEqual(
+    (await jobs()).filter((w) => w.status === "live").map((w) => w.title),
+    ["As legendas da campanha"],
+  );
+  const checkChange = async () => {
+    await shown(changed);
+    await assertSingle(answer.id);
+    await wait("the question still looks open", () =>
+      tab.run<boolean>(
+        `document.querySelector('[data-message-id="${catalogQuestion.id}"]')?.innerText.includes("não precisa mais da resposta") === true`,
+      ),
+    );
+    await flat();
+  };
+  await checkChange();
+  await open();
+  await checkChange();
+  await shot("06-withdrawn");
   step("DM · stop a different job while a question is open, then continue without a second stop");
   const cut = Promise.withResolvers<void>();
   const partial = "Texto provisório que não deve sair.";
