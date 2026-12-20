@@ -577,9 +577,25 @@ export function SurfaceLinkDialog({
                 {pending.asked ? t("surface.link.askedBy") : t(chat ? "surface.link.sentBy" : "surface.app.sentBy")}
               </span>
               {pending.avatarUrl ? (
-                <div className="ac-faceline">
-                  <Avatar name={pending.profileName ?? pending.display ?? ""} imageUrl={pending.avatarUrl} />
-                  <SenderWords link={pending} first="ac-captop" />
+                // With a picture, the kit's face line: the name and the handle on one line beside it, never a column.
+                <div className="ac-mediarow">
+                  <span className="ac-mediarow__face">
+                    <Avatar
+                      size="sm"
+                      name={pending.profileName ?? pending.display ?? ""}
+                      imageUrl={pending.avatarUrl}
+                    />
+                  </span>
+                  <span className="ac-mediarow__head">
+                    <b>
+                      <bdi dir="auto">{pending.profileName ?? pending.display}</bdi>
+                    </b>
+                    {pending.profileName && pending.display && (
+                      <span className="ac-mediarow__meta">
+                        <bdi dir="auto">{pending.display}</bdi>
+                      </span>
+                    )}
+                  </span>
                 </div>
               ) : (
                 <SenderWords link={pending} />
@@ -711,23 +727,21 @@ export function SurfaceLinkDialog({
 
 /**
  * The sender as the surface shows them: what it shows (a number formatted, a handle) large, then their own name. Both
- * are the surface's untrusted words: they wrap anywhere, never cut. `first`: a class for the first line's box (its
- * capitals start at a face's top beside it).
+ * are the surface's untrusted words: they wrap anywhere, never cut.
  */
-function SenderWords({ link, first }: { link: SurfaceLink; first?: string }) {
-  const top = (own: string) => (first ? `${own} ${first}` : own);
+function SenderWords({ link }: { link: SurfaceLink }) {
   return (
-    <span className="surface-sender__words">
+    <>
       {link.display && (
-        <bdi className={top("surface-sender__display")} dir="auto">
+        <bdi className="surface-sender__display" dir="auto">
           {formatPhone(link.display)}
         </bdi>
       )}
       {link.profileName && (
-        <bdi className={link.display ? "surface-sender__line" : top("surface-sender__line")} dir="auto">
+        <bdi className="surface-sender__line" dir="auto">
           {link.profileName}
         </bdi>
       )}
-    </span>
+    </>
   );
 }

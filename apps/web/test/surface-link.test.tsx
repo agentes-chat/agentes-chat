@@ -114,10 +114,11 @@ describe("the outside chat app's row in Contas vinculadas", () => {
     await renderApp("/surface-link?surface=social&result=pending", { api: createFakeApi(state) });
     await settle(6);
     const confirm = dialogOf(`Este é o seu ${X}?`);
-    const img = confirm.querySelector(".surface-sender .ac-faceline img");
+    const img = confirm.querySelector(".surface-sender .ac-mediarow__face img");
     expect(img?.getAttribute("src")).toBe(avatarUrl);
     expect(img?.getAttribute("referrerpolicy")).toBe("no-referrer");
-    expect(confirm.querySelector(".surface-sender .ac-faceline .ac-captop")?.textContent).toBe("@ana_example");
+    // The kit's face line: the name and the handle on one line beside it.
+    expect(confirm.querySelector(".surface-sender .ac-mediarow__head")?.textContent).toBe("Ana Example@ana_example");
     await click(within(confirm).getByRole("button", { name: "Sim, vincular" }));
     await click(within(dialogOf(`${X} vinculado`)).getByRole("button", { name: "Pronto" }));
     // Linked: the picture beside the handle on the row, the surface's mark leading it.
@@ -601,6 +602,27 @@ describe("the outside chat app's row in Contas vinculadas", () => {
     });
     await showIn(active.app.services, "de");
     expect(document.getElementById("notice-surface-status")?.textContent).toBe(`${LONG_HANDLE} · ${LONG_PROFILE}`);
+    cleanup();
+
+    // With a picture: beside the same words, in the confirm step and on the row.
+    const face = "https://images.example.com/x.jpg";
+    const pictured = await linkedAccounts({
+      name: LONG_SURFACE,
+      links: [link({ display: LONG_HANDLE, profileName: LONG_PROFILE, orgName: LONG_WORKSPACE, avatarUrl: face })],
+    });
+    await showIn(pictured.app.services, "de");
+    await click(pictured.row() as HTMLElement);
+    const withFace = screen().getByRole("dialog");
+    expect(withFace.querySelector(".ac-mediarow__face img")?.getAttribute("src")).toBe(face);
+    expect(withFace.querySelectorAll(".surface-sender bdi")).toHaveLength(2);
+    cleanup();
+    await linkedAccounts({
+      name: LONG_SURFACE,
+      links: [
+        link({ status: "active", display: LONG_HANDLE, profileName: LONG_PROFILE, expiresAt: null, avatarUrl: face }),
+      ],
+    });
+    expect(document.querySelector("#notice-surface-status img")?.getAttribute("src")).toBe(face);
     cleanup();
 
     const spaced = await linkedAccounts({
