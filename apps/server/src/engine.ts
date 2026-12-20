@@ -504,7 +504,7 @@ export function buildEngine(o: EngineOptions) {
     sources: adapters.vaultSources ?? {},
     pubsub: adapters.pubsub,
   };
-  // Automatic verification's technical failures, one memory for the browser tools and the jobs (ADR 0040 §25).
+  // Automatic verification's technical failures, one memory for the browser tools and the jobs (ADR 0040 §26).
   const captchaReports = createCaptchaReports(o.errors, releaseOf(config));
   // The agent's own browser on its connected computer (ADR 0040): `browser:use`, when the machine serves it.
   // Targets in words, checks and finds go to the judge (ADR 0054); screenshots only to Jev's vision model.
