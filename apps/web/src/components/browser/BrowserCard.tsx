@@ -234,7 +234,7 @@ export function RunBrowserCard({ run, name }: { run: LiveRun; name: string }) {
 function RunScreenLine({ run, panel }: { run: LiveRun; panel: { show: () => void } }) {
   const { t } = useTranslation();
   const last = browserSteps(run.work).at(-1);
-  const captcha = useCaptchaFor({ runId: run.runId, agentId: run.agentId });
+  const captcha = useRunCaptcha({ runId: run.runId, agentId: run.agentId });
   const started = last !== undefined;
   useEffect(() => {
     if (started) panel.show();
@@ -256,7 +256,7 @@ function RunBrowser({ run, name }: { run: LiveRun; name: string }) {
   const open = useAgentBrowserHandoff(org.id, run.agentId, ask, HELD_STALE_MS);
   const held = isHeldTakeover(open.data, run.runId);
   // Back from its verification with no browser step yet: the card stays to say how it ended.
-  const captcha = useCaptchaFor({ runId: run.runId, agentId: run.agentId });
+  const captcha = useRunCaptcha({ runId: run.runId, agentId: run.agentId });
   if (ended ? !(held && controlledBy(open.data, me.user.id)) : steps.length === 0 && !held && !captcha) return null;
   return (
     <BrowserCard
@@ -321,6 +321,16 @@ export function useHeldCaptcha(agentId: string, runId: string): CaptchaPlace | n
   const captcha = useCaptchaFor({ runId, agentId });
   const liveHere = useStreams((s) => Boolean(s.runs[runId]));
   return liveHere ? null : captcha;
+}
+
+/**
+ * The attempt a card shows (`useCaptchaFor`), but never "solving" for a run with a live block here: a run resumes only
+ * once its attempt ended (a fallback starts while it still waits), so that end went unheard (a reconnect).
+ */
+export function useRunCaptcha(at: { runId?: string | null; agentId: string }): CaptchaPlace | null {
+  const captcha = useCaptchaFor(at);
+  const resumed = useStreams((s) => Boolean(captcha?.phase === "solving" && s.runs[captcha.runId]));
+  return resumed ? null : captcha;
 }
 
 /** The agent's open take over bound to this run, while the run has no live block here (`HeldBrowserCard`). */
@@ -502,7 +512,7 @@ export function BrowserCard({
   const actions = useBrowserHandoffMutations(org.id);
   const cancelCaptcha = useCancelCaptcha(org.id);
   // The dialog's card has no run: the agent's latest attempt.
-  const captcha = useCaptchaFor({ runId, agentId });
+  const captcha = useRunCaptcha({ runId, agentId });
   const cancelAttempt = async (attemptId: string) => {
     try {
       const result = await cancelCaptcha.mutateAsync(attemptId);
@@ -1149,7 +1159,8 @@ export function BrowserCard({
     closed,
     stuck,
     reconnecting,
-    starting: starting || (!lastStep && !pic && !shows),
+    // Solving runs on a page the agent has open, even before its frame shows here.
+    starting: captcha?.phase !== "solving" && (starting || (!lastStep && !pic && !shows)),
     ask,
     host,
     profile: profile ? { machineName: profile.machine?.name ?? null } : null,
@@ -1601,9 +1612,12 @@ export function BrowserCard({
             captcha={captcha}
             color={color}
             cancelling={cancelCaptcha.isPending}
-            onCancel={() => void cancelAttempt(captcha.attemptId)}
-            {...(mayDrive && !inControl && !otherInControl
-              ? { onTakeover: takeover, takingOver: actions.takeover.isPending }
+            // While a person drives, the page is theirs: no actions (as on the phone).
+            {...(!inControl && !otherInControl
+              ? {
+                  onCancel: () => void cancelAttempt(captcha.attemptId),
+                  ...(mayDrive ? { onTakeover: takeover, takingOver: actions.takeover.isPending } : {}),
+                }
               : {})}
           />
         )}
@@ -1810,11 +1824,13 @@ function FacesList({ agentIds }: { agentIds: string[] }) {
   );
 }
 
-const CAPTCHA_TONE = { passed: "ok", needs_person: "muted", failed: "warn" } as const;
-const CAPTCHA_ICON = { passed: "check", needs_person: "person", failed: "alert" } as const satisfies Record<
-  Exclude<CaptchaPlace["phase"], "solving">,
-  IconName
->;
+const CAPTCHA_TONE = { passed: "ok", needs_person: "muted", cancelled: "muted", failed: "warn" } as const;
+const CAPTCHA_ICON = {
+  passed: "check",
+  needs_person: "person",
+  cancelled: "close",
+  failed: "alert",
+} as const satisfies Record<Exclude<CaptchaPlace["phase"], "solving">, IconName>;
 
 /**
  * An agent's automatic verification under its page: solving (with Cancel and Take over), then how it ended. Read from

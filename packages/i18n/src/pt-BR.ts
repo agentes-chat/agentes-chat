@@ -23782,8 +23782,9 @@ export const ptBR = {
       /** Automatic verification on the browser card: open, then how it ended. */
       captcha: {
         solving: "Resolvendo a verificação…",
-        passed: "Verificação aprovada. O formulário foi enviado uma vez.",
+        passed: "Verificação aprovada e o formulário foi enviado.",
         needsPerson: "Uma pessoa precisa concluir a verificação.",
+        cancelled: "Verificação cancelada.",
         failed: "A verificação não passou.",
       },
       captchaCancelFailed: "Não deu para cancelar a verificação automática.",

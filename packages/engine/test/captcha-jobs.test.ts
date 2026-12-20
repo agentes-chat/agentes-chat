@@ -191,7 +191,32 @@ test("its end tells the run's conversation how it went, and nothing of the provi
   expect(JSON.stringify(heard)).not.toMatch(/ninetile|provider-job|P1_|700000|Nano/);
 });
 
-test("people see solving until an attempt ends, then passed, a person's turn, or failed", async () => {
+test("a fallback attempt tells the conversation it is solving, under its own id", async () => {
+  const pubsub = createMemoryPubSub();
+  const [run] = await db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+  const heard: unknown[] = [];
+  pubsub.subscribe(channelTopic(run?.channelId ?? ""), (e) => heard.push(e));
+  const failing: CaptchaSolver = {
+    ...solved,
+    poll: async () => ({ status: "failed", providerAttemptId: "provider-job", error: "timeout" }),
+  };
+  await runCaptchaJob(
+    {
+      ...deps(failing),
+      pubsub,
+      solvers: { ninetile: failing, backup: { ...solved, id: "backup" } },
+      providerOrder: () => ["ninetile", "backup"],
+    },
+    attemptId,
+    orgId,
+  );
+  const rows = await db.select().from(schema.captchaAttempts).where(eq(schema.captchaAttempts.orgId, orgId));
+  const next = rows.find((r) => r.id !== attemptId);
+  if (!next) throw new Error("no fallback");
+  expect(heard).toMatchObject([{ captcha: { attemptId: next.id, runId, agentId, phase: "solving" } }]);
+});
+
+test("people see solving until an attempt ends, then passed, a person's turn, cancelled, or failed", async () => {
   const [row] = await db.select().from(schema.captchaAttempts).where(eq(schema.captchaAttempts.id, attemptId));
   if (!row) throw new Error("no attempt");
   const open = { ...row, completedAt: null };
@@ -203,16 +228,14 @@ test("people see solving until an attempt ends, then passed, a person's turn, or
   const done = { ...row, completedAt: new Date() };
   expect(captchaPhaseOf({ ...done, state: "accepted" })).toBe("passed");
   expect(captchaPhaseOf({ ...done, state: "manual_required" })).toBe("needs_person");
-  for (const state of [
-    "rejected",
-    "score_too_low",
-    "stale",
-    "failed",
-    "expired",
+  // A person's Cancel, at each point it can land (`cancelCaptchaAttempt`).
+  expect(captchaPhaseOf({ ...done, state: "cancelled", errorClass: "cancelled" })).toBe("cancelled");
+  expect(captchaPhaseOf({ ...done, state: "stale", errorClass: "cancelled_before_fresh_verification" })).toBe(
     "cancelled",
-    "budget_exceeded",
-  ] as const)
-    expect(captchaPhaseOf({ ...done, state })).toBe("failed");
+  );
+  expect(captchaPhaseOf({ ...done, state: "manual_required", errorClass: "decision_cancelled" })).toBe("cancelled");
+  for (const state of ["rejected", "score_too_low", "stale", "failed", "expired", "budget_exceeded"] as const)
+    expect(captchaPhaseOf({ ...done, state, errorClass: null })).toBe("failed");
 });
 
 test("a known unknown submission reconciles by provider id, without another paid submission", async () => {

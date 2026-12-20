@@ -21886,8 +21886,9 @@
       "takeover": "제어하기",
       "captcha": {
         "solving": "확인을 해결하는 중…",
-        "passed": "확인을 통과했습니다. 양식을 한 번 보냈습니다.",
+        "passed": "확인을 통과했고 양식을 보냈습니다.",
         "needsPerson": "사람이 확인을 마쳐야 합니다.",
+        "cancelled": "확인을 취소했습니다.",
         "failed": "확인을 통과하지 못했습니다."
       },
       "captchaCancelFailed": "자동 확인을 취소하지 못했습니다.",

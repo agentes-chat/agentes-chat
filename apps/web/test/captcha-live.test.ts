@@ -17,7 +17,7 @@ import { act, renderHook } from "@testing-library/react";
 afterEach(resetCaptchaAttempts);
 
 const at = { channelId: "c1", threadId: null };
-const attempt = (phase: "solving" | "passed" | "needs_person" | "failed", attemptId = "a1") => ({
+const attempt = (phase: "solving" | "passed" | "needs_person" | "cancelled" | "failed", attemptId = "a1") => ({
   ...at,
   captcha: { attemptId, runId: "r1", agentId: "g1", phase },
 });
@@ -46,4 +46,12 @@ test("an outcome shows for a moment; an open attempt whose end went unheard goes
   expect(captchaShownFor({ ...base, phase: "passed" }, 0)).toBe(CAPTCHA_OUTCOME_MS);
   expect(captchaShownFor({ ...base, phase: "solving" }, CAPTCHA_OPEN_MAX_MS)).toBe(0);
   expect(captchaPhaseKey("needs_person")).toBe("browser.watch.captcha.needsPerson");
+});
+
+test("the run's place stays where its start was heard (a run sealed into a thread mid-run)", () => {
+  noteCaptchaAttempt({ channelId: "c1", threadId: "t1", captcha: attempt("solving").captcha });
+  noteCaptchaAttempt(attempt("cancelled"));
+  const { result } = renderHook(() => useCaptchaFor({ runId: "r1", agentId: "g1" }));
+  expect(result.current).toMatchObject({ phase: "cancelled", threadId: "t1" });
+  expect(captchaPhaseKey("cancelled")).toBe("browser.watch.captcha.cancelled");
 });

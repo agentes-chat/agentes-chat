@@ -4659,7 +4659,7 @@ export interface CaptchaAttemptView {
   runId: string;
   agentId: string;
   /** `solving` while it is open; then how it ended. */
-  phase: "solving" | "passed" | "needs_person" | "failed";
+  phase: "solving" | "passed" | "needs_person" | "cancelled" | "failed";
 }
 
 export interface CaptchaCancellation {

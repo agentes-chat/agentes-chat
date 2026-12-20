@@ -23188,8 +23188,9 @@
       "takeover": "Tomar el control",
       "captcha": {
         "solving": "Resolviendo la verificación…",
-        "passed": "Verificación superada. El formulario se envió una vez.",
+        "passed": "Verificación superada y el formulario se envió.",
         "needsPerson": "Una persona tiene que terminar la verificación.",
+        "cancelled": "Verificación cancelada.",
         "failed": "La verificación no pasó."
       },
       "captchaCancelFailed": "No se pudo cancelar la verificación automática.",

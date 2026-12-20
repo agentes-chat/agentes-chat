@@ -24366,8 +24366,9 @@ export const en = {
       /** Automatic verification on the browser card: open, then how it ended. */
       captcha: {
         solving: "Solving the verification…",
-        passed: "Verification passed. The form was sent once.",
+        passed: "Verification passed and the form was sent.",
         needsPerson: "A person needs to finish the verification.",
+        cancelled: "Verification cancelled.",
         failed: "The verification didn't pass.",
       },
       captchaCancelFailed: "Couldn't cancel automatic verification.",

@@ -24009,8 +24009,9 @@
       "takeover": "Przejmij",
       "captcha": {
         "solving": "Rozwiązywanie weryfikacji…",
-        "passed": "Weryfikacja zaliczona. Formularz został wysłany raz.",
+        "passed": "Weryfikacja zaliczona, formularz został wysłany.",
         "needsPerson": "Weryfikację musi dokończyć człowiek.",
+        "cancelled": "Weryfikacja anulowana.",
         "failed": "Weryfikacja nie przeszła."
       },
       "captchaCancelFailed": "Nie udało się anulować automatycznej weryfikacji.",

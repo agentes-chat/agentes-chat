@@ -36,10 +36,11 @@ export function noteCaptchaAttempt(
   const old = places.get(captcha.runId);
   // An end heard before its own start (events of two replicas): the end stands.
   if (old?.attemptId === captcha.attemptId && old.phase !== "solving" && captcha.phase === "solving") return;
+  // The run's place as first heard: a run sealed into a confidential thread mid-run says its main timeline at the end.
   places = new Map(places).set(captcha.runId, {
     ...captcha,
-    channelId: event.channelId,
-    threadId: event.threadId,
+    channelId: old?.channelId ?? event.channelId,
+    threadId: old ? old.threadId : event.threadId,
     at: now,
   });
   changed();
@@ -59,6 +60,7 @@ const PHASE_KEY = {
   solving: "browser.watch.captcha.solving",
   passed: "browser.watch.captcha.passed",
   needs_person: "browser.watch.captcha.needsPerson",
+  cancelled: "browser.watch.captcha.cancelled",
   failed: "browser.watch.captcha.failed",
 } as const;
 

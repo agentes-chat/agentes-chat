@@ -23323,8 +23323,9 @@
       "takeover": "Prendre la main",
       "captcha": {
         "solving": "Résolution de la vérification…",
-        "passed": "Vérification réussie. Le formulaire a été envoyé une fois.",
+        "passed": "Vérification réussie et le formulaire a été envoyé.",
         "needsPerson": "Une personne doit terminer la vérification.",
+        "cancelled": "Vérification annulée.",
         "failed": "La vérification n’a pas réussi."
       },
       "captchaCancelFailed": "Impossible d’annuler la vérification automatique.",

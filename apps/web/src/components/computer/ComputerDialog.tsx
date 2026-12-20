@@ -4,7 +4,6 @@ import {
   controlledBy,
   isWaitingHandoff,
   useBrowserHandoffMutations,
-  useCaptchaFor,
   useDesktopPicture,
   useMachineOutages,
 } from "@agenteschat/client";
@@ -45,7 +44,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useNow } from "@/hooks/useNow";
 import { lookOf } from "@/lib/look";
 import { useSaid, useToast } from "@/lib/toast";
-import { BrowserCard, CaptchaStatus, Cover, stepText } from "../browser/BrowserCard";
+import { BrowserCard, CaptchaStatus, Cover, stepText, useRunCaptcha } from "../browser/BrowserCard";
 import { DesktopView } from "../desktop/DesktopView";
 import { useDevices } from "../devices/queries";
 import { MachineToolButton, useToolOneClick } from "../devices/ToolOneClick";
@@ -301,7 +300,7 @@ export function ComputerStage({
   const now = useNow(waitingFor ? 15_000 : false);
   const flashing = useReadyFlash(surface);
   // The agent's automatic verification: the page's card says it, the screen's line does here.
-  const captcha = useCaptchaFor({ agentId: agent.id });
+  const captcha = useRunCaptcha({ agentId: agent.id });
   const reader = useWaitReader();
   const machine = view.machine;
   const oneClick = useToolOneClick(machine);

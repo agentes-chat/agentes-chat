@@ -21951,8 +21951,9 @@
       "takeover": "Ambil alih",
       "captcha": {
         "solving": "Menyelesaikan verifikasi…",
-        "passed": "Verifikasi lolos. Formulir dikirim sekali.",
+        "passed": "Verifikasi lolos dan formulir sudah dikirim.",
         "needsPerson": "Seseorang perlu menyelesaikan verifikasi.",
+        "cancelled": "Verifikasi dibatalkan.",
         "failed": "Verifikasi tidak lolos."
       },
       "captchaCancelFailed": "Verifikasi otomatis tidak dapat dibatalkan.",

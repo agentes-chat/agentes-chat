@@ -23342,8 +23342,9 @@
       "takeover": "Prendi il controllo",
       "captcha": {
         "solving": "Risoluzione della verifica…",
-        "passed": "Verifica superata. Il modulo è stato inviato una volta.",
+        "passed": "Verifica superata e il modulo è stato inviato.",
         "needsPerson": "Una persona deve completare la verifica.",
+        "cancelled": "Verifica annullata.",
         "failed": "La verifica non è stata superata."
       },
       "captchaCancelFailed": "Impossibile annullare la verifica automatica.",

@@ -250,7 +250,9 @@ export const BrowserCard = memo(function BrowserCard({
   const steps = browserSteps(run?.work);
   const lastStep = steps.at(-1);
   // The run waits while its verification runs: the server's events say where it stands. No run: the agent's latest.
-  const captcha = useCaptchaFor({ runId: run?.runId ?? runId, agentId });
+  const heard = useCaptchaFor({ runId: run?.runId ?? runId, agentId });
+  // A live run is past its attempt (it resumes only once the attempt ended): "solving" there is an end gone unheard.
+  const captcha = run && heard?.phase === "solving" ? null : heard;
   const cancelCaptcha = useCancelCaptcha(orgId);
   const helper = other && controller ? dir.nameOf({ type: "person", id: controller }) : "";
   // Take control needs a live page to drive; full screen, it also opens a browser that is stopped or won't come.
@@ -310,7 +312,15 @@ export const BrowserCard = memo(function BrowserCard({
             <PixelOrbit color={color} size={12} />
           ) : (
             <Icon
-              name={captcha.phase === "passed" ? "check" : captcha.phase === "needs_person" ? "person" : "info"}
+              name={
+                captcha.phase === "passed"
+                  ? "check"
+                  : captcha.phase === "needs_person"
+                    ? "person"
+                    : captcha.phase === "cancelled"
+                      ? "x"
+                      : "info"
+              }
               size={14}
               color={captcha.phase === "passed" ? c.ok : captcha.phase === "failed" ? c.warn : c.muted}
             />
@@ -610,7 +620,8 @@ export const BrowserCard = memo(function BrowserCard({
       closed: shut,
       stuck,
       reconnecting,
-      starting: starting || (!lastStep && !pic && !onScreen),
+      // Solving runs on a page the agent has open, even before its frame shows here.
+      starting: captcha?.phase !== "solving" && (starting || (!lastStep && !pic && !onScreen)),
       ask,
       host,
       profile: profile ? { machineName: null } : null,
@@ -889,7 +900,7 @@ export const BrowserCard = memo(function BrowserCard({
         style={[
           styles.page,
           // Nothing under the page (no controls, note or steps): it keeps the card's margin at the bottom too.
-          !mine && !(helper && !live.hidden) && steps.length === 0 && styles.pageLast,
+          !mine && !(helper && !live.hidden) && steps.length === 0 && !captcha && styles.pageLast,
           behind ? null : { backgroundColor: c.sunken },
         ]}
       >

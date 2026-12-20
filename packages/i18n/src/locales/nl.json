@@ -22728,8 +22728,9 @@
       "takeover": "Overnemen",
       "captcha": {
         "solving": "Verificatie wordt opgelost…",
-        "passed": "Verificatie geslaagd. Het formulier is één keer verzonden.",
+        "passed": "Verificatie geslaagd en het formulier is verzonden.",
         "needsPerson": "Een persoon moet de verificatie afronden.",
+        "cancelled": "Verificatie geannuleerd.",
         "failed": "De verificatie is niet gelukt."
       },
       "captchaCancelFailed": "Automatische verificatie annuleren is niet gelukt.",

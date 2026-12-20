@@ -160,9 +160,16 @@ export function captchaFeedback(row: CaptchaAttemptRow): CaptchaFeedback | null 
     : "error";
 }
 
-/** `solving` until the attempt ends; `failed` covers every end that neither sent the form nor handed it to a person. */
+/** A person's Cancel: before a fresh verification, or after a solve that wasn't applied yet. */
+const CANCELLED_BY_PERSON = new Set(["decision_cancelled", "cancelled_before_fresh_verification"]);
+
+/**
+ * `solving` until the attempt ends; `failed` covers every end that neither sent the form, handed it to a person, nor
+ * was cancelled.
+ */
 export function captchaPhaseOf(row: CaptchaAttemptRow): CaptchaAttemptView["phase"] {
   if (row.state === "accepted") return "passed";
+  if (row.state === "cancelled" || (row.errorClass && CANCELLED_BY_PERSON.has(row.errorClass))) return "cancelled";
   if (row.state === "manual_required") return "needs_person";
   return row.completedAt ? "failed" : "solving";
 }
@@ -181,6 +188,8 @@ export async function publishCaptchaAttempt(
     .from(schema.agentRuns)
     .where(and(eq(schema.agentRuns.id, row.runId), eq(schema.agentRuns.orgId, row.orgId)));
   if (!run) return;
+  // A run sealed into a confidential thread mid-run answers under its root, which the row doesn't say: the apps keep
+  // the place its start was heard in (`noteCaptchaAttempt`).
   const where = runWhere(run);
   await publishChannelEvent(deps.pubsub, {
     type: "browser.captcha.updated",

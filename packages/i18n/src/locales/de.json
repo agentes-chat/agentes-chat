@@ -22610,8 +22610,9 @@
       "takeover": "Übernehmen",
       "captcha": {
         "solving": "Bestätigung wird gelöst…",
-        "passed": "Bestätigung bestanden. Das Formular wurde einmal gesendet.",
+        "passed": "Bestätigung bestanden und das Formular wurde gesendet.",
         "needsPerson": "Eine Person muss die Bestätigung abschließen.",
+        "cancelled": "Bestätigung abgebrochen.",
         "failed": "Die Bestätigung ist nicht durchgegangen."
       },
       "captchaCancelFailed": "Die automatische Bestätigung konnte nicht abgebrochen werden.",

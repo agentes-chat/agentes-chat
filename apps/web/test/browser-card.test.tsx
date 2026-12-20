@@ -1339,9 +1339,43 @@ describe("an automatic verification (browser_solve)", () => {
     await settle(2);
     expect(status()?.dataset.phase).toBe("passed");
     expect(within(status() as HTMLElement).getByRole("status").textContent).toBe(
-      "Verificação aprovada. O formulário foi enviado uma vez.",
+      "Verificação aprovada e o formulário foi enviado.",
     );
     expect(within(status() as HTMLElement).queryByRole("button", { name: "Cancelar" })).toBeNull();
+
+    // The run goes on: its live card keeps the outcome for a moment.
+    await push({ type: "agent.run", status: "running" });
+    await push({ type: "agent.tool", tool: "browser_click" });
+    await settle(3);
+    expect(document.querySelectorAll(".brw-ac")).toHaveLength(1);
+    expect(status()?.dataset.phase).toBe("passed");
+  });
+
+  test("a run that went on after an end it never heard says nothing of solving, and offers no Cancel", async () => {
+    const api = createFakeApi(seedState());
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(5);
+    const socket = r.sockets.last();
+    await act(async () => socket.open());
+    const run = { channelId: ENG_ID, threadId: null, runId: "r-unheard", agentId: ADA_ID };
+    const push = (event: Record<string, unknown>) =>
+      act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { ...run, ...event } }));
+    await push({ type: "agent.thinking" });
+    await push({ type: "agent.tool", tool: "browser_open" });
+    await push({ type: "agent.tool", tool: "browser_solve" });
+    await push({
+      type: "browser.captcha.updated",
+      captcha: { attemptId: "a-unheard", runId: run.runId, agentId: ADA_ID, phase: "solving" },
+    });
+    await push({ type: "agent.run", status: "waiting_input" });
+    await settle(3);
+    expect(document.querySelector(".brw-captcha")).not.toBeNull();
+    // Its end was lost (a reconnect): the run is back at work.
+    await push({ type: "agent.run", status: "running" });
+    await push({ type: "agent.tool", tool: "browser_click" });
+    await settle(3);
+    expect(document.querySelector(".brw-ac")).not.toBeNull();
+    expect(document.querySelector(".brw-captcha")).toBeNull();
   });
 
   test("with no attempt heard of, a run that waits leaves no card (what the event fixes)", async () => {

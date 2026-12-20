@@ -308,12 +308,12 @@ export function useChatData({
       agentIds.add(m.author.id);
     }
     for (const p of heldPlaces) {
-      if (p.channelId !== channelId || (isThread && p.threadId !== threadId)) continue;
+      if (p.channelId !== channelId || !(isThread ? p.threadId === threadId : inMainTimeline(p, topIds))) continue;
       runIds.add(p.runId);
       agentIds.add(p.agentId);
     }
     return { runIds, agentIds: [...agentIds].sort() };
-  }, [runIdsKey, list, heldPlaces, channelId, threadId, isThread]);
+  }, [runIdsKey, list, heldPlaces, channelId, threadId, isThread, topIds]);
   const agentHandoffs = useAgentsBrowserHandoffs(orgId, heldAsk.agentIds);
   const heldNow = heldTakeoversHere(agentHandoffs, {
     runIds: heldAsk.runIds,
@@ -328,7 +328,7 @@ export function useChatData({
   const captchaNow = captchaPlaces.filter(
     (p) =>
       p.channelId === channelId &&
-      (!isThread || p.threadId === threadId) &&
+      (isThread ? p.threadId === threadId : inMainTimeline(p, topIds)) &&
       !browsing.some((r) => r.agentId === p.agentId) &&
       !heldNow.some((h) => h.agentId === p.agentId),
   );
