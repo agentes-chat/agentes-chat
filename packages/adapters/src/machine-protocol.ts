@@ -3951,8 +3951,8 @@ export interface AgentScope {
    */
   mergeNotes?: string[];
   /**
-   * On browser requests: the language its Chrome starts in and tells sites (`pt-BR`), its person's; absent, the
-   * computer's own. A runner that doesn't know it keeps the computer's.
+   * Its person's language (`pt-BR`), on the requests a tool call makes: its Chrome starts in it and tells sites it.
+   * Absent, the computer's own. A runner that doesn't know it keeps the computer's.
    */
   lang?: string;
 }
