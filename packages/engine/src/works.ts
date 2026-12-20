@@ -1437,7 +1437,8 @@ const ASK_QUOTE_MAX = 4000;
  * Job `agent_work.follow_up`: an end of a work after people passed messages on to it. For each person who wrote them,
  * while they may still ask the agent there, an agent-only notice where the work reports quotes theirs alone
  * (`work_follow_up`) and starts or joins a run on their own authority (`authority.ts`): it does what the work left
- * undone and didn't say why, or passes. A retry, or another replica, finds the notices already written, per person.
+ * undone and didn't say why, or passes. None for a person whose asks the work's own report came after, in the
+ * conversation where they asked. A retry, or another replica, finds the notices already written, per person.
  */
 export async function followUpWork(
   deps: { db: Database; pubsub?: PubSub },
@@ -1466,6 +1467,7 @@ export async function followUpWork(
         userId: messages.authorUserId,
         channelId: messages.channelId,
         threadId: messages.threadId,
+        createdAt: messages.createdAt,
         origin: messages.origin,
         meta: messages.meta,
       })
@@ -1493,6 +1495,26 @@ export async function followUpWork(
         ),
       );
     const followed = new Set(sent.map((s) => s.personId));
+    // The work's own report, not the server's end line (`work_end_*`): asks it went out after, in their conversation,
+    // were answered there, and a turn now would only say it again.
+    const [report] =
+      work.status === "done" && work.resultMessageId
+        ? await tx
+            .select({
+              channelId: messages.channelId,
+              threadId: messages.threadId,
+              createdAt: messages.createdAt,
+              meta: messages.meta,
+            })
+            .from(messages)
+            .where(and(eq(messages.orgId, orgId), eq(messages.id, work.resultMessageId), isNull(messages.deletedAt)))
+        : [];
+    const reportAnswers = (ask: { channelId: string; threadId: string | null; createdAt: Date }) =>
+      !!report &&
+      !report.meta.bodyCode &&
+      report.channelId === ask.channelId &&
+      report.threadId === ask.threadId &&
+      report.createdAt.getTime() > ask.createdAt.getTime();
     const out: { message: Message; runs: AgentRun[] }[] = [];
     // They may still ask the agent there and post there.
     const reaches = async (personId: string, channelId: string) =>
@@ -1502,7 +1524,7 @@ export async function followUpWork(
       if (followed.has(personId)) continue;
       const theirs = asks.filter((a) => a.userId === personId);
       const last = theirs.at(-1);
-      if (!last) continue;
+      if (!last || theirs.every(reportAnswers)) continue;
       // Where the work reports; when it went on where they aren't (`moveRun`), where they asked.
       const home = await reaches(personId, work.channelId);
       if (!home && (last.channelId === work.channelId || !(await reaches(personId, last.channelId)))) continue;
