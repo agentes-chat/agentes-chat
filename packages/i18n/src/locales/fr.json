@@ -23657,7 +23657,7 @@
       "full": "Cet espace de travail compte {{members}} personnes sur {{limit}}.",
       "fullOne": "Cet espace de travail peut accueillir 1 personne.",
       "fullAdmin": "Passez à un abonnement supérieur pour faire venir plus de monde.",
-      "fullTeam": "L'abonnement de cet espace de travail a été mis en place par l'équipe agentes.chat. Pour faire venir plus de monde, discutez avec nous.",
+      "fullTeam": "L'abonnement de cet espace de travail a été mis en place par l'équipe agentes.chat. Pour faire venir plus de monde, contactez-nous.",
       "upgrade": "Passer à un abonnement supérieur",
       "approveUpgrade": "Pour approuver, passez à un abonnement supérieur.",
       "approveTeam": "Pour approuver, demandez-nous plus de places.",
@@ -25517,7 +25517,7 @@
         "left_one": "Plus qu'une chose.",
         "left_other": "Encore {{count}} choses.",
         "noAi": "{{name}} n'a pas encore d'IA pour réfléchir. Connectez-en une pour que le premier livrable commence.",
-        "feedback": "Dites-nous ce qui manque dans {{where}}, dans le menu qui s'ouvre depuis votre nom.",
+        "feedback": "Dites-nous ce qui manque dans {{where}}, dans le menu Aide (?) en bas à gauche.",
         "delivery": {
           "done": "Le premier livrable de {{name}} est prêt",
           "working": "{{name}} travaille encore",
@@ -25566,8 +25566,14 @@
     }
   },
   "supportChat": {
-    "open": "Discuter avec nous",
+    "open": "Nous contacter",
     "failed": "Le chat ne s'est pas ouvert"
+  },
+  "help": {
+    "title": "Aide",
+    "center": "Centre d'aide",
+    "whatsNew": "Nouveautés",
+    "keywords": "aide support contact question documentation guide"
   },
   "feedback": {
     "open": "Envoyer un retour",

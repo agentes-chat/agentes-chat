@@ -22276,7 +22276,7 @@
       "full": "Ruang kerja ini berisi {{members}} dari {{limit}} orang.",
       "fullOne": "Ruang kerja ini muat untuk 1 orang.",
       "fullAdmin": "Tingkatkan paket untuk mengajak lebih banyak orang.",
-      "fullTeam": "Paket ruang kerja ini disiapkan oleh tim agentes.chat. Untuk mengajak lebih banyak orang, chat dengan kami.",
+      "fullTeam": "Paket ruang kerja ini disiapkan oleh tim agentes.chat. Untuk mengajak lebih banyak orang, hubungi kami.",
       "upgrade": "Tingkatkan paket",
       "approveUpgrade": "Untuk menyetujui, tingkatkan paket.",
       "approveTeam": "Untuk menyetujui, minta kursi tambahan kepada kami.",
@@ -24048,7 +24048,7 @@
         "word": "BETA",
         "left_other": "Tinggal {{count}} hal lagi.",
         "noAi": "{{name}} belum punya AI untuk berpikir. Hubungkan satu agar hasil kerja pertama bisa dimulai.",
-        "feedback": "Ceritakan apa yang kurang lewat {{where}}, di menu yang terbuka dari nama Anda.",
+        "feedback": "Ceritakan apa yang kurang lewat {{where}}, di menu Bantuan (?) di kiri bawah.",
         "delivery": {
           "done": "Hasil kerja pertama {{name}} sudah siap",
           "working": "{{name}} masih bekerja",
@@ -24093,8 +24093,14 @@
     }
   },
   "supportChat": {
-    "open": "Chat dengan kami",
+    "open": "Hubungi kami",
     "failed": "Chat tidak terbuka"
+  },
+  "help": {
+    "title": "Bantuan",
+    "center": "Pusat bantuan",
+    "whatsNew": "Yang baru",
+    "keywords": "bantuan dukungan kontak pertanyaan dokumentasi panduan"
   },
   "feedback": {
     "open": "Kirim masukan",

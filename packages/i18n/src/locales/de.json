@@ -22939,7 +22939,7 @@
       "full": "Dieser Workspace hat {{members}} von {{limit}} Personen.",
       "fullOne": "In diesen Workspace passt 1 Person.",
       "fullAdmin": "Erweitere den Tarif, um mehr Personen dazuzuholen.",
-      "fullTeam": "Der Tarif dieses Workspace wurde vom agentes.chat-Team eingerichtet. Wenn du mehr Personen dazuholen willst, chatte mit uns.",
+      "fullTeam": "Der Tarif dieses Workspace wurde vom agentes.chat-Team eingerichtet. Wenn du mehr Personen dazuholen willst, nimm Kontakt mit uns auf.",
       "upgrade": "Tarif erweitern",
       "approveUpgrade": "Zum Freigeben erweitere den Tarif.",
       "approveTeam": "Zum Freigeben bitte uns um mehr Plätze.",
@@ -24704,7 +24704,7 @@
         "left_one": "Nur noch eine Sache.",
         "left_other": "Noch {{count}} Sachen.",
         "noAi": "{{name}} hat noch keine KI zum Denken. Verbinde eine, damit die erste Lieferung beginnt.",
-        "feedback": "Sag uns unter {{where}}, im Menü hinter deinem Namen, was fehlt.",
+        "feedback": "Sag uns unter {{where}}, im Hilfe-Menü (?) unten links, was fehlt.",
         "delivery": {
           "done": "Die erste Lieferung von {{name}} ist fertig",
           "working": "{{name}} arbeitet noch",
@@ -24753,8 +24753,14 @@
     }
   },
   "supportChat": {
-    "open": "Chat mit uns",
+    "open": "Kontakt aufnehmen",
     "failed": "Der Chat hat sich nicht geöffnet"
+  },
+  "help": {
+    "title": "Hilfe",
+    "center": "Hilfe-Center",
+    "whatsNew": "Neuigkeiten",
+    "keywords": "hilfe support kontakt frage dokumentation anleitung"
   },
   "feedback": {
     "open": "Feedback senden",
