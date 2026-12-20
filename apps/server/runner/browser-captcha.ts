@@ -173,6 +173,13 @@ const SUBMITS = `(form) => [...form.elements].filter((e) => (e.tagName === 'BUTT
 export const FORM_SUMMARY = String.raw`(form) => {
   if (!form || !form.isConnected || form.tagName !== 'FORM') return null;
   const cut = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, ${CAPTCHA_FORM_LIMITS.label});
+  // A label wrapping its field would also give a textarea's text and a select's options: its own words only.
+  const labelOf = (l) => {
+    if (!l) return '';
+    const own = l.cloneNode(true);
+    own.querySelectorAll('input, select, textarea, button').forEach((n) => n.remove());
+    return own.textContent;
+  };
   const where = (raw) => {
     try {
       const u = new URL(raw, document.baseURI);
@@ -186,7 +193,7 @@ export const FORM_SUMMARY = String.raw`(form) => {
     .slice(0, ${CAPTCHA_FORM_LIMITS.fields})
     .map((e) => ({
       type: cut(e.type || e.tagName.toLowerCase()).slice(0, 32),
-      label: cut((e.labels && e.labels[0] && e.labels[0].textContent) || e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.getAttribute('name')),
+      label: cut(labelOf(e.labels && e.labels[0]) || e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.getAttribute('name')),
     }));
   const method = String(form.getAttribute('method') || 'get').toLowerCase();
   return {
@@ -206,11 +213,19 @@ export const FORM_SUMMARY = String.raw`(form) => {
 }`;
 
 /**
- * Sends `form` once through the chosen control, while its summary is still the one hashed (`expected`): `form` when the
- * form changed or the control can't send it, else whether it went. `write` runs between the check and the submission.
+ * Sends `form` once through the chosen control, while its summary is still the one hashed (`expected`, its JSON):
+ * `form` when the form changed or the control can't send it, else whether it went. `write` runs between the check and
+ * the submission. Compared field by field, not by `JSON.stringify`: in the page's own world (reCAPTCHA v3) a library
+ * may have changed how it serializes.
  */
-const SEND_CHOSEN = `(form, expected, control, write) => {
-  if (!form || JSON.stringify((${FORM_SUMMARY})(form)) !== expected) return 'form';
+export const SEND_CHOSEN = `(form, expected, control, write) => {
+  const same = (a, b) => {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((k) => Object.prototype.hasOwnProperty.call(b, k) && same(a[k], b[k]));
+  };
+  if (!form || !same((${FORM_SUMMARY})(form), JSON.parse(expected))) return 'form';
   const submitter = control === null ? null : (${SUBMITS})(form)[control];
   if (control === null ? (${SUBMITS})(form).length !== 0 : !submitter || submitter.disabled) return 'form';
   if (!write()) return false;

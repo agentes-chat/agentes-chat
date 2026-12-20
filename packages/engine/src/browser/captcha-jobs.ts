@@ -45,6 +45,8 @@ export interface CaptchaJobDeps {
   ): Promise<void>;
   /** Jev, which decides whether a solved challenge's form is sent (`decideCaptchaSubmit`); without it, a person does. */
   judge?: Judge;
+  /** The decision's bound (`CAPTCHA_DECISION_TIMEOUT_MS` when absent). */
+  decisionTimeoutMs?: number;
   now?: () => Date;
 }
 
@@ -80,6 +82,16 @@ const DECISION_TEXT: Record<string, string> = {
     "The verification was solved, but nothing was sent: the form has more than one way to send it and the request doesn't say which. Ask the person which one.",
   no_instruction:
     "The verification was solved, but nothing was sent: no person's request or routine brief behind this task says to send this form.",
+  no_enabled_control:
+    "The verification was solved, but nothing was sent: every button that sends this form is disabled. Check the form with browser_read.",
+  cancelled:
+    "The verification was solved, but nothing was sent: automatic verification was cancelled or turned off for this attempt.",
+  too_long:
+    "The verification was solved, but nothing was sent: the request behind this task is too long to check whether it asks to send this form. Ask the person.",
+  timeout:
+    "The verification was solved, but nothing was sent: checking whether the request asks to send this form took too long.",
+  unavailable:
+    "The verification was solved, but nothing was sent: whether the request asks to send this form couldn't be checked right now.",
 };
 
 function manualText(row: CaptchaAttemptRow): Record<string, string> {
@@ -153,6 +165,7 @@ async function recoveryDeps(deps: CaptchaJobDeps, row: CaptchaAttemptRow): Promi
         pageUrl: attempt.pageUrl,
         instruction: await captchaInstruction(deps.db, attempt.orgId, attempt.agentId, attempt.runId),
         form: captchaFormOf(attempt.descriptor.form),
+        ...(deps.decisionTimeoutMs ? { timeoutMs: deps.decisionTimeoutMs } : {}),
       }),
     apply: (attempt, artifact, submit) => runner.apply(attempt, scope, artifact, submit),
     verify: (attempt, applied) => runner.verify(attempt, scope, applied),
@@ -197,6 +210,8 @@ export async function runCaptchaJob(deps: CaptchaJobDeps, attemptId: string, org
       if (!manual) throw new NotFoundError("Verification attempt not found");
       return manual;
     });
+    // A solved artifact the block kept from the page went unused; any other end isn't this branch's to report.
+    if (row.errorClass === "decision_cancelled") await reportCaptcha(deps, row);
     await resumeCaptchaRun(deps, row);
     return;
   }
@@ -233,11 +248,36 @@ export async function runCaptchaJob(deps: CaptchaJobDeps, attemptId: string, org
     await enqueueCaptchaAttempt(deps.db, next);
     return;
   }
+  await reportCaptcha(deps, row);
+  await resumeCaptchaRun(deps, row);
+}
+
+async function reportCaptcha(deps: Pick<CaptchaJobDeps, "report">, row: CaptchaAttemptRow): Promise<void> {
   const feedback = captchaFeedback(row);
   if (row.provider && row.providerAttemptId && feedback) {
     await deps.report?.(row.provider, row.providerAttemptId, feedback).catch(() => undefined);
   }
-  await resumeCaptchaRun(deps, row);
+}
+
+/** The provider's `report`, where its client has one (`CaptchaJobDeps.report`). */
+export function captchaReporter(solvers: Record<string, CaptchaSolver>): NonNullable<CaptchaJobDeps["report"]> {
+  return async (provider, providerAttemptId, outcome) => {
+    const solver = solvers[provider];
+    if (solver && "report" in solver && typeof solver.report === "function") {
+      await solver.report(providerAttemptId, outcome);
+    }
+  };
+}
+
+/**
+ * Tells the provider a cancellation found its artifact solved and never sent it (`unused`). Any other end is the job's
+ * to report, once.
+ */
+export async function reportCancelledCaptcha(
+  solvers: Record<string, CaptchaSolver>,
+  row: CaptchaAttemptRow,
+): Promise<void> {
+  if (row.errorClass === "decision_cancelled") await reportCaptcha({ report: captchaReporter(solvers) }, row);
 }
 
 /**

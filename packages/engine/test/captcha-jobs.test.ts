@@ -3,7 +3,7 @@ import type { CaptchaSolver } from "@agenteschat/adapters";
 import { type Database, eq, schema } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
 import { createAgentRuns, insertMessage } from "../src";
-import type { CaptchaAttemptRow } from "../src/browser/captcha";
+import { type CaptchaAttemptRow, cancelCaptchaAttempt } from "../src/browser/captcha";
 import {
   type CaptchaJobDeps,
   captchaResultText,
@@ -282,7 +282,7 @@ describe("application and verification of a solved artifact", () => {
       calls: ["browser.captcha.apply"],
     },
     {
-      name: "a form a person must send leaves the artifact unused",
+      name: "a runner that refuses the chosen control leaves the artifact unused",
       page: browser({ status: "refused", reason: "form" }),
       state: "manual_required",
       errorClass: "form",
@@ -477,7 +477,14 @@ describe("the decision to send the solved challenge's form", () => {
     const { solver, seen } = counting();
     const reports: string[] = [];
     const page = browser({ status: "applied", submission: "navigated" }, { status: "none" });
-    await runCaptchaJob(deps(solver, reports, page), attemptId, orgId);
+    const judge = jev();
+    await runCaptchaJob(deps(solver, reports, page, judge), attemptId, orgId);
+    // Jev reads the instruction and the form, never the artifact or the provider's fields.
+    const asked = JSON.stringify(judge.calls);
+    expect(asked).toContain("Subscribe to the newsletter");
+    for (const secret of ["P1_ephemeral-test-token", "FakeProviderSolver", "provider-job", "public-sitekey"]) {
+      expect(asked).not.toContain(secret);
+    }
     const row = await currentAttempt();
     expect(row?.state).toBe("accepted");
     expect(page.applied).toHaveLength(1);
@@ -489,6 +496,7 @@ describe("the decision to send the solved challenge's form", () => {
     await secretsOut(row);
   });
 
+  const never: NonNullable<CaptchaJobDeps["judge"]> = { name: "slow", ask: () => new Promise(() => {}) };
   const manualCases: { name: string; ask?: string; judge: () => CaptchaJobDeps["judge"] | null; reason: string }[] = [
     {
       name: "a request to solve without a submit request",
@@ -499,6 +507,7 @@ describe("the decision to send the solved challenge's form", () => {
     { name: "Jev unavailable", judge: () => null, reason: "unavailable" },
     { name: "Jev's malformed answer", judge: () => jev("submit_9"), reason: "invalid" },
     { name: "Jev's choice of another action", judge: () => jev("other_action"), reason: "other_action" },
+    { name: "Jev's timeout", judge: () => never, reason: "timeout" },
   ];
   for (const c of manualCases) {
     test(`${c.name}: nothing is applied, a person finishes, the provider hears 'unused', no new attempt`, async () => {
@@ -507,24 +516,35 @@ describe("the decision to send the solved challenge's form", () => {
         await db.update(schema.captchaAttempts).set({ runId: other }).where(eq(schema.captchaAttempts.id, attemptId));
       }
       const { solver, seen } = counting();
+      const backup = counting();
       const reports: string[] = [];
       const page = browser({ status: "applied", submission: "navigated" }, { status: "none" });
-      await runCaptchaJob(deps(solver, reports, page, c.judge()), attemptId, orgId);
+      // A second provider is configured: a manual decision must still start no fallback.
+      const job = (): CaptchaJobDeps => ({
+        ...deps(solver, reports, page, c.judge()),
+        solvers: { ninetile: solver, backup: { ...backup.solver, id: "backup" } },
+        providerOrder: () => ["ninetile", "backup"],
+        decisionTimeoutMs: 20,
+      });
+      await runCaptchaJob(job(), attemptId, orgId);
       const row = await currentAttempt();
       expect(row?.state).toBe("manual_required");
       expect(row?.errorClass).toBe(`decision_${c.reason}`);
       expect(row?.descriptor.decision).toMatchObject({ outcome: "manual_required", reason: c.reason });
+      expect(Object.keys(row?.descriptor.decision ?? {}).sort()).toEqual(["at", "outcome", "reason"]);
       expect(page.calls).toEqual([]);
       expect(reports).toEqual(["provider-job:unused"]);
       expect(seen).toEqual({ submissions: 0, polls: 1 });
+      expect(backup.seen).toEqual({ submissions: 0, polls: 0 });
       expect(captchaResultText(row as never).content).toContain("nothing was sent");
       const rows = await db.select().from(schema.captchaAttempts).where(eq(schema.captchaAttempts.orgId, orgId));
       expect(rows).toHaveLength(1);
       await secretsOut(row);
 
-      await runCaptchaJob(deps(solver, reports, page, c.judge()), attemptId, orgId);
+      await runCaptchaJob(job(), attemptId, orgId);
       expect(page.calls).toEqual([]);
       expect(reports).toHaveLength(1);
+      expect(backup.seen).toEqual({ submissions: 0, polls: 0 });
     });
   }
 
@@ -570,5 +590,71 @@ describe("the decision to send the solved challenge's form", () => {
     expect(row?.errorClass).toBe("form");
     expect(page.applied).toHaveLength(1);
     expect(reports).toEqual(["provider-job:unused"]);
+  });
+});
+
+describe("a cancellation while Jev decides", () => {
+  /** Jev that runs `meanwhile` before it answers `submit_0`, as a cancel landing during the decision would. */
+  const deciding = (meanwhile: () => Promise<unknown>): NonNullable<CaptchaJobDeps["judge"]> => ({
+    name: "deciding",
+    ask: async () => {
+      await meanwhile().catch(() => undefined);
+      return { decision: { choice: "submit_0", probabilities: { submit_0: 1 } } };
+    },
+  });
+  const cancelDeps = (solver: CaptchaSolver) => ({
+    db,
+    solvers: { ninetile: solver },
+    providerOrder: () => ["ninetile"],
+    decide: async () => ({ outcome: "manual_required" as const, reason: "cancelled" as const }),
+    apply: async () => ({ status: "refused" as const }),
+    verify: async () => ({ status: "rejected" as const }),
+  });
+
+  test("a provider that can't cancel: the cancel still wins, nothing is sent, the provider hears 'unused'", async () => {
+    const solver: CaptchaSolver = { ...solved, cancel: async () => ({ status: "unsupported" }) };
+    const page = browser({ status: "applied", submission: "navigated" }, { status: "none" });
+    const reports: string[] = [];
+    const judge = deciding(() => cancelCaptchaAttempt(cancelDeps(solver), orgId, attemptId));
+    await runCaptchaJob(deps(solver, reports, page, judge), attemptId, orgId);
+    const row = await currentAttempt();
+    expect(row?.state).toBe("manual_required");
+    expect(row?.errorClass).toBe("decision_cancelled");
+    expect(page.applied).toHaveLength(0);
+    expect(reports).toEqual(["provider-job:unused"]);
+  });
+
+  test("the workspace's switch turned off during the decision: nothing is sent", async () => {
+    const page = browser({ status: "applied", submission: "navigated" }, { status: "none" });
+    const reports: string[] = [];
+    const judge = deciding(() => db.insert(schema.captchaPolicies).values({ orgId, enabled: false }));
+    await runCaptchaJob(deps(solved, reports, page, judge), attemptId, orgId);
+    expect((await currentAttempt())?.errorClass).toBe("decision_cancelled");
+    expect(page.applied).toHaveLength(0);
+    expect(reports).toEqual(["provider-job:unused"]);
+  });
+
+  test("a cancel that settles the attempt during the decision never charges the allowance twice", async () => {
+    const solver: CaptchaSolver = { ...solved, cancel: async () => ({ status: "already_terminal" }) };
+    const page = browser({ status: "applied", submission: "navigated" }, { status: "none" });
+    const notAsked: NonNullable<CaptchaJobDeps["judge"]> = {
+      name: "not-asked",
+      ask: async () => {
+        await cancelCaptchaAttempt(cancelDeps(solver), orgId, attemptId);
+        return { decision: { choice: "not_asked", probabilities: { not_asked: 1 } } };
+      },
+    };
+    await expect(runCaptchaJob(deps(solver, [], page, notAsked), attemptId, orgId)).rejects.toThrow(
+      "settled concurrently",
+    );
+    const row = await currentAttempt();
+    expect(row?.errorClass).toBe("decision_cancelled");
+    expect(page.applied).toHaveLength(0);
+    const [month] = await db
+      .select()
+      .from(schema.captchaBudgetMonths)
+      .where(eq(schema.captchaBudgetMonths.orgId, orgId));
+    expect(month?.spentNanoUsd).toBe(700_000);
+    expect(month?.reservedNanoUsd).toBe(0);
   });
 });

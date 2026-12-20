@@ -7,6 +7,7 @@ import {
   captchaAllowance,
   captchaRunnerOperations,
   getCaptchaPolicy,
+  reportCancelledCaptcha,
   requirePermission,
   setCaptchaPolicy,
 } from "@agenteschat/engine";
@@ -128,6 +129,9 @@ export function captchaRoutes(deps: AppDeps) {
           .from(schema.captchaAttempts)
           .where(and(eq(schema.captchaAttempts.orgId, orgId), isNull(schema.captchaAttempts.completedAt)));
         const hub = deps.extras?.sandbox?.machines?.hub;
+        const solvers =
+          deps.adapters.captchaRegistry?.solvers ??
+          (deps.adapters.captcha ? { [deps.adapters.captcha.id]: deps.adapters.captcha } : {});
         for (const attempt of active) {
           const scope = await captchaAgentScope(db, orgId, attempt.agentId);
           const runner = hub
@@ -136,12 +140,10 @@ export function captchaRoutes(deps: AppDeps) {
                 freshRead: async () => ({ url: null }),
               })
             : null;
-          await cancelCaptchaAttempt(
+          const ended = await cancelCaptchaAttempt(
             {
               db,
-              solvers:
-                deps.adapters.captchaRegistry?.solvers ??
-                (deps.adapters.captcha ? { [deps.adapters.captcha.id]: deps.adapters.captcha } : {}),
+              solvers,
               providerOrder: deps.adapters.captchaRegistry?.providerOrder ?? (() => []),
               // An artifact a cancellation finds solved is never sent.
               decide: async () => ({ outcome: "manual_required", reason: "cancelled" }),
@@ -163,6 +165,7 @@ export function captchaRoutes(deps: AppDeps) {
               .where(eq(schema.captchaAttempts.id, attempt.id));
             throw error;
           });
+          await reportCancelledCaptcha(solvers, ended);
         }
       }
       return c.json(policyOut(policy), 200);
@@ -181,12 +184,13 @@ export function captchaRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, attemptId } = c.req.valid("param");
       await requirePermission(db, c.get("user").id, orgId, "configure");
+      const solvers =
+        deps.adapters.captchaRegistry?.solvers ??
+        (deps.adapters.captcha ? { [deps.adapters.captcha.id]: deps.adapters.captcha } : {});
       const row = await cancelCaptchaAttempt(
         {
           db,
-          solvers:
-            deps.adapters.captchaRegistry?.solvers ??
-            (deps.adapters.captcha ? { [deps.adapters.captcha.id]: deps.adapters.captcha } : {}),
+          solvers,
           providerOrder: deps.adapters.captchaRegistry?.providerOrder ?? (() => []),
           decide: async () => ({ outcome: "manual_required", reason: "cancelled" }),
           apply: async () => ({ status: "refused" }),
@@ -195,6 +199,7 @@ export function captchaRoutes(deps: AppDeps) {
         orgId,
         attemptId,
       );
+      await reportCancelledCaptcha(solvers, row);
       return c.json({ state: row.state, cancellationRequested: row.state === "cancelled" }, 200);
     },
   );

@@ -26,6 +26,7 @@ import {
   CursorBrain,
   callStageChanged,
   captchaJobHandlers,
+  captchaReporter,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -1171,14 +1172,9 @@ export function buildEngine(o: EngineOptions) {
         }
         return { url };
       },
-      report: async (provider, providerAttemptId, outcome) => {
-        const solver =
-          adapters.captchaRegistry?.solvers[provider] ??
-          (adapters.captcha?.id === provider ? adapters.captcha : undefined);
-        if (solver && "report" in solver && typeof solver.report === "function") {
-          await solver.report(providerAttemptId, outcome);
-        }
-      },
+      report: captchaReporter(
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      ),
     }),
   );
   // An agent's reply where an integration app reads, to the app's webhook (ADR 0251), through the address-checking fetch.

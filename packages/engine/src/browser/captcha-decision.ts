@@ -4,6 +4,7 @@ import { runAuthorityById, UUID } from "../authority";
 import { typedFor } from "../context/asked";
 import { cutText } from "../format";
 import type { Judge } from "../judge";
+import { routineOwnsActions } from "../routine-keys";
 import { redactCredentials } from "../tool-detail";
 
 const { agentRuns, messages } = schema;
@@ -15,8 +16,13 @@ const { agentRuns, messages } = schema;
  * of an enabled control is a person's to finish.
  */
 export type CaptchaDecisionReason =
-  /** Nobody's instruction to read: no run, an unattended run, a request that wasn't typed in our apps. */
+  /**
+   * Nobody's instruction to read: no run, a run that was stopped or ended, an unattended run, a request that wasn't
+   * typed in our apps, a routine whose own actions don't list `browser_solve`.
+   */
   | "no_instruction"
+  /** The instruction is longer than Jev reads whole: a later "don't send" could be the part left out. */
+  | "too_long"
   /** No form summary from the runner (an attempt started before it sent one). */
   | "no_form"
   /** The instruction doesn't ask to send this form. */
@@ -25,6 +31,8 @@ export type CaptchaDecisionReason =
   | "other_action"
   /** Several controls fit and the instruction doesn't single one out. */
   | "ambiguous"
+  /** The form has submit controls, and every one is disabled. */
+  | "no_enabled_control"
   /** Jev chose, but not surely enough. */
   | "unsure"
   /** Jev's answer was no option of the question. */
@@ -43,8 +51,10 @@ export type CaptchaDecision =
 export const CAPTCHA_DECISION_SURE = 0.8;
 /** The decision's own bound; the attempt's deadline still applies after it. */
 export const CAPTCHA_DECISION_TIMEOUT_MS = 8_000;
-const INSTRUCTION_CHARS = 4000;
+const INSTRUCTION_CHARS = 8000;
 const ANSWERS_CHARS = 2000;
+/** The own action (`routines.own_actions`) that lets a routine's brief authorize sending a solved challenge's form. */
+export const CAPTCHA_ROUTINE_ACTION = "browser_solve";
 
 /** What the person behind the run, or a routine's brief, asked: only text whose author is known, never a page's. */
 export interface CaptchaInstruction {
@@ -58,8 +68,10 @@ const manual = (reason: CaptchaDecisionReason): CaptchaDecision => ({ outcome: "
 
 /**
  * The instruction a run carries: what the person behind it typed for it (`typedFor`: the message its chain roots in,
- * what they wrote into it, the questions they answered), or the brief of the routine whose run it is. Null for anyone
- * else: an unattended run, a request relayed through a token or a bridge.
+ * what they wrote into it, the questions they answered), or the brief of the routine whose run it is when that
+ * routine's own actions list `browser_solve` (set only by who decides the agent's approvals; the agent writes the
+ * brief itself, so the brief alone is no permission). Null for anyone else: a stopped or ended run, an unattended run,
+ * a request relayed through a token or a bridge. Masked whole, never cut: `decideCaptchaSubmit` refuses one too long.
  */
 export async function captchaInstruction(
   db: Database,
@@ -73,10 +85,11 @@ export async function captchaInstruction(
       channelId: agentRuns.channelId,
       threadRootId: agentRuns.threadRootId,
       trigger: agentRuns.triggerMessageId,
+      status: agentRuns.status,
     })
     .from(agentRuns)
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
-  if (!run) return null;
+  if (!run || run.status === "canceled" || run.status === "failed" || run.status === "done") return null;
   const authority = await runAuthorityById(db, orgId, runId);
   if (authority.kind === "person") {
     if (authority.relayed) return null;
@@ -95,18 +108,22 @@ export async function captchaInstruction(
     if (!said) return null;
     return {
       from: "person",
-      typed: redactCredentials(cutText(said.typed, INSTRUCTION_CHARS)),
-      ...(said.before ? { answers: redactCredentials(cutText(said.before, ANSWERS_CHARS)) } : {}),
+      typed: redactCredentials(said.typed),
+      ...(said.before ? { answers: cutText(redactCredentials(said.before), ANSWERS_CHARS) } : {}),
     };
   }
-  if (authority.kind !== "routine" || !authority.brief) return null;
+  if (authority.kind !== "routine" || !authority.brief || !UUID.test(authority.brief.routineId)) return null;
+  const owned = await routineOwnsActions(db, { orgId, agentId, routineId: authority.brief.routineId }, [
+    CAPTCHA_ROUTINE_ACTION,
+  ]);
+  if (!owned) return null;
   // A routine's run starts on its brief: the routine's instructions alone, written as its creator (`startRoutineRun`).
   const [brief] = await db
     .select({ body: messages.body })
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, run.trigger), eq(messages.authorType, "person")));
   const typed = brief?.body.trim();
-  return typed ? { from: "routine", typed: redactCredentials(cutText(typed, INSTRUCTION_CHARS)) } : null;
+  return typed ? { from: "routine", typed: redactCredentials(typed) } : null;
 }
 
 /** An address as Jev reads it: its origin and path, no query, fragment or credential. */
@@ -178,14 +195,17 @@ export async function decideCaptchaSubmit(
 ): Promise<CaptchaDecision> {
   if (!input.form) return manual("no_form");
   if (!input.instruction) return manual("no_instruction");
-  if (!judge) return manual("unavailable");
+  if (input.instruction.typed.length > INSTRUCTION_CHARS) return manual("too_long");
   const form = input.form;
   const submits: Record<string, string> = {};
+  // The website writes the labels: they stay in `form`, which the instructions mark as never permission.
   form.submits.forEach((b, i) => {
-    if (b.enabled) submits[controlId(i)] = `Send the form once with control ${controlId(i)} ("${b.label}").`;
+    if (b.enabled)
+      submits[controlId(i)] = `Send the form once with control ${controlId(i)} (see form.submit_controls).`;
   });
   if (form.submits.length === 0) submits.submit_form = "Send the form once (it has no submit control of its own).";
-  if (Object.keys(submits).length === 0) return manual("other_action");
+  if (Object.keys(submits).length === 0) return manual("no_enabled_control");
+  if (!judge) return manual("unavailable");
   const criteria: Record<string, string> = {
     ...submits,
     not_asked:

@@ -13,6 +13,7 @@ import {
   captchaFingerprint,
   detectCaptcha,
   FORM_SUMMARY,
+  SEND_CHOSEN,
 } from "../../runner/browser-captcha";
 
 const TOKEN = "fake-solution-token-not-for-output";
@@ -425,14 +426,26 @@ test("detection answers the widget's form as a structure, with its fingerprint a
   expect(found).toMatchObject({ status: "detected", observation: { form: null } });
 });
 
-test("a newsletter-style control is sent once when it is the chosen one: no label is refused by its words", async () => {
-  fixture("hcaptcha_standard");
-  const o = await observation();
-  expect(await applyCaptcha({ bridge, timing: TIMING, observation: o, request: request(o) })).toEqual({
-    status: "applied",
-    submission: "navigated",
-  });
-  expect(page.submitters).toEqual([0]);
+test("a chosen control is sent once whatever its words: no label is refused by a keyword list", async () => {
+  for (const label of [
+    "Subscribe to the newsletter",
+    "Pay now",
+    "Delete account",
+    "Excluir conta",
+    "Jetzt kaufen",
+    "Abonnieren",
+  ]) {
+    page = new CaptchaPage("ws://127.0.0.1:9222/devtools/page/tab-1");
+    frames[0] = { id: "top", loaderId: "document-1", url: PAGE };
+    if (page.form) page.form.submits[0] = { label, enabled: true };
+    fixture("hcaptcha_standard");
+    const o = await observation();
+    expect(await applyCaptcha({ bridge, timing: TIMING, observation: o, request: request(o) })).toEqual({
+      status: "applied",
+      submission: "navigated",
+    });
+    expect(page.submitters).toEqual([0]);
+  }
 });
 
 test("without a chosen control nothing is written, sent or overridden", async () => {
@@ -518,6 +531,18 @@ test("of several controls only the chosen one sends; a disabled or missing one s
   }
 });
 
+/** A `<label>`: its own words, and the text of a field inside it (a textarea's, a select's options). */
+const label = (own: string, inner = "") => ({
+  textContent: own + inner,
+  cloneNode: () => {
+    const clone = {
+      textContent: own + inner,
+      querySelectorAll: () => (inner ? [{ remove: () => Object.assign(clone, { textContent: own }) }] : []),
+    };
+    return clone;
+  },
+});
+
 describe("the form summary the page answers", () => {
   const summary = new Function(`return ${FORM_SUMMARY}`)() as (form: unknown) => Form | null;
   const control = (tagName: string, type: string, patch: Record<string, unknown> = {}) => ({
@@ -526,7 +551,7 @@ describe("the form summary the page answers", () => {
     disabled: false,
     value: "",
     textContent: "",
-    labels: [] as { textContent: string }[],
+    labels: [] as ReturnType<typeof label>[],
     getAttribute: (name: string) => (patch.attributes as Record<string, string> | undefined)?.[name] ?? null,
     ...patch,
   });
@@ -546,7 +571,11 @@ describe("the form summary the page answers", () => {
   });
 
   test("labels and structure, never a value; addresses without query or fragment", () => {
-    const email = control("INPUT", "email", { value: "person@example.com", labels: [{ textContent: " Email " }] });
+    const email = control("INPUT", "email", { value: "person@example.com", labels: [label(" Email ")] });
+    const note = control("TEXTAREA", "textarea", {
+      value: "text the site prefilled",
+      labels: [label("Message ", "text the site prefilled")],
+    });
     const card = control("INPUT", "text", { value: "4111 1111 1111 1111", attributes: { autocomplete: "cc-number" } });
     const hidden = control("INPUT", "hidden", { value: "csrf-value" });
     const subscribe = control("BUTTON", "submit", { textContent: "Subscribe" });
@@ -555,12 +584,15 @@ describe("the form summary the page answers", () => {
       disabled: true,
       attributes: { formaction: "/pay?x=1" },
     });
-    const out = summary(form([email, card, hidden, subscribe, pay], { method: "POST", action: "/join?token=abc#f" }));
+    const out = summary(
+      form([email, note, card, hidden, subscribe, pay], { method: "POST", action: "/join?token=abc#f" }),
+    );
     expect(out).toEqual({
       method: "post",
       action: "https://shop.example.com/join",
       fields: [
         { type: "email", label: "Email" },
+        { type: "textarea", label: "Message" },
         { type: "text", label: "" },
       ],
       submits: [
@@ -570,7 +602,7 @@ describe("the form summary the page answers", () => {
       cardFields: true,
     });
     const text = JSON.stringify(out);
-    for (const value of ["person@example.com", "4111", "csrf-value", "private-ref", "token=abc"]) {
+    for (const value of ["person@example.com", "prefilled", "4111", "csrf-value", "private-ref", "token=abc"]) {
       expect(text).not.toContain(value);
     }
   });
@@ -579,6 +611,114 @@ describe("the form summary the page answers", () => {
     expect(summary(null)).toBeNull();
     expect(summary({ ...form([]), isConnected: false })).toBeNull();
     expect(summary(form(Array.from({ length: 9 }, () => control("BUTTON", "submit"))))).toBeNull();
+  });
+});
+
+describe("the in-page send through the chosen control", () => {
+  const send = new Function(`return ${SEND_CHOSEN}`)() as (
+    form: unknown,
+    expected: string,
+    control: number | null,
+    write: () => boolean,
+  ) => true | false | "form";
+  const summary = new Function(`return ${FORM_SUMMARY}`)() as (form: unknown) => unknown;
+  const g = globalThis as { document?: unknown };
+  const before = g.document;
+  beforeEach(() => {
+    g.document = { baseURI: "https://shop.example.com/signup" };
+  });
+  afterEach(() => {
+    g.document = before;
+  });
+  /** A live form with an email field and these submit buttons, counting what it sends and through which button. */
+  const live = (labels: string[], disabled: number[] = []) => {
+    const sent: unknown[] = [];
+    const f = {
+      tagName: "FORM",
+      isConnected: true,
+      elements: [] as Record<string, unknown>[],
+      getAttribute: (name: string) => (name === "method" ? "post" : null),
+      requestSubmit: (submitter?: unknown) => sent.push(submitter ?? null),
+    };
+    const element = (tagName: string, type: string, patch: Record<string, unknown>) => ({
+      tagName,
+      type,
+      disabled: false,
+      isConnected: true,
+      value: "",
+      textContent: "",
+      labels: [],
+      form: f,
+      getAttribute: () => null,
+      ...patch,
+    });
+    f.elements = [
+      element("INPUT", "email", { labels: [label("Email")] }),
+      ...labels.map((text, i) => element("BUTTON", "submit", { textContent: text, disabled: disabled.includes(i) })),
+    ];
+    return { form: f, sent, expected: JSON.stringify(summary(f)), button: (i: number) => f.elements[i + 1] };
+  };
+  const writer = (ok = true) => {
+    const w = {
+      calls: 0,
+      fn: () => {
+        w.calls++;
+        return ok;
+      },
+    };
+    return w;
+  };
+
+  test("the chosen button sends the form exactly once, after the write", () => {
+    const page = live(["Save draft", "Publish"]);
+    const w = writer();
+    expect(send(page.form, page.expected, 1, w.fn)).toBe(true);
+    expect(w.calls).toBe(1);
+    expect(page.sent).toEqual([page.button(1)]);
+  });
+
+  test("a form that changed after the runner's read sends nothing and writes nothing", () => {
+    const page = live(["Subscribe"]);
+    (page.button(0) as { textContent: string }).textContent = "Delete account";
+    const w = writer();
+    expect(send(page.form, page.expected, 0, w.fn)).toBe("form");
+    expect(w.calls).toBe(0);
+    expect(page.sent).toEqual([]);
+  });
+
+  test("a disabled, missing or unnamed button on a form that has buttons sends nothing", () => {
+    for (const control of [1, 5, null]) {
+      const page = live(["Save draft", "Publish"], [1]);
+      const w = writer();
+      expect(send(page.form, page.expected, control, w.fn)).toBe("form");
+      expect(w.calls).toBe(0);
+      expect(page.sent).toEqual([]);
+    }
+  });
+
+  test("a write that didn't take, or a button gone after it, sends nothing", () => {
+    const page = live(["Subscribe"]);
+    expect(send(page.form, page.expected, 0, writer(false).fn)).toBe(false);
+    expect(page.sent).toEqual([]);
+    const gone = live(["Subscribe"]);
+    const disable = () => {
+      Object.assign(gone.button(0) as object, { disabled: true });
+      return true;
+    };
+    expect(send(gone.form, gone.expected, 0, disable)).toBe("form");
+    expect(gone.sent).toEqual([]);
+  });
+
+  test("a page library's serializer changes don't make a matching form look changed", () => {
+    const page = live(["Subscribe"]);
+    const proto = Array.prototype as { toJSON?: () => string };
+    proto.toJSON = () => "changed";
+    try {
+      expect(send(page.form, page.expected, 0, writer().fn)).toBe(true);
+    } finally {
+      delete proto.toJSON;
+    }
+    expect(page.sent).toHaveLength(1);
   });
 });
 
