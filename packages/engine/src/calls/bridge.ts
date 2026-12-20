@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, desc, eq, inArray, isNull, notInArray, or, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { isLiveKind } from "@agenteschat/live";
 import type { ModelMessage } from "@agenteschat/providers";
@@ -35,6 +35,7 @@ import {
   setCallMedia,
 } from "./calls";
 import { agentCamera, officeLinks } from "./camera";
+import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
@@ -562,19 +563,33 @@ export const CALL_ASK_GUIDANCE =
 /** How many of the call's last lines the brief carries, so the run knows what "that" and "him" are. */
 const CALL_ASK_LINES = 12;
 
-/** The call's last lines, oldest first, with who said each. */
+/** The call's last lines, oldest first, with who said each. Hands up and down have no words, so they take no slot. */
 async function lastCallLines(db: CallsDeps["db"], callId: string) {
   const rows = await db
-    .select({ startMs: callUtterances.startMs, text: callUtterances.text, person: users.name, agent: agents.name })
+    .select({
+      startMs: callUtterances.startMs,
+      text: callUtterances.text,
+      mark: callUtterances.mark,
+      person: users.name,
+      agent: agents.name,
+    })
     .from(callUtterances)
     .leftJoin(users, eq(users.id, callUtterances.userId))
     .leftJoin(agents, eq(agents.id, callUtterances.agentId))
-    .where(eq(callUtterances.callId, callId))
+    .where(
+      and(
+        eq(callUtterances.callId, callId),
+        or(isNull(callUtterances.mark), notInArray(callUtterances.mark, ["hand", "hand_down"])),
+      ),
+    )
     .orderBy(desc(callUtterances.startMs))
     .limit(CALL_ASK_LINES);
   return rows
     .reverse()
-    .map((l) => `[${clockOf(l.startMs / 1000)}] ${l.person ?? l.agent ?? "Someone"}: ${plainLine(l.text, 400)}`);
+    .map(
+      (l) =>
+        `[${clockOf(l.startMs / 1000)}] ${l.person ?? l.agent ?? "Someone"}: ${markedLine({ text: plainLine(l.text, 400), mark: l.mark })}`,
+    );
 }
 
 /**
