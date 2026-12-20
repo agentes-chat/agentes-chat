@@ -71,11 +71,10 @@ export const groupLabel = (group: SettingsGroup) => (group === "vault" ? null : 
 
 /**
  * A group whose one row says its name ("AI and usage" over "AI and usage"): no header to say it twice, only the gap of
- * a group without one (the Vault's). `title` and `labels` as read; `more`: rows of the screen's own end the group too,
- * so the header names them.
+ * a group without one (the Vault's). `title` and `labels` as read.
  */
-export const loneGroup = (title: string | null, labels: readonly string[], more: boolean) =>
-  Boolean(title) && !more && labels.length === 1 && labels[0] === title;
+export const loneGroup = (title: string | null, labels: readonly string[]) =>
+  Boolean(title) && labels.length === 1 && labels[0] === title;
 
 export interface SettingsEntry {
   id: SettingsSection;
@@ -176,6 +175,15 @@ export interface PersonalSettings {
  */
 export const personalSections = (org: OrgSummary | null | undefined, others: number | undefined): PersonalSettings =>
   personalSettingsNav(visibleSections(org), others);
+
+/**
+ * A personal workspace's Advanced screen in the order it draws: Approvals first, as the web's Advanced, then the rest
+ * in the phone's groups. Left to the groups alone, Approvals would come after People and Connectors.
+ */
+export const advancedScreenParts = (advanced: readonly SettingsEntry[]) => ({
+  lead: advanced.filter((s) => s.id === "approvals"),
+  rest: advanced.filter((s) => s.id !== "approvals"),
+});
 
 /**
  * What the AI accounts screen lists at its foot in a personal workspace: the sections it holds (`personalSettingsHost`),

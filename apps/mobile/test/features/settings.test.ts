@@ -17,6 +17,7 @@ import { changedByText, changesSinceLink, skillPendingViews, skillUpdateWords } 
 import { storageUsageLine } from "@agenteschat/client/lib/storage";
 import { showPlanReplies } from "../../src/features/ai/logic";
 import {
+  advancedScreenParts,
   agentComputerPick,
   areaValues,
   exportFileName,
@@ -221,6 +222,10 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
       "import",
       "audit",
     ]);
+    // The Advanced screen draws Approvals first, ahead of the groups that would otherwise put it after People.
+    const { lead, rest } = advancedScreenParts(advanced);
+    expect(ids(lead)).toEqual(["approvals"]);
+    expect(ids(rest)).toEqual(ids(advanced).filter((id) => id !== "approvals"));
     // Every section is in one list or the other: the AI accounts screen holds none.
     expect([...main, ...advanced].length).toBe(visibleSections(owner("personal")).length);
     expect(ids(personalAiParts(owner("personal")))).toEqual([]);
@@ -262,6 +267,8 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
     expect(advanced).toContain("<SectionGroups");
     // Its own group is the screen's title, never a header saying "Avançado" again under it.
     expect(advanced).toContain('untitled="advanced"');
+    expect(advanced.indexOf("areas={lead}")).toBeGreaterThan(-1);
+    expect(advanced.indexOf("areas={lead}")).toBeLessThan(advanced.indexOf("areas={rest}"));
     expect(advanced).toContain("<DeleteWorkspaceRow />");
     // AI and apps ends with Connectors and Skills in a personal workspace.
     expect(src("ai/AiAccountsScreen.tsx")).toContain("<PersonalParts />");
@@ -333,13 +340,12 @@ describe("the workspace's page: one short value per row", () => {
   });
 
   test("a group whose one row says its name takes the gap of a group without a header, never its name twice", () => {
-    expect(loneGroup("AI and usage", ["AI and usage"], false)).toBe(true);
-    // Two rows, another name, rows of the screen's own after it, or no header at all: as it is.
-    expect(loneGroup("People", ["Members", "Roles"], false)).toBe(false);
-    expect(loneGroup("Connectors", ["Connectors", "Skills"], false)).toBe(false);
-    expect(loneGroup("People", ["Members"], false)).toBe(false);
-    expect(loneGroup("People", ["People"], true)).toBe(false);
-    expect(loneGroup(null, ["Vault"], false)).toBe(false);
+    expect(loneGroup("AI and usage", ["AI and usage"])).toBe(true);
+    // Two rows, another name, or no header at all: as it is.
+    expect(loneGroup("People", ["Members", "Roles"])).toBe(false);
+    expect(loneGroup("Connectors", ["Connectors", "Skills"])).toBe(false);
+    expect(loneGroup("People", ["Members"])).toBe(false);
+    expect(loneGroup(null, ["Vault"])).toBe(false);
   });
 });
 
