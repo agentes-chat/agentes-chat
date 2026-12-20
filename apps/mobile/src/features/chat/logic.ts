@@ -48,6 +48,7 @@ import type { TalkNotice } from "@agenteschat/client/lib/talk-line";
 import { usagePauseCardOf } from "@agenteschat/client/lib/usage-pause";
 import { sameByline } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
+import { type ConversationWait, waitingBarOf } from "@agenteschat/client/lib/waiting";
 import { space } from "@agenteschat/tokens";
 import { type AgentColorName, gradientOf, mentionTone, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
@@ -1108,6 +1109,13 @@ export function askTitleOf(card: {
   return card.headless ? null : "kind";
 }
 
+/** Keep the complete reason with an approval's decision, even when its sheet can show more. */
+export function askReasonLines(kind: AskKind, ended: boolean, inRow: boolean, hasDetails: boolean) {
+  if (kind === "approval" && !ended) return undefined;
+  if (!inRow) return 1;
+  return hasDetails ? 3 : undefined;
+}
+
 /** A shared card can offer the decision without saying the agent asked me personally. */
 export function approvalAsksMe(approval: Pick<Approval, "canDecide">, neutral = false) {
   return approval.canDecide && !neutral;
@@ -1116,6 +1124,33 @@ export function approvalAsksMe(approval: Pick<Approval, "canDecide">, neutral = 
 /** Other approvers belong on their own line. A decision or my own actions already say whose turn it is. */
 export function askWaitingLine(waitsFor: string | null, ended: boolean) {
   return !ended && waitsFor && waitsFor !== "you" ? capitalize(waitsFor) : null;
+}
+
+/**
+ * A request in another conversation is a shortcut below the working line. Its destination is known before its
+ * title loads. Show the origin beside the short title and keep the full question in the accessible name.
+ */
+export function waitingNotice(
+  t: TFunction,
+  item: ConversationWait,
+  count: number,
+  origin: string,
+  nameOf: (id: string) => string | undefined,
+) {
+  const bar = waitingBarOf(item);
+  const agent = bar && nameOf(bar.agentId);
+  const name = agent ?? t("channel.unknownAgent");
+  const elsewhere = Boolean(item.fromThread) || item.fromChannel !== undefined;
+  const title = !bar
+    ? t("ask.bar.here", { count })
+    : elsewhere && bar.kind === "question"
+      ? t("question.group", { agent: name })
+      : t(`ask.bar.${bar.kind}`, { name, interpolation: { escapeValue: false } }).replace(/<\/?b>/g, "");
+  const words = [title, bar?.what].filter(Boolean).join(" · ");
+  const action = item.fromThread ? t("threads.open") : t("ask.bar.see");
+  const label = [words, origin, action].filter(Boolean).join(" · ");
+  if (elsewhere) return { kind: "link", icon: item.fromThread ? "reply" : "chat", title, label } as const;
+  return { kind: "local", avatar: agent ? bar.agentId : null, title: words, label } as const;
 }
 
 /**
@@ -1482,7 +1517,7 @@ const BULLET_RE = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/;
 const QUOTE_RE = /^>\s?(.*)$/;
 
 /**
- * Quotes first (`splitQuoted`: in italics between typographic marks), then internal ids, `#channel` references and
+ * Quotes keep the surrounding emphasis. Read internal ids, `#channel` references and
  * @mentions in the words between them.
  */
 function mentions(text: string, out: Inline[], kind: "text" | "bold" | "italic") {
@@ -1491,13 +1526,9 @@ function mentions(text: string, out: Inline[], kind: "text" | "bold" | "italic")
     return;
   }
   for (const part of splitQuoted(text)) {
-    if (!part.quoted) {
-      refs(part.text, out, kind);
-      continue;
-    }
-    out.push({ kind: "italic", text: OPEN_QUOTE });
-    refs(part.text, out, "italic");
-    out.push({ kind: "italic", text: CLOSE_QUOTE });
+    if (part.quoted) out.push({ kind, text: OPEN_QUOTE });
+    refs(part.text, out, kind);
+    if (part.quoted) out.push({ kind, text: CLOSE_QUOTE });
   }
 }
 
