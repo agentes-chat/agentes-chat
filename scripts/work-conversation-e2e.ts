@@ -161,6 +161,10 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     try {
       await observer.navigate(url);
       await observer.settle();
+      const desktop = size === "desktop" ? tab : observer;
+      const inSidebar = () =>
+        desktop.run<boolean>(`[...document.querySelectorAll(".side-rows--threads .side-row")].some(
+          row => row.textContent.includes(${JSON.stringify(title)}))`);
       const checkOther = async (moved: boolean) => {
         const label = moved ? "Abrir thread" : "Continuar em uma thread";
         await wait("the other screen lost the card or opened the thread on its own", () =>
@@ -193,6 +197,8 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       assert.equal(await count(`[data-message-id="${anchor}"] .work-card__question`), 0);
       assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true);
       await checkOther(true);
+      // When the phone moves the work the desktop is still looking at the DM and its thread list.
+      if (desktop === observer) await wait("the DM sidebar never listed the selected work thread", inSidebar);
       await shot("15-moved");
       // The channel's thread index may arrive after the messages. The old link must go as soon
       // as the only request is back, on both screens, even before that read finishes.
@@ -210,6 +216,10 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
           "the other screen kept a stale link",
         );
         await shot("15-return-loading");
+        await wait(
+          "the DM sidebar kept an empty work thread while its read was delayed",
+          async () => !(await inSidebar()),
+        );
       } finally {
         delay.release();
       }
@@ -238,8 +248,34 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     assert.equal(await count(askCard), 0);
     assert.equal(await text(question), false, "the main composer repeats the moved question");
     await shot("15-main");
+    if (size === "desktop") {
+      const side = ".side-rows--threads .side-row";
+      await wait("the DM sidebar did not show who is needed", () =>
+        tab.run<boolean>(`document.querySelector('${side}')?.innerText.includes("Esperando você") === true`),
+      );
+      await click(side, title);
+      await wait("the sidebar did not open the pending question", async () => (await count(threadCard)) === 1);
+      await click('.thread-panel button[aria-label="Fechar painel"]');
+      await wait("the thread panel did not close", async () => !(await count(".thread-panel")));
+      assert.equal(await cardPlace(), anchor, "closing the panel changed where the job replies");
+    }
     await click(controls, "Abrir thread");
     await wait("moved question missing after reload", async () => (await count(threadCard)) === 1);
+    step("DM · a second request in the selected thread does not answer the pending question");
+    const followUp = "Qual é o horário da feira?";
+    const schedule = "A feira começa às 10h.";
+    script(say(schedule));
+    await type(followUp, dm, ".thread-panel ");
+    await drain();
+    await shown(schedule);
+    const conversation = await rows(dm);
+    const scheduleRequest = conversation.find((m) => m.body === followUp);
+    assert(scheduleRequest && scheduleRequest.threadId === anchor && !scheduleRequest.meta.answersQuestionId);
+    assert.equal(conversation.filter((m) => m.body === schedule).length, 1);
+    const answer = conversation.find((m) => m.body === schedule);
+    assert(answer && answer.threadId === anchor && answer.agentRunId !== card.agentRunId);
+    assert((await count(`${threadCard} .rq__choice`)) > 0);
+    await shot("15-new-request");
     const report = "Os cartazes foram preparados para o auditório.";
     script(say(report));
     await click(`${threadCard} .rq__choice`, "Auditório");
@@ -335,22 +371,52 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     const paper = (await rows(channelId)).find((m) => m.body === next);
     assert(paper && paper.threadId === rootId);
     const newCard = `[data-message-id="${paper.id}"]`;
-    await click(`.thread-panel ${printButton}`, "Continuar no chat principal");
-    await wait(
-      "lost the new question or the link to the previous answer",
-      async () =>
-        (await count(".thread-panel")) === 0 && (await count(newCard)) === 1 && (await count(".thread-line")) === 1,
-    );
-    assert.equal(await count(oldCard), 0);
-    const history = await rows(channelId);
-    assert.equal(history.find((m) => m.id === format.id)?.threadId, rootId);
-    assert.equal(history.find((m) => m.id === paper.id)?.threadId, null);
-    await shown("Continuar nesta thread");
-    assert.equal(await text("Continuar em uma thread"), false);
+    // Keep the stale list in flight. The old answer is still there, but its thread must no
+    // longer claim that the second question needs an answer there too.
+    delay.pause((url) => url.pathname.endsWith(`/channels/${channelId}/threads`));
+    try {
+      await press(`.thread-panel ${printButton}`, "Continuar no chat principal");
+      await wait(
+        "lost the new question or the link to the previous answer",
+        async () =>
+          delay.pending() &&
+          (await count(".thread-panel")) === 0 &&
+          (await count(newCard)) === 1 &&
+          (await count(".thread-line")) === 1,
+      );
+      assert.equal(await count(oldCard), 0);
+      const history = await rows(channelId);
+      assert.equal(history.find((m) => m.id === format.id)?.threadId, rootId);
+      assert.equal(history.find((m) => m.id === paper.id)?.threadId, null);
+      await wait("no option to continue in the same thread", () => text("Continuar nesta thread"));
+      assert.equal(await text("Continuar em uma thread"), false);
+      await wait("the previous answer still asks for a reply in the thread", () =>
+        tab.run<boolean>(`document.querySelector(".thread-line")?.innerText.includes("1 resposta") === true &&
+          !document.querySelector(".thread-line")?.innerText.includes("Esperando")`),
+      );
+      if (size === "desktop")
+        await wait("the sidebar lost the previous answer or still asks for the returned one", () =>
+          tab.run<boolean>(
+            `document.querySelector(".side-rows--threads .side-row")?.innerText.includes("2 mensagens") === true`,
+          ),
+        );
+      await shot("17-history-delayed");
+    } finally {
+      delay.release();
+    }
+    await tab.settle();
+    if (size === "desktop")
+      assert.equal(
+        await tab.run('document.querySelector(".side-rows--threads .side-row__title")?.textContent'),
+        brochure,
+        "after refreshing, the same discussion changed its name",
+      );
     await shot("17-history-link");
-    await click(".thread-line");
+    // Both links open the same history. Only the move action changes where the next question is answered.
+    await click(size === "desktop" ? ".side-rows--threads .side-row" : ".thread-line");
     await wait("earlier answer missing from history", async () => (await count(`.thread-panel ${oldCard}`)) === 1);
     assert.equal(await count(`.thread-panel ${newCard}`), 0);
+    assert.equal((await rows(channelId)).find((m) => m.id === paper.id)?.threadId, null);
     await click(`.thread-panel ${printButton}`, "Ver pergunta");
     await wait(
       "history did not link to the main question",

@@ -219,6 +219,10 @@ thread and hand-offs between agents. No history is copied or rewritten.
   A card with replies or an approval shared with another run prevents the move. Answered cards, earlier
   updates and other jobs stay where they were. A live job appears in Threads before its first reply.
   Returning to the chat leaves no empty entry behind. Existing replies, titles and thread state survive.
+  On return the server tells every open client whether a thread remains, its reply count and whether
+  it is idle. The sidebar and the link below the card stop asking for a reply there before the list
+  refreshes. A different job can still be waiting there. Each reader's personal status stays private.
+  A discussion under the card keeps the work's title in Threads and Recents unless it has its own name.
 - **A move during generation.** The worker and the move lock the same run before posting a card or
   report. A delayed worker reads the current destination in that transaction. A delayed notification
   reads the card's current location. The apps remove moved messages from the old list before refreshing
@@ -243,8 +247,9 @@ thread and hand-offs between agents. No history is copied or rewritten.
   matching typed option when a single asking run has one visible question offering it. A bare reply with
   two asking runs settles neither. A quote of a live progress card narrows the choice to that job. Two
   questions on the same job offering that option still need a specific question. A removed, moved or
-  expired card cannot take an option from the main timeline. Foreground questions and questions inside
-  existing threads still accept free text.
+  expired card cannot take an option. These rules follow a job into its card's thread and back. Another
+  request in that thread can start its own task while the first question remains open. Foreground
+  questions and jobs started inside existing threads still accept free text.
 - **One report.** A draft reopened by a correction or a turn-end check stays private until the run ends.
   A revised report replaces it. If the agent ends silently the saved wording still goes out with the files.
   For short requests read during the work, check whether the same visible report explicitly covers each one

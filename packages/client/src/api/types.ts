@@ -2396,6 +2396,7 @@ export type ChannelEvent =
       state?: ThreadState;
       thread?: ThreadInfo;
       messageIds?: string[];
+      threadAfterReturn?: ThreadAfterReturn;
     }
   | ArtifactEvent
   /** From a server that still streams a reply's words: read only as "it writes" (the reply shows whole, once posted). */
@@ -3486,6 +3487,15 @@ export interface AgentStatusLine {
   second?: string | null;
   /** One background work that waits: on what. */
   wait?: "approval" | "answer" | "plan" | "computer" | "line";
+}
+
+/** Null when the work left no thread to list. An idle thread has no other run or pending decision. */
+export type ThreadAfterReturn = { replyCount: number; idle: boolean } | null;
+
+export interface WorkThreadResult {
+  work: WorkView;
+  messageIds: string[];
+  threadAfterReturn?: ThreadAfterReturn;
 }
 
 /** A long work (ADR 0121): the line under its anchor, its card's block and its agent's status. */

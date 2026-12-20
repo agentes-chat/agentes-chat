@@ -385,7 +385,7 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
       // root changed: the message lists read again, and the pins, which list messages wherever they are. The rest under
       // the channel's key (members, roster, questions) is untouched by a thread.
       if (event.change === "moved" || event.change === "returned") {
-        cacheMovedMessages(qc, orgId, event.channelId, event.threadId, event.change === "moved", event.messageIds);
+        cacheMovedMessages(qc, orgId, event.channelId, event.threadId, event.change === "moved", event);
         // Another device may have changed the conversation that an approval opens.
         void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
       }

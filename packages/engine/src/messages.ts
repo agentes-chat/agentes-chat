@@ -969,6 +969,9 @@ export async function insertMessageWithRuns(
   const deliver = speaker && options.deliver !== false && !mediaOnly;
   // A choice or block has its own addressee. It never answers an unrelated open question in the same place.
   const answers = deliver && person && !input.meta?.choiceReply && !input.meta?.blockReply;
+  // A background question keeps the same answer rules when its requester moves the job
+  // into its card's thread. A new request there need not answer the previous question.
+  const acceptsPlainText = sql`(qr.work_id is null or (oq.thread_id is not null and moved_work.id is null))`;
   const reply = person ? (input.meta?.replyTo as ReplyRef | undefined) : undefined;
   const replyId = reply?.messageId && UUID.test(reply.messageId) ? reply.messageId : null;
   // Agents the person only referenced (`classifyAddressees`): mentioned, but no run and no steering.
@@ -1154,19 +1157,22 @@ export async function insertMessageWithRuns(
           and w.how <> 'handed' and not ${forAnother(sql`w.agent_id`)}
           and not exists (select 1 from mentioned_people)
       ), candidates as (
-        -- A foreground question or one in a thread keeps accepting text. In a shared timeline a
-        -- background job needs a direct answer to its question or an unambiguous typed option.
+        -- Foreground questions and jobs started inside an existing thread accept plain text.
+        -- A job from the main chat needs a direct reply or an unambiguous typed option.
         -- Quoting its live card narrows the options to that job. A report or an unrelated quote cannot.
         select oq.id, oq.run_id, oq.created_at,
-          (oq.thread_id is not null or qr.work_id is null or oq.message_id = ${replyId}::uuid) as accepts_text,
+          (${acceptsPlainText} or oq.message_id = ${replyId}::uuid) as accepts_text,
           exists (select 1 from unnest(oq.choices) choice where lower(choice) = lower(btrim(${body}))) as matches_option
         from ${agentQuestions} oq
         join ${agentRuns} qr on qr.org_id = oq.org_id and qr.id = oq.run_id
+        left join ${schema.agentWorks} moved_work on moved_work.org_id = oq.org_id and moved_work.id = qr.work_id
+          and moved_work.channel_id = oq.channel_id and moved_work.anchor_message_id = oq.thread_id
+          and not moved_work.own_thread and moved_work.how <> 'handed'
         where oq.org_id = ${input.orgId}::uuid and oq.channel_id = ${input.channelId}::uuid
           and ${answers}::boolean and oq.status = 'open' and oq.expires_at > now()
-          and (qr.work_id is null or oq.thread_id is not null or exists (
+          and (${acceptsPlainText} or exists (
             select 1 from ${messages} qm where qm.org_id = oq.org_id and qm.id = oq.message_id
-              and qm.channel_id = oq.channel_id and qm.thread_id is null and qm.deleted_at is null))
+              and qm.channel_id = oq.channel_id and qm.thread_id is not distinct from oq.thread_id and qm.deleted_at is null))
           and (${replyId}::uuid is null or oq.message_id = ${replyId}::uuid
             or (oq.thread_id is null and qr.work_id in (select id from work_target where on_card))
             -- A mention can answer with evidence quoted from someone else.
