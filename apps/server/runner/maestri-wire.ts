@@ -1,10 +1,12 @@
-import { createHash, X509Certificate } from "node:crypto";
+import { createHash, type X509Certificate } from "node:crypto";
 import { isIPv4 } from "node:net";
 import { connect } from "node:tls";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
 
 /** Wire runs on the computer itself or at a specific, manually verified Tailscale address. */
 export type WireHost = { host: string; port: number; pin?: string };
+// Each runner action gets a fresh host. Keep its certificate out of serialized pairing data.
+const certificates = new WeakMap<WireHost, X509Certificate>();
 export function wireHost(value: unknown): WireHost | undefined {
   if (!isObject(value)) return;
   const { host = "127.0.0.1", port, securityKey } = value;
@@ -62,12 +64,63 @@ function response(data: Buffer): unknown {
   return body.length ? JSON.parse(body.toString("utf8")) : null;
 }
 
-/**
- * Wire's certificate is self-signed. Check the SPKI on the same TLS socket before sending even a header.
- * No proxy, redirect, DNS, connection reuse or automatic write retry. Only the initial, unauthenticated
- * GET on loopback may learn a key. A changed key requires a new pairing.
- */
-export function wireRequest(
+/** Wire uses a self-signed certificate. Bun exposes the leaf during the handshake even when it
+ * has no public CA. This probe never writes application data or accepts an HTTP response. */
+async function wireCertificate(peer: WireHost, signal: AbortSignal) {
+  const known = certificates.get(peer);
+  if (known) return known;
+  const result = Promise.withResolvers<X509Certificate>();
+  let probe: Bun.Socket | undefined;
+  const unavailable = () => result.reject(new WireFailure(503));
+  signal.throwIfAborted();
+  signal.addEventListener("abort", unavailable, { once: true });
+  try {
+    Bun.connect({
+      hostname: peer.host,
+      port: peer.port,
+      tls: { rejectUnauthorized: true },
+      socket: {
+        open(socket) {
+          if (signal.aborted) socket.terminate();
+          else probe = socket;
+        },
+        handshake(socket) {
+          try {
+            result.resolve(socket.getPeerX509Certificate());
+          } catch {
+            result.reject(new WireFailure(495));
+          }
+        },
+        data() {},
+        close: unavailable,
+        error: unavailable,
+        connectError: unavailable,
+      },
+    }).catch(unavailable);
+    const cert = await result.promise;
+    const now = Date.now();
+    if (
+      !cert ||
+      cert.subject !== cert.issuer ||
+      !cert.verify(cert.publicKey) ||
+      !(cert.validFromDate.getTime() <= now && now < cert.validToDate.getTime())
+    )
+      throw new WireFailure(495);
+    const key = cert.publicKey.export({ type: "spki", format: "der" });
+    const pin = createHash("sha256").update(key).digest("hex");
+    if (peer.pin && pin !== peer.pin) throw new WireFailure(495);
+    peer.pin = pin;
+    certificates.set(peer, cert);
+    return cert;
+  } finally {
+    signal.removeEventListener("abort", unavailable);
+    probe?.terminate();
+  }
+}
+
+/** Only the first anonymous loopback lookup may learn a key. Cache the verified leaf for this
+ * runner action only. No proxy, redirect, DNS, connection reuse or automatic write retry. */
+export async function wireRequest(
   peer: WireHost,
   signal: AbortSignal,
   method: "GET" | "POST" | "PUT",
@@ -75,37 +128,42 @@ export function wireRequest(
   body?: Record<string, unknown>,
   token?: string,
 ): Promise<unknown> {
+  if (!peer.pin && (peer.host !== "127.0.0.1" || method !== "GET" || path !== "/api/info" || token || body))
+    throw new WireFailure(495);
+  if ((!path.startsWith("/api/") && path !== "/pair") || !/^[a-z0-9_/?=&.%-]+$/i.test(path)) throw new WireFailure(400);
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
+  const cert = await wireCertificate(peer, deadline);
   return new Promise((resolve, reject) => {
-    signal.throwIfAborted();
-    if (!peer.pin && (peer.host !== "127.0.0.1" || method !== "GET" || path !== "/api/info" || token || body))
-      throw new WireFailure(495);
-    if ((!path.startsWith("/api/") && path !== "/pair") || !/^[a-z0-9_/?=&.%-]+$/i.test(path))
-      throw new WireFailure(400);
+    deadline.throwIfAborted();
     const { host, port } = peer;
-    const sock = connect({ host, port, minVersion: "TLSv1.2", rejectUnauthorized: false });
+    const sock = connect({
+      host,
+      port,
+      minVersion: "TLSv1.2",
+      rejectUnauthorized: true,
+      ca: cert.toString(),
+      // Wire identifies the host by its pinned key. Its certificate need not name the Tailscale IP.
+      checkServerIdentity: (_, presented) => (cert.raw.equals(presented.raw) ? undefined : new WireFailure(495)),
+    });
     const chunks: Buffer[] = [];
     let size = 0;
     function abort() {
       sock.destroy();
       reject(new WireFailure(503));
     }
-    const timer = setTimeout(abort, 15000);
-    signal.addEventListener("abort", abort, { once: true });
+    deadline.addEventListener("abort", abort, { once: true });
     sock.once("close", () => {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
+      deadline.removeEventListener("abort", abort);
       reject(new WireFailure(503)); // A close without a complete reply.
     });
-    sock.once("error", abort);
+    sock.once("error", (error: NodeJS.ErrnoException) => {
+      const untrusted = error instanceof WireFailure || /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(error.code ?? "");
+      reject(new WireFailure(untrusted ? 495 : 503));
+      sock.destroy();
+    });
     sock.once("secureConnect", () => {
       try {
-        const key = new X509Certificate(sock.getPeerCertificate().raw).publicKey.export({
-          type: "spki",
-          format: "der",
-        });
-        const pin = createHash("sha256").update(key).digest("hex");
-        if (peer.pin && pin !== peer.pin) throw new WireFailure(495);
-        peer.pin = pin;
+        if (!sock.authorized || !cert.raw.equals(sock.getPeerCertificate().raw)) throw new WireFailure(495);
         const data = body ? JSON.stringify(body) : "";
         const headers = [
           `${method} ${path} HTTP/1.1`,

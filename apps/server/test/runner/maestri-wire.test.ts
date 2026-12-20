@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash, X509Certificate } from "node:crypto";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import { describeRequest, type HandlerContext, handleRequest } from "../../runner/handlers";
 import { removeMaestriPairings } from "../../runner/maestri";
-import { wireHost } from "../../runner/maestri-wire";
+import { wireHost, wireRequest } from "../../runner/maestri-wire";
 import { errorCode, removeDirs, tempDir } from "./helpers";
 
 const agent = { id: Bun.randomUUIDv7(), handle: "dev" };
@@ -159,6 +159,37 @@ function fixture() {
 }
 
 const withTLS = test.skipIf(!Bun.which("openssl"));
+withTLS("a valid pin does not authorize an expired or not-yet-valid certificate", async () => {
+  const { run, port, pin, calls } = fixture();
+  const now = Date.now();
+  try {
+    for (const offset of [-2, 2]) {
+      setSystemTime(new Date(now + offset * 86_400_000));
+      expect(await run(pair(port, pin))).toEqual({ ok: false, reason: "untrusted" });
+    }
+  } finally {
+    setSystemTime();
+  }
+  expect(calls).toHaveLength(0);
+});
+
+withTLS("every HTTP socket validates the discovered certificate before sending a code or token", async () => {
+  const first = fixture();
+  const replacement = fixture();
+  const peer = wireHost({ port: first.port });
+  if (!peer) throw new Error("Missing test peer");
+  await wireRequest(peer, scope.signal, "GET", "/api/info");
+  expect(peer.pin).toBe(first.pin);
+  // Simulate a different server taking over after discovery, within the same pairing action.
+  peer.port = replacement.port;
+  await expect(wireRequest(peer, scope.signal, "POST", "/pair", { code })).rejects.toMatchObject({ status: 495 });
+  await expect(wireRequest(peer, scope.signal, "GET", "/api/info", undefined, token)).rejects.toMatchObject({
+    status: 495,
+  });
+  expect(first.calls).toHaveLength(1);
+  expect(replacement.calls).toHaveLength(0);
+});
+
 withTLS("real TLS pairs once on loopback, pins before authorizing, and removes only the requested link", async () => {
   const { ctx, run, calls, file, pin, port, status } = fixture();
   expect(await run(pair(port))).toEqual({ ok: true });

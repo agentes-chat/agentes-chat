@@ -20,8 +20,10 @@ command access, workspace execution policy and agent grants. They cannot choose 
 route or a terminal command. No change to the server's outbound network policy is required.
 
 The runner connects to loopback by default, or to an explicit Tailscale IPv4 address with a security
-key supplied by the owner. For loopback it learns the certificate's public key on the initial anonymous
-request. Every credentialed request checks the pinned key before sending any headers. A one-time code
+key supplied by the owner. A TLS probe reads the self-signed certificate and sends no HTTP data.
+The runner verifies the signature, validity period and pinned public key. Only a first pairing on
+loopback may learn the key. Each HTTP connection validates TLS using that certificate as its trust
+anchor and requires an exact leaf match before sending any headers. A one-time code
 is sealed when a different server replica holds the device socket. The Wire token stays in the runner's
 private home, outside agent folders. One opaque pairing id binds the workspace, computer and owner.
 A replacement pairing cannot inherit a prior task. A confirmed revocation removes the link and saved
