@@ -1777,12 +1777,13 @@ async function executeRunInner(
   // Long work (ADR 0118) counts the calls of this claim: a person acting on the run starts a new one.
   const turnsAtClaim = run.turns;
   // Asked in the main timeline, the run answers there; asked in a thread, in that thread.
-  // A top-level trigger is read here, together with the channel, and reused for the context below.
+  // The trigger is read here, together with the channel, and reused below (a top-level one for the context too).
   const topLevel = run.threadRootId === run.triggerMessageId;
-  const [firstChannel, topTrigger] = await Promise.all([
+  const [firstChannel, claimedTrigger] = await Promise.all([
     getChannelCached(db, run.orgId, run.channelId),
-    topLevel ? getMessage(db, run.orgId, run.triggerMessageId) : Promise.resolve(null),
+    getMessage(db, run.orgId, run.triggerMessageId),
   ]);
+  const topTrigger = topLevel ? claimedTrigger : null;
   let channelRow = firstChannel;
   // Asked by the root of a confidential thread (ADR 0190): every message of such a thread carries the mark, so the
   // thread's row is read only for a message that carries it (a marked message can also sit outside such a thread).
@@ -1797,7 +1798,9 @@ async function executeRunInner(
     (phase) => void publishChannelEvent(deps.pubsub, { type: "agent.phase", ...where, phase }).catch(() => {}),
   );
   // Background work (a routine's run, or long work) says so: the apps keep it out of the conversation's "working" row.
-  let bg: { background?: true } = run.background || run.workId ? { background: true as const } : {};
+  // So is work asked out loud in a call, from its first event: a device that missed the delivery's mark still hears it.
+  let bg: { background?: true } =
+    run.background || run.workId || callAskOf(claimedTrigger?.meta) ? { background: true as const } : {};
   /** Its answer kept out of the chat for the call to say (`saidWhole`): `finished` hands it to the call. */
   let unsaid: string | null = null;
   if (!askingForRoom) {
@@ -2681,7 +2684,7 @@ async function executeRunInner(
 
   // Started by a routine: its answer carries the routine (the app shows a small tag on the
   // agent's message, since the routine's own call isn't shown), and it may end in silence.
-  const triggerMessage = trigger ?? topTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId));
+  const triggerMessage = trigger ?? claimedTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId));
   const triggerNotice = (triggerMessage?.meta?.notice as { kind?: unknown } | undefined)?.kind;
   const wokenByResult = triggerNotice === "proposal_result" || triggerNotice === "wait_result";
   /** Woken by a person's first delivery (`first-delivery.ts`): its replies carry `meta.firstDelivery`. */
@@ -2689,7 +2692,6 @@ async function executeRunInner(
   // Work asked out loud in a call: the call shows it at work (its tile) and hears its answer, so it holds no working
   // row in the conversation, and the chat gets only what can't be said (`saidWhole`).
   const callAsk = callAskOf(triggerMessage?.meta);
-  if (callAsk) bg = { background: true };
   if (
     !ctx.confidential &&
     isConfidential(triggerMessage?.meta) &&
@@ -7301,7 +7303,8 @@ async function executeRunInner(
       // A computer brain's turn with nothing to say (its tools ran through the bridge) adds no empty message.
       if (result.content.length > 0) transcript.messages.push({ role: "assistant", content: result.content });
       // Text before tool calls is narration of the work: kept on the model call's step for its activity, never live.
-      const turnText = dropRestated(dropSquashedEcho(`${transcript.cutReply ?? ""}${textOf(result.content)}`.trim()));
+      const joined = dropSquashedEcho(`${transcript.cutReply ?? ""}${textOf(result.content)}`.trim());
+      const turnText = isComputerBrain(plan.kind) ? dropRestated(joined) : joined;
       // Text it wrote before its calls, without the line it said on the way in the same response (`say_now`).
       const lines = result.toolCalls.filter((c) => isSayNow(c.name));
       // Notes its API kept apart (Claude's progress updates, a reasoning summary) narrate the same work.
@@ -8142,6 +8145,13 @@ async function executeRunInner(
           if (plan.kind !== "model") nextPrompt = note;
           await saveTranscript(db, t);
           later(() => addRunStep(db, run, "context", { overtaken: t.overtaken }));
+          continue;
+        }
+        // Asked out loud in a call: the call hears one answer, its last. Words on the way (a promise, an answer before
+        // what came in) are held for it (`held`), never posted in the call's chat; they go out if nothing better comes.
+        if (callAsk && text) {
+          t.held = text;
+          await saveTranscript(db, t);
           continue;
         }
         const posted =

@@ -138,7 +138,32 @@ test("work asked out loud in a call: a reply judged untried is held back, and on
     judge: { followThrough: (s) => (s.reply === GIVE_UP ? "untried" : "done") },
     script: { rui: [{ text: GIVE_UP }, { text: ANSWER }] },
   });
-  await w.db.transaction((tx) =>
+  await askInCall(w);
+  await w.settle();
+  expect(await nudges(w, "untried")).toBe(1);
+  // The call hears one answer: a first try said in the chat before it would be one more line there.
+  expect((await w.posts("rui")).map((p) => p.body)).toEqual([ANSWER]);
+  await assertInvariants(w);
+});
+
+test("work asked out loud in a call: a line promising the work is held back, and only the answer goes out", async () => {
+  const PROMISE = "Vou abrir o relatório de vendas agora.";
+  const ANSWER = "Achei o relatório: novembro fechou em alta de 4%.";
+  const w = await world({
+    agents: ["rui"],
+    judge: { followThrough: (s) => (s.reply === PROMISE ? "continue" : "done"), heldReply: () => "reply" },
+    script: { rui: [{ text: PROMISE }, { text: ANSWER }] },
+  });
+  await askInCall(w);
+  await w.settle();
+  expect(await nudges(w, "promise")).toBe(1);
+  expect((await w.posts("rui")).map((p) => p.body)).toEqual([ANSWER]);
+  await assertInvariants(w);
+});
+
+/** Rui asked out loud in a call, as the voice service hands it over (`voiceHandoff`). */
+const askInCall = (w: World) =>
+  w.db.transaction((tx) =>
     deliverNotice(tx, {
       orgId: w.org.id,
       agentId: w.agents.rui?.id as string,
@@ -154,12 +179,6 @@ test("work asked out loud in a call: a reply judged untried is held back, and on
       },
     }),
   );
-  await w.settle();
-  expect(await nudges(w, "untried")).toBe(1);
-  // The call hears one answer: a first try said in the chat before it would be one more line there.
-  expect((await w.posts("rui")).map((p) => p.body)).toEqual([ANSWER]);
-  await assertInvariants(w);
-});
 
 describe("a promise something already keeps", () => {
   const printPromise = (s: Record<string, unknown>) =>

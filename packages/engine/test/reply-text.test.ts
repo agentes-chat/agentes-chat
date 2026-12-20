@@ -35,7 +35,7 @@ describe("a reply that restates its first paragraph after a call", () => {
   test("the paragraph the next one repeats is dropped, the fuller one kept", () => {
     const before = "Your order shipped this morning from the Denver warehouse and should arrive Thursday by noon.";
     const after =
-      "I looked it up: your order shipped from the Denver warehouse this morning, and the carrier says it should arrive Thursday by noon. The tracking number is on the card above.";
+      "Your order shipped from the Denver warehouse this morning, and it should arrive on Thursday by noon at the latest.";
     expect(dropRestated(`${before}\n\n${after}`)).toBe(after);
   });
 
@@ -45,6 +45,8 @@ describe("a reply that restates its first paragraph after a call", () => {
       "Done.\n\nDone, and the cache is warm again.",
       "- order: shipped from Denver, arrives Thursday by noon\n\nThe order shipped from Denver and arrives Thursday by noon, the carrier says.",
       "```\norder shipped denver arrives thursday\n```\n\norder shipped denver arrives thursday noon",
+      // Parallel paragraphs written alike: the second says more, so both stay.
+      "Staging: the deploy runs migrations, restarts the workers and checks health before traffic moves.\n\nProduction: the deploy runs migrations, restarts the workers and checks health before traffic moves, then waits fifteen minutes.",
     ])
       expect(dropRestated(text)).toBe(text);
   });

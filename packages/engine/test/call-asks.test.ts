@@ -290,6 +290,10 @@ test("an answer said whole stays out of the call's chat: the call says it, and p
   expect((await activeRunsIn(f.db, f.org.id, room.id)).find((r) => r.runId === run.id)?.background).toBe(true);
   expect(await sayNowApplies(f.db, run)).toBe(false);
   await drainOutbox(f.db, handlers);
+  // The run's own "thinking" says so too: a device that missed the delivery's event makes no row from it.
+  const thinking = events.filter((e) => e.type === "agent.thinking");
+  expect(thinking.length).toBeGreaterThan(1);
+  for (const e of thinking) expect(e).toMatchObject({ background: true });
   expect(await chatOf(room.id)).toEqual([]);
   expect(voice.said.at(-1)).toMatchObject({ callId: call.id, agentId: f.agent.id, text: "Sure.", unposted: true });
   // The job ran after the agent left: its answer is posted where it was asked, as the run's.
