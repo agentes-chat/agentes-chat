@@ -332,7 +332,7 @@ export interface AuthConfig {
     /** The web app's extra analytics script (`ANALYTICS_WEB_SCRIPT_URL`). Null or absent: none. */
     scriptUrl?: string | null;
   } | null;
-  /** An outside chat surface is bridged (ADR 0187); whether I may link it is `surfaces.list().allowed`. */
+  /** At least one outside surface is bridged (ADRs 0187, 0322); whether I may link each: `surfaces.list().surfaces`. */
   surface?: boolean;
   /** A computer's own install at an address only that computer opens: its invitation links work nowhere else. */
   localOnly?: boolean;

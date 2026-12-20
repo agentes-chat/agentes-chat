@@ -69,6 +69,7 @@ async function call(path: string, token: string, init: { json?: unknown; form?: 
 type Listed = {
   surfaces: { id: string; name: string; reply: string; allowed: boolean; links: { id: string; status: string }[] }[];
   surface: { name: string } | null;
+  allowed: boolean;
 };
 const list = async () => (await (await ana("/api/app/me/surface-links")).json()) as Listed;
 
@@ -109,6 +110,19 @@ test("the apps list every surface, with the chat's entry repeated for apps from 
     ["example social", "Example Social", "app", true],
   ]);
   expect(listed.surface).toEqual({ name: "Example Chat" });
+});
+
+test("a server with only the public surface still tells the apps there is one to link", async () => {
+  const all = surfacesFromConfig(t.config).map((s) => s.surface);
+  setSurfaces(all.filter((s) => s.reply === "app"));
+  try {
+    expect(((await (await ana("/api/app/auth-config")).json()) as { surface: boolean }).surface).toBe(true);
+    const listed = await list();
+    expect(listed.surfaces.map((s) => [s.id, s.reply, s.allowed])).toEqual([["example social", "app", true]]);
+    expect([listed.surface, listed.allowed]).toEqual([null, false]);
+  } finally {
+    setSurfaces(all);
+  }
 });
 
 test("a linked person's public post lands in their DM with the posts beside it, and nothing is queued for it", async () => {
