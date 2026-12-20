@@ -271,7 +271,11 @@ describe("the mark on messages", () => {
       label: "via Example Chat",
       hint: "Sent by Ana on Example Chat",
       mark: null,
+      href: null,
     });
+    // A public post's opens that post.
+    const posted = { via: { ...via.via, url: "https://social.example.com/ana/status/1001" } };
+    expect(surfaceTagText(t, posted, "Ana", data)?.href).toBe("https://social.example.com/ana/status/1001");
     // The logo named like the surface, for one written there; a forwarded one keeps its own glyph.
     const named = { via: { kind: "surface", surface: "examplechat", linkId: "l1" } };
     expect(surfaceTagText(t, named, "Ana", data)?.mark).toBe("/connectors/examplechat.svg");
@@ -301,10 +305,20 @@ describe("the mark on messages", () => {
     const who = src.slice(src.indexOf("const who = (inBubble: boolean)"), src.indexOf("const pinLine ="));
     expect(who.indexOf("<ViaLine via={viaText}")).toBeLessThan(who.indexOf("clock(false)"));
     expect(src).toContain("{bubbled && viaFoot ? <ViaLine via={viaFoot} /> : null}");
-    // The whole sentence: read aloud, and said on a tap.
+    // The whole sentence: read aloud, and said on a tap, unless the tap opens the post it came from.
     expect(src).toMatch(/accessibilityLabel=\{via\.label\}\s+accessibilityHint=\{via\.hint\}/);
-    expect(src).toContain("onPress={() => toast({ title: via.hint })}");
+    expect(src).toContain("onPress={() => (href ? openLink(href) : toast({ title: via.hint }))}");
+    expect(src).toContain('accessibilityRole={href ? "link" : undefined}');
   });
+});
+
+test("a quoted outside post opens on its surface, and its author's name their profile there", () => {
+  const quote = readFileSync(join(import.meta.dir, "../../src/features/chat/QuoteLine.tsx"), "utf8");
+  expect(quote).toContain("onPress={() => (url ? openLink(url) : onJump?.(reply))}");
+  expect(quote).toContain("disabled={!reply.messageId && !url}");
+  expect(quote).toContain(
+    '{...(authorUrl ? { onPress: () => openLink(authorUrl), accessibilityRole: "link" as const } : {})}',
+  );
 });
 
 describe("the surface's logo beside the line icons", () => {

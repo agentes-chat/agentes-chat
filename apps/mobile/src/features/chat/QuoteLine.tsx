@@ -7,6 +7,7 @@ import { ComposerBackdrop } from "@/ui/Composer";
 import { composerGlass, quoteSurface } from "@/ui/field-surface";
 import { RADIUS } from "@/ui/radius";
 import { rippleOf } from "@/ui/ripple";
+import { openLink } from "../links/open-link";
 import { Face } from "../shared/Face";
 import { useColors } from "../shared/hooks";
 import { COMPACT_FACE, MSG_INSET, ROW_BODY_INSET, rowBodyInset } from "./logic";
@@ -44,19 +45,27 @@ export function QuoteLine({
   }
   const name = dir.nameOf(reply.author) || reply.authorName || t("mobile.chat.someone");
   const excerpt = quoteText(t, reply);
+  // Someone else's post from an outside surface (`outsideQuotesOf`) has no message of ours: the line opens the post
+  // there and its name the author's profile, when the service gave the post's address.
+  const { url, authorUrl } = reply;
   return (
     <Pressable
-      onPress={() => onJump?.(reply)}
-      // Someone else's post from an outside surface (`outsideQuotesOf`) has no message of ours to open.
-      disabled={!reply.messageId}
-      accessibilityRole={reply.messageId ? "button" : "text"}
+      onPress={() => (url ? openLink(url) : onJump?.(reply))}
+      disabled={!reply.messageId && !url}
+      accessibilityRole={reply.messageId ? "button" : url ? "link" : "text"}
       accessibilityLabel={t("channel.quoteOf", { name, excerpt })}
       // A 20-point line: 12 above and below make the 44 a finger needs (the row under it keeps its own touches).
       hitSlop={{ top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2 }}
       style={({ pressed }) => [styles.line, pressed && styles.pressed]}
     >
       {reply.author.id ? <Face who={reply.author} size={16} live={false} /> : null}
-      <Text variant="caption" tone="ink2" numberOfLines={1} style={[styles.who, color]}>
+      <Text
+        variant="caption"
+        tone="ink2"
+        numberOfLines={1}
+        style={[styles.who, color]}
+        {...(authorUrl ? { onPress: () => openLink(authorUrl), accessibilityRole: "link" as const } : {})}
+      >
         @{name}
       </Text>
       <Text variant="caption" tone="muted" numberOfLines={1} style={[styles.words, color]}>
