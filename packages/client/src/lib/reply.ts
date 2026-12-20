@@ -1,6 +1,6 @@
 import type { ArtifactRef, Message, ReplyRef } from "../api/types";
 import { artifactRefs } from "./artifacts";
-import { webUrl } from "./guards";
+import { httpsUrl } from "./guards";
 import { plainLine } from "./markdown";
 import { mediaKindOf, messageMediaOf } from "./media";
 import { listedText, voiceOf } from "./voice";
@@ -59,7 +59,7 @@ export function outsideQuotesOf(meta: Record<string, unknown> | undefined): Repl
   const items = Array.isArray(meta?.outsideContext) ? (meta.outsideContext as Record<string, unknown>[]) : [];
   return items.flatMap((item) => {
     if (typeof item?.text !== "string" || typeof item.author !== "string") return [];
-    const url = webUrl(item.url);
+    const url = httpsUrl(item.url);
     const authorUrl = url ? postAuthorUrl(url, item.author) : null;
     return [
       {

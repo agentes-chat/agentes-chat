@@ -1,4 +1,4 @@
-import { webUrl } from "./guards";
+import { httpsUrl } from "./guards";
 
 /** `message.meta.via` (ADR 0119, server-made): the person sent it through a connected AI app. */
 export interface AppVia {
@@ -36,7 +36,7 @@ export function surfaceVia(meta: Record<string, unknown> | null | undefined): Su
     surface: surface.trim(),
     linkId: typeof linkId === "string" ? linkId : null,
     forwarded: forwarded === true,
-    url: webUrl(url) ?? null,
+    url: httpsUrl(url) ?? null,
   };
 }
 

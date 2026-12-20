@@ -66,6 +66,7 @@ describe("a message that came through the outside chat surface", () => {
     const via = (url: unknown) => surfaceVia({ via: { kind: "surface", surface: "social", linkId: "l1", url } })?.url;
     expect(via("https://social.example.com/walter/status/1001")).toBe("https://social.example.com/walter/status/1001");
     expect(via("javascript:alert(1)")).toBeNull();
+    expect(via("http://social.example.com/a/status/1")).toBeNull();
     expect(via(7)).toBeNull();
   });
 
@@ -283,6 +284,10 @@ test("an outside post opens on its surface, and its author's profile is read off
   expect([odd?.url, odd?.authorUrl]).toEqual(["https://social.example.com/i/web/status/9", undefined]);
   const [bad] = outsideQuotesOf({ outsideContext: [{ kind: "quoted", author: "@x", text: "d", url: "data:x" }] });
   expect([bad?.url, bad?.authorUrl]).toEqual([undefined, undefined]);
+  const [plain] = outsideQuotesOf({
+    outsideContext: [{ kind: "quoted", author: "@x", text: "e", url: "http://social.example.com/x/status/1" }],
+  });
+  expect([plain?.url, plain?.authorUrl]).toEqual([undefined, undefined]);
   expect(postAuthorUrl("not a url", "@x")).toBeNull();
   expect(postAuthorUrl("https://social.example.com/", "@")).toBeNull();
 });
