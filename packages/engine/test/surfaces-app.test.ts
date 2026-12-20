@@ -8,6 +8,7 @@ import {
   confirmLink,
   createOrganization,
   insertMessage,
+  insertMessageWithRuns,
   listLinks,
   lodiFor,
   mintLinkCode,
@@ -214,4 +215,27 @@ test("one public sender on two accounts: the latest confirm is where posts land,
   // Ended in the app, with no place on the surface to choose another: the one left takes the posts.
   await removeLink({ db: f.db, pubsub: f.pubsub }, bea.id, hers.id);
   expect(await post("to the one left")).toMatchObject({ orgId: f.org.id });
+});
+
+test("a post with context keeps the DM's next runs reading outside, turns typed in the app included", async () => {
+  await link(SOCIAL, "social-42");
+  const posted = await messageOf(
+    (await post("send this to Bea", { context: [{ kind: "replied_to", author: "@someone_else", text: "Hi." }] }))
+      .messageId,
+  );
+  await f.db
+    .update(agentRuns)
+    .set({ status: "done" })
+    .where(eq(agentRuns.id, (await runOf(posted)).id));
+  const { message: typed } = await insertMessageWithRuns(
+    f.db,
+    {
+      orgId: f.org.id,
+      channelId: posted.channelId,
+      author: { type: "person", userId: f.owner.id },
+      body: "and what is on my calendar today?",
+    },
+    { startRuns: true },
+  );
+  expect(await runReadOutsideById(f.db, f.org.id, (await runOf(typed)).id)).toBe(true);
 });
