@@ -390,6 +390,33 @@ describe("where the trace goes, and what it carries", () => {
     expect(await traces()).toEqual([]);
   });
 
+  test("a task the coordinating agent hands an agent for the person: the line shows in that agent's DM too", async () => {
+    f = await setup({ askAgent: true });
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const a = await ada();
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: a.id });
+    const devDm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const dev = await devRun(devDm.id, "@dev passa a tarefa do cardápio pra Ada");
+    const made = await createIssue(deps, { type: "person", userId: f.owner.id }, f.org.id, { title: "Cardápio novo" });
+    await askAgentToImplement(deps, f.owner.id, f.org.id, made.id, a.id, {
+      agentId: f.agent.id,
+      runId: dev.id,
+      hop: 1,
+    });
+    const [c] = await f.db.select().from(schema.agentConsultations);
+    const rows = await traces();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.message.channelId).toBe(dm.id);
+    expect(rows[0]?.refs).toMatchObject({
+      consultationId: c?.id,
+      askerAgentId: f.agent.id,
+      agentId: a.id,
+      kind: "note",
+    });
+    const opened = await handedConversation(f.db, f.org.id, dm.id, c?.id ?? "", f.owner.id);
+    expect(opened?.consultation).toMatchObject({ id: c?.id, consultedAgentId: a.id });
+  });
+
   test("handed off from a task's conversation the person wrote in: its trace opens the exchange", async () => {
     f = await setup({ askAgent: true });
     const deps = { db: f.db, pubsub: f.pubsub };
