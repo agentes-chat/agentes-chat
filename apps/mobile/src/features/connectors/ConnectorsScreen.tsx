@@ -1,4 +1,5 @@
 import {
+  type CodingProvider,
   type ConnectorDef,
   type MailAccount,
   useCatalog,
@@ -15,6 +16,7 @@ import {
   usePlugins,
   useTakeConnectionOffAgent,
 } from "@agenteschat/client";
+import { isT3Server } from "@agenteschat/client/lib/coding-store";
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
 import {
   type ConnectedItem,
@@ -58,6 +60,8 @@ import {
 } from "@/ui";
 import type { HeaderAction } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
+import { openComputer } from "../devices/DevicesScreen";
+import { useDevices } from "../devices/queries";
 import { chooseAction, confirmAction } from "../settings/parts";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
@@ -68,14 +72,14 @@ import { ConnectorIcon } from "./ConnectorIcon";
 import { openAddress as openAddressScreen, openConnection, useConnectNow } from "./connect";
 import { ServerAppStep } from "./GitHubApp";
 import { KindTag, type StoreKind, useKindWord } from "./KindTag";
-import { type ConnectionTab, connectionTabs, galleryTiles, shelfColumns, shownMailboxes } from "./logic";
+import { type ConnectionTab, codingTiles, connectionTabs, galleryTiles, shelfColumns, shownMailboxes } from "./logic";
 import { MailboxSheet } from "./MailboxSheet";
 import { connectorsHref } from "./nav";
 import { InstalledPlugins } from "./PluginRows";
 import { isPluginTile, type PluginTile, pluginTiles, type StoreDef } from "./plugins";
 
 /** What a store row draws of a service or a plugin: its key, its mark. */
-type StoreMark = Pick<ConnectorDef, "id" | "iconUrl" | "brandColor">;
+type StoreMark = Pick<ConnectorDef, "id" | "iconUrl" | "brandColor"> & { provider?: CodingProvider };
 
 /** A catalog row's mark; the text column starts after it, where its hairline does. */
 const LOCKUP_MARK = 44;
@@ -111,17 +115,23 @@ export const openStore = (personal?: boolean, fromApps = false) =>
 /** A plugin's own page (`PluginPage`, ADR 0280), by its id. */
 export const openPlugin = (id: string) => router.push(connectorsHref(`/plugin/${encodeURIComponent(id)}`) as never);
 
-/** What a store row is beside its name: a plugin, or MCP (the web's store says it of every row). */
-export const kindOf = (d: StoreDef): StoreKind => (isPluginTile(d) ? "plugin" : "mcp");
+/** What a store row is beside its name: a plugin, an MCP server or a computer. */
+export const kindOf = (d: StoreDef): StoreKind =>
+  "provider" in d && d.target === "computer" ? "computer" : isPluginTile(d) ? "plugin" : "mcp";
 
 /** A store row's name and its line in the app's language: a catalog service's, or a plugin's. */
 export function useStoreWords() {
   const { t } = useTranslation();
   return useMemo(
     () => ({
-      name: (d: StoreDef) => (isPluginTile(d) ? pluginName(t, d.recipe.id) : connectorName(t, d)),
+      name: (d: StoreDef) =>
+        "provider" in d ? d.label : isPluginTile(d) ? pluginName(t, d.recipe.id) : connectorName(t, d),
       text: (d: StoreDef) =>
-        isPluginTile(d) ? t(`plugins.${pluginWords(d.recipe.id)}.text`) : connectorDescription(t, d),
+        "provider" in d
+          ? t(d.description)
+          : isPluginTile(d)
+            ? t(`plugins.${pluginWords(d.recipe.id)}.text`)
+            : connectorDescription(t, d),
     }),
     [t],
   );
@@ -192,6 +202,18 @@ export function useGallery(picked: ConnectionTab | null) {
     () => (manages && !personal && !frozen ? pluginTiles(pluginCatalog.data?.plugins ?? [], installs.data ?? []) : []),
     [manages, personal, frozen, pluginCatalog.data, installs.data],
   );
+  const devices = useDevices();
+  const pair = can(org, "pair_computers") && !settingsFrozen(org, "devices");
+  const coding = useMemo(
+    () =>
+      codingTiles({
+        team: manages && !personal,
+        pair,
+        servers: servers.data ?? [],
+        devices: devices.data?.devices ?? [],
+      }),
+    [manages, personal, pair, servers.data, devices.data],
+  );
   const open = (def: StoreDef) => (isPluginTile(def) ? openPlugin(def.recipe.id) : openService(def.id, personal));
   return {
     org,
@@ -210,6 +232,10 @@ export function useGallery(picked: ConnectionTab | null) {
     pluginCatalog,
     installs,
     plugins,
+    coding,
+    computerApp: personal ? undefined : coding.find((app) => app.target === "computer"),
+    pair,
+    devices,
   };
 }
 
@@ -234,12 +260,16 @@ function Apps() {
     pluginCatalog,
     installs,
     plugins,
+    coding,
+    computerApp,
+    devices,
   } = useGallery(picked);
   const pull = usePullRefresh(async () => {
     await Promise.all([
       catalog.refetch(),
       connections.refetch(),
       servers.refetch(),
+      devices.refetch(),
       mailAccounts.refetch(),
       serverApp.refetch(),
       // A refetch asks even where the query is off: plugins only for who manages apps.
@@ -254,11 +284,14 @@ function Apps() {
   const rowMail = personal ? [] : mailboxes;
   // The team's installed plugins are a group of their own, as the web's Settings › Apps has them.
   const installed = !personal && manages ? (installs.data ?? []) : [];
-  const connectedCount = items.length + rowMail.length;
+  const connectedCount = items.length + rowMail.length + (computerApp?.targets.length ?? 0);
   // What the store offers on this side, said on the way to it: what isn't connected yet and opens here, and plugins.
   const offered = useMemo(
-    () => galleryTiles(list, items).filter((x) => x.opens && !x.connected).length + plugins.length,
-    [list, items, plugins],
+    () =>
+      galleryTiles(list, items).filter((x) => x.opens && !x.connected).length +
+      plugins.length +
+      coding.filter((app) => !app.connected).length,
+    [list, items, plugins, coding],
   );
   const toStore = () => openStore(personal, true);
   // A connection opens its own screen (a server connected by an address we don't know included).
@@ -388,6 +421,23 @@ function Apps() {
                 {[...apps, ...mcps].map((item) => (
                   <ConnectedRow key={item.id} item={item} onPress={() => openItem(item)} />
                 ))}
+                {computerApp?.targets.map((device) => (
+                  <GroupedRow
+                    key={device.id}
+                    leading={
+                      <ConnectorIcon
+                        def={computerApp}
+                        provider={computerApp.provider}
+                        label={computerApp.label}
+                        size={ROW_MARK}
+                      />
+                    }
+                    label={computerApp.label}
+                    sub={device.name}
+                    chevron
+                    onPress={() => openComputer(device.id)}
+                  />
+                ))}
               </GroupedList>
             </View>
           ) : installed.length > 0 ? null : (
@@ -434,11 +484,12 @@ export function ConnectorCategoryScreen({ category, personal }: { category: stri
 
 function Category({ category, personal }: { category: string; personal: boolean }) {
   const { t } = useTranslation();
-  const { catalog, connections, servers, tabs, list, frozen, open, plugins } = useGallery(
+  const { catalog, connections, servers, tabs, list, frozen, open, plugins, coding } = useGallery(
     personal ? "personal" : "team",
   );
   const words = useStoreWords();
   const rows: { def: StoreDef; connected: boolean }[] = [
+    ...coding.filter((app) => app.category === category).map((def) => ({ def, connected: def.connected })),
     ...galleryTiles(
       list.filter((d) => d.category === category),
       tabs.items,
@@ -672,7 +723,15 @@ function ConnectedRow({ item, onPress }: { item: ConnectedItem; onPress: () => v
   const fact = item.account ?? (item.tools > 0 ? t("connectors.toolsCount", { count: item.tools }) : null);
   return (
     <GroupedRow
-      leading={<ConnectorIcon def={item.def} image={item.image} label={name} size={ROW_MARK} />}
+      leading={
+        <ConnectorIcon
+          def={item.def}
+          provider={item.server && isT3Server(item.server) ? "t3" : undefined}
+          image={item.image}
+          label={name}
+          size={ROW_MARK}
+        />
+      }
       label={name}
       {...(why ? { sub: why, subTone: "amber" as const } : fact ? { sub: fact } : {})}
       chevron
@@ -798,7 +857,7 @@ export function Lockup({
       style={styles.lockup}
     >
       {divider ? <View style={[styles.lockupLine, { backgroundColor: c.separator }]} /> : null}
-      <ConnectorIcon def={def} label={name} size={LOCKUP_MARK} check={connected} />
+      <ConnectorIcon def={def} provider={def.provider} label={name} size={LOCKUP_MARK} check={connected} />
       <View style={styles.grow}>
         <View style={styles.nameRow}>
           <Text variant="body" numberOfLines={1} style={[styles.bold, styles.name]}>

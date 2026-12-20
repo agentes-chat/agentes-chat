@@ -25,7 +25,7 @@ import {
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConnectFlow, type FlowState, useConnectorReturn } from "@/components/ConnectFlow";
+import { ConnectFlow, codingConnectFlow, type FlowState, useConnectorReturn } from "@/components/ConnectFlow";
 import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { copyText } from "@/lib/context-menu";
@@ -276,20 +276,7 @@ function CodingDialog({
           {t(automatic ? "common.close" : "common.cancel")}
         </Button>
         {admin && missing && connect?.target === "mcp" && (automatic || provider) ? (
-          <Button
-            variant="primary"
-            onClick={() =>
-              setFlow({
-                step: 0,
-                def: null,
-                teamServer: {
-                  mark: missing.value,
-                  name: connect.label,
-                  help: [t(connect.setup), t(connect.access)].join(" "),
-                },
-              })
-            }
-          >
+          <Button variant="primary" onClick={() => setFlow(codingConnectFlow(t, missing.value))}>
             <ProviderLogo id={missing.value} size="chip" />
             {t("connectFlow.connectTitle", { name: connect.label })}
           </Button>

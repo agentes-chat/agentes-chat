@@ -1,5 +1,6 @@
 import type {
   Agent,
+  CodingProvider,
   ConnectOutcome,
   ConnectorDef,
   CustomConnectStart,
@@ -7,6 +8,7 @@ import type {
   RequestHeader,
 } from "@agenteschat/client";
 import {
+  codingApps,
   useAgents,
   useCatalog,
   useConnections,
@@ -82,6 +84,7 @@ import {
   Skeleton,
 } from "@agenteschat/ui";
 import { useRouterState } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { brandCover } from "@/components/BrandArt";
@@ -106,6 +109,21 @@ import "./connectors.css";
 
 /** A workspace-only MCP integration can supply its name and directions for finding the server URL. */
 type TeamServer = { name: string; help: string; mark: string };
+
+/** A coding connection is shared with the team whether opened from the store or an agent. */
+export function codingConnectFlow(t: TFunction, provider: CodingProvider): FlowState {
+  const app = codingApps[provider];
+  if (app.target !== "mcp") throw new Error("This coding app uses a paired computer");
+  return {
+    step: 0,
+    def: null,
+    teamServer: {
+      mark: provider,
+      name: app.label,
+      help: [t(app.setup), t(app.access)].join(" "),
+    },
+  };
+}
 
 /**
  * Connecting a service asks nothing (ADR 0016 addendum of 2026-12-10): the app takes the common case and goes straight
@@ -797,6 +815,7 @@ function ConnectStep({
   const tile = (
     <ConnectorIcon
       def={def ?? item?.def ?? (initialAgentIds ? MCP_ICON : null)}
+      server={item?.server}
       image={item?.image ?? null}
       label={brandName ?? host}
       size="lg"

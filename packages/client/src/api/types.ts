@@ -10535,6 +10535,8 @@ export interface ComputerDevice {
   /** Tasks start on room, not on `maxTasks`; null: the count decides (an older app). Absent from an older server. */
   taskRoom?: { more: number; freeGb: number; cpuBusy: boolean; pushHarder: boolean } | null;
   toolchains: Record<string, string>;
+  /** Commands are enabled and this viewer has ongoing access. Absent on older servers. */
+  commandsAllowed?: boolean;
   /** The OS permissions its agents' work waits on there, asked in its agentes.chat app; absent from an older server. */
   permissions?: PermissionNeed[];
   /** A Mac whose app opens Xcode and looks at its iPhone again for the iPhone guide; absent from an older server. */

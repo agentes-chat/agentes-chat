@@ -4,6 +4,7 @@ import { personalAllowed } from "@agenteschat/client/lib/connected";
 import { connectorDescription, connectorName, scopeText } from "@agenteschat/client/lib/scopes";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useHeaderHeight } from "expo-router/react-navigation";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -21,6 +22,8 @@ import {
   useTheme,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
+import { router } from "@/ui/navigation";
+import { openComputer } from "../devices/DevicesScreen";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory } from "../shared/hooks";
@@ -29,8 +32,9 @@ import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { useGallery } from "./ConnectorsScreen";
-import { openConnectForm, openConnection, useConnectNow } from "./connect";
+import { openAddress, openConnectForm, openConnection, useConnectNow } from "./connect";
 import { capabilityLines, connectChoices, connectionOf, galleryTiles, serviceFacts } from "./logic";
+import type { CodingTile } from "./plugins";
 
 /** The page's brand art, behind the bar and the mark, going into the page under it. */
 const SKY = 300;
@@ -59,6 +63,8 @@ function Service({ id, personal: fromPersonal }: { id: string; personal: boolean
   const { t } = useTranslation();
   const { colors } = useTheme();
   const g = useGallery(fromPersonal ? "personal" : "team");
+  const coding = g.coding.find((app) => app.id === id);
+  if (coding) return <CodingPage app={coding} g={g} />;
   const def = g.catalog.data?.connectors.find((d) => d.id === id);
   if (!def)
     return (
@@ -78,8 +84,7 @@ function Service({ id, personal: fromPersonal }: { id: string; personal: boolean
 
 function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> }) {
   const { t, i18n } = useTranslation();
-  const { colors: c, scheme } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { colors: c } = useTheme();
   const dir = useDirectory();
   const { org, tabs, personal, frozen, manages, members } = g;
   const connectNow = useConnectNow();
@@ -108,6 +113,230 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
   const users = (existing?.agentIds ?? []).filter((a) => dir.agentById.has(a));
   const connect = () => void connectNow.run({ def, personal });
   const choices = connectChoices(def, manages, members > 1);
+  return (
+    <ServiceLayout
+      def={def}
+      name={name}
+      line={line}
+      action={
+        existing ? (
+          <>
+            <View style={styles.connected}>
+              <Icon name="check" size={15} color={c.ok} />
+              <Text variant="small" style={[styles.bold, { color: c.ok }]}>
+                {t("mobile.connectors.page.connected")}
+              </Text>
+            </View>
+            {users.length > 0 ? (
+              <View style={styles.users}>
+                <FacePile size={18} ground={c.grouped}>
+                  {users.slice(0, 3).map((a) => (
+                    <AgentFace key={a} agentId={a} size={18} live={false} />
+                  ))}
+                </FacePile>
+                <Text variant="footnote" tone="muted" numberOfLines={1}>
+                  {t("mobile.connectors.usedBy", {
+                    count: users.length,
+                    names: users.map((a) => dir.agentById.get(a)?.name ?? "").join(", "),
+                  })}
+                </Text>
+              </View>
+            ) : existing.account ? (
+              <Text variant="footnote" tone="muted" numberOfLines={1}>
+                {existing.account}
+              </Text>
+            ) : null}
+            <View style={styles.button}>
+              <Button
+                variant="secondary"
+                size="md"
+                wide
+                label={t("mobile.connectors.page.open")}
+                onPress={() => openConnection(existing.id)}
+              />
+            </View>
+          </>
+        ) : !opens ? (
+          <Text variant="small" tone="muted" style={styles.center}>
+            {t("mobile.connectors.soon")}
+          </Text>
+        ) : mayConnect ? (
+          <>
+            <View style={styles.button}>
+              <Button
+                variant="primary"
+                size="md"
+                wide
+                label={t("mobile.connectors.connect")}
+                loading={connectNow.busy}
+                onPress={connect}
+              />
+            </View>
+            {choices ? (
+              <Button
+                variant="text"
+                size="sm"
+                label={t("connectorUse.advanced")}
+                disabled={connectNow.busy}
+                onPress={() => openConnectForm({ def, personal }, { advanced: true })}
+              />
+            ) : null}
+          </>
+        ) : frozen ? null : (
+          <Text variant="small" tone="muted" style={styles.center}>
+            {/* A personal workspace's are whoever runs it, never "an admin of Personal" (ADR 0159). */}
+            {t(modeKey(org, "mobile.connectors.adminsOnly"), { org: org?.name ?? "" })}
+          </Text>
+        )
+      }
+    >
+      {lines.length > 0 ? (
+        <>
+          <GroupedHeader>{t("mobile.connectors.page.canTitle")}</GroupedHeader>
+          <GroupedList>
+            {lines.map((l) => (
+              <GroupedRow
+                key={l.text}
+                label={l.asks && !l.said ? t("mobile.connectors.asks", { text: l.text }) : l.text}
+                labelLines={0}
+              />
+            ))}
+          </GroupedList>
+        </>
+      ) : null}
+      {/* Where it connects: one row, the address its value. */}
+      {facts.host ? (
+        <>
+          <GroupedHeader>{t("mobile.connectors.page.address")}</GroupedHeader>
+          <GroupedList>
+            <GroupedRow label={facts.host} />
+          </GroupedList>
+        </>
+      ) : null}
+    </ServiceLayout>
+  );
+}
+
+/** Keep the same store page for both routes. Connections and computers stay in their own settings. */
+function CodingPage({ app, g }: { app: CodingTile; g: ReturnType<typeof useGallery> }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const computer = app.target === "computer";
+  const query = computer ? g.devices : g.servers;
+  const add = () =>
+    computer
+      ? router.push({ pathname: "/settings/devices/connect", params: { kind: "app" } })
+      : openAddress({ codingApp: app.provider });
+  const canAdd = !g.frozen && (computer ? g.pair : g.manages && !g.personal);
+  const manage = computer ? openComputer : openConnection;
+  const only = app.targets.length === 1 ? app.targets[0] : undefined;
+  const addLabel = computer
+    ? t("devices.connectComputer")
+    : app.targets.length
+      ? t("connectors.detail.addAccount")
+      : t("connectFlow.connectTitle", { name: app.label });
+  const action = query.isLoading ? (
+    <SkeletonList rows={1} />
+  ) : query.isError && !query.data ? (
+    <LoadFailed onRetry={() => void query.refetch()} size="panel" />
+  ) : (
+    <>
+      {only ? (
+        <>
+          <Text variant="footnote" tone="muted" numberOfLines={1}>
+            {only.name}
+          </Text>
+          {only.reconnect ? (
+            <Text variant="footnote" style={{ color: colors.amberInk }}>
+              {t("connectors.composio.needsReconnect")}
+            </Text>
+          ) : null}
+          <View style={styles.button}>
+            <Button
+              variant="secondary"
+              size="md"
+              wide
+              label={t(computer ? "coding.storeDevices" : "coding.storeManage")}
+              onPress={() => manage(only.id)}
+            />
+          </View>
+        </>
+      ) : null}
+      {canAdd && !app.targets.length ? (
+        <View style={styles.button}>
+          <Button variant="primary" size="md" wide label={addLabel} onPress={add} />
+        </View>
+      ) : null}
+      {canAdd && app.targets.length > 0 ? <Button variant="text" size="sm" label={addLabel} onPress={add} /> : null}
+      {computer && !app.targets.length && g.devices.data?.devices.length ? (
+        <Button
+          variant="text"
+          size="sm"
+          label={t("coding.storeDevices")}
+          onPress={() => router.push("/settings/devices")}
+        />
+      ) : null}
+    </>
+  );
+  return (
+    <ServiceLayout def={app} name={app.label} line={t(app.description)} action={action}>
+      {app.targets.length > 1 ? (
+        <>
+          <GroupedHeader>{t("coding.storeManage")}</GroupedHeader>
+          <GroupedList>
+            {app.targets.map((target) => (
+              <GroupedRow
+                key={target.id}
+                label={target.name}
+                {...(target.reconnect
+                  ? { sub: t("connectors.composio.needsReconnect"), subTone: "amber" as const }
+                  : {})}
+                chevron
+                onPress={() => manage(target.id)}
+              />
+            ))}
+          </GroupedList>
+        </>
+      ) : null}
+      {app.targets.length ? (
+        <>
+          <GroupedHeader>{t("coding.askHint")}</GroupedHeader>
+          <GroupedList>
+            <GroupedRow label={t("coding.askExample", { app: app.label })} labelLines={0} />
+          </GroupedList>
+        </>
+      ) : query.data ? (
+        <>
+          <GroupedHeader>{t(computer ? "coding.storeViaComputer" : "coding.storeViaMcp")}</GroupedHeader>
+          <GroupedList>
+            <GroupedRow label={t(computer ? "coding.storeOrcaSetup" : app.setup)} labelLines={0} />
+            {"access" in app ? <GroupedRow label={t(app.access)} labelLines={0} /> : null}
+          </GroupedList>
+          <GroupedHeader>{t("connectors.store.afterTitle")}</GroupedHeader>
+          <GroupedList>
+            <GroupedRow label={t("coding.storeAfter")} labelLines={0} />
+          </GroupedList>
+        </>
+      ) : null}
+    </ServiceLayout>
+  );
+}
+
+function ServiceLayout({
+  def,
+  name,
+  line,
+  action,
+  children,
+}: {
+  def: ConnectorDef | CodingTile;
+  name: string;
+  line: string;
+  action: ReactNode;
+  children: ReactNode;
+}) {
+  const { colors: c, scheme } = useTheme();
+  const insets = useSafeAreaInsets();
   // The art moves with the page as every cover does: slower as it scrolls up, stretched into a pull down (never a
   // still band that leaves the page's gray above it). Once the art has gone from under the bar, the bar becomes its
   // own: the system draws that on iOS 26, the page elsewhere (`CoverBarBackdrop`), as on You and an agent's page.
@@ -137,7 +366,12 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
           </CoverParallax>
           <View style={[styles.hero, { paddingTop: insets.top + 58 }]}>
             <View style={[styles.mark, { boxShadow: MARK_SHADOW }]}>
-              <ConnectorIcon def={def} label={name} size={MARK} />
+              <ConnectorIcon
+                def={def}
+                provider={"provider" in def ? def.provider : undefined}
+                label={name}
+                size={MARK}
+              />
             </View>
             <Text variant="display2" style={styles.center} numberOfLines={2}>
               {name}
@@ -145,107 +379,11 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
             <Text variant="small" tone="muted" style={styles.center} numberOfLines={3}>
               {line}
             </Text>
-            <View style={styles.act}>
-              {existing ? (
-                <>
-                  <View style={styles.connected}>
-                    <Icon name="check" size={15} color={c.ok} />
-                    <Text variant="small" style={[styles.bold, { color: c.ok }]}>
-                      {t("mobile.connectors.page.connected")}
-                    </Text>
-                  </View>
-                  {users.length > 0 ? (
-                    <View style={styles.users}>
-                      <FacePile size={18} ground={c.grouped}>
-                        {users.slice(0, 3).map((a) => (
-                          <AgentFace key={a} agentId={a} size={18} live={false} />
-                        ))}
-                      </FacePile>
-                      <Text variant="footnote" tone="muted" numberOfLines={1}>
-                        {t("mobile.connectors.usedBy", {
-                          count: users.length,
-                          names: users.map((a) => dir.agentById.get(a)?.name ?? "").join(", "),
-                        })}
-                      </Text>
-                    </View>
-                  ) : existing.account ? (
-                    <Text variant="footnote" tone="muted" numberOfLines={1}>
-                      {existing.account}
-                    </Text>
-                  ) : null}
-                  <View style={styles.button}>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      wide
-                      label={t("mobile.connectors.page.open")}
-                      onPress={() => openConnection(existing.id)}
-                    />
-                  </View>
-                </>
-              ) : !opens ? (
-                <Text variant="small" tone="muted" style={styles.center}>
-                  {t("mobile.connectors.soon")}
-                </Text>
-              ) : mayConnect ? (
-                <>
-                  <View style={styles.button}>
-                    <Button
-                      variant="primary"
-                      size="md"
-                      wide
-                      label={t("mobile.connectors.connect")}
-                      loading={connectNow.busy}
-                      onPress={connect}
-                    />
-                  </View>
-                  {choices ? (
-                    <Button
-                      variant="text"
-                      size="sm"
-                      label={t("connectorUse.advanced")}
-                      disabled={connectNow.busy}
-                      onPress={() => openConnectForm({ def, personal }, { advanced: true })}
-                    />
-                  ) : null}
-                </>
-              ) : frozen ? null : (
-                <Text variant="small" tone="muted" style={styles.center}>
-                  {/* A personal workspace's are whoever runs it, never "an admin of Personal" (ADR 0159). */}
-                  {t(modeKey(org, "mobile.connectors.adminsOnly"), { org: org?.name ?? "" })}
-                </Text>
-              )}
-            </View>
+            <View style={styles.act}>{action}</View>
           </View>
         </View>
 
-        {/* Every section under the grouped lists' own header, one hierarchy down the page. What agents do with it as
-            plain rows; what always asks for approval says so in its words. */}
-        <View style={styles.groups}>
-          {lines.length > 0 ? (
-            <>
-              <GroupedHeader>{t("mobile.connectors.page.canTitle")}</GroupedHeader>
-              <GroupedList>
-                {lines.map((l) => (
-                  <GroupedRow
-                    key={l.text}
-                    label={l.asks && !l.said ? t("mobile.connectors.asks", { text: l.text }) : l.text}
-                    labelLines={0}
-                  />
-                ))}
-              </GroupedList>
-            </>
-          ) : null}
-          {/* Where it connects: one row, the address its value. */}
-          {facts.host ? (
-            <>
-              <GroupedHeader>{t("mobile.connectors.page.address")}</GroupedHeader>
-              <GroupedList>
-                <GroupedRow label={facts.host} />
-              </GroupedList>
-            </>
-          ) : null}
-        </View>
+        <View style={styles.groups}>{children}</View>
       </Animated.ScrollView>
       <CoverBarBackdrop y={y} from={SKY - headerHeight - 24} to={SKY - headerHeight} height={headerHeight} />
     </View>

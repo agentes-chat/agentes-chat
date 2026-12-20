@@ -39,6 +39,10 @@ each operation. The runner reports the presence of the Orca CLI (`orca-ide` on L
 without launching it. The agent can also use an explicit request, a prior session or a saved preference
 to identify a candidate computer. Discovery reads local records without opening remote sessions or running commands.
 
+The app store lists coding apps under Development. Each listing opens the existing team connection or
+computer pairing flow. Settings → Apps shows the underlying accounts and computers. Connecting an app
+creates no agent preference and grants no permissions beyond those of the underlying connection.
+
 For new work the agent honors an explicit request, uses the project and optional preference to resolve
 the destination and asks when ambiguous. Each destination has distinct tool names and its own approval
 requirements. The gateway checks the app's operation map and grants again before use. Existing tasks

@@ -1,5 +1,6 @@
-import type { ConnectorCategory, ConnectorDef, PluginId, PluginRecipe } from "@agenteschat/client";
+import type { CodingProvider, ConnectorCategory, ConnectorDef, PluginId, PluginRecipe } from "@agenteschat/client";
 import { type BrandLook, brandLook } from "@agenteschat/client/lib/brand-look";
+import { type CodingStoreApp, codingStoreApps, codingStoreSearch } from "@agenteschat/client/lib/coding-store";
 import { composioOffText, hiddenWithoutComposio } from "@agenteschat/client/lib/composio";
 import { POSTGRES_MARK } from "@agenteschat/client/lib/databases";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -25,6 +26,7 @@ import {
   DialogFooter,
   EmptyState,
   Icon,
+  ProviderLogo,
   Select,
   Skeleton,
   SkeletonGroup,
@@ -40,6 +42,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { BrandArt, brandCover } from "@/components/BrandArt";
 import { DatabaseIcon } from "@/components/DatabaseConnect";
 import { FlowTitle } from "@/components/FlowTitle";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { MailIcon, mailAuthKind, mailChoiceName } from "@/components/MailConnect";
 import { useOrg } from "@/components/org-context";
 import {
@@ -101,7 +104,16 @@ export interface PluginEntry {
   install: (agentId: string) => void;
 }
 
-/** One service in the store: a catalog connector, a mailbox kind, the Postgres database or a plugin. */
+interface CodingListing {
+  connected: boolean;
+  names?: string[];
+  loading?: boolean;
+  retry?: () => void;
+  manage?: () => void;
+  connect?: () => void;
+}
+
+/** One service in the store, including plugins and coding apps. */
 export interface CatalogEntry {
   key: string;
   name: string;
@@ -132,6 +144,7 @@ export interface CatalogEntry {
   pick: () => void;
   /** Its connect form, for what connecting assumes (for whom, how to sign in); none when there is nothing to choose. */
   advanced?: () => void;
+  coding?: CodingStoreApp & CodingListing;
   plugin?: PluginEntry;
   /** What the store's search reads of it (`findEntries`): its words in the person's language and the brand's own. */
   search: StoreSearchDoc;
@@ -206,6 +219,7 @@ export function useCatalogEntries({
   hasChoices,
   mail,
   database,
+  coding,
   plugins,
 }: {
   connectors: ConnectorDef[];
@@ -219,6 +233,7 @@ export function useCatalogEntries({
   mail?: { choices: MailChoice[]; connected: Set<MailChoice>; onPick?: (choice: MailChoice) => void };
   /** It can be connected more than once. */
   database?: { connected: boolean; onPick?: () => void };
+  coding?: Partial<Record<CodingProvider, CodingListing>>;
   /** Who manages connectors installs them; `on`: the agents each one is on. */
   plugins?: {
     recipes: PluginRecipe[];
@@ -239,6 +254,34 @@ export function useCatalogEntries({
     words: can.map((line) => line.text),
   });
   const entries: CatalogEntry[] = [
+    ...codingStoreApps.flatMap((app): CatalogEntry[] => {
+      const listing = coding?.[app.provider];
+      if (!listing) return [];
+      return [
+        {
+          key: app.id,
+          name: app.label,
+          description: t(app.description),
+          category: app.category,
+          connected: listing.connected,
+          available: true,
+          soon: false,
+          icon: (size) => (
+            <ProviderLogo id={app.provider} size={size === "lg" ? "tile" : size === "sm" ? "chip" : "md"} />
+          ),
+          brandColor: null,
+          look: brandLook(null, null),
+          how: null,
+          can: [],
+          after: null,
+          everyone: false,
+          again: "add",
+          pick: () => listing.connect?.(),
+          coding: { ...app, ...listing },
+          search: codingStoreSearch(t, app),
+        },
+      ];
+    }),
     ...(mail?.choices ?? []).map(
       (c): CatalogEntry => ({
         key: `mail-${c}`,
@@ -612,7 +655,7 @@ export function StoreRows({ entries, onOpen }: { entries: CatalogEntry[]; onOpen
             <span className="store-item__text">
               <span className="ac-captop store-namerow">
                 <b>{e.name}</b>
-                <KindTag kind={e.plugin ? "plugin" : "mcp"} />
+                {e.coding?.target !== "computer" && <KindTag kind={e.plugin ? "plugin" : "mcp"} />}
               </span>
               <small>{e.description}</small>
             </span>
@@ -730,65 +773,147 @@ export function ServiceDialog({
       className="store-dialog"
       cover={brandCover(entry.look)}
     >
+      {entry.coding ? (
+        <CodingDetail app={entry.coding} onClose={onClose} />
+      ) : (
+        <>
+          <DialogBody className="store-dialog__body">
+            <dl className="store-strip">
+              <div>
+                <dt>{t("connectors.store.howLabel")}</dt>
+                <dd>{t(`connectors.howShort.${how}`)}</dd>
+              </div>
+              <div>
+                <dt>{t("connectors.who")}</dt>
+                <dd>{t(entry.everyone ? "connectors.store.whoAll" : "connectors.store.whoChoose")}</dd>
+              </div>
+            </dl>
+            <EntryCan entry={entry} title={t("connectors.detail.can")} />
+            {entry.after && (
+              <section>
+                <h4>{t("connectors.store.afterTitle")}</h4>
+                <p className="store-after">{entry.after}</p>
+              </section>
+            )}
+          </DialogBody>
+          <DialogFooter
+            note={
+              entry.advanced &&
+              entry.available && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon="settings"
+                  onClick={() => {
+                    onClose();
+                    entry.advanced?.();
+                  }}
+                >
+                  {t("connectorUse.advanced")}
+                </Button>
+              )
+            }
+          >
+            {entry.available ? (
+              <Button
+                variant="primary"
+                aria-label={label}
+                onClick={() => {
+                  onClose();
+                  entry.pick();
+                }}
+              >
+                {!entry.connected
+                  ? label
+                  : entry.again === "add"
+                    ? t("connectors.detail.addAccount")
+                    : t("connectors.detail.reconnect")}
+              </Button>
+            ) : (
+              <Button variant="primary" disabled>
+                {t("connectors.soon")}
+              </Button>
+            )}
+          </DialogFooter>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+/** Existing accounts open their own settings. A computer without the IDE can also be managed here. */
+function CodingDetail({ app, onClose }: { app: CodingStoreApp & CodingListing; onClose: () => void }) {
+  const { t } = useTranslation();
+  if (app.loading)
+    return (
+      <DialogBody>
+        <LoadingLine />
+      </DialogBody>
+    );
+  if (app.retry)
+    return (
+      <DialogBody>
+        <ErrorState onRetry={app.retry} />
+      </DialogBody>
+    );
+  const computer = app.target === "computer";
+  const configured = Boolean(app.names?.length);
+  const connect = {
+    run: app.connect,
+    label: computer ? t("devices.connectComputer") : t("connectors.connectName", { name: app.label }),
+  };
+  const manage = {
+    run: app.manage,
+    label: t(computer ? "coding.storeDevices" : "coding.storeManage"),
+  };
+  const primary = configured ? manage : connect;
+  const secondary = configured ? connect : manage;
+  const run = (action?: () => void) => {
+    onClose();
+    action?.();
+  };
+  return (
+    <>
       <DialogBody className="store-dialog__body">
-        <dl className="store-strip">
-          <div>
-            <dt>{t("connectors.store.howLabel")}</dt>
-            <dd>{t(`connectors.howShort.${how}`)}</dd>
-          </div>
-          <div>
-            <dt>{t("connectors.who")}</dt>
-            <dd>{t(entry.everyone ? "connectors.store.whoAll" : "connectors.store.whoChoose")}</dd>
-          </div>
-        </dl>
-        <EntryCan entry={entry} title={t("connectors.detail.can")} />
-        {entry.after && (
+        {configured ? (
           <section>
-            <h4>{t("connectors.store.afterTitle")}</h4>
-            <p className="store-after">{entry.after}</p>
+            <h4>{app.connected ? t("coding.askHint") : t("connectors.composio.needsReconnect")}</h4>
+            <p className="store-after">
+              {app.connected ? t("coding.askExample", { app: app.label }) : app.names?.join(" · ")}
+            </p>
           </section>
+        ) : (
+          <>
+            <section>
+              <h4>{t(computer ? "coding.storeViaComputer" : "coding.storeViaMcp")}</h4>
+              <p className="store-after">{t(computer ? "coding.storeOrcaSetup" : app.setup)}</p>
+            </section>
+            <section>
+              <h4>{t("connectors.store.afterTitle")}</h4>
+              <p className="store-after">{t("coding.storeAfter")}</p>
+            </section>
+          </>
         )}
       </DialogBody>
       <DialogFooter
         note={
-          entry.advanced &&
-          entry.available && (
+          secondary.run && (
             <Button
               variant="ghost"
               size="sm"
-              icon="settings"
-              onClick={() => {
-                onClose();
-                entry.advanced?.();
-              }}
+              icon={configured ? "plus" : "settings"}
+              onClick={() => run(secondary.run)}
             >
-              {t("connectorUse.advanced")}
+              {secondary.label}
             </Button>
           )
         }
       >
-        {entry.available ? (
-          <Button
-            variant="primary"
-            aria-label={label}
-            onClick={() => {
-              onClose();
-              entry.pick();
-            }}
-          >
-            {!entry.connected
-              ? label
-              : entry.again === "add"
-                ? t("connectors.detail.addAccount")
-                : t("connectors.detail.reconnect")}
-          </Button>
-        ) : (
-          <Button variant="primary" disabled>
-            {t("connectors.soon")}
-          </Button>
-        )}
+        <Button variant="primary" onClick={() => run(primary.run)}>
+          {primary.label}
+        </Button>
       </DialogFooter>
-    </Dialog>
+    </>
   );
 }
 
@@ -798,7 +923,7 @@ function EntryTitle({ entry }: { entry: CatalogEntry }) {
     <FlowTitle tile={entry.icon("lg")}>
       <span className="store-namerow">
         <span>{entry.name}</span>
-        <KindTag kind={entry.plugin ? "plugin" : "mcp"} />
+        {entry.coding?.target !== "computer" && <KindTag kind={entry.plugin ? "plugin" : "mcp"} />}
       </span>
     </FlowTitle>
   );
@@ -816,7 +941,7 @@ function EntryDescription({ entry }: { entry: CatalogEntry }) {
           {" · "}
         </>
       )}
-      {entry.description}
+      {entry.connected && entry.coding?.names?.length === 1 ? entry.coding.names[0] : entry.description}
     </>
   );
 }

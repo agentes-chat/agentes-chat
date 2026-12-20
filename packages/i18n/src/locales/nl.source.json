@@ -31109,6 +31109,30 @@
   "coding.preference": {
     "value": "Preferred app"
   },
+  "coding.storeT3": {
+    "value": "Ask an agent to work on your T3 Code projects from chat."
+  },
+  "coding.storeOrca": {
+    "value": "Work on local repositories in Orca from chat."
+  },
+  "coding.storeOrcaSetup": {
+    "value": "Open the repository in Orca on a Mac or Linux computer. Connect that computer here and allow commands. The Orca CLI must support Orchestration."
+  },
+  "coding.storeAfter": {
+    "value": "Ask for a change in chat. Your agent will open a thread for questions and results."
+  },
+  "coding.storeManage": {
+    "value": "Manage connection"
+  },
+  "coding.storeDevices": {
+    "value": "Manage computers"
+  },
+  "coding.storeViaMcp": {
+    "value": "MCP address"
+  },
+  "coding.storeViaComputer": {
+    "value": "How to connect Orca"
+  },
   "coding.t3Setup": {
     "value": "In T3 Code, open Settings → Sharing & access and copy the MCP URL. If your computer is on a private network, turn on T3 Connect."
   },

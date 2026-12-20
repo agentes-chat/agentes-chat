@@ -249,7 +249,9 @@ export function ConnectorDialog({
       onOpenChange={(o) => !o && onClose()}
       // Every page keeps the service's art and mark: a page names what it shows, the connection's name under it.
       title={
-        <FlowTitle tile={<ConnectorIcon def={item.def} image={item.image} label={name} size="lg" />}>
+        <FlowTitle
+          tile={<ConnectorIcon def={item.def} image={item.image} server={item.server} label={name} size="lg" />}
+        >
           <span className="store-namerow">
             <span>{pageTitle ?? name}</span>
             {main && <KindTag kind="mcp" />}
@@ -853,7 +855,9 @@ export function ConnectedWho({
       open
       onOpenChange={(o) => !o && end()}
       title={
-        <FlowTitle tile={<ConnectorIcon def={item.def} image={item.image} label={name} size="lg" />}>
+        <FlowTitle
+          tile={<ConnectorIcon def={item.def} image={item.image} server={item.server} label={name} size="lg" />}
+        >
           {t("connectFlow.done.title", { name })}
         </FlowTitle>
       }

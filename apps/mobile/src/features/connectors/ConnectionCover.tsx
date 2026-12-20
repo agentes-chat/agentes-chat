@@ -1,4 +1,5 @@
 import { brandLook } from "@agenteschat/client/lib/brand-look";
+import { isT3Server } from "@agenteschat/client/lib/coding-store";
 import { type ConnectedItem, itemName } from "@agenteschat/client/lib/connected";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useState } from "react";
@@ -87,7 +88,13 @@ export function ConnectionCover({
           {/* Under the clear bar: on Android as tall as the navigator says it is (Material 3's 64 under the clock). */}
           <View style={[styles.hero, { paddingTop: Platform.OS === "android" ? headerHeight : insets.top + 56 }]}>
             <View style={[styles.mark, { boxShadow: MARK_SHADOW }]}>
-              <ConnectorIcon def={item?.def ?? null} image={item?.image} label={name || "·"} size={MARK} />
+              <ConnectorIcon
+                provider={item?.server && isT3Server(item.server) ? "t3" : undefined}
+                def={item?.def ?? null}
+                image={item?.image}
+                label={name || "·"}
+                size={MARK}
+              />
             </View>
             <Text
               variant="display2"

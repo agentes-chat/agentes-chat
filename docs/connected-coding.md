@@ -18,15 +18,14 @@ Start new tasks in chat and follow them in their threads.
 1. In T3 Code, open **Settings → Sharing & access**. Enable T3 Connect for a computer behind a private network.
    Copy the public HTTPS MCP URL. A server running elsewhere cannot use your laptop's localhost address.
    See [T3 Code's setup instructions](https://github.com/pingdotgg/t3code/blob/main/docs/user/outside-agents.md).
-2. Open the agent's **Settings → Computer → Coding app**. Leave **Preferred app** on **Automatic**.
-   Choose **Connect T3 Code** and paste the MCP URL. A person who manages apps can also add the server
-   by address under the workspace's **Apps** settings as a **team connection**. An existing team connection
-   can be shared with more agents without signing in again.
+2. Open **App store → Development → T3 Code**. Choose **Connect T3 Code** and paste the MCP URL.
+   A person who manages apps connects it for the team. If the team already has a connection, open it
+   under **Settings → Apps** to share it with more agents without signing in again.
 3. Authorize supervised work in T3 Code. Check which agents can use the connection and the access each
    one has. The team connection can initially include every agent. Limit it to those who need it.
    Under **Review access**, verify the tools below. Start with approval for changes.
-4. Choose **Open chat**. A preference is optional. To set one, choose T3 Code, its connection and an
-   optional default project in the agent's coding settings, then save.
+4. Ask the agent in chat. To set a preference, open the agent's **Settings → Computer → Coding app**,
+   choose T3 Code, its connection and an optional default project, then save.
 
 | Tool | Access | Purpose |
 | --- | --- | --- |
@@ -42,7 +41,9 @@ forms with several answers always stay there. Open the session from its details 
 
 ## Connect Orca
 
-1. Pair the Mac or Linux computer running Orca. Allow commands on the computer, enable code execution for the
+1. Open **App store → Development → Orca** and choose **Connect a computer** to pair the Mac or Linux
+   computer running Orca. If it is already paired, check its settings under **Settings → Devices**.
+   Allow commands on the computer, enable code execution for the
    workspace and give the agent permission to run code. Anyone who requests work on a separate paired device
    needs ongoing access under that device's sharing settings.
 2. Open a local Git repository in Orca. Keep Orca running under the same OS account as the runner, with a default
@@ -50,7 +51,8 @@ forms with several answers always stay there. Open the session from its details 
    Use a build with [Orca Orchestration](https://github.com/stablyai/orca/blob/main/docs/site/content/docs/cli/orchestration.mdx)
    enabled. That CLI feature is experimental and may be missing in some builds.
 3. The runner checks for the CLI at startup and every six hours without opening Orca. Once it reports
-   the CLI, the agent can discover Orca automatically. To use it before the next check, ask
+   the CLI, the agent can discover Orca automatically. **Settings → Apps** lists each computer
+   that reports the CLI and lets you run commands. To use it before the next check, ask
    “Use Orca on the Mac to add PDF receipts in Shop.” The agent can also find a computer from a previous
    Orca session or a saved preference. To set one, select **Orca** under **Coding app**, choose a computer
    and optionally a repository, then save.

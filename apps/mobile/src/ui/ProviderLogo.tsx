@@ -28,9 +28,9 @@ export interface ProviderLogoProps {
   id: string;
   /**
    * `xs`: the bare mark beside text; `chip`: a 20 pt tile, for `ProviderStack`; `sm`: 30 pt; `row`: a list row's lead
-   * (40dp on Android); `tile`: 48 pt; `hero`: 64 pt raised.
+   * (40dp on Android); `tile`: 48 pt; `hero`: 64 pt raised. A number draws just the mark inside a caller’s tile.
    */
-  size?: LogoSize | "row";
+  size?: LogoSize | "row" | number;
   /** Can't be used now (not installed, signed out, computer offline): dimmed, in its own colors. */
   off?: boolean;
   /** Accessible name. Without it the logo is hidden from screen readers: the text next to it names the provider. */
@@ -41,10 +41,11 @@ export interface ProviderLogoProps {
  * The web's `ProviderLogo` on the phone: a maker's official mark (`brand/marks.ts`) in its brand colors on a
  * neutral tile, one-color marks in ink; an id without a mark shows its initial.
  */
-export function ProviderLogo({ id, size = "tile", off = false, label }: ProviderLogoProps) {
+export function ProviderLogo({ id, size: requested = "tile", off = false, label }: ProviderLogoProps) {
   const { colors, scheme, shadows } = useTheme();
   const drawn = markShapes(id, scheme, colors.ink2);
-  const [box, drawing] = sizeOf(size);
+  const size = typeof requested === "number" ? "xs" : requested;
+  const [box, drawing] = typeof requested === "number" ? ([requested, requested] as const) : sizeOf(size);
   const tile = size !== "xs" || !drawn;
   return (
     <View

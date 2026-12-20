@@ -1,5 +1,13 @@
-import type { ConnectorCategory, ConnectorDef, CustomConnectStart, PluginRecipe } from "@agenteschat/client";
+import type {
+  ComputerDevice,
+  ConnectorCategory,
+  ConnectorDef,
+  CustomConnectStart,
+  CustomServer,
+  PluginRecipe,
+} from "@agenteschat/client";
 import type { Level, LevelState } from "@agenteschat/client/lib/access-levels";
+import { codingStoreApps, codingStoreSearch, orcaDevices, t3Servers } from "@agenteschat/client/lib/coding-store";
 import { hiddenWithoutComposio } from "@agenteschat/client/lib/composio";
 import {
   CONNECTOR_MARK,
@@ -17,7 +25,7 @@ import { messagePath, parseMessageLink } from "@agenteschat/client/lib/message-l
 import { connectorSearchDoc, pluginSearchDoc, rankStore } from "@agenteschat/client/lib/store-search";
 import { matchesWords } from "@agenteschat/ui/search";
 import type { TFunction } from "i18next";
-import { isPluginTile, type StoreDef } from "./plugins";
+import { type CodingTile, isPluginTile, type StoreDef } from "./plugins";
 
 export { type ConnectionTab, connectionTabs } from "@agenteschat/client/lib/connected";
 /** Shared with the web's connect flow. */
@@ -74,6 +82,35 @@ export const CATEGORIES: StoreCategory[] = [
 export function connectionOf(def: ConnectorDef, items: ConnectedItem[]): ConnectedItem | undefined {
   return items.find((i) => i.def?.id === def.id);
 }
+
+/** Team MCP accounts and computers have different owners. A computer only counts when it reports Orca. */
+export function codingTiles(input: {
+  team: boolean;
+  pair: boolean;
+  servers: readonly CustomServer[];
+  devices: readonly ComputerDevice[];
+}): CodingTile[] {
+  const tiles: CodingTile[] = [];
+  for (const app of codingStoreApps) {
+    const mark = { iconUrl: null, brandColor: null };
+    if (app.target === "mcp") {
+      if (!input.team) continue;
+      const targets = t3Servers(input.servers).map((s) => ({
+        id: s.id,
+        name: s.label,
+        reconnect: s.status === "needs_reconnect",
+      }));
+      tiles.push({ ...app, ...mark, targets, connected: targets.some((x) => !x.reconnect) });
+    } else {
+      const targets = orcaDevices(input.devices).map(({ id, name }) => ({ id, name }));
+      if (input.pair || targets.length > 0) tiles.push({ ...app, ...mark, targets, connected: targets.length > 0 });
+    }
+  }
+  return tiles;
+}
+
+/** The shelf includes installed apps too, so it can lead straight to their access settings. */
+export const tileConnected = (d: StoreDef) => ("provider" in d ? d.connected : isPluginTile(d) && d.on.size > 0);
 
 /**
  * What an admin does with a connected account on its screen: rename it and sign it in again; an MCP server also
@@ -150,7 +187,11 @@ export function searchStore<T extends { def: StoreDef }>(
   query: string,
 ): T[] {
   const docOf = ({ def }: T) =>
-    isPluginTile(def) ? pluginSearchDoc(t, exists, def.recipe) : connectorSearchDoc(t, def);
+    "provider" in def
+      ? codingStoreSearch(t, def)
+      : isPluginTile(def)
+        ? pluginSearchDoc(t, exists, def.recipe)
+        : connectorSearchDoc(t, def);
   return rankStore(rows, query, docOf).map((hit) => hit.item);
 }
 
