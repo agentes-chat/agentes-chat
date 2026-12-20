@@ -421,8 +421,8 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     rebuilding = true;
     clearTimeout(dropTimer);
     dropTimer = undefined;
-    // My own connection still up and its session kept (a step failed, not the network): no Reconnecting while the old
-    // connection keeps playing.
+    // My own connection still up and its session kept (a step failed, not the network): no Reconnecting. The voice
+    // service drops the old session once the new one opens, so voices pause for the new connection's setup.
     if (fresh || pc?.connectionState !== "connected") setStatus("reconnecting");
     const attempt = (n: number) => {
       run(async () => {

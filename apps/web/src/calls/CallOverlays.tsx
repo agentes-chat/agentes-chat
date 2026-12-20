@@ -175,15 +175,19 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     gesture.current = null;
     cancelAnimationFrame(frame.current);
     const node = el.current;
+    const next = snapMini(g.at, view());
     if (node && g.kind === "move") {
       // Where it was let go, as its own place, before it glides to the side.
       node.style.left = `${g.at.x}px`;
       node.style.top = `${g.at.y}px`;
       node.style.transform = "";
       node.getBoundingClientRect();
+      // Written here too: React skips a side that snaps back to its old value, which would keep the spot let go.
+      delete node.dataset.moving;
+      node.style.left = `${next.x}px`;
+      node.style.top = `${next.y}px`;
     }
     setMoving(false);
-    const next = snapMini(g.at, view());
     storage.set(STORAGE_KEYS.callMini, JSON.stringify(next));
     setBox(next);
   };

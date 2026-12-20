@@ -14,6 +14,7 @@ import { connectSfu } from "../src/calls/media-sfu";
 class FakeMediaTrack {
   enabled = true;
   stopped = false;
+  readyState: "live" | "ended" = "live";
   contentHint = "";
   private ended = new Set<() => void>();
   constructor(
@@ -29,11 +30,13 @@ class FakeMediaTrack {
   }
   stop() {
     this.stopped = true;
+    this.readyState = "ended";
   }
   addEventListener(_type: "ended", cb: () => void) {
     this.ended.add(cb);
   }
   end() {
+    this.readyState = "ended";
     for (const cb of this.ended) cb();
   }
 }
@@ -272,6 +275,37 @@ describe("call media through the forwarding unit (web)", () => {
     await settle();
     expect(seen.micOff).toBe(1);
     expect(peers[0]?.transceivers[0]?.sent).toBe(now);
+    media.disconnect();
+  });
+
+  test("the only microphone unplugged and plugged back: it opens again, muted until I turn it on", async () => {
+    const { seen, media } = await join([]);
+    await media.setDevice?.("audioinput", "headset");
+    const sent = () => peers[0]?.transceivers[0]?.sent;
+    // Nothing else to move to: off.
+    brokenMics = ["headset", "system"];
+    sent()?.end();
+    await settle();
+    expect(seen.micOff).toBe(1);
+    // Back with the same id: turned on, a new track goes out, not the dead one.
+    brokenMics = [];
+    await media.setMic(true);
+    expect(sent()?.readyState).toBe("live");
+    expect(sent()?.deviceId).toBe("headset");
+    expect(sent()?.enabled).toBe(true);
+    // Lost again, then plugged back while off: it opens by itself, still muted, and turns on when asked.
+    brokenMics = ["headset", "system"];
+    sent()?.end();
+    await settle();
+    expect(seen.micOff).toBe(2);
+    brokenMics = [];
+    devices = [{ kind: "audioinput", deviceId: "headset", groupId: "headset" }];
+    for (const cb of deviceListeners) cb();
+    await settle();
+    expect(sent()?.readyState).toBe("live");
+    expect(sent()?.enabled).toBe(false);
+    await media.setMic(true);
+    expect(sent()?.enabled).toBe(true);
     media.disconnect();
   });
 

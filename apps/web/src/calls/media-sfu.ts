@@ -398,6 +398,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   };
   /** No microphone at all any more: off, as if muted, until the person turns it on again. */
   const micLost = () => {
+    // The dead track stays sent, silent, until a microphone opens again: whatever reopens it starts muted.
+    if (local.mic) local.mic.enabled = false;
     sendState({ mic: false });
     on.micOff();
   };
@@ -417,6 +419,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         const fallback = inputs.find((d) => d.deviceId === "default");
         const moved = !input && !!fallback?.groupId && !!mine.groupId && fallback.groupId !== mine.groupId;
         if (local.mic !== mic) return;
+        // Lost before (unplugged, nothing to move to): the same device plugged back keeps its id, so only this tells.
+        if (mic.readyState === "ended") return moveMic().catch(() => {});
         if (gone) return moveMic().catch(micLost);
         // Still working where it is: a move that fails keeps it.
         if (moved) return moveMic().catch(() => {});
@@ -560,7 +564,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
           throw error;
         });
         takeMic(opened);
-      }
+      } else if (next && local.mic?.readyState === "ended") await moveMic();
       // Muted keeps the track and its packets: the forwarding unit drops a track that goes quiet for long.
       if (local.mic) local.mic.enabled = next;
       sendState({ mic: next });

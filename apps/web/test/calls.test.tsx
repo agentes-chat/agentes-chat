@@ -910,6 +910,16 @@ describe("calls in a conversation", () => {
     await settle(2);
     expect(mini.style.left).toBe("16px");
     expect(JSON.parse(localStorage.getItem("agentes.call.mini") ?? "{}").x).toBe(16);
+    // Nudged along the left edge, it pulls back to the same edge, not left where it was let go.
+    await act(async () => {
+      fireEvent.pointerDown(mini, { button: 0, clientX: 100, clientY: 400, pointerId: 1 });
+      fireEvent.pointerMove(mini, { clientX: 130, clientY: 300, pointerId: 1 });
+      fireEvent.pointerUp(mini, { clientX: 130, clientY: 300, pointerId: 1 });
+    });
+    await settle(2);
+    const kept = JSON.parse(localStorage.getItem("agentes.call.mini") ?? "{}");
+    expect(mini.style.left).toBe("16px");
+    expect(mini.style.top).toBe(`${kept.y}px`);
     localStorage.removeItem("agentes.call.mini");
   });
 
