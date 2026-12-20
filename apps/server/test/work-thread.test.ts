@@ -149,6 +149,26 @@ test("an approval moves without approving anything or posting another request", 
   expect((await f.rows(f.dm)).filter((m) => m.meta.workEnd)).toMatchObject([{ threadId: root }]);
 });
 
+test("a shared approval never moves one run's decision out from under another", async () => {
+  f.script(begin("A campanha"), publish());
+  await f.send(f.dm, "Publica quando eu aprovar");
+  await f.drain();
+  const { run } = await current();
+  const [approval] = await f.t.db.select().from(approvals).where(eq(approvals.runId, run.id));
+  if (!approval?.messageId) throw new Error("No approval");
+  f.script(begin("Outra publicação"), ask("Posso preparar?", ["Sim", "Não"]));
+  await f.send(f.dm, "Prepara também o anúncio de amanhã");
+  await f.drain();
+  const { run: other } = await current("Outra publicação");
+  await f.t.db.insert(approvals).values({ ...approval, id: Bun.randomUUIDv7(), runId: other.id });
+  expect((await move(run.id)).status).toBe(409);
+  expect((await current()).job.homeThreadId).toBeNull();
+  expect((await f.rows(f.dm)).find((row) => row.id === approval.messageId)?.threadId).toBeNull();
+  const shared = await f.t.db.select().from(approvals).where(eq(approvals.messageId, approval.messageId));
+  expect(shared.map((row) => row.threadRootId)).toEqual([approval.threadRootId, approval.threadRootId]);
+  expect(f.executed).toEqual([]);
+});
+
 test("only the person who asked can move it, and another job stays in the main conversation", async () => {
   const member = await joinByInvitation(f.t, f.owner, f.orgId, "colleague@example.com");
   const { run, q, root } = await asking(f.channelId);

@@ -134,22 +134,40 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
     assert.equal(await cardPlace(), null);
     await assertSingle(card.id);
     await shot("15-move-offer");
-    await click(controls, "Continuar em uma thread");
-    await wait("the thread did not open at its question", async () => (await count(threadCard)) === 1);
-    await shown("Continuar no chat principal");
-    await wait("the main timeline still has the question", async () => (await count(askCard)) === 1);
-    assert.equal(await cardPlace(), anchor);
-    assert.equal(await count(`[data-message-id="${anchor}"] .work-card__question`), 0);
-    assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true);
-    await shot("15-moved");
-    await click(`.thread-panel ${controls}`, "Continuar no chat principal");
-    await wait("did not return to the original chat", async () => (await count(".thread-panel")) === 0);
-    await shown(question);
-    await assertSingle(card.id);
-    assert.equal(await cardPlace(), null);
-    const threads = await f.read<{ threads: { id: string }[] }>("/threads");
-    assert(!threads.threads.some((entry) => entry.id === anchor), "returning left an empty thread in the list");
-    await shot("15-back");
+    const observer = await openTab(browser, size === "desktop" ? SIZES[1] : SIZES[0], { origin, cookies: f.cookie });
+    try {
+      await observer.navigate(url);
+      await observer.settle();
+      const checkOther = async (moved: boolean) => {
+        const label = moved ? "Abrir thread" : "Continuar em uma thread";
+        await wait("the other screen lost the card or opened the thread on its own", () =>
+          observer.run<boolean>(`!document.querySelector(".thread-panel") &&
+            document.querySelectorAll('${askCard}').length === ${moved ? 0 : 1} &&
+            [...document.querySelectorAll('${controls}')].some(button => button.innerText.trim() === ${JSON.stringify(label)})`),
+        );
+      };
+      await checkOther(false);
+      await click(controls, "Continuar em uma thread");
+      await wait("the thread did not open at its question", async () => (await count(threadCard)) === 1);
+      await shown("Continuar no chat principal");
+      await wait("the main timeline still has the question", async () => (await count(askCard)) === 1);
+      assert.equal(await cardPlace(), anchor);
+      assert.equal(await count(`[data-message-id="${anchor}"] .work-card__question`), 0);
+      assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true);
+      await checkOther(true);
+      await shot("15-moved");
+      await click(`.thread-panel ${controls}`, "Continuar no chat principal");
+      await wait("did not return to the original chat", async () => (await count(".thread-panel")) === 0);
+      await shown(question);
+      await assertSingle(card.id);
+      assert.equal(await cardPlace(), null);
+      const threads = await f.read<{ threads: { id: string }[] }>("/threads");
+      assert(!threads.threads.some((entry) => entry.id === anchor), "returning left an empty thread in the list");
+      await checkOther(false);
+      await shot("15-back");
+    } finally {
+      await observer.close();
+    }
     step("DM · reopen the selected thread after reload and deliver the answer there only");
     await click(controls, "Continuar em uma thread");
     await wait("question missing after the second move", async () => (await count(threadCard)) === 1);
