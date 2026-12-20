@@ -231,6 +231,18 @@ describe("the sheet", () => {
     expect(t("errors.surface.linkGone")).toContain("Make a new code");
   });
 
+  test("back from the sign-in page on a screen already open: the new params open the sheet, a gone confirm says it expired", () => {
+    const src = readFileSync(join(import.meta.dir, "../../src/features/me/SurfaceLink.tsx"), "utf8");
+    // The row follows its params after it mounted, and consumes them so the same result again is a change.
+    expect(src).toMatch(
+      /useEffect\(\(\) => \{\n\s+if \(params\.surface !== entry\.id\) return;[\s\S]*?setOpen\(true\);/,
+    );
+    expect(src).toContain("}, [params.surface, params.result, entry.id]);");
+    expect(src).toContain("router.setParams({ surface: undefined, result: undefined });");
+    // The code step's line comes through the web's rule: pending with nothing waiting reads as expired.
+    expect(src).toContain('result={surfaceReturnLine(result, true, row.kind === "pending")}');
+  });
+
   test("the request's email after it ran out: the code step says so, until the person starts again or reopens", async () => {
     expect(askExpiredShown(true, null)).toBe(true);
     // Not from the email, or the error already says why (it ran out while the sheet was open, a refused confirm).

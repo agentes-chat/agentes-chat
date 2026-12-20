@@ -28,13 +28,14 @@ import {
   type SurfaceRow,
   surfaceEntryOf,
   surfaceMarkUrl,
+  surfaceReturnLine,
   surfaceRowOf,
   surfacesOf,
   surfaceWorkspaceChoice,
   surfaceWorkspacesOf,
 } from "@agenteschat/client/lib/surface-links";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from "react-native";
@@ -102,6 +103,15 @@ function SurfaceLinkRow({ entry }: { entry: SurfaceEntry }) {
   const [result, setResult] = useState<SurfaceLinkResult | undefined>(
     returned && isSurfaceLinkResult(params.result) ? params.result : undefined,
   );
+  // Back from the sign-in page while this screen is open, it gets new params rather than mounting again. Consumed at
+  // once, so the same result coming back a second time is a change too.
+  useEffect(() => {
+    if (params.surface !== entry.id) return;
+    setAsked(false);
+    setResult(isSurfaceLinkResult(params.result) ? params.result : undefined);
+    setOpen(true);
+    router.setParams({ surface: undefined, result: undefined });
+  }, [params.surface, params.result, entry.id]);
   // The server sends no event when a pending link runs out, so the clock drops it, quickly while the sheet is open.
   const now = useNow(open ? 5_000 : 60_000);
   const row = surfaceRowOf(entry, now);
@@ -419,7 +429,7 @@ function LinkSteps({
       chat={chat}
       surface={row.surface}
       asked={asked}
-      result={result}
+      result={surfaceReturnLine(result, true, row.kind === "pending")}
       assistant={assistant}
       error={error}
       setError={setError}
@@ -442,7 +452,7 @@ function CodeStep({
   surface: string;
   asked: boolean;
   /** How the surface's own sign-in page ended, when it just sent the person back: what happened, over Open. */
-  result: SurfaceLinkResult | undefined;
+  result: Exclude<SurfaceLinkResult, "pending"> | undefined;
   assistant: string | null | undefined;
   error: string | null;
   setError: (error: string | null) => void;
@@ -481,7 +491,7 @@ function CodeStep({
         {rightHandSays(t, chat ? "surface.link.title" : "surface.app.title", assistant ?? null, { surface })}
       </Text>
       {askExpiredShown(asked, error) ? <Text variant="body">{t("surface.link.askExpired", { surface })}</Text> : null}
-      {result && result !== "pending" && !error ? (
+      {result && !error ? (
         <Text variant="body" accessibilityLiveRegion="polite">
           {t(`surface.app.result.${result}`, { surface })}
         </Text>

@@ -28,6 +28,7 @@ import {
   type SurfaceLinkResult,
   surfaceEntryOf,
   surfaceMarkUrl,
+  surfaceReturnLine,
   surfaceRowOf,
   surfacesOf,
   surfaceWorkspaceChoice,
@@ -470,8 +471,7 @@ export function SurfaceLinkDialog({
   const step = done ? "done" : failure ? "failed" : pending ? "confirm" : sent ? "wait" : "code";
   // Back from the sign-in page, the list decides the step: until it loads, no first step and no code.
   const awaitsList = result !== undefined && !links.data;
-  // Back waiting on a confirm that is no longer there (its 10 minutes ran out, or another device ended it).
-  const resultLine = result === "pending" ? (links.data && !pending ? "expired" : undefined) : result;
+  const resultLine = surfaceReturnLine(result, Boolean(links.data), Boolean(pending));
   // The desktop app opens other sites in the browser, which the sign-in page returns to: the dialog waits here instead.
   // Its links in a dialog see their clicks in the capture phase only (`routeNewWindowLinks`).
   const desktop = inDesktopApp();

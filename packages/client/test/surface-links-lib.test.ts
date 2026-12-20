@@ -15,6 +15,7 @@ import {
   linkConfirmReady,
   linkDigits,
   newlyLinked,
+  surfaceReturnLine,
   surfaceRowOf,
   surfacesOf,
   surfaceViaName,
@@ -254,4 +255,12 @@ test("the posts a message from a surface replied to or quoted read as quote line
     },
   ]);
   expect(outsideQuotesOf(undefined)).toEqual([]);
+});
+
+test("back from a surface's sign-in page: a confirm no longer waiting reads as expired, once the list is loaded", () => {
+  expect(surfaceReturnLine("pending", true, true)).toBeUndefined();
+  expect(surfaceReturnLine("pending", true, false)).toBe("expired");
+  expect(surfaceReturnLine("pending", false, false)).toBeUndefined();
+  expect(surfaceReturnLine("denied", true, false)).toBe("denied");
+  expect(surfaceReturnLine(undefined, true, false)).toBeUndefined();
 });

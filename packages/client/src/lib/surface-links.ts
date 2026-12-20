@@ -119,6 +119,17 @@ export type SurfaceLinkResult = (typeof SURFACE_LINK_RESULTS)[number];
 export const isSurfaceLinkResult = (v: unknown): v is SurfaceLinkResult =>
   SURFACE_LINK_RESULTS.includes(v as SurfaceLinkResult);
 
+/**
+ * The line the link dialog shows back from that page: `pending` with no link waiting once the list is loaded (its 10
+ * minutes ran out, or another device confirmed or dropped it) reads as `expired`, since there is nothing to confirm.
+ */
+export const surfaceReturnLine = (
+  result: SurfaceLinkResult | undefined,
+  loaded: boolean,
+  waiting: boolean,
+): Exclude<SurfaceLinkResult, "pending"> | undefined =>
+  result === "pending" ? (loaded && !waiting ? "expired" : undefined) : result;
+
 /** Whether Linked accounts shows: a surface the server bridges lets this account link it. */
 export const linksShown = (data: SurfaceLinks | null | undefined) => surfacesOf(data).some((s) => s.allowed);
 
