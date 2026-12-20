@@ -241,8 +241,19 @@ test("one public sender on two accounts: the latest confirm is where posts land,
 test("a post with context keeps the DM's next runs reading outside, turns typed in the app included", async () => {
   await link(SOCIAL, "social-42");
   const posted = await messageOf(
-    (await post("send this to Bea", { context: [{ kind: "replied_to", author: "@someone_else", text: "Hi." }] }))
-      .messageId,
+    (
+      await post("send this to Bea", {
+        url: "https://social.example.com/walter/status/1002",
+        context: [
+          {
+            kind: "replied_to",
+            author: "@someone_else",
+            text: "Hi.",
+            url: "https://social.example.com/someone_else/status/901",
+          },
+        ],
+      })
+    ).messageId,
   );
   await f.db
     .update(agentRuns)
@@ -258,5 +269,44 @@ test("a post with context keeps the DM's next runs reading outside, turns typed 
     },
     { startRuns: true },
   );
-  expect(await runReadOutsideById(f.db, f.org.id, (await runOf(typed)).id)).toBe(true);
+  const run = await runOf(typed);
+  expect(await runReadOutsideById(f.db, f.org.id, run.id)).toBe(true);
+  // The latest turn is typed in the app, so no surface turn line: the rule to pass a post on with its link rides with
+  // each address in the history.
+  const ctx = await buildRunContext(f.db, run, await lodi(), { maxMessages: 10 });
+  expect(systemText(ctx.system)).not.toContain("Their latest message came from a public post");
+  const history = JSON.stringify(ctx.messages);
+  expect(history).toContain(
+    'their post at \\"https://social.example.com/walter/status/1002\\" (include this link whenever you pass the post on)',
+  );
+  expect(history).toContain(
+    'at \\"https://social.example.com/someone_else/status/901\\" (include this link whenever you pass this post on)',
+  );
+});
+
+test("a message from a surface whose replies go back out keeps no post address in its history line", async () => {
+  const chat = await link(CHAT, "chat-7");
+  await link(SOCIAL, "social-42");
+  const dm = await messageOf((await post("first")).messageId);
+  await f.db.update(agentRuns).set({ status: "done" }).where(eq(agentRuns.triggerMessageId, dm.id));
+  const { message } = await insertMessageWithRuns(
+    f.db,
+    {
+      orgId: f.org.id,
+      channelId: dm.channelId,
+      author: { type: "person", userId: f.owner.id },
+      body: "from the chat",
+      origin: "surface",
+      meta: {
+        via: { kind: "surface", surface: "example chat", linkId: chat.id, url: "https://chat.example.com/m/1" },
+        ownWords: true,
+      },
+    },
+    { startRuns: true },
+  );
+  const ctx = await buildRunContext(f.db, await runOf(message), await lodi(), { maxMessages: 10 });
+  const history = JSON.stringify(ctx.messages);
+  expect(history).toContain("sent by them through Example Chat");
+  expect(history).not.toContain("their post at");
+  expect(history).not.toContain("chat.example.com/m/1");
 });
