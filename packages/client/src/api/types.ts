@@ -496,9 +496,22 @@ export interface SurfaceNudge {
   quietTo: number;
 }
 
-/** `GET /me/surface-links`: `allowed`, never `AuthConfig.surface`, decides whether the apps offer linking. */
+/**
+ * `GET /me/surface-links`: `allowed`, never `AuthConfig.surface`, decides whether the apps offer linking. The top-level
+ * fields are the chat surface's; `surfaces` lists every one (ADR 0322), absent on an older server
+ * (`surfacesOf` in lib/surface-links reads both).
+ */
 export interface SurfaceLinks {
-  /** Null when this server bridges no surface. */
+  surfaces?: {
+    id: string;
+    name: string;
+    /** Where the assistant's answers to what I send there are read: on the surface, or here alone. */
+    reply: "chat" | "app";
+    allowed: boolean;
+    links: SurfaceLink[];
+    workspaces: { orgId: string; name: string }[];
+  }[];
+  /** Null when this server bridges no chat surface. */
   surface: { name: string } | null;
   allowed: boolean;
   /** Active first, then pending. */

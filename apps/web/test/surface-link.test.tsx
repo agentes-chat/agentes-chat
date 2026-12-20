@@ -60,6 +60,27 @@ const calls = (state: ReturnType<typeof seedState>, method: string) =>
   state.calls.filter((c) => c.method === method).map((c) => c.args);
 
 describe("the outside chat app's row in Notificações", () => {
+  test("a surface whose replies stay in the app: its own words, its own code, no unread reminder", async () => {
+    const { state, app } = await notifications({ name: "Example Social", reply: "app", links: [] });
+    const help = document.getElementById("notice-surface-example-social-help");
+    expect(help?.textContent).toBe("Seu braço direito pode receber pedidos dos seus posts no Example Social");
+    const r = help?.closest(".ac-setrow") as HTMLElement;
+    await click(within(r).getByRole("button", { name: "Vincular" }));
+    // The emailed links are the chat surface's: this one opens in place, with no `?link`.
+    expect(app.router.state.location.search).not.toHaveProperty("link");
+    expect(calls(state, "surfaces.mintCode")).toEqual([[ORG_ID, "example social"]]);
+    const dialog = dialogOf("Fale com seu braço direito pelo Example Social");
+    expect(dialog.textContent).toContain("Abra a página e entre com o Example Social");
+    cleanup();
+
+    const active = link({ status: "active", expiresAt: null, confirmedAt: new Date().toISOString() });
+    await notifications({ name: "Example Social", reply: "app", links: [active] });
+    expect(document.getElementById("notice-surface-example-social-help")?.textContent).toBe(
+      "Seu braço direito recebe aqui os posts que mencionam nossa conta no Example Social. As respostas ficam no agentes.chat.",
+    );
+    expect(document.getElementById("notice-surface-nudge-help")).toBeNull();
+  });
+
   test("hidden where the server bridges none, and for an account it may not link", async () => {
     const none = await notifications(undefined);
     expect(none.row()).toBeNull();
