@@ -1,5 +1,6 @@
 /**
  * bun run --cwd apps/web build && bun run check:work-conversation [--shots <dir>] [--safety-net]
+ * Use --safety-net for the separate real four-minute timer test.
  * Chromium, the built app, the actual HTTP and WebSocket server, workers and a disposable PostgreSQL database.
  */
 import assert from "node:assert/strict";
@@ -23,6 +24,8 @@ import { openTab, SIZES } from "./geometry/shifts";
 const web = join(import.meta.dir, "../apps/web/dist");
 assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web first");
 const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : undefined;
+// The real timer runs separately so each suite gets the browser watchdog's full ten minutes.
+const realTimer = process.argv.includes("--safety-net");
 const port = 3989;
 const origin = `http://localhost:${port}`;
 type Fixture = Awaited<ReturnType<typeof workConversation>>;
@@ -105,6 +108,44 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
     assert.equal(await count(".thread-line, .thread-panel"), 0);
     assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true, "horizontal overflow");
   };
+
+  // Exercise the production timer without editing a clock or database timestamps. One viewport is sufficient.
+  if (realTimer) {
+    step("DM · real four-minute automatic move during a slow model turn", 310_000);
+    await open();
+    const release = Promise.withResolvers<void>();
+    const done = "A revisão completa terminou.";
+    script({ ...progress("Conferi o roteiro."), chunks: [""], hold: release.promise }, say(done));
+    const started = Date.now();
+    await type("Confere a versão mais longa do roteiro");
+    const pending = drain();
+    try {
+      const deadline = Date.now() + 285_000;
+      while (!(await jobs()).some((job) => job.channelId === dm && job.how === "auto" && job.status === "live")) {
+        if (Date.now() > deadline) throw new Error("automatic move never arrived");
+        await Bun.sleep(1_000);
+      }
+      assert(Date.now() - started >= 240_000, "the four-minute timer fired early");
+      await tab.settle();
+      const auto = (await jobs()).find((job) => job.how === "auto");
+      assert(auto && !auto.ownThread);
+      await assertSingle(auto.anchorMessageId);
+      await flat();
+      await shot("08-auto");
+    } finally {
+      release.resolve();
+      await pending;
+    }
+    await shown(done);
+    await flat();
+    const messages = await rows(dm);
+    assert.equal(messages.filter((m) => m.body === done && m.meta.workEnd).length, 1);
+    await open();
+    await shown(done);
+    await flat();
+    await shot("09-auto-report");
+    return;
+  }
 
   step("DM · start background work, see the question live and after reload");
   await open();
@@ -522,37 +563,6 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await flat();
   await shot("07-recovered");
 
-  // Exercise the production timer without editing a clock or database timestamps. One viewport is sufficient.
-  if (size === "desktop" && process.argv.includes("--safety-net")) {
-    step("DM · real four-minute automatic move during a slow model turn", 310_000);
-    const release = Promise.withResolvers<void>();
-    const done = "A revisão completa terminou.";
-    script({ ...progress("Conferi o roteiro."), chunks: [""], hold: release.promise }, say(done));
-    await type("Confere também a versão mais longa do roteiro");
-    const pending = drain();
-    try {
-      const deadline = Date.now() + 285_000;
-      while (!(await jobs()).some((job) => job.channelId === dm && job.how === "auto" && job.status === "live")) {
-        if (Date.now() > deadline) throw new Error("automatic move never arrived");
-        await Bun.sleep(1_000);
-      }
-      await tab.settle();
-      const auto = (await jobs()).find((job) => job.how === "auto");
-      assert(auto && !auto.ownThread);
-      await assertSingle(auto.anchorMessageId);
-      await flat();
-      await shot("08-auto");
-    } finally {
-      release.resolve();
-      await pending;
-    }
-    await shown(done);
-    await flat();
-    const messages = await rows(dm);
-    assert.equal(messages.filter((m) => m.body === done && m.meta.workEnd).length, 1);
-    await shot("09-auto-report");
-  }
-
   step("DM · an older report still answers here, leaving its existing progress thread intact");
   const layout = "Qual diagramação prefere?";
   script(
@@ -721,7 +731,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
 const profile = mkdtempSync(join(tmpdir(), "work-conversation-"));
 const browser = await launch(findChrome(), profile);
 try {
-  for (const size of SIZES) {
+  for (const size of realTimer ? SIZES.slice(0, 1) : SIZES) {
     const f = await workConversation(origin, web);
     const server = Bun.serve({
       port,
@@ -749,4 +759,4 @@ try {
   await browser.exited;
   rmSync(profile, { recursive: true, force: true });
 }
-console.log("Work conversations E2E passed");
+console.log(realTimer ? "Work timer E2E passed" : "Work conversations E2E passed");

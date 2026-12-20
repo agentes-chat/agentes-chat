@@ -4806,10 +4806,9 @@ function StoppedLine({
     return (
       <p className="ac-msg__activity run-canceled">
         {can && (
-          <button type="button" className="run-continue" disabled={cont.isPending} onClick={() => cont.mutate(runId)}>
-            <Icon name="play" size={14} />
+          <Button size="sm" icon="play" loading={cont.isPending} onClick={() => cont.mutate(runId)}>
             {t("run.continueRun")}
-          </button>
+          </Button>
         )}
         {owner && (
           <FailedRunFix

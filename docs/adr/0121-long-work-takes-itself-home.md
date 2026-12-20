@@ -245,4 +245,5 @@ thread and hand-offs between agents. No history is copied or rewritten.
 
 The regression suite uses two overlapping jobs, a correction arriving during a model turn, interactive
 reports, old cards and a channel that changes preferences. Run `bun run --cwd apps/web build` followed by
-`bun run check:work-conversation` for the browser flow. Add `--safety-net` to also wait for the real timer.
+`bun run check:work-conversation` for the browser flow. Run `bun run check:work-conversation --safety-net`
+separately to exercise the real four-minute timer.
