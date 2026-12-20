@@ -440,6 +440,16 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   const checkChange = async () => {
     await shown(changed);
     await assertSingle(answer.id);
+    await wait("the remaining question must identify the other job", () =>
+      tab.run<boolean>(
+        `(() => {
+        const line = document.querySelector('.ac-typing[data-ask]');
+        return line?.innerText.includes("As legendas da campanha") &&
+          line.querySelector("button")?.innerText.includes("Ver pergunta") &&
+          !line.innerText.includes("O catálogo") && !line.innerText.includes(${JSON.stringify(second)});
+      })()`,
+      ),
+    );
     await wait("the question still looks open", () =>
       tab.run<boolean>(
         `document.querySelector('[data-message-id="${catalogQuestion.id}"]')?.innerText.includes("não precisa mais da resposta") === true`,

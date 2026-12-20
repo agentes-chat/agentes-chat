@@ -1,6 +1,6 @@
 import { isMediaKind, type Message, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
 import { dockRequestsOf } from "@agenteschat/client/lib/chat-look";
-import { replyToWorkHere, workIsOver } from "@agenteschat/client/lib/long-work";
+import { questionWorkTitle, replyToWorkHere, workIsOver } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
 import type { LegendListRef } from "@legendapp/list/react-native";
@@ -222,7 +222,7 @@ function Chat({
   // They dock over the composer (`AskDock`), none ever out of view, unless the person keeps them in their messages.
   const dockOn = dockRequestsOf(useOrg().org?.chatPrefs);
   const asks = useMemo(() => new AskStore(dockOn), [dockOn]);
-  const awayAsk = useAwayAsk(asks);
+  const outOfView = useAwayAsk(asks);
 
   const data = useChatData({ channelId, threadId, orgId, meId, api, dir });
   const {
@@ -324,6 +324,10 @@ function Chat({
   }, [walled]);
   const rowData = useChatRows({ channelId, threadId, orgId, t, data });
   const { consultData, consultFolds, lineBase, rows, shownMessages, stoppedRuns, stopsMoved } = rowData;
+  const awayAsk = useMemo(() => {
+    const workTitle = questionWorkTitle(shownMessages, outOfView?.ask, threadId);
+    return workTitle && outOfView ? { ...outOfView, workTitle } : outOfView;
+  }, [shownMessages, outOfView, threadId]);
   if (PERF_BENCH) markChatOpening("rows");
   const follow = useFollowEnd({
     channelId,

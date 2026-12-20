@@ -149,6 +149,7 @@ import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { issueTakenOf, issueWorkOf, taskConversationOf } from "@agenteschat/client/lib/issues";
 import {
   handedReportsShown,
+  questionWorkTitle,
   replyToWorkHere,
   workAnchorBody,
   workContinuable,
@@ -2321,6 +2322,10 @@ function ChannelView({
   const [requestDock] = useState(createRequestDock);
   const dockOn = dockRequestsOf(org.chatPrefs);
   const asksOut = useAsksOutOfView(scroller, askRegistry, isMember);
+  const waitingTitle = useMemo(
+    () => questionWorkTitle(consultRows, asksOut[0], thread?.id),
+    [consultRows, asksOut, thread?.id],
+  );
   // …and all of them, in view or not: the bar says a hand-off waits on me from them.
   const pendingAsks = usePendingAsks(askRegistry);
   // "See" on the bar: the view stops following the end first (as `jumpTo` does), or the next row that grows while an
@@ -3686,6 +3691,7 @@ function ChannelView({
                             threadId={thread?.id ?? null}
                             visible={runVisible}
                             asks={asksOut}
+                            waitingTitle={waitingTitle}
                             pendingAsks={pendingAsks}
                             onSeeAsk={seeAsk}
                             waiting={waitingHere}
@@ -5037,6 +5043,7 @@ function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks,
  */
 function ActivityBar({
   asks,
+  waitingTitle,
   onSeeAsk,
   waiting,
   onSeeWaiting,
@@ -5045,6 +5052,7 @@ function ActivityBar({
 }: WorkHere & {
   /** Requests waiting for the viewer out of view: the bar says the first one. */
   asks: PendingAsk[];
+  waitingTitle: string | null;
   /** "Ver" on a request: scrolls to it and lights it up. */
   onSeeAsk: (id: string) => void;
   /** Requests whose card is outside the loaded messages. */
@@ -5087,20 +5095,25 @@ function ActivityBar({
           </span>
           <WaitMark />
           <span className="ac-typing__text">
-            {/* What it asks is the agent's or a person's own text: shown as written, never read as markup. */}
-            <Trans
-              i18nKey={`ask.bar.${ask.kind}` as const}
-              values={{ name: askName, what: ask.what }}
-              components={{ b: <b /> }}
-              {...TYPED_VALUES}
-            />
+            {waitingTitle ? (
+              <>
+                <b>{askName}</b> · {waitingTitle}
+              </>
+            ) : (
+              <Trans
+                i18nKey={`ask.bar.${ask.kind}` as const}
+                values={{ name: askName, what: ask.what }}
+                components={{ b: <b /> }}
+                {...TYPED_VALUES}
+              />
+            )}
           </span>
           {asks.length + waiting.length > 1 && (
             <span className="ac-typing__more">{t("ask.bar.more", { count: asks.length + waiting.length - 1 })}</span>
           )}
           <span className="ac-typing__sep" aria-hidden="true" />
           <Button variant="bare" className="ac-typing__see" onClick={() => onSeeAsk(ask.id)}>
-            {t("ask.bar.see")}
+            {waitingTitle ? t("work.viewQuestion") : t("ask.bar.see")}
           </Button>
         </>
       )}

@@ -1368,7 +1368,7 @@ export function AskBar({
   const dir = useDirectory();
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
-  const { ask, more } = away;
+  const { ask, more, workTitle } = away;
   const agent = dir.agentById.get(ask.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const what = ask.what.replace(/\s+/g, " ").trim();
@@ -1378,7 +1378,12 @@ export function AskBar({
     what,
     interpolation: { escapeValue: false },
   }).replace(/<\/?b>/g, "");
-  const parts = markedParts(sentence);
+  const parts = workTitle
+    ? [
+        { bold: true, text: name },
+        { bold: false, text: ` · ${workTitle}` },
+      ]
+    : markedParts(sentence);
   const plain = parts.map((p) => p.text).join("");
   const stops = lineStops(
     workingEntries(runs, consults, (id) => dir.agentById.get(id)?.name ?? ""),
@@ -1387,7 +1392,7 @@ export function AskBar({
   );
   // "See" scrolls to the card: no haptic.
   const see = onSee;
-  const label = `${plain}. ${t("ask.bar.see")}`;
+  const label = `${plain}. ${workTitle ? t("work.viewQuestion") : t("ask.bar.see")}`;
   // The name leads. The rest reads like the waiting line in the card.
   const words = (
     <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} tone="muted">
@@ -1428,7 +1433,7 @@ export function AskBar({
         </Text>
       ) : null}
       <View style={[styles.sep, { backgroundColor: c.line }]} />
-      <SeeWord onSee={see} />
+      <SeeWord onSee={see} question={Boolean(workTitle)} />
       <LineStop runs={stops} onStop={onStop} />
     </Animated.View>
   );
@@ -1445,7 +1450,7 @@ export function AskBar({
  * "Ver" at the bar's end, underlined. On iOS a press of its own (its slop the 44 a finger needs), which a screen reader
  * skips: the words before it say it. On Android only the word: the whole row opens it (`BarRow`).
  */
-function SeeWord({ onSee, thread }: { onSee?: () => void; thread?: boolean }) {
+function SeeWord({ onSee, thread, question }: { onSee?: () => void; thread?: boolean; question?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const word = (
@@ -1455,7 +1460,7 @@ function SeeWord({ onSee, thread }: { onSee?: () => void; thread?: boolean }) {
       maxFontSizeMultiplier={CHROME_MAX_SCALE}
       style={[styles.semibold, styles.see, { textDecorationColor: c.line2 }]}
     >
-      {thread ? t("threads.open") : t("ask.bar.see")}
+      {thread ? t("threads.open") : question ? t("work.viewQuestion") : t("ask.bar.see")}
     </Text>
   );
   // A named origin is already one link, even on iOS. Show its destination without nesting a second button.

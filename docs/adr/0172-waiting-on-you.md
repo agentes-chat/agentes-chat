@@ -108,6 +108,11 @@ their own controls and access checks.
 The task count in the DM header follows the open conversation's run events on both clients. Refresh the existing
 task list once at each end of a burst, with the periodic read still covering work elsewhere.
 
+When a loaded question scrolls out of sight after a different job has closed, a generic waiting message from
+the same agent can appear to contradict the result. Show the job name beside the agent and use View question
+when the progress card explicitly points to that question in this conversation. Keep the question's own words
+on its card. Missing, private, outdated and ambiguous references keep the generic label.
+
 The agent uses the same boundary. It quotes other agents' pending questions only in the exact conversation
 where they wait. Elsewhere it gives a count. A card response or a reply to another job cannot count as
 evidence that an outstanding request was handled. The work brief identifies jobs running in the main

@@ -292,6 +292,39 @@ export function workDestination(w: WorkView, inside = false) {
   } as const;
 }
 
+/**
+ * Name an offscreen question by its own job, even if the agent just finished a different one.
+ * Only reuse the title shown on a loaded progress card in this conversation. A missing or stale
+ * association keeps the generic label. Never infer it from the agent, the latest job or the text.
+ */
+export function questionWorkTitle(
+  rows: readonly Pick<Message, "id" | "channelId" | "threadId" | "meta" | "longWork">[],
+  ask: { id: string; kind: string; agentId: string } | null | undefined,
+  threadId: string | null = null,
+): string | null {
+  if (ask?.kind !== "question") return null;
+  const card = rows.find((m) => m.threadId === threadId && m.meta?.questionId === ask.id);
+  if (!card || card.meta?.confidential) return null;
+  for (const row of rows) {
+    const w = row.longWork;
+    if (
+      w?.question?.messageId === card.id &&
+      w.status === "live" &&
+      w.state === "waiting_input" &&
+      w.agentId === ask.agentId &&
+      w.channelId === card.channelId &&
+      w.anchorMessageId === row.id &&
+      row.channelId === card.channelId &&
+      !row.meta?.confidential &&
+      row.threadId === threadId &&
+      w.threadId === threadId &&
+      w.homeThreadId === threadId
+    )
+      return w.title.replace(/\s+/g, " ").trim() || null;
+  }
+  return null;
+}
+
 /** Held on a person's answer or approval. */
 export const workWaitsOnPerson = (w: Pick<WorkView, "state">) =>
   w.state === "waiting_input" || w.state === "waiting_approval";
