@@ -14,6 +14,7 @@ import {
 } from "@agenteschat/client/lib/long-work";
 import { serverBody } from "@agenteschat/client/lib/message-body";
 import { workingNow } from "@agenteschat/client/lib/working";
+import { replyTalkFile, workBubbleText } from "../../src/features/chat/logic";
 import { translator } from "./fixtures";
 
 const NOW = new Date("2026-11-02T15:00:00.000Z");
@@ -74,6 +75,58 @@ test("where a tap or swipe goes in the main timeline, a thread and an older work
   expect(replyToWorkHere({ threadId: "root", longWork: flat })).toBe(false);
   expect(replyToWorkHere({ threadId: null, longWork: work() })).toBe(false);
   expect(replyToWorkHere({ threadId: null })).toBe(false);
+});
+
+test("Reply opens an ordinary file's comments but keeps a job, its report and thread replies in place", () => {
+  const flat = work({ threadId: null });
+  const file = () => "file1";
+  const main = { threadId: null };
+  expect(replyTalkFile(false, main, file)).toBe("file1");
+  expect(replyTalkFile(false, main, () => null)).toBeNull();
+  expect(replyTalkFile(false, { ...main, longWork: work() }, file)).toBe("file1");
+  expect(replyTalkFile(false, { ...main, longWork: flat }, file)).toBeNull();
+  expect(replyTalkFile(false, { ...main, meta: { workEnd: { id: flat.id } } }, file)).toBeNull();
+  expect(replyTalkFile(true, main, file)).toBeNull();
+  expect(replyTalkFile(true, { threadId: "root" }, file)).toBeNull();
+});
+
+describe("a work bubble in the conversation", () => {
+  test("names work in its own conversation and leaves hand-offs and older jobs recognizable", async () => {
+    const t = await translator("pt-BR");
+    const flat = work({ threadId: null });
+    const own = { handedTo: null, pendingHere: false };
+    const bubble = (job: WorkView) => workBubbleText(t, job, workLine(t, job, ctx), own);
+    expect(bubble(flat)).toEqual({
+      title: flat.title,
+      detail: { text: flat.lastUpdate?.text, asks: false },
+    });
+    expect(bubble(work({ threadId: "root", homeThreadId: "root" })).title).toBe(flat.title);
+    expect(bubble(work()).title).toBe("Em segundo plano");
+    expect(bubble({ ...flat, title: "" }).title).toBe("Em segundo plano");
+    expect(workBubbleText(t, flat, workLine(t, flat, ctx), { ...own, handedTo: "Bia" })).toEqual({
+      title: "Passado para a Bia",
+      detail: null,
+    });
+  });
+
+  test("does not repeat a local question or approval, but still shows a question without a local card", async () => {
+    const t = await translator("pt-BR");
+    const job = work({ threadId: null, state: "waiting_input", question: { messageId: "q1", text: "Publico hoje?" } });
+    const view = workLine(t, job, ctx);
+    expect(workBubbleText(t, job, view, { handedTo: null, pendingHere: true }).detail).toBeNull();
+    expect(workBubbleText(t, job, view, { handedTo: null, pendingHere: false }).detail).toEqual({
+      text: "Publico hoje?",
+      asks: true,
+    });
+    const approval = work({
+      threadId: null,
+      state: "waiting_approval",
+      approval: { messageId: "a2", askedOf: ["me"] },
+    });
+    expect(
+      workBubbleText(t, approval, workLine(t, approval, ctx), { handedTo: null, pendingHere: true }).detail,
+    ).toBeNull();
+  });
 });
 
 describe("the line under 'Vou cuidar disso' (phone and web share it)", () => {

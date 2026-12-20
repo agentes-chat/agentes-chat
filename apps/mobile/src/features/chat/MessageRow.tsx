@@ -189,6 +189,7 @@ import {
   ROW_BODY_INSET,
   reactionPills,
   readMessageAsOne,
+  recoveryActions,
   replyCards,
   rowFrame,
   showBubbleAuthor,
@@ -1572,7 +1573,7 @@ function StoppedLine({
   stopped: ReplyStop & { continuedRunId: string | null };
   /**
    * It ended at its step limit, or because it got stuck, or its long work failed on its AI provider (the end's text
-   * already says so, so only Continue shows): nobody stopped it.
+   * already says so, so the actions stand alone): nobody stopped it.
    */
   limit?: "steps" | "stuck" | "failed";
 }) {
@@ -1617,8 +1618,7 @@ function StoppedLine({
     );
   // The agent works here again, or wrote after the stop: it went on, the stop offers nothing.
   const movedOn = useStopMovedOn(runId);
-  // Only a stop a person made (also through the right hand) or a run at its limit picks up again: never the system's.
-  const open = Boolean(limit || by) && may && !continued && !busy && !movedOn;
+  const recovery = recoveryActions({ limit, by, may, continued, busy, movedOn });
   const onContinue = () => {
     setBusy(true);
     api.agents
@@ -1641,10 +1641,10 @@ function StoppedLine({
   };
   if (fallback === null) {
     // A provider failure has one place to continue, change the model or key, or report the issue.
-    if (continued) return null;
+    if (!recovery) return null;
     return (
       <View style={[styles.recovery, inset ? { paddingLeft: inset } : null]}>
-        {open || busy ? (
+        {recovery.showContinue ? (
           <Button
             variant="secondary"
             size="sm"
@@ -1670,7 +1670,7 @@ function StoppedLine({
         byAgentId={limit ? null : stopped.byAgentId}
         fallback={fallback}
         cont={
-          !continued && (open || busy) ? (
+          recovery?.showContinue ? (
             <EventPillAction
               key="continue"
               lead="play"
@@ -2069,7 +2069,7 @@ const styles = StyleSheet.create({
   statusEnd: { alignSelf: "flex-end" },
   // The stop's pill (or Continue alone) under the reply's words; the body sets its top.
   stopped: { alignItems: "flex-start" },
-  recovery: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  recovery: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE[2] },
   medium: { fontWeight: "600" },
   pressedDim: { opacity: 0.6 },
   shrink: { flexShrink: 1 },

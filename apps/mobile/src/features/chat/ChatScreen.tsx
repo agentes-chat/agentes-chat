@@ -1,6 +1,6 @@
 import { isMediaKind, type Message, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
 import { dockRequestsOf } from "@agenteschat/client/lib/chat-look";
-import { questionWorkTitle, replyToWorkHere, workIsOver } from "@agenteschat/client/lib/long-work";
+import { questionWorkTitle, workIsOver } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
 import type { LegendListRef } from "@legendapp/list/react-native";
@@ -59,6 +59,7 @@ import { LIST_END_AIR, openingDockHeight, rememberDockHeight } from "./dock-heig
 import { FirstDay } from "./FirstDay";
 import { GroupCover, useGroupConversation } from "./GroupCover";
 import { useListEnd } from "./list-end";
+import { replyTalkFile } from "./logic";
 import { endsOnNoAiCard, noAiBanner } from "./no-ai-banner";
 import { placeKey, placeMessage, takeHandedPlace, useReadingPlace } from "./reading-place";
 import { ConversationRowData } from "./row-data";
@@ -424,11 +425,11 @@ function Chat({
     leavePlace,
     data,
   });
-  // "Responder" on a message whose talk is its file's comments opens them, never a quote beside them (ADR 0199).
+  // For a plain file, "Responder" opens its comments (ADR 0199). A reply to work stays in its conversation.
   const qc = useQueryClient();
   const onReply = useCallback(
     (m: Message) => {
-      const file = isThread || replyToWorkHere(m) ? null : messageTalkFile(qc, orgId, m);
+      const file = replyTalkFile(isThread, m, () => messageTalkFile(qc, orgId, m));
       if (!file) return quoteReply(m);
       openFileTalkOf(api, qc, orgId, file).catch(() => toast({ title: t("mobile.app.failed"), icon: "x" }));
     },

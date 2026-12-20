@@ -108,12 +108,12 @@ import {
   askReasonLines,
   askTitleOf,
   askWaitingLine,
+  awayAskNotice,
   CHAT_TEXT_MAX_SCALE,
   chatQuietOf,
   chatTitleOf,
   lineStops,
   markedParts,
-  markName,
   parseInline,
   questionOf,
   waitingNotice,
@@ -1369,23 +1369,10 @@ export function AskBar({
   const dir = useDirectory();
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
-  const { ask, more, workTitle } = away;
+  const { ask, more } = away;
   const agent = dir.agentById.get(ask.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
-  const what = ask.what.replace(/\s+/g, " ").trim();
-  // The name is marked to draw in ink; the string's own tags only say where it goes.
-  const sentence = t(`ask.bar.${ask.kind}`, {
-    name: markName(name),
-    what,
-    interpolation: { escapeValue: false },
-  }).replace(/<\/?b>/g, "");
-  const parts = workTitle
-    ? [
-        { bold: true, text: name },
-        { bold: false, text: ` · ${workTitle}` },
-      ]
-    : markedParts(sentence);
-  const plain = parts.map((p) => p.text).join("");
+  const { parts, action, label } = awayAskNotice(t, away, name);
   const stops = lineStops(
     workingEntries(runs, consults, (id) => dir.agentById.get(id)?.name ?? ""),
     runs,
@@ -1393,8 +1380,6 @@ export function AskBar({
   );
   // "See" scrolls to the card: no haptic.
   const see = onSee;
-  const action = workTitle ? t("work.viewQuestion") : t("ask.bar.see");
-  const label = `${plain}. ${action}`;
   // The name leads. The rest reads like the waiting line in the card.
   const words = (
     <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} tone="muted">

@@ -42,7 +42,7 @@ import { ownsIn } from "../shared/owner";
 import { tapHaptic, useSurface } from "../shared/parts";
 import { AgentTalkCard } from "./AgentTalkCard";
 import { openConsultLine } from "./ConsultGroup";
-import { CHAT_TEXT_MAX_SCALE, chatQuietOf, chatTitleOf, workCardTop } from "./logic";
+import { CHAT_TEXT_MAX_SCALE, chatQuietOf, chatTitleOf, workBubbleText, workCardTop } from "./logic";
 import { RowPartContext, useCardTop, useMessageCardFrame, useRowLook } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
@@ -146,14 +146,14 @@ function Line({
   // Priority when more than MAX_ACTIONS apply: stopping, then the result, the task, the thread; shown in reading order.
   const all: (WorkAction & { rank: number })[] = [];
   const destination = workDestination(work, inUpdatesThread);
-  const here = !view.threadId || inUpdatesThread;
+  const pendingHere = !view.threadId || inUpdatesThread ? destination.pending : null;
   if (onThread)
     all.push({
       key: "thread",
       rank: destination.pending ? 1 : 3,
       label: t(destination.label),
       onPress: () => {
-        if (inBody && here && destination.pending && jump?.(destination.pending)) return;
+        if (inBody && pendingHere && jump?.(pendingHere)) return;
         onThread();
       },
     });
@@ -232,25 +232,14 @@ function Line({
     const state = h ?? line.handed();
     const go = actions.filter((a) => !a.danger).sort((a, b) => a.rank - b.rank)[0];
     const halt = actions.find((a) => a.danger);
-    const g = agentGrammar(line.agentName);
     const after = h
       ? (h.why ?? h.facts.at(-1) ?? "")
       : [state.why, ...state.facts, go?.label].filter(Boolean).join(" · ");
-    const title = h
-      ? t("mobile.chat.handedTo", { name: g.name, context: g.context })
-      : (work.threadId === work.homeThreadId && work.title) || t("mobile.chat.inBackground");
-    // The agent's own work: what it last said (or asks).
-    const detail = h || (here && destination.pending) ? null : (view.question?.text ?? view.update);
-    return (
-      <WorkBubble
-        title={title}
-        state={state.state}
-        after={after}
-        go={go}
-        halt={halt}
-        detail={detail ? { text: detail, asks: Boolean(view.question) } : null}
-      />
-    );
+    const { title, detail } = workBubbleText(t, work, view, {
+      handedTo: h ? line.agentName : null,
+      pendingHere: Boolean(pendingHere),
+    });
+    return <WorkBubble title={title} state={state.state} after={after} go={go} halt={halt} detail={detail} />;
   }
   return (
     <View style={[styles.card, surface]} accessibilityRole="summary">
