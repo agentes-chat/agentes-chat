@@ -90,9 +90,11 @@ export const MessageText = memo(function MessageText({
     sized ? headingOf(sized) : card ? null : small ? styles.headingSmall : styles.headingBody,
     styles.heading,
   ];
+  // Nested Text is part of its parent's spoken text (accessibility props on it are ignored): the room is what a screen
+  // reader reads as the time, and the time drawn over it is hidden from them (`MessageRow`'s `stampOf`).
   const room = (i: number) =>
     stamp && i === blocks.length - 1 ? (
-      <Text variant="caption" style={styles.room} accessible={false} importantForAccessibility="no">
+      <Text variant="caption" style={styles.room}>
         {`\u2002${stamp.time}${stamp.marks ? "\u2003\u2002" : ""}`}
       </Text>
     ) : null;

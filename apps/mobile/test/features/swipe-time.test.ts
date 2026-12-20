@@ -110,13 +110,21 @@ describe("a bubble's time after its words", () => {
     expect(endsInWords("> a quote")).toBe(false);
   });
 
-  test("the last line keeps the time's room, unseen and unread, and the fold puts it beside See more", () => {
+  test("the last line keeps the time's room, unseen, and the time is read once; the fold puts it beside See more", () => {
     const text = src("features/chat/MessageText.tsx");
     expect(text).toContain("stamp && i === blocks.length - 1 ?");
-    expect(text).toContain('accessible={false} importantForAccessibility="no"');
+    expect(text).toContain('<Text variant="caption" style={styles.room}>');
     expect(text).toContain('room: { color: "transparent" },');
+    // The room, nested in the words, is read with them: the time drawn over it is hidden from a screen reader, unless
+    // no room was drawn (words that end in code, or folded to an agent's lead).
+    const row = src("features/chat/MessageRow.tsx");
+    expect(row).toMatch(
+      /\.\.\.\(spoken\s*\? \{\}\s*: \{ accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const \}\)/,
+    );
     const clipped = src("features/chat/ClippedMessage.tsx");
     expect(clipped).toContain("<View style={stamp ? styles.moreRow : undefined}>");
+    expect(clipped).toContain("{stamp?.(lead != null || !lift)}");
+    expect(clipped).toContain("{stamp(!lift)}");
     expect(clipped).toContain("marginTop: -lift");
   });
 });

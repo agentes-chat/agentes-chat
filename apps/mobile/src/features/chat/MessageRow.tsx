@@ -825,17 +825,27 @@ function RowBody({
   const stampLift =
     stamped && endsInWords(body) ? (look.text?.lineHeight ?? 24) * Math.min(fontScale, CHAT_TEXT_MAX_SCALE) : 0;
   const stampWords = stamped ? { time: when.time(m.createdAt), marks: Boolean(receipt || seenBy || mine) } : undefined;
+  // The words' room (`MessageText`'s `stamp`) is text a screen reader reads with them: the time shown is then not read.
   const stampOf = (ownRow: boolean, ink?: string) =>
-    stamped ? (
-      <View style={styles.stamp}>
-        <Text variant="caption" tone="muted" style={ink ? [styles.stampInk, { color: ink }] : undefined}>
-          {when.time(m.createdAt)}
-        </Text>
-        {receipt || seenBy || ownRow ? (
-          <ReceiptMark message={m} mine={ownRow} receipt={receipt} seenBy={seenBy} {...(ink ? { ink } : {})} />
-        ) : null}
-      </View>
-    ) : undefined;
+    stamped
+      ? (spoken: boolean) => (
+          <View style={styles.stamp}>
+            <Text
+              variant="caption"
+              tone="muted"
+              style={ink ? [styles.stampInk, { color: ink }] : undefined}
+              {...(spoken
+                ? {}
+                : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
+            >
+              {when.time(m.createdAt)}
+            </Text>
+            {receipt || seenBy || ownRow ? (
+              <ReceiptMark message={m} mine={ownRow} receipt={receipt} seenBy={seenBy} {...(ink ? { ink } : {})} />
+            ) : null}
+          </View>
+        )
+      : undefined;
   // The gap above the row, empty: its hold lifts the message without it (ADR 0310). Someone's mention of me has a
   // plate reaching into its lower half, and a consultation's line stands a turn under what is above.
   const plated = !onRight && tintsMe && !inBubble && !quoteAbove && liveRef === null;

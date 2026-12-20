@@ -151,8 +151,9 @@ export function ClippedMessage({
   /**
    * The bubble's time and receipt, at its end after the words: on their last line (`lift`, that line's height, when
    * the words keep its room there: `MessageText`'s `stamp`), else on a line of its own, beside "Ver mais" when folded.
+   * `spoken`: whether a screen reader should read its time, false where the words' room already says it.
    */
-  stamp?: ReactNode;
+  stamp?: (spoken: boolean) => ReactNode;
   lift?: number;
   children: ReactNode;
 }) {
@@ -247,10 +248,10 @@ export function ClippedMessage({
             </Text>
             <Icon name="chev" size={14} color={ink ?? colors.ink2} />
           </Pressable>
-          {stamp}
+          {stamp?.(lead != null || !lift)}
         </View>
       ) : stamp ? (
-        <View style={lift ? [styles.lift, { height: lift, marginTop: -lift }] : undefined}>{stamp}</View>
+        <View style={lift ? [styles.lift, { height: lift, marginTop: -lift }] : undefined}>{stamp(!lift)}</View>
       ) : null}
     </View>
   );
