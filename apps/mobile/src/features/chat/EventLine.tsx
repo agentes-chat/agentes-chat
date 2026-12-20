@@ -28,13 +28,12 @@ import { fullLook } from "../agents/edit";
 import { RecapCard } from "../calls/RecapCard";
 import { RecordingCard } from "../calls/RecordingCard";
 import { callRecordingOf } from "../calls/recording";
-import { chatHref } from "../links/logic";
 import { Face } from "../shared/Face";
 import { useOrgId, useWhen } from "../shared/hooks";
 import { AgentTalkCard } from "./AgentTalkCard";
 import { ConsultPairRow } from "./ConsultGroup";
 import { keepOpen, keptOpen } from "./kept-sizes";
-import { eventLineOf, eventRowFrame } from "./logic";
+import { eventLineOf, eventRowFrame, talkMentionHref } from "./logic";
 import { MessageText } from "./MessageText";
 import { useRowDirectory } from "./row-data";
 import { StoppedLine } from "./StoppedLine";
@@ -99,8 +98,8 @@ export const EventLine = memo(function EventLine({
   // the one talk line, never the text written for the agents; a tap opens what they said.
   const notice = talkNoticeOf(message.meta);
   // An agent's @mention in a channel that woke this DM's agent: a tap opens it where it was written.
-  const mention = notice?.mention;
-  if (notice && mention)
+  const mentionHref = notice && talkMentionHref(notice);
+  if (notice && mentionHref)
     return (
       <View style={{ marginTop: gap }}>
         <AgentTalkCard
@@ -108,7 +107,7 @@ export const EventLine = memo(function EventLine({
           asked={[notice.askedId]}
           question={plainWords(notice.item.question) || null}
           foot={null}
-          onOpen={() => router.push(chatHref(mention.channelId, mention.threadId, mention.messageId))}
+          onOpen={() => router.push(mentionHref)}
         />
       </View>
     );
