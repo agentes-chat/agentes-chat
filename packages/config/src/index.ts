@@ -88,6 +88,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     }
   }
   const extra = config.SURFACES ?? [];
+  const unkeyed = extra.find((s) => !s.id && /[^\x00-\x7f]/.test(s.name.toLowerCase()));
+  if (unkeyed) {
+    throw new ConfigError([
+      `SURFACES: "${unkeyed.name}" is not plain ASCII, so it can't be the key its links are stored by: set its "id"`,
+    ]);
+  }
   const surfaceIds = [
     config.SURFACE_BRIDGE_TOKEN ? config.SURFACE_NAME?.toLowerCase() : undefined,
     ...extra.map((s) => s.id ?? s.name.toLowerCase()),

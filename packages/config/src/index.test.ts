@@ -304,6 +304,10 @@ describe("loadConfig", () => {
     expect(load([{ ...social, reply: "app", id: "social", name: "\u{1D54F}" }]).SURFACES?.[0]?.id).toBe("social");
     expect(load([{ ...social, reply: "app", id: "x", name: "EXAMPLE CHAT" }]).SURFACES?.[0]?.name).toBe("EXAMPLE CHAT");
     expect(() => load([{ ...social, reply: "app", id: "example chat" }])).toThrow(/lower-case letters/);
+    // A name that isn't ASCII needs an id: otherwise its links would be keyed by the symbol.
+    expect(() => load([{ ...social, reply: "app", name: "\u{1D54F}" }])).toThrow(/set its "id"/);
+    expect(() => load([{ ...social, reply: "app", name: "Exämple" }])).toThrow(/set its "id"/);
+    expect(load([{ ...social, reply: "app", name: "Example Board" }]).SURFACES?.[0]?.name).toBe("Example Board");
     expect(() => load([{ ...social, reply: "app", id: "example-chat" }])).not.toThrow();
     expect(() =>
       load([
