@@ -1603,10 +1603,38 @@ test("a partial report still owes the change it did not address and names only t
   expect(await followUpNotices()).toHaveLength(1);
 });
 
-for (const scenario of ["unread", "edited", "withdrawn report", "judge unavailable", "thread changed"] as const) {
+for (const scenario of [
+  "unread",
+  "edited",
+  "withdrawn report",
+  "judge unavailable",
+  "thread changed",
+  "low confidence",
+  "edited report",
+  "attachment",
+  "private source",
+  "edit during review",
+] as const) {
   test(`a change stays owed with no reliable proof of an answer (${scenario})`, async () => {
     f = await setup({ workTools: true });
-    const { first, end, report, work } = await reportedChanges({ read: scenario !== "unread" });
+    const { first, end, report, work, run } = await reportedChanges({ read: scenario !== "unread" });
+    if (scenario === "edited report")
+      await f.db.update(schema.messages).set({ editedAt: new Date() }).where(eq(schema.messages.id, report.id));
+    if (scenario === "attachment") {
+      const source = (await messages()).find((m) => m.id === first.id);
+      await f.db
+        .update(schema.messages)
+        .set({ meta: { ...source?.meta, artifacts: [{ id: crypto.randomUUID(), version: 1 }] } })
+        .where(eq(schema.messages.id, first.id));
+    }
+    if (scenario === "private source")
+      await f.db.transaction((tx) =>
+        markThreadConfidential(tx, {
+          orgId: run.orgId,
+          channelId: run.channelId,
+          rootId: run.threadRootId,
+        }),
+      );
     if (scenario === "edited")
       await f.db
         .update(schema.messages)
@@ -1617,22 +1645,30 @@ for (const scenario of ["unread", "edited", "withdrawn report", "judge unavailab
         .update(schema.messages)
         .set({ threadId: work.anchorMessageId })
         .where(eq(schema.messages.id, first.id));
-    const judge = createFakeJudge(() => 1);
+    const judge = createFakeJudge(() => (scenario === "low confidence" ? 0.94 : 1));
     if (scenario === "judge unavailable")
       judge.ask = async () => {
         throw new Error("offline");
       };
-    if (scenario === "withdrawn report") {
+    if (scenario === "withdrawn report" || scenario === "edit during review") {
       const ask = judge.ask;
       judge.ask = async (req) => {
         const result = await ask(req);
-        await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, report.id));
+        if (scenario === "withdrawn report")
+          await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, report.id));
+        else
+          await f.db
+            .update(schema.messages)
+            .set({ body: "Troca o título também", editedAt: new Date() })
+            .where(eq(schema.messages.id, first.id));
         return result;
       };
     }
     const [notice] = await followUpWork({ ...deps(), context: { ...f.context, judge } }, f.org.id, end);
     expect(notice?.meta.notice).toMatchObject({ refs: { asks: first.id } });
-    if (scenario !== "withdrawn report") expect(judge.calls).toHaveLength(0);
+    expect(judge.calls).toHaveLength(
+      ["withdrawn report", "edit during review", "low confidence"].includes(scenario) ? 1 : 0,
+    );
   });
 }
 
