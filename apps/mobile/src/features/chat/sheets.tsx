@@ -74,7 +74,7 @@ import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";
-import { reactionName, reactionPills } from "./logic";
+import { reactionName, reactionPills, threadMenuSubtitle } from "./logic";
 import { OpenThreadsSheet } from "./OpenThreadsSheet";
 import { wallpaperHrefs } from "./wallpaper-logic";
 
@@ -719,16 +719,13 @@ export function ThreadOptions(of: ThreadOptionsOf) {
   const [first, second] = useThreadOptionRows(of);
   // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
   const title = thread.title?.trim() || previewOf(thread.rootText) || t("mobile.chat.thread");
+  const subtitle = threadMenuSubtitle(t, thread, Boolean(mission));
   return (
     <>
       <SheetTitle
         leading={<Tile icon={mission ? "target" : "reply"} />}
         title={title}
-        subtitle={
-          mission
-            ? t("mobile.thread.missionIn", { channel: thread.channelName })
-            : t("mobile.thread.threadIn", { channel: thread.channelName })
-        }
+        {...(subtitle ? { subtitle } : {})}
       />
       <ActionList items={first.map(sheetItem)} />
       <ActionList items={second.map(sheetItem)} />

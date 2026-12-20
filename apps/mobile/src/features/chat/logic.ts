@@ -10,6 +10,7 @@ import type {
   MessagePin,
   ReactionCount,
   RunConsultation,
+  ThreadInfo,
   TypingWho,
   WorkView,
 } from "@agenteschat/client";
@@ -1255,6 +1256,17 @@ export function threadTitleFrom(body: string, words = 6) {
   const text = previewOf(body);
   const cut = text.split(" ").slice(0, words).join(" ");
   return cut.replace(/[.,:;!?]+$/, "");
+}
+
+/** Only a named channel has a public #name to show in the thread menu. */
+export function threadMenuSubtitle(
+  t: TFunction,
+  thread: Pick<ThreadInfo, "channelKind" | "channelName">,
+  mission: boolean,
+) {
+  const channel = thread.channelName.trim();
+  if (thread.channelKind !== "channel" || !channel) return undefined;
+  return t(mission ? "mobile.thread.missionIn" : "mobile.thread.threadIn", { channel });
 }
 
 /** Faces of a thread link: distinct people and agents who wrote, up to `max`. */
