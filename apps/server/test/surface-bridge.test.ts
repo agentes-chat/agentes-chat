@@ -238,7 +238,8 @@ test("a message about another of the sender's workspaces goes there, says so, an
     .select({ userId: schema.organizationMembers.userId })
     .from(schema.organizationMembers)
     .where(eq(schema.organizationMembers.orgId, initech));
-  const globex = (await createOrganization(t.db, member?.userId ?? "", { name: "Globex", context: "" })).organization.id;
+  const globex = (await createOrganization(t.db, member?.userId ?? "", { name: "Globex", context: "" })).organization
+    .id;
   const { code } = (await (await b(`/api/app/organizations/${initech}/surface-link/code`, { json: {} })).json()) as {
     code: string;
   };
