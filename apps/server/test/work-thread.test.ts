@@ -104,12 +104,23 @@ async function recentThreads(channelId: string) {
 }
 
 test("recents follows the job back even after a late read, but keeps a named thread", async () => {
-  const { root, run } = await asking(f.dm);
+  const { root, run, job } = await asking(f.dm);
+  if (!job.requestedByUserId) throw new Error("No requester");
+  const visits: RealtimeEvent[] = [];
+  await f.t.adapters.pubsub.subscribe(userTopic(f.orgId, job.requestedByUserId), (event) => {
+    if (event.type === "place.visited") visits.push(event);
+  });
   const visit = async () => expect((await f.api(`/threads/${root}/read`, { json: {} })).status).toBe(204);
   await place(run.id);
+  expect(visits).toHaveLength(0);
   await visit();
+  expect(visits).toHaveLength(1);
   expect(await recentThreads(f.dm)).toEqual([root]);
   await place(run.id, false);
+  await place(run.id, false);
+  // Home has only the user's subscription. Re-announce the actual visit once, at the same time.
+  expect(visits).toHaveLength(2);
+  expect(visits[1]).toEqual(visits[0]);
   expect(await recentThreads(f.dm)).toEqual([null]);
   await visit();
   expect(await recentThreads(f.dm)).toEqual([null]);
