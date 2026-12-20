@@ -7,6 +7,7 @@ import {
   captchaAllowance,
   captchaRunnerOperations,
   getCaptchaPolicy,
+  publishCaptchaAttempt,
   reportCancelledCaptcha,
   requirePermission,
   setCaptchaPolicy,
@@ -145,7 +146,7 @@ export function captchaRoutes(deps: AppDeps) {
               db,
               solvers,
               providerOrder: deps.adapters.captchaRegistry?.providerOrder ?? (() => []),
-              // An artifact a cancellation finds solved is never sent.
+              // A cancellation never decides to send: an attempt it finds not yet decided stops before any provider.
               decide: async () => ({ outcome: "manual_required", reason: "cancelled" }),
               apply: (row, artifact, submit) =>
                 runner && row.machineId
@@ -200,6 +201,7 @@ export function captchaRoutes(deps: AppDeps) {
         attemptId,
       );
       await reportCancelledCaptcha(solvers, row);
+      await publishCaptchaAttempt({ db, pubsub: deps.adapters.pubsub }, row).catch(() => {});
       return c.json({ state: row.state, cancellationRequested: row.state === "cancelled" }, 200);
     },
   );

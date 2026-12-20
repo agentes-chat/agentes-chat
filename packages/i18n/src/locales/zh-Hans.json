@@ -2569,6 +2569,20 @@
       "unlinkTextShared": "{{assistant}}将不再在那里为这个账号回复你。关联到同一发送者的另一个账号仍保持关联。",
       "unlinked": "已取消关联{{surface}}"
     },
+    "app": {
+      "consent": "当你在{{surface}}的帖子中提到我们的账号时，agentes.chat 的{{assistant}}会在这里收到它，并在你的工作区中处理。回复会留在 agentes.chat。在{{surface}}上，我们的账号只会用一句简短的话回复你的帖子，表示已收到，绝不会包含你工作区里的任何内容。",
+      "title": "从{{surface}}联系{{assistant}}",
+      "stepOpen": "打开页面并用{{surface}}登录",
+      "stepSignIn": "允许它读取你在{{surface}}上的名字",
+      "stepSignInText": "你一登录，就会自动进入下一步。",
+      "stepConfirm": "核对账号并在这里确认",
+      "sentBy": "这个账号用你的代码登录了",
+      "doneText": "在{{surface}}的帖子中提到我们的账号，其余的交给{{assistant}}。",
+      "hint": "在{{surface}}上提到我们账号的帖子，{{assistant}}会在这里收到。回复会留在 agentes.chat。",
+      "none": "{{assistant}}可以接收你在{{surface}}帖子中的请求",
+      "pending": "有一个账号在等你确认",
+      "unlinkText": "{{assistant}}将不再接收你在{{surface}}上的帖子。你随时可以重新关联。"
+    },
     "workspace": {
       "title": "回复所在的工作区",
       "hint": "在 {{surface}} 中，你一次只与一个工作区对话。",
@@ -9939,6 +9953,8 @@
       "waiting_budget_late": "错过了时间：预算更新得太晚",
       "stopped": "被人停止",
       "stoppedBy": "被 {{name}} 停止",
+      "declined": "本次未运行：套餐所有者拒绝了",
+      "declinedBy": "本次未运行：{{name}} 拒绝了",
       "stalled": "已释放：20 分钟内没有任何进展",
       "no_report": "已结束，但没有告知结果",
       "handoff_blocked": "无法告知：例行工作已暂停，或创建者已无法在那里发消息",
@@ -21101,6 +21117,8 @@
       "call_recap": "通话回顾：{{name}}",
       "call_recording": "通话录制：{{name}}",
       "call_voice_capped": "本月的语音时间已用完。此通话中的智能体会继续倾听、记录，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
+      "routine_declined": "好的，这次我不运行。下次运行时间：{{when}}。",
+      "routine_declinedNoNext": "好的，这次我不运行。",
       "lodi_slowed": "我注意到每日摘要对你没什么帮助，所以我会少发一些。有需要你处理的事时，我仍会当天告诉你。",
       "weekly_check_stopped": "我停用了你的每周检查例行任务。我每周五发给你的每周卡片已经涵盖了它，数字直接取自记录。想恢复这个例行任务时请告诉我。",
       "weekly_check_stoppedDaily": "我停用了你的每周检查例行任务。你的每日摘要已经会在有事需要你时提醒你。想恢复这个例行任务时请告诉我。",
@@ -22113,7 +22131,13 @@
       "title": "在浏览器中",
       "live": "实时",
       "takeover": "接管",
-      "captchaPending": "自动验证进行中",
+      "captcha": {
+        "solving": "正在完成验证…",
+        "passed": "验证已通过，表单已发送。",
+        "needsPerson": "需要有人完成验证。",
+        "cancelled": "验证已取消。",
+        "failed": "验证未通过。"
+      },
       "captchaCancelFailed": "无法取消自动验证。",
       "captchaCancelRefused": "提供商未取消此次尝试。你可以接管浏览器。",
       "stop": "停止",
@@ -26314,6 +26338,8 @@
     "csvSpeaker": "发言人",
     "csvText": "内容",
     "recorded": "已录制",
-    "watch": "观看"
+    "watch": "观看",
+    "handUp": "（举手了）",
+    "handDown": "（放下了手）"
   }
 }

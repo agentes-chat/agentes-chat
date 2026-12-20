@@ -130,31 +130,38 @@ test("in an agents' DM, where no person waits, a reply judged untried is still h
   await assertInvariants(w);
 });
 
-test("background work replaces its untried draft, even if a held reply would keep both versions", async () => {
-  const draft = "Não consegui encontrar as notas de novembro.";
-  const answer = "Conferi as notas. Em novembro entraram 12 pedidos.";
-  const w = await world({
-    agents: ["rui"],
-    dmWith: "rui",
-    setup: { workTools: true },
-    judge: { followThrough: (s) => (s.reply === draft ? "untried" : "done"), heldReply: () => "both" },
-    script: {
-      rui: [
-        { calls: [{ name: "work_in_background", input: { title: "Os pedidos", say: "Vou conferir as notas." } }] },
-        { text: draft },
-        { text: answer },
-      ],
-    },
+for (const [rule, verdict, draft] of [
+  ["untried", "untried", "Não consegui encontrar as notas de novembro."],
+  ["promise", "continue", "Vou conferir as notas de novembro e já te envio o total."],
+] as const)
+  test(`background work replaces its ${rule} draft without telling the agent it was already posted`, async () => {
+    const answer = "Conferi as notas. Em novembro entraram 12 pedidos.";
+    const w = await world({
+      agents: ["rui"],
+      dmWith: "rui",
+      setup: { workTools: true },
+      judge: { followThrough: (s) => (s.reply === draft ? verdict : "done"), heldReply: () => "both" },
+      script: {
+        rui: [
+          { calls: [{ name: "work_in_background", input: { title: "Os pedidos", say: "Vou conferir as notas." } }] },
+          { text: draft },
+          { text: answer },
+        ],
+      },
+    });
+    await w.say("Quantos pedidos entraram em novembro?");
+    await w.settle();
+    expect(await nudges(w, rule)).toBe(1);
+    const after = requestsOf(w, "rui").at(-1) ?? [];
+    const instruction = textOf(after.at(-1)?.content ?? "");
+    expect(instruction).toContain("Your draft has not been sent.");
+    expect(instruction).not.toContain("Posted: they have read your reply above.");
+    const posts = await w.posts("rui");
+    expect(posts.map((p) => p.body)).toEqual(["Vou conferir as notas.", answer]);
+    expect(posts[1]?.meta.workEnd).toBeDefined();
+    expect(posts[1]?.threadId).toBe(posts[0]?.threadId);
+    await assertInvariants(w);
   });
-  await w.say("Quantos pedidos entraram em novembro?");
-  await w.settle();
-  expect(await nudges(w, "untried")).toBe(1);
-  const posts = await w.posts("rui");
-  expect(posts.map((p) => p.body)).toEqual(["Vou conferir as notas.", answer]);
-  expect(posts[1]?.meta.workEnd).toBeDefined();
-  expect(posts[1]?.threadId).toBe(posts[0]?.threadId);
-  await assertInvariants(w);
-});
 
 test("work asked out loud in a call: a reply judged untried is held back, and only the answer goes out", async () => {
   const GIVE_UP = "Não tenho como ver o relatório de vendas daqui.";
@@ -319,6 +326,70 @@ describe("a final answer beside a follow-up of its own", () => {
     await w.say("@otto faz os relatórios Norte e Sul");
     await w.settle();
     expect(await w.posts("otto")).toHaveLength(1);
+    await assertInvariants(w);
+  });
+});
+
+describe("a promise it is sent to keep", () => {
+  const PROMISE = "Vou rodar a exportação do Sul e te mando o resultado.";
+  const RESTATED = "A exportação do Sul está rodando; te mando o resultado quando terminar.";
+
+  test("a nudged turn that only sets a follow-up and restates the promise posts nothing more", async () => {
+    const w = await world({
+      agents: ["otto"],
+      judge: {
+        followThrough: (s) => (s.reply === PROMISE ? "continue" : "done"),
+        heldReply: (s) => (s.reply === RESTATED ? "held" : "reply"),
+      },
+      script: {
+        otto: [
+          { text: PROMISE },
+          { calls: [{ name: "follow_up", input: { minutes: 15, note: "Ver a exportação do Sul.", about: "o Sul" } }] },
+          { text: RESTATED },
+        ],
+      },
+    });
+    await w.say("@otto roda a exportação do Sul");
+    await w.settle();
+    expect(await nudges(w, "promise")).toBe(1);
+    expect((await w.posts("otto")).map((p) => p.body)).toEqual([PROMISE]);
+    // The nudged turn read its reply as already posted.
+    const after = requestsOf(w, "otto").at(-2) ?? [];
+    expect(textOf(after.at(-1)?.content ?? "")).toContain("Posted: they have read your reply above.");
+    await assertInvariants(w);
+  });
+});
+
+describe("a run its own follow-up woke", () => {
+  const STARTED = "Comecei a exportação do Sul; volto quando terminar.";
+  const STILL = "A exportação do Sul ainda está rodando; volto a olhar daqui a pouco.";
+  const NEWS = "A exportação do Sul terminou: 1.240 linhas, e a planilha já está no Drive.";
+  const followUp = { name: "follow_up", input: { minutes: 15, note: "Ver a exportação do Sul.", about: "o Sul" } };
+  const run = (back: string, heldReply: "held" | "reply") =>
+    world({
+      agents: ["otto"],
+      judge: { followThrough: () => "done", heldReply: (s) => (s.reply === back ? heldReply : "reply") },
+      script: { otto: [{ calls: [followUp] }, { text: STARTED }, { calls: [followUp] }, { text: back }] },
+    });
+
+  test("only setting another follow-up and saying it is still running posts nothing", async () => {
+    const w = await run(STILL, "held");
+    await w.say("@otto roda a exportação do Sul");
+    await w.settle();
+    await w.advance(16);
+    expect((await w.runs("otto")).length).toBe(2);
+    expect((await w.posts("otto")).map((p) => p.body)).toEqual([STARTED]);
+    // Read against what people already have: its last message here.
+    expect(w.judgedAs("held_reply").at(-1)?.state).toMatchObject({ held: STARTED, reply: STILL });
+    await assertInvariants(w);
+  });
+
+  test("with real news it still posts, even beside another follow-up", async () => {
+    const w = await run(NEWS, "reply");
+    await w.say("@otto roda a exportação do Sul");
+    await w.settle();
+    await w.advance(16);
+    expect((await w.posts("otto")).map((p) => p.body)).toEqual([STARTED, NEWS]);
     await assertInvariants(w);
   });
 });
