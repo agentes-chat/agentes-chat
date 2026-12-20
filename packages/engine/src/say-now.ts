@@ -8,6 +8,7 @@ import { publishMessageCreated } from "./events";
 import { plainWords } from "./format";
 import { insertMessage, messageView } from "./messages";
 import { missionOfThread } from "./missions";
+import { callAskOf } from "./notices";
 import { runReadOutside } from "./outside";
 import { endsWithSentinel, isSentinelOnly } from "./reply-policy";
 import { personAmong } from "./run-inbox";
@@ -68,6 +69,13 @@ export async function sayNowApplies(db: Executor, run: RunRow, confidential?: bo
     if (thread && (await missionOfThread(db, run.orgId, thread))) return false;
     return (await runAuthority(db, run)).kind === "person";
   }
+  // Asked out loud in a call (`call_ask`): the call already heard it take the ask, and hears its answer.
+  const [trigger] = await db
+    .select({ meta: messages.meta })
+    .from(messages)
+    .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
+    .limit(1);
+  if (callAskOf(trigger?.meta)) return false;
   return movableRun(db, run);
 }
 

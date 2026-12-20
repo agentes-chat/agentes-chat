@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { schema } from "@agenteschat/db";
 import { systemText, textOf } from "@agenteschat/providers";
+import { deliverNotice } from "../src/delivery";
 import { closeWorlds, type World, world } from "./autonomy/harness";
 import { assertInvariants } from "./autonomy/invariants";
 
@@ -126,6 +127,37 @@ test("in an agents' DM, where no person waits, a reply judged untried is still h
   const rita = (await w.posts("rita")).map((p) => p.body);
   expect(rita).toContain(ANSWER);
   expect(rita).not.toContain(GIVE_UP);
+  await assertInvariants(w);
+});
+
+test("work asked out loud in a call: a reply judged untried is held back, and only the answer goes out", async () => {
+  const GIVE_UP = "Não tenho como ver o relatório de vendas daqui.";
+  const ANSWER = "Achei o relatório: novembro fechou em alta de 4%.";
+  const w = await world({
+    agents: ["rui"],
+    judge: { followThrough: (s) => (s.reply === GIVE_UP ? "untried" : "done") },
+    script: { rui: [{ text: GIVE_UP }, { text: ANSWER }] },
+  });
+  await w.db.transaction((tx) =>
+    deliverNotice(tx, {
+      orgId: w.org.id,
+      agentId: w.agents.rui?.id as string,
+      channelId: w.channelId,
+      threadId: null,
+      hop: 0,
+      stretchId: null,
+      notice: {
+        kind: "call_ask",
+        from: "Ana",
+        text: 'Ana asked you this out loud just now: "Como fechou novembro?"',
+        refs: { personId: w.owner.id, callId: crypto.randomUUID(), words: "Como fechou novembro?" },
+      },
+    }),
+  );
+  await w.settle();
+  expect(await nudges(w, "untried")).toBe(1);
+  // The call hears one answer: a first try said in the chat before it would be one more line there.
+  expect((await w.posts("rui")).map((p) => p.body)).toEqual([ANSWER]);
   await assertInvariants(w);
 });
 
