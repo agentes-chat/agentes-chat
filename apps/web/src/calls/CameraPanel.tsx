@@ -87,7 +87,7 @@ function CameraPreview({ onOpen }: { onOpen: () => void }) {
  * camera while it is on, is kept on this device for the next calls, and holds every tile while it starts; a browser that
  * can't cut a person out says so and keeps the camera plain.
  */
-export function CameraPanel() {
+export function CameraPanel({ size = "md" }: { size?: "md" | "sm" }) {
   const { t } = useTranslation();
   const calls = useCalls();
   const toast = useToast();
@@ -128,10 +128,12 @@ export function CameraPanel() {
         if (next && backgroundsSupported())
           void import("./backgrounds").then((b) => b.warmBackgrounds()).catch(() => {});
       }}
-      align="center"
+      align={size === "sm" ? "start" : "center"}
       trigger={
         <Button
           iconOnly
+          size={size}
+          variant={size === "sm" ? "ghost" : undefined}
           icon={open ? "chevronDown" : "chevronUp"}
           aria-label={t("call.camera.settings")}
           title={t("call.camera.settings")}

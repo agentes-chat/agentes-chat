@@ -3,8 +3,9 @@ import { Button, VoiceConnection, type VoiceDevice, VoiceToggle } from "@agentes
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCallState, useCalls } from "./CallProvider";
+import { CameraPanel } from "./CameraPanel";
 import { useConversationName, useOpenCall } from "./conversation";
-import { outputPickSupported, screenShareSupported } from "./media";
+import { cameraSupported, outputPickSupported, screenShareSupported } from "./media";
 
 /** How often the connection's round trip is read while connected (ms). */
 const RTT_EVERY_MS = 5_000;
@@ -29,11 +30,13 @@ function useDevices(kind: "audioinput" | "audiooutput") {
 }
 
 /**
- * The person's own call audio at the sidebar's foot, in a call or out of one: the microphone and what they hear, each
- * with its devices behind a chevron. Out of a call it is what the next call starts with.
+ * The person's own call audio at the sidebar's foot while this tab is in a call or joining one: the microphone and what
+ * they hear, each with its devices behind a chevron. Out of a call the foot has none: nothing is listening.
  */
 export function VoiceToggles() {
-  return useCalls()?.available ? <Toggles /> : null;
+  const calls = useCalls();
+  const inCall = useCallState((s) => s.callId !== null || s.status === "connecting");
+  return calls?.available && inCall ? <Toggles /> : null;
 }
 
 function Toggles() {
@@ -151,17 +154,21 @@ function Connection({ channelId }: { channelId: string }) {
       leaveLabel={t("call.leave")}
       onLeave={() => calls.leave()}
     >
-      <Button
-        size="sm"
-        variant="ghost"
-        iconOnly
-        icon={cameraOn ? "camera" : "cameraOff"}
-        aria-pressed={cameraOn}
-        aria-label={t("call.voice.camera")}
-        title={t("call.voice.camera")}
-        disabled={!live}
-        onClick={calls.toggleCamera}
-      />
+      {/* The call bar's split control: the camera, and its chevron's preview, device and backgrounds. */}
+      <div className="ac-split">
+        <Button
+          size="sm"
+          variant="ghost"
+          iconOnly
+          icon={cameraOn ? "camera" : "cameraOff"}
+          aria-pressed={cameraOn}
+          aria-label={t("call.voice.camera")}
+          title={t("call.voice.camera")}
+          disabled={!live}
+          onClick={calls.toggleCamera}
+        />
+        {live && cameraSupported() && <CameraPanel size="sm" />}
+      </div>
       {screenShareSupported() && (
         <Button
           size="sm"

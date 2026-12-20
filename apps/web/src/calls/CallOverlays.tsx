@@ -1,8 +1,13 @@
 import { useDms } from "@agenteschat/client";
+import { fitTiles } from "@agenteschat/client/lib/call-grid";
 import {
   clampMini,
+  MINI_CHROME,
+  MINI_GAP,
   type MiniBox,
+  miniFit,
   miniGrip,
+  miniMax,
   miniStart,
   miniTileCount,
   resizeMini,
@@ -10,7 +15,7 @@ import {
 } from "@agenteschat/client/lib/call-mini";
 import { speakerOrder } from "@agenteschat/client/lib/call-room";
 import { agentGradient, Button, Dialog, DialogBody, DialogFooter } from "@agenteschat/ui";
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
@@ -25,20 +30,34 @@ import { useConversationName, useIsDm, useOpenCall } from "./conversation";
 import { usePopOut } from "./pop-out";
 import { RecordingBadge } from "./recording";
 
-/** The call's faces in a small window: whoever speaks first, then who spoke last, as many as its size holds. */
-function MiniTiles({ size, plain = false }: { size: { w: number; h: number }; plain?: boolean }) {
+/**
+ * The call's faces in a small window: whoever speaks first, then who spoke last, as many as its size holds (`count`
+ * when the window says), each a whole 16:9 face as big as the room under the bar allows.
+ */
+function MiniTiles({
+  size,
+  count,
+  plain = false,
+}: {
+  size: { w: number; h: number };
+  count?: number;
+  plain?: boolean;
+}) {
   const members = useCallState((s) => s.members);
   const spokeAt = useCallState((s) => s.spokeAt);
   const meId = useOrg().me.user.id;
   const me = `u:${meId}`;
-  const { columns, count } = miniTileCount(size);
-  const shown = speakerOrder(members, spokeAt, me).slice(0, count);
+  const shown = speakerOrder(members, spokeAt, me).slice(0, count ?? miniTileCount(size).count);
   if (shown.length === 0) return null;
+  const fit = fitTiles({ width: size.w - MINI_CHROME.w, height: size.h - MINI_CHROME.h }, shown.length, {
+    ratio: 16 / 9,
+    gap: MINI_GAP,
+  });
   return (
     <div
       className="call-mini__tiles"
       data-call-tiles
-      style={{ "--mini-cols": Math.min(columns, shown.length) } as CSSProperties}
+      style={{ gridTemplateColumns: `repeat(${fit.columns}, ${fit.width}px)`, gridAutoRows: `${fit.height}px` }}
     >
       {shown.map((m) => (
         <CallTile key={m.identity} member={m} me={m.identity === me} plain={plain} />
@@ -134,11 +153,19 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const { t } = useTranslation();
   const back = useBackToCall();
   const place = useConversationName()(useCallState((s) => s.channelId));
+  const people = useCallState((s) => s.members.length);
   const [box, setBox] = useState(savedBox);
   const [moving, setMoving] = useState(false);
   const gesture = useRef<{ kind: "move" | "size"; x: number; y: number; from: MiniBox } | null>(null);
+  // Its height follows its faces, whatever the grip asked for: the box as it shows, kept whole on the page.
+  const fitOf = (b: MiniBox) => miniFit(b.w, b.h, people, miniMax(view()).h);
+  const placed = (b: MiniBox) => clampMini({ ...b, h: fitOf(b).h }, view());
+  const shown = placed(box);
+  const fitted = fitOf(box);
+  const latest = useRef(placed);
+  latest.current = placed;
   useEffect(() => {
-    const fit = () => setBox((b) => snapMini(b, view()));
+    const fit = () => setBox((b) => snapMini(latest.current(b), view()));
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
@@ -147,7 +174,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     if (kind === "move" && e.target instanceof Element && e.target.closest("button, a, input, [role='menu']")) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    gesture.current = { kind, x: e.clientX, y: e.clientY, from: box };
+    gesture.current = { kind, x: e.clientX, y: e.clientY, from: shown };
     setMoving(true);
   };
   const move = (e: ReactPointerEvent<HTMLElement>) => {
@@ -155,35 +182,35 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     if (!g) return;
     const dx = e.clientX - g.x;
     const dy = e.clientY - g.y;
-    setBox(
-      g.kind === "move"
-        ? clampMini({ ...g.from, x: g.from.x + dx, y: g.from.y + dy }, view())
-        : resizeMini(g.from, dx, dy, view()),
-    );
+    if (g.kind === "move") return setBox(clampMini({ ...g.from, x: g.from.x + dx, y: g.from.y + dy }, view()));
+    // The grip asks for a size; the height then fits the rows of faces it comes nearest to, the far sides kept.
+    const sized = resizeMini(g.from, dx, dy, view());
+    const h = fitOf(sized).h;
+    setBox({ ...sized, h, y: miniGrip(g.from, view()).top ? g.from.y + g.from.h - h : g.from.y });
   };
   const end = () => {
     if (!gesture.current) return;
     gesture.current = null;
     setMoving(false);
     setBox((b) => {
-      const next = snapMini(b, view());
+      const next = snapMini(placed(b), view());
       storage.set(STORAGE_KEYS.callMini, JSON.stringify(next));
       return next;
     });
   };
-  const grip = miniGrip(box, view());
+  const grip = miniGrip(shown, view());
   return (
     <aside
       className="call-mini"
       aria-label={t("call.withName", { name: place })}
       data-moving={moving || undefined}
-      style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
+      style={{ left: shown.x, top: shown.y, width: shown.w, height: shown.h }}
       onPointerDown={begin("move")}
       onPointerMove={move}
       onPointerUp={end}
       onPointerCancel={end}
     >
-      <MiniTiles size={box} plain />
+      <MiniTiles size={shown} count={fitted.shown} plain />
       <MiniCorner onPopOut={onPopOut} back={back} />
       <MiniBar />
       <span
@@ -200,15 +227,23 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   );
 }
 
+/** `win`'s size, again as it is resized (`on`: while it matters). */
+function useWindowSize(on: boolean, win: Window = window) {
+  const [size, setSize] = useState({ w: win.innerWidth, h: win.innerHeight });
+  useEffect(() => {
+    if (!on) return;
+    const fit = () => setSize({ w: win.innerWidth, h: win.innerHeight });
+    fit();
+    win.addEventListener("resize", fit);
+    return () => win.removeEventListener("resize", fit);
+  }, [on, win]);
+  return size;
+}
+
 /** The call alone in a window of its own (the browser's call window): its faces and its bar fill it. */
 function PoppedOut({ win }: { win: Window }) {
   const back = useBackToCall();
-  const [size, setSize] = useState({ w: win.innerWidth, h: win.innerHeight });
-  useEffect(() => {
-    const fit = () => setSize({ w: win.innerWidth, h: win.innerHeight });
-    win.addEventListener("resize", fit);
-    return () => win.removeEventListener("resize", fit);
-  }, [win]);
+  const size = useWindowSize(true, win);
   return createPortal(
     <div className="call-mini call-mini--window">
       <MiniTiles size={size} plain />
@@ -231,12 +266,13 @@ function MiniCall() {
   const inCall = Boolean(calls && s.callId && s.channelId);
   const pop = usePopOut(inCall);
   const shownHere = useCallShown(s.channelId);
+  const size = useWindowSize(pop.floating);
   if (!calls || !inCall) return null;
   if (pop.win) return <PoppedOut win={pop.win} />;
   if (pop.floating) {
     return (
       <div className="call-mini call-mini--window call-mini--float">
-        <MiniTiles size={{ w: window.innerWidth, h: window.innerHeight }} plain />
+        <MiniTiles size={size} plain />
         <MiniCorner back={{ label: t("call.backToApp"), run: pop.close }} />
         <MiniBar />
       </div>
