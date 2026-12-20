@@ -38,9 +38,10 @@ there is no command at all.
    message stays in the current place, and a server without Jev never routes.
 4. **The pick.** The chosen place when its probability is at least `PLACE_SURE` (0.6, the bar other acting judgments
    use) and `PLACE_MARGIN` (0.2) ahead of the next option; otherwise the current place. `none`, a judge that fails or
-   is absent, and a message with nothing to read (fewer than two words and no word of 8 letters or more: "ok",
-   "thanks", an emoji, a file or a sticker alone, a voice note before its words) stay too; the last ones are never
-   sent to the judge. A resend of a message already posted is found where it went, before any judgment.
+   is absent, and a message with nothing to read (fewer than two words and no word of 8 letters or more in the
+   sender's own text, @handles left out: "ok", "thanks", an emoji, a file or a sticker alone, a voice note before its
+   words) stay too; the last ones are never sent to the judge. The post it replied to is read by the judge but never
+   makes a message judgeable on its own. A resend of a message already posted is found where it went, before any judgment.
 5. **Sticky.** A pick other than the current place moves the sender there once the message is in, with the same
    switch `/workspaces` makes (`switchLinkWorkspace`, `chosenAt` set), so replies, deliveries, approvals and the next
    messages follow. A manual choice stays the current place until the judge is sure about another one: an unsure

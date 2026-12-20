@@ -69,7 +69,9 @@ export async function routeSurfacePost(
   }
   const text = input.text?.trim() ?? "";
   const post = input.context[0]?.text.trim() ?? "";
-  if (!deps.judge || !namesSomething(`${text} ${post}`)) return stay;
+  // The sender's own words decide, without @handles: a public post carries the server account's, and a bare "thanks"
+  // under a long post would otherwise pass on the post's words.
+  if (!deps.judge || !namesSomething(text.replace(/(^|\s)@[\w.]+/g, " "))) return stay;
   const taken = await deps.rateLimiter.consume(`surface:guess:${current.userId}`, GUESSES_PER_MINUTE);
   if (!taken.allowed) return stay;
 

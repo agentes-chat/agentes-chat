@@ -255,6 +255,18 @@ test("a public post from a surface whose replies stay in the app goes to the wor
   });
   expect(surfaceCalls().at(-1)?.state).toMatchObject({ post_it_replies_to: "Our rocket engine test went well today" });
   expect(replied.workspace).toEqual({ id: f.org.id, name: "Acme", switched: true });
+
+  // A bare acknowledgement under a post, with the account's handle, is never judged: the handle and the post don't
+  // count as the sender's words.
+  answer = sure("Globex");
+  judge.calls.length = 0;
+  for (const text of ["@agenteschat 👍", "@example thanks", "@agenteschat"]) {
+    const ack = await post(text, undefined, SOCIAL, {
+      context: [{ kind: "replied_to", author: "@someone", text: "Ledger filed the invoices for Globex today" }],
+    });
+    expect(ack.workspace).toEqual({ id: f.org.id, name: "Acme", switched: false });
+  }
+  expect(surfaceCalls()).toHaveLength(0);
 });
 
 test("without Jev the small model is never asked, and a /workspaces choice holds", async () => {
