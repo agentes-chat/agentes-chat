@@ -329,8 +329,16 @@ by another agent on a person's behalf, that person's DM with it shows the line, 
 - **A later hand-off of the same run** still folds into the run's newest line while that line is out; once that line
   closed (a heads-up, an answered question), a hand-off still out gets its own line, or its state would never show.
   The apps fold the closed one into it when they sit together (`talkFolds`).
+- **An agent's @mention that wakes another agent in a channel or thread** for a person (plain mention runs, no
+  consultation row) leaves the same trace in that person's DM with each agent it woke (`traceMention`, which
+  `message.posted` in `jobs.ts` calls once the mention's runs start), by the same rules, already closed:
+  `refs.mention`, `mentionIn` and `mentionThread` name the message instead of a consultation. The apps draw the one talk line (the web's `AgentTalkLine`, the phone's talk card)
+  and a click opens the mention where it was written, which holds the two agents' exchange (`handOffOf`'s `mention`);
+  it folds with no other line (`talkFolds`). The agent reads it in that DM as a mention answered where it was written
+  (`noticeText`). A run's earlier line for that agent is the line: a second mention, or one after a hand-off of the
+  same run, adds none, and a mention to an agent the run already asked or handed it to wakes nothing.
 - **Still no line, by design**: no person behind the run (a routine's own work), a person who may not talk to that
   agent (so never for a mention passed on as a note, `settleReach`: it goes only to agents the person reaches through
   other agents), a DM the person doesn't have (none is opened for it), the DM where the person asked (the hand-off
-  already shows there), and an agent's @mention of another agent in a channel or thread, which wakes it right there
-  (plain mention runs, no consultation row), where the person reads the mention and the reply.
+  already shows there), and a mention written anywhere but a channel or its threads (a group DM or a task's
+  conversation: the person reads it there).
