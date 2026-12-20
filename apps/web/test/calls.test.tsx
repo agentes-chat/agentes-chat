@@ -820,7 +820,7 @@ describe("calls in a conversation", () => {
     const split = [...stage().querySelectorAll(".ac-call-controls__split")].find((s) =>
       s.querySelector('[aria-label="Silenciar"]'),
     );
-    const chevron = split?.querySelector<HTMLElement>('[aria-label="Opções do microfone"]');
+    const chevron = split?.querySelector<HTMLElement>('[aria-label="Configurações do microfone"]');
     if (!chevron) throw new Error("no microphone chevron");
     await click(chevron);
     const panel = document.querySelector<HTMLElement>(".call-mic");

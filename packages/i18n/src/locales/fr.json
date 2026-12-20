@@ -27460,6 +27460,7 @@
       "deafen": "Couper ce que vous entendez",
       "undeafen": "Réentendre l'appel",
       "micOptions": "Options du micro",
+      "micSettings": "Réglages du micro",
       "soundOptions": "Options du son",
       "input": "Périphérique d'entrée",
       "output": "Périphérique de sortie",

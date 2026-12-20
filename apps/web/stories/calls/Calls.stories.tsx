@@ -141,8 +141,8 @@ export const MicPanel: StoryObj = screen(ENG, {
   state: standup(),
   play: async () => {
     await press("Join");
-    await press("Microphone options");
-    await dialogOpen("Microphone options");
+    await press("Microphone settings");
+    await dialogOpen("Microphone settings");
   },
 });
 

@@ -64689,6 +64689,9 @@
   "call.voice.micOptions": {
     "value": "Microphone options"
   },
+  "call.voice.micSettings": {
+    "value": "Microphone settings"
+  },
   "call.voice.soundOptions": {
     "value": "Sound options"
   },

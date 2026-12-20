@@ -25832,6 +25832,7 @@
       "deafen": "聞こえる音をミュート",
       "undeafen": "通話の音を戻す",
       "micOptions": "マイクのオプション",
+      "micSettings": "マイクの設定",
       "soundOptions": "サウンドのオプション",
       "input": "入力デバイス",
       "output": "出力デバイス",

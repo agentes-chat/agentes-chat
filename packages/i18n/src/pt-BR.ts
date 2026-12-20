@@ -28023,6 +28023,7 @@ export const ptBR = {
       deafen: "Silenciar o que você ouve",
       undeafen: "Ouvir a chamada de novo",
       micOptions: "Opções do microfone",
+      micSettings: "Configurações do microfone",
       soundOptions: "Opções de som",
       input: "Dispositivo de entrada",
       output: "Dispositivo de saída",

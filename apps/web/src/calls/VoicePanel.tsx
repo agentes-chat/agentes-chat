@@ -241,7 +241,7 @@ export function MicPanel() {
     id && list.some((d) => d.deviceId === id) ? id : SYSTEM;
   return (
     <Popover
-      label={t("call.voice.micOptions")}
+      label={t("call.voice.micSettings")}
       className="call-mic"
       open={open}
       onOpenChange={(next) => {
@@ -256,8 +256,8 @@ export function MicPanel() {
         <Button
           iconOnly
           icon={open ? "chevronDown" : "chevronUp"}
-          aria-label={t("call.voice.micOptions")}
-          title={t("call.voice.micOptions")}
+          aria-label={t("call.voice.micSettings")}
+          title={t("call.voice.micSettings")}
         />
       }
     >
