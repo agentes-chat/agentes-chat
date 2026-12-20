@@ -1,6 +1,6 @@
 import {
   type AgentScope,
-  BROWSER_CAPTCHA_PROTOCOL,
+  BROWSER_CAPTCHA_SUBMIT_PROTOCOL,
   BROWSER_DEVICE_SIZES,
   BROWSER_DEVICES,
   BROWSER_FAST_PROTOCOL,
@@ -16,6 +16,7 @@ import {
   browserSetupOf,
   browserTabsOf,
   browserViewportOf,
+  type CaptchaFormSummary,
   chromeFailureKind,
   type ErrorReporter,
   emulatedOf,
@@ -97,6 +98,7 @@ import {
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
 import { createCaptchaAttempt } from "./captcha";
+import { captchaFormOf } from "./captcha-decision";
 import { enqueueCaptchaAttempt } from "./captcha-jobs";
 import { captchaDisclosures } from "./captcha-runner";
 import {
@@ -1558,6 +1560,7 @@ export function createBrowserToolSource(
       runId: string;
       machineId: string;
       descriptor: Extract<MachineReplies["browser.captcha.detect"], { status: "detected" }>["descriptor"];
+      form: CaptchaFormSummary;
     },
   ) {
     const registry = deps.captcha;
@@ -1570,6 +1573,7 @@ export function createBrowserToolSource(
         db,
         solvers: registry?.solvers ?? {},
         providerOrder: registry?.providerOrder ?? (() => []),
+        decide: async () => ({ outcome: "manual_required", reason: "unavailable" }),
         apply: async () => ({ status: "refused", error: "worker_only" }),
         verify: async () => ({ status: "manual_required", error: "worker_only" }),
       },
@@ -1590,6 +1594,7 @@ export function createBrowserToolSource(
         sitekey: input.descriptor.sitekey,
         ...(input.descriptor.action ? { action: input.descriptor.action } : {}),
         ...(input.descriptor.kind === "recaptcha_v3" ? { minScore: policy?.minimumScore ?? 0.9 } : {}),
+        form: input.form,
       },
     );
   }
@@ -1605,7 +1610,8 @@ export function createBrowserToolSource(
         if (!hub) return { content: "Automatic verification is not available on this server.", isError: true };
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
-        if (linked.status.protocol < BROWSER_CAPTCHA_PROTOCOL) {
+        // An older runner sends a form through a control nobody chose: it never gets an artifact.
+        if (linked.status.protocol < BROWSER_CAPTCHA_SUBMIT_PROTOCOL) {
           return {
             content:
               "This computer's browser needs an update for automatic verification. Use browser_ask_person instead.",
@@ -1628,12 +1634,22 @@ export function createBrowserToolSource(
             isError: true,
           };
         }
+        // Nothing is paid for when there is no form the solved artifact could be sent with.
+        const form = captchaFormOf(detected.form);
+        if (!form) {
+          return {
+            content:
+              "The verification on this page isn't part of a form the browser can send. Use browser_ask_person instead.",
+            isError: true,
+          };
+        }
         const attempt = await requestCaptchaRecovery(ctx.db, {
           orgId: ctx.orgId,
           agentId: ctx.agentId,
           runId: ctx.runId,
           machineId: linked.status.machineId,
           descriptor: detected.descriptor,
+          form,
         });
         await enqueueCaptchaAttempt(ctx.db, attempt);
         return {

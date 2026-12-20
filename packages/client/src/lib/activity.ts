@@ -126,6 +126,7 @@ export type ActivityKind =
   | "settingCommitLine"
   | "sendingFeedback"
   | "offeringFeedback"
+  | "offeringContact"
   | "deletingRoutine"
   | "runningRoutine"
   | "proposingTeam"
@@ -387,6 +388,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   commit_co_author: "settingCommitLine",
   send_feedback: "sendingFeedback",
   offer_feedback: "offeringFeedback",
+  offer_contact_us: "offeringContact",
   delete_routine: "deletingRoutine",
   run_routine_now: "runningRoutine",
   propose_team: "proposingTeam",

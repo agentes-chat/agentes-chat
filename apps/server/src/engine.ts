@@ -7,7 +7,14 @@ import {
   type SpeechFetch,
   STREAM_CLOSE,
 } from "@agenteschat/adapters";
-import { type Config, connectorOAuthApps, githubAppConfig, mcpCallerIdentity } from "@agenteschat/config";
+import {
+  type Config,
+  connectorOAuthApps,
+  emailHelpOf,
+  githubAppConfig,
+  mcpCallerIdentity,
+  supportChatOf,
+} from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
   type ActionServices,
@@ -27,6 +34,7 @@ import {
   callScreenInUse,
   callStageChanged,
   captchaJobHandlers,
+  captchaReporter,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -570,6 +578,7 @@ export function buildEngine(o: EngineOptions) {
         to: feedbackDestination(config),
         version,
         rateLimiter: adapters.rateLimiter,
+        contact: supportChatOf(config) !== null,
       }),
       createReactToolSource({ pubsub: adapters.pubsub }),
       createSayNowToolSource({ pubsub: adapters.pubsub }),
@@ -1064,7 +1073,7 @@ export function buildEngine(o: EngineOptions) {
     context,
     search: adapters.search,
     email: adapters.email,
-    emailArt: o.emailArt ?? emailArtAt(config.PUBLIC_URL),
+    emailArt: { ...(o.emailArt ?? emailArtAt(config.PUBLIC_URL)), help: emailHelpOf(config) },
     push: adapters.push,
     // Product analytics' collector (ADR 0274), only with `ANALYTICS_API_URL`.
     productAnalytics: adapters.productAnalytics,
@@ -1153,6 +1162,7 @@ export function buildEngine(o: EngineOptions) {
       db,
       pubsub: adapters.pubsub,
       hub: machineHub,
+      judge: context.judge,
       solvers:
         adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
       providerOrder: adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),
@@ -1180,14 +1190,9 @@ export function buildEngine(o: EngineOptions) {
         }
         return { url };
       },
-      report: async (provider, providerAttemptId, outcome) => {
-        const solver =
-          adapters.captchaRegistry?.solvers[provider] ??
-          (adapters.captcha?.id === provider ? adapters.captcha : undefined);
-        if (solver && "report" in solver && typeof solver.report === "function") {
-          await solver.report(providerAttemptId, outcome);
-        }
-      },
+      report: captchaReporter(
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      ),
     }),
   );
   // An agent's reply where an integration app reads, to the app's webhook (ADR 0251), through the address-checking fetch.

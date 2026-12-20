@@ -23041,6 +23041,7 @@ export const en = {
         settingCommitLine: "Adjusted the agents' line on commits",
         sendingFeedback: "Asked to send feedback",
         offeringFeedback: "Offered to report a problem",
+        offeringContact: "Offered Contact us",
         deletingRoutine: "Deleted a routine",
         runningRoutine: "Ran a routine now",
         proposingTeam: "Proposed a team",
@@ -23172,6 +23173,7 @@ export const en = {
       settingCommitLine: "adjusting the agents' line on commits",
       sendingFeedback: "preparing feedback",
       offeringFeedback: "preparing a report",
+      offeringContact: "offering Contact us",
       deletingRoutine: "deleting a routine",
       runningRoutine: "running a routine now",
       proposingTeam: "proposing a team",
@@ -26692,6 +26694,8 @@ export const en = {
     open: "Contact us",
     /** The chat's page or who the person is to it didn't load. Followed by "Try again". */
     failed: "The chat didn't open",
+    /** Beside its button, under an agent's reply that offers it (`offer_contact_us`). */
+    offer: "A person on the support team can help with this",
   },
   /**
    * The Help menu: a "?" tile at the foot of a team's tool column, beside Settings in a personal workspace's sidebar,
@@ -28778,6 +28782,7 @@ export const en = {
       undeafen: "Hear the call again",
       /** The chevron beside the microphone, which opens its devices. */
       micOptions: "Microphone options",
+      micSettings: "Microphone settings",
       /** The chevron beside the headphones, which opens the speakers. */
       soundOptions: "Sound options",
       /** The heading over the microphones. */
@@ -28794,6 +28799,18 @@ export const en = {
       outputSystemOnly: "This browser plays calls through the computer's own speaker.",
       /** A device picked that couldn't start. */
       deviceFailed: "That device didn't start. The call stays on the one before.",
+      deviceFellBack: "That microphone didn't start. The call uses the system's microphone.",
+      noiseFailed: "Strong noise suppression can't run here. The call uses standard.",
+      level: "Microphone level",
+      mutedSpeech: "You're talking with your microphone off.",
+      unmute: "Unmute",
+      /** How much of the room's noise the microphone takes out. */
+      noise: {
+        title: "Noise suppression",
+        standard: "Standard",
+        strong: "Strong",
+        off: "Off",
+      },
       /** The camera toggle in the panel (pressed while it is on). */
       camera: "Camera",
       /** The connection bars' tip: how the connection is and its round trip, in milliseconds. */
@@ -28856,6 +28873,8 @@ export const en = {
       /** An owner's or admin's: turns that person's microphone off for everyone; they turn it back on themselves. */
       muteForAll: "Mute for everyone",
       mutedForYou: "Muted for you",
+      poorLink: "Weak connection",
+      cameraStuck: "Others can't see your camera",
       remove: "Remove from the call",
     },
     /** An agent waiting for its voice to start: never "full" or "unavailable". */
