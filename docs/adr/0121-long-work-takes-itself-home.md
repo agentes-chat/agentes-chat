@@ -190,3 +190,47 @@ another agent handed it) was never heard by it, and the agent went on with the o
 - **News about a work's own item** (ADR 0156's events): a merge or a comment on the pull request a live work opened
   reaches that work's run at its next step (`deliverNoticeToRun`), not a second run beside it. A work held on a decision
   (its own merge's approval) still gets one: that run reads nothing new until the decision comes.
+
+## Addendum 2026-12-20. Background work stays in the conversation
+
+A person could ask in a DM, see progress and a question move under an unfamiliar message, get the answer back
+in the DM, and click a choice there that sent the next turn back under the progress message. A correction sent
+to both places could even produce two answers. The server had coupled freeing the conversation's slot to
+opening a thread. A thread also became a second, implicit address for tools and replies.
+
+**Choose the conversation once.** The existing reply policy selects the main timeline or a thread when a turn
+starts. Both voluntary and automatic background work keep that address. An active exchange postpones the
+automatic change until the last line, question, decision or message read from a person is four minutes old.
+Moving a conversation explicitly still works. Keep existing threads, including work already using its own
+thread and hand-offs between agents. No history is copied or rewritten.
+
+- **One progress card.** In the main timeline a progress update refreshes the anchor's latest line and the
+  task board. If the anchor is gone, post the update in the conversation. Keep progress messages in real
+  threads. The card opens the pending question or approval, then the result, by its actual message and
+  thread. Missing, confidential and inaccessible messages keep their usual visibility rules.
+- **A reply goes where it was made.** On web and phone, Reply on an inline job quotes it in the same
+  conversation. Starting a thread is a separate action. A choice or interactive block on a report replies
+  beside that report even if the channel preference changed. For older jobs, require the exact artifact on
+  the public report before redirecting an answer away from the old progress thread.
+- **Keep parallel requests apart.** In the main conversation, a decision and a report quote the original
+  request when it is safe to show it. The server resolves quotes of a work card or report from stored messages.
+  A correction to a particular job cannot be forwarded to or stop another one. A new request can start while
+  the first is waiting. A background question there accepts a response on its card, a direct quote, or a
+  matching typed option when the recipient has a single asking run. A bare reply with two asking runs settles
+  neither. The normal rules for foreground questions and questions in existing threads remain in force.
+- **One report.** A draft reopened by a correction or a turn-end check stays private until the run ends.
+  A revised report replaces it. If the agent ends silently the saved wording still goes out with the files.
+  For short requests read during the work, check whether the same visible report explicitly covers each one
+  before starting another turn. This check is limited to the requester's own plain text and a successful
+  report in the same conversation. Recheck the messages in the transaction and record the covered ids on
+  that run. An unread request, another person's words, a stop, uncertain coverage or a failed check still
+  gets follow-up. Identical words in two deliberate conversations are independent.
+- **Stopping has one visible outcome.** The cancellation endpoint, the worker and recovery can all observe
+  the same stop. The work owns its final message and, for an interrupted run that can resume, its Continue
+  action. Keep drafts in the transcript. An old run cannot close an already resumed job or continue again
+  from an obsolete failure. If a run reads confidential data after it starts, its private progress and
+  action receipts must stay off the shared card and the public stop message.
+
+The regression suite uses two overlapping jobs, a correction arriving during a model turn, interactive
+reports, old cards and a channel that changes preferences. Run `bun run --cwd apps/web build` followed by
+`bun run check:work-conversation` for the browser flow. Add `--safety-net` to also wait for the real timer.

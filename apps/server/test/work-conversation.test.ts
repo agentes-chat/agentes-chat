@@ -1,0 +1,281 @@
+import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
+import { and, eq, schema } from "@agenteschat/db";
+import { ORIGIN } from "./harness";
+import { ask, begin, calculator, choose, progress, say, workConversation } from "./work-conversation";
+
+setDefaultTimeout(30_000);
+let f: Awaited<ReturnType<typeof workConversation>>;
+beforeEach(async () => {
+  f = await workConversation(ORIGIN);
+});
+afterEach(async () => {
+  await f?.t.close();
+});
+
+const choices = () => choose("Capa", "Qual cor?", ["Azul", "Verde"]);
+const pick = (id: string) => f.api(`/choices/${id}/answer`, { json: { picks: [1] } });
+const block = (id: string) => f.api(`/artifacts/${id}/reply`, { json: { text: "Usar R$ 100.", clientId: "price-1" } });
+const quote = (id: string, replyTo: string, body: string) =>
+  f.read<{ id: string }>(`/channels/${id}/messages`, { json: { body, replyTo } });
+const setThreads = (replyInThreads: boolean) =>
+  f.read(`/channels/${f.channelId}`, { method: "PATCH", json: { replyInThreads } });
+const cards = () => f.t.db.select().from(schema.agentQuestions).where(eq(schema.agentQuestions.orgId, f.orgId));
+
+async function makeCard(kind: "choices" | "block", channelId = f.dm, threadId?: string) {
+  f.script(begin("A campanha"), kind === "choices" ? choices() : calculator(), say("Confira o material da campanha."));
+  await f.send(channelId, channelId === f.dm ? "Prepara a campanha" : "@dev prepara a campanha", threadId);
+  await f.drain();
+  const report = (await f.rows(channelId)).find((m) => m.meta.workEnd);
+  const work = (await f.jobs()).find((w) => w.resultMessageId === report?.id);
+  const id = (report?.meta.artifacts as { id: string }[] | undefined)?.[0]?.id;
+  if (!report || !work || !id) throw new Error("missing report or card");
+  return { report, work, id };
+}
+
+for (const kind of ["choices", "block"] as const) {
+  test(`an old ${kind} card on a main report sends its answer there, even after an upgrade`, async () => {
+    const { id, work, report } = await makeCard(kind);
+    // The shape written by the old worker. No rewriting old messages on deploy.
+    await f.t.db
+      .update(schema.agentWorks)
+      .set({ ownThread: true })
+      .where(and(eq(schema.agentWorks.orgId, f.orgId), eq(schema.agentWorks.id, work.id)));
+    await f.t.db
+      .update(schema.artifacts)
+      .set({ threadId: work.anchorMessageId })
+      .where(and(eq(schema.artifacts.orgId, f.orgId), eq(schema.artifacts.id, id)));
+    f.script(say("Seleção aplicada."));
+    const send = kind === "choices" ? pick : block;
+    expect((await send(id)).status).toBe(kind === "choices" ? 200 : 201);
+    await f.drain();
+    const rows = await f.rows(f.dm);
+    expect(rows.filter((m) => m.meta.choiceReply || m.meta.blockReply)).toHaveLength(1);
+    expect(rows.find((m) => m.body === "Seleção aplicada.")?.threadId).toBeNull();
+    expect(rows.find((m) => m.id === report.id)?.meta).toEqual(report.meta);
+    expect(rows.filter((m) => m.threadId)).toHaveLength(0);
+    expect(await f.threads(f.dm)).toHaveLength(0);
+    expect((await send(id)).status).toBe(kind === "choices" ? 409 : 201);
+    await f.drain();
+  });
+
+  test(`an explicit DM thread keeps progress, the ${kind} card and the subsequent agent turn together`, async () => {
+    f.script(say("Vamos lá."));
+    const root = await f.send(f.dm, "Vamos lançar um produto");
+    await f.drain();
+    const { id, work, report } = await makeCard(kind, f.dm, root.id);
+    expect(work).toMatchObject({ homeThreadId: root.id, ownThread: false });
+    expect(report.threadId).toBe(root.id);
+    f.script(say("Opção salva."));
+    expect((await (kind === "choices" ? pick : block)(id)).ok).toBe(true);
+    await f.drain();
+    const rows = await f.rows(f.dm);
+    expect(rows.find((m) => m.body === "Opção salva.")?.threadId).toBe(root.id);
+    expect(
+      rows
+        .filter((m) => m.meta.choiceReply || m.meta.blockReply || m.meta.longWork || m.meta.workEnd)
+        .every((m) => m.threadId === root.id),
+    ).toBe(true);
+    expect((await f.threads(f.dm)).filter((t) => t.rootMessageId !== root.id)).toEqual([]);
+  });
+
+  test(`a ${kind} click on a main report after a channel setting change never closes another waiting question`, async () => {
+    const { id } = await makeCard(kind, f.channelId);
+    f.script(begin("As legendas"), ask("Qual idioma?", ["Inglês", "Espanhol"]));
+    await f.send(f.channelId, "@dev prepara as legendas");
+    await f.drain();
+    await setThreads(true);
+    f.script(say("Anotei a escolha."));
+    expect((await (kind === "choices" ? pick : block)(id)).ok).toBe(true);
+    await f.drain();
+    expect((await cards()).map((q) => q.status)).toEqual(["open"]);
+    expect((await f.rows(f.channelId)).find((m) => m.body === "Anotei a escolha.")?.threadId).toBeNull();
+    expect(await f.threads(f.channelId)).toHaveLength(0);
+  });
+}
+
+test("an unrelated card in a legacy updates thread stays there when its id is absent from the report", async () => {
+  const { id, work, report } = await makeCard("choices");
+  await f.t.db.update(schema.agentWorks).set({ ownThread: true }).where(eq(schema.agentWorks.id, work.id));
+  await f.t.db.update(schema.artifacts).set({ threadId: work.anchorMessageId }).where(eq(schema.artifacts.id, id));
+  await f.t.db
+    .update(schema.messages)
+    .set({ meta: { ...report.meta, artifacts: [] } })
+    .where(eq(schema.messages.id, report.id));
+  f.script(say("Verde no material."));
+  expect((await pick(id)).status).toBe(200);
+  await f.drain();
+  const rows = await f.rows(f.dm);
+  expect(rows.find((m) => m.meta.choiceReply)?.threadId).toBe(work.anchorMessageId);
+  expect(rows.find((m) => m.body === "Verde no material.")?.threadId).toBe(work.anchorMessageId);
+});
+
+test("a deliberate thread stays separate even while the same agent works in the main timeline", async () => {
+  const root = await f.send(f.channelId, "@dev organiza a divulgação");
+  f.script(begin("A divulgação"), ask("Qual tema?", ["Tecnologia", "Cultura"]));
+  await f.drain();
+  f.script(begin("O vídeo"), progress("Editei a introdução."), ask("Incluo a capa?", ["Sim", "Não"]));
+  await f.send(f.channelId, "@dev ajusta o vídeo", root.id);
+  await f.drain();
+  const all = await cards();
+  const main = all.find((q) => q.threadId === null);
+  const inThread = all.find((q) => q.threadId === root.id);
+  if (!main || !inThread || !main.messageId) throw new Error("missing question");
+  f.script(say("O tema é cultura."));
+  await quote(f.channelId, main.messageId, "Cultura");
+  await f.drain();
+  expect((await cards()).find((q) => q.id === inThread.id)?.status).toBe("open");
+  f.script(say("A capa foi incluída."));
+  const answers = await Promise.all(
+    ["Sim", "Não"].map((choice) => f.api(`/questions/${inThread.id}/answer`, { json: { choice } })),
+  );
+  expect(answers.map((a) => a.status).sort()).toEqual([200, 409]);
+  await f.drain();
+  const rows = await f.rows(f.channelId);
+  expect(rows.filter((m) => m.meta.workEnd)).toHaveLength(2);
+  expect(rows.find((m) => m.body === "O tema é cultura.")?.threadId).toBeNull();
+  expect(rows.find((m) => m.body === "A capa foi incluída.")?.threadId).toBe(root.id);
+  expect(rows.filter((m) => m.meta.workUpdate).map((m) => m.threadId)).toEqual([root.id]);
+});
+
+test("a work draft survives a silent continuation with one copy of its file", async () => {
+  const draft = "Aqui está o simulador. Vou verificar mais uma vez.";
+  f.drafts.add(draft);
+  f.script(begin("O lançamento"), calculator(), say(draft), say(""));
+  await f.send(f.dm, "Faz um simulador de preço");
+  await f.drain();
+  const rows = await f.rows(f.dm);
+  expect(rows.filter((m) => m.body === draft)).toHaveLength(1);
+  expect(rows.find((m) => m.body === draft)?.meta.workEnd).toBeDefined();
+  expect(rows.filter((m) => m.meta.artifacts)).toHaveLength(1);
+  expect(await f.threads(f.dm)).toHaveLength(0);
+});
+
+test("replying to a completed channel report without a mention reaches its agent in place", async () => {
+  f.script(begin("O roteiro"), say("Revisei as duas primeiras cenas."));
+  await f.send(f.channelId, "@dev revisa o roteiro");
+  await f.drain();
+  const result = (await f.rows(f.channelId)).find((m) => m.meta.workEnd);
+  if (!result) throw new Error("missing result");
+  await setThreads(true);
+  f.script(say("A terceira cena também foi revisada."));
+  const more = await quote(f.channelId, result.id, "Revisa a terceira cena também");
+  await f.drain();
+  const rows = await f.rows(f.channelId);
+  expect(rows.find((m) => m.id === more.id)?.meta.forWork).toBe(true);
+  expect(rows.filter((m) => m.body === "A terceira cena também foi revisada.").map((m) => m.threadId)).toEqual([null]);
+  expect(await f.threads(f.channelId)).toHaveLength(0);
+});
+
+test("a new DM request never answers the only waiting job, but a typed option can", async () => {
+  f.script(begin("A capa"), ask("Qual é o formato?", ["Vertical", "Horizontal"]));
+  await f.send(f.dm, "Prepara a capa do vídeo");
+  await f.drain();
+  const [question] = await cards();
+  if (!question) throw new Error("missing question");
+
+  f.script(begin("As legendas"), say("Legendas prontas."));
+  const other = await f.send(f.dm, "Em paralelo, prepara as legendas.");
+  await f.drain();
+  expect(await cards()).toMatchObject([{ id: question.id, status: "open" }]);
+  const reports = (await f.rows(f.dm)).filter((m) => m.meta.workEnd);
+  expect(reports).toHaveLength(1);
+  expect(reports[0]?.meta.replyTo).toMatchObject({ messageId: other.id });
+  expect((await f.jobs()).filter((w) => w.status === "live").map((w) => w.title)).toEqual(["A capa"]);
+
+  f.script(say("Capa pronta em formato vertical."));
+  const answer = await f.send(f.dm, "vertical");
+  await f.drain();
+  expect(await cards()).toMatchObject([{ id: question.id, status: "answered", answer: "vertical" }]);
+  expect((await f.rows(f.dm)).find((m) => m.id === answer.id)?.meta.answersQuestionId).toBe(question.id);
+  expect((await f.jobs()).filter((w) => w.status === "done")).toHaveLength(2);
+  expect(await f.threads(f.dm)).toHaveLength(0);
+});
+
+test("a free-form background question waits for its own card or a direct reply", async () => {
+  f.script(begin("O roteiro"), ask("Qual é o objetivo da campanha?", []));
+  await f.send(f.dm, "Escreve o roteiro.");
+  await f.drain();
+  const [question] = await cards();
+  if (!question?.messageId) throw new Error("missing question");
+
+  f.script(say("Tenho tempo, sim."));
+  await f.send(f.dm, "Tem tempo para outra tarefa?");
+  await f.drain();
+  expect(await cards()).toMatchObject([{ id: question.id, status: "open" }]);
+
+  f.script(say("O roteiro da oficina está pronto."));
+  await quote(f.dm, question.messageId, "Divulgar a oficina.");
+  await f.drain();
+  expect(await cards()).toMatchObject([{ id: question.id, status: "answered", answer: "Divulgar a oficina." }]);
+  expect((await f.rows(f.dm)).filter((m) => m.meta.workEnd)).toHaveLength(1);
+  expect(await f.threads(f.dm)).toHaveLength(0);
+});
+
+test("stop and continue while the old worker is still closing, without a second stop or a stale draft", async () => {
+  const release = Promise.withResolvers<void>();
+  const draft = "O material estava pronto antes da correção.";
+  f.drafts.add(draft);
+  f.script(begin("O site"), say(draft), { chunks: ["Ainda editando."], hold: release.promise });
+  const request = await f.send(f.dm, "Atualiza o site.");
+  const running = f.t.drain();
+  let workId: string;
+  let continuation: string;
+  try {
+    for (let i = 0; i < 300 && f.remaining() > 0; i++) await Bun.sleep(20);
+    expect(f.remaining()).toBe(0);
+    const [work] = await f.jobs();
+    if (!work) throw new Error("missing work");
+    workId = work.id;
+    const [run] = await f.t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.workId, work.id));
+    if (!run) throw new Error("missing run");
+    expect((await f.api(`/runs/${run.id}/cancel`, { json: {} })).status).toBe(200);
+    const [stopped] = (await f.rows(f.dm)).filter((m) => m.meta.workEnd);
+    if (!stopped) throw new Error("missing stop");
+    expect(stopped.meta.canceled).toBeDefined();
+    expect(stopped.meta.replyTo).toMatchObject({ messageId: request.id });
+    f.script(say("O site corrigido está publicado."));
+    const proceed = await f.read<{ runId: string }>(`/runs/${run.id}/continue`, { json: {} });
+    continuation = proceed.runId;
+    expect((await f.api(`/runs/${run.id}/continue`, { json: {} })).status).toBe(409);
+  } finally {
+    release.resolve();
+    await running;
+  }
+  await f.drain();
+  expect(await f.jobs()).toMatchObject([{ id: workId, status: "done", ownThread: false }]);
+  const timeline = await f.rows(f.dm);
+  expect(timeline.some((m) => m.body.includes(draft) || m.body.includes("Ainda editando."))).toBe(false);
+  const ends = timeline.filter((m) => m.meta.workEnd || m.meta.canceled);
+  expect(ends).toHaveLength(2);
+  expect(ends[0]?.meta.canceled).toMatchObject({ continuedRunId: continuation });
+  expect(ends[1]?.meta).toMatchObject({ workEnd: { id: workId, status: "done" }, replyTo: { messageId: request.id } });
+  expect(await f.threads(f.dm)).toHaveLength(0);
+});
+
+test("a failed rewrite never sends the draft as a successful report, and can resume beside the request", async () => {
+  const draft = "É preciso ajustar o prazo do evento.";
+  f.drafts.add(draft);
+  f.script(begin("O anúncio"), say(draft), {
+    chunks: [],
+    failMidStream: { error: "model_error", retryable: false, inputTokens: null },
+  });
+  const request = await f.send(f.dm, "Confere o prazo do anúncio");
+  await f.drain();
+  const seen = await f.rows(f.dm);
+  const [failure] = seen.filter((m) => m.meta.workEnd);
+  if (!failure?.agentRunId) throw new Error("missing failure");
+  expect(failure.meta).toMatchObject({ workEnd: { status: "failed" }, replyTo: { messageId: request.id } });
+  expect(seen.some((m) => m.body === draft)).toBe(false);
+
+  f.script(say("O anúncio mostra o prazo corrigido."));
+  await f.read(`/runs/${failure.agentRunId}/continue`, { json: {} });
+  await f.drain();
+  const ends = (await f.rows(f.dm)).filter((m) => m.meta.workEnd);
+  expect(ends).toHaveLength(2);
+  expect(ends[1]?.meta).toMatchObject({ workEnd: { status: "done" }, replyTo: { messageId: request.id } });
+  expect(await f.jobs()).toMatchObject([{ status: "done", resultMessageId: ends[1]?.id }]);
+  expect((await f.api(`/runs/${failure.agentRunId}/continue`, { json: {} })).status).toBe(409);
+  await f.drain();
+  expect((await f.rows(f.dm)).filter((m) => m.meta.workEnd)).toHaveLength(2);
+  expect(await f.threads(f.dm)).toHaveLength(0);
+});

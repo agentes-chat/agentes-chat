@@ -1,0 +1,605 @@
+/**
+ * bun run --cwd apps/web build && bun run check:work-conversation [--shots <dir>] [--safety-net]
+ * Chromium, the built app, the actual HTTP and WebSocket server, workers and a disposable PostgreSQL database.
+ */
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  ask,
+  begin,
+  calculator,
+  choose,
+  progress,
+  publish,
+  say,
+  tool,
+  workConversation,
+} from "../apps/server/test/work-conversation";
+import { findChrome, launch } from "./geometry/check";
+import { openTab, SIZES } from "./geometry/shifts";
+
+const web = join(import.meta.dir, "../apps/web/dist");
+assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web first");
+const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : undefined;
+const port = 3989;
+const origin = `http://localhost:${port}`;
+type Fixture = Awaited<ReturnType<typeof workConversation>>;
+type Tab = Awaited<ReturnType<typeof openTab>>;
+
+async function exercise(f: Fixture, tab: Tab, size: string) {
+  const { script, rows, jobs, drain, dm, channelId, orgId, agentId } = f;
+  const root = `${origin}/org/${orgId}`;
+  const url = `${root}/dm/agent/${agentId}`;
+  const shot = async (name: string) => {
+    if (shots) await tab.shot(join(shots, `${size}-${name}.png`));
+  };
+  const step = (name: string, limit = 45_000) => {
+    console.log(`${size} · ${name}`);
+    tab.at(name, limit);
+  };
+  const wait = async (why: string, check: () => Promise<boolean>, ms = 10_000) => {
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+      if (await check()) return;
+      await Bun.sleep(50);
+    }
+    throw new Error(`${why} — ${await tab.run("document.body.innerText.slice(-1200)")}`);
+  };
+  const open = async (where = url) => {
+    await tab.navigate(where);
+    await tab.settle();
+    await wait("missing composer", () => tab.run("Boolean(document.querySelector('.ac-composer textarea'))"));
+  };
+  const count = (selector: string) => tab.run<number>(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+  const text = (s: string) => tab.run<boolean>(`document.body.innerText.includes(${JSON.stringify(s)})`);
+  const shown = async (s: string) => {
+    await wait(`missing text '${s}'`, () => text(s));
+    await tab.settle();
+  };
+  const click = async (selector: string, label = "") => {
+    const clicked = await tab.run<boolean>(`(() => {
+      const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(b=>!b.disabled && b.getClientRects().length && b.innerText.includes(${JSON.stringify(label)}));
+      if (!el) return false;
+      el.scrollIntoView({block:"center"});
+      el.click();
+      return true;
+    })()`);
+    assert(clicked, `no visible button: ${selector} '${label}'`);
+    await tab.settle();
+  };
+  const type = async (body: string, id = dm, scope = "") => {
+    const composer = `${scope}.ac-composer`;
+    await tab.run(`document.querySelector('${composer} textarea').focus()`);
+    await tab.insertText(body);
+    await wait("send disabled", () => tab.run(`Boolean(document.querySelector('${composer}__send:not(:disabled)'))`));
+    await click(`${composer}__send`);
+    await wait("message did not reach the server", async () => (await rows(id)).some((m) => m.body === body));
+  };
+  const replyTo = async (id: string, body: string, channel = dm) => {
+    const selector = `[data-message-id="${id}"] button[aria-label="Responder"]`;
+    await wait("reply action missing", async () => (await count(selector)) > 0);
+    await tab.run(`document.querySelector('${selector}').click()`);
+    await tab.settle();
+    assert.equal(await count(".composer-quote"), 1);
+    assert.equal(await count(".thread-panel"), 0);
+    await type(body, channel);
+    const sent = (await rows(channel)).find((m) => m.body === body);
+    assert(sent);
+    assert.equal((sent.meta.replyTo as { messageId: string })?.messageId, id);
+    return sent;
+  };
+  const assertSingle = async (id: string) => {
+    assert.equal(await count(`[data-message-id="${id}"]`), 1, `expected one visible copy of ${id}`);
+    assert(await tab.run<boolean>(`document.querySelector('[data-message-id="${id}"]').getClientRects().length>0`));
+  };
+  const flat = async () => {
+    const history = await rows(dm);
+    assert.deepEqual(
+      history.filter((m) => m.threadId || m.meta.workUpdate).map((m) => m.body),
+      [],
+      "no hidden replies or progress posts",
+    );
+    assert.equal((await f.threads(dm)).length, 0);
+    assert.equal(await count(".thread-line, .thread-panel"), 0);
+    assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true, "horizontal overflow");
+  };
+
+  step("DM · start background work, see the question live and after reload");
+  await open();
+  const title = "As capas do vídeo";
+  const request = "Prepara as capas do vídeo da campanha";
+  const question = "Qual formato você prefere para as capas?";
+  script(begin(title), progress("Conferi o material da campanha."), ask(question, ["Vertical", "Quadrado"]));
+  await type(request);
+  await drain();
+  await shown(question);
+  const [work] = await jobs();
+  assert(work);
+  assert.equal(work.homeThreadId, null);
+  assert.equal(work.ownThread, false);
+  assert.equal(work.lastUpdateText, "Conferi o material da campanha.");
+  const card = (await rows(dm)).find((m) => m.meta.questionId);
+  assert(card);
+  const original = (await rows(dm)).find((m) => m.body === request);
+  assert(original);
+  assert.equal((card.meta.replyTo as { messageId: string }).messageId, original.id);
+  await assertSingle(card.id);
+  await flat();
+  await shot("01-question");
+  await open();
+  await shown(question);
+  await flat();
+  await click(".work-card button", "Ver pergunta");
+  await assertSingle(card.id);
+  assert.equal(await count(".work-card__question"), 0);
+  await flat();
+
+  step("DM · answer once, reject a second answer, keep a single report");
+  const report = "As capas verticais estão prontas.";
+  script(say(report));
+  await click(".rq__choice", "Vertical");
+  await drain();
+  await shown(report);
+  const done = (await jobs()).find((w) => w.id === work.id);
+  assert(done?.resultMessageId);
+  const result = (await rows(dm)).find((m) => m.id === done.resultMessageId);
+  assert.deepEqual((result?.meta.replyTo as { messageId: string })?.messageId, original?.id);
+  assert.equal(
+    (await f.api(`/questions/${card.meta.questionId}/answer`, { json: { choice: "Quadrado" } })).status,
+    409,
+  );
+  await click(".work-card button", "Ver resultado");
+  await assertSingle(done.resultMessageId);
+  await flat();
+  await shot("02-report");
+
+  step("DM · select a choice on a report and see the follow-up beside it");
+  const picker = "Que trilha devo usar?";
+  script(
+    begin("A trilha"),
+    choose("Trilha sonora", picker, ["Instrumental", "Acústica"]),
+    say("Escolha uma das trilhas."),
+  );
+  await type("Escolhe uma trilha comigo");
+  await drain();
+  await shown(picker);
+  const pick = (await rows(dm)).find((m) => m.body === "Escolha uma das trilhas.");
+  assert(pick?.meta.workEnd);
+  await shot("03-choices");
+  const picked = "A trilha acústica foi aplicada.";
+  script(say(picked));
+  await click(".choices__options .rq__choice", "Acústica");
+  await drain();
+  await shown(picked);
+  const replies = (await rows(dm)).filter((m) => m.meta.choiceReply);
+  assert.equal(replies.length, 1);
+  const selection = replies[0];
+  assert(selection);
+  const checkChoice = async () => {
+    await assertSingle(pick.id);
+    await assertSingle(selection.id);
+    assert.equal(
+      await tab.run<number>(`document.body.innerText.split(${JSON.stringify(picker)}).length - 1`),
+      1,
+      "the person's reply already shows the question",
+    );
+  };
+  await checkChoice();
+  const choiceId = (selection.meta.choiceReply as { id: string }).id;
+  assert.equal((await f.api(`/choices/${choiceId}/answer`, { json: { picks: [0] } })).status, 409);
+  await open();
+  await shown(picked);
+  await checkChoice();
+  await flat();
+  await shot("04-choice-answer");
+
+  step("DM · hold a draft across a continuation, deliver its interactive block once");
+  const draft = "O simulador está pronto. Vou conferir os números.";
+  const reviewed = "Conferi os números. O preço inicial deixa uma margem de 60%.";
+  f.drafts.add(draft);
+  script(begin("O preço do lançamento"), calculator(), say(draft), say(reviewed));
+  await type("Monta um simulador de preço para o lançamento");
+  await drain();
+  await shown(reviewed);
+  const completed = (await rows(dm)).find((m) => m.body === reviewed);
+  assert(completed?.meta.workEnd);
+  assert.equal((completed.meta.artifacts as unknown[])?.length, 1);
+  assert(!(await rows(dm)).some((m) => m.body === draft), "a draft was posted as a separate delivery");
+  await shown("Usar este preço");
+  await shot("05-block");
+  const stored = "Preço salvo no planejamento.";
+  script(say(stored));
+  await click("button", "Usar este preço");
+  await drain();
+  await shown(stored);
+  assert.equal((await rows(dm)).filter((m) => m.meta.blockReply).length, 1);
+  await flat();
+
+  step("DM · find the approval in place, approve once, then return to the result");
+  script(begin("A revisão do site"), publish());
+  await type("Publica a revisão do site quando eu aprovar");
+  await drain();
+  const approval = (await rows(dm)).find((m) => m.meta.approvalId);
+  assert(approval?.meta.replyTo);
+  const approveButton = `[data-approve="${approval.meta.approvalId}"]`;
+  await shown("Ver pedido");
+  await click(".work-card button", "Ver pedido");
+  await assertSingle(approval.id);
+  assert.deepEqual(f.executed, []);
+  await flat();
+  await shot("05-approval");
+  const published = "A revisão do site foi publicada.";
+  script(say(published));
+  await click(approveButton);
+  await drain();
+  await shown(published);
+  assert.deepEqual(f.executed, [42]);
+  assert.equal((await f.api(`/approvals/${approval.meta.approvalId}/approve`, { json: {} })).status, 409);
+  await drain();
+  assert.deepEqual(f.executed, [42]);
+  await flat();
+
+  step("DM · reply to a live job mid-draft, deliver the corrected version, no second answer");
+  const edit = Promise.withResolvers<void>();
+  const change = "Retira a frase do prazo na abertura";
+  const revised = "Removi a frase do prazo na abertura. Segue a versão final.";
+  const old = "A versão com a frase do prazo está pronta.";
+  f.coverage.set(change, revised);
+  script(begin("A revisão do vídeo"), { ...say(old), hold: edit.promise });
+  await type("Revisa o vídeo de apresentação");
+  const running = f.t.drain();
+  try {
+    await wait(
+      "no work before the correction",
+      async () => f.remaining() === 0 && (await jobs()).some((w) => w.status === "live"),
+    );
+    const active = (await jobs()).find((w) => w.status === "live");
+    assert(active);
+    script(tool("steer_work", { work_id: active.id }), say("Vou retirar a frase na revisão em andamento."));
+    const sent = await replyTo(active.anchorMessageId, change);
+    await drain();
+    assert.equal(sent.meta.replyToWorkId, active.id);
+    const forwarded = (await rows(dm)).find((m) => m.id === sent.id);
+    assert.deepEqual(forwarded?.meta.steeredWorkIds, [active.id]);
+    script(say(revised));
+  } finally {
+    edit.resolve();
+    await running;
+  }
+  await drain();
+  await shown(revised);
+  await open();
+  await shown(revised);
+  const edits = await rows(dm);
+  assert(!edits.some((m) => m.body === old || (m.meta.notice as { kind: string })?.kind === "work_follow_up"));
+  assert.equal(edits.filter((m) => m.body === revised && m.meta.workEnd).length, 1);
+  await flat();
+  await shot("05-correction");
+
+  step("DM · two requests in parallel, both questions stay open until explicitly answered");
+  const first = "Incluo a abertura no vídeo?";
+  const second = "Qual é o idioma das legendas?";
+  const held = Promise.withResolvers<void>();
+  script(begin("A abertura do vídeo"), { ...ask(first, ["Incluir", "Remover"]), chunks: [""], hold: held.promise });
+  await type("Edita a abertura do vídeo");
+  const pending = f.t.drain();
+  try {
+    await wait(
+      "the first work never yielded its conversation",
+      async () => f.remaining() === 0 && (await jobs()).some((w) => w.status === "live"),
+    );
+    script(begin("As legendas da campanha"), ask(second, ["Espanhol", "Inglês"]));
+    await type("Em paralelo, prepara também as legendas", dm);
+    await drain();
+    await shown(second);
+  } finally {
+    held.resolve();
+    await pending;
+  }
+  await drain();
+  await shown(first);
+  await open();
+  await shown(first);
+  await shown(second);
+  assert.equal((await jobs()).filter((w) => w.status === "live").length, 2);
+  await flat();
+  const simultaneous = await rows(dm);
+  for (const [q, from] of [
+    [first, "Edita a abertura do vídeo"],
+    [second, "Em paralelo, prepara também as legendas"],
+  ]) {
+    const card = simultaneous.find((m) => m.body === q);
+    assert(card?.meta.questionId);
+    assert.equal((card.meta.replyTo as { messageId: string }).messageId, simultaneous.find((m) => m.body === from)?.id);
+    await assertSingle(card.id);
+    assert(
+      await tab.run<boolean>(
+        `document.querySelector('[data-message-id="${card.id}"]').innerText.includes(${JSON.stringify(from)})`,
+      ),
+    );
+  }
+  await shot("06-parallel");
+  const clarify = "Você quer confirmar a abertura ou o idioma?";
+  script(say(clarify));
+  await type("Sim");
+  await drain();
+  await shown(clarify);
+  assert.equal((await jobs()).filter((w) => w.status === "live").length, 2);
+  const finishedFirst = "Incluí a abertura.";
+  script(say(finishedFirst));
+  await click(".rq__choice", "Incluir");
+  await drain();
+  await shown(finishedFirst);
+  assert.deepEqual(
+    (await jobs()).filter((w) => w.status === "live").map((w) => w.title),
+    ["As legendas da campanha"],
+  );
+  step("DM · another request with one job still waiting, then an explicit answer");
+  const extra = "Fiz a revisão da página.";
+  script(begin("A revisão da página"), say(extra));
+  const reviewRequest = "Aproveita para revisar a página de vendas em paralelo.";
+  await type(reviewRequest);
+  await drain();
+  await shown(extra);
+  assert.deepEqual(
+    (await jobs()).filter((w) => w.status === "live").map((w) => w.title),
+    ["As legendas da campanha"],
+  );
+  const isolated = await rows(dm);
+  assert(!isolated.find((m) => m.body === reviewRequest)?.meta.answersQuestionId);
+  assert(isolated.find((m) => m.body === extra)?.meta.workEnd);
+  await open();
+  await shown(second);
+  await shot("06-waiting");
+  step("DM · stop a different job while a question is open, then continue without a second stop");
+  const cut = Promise.withResolvers<void>();
+  const partial = "Texto provisório que não deve sair.";
+  const canceledRequest = "Prepara também os créditos do vídeo";
+  script(begin("Os créditos"), { ...say(partial), hold: cut.promise });
+  await type(canceledRequest);
+  const stopping = f.t.drain();
+  let workId: string;
+  try {
+    const button = '.work-card__stop button[aria-label="Parar: Os créditos"]';
+    await wait("job missing its stop button", async () => f.remaining() === 0 && (await count(button)) === 1);
+    const job = (await jobs()).find((w) => w.title === "Os créditos");
+    assert(job);
+    workId = job.id;
+    await click(button);
+    await wait("stop never landed", async () => (await jobs()).some((w) => w.id === job.id && w.status === "canceled"));
+  } finally {
+    cut.resolve();
+    await stopping;
+  }
+  await drain();
+  await open();
+  const afterStop = await rows(dm);
+  const stops = afterStop.filter(
+    (m) => m.meta.canceled || (m.meta.workEnd as { status?: string })?.status === "canceled",
+  );
+  assert.equal(stops.length, 1);
+  const [stop] = stops;
+  assert(stop?.meta.canceled && stop.meta.workEnd);
+  assert.equal(
+    (stop.meta.replyTo as { messageId: string }).messageId,
+    afterStop.find((m) => m.body === canceledRequest)?.id,
+  );
+  assert(!afterStop.some((m) => m.body.includes(partial)));
+  await assertSingle(stop.id);
+  await shot("06-stop");
+  const complete = "Os créditos do vídeo estão prontos.";
+  script(say(complete));
+  await click(`[data-message-id="${stop.id}"] button`, "Continuar");
+  await drain();
+  await shown(complete);
+  assert.equal((await jobs()).find((w) => w.id === workId)?.status, "done");
+  assert.deepEqual(
+    (await jobs()).filter((w) => w.status === "live").map((w) => w.title),
+    ["As legendas da campanha"],
+  );
+  await flat();
+  await shot("06-continued");
+  const finishedSecond = "As legendas em espanhol estão prontas.";
+  script(say(finishedSecond));
+  await click(".rq__choice", "Espanhol");
+  await drain();
+  await shown(finishedSecond);
+  const history = await rows(dm);
+  for (const [request, answer] of [
+    ["Edita a abertura do vídeo", finishedFirst],
+    ["Em paralelo, prepara também as legendas", finishedSecond],
+  ]) {
+    const report = history.find((m) => m.body === answer);
+    assert(report?.meta.workEnd);
+    assert.equal((report.meta.replyTo as { messageId: string }).messageId, history.find((m) => m.body === request)?.id);
+    await assertSingle(report.id);
+  }
+  await flat();
+  await shot("07-parallel-done");
+
+  step("DM · recover after the model fails during a draft rewrite");
+  const unfinished = "O pacote está pronto, ainda sem a última alteração.";
+  f.drafts.add(unfinished);
+  script(begin("O pacote de entrega"), say(unfinished), {
+    chunks: [],
+    failMidStream: { error: "model_error", retryable: false, inputTokens: null },
+  });
+  const redo = "Revisa os textos do pacote de entrega";
+  await type(redo);
+  await drain();
+  await open();
+  const failed = (await rows(dm)).find((m) => (m.meta.workEnd as { status?: string })?.status === "failed");
+  assert(failed?.agentRunId);
+  assert.equal(await text(unfinished), false);
+  await assertSingle(failed.id);
+  await shot("07-failed");
+  const retried = "Revisei os textos e o pacote está pronto.";
+  script(say(retried));
+  await click(`[data-message-id="${failed.id}"] button`, "Continuar");
+  await drain();
+  await shown(retried);
+  await open();
+  await shown(retried);
+  const recovered = await rows(dm);
+  const single = recovered.filter((m) => m.body === retried);
+  assert(single[0]?.meta.workEnd);
+  assert.equal(single.length, 1);
+  assert.equal((single[0].meta.replyTo as { messageId: string }).messageId, recovered.find((m) => m.body === redo)?.id);
+  assert.equal((await f.api(`/runs/${failed.agentRunId}/continue`, { json: {} })).status, 409);
+  await drain();
+  await flat();
+  await shot("07-recovered");
+
+  // Exercise the production timer without editing a clock or database timestamps. One viewport is sufficient.
+  if (size === "desktop" && process.argv.includes("--safety-net")) {
+    step("DM · real four-minute automatic move during a slow model turn", 310_000);
+    const release = Promise.withResolvers<void>();
+    const done = "A revisão completa terminou.";
+    script({ ...progress("Conferi o roteiro."), chunks: [""], hold: release.promise }, say(done));
+    await type("Confere também a versão mais longa do roteiro");
+    const pending = drain();
+    try {
+      const deadline = Date.now() + 285_000;
+      while (!(await jobs()).some((job) => job.channelId === dm && job.how === "auto" && job.status === "live")) {
+        if (Date.now() > deadline) throw new Error("automatic move never arrived");
+        await Bun.sleep(1_000);
+      }
+      await tab.settle();
+      const auto = (await jobs()).find((job) => job.how === "auto");
+      assert(auto && !auto.ownThread);
+      await assertSingle(auto.anchorMessageId);
+      await flat();
+      await shot("08-auto");
+    } finally {
+      release.resolve();
+      await pending;
+    }
+    await shown(done);
+    await flat();
+    const messages = await rows(dm);
+    assert.equal(messages.filter((m) => m.body === done && m.meta.workEnd).length, 1);
+    await shot("09-auto-report");
+  }
+  const channel = `${root}/c/${channelId}`;
+  step("Channel · an ordinary mention and its result stay in the channel");
+  await open(channel);
+  const inChannel = "O texto do anúncio está revisado.";
+  script(begin("O anúncio"), progress("Conferi o título do anúncio."), say(inChannel));
+  await type("@dev revisa o texto do anúncio", channelId);
+  await drain();
+  await shown(inChannel);
+  assert.equal((await f.threads(channelId)).length, 0);
+  assert((await rows(channelId)).every((m) => !m.threadId && !m.meta.workUpdate));
+  await shot("10-channel");
+  step("Channel · reply to a completed job in place without mentioning its agent");
+  const review = (await rows(channelId)).find((m) => m.body === inChannel);
+  assert(review);
+  const checked = "Também conferi o subtítulo.";
+  script(say(checked));
+  await replyTo(review.id, "Confere o subtítulo também", channelId);
+  await drain();
+  await shown(checked);
+  assert.equal((await f.threads(channelId)).length, 0);
+  await shot("10-direct-reply");
+
+  step("Channel · a thread requested by policy survives a preference change mid-task");
+  const setThreads = (replyInThreads: boolean) =>
+    f.read(`/channels/${channelId}`, { method: "PATCH", json: { replyInThreads } });
+  await setThreads(true);
+  const prompt = "@dev ajusta a duração do anúncio";
+  const length = "Qual a duração do anúncio?";
+  script(begin("A duração do anúncio"), ask(length, ["15 segundos", "30 segundos"]));
+  await type(prompt, channelId);
+  await drain();
+  const main = (await rows(channelId)).find((m) => m.body === prompt);
+  assert(main);
+  const thread = `${root}/threads/${main.id}`;
+  const messages = (await rows(channelId)).filter((m) => m.threadId === main.id);
+  const duration = messages.find((m) => m.meta.questionId);
+  assert(duration);
+  assert.equal((await f.threads(channelId)).length, 1);
+  await wait("missing thread link", async () => (await count(".thread-line")) === 1);
+  assert.equal(await count(`[data-message-id="${duration.id}"]`), 0);
+  await shot("11-thread-link");
+  await click(".thread-line");
+  await shown(length);
+  await assertSingle(duration.id);
+  await click(".work-card button", "Ver pergunta");
+  await assertSingle(duration.id);
+  await shot("12-thread");
+  await setThreads(false);
+  const timed = "O anúncio ficou com 15 segundos.";
+  script(say(timed));
+  await click(".rq__choice", "15 segundos");
+  await drain();
+  await shown(timed);
+  const final = (await rows(channelId)).filter((m) => m.body === timed);
+  assert.equal(final.length, 1);
+  assert(final[0]);
+  assert.equal(final[0].threadId, main.id);
+  assert.equal((await f.threads(channelId)).length, 1);
+  await open(thread);
+  await shown(timed);
+  await assertSingle(final[0].id);
+  await shot("13-thread-report");
+  await open(channel);
+  assert.equal(await count(`[data-message-id="${final[0].id}"]`), 0);
+  assert.equal(await count(".thread-line"), 1);
+
+  step("Channel · deliberately start a separate thread from a work report");
+  const more = `[data-message-id="${review.id}"] button[aria-label="Mais ações da mensagem"]`;
+  await tab.run(`document.querySelector('${more}').focus()`);
+  await tab.press("Enter");
+  await shown("Responder na thread");
+  await click('[role="menuitem"]', "Responder na thread");
+  await wait("no thread composer", async () => (await count(".thread-panel .ac-composer textarea")) === 1);
+  const aside = "A variante curta está pronta.";
+  script(begin("A versão curta"), progress("Ajustei a duração."), say(aside));
+  await type("@dev faz uma variante curta aqui", channelId, ".thread-panel ");
+  await drain();
+  await shown(aside);
+  const separate = (await rows(channelId)).filter((m) => m.body === aside);
+  assert.equal(separate.length, 1);
+  assert(separate[0]);
+  assert.equal(separate[0].threadId, review.id);
+  assert.equal((await f.threads(channelId)).length, 2);
+  await shot("14-deliberate-thread");
+  await open(channel);
+  assert.equal(await count(`[data-message-id="${separate[0].id}"]`), 0);
+  assert.equal(await count(".thread-line"), 2);
+}
+
+const profile = mkdtempSync(join(tmpdir(), "work-conversation-"));
+const browser = await launch(findChrome(), profile);
+try {
+  for (const size of SIZES) {
+    const f = await workConversation(origin, web);
+    const server = Bun.serve({
+      port,
+      hostname: "127.0.0.1",
+      fetch: (req, srv) => f.t.realtime.fetch(req, srv, (r) => f.t.app.fetch(r)),
+      websocket: f.t.realtime.websocket,
+    });
+    try {
+      const tab = await openTab(browser, size, { origin, cookies: f.cookie });
+      try {
+        await tab.guard(exercise(f, tab, size.name));
+      } catch (error) {
+        if (shots) await tab.shot(join(shots, `${size.name}-failure.png`)).catch(() => {});
+        throw error;
+      } finally {
+        await tab.close();
+      }
+    } finally {
+      server.stop(true);
+      await f.t.close();
+    }
+  }
+} finally {
+  browser.close();
+  await browser.exited;
+  rmSync(profile, { recursive: true, force: true });
+}
+console.log("Work conversations E2E passed");
