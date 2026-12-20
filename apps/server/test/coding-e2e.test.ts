@@ -27,6 +27,7 @@ const couponQuestion = "Why does the coupon matter?";
 const explanation = "T3 Code needs a specific discount to reproduce the checkout issue.";
 const acknowledgement = "Vou conferir o total do carrinho e testar o ajuste.";
 const extraReply = "O desconto vale só para compras acima de R$ 50.";
+const supportReply = "Use o botão abaixo para falar com a equipe de suporte.";
 const brief = "Fix checkout for coupons and open a PR.";
 // The external server's contract is independent of the adapter's chosen tool names.
 const T3_ACTIONS = {
@@ -196,22 +197,40 @@ function services() {
   return { calls, remote, http, mcpConnect };
 }
 
-async function setup(place: "channel" | "dm" | "both" = "channel", afterLaunch = "") {
+async function setup(
+  place: "channel" | "dm" | "both" = "channel",
+  { afterLaunch = "", offerContact = false }: { afterLaunch?: string; offerContact?: boolean } = {},
+) {
   const f = services();
   let ask: { name: string; input: Record<string, unknown>; provider?: "t3" | "orca"; retry?: boolean } | undefined;
   let chooseProject = place !== "channel";
   let listed: string[] = [];
   let lastPrompt = "";
+  const afterContact: string[] = [];
   const t = await createTestServer({
     ...f,
-    env: { ALLOW_SIGNUP: "true" },
+    env: {
+      ALLOW_SIGNUP: "true",
+      ...(offerContact && {
+        SUPPORT_CHAT_URL: "https://chat.example.com/",
+        SUPPORT_CHAT_WEBSITE_TOKEN: "site-token-fake",
+        SUPPORT_CHAT_HMAC_TOKEN: "hmac-key-fake",
+      }),
+    },
     resolveHost: async () => ["93.184.216.34"],
     reply: (req) => {
+      const followUp = afterContact.shift();
+      if (followUp !== undefined) return { chunks: [followUp] };
       if (req.tools?.some((tool) => tool.name.startsWith("coding_task_status__t3_"))) {
         lastPrompt = JSON.stringify(req.messages);
         if (JSON.stringify(req.messages.at(-1))?.includes(couponQuestion)) return { chunks: [explanation] };
-        if (!ask && JSON.stringify(req.messages.at(-1))?.includes("acknowledged"))
+        if (!ask && JSON.stringify(req.messages.at(-1))?.includes("acknowledged")) {
+          if (offerContact) {
+            afterContact.push(afterLaunch, supportReply);
+            return { chunks: [], toolUses: [{ name: "offer_contact_us", input: {} }] };
+          }
           return { chunks: afterLaunch ? [afterLaunch] : [] };
+        }
       }
       const tool = req.tools?.find((tool) => tool.name.startsWith(`${ask?.name}__${ask?.provider ?? "t3"}_`));
       if (!ask || !tool || !req.tools) return { chunks: ["I will report back here."] };
@@ -364,6 +383,7 @@ async function setup(place: "channel" | "dm" | "both" = "channel", afterLaunch =
     expect(delivered.filter((m) => !m.meta.approvalId).map((m) => m.body)).toEqual([
       body,
       ...(f.remote.failedLaunch ? ["I will report back here."] : afterLaunch.includes(extraReply) ? [extraReply] : []),
+      ...(offerContact ? [supportReply] : []),
     ]);
     const task = `/coding-tasks/${taskId}`;
     const replyToCard = async (targetId = taskId, answer?: string) => {
@@ -396,7 +416,7 @@ async function setup(place: "channel" | "dm" | "both" = "channel", afterLaunch =
       await t.drain();
     };
     const history = async () => (await api(`${path}?threadId=${root}`)).text();
-    return { task, replyToCard, history, view: async () => (await api(task)).json() };
+    return { task, replyToCard, history, delivered, view: async () => (await api(task)).json() };
   };
   const startAnother = async () => {
     // A launch with write access needs no pause. Model retries can vary the public line without starting a third task.
@@ -455,11 +475,16 @@ async function setup(place: "channel" | "dm" | "both" = "channel", afterLaunch =
   };
 }
 
+test("repeating the thread acknowledgement keeps a pending contact button on the next reply", async () => {
+  const { allow } = await setup("channel", { afterLaunch: acknowledgement, offerContact: true });
+  const { delivered } = await allow();
+  expect(delivered.filter((m) => m.meta.contactOffer).map((m) => m.body)).toEqual([supportReply]);
+});
+
 test("a DM follow-up talks to the agent, which can answer locally or pass just the answer to T3 Code", async () => {
-  const { api, allow, allowQuestions, calls, path, remote, tick, prompt, t, agentId } = await setup(
-    "dm",
-    acknowledgement,
-  );
+  const { api, allow, allowQuestions, calls, path, remote, tick, prompt, t, agentId } = await setup("dm", {
+    afterLaunch: acknowledgement,
+  });
   const { replyToCard, view, history } = await allow();
   const current = (await view()) as { id: string; threadId: string };
   // OAuth defaults suffice for discovery and launch. Reading individual pending
@@ -639,10 +664,9 @@ test("T3 Code and Orca coexist. A target-specific permission cannot dispatch to 
 });
 
 test("clearing a preference preserves the original session, and revoking access blocks it", async () => {
-  const { api, remote, allow, tick, calls, settings, revoke } = await setup(
-    "channel",
-    `${acknowledgement} ${extraReply}`,
-  );
+  const { api, remote, allow, tick, calls, settings, revoke } = await setup("channel", {
+    afterLaunch: `${acknowledgement} ${extraReply}`,
+  });
   const { task, view, replyToCard } = await allow();
   await replyToCard();
   expect(calls.filter((c) => c.name === T3_ACTIONS.start)).toHaveLength(1);
