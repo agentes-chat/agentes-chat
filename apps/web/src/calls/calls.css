@@ -467,6 +467,7 @@
 
 /* The faces in what the bar leaves, each a whole 16:9 face sized by `fitTiles`, centred. */
 .call-mini__tiles {
+  --call-tile-r: var(--radius-md);
   flex: 1;
   min-height: 0;
   display: grid;
@@ -478,9 +479,6 @@
 .call-mini__tiles .call-tile-slot {
   aspect-ratio: auto;
   min-height: 0;
-}
-.call-mini__tiles .ac-call-tile {
-  border-radius: var(--radius-md);
 }
 
 /* Where the call is over how long, two short lines at the bar's start. */

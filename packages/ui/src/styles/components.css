@@ -17200,7 +17200,8 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   display: grid;
   place-items: center;
   min-height: 0;
-  border-radius: var(--radius-section);
+  /* A smaller window sets `--call-tile-r` so its tiles' corners stay concentric with its own. */
+  border-radius: var(--call-tile-r, var(--radius-section));
   background: var(--sunken);
 }
 .ac-call-tile::after {
