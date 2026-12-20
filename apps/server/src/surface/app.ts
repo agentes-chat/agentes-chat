@@ -958,9 +958,11 @@ export function createSurfaceApp(deps: AppDeps, surfaces: readonly BridgedSurfac
       if (files.length > MAX_MESSAGE_ATTACHMENTS) return bad(`At most ${MAX_MESSAGE_ATTACHMENTS} files`);
       if (voice && files.length > 0) return bad("A voice note goes alone, without files");
       if (voice && form.voiceDurationMs === undefined) return bad("voiceDurationMs is required with voice");
-      if (!form.text && files.length === 0 && !voice) return bad("Send text, files or a voice note");
       const context = form.context === undefined ? [] : contextOf(form.context);
       if (!context) return bad("context is a JSON array of posts");
+      if (!form.text && files.length === 0 && !voice && context.length === 0) {
+        return bad("Send text, files, a voice note or context");
+      }
       if (files.some((f) => f.size > MESSAGE_FILE_BYTES)) {
         return apiError(c, 413, "surface.too_large", "A file is over 50 MB");
       }

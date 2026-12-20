@@ -148,6 +148,26 @@ test("a linked person's public post lands in their DM with the posts beside it, 
   ]);
   expect(await t.db.select().from(schema.surfaceDeliveries)).toEqual([]);
 
+  // A bare mention under a post: the post alone is the message.
+  const bare = new FormData();
+  bare.append("externalId", "social-42");
+  bare.append("inboundId", "post-1004");
+  bare.append("context", JSON.stringify([{ kind: "replied_to", author: "@someone_else", text: "Read this." }]));
+  const shared = await call("/messages", SOCIAL_TOKEN, { form: bare });
+  expect(shared.status).toBe(201);
+  const [b] = await t.db
+    .select()
+    .from(schema.messages)
+    .where(eq(schema.messages.id, String(shared.body.messageId)));
+  expect([b?.body, b?.meta.outsideContext]).toEqual([
+    "",
+    [{ kind: "replied_to", author: "@someone_else", text: "Read this." }],
+  ]);
+  const empty = new FormData();
+  empty.append("externalId", "social-42");
+  empty.append("inboundId", "post-1005");
+  expect((await call("/messages", SOCIAL_TOKEN, { form: empty })).status).toBe(400);
+
   const bad = new FormData();
   bad.append("externalId", "social-42");
   bad.append("inboundId", "post-1002");
