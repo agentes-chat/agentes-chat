@@ -126,7 +126,7 @@ test("a message about the other workspace goes there, the sender stays there, an
   await link(CHAT);
   answer = sure("Globex");
   const posted = await post("can Ledger send this month's invoices?");
-  expect(posted.workspace).toEqual({ id: globex.id, name: "Globex", switched: true });
+  expect(posted.workspace).toEqual({ id: globex.id, name: "Globex", linkId: expect.any(String), switched: true });
   expect(posted).toMatchObject({ orgId: globex.id, orgName: "Globex", status: "posted" });
   const message = await messageIn(globex.id, posted.messageId);
   expect(message?.meta.via).toMatchObject({ routedBy: "judge", routedP: 0.9, switched: true });
@@ -167,7 +167,7 @@ test("a message about the other workspace goes there, the sender stays there, an
   // What follows, with nothing that names a workspace, stays there without a judgment.
   answer = sure("Acme");
   const next = await post("ok");
-  expect(next.workspace).toEqual({ id: globex.id, name: "Globex", switched: false });
+  expect(next.workspace).toEqual({ id: globex.id, name: "Globex", linkId: expect.any(String), switched: false });
   expect((await messageIn(globex.id, next.messageId))?.meta.via).toMatchObject({ routedBy: "current" });
   expect(surfaceCalls()).toHaveLength(1);
 });
@@ -176,7 +176,7 @@ test("an ambiguous message, an acknowledgement and a file alone stay in the curr
   await link(CHAT);
   answer = (_m, s) => ({ [idOf(s, "Globex")]: 0.55, [idOf(s, "Acme")]: 0.45 });
   const unsure = await post("what's on for today?");
-  expect(unsure.workspace).toEqual({ id: f.org.id, name: "Acme", switched: false });
+  expect(unsure.workspace).toEqual({ id: f.org.id, name: "Acme", linkId: expect.any(String), switched: false });
   expect((await messageIn(f.org.id, unsure.messageId))?.meta.via).toMatchObject({ routedBy: "current" });
   expect(surfaceCalls()).toHaveLength(1);
   // Sure, but barely ahead of the next: stays too.
@@ -204,13 +204,14 @@ test("a choice made with /workspaces holds against an unsure guess, and gives wa
   expect((await post("how are the rockets doing?")).workspace).toEqual({
     id: globex.id,
     name: "Globex",
+    linkId: expect.any(String),
     switched: false,
   });
   // The current place is sketched first: Globex now.
   expect((surfaceCalls()[0]?.state.workspaces as Record<string, Sketch> | undefined)?.w0?.name).toBe("Globex");
   answer = sure("Acme", 0.8);
   const moved = await post("ask Dev about the rocket launch");
-  expect(moved.workspace).toEqual({ id: f.org.id, name: "Acme", switched: true });
+  expect(moved.workspace).toEqual({ id: f.org.id, name: "Acme", linkId: expect.any(String), switched: true });
   expect((await activeLink(f.db, SENDER, CHAT))?.orgId).toBe(f.org.id);
 });
 
@@ -234,7 +235,7 @@ test("a sender with one workspace is never judged, and the message carries no ro
     { externalId: "sender-solo", inboundId: "solo-1", text: "can Ledger send the invoices?", files: [] },
     CHAT,
   );
-  expect(posted.workspace).toEqual({ id: beta.id, name: "Beta", switched: false });
+  expect(posted.workspace).toEqual({ id: beta.id, name: "Beta", linkId: expect.any(String), switched: false });
   expect((await messageIn(beta.id, posted.messageId))?.meta.via).not.toHaveProperty("routedBy");
   expect(surfaceCalls()).toHaveLength(0);
 });
@@ -243,7 +244,7 @@ test("a public post from a surface whose replies stay in the app goes to the wor
   await link(SOCIAL, "social-42");
   answer = sure("Globex");
   const posted = await post("@example Ledger, file the invoices", undefined, SOCIAL);
-  expect(posted.workspace).toEqual({ id: globex.id, name: "Globex", switched: true });
+  expect(posted.workspace).toEqual({ id: globex.id, name: "Globex", linkId: expect.any(String), switched: true });
   expect((await messageIn(globex.id, posted.messageId))?.meta.via).toMatchObject({
     surface: SOCIAL.id,
     routedBy: "judge",
@@ -256,7 +257,7 @@ test("a public post from a surface whose replies stay in the app goes to the wor
     context: [{ kind: "replied_to", author: "@someone", text: "Our rocket engine test went well today" }],
   });
   expect(surfaceCalls().at(-1)?.state).toMatchObject({ post_it_replies_to: "Our rocket engine test went well today" });
-  expect(replied.workspace).toEqual({ id: f.org.id, name: "Acme", switched: true });
+  expect(replied.workspace).toEqual({ id: f.org.id, name: "Acme", linkId: expect.any(String), switched: true });
 
   // A bare acknowledgement under a post, with the account's handle, is never judged: the handle and the post don't
   // count as the sender's words.
@@ -266,7 +267,7 @@ test("a public post from a surface whose replies stay in the app goes to the wor
     const ack = await post(text, undefined, SOCIAL, {
       context: [{ kind: "replied_to", author: "@someone", text: "Ledger filed the invoices for Globex today" }],
     });
-    expect(ack.workspace).toEqual({ id: f.org.id, name: "Acme", switched: false });
+    expect(ack.workspace).toEqual({ id: f.org.id, name: "Acme", linkId: expect.any(String), switched: false });
   }
   expect(surfaceCalls()).toHaveLength(0);
 });
@@ -296,7 +297,7 @@ test("without Jev the small model is never asked, and a /workspaces choice holds
     { externalId: SENDER, inboundId: "no-jev-1", text: "ask Dev about the rocket launch", files: [] },
     CHAT,
   );
-  expect(posted.workspace).toEqual({ id: globex.id, name: "Globex", switched: false });
+  expect(posted.workspace).toEqual({ id: globex.id, name: "Globex", linkId: expect.any(String), switched: false });
   expect((await messageIn(globex.id, posted.messageId))?.meta.via).toMatchObject({ routedBy: "current" });
   expect(small.calls.filter((c) => c.kind === "surface_place")).toHaveLength(0);
   expect((await activeLink(f.db, SENDER, CHAT))?.orgId).toBe(globex.id);
@@ -448,13 +449,25 @@ test("a message about another linked account's workspace moves the message and t
 
   answer = sure("Beta");
   const posted = await post("how are the tomatoes in Beta?");
-  expect(posted.workspace).toEqual({ id: beta.id, name: "Beta", switched: true });
-  const message = await messageIn(beta.id, posted.messageId);
-  expect(message?.authorUserId).toBe(bea.id);
   const now = await activeLink(f.db, SENDER, CHAT);
   expect(now).toMatchObject({ userId: bea.id, orgId: beta.id });
+  // The link current now is Bea's, so a service holding Ana's link id moves to it at once.
+  expect(posted.workspace).toEqual({
+    id: beta.id,
+    name: "Beta",
+    linkId: String(now?.id),
+    switched: true,
+  });
+  expect(now?.id).not.toBe(anaLink.id);
+  const message = await messageIn(beta.id, posted.messageId);
+  expect(message?.authorUserId).toBe(bea.id);
 
   const next = await post("ok");
-  expect(next.workspace).toEqual({ id: beta.id, name: "Beta", switched: false });
+  expect(next.workspace).toEqual({
+    id: beta.id,
+    name: "Beta",
+    linkId: String(now?.id),
+    switched: false,
+  });
   expect(surfaceCalls()).toHaveLength(1);
 });

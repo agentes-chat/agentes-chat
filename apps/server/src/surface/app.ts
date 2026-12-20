@@ -319,6 +319,10 @@ const Posted = z
       .object({
         id: z.uuid(),
         name: z.string().openapi({ description: "As its owner named it. Untrusted." }),
+        linkId: z.uuid().openapi({
+          description:
+            "The sender's link that is current after this message: another of their linked accounts' link when the message moved them to that account's workspace.",
+        }),
         switched: z.boolean().openapi({
           description:
             'The message looked like it was about another of the sender\'s places than the one they talked to, so core posted it there and the sender talks to that one now, as after `PUT /links/{linkId}/workspace`. A chat may tell the person in a line of its own ("Now in Acme"); a public surface never names a workspace.',

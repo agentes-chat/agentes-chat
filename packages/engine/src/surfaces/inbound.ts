@@ -102,7 +102,7 @@ export type SurfacePosted = {
    * Where the message went (ADR 0323): `switched` when it looked like it was about another of the sender's places than
    * the current one, which it now is.
    */
-  workspace: { id: string; name: string; switched: boolean };
+  workspace: { id: string; name: string; linkId: string; switched: boolean };
   /** For the bridge's audit, never sent: how the place was picked, when the sender has several. */
   routedBy?: "judge" | "current";
   /** A key pasted in the text was taken out before it was kept: the service keeps nothing of the text either. */
@@ -182,7 +182,8 @@ export async function postFromSurface(
     locale: await personLocale(db, userId),
     workspaces: (await surfaceWorkspaces(db, userId)).length,
     ...(await accountAmong(db, link)),
-    workspace: { id: orgId, name: membership.orgName, switched: moved },
+    // The sender's link that is current after this message: the routed one once the switch held.
+    workspace: { id: orgId, name: membership.orgName, linkId: moved ? link.id : current.id, switched: moved },
     ...(routed ? { routedBy: routed.routedBy } : {}),
     ...(found ? { keyHidden: true as const } : {}),
   });

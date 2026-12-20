@@ -212,7 +212,7 @@ test("a text message posts as the linked person in their DM, recorded with whom 
   expect(res.status).toBe(201);
   expect(res.body).toMatchObject({ status: "posted", voiceAsFile: false, orgId: anaOrg, orgName: "Acme" });
   // Where it went (ADR 0323), and nothing of how it was picked.
-  expect(res.body.workspace).toEqual({ id: anaOrg, name: "Acme", switched: false });
+  expect(res.body.workspace).toEqual({ id: anaOrg, name: "Acme", linkId: expect.any(String), switched: false });
   expect(res.body).not.toHaveProperty("routedBy");
   const m = await stored(res.body.messageId);
   expect(m.body).toBe("Bom dia");
@@ -258,7 +258,7 @@ test("a message about another of the sender's workspaces goes there, says so, an
   await t.db.delete(schema.surfaceCalls);
   const res = await send({ externalId: "sender-2003", inboundId: "in-route-1", text: "what is new at Globex today?" });
   expect(res.status).toBe(201);
-  expect(res.body.workspace).toEqual({ id: globex, name: "Globex", switched: true });
+  expect(res.body.workspace).toEqual({ id: globex, name: "Globex", linkId: expect.any(String), switched: true });
   expect(res.body).not.toHaveProperty("routedBy");
   const [row] = await t.db.select().from(schema.surfaceCalls).orderBy(asc(schema.surfaceCalls.id)).limit(1);
   expect(row).toMatchObject({ status: 201, orgId: globex, routedBy: "judge", switched: true, linkId });
