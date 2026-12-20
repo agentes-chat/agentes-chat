@@ -25447,7 +25447,7 @@
         "left_one": "Plus qu'une chose.",
         "left_other": "Encore {{count}} choses.",
         "noAi": "{{name}} n'a pas encore d'IA pour réfléchir. Connectez-en une pour que le premier livrable commence.",
-        "feedback": "Dites-nous ce qui manque dans {{where}}, dans le menu qui s'ouvre depuis votre nom.",
+        "feedback": "Dites-nous ce qui manque dans {{where}}, dans le menu Aide (?) en bas à gauche.",
         "delivery": {
           "done": "Le premier livrable de {{name}} est prêt",
           "working": "{{name}} travaille encore",
@@ -25499,6 +25499,12 @@
     "open": "Nous contacter",
     "failed": "Le chat ne s'est pas ouvert",
     "offer": "Une personne de l'équipe d'assistance peut vous aider"
+  },
+  "help": {
+    "title": "Aide",
+    "center": "Centre d'aide",
+    "whatsNew": "Nouveautés",
+    "keywords": "aide support contact question documentation guide"
   },
   "feedback": {
     "open": "Envoyer un retour",
