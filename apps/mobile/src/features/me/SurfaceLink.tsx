@@ -17,7 +17,6 @@ import {
   codeDeadline,
   DAY_HOURS,
   hourLabel,
-  isSurfaceLinkResult,
   LINK_POLL_MS,
   linkConfirmReady,
   linkDigits,
@@ -59,6 +58,7 @@ import {
   linkRanOut,
   linkStep,
   quietHoursText,
+  surfaceReturnOf,
   surfaceRowText,
   surfaceSenderText,
   surfaceWorkspaceText,
@@ -98,18 +98,17 @@ function SurfaceLinkRow({ entry }: { entry: SurfaceEntry }) {
   const remove = useRemoveSurfaceLink();
   const chat = entry.reply === "chat";
   const params = useLocalSearchParams<{ link?: string; surface?: string; result?: string }>();
-  const returned = params.surface === entry.id;
-  const [open, setOpen] = useState(returned || (chat && params.link !== undefined));
+  const back = surfaceReturnOf(params, entry.id);
+  const [open, setOpen] = useState(back !== null || (chat && params.link !== undefined));
   const [asked, setAsked] = useState(chat && params.link === "asked");
-  const [result, setResult] = useState<SurfaceLinkResult | undefined>(
-    returned && isSurfaceLinkResult(params.result) ? params.result : undefined,
-  );
+  const [result, setResult] = useState<SurfaceLinkResult | undefined>(back?.result);
   // Back from the sign-in page while this screen is open, it gets new params rather than mounting again. Consumed at
   // once, so the same result coming back a second time is a change too.
   useEffect(() => {
-    if (params.surface !== entry.id) return;
+    const back = surfaceReturnOf({ surface: params.surface, result: params.result }, entry.id);
+    if (!back) return;
     setAsked(false);
-    setResult(isSurfaceLinkResult(params.result) ? params.result : undefined);
+    setResult(back.result);
     setOpen(true);
     router.setParams({ surface: undefined, result: undefined });
   }, [params.surface, params.result, entry.id]);
