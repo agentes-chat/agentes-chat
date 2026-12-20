@@ -24,7 +24,8 @@ test("a message's time follows the reader's language: its day period in 12-hour 
     expect(formatTime("ja", MORNING)).toBe("09:05");
     // 12-hour clocks whose day period is not Latin, nor after the digits.
     expect(formatTime("ko", AT)).toBe("오후 11:43");
-    expect(formatTime("zh-TW", AT)).toBe("晚上11:43");
+    // ICU versions differ on the period's word (下午 or 晚上); a word always stands before the clock.
+    expect(formatTime("zh-TW", AT)).toMatch(/^\p{Script=Han}+11:43$/u);
     expect(formatTime("zh-Hans", AT)).toBe("23:43");
     expect(formatTime("es-MX", AT)).toMatch(/^11:43\s?p\.?\s?m\.?$/u);
   } finally {
