@@ -181,6 +181,8 @@ export interface OpenApproval {
   tool: string;
   channelName: string;
   channelKind: string;
+  /** The decision card may be inside a thread even if its channel is a DM. */
+  inThread: boolean;
   /** The card's permalink; null for a card with no message. */
   link: string | null;
   createdAt: Date;
@@ -241,6 +243,7 @@ export async function openApprovalsOf(
   return rows.map(({ channelId: cid, messageId, threadId, ...r }) => ({
     ...r,
     shown: r.shown === true,
+    inThread: threadId !== null && threadId !== messageId,
     link: messageId ? messageLink(orgId, { id: messageId, channelId: cid, threadId }) : null,
   }));
 }
@@ -249,7 +252,14 @@ export async function openApprovalsOf(
 export function openApprovalLine(a: OpenApproval, now = Date.now()) {
   const when = `asked ${ago(a.createdAt, now)}, expires ${fromNow(a.expiresAt, now)}`;
   if (!a.shown) return `- a card in a private conversation, ${when}`;
-  const where = a.channelKind === "dm" ? "in a DM" : `in #${a.channelName}`;
+  const where =
+    a.channelKind === "dm"
+      ? a.inThread
+        ? "in a DM thread"
+        : "in a DM"
+      : a.inThread
+        ? `in a thread in #${a.channelName}`
+        : `in #${a.channelName}`;
   return `- "${cutText(a.title, 200)}" (\`${a.tool}\`), ${where}${a.link ? ` (${a.link})` : ""}, ${when}`;
 }
 
