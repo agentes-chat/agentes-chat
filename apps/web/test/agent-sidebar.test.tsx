@@ -182,6 +182,9 @@ describe("coding in a DM", () => {
     expect(rows[0]?.querySelector(".side-row__sub")?.textContent).toBe("T3 Code · Aguardando resposta");
     expect(rows[1]?.querySelector(".side-row__sub")?.textContent).toBe("Orca · Em andamento");
     expect(rows[2]?.textContent).toContain("ordinary");
+    expect(list.querySelectorAll(".side-row > .ac-brand--md")).toHaveLength(3);
+    expect(rows[2]?.querySelector(".ac-brand > .ac-icon")).toBeTruthy();
+    expect(list.querySelector(".ac-avatar")).toBeNull();
     expect(rows[2]?.querySelector(".side-row__sub time")).toBeTruthy();
     expect(list.querySelectorAll(".side-row__sub svg")).toHaveLength(0);
     expect(reads).toBe(1);

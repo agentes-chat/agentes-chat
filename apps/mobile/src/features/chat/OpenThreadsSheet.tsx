@@ -1,10 +1,9 @@
 import { openConversationThreads, useConversationCoding, useThreadList } from "@agenteschat/client";
 import { useTranslation } from "react-i18next";
-import { Button, EmptyState, GroupedList, GroupedRow, ProviderLogo, ROW_TILE, SkeletonList } from "@/ui";
+import { Button, EmptyState, GroupedList, GroupedRow, Icon, ProviderLogo, ROW_TILE, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openThreadLine } from "../coding/logic";
 import { chatHref } from "../links/logic";
-import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
@@ -42,7 +41,9 @@ export function OpenThreadsSheet({ channelId }: { channelId: string }) {
                   line.provider ? (
                     <ProviderLogo id={line.provider} size="row" />
                   ) : (
-                    <Face who={row.thread?.rootAuthor} size={ROW_TILE} live={false} />
+                    <Tile size={ROW_TILE}>
+                      <Icon name="reply" size={Math.round(ROW_TILE * 0.55)} />
+                    </Tile>
                   )
                 }
                 label={line.label}

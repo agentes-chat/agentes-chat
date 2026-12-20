@@ -11,7 +11,7 @@ import { threadWorkWord } from "@agenteschat/client/lib/agent-work";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { pinPreview } from "@agenteschat/client/lib/pins";
 import { threadMessageCount, threadTitle } from "@agenteschat/client/lib/threads";
-import { Avatar, Button, ProviderLogo } from "@agenteschat/ui";
+import { Avatar, Button, Icon, ProviderLogo } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -207,8 +207,7 @@ export function ChannelPinsSection({ read }: { read: ChannelSideRead }) {
 }
 
 /**
- * One row of the column, as a file's (`SideColumn`) and a member's: the face of who started it (or wrote the pinned
- * message) in the faces' place, its one line cut with "…" and when, a line under it.
+ * In DM details ordinary threads use the same tile as the coding apps. Channel threads and pins keep the author.
  */
 function SideLine({
   thread,
@@ -240,7 +239,11 @@ function SideLine({
   return (
     <li>
       <Button variant="ghost" className="side-row side-row--press" title={title} onClick={onOpen}>
-        {(author.type === "person" || author.type === "agent") && author.id ? (
+        {thread?.channelKind === "dm" ? (
+          <span className="ac-brand ac-brand--md ac-brand--mono" aria-hidden="true">
+            <Icon name="thread" />
+          </span>
+        ) : (author.type === "person" || author.type === "agent") && author.id ? (
           <ActorAvatar
             actor={{ type: author.type, id: author.id }}
             name={authorName}
