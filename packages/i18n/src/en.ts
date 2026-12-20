@@ -3023,6 +3023,34 @@ export const en = {
         "{{assistant}} stops answering you there for this account. The other account linked to the same sender stays linked.",
       unlinked: "{{surface}} unlinked",
     },
+    /**
+     * A surface whose answers stay in the app (ADR 0322): a public place, such as a social network, where the person
+     * mentions the server's account in a post. Its row and link dialog, in place of `row` and `link`. {{surface}} is
+     * its name, as the server sets it.
+     */
+    app: {
+      /**
+       * The words are a recorded consent: a change of meaning needs a new key, never an edit. {{assistant}} is the
+       * workspace's built-in assistant by name.
+       */
+      consent:
+        "When you mention our account in a post on {{surface}}, {{assistant}} by agentes.chat gets it here and acts in your workspace. Its answers stay in agentes.chat. On {{surface}} our account only replies to your post with a short line that it got it, never with anything from your workspace.",
+      /** The link dialog's title. */
+      title: "Reach {{assistant}} from {{surface}}",
+      stepOpen: "Open the page and sign in with {{surface}}",
+      stepSignIn: "Allow it to read your {{surface}} name",
+      stepSignInText: "This moves on by itself once you're signed in.",
+      stepConfirm: "Check the account and confirm here",
+      /** Over the account that signed in with the person's code. */
+      sentBy: "This account signed in with your code",
+      doneText: "Mention our account in a post on {{surface}} and {{assistant}} takes it from there.",
+      /** The row's ⓘ while linked. */
+      hint: "Posts that mention our account on {{surface}} reach {{assistant}} here. Its answers stay in agentes.chat.",
+      /** The row's ⓘ while nothing is linked. */
+      none: "{{assistant}} can take requests from your posts on {{surface}}",
+      pending: "An account is waiting for you to confirm",
+      unlinkText: "{{assistant}} stops taking your posts on {{surface}}. You can link it again any time.",
+    },
     /** Settings › Notifications: the workspace that answers on the linked chat app, for someone in several. */
     workspace: {
       /**
@@ -11311,6 +11339,9 @@ export const en = {
       waiting_budget_late: "Missed its time: the budget renewed too late",
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",
+      /** The plan's owner said No to the card asking to run this one firing on their plan; the routine keeps its schedule. */
+      declined: "Not run this time: the plan's owner said no",
+      declinedBy: "Not run this time: {{name}} said no",
       stalled: "Let go: nothing moved in it for 20 minutes",
       no_report: "Finished without telling the result",
       handoff_blocked: "Couldn't tell: the routine was paused or its creator can no longer post there",
@@ -18951,6 +18982,8 @@ export const en = {
     call: {
       ended: "This call ended. Start a new one to talk again.",
       unavailable: "Calls aren't turned on in this workspace right now. Reload to see it as it is now.",
+      /** A phone app too old to join calls. */
+      updateApp: "Update the agentes.chat app on this phone to join calls.",
       agentNotHere:
         "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
       agentNotMember:
@@ -23348,6 +23381,13 @@ export const en = {
       /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
       call_voice_capped:
         "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
+      /**
+       * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
+       * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
+       */
+      routine_declined: "Ok, I won't run it this time. It runs again {{when}}.",
+      /** routine_declined for a routine with no next time set (it runs on an event, or by hand). */
+      routine_declinedNoNext: "Ok, I won't run it this time.",
       /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */
       lodi_slowed:
         "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day.",
@@ -24452,7 +24492,14 @@ export const en = {
       title: "In the browser",
       live: "Live",
       takeover: "Take over",
-      captchaPending: "Automatic verification in progress",
+      /** Automatic verification on the browser card: open, then how it ended. */
+      captcha: {
+        solving: "Solving the verification…",
+        passed: "Verification passed and the form was sent.",
+        needsPerson: "A person needs to finish the verification.",
+        cancelled: "Verification cancelled.",
+        failed: "The verification didn't pass.",
+      },
       captchaCancelFailed: "Couldn't cancel automatic verification.",
       captchaCancelRefused: "The provider didn't cancel this attempt. You can take over the browser.",
       stop: "Stop",

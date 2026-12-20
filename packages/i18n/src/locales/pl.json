@@ -2834,6 +2834,20 @@
       "unlinkTextShared": "{{assistant}} przestanie ci tam odpowiadać dla tego konta. Drugie konto połączone z tym samym nadawcą pozostaje połączone.",
       "unlinked": "{{surface}} rozłączony"
     },
+    "app": {
+      "consent": "Gdy wspomnisz nasze konto we wpisie w {{surface}}, {{assistant}} z agentes.chat odbierze go tutaj i zadziała w twojej przestrzeni roboczej. Odpowiedzi zostają w agentes.chat. W {{surface}} nasze konto odpowiada na twój wpis tylko krótką linijką, że go odebrało, nigdy niczym z twojej przestrzeni roboczej.",
+      "title": "Napisz do {{assistant}} z {{surface}}",
+      "stepOpen": "Otwórz stronę i zaloguj się przez {{surface}}",
+      "stepSignIn": "Pozwól jej odczytać twoją nazwę w {{surface}}",
+      "stepSignInText": "To przejdzie dalej samo, gdy się zalogujesz.",
+      "stepConfirm": "Sprawdź konto i potwierdź tutaj",
+      "sentBy": "To konto zalogowało się twoim kodem",
+      "doneText": "Wspomnij nasze konto we wpisie w {{surface}}, a {{assistant}} zajmie się resztą.",
+      "hint": "{{assistant}} odbiera tutaj wpisy, które wspominają nasze konto w {{surface}}. Odpowiedzi zostają w agentes.chat.",
+      "none": "{{assistant}} może przyjmować prośby z twoich wpisów w {{surface}}",
+      "pending": "Konto czeka na twoje potwierdzenie",
+      "unlinkText": "{{assistant}} przestanie odbierać twoje wpisy w {{surface}}. Możesz połączyć ponownie w każdej chwili."
+    },
     "workspace": {
       "title": "Odpowiada w",
       "hint": "W {{surface}} rozmawiasz z jedną przestrzenią roboczą naraz.",
@@ -10960,6 +10974,8 @@
       "waiting_budget_late": "Przegapiona pora: budżet odnowił się za późno",
       "stopped": "Zatrzymane przez kogoś",
       "stoppedBy": "Zatrzymane przez: {{name}}",
+      "declined": "Tym razem nie uruchomiono: właściciel planu odmówił",
+      "declinedBy": "Tym razem nie uruchomiono: {{name}} odmówił(a)",
       "stalled": "Zwolnione: przez 20 minut nic się nie ruszyło",
       "no_report": "Zakończone bez przekazania wyniku",
       "handoff_blocked": "Nie udało się przekazać: rutyna została wstrzymana albo jej twórca nie może już tam pisać",
@@ -19062,6 +19078,7 @@
     "call": {
       "ended": "To połączenie się zakończyło. Rozpocznij nowe, aby znów porozmawiać.",
       "unavailable": "Połączenia nie są teraz włączone w tym workspace. Odśwież, aby zobaczyć, jak wygląda teraz.",
+      "updateApp": "Zaktualizuj aplikację agentes.chat na tym telefonie, aby dołączać do rozmów.",
       "agentNotHere": "Do połączenia tej rozmowy dołącza tylko jej własny agent. Dzwoń do innych agentów z ich własnych rozmów.",
       "agentNotMember": "{{agentName}} nie ma na tym kanale, a dodać go może tylko jego właściciel lub admin. Poproś jedno z nich, aby najpierw go dodało.",
       "removeForbidden": "Tylko właściciele i administratorzy mogą usunąć kogoś z rozmowy.",
@@ -23059,6 +23076,8 @@
       "call_recap": "Podsumowanie rozmowy: {{name}}",
       "call_recording": "Nagranie rozmowy: {{name}}",
       "call_voice_capped": "Czas głosu na ten miesiąc się skończył. Agenci w tej rozmowie nadal słuchają, robią notatki i odpowiadają tutaj na czacie. Głos wróci {{date}}.",
+      "routine_declined": "Dobrze, tym razem jej nie uruchomię. Uruchomi się znowu {{when}}.",
+      "routine_declinedNoNext": "Dobrze, tym razem jej nie uruchomię.",
       "lodi_slowed": "Zauważyłem, że codzienne podsumowania ci nie pomagają, więc będę pisać rzadziej. Gdy coś będzie wymagać twojej uwagi, dam ci znać tego samego dnia.",
       "weekly_check_stopped": "Zatrzymałem twoją rutynę cotygodniowego przeglądu. Karta tygodniowa, którą wysyłam w piątki, już to obejmuje, z liczbami wziętymi prosto z danych. Poproś mnie, jeśli chcesz ją przywrócić.",
       "weekly_check_stoppedDaily": "Zatrzymałem twoją rutynę cotygodniowego przeglądu. Twoje codzienne podsumowanie już mówi ci, kiedy coś wymaga twojej uwagi. Poproś mnie, jeśli chcesz ją przywrócić.",
@@ -24092,7 +24111,13 @@
       "title": "W przeglądarce",
       "live": "Na żywo",
       "takeover": "Przejmij",
-      "captchaPending": "Automatyczna weryfikacja w toku",
+      "captcha": {
+        "solving": "Rozwiązywanie weryfikacji…",
+        "passed": "Weryfikacja zaliczona, formularz został wysłany.",
+        "needsPerson": "Weryfikację musi dokończyć człowiek.",
+        "cancelled": "Weryfikacja anulowana.",
+        "failed": "Weryfikacja nie przeszła."
+      },
       "captchaCancelFailed": "Nie udało się anulować automatycznej weryfikacji.",
       "captchaCancelRefused": "Dostawca nie anulował tej próby. Możesz przejąć przeglądarkę.",
       "stop": "Zatrzymaj",

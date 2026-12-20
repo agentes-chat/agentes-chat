@@ -2569,6 +2569,20 @@
       "unlinkTextShared": "{{assistant}} berhenti menjawabmu di sana untuk akun ini. Akun lain yang tertaut ke pengirim yang sama tetap tertaut.",
       "unlinked": "Tautan {{surface}} dilepas"
     },
+    "app": {
+      "consent": "Saat kamu menyebut akun kami di postingan di {{surface}}, {{assistant}} dari agentes.chat menerimanya di sini dan bertindak di ruang kerjamu. Jawabannya tetap di agentes.chat. Di {{surface}}, akun kami hanya membalas postinganmu dengan satu baris singkat bahwa sudah diterima, tidak pernah dengan apa pun dari ruang kerjamu.",
+      "title": "Hubungi {{assistant}} dari {{surface}}",
+      "stepOpen": "Buka halamannya dan masuk dengan {{surface}}",
+      "stepSignIn": "Izinkan halaman itu membaca namamu di {{surface}}",
+      "stepSignInText": "Ini lanjut sendiri begitu kamu masuk.",
+      "stepConfirm": "Periksa akunnya dan konfirmasi di sini",
+      "sentBy": "Akun ini masuk dengan kodemu",
+      "doneText": "Sebut akun kami di postingan di {{surface}}, dan {{assistant}} akan mengurus sisanya.",
+      "hint": "{{assistant}} menerima di sini postingan yang menyebut akun kami di {{surface}}. Jawabannya tetap di agentes.chat.",
+      "none": "{{assistant}} bisa menerima permintaan dari postinganmu di {{surface}}",
+      "pending": "Sebuah akun menunggu konfirmasimu",
+      "unlinkText": "{{assistant}} berhenti menerima postinganmu di {{surface}}. Kamu bisa menautkannya lagi kapan saja."
+    },
     "workspace": {
       "title": "Menjawab di",
       "hint": "Di {{surface}} kamu berbicara dengan satu ruang kerja dalam satu waktu.",
@@ -9937,6 +9951,8 @@
       "waiting_budget_late": "Terlewat waktunya: anggarannya diperbarui terlambat",
       "stopped": "Dihentikan oleh seseorang",
       "stoppedBy": "Dihentikan oleh {{name}}",
+      "declined": "Tidak dijalankan kali ini: pemilik paket bilang tidak",
+      "declinedBy": "Tidak dijalankan kali ini: {{name}} bilang tidak",
       "stalled": "Dilepas: tidak ada yang bergerak selama 20 menit",
       "no_report": "Selesai tanpa melaporkan hasilnya",
       "handoff_blocked": "Tidak bisa melapor: rutinitasnya dijeda atau pembuatnya sudah tidak bisa memposting di sana",
@@ -17252,6 +17268,7 @@
     "call": {
       "ended": "Panggilan ini sudah berakhir. Mulai yang baru untuk bicara lagi.",
       "unavailable": "Panggilan belum diaktifkan di workspace ini sekarang. Muat ulang untuk melihat keadaannya sekarang.",
+      "updateApp": "Perbarui aplikasi agentes.chat di ponsel ini untuk bergabung ke panggilan.",
       "agentNotHere": "Hanya agen percakapan ini yang bergabung ke panggilannya. Panggil agen lain dari percakapan mereka sendiri.",
       "agentNotMember": "{{agentName}} tidak ada di channel ini, dan hanya pemiliknya atau admin yang bisa menambahkannya. Minta salah satu dari mereka menambahkannya dulu.",
       "removeForbidden": "Hanya pemilik dan admin yang bisa mengeluarkan orang dari panggilan.",
@@ -21067,6 +21084,8 @@
       "call_recap": "Ringkasan panggilan: {{name}}",
       "call_recording": "Rekaman panggilan: {{name}}",
       "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan, mencatat, dan menjawab di chat ini. Suara kembali pada {{date}}.",
+      "routine_declined": "Oke, kali ini tidak saya jalankan. Rutinitas ini berjalan lagi {{when}}.",
+      "routine_declinedNoNext": "Oke, kali ini tidak saya jalankan.",
       "lodi_slowed": "Saya perhatikan ringkasan harian tidak membantumu, jadi saya akan lebih jarang menulis. Jika ada yang butuh kamu, saya tetap memberi tahu di hari yang sama.",
       "weekly_check_stopped": "Saya menghentikan rutinitas cek mingguanmu. Kartu mingguan yang saya kirim setiap Jumat sudah mencakupnya, dengan angka langsung dari catatan. Minta saya jika ingin rutinitas itu kembali.",
       "weekly_check_stoppedDaily": "Saya menghentikan rutinitas cek mingguanmu. Ringkasan harianmu sudah memberi tahu saat ada yang butuh kamu. Minta saya jika ingin rutinitas itu kembali.",
@@ -22034,7 +22053,13 @@
       "title": "Di browser",
       "live": "Langsung",
       "takeover": "Ambil alih",
-      "captchaPending": "Verifikasi otomatis sedang berlangsung",
+      "captcha": {
+        "solving": "Menyelesaikan verifikasi…",
+        "passed": "Verifikasi lolos dan formulir sudah dikirim.",
+        "needsPerson": "Seseorang perlu menyelesaikan verifikasi.",
+        "cancelled": "Verifikasi dibatalkan.",
+        "failed": "Verifikasi tidak lolos."
+      },
       "captchaCancelFailed": "Verifikasi otomatis tidak dapat dibatalkan.",
       "captchaCancelRefused": "Penyedia tidak membatalkan percobaan ini. Anda dapat mengambil alih browser.",
       "stop": "Hentikan",
