@@ -156,7 +156,10 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
   const people = useCallState((s) => s.members.length);
   const [box, setBox] = useState(savedBox);
   const [moving, setMoving] = useState(false);
-  const gesture = useRef<{ kind: "move" | "size"; x: number; y: number; from: MiniBox } | null>(null);
+  const gesture = useRef<{ kind: "move" | "size"; x: number; y: number; from: MiniBox; at: MiniBox } | null>(null);
+  const el = useRef<HTMLElement>(null);
+  const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // Its height follows its faces, whatever the grip asked for: the box as it shows, kept whole on the page.
   const fitOf = (b: MiniBox) => miniFit(b.w, b.h, people, miniMax(view()).h);
   const placed = (b: MiniBox) => clampMini({ ...b, h: fitOf(b).h }, view());
@@ -174,33 +177,54 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     if (kind === "move" && e.target instanceof Element && e.target.closest("button, a, input, [role='menu']")) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    gesture.current = { kind, x: e.clientX, y: e.clientY, from: shown };
+    gesture.current = { kind, x: e.clientX, y: e.clientY, from: shown, at: shown };
     setMoving(true);
   };
+  // Dragged, the window follows the pointer on the compositor (a transform), with nothing drawn again: a render per
+  // pointer move of its tiles and cameras made the whole page stutter. Resized, its tiles relayout once a frame.
   const move = (e: ReactPointerEvent<HTMLElement>) => {
     const g = gesture.current;
     if (!g) return;
     const dx = e.clientX - g.x;
     const dy = e.clientY - g.y;
-    if (g.kind === "move") return setBox(clampMini({ ...g.from, x: g.from.x + dx, y: g.from.y + dy }, view()));
+    if (g.kind === "move") {
+      g.at = clampMini({ ...g.from, x: g.from.x + dx, y: g.from.y + dy }, view());
+      if (el.current) el.current.style.transform = `translate(${g.at.x - g.from.x}px, ${g.at.y - g.from.y}px)`;
+      return;
+    }
     // The grip asks for a size; the height then fits the rows of faces it comes nearest to, the far sides kept.
     const sized = resizeMini(g.from, dx, dy, view());
     const h = fitOf(sized).h;
-    setBox({ ...sized, h, y: miniGrip(g.from, view()).top ? g.from.y + g.from.h - h : g.from.y });
+    g.at = { ...sized, h, y: miniGrip(g.from, view()).top ? g.from.y + g.from.h - h : g.from.y };
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => setBox(g.at));
   };
   const end = () => {
-    if (!gesture.current) return;
+    const g = gesture.current;
+    if (!g) return;
     gesture.current = null;
+    cancelAnimationFrame(frame.current);
+    const node = el.current;
+    const next = snapMini(placed(g.at), view());
+    if (node && g.kind === "move") {
+      // Where it was let go, as its own place, before it glides to the side.
+      node.style.left = `${g.at.x}px`;
+      node.style.top = `${g.at.y}px`;
+      node.style.transform = "";
+      node.getBoundingClientRect();
+      // Written here too: React skips a side that snaps back to its old value, which would keep the spot let go.
+      delete node.dataset.moving;
+      node.style.left = `${next.x}px`;
+      node.style.top = `${next.y}px`;
+    }
     setMoving(false);
-    setBox((b) => {
-      const next = snapMini(placed(b), view());
-      storage.set(STORAGE_KEYS.callMini, JSON.stringify(next));
-      return next;
-    });
+    storage.set(STORAGE_KEYS.callMini, JSON.stringify(next));
+    setBox(next);
   };
   const grip = miniGrip(shown, view());
   return (
     <aside
+      ref={el}
       className="call-mini"
       aria-label={t("call.withName", { name: place })}
       data-moving={moving || undefined}
