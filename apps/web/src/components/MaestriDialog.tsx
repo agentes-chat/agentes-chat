@@ -91,6 +91,7 @@ function Pair({ devices, close }: { devices: MaestriDevices; close: () => void }
           <Field label={t("coding.maestriCode")}>
             <CodeInput
               length={6}
+              size="md"
               value={form.code}
               onChange={form.setCode}
               label={t("coding.maestriCode")}
