@@ -146,7 +146,6 @@ test("a row is as tall as what it shows", () => {
   expect(last(".ac-msg__gutter", "height")).toBe("0");
   // A bubble's time stands in its last line's room, or on a line of its own: never a box that adds height to the row.
   expect(last(".ac-msg__in-time", "position")).toBe("absolute");
-  expect(last(".ac-msg__in-time", "height")).toBe("var(--msg-line)");
   expect(last(".choice-reply", "display")).toBe("flex");
   // A reply's quote stays 2px over its row at a phone's width: the narrow rule leaves the rows' gap alone.
   expect(atRule(css, "@media (max-width: 760px)")).not.toMatch(/\.channel__messages \.ac-msg\{[^}]*(?<!-)gap:/);

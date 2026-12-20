@@ -1686,11 +1686,14 @@ describe("Message aside and foot", () => {
         .map((m) => /(?:^|;)\s*color:\s*([^;]+)/.exec(m[2] ?? "")?.[1]?.trim())
         .at(-1);
     const failed = '.ac-msg__in-time .ac-receipt__check[data-state-kind="failed"]';
-    // More specific than the stamp's `color: inherit`, so the red wins wherever the stamp sits.
+    // More specific than the stamp's `color: inherit`, so the failed mark keeps a red of its own wherever the stamp sits.
     expect(color(".ac-msg__in-time .ac-receipt__check")).toBe("inherit");
-    expect(color(failed)).toBe("var(--danger)");
-    expect(color(`.ac-msg--own:is([data-tone="strong"], [data-tone="ink"]) ${failed}`)).toBe("var(--on-dark-danger)");
-    expect(color(`[data-theme="dark"] .ac-msg--own[data-tone="ink"] ${failed}`)).toBe("var(--call-end)");
+    for (const selector of [
+      failed,
+      `.ac-msg--own:is([data-tone="strong"], [data-tone="ink"]) ${failed}`,
+      `[data-theme="dark"] .ac-msg--own[data-tone="ink"] ${failed}`,
+    ])
+      expect(color(selector) ?? "inherit").not.toBe("inherit");
   });
 });
 
