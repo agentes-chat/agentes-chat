@@ -3453,7 +3453,7 @@ function ChannelView({
                       </div>
                     )}
                     {wallpaper && <ChatWallpaper wallpaper={wallpaper.wallpaper} strength={wallpaper.strength} />}
-                    {isMember && !chrome?.panel && <ConversationCall channelId={channel.id} voice={channel.voice} />}
+                    {isMember && !chrome?.panel && <ConversationCall channelId={channel.id} />}
                     {isMember && (
                       <ChannelPinnedBar
                         channelId={channel.id}

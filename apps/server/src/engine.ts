@@ -31,8 +31,10 @@ import {
   CodexBrain,
   type ContextDeps,
   CursorBrain,
+  callScreenInUse,
   callStageChanged,
   captchaJobHandlers,
+  captchaReporter,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -530,7 +532,16 @@ export function buildEngine(o: EngineOptions) {
     artifacts,
     hub: machineHub,
   };
+  const callVoice = adapters.voice;
   const tools = createToolGateway({
+    // An agent's tile in a call shows its computer while its work there uses its browser or desktop.
+    ...(callVoice
+      ? {
+          afterTool: (tool, ctx) => {
+            if (/^(browser|desktop)_/.test(tool.name)) void callScreenInUse(callVoice, ctx, tool.name).catch(() => {});
+          },
+        }
+      : {}),
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
       createAskUserToolSource({ judge: context.judge, tools: () => tools }),
@@ -1159,6 +1170,7 @@ export function buildEngine(o: EngineOptions) {
       db,
       pubsub: adapters.pubsub,
       hub: machineHub,
+      judge: context.judge,
       solvers:
         adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
       providerOrder: adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),
@@ -1186,14 +1198,9 @@ export function buildEngine(o: EngineOptions) {
         }
         return { url };
       },
-      report: async (provider, providerAttemptId, outcome) => {
-        const solver =
-          adapters.captchaRegistry?.solvers[provider] ??
-          (adapters.captcha?.id === provider ? adapters.captcha : undefined);
-        if (solver && "report" in solver && typeof solver.report === "function") {
-          await solver.report(providerAttemptId, outcome);
-        }
-      },
+      report: captchaReporter(
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      ),
     }),
   );
   // An agent's reply where an integration app reads, to the app's webhook (ADR 0251), through the address-checking fetch.
