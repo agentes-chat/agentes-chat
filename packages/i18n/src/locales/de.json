@@ -2660,6 +2660,20 @@
       "unlinkTextShared": "{{assistant}} antwortet dir dort für dieses Konto nicht mehr. Das andere Konto, das mit demselben Absender verknüpft ist, bleibt verknüpft.",
       "unlinked": "{{surface}} getrennt"
     },
+    "app": {
+      "consent": "Wenn du unser Konto in einem Beitrag auf {{surface}} erwähnst, bekommt {{assistant}} von agentes.chat ihn hier und handelt in deinem Workspace. Die Antworten bleiben in agentes.chat. Auf {{surface}} antwortet unser Konto auf deinen Beitrag nur mit einer kurzen Zeile, dass er angekommen ist, nie mit etwas aus deinem Workspace.",
+      "title": "Erreiche {{assistant}} über {{surface}}",
+      "stepOpen": "Öffne die Seite und melde dich mit {{surface}} an",
+      "stepSignIn": "Erlaube ihr, deinen Namen auf {{surface}} zu lesen",
+      "stepSignInText": "Das geht von selbst weiter, sobald du angemeldet bist.",
+      "stepConfirm": "Prüfe das Konto und bestätige hier",
+      "sentBy": "Dieses Konto hat sich mit deinem Code angemeldet",
+      "doneText": "Erwähne unser Konto in einem Beitrag auf {{surface}}, und {{assistant}} übernimmt den Rest.",
+      "hint": "{{assistant}} bekommt hier die Beiträge, die unser Konto auf {{surface}} erwähnen. Die Antworten bleiben in agentes.chat.",
+      "none": "{{assistant}} kann Anfragen aus deinen Beiträgen auf {{surface}} annehmen",
+      "pending": "Ein Konto wartet auf deine Bestätigung",
+      "unlinkText": "{{assistant}} nimmt deine Beiträge auf {{surface}} nicht mehr an. Du kannst es jederzeit wieder verknüpfen."
+    },
     "workspace": {
       "title": "Antwortet in",
       "hint": "In {{surface}} sprichst du immer nur mit einem Workspace.",
@@ -10274,6 +10288,8 @@
       "waiting_budget_late": "Hat ihre Zeit verpasst: Das Budget hat sich zu spät erneuert",
       "stopped": "Von jemandem gestoppt",
       "stoppedBy": "Von {{name}} gestoppt",
+      "declined": "Diesmal nicht ausgeführt: Der Besitzer des Plans hat Nein gesagt",
+      "declinedBy": "Diesmal nicht ausgeführt: {{name}} hat Nein gesagt",
       "stalled": "Freigegeben: 20 Minuten lang hat sich nichts bewegt",
       "no_report": "Fertig, ohne das Ergebnis mitzuteilen",
       "handoff_blocked": "Konnte nicht berichten: Die Routine wurde pausiert oder wer sie erstellt hat, kann dort nicht mehr posten",
@@ -17849,6 +17865,7 @@
     "call": {
       "ended": "Dieser Anruf ist beendet. Starte einen neuen, um wieder zu sprechen.",
       "unavailable": "Anrufe sind in diesem Workspace gerade nicht eingeschaltet. Lade neu, um ihn so zu sehen, wie er jetzt ist.",
+      "updateApp": "Aktualisiere die agentes.chat-App auf diesem Telefon, um Anrufen beizutreten.",
       "agentNotHere": "Nur der eigene Agent dieser Unterhaltung kommt in ihren Anruf. Rufe andere Agenten in ihren eigenen Unterhaltungen an.",
       "agentNotMember": "{{agentName}} ist nicht in diesem Kanal, und nur der Besitzer oder ein Admin kann ihn hinzufügen. Bitte einen von ihnen, ihn zuerst hinzuzufügen.",
       "removeForbidden": "Nur Besitzer und Admins können jemanden aus einem Anruf nehmen.",
@@ -21723,6 +21740,8 @@
       "call_recap": "Zusammenfassung des Anrufs: {{name}}",
       "call_recording": "Aufzeichnung des Anrufs: {{name}}",
       "call_voice_capped": "Die Sprachzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu, machen Notizen und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
+      "routine_declined": "Ok, diesmal führe ich sie nicht aus. Sie läuft wieder {{when}}.",
+      "routine_declinedNoNext": "Ok, diesmal führe ich sie nicht aus.",
       "lodi_slowed": "Mir ist aufgefallen, dass die täglichen Zusammenfassungen dir nicht helfen, also schreibe ich seltener. Wenn etwas dich braucht, sage ich es dir trotzdem noch am selben Tag.",
       "weekly_check_stopped": "Ich habe deine Routine für den Wochencheck gestoppt. Die Wochenkarte, die ich dir freitags schicke, deckt das schon ab, mit Zahlen direkt aus den Daten. Sag mir, wenn du die Routine zurückhaben möchtest.",
       "weekly_check_stoppedDaily": "Ich habe deine Routine für den Wochencheck gestoppt. Deine tägliche Zusammenfassung sagt dir schon, wenn etwas dich braucht. Sag mir, wenn du die Routine zurückhaben möchtest.",
@@ -22697,7 +22716,13 @@
       "title": "Im Browser",
       "live": "Live",
       "takeover": "Übernehmen",
-      "captchaPending": "Automatische Bestätigung läuft",
+      "captcha": {
+        "solving": "Bestätigung wird gelöst…",
+        "passed": "Bestätigung bestanden und das Formular wurde gesendet.",
+        "needsPerson": "Eine Person muss die Bestätigung abschließen.",
+        "cancelled": "Bestätigung abgebrochen.",
+        "failed": "Die Bestätigung ist nicht durchgegangen."
+      },
       "captchaCancelFailed": "Die automatische Bestätigung konnte nicht abgebrochen werden.",
       "captchaCancelRefused": "Der Anbieter hat diesen Versuch nicht abgebrochen. Du kannst den Browser übernehmen.",
       "stop": "Stoppen",
@@ -26914,6 +26939,8 @@
     "csvSpeaker": "Wer",
     "csvText": "Gesagt",
     "recorded": "Aufgezeichnet",
-    "watch": "Ansehen"
+    "watch": "Ansehen",
+    "handUp": "(hat die Hand gehoben)",
+    "handDown": "(hat die Hand gesenkt)"
   }
 }

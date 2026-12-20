@@ -143,6 +143,18 @@ export const isSelfWake = (
   message.authorAgentId === agentId &&
   SELF_WAKE_NOTICES.includes((message.meta?.notice as { kind?: unknown } | undefined)?.kind as NoticeKind);
 
+/**
+ * How `stretchStop` reads a wake of `agentId` by `message`: `"own"` for its own timer that answers no agent
+ * (`refs.own`, set by `follow_up` and kept by `wakeFollowUp`), past the stretch's run limit; `true` for any other timer
+ * of its own (one that answers an agent, or where another agent spoke since); `false` for everything else.
+ */
+export const selfWakeOf = (
+  message: { authorAgentId: string | null; meta?: Record<string, unknown> | null },
+  agentId: string,
+): boolean | "own" =>
+  isSelfWake(message, agentId) &&
+  ((message.meta?.notice as { refs?: Record<string, unknown> } | undefined)?.refs?.own === "1" ? "own" : true);
+
 /** The same, in SQL, on a message row `m` for the agent `agentId` (`sql\`r.agent_id\``). */
 export const selfWakeSql = (m: SQL, agentId: SQL): SQL =>
   sql`(${m}.author_agent_id = ${agentId} and coalesce(${m}.meta->'notice'->>'kind', '') in (${sql.join(
@@ -387,7 +399,7 @@ export function noticeText(
       if (n.refs?.wake)
         return `[Your follow-up for ${at} is due: you set it earlier in this conversation to come back now]: ${n.text}${
           current
-            ? "\nDo what you came back for now with your tools, then tell the people here what you found, briefly. Not ready yet: set another follow_up only while what you wait on is still under way. Nothing left to do or tell: pass."
+            ? "\nDo what you came back for now with your tools, then tell the people here what you found, briefly, in the language you write to them in, never this note's. Not ready yet: set another follow_up only while what you wait on is still under way. Nothing left to do or tell: pass."
             : ""
         }`;
       const state = n.refs?.state === "canceled" ? "canceled" : n.refs?.state === "done" ? "came" : "still to come";
