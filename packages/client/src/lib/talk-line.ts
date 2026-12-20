@@ -1,17 +1,24 @@
 import { listParts } from "@agenteschat/i18n/format";
 import type { TFunction } from "i18next";
 import type { WorkView } from "../api/types";
-import { type ConsultPair, type ConsultPairItem, foldsAway, handOffOf, pairItemOf } from "./consult-group";
+import {
+  type ConsultPair,
+  type ConsultPairItem,
+  foldsAway,
+  handOffOf,
+  pairItemOf,
+  type TalkMention,
+} from "./consult-group";
 import { approvalWaitsOn } from "./long-work";
 import { plainLines } from "./markdown";
 import { consultationOfNotice } from "./notices";
 
 /**
  * One agent asking another, drawn the same way wherever it shows (a reply's questions, a hand-off under the reply that
- * handed it, another agent's request in a DM, an answer far from its reply, a mention passed on by direct message):
- * "[face] Theo ⇄ [face] Atlas", centred, with no subject, place, time or preview. The arrows carry the state while it
- * isn't done (colour, and a pulse at work); its words are the arrows' tip and label. The web's `AgentTalkLine` and the
- * phone's draw it; a click opens the two agents' conversation.
+ * handed it, another agent's request or channel @mention in a DM, an answer far from its reply, a mention passed on by
+ * direct message): "[face] Theo ⇄ [face] Atlas", centred, with no subject, place, time or preview. The arrows carry the
+ * state while it isn't done (colour, and a pulse at work); its words are the arrows' tip and label. The web's
+ * `AgentTalkLine` and the phone's draw it; a click opens the two agents' conversation (a mention: where it was written).
  */
 
 export type AgentTalkTone = "working" | "waiting" | "failed";
@@ -61,6 +68,8 @@ export interface TalkNotice {
   item: ConsultPairItem & { agentId: string };
   /** Another agent's request in the DM of the agent it went to: nothing about its state until it ends. */
   handed: boolean;
+  /** An @mention in a channel that woke the agent: the line opens it there, and folds with no other. */
+  mention?: TalkMention;
 }
 
 export function talkNoticeOf(meta: Record<string, unknown> | undefined): TalkNotice | null {
@@ -71,6 +80,7 @@ export function talkNoticeOf(meta: Record<string, unknown> | undefined): TalkNot
       askedId: handed.item.consultedAgentId,
       item: { ...handed.item, agentId: handed.askerId },
       handed: true,
+      ...(handed.mention ? { mention: handed.mention } : {}),
     };
   const answered = consultationOfNotice(meta);
   if (answered)
@@ -130,7 +140,8 @@ export function talkFolds(rows: readonly { id: string; meta?: Record<string, unk
     groups.set(run.ids.at(-1) as string, run.talks);
   };
   for (const row of rows) {
-    const talk = talkNoticeOf(row.meta);
+    const found = talkNoticeOf(row.meta);
+    const talk = found?.mention ? null : found;
     const talks = run?.talks;
     const joins =
       talk !== null &&

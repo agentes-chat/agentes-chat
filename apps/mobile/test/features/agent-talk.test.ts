@@ -47,6 +47,12 @@ test("rows of one agent asked by others in a row fold the same way the web folds
   expect(src("chat/screen/useChatRows.ts")).toContain("talkFolds(");
 });
 
+test("another agent's @mention in a channel draws the talk card in the DM; a tap opens it where it was written", () => {
+  const line = src("chat/EventLine.tsx");
+  expect(line).toContain("<AgentTalkCard");
+  expect(line).toContain("router.push(chatHref(mention.channelId, mention.threadId, mention.messageId))");
+});
+
 test("a voice note's player takes the column, up to the cards' width", () => {
   expect(src("voice/VoiceMessage.tsx")).toContain('box: { gap: 6, width: "100%", maxWidth: VOICE_MAX_W },');
   expect(src("chat/MessageRow.tsx")).toContain("voiced && styles.voicedBubble");
