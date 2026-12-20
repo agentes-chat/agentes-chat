@@ -133,8 +133,8 @@ export const ChatMessage = memo(function ChatMessage({
       thread={thread}
       replying={replying}
       inThread={isThread}
+      canReply={canReply}
       {...(hold.open ? { onLongPress: hold.open } : {})}
-      canMoveWork={canReply}
       onRetry={hands.onRetry}
       onDiscard={hands.onDiscard}
       onQuote={hands.onQuote}
