@@ -134,6 +134,8 @@ export function CameraPanel({ size = "md" }: { size?: "md" | "sm" }) {
           iconOnly
           size={size}
           variant={size === "sm" ? "ghost" : undefined}
+          // Small, it is the chevron of a voice toggle's split plate (`VoiceToggle`), as the sidebar's microphone has.
+          className={size === "sm" ? "ac-voice-toggle__more" : undefined}
           icon={open ? "chevronDown" : "chevronUp"}
           aria-label={t("call.camera.settings")}
           title={t("call.camera.settings")}

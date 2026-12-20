@@ -1,5 +1,5 @@
 import { splitAtNames } from "@agenteschat/client/lib/text";
-import { type AgentAppearance, Avatar, codeAndBold, Icon, type IconName } from "@agenteschat/ui";
+import { type AgentAppearance, codeAndBold, Icon, type IconName } from "@agenteschat/ui";
 import {
   createContext,
   type ReactNode,
@@ -13,7 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { AgentWho } from "@/components/AgentAvatar";
+import { AgentWho, PersonWho } from "@/components/AgentAvatar";
 
 /**
  * Minimal toasts in the design language (glass, overlay shadow, icon + words, the tone's soft glow from the right).
@@ -249,10 +249,7 @@ function ToastWords({ toast }: { toast: Toast }) {
         typeof part === "string" ? (
           codeAndBold(part, `w${i}`)
         ) : who.person ? (
-          <span key="who" className="ac-who">
-            <Avatar kind="person" name={who.name} imageUrl={who.person.image} size="xs" />
-            <b>{who.name}</b>
-          </span>
+          <PersonWho key="who" name={who.name} image={who.person.image} />
         ) : (
           <AgentWho key="who" name={who.name} appearance={who.appearance} />
         ),

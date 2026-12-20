@@ -17584,18 +17584,28 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1);
 }
-/* The bars' tile beside two lines (`.ac-faceline`): the state's capitals start at its top; Leave centres on both. */
+/* The bars, the state and Leave on one line, where the call is under them at the card's whole width: in a sidebar's
+   narrow column a state that wraps keeps the bars on its first line. The state's line sits on Leave's middle. */
 .ac-voice-conn__head {
-  gap: var(--space-2);
-}
-.ac-voice-conn__signal {
-  flex: none;
   display: grid;
-  place-items: center;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
-  border-radius: var(--control-r-sm);
-  background: var(--plate);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-2);
+  --voice-conn-line: 18px;
+}
+.ac-voice-conn__words {
+  display: contents;
+}
+.ac-voice-conn__place {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+/* On the state's first line, centred on its capitals as an icon leading words is (`.ac-iconline`). */
+.ac-voice-conn__signal {
+  display: grid;
+  margin-block-start: calc((var(--control-h-sm) - var(--voice-conn-line)) / 2);
+  line-height: var(--voice-conn-line);
+  translate: 0 calc(var(--voice-conn-line) / 2 - var(--cap-mid) - 50%);
   color: var(--ink-muted);
 }
 .ac-voice-conn[data-state="connected"] .ac-voice-conn__signal {
@@ -17616,16 +17626,11 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 .ac-voice-conn[data-state="connected"] .ac-voice-conn__signal[data-quality="poor"] .ac-signal__1 {
   opacity: 1;
 }
-.ac-voice-conn__words {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
 .ac-voice-conn__state {
+  padding-block: calc((var(--control-h-sm) - var(--voice-conn-line)) / 2);
   font-size: var(--text-sm);
   font-weight: 600;
-  line-height: 18px;
+  line-height: var(--voice-conn-line);
   color: var(--warn);
 }
 .ac-voice-conn[data-state="connected"] .ac-voice-conn__state {
@@ -17659,8 +17664,7 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
   box-shadow: var(--focus-ring);
 }
 .ac-voice-conn__leave.ac-btn {
-  flex: none;
-  align-self: center;
+  grid-area: 1 / 3;
   color: var(--danger);
 }
 .ac-voice-conn__acts {
@@ -17679,32 +17683,9 @@ html:not([data-pointer]) .ac-voice-conn__place:focus-visible {
 .ac-voice-conn__acts > .ac-btn[aria-pressed="true"] {
   color: var(--ok);
 }
-/* A split control in the row (the camera and its chevron, as the call's bar has them): the row's share, one plate. */
-.ac-voice-conn__acts > .ac-split {
-  flex: 1;
-  display: flex;
-  border-radius: var(--control-r-sm);
+/* The microphone and the sound on the same plate, unless off (their danger tint). */
+.ac-voice-conn__acts > .ac-voice-toggle:not([data-off]) {
   background: var(--plate);
-}
-.ac-voice-conn__acts > .ac-split > .ac-btn:first-child {
-  flex: 1;
-  width: auto;
-}
-.ac-voice-conn__acts > .ac-split > .ac-btn:first-child:not(:last-child) {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-.ac-voice-conn__acts > .ac-split > .ac-btn:last-child:not(:first-child) {
-  width: calc(var(--control-h-sm) - var(--space-2));
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-  color: var(--ink-muted);
-}
-.ac-voice-conn__acts > .ac-split > .ac-btn:not(:disabled):hover {
-  background: color-mix(in srgb, var(--ink) 8%, var(--plate));
-}
-.ac-voice-conn__acts > .ac-split > .ac-btn[aria-pressed="true"] {
-  color: var(--ok);
 }
 
 /* The call's bar (CallControls): its start (the time), the toggles in the middle, leave at the end. Narrow, invite and

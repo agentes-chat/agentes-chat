@@ -30,15 +30,9 @@ function useDevices(kind: "audioinput" | "audiooutput") {
 }
 
 /**
- * The person's own call audio at the sidebar's foot while this tab is in a call or joining one: the microphone and what
- * they hear, each with its devices behind a chevron. Out of a call the foot has none: nothing is listening.
+ * The person's own call audio, on the call's card: the microphone and what they hear, each with its devices behind a
+ * chevron. Kept for the next call as they were left.
  */
-export function VoiceToggles() {
-  const calls = useCalls();
-  const inCall = useCallState((s) => s.callId !== null || s.status === "connecting");
-  return calls?.available && inCall ? <Toggles /> : null;
-}
-
 function Toggles() {
   const { t } = useTranslation();
   const calls = useCalls();
@@ -108,9 +102,9 @@ function useRtt(connected: boolean) {
 }
 
 /**
- * Over the voice panel while this tab is in a call or joining one: the connection's state as it moves (Connecting…,
- * Connected, Reconnecting…) and its strength (the round trip in its tip), where the call is (which opens it), Leave, then
- * the camera and sharing the screen.
+ * At the sidebar's foot while this tab is in a call or joining one, and only then: the connection's state as it moves
+ * (Connecting…, Connected, Reconnecting…) and its strength (the round trip in its tip), where the call is (which opens
+ * it), Leave, then the microphone and the sound, the camera and sharing the screen.
  */
 export function VoiceConnectionPanel() {
   const calls = useCalls();
@@ -154,8 +148,9 @@ function Connection({ channelId }: { channelId: string }) {
       leaveLabel={t("call.leave")}
       onLeave={() => calls.leave()}
     >
+      <Toggles />
       {/* The call bar's split control: the camera, and its chevron's preview, device and backgrounds. */}
-      <div className="ac-split">
+      <div className="ac-voice-toggle ac-split">
         <Button
           size="sm"
           variant="ghost"

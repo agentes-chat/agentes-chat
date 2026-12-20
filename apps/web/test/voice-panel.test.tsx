@@ -53,26 +53,32 @@ const open = async (state: State) => {
   return { ...r, api };
 };
 
+/** The list's column, whose foot holds the call while in one. */
 const foot = () => {
-  const el = document.querySelector<HTMLElement>("nav.sidebar > .sidebar__foot");
-  if (!el) throw new Error("no sidebar foot");
+  const el = document.querySelector<HTMLElement>("nav.sidebar .sidebar__main");
+  if (!el) throw new Error("no sidebar list");
   return within(el);
 };
+const nav = () => within(document.querySelector<HTMLElement>("nav.sidebar") as HTMLElement);
 const mic = () => foot().getByRole("button", { name: "Silenciar" });
 const hearing = () => foot().getByRole("button", { name: "Silenciar o que você ouve" });
 
-test("out of a call: no microphone or sound at the foot, only Settings; in one, both, and a mute is kept for the next", async () => {
-  const room: FakeRoom = {};
-  await open(withCall(room));
-  // The foot spans the whole sidebar, its gear in place of the column's.
-  expect(document.querySelector(".sidebar__col .sidebar__settings")).toBeNull();
-  expect(foot().getByRole("link", { name: "Configurações" })).toBeTruthy();
-  expect(foot().queryByRole("button", { name: "Silenciar" })).toBeNull();
-  expect(foot().queryByRole("button", { name: "Silenciar o que você ouve" })).toBeNull();
+test("out of a call: no call, microphone, sound or gear in the sidebar; in one, the microphone and the sound are on its card, kept for the next", async () => {
+  await open(withCall());
+  expect(nav().queryByRole("region", { name: "Na chamada" })).toBeNull();
+  expect(nav().queryByRole("button", { name: "Silenciar" })).toBeNull();
+  expect(nav().queryByRole("button", { name: "Silenciar o que você ouve" })).toBeNull();
+  expect(nav().queryByRole("link", { name: "Configurações" })).toBeNull();
   await click(screen().getByRole("button", { name: "Entrar" }));
-  expect(mic().getAttribute("aria-pressed")).toBe("false");
+  const conn = foot().getByRole("region", { name: "Na chamada" });
+  expect(within(conn).getByRole("button", { name: "Silenciar" }) === mic()).toBe(true);
+  expect(within(conn).getByRole("button", { name: "Silenciar o que você ouve" }) === hearing()).toBe(true);
   await click(mic());
   expect(mic().getAttribute("aria-pressed")).toBe("true");
+  expect(JSON.parse(localStorage.getItem(CALL_AUDIO_KEY) ?? "{}").mic).toBe(false);
+  await click(within(conn).getByRole("button", { name: "Sair" }));
+  expect(nav().queryByRole("button", { name: "Silenciar" })).toBeNull();
+  // Kept for the next call.
   expect(JSON.parse(localStorage.getItem(CALL_AUDIO_KEY) ?? "{}").mic).toBe(false);
 });
 
@@ -110,8 +116,8 @@ test("in a call: the connection over the person, Connected with its round trip; 
   expect(within(conn).getByRole("status").textContent).toBe("Conectado");
   expect(within(conn).getByRole("img").getAttribute("aria-label")).toBe("Conexão boa, 42 ms de ida e volta");
   expect(conn.getAttribute("data-state")).toBe("connected");
-  // Your status says where you are while it lasts.
-  expect(document.querySelector(".sidebar__user-line")?.textContent).toBe("Em chamada");
+  // Your face's tip says where you are while it lasts.
+  expect(document.querySelector(".sidebar__me-tile")?.getAttribute("title")).toBe("Walter · Em chamada");
   await click(within(conn).getByRole("button", { name: "eng" }));
   expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/call/${ENG_ID}`);
   await click(within(conn).getByRole("button", { name: "Sair" }));
@@ -146,10 +152,10 @@ test("deafened: every voice silent here and the microphone off; back, the voices
   expect(fakeVolumes.get(api)?.[`a:${ADA_ID}`]).toBe(1);
 });
 
-test("a workspace without calls: no microphone or sound at the foot, its Settings still there", async () => {
+test("a workspace without calls: no microphone or sound anywhere in the sidebar", async () => {
   await open(withCall({}, false));
-  expect(foot().queryByRole("button", { name: "Silenciar" })).toBeNull();
-  expect(foot().getByRole("link", { name: "Configurações" })).toBeTruthy();
+  expect(nav().queryByRole("button", { name: "Silenciar" })).toBeNull();
+  expect(nav().queryByRole("region", { name: "Na chamada" })).toBeNull();
 });
 
 test("the microphone's chevron lists the devices, the system's first; one picked moves the call to it and is kept", async () => {
