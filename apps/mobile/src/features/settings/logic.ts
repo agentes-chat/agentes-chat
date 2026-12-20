@@ -89,8 +89,8 @@ export interface SettingsEntry {
 /**
  * The web's settings (`settings.section.*`) in the phone's groups, each thing once, a screen each: the workspace
  * itself (what it is, its GIFs), its people (members, roles), AI and usage, connectors (with skills, the agents' access
- * and the AI apps that reach them), the Vault and Advanced (approvals, devices, storage, import and export, the audit). The
- * right hand's settings are on its own profile. Each with a neutral icon (the color stays on faces).
+ * and the AI apps that reach them), the Vault and Advanced (approvals, devices, storage, import and export, the
+ * audit). The right hand's settings are on its own profile. Each with a neutral icon (the color stays on faces).
  */
 export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
   // The workspace itself (its name, logo, zone, what every agent knows of it): who configures it.

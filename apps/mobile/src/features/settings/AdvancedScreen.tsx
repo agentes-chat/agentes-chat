@@ -7,8 +7,8 @@ import { DeleteWorkspaceRow, SectionGroups } from "./WorkspaceScreen";
 
 /**
  * Advanced, pushed from a personal workspace's settings (ADR 0159 §3): every section this person opens that the short
- * list leaves out, Approvals first, then the rest in the phone's usual groups, and deleting the workspace at the end for
- * its owners. The same screens and permissions as a team's: only where they are listed changes.
+ * list leaves out, Approvals first, then the rest in the phone's usual groups, and deleting the workspace at the end
+ * for its owners. The same screens and permissions as a team's: only where they are listed changes.
  */
 export function AdvancedScreen() {
   const { t } = useTranslation();
