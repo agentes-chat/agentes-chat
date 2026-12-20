@@ -603,7 +603,7 @@ test("the person's app language is a line of the turn", async () => {
   // What people read follows the person, never the language other agents, notices or tools use.
   const rules = systemText(system);
   expect(rules).toContain(
-    "- If your instructions say which language to write in, follow them. Otherwise reply in the language of the person you work for (their messages, else their app language, else the organization's), approvals and questions too. A turn no person started (your own follow-up or note, a notice, a routine, another agent) writes in the language the people use where it posts. Other agents, notices, your own notes and tool output (GitHub, logs, pages) never change it.",
+    "- If your instructions say which language to write in, follow them. Otherwise reply in the language of the person you work for (their messages, else their app language, else the organization's), approvals and questions too; a turn no person started, in the language people write in where it posts. Other agents, notices, your own notes and tools never change it.",
   );
 });
 
