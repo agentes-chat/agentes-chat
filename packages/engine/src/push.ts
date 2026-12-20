@@ -27,6 +27,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { approvalTitleIn, approvalWordingOn } from "./approval-wording";
+import { phoneJoinsCalls } from "./calls/types";
 import { errorNumber } from "./errors";
 import { machineNameIn } from "./machine-names";
 import { mediaOf } from "./media";
@@ -645,7 +646,10 @@ export async function deliverPush(
       .delete(pushDevices)
       .where(and(eq(pushDevices.userId, row.userId), inArray(pushDevices.token, targets.ended)));
   }
-  const phones = deps.push ? targets.phones : [];
+  // A ring on a phone too old to join the call would open a call it can't answer: its other devices ring instead.
+  const phones = deps.push
+    ? targets.phones.filter((d) => row.kind !== "call_incoming" || phoneJoinsCalls(d.appVersion))
+    : [];
   const browsers = deps.webPush ? targets.browsers : [];
   if (phones.length === 0 && browsers.length === 0) return none;
 

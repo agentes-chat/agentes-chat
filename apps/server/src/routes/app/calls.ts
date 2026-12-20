@@ -54,6 +54,7 @@ import {
   body,
   createAppRouter,
   errors,
+  joinsCalls,
   json,
   noContent,
   OrgParams,
@@ -92,6 +93,11 @@ export function callRoutes(deps: AppDeps) {
     if (!calls) throw new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
     return calls;
   };
+  // A phone app from before the forwarding unit's call client hears of no calls, and is told to update if it asks.
+  const updateFirst = (headers: Headers) => {
+    if (!joinsCalls(headers))
+      throw new ConflictError("Update the agentes.chat app on this phone to join calls", "app.update_required");
+  };
   const allowed = async (key: string, userId: string, limit: { limit: number; windowMs: number }) =>
     (await deps.adapters.rateLimiter.consume(`calls:${key}:${userId}`, limit)).allowed;
   const slow = (c: Parameters<typeof apiError>[0]) => apiError(c, 429, "rate_limited", "Slow down");
@@ -116,7 +122,7 @@ export function callRoutes(deps: AppDeps) {
       if (!(await allowed("read", user.id, READS))) return slow(c);
       const calls = deps.extras?.calls;
       const none = { available: false, recording: false };
-      if (!calls) return c.json(none, 200);
+      if (!calls || !joinsCalls(c.req.raw.headers)) return c.json(none, 200);
       if (!(await getMembership(deps.db, user.id, orgId))) return c.json(none, 200);
       const available = await callsAvailable(calls, orgId);
       return c.json({ available, recording: available && (await recordingAvailable(calls)) }, 200);
@@ -174,7 +180,9 @@ export function callRoutes(deps: AppDeps) {
       summary: "Start the conversation's call, or join the one going on",
       description:
         "A new call in a DM rings the other people in it (`call.ringing` on their topic) and invites the DM's agent. " +
-        "`join` is what the media client connects with; ask `POST /calls/{callId}/token` for a fresh one.",
+        "`join` is what the media client connects with; ask `POST /calls/{callId}/token` for a fresh one. " +
+        "409 `app.update_required` (here and there): a phone app too old to join calls, which `GET /calls/available` " +
+        "tells none.",
       request: { params: ChannelParams, body: body(CallStart) },
       responses: { 200: json(CallJoined), ...errors, ...tooMany },
     }),
@@ -182,6 +190,7 @@ export function callRoutes(deps: AppDeps) {
       const { orgId, channelId } = c.req.valid("param");
       const user = c.get("user");
       if (!(await allowed("start", user.id, STARTS))) return slow(c);
+      updateFirst(c.req.raw.headers);
       const out = await startOrJoinCall(engine(), user.id, orgId, channelId);
       deps.wakeWorkers?.();
       return c.json(out, 200);
@@ -220,6 +229,7 @@ export function callRoutes(deps: AppDeps) {
       const { orgId, callId } = c.req.valid("param");
       const user = c.get("user");
       if (!(await allowed("start", user.id, STARTS))) return slow(c);
+      updateFirst(c.req.raw.headers);
       return c.json(await callToken(engine(), user.id, orgId, callId), 200);
     },
   );

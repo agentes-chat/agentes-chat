@@ -184,6 +184,38 @@ test("an sfu call's media steps: open with the device's offer, bounded SDP, and 
   expect([403, 404]).toContain((await media(stranger, { op: "open" })).status);
 });
 
+test("a phone app from before the forwarding unit's call client hears of no calls and is told to update", async () => {
+  const { owner, orgId, channelId } = await start();
+  const phone = (version?: string) => ({
+    origin: null,
+    headers: { "x-agentes-client": "mobile", ...(version ? { "x-agentes-app-version": version } : {}) },
+  });
+  const available = `/api/app/organizations/${orgId}/calls/available`;
+  for (const old of [phone("0.1.29"), phone("0.1.9"), phone()]) {
+    expect(await (await owner(available, old)).json()).toEqual({ available: false, recording: false });
+    const start = await owner(`/api/app/organizations/${orgId}/channels/${channelId}/call`, {
+      ...old,
+      json: { clientId: crypto.randomUUID() },
+    });
+    expect(start.status).toBe(409);
+    expect(await errorCode(start)).toBe("app.update_required");
+  }
+  // The web and newer phones are as before, and an old phone's answer to a live call is the same refusal.
+  for (const now of [{}, phone("0.1.30"), phone("0.1.100"), phone("1.0.0")]) {
+    expect(await (await owner(available, now)).json()).toEqual({ available: true, recording: true });
+  }
+  const joined = await owner(`/api/app/organizations/${orgId}/channels/${channelId}/call`, {
+    ...phone("0.1.30"),
+    json: { clientId: crypto.randomUUID() },
+  });
+  expect(joined.status).toBe(200);
+  const { call } = (await joined.json()) as { call: { id: string } };
+  const token = `/api/app/organizations/${orgId}/calls/${call.id}/token`;
+  const refused = await owner(token, { ...phone("0.1.29"), json: {} });
+  expect(await errorCode(refused)).toBe("app.update_required");
+  expect((await owner(token, { json: {} })).status).toBe(200);
+});
+
 test("CSRF: a write from another site is refused", async () => {
   const { owner, orgId, channelId } = await start();
   const res = await owner(`/api/app/organizations/${orgId}/channels/${channelId}/call`, {
