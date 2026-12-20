@@ -1,7 +1,7 @@
 import type { ReplyRef } from "@agenteschat/client";
 import { quoteText } from "@agenteschat/client/lib/media";
 import type { ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { type AccessibilityActionEvent, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Icon, type IconName, liquidHere, Text, TOOL_H, TOUCH, useTheme } from "@/ui";
 import { ComposerBackdrop } from "@/ui/Composer";
 import { composerGlass, quoteSurface } from "@/ui/field-surface";
@@ -54,6 +54,15 @@ export function QuoteLine({
       disabled={!reply.messageId && !url}
       accessibilityRole={reply.messageId ? "button" : url ? "link" : "text"}
       accessibilityLabel={t("channel.quoteOf", { name, excerpt })}
+      // A screen reader reads the line as one link: the profile, a nested press, is reachable only as an action.
+      {...(authorUrl
+        ? {
+            accessibilityActions: [{ name: "profile", label: t("channel.openProfile", { name }) }],
+            onAccessibilityAction: (e: AccessibilityActionEvent) => {
+              if (e.nativeEvent.actionName === "profile") openLink(authorUrl);
+            },
+          }
+        : {})}
       // A 20-point line: 12 above and below make the 44 a finger needs (the row under it keeps its own touches).
       hitSlop={{ top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2 }}
       style={({ pressed }) => [styles.line, pressed && styles.pressed]}

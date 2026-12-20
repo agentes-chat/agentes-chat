@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { ApiError, type SurfaceLink, type SurfaceLinks } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { RENEW_BEFORE_MS, surfaceRowOf, surfaceWorkspaceChoice } from "@agenteschat/client/lib/surface-links";
+import { resources } from "@agenteschat/i18n";
 import {
   askExpiredShown,
   codeIsStale,
@@ -319,6 +320,13 @@ test("a quoted outside post opens on its surface, and its author's name their pr
   expect(quote).toContain(
     '{...(authorUrl ? { onPress: () => openLink(authorUrl), accessibilityRole: "link" as const } : {})}',
   );
+  // A screen reader reaches the profile as the line's action, named in every language.
+  for (const [lng, { translation }] of Object.entries(resources)) {
+    const said = (translation.channel as Record<string, unknown> | undefined)?.openProfile;
+    expect([lng, typeof said === "string" && said.includes("{{name}}")]).toEqual([lng, true]);
+  }
+  expect(quote).toContain('accessibilityActions: [{ name: "profile", label: t("channel.openProfile", { name }) }]');
+  expect(quote).toContain('if (e.nativeEvent.actionName === "profile") openLink(authorUrl);');
 });
 
 describe("the surface's logo beside the line icons", () => {
