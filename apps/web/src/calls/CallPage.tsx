@@ -39,7 +39,7 @@ type Side = "chat" | "people";
 /** A window this wide opens the call with its chat beside it; a narrower one gives the tiles the whole page. */
 const SIDE_OPEN = "(min-width: 1024px)";
 /** The column beside the call: its narrowest, its widest, and the room the tiles keep however wide it is dragged. */
-const SIDE_MIN = 300;
+const SIDE_MIN = 340;
 const SIDE_MAX = 720;
 const SIDE_STAGE = 420;
 

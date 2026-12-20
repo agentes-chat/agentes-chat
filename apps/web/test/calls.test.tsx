@@ -201,6 +201,9 @@ describe("calls in a conversation", () => {
     expect(document.querySelector<HTMLElement>(".call-page__body")?.style.getPropertyValue("--call-side-w")).not.toBe(
       "",
     );
+    // The width is the person's, kept: the next tests start from the default.
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("agentes.call.sideWidth")) localStorage.removeItem(key);
   });
 
   test("away from the call: the sidebar's foot keeps the call's card (its state and Leave) and the small window shows it", async () => {
