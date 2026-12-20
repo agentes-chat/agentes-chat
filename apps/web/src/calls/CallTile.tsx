@@ -282,7 +282,8 @@ export function CallTile({
       ? t("call.chip.thinking")
       : state === "working"
         ? t("call.chip.working")
-        : (member.kind === "agent" ? showScreen : member.screenOn)
+        : // An agent's screen mounted here but not showing (this person can't watch it) isn't said to be shared.
+          member.screenOn && !(agentScreen && !showScreen)
           ? t("call.sharing", { name: me ? t("call.you") : name })
           : undefined;
   const muted =
