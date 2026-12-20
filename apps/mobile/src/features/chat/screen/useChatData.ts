@@ -12,6 +12,7 @@ import {
   replyingUnder,
   useAgentsBrowserHandoffs,
   type useApi,
+  useCaptchaPlaces,
   useChannelThreads,
   useDmReads,
   useHeldPlaces,
@@ -321,6 +322,19 @@ export function useChatData({
   const heldKey = heldNow.map((h) => `${h.id}:${h.runId}:${h.controllerUserId ?? ""}`).join(" ");
   // biome-ignore lint/correctness/useExhaustiveDependencies: the rows change only when what is held changes
   const held = useMemo(() => heldNow, [heldKey]);
+  // An agent's automatic verification holds its run's card here too while the run waits on it (no live row), and
+  // for a moment after, to say how it ended. One card per agent: a live or held one already says it.
+  const captchaPlaces = useCaptchaPlaces();
+  const captchaNow = captchaPlaces.filter(
+    (p) =>
+      p.channelId === channelId &&
+      (!isThread || p.threadId === threadId) &&
+      !browsing.some((r) => r.agentId === p.agentId) &&
+      !heldNow.some((h) => h.agentId === p.agentId),
+  );
+  const captchaKey = captchaNow.map((p) => `${p.runId}:${p.agentId}`).join(" ");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rows change only when which runs show changes
+  const captchas = useMemo(() => captchaNow.map((p) => ({ runId: p.runId, agentId: p.agentId })), [captchaKey]);
   // Every agent at work here draws nothing in the conversation while it works: the line above the composer says who
   // works, on what and for how long, and its reply shows whole once posted, with the work it did (kept here, so the
   // reply shows it at once, `recentTurn`). A run in its browser has its browser card instead.
@@ -406,6 +420,7 @@ export function useChatData({
     focused,
     gap,
     held,
+    captchas,
     isThread,
     join,
     keepShown,

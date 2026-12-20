@@ -22526,7 +22526,12 @@
       "title": "Tarayıcıda",
       "live": "Canlı",
       "takeover": "Kontrolü al",
-      "captchaPending": "Otomatik doğrulama sürüyor",
+      "captcha": {
+        "solving": "Doğrulama çözülüyor…",
+        "passed": "Doğrulama geçti. Form bir kez gönderildi.",
+        "needsPerson": "Doğrulamayı bir kişinin tamamlaması gerekiyor.",
+        "failed": "Doğrulama geçmedi."
+      },
       "captchaCancelFailed": "Otomatik doğrulama iptal edilemedi.",
       "captchaCancelRefused": "Sağlayıcı bu denemeyi iptal etmedi. Tarayıcıyı devralabilirsiniz.",
       "stop": "Durdur",

@@ -54,6 +54,7 @@ export function useChatRows({
     | "channelThreads"
     | "consults"
     | "held"
+    | "captchas"
     | "isThread"
     | "list"
     | "live"
@@ -72,6 +73,7 @@ export function useChatRows({
     channelThreads,
     consults,
     held,
+    captchas,
     isThread,
     list,
     live,
@@ -218,10 +220,11 @@ export function useChatRows({
     () => [
       ...browsing.map((run) => ({ kind: "browser" as const, key: `browser-${run.agentId}`, run })),
       ...held.map((h) => ({ kind: "browser" as const, key: `browser-${h.agentId}`, run: null, handoff: h })),
+      ...captchas.map((c) => ({ kind: "browser" as const, key: `browser-${c.agentId}`, run: null, captcha: c })),
       ...making.map((run) => ({ kind: "image" as const, key: `image-${run.runId}`, run })),
       ...waits.map((wait) => ({ kind: "wait" as const, key: `wait-${wait.runId ?? wait.agentId}`, wait })),
     ],
-    [browsing, held, making, waits],
+    [browsing, held, captchas, making, waits],
   );
   // The exchanges a hand-off card stands for, the same lists while they are the same: the rows aren't drawn again.
   const earlierNow = relaysNow.earlier;

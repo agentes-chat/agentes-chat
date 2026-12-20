@@ -21949,7 +21949,12 @@
       "title": "Di browser",
       "live": "Langsung",
       "takeover": "Ambil alih",
-      "captchaPending": "Verifikasi otomatis sedang berlangsung",
+      "captcha": {
+        "solving": "Menyelesaikan verifikasi…",
+        "passed": "Verifikasi lolos. Formulir dikirim sekali.",
+        "needsPerson": "Seseorang perlu menyelesaikan verifikasi.",
+        "failed": "Verifikasi tidak lolos."
+      },
       "captchaCancelFailed": "Verifikasi otomatis tidak dapat dibatalkan.",
       "captchaCancelRefused": "Penyedia tidak membatalkan percobaan ini. Anda dapat mengambil alih browser.",
       "stop": "Hentikan",

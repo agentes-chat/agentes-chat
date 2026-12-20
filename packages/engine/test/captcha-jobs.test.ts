@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { CaptchaSolver } from "@agenteschat/adapters";
+import { type CaptchaSolver, channelTopic, createMemoryPubSub } from "@agenteschat/adapters";
 import { type Database, eq, schema } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
 import { createAgentRuns, insertMessage } from "../src";
 import { type CaptchaAttemptRow, cancelCaptchaAttempt } from "../src/browser/captcha";
 import {
   type CaptchaJobDeps,
+  captchaPhaseOf,
   captchaResultText,
   runCaptchaJob,
   runCaptchaJobOrGiveUp,
@@ -172,6 +173,47 @@ const solved: CaptchaSolver = {
   }),
   cancel: async () => ({ status: "cancelled" }),
 };
+
+test("its end tells the run's conversation how it went, and nothing of the provider, token or charge", async () => {
+  const pubsub = createMemoryPubSub();
+  const [run] = await db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+  const heard: unknown[] = [];
+  pubsub.subscribe(channelTopic(run?.channelId ?? ""), (e) => heard.push(e));
+  await runCaptchaJob({ ...deps(solved), pubsub }, attemptId, orgId);
+  expect(heard).toEqual([
+    {
+      type: "browser.captcha.updated",
+      channelId: run?.channelId,
+      threadId: null,
+      captcha: { attemptId, runId, agentId, phase: "passed" },
+    },
+  ]);
+  expect(JSON.stringify(heard)).not.toMatch(/ninetile|provider-job|P1_|700000|Nano/);
+});
+
+test("people see solving until an attempt ends, then passed, a person's turn, or failed", async () => {
+  const [row] = await db.select().from(schema.captchaAttempts).where(eq(schema.captchaAttempts.id, attemptId));
+  if (!row) throw new Error("no attempt");
+  const open = { ...row, completedAt: null };
+  expect(
+    ["policy_checked", "reserved", "submitting", "submitted", "applying", "verifying"].map((state) =>
+      captchaPhaseOf({ ...open, state } as CaptchaAttemptRow),
+    ),
+  ).toEqual(Array(6).fill("solving"));
+  const done = { ...row, completedAt: new Date() };
+  expect(captchaPhaseOf({ ...done, state: "accepted" })).toBe("passed");
+  expect(captchaPhaseOf({ ...done, state: "manual_required" })).toBe("needs_person");
+  for (const state of [
+    "rejected",
+    "score_too_low",
+    "stale",
+    "failed",
+    "expired",
+    "cancelled",
+    "budget_exceeded",
+  ] as const)
+    expect(captchaPhaseOf({ ...done, state })).toBe("failed");
+});
 
 test("a known unknown submission reconciles by provider id, without another paid submission", async () => {
   let submissions = 0;

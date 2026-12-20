@@ -1,6 +1,7 @@
 import type { CaptchaSolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, schema } from "@agenteschat/db";
 import { NotFoundError } from "../errors";
+import { type CaptchaAttemptView, publishChannelEvent } from "../events";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
 import {
@@ -13,6 +14,7 @@ import {
   PermanentJobError,
 } from "../outbox";
 import { resumeRunWithResult } from "../run-resume";
+import { runWhere } from "../run-tools";
 import {
   advanceCaptchaAttempt,
   type CaptchaAttemptRow,
@@ -158,11 +160,42 @@ export function captchaFeedback(row: CaptchaAttemptRow): CaptchaFeedback | null 
     : "error";
 }
 
+/** `solving` until the attempt ends; `failed` covers every end that neither sent the form nor handed it to a person. */
+export function captchaPhaseOf(row: CaptchaAttemptRow): CaptchaAttemptView["phase"] {
+  if (row.state === "accepted") return "passed";
+  if (row.state === "manual_required") return "needs_person";
+  return row.completedAt ? "failed" : "solving";
+}
+
+/**
+ * Tells the run's conversation where its attempt stands: the run waits meanwhile (no live block), so this is what keeps
+ * its browser card there.
+ */
+export async function publishCaptchaAttempt(
+  deps: Pick<CaptchaJobDeps, "db" | "pubsub">,
+  row: CaptchaAttemptRow,
+): Promise<void> {
+  if (!row.runId || !deps.pubsub) return;
+  const [run] = await deps.db
+    .select()
+    .from(schema.agentRuns)
+    .where(and(eq(schema.agentRuns.id, row.runId), eq(schema.agentRuns.orgId, row.orgId)));
+  if (!run) return;
+  const where = runWhere(run);
+  await publishChannelEvent(deps.pubsub, {
+    type: "browser.captcha.updated",
+    channelId: where.channelId,
+    threadId: where.threadId,
+    captcha: { attemptId: row.id, runId: run.id, agentId: row.agentId, phase: captchaPhaseOf(row) },
+  });
+}
+
 export async function resumeCaptchaRun(
   deps: Pick<CaptchaJobDeps, "db" | "pubsub">,
   row: CaptchaAttemptRow,
 ): Promise<void> {
   if (!row.runId) return;
+  await publishCaptchaAttempt(deps, row).catch(() => {});
   await resumeRunWithResult(deps.db, {
     runId: row.runId,
     waitId: row.id,
@@ -278,6 +311,7 @@ export async function runCaptchaJob(deps: CaptchaJobDeps, attemptId: string, org
   if ((row.state === "failed" || row.state === "expired") && deps.providerOrder(row.kind)[row.attemptOrdinal + 1]) {
     const next = await createCaptchaFallback(await recoveryDeps(deps, row), orgId, row.id);
     await enqueueCaptchaAttempt(deps.db, next);
+    await publishCaptchaAttempt(deps, next).catch(() => {});
     return;
   }
   await reportCaptcha(deps, row);

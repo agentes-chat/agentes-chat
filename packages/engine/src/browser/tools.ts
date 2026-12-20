@@ -99,7 +99,7 @@ import {
 import type { BrowserPageReader } from "../web-tools";
 import { createCaptchaAttempt } from "./captcha";
 import { captchaFormOf } from "./captcha-decision";
-import { enqueueCaptchaAttempt } from "./captcha-jobs";
+import { captchaPhaseOf, enqueueCaptchaAttempt } from "./captcha-jobs";
 import { captchaDisclosures } from "./captcha-runner";
 import {
   ASK_PERSON_TOOL,
@@ -1652,6 +1652,12 @@ export function createBrowserToolSource(
           form,
         });
         await enqueueCaptchaAttempt(ctx.db, attempt);
+        await publishChannelEvent(deps.pubsub, {
+          type: "browser.captcha.updated",
+          channelId: ctx.channelId,
+          threadId: replyThreadOf(ctx),
+          captcha: { attemptId: attempt.id, runId: ctx.runId, agentId: ctx.agentId, phase: captchaPhaseOf(attempt) },
+        });
         return {
           content: `Automatic verification started on ${attempt.origin}. If the request behind this task asks to send the form, the solving step sends it once itself: don't press its submit button. It will continue after the target's response is checked.`,
           data: { pause: { kind: "captcha", id: attempt.id }, captchaAttemptId: attempt.id },

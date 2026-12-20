@@ -22726,7 +22726,12 @@
       "title": "In de browser",
       "live": "Live",
       "takeover": "Overnemen",
-      "captchaPending": "Automatische verificatie bezig",
+      "captcha": {
+        "solving": "Verificatie wordt opgelost…",
+        "passed": "Verificatie geslaagd. Het formulier is één keer verzonden.",
+        "needsPerson": "Een persoon moet de verificatie afronden.",
+        "failed": "De verificatie is niet gelukt."
+      },
       "captchaCancelFailed": "Automatische verificatie annuleren is niet gelukt.",
       "captchaCancelRefused": "De provider heeft deze poging niet geannuleerd. Je kunt de browser overnemen.",
       "stop": "Stoppen",
