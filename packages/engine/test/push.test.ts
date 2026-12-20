@@ -28,6 +28,7 @@ import {
   managedMachineName,
   markChannelRead,
   markNotificationRead,
+  notePhoneJoinsCalls,
   noticeCategoryOf,
   noticePrefsOf,
   noticePrefsView,
@@ -868,7 +869,7 @@ describe("Android push (FCM)", () => {
         orgId: f.org.id,
         userIds: [bia.id],
         kind,
-        groupKey: `${kind}:c1`,
+        groupKey: `${kind}:${crypto.randomUUID()}`,
         waiting: kind === "call_incoming",
         actor: { type: "user", id: f.owner.id },
         source: { callId: crypto.randomUUID(), channelId: f.general.id },
@@ -886,6 +887,13 @@ describe("Android push (FCM)", () => {
     expect(push.sent).toHaveLength(4);
     expect(missed.android).not.toHaveProperty("ring");
     expect(missed.ios).not.toHaveProperty("category");
+
+    // Her phone app, updated since it last registered, asks something: every phone of hers rings again.
+    await notePhoneJoinsCalls(f.db, bia.id, "0.1.34");
+    await ringing("call_incoming");
+    expect(push.sent).toHaveLength(4);
+    const versions = (await listPushDevices(f.db, bia.id)).map((d) => d.appVersion);
+    expect(versions.sort()).toEqual(["0.1.30", "0.1.34", "0.1.34", "0.1.34"]);
   });
 
   test("a server that sends no Android push: the phone stays registered, and it is no failure", async () => {

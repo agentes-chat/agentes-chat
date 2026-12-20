@@ -21,6 +21,7 @@ import {
   inArray,
   isNull,
   lte,
+  ne,
   notInArray,
   or,
   schema,
@@ -281,6 +282,21 @@ export async function unregisterPushDevice(db: Database, userId: string, token: 
     .where(and(eq(pushDevices.userId, userId), eq(pushDevices.token, token)))
     .returning({ id: pushDevices.id });
   return rows.length > 0;
+}
+
+/**
+ * A phone app that joins calls (`version`) asked something: the person's phones still registered as too old to join
+ * take its version, so their calls ring there. The app registers again at most once a day, so its row may still name
+ * the build it was updated from. A second phone of theirs that really is that old rings too until it registers again.
+ */
+export async function notePhoneJoinsCalls(db: Database, userId: string, version: string) {
+  const phones = await db
+    .select({ id: pushDevices.id, appVersion: pushDevices.appVersion })
+    .from(pushDevices)
+    .where(and(eq(pushDevices.userId, userId), ne(pushDevices.platform, "web")));
+  const behind = phones.filter((d) => !phoneJoinsCalls(d.appVersion)).map((d) => d.id);
+  if (behind.length > 0)
+    await db.update(pushDevices).set({ appVersion: version }).where(inArray(pushDevices.id, behind));
 }
 
 export async function listPushDevices(db: Database, userId: string) {

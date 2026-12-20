@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService, VoiceServiceError } from "@agenteschat/adapters";
-import { forgetVoiceConfig } from "@agenteschat/engine";
+import { forgetVoiceConfig, listPushDevices } from "@agenteschat/engine";
 import { CAMERA_SCENES } from "@agenteschat/ui/camera/catalog";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -185,7 +185,8 @@ test("an sfu call's media steps: open with the device's offer, bounded SDP, and 
 });
 
 test("a phone app from before the forwarding unit's call client hears of no calls and is told to update", async () => {
-  const { owner, orgId, channelId } = await start();
+  const { server, owner, orgId, channelId } = await start();
+  const { user } = (await (await owner("/api/auth/get-session")).json()) as { user: { id: string } };
   const phone = (version?: string) => ({
     origin: null,
     headers: { "x-agentes-client": "mobile", ...(version ? { "x-agentes-app-version": version } : {}) },
@@ -214,6 +215,15 @@ test("a phone app from before the forwarding unit's call client hears of no call
   const refused = await owner(token, { ...phone("0.1.29"), json: {} });
   expect(await errorCode(refused)).toBe("app.update_required");
   expect((await owner(token, { json: {} })).status).toBe(200);
+
+  // A phone whose push was registered by the build it was updated from rings once the new app opens.
+  const device = { platform: "ios", token: "c0de".repeat(16), locale: "en" };
+  expect((await owner("/api/app/push/devices", { ...phone("0.1.29"), json: device })).status).toBeLessThan(300);
+  const registered = async () => (await listPushDevices(server.db, user.id)).map((d) => d.appVersion);
+  await owner(available, {});
+  expect(await registered()).toEqual(["0.1.29"]);
+  await owner(available, phone("0.1.31"));
+  expect(await registered()).toEqual(["0.1.31"]);
 });
 
 test("CSRF: a write from another site is refused", async () => {

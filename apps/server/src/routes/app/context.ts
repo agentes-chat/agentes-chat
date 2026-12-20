@@ -153,8 +153,8 @@ export const joinsCalls = (headers: Headers) =>
 /**
  * Each phone session's last request, by session token: whether its app joins calls. The app's socket sends no
  * version, so a ring on it reads its session's here (`sessionJoinsCalls`).
- * ponytail: per process and capped, so a socket whose session's requests reached another replica, or fell off the
- * cap, reads as one that joins; keep it on the session row if that ever matters.
+ * ponytail: per process and capped, so a session with no request here yet (another replica's, one since a restart,
+ * one past the cap) reads as one that joins; keep it on the session row if that ever matters.
  */
 const phoneSessions = new Map<string, boolean>();
 const PHONE_SESSIONS_KEPT = 20_000;
