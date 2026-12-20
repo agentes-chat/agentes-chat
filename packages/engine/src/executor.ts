@@ -263,6 +263,7 @@ import {
   heldNudge,
   heldReplyRead,
   type LearnSignal,
+  languageHold,
   localPathsCited,
   noNewsOnReturn,
   readReturns,
@@ -273,6 +274,7 @@ import {
   toolsNamed,
   triedCalls,
   verdictRecord,
+  withLanguageLine,
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
@@ -794,10 +796,10 @@ export interface Transcript {
    */
   addsTo?: true | "promise";
   /**
-   * A reply held for its wording (`tool_names`, `local_paths`), always one the run would otherwise have posted: unseen,
-   * and never merged into its next words. It goes out wherever the run ends before any (an empty rewrite, a pass, a
-   * failure, the step limit, a stop, the restart sweep); a run that parks keeps it until it resumes or ends, and a
-   * pause card drops it.
+   * A reply held for its wording (`tool_names`, `local_paths`, `language`), always one the run would otherwise have
+   * posted: unseen, and never merged into its next words. It goes out wherever the run ends before any (an empty
+   * rewrite, a pass, a failure, the step limit, a stop, the restart sweep); a run that parks keeps it until it resumes
+   * or ends, and a pause card drops it.
    */
   heldWording?: string;
   /**
@@ -4350,6 +4352,17 @@ async function executeRunInner(
     const personId = (await runAuthority(db, run).catch(() => null))?.personId ?? null;
     return (await liveWorksHere(db, run, personId).catch(() => [])).map((w) => w.title || "untitled background work");
   };
+  /** The nudge for a reply that slipped into English where people write another language (`languageHold`), else "". */
+  const languageSlip = (reply: string, request: string) =>
+    languageHold(db, run, {
+      reply,
+      request,
+      person:
+        triggerMessage?.authorType === "person" && triggerMessage.authorUserId && !isConfidential(triggerMessage.meta)
+          ? { id: triggerMessage.authorUserId, text: triggerMessage.body }
+          : null,
+      instructions: agent.instructions,
+    }).catch(() => "");
   /**
    * `working`: a subagent or a workflow the brain started still works (`tool_progress`): what it said meanwhile ("the
    * workflow is running") is no promise left untried, so no judge holds it back to join its outcome.
@@ -4367,6 +4380,8 @@ async function executeRunInner(
     const plain = !t.repo && !t.system.some((b) => b.text === TECHNICAL_STYLE_LINE);
     const names = [...granted, ...tools].map((x) => x.name);
     if (plain && toolsNamed(said, names, request).length > 0) return false;
+    // Held for the turn's end, which has it written again in the people's language.
+    if (!t.continuation?.languageNudged && (await languageSlip(said, request))) return false;
     if (judge && !working) {
       const verdict = await continuationVerdict(judge, {
         orgId: run.orgId,
@@ -7831,8 +7846,9 @@ async function executeRunInner(
           .join("\n\n");
         if (decision.outcome === "continue" && nudge) {
           transcript.routineRecord = kept;
-          appendUserText(transcript, nudge);
-          if (plan.kind !== "model") nextPrompt = nudge;
+          const told = withLanguageLine(nudge, transcript.system);
+          appendUserText(transcript, told);
+          if (plan.kind !== "model") nextPrompt = told;
           await saveTranscript(db, transcript);
           continue;
         }
@@ -8037,6 +8053,9 @@ async function executeRunInner(
           machine.pairedByUserId === triggerMessage.authorUserId,
       );
       const localPaths = theirs ? [] : cited;
+      // A reply that slipped into English where people write another language (`languageHold`): written again once.
+      const language =
+        fresh && !capped && !betweenAgents && !state.languageNudged ? await languageSlip(fresh, request) : "";
       const work = await workDone(t);
       const checker = turnEndJudge();
       const relayed = channelRow?.kind === "task" && Boolean(await asksThroughAsker(db, run).catch(() => null));
@@ -8048,6 +8067,7 @@ async function executeRunInner(
         openRequest,
         namedTools,
         localPaths,
+        language,
         executed: work,
         bound: t.stuck?.endAt !== undefined ? "stuck" : t.wrapUpNoted ? "step_limit" : null,
         quiet: silent && !judged,
@@ -8158,6 +8178,7 @@ async function executeRunInner(
         open_request: "open_request",
         tool_names: "tool_names",
         local_paths: "local_paths",
+        language: "language",
         pause: "pause",
         meanwhile: "meanwhile",
       }[decision.rule];
@@ -8185,20 +8206,26 @@ async function executeRunInner(
         // A reply beside a return of its own waits for the work it goes on with now (`RETURN_MEANWHILE_NUDGE`).
         if ((decision.rule === "untried" && !shown) || decision.rule === "meanwhile") t.held = text;
         // A check that couldn't run says so in its own nudge (`uncheckedNudge`).
-        const nudge = shown
-          ? shownNudge(decision.nudge)
-          : decision.rule === "untried" && !decision.judgeError
-            ? heldNudge(decision.nudge)
-            : decision.nudge;
+        const nudge = withLanguageLine(
+          shown
+            ? shownNudge(decision.nudge)
+            : decision.rule === "untried" && !decision.judgeError
+              ? heldNudge(decision.nudge)
+              : decision.nudge,
+          t.system,
+        );
         appendUserText(t, nudge);
         if (plan.kind !== "model") nextPrompt = nudge;
         // Nothing to post first: it simply goes on. A give-up judged untried in an agents' DM isn't posted either: it
         // would send the other agent after something the next turn may do itself.
         // Nor a secret asked in the chat (ADR 0109 addendum).
         // Nor a result it claims that no call produced (ADR 0167).
-        // Nor a reply naming its tools to a person, nor one citing files on its computer, which nobody else can open.
+        // Nor a reply naming its tools to a person, nor one citing files on its computer, which nobody else can open,
+        // nor one in English where people write another language.
         // Nor one announcing when it comes back to work it goes on with now (`pause`), nor one beside its return
         // (`meanwhile`): what the rest adds goes out with it.
+        const wording =
+          decision.rule === "tool_names" || decision.rule === "local_paths" || decision.rule === "language";
         if (
           decision.rule === "decision" ||
           decision.rule === "answer" ||
@@ -8206,21 +8233,19 @@ async function executeRunInner(
           decision.rule === "meanwhile" ||
           decision.rule === "secret" ||
           decision.rule === "unbacked" ||
-          decision.rule === "tool_names" ||
-          decision.rule === "local_paths" ||
+          wording ||
           decision.rule === "pause"
         ) {
           // Its text is never picked up again as unposted words: as the closing line of a turn that writes nothing, in
           // what a stopped run wrote, or by the restart sweep. A give-up judged untried still goes out if nothing better
           // comes (`held`), and so does a reply held for its wording (`heldWording`).
-          if (["secret", "unbacked", "tool_names", "local_paths", "pause"].includes(decision.rule))
-            t.postedUpTo = t.messages.length;
+          if (wording || ["secret", "unbacked", "pause"].includes(decision.rule)) t.postedUpTo = t.messages.length;
           // Held for its wording only, it is still an answer: posted wherever the run ends before its next words. Its
           // text already carries a reply held back before it (`heldWords`). A later reply held for what it says
           // (secret, unbacked) leaves it standing and is never posted itself.
           // Kept as `post` would publish it: a fallback outside this process (a stop while parked, the restart sweep)
           // posts it as it is.
-          if (decision.rule === "tool_names" || decision.rule === "local_paths") {
+          if (wording) {
             t.heldWording = await publishable(db, replyThreadId, text);
             delete t.held;
           }
