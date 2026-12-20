@@ -13906,7 +13906,7 @@ export const en = {
     connectionLost: "Connection lost. Work may still be running in {{app}}.",
     checkConnection: "Check connection",
     retiring: "Code mode is being retired.",
-    chat: "Your open sessions are still available here. For new tasks, ask your agent in chat and follow its work with T3 Code or Orca in the thread.",
+    chat: "Use T3 Code or Orca in chat.",
     project: "Default project",
     automatic: "Let the agent choose",
     autoApp: "Automatic",

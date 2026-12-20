@@ -10,8 +10,9 @@ The agent sends a brief to the selected project. The coding app owns the checkou
 People who can read the conversation can see the project name, progress, questions, result and links. Pick a
 conversation with the right audience and keep credentials out of the brief.
 
-The built-in **Code** mode is being retired. Continue open sessions on the **Code** page.
-Start new tasks in chat and follow them in their threads.
+The built-in **Code** mode is being retired. You can still open and start sessions on the **Code** page during
+the transition. To use T3 Code or Orca, ask your agent in chat. On the web, the link below the Code composer
+opens a chat with the selected agent.
 
 ## Connect T3 Code
 

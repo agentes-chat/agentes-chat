@@ -12865,7 +12865,7 @@
     "connectionLost": "Verbinding verbroken. Het werk in {{app}} gaat mogelijk nog door.",
     "checkConnection": "Verbinding controleren",
     "retiring": "De modus Code wordt uitgefaseerd.",
-    "chat": "Je openstaande sessies blijven hier beschikbaar. Geef je agent nieuwe taken in de chat en volg in de thread hoe de agent met T3 Code of Orca aan de slag gaat.",
+    "chat": "Gebruik T3 Code of Orca in de chat.",
     "project": "Standaardproject",
     "automatic": "Laat de agent kiezen",
     "autoApp": "Automatisch",

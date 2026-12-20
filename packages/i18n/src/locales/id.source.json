@@ -31092,7 +31092,7 @@
     "value": "Code mode is being retired."
   },
   "coding.chat": {
-    "value": "Your open sessions are still available here. For new tasks, ask your agent in chat and follow its work with T3 Code or Orca in the thread."
+    "value": "Use T3 Code or Orca in chat."
   },
   "coding.project": {
     "value": "Default project"

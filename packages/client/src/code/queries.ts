@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../api/context";
 import { cacheMessageMeta } from "../api/queries";
-import type { CodeDiffScope, CodeSession, CodeSuggestion } from "./types";
+import type { CodeDiffScope, CodeSession, CodeSuggestion, CreateCodeSessionInput } from "./types";
 
 /**
  * React Query hooks for code sessions (ADR 0215). The user event `code_session.updated` (a session's row changed:
@@ -10,6 +10,7 @@ import type { CodeDiffScope, CodeSession, CodeSuggestion } from "./types";
 export const codeKeys = {
   all: (orgId: string) => ["org", orgId, "code"] as const,
   list: (orgId: string) => ["org", orgId, "code", "list"] as const,
+  start: (orgId: string) => ["org", orgId, "code", "start"] as const,
   one: (orgId: string, sessionId: string) => ["org", orgId, "code", "one", sessionId] as const,
   diff: (orgId: string, sessionId: string, scope: CodeDiffScope, sha?: string) =>
     ["org", orgId, "code", "one", sessionId, "diff", scope, sha ?? ""] as const,
@@ -67,6 +68,11 @@ export const useCodeSession = (orgId: string, sessionId: string | null | undefin
     // While its worktree is being made, the header follows it.
     refetchInterval: (q) => (q.state.data?.worktree.state === "preparing" ? 3_000 : 15_000),
   });
+};
+
+export const useCodeStart = (orgId: string) => {
+  const api = useApi();
+  return useQuery({ queryKey: codeKeys.start(orgId), queryFn: () => api.code.start(orgId), staleTime: 60_000 });
 };
 
 /** The panel's diff: read on demand from the computer, kept a few seconds (`sha`: one commit's, with "commit"). */
@@ -135,6 +141,15 @@ export const useSaveCodeFile = (orgId: string, sessionId: string) => {
       void qc.invalidateQueries({ queryKey: codeKeys.git(orgId, sessionId) });
       void qc.invalidateQueries({ queryKey: codeKeys.gitLog(orgId, sessionId) });
     },
+  });
+};
+
+export const useCreateCodeSession = (orgId: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateCodeSessionInput) => api.code.create(orgId, input),
+    onSuccess: (session) => cacheCodeSession(qc, orgId, session),
   });
 };
 

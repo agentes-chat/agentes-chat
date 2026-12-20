@@ -34,17 +34,19 @@ describe("the Code page's keys (ADR 0215)", () => {
     expect(codeKeyOf(press("ArrowUp", "ArrowUp", { meta: true }), true)).toBeNull();
   });
 
-  test("the retired session launcher no longer takes the keyboard shortcut", () => {
-    expect(codeKeyOf(press("˜", "KeyN", { meta: true, alt: true }), true)).toBeNull();
-    expect(codeKeyOf(press("n", "KeyN", { ctrl: true, alt: true }), false)).toBeNull();
+  test("with ⌥ held a Mac types another character: the physical key says which", () => {
+    expect(codeKeyOf(press("˜", "KeyN", { meta: true, alt: true }), true)).toBe("newSession");
+    expect(codeKeyOf(press("n", "KeyN", { ctrl: true, alt: true }), false)).toBe("newSession");
     // ⌘P with ⌥ is not the files' key.
     expect(codeKeyOf(press("π", "KeyP", { meta: true, alt: true }), true)).toBeNull();
   });
 
   test("how a key reads on each platform, and in a button's tooltip", () => {
     expect(codeKeyLabel("files", true)).toBe("⌘P");
+    expect(codeKeyLabel("newSession", true)).toBe("⌥⌘N");
     expect(codeKeyLabel("prevSession", true)).toBe("⌥⌘↑");
     expect(codeKeyLabel("files", false)).toBe("Ctrl+P");
+    expect(codeKeyLabel("newSession", false)).toBe("Ctrl+Alt+N");
     expect(codeKeyLabel("nextSession", false)).toBe("Ctrl+Alt+Down");
     expect(withKey("Find a file", "files")).toMatch(/^Find a file \((⌘P|Ctrl\+P)\)$/);
   });

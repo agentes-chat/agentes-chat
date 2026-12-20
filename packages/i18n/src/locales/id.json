@@ -12350,7 +12350,7 @@
     "connectionLost": "Koneksi terputus. Pekerjaan mungkin masih berjalan di {{app}}.",
     "checkConnection": "Periksa koneksi",
     "retiring": "Mode Kode akan dihentikan.",
-    "chat": "Sesi yang masih terbuka tetap dapat diakses di sini. Untuk tugas baru, minta bantuan agen Anda di obrolan dan pantau pekerjaannya dengan T3 Code atau Orca di utas.",
+    "chat": "Gunakan T3 Code atau Orca di obrolan.",
     "project": "Proyek bawaan",
     "automatic": "Biarkan agen memilih",
     "autoApp": "Otomatis",

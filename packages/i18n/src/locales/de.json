@@ -12798,7 +12798,7 @@
     "connectionLost": "Verbindung verloren. Die Arbeit in {{app}} läuft möglicherweise weiter.",
     "checkConnection": "Verbindung prüfen",
     "retiring": "Der Code-Modus wird eingestellt.",
-    "chat": "Deine offenen Sitzungen bleiben hier verfügbar. Gib deinem Agenten neue Aufgaben im Chat und verfolge im Thread, wie er mit T3 Code oder Orca daran arbeitet.",
+    "chat": "Nutze T3 Code oder Orca im Chat.",
     "project": "Standardprojekt",
     "automatic": "Den Agenten wählen lassen",
     "autoApp": "Automatisch",

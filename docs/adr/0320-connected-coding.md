@@ -13,12 +13,13 @@ An existing Code session may still hold uncommitted changes.
 
 ## Decision
 
-New work starts in chat. During the transition, the web and phone apps keep Code visible to people who
-can reach a coding agent on a computer or participate in an open session. The page announces its retirement
-and directs new requests to chat. Older clients can still call the deprecated creation routes.
+Chat is the entry point for connected coding apps. During the transition, people who can reach a coding agent
+on a computer or participate in an open session retain the original Code page on web and phone. From there
+they can resume sessions and, with a compatible agent, start a session through the deprecated creation routes.
+A short retirement note points to chat. On the web it links to the selected agent's conversation.
 No session, checkout or conversation is migrated or deleted.
 
-Migration 0479 adds an optional destination preference per workspace and agent, and a task per delegated request. The task
+Migration 0480 adds an optional destination preference per workspace and agent, and a task per delegated request. The task
 pins the provider, connection or computer, project, conversation, originating run and requester. A provider
 lists projects, launches work, reads a turn, sends a message and interrupts it. T3 Code uses the workspace's
 MCP connection. Orca uses the runner on a computer where the person can use commands. Both create a worktree.

@@ -13268,7 +13268,7 @@
     "connectionLost": "Connexion perdue. Le travail est peut-être toujours en cours dans {{app}}.",
     "checkConnection": "Vérifier la connexion",
     "retiring": "Le mode Code sera retiré.",
-    "chat": "Vos sessions ouvertes restent accessibles ici. Pour toute nouvelle tâche, adressez-vous à votre agent dans le chat et suivez son travail avec T3 Code ou Orca dans le fil.",
+    "chat": "Utilisez T3 Code ou Orca dans le chat.",
     "project": "Projet par défaut",
     "automatic": "Laisser l’agent choisir",
     "autoApp": "Automatique",

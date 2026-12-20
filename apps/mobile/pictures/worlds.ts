@@ -1030,6 +1030,7 @@ function code(api: ApiClient) {
     rev: "e3b0c442",
   });
   api.code.terminals = async () => codeTerminals();
+  api.code.start = async () => ({ agents: [{ agentId: ADA_ID, repos: ["acme/shop", "acme/app"], any: true }] });
 }
 
 /** The connector store's Telegram plugin (the server's recipe, its public fields), on Ada since yesterday. */

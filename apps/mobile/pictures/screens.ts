@@ -271,6 +271,7 @@ const WORK: Shot[] = [
   ),
   W("Files", "Code session diff", "Against main", main("coding/[sessionId]/diff.tsx"), `/coding/${SESSION_ID}/diff`),
   W("Files", "Code session people", "Loaded", main("coding/[sessionId]/people.tsx"), `/coding/${SESSION_ID}/people`),
+  W("Files", "New code session", "Blank", main("coding/new.tsx"), "/coding/new"),
   W("Files", "Share file", "Document", "(app)/file-share.tsx", `/file-share?id=${FIRST_FILE_ID}`, "sheet"),
   // Settings
   W("Settings", "General", "Admin", main("settings/general.tsx"), "/settings/general"),
@@ -674,6 +675,8 @@ const EMPTY: Shot[] = [
   E("Chat", "Archived channels", "Empty", main("archived-channels.tsx"), "/archived-channels"),
   E("AI accounts", "AI accounts", "Empty", main("ai-accounts.tsx"), "/ai-accounts"),
   E("AI accounts", "Usage", "Empty", main("usage.tsx"), "/usage"),
+  E("Files", "Code", "No sessions", main("coding/index.tsx"), "/coding"),
+  E("Files", "New code session", "No agent codes", main("coding/new.tsx"), "/coding/new"),
 ];
 
 const L = inWorld("live");
@@ -734,6 +737,7 @@ const FORMS: Shot[] = [
   F("Files", "Board editors", "Admin picked", main("board-edit-roles.tsx"), "/board-edit-roles"),
   F("Files", "Pin to a board", "Ada's chart", main("widget-pin.tsx"), "/widget-pin"),
   F("Settings", "Vault keys", "Review", main("settings/vault-env-review.tsx"), "/settings/vault-env-review"),
+  F("Files", "Where code works", "Ada's repositories", main("coding/where.tsx"), "/coding/where"),
   F("Work", "Task field", "Who does it", main("issues/pick.tsx"), "/issues/pick"),
   F("Agents", "New agent", "Developer AI and apps", main("new-agent/setup.tsx"), "/new-agent/setup"),
   F("Agents", "New agent", "Developer card", main("new-agent/card.tsx"), "/new-agent/card"),

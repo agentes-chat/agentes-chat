@@ -13644,7 +13644,7 @@ export const ptBR = {
     connectionLost: "Conexão perdida. O trabalho pode continuar no {{app}}.",
     checkConnection: "Verificar conexão",
     retiring: "O modo Código será descontinuado.",
-    chat: "As sessões abertas continuam disponíveis aqui. Para novas tarefas, fale com seu agente no chat e acompanhe o trabalho com o T3 Code ou o Orca na thread.",
+    chat: "Use o T3 Code ou o Orca no chat.",
     project: "Projeto padrão",
     automatic: "Deixar o agente escolher",
     autoApp: "Automático",

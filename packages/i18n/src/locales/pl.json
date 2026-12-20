@@ -13721,7 +13721,7 @@
     "connectionLost": "Utracono połączenie. Praca w {{app}} może nadal trwać.",
     "checkConnection": "Sprawdź połączenie",
     "retiring": "Tryb Kod zostanie wycofany.",
-    "chat": "Otwarte sesje są nadal dostępne tutaj. Nowe zadania zlecaj agentowi na czacie i śledź w wątku jego pracę z T3 Code lub Orca.",
+    "chat": "Skorzystaj z T3 Code lub Orca na czacie.",
     "project": "Projekt domyślny",
     "automatic": "Pozwól agentowi wybrać",
     "autoApp": "Automatycznie",

@@ -13298,7 +13298,7 @@
     "connectionLost": "Connessione interrotta. Il lavoro potrebbe essere ancora in corso in {{app}}.",
     "checkConnection": "Verifica connessione",
     "retiring": "La modalità Codice verrà dismessa.",
-    "chat": "Le sessioni aperte restano disponibili qui. Per le nuove attività, rivolgiti al tuo agente in chat e segui nel thread il suo lavoro con T3 Code o Orca.",
+    "chat": "Usa T3 Code o Orca in chat.",
     "project": "Progetto predefinito",
     "automatic": "Lascia scegliere all’agente",
     "autoApp": "Automatico",

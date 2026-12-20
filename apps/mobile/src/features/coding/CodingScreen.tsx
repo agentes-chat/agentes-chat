@@ -9,7 +9,6 @@ import {
   GroupedList,
   GroupedRow,
   MEDIA_ROW,
-  Notice,
   RefreshControl,
   SCREEN_X,
   SkeletonList,
@@ -18,12 +17,12 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AgentFace } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { RowWorkingLine } from "../shared/RowWorkingLine";
 import { usePresenceOf } from "../status/hooks";
-import { sessionChatHref, sessionStateKey, sessionsByRepo, statWords } from "./logic";
+import { CODING_NEW_HREF, sessionChatHref, sessionStateKey, sessionsByRepo, statWords } from "./logic";
 
 /** Sessions whose agent's face moves (a long list stays light). */
 const LIVE_ROWS = 8;
@@ -31,8 +30,8 @@ const LIVE_ROWS = 8;
 type Presence = ReturnType<typeof usePresenceOf>;
 
 /**
- * Existing sessions, reached from You. New work starts in the conversation.
- * What waits on me comes first, in a group of its own (each with its
+ * Code, pushed from You (ADR 0215, the web's Code page on the phone): the large title, "New session" as the bar's
+ * "+" (with none yet, the empty state's own button). What waits on me comes first, in a group of its own (each with its
  * project), then the rest by project, the newest first, as the web's list reads them: the project, and "on the computer"
  * for one only on the agent's computer, as the group's head. Each session: its agent's face (working while it works),
  * its name, then what the agent does there right now in words with its orbit (the agents' line, while that work is
@@ -52,24 +51,25 @@ export function CodingScreen() {
       groups: sessionsByRepo(list.filter((s) => s.work !== "waiting")),
     };
   }, [sessions.data]);
+  const openNew = () => router.push(CODING_NEW_HREF as never);
   let row = 0;
   return (
     <PushedLargeTitle
       title={t("codeSessions.title")}
       grouped
+      actions={[{ icon: "plus", sf: "plus", label: t("codeSessions.list.new"), onPress: openNew }]}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
-      <Notice icon="info" style={styles.notice}>
-        <Text variant="cardTitle">{t("coding.retiring")}</Text>
-        <Text variant="small" tone="muted">
-          {t("coding.chat")}
-        </Text>
-      </Notice>
+      <Text variant="footnote" tone="muted" style={styles.notice}>
+        {t("coding.retiring")} {t("coding.chat")}
+      </Text>
       {sessions.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
       ) : sessions.isError && !sessions.data ? (
         <LoadFailed onRetry={() => void sessions.refetch()} size="page" />
+      ) : waiting.length + groups.length === 0 ? (
+        <FirstUse place="coding" acts label={t("codeSessions.list.new")} onPress={openNew} />
       ) : (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)}>
           <LayoutAnimationConfig skipEntering>

@@ -14,6 +14,7 @@ import { startConnectAi } from "@/features/ai/connect-flow";
 import { setInviteFlow } from "@/features/auth/invite-flow";
 import { setSignInFlow } from "@/features/auth/sign-in-flow";
 import { openPeoplePick } from "@/features/calendar/people-pick";
+import { codeDraft } from "@/features/coding/draft";
 import { openAgentPick } from "@/features/dashboards/agent-pick";
 import { openEditRoles } from "@/features/dashboards/edit-roles";
 import { setPinDraft } from "@/features/dashboards/logic";
@@ -89,6 +90,14 @@ export function openForms() {
   openPeoplePick({ value: [{ type: "person", id: "u-joao" }], apply: nothing });
   // Which roles may edit a board shared with the workspace, from Share board.
   openEditRoles({ audience: "workspace", roleIds: [], editRoleIds: [ADMIN_ROLE_ID], apply: nothing });
+  // Where a new code session works, from New code session.
+  codeDraft.open({
+    agentId: ADA_ID,
+    repo: "acme/shop",
+    repos: ["acme/shop", "acme/app"],
+    locals: ["notes"],
+    any: true,
+  });
   // Who does a task, from New task.
   openTaskPick({ what: "who", value: [{ type: "agent", id: ADA_ID }], apply: nothing });
   // Ada's chart in #eng, pinned to a board.

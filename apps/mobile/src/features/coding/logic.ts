@@ -144,12 +144,15 @@ export function codingContext(
 }
 
 /*
- * Code sessions on the phone (ADR 0215): the web's Code page as pushed screens. The list, a session's
+ * Code sessions on the phone (ADR 0215): the web's Code page as pushed screens. The list, a new session, its
  * conversation (the chat's own thread screen, its root standing for the session), and the session's Git and Files.
  */
 
-/** The phone's Code history. */
+/** The phone's Code list, a new session, and where it works. */
 export const CODING_HREF = "/coding";
+export const CODING_NEW_HREF = "/coding/new";
+export const CODING_WHERE_HREF = "/coding/where";
+
 /** A session's conversation: its thread in its channel. */
 export const sessionChatHref = (s: Pick<CodeSession, "channelId" | "rootId">) => chatHref(s.channelId, s.rootId);
 /** A session's Git and Files. */

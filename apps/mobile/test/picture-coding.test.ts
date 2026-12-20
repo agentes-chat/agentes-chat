@@ -11,9 +11,39 @@ import { createFakeApi, ORG_ID, seedState } from "../../web/test/fake-api";
 import { SHOTS } from "../pictures/screens";
 import { DM_ADA_ID, WORLDS } from "../pictures/worlds";
 import { rowWordsOf } from "../src/features/chat/row-text";
-import { codingEntry, codingRoot, openThreadLine } from "../src/features/coding/logic";
+import {
+  CODING_HREF,
+  CODING_NEW_HREF,
+  CODING_WHERE_HREF,
+  codingEntry,
+  codingRoot,
+  openThreadLine,
+} from "../src/features/coding/logic";
 import { chatEndHref } from "../src/features/links/logic";
 import { translator } from "./features/fixtures";
+
+test("the Code page has a first visit, a session list and a project picker", async () => {
+  const paths = (name: string) => SHOTS.filter((shot) => shot.world === name).map((shot) => shot.path);
+  for (const name of ["first-day", "work"]) {
+    expect(paths(name)).toContain(CODING_HREF);
+    expect(paths(name)).toContain(CODING_NEW_HREF);
+    const world = WORLDS[name];
+    if (!world) throw new Error("Missing Code world");
+    const seed = seedState();
+    const api = createFakeApi(world.state?.(seed) ?? seed);
+    world.prepare?.(api);
+    const sessions = await api.code.list(ORG_ID);
+    const { agents } = await api.code.start(ORG_ID);
+    if (name === "first-day") {
+      expect(sessions).toHaveLength(0);
+      expect(agents).toHaveLength(0);
+    } else {
+      expect(sessions).toHaveLength(1);
+      expect(agents[0]?.repos).toContain(sessions[0]?.repo);
+    }
+  }
+  expect(paths("forms")).toContain(CODING_WHERE_HREF);
+});
 
 async function codingShots(name: string) {
   const world = WORLDS[name];

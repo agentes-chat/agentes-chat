@@ -1,11 +1,12 @@
 import { ResizeHandle } from "@agenteschat/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePageRoom } from "@/components/live/room";
-import { usePageTitle } from "@/lib/page-title";
+import { useOrg } from "@/components/org-context";
 import { CodeList } from "./CodeList";
 import { useCodeListWidth } from "./layout";
-import { useCodeKeys } from "./shortcuts";
+import { useCodeKey, useCodeKeys } from "./shortcuts";
 import "./code.css";
 
 /**
@@ -15,27 +16,28 @@ import "./code.css";
 const SESSION_ROOM_MIN = 860;
 
 /**
- * The Code page (ADR 0215): the list of the sessions I take part in, and beside it an existing session.
+ * The Code page (ADR 0215): the list of the sessions I take part in, and beside it the home (start one) or a session.
  * Surfaces on the app's background; the gutter after the list drags its width. A session squeezed by the window folds
  * the app's sidebar until the room comes back (`usePageRoom`).
  */
-export function CodePage({ activeId, children }: { activeId: string | null; children?: ReactNode }) {
+export function CodePage({ activeId, children }: { activeId: string | null; children: ReactNode }) {
   const { t } = useTranslation();
-  usePageTitle(activeId ? null : [t("codeSessions.title")]);
+  const { org } = useOrg();
+  const navigate = useNavigate();
   // Kept per person and workspace; the page's other windows follow it (ADR 0215).
   const list = useCodeListWidth();
   const [main, setMain] = useState<HTMLElement | null>(null);
+  // Its keys (`shortcuts.ts`); ⌥⌘N is the home's field, where a session starts.
   useCodeKeys();
+  useCodeKey("newSession", () => void navigate({ to: "/org/$orgId/code", params: { orgId: org.id } }));
   usePageRoom(main, activeId !== null, SESSION_ROOM_MIN);
-  if (!activeId)
-    return (
-      <main className="shell__main shell__main--chat code-page">
-        <CodeList activeId={null} />
-      </main>
-    );
   return (
     <main className="shell__main shell__main--chat code-page">
-      <div className="code" style={{ "--code-list": `${list.size}px` } as CSSProperties}>
+      <div
+        className="code"
+        data-home={activeId === null || undefined}
+        style={{ "--code-list": `${list.size}px` } as CSSProperties}
+      >
         <CodeList activeId={activeId} />
         <ResizeHandle
           axis="x"

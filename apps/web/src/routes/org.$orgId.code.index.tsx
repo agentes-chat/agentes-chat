@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CodeHome } from "@/components/code/CodeHome";
 import { CodePage } from "@/components/code/CodePage";
 
-/** History for old links. New work starts in a chat or a task. */
+/** Code (ADR 0215): the home, where a session starts (the field in the agents' sky). */
 export const Route = createFileRoute("/org/$orgId/code/")({
-  component: () => <CodePage activeId={null} />,
+  component: () => (
+    <CodePage activeId={null}>
+      <CodeHome />
+    </CodePage>
+  ),
 });

@@ -1,7 +1,7 @@
 import { type CodeSession, useCodeSessions } from "@agenteschat/client";
 import { subagentsNow } from "@agenteschat/client/lib/cli-tools";
 import { subagentsTail } from "@agenteschat/client/lib/work";
-import { cx, Icon, Notice } from "@agenteschat/ui";
+import { cx, Icon } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useStreams } from "@/realtime/context";
-import { useCodeKey } from "./shortcuts";
+import { useCodeKey, withKey } from "./shortcuts";
 import "./code-state.css";
 
 /** The quiet mark of a session that waits on me (the requests' own mark). */
@@ -120,19 +120,32 @@ export function CodeList({ activeId }: { activeId: string | null }) {
   useCodeKey("prevSession", () => go(-1));
   useCodeKey("nextSession", () => go(1));
   return (
-    <aside
-      className={cx("code-list", activeId === null && "code-list--history")}
-      aria-label={t("codeSessions.list.label")}
-    >
+    <aside className="code-list" aria-label={t("codeSessions.list.label")}>
       <div className="code-list__h">
         <span className="code-list__t">{t("codeSessions.title")}</span>
+        <Link
+          to="/org/$orgId/code"
+          params={{ orgId: org.id }}
+          className="ac-btn ac-btn--ghost ac-btn--sm ac-btn--icon code-list__new"
+          aria-label={t("codeSessions.list.new")}
+          title={withKey(t("codeSessions.list.new"), "newSession")}
+        >
+          <Icon name="plus" size={16} />
+        </Link>
       </div>
       <div className="code-list__scroll">
-        {activeId === null && (
-          <Notice className="code-list__notice" icon="info" title={t("coding.retiring")}>
-            {t("coding.chat")}
-          </Notice>
-        )}
+        <Link
+          to="/org/$orgId/code"
+          params={{ orgId: org.id }}
+          className={cx("code-row code-row--new", activeId === null && "is-on")}
+        >
+          <span className="code-row__face code-row__plus">
+            <Icon name="plus" size={14} />
+          </span>
+          <span className="code-row__main">
+            <span className="code-row__title">{t("codeSessions.list.newRow")}</span>
+          </span>
+        </Link>
         {list.isLoading && <LoadingList />}
         {list.isError && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
         {groups.map(([repo, sessions]) => (
@@ -171,6 +184,7 @@ export function CodeList({ activeId }: { activeId: string | null }) {
             })}
           </div>
         ))}
+        {list.isSuccess && list.data.length === 0 && <p className="code-list__empty">{t("codeSessions.list.empty")}</p>}
       </div>
     </aside>
   );
