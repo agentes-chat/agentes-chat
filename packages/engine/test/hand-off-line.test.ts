@@ -172,12 +172,13 @@ describe("its trace in the DM of the agent that got it", () => {
 });
 
 /** Dev's run on the owner's message in `channelId`, which hands work over with `tell_agent` (as the tool runs). */
-async function devRun(channelId: string, body: string) {
+async function devRun(channelId: string, body: string, meta?: Record<string, unknown>) {
   const trigger = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId,
     author: { type: "person", userId: f.owner.id },
     body,
+    ...(meta ? { meta } : {}),
   });
   const [run] = await f.db
     .insert(schema.agentRuns)
@@ -646,12 +647,12 @@ describe("an agent's @mention that wakes another in a channel for a person", () 
     return { a, dm: dm ? await openDm(f.db, f.owner.id, f.org.id, { agentId: a.id }) : null };
   }
 
-  /** Dev's run writes `body` in the person's thread in #general; the mention's job runs. */
-  async function devMentions(dev: AgentRun, body: string) {
+  /** Dev's run writes `body` where it runs (in the person's thread, or `top`: on its own); the mention's job runs. */
+  async function devMentions(dev: AgentRun, body: string, top = false) {
     const said = await insertMessage(f.db, {
       orgId: f.org.id,
-      channelId: f.general.id,
-      threadId: dev.triggerMessageId,
+      channelId: dev.channelId,
+      ...(top ? {} : { threadId: dev.triggerMessageId }),
       author: { type: "agent", agentId: f.agent.id, runId: dev.id, hop: 1 },
       body,
     });
@@ -710,6 +711,38 @@ describe("an agent's @mention that wakes another in a channel for a person", () 
     expect(rows.filter((r) => r.refs.askerRunId === other.id)).toHaveLength(1);
     expect(rows.find((r) => r.refs.askerRunId === other.id)?.refs.consultationId).toBeDefined();
     expect(rows.every((r) => r.refs.agentId === a.id)).toBe(true);
+  });
+
+  test("a mention on its own in the channel opens there, with no thread", async () => {
+    const { a } = await adaInGeneral(true);
+    const dev = await devRun(f.general.id, "@dev pede pra Ada a planilha da feira");
+    const said = await devMentions(dev, "@ada pode montar a planilha da feira de sábado?", true);
+    const rows = (await traces()).filter((r) => r.refs.mention === said.id);
+    expect(rows.map((r) => [r.refs.mentionIn, r.refs.agentId])).toEqual([[f.general.id, a.id]]);
+    expect(rows[0]?.refs.mentionThread).toBeUndefined();
+  });
+
+  test("none for a mention in a task's conversation: the person reads it there", async () => {
+    const { a } = await adaInGeneral(true);
+    const made = await createIssue({ db: f.db, pubsub: f.pubsub }, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Planilha da feira",
+      audience: { mode: "people", userIds: [f.owner.id] },
+    });
+    const task = await openTaskConversation(f.db, { type: "person", userId: f.owner.id }, f.org.id, made.id);
+    const dev = await devRun(task.channelId, "@dev pede pra Ada a planilha da feira");
+    await devMentions(dev, "@ada pode montar a planilha da feira de sábado?");
+    const adaRuns = (await f.db.select().from(schema.agentRuns)).filter((r) => r.agentId === a.id);
+    expect(adaRuns.map((r) => r.channelId)).toEqual([task.channelId]);
+    expect(await traces()).toEqual([]);
+  });
+
+  test("none for a routine's own work: no person is behind its mention", async () => {
+    const { a } = await adaInGeneral(true);
+    // A routine's brief, written by its creator: nobody is behind the work it starts.
+    const dev = await devRun(f.general.id, "Toda sexta: pede pra Ada a planilha da feira", { background: true });
+    await devMentions(dev, "@ada pode montar a planilha da feira de sábado?");
+    expect((await f.db.select().from(schema.agentRuns)).some((r) => r.agentId === a.id)).toBe(true);
+    expect(await traces()).toEqual([]);
   });
 
   test("none without a DM with that agent: none is opened for it", async () => {
