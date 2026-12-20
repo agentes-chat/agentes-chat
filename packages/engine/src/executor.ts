@@ -577,6 +577,7 @@ import { autoMovedNote, queuedNote, workMayStart, workStartsNote } from "./work-
 import {
   dropWorkNotices,
   endWork,
+  lastExchange,
   liveWorksHere,
   moveToBackground,
   pauseWorkTimer,
@@ -6150,11 +6151,21 @@ async function executeRunInner(
   let autoMoving = false;
   /** Writing its final answer: nothing left to move. */
   let closing = false;
+  /** Until then the net doesn't look again: the run and its person spoke too recently (`lastExchange`). */
+  let talkingUntil = 0;
   const autoMove = async () => {
-    if (autoMoving || closing || run.workId) return;
+    if (autoMoving || closing || run.workId || Date.now() < talkingUntil) return;
     const active = activeMs();
     if (active < autoAfterMs && (run.turns < autoAfterCalls || active < autoMinMs)) return;
     autoMoving = true;
+    // A conversation in progress stays where it is (ADR 0121, addendum of 2026-12-20): a run that spoke with its person
+    // within the same span (a line, a question, an answer) moves only once that span passes without a word.
+    const spoke = await lastExchange(db, run, new Date(Date.now() - autoAfterMs)).catch(() => null);
+    if (spoke) {
+      talkingUntil = spoke.getTime() + autoAfterMs;
+      autoMoving = false;
+      return;
+    }
     if (autoTick) clearInterval(autoTick);
     const [current] = await db.select().from(agentRuns).where(eq(agentRuns.id, run.id));
     if (current?.status !== "running" || !(await workEligible(db, current))) return;

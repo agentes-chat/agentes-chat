@@ -33,6 +33,7 @@ import {
   insertMessage,
   invokeToolForRun,
   isCatchUp,
+  lastExchange,
   listIssues,
   loadAgentStatuses,
   markChannelRead,
@@ -51,6 +52,7 @@ import {
   releaseInbox,
   removeChannelMember,
   runAuthority,
+  SAY_NOW_TOOL,
   STEER_WORK_TOOL,
   STOP_WORK_TOOL,
   type SteerMessage,
@@ -500,6 +502,95 @@ test("the safety net leaves a quick answer of many fast calls in the conversatio
   await drainOutbox(f.db, f.handlers);
   expect(await works()).toHaveLength(0);
   expect((await messages()).at(-1)).toMatchObject({ body: "Está em config/upload.ts.", threadId: null });
+});
+
+test("the safety net leaves a run that is talking with its person where the conversation is", async () => {
+  // The case behind the addendum of 2026-12-20: the video made, the agent says so and delivers it; moved then, the
+  // delivery and the next question went to a thread while the person went on writing in the timeline.
+  const render: ToolSource = {
+    name: "render",
+    tools: async () => [
+      {
+        name: "render",
+        description: "Render",
+        scope: "context:read",
+        inputSchema: { type: "object", properties: {} },
+        execute: async () => {
+          await Bun.sleep(1200);
+          return { content: "rendered" };
+        },
+      },
+    ],
+  };
+  f = await setup({
+    workTools: true,
+    sayNow: true,
+    toolSources: [render],
+    workAuto: { afterMs: 2000, tickMs: 20 },
+    reply: (_req, call) =>
+      call === 1
+        ? { chunks: [], toolUses: [{ name: "render", input: {} }] }
+        : call === 2
+          ? {
+              chunks: [],
+              toolUses: [
+                { name: SAY_NOW_TOOL, input: { text: "Vídeo pronto, já te mando." } },
+                { name: "render", input: {} },
+              ],
+            }
+          : { chunks: ["Aqui está o vídeo."] },
+  });
+  await ask("@dev gera o vídeo");
+  await drainOutbox(f.db, f.handlers);
+  // Past the 2 s of work, but its line came 1.2 s in: the net waits for 2 s without a word, and the run ends first.
+  expect(await works()).toHaveLength(0);
+  const said = (await messages()).filter((m) => m.authorType === "agent");
+  expect(said.map((m) => [m.body, m.threadId])).toEqual([
+    ["Vídeo pronto, já te mando.", null],
+    ["Aqui está o vídeo.", null],
+  ]);
+});
+
+test("lastExchange: the run's own lines and the people's messages it read, never another's or an agent's", async () => {
+  f = await setup();
+  const run = await working("@dev gera o vídeo");
+  const minuteAgo = () => new Date(Date.now() - 60_000);
+  // The message that started it is no exchange: the net counts from the start anyway.
+  expect(await lastExchange(f.db, run, minuteAgo())).toBeNull();
+  const line = (runId: string) =>
+    insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: run.channelId,
+      author: { type: "agent", agentId: run.agentId, runId: null, hop: 1, stretchId: null, forRunId: runId },
+      body: "Gerando agora.",
+      meta: { sayNow: { runId } },
+    });
+  // Another run's line is not this run's word.
+  await line(crypto.randomUUID());
+  expect(await lastExchange(f.db, run, minuteAgo())).toBeNull();
+  // An agent's message it read is not its person's word; a person's is.
+  const note = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: run.channelId,
+    author: { type: "agent", agentId: run.agentId, runId: null, hop: 1, stretchId: null },
+    body: "Um colega respondeu.",
+    meta: {},
+  });
+  await addRunStep(f.db, run, "context", { steeredMessageIds: [note.id] });
+  expect(await lastExchange(f.db, run, minuteAgo())).toBeNull();
+  const person = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: run.channelId,
+    author: { type: "person", userId: f.owner.id },
+    body: "usa a voz do HeyGen",
+  });
+  await addRunStep(f.db, run, "context", { steeredMessageIds: [person.id] });
+  const read = await lastExchange(f.db, run, minuteAgo());
+  expect(read).toBeInstanceOf(Date);
+  // Its own line counts, and nothing counts from before `since`.
+  await line(run.id);
+  expect((await lastExchange(f.db, run, minuteAgo()))?.getTime()).toBeGreaterThanOrEqual(read?.getTime() ?? 0);
+  expect(await lastExchange(f.db, run, new Date(Date.now() + 60_000))).toBeNull();
 });
 
 test("the promise: a nudge when no update came, then exactly one update of the server's; a racing update wins", async () => {

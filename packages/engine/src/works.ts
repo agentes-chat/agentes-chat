@@ -10,6 +10,7 @@ import {
   inArray,
   isNull,
   or,
+  rowsOf,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -911,6 +912,40 @@ async function scheduleCheckIn(tx: Executor, work: Pick<WorkRow, "id" | "orgId" 
     runAt: work.nextUpdateAt,
     maxAttempts: 4,
   });
+}
+
+/**
+ * When a run and its person last spoke since `since` (ADR 0121, addendum of 2026-12-20), or null: a message the run
+ * posted where it answers (its replies, its `say_now` lines, its cards), a question or an approval it asked or got
+ * answered, or a person's message it read as it worked. The safety net leaves such a run where it is: moved now, the
+ * rest of a conversation in progress would go on in the anchor's thread while the person goes on writing where it
+ * started.
+ */
+export async function lastExchange(
+  db: Executor,
+  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId">,
+  since: Date,
+): Promise<Date | null> {
+  const from = since.toISOString();
+  const [row] = rowsOf<{ at: string | Date | null }>(
+    await db.execute(sql`select greatest(
+      (select max(m.created_at) from ${messages} m
+        where m.org_id = ${run.orgId}::uuid and m.channel_id = ${run.channelId}::uuid
+          and m.author_agent_id = ${run.agentId}::uuid and m.created_at >= ${from}::timestamptz
+          and m.deleted_at is null
+          and (m.agent_run_id = ${run.id}::uuid or m.meta->'sayNow'->>'runId' = ${run.id})),
+      (select max(greatest(q.created_at, q.answered_at)) from ${agentQuestions} q
+        where q.run_id = ${run.id}::uuid and (q.created_at >= ${from}::timestamptz or q.answered_at >= ${from}::timestamptz)),
+      (select max(greatest(a.created_at, a.decided_at)) from ${approvals} a
+        where a.run_id = ${run.id}::uuid and (a.created_at >= ${from}::timestamptz or a.decided_at >= ${from}::timestamptz)),
+      (select max(s.created_at) from ${agentRunSteps} s
+        where s.run_id = ${run.id}::uuid and s.kind = 'context' and s.created_at >= ${from}::timestamptz
+          and jsonb_typeof(s.data->'steeredMessageIds') = 'array'
+          and exists (select 1 from ${messages} pm where pm.org_id = ${run.orgId}::uuid and pm.author_type = 'person'
+            and pm.id::text in (select jsonb_array_elements_text(s.data->'steeredMessageIds'))))
+    ) as at`),
+  );
+  return row?.at ? new Date(row.at) : null;
 }
 
 /** The live work a run is (its newest work row), or null. */
