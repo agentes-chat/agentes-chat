@@ -2,7 +2,7 @@ import type { CodeSession } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID } from "../../test/fake-api";
-import { dialogOpen, onPage, press } from "../plays";
+import { onPage } from "../plays";
 import { filesScreen, inEng } from "./page";
 
 const meta = {
@@ -16,8 +16,6 @@ const meta = {
         "components/code/CodePanel.tsx",
         "components/code/CodeFiles.tsx",
         "components/code/CodeGit.tsx",
-        "components/code/CodeBetaDialog.tsx",
-        "components/code/CodeHome.tsx",
         "components/code/CodeSessionView.tsx",
       ],
     },
@@ -84,7 +82,7 @@ const SESSIONS: CodeSession[] = [
 ];
 
 /** Starts the Code page with agents that can code and the sessions above. */
-const withSessions = (path: string, sessions: CodeSession[], seen = true, play?: StoryObj["play"]) =>
+const withSessions = (path: string, sessions: CodeSession[], play?: StoryObj["play"]) =>
   filesScreen(path, {
     play,
     state: (s) => {
@@ -104,14 +102,7 @@ const withSessions = (path: string, sessions: CodeSession[], seen = true, play?:
       return s;
     },
     prepare: (api) => {
-      if (!seen) localStorage.removeItem("code:betaSeen");
       api.code.list = async () => sessions;
-      api.code.start = async () => ({
-        agents: [
-          { agentId: ADA_ID, repos: ["acme/shop", "acme/docs"], any: false },
-          { agentId: ATLAS_ID, repos: ["acme/shop"], any: false },
-        ],
-      });
       api.code.get = async (_orgId, id) => {
         const found = sessions.find((s) => s.id === id);
         if (!found) throw new Error("session not found");
@@ -120,11 +111,8 @@ const withSessions = (path: string, sessions: CodeSession[], seen = true, play?:
     },
   });
 
-/** The home: the field in the agents' sky, with the sessions beside it. */
+/** Existing sessions by project. */
 export const Home: StoryObj = withSessions(code, SESSIONS);
-
-/** The beta notice, the first time a person opens Code. */
-export const BetaNotice: StoryObj = withSessions(code, SESSIONS, false);
 
 /** No session yet. */
 export const HomeEmpty: StoryObj = withSessions(code, []);
@@ -150,14 +138,8 @@ export const SessionLongNames: StoryObj = {
   tags: ["long-text"],
 };
 
-/** Where to work: the agent's repositories, with a search. */
-export const RepoPicker: StoryObj = withSessions(code, SESSIONS, true, async () => {
-  await press(/^Where to work/);
-  await dialogOpen("Where to work");
-});
-
 /** A session's ⋯: its pull request and Close session. */
-export const SessionMenu: StoryObj = withSessions(`${code}/s-pr`, SESSIONS, true, async () => {
+export const SessionMenu: StoryObj = withSessions(`${code}/s-pr`, SESSIONS, async () => {
   const head = await onPage(".code-head");
   await userEvent.click(await within(head).findByRole("button", { name: "More" }, { timeout: 5000 }));
   await within(document.body).findByRole("menu", {}, { timeout: 5000 });

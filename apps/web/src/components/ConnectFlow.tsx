@@ -77,6 +77,7 @@ import {
   Input,
   Locked,
   OptionList,
+  ProviderLogo,
   Segmented,
   Skeleton,
 } from "@agenteschat/ui";
@@ -103,6 +104,9 @@ import { rememberSignIn, takeUnfinishedSignIn } from "@/lib/relay-retry";
 import { useToast } from "@/lib/toast";
 import "./connectors.css";
 
+/** A workspace-only MCP integration can supply its name and directions for finding the server URL. */
+type TeamServer = { name: string; help: string; mark: string };
+
 /**
  * Connecting a service asks nothing (ADR 0016 addendum of 2026-12-10): the app takes the common case and goes straight
  * to the service's page. The team's when the person manages connectors, else their own; signed in on the service's
@@ -128,6 +132,7 @@ export type FlowState =
       url?: string;
       account?: boolean;
       personal?: boolean;
+      teamServer?: TeamServer;
       /** A package requires a separate personal sign-in for the agents named on its card. */
       initialAgentIds?: string[];
       dialog?: boolean;
@@ -186,6 +191,7 @@ export function ConnectFlow({
       mode={flow.mode}
       item={flow.item}
       initialUrl={flow.url}
+      teamServer={flow.teamServer}
       initialAgentIds={flow.initialAgentIds}
       accountOnly={flow.account === true}
       startPersonal={flow.personal}
@@ -333,6 +339,7 @@ function ConnectStep({
   mode,
   item,
   initialUrl,
+  teamServer,
   initialAgentIds,
   accountOnly,
   startPersonal,
@@ -346,6 +353,7 @@ function ConnectStep({
   mode?: "add" | "reconnect";
   item?: ConnectedItem;
   initialUrl?: string;
+  teamServer?: TeamServer;
   initialAgentIds?: string[];
   accountOnly?: boolean;
   startPersonal?: boolean;
@@ -372,7 +380,7 @@ function ConnectStep({
   const installApp = useInstallGitHubApp(org.id);
   const [how, setHow] = useState<"app" | "account">("app");
   const [url, setUrl] = useState(initialUrl ?? "");
-  const [label, setLabel] = useState("");
+  const [label, setLabel] = useState(teamServer?.name ?? "");
   const [apiKey, setApiKey] = useState("");
   /** A git host at an address of one's own (a company's GitLab, a git server): asked for with the key. */
   const [address, setAddress] = useState("");
@@ -425,7 +433,7 @@ function ConnectStep({
   // with the headers (the key's would only ask for one).
   const keyed = keyWay && !(canHeaders && connectsWithoutKey(headers, savedHeaders) && apiKey.trim() === "");
   const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? def.serverUrl : url.trim());
-  const teamOnly = !personalAllowed(def?.id ?? item?.def?.id);
+  const teamOnly = !!teamServer || !personalAllowed(def?.id ?? item?.def?.id);
   const personal =
     !!initialAgentIds || (mode ? Boolean(item?.ownerUserId) : !teamOnly && (scope === "personal" || !admin));
   // Only who may add the team's has a choice: anyone else's is their own.
@@ -799,13 +807,19 @@ function ConnectStep({
   ) : askUrl ? (
     <FlowTitle
       tile={
-        <span className="connector-icon connector-icon--lg connector-icon--mono" aria-hidden="true">
-          <Icon name="plug" />
-        </span>
+        teamServer ? (
+          <ProviderLogo id={teamServer.mark} size="tile" />
+        ) : (
+          <span className="connector-icon connector-icon--lg connector-icon--mono" aria-hidden="true">
+            <Icon name="plug" />
+          </span>
+        )
       }
     >
       <span className="store-namerow">
-        <span>{t("connectorUse.byAddress.title")}</span>
+        <span>
+          {teamServer ? t("connectFlow.connectTitle", { name: teamServer.name }) : t("connectorUse.byAddress.title")}
+        </span>
         <KindTag kind="mcp" />
       </span>
     </FlowTitle>
@@ -819,7 +833,7 @@ function ConnectStep({
   const description = asked
     ? t("connectorUse.asksKey", { host })
     : askUrl
-      ? undefined
+      ? teamServer?.help
       : def && viaComposio
         ? `${connectorDescription(t, def)} ${composioConnectText(t, def)}`
         : def

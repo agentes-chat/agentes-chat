@@ -3,13 +3,13 @@ import { useEffect, useRef } from "react";
 
 /**
  * The Code page's keys (ADR 0215), with ⌘ on Apple platforms and Ctrl elsewhere: ⌘P finds a file of the open session,
- * ⌘J goes to its terminal, ⌥⌘N starts a new session, ⌥⌘↑ and ⌥⌘↓ open the session above or below in the list.
+ * ⌘J goes to its terminal, ⌥⌘↑ and ⌥⌘↓ open the session above or below in the list.
  * None is a key the browser keeps for itself: ⌘W and ⌘T stay the browser's (a tab of the session closes with its ×,
  * Delete or its menu). Off Apple, Ctrl+P and Ctrl+J typed in a terminal or on a screen the person controls stay there
  * (`keyStaysThere`). The page listens (`useCodeKeys`); each piece answers its own key (`useCodeKey`), and one that
  * shows only after the key went down asks whether it was for it (`takeCodeKey`).
  */
-export type CodeKey = "files" | "terminal" | "newSession" | "prevSession" | "nextSession";
+export type CodeKey = "files" | "terminal" | "prevSession" | "nextSession";
 
 type Keys = Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">;
 
@@ -22,7 +22,6 @@ export function codeKeyOf(e: Keys, apple = isApple()): CodeKey | null {
     if (e.code === "KeyJ" || e.key.toLowerCase() === "j") return "terminal";
     return null;
   }
-  if (e.code === "KeyN") return "newSession";
   if (e.key === "ArrowUp") return "prevSession";
   if (e.key === "ArrowDown") return "nextSession";
   return null;
@@ -31,12 +30,11 @@ export function codeKeyOf(e: Keys, apple = isApple()): CodeKey | null {
 const LABELS: Record<CodeKey, { alt: boolean; key: string; other?: string }> = {
   files: { alt: false, key: "P" },
   terminal: { alt: false, key: "J" },
-  newSession: { alt: true, key: "N" },
   prevSession: { alt: true, key: "↑", other: "Up" },
   nextSession: { alt: true, key: "↓", other: "Down" },
 };
 
-/** How a key reads on this platform: "⌘P", "⌥⌘N"; elsewhere "Ctrl+P", "Ctrl+Alt+N". */
+/** How a key reads on this platform: "⌘P", "⌥⌘↑"; elsewhere "Ctrl+P", "Ctrl+Alt+Up". */
 export function codeKeyLabel(key: CodeKey, apple = isApple()) {
   const k = LABELS[key];
   if (apple) return `${k.alt ? "⌥" : ""}⌘${k.key}`;
@@ -47,7 +45,7 @@ export function codeKeyLabel(key: CodeKey, apple = isApple()) {
 export const withKey = (label: string, key: CodeKey) => `${label} (${codeKeyLabel(key)})`;
 
 const EVENT = "agentes:code-key";
-/** How long a key waits for the piece it opens (the Files tab ⌘P shows, the home ⌥⌘N opens). */
+/** How long a key waits for the piece it opens (the Files tab ⌘P shows). */
 const ASK_MS = 2000;
 const asked = new Map<CodeKey, number>();
 

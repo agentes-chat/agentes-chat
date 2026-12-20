@@ -43,23 +43,8 @@ function fineSky(field: (u: number, v: number, t: number, dark: boolean) => numb
   return options;
 }
 
-/** The home's sky, the whole stage: the color high up in dark, lighter toward the floor in light. */
-export function CodeHomeSky() {
-  const options = useMemo(
-    () =>
-      fineSky((u, v, t, dark) =>
-        dark
-          ? 0.86 - 0.12 * u - 0.78 * v + 0.05 * S(u * 4 + t * 0.5)
-          : 0.2 + 0.22 * u + 0.66 * v * v + 0.05 * S(u * 4 + t * 0.5),
-      ),
-    [],
-  );
-  return <PixelSky options={options} />;
-}
-
 /**
- * The foot of a session's conversation: a light sky rising from its floor behind the composer, which stands on it as
- * the home's does on its sky. Lower and quieter than the panel's horizon, with no pixel agents: someone types there.
+ * The foot of a session's conversation: a light sky rising from its floor behind the composer. Lower and quieter than the panel's horizon, with no pixel agents: someone types there.
  */
 export function CodeDockSky() {
   const options = useMemo(
