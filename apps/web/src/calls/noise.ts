@@ -34,10 +34,10 @@ export async function startNoiseFilter(raw: MediaStreamTrack): Promise<NoiseFilt
       .createMediaStreamSource(new MediaStream([raw]))
       .connect(node)
       .connect(out);
-    // A context made outside a press may start suspended.
-    void ctx.resume().catch(() => {});
+    // A context made outside a press may start suspended, and a suspended one sends silence: never send that.
+    await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
     const track = out.stream.getAudioTracks()[0];
-    if (!track) throw new Error("no filtered track");
+    if (!track || ctx.state !== "running") throw new Error("the filter can't run here");
     return {
       track,
       stop() {
