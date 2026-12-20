@@ -151,9 +151,11 @@ const size = (r: ModelRequest) =>
  * `web_fetch` first, files through the file tools) and planning asks ending at the plan add 559 (56,786 on the Cloud);
  * `ask_user` saying a text to approve goes in the question or whole before the call adds 230 (57,016 on the Cloud); the
  * colleague line letting a reply read at a glance (its points as bold sentences, never labels, things of a kind in a
- * list, what to type in code) adds 248 (57,264 on the Cloud); the ceiling leaves a little room above them.
+ * list, what to type in code) adds 248 (57,264 on the Cloud); a person's correction of what the instructions or a skill
+ * say fixed in that text, not left in a note (its line in "# How you work", ADR 0120 addendum of 2026-12-20), adds 246
+ * (57,445 on the Cloud); the ceiling leaves a little room above them.
  */
-const OI_CEILING_CHARS = 57_400;
+const OI_CEILING_CHARS = 57_600;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);
