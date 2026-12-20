@@ -2367,19 +2367,6 @@ function ChannelView({
     letGo();
     showRequest(scroller.current, id, !reducedMotion);
   };
-  // Requests without a loaded card, here or from an agent in this conversation (ADR 0172).
-  const loadedIds = useMemo(
-    () => new Set(timeline.flatMap((i) => (i.kind === "message" ? visibleRequestIds(i.message, !!thread) : []))),
-    [timeline, thread],
-  );
-  const { waitingHere, waitingOnMe, approvalsAway } = useConversationWaits(org.id, {
-    channelId: channel.id,
-    threadId: thread?.id ?? null,
-    thread,
-    members: members.data,
-    dmAgentId: chrome?.dmAgentId ?? (dmRead?.with.type === "agent" ? dmRead.with.id : undefined),
-    loaded: loadedIds,
-  });
   const openNotification = useNotificationOpener();
   const seeWaiting = (item: WaitingItem) => {
     const { messageId, threadId, channelId } = item.source;
@@ -2584,6 +2571,20 @@ function ChannelView({
   // skeleton, then show landed at it, never first somewhere else to jump from. A jump from here keeps them.
   const seeking = serverRead && !focusDone && !found && !jumping.current;
   const rowsReady = serverRead && !repliesPending && !introPending && !seeking;
+  // Requests without a loaded card, here or from an agent in this conversation (ADR 0172).
+  const loadedIds = useMemo(
+    () => new Set(timeline.flatMap((i) => (i.kind === "message" ? visibleRequestIds(i.message, !!thread) : []))),
+    [timeline, thread],
+  );
+  const { waitingHere, waitingOnMe, approvalsAway } = useConversationWaits(org.id, {
+    channelId: channel.id,
+    threadId: thread?.id ?? null,
+    thread,
+    members: members.data,
+    dmAgentId: chrome?.dmAgentId ?? (dmRead?.with.type === "agent" ? dmRead.with.id : undefined),
+    loaded: loadedIds,
+    loading: !rowsReady && !messages.isError,
+  });
   // A conversation opening at its end draws its last rows (`firstTimelineRow`), and those above only as the person
   // scrolls up to them, `REVEAL_ROWS` at a time (`revealAbove`): a hundred rows drawn at once held the page still, and a
   // conversation kept in the background (`ConversationOutlet`) runs the effects of every row it drew each time it shows

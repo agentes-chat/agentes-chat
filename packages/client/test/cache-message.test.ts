@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { ApiClient, Message, ThreadInfo } from "../src/index";
+import type { ApiClient, Approval, Message, ThreadInfo, WaitingList } from "../src/index";
 import {
   cacheContinued,
   cacheMessage,
+  cacheMovedMessages,
   cacheReceipts,
   catchUpChannel,
-  forgetMovedMessages,
   keys,
   loadThreadRange,
   messagesQuery,
@@ -40,7 +40,7 @@ test("a move evicts only the old copy of each pending card before a refetch or a
   const pending = [anchor, request, msg({ id: "secret" })];
   qc.setQueryData(main, pending);
   qc.setQueryData(other, pending);
-  forgetMovedMessages(qc, "org", "c1", null, ["request", "secret"]);
+  cacheMovedMessages(qc, "org", "c1", "anchor", true, ["request", "secret"]);
   expect(qc.getQueryData(main)).toEqual([anchor]);
   expect(qc.getQueryData(other)).toBe(pending);
   expect(qc.getQueryData(thread)).toBeUndefined();
@@ -48,10 +48,37 @@ test("a move evicts only the old copy of each pending card before a refetch or a
   const answered = msg({ id: "answered", threadId: "anchor" });
   qc.setQueryData(thread, [anchor, answered, inThread]);
   qc.setQueryData(main, [anchor, request]);
-  forgetMovedMessages(qc, "org", "c1", "anchor", ["request"]);
-  forgetMovedMessages(qc, "org", "c1", "anchor", ["request"]);
+  cacheMovedMessages(qc, "org", "c1", "anchor", false, ["request"]);
+  cacheMovedMessages(qc, "org", "c1", "anchor", false, ["request"]);
   expect(qc.getQueryData(thread)).toEqual([anchor, answered]);
   expect(qc.getQueryData(main)).toEqual([anchor, request]);
+  qc.clear();
+});
+
+test("a move retargets the composer's links immediately, including a pending approval on another device", () => {
+  const qc = new QueryClient();
+  const waiting = keys.waiting("org");
+  const approvals = keys.approvals("org");
+  const item = {
+    id: "n1",
+    kind: "agent_question",
+    asker: null,
+    source: { dmId: "c1", messageId: "request" },
+    question: "Onde?",
+    since: "2026-10-16T04:24:00.000Z",
+  } satisfies WaitingList["items"][number];
+  const other = { ...item, id: "n2", source: { channelId: "c2", messageId: "elsewhere" } };
+  const approval = { id: "a", status: "pending", channelId: "c1", messageId: "decision", threadId: null } as Approval;
+  const decided = { ...approval, id: "b", status: "approved" as const };
+  qc.setQueryData<WaitingList>(waiting, { count: 2, items: [item, other] });
+  qc.setQueryData<Approval[]>(approvals, [approval, decided]);
+  for (const inThread of [true, true, false, false]) {
+    cacheMovedMessages(qc, "org", "c1", "anchor", inThread, ["request", "decision"]);
+    expect(qc.getQueryData<WaitingList>(waiting)?.items[0]?.source.threadId).toBe(inThread ? "anchor" : undefined);
+    expect(qc.getQueryData<WaitingList>(waiting)?.items[1]).toBe(other);
+    expect(qc.getQueryData<Approval[]>(approvals)?.[0]?.threadId).toBe(inThread ? "anchor" : null);
+    expect(qc.getQueryData<Approval[]>(approvals)?.[1]).toBe(decided);
+  }
   qc.clear();
 });
 

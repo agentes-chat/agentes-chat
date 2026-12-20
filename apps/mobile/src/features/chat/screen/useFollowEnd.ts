@@ -80,6 +80,7 @@ export function useFollowEnd({
     | "rowLook"
     | "roster"
     | "thread"
+    | "threadMessages"
     | "top"
     | "toLatest"
     | "unlisted"
@@ -259,10 +260,14 @@ export function useFollowEnd({
     () => new Set(rows.flatMap((r) => (r.kind === "message" ? visibleRequestIds(r.message, !!threadId) : []))),
     [rows, threadId],
   );
+  const reading = isThread ? data.threadMessages : top;
   const { waitingHere, approvalsAway } = useConversationWaits(orgId, {
     channelId,
     threadId,
     loaded,
+    // A new root can already be in the cache when we open the thread at the pending card.
+    loading:
+      reading.isLoading || reading.isPlaceholderData || (reading.isFetching && !!focusId && !loaded.has(focusId)),
     members: data.roster.data,
     thread: data.thread.data,
     dmAgentId: dm?.with.type === "agent" ? dm.with.id : undefined,

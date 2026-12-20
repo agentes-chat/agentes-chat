@@ -59,6 +59,7 @@ import {
   cacheMessageActions,
   cacheMessageMeta,
   cacheMessageWork,
+  cacheMovedMessages,
   cachePinned,
   cacheReceipts,
   cacheResolved,
@@ -75,7 +76,6 @@ import {
   dropProvisional,
   emptyStreams,
   expectReply,
-  forgetMovedMessages,
   guessedFrom,
   guessReceipt,
   isActiveStatus,
@@ -798,7 +798,7 @@ export function applyThreadEvent(
   } else void qc.invalidateQueries({ queryKey: one });
   void qc.invalidateQueries({ queryKey: keys.threads(orgId), predicate: (q) => q.queryKey[3] !== "one" });
   if (event.change === "moved" || event.change === "returned") {
-    forgetMovedMessages(qc, orgId, event.channelId, event.change === "moved" ? null : event.threadId, event.messageIds);
+    cacheMovedMessages(qc, orgId, event.channelId, event.threadId, event.change === "moved", event.messageIds);
     // Another device may have changed the conversation that an approval opens.
     void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
   }

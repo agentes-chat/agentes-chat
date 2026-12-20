@@ -34,7 +34,23 @@ const origin = `http://localhost:${port}`;
 type Fixture = Awaited<ReturnType<typeof workConversation>>;
 type Tab = Awaited<ReturnType<typeof openTab>>;
 
-async function exercise(f: Fixture, tab: Tab, size: string) {
+function slowReplies() {
+  const read = Promise.withResolvers<void>();
+  let pending = false;
+  return {
+    async hold(req: Request) {
+      const url = new URL(req.url);
+      if (url.pathname.endsWith("/messages") && url.searchParams.has("threadId")) {
+        pending = true;
+        await read.promise;
+      }
+    },
+    pending: () => pending,
+    release: read.resolve,
+  };
+}
+
+async function exercise(f: Fixture, tab: Tab, size: string, firstRead: ReturnType<typeof slowReplies>) {
   const { script, rows, jobs, drain, dm, channelId, orgId, agentId } = f;
   const root = `${origin}/org/${orgId}`;
   const url = `${root}/dm/agent/${agentId}`;
@@ -64,7 +80,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
     await wait(`missing text '${s}'`, () => text(s));
     await tab.settle();
   };
-  const click = async (selector: string, label = "") => {
+  const press = async (selector: string, label = "") => {
     const clicked = await tab.run<boolean>(`(() => {
       const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(b=>!b.disabled && b.getClientRects().length && b.innerText.includes(${JSON.stringify(label)}));
       if (!el) return false;
@@ -73,6 +89,9 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
       return true;
     })()`);
     assert(clicked, `no visible button: ${selector} '${label}'`);
+  };
+  const click = async (selector: string, label = "") => {
+    await press(selector, label);
     await tab.settle();
   };
   const type = async (body: string, id = dm, scope = "") => {
@@ -147,7 +166,21 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
         );
       };
       await checkOther(false);
-      await click(controls, "Continuar em uma thread");
+      // Hold the actual reply request while the new composer is on screen. The inbox can still
+      // have the DM link, but the question is about to appear in this thread.
+      try {
+        await press(controls, "Continuar em uma thread");
+        await wait(
+          "the thread never started loading",
+          async () => firstRead.pending() && (await count(".thread-panel .ac-composer textarea")) === 1,
+        );
+        assert.equal(await count(threadCard), 0);
+        assert.equal(await count('.thread-panel [data-ask="true"]'), 0, "a shortcut appeared before the card loaded");
+        await shot("15-loading");
+      } finally {
+        firstRead.release();
+      }
+      await tab.settle();
       await wait("the thread did not open at its question", async () => (await count(threadCard)) === 1);
       await shown("Continuar no chat principal");
       await wait("the main timeline still has the question", async () => (await count(askCard)) === 1);
@@ -1073,16 +1106,21 @@ const browser = await launch(findChrome(), profile);
 try {
   for (const size of realTimer ? SIZES.slice(0, 1) : SIZES) {
     const f = await workConversation(origin, web);
+    const replies = slowReplies();
     const server = Bun.serve({
       port,
       hostname: "127.0.0.1",
-      fetch: (req, srv) => f.t.realtime.fetch(req, srv, (r) => f.t.app.fetch(r)),
+      fetch: (req, srv) =>
+        f.t.realtime.fetch(req, srv, async (r) => {
+          if (transferOnly) await replies.hold(r);
+          return f.t.app.fetch(r);
+        }),
       websocket: f.t.realtime.websocket,
     });
     try {
       const tab = await openTab(browser, size, { origin, cookies: f.cookie });
       try {
-        await tab.guard(exercise(f, tab, size.name));
+        await tab.guard(exercise(f, tab, size.name, replies));
       } catch (error) {
         // A stalled renderer may not answer the capture either. Keep the original failure.
         if (shots)
