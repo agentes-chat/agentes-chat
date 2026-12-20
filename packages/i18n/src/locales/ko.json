@@ -5538,6 +5538,8 @@
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "계속하려면 확인이 필요해요:",
     "askPlainOther": "계속하려면 확인이 필요해요:",
+    "permissionLasts": "누군가 이 접근 권한을 취소할 때까지 에이전트가 권한을 유지합니다.",
+    "connectorPermission": "접근 권한이 취소될 때까지 에이전트가 이 커넥터의 모든 도구를 사용할 수 있습니다. 승인 규칙은 계속 적용됩니다.",
     "seeDetails": "자세히 보기",
     "hideDetails": "자세히 숨기기",
     "trigger": {
@@ -5741,7 +5743,8 @@
         "actions_run_trigger": "{{repo}}에서 {{method}} 실행",
         "delete_repository": "저장소 {{repo}} 삭제"
       },
-      "answer_with_plan": "{{owner}}님의 플랜으로 {{person}}님에게 답하기"
+      "answer_with_plan": "{{owner}}님의 플랜으로 {{person}}님에게 답하기",
+      "answer_with_plan_routine": "{{owner}}님의 플랜으로 {{person}}님의 루틴 “{{routine}}” 실행하기"
     }
   },
   "home": {
@@ -9372,7 +9375,7 @@
         "secret": "통합의 Client Secret",
         "secretPlaceholder": "Client Secret 붙여넣기",
         "secretSaved": "저장했어요. 바꾸려면 새 값을 붙여넣으세요",
-        "save": "저장",
+        "save": "Client Secret 저장",
         "saved": "Client Secret을 저장했어요."
       }
     },
@@ -9772,6 +9775,18 @@
         "webhook": "웹훅",
         "connector": "MillionSend 이메일"
       },
+      "start": {
+        "schedule": "정해진 일정에 따라",
+        "event": "이벤트가 발생할 때",
+        "email": "이메일을 받을 때"
+      },
+      "example": {
+        "schedule": "예를 들어 매주 월요일 오전 9시에 실행합니다.",
+        "event": "예를 들어 GitHub에서 풀 리퀘스트가 열리면 실행합니다.",
+        "email": "폴더, 보낸 사람 또는 제목으로 필터링하세요.",
+        "connector": "받는 사람, 보낸 사람 또는 제목으로 필터링하세요.",
+        "webhook": "다른 서비스가 루틴의 URL로 데이터를 보냅니다."
+      },
       "frequency": "빈도",
       "timezone": "시간대",
       "event": "이벤트",
@@ -9980,6 +9995,8 @@
       "stopTestBody": "{{agent}}이(가) 계속 AI로 모든 실행을 맡고, 30일 동안 습관으로 만들지 않아요.",
       "testStopped": "습관 테스트를 중지했어요.",
       "allow": "습관이 될 수 있음",
+      "allowShort": "{{name}}에게 반복 작업 자동화를 허용합니다.",
+      "stopWhenOff": "이 옵션을 끄면 습관이 중지되고 {{name}}에게 모든 실행을 맡깁니다.",
       "allowLine": "작업이 같은 방식으로 반복되면 {{name}}이(가) 루틴을 자동화하는 코드를 작성할 수 있어요."
     }
   },
@@ -22122,7 +22139,7 @@
       "full": "이 워크스페이스에는 {{limit}}명 중 {{members}}명이 있어요.",
       "fullOne": "이 워크스페이스는 1명까지 이용할 수 있어요.",
       "fullAdmin": "더 많은 사람을 초대하려면 요금제를 업그레이드하세요.",
-      "fullTeam": "이 워크스페이스의 요금제는 agentes.chat 팀이 설정했어요. 더 많은 사람을 초대하려면 채팅으로 문의하세요.",
+      "fullTeam": "이 워크스페이스의 요금제는 agentes.chat 팀이 설정했어요. 더 많은 사람을 초대하려면 문의해 주세요.",
       "upgrade": "요금제 업그레이드",
       "approveUpgrade": "승인하려면 요금제를 업그레이드하세요.",
       "approveTeam": "승인하려면 저희에게 자리를 더 요청하세요.",
@@ -23901,7 +23918,7 @@
         "word": "BETA",
         "left_other": "{{count}}가지만 남았어요.",
         "noAi": "{{name}}에게는 아직 생각할 AI가 없어요. AI를 연결하면 첫 결과물을 시작해요.",
-        "feedback": "부족한 점은 내 이름을 누르면 열리는 메뉴의 {{where}}에서 알려 주세요.",
+        "feedback": "부족한 점은 왼쪽 아래 도움말 메뉴(?)의 {{where}}에서 알려 주세요.",
         "delivery": {
           "done": "{{name}}의 첫 결과물이 준비됐어요",
           "working": "{{name}}은(는) 아직 작업 중이에요",
@@ -23946,8 +23963,14 @@
     }
   },
   "supportChat": {
-    "open": "채팅으로 문의",
+    "open": "문의하기",
     "failed": "채팅을 열지 못했어요"
+  },
+  "help": {
+    "title": "도움말",
+    "center": "도움말 센터",
+    "whatsNew": "새로운 기능",
+    "keywords": "도움말 지원 문의 질문 문서 가이드"
   },
   "feedback": {
     "open": "피드백 보내기",

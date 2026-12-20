@@ -25,10 +25,12 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    unreadable pair of colours. On the web and phone the countdown has three labelled columns. They show days,
    hours and minutes until the final day, then hours, minutes and seconds. The clock redraws when a displayed
    unit changes. Its separators stay still.
-2. **Who chooses it.** Whoever edits the board opens Edit widget from the card menu or its detail. The editor
-   previews the title, footprint and look both on the board and opened. Save sends just the changed fields, including
-   the schedule, in one update. Cancel discards the draft. A choice of look, including a return to Standard, stays
-   (`dashboard_widgets.look_set_by_user`). Changing another field leaves the agent's choices alone.
+2. **Who chooses it.** Board editors can open Edit widget from the card menu or the widget detail. On the web,
+   Edit sits beside the title. The menu holds the board's Organize shortcut and the other actions, leaving the
+   message composer and history clear. The editor previews the title, footprint and look on the board and in the
+   open widget. Save sends the changed fields, including the schedule, in one update. Cancel discards the draft.
+   The editor keeps a person's choice of look, including a return to Standard (`dashboard_widgets.look_set_by_user`).
+   Changing another field leaves the agent's choices alone.
    The agent can supply `look` on `create_widget` and on `edit_widget` when asked (`look: null` brings the standard look back), and on `update_widget` only on a first
    build or a change request, as with the title (ADR 0135 §17). The twelve kinds keep the standard look until
    someone asks for another. A custom widget (point 4) is made by its agent, look included.

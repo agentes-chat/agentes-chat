@@ -179,7 +179,7 @@ function githubObjectTitle(t: TFunction, own: string, p: Record<string, unknown>
 }
 
 type TitledApproval = Pick<Approval, "tool" | "title" | "params" | "email"> &
-  Partial<Pick<Approval, "connector" | "scope" | "why">>;
+  Partial<Pick<Approval, "connector" | "scope" | "why" | "origin">>;
 
 /** The strings of a list value (`artifact_ids`, `folders`). */
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -205,12 +205,20 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
   }
   if (driveTrash(approval)) return trashTitle(t, approval);
   const plan = planAskOf(approval);
+  const routine = approval.origin?.kind === "routine" ? approval.origin.routineName : "";
   if (plan)
-    return t("approval.titles.answer_with_plan", {
-      person: plan.personName,
-      owner: plan.ownerName,
-      defaultValue: approval.title,
-    });
+    return routine
+      ? t("approval.titles.answer_with_plan_routine", {
+          routine,
+          person: plan.personName,
+          owner: plan.ownerName,
+          defaultValue: approval.title,
+        })
+      : t("approval.titles.answer_with_plan", {
+          person: plan.personName,
+          owner: plan.ownerName,
+          defaultValue: approval.title,
+        });
   const inner = innerTool(approval);
   if (inner) return toolName(t, doneParts(inner, false) ?? AS_WRITTEN, inner);
   const p = approval.params ?? {};
@@ -659,11 +667,12 @@ export function approveAlwaysSeveralHint(
  */
 export function approveAlwaysOffWhy(
   t: TFunction,
-  approval: Pick<Approval, "approveAlways" | "approveAlwaysOff"> & Partial<Pick<Approval, "approvers">>,
+  approval: Pick<Approval, "approveAlways" | "approveAlwaysOff"> & Partial<Pick<Approval, "approvers" | "tool">>,
   agentName: string,
 ) {
   const off = approval.approveAlwaysOff ?? (approval.approveAlways ? null : "once");
   if (!off) return null;
+  if (off === "once" && approval.tool === "request_permission") return t("approval.permissionLasts");
   const label = approval.approvers?.label;
   if (off === "named") return label ? t("approval.always.off.named", { label }) : t("approval.always.off.once");
   return t(`approval.always.off.${off}`, { name: agentName });

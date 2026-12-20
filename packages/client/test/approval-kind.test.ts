@@ -261,6 +261,12 @@ describe("an approval's title", () => {
     expect(planAskOf(comment as never)).toBeNull();
     expect(approvalTitle(en, ask)).toBe("Answer Bia Example with Nora Example's plan");
     expect(approvalTitle(pt, ask)).toBe("Responder Bia Example com o plano de Nora Example");
+    // A routine's run asks for its creator, and its title names the routine.
+    const routine = { ...ask, origin: { kind: "routine" as const, routineId: "r1", routineName: "Weekly digest" } };
+    expect(approvalTitle(en, routine)).toBe("Run the routine “Weekly digest” for Bia Example with Nora Example's plan");
+    expect(approvalTitle(pt, routine)).toBe(
+      "Rodar a rotina «Weekly digest» para Bia Example com o plano de Nora Example",
+    );
   });
 
   test("a server title that is only the tool's name reads as the tool in words, bare or after the connector", () => {
@@ -704,6 +710,9 @@ describe("why Aprovar sempre is off for this person (ADR 0273, addendum of 2026-
     expect(approveAlwaysOffWhy(en, card("level"), "Theo")).toBe("Theo is set to Always ask.");
     expect(approveAlwaysOffWhy(pt, card("cover"), "Theo")).toBe("Cobrindo alguém, você aprova só desta vez.");
     expect(approveAlwaysOffWhy(pt, card("owner"), "Theo")).toBe("Theo mudou de dono depois de pedir.");
+    expect(approveAlwaysOffWhy(pt, { ...card("once"), tool: "request_permission" }, "Theo")).toBe(
+      "O acesso fica ativo até ser revogado.",
+    );
     const reasons: ApproveAlwaysOff[] = ["level", "mail", "outside", "asked", "once", "cover", "owner"];
     for (const t of [pt, en]) {
       for (const off of reasons) expect(approveAlwaysOffWhy(t, card(off), "Theo")).not.toMatch(/approval\.|\{\{/);

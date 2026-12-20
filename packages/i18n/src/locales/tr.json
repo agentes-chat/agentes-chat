@@ -5739,6 +5739,8 @@
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Devam etmek için onayınız gerekiyor:",
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
+    "permissionLasts": "Birisi bu erişimi iptal edene kadar ajan erişim yetkisini korur.",
+    "connectorPermission": "Erişim iptal edilene kadar ajan bu bağlayıcıdaki tüm araçlara erişebilir. Onay kuralları geçerli olmaya devam eder.",
     "seeDetails": "Ayrıntıları gör",
     "hideDetails": "Ayrıntıları gizle",
     "trigger": {
@@ -5952,7 +5954,8 @@
         "actions_run_trigger": "{{repo}} içinde {{method}} çalıştır",
         "delete_repository": "{{repo}} deposunu sil"
       },
-      "answer_with_plan": "{{owner}} adlı kişinin planıyla {{person}} adlı kişiye yanıt ver"
+      "answer_with_plan": "{{owner}} adlı kişinin planıyla {{person}} adlı kişiye yanıt ver",
+      "answer_with_plan_routine": "“{{routine}}” rutinini {{person}} için {{owner}} adlı kişinin planıyla çalıştır"
     }
   },
   "home": {
@@ -9688,7 +9691,7 @@
         "secret": "Entegrasyonun Client Secret'ı",
         "secretPlaceholder": "Client Secret'ı yapıştır",
         "secretSaved": "Kaydedildi. Değiştirmek için yenisini yapıştır",
-        "save": "Kaydet",
+        "save": "Client Secret’ı kaydet",
         "saved": "Client Secret kaydedildi."
       }
     },
@@ -10091,6 +10094,18 @@
         "webhook": "Webhook",
         "connector": "MillionSend e-postası"
       },
+      "start": {
+        "schedule": "Belirli bir zamanda",
+        "event": "Bir olay gerçekleştiğinde",
+        "email": "E-posta geldiğinde"
+      },
+      "example": {
+        "schedule": "Örneğin her pazartesi saat 09.00’da.",
+        "event": "Örneğin birisi GitHub’da bir pull request açtığında.",
+        "email": "Klasöre, gönderene veya konuya göre filtreleyin.",
+        "connector": "Alıcıya, gönderene veya konuya göre filtreleyin.",
+        "webhook": "Başka bir hizmet rutinin URL’sine veri gönderir."
+      },
       "frequency": "Sıklık",
       "timezone": "Saat dilimi",
       "event": "Olay",
@@ -10305,6 +10320,8 @@
       "stopTestBody": "{{agent}} her çalıştırmayı yapay zekayla yapmaya devam eder ve 30 gün boyunca bunu alışkanlık hâline getirmez.",
       "testStopped": "Alışkanlık denemesi durduruldu.",
       "allow": "Alışkanlığa dönüşebilir",
+      "allowShort": "{{name}} tekrarlanan görevleri otomatikleştirebilsin.",
+      "stopWhenOff": "Bu seçeneği kapatırsanız alışkanlık durur ve her çalıştırmayı {{name}} üstlenir.",
       "allowLine": "İş aynı şekilde tekrarlandığında {{name}}, rutini otomatikleştiren bir kod yazabilir."
     }
   },
@@ -22768,7 +22785,7 @@
       "full": "Bu çalışma alanında {{limit}} kişiden {{members}} kişi var.",
       "fullOne": "Bu çalışma alanında 1 kişilik yer var.",
       "fullAdmin": "Daha fazla kişi eklemek için planı yükseltin.",
-      "fullTeam": "Bu çalışma alanının planını agentes.chat ekibi ayarladı. Daha fazla kişi eklemek için bizimle sohbet edin.",
+      "fullTeam": "Bu çalışma alanının planını agentes.chat ekibi ayarladı. Daha fazla kişi eklemek için bize ulaşın.",
       "upgrade": "Planı yükselt",
       "approveUpgrade": "Onaylamak için planı yükseltin.",
       "approveTeam": "Onaylamak için bizden daha fazla yer isteyin.",
@@ -24586,7 +24603,7 @@
         "left_one": "Yalnızca bir şey kaldı.",
         "left_other": "{{count}} şey kaldı.",
         "noAi": "{{name}} ajanının henüz düşünmek için bir yapay zekası yok. İlk teslimatın başlaması için bir tane bağlayın.",
-        "feedback": "Eksik olanı adınızdan açılan menüdeki {{where}} bölümünden bize söyleyin.",
+        "feedback": "Eksik olanı sol alttaki Yardım menüsündeki (?) {{where}} bölümünden bize söyleyin.",
         "delivery": {
           "done": "{{name}} ajanının ilk teslimatı hazır",
           "working": "{{name}} hâlâ çalışıyor",
@@ -24634,8 +24651,14 @@
     }
   },
   "supportChat": {
-    "open": "Bizimle sohbet et",
+    "open": "Bize ulaşın",
     "failed": "Sohbet açılmadı"
+  },
+  "help": {
+    "title": "Yardım",
+    "center": "Yardım merkezi",
+    "whatsNew": "Yenilikler",
+    "keywords": "yardım destek iletişim soru belgeler rehber"
   },
   "feedback": {
     "open": "Geri bildirim gönder",

@@ -21,10 +21,14 @@ export function nextCaptchaPollDelay(submission: CaptchaSubmission): number {
   const retryAfter = "retryAfterMs" in submission ? submission.retryAfterMs : undefined;
   return Math.min(CAPTCHA_POLL_MAX_MS, Math.max(CAPTCHA_POLL_DEFAULT_MS, retryAfter ?? CAPTCHA_POLL_DEFAULT_MS));
 }
-export type CaptchaRunnerResult = { status: "applied" } | { status: "stale" | "refused" | "expired"; error?: string };
+/** `applied`: the form was sent once; `submission` is what the target did with it (absent: nothing observed). */
+export type CaptchaRunnerResult =
+  | { status: "applied"; submission?: "navigated" | "changed" | "unchanged" }
+  | { status: "stale" | "refused" | "expired"; error?: string };
+/** `rejected` only when the target answered the submission with the challenge again; unclear is `manual_required`. */
 export type CaptchaVerification =
   | { status: "accepted"; score?: number }
-  | { status: "rejected" | "stale" | "score_too_low"; error?: string };
+  | { status: "rejected" | "stale" | "score_too_low" | "manual_required"; error?: string };
 
 export interface CaptchaRecoveryDeps {
   db: Database;
@@ -35,7 +39,10 @@ export interface CaptchaRecoveryDeps {
     row: CaptchaAttemptRow,
     artifact: Extract<CaptchaSubmission, { status: "solved" }>["artifact"],
   ): Promise<CaptchaRunnerResult>;
-  verify(row: CaptchaAttemptRow): Promise<CaptchaVerification>;
+  verify(
+    row: CaptchaAttemptRow,
+    applied: Extract<CaptchaRunnerResult, { status: "applied" }>,
+  ): Promise<CaptchaVerification>;
   now?: () => Date;
 }
 
@@ -287,7 +294,7 @@ async function reserve(
 }
 
 async function settle(
-  deps: CaptchaRecoveryDeps,
+  deps: Pick<CaptchaRecoveryDeps, "db">,
   row: CaptchaAttemptRow,
   patch: Partial<typeof captchaAttempts.$inferInsert>,
   actualNanoUsd = 0,
@@ -372,11 +379,12 @@ async function applyAndVerify(
   if (!applying) throw new ConflictError("Verification attempt changed unexpectedly");
   const applied = await deps.apply(applying, submission.artifact);
   if (applied.status !== "applied") {
+    // The browser refused before the target saw the artifact: a person takes over, the target rejected nothing.
     return settle(
       deps,
       applying,
       {
-        state: applied.status === "refused" ? "rejected" : applied.status,
+        state: applied.status === "refused" ? "manual_required" : applied.status,
         errorClass: applied.error ?? applied.status,
       },
       submission.chargedNanoUsd ?? 0,
@@ -388,7 +396,7 @@ async function applyAndVerify(
     .where(and(eq(captchaAttempts.id, applying.id), eq(captchaAttempts.state, "applying")))
     .returning();
   if (!verifying) throw new ConflictError("Verification attempt changed unexpectedly");
-  const verification = await deps.verify(verifying);
+  const verification = await deps.verify(verifying, applied);
   const scoreAccepted =
     verifying.kind !== "recaptcha_v3" ||
     (verification.status === "accepted" &&
@@ -409,6 +417,28 @@ async function applyAndVerify(
   );
 }
 
+/**
+ * Ends an attempt no provider was sent: a reservation is released, nothing is charged. An attempt a provider may hold
+ * (submitting, submitted, submit_unknown) or one already ended is returned as it is.
+ */
+export async function endUnsubmittedCaptchaAttempt(
+  deps: Pick<CaptchaRecoveryDeps, "db">,
+  orgId: string,
+  attemptId: string,
+  end: { state: "stale" | "failed"; errorClass: string },
+): Promise<CaptchaAttemptRow> {
+  const row = await getCaptchaAttempt(deps.db, orgId, attemptId);
+  if (row.state === "reserved") return settle(deps, row, end);
+  // A reservation half made (provider set, state not yet reserved) can't say whether its budget was taken.
+  if ((row.state !== "detected" && row.state !== "policy_checked") || row.reservedNanoUsd > 0) return row;
+  const [ended] = await deps.db
+    .update(captchaAttempts)
+    .set({ ...end, completedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(captchaAttempts.id, row.id), eq(captchaAttempts.state, row.state)))
+    .returning();
+  return ended ?? getCaptchaAttempt(deps.db, orgId, attemptId);
+}
+
 /** Drives a persisted provider attempt to its next safe state. Recovery calls this with the same id, never resubmits. */
 export async function advanceCaptchaAttempt(
   deps: CaptchaRecoveryDeps,
@@ -417,6 +447,13 @@ export async function advanceCaptchaAttempt(
 ): Promise<CaptchaAttemptRow> {
   let row = await getCaptchaAttempt(deps.db, orgId, attemptId);
   if (row.state === "policy_checked") {
+    // Past its deadline the widget can't take a token: a late or retried job must not pay for one.
+    if ((deps.now?.() ?? new Date()) >= row.deadlineAt) {
+      return endUnsubmittedCaptchaAttempt(deps, orgId, attemptId, {
+        state: "stale",
+        errorClass: "expired_before_submission",
+      });
+    }
     const provider = deps.providerOrder(row.kind)[row.attemptOrdinal];
     if (!provider) {
       const [manual] = await deps.db

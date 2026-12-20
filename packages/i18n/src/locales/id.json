@@ -5558,6 +5558,8 @@
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Aku perlu persetujuanmu untuk lanjut:",
     "askPlainOther": "Aku perlu persetujuan untuk lanjut:",
+    "permissionLasts": "Agen tetap memiliki akses ini sampai ada yang mencabutnya.",
+    "connectorPermission": "Agen dapat menggunakan semua alat di konektor ini sampai aksesnya dicabut. Aturan persetujuan tetap berlaku.",
     "seeDetails": "Lihat detail",
     "hideDetails": "Sembunyikan detail",
     "trigger": {
@@ -5761,7 +5763,8 @@
         "actions_run_trigger": "Jalankan {{method}} di {{repo}}",
         "delete_repository": "Hapus repositori {{repo}}"
       },
-      "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}"
+      "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
+      "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}"
     }
   },
   "home": {
@@ -9416,7 +9419,7 @@
         "secret": "Client Secret integrasi",
         "secretPlaceholder": "Tempel Client Secret",
         "secretSaved": "Tersimpan. Tempel yang baru untuk menggantinya",
-        "save": "Simpan",
+        "save": "Simpan Client Secret",
         "saved": "Client Secret disimpan."
       }
     },
@@ -9816,6 +9819,18 @@
         "webhook": "Webhook",
         "connector": "Email MillionSend"
       },
+      "start": {
+        "schedule": "Sesuai jadwal",
+        "event": "Saat peristiwa terjadi",
+        "email": "Saat email masuk"
+      },
+      "example": {
+        "schedule": "Misalnya, setiap Senin pukul 09.00.",
+        "event": "Misalnya, saat seseorang membuka pull request di GitHub.",
+        "email": "Filter berdasarkan folder, pengirim, atau subjek.",
+        "connector": "Filter berdasarkan penerima, pengirim, atau subjek.",
+        "webhook": "Layanan lain mengirim data ke URL rutinitas."
+      },
       "frequency": "Frekuensi",
       "timezone": "Zona waktu",
       "event": "Peristiwa",
@@ -10024,6 +10039,8 @@
       "stopTestBody": "{{agent}} tetap mengerjakan setiap jalannya, dengan AI, dan tidak membuat kebiasaan selama 30 hari.",
       "testStopped": "Pengujian kebiasaan dihentikan.",
       "allow": "Bisa menjadi kebiasaan",
+      "allowShort": "Izinkan {{name}} mengotomatiskan tugas berulang.",
+      "stopWhenOff": "Jika dinonaktifkan, kebiasaan berhenti dan {{name}} mengambil alih setiap eksekusi.",
       "allowLine": "Saat pekerjaan berulang dengan cara yang sama, {{name}} bisa menulis kode untuk mengotomatiskan rutinitas."
     }
   },
@@ -22187,7 +22204,7 @@
       "full": "Ruang kerja ini berisi {{members}} dari {{limit}} orang.",
       "fullOne": "Ruang kerja ini muat untuk 1 orang.",
       "fullAdmin": "Tingkatkan paket untuk mengajak lebih banyak orang.",
-      "fullTeam": "Paket ruang kerja ini disiapkan oleh tim agentes.chat. Untuk mengajak lebih banyak orang, chat dengan kami.",
+      "fullTeam": "Paket ruang kerja ini disiapkan oleh tim agentes.chat. Untuk mengajak lebih banyak orang, hubungi kami.",
       "upgrade": "Tingkatkan paket",
       "approveUpgrade": "Untuk menyetujui, tingkatkan paket.",
       "approveTeam": "Untuk menyetujui, minta kursi tambahan kepada kami.",
@@ -24012,7 +24029,7 @@
         "word": "BETA",
         "left_other": "Tinggal {{count}} hal lagi.",
         "noAi": "{{name}} belum punya AI untuk berpikir. Hubungkan satu agar hasil kerja pertama bisa dimulai.",
-        "feedback": "Ceritakan apa yang kurang lewat {{where}}, di menu yang terbuka dari nama Anda.",
+        "feedback": "Ceritakan apa yang kurang lewat {{where}}, di menu Bantuan (?) di kiri bawah.",
         "delivery": {
           "done": "Hasil kerja pertama {{name}} sudah siap",
           "working": "{{name}} masih bekerja",
@@ -24057,8 +24074,14 @@
     }
   },
   "supportChat": {
-    "open": "Chat dengan kami",
+    "open": "Hubungi kami",
     "failed": "Chat tidak terbuka"
+  },
+  "help": {
+    "title": "Bantuan",
+    "center": "Pusat bantuan",
+    "whatsNew": "Yang baru",
+    "keywords": "bantuan dukungan kontak pertanyaan dokumentasi panduan"
   },
   "feedback": {
     "open": "Kirim masukan",

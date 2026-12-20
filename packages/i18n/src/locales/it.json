@@ -5949,6 +5949,8 @@
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Mi serve il tuo OK per andare avanti:",
     "askPlainOther": "Mi serve un OK per andare avanti:",
+    "permissionLasts": "L’agente mantiene questo accesso finché qualcuno non lo revoca.",
+    "connectorPermission": "L’agente può usare tutti gli strumenti di questo connettore finché qualcuno non revoca l’accesso. Le regole di approvazione restano valide.",
     "seeDetails": "Vedi i dettagli",
     "hideDetails": "Nascondi i dettagli",
     "trigger": {
@@ -6172,7 +6174,8 @@
         "actions_run_trigger": "Esegui {{method}} in {{repo}}",
         "delete_repository": "Elimina il repository {{repo}}"
       },
-      "answer_with_plan": "Rispondere a {{person}} con il piano di {{owner}}"
+      "answer_with_plan": "Rispondere a {{person}} con il piano di {{owner}}",
+      "answer_with_plan_routine": "Eseguire la routine «{{routine}}» per {{person}} con il piano di {{owner}}"
     }
   },
   "home": {
@@ -10094,7 +10097,7 @@
         "secret": "Client Secret dell’integrazione",
         "secretPlaceholder": "Incolla il Client Secret",
         "secretSaved": "Salvato. Incollane un altro per sostituirlo",
-        "save": "Salva",
+        "save": "Salva Client Secret",
         "saved": "Client Secret salvato."
       }
     },
@@ -10502,6 +10505,18 @@
         "webhook": "Webhook",
         "connector": "Email di MillionSend"
       },
+      "start": {
+        "schedule": "A un orario prestabilito",
+        "event": "Quando si verifica un evento",
+        "email": "Quando arriva un’email"
+      },
+      "example": {
+        "schedule": "Ad esempio, ogni lunedì alle 9:00.",
+        "event": "Ad esempio, quando qualcuno apre una pull request su GitHub.",
+        "email": "Filtra per cartella, mittente o oggetto.",
+        "connector": "Filtra per destinatario, mittente o oggetto.",
+        "webhook": "Un altro servizio invia dati all’URL della routine."
+      },
       "frequency": "Frequenza",
       "timezone": "Fuso orario",
       "event": "Evento",
@@ -10722,6 +10737,8 @@
       "stopTestBody": "{{agent}} continua a fare ogni esecuzione, con l'IA, e non ne fa un'abitudine per 30 giorni.",
       "testStopped": "Prova dell'abitudine fermata.",
       "allow": "Può diventare un'abitudine",
+      "allowShort": "Lascia che {{name}} automatizzi le attività ripetitive.",
+      "stopWhenOff": "Se disattivi questa opzione, l’abitudine si interrompe e {{name}} si occupa di ogni esecuzione.",
       "allowLine": "Quando il lavoro si ripete allo stesso modo, {{name}} può scrivere codice per automatizzare la routine."
     }
   },
@@ -23587,7 +23604,7 @@
       "full": "Questo spazio di lavoro ha {{members}} persone su {{limit}}.",
       "fullOne": "In questo spazio di lavoro c'è posto per 1 persona.",
       "fullAdmin": "Passa a un piano superiore per far entrare altre persone.",
-      "fullTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, chatta con noi.",
+      "fullTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, contattaci.",
       "upgrade": "Passa a un piano superiore",
       "approveUpgrade": "Per approvare, passa a un piano superiore.",
       "approveTeam": "Per approvare, chiedici più posti.",
@@ -25501,7 +25518,7 @@
         "left_one": "Manca solo una cosa.",
         "left_other": "Mancano {{count}} cose.",
         "noAi": "{{name}} non ha ancora un'IA per pensare. Collegane una perché la prima consegna cominci.",
-        "feedback": "Dicci cosa manca in {{where}}, nel menu che si apre dal tuo nome.",
+        "feedback": "Dicci cosa manca in {{where}}, nel menu Aiuto (?) in basso a sinistra.",
         "delivery": {
           "done": "La prima consegna di {{name}} è pronta",
           "working": "{{name}} sta ancora lavorando",
@@ -25549,8 +25566,14 @@
     }
   },
   "supportChat": {
-    "open": "Chatta con noi",
+    "open": "Contattaci",
     "failed": "La chat non si è aperta"
+  },
+  "help": {
+    "title": "Aiuto",
+    "center": "Centro assistenza",
+    "whatsNew": "Novità",
+    "keywords": "aiuto supporto contatto domanda documentazione guida"
   },
   "feedback": {
     "open": "Invia feedback",
