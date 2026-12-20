@@ -877,6 +877,33 @@ describe("a message written on the outside chat app", () => {
     expect(tip(tags[1])).toBe("Walter encaminhou isto do Example Chat. As palavras são de outra pessoa.");
   });
 
+  test("a forwarded message with its post's address opens the post and keeps the quote glyph", async () => {
+    const state = seeded("comfortable");
+    state.messages.push({
+      ...(state.messages[1] as Message),
+      id: "m4",
+      meta: {
+        via: {
+          kind: "surface",
+          surface: "example chat",
+          linkId: "link-1",
+          forwarded: true,
+          url: "https://chat.example.com/post/4",
+        },
+      },
+    });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const [plain, forwarded, , linked] = marks();
+    expect(linked?.tagName).toBe("A");
+    expect(linked?.getAttribute("href")).toBe("https://chat.example.com/post/4");
+    expect(linked?.querySelector(".ac-msg__via-label")?.textContent).toBe("encaminhada via Example Chat");
+    const glyph = (tag: HTMLElement | undefined) => tag?.querySelector("svg")?.innerHTML;
+    expect(glyph(linked)).toBeTruthy();
+    expect(glyph(linked)).toBe(glyph(forwarded));
+    expect(glyph(linked)).not.toBe(glyph(plain));
+  });
+
   test("my own rows show it in every look, grouped ones too, never only to screen readers", async () => {
     for (const style of ["bubbles", "comfortable", "left"] as const) {
       await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seeded(style)) });
