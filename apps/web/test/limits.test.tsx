@@ -89,7 +89,7 @@ describe("a workspace's limits (ADR 0079)", () => {
     expect(one.textContent).not.toContain("paga");
   });
 
-  test("a full workspace: inviting waits; no one pays, so owners chat with us; they pay, so they upgrade; without a billing service, who to ask", async () => {
+  test("a full workspace: inviting waits; no one pays, so owners contact us; they pay, so they upgrade; without a billing service, who to ask", async () => {
     const { billingLinks, router } = await go("settings/members", { members: { used: 2, limit: 2, payer: null } });
     const invite = await inviteDialog();
     expect(invite().textContent).toContain("Este workspace está com 2 de 2 pessoas.");

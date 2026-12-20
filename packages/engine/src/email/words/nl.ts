@@ -11,8 +11,8 @@ export const words: EmailWords = {
     host ? atHost("Verstuurd door de agentes.chat-server", "op", host) : "Verstuurd door agentes.chat.",
   fallback: "Werkt de knop niet? Kopieer dit adres naar je browser:",
   help: {
-    replyOrApp: ["Vragen? Beantwoord deze e-mail of gebruik ", { b: "Contact" }, " in de app."],
-    app: ["Vragen? Gebruik ", { b: "Contact" }, " in de app."],
+    replyOrApp: ["Vragen? Beantwoord deze e-mail of gebruik ", { b: "Contact opnemen" }, " in de app."],
+    app: ["Vragen? Gebruik ", { b: "Contact opnemen" }, " in de app."],
     write: (email) => ["Vragen? Mail naar ", { mail: email }, "."],
   },
   role: { owner: "eigenaar", member: "lid" },

@@ -39,4 +39,4 @@ export function pageSays(data: unknown, meId: string) {
 }
 
 /** Where the support chat opens (`SupportChatPage`): Você's row and an agent's Contact us button. */
-export const SUPPORT_CHAT_ROUTE = "/me/support-chat";
+export const SUPPORT_CHAT_ROUTE = "/support-chat";

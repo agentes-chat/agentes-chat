@@ -10,8 +10,8 @@ export const words: EmailWords = {
   sentBy: (host) => (host ? atHost("Gesendet vom agentes.chat-Server", "auf", host) : "Gesendet von agentes.chat."),
   fallback: "Der Button funktioniert nicht? Kopiere diese Adresse in deinen Browser:",
   help: {
-    replyOrApp: ["Fragen? Antworte auf diese E-Mail oder nutze ", { b: "Kontakt" }, " in der App."],
-    app: ["Fragen? Nutze ", { b: "Kontakt" }, " in der App."],
+    replyOrApp: ["Fragen? Antworte auf diese E-Mail oder nutze ", { b: "Kontakt aufnehmen" }, " in der App."],
+    app: ["Fragen? Nutze ", { b: "Kontakt aufnehmen" }, " in der App."],
     write: (email) => ["Fragen? Schreib an ", { mail: email }, "."],
   },
   role: { owner: "Inhaber", member: "Mitglied" },

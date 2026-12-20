@@ -24862,7 +24862,7 @@
     }
   },
   "supportChat": {
-    "open": "Contact",
+    "open": "Contact opnemen",
     "failed": "De chat ging niet open",
     "offer": "Iemand van het supportteam kan je hiermee helpen"
   },
