@@ -10,6 +10,9 @@ The agent sends a brief to the selected project. The coding app owns the checkou
 People who can read the conversation can see the project name, progress, questions, result and links. Pick a
 conversation with the right audience and keep credentials out of the brief.
 
+The built-in **Code** mode is being retired. Continue open sessions on the **Code** page.
+Start new tasks in chat and follow them in their threads.
+
 ## Connect T3 Code
 
 1. In T3 Code, open **Settings → Sharing & access**. Enable T3 Connect for a computer behind a private network.

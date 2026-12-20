@@ -5,14 +5,15 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
 import {
-  GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
   MEDIA_ROW,
+  Notice,
   RefreshControl,
   SCREEN_X,
   SkeletonList,
+  Text,
   useReducedMotion,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -58,6 +59,12 @@ export function CodingScreen() {
       grouped
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
+      <Notice icon="info" style={styles.notice}>
+        <Text variant="cardTitle">{t("coding.retiring")}</Text>
+        <Text variant="small" tone="muted">
+          {t("coding.chat")}
+        </Text>
+      </Notice>
       {sessions.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
@@ -67,7 +74,6 @@ export function CodingScreen() {
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)}>
           <LayoutAnimationConfig skipEntering>
             <View style={styles.in}>
-              <GroupedFooter>{t("coding.chat")}</GroupedFooter>
               {waiting.length > 0 ? (
                 <View>
                   <GroupedHeader>{t("mobile.coding.waiting")}</GroupedHeader>
@@ -144,6 +150,7 @@ function SessionRow({
 }
 
 const styles = StyleSheet.create({
+  notice: { marginHorizontal: SCREEN_X, marginTop: 8 },
   // The groups in the grouped list's column, at the screen's sides (as Rotinas').
   in: { paddingHorizontal: SCREEN_X, paddingTop: 8, paddingBottom: 24 },
 });

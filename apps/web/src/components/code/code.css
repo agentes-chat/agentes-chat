@@ -74,10 +74,8 @@
   margin-top: calc(-1 * var(--ring-room));
   padding: var(--ring-room) 8px 12px;
 }
-.code-list__empty {
-  margin: 12px 10px;
-  color: var(--muted);
-  font-size: 13px;
+.code-list__notice {
+  margin: 0 var(--space-2) var(--space-4);
 }
 .code-group__h {
   margin: 14px 10px 4px;

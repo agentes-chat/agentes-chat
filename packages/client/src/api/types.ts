@@ -3370,7 +3370,7 @@ export interface OrgOverview {
   approvalsWaitingForMe: number;
   /** Open proposals the viewer can see and decide. */
   proposalsWaitingForMe?: number;
-  /** The viewer has an open legacy code session. New coding tasks appear in chat. */
+  /** The viewer can reach a coding agent on a computer or participates in an open Code session. */
   code?: boolean;
 }
 

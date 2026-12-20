@@ -1,7 +1,7 @@
 import { type CodeSession, useCodeSessions } from "@agenteschat/client";
 import { subagentsNow } from "@agenteschat/client/lib/cli-tools";
 import { subagentsTail } from "@agenteschat/client/lib/work";
-import { cx, Icon } from "@agenteschat/ui";
+import { cx, Icon, Notice } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -128,7 +128,11 @@ export function CodeList({ activeId }: { activeId: string | null }) {
         <span className="code-list__t">{t("codeSessions.title")}</span>
       </div>
       <div className="code-list__scroll">
-        {activeId === null && <p className="code-list__empty">{t("coding.chat")}</p>}
+        {activeId === null && (
+          <Notice className="code-list__notice" icon="info" title={t("coding.retiring")}>
+            {t("coding.chat")}
+          </Notice>
+        )}
         {list.isLoading && <LoadingList />}
         {list.isError && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
         {groups.map(([repo, sessions]) => (

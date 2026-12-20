@@ -1316,10 +1316,12 @@ async function sessionAgentsIn(
 }
 
 /**
- * Code remains available to people with an open legacy session (ADR 0320).
- * New work starts from the conversation.
+ * Keep Code in its usual place while it is being retired (ADR 0320). A reachable coding agent or
+ * participation in an open session qualifies. The caller checked the workspace membership.
  */
 export async function hasCodeWork(db: Database, userId: string, orgId: string): Promise<boolean> {
+  const speaker = speakerOf(await getMembership(db, userId, orgId));
+  if ((await sessionAgentsIn(db, orgId, userId, speaker, true)).length > 0) return true;
   const [session] = await db
     .select({ id: codeSessions.id })
     .from(codeSessions)

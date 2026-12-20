@@ -13,8 +13,10 @@ An existing Code session may still hold uncommitted changes.
 
 ## Decision
 
-New work starts in chat. The web and phone apps keep Code for participants in existing open sessions. Older
-clients can still call the deprecated creation routes. No session, checkout or conversation is migrated or deleted.
+New work starts in chat. During the transition, the web and phone apps keep Code visible to people who
+can reach a coding agent on a computer or participate in an open session. The page announces its retirement
+and directs new requests to chat. Older clients can still call the deprecated creation routes.
+No session, checkout or conversation is migrated or deleted.
 
 Migration 0479 adds an optional destination preference per workspace and agent, and a task per delegated request. The task
 pins the provider, connection or computer, project, conversation, originating run and requester. A provider

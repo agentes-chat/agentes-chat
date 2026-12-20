@@ -54,7 +54,7 @@ async function ownersSession() {
   return session;
 }
 
-test("Only participants in an open legacy session still see Code", async () => {
+test("Code stays available with a reachable coding agent or an open session the person is in", async () => {
   f = await setup();
   const member = await addMember(f.db, f.org.id, "member");
   const code = async (userId: string) => (await orgOverview(f.db, userId, f.org.id)).code;
@@ -67,11 +67,11 @@ test("Only participants in an open legacy session still see Code", async () => {
   await setAgent({ brain: "claude_code" });
   expect(await code(f.owner.id)).toBe(false);
 
-  // Pairing a computer no longer offers the old IDE.
+  // Both people can reach this coding agent and see the retirement notice before opening any session.
   const [machine] = await f.db.insert(schema.machines).values({ orgId: f.org.id, name: "Mac" }).returning();
   await setAgent({ machineId: machine?.id });
-  expect(await code(f.owner.id)).toBe(false);
-  expect(await code(member.id)).toBe(false);
+  expect(await code(f.owner.id)).toBe(true);
+  expect(await code(member.id)).toBe(true);
 
   // Archived, it takes Code with it; an open session keeps it for who takes part, not for the others.
   await setAgent({ archivedAt: new Date() });
