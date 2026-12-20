@@ -1724,15 +1724,6 @@ const blocksKept = new Map<string, Block[]>();
  * again each time it comes back into view, and each mount parsed its text again. Bounded: past `BLOCKS_KEPT` the text
  * read longest ago goes first.
  */
-/**
- * Whether a message's words end in a line of words (a paragraph or a list item), where a bubble's time can stand on
- * its last line (`MessageText`'s `stamp`). Code, a table, a quote or a closed block end it otherwise.
- */
-export const endsInWords = (body: string) => {
-  const last = blocksOf(body).at(-1)?.kind;
-  return last === "paragraph" || last === "bullet";
-};
-
 export function blocksOf(body: string): Block[] {
   const hit = blocksKept.get(body);
   if (hit) {
@@ -1749,6 +1740,15 @@ export function blocksOf(body: string): Block[] {
   }
   return blocks;
 }
+
+/**
+ * Whether a message's words end in a line of words (a paragraph or a list item), where a bubble's time can stand on
+ * its last line (`MessageText`'s `stamp`). Code, a table, a quote or a closed block end it otherwise.
+ */
+export const endsInWords = (body: string) => {
+  const last = blocksOf(body).at(-1)?.kind;
+  return last === "paragraph" || last === "bullet";
+};
 
 function plainBlocks(body: string): Block[] {
   const out: Block[] = [];
