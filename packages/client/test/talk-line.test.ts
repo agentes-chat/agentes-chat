@@ -162,6 +162,19 @@ describe("one agent asking another is one line", () => {
       { id: "c", meta: handOff("iris", "atlas", "c2") },
     ]);
     expect([groups.size, folded.size]).toEqual([0, 0]);
+    // The same run's mention and then its hand-off to the same agent: one line, the hand-off's.
+    const after = talkFolds([
+      { id: "a", meta: mention("theo", "atlas", "m1") },
+      { id: "b", meta: handOff("theo", "atlas", "c1") },
+    ]);
+    expect([[...after.folded], after.groups.size]).toEqual([["a"], 0]);
+    // Another asker's hand-off keeps its own line.
+    expect(
+      talkFolds([
+        { id: "a", meta: mention("theo", "atlas", "m1") },
+        { id: "b", meta: handOff("iris", "atlas", "c1") },
+      ]).folded.size,
+    ).toBe(0);
   });
 
   test("its dialog offers one choice per asker when several asked one agent", () => {
