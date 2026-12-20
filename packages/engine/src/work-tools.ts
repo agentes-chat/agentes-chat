@@ -207,6 +207,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         : "";
       return {
         content: [out.delivered > 0 ? "Passed on: the work reads it now." : "", kept].filter(Boolean).join(" "),
+        ...(out.delivered === 1 && !kept && { data: { steeredWork: str(input.work_id) } }),
       };
     },
   };

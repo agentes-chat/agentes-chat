@@ -430,6 +430,22 @@ test("in a DM too; asked inside a thread, the work keeps the thread and the agen
   expect(all.find((r) => r.id === inThread.id)?.pendingMessageIds).toEqual([]);
 });
 
+test("a work brief distinguishes this thread from a sibling thread and the main timeline", async () => {
+  f = await setup({ workTools: true });
+  const root = await ask("A edição de hoje");
+  const sibling = await ask("O anúncio de amanhã");
+  const main = await moved(await working("@dev revisa a capa"), { title: "A capa" });
+  const here = await moved(await working("@dev confere as datas", root.id), { title: "As datas" });
+  const other = await moved(await working("@dev ajusta o preço", sibling.id), { title: "O preço" });
+  const viewer = await working("@dev como vai?", root.id);
+  const brief = (await workBrief(f.db, viewer))?.split("\n");
+  const line = (id: string) => brief?.find((l) => l.startsWith(`- work_id ${id}:`));
+  expect(line(main.work.id)).toContain("in the main conversation outside this thread");
+  expect(line(other.work.id)).toContain("in a separate thread");
+  expect(line(here.work.id)).toContain("As datas");
+  expect(line(here.work.id)).not.toContain("thread");
+});
+
 test("an explicit reply beside one of two works can only steer or stop that one, even with another reply running", async () => {
   f = await setup({ workTools: true });
   const first = await working("@dev edita o anúncio");

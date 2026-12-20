@@ -36,10 +36,11 @@ import { messageLink } from "./message-links";
 import { ownTyped } from "./message-origin";
 import { insertMessage, type Message, messageView, replyExcerpt, workRequest } from "./messages";
 import { missionOfThread } from "./missions";
+import { WITHDRAW_REQUEST_TOOL } from "./open-requests";
 import { enqueue } from "./outbox";
 import { lineLocale } from "./requester";
 import { personCanPost } from "./routine-state";
-import { ACTIVE_RUN_STATUSES, passedOnTo } from "./run-inbox";
+import { ACTIVE_RUN_STATUSES, appendToWorkInbox, markPassedOn, passedOnTo } from "./run-inbox";
 import { deliverNoticeToRun } from "./run-resume";
 import { type RunRow, runColumns, runState } from "./run-state";
 import { type AgentRun, continuableEnd, isTerminal, personStopOf, replyThreadOf, runErrorDetail } from "./runs";
@@ -1884,7 +1885,9 @@ async function workPlace(db: Executor, w: WorkRow) {
  */
 export async function workBrief(
   db: Executor,
-  run: Pick<AgentRun, "orgId" | "agentId" | "channelId" | "id"> & Partial<AuthorityRun>,
+  run: Pick<AgentRun, "orgId" | "agentId" | "channelId" | "id"> &
+    Partial<AuthorityRun & Pick<AgentRun, "threadRootId" | "replyInThread">>,
+  trigger?: Pick<Message, "meta">,
 ) {
   // Who is behind it: a run named without its trigger has nobody, and reads its own conversation's works alone.
   const personId = run.triggerMessageId
@@ -1896,14 +1899,26 @@ export async function workBrief(
         }).catch(() => null)
       )?.personId ?? null)
     : null;
-  const [trigger] = run.triggerMessageId
-    ? await db
-        .select({ target: sql<string | null>`${messages.meta}->>'replyToWorkId'` })
-        .from(messages)
-        .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
-    : [];
-  const list = await liveWorksHere(db, run, personId, trigger?.target);
+  // Context assembly has already read this message. Keep a normal turn to the same number of round trips.
+  const [source] =
+    !trigger && run.triggerMessageId
+      ? await db
+          .select({ meta: messages.meta })
+          .from(messages)
+          .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
+      : [];
+  const id = (trigger ?? source)?.meta.replyToWorkId;
+  const target = typeof id === "string" ? id : null;
+  const list = await liveWorksHere(db, run, personId, target);
   if (list.length === 0) return null;
+  const here =
+    run.threadRootId && run.triggerMessageId
+      ? replyThreadOf({
+          threadRootId: run.threadRootId,
+          triggerMessageId: run.triggerMessageId,
+          replyInThread: run.replyInThread ?? false,
+        })
+      : null;
   const now = new Date();
   const lines = await Promise.all(
     list.map(async (w) => {
@@ -1956,7 +1971,15 @@ export async function workBrief(
         return line ? [`${ago(now, st.createdAt)}: ${line}`] : [];
       });
       const doing = lately.length ? ` Latest steps: ${lately.join("; ")}.` : "";
-      const where = w.channelId === run.channelId ? "" : `, ${await workPlace(db, w)}`;
+      const home = workHomeThreadOf(w);
+      const where =
+        w.channelId !== run.channelId
+          ? `, ${await workPlace(db, w)}`
+          : home === here
+            ? ""
+            : home
+              ? ", in a separate thread"
+              : ", in the main conversation outside this thread";
       return `- work_id ${w.id}: ${w.title ? `"${w.title}"` : "(untitled)"} (${w.status === "queued" ? "waiting in line" : `${minutes} min in`}${where}).${plan}${told}${doing}`;
     }),
   );
@@ -1964,13 +1987,39 @@ export async function workBrief(
     WORK_BRIEF_HEADING,
     "You are already working on this in the background (each one reports where it is by itself when it ends):",
     ...lines,
-    ...(trigger?.target && list.some((w) => w.id === trigger.target)
+    ...(target && list.some((w) => w.id === target)
       ? [
-          `The person replied directly to work_id ${trigger.target}. Any change in this reply belongs to that work alone.`,
+          `The person replied directly to work_id ${target}. Any change in this reply belongs to that work alone. Withdrawing its request passes the message on and the work answers. In that case don't also steer it or confirm the change.`,
         ]
       : []),
     `A work with a place in its line runs in that conversation, for the person behind this message: what they say here about it goes to it the same way. A person's message here comes to you, not to the work, which keeps running: answer it now. A question about the work (how it goes, what it covers, what it found): answer from the lines above, plainly, without starting that work again. If the message changes the work (a correction, a narrower or wider scope, more detail) or asks for a next step once it is done, pass it on with ${STEER_WORK_TOOL} and tell them in one short line what it answers: the work takes it on, or, from someone who didn't ask for the work, it runs once the work ends or is stopped, as them. Never say you will do it yourself later: this turn ends here. To stop one, ${STOP_WORK_TOOL}. Anything else, answer it normally here. Never poll or wait for your own work.`,
   ].join("\n");
+}
+
+/**
+ * The person's only change went back to the work with the withdrawn request. The agent may also have
+ * called steer_work for the very same change. Any other action keeps its own response. The gateway
+ * records these results for model calls and computer brains alike. An attempted withdrawal isn't enough.
+ */
+export async function returnedToWork(db: Executor, run: AgentRun, target: string, calls: number) {
+  const results = await db
+    .select({
+      name: sql<string>`${agentRunSteps.data}->>'name'`,
+      resumed: sql<string | null>`${agentRunSteps.data}->'data'->>'returnedToWork'`,
+      steered: sql<string | null>`${agentRunSteps.data}->'data'->>'steeredWork'`,
+    })
+    .from(agentRunSteps)
+    .where(
+      and(eq(agentRunSteps.orgId, run.orgId), eq(agentRunSteps.runId, run.id), eq(agentRunSteps.kind, "tool_result")),
+    )
+    .limit(calls + 1);
+  return (
+    results.length === calls &&
+    results.some((r) => r.name === WITHDRAW_REQUEST_TOOL && r.resumed === target) &&
+    results.every((r) =>
+      r.name === WITHDRAW_REQUEST_TOOL ? r.resumed === target : r.name === STEER_WORK_TOOL && r.steered === target,
+    )
+  );
 }
 
 /**
@@ -2037,8 +2086,7 @@ export async function steerWork(
         const [row] = await tx
           .update(agentRuns)
           .set({
-            pendingMessageIds: sql`case when ${m.id}::uuid = any(${agentRuns.pendingMessageIds})
-          then ${agentRuns.pendingMessageIds} else array_append(${agentRuns.pendingMessageIds}, ${m.id}::uuid) end`,
+            pendingMessageIds: appendToWorkInbox(m.id),
           })
           .where(and(eq(agentRuns.id, target.id), inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES])))
           .returning({ id: agentRuns.id });
@@ -2059,19 +2107,8 @@ export async function steerWork(
           })
           .where(and(eq(messages.orgId, from.orgId), eq(messages.id, work.anchorMessageId)));
       }
-      // The message keeps where it went, before the live delivery renders it: the work (`steeredWorkIds`), and for the
-      // asker's, which joins its run, that run too (`steeredRunIds`, as a message that joins a run gets).
-      await tx
-        .update(messages)
-        .set({
-          meta: asker
-            ? sql`${messages.meta} || jsonb_build_object(
-              'steeredWorkIds', (coalesce(${messages.meta}->'steeredWorkIds', '[]'::jsonb) - ${work.id}::text) || jsonb_build_array(${work.id}::text),
-              'steeredRunIds', (coalesce(${messages.meta}->'steeredRunIds', '[]'::jsonb) - ${target.id}::text) || jsonb_build_array(${target.id}::text))`
-            : sql`${messages.meta} || jsonb_build_object(
-              'steeredWorkIds', (coalesce(${messages.meta}->'steeredWorkIds', '[]'::jsonb) - ${work.id}::text) || jsonb_build_array(${work.id}::text))`,
-        })
-        .where(and(eq(messages.orgId, from.orgId), eq(messages.id, m.id)));
+      // Only the asker's own message joins this run. Other people's requests wait on the work.
+      await markPassedOn(tx, from.orgId, m.id, work.id, asker ? target.id : undefined);
       return true;
     });
     if (!taken) return { ok: false, reason: "That work already ended." };

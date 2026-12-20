@@ -107,3 +107,20 @@ their own controls and access checks.
 
 The task count in the DM header follows the open conversation's run events on both clients. Refresh the existing
 task list once at each end of a burst, with the periodic read still covering work elsewhere.
+
+The agent uses the same boundary. It quotes other agents' pending questions only in the exact conversation
+where they wait. Elsewhere it gives a count. A card response or a reply to another job cannot count as
+evidence that an outstanding request was handled. The work brief identifies jobs running in the main
+conversation or a different thread.
+
+For its own questions, credentials and screen requests, the list and the withdrawal tool check the current
+conversation and work together. The same agent can have two jobs waiting for the same answer in one DM.
+Quoting a job selects that job alone. Only its requester can change it through that reply. A work withdrawing
+its own request retains that ability after a move. Existing confidentiality checks still apply.
+
+An ordinary turn that withdraws an earlier request answers the person. A work still owes its report. When
+the requester changes the plan on its card, the transaction that closes the question also sends the original
+message to the waiting work. It goes through the same inbox as an explicit correction. If someone answers
+the card first, no correction is relayed by the losing withdrawal. The conversation turn stays quiet only
+when the recorded tool results show that it handed this change back, with no additional actions, cards,
+receipts or new questions to answer. The work delivers the result and an unanswered part stays due (ADR 0121).

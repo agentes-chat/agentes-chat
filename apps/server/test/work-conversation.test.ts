@@ -186,6 +186,130 @@ test("retrying a DM answer cannot answer a thread, but a separate send of the sa
   expect(await f.threadRoots(f.dm)).toEqual([root.id]);
 });
 
+for (const inThread of [false, true]) {
+  test(`a reply about one job can't withdraw another job's question ${inThread ? "in a thread" : "in the same DM"}`, async () => {
+    f.script(say("Vamos preparar os materiais."));
+    const root = await f.send(f.dm, "Vamos lançar a coleção");
+    await f.drain();
+    const options = ["Azul", "Verde"];
+    f.script(begin("O catálogo"), ask("Qual cor para a capa?", options));
+    await f.send(f.dm, "Prepara o catálogo", inThread ? root.id : undefined);
+    await f.drain();
+    const [other] = await cards();
+    if (!other) throw new Error("missing question");
+    f.script(begin("O site"), ask("Qual cor para o menu?", options));
+    await f.send(f.dm, "Prepara o site");
+    await f.drain();
+    const site = (await f.jobs()).find((w) => w.title === "O site");
+    if (!site) throw new Error("missing job");
+    // The model can see a previous card in the history. Even the exact id cannot retire it from here.
+    f.script(
+      tool("withdraw_request", { id: other.id, reason: "O site vai usar o padrão" }),
+      say("Vou conferir o menu."),
+    );
+    const text = await quote(f.dm, site.anchorMessageId, "Confere o menu do site antes de escolher");
+    await f.t.drain();
+    const rows = await f.rows(f.dm);
+    expect(rows.find((m) => m.id === text.id)?.meta.replyToWorkId).toBe(site.id);
+    expect((await cards()).find((q) => q.id === other.id)?.status).toBe("open");
+    expect((await cards()).filter((q) => q.status === "open")).toHaveLength(2);
+    expect(rows.filter((m) => m.meta.workEnd)).toHaveLength(0);
+    expect(rows.find((m) => m.body === "Vou conferir o menu.")?.threadId).toBeNull();
+    expect(await f.threadRoots(f.dm)).toEqual(inThread ? [root.id] : []);
+    await f.drain();
+
+    // A real change of plan on this card should still retire its own question and answer only once.
+    const own = (await cards()).find((q) => q.id !== other.id);
+    if (!own) throw new Error("missing menu question");
+    const answered = "O menu usará a cor padrão.";
+    const change = "Não precisa escolher a cor do menu, usa o padrão";
+    f.coverage.set(change, answered);
+    f.script(
+      tool("withdraw_request", { id: own.id, reason: "O menu vai usar o padrão" }),
+      say(answered),
+      say(answered),
+    );
+    const correction = await quote(f.dm, site.anchorMessageId, change);
+    await f.drain();
+    const after = await f.rows(f.dm);
+    expect((await cards()).find((q) => q.id === own.id)?.status).toBe("canceled");
+    expect((await f.api(`/questions/${own.id}/answer`, { json: { choice: "Azul" } })).status).toBe(409);
+    expect((await cards()).find((q) => q.id === other.id)?.status).toBe("open");
+    const replies = after.filter((m) => m.body === answered);
+    expect(replies.map((m) => m.threadId)).toEqual([null]);
+    expect(replies[0]?.meta.workEnd).toMatchObject({ status: "done" });
+    expect(after.find((m) => m.id === correction.id)?.meta.steeredWorkIds).toEqual([site.id]);
+    const steps = await f.t.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, own.runId));
+    expect(
+      steps.filter((s) => (s.data.steeredMessageIds as string[] | undefined)?.includes(correction.id)),
+    ).toHaveLength(1);
+    expect(await f.threadRoots(f.dm)).toEqual(inThread ? [root.id] : []);
+  });
+}
+
+for (const steerFirst of [true, false]) {
+  test(`a change of plan is read once when the agent ${steerFirst ? "steers then withdraws" : "withdraws then steers"} in the same thread`, async () => {
+    f.script(say("Vamos preparar o catálogo."));
+    const root = await f.send(f.dm, "Lançamento");
+    await f.drain();
+    f.script(begin("O catálogo"), ask("Qual cor para a capa?", ["Azul", "Verde"]));
+    await f.send(f.dm, "Revisa a capa", root.id);
+    await f.drain();
+    const [job] = await f.jobs();
+    const [question] = await cards();
+    if (!job || !question) throw new Error("missing request");
+    const change = "Pode usar a cor padrão, sem aprovação da cor. Manda o link também.";
+    const answer = "Usei a cor padrão. Veja https://example.com/catalogo";
+    f.coverage.set(change, answer);
+    const steer = tool("steer_work", { work_id: job.id });
+    const withdraw = tool("withdraw_request", { id: question.id });
+    f.script(...(steerFirst ? [steer, withdraw] : [withdraw, steer]), say(answer), say(answer));
+    const correction = await f.read<{ id: string }>(`/channels/${f.dm}/messages`, {
+      json: { body: change, threadId: root.id, replyTo: job.anchorMessageId },
+    });
+    await f.drain();
+    const rows = await f.rows(f.dm);
+    expect(await cards()).toMatchObject([{ id: question.id, status: "canceled" }]);
+    expect(rows.find((m) => m.id === correction.id)?.meta.steeredWorkIds).toEqual([job.id]);
+    const steps = await f.t.db
+      .select()
+      .from(schema.agentRunSteps)
+      .where(eq(schema.agentRunSteps.runId, question.runId));
+    expect(
+      steps.filter((s) => (s.data.steeredMessageIds as string[] | undefined)?.includes(correction.id)),
+    ).toHaveLength(1);
+    expect(rows.filter((m) => m.body === answer)).toMatchObject([
+      { threadId: root.id, meta: { workEnd: { status: "done" } } },
+    ]);
+    expect(rows.filter((m) => !m.threadId)).toHaveLength(2);
+    expect(await f.threadRoots(f.dm)).toEqual([root.id]);
+  });
+}
+
+test("another member quoting the right card cannot withdraw the asker's decision in a channel", async () => {
+  const member = await joinByInvitation(f.t, f.owner, f.orgId, "teammate@example.com");
+  f.script(begin("A vitrine"), ask("Qual cor para o fundo?", ["Azul", "Verde"]));
+  await f.send(f.channelId, "@dev prepara a vitrine");
+  await f.drain();
+  const [job] = await f.jobs();
+  const [question] = await cards();
+  if (!job || !question) throw new Error("missing request");
+  f.script(tool("withdraw_request", { id: question.id }), say("A decisão de cor continua aberta."));
+  const path = `/api/app/organizations/${f.orgId}/channels/${f.channelId}/messages`;
+  const sent = await member(path, {
+    json: { body: "@dev não precisa escolher, usa o padrão", replyTo: job.anchorMessageId },
+  });
+  expect(sent.status).toBe(201);
+  const message = (await sent.json()) as { id: string };
+  await f.drain();
+  const rows = await f.rows(f.channelId);
+  expect(rows.find((m) => m.id === message.id)?.meta.replyToWorkId).toBe(job.id);
+  expect(rows.filter((m) => m.meta.workEnd)).toHaveLength(0);
+  expect(rows.find((m) => m.body === "A decisão de cor continua aberta.")?.threadId).toBeNull();
+  expect(await cards()).toMatchObject([{ id: question.id, status: "open" }]);
+  expect(await f.jobs()).toMatchObject([{ id: job.id, status: "live" }]);
+});
+
 for (const complete of [true, false]) {
   test(`a correction in a deliberate thread gets ${complete ? "no extra" : "one missing"} answer in that thread`, async () => {
     f.script(say("Vamos preparar o material."));
