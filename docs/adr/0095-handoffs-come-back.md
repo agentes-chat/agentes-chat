@@ -329,8 +329,8 @@ by another agent on a person's behalf, that person's DM with it shows the line, 
 - **A later hand-off of the same run** still folds into the run's newest line while that line is out; once that line
   closed (a heads-up, an answered question), a hand-off still out gets its own line, or its state would never show.
   The apps fold the closed one into it when they sit together (`talkFolds`).
-- **A mention passed on as a note** (`settleReach`) publishes its trace as it is written, as `tell_agent` does, so
-  the line shows live rather than on the next load.
 - **Still no line, by design**: no person behind the run (a routine's own work), a person who may not talk to that
-  agent, a DM the person doesn't have (none is opened for it), and the DM where the person asked (the hand-off
-  already shows there).
+  agent (so never for a mention passed on as a note, `settleReach`: it goes only to agents the person reaches through
+  other agents), a DM the person doesn't have (none is opened for it), the DM where the person asked (the hand-off
+  already shows there), and an agent's @mention of another agent in a channel or thread, which wakes it right there
+  (plain mention runs, no consultation row), where the person reads the mention and the reply.
