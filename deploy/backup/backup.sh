@@ -284,6 +284,9 @@ case "${1:-}" in
     # with the WAL they need; then what an interrupted base backup left behind.
     wal-g delete retain FULL "$keep" --confirm || echo "backup: the retention failed, next try after the next base backup" >&2
     wal-g delete garbage --confirm || true
+    # Dumps from before the switch to pitr (or from `backup.sh now`) expire as in dump mode: only `now` deletes
+    # them otherwise, and the schedule here never runs it.
+    dumps delete --min-age "${BACKUP_RETENTION_DAYS:-14}d" || echo "backup: expiring old dumps failed, next try after the next base backup" >&2
     newest=$(newest_base)
     note base_name "${newest%% *}"
     note base_at "${newest#* }"
