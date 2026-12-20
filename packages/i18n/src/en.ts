@@ -3005,7 +3005,7 @@ export const en = {
       newCode: "Make a new code",
       done: "Done",
     },
-    /** Settings › Notifications › Where they arrive: the chat app's row. */
+    /** Settings › Your account › Linked accounts: the chat app's row. */
     row: {
       hint: "Talk with {{assistant}} and get its replies on {{surface}}.",
       link: "Link",
@@ -3023,7 +3023,47 @@ export const en = {
         "{{assistant}} stops answering you there for this account. The other account linked to the same sender stays linked.",
       unlinked: "{{surface}} unlinked",
     },
-    /** Settings › Notifications: the workspace that answers on the linked chat app, for someone in several. */
+    /**
+     * A surface whose answers stay in the app (ADR 0322): a public place, such as a social network, where the person
+     * mentions the server's account in a post. Its row and link dialog, in place of `row` and `link`. {{surface}} is
+     * its name, as the server sets it.
+     */
+    app: {
+      /**
+       * The words are a recorded consent: a change of meaning needs a new key, never an edit. {{assistant}} is the
+       * workspace's built-in assistant by name.
+       */
+      consent:
+        "When you mention our account in a post on {{surface}}, {{assistant}} by agentes.chat gets it here and acts in your workspace. Its answers stay in agentes.chat. On {{surface}} our account only replies to your post with a short line that it got it, never with anything from your workspace.",
+      /** The link dialog's title. */
+      title: "Reach {{assistant}} from {{surface}}",
+      stepOpen: "Open the page and sign in with {{surface}}",
+      stepSignIn: "Allow it to read your {{surface}} name",
+      stepSignInText: "This moves on by itself once you're signed in.",
+      stepConfirm: "Check the account and confirm here",
+      /** Over the account that signed in with the person's code. */
+      sentBy: "This account signed in with your code",
+      doneText: "Mention our account in a post on {{surface}} and {{assistant}} takes it from there.",
+      /** The row's ⓘ while linked. */
+      hint: "Posts that mention our account on {{surface}} reach {{assistant}} here. Its answers stay in agentes.chat.",
+      /** The row's ⓘ while nothing is linked. */
+      none: "{{assistant}} can take requests from your posts on {{surface}}",
+      pending: "An account is waiting for you to confirm",
+      unlinkText: "{{assistant}} stops taking your posts on {{surface}}. You can link it again any time.",
+      /**
+       * Over the dialog's first step when the person comes back from {{surface}}'s own sign-in page without a link:
+       * what happened there, above the button that opens it again.
+       */
+      result: {
+        /** They refused or canceled on the surface's page. */
+        denied: "You didn't allow it on {{surface}}, so nothing was linked. Open it again when you're ready.",
+        /** The sign-in took longer than its 10 minutes, or was already used. */
+        expired: "That sign-in ran out before it finished. Open {{surface}} again to start over.",
+        /** The surface or the service failed. */
+        failed: "{{surface}} didn't finish the sign-in. Open it again to try once more.",
+      },
+    },
+    /** Settings › Linked accounts: the workspace that answers on the linked chat app, for someone in several. */
     workspace: {
       /**
        * The row's name: the workspace's own name follows at the row's end, in a select. A language that can't end on
@@ -3034,7 +3074,7 @@ export const en = {
       /** In the select while the workspace that answered is gone. */
       choose: "Choose a workspace",
     },
-    /** Settings › Notifications: the unread nudge under the linked chat app's row (ADR 0234). */
+    /** Settings › Linked accounts: the unread nudge under the linked chat app's row (ADR 0234). */
     nudge: {
       title: "Unread reminder",
       hint: "When something waits unread in the app, {{assistant}} reminds you on {{surface}}, at most once a day. Not when your phone gets push notifications.",
@@ -6731,6 +6771,7 @@ export const en = {
     },
     titles: {
       run_code: "Run a command",
+      clone_coding_project: "Clone and add a project",
       upload_file: "Send {{path}} to the Drive",
       run_skill_script: "Use the {{skill}} skill",
       post_message: "Post in #{{channel}}",
@@ -11311,6 +11352,9 @@ export const en = {
       waiting_budget_late: "Missed its time: the budget renewed too late",
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",
+      /** The plan's owner said No to the card asking to run this one firing on their plan; the routine keeps its schedule. */
+      declined: "Not run this time: the plan's owner said no",
+      declinedBy: "Not run this time: {{name}} said no",
       stalled: "Let go: nothing moved in it for 20 minutes",
       no_report: "Finished without telling the result",
       handoff_blocked: "Couldn't tell: the routine was paused or its creator can no longer post there",
@@ -17867,6 +17911,7 @@ export const en = {
       search_files: "Search files",
       run_code: "Run code",
       coding_projects: "List coding projects",
+      import_coding_project: "Add a project",
       start_coding_task: "Start a coding task",
       coding_task_status: "Check coding task status",
       send_coding_message: "Send instructions for a coding task",
@@ -18951,6 +18996,8 @@ export const en = {
     call: {
       ended: "This call ended. Start a new one to talk again.",
       unavailable: "Calls aren't turned on in this workspace right now. Reload to see it as it is now.",
+      /** A phone app too old to join calls. */
+      updateApp: "Update the agentes.chat app on this phone to join calls.",
       agentNotHere:
         "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
       agentNotMember:
@@ -21582,6 +21629,8 @@ export const en = {
       account: "Your account",
       appearance: "Appearance",
       notifications: "Notifications",
+      /** Your account's tab with the outside apps linked to the account (a chat app, a social network). */
+      links: "Linked accounts",
       download: "agentes.chat apps",
       general: "General",
       right_hand: "Right hand",
@@ -21628,6 +21677,7 @@ export const en = {
       account: "Your profile, e-mail, time zone and language.",
       appearance: "How the app and your conversations look to you.",
       notifications: "What reaches you as an alert here. The inbox keeps everything.",
+      links: "Your accounts on other apps that reach your assistant.",
       download: "The same workspace on your computer and your phone, with your account.",
       general: "Name, time zone and what every agent knows about the workspace.",
       right_hand: "Each person's own assistant.",
@@ -23061,6 +23111,7 @@ export const en = {
         checkingTask: "Checked a task",
         cancelingTask: "Canceled a task",
         listingProjects: "Listed projects",
+        addingProject: "Added a project",
         sendingInstructions: "Sent instructions",
         keepingRunning: "Kept a program running",
         uploadingArtifact: "Sent a file to the Drive",
@@ -23194,6 +23245,7 @@ export const en = {
       checkingTask: "checking a task",
       cancelingTask: "canceling a task",
       listingProjects: "listing projects",
+      addingProject: "adding a project",
       sendingInstructions: "sending instructions",
       keepingRunning: "keeping a program running",
       uploadingArtifact: "sending a file to the Drive",
@@ -23348,6 +23400,13 @@ export const en = {
       /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
       call_voice_capped:
         "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
+      /**
+       * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
+       * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
+       */
+      routine_declined: "Ok, I won't run it this time. It runs again {{when}}.",
+      /** routine_declined for a routine with no next time set (it runs on an event, or by hand). */
+      routine_declinedNoNext: "Ok, I won't run it this time.",
       /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */
       lodi_slowed:
         "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day.",
@@ -24452,7 +24511,14 @@ export const en = {
       title: "In the browser",
       live: "Live",
       takeover: "Take over",
-      captchaPending: "Automatic verification in progress",
+      /** Automatic verification on the browser card: open, then how it ended. */
+      captcha: {
+        solving: "Solving the verification…",
+        passed: "Verification passed and the form was sent.",
+        needsPerson: "A person needs to finish the verification.",
+        cancelled: "Verification cancelled.",
+        failed: "The verification didn't pass.",
+      },
       captchaCancelFailed: "Couldn't cancel automatic verification.",
       captchaCancelRefused: "The provider didn't cancel this attempt. You can take over the browser.",
       stop: "Stop",

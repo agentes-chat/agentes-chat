@@ -1,6 +1,7 @@
 import type { CaptchaSolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, schema } from "@agenteschat/db";
 import { NotFoundError } from "../errors";
+import { type CaptchaAttemptView, publishChannelEvent } from "../events";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
 import {
@@ -13,6 +14,7 @@ import {
   PermanentJobError,
 } from "../outbox";
 import { resumeRunWithResult } from "../run-resume";
+import { runWhere } from "../run-tools";
 import {
   advanceCaptchaAttempt,
   type CaptchaAttemptRow,
@@ -53,8 +55,8 @@ export interface CaptchaJobDeps {
     outcome: "accepted" | "rejected" | "unknown" | "unused" | "error",
   ): Promise<void>;
   /**
-   * Jev, which decides whether the challenge's form is sent (`decideCaptchaSubmit`) before any provider is asked;
-   * without it, a person does and nothing is solved.
+   * Jev, which reads the request behind the run for a "don't send it yet" (`decideCaptchaSubmit`) before any provider
+   * is asked; without it, a form with one ordinary way to send it is still sent.
    */
   judge?: Judge;
   /** The decision's bound (`CAPTCHA_DECISION_TIMEOUT_MS` when absent). */
@@ -122,25 +124,24 @@ export function captchaResultText(row: CaptchaAttemptRow): { content: string; is
 
 /** Why the form wasn't sent (`decision_<reason>`), for the agent. Every reason but the last two ends before solving. */
 const DECISION_TEXT: Record<string, string> = {
-  not_asked:
-    "Nothing was solved or paid for: automatic verification only runs when your person's instruction asks to submit this form, and the request behind this task doesn't. If sending it is what's wanted, ask the person (browser_ask_person) or get their approval first.",
-  other_action:
-    "Nothing was solved or paid for: this form does something other than what the request behind this task asks. Ask the person before sending it.",
+  held: "Nothing was solved or paid for: the request behind this task says not to send this form yet (the person sends it, or reviews it first). Leave it filled in and tell them it's ready for them to check and send.",
   ambiguous:
     "Nothing was solved or paid for: the form has more than one way to send it and the request doesn't say which. Ask the person which one.",
   no_instruction:
-    "Nothing was solved or paid for: no person's request or routine brief behind this task says to send this form.",
+    "Nothing was solved or paid for: this task isn't anyone's to finish here (it was stopped, or text from outside the team started it: an outside app's message or a webhook's call), so this form isn't sent automatically.",
   no_enabled_control:
     "Nothing was solved or paid for: every button that sends this form is disabled. Check the form with browser_read.",
   no_form: "Nothing was solved or paid for: the browser gave no summary of the form to decide on.",
   too_long:
-    "Nothing was solved or paid for: the request behind this task is too long to check whether it asks to send this form. Ask the person.",
-  timeout: "Nothing was solved or paid for: checking whether the request asks to send this form took too long.",
+    "Nothing was solved or paid for: the request behind this task is too long to check whether it says to wait before sending this form. Ask the person.",
+  timeout:
+    "Nothing was solved or paid for: checking the request behind this task took too long, and this form pays with a card or has more than one way to send it. Ask the person.",
   unavailable:
-    "Nothing was solved or paid for: whether the request asks to send this form couldn't be checked right now.",
+    "Nothing was solved or paid for: the request behind this task couldn't be checked right now, and this form pays with a card or has more than one way to send it. Ask the person.",
   unsure:
-    "Nothing was solved or paid for: it isn't clear enough that the request asks to send this form. Ask the person.",
-  invalid: "Nothing was solved or paid for: whether the request asks to send this form couldn't be decided.",
+    "Nothing was solved or paid for: it isn't clear whether the request behind this task lets this form go ahead (it pays with a card or has more than one way to send it). Ask the person.",
+  invalid:
+    "Nothing was solved or paid for: whether this form may go ahead couldn't be decided (it pays with a card or has more than one way to send it). Ask the person.",
   cancelled: "Automatic verification was cancelled or turned off for this attempt.",
   undecided:
     "The verification was solved, but no decision to send this form was recorded before it, so it wasn't used. Ask the person.",
@@ -204,11 +205,51 @@ export function captchaFeedback(row: CaptchaAttemptRow): CaptchaFeedback | null 
     : "error";
 }
 
+/** A person's Cancel: before a fresh verification, or after a solve that wasn't applied yet. */
+const CANCELLED_BY_PERSON = new Set(["decision_cancelled", "cancelled_before_fresh_verification"]);
+
+/**
+ * `solving` until the attempt ends; `failed` covers every end that neither sent the form, handed it to a person, nor
+ * was cancelled.
+ */
+export function captchaPhaseOf(row: CaptchaAttemptRow): CaptchaAttemptView["phase"] {
+  if (row.state === "accepted") return "passed";
+  if (row.state === "cancelled" || (row.errorClass && CANCELLED_BY_PERSON.has(row.errorClass))) return "cancelled";
+  if (row.state === "manual_required") return "needs_person";
+  return row.completedAt ? "failed" : "solving";
+}
+
+/**
+ * Tells the run's conversation where its attempt stands: the run waits meanwhile (no live block), so this is what keeps
+ * its browser card there.
+ */
+export async function publishCaptchaAttempt(
+  deps: Pick<CaptchaJobDeps, "db" | "pubsub">,
+  row: CaptchaAttemptRow,
+): Promise<void> {
+  if (!row.runId || !deps.pubsub) return;
+  const [run] = await deps.db
+    .select()
+    .from(schema.agentRuns)
+    .where(and(eq(schema.agentRuns.id, row.runId), eq(schema.agentRuns.orgId, row.orgId)));
+  if (!run) return;
+  // A run sealed into a confidential thread mid-run answers under its root, which the row doesn't say: the apps keep
+  // the place its start was heard in (`noteCaptchaAttempt`).
+  const where = runWhere(run);
+  await publishChannelEvent(deps.pubsub, {
+    type: "browser.captcha.updated",
+    channelId: where.channelId,
+    threadId: where.threadId,
+    captcha: { attemptId: row.id, runId: run.id, agentId: row.agentId, phase: captchaPhaseOf(row) },
+  });
+}
+
 export async function resumeCaptchaRun(
   deps: Pick<CaptchaJobDeps, "db" | "pubsub">,
   row: CaptchaAttemptRow,
 ): Promise<void> {
   if (!row.runId) return;
+  await publishCaptchaAttempt(deps, row).catch(() => {});
   await resumeRunWithResult(deps.db, {
     runId: row.runId,
     waitId: row.id,
@@ -343,6 +384,7 @@ export async function runCaptchaJob(deps: CaptchaJobDeps, attemptId: string, org
   if ((row.state === "failed" || row.state === "expired") && captchaProvidersOf(row, deps)[row.attemptOrdinal + 1]) {
     const next = await createCaptchaFallback(await recoveryDeps(deps, row), orgId, row.id);
     await enqueueCaptchaAttempt(deps.db, next);
+    await publishCaptchaAttempt(deps, next).catch(() => {});
     return;
   }
   await reportCaptcha(deps, row);

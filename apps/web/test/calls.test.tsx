@@ -206,6 +206,28 @@ describe("calls in a conversation", () => {
       if (key.startsWith("agentes.call.sideWidth")) localStorage.removeItem(key);
   });
 
+  test("an agent's browser card is in the call's chat as it opens, though its step began while the chat was closed", async () => {
+    const state = withCall(seedState());
+    const run = { runId: "r-call-browser", agentId: ADA_ID, threadId: null };
+    state.activeRuns = {
+      [ENG_ID]: [{ ...run, channelId: ENG_ID, status: "running", triggerMessageId: "m-1", workingMs: 0 }],
+    };
+    const r = await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const chat = callPage().getByRole("button", { name: "Chat" });
+    if (chat.getAttribute("aria-pressed") === "true") await click(chat);
+    expect(document.querySelector(".call-page__chat")).toBeNull();
+    const socket = r.sockets.last();
+    await act(async () => socket.open());
+    const ev = (event: Record<string, unknown>) =>
+      act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...event } }));
+    await ev({ type: "agent.thinking", ...run });
+    await ev({ type: "agent.tool", ...run, tool: "browser_open", toolUseId: "tu-1" });
+    await settle();
+    await click(chat);
+    expect(document.querySelector(".call-page__chat .brw-ac")).not.toBeNull();
+  });
+
   test("away from the call: the sidebar's foot keeps the call's card (its state and Leave) and the small window shows it", async () => {
     await open(withCall(seedState()));
     await click(screen().getByRole("button", { name: "Entrar" }));
@@ -909,6 +931,30 @@ describe("calls in a conversation", () => {
     await click(within(panel).getByRole("radio", { name: "Desligada" }));
     expect(state.voiceCalls?.room?.noises).toEqual(["off"]);
     expect(JSON.parse(localStorage.getItem("agentes.call.audio") ?? "{}").noise).toBe("off");
+    localStorage.removeItem("agentes.call.audio");
+  });
+
+  test("strong noise suppression kept from before that can't start here falls back to standard, kept so, said once", async () => {
+    localStorage.setItem("agentes.call.audio", JSON.stringify({ noise: "strong" }));
+    const state = withCall(seedState());
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const room = fakeMediaRooms.at(-1);
+    if (!room) throw new Error("no room");
+    await act(async () => room.noiseFellBack());
+    expect(screen().getAllByText("A supressão forte de ruído não funciona aqui. A chamada usa a padrão.")).toHaveLength(
+      1,
+    );
+    expect(JSON.parse(localStorage.getItem("agentes.call.audio") ?? "{}").noise).toBe("standard");
+    const split = [...stage().querySelectorAll(".ac-call-controls__split")].find((s) =>
+      s.querySelector('[aria-label="Silenciar"]'),
+    );
+    const chevron = split?.querySelector<HTMLElement>('[aria-label="Configurações do microfone"]');
+    if (!chevron) throw new Error("no microphone chevron");
+    await click(chevron);
+    const panel = document.querySelector<HTMLElement>(".call-mic");
+    if (!panel) throw new Error("no microphone panel");
+    expect(within(panel).getByRole("radio", { name: "Padrão" }).getAttribute("aria-checked")).toBe("true");
     localStorage.removeItem("agentes.call.audio");
   });
 

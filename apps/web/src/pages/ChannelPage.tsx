@@ -58,6 +58,7 @@ import {
   useAiStatus,
   useArtifact,
   useCachedMessages,
+  useCaptchaPlaces,
   useChannelMembers,
   useChannels,
   useChannelThreads,
@@ -146,7 +147,7 @@ import {
 } from "@agenteschat/client/lib/errors";
 import { everyoneWord, isEveryoneMention, mentionsReader, offersEveryone } from "@agenteschat/client/lib/everyone";
 import { contactOfferFor, feedbackOfferFor } from "@agenteschat/client/lib/feedback-offer";
-import { dayLabel, formatClock, formatFullDate, formatTime } from "@agenteschat/client/lib/format";
+import { dayLabel, formatFullDate, formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { issueTakenOf, issueWorkOf, taskConversationOf } from "@agenteschat/client/lib/issues";
@@ -181,7 +182,7 @@ import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "
 import { modelStandInText } from "@agenteschat/client/lib/plan-usage";
 import { draftQuotes, forgetQuotes, insertQuote, MAX_QUOTES, rememberQuote } from "@agenteschat/client/lib/quotes";
 import { reachOf } from "@agenteschat/client/lib/reach";
-import { localMeta, replyOf } from "@agenteschat/client/lib/reply";
+import { localMeta, outsideQuotesOf, replyOf } from "@agenteschat/client/lib/reply";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import {
   isReminderMessage,
@@ -329,7 +330,7 @@ import { MessageFileCards } from "@/components/artifacts/MessageFileCards";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
 import { HandedWorkLines, MessageWorkLine, RoutineRunLines } from "@/components/BackgroundWork";
 import { usePlanToast } from "@/components/BillingLinkButton";
-import { HeldBrowserCard, RunBrowserCard, useHeldTakeover } from "@/components/browser/BrowserCard";
+import { HeldBrowserCard, RunBrowserCard, useHeldCaptcha, useHeldTakeover } from "@/components/browser/BrowserCard";
 import { BrowserHandoffCard } from "@/components/browser/BrowserHandoffCard";
 import { BrowserTrailCard } from "@/components/browser/BrowserTrailCard";
 import { requestBrowserCard } from "@/components/browser/open";
@@ -796,6 +797,15 @@ function QuotedMessage({ reply }: { reply: ReplyRef }) {
   // A quoted GIF or sticker has no words: its word stands for it (ADR 0091).
   const excerpt = quoteText(t, reply);
   if (reply.deleted) return <span className="msg-quote msg-quote--gone">{t("channel.quoteGone")}</span>;
+  // Someone else's post from an outside surface (`outsideQuotesOf`): no message of ours to open.
+  if (!reply.messageId) {
+    return (
+      <span className="msg-quote msg-quote--outside">
+        <span className="msg-quote__who">@{name}</span>
+        <span className="msg-quote__excerpt">{excerpt}</span>
+      </span>
+    );
+  }
   return (
     <button
       type="button"
@@ -4376,15 +4386,17 @@ const Timeline = memo(function Timeline({
   }, [cardShown, drawn, items, from]);
   // A take over whose run has no live block and no message here: its card at the end (`HeldBrowserRow`).
   const heldPlaces = useHeldPlaces();
+  // An automatic verification holds its run's card the same way while the run waits on it.
+  const captchaPlaces = useCaptchaPlaces();
   const held = useMemo(
     () =>
-      heldRowsIn(heldPlaces, {
+      heldRowsIn([...heldPlaces, ...captchaPlaces.filter((c) => !heldPlaces.some((h) => h.runId === c.runId))], {
         channelId,
         visible: (threadId) => runVisible.current({ threadId: threadId ?? null }),
         live: new Set(slots.map((x) => x.runId)),
         landed: new Set(lastByRun.keys()),
       }),
-    [heldPlaces, channelId, runVisible, slots, lastByRun],
+    [heldPlaces, captchaPlaces, channelId, runVisible, slots, lastByRun],
   );
   const shownMessages = useMemo(() => items.flatMap((i) => (i.kind === "message" ? [i.message] : [])), [items]);
   const myId = useOrg().me.user.id;
@@ -4571,16 +4583,17 @@ const Timeline = memo(function Timeline({
 });
 
 /**
- * A person holds the agent's browser (Assumir) for a run that has no live block and posted nothing
- * here (it paused without a word, or ended): the card stays at the end of its conversation, as the
- * agent's row, until the browser is handed back.
+ * A person holds the agent's browser (Assumir), or an automatic verification runs in it, for a run that has no live
+ * block and posted nothing here (it paused without a word, or ended): the card stays at the end of its conversation,
+ * as the agent's row, until the browser is handed back or the verification has ended.
  */
 function HeldBrowserRow({ place }: { place: HeldPlace }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const held = useHeldTakeover(place.agentId, place.runId);
-  if (!held) return null;
+  const captcha = useHeldCaptcha(place.agentId, place.runId);
+  if (!held && !captcha) return null;
   const name = dir.agentById.get(place.agentId)?.name ?? t("channel.unknownAgent");
   return (
     <Message
@@ -5579,6 +5592,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const replyRun = mediaAfter ? null : m.agentRunId;
   // "Responder": the message this one quotes.
   const quoted = useMemo(() => replyOf(m.meta) ?? replyContext ?? null, [m.meta, replyContext]);
+  const outside = useMemo(() => outsideQuotesOf(m.meta), [m.meta]);
   // About part of a live file (ADR 0199): its line in the same place, opening that part in the file.
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
@@ -5697,6 +5711,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   });
   // A row with a bar has the same actions in a menu a long press opens on touch (an agent's sticker gets a person's).
   const personBar = (m.author.type === "person" || mediaAfter) && !m.local;
+  const clockWords = formatTime(i18n.language, m.createdAt);
   const barred = !readOnly && (feedback || personBar);
   // Watched live here: the steps it took stay in the block, folded ("3 passos"), instead of the summary.
   const keptAll = seenLive?.work?.length ? seenLive.work : null;
@@ -5864,9 +5879,13 @@ export const TimelineMessage = memo(function TimelineMessage({
         bare={waiting || (!bodyShown && !voiceInBubble)}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
-          quoted || liveRef ? (
+          quoted || liveRef || outside.length > 0 ? (
             <>
               {quoted && <QuotedMessage reply={quoted} />}
+              {outside.map((post, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the posts are fixed with the message, in order
+                <QuotedMessage key={i} reply={post} />
+              ))}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
             </>
           ) : undefined
@@ -5919,10 +5938,8 @@ export const TimelineMessage = memo(function TimelineMessage({
         author={authorNode}
         authorLabel={name}
         tags={authorTags}
-        time={
-          live ? <RunClock run={live} /> : <time dateTime={m.createdAt}>{formatTime(i18n.language, m.createdAt)}</time>
-        }
-        gutterTime={live ? undefined : <time dateTime={m.createdAt}>{formatClock(i18n.language, m.createdAt)}</time>}
+        time={live ? <RunClock run={live} /> : <time dateTime={m.createdAt}>{clockWords}</time>}
+        timeText={live ? undefined : clockWords}
         meta={m.local || live ? undefined : details}
         note={joinedTip ? { label: t("chat.joined.label"), tip: joinedTip } : undefined}
         mark={
