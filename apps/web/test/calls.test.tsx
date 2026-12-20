@@ -807,7 +807,7 @@ describe("calls in a conversation", () => {
     await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
     const tiles = [...stage().querySelectorAll<HTMLElement>("[data-call-identity]")];
-    expect(tiles.map((el) => el.dataset.callIdentity)).toEqual([`u:${state.me.user.id}`, `a:${ADA_ID}`]);
+    expect(tiles.map((el) => el.dataset.callIdentity)).toEqual([`u:${state.me?.user.id}`, `a:${ADA_ID}`]);
     for (const tile of tiles)
       expect(tile.querySelector('.ac-call-tile__dropped[aria-label="Conectando"]')).not.toBeNull();
     expect(callPage().getByRole("status").textContent).toBe("Conectando");
@@ -844,7 +844,7 @@ describe("calls in a conversation", () => {
     await settle(2);
     await click(screen().getByRole("button", { name: "Ligar microfone" }));
     expect(state.voiceCalls?.room?.mics?.at(-1)).toBe(true);
-    const mine = () => stage().querySelector<HTMLElement>(`[data-call-identity="u:${state.me.user.id}"]`);
+    const mine = () => stage().querySelector<HTMLElement>(`[data-call-identity="u:${state.me?.user.id}"]`);
     await act(async () => room.link({ poor: true, cameraStuck: false }));
     expect(mine()?.querySelector(".ac-call-tile__chip")?.textContent).toBe("Conexão instável");
     await click(within(stage()).getByRole("button", { name: "Desligar câmera" }));
