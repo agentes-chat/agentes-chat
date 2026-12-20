@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 116;
+export const MACHINE_PROTOCOL_VERSION = 118;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1066,7 +1066,7 @@ export const BROWSER_CAPTCHA_SUBMIT_PROTOCOL = 115;
  * `show` points the agent's cursor at the widget (`solve`, with the widget's `box`), and `browser.captcha.apply` says
  * `browser.captcha.sent` the moment its form goes, before it waits for the site's answer. An older server drops both.
  */
-export const CAPTCHA_SHOWN_PROTOCOL = 116;
+export const CAPTCHA_SHOWN_PROTOCOL = 118;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */

@@ -72,9 +72,9 @@ test("protocol 115 carries the chosen control of the form a solved challenge is 
   expect(parseServerFrame(apply)).toMatchObject({ submit: { formFingerprint: "b".repeat(64), control: 0 } });
 });
 
-test("protocol 116 shows the verification as it goes: the cursor on its widget, then its form sent", () => {
-  expect(CAPTCHA_SHOWN_PROTOCOL).toBe(116);
-  expect(MACHINE_PROTOCOL_VERSION).toBe(CAPTCHA_SHOWN_PROTOCOL);
+test("protocol 118 shows the verification as it goes: the cursor on its widget, then its form sent", () => {
+  expect(CAPTCHA_SHOWN_PROTOCOL).toBe(118);
+  expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(CAPTCHA_SHOWN_PROTOCOL);
   expect(parseServerFrame(JSON.stringify({ ...request, op: "browser.captcha.detect", show: true }))).toMatchObject({
     show: true,
   });
