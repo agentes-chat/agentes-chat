@@ -139,10 +139,12 @@ person back to `${PUBLIC_URL}/surface-link?surface=<id>&result=<pending|denied|e
 - `/settings/notifications?link=…`, which emails sent before, opens Linked accounts with the same dialog, on the web
   and from the phone's links. The link request email names `/settings/links?link=asked`.
 
-### 9. The answer to a posted message names the person's language
+### 9. The answer to a posted message names the person's language, as a fallback
 `POST /messages` answers `locale`, the account's app language. A service that writes to the sender about the message
-(an `app` surface's short public acknowledgement) writes in it, not in a language guessed from a few words of the
-post, which a network's own guess can get wrong.
+(an `app` surface's short public acknowledgement) writes in the language the message's own words are in, judged from
+the words themselves: a person may use the app in one language and post in another. Only when the words are too
+short or unclear to tell does it use `locale`, then English. A network's own language tag is never used: it can
+label a short post with a language it is not in.
 
 ## Consequences
 

@@ -309,7 +309,7 @@ const Posted = z
     orgName: z.string(),
     locale: z.string().openapi({
       description:
-        "The account's app language (`pt-BR`): what you write to the sender about this message is in it, never a language guessed from the message's few words.",
+        "The account's app language (`pt-BR`). Use it for what you write to the sender only when the message's own words don't show their language. Never use a network's language tag.",
     }),
     workspaces: WorkspaceCount,
     ...amongAccounts,

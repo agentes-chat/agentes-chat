@@ -159,7 +159,7 @@ test("a linked person's public post lands in their DM with the posts beside it, 
   );
   const posted = await call("/messages", SOCIAL_TOKEN, { form });
   expect(posted.status).toBe(201);
-  // The account's language, not the post's: the service writes its acknowledgement in it.
+  // The account's language, the service's fallback when the post's own words don't show theirs.
   expect(posted.body.locale).toBe("pt-BR");
   const [m] = await t.db
     .select()

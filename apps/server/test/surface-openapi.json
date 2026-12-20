@@ -526,7 +526,7 @@
           },
           "locale": {
             "type": "string",
-            "description": "The account's app language (`pt-BR`): what you write to the sender about this message is in it, never a language guessed from the message's few words."
+            "description": "The account's app language (`pt-BR`). Use it for what you write to the sender only when the message's own words don't show their language. Never use a network's language tag."
           },
           "workspaces": {
             "type": "integer",
