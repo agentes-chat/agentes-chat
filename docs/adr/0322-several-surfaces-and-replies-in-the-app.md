@@ -109,8 +109,13 @@ person back to `${PUBLIC_URL}/surface-link?surface=<id>&result=<pending|denied|e
   `denied` (refused on the network), `expired` (the sign-in or the code ran out, or the code was used) and `failed`
   (the network or the service failed): the dialog's first step, with one line saying what happened over the button
   that opens the page again. An unknown `result` is none. Closing the dialog takes both out of the address.
+  `pending` with no link waiting once the list loads (its 10 minutes ran out, or another device confirmed or dropped
+  it) reads as `expired`; until the list loads, the dialog shows a spinner and makes no code.
 - The dialog opens an `app` surface's page in the same tab, so coming back lands where the person was, and shows no
   code to type or scan: the page carries it. A chat surface's opens in another tab as before (it is a chat app).
+- The desktop app sends other sites to the system browser, where the sign-in page then returns. There the dialog
+  opens the page in the browser and waits as a chat surface's does: reading the links again brings the confirm step,
+  but `denied`, `expired` and `failed` show only where the sign-in page ran (a browser tab, the phone).
 - The phone opens `/surface-link` from the universal link at its own Linked accounts with the same sheet; a phone
   that leaves it to the browser lands on the web's, and the phone's sheet reads the links again when the app comes
   back to the front.

@@ -129,6 +129,73 @@ describe("the outside chat app's row in Contas vinculadas", () => {
     expect(help?.closest(".ac-setrow")?.querySelector(".ac-setrow__title")?.textContent).toBe(X);
   });
 
+  test("back waiting on a confirm: no code while the list loads; a confirm no longer waiting says it expired", async () => {
+    const X = "\u{1D54F}";
+    const surface = { id: "social", name: X, reply: "app" as const, links: [] as SurfaceLink[] };
+    const waiting = seedState();
+    waiting.surface = { ...surface, links: [link({ display: "@ana_example" })] };
+    await renderApp("/surface-link?surface=social&result=pending", { api: createFakeApi(waiting) });
+    await settle(6);
+    expect(dialogOf(`Este é o seu ${X}?`)).toBeTruthy();
+    // The first step never showed before the list came: no code was made for it.
+    expect(calls(waiting, "surfaces.mintCode")).toEqual([]);
+    cleanup();
+
+    const gone = seedState();
+    gone.surface = surface;
+    await renderApp("/surface-link?surface=social&result=pending", { api: createFakeApi(gone) });
+    await settle(6);
+    expect(dialogOf(`Fale com seu braço direito pelo ${X}`).querySelector(".ac-alert")?.textContent).toBe(
+      `Esse login expirou antes de terminar. Abra o ${X} de novo para recomeçar.`,
+    );
+  });
+
+  test("in the desktop app, the sign-in page opens in the browser and the dialog waits for the confirm", async () => {
+    const X = "\u{1D54F}";
+    const win = window as { __agentesDesktop?: unknown };
+    win.__agentesDesktop = { version: "0.6.0" };
+    try {
+      const state = seedState();
+      state.surface = { id: "social", name: X, reply: "app", links: [] };
+      const app = await renderApp("/surface-link?surface=social&result=denied", { api: createFakeApi(state) });
+      await settle(6);
+      const dialog = dialogOf(`Fale com seu braço direito pelo ${X}`);
+      const open = within(dialog).getByRole("link", { name: `Abrir o ${X}` });
+      expect(open.getAttribute("target")).toBe("_blank");
+      open.addEventListener("click", (e) => e.preventDefault());
+      await click(open);
+      expect(dialog.textContent).toContain("Isto avança sozinho quando você entrar.");
+      // Signed in on the network meanwhile: reading the links again brings the confirm step.
+      state.surface = { ...state.surface, links: [link({ display: "@ana_example" })] };
+      await reload(app);
+      expect(dialogOf(`Este é o seu ${X}?`)).toBeTruthy();
+    } finally {
+      delete win.__agentesDesktop;
+    }
+  });
+
+  test("⌘K lists Contas vinculadas only for an account some surface lets link", async () => {
+    for (const [allowed, listed] of [
+      [true, true],
+      [false, false],
+    ] as const) {
+      const state = seedState();
+      state.surface = { name: "Example Chat", allowed, links: [] };
+      await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+      await settle(6);
+      await act(async () => fireEvent.keyDown(window, { key: "k", metaKey: true }));
+      const palette = screen().getByRole("combobox", { name: "Ir para, ou pedir a um agente" });
+      await act(async () => fireEvent.change(palette, { target: { value: "Contas vinculadas" } }));
+      await settle(2);
+      expect(
+        screen()
+          .queryAllByRole("option")
+          .some((o) => o.textContent?.startsWith("Contas vinculadas")),
+      ).toBe(listed);
+      cleanup();
+    }
+  });
+
   test("signed out, back from the surface's sign-in page: sign-in first, then the same place", async () => {
     const state = seedState();
     state.me = null;

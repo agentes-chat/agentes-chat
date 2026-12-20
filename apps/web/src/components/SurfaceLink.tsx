@@ -58,8 +58,10 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { Step } from "@/components/devices/Step";
+import { LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useImageLoads } from "@/hooks/useImageLoads";
+import { inDesktopApp } from "@/lib/desktop";
 import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
 
@@ -122,11 +124,17 @@ export function LinkedAccountsSection() {
   const links = useSurfaceLinks();
   return (
     <Card aria-label={t("settings.section.links")}>
-      <SettingRows>
-        {surfacesOf(links.data).map((entry) => (
-          <SurfacePrefRow key={entry.id} entry={entry} />
-        ))}
-      </SettingRows>
+      {links.data ? (
+        <SettingRows>
+          {surfacesOf(links.data).map((entry) => (
+            <SurfacePrefRow key={entry.id} entry={entry} />
+          ))}
+        </SettingRows>
+      ) : links.isError ? (
+        <p className="muted">{errorText(t, links.error)}</p>
+      ) : (
+        <LoadingLine width={320} />
+      )}
     </Card>
   );
 }
@@ -404,7 +412,8 @@ function SurfaceNudgeRows({
  *
  * A surface whose replies stay in the app links through its own sign-in page, opened in this tab: no code to type or
  * scan. That page sends the person back here (`result`): waiting on their confirm, the confirm step shows as it would
- * have; anything else opens the first step with what happened there over the way to open it again.
+ * have; anything else, or a confirm no longer waiting, opens the first step with what happened there over the way to
+ * open it again. The desktop app opens that page in the browser, so there the dialog waits as for a chat surface.
  */
 export function SurfaceLinkDialog({
   surfaceId,
@@ -459,6 +468,13 @@ export function SurfaceLinkDialog({
   const pending = row.kind === "pending" ? row.link : null;
   const done = linked ?? (before && newlyLinked(data, before));
   const step = done ? "done" : failure ? "failed" : pending ? "confirm" : sent ? "wait" : "code";
+  // Back from the sign-in page, the list decides the step: until it loads, no first step and no code.
+  const awaitsList = result !== undefined && !links.data;
+  // Back waiting on a confirm that is no longer there (its 10 minutes ran out, or another device ended it).
+  const resultLine = result === "pending" ? (links.data && !pending ? "expired" : undefined) : result;
+  // The desktop app opens other sites in the browser, which the sign-in page returns to: the dialog waits here instead.
+  // Its links in a dialog see their clicks in the capture phase only (`routeNewWindowLinks`).
+  const desktop = inDesktopApp();
   // The link answers in its own workspace, which may not be the one these settings are in (a code made elsewhere).
   const assistant = useAssistantName((done ?? pending)?.orgId ?? org.id);
   const named = assistant ?? null;
@@ -469,7 +485,7 @@ export function SurfaceLinkDialog({
       const minted = await api.surfaces.mintCode(org.id, surfaceId);
       return { ...minted, endsAt: codeDeadline(minted, Date.now()) };
     },
-    enabled: open && (step === "code" || step === "wait"),
+    enabled: open && !awaitsList && (step === "code" || step === "wait"),
     gcTime: 0,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
@@ -651,6 +667,10 @@ export function SurfaceLinkDialog({
             </Button>
           </DialogFooter>
         </>
+      ) : awaitsList ? (
+        <DialogBody className="surface-link">
+          <PixelSpinner size={24} label={t("common.loading")} />
+        </DialogBody>
       ) : code.isError ? (
         <DialogBody className="surface-link">
           <Alert>{errorText(t, code.error)}</Alert>
@@ -667,8 +687,8 @@ export function SurfaceLinkDialog({
           {asked && links.data && step === "code" && (
             <Alert tone="neutral">{t("surface.link.askExpired", { surface })}</Alert>
           )}
-          {result && result !== "pending" && step === "code" && (
-            <Alert tone="neutral">{t(`surface.app.result.${result}`, { surface })}</Alert>
+          {resultLine && step === "code" && (
+            <Alert tone="neutral">{t(`surface.app.result.${resultLine}`, { surface })}</Alert>
           )}
           {step === "code" && chat && (
             <div className="phone-code">
@@ -695,7 +715,7 @@ export function SurfaceLinkDialog({
           {openUrl &&
             (chat ? (
               <Button asChild block>
-                <a href={openUrl} target="_blank" rel="noreferrer" onClick={() => setSent(true)}>
+                <a href={openUrl} target="_blank" rel="noreferrer" onClickCapture={() => setSent(true)}>
                   <Icon name="external" size={16} />
                   {t("surface.link.open", { surface })}
                 </a>
@@ -703,7 +723,12 @@ export function SurfaceLinkDialog({
             ) : (
               // Its sign-in page sends the person back to this dialog, so it opens here, not in another tab.
               <Button asChild block variant="primary">
-                <a href={openUrl} rel="noreferrer">
+                <a
+                  href={openUrl}
+                  rel="noreferrer"
+                  target={desktop ? "_blank" : undefined}
+                  onClickCapture={desktop ? () => setSent(true) : undefined}
+                >
                   <SurfaceMark id={surfaceId} />
                   {t("surface.link.open", { surface })}
                 </a>
