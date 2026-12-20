@@ -18,7 +18,8 @@ Start new tasks in chat and follow them in their threads.
 1. In T3 Code, open **Settings → Sharing & access**. Enable T3 Connect for a computer behind a private network.
    Copy the public HTTPS MCP URL. A server running elsewhere cannot use your laptop's localhost address.
    See [T3 Code's setup instructions](https://github.com/pingdotgg/t3code/blob/main/docs/user/outside-agents.md).
-2. Open **App store → Development → T3 Code**. Choose **Connect T3 Code** and paste the MCP URL.
+2. Open **App store → Development → T3 Code**. Choose **Connect T3 Code** (**Connect** on mobile)
+   and paste the MCP URL.
    A person who manages apps connects it for the team. If the team already has a connection, open it
    under **Settings → Apps** to share it with more agents without signing in again.
 3. Authorize supervised work in T3 Code. Check which agents can use the connection and the access each
@@ -41,10 +42,10 @@ forms with several answers always stay there. Open the session from its details 
 
 ## Connect Orca
 
-1. Open **App store → Development → Orca** and choose **Connect a computer** to pair the Mac or Linux
-   computer running Orca. If it is already paired, check its settings under **Settings → Devices**.
-   Allow commands on the computer, enable code execution for the
-   workspace and give the agent permission to run code. Anyone who requests work on a separate paired device
+1. Open **App store → Development → Orca** and choose **Connect Orca** (**Connect** on mobile).
+   Pair the Mac or Linux computer running Orca. If it is already paired, check **Settings → Devices**.
+   Allow commands on the computer, enable code execution for the workspace and give the agent permission
+   to run code. Anyone who requests work on a separate paired device
    needs ongoing access under that device's sharing settings.
 2. Open a local Git repository in Orca. Keep Orca running under the same OS account as the runner, with a default
    coding agent installed and signed in. Check that `orca` on macOS or `orca-ide` on Linux is on the runner's PATH.

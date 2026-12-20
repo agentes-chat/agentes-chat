@@ -4,13 +4,19 @@ import type { ComputerDevice, CustomServer } from "../api/types";
 import type { StoreSearchDoc } from "./store-search";
 
 const storeWords = {
-  t3: { description: "coding.storeT3", alias: "t3code" },
-  orca: { description: "coding.storeOrca", alias: "orca-ide" },
-} as const satisfies Record<CodingAppId, { description: string; alias: string }>;
+  t3: { description: "coding.storeT3", list: "coding.storeCanT3", alias: "t3code" },
+  orca: { description: "coding.storeOrca", list: "coding.storeCanOrca", alias: "orca-ide" },
+} as const satisfies Record<CodingAppId, { description: string; list: string; alias: string }>;
+
+export const codingStoreBrand = (provider: CodingAppId) => ({
+  iconUrl: `/connectors/${provider}.svg`,
+  brandColor: null,
+});
 
 /** Store keys are separate from connector ids. The same app can have several connections or computers. */
 export const codingStoreApps = codingAppIds.map((provider) => ({
   ...codingApps[provider],
+  ...codingStoreBrand(provider),
   id: `coding:${provider}`,
   provider,
   category: "dev" as const,
@@ -19,12 +25,24 @@ export const codingStoreApps = codingAppIds.map((provider) => ({
 export type CodingStoreApp = (typeof codingStoreApps)[number];
 export const codingStoreApp = (id: string) => codingStoreApps.find((app) => app.id === id);
 
+/** The same facts and capabilities in the store on web and mobile. */
+export function codingStoreDetails(t: TFunction, app: CodingStoreApp) {
+  const lines = [t(storeWords[app.provider].list), t("coding.storeCanCode"), t("coding.storeCanFollow")];
+  return {
+    how: t(app.target === "computer" ? "coding.storeViaComputer" : "coding.storeViaMcp"),
+    who: t("coding.storeWho"),
+    can: lines.map((text) => ({ text, asks: false })),
+    after: t("coding.storeAfter"),
+  };
+}
+
 export function codingStoreSearch(t: TFunction, app: CodingStoreApp): StoreSearchDoc {
   return {
     name: app.label,
     aliases: [app.provider, storeWords[app.provider].alias, "coding", t("coding.section")],
     category: t("connectors.category.dev"),
     description: t(app.description),
+    words: codingStoreDetails(t, app).can.map(({ text }) => text),
   };
 }
 

@@ -27,10 +27,8 @@ export interface PluginTile {
   on: ReadonlySet<string>;
 }
 
-/** A coding app uses the same native mark as its chat threads. */
+/** A catalog app with its real accounts or computers. */
 export type CodingTile = CodingStoreApp & {
-  iconUrl: null;
-  brandColor: null;
   connected: boolean;
   targets: { id: string; name: string; reconnect?: boolean }[];
 };

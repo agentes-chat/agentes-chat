@@ -22,6 +22,7 @@ import {
   useStartOAuth,
 } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
+import { codingStoreBrand } from "@agenteschat/client/lib/coding-store";
 import { composioConnectText } from "@agenteschat/client/lib/composio";
 import {
   accountUnchecked,
@@ -79,7 +80,6 @@ import {
   Input,
   Locked,
   OptionList,
-  ProviderLogo,
   Segmented,
   Skeleton,
 } from "@agenteschat/ui";
@@ -108,7 +108,7 @@ import { useToast } from "@/lib/toast";
 import "./connectors.css";
 
 /** A workspace-only MCP integration can supply its name and directions for finding the server URL. */
-type TeamServer = { name: string; help: string; mark: string };
+type TeamServer = { name: string; help: string; mark: CodingProvider };
 
 /** A coding connection is shared with the team whether opened from the store or an agent. */
 export function codingConnectFlow(t: TFunction, provider: CodingProvider): FlowState {
@@ -661,12 +661,14 @@ function ConnectStep({
     }
   };
 
+  const service = teamServer ? codingStoreBrand(teamServer.mark) : def;
+  const look = item ? connectionLook(item) : brandLook(service?.iconUrl ?? MCP_MARK, service?.brandColor ?? null);
   if (relay) {
     return (
       <ViaComputer
         key={relay.pendingId}
         name={brand || host}
-        look={item ? connectionLook(item) : brandLook(def?.iconUrl ?? MCP_MARK, def?.brandColor ?? null)}
+        look={look}
         start={relay}
         onRestart={throughComputer}
         onNeither={() => {
@@ -814,7 +816,7 @@ function ConnectStep({
   const brandName = def ? connectorName(t, def) : item ? itemName(t, item) : null;
   const tile = (
     <ConnectorIcon
-      def={def ?? item?.def ?? (initialAgentIds ? MCP_ICON : null)}
+      def={service ?? item?.def ?? (initialAgentIds ? MCP_ICON : null)}
       server={item?.server}
       image={item?.image ?? null}
       label={brandName ?? host}
@@ -827,7 +829,7 @@ function ConnectStep({
     <FlowTitle
       tile={
         teamServer ? (
-          <ProviderLogo id={teamServer.mark} size="tile" />
+          tile
         ) : (
           <span className="connector-icon connector-icon--lg connector-icon--mono" aria-hidden="true">
             <Icon name="plug" />
@@ -858,7 +860,6 @@ function ConnectStep({
         : def
           ? `${connectorDescription(t, def)}${canOAuth && !appOffered ? ` ${t("connectFlow.oauthHelp", { name: connectorBrand(def) })}` : ""}`
           : fixed;
-  const look = item ? connectionLook(item) : brandLook(def?.iconUrl ?? MCP_MARK, def?.brandColor ?? null);
   const replaceNote = replacing
     ? t(unchecked ? "connectFlow.replaceUnchecked" : "connectFlow.replace")
     : again && unchecked

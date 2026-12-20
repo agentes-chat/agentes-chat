@@ -1,6 +1,6 @@
 import type { CodingProvider, ConnectorCategory, ConnectorDef, PluginId, PluginRecipe } from "@agenteschat/client";
 import { type BrandLook, brandLook } from "@agenteschat/client/lib/brand-look";
-import { type CodingStoreApp, codingStoreApps, codingStoreSearch } from "@agenteschat/client/lib/coding-store";
+import { codingStoreApps, codingStoreDetails, codingStoreSearch } from "@agenteschat/client/lib/coding-store";
 import { composioOffText, hiddenWithoutComposio } from "@agenteschat/client/lib/composio";
 import { POSTGRES_MARK } from "@agenteschat/client/lib/databases";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -26,7 +26,6 @@ import {
   DialogFooter,
   EmptyState,
   Icon,
-  ProviderLogo,
   Select,
   Skeleton,
   SkeletonGroup,
@@ -91,9 +90,6 @@ export function authKind(d: ConnectorDef): "oneClick" | "oauthOrKey" | "key" {
   return d.oauthConfigured && d.auth.includes("oauth") ? "oauthOrKey" : "key";
 }
 
-/** How a service connects, for the detail pane. */
-type HowKind = ReturnType<typeof authKind> | "appPassword" | "addressPassword";
-
 /** A plugin in the store (ADR 0280): its recipe, the agents that have it, and installing it on one. */
 export interface PluginEntry {
   recipe: PluginRecipe;
@@ -128,7 +124,8 @@ export interface CatalogEntry {
   /** Its mark and its brand's colors, for its art in the store. */
   look: BrandLook;
   /** How it connects; a plugin says it in its own words (`plugins.<id>.how`). */
-  how: HowKind | null;
+  how: string | null;
+  who: string;
   /** What agents could do there; `asks` = it always asks a person first. */
   can: { text: string; asks: boolean }[];
   /**
@@ -136,15 +133,18 @@ export interface CatalogEntry {
    * sign-in keeps. Null when the strip already says it all.
    */
   after: string | null;
-  /** A first connection is every agent's (a catalog connector); else no agent uses it until someone chooses. */
-  everyone: boolean;
+  afterTitle?: string;
+  account?: string;
+  viaComputer?: boolean;
+  loading?: boolean;
+  retry?: () => void;
   /** Connected already, the button adds another account (mailboxes, databases, MCP servers) or signs in again. */
   again: "add" | "reconnect";
   /** Starts this service's connect flow. */
   pick: () => void;
-  /** Its connect form, for what connecting assumes (for whom, how to sign in); none when there is nothing to choose. */
-  advanced?: () => void;
-  coding?: CodingStoreApp & CodingListing;
+  /** A connected app can open management instead of starting another sign-in. */
+  primaryLabel?: string;
+  secondary?: { label: string; icon: "settings" | "plus"; run: () => void };
   plugin?: PluginEntry;
   /** What the store's search reads of it (`findEntries`): its words in the person's language and the brand's own. */
   search: StoreSearchDoc;
@@ -257,6 +257,13 @@ export function useCatalogEntries({
     ...codingStoreApps.flatMap((app): CatalogEntry[] => {
       const listing = coding?.[app.provider];
       if (!listing) return [];
+      const facts = codingStoreDetails(t, app);
+      const computer = app.target === "computer";
+      const manageLabel = t(computer ? "coding.storeDevices" : "coding.storeManage");
+      const configured = Boolean(listing.names?.length);
+      const expired = configured && !listing.connected;
+      const addLabel = t(computer ? "devices.connectComputer" : "connectors.detail.addAccount");
+      const secondary = configured ? listing.connect : listing.manage;
       return [
         {
           key: app.id,
@@ -266,18 +273,28 @@ export function useCatalogEntries({
           connected: listing.connected,
           available: true,
           soon: false,
-          icon: (size) => (
-            <ProviderLogo id={app.provider} size={size === "lg" ? "tile" : size === "sm" ? "chip" : "md"} />
-          ),
-          brandColor: null,
-          look: brandLook(null, null),
-          how: null,
-          can: [],
-          after: null,
-          everyone: false,
+          icon: (size) => <ConnectorIcon def={app} label={app.label} size={size} />,
+          brandColor: app.brandColor,
+          look: brandLook(app.iconUrl, app.brandColor),
+          ...facts,
+          account: listing.connected && listing.names?.length === 1 ? listing.names[0] : undefined,
+          viaComputer: computer,
+          loading: listing.loading,
+          retry: listing.retry,
+          afterTitle: expired ? t("connectors.composio.needsReconnect") : configured ? t("coding.askHint") : undefined,
+          after: expired
+            ? (listing.names?.join(" · ") ?? null)
+            : configured
+              ? t("coding.askExample", { app: app.label })
+              : facts.after,
           again: "add",
-          pick: () => listing.connect?.(),
-          coding: { ...app, ...listing },
+          primaryLabel: configured ? manageLabel : undefined,
+          pick: () => (configured ? listing.manage : listing.connect)?.(),
+          secondary: secondary && {
+            label: configured ? addLabel : manageLabel,
+            icon: configured ? "plus" : "settings",
+            run: secondary,
+          },
           search: codingStoreSearch(t, app),
         },
       ];
@@ -294,10 +311,10 @@ export function useCatalogEntries({
         icon: (size) => <MailIcon choice={c} size={size} />,
         brandColor: c === "gmail" ? "#EA4335" : c === "icloud" ? "#3693F3" : null,
         look: brandLook(MAIL_BRANDS[c]?.iconUrl, MAIL_BRANDS[c]?.brandColor),
-        how: mailAuthKind(c),
+        how: t(`connectors.howShort.${mailAuthKind(c)}`),
         can: capabilities(t, exists, `mail-${c}`),
         after: null,
-        everyone: false,
+        who: t("connectors.store.whoChoose"),
         again: "add",
         pick: () => mail?.onPick?.(c),
         search: doc(
@@ -322,10 +339,10 @@ export function useCatalogEntries({
             icon: (size: "sm" | "md" | "lg") => <DatabaseIcon size={size} />,
             brandColor: null,
             look: brandLook(POSTGRES_MARK, null),
-            how: "addressPassword",
+            how: t("connectors.howShort.addressPassword"),
             can: capabilities(t, exists, "database"),
             after: null,
-            everyone: false,
+            who: t("connectors.store.whoChoose"),
             again: "add",
             pick: () => database.onPick?.(),
             search: doc(
@@ -353,7 +370,7 @@ export function useCatalogEntries({
           icon: (size) => <ConnectorIcon def={d} label={d.label} size={size} />,
           brandColor: d.brandColor,
           look: brandLook(d.iconUrl, d.brandColor),
-          how: authKind(d),
+          how: t(`connectors.howShort.${authKind(d)}`),
           can: capabilities(t, exists, d.id, d),
           // As the server does: a first connection is every agent's (the strip says so); then an MCP server takes
           // another account (no agent yet) and a catalog connector a new sign-in (who uses it stays).
@@ -363,10 +380,13 @@ export function useCatalogEntries({
               : !connected.has(d.id)
                 ? null
                 : t(d.kind === "remote_mcp" ? "connectors.detail.accountsText" : "connectors.detail.replaceText"),
-          everyone: !connected.has(d.id) && !d.needsApp,
+          who: t(!connected.has(d.id) && !d.needsApp ? "connectors.store.whoAll" : "connectors.store.whoChoose"),
           again: d.kind === "remote_mcp" ? "add" : "reconnect",
           pick: () => onPick?.(d),
-          ...(onAdvanced && !connected.has(d.id) && hasChoices?.(d) ? { advanced: () => onAdvanced(d) } : {}),
+          secondary:
+            onAdvanced && !connected.has(d.id) && hasChoices?.(d)
+              ? { label: t("connectorUse.advanced"), icon: "settings", run: () => onAdvanced(d) }
+              : undefined,
           search: { ...connectorSearchDoc(t, d), soon: d.soon === true && !connected.has(d.id) },
         }),
       ),
@@ -387,7 +407,7 @@ export function useCatalogEntries({
         how: null,
         can: pluginCapabilities(t, exists, recipe.id),
         after: null,
-        everyone: false,
+        who: t("connectors.store.whoChoose"),
         again: "add",
         pick: () => undefined,
         plugin: {
@@ -655,7 +675,7 @@ export function StoreRows({ entries, onOpen }: { entries: CatalogEntry[]; onOpen
             <span className="store-item__text">
               <span className="ac-captop store-namerow">
                 <b>{e.name}</b>
-                {e.coding?.target !== "computer" && <KindTag kind={e.plugin ? "plugin" : "mcp"} />}
+                {!e.viaComputer && <KindTag kind={e.plugin ? "plugin" : "mcp"} />}
               </span>
               <small>{e.description}</small>
             </span>
@@ -754,15 +774,16 @@ export function ServiceDialog({
   if (entry.plugin) {
     return <PluginDialog entry={entry} plugin={entry.plugin} open={open} onClose={onClose} onOpenKey={onOpenKey} />;
   }
-  const how = entry.how ?? "oneClick";
-  const label = t(
-    !entry.connected
-      ? "connectors.connectName"
-      : entry.again === "add"
-        ? "connectors.addAccountName"
-        : "connectors.reconnectName",
-    { name: entry.name },
-  );
+  const label =
+    entry.primaryLabel ??
+    t(
+      !entry.connected
+        ? "connectors.connectName"
+        : entry.again === "add"
+          ? "connectors.addAccountName"
+          : "connectors.reconnectName",
+      { name: entry.name },
+    );
   return (
     <Dialog
       open={open}
@@ -773,43 +794,49 @@ export function ServiceDialog({
       className="store-dialog"
       cover={brandCover(entry.look)}
     >
-      {entry.coding ? (
-        <CodingDetail app={entry.coding} onClose={onClose} />
+      {entry.loading ? (
+        <DialogBody>
+          <LoadingLine />
+        </DialogBody>
+      ) : entry.retry ? (
+        <DialogBody>
+          <ErrorState onRetry={entry.retry} />
+        </DialogBody>
       ) : (
         <>
           <DialogBody className="store-dialog__body">
             <dl className="store-strip">
               <div>
                 <dt>{t("connectors.store.howLabel")}</dt>
-                <dd>{t(`connectors.howShort.${how}`)}</dd>
+                <dd>{entry.how}</dd>
               </div>
               <div>
                 <dt>{t("connectors.who")}</dt>
-                <dd>{t(entry.everyone ? "connectors.store.whoAll" : "connectors.store.whoChoose")}</dd>
+                <dd>{entry.who}</dd>
               </div>
             </dl>
             <EntryCan entry={entry} title={t("connectors.detail.can")} />
             {entry.after && (
               <section>
-                <h4>{t("connectors.store.afterTitle")}</h4>
+                <h4>{entry.afterTitle ?? t("connectors.store.afterTitle")}</h4>
                 <p className="store-after">{entry.after}</p>
               </section>
             )}
           </DialogBody>
           <DialogFooter
             note={
-              entry.advanced &&
+              entry.secondary &&
               entry.available && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  icon="settings"
+                  icon={entry.secondary.icon}
                   onClick={() => {
                     onClose();
-                    entry.advanced?.();
+                    entry.secondary?.run();
                   }}
                 >
-                  {t("connectorUse.advanced")}
+                  {entry.secondary.label}
                 </Button>
               )
             }
@@ -823,7 +850,7 @@ export function ServiceDialog({
                   entry.pick();
                 }}
               >
-                {!entry.connected
+                {entry.primaryLabel || !entry.connected
                   ? label
                   : entry.again === "add"
                     ? t("connectors.detail.addAccount")
@@ -841,89 +868,13 @@ export function ServiceDialog({
   );
 }
 
-/** Existing accounts open their own settings. A computer without the IDE can also be managed here. */
-function CodingDetail({ app, onClose }: { app: CodingStoreApp & CodingListing; onClose: () => void }) {
-  const { t } = useTranslation();
-  if (app.loading)
-    return (
-      <DialogBody>
-        <LoadingLine />
-      </DialogBody>
-    );
-  if (app.retry)
-    return (
-      <DialogBody>
-        <ErrorState onRetry={app.retry} />
-      </DialogBody>
-    );
-  const computer = app.target === "computer";
-  const configured = Boolean(app.names?.length);
-  const connect = {
-    run: app.connect,
-    label: computer ? t("devices.connectComputer") : t("connectors.connectName", { name: app.label }),
-  };
-  const manage = {
-    run: app.manage,
-    label: t(computer ? "coding.storeDevices" : "coding.storeManage"),
-  };
-  const primary = configured ? manage : connect;
-  const secondary = configured ? connect : manage;
-  const run = (action?: () => void) => {
-    onClose();
-    action?.();
-  };
-  return (
-    <>
-      <DialogBody className="store-dialog__body">
-        {configured ? (
-          <section>
-            <h4>{app.connected ? t("coding.askHint") : t("connectors.composio.needsReconnect")}</h4>
-            <p className="store-after">
-              {app.connected ? t("coding.askExample", { app: app.label }) : app.names?.join(" · ")}
-            </p>
-          </section>
-        ) : (
-          <>
-            <section>
-              <h4>{t(computer ? "coding.storeViaComputer" : "coding.storeViaMcp")}</h4>
-              <p className="store-after">{t(computer ? "coding.storeOrcaSetup" : app.setup)}</p>
-            </section>
-            <section>
-              <h4>{t("connectors.store.afterTitle")}</h4>
-              <p className="store-after">{t("coding.storeAfter")}</p>
-            </section>
-          </>
-        )}
-      </DialogBody>
-      <DialogFooter
-        note={
-          secondary.run && (
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={configured ? "plus" : "settings"}
-              onClick={() => run(secondary.run)}
-            >
-              {secondary.label}
-            </Button>
-          )
-        }
-      >
-        <Button variant="primary" onClick={() => run(primary.run)}>
-          {primary.label}
-        </Button>
-      </DialogFooter>
-    </>
-  );
-}
-
 /** A dialog's title: the mark, the name and what it is beside it. */
 function EntryTitle({ entry }: { entry: CatalogEntry }) {
   return (
     <FlowTitle tile={entry.icon("lg")}>
       <span className="store-namerow">
         <span>{entry.name}</span>
-        {entry.coding?.target !== "computer" && <KindTag kind={entry.plugin ? "plugin" : "mcp"} />}
+        {!entry.viaComputer && <KindTag kind={entry.plugin ? "plugin" : "mcp"} />}
       </span>
     </FlowTitle>
   );
@@ -941,7 +892,7 @@ function EntryDescription({ entry }: { entry: CatalogEntry }) {
           {" · "}
         </>
       )}
-      {entry.connected && entry.coding?.names?.length === 1 ? entry.coding.names[0] : entry.description}
+      {entry.account ?? entry.description}
     </>
   );
 }

@@ -1,10 +1,10 @@
-import type { CodingProvider, ConnectorDef } from "@agenteschat/client";
+import type { ConnectorDef } from "@agenteschat/client";
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { appHeaders, lastCookie } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
-import { Icon, type IconName, ProviderLogo } from "@/ui";
+import { Icon, type IconName } from "@/ui";
 import { useColors } from "../shared/hooks";
 import { brandOf, iconUri, ownMarkUri, serverIconUri } from "./logic";
 
@@ -20,7 +20,6 @@ const ANDROID = Platform.OS === "android";
  */
 export function ConnectorIcon({
   def,
-  provider,
   size = 44,
   check = false,
   image,
@@ -29,7 +28,6 @@ export function ConnectorIcon({
   def: Pick<ConnectorDef, "iconUrl" | "brandColor"> | null;
   /** The service's name, said beside the mark by the caller (the tile itself is hidden from screen readers). */
   label: string;
-  provider?: CodingProvider | undefined;
   size?: number;
   check?: boolean;
   image?: string | null;
@@ -50,7 +48,7 @@ export function ConnectorIcon({
   const tint = (def ? brandOf(def.brandColor) : null) ?? c.ink;
   const radius = Math.round(size * 0.3);
   // No logo: our plug on the sunken tile, as `IconTile` draws a built-in tool.
-  const plain = !provider && !uri && !(own && own.uri !== failed);
+  const plain = !uri && !(own && own.uri !== failed);
   const tile = plain ? c.sunken : c.raised;
   const loose = bare && !plain;
   // Bare, the logo fills its box (no tile's margin around it).
@@ -69,9 +67,7 @@ export function ConnectorIcon({
       ]}
       accessible={false}
     >
-      {provider ? (
-        <ProviderLogo id={provider} size={Math.round(size * (markScale ?? 0.58))} />
-      ) : uri ? (
+      {uri ? (
         <Image
           source={{ uri }}
           cachePolicy="memory-disk"

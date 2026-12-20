@@ -15,7 +15,7 @@ import {
   useTakeConnectionOffAgent,
 } from "@agenteschat/client";
 import { levelIn } from "@agenteschat/client/lib/access-levels";
-import { orcaDevices, t3Servers } from "@agenteschat/client/lib/coding-store";
+import { codingStoreBrand, orcaDevices, t3Servers } from "@agenteschat/client/lib/coding-store";
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
 import {
   type ConnectedItem,
@@ -51,7 +51,6 @@ import {
   List,
   MenuItem,
   MoreMenu,
-  ProviderLogo,
 } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -623,7 +622,7 @@ export function ConnectorsSection({
           to: "/org/$orgId/settings/devices/$deviceId",
           params: { orgId: org.id, deviceId: computer.id },
         }),
-      icon: <ProviderLogo id="orca" size="md" />,
+      icon: <ConnectorIcon def={codingStoreBrand("orca")} label={codingApps.orca.label} />,
       name: codingApps.orca.label,
       sub: [computer.name],
       need: null,
@@ -992,7 +991,7 @@ function OthersPersonal({
       const name = itemName(t, item);
       return row(
         item.id,
-        <ConnectorIcon def={item.def} image={item.image} label={name} />,
+        <ConnectorIcon def={item.def} image={item.image} server={item.server} label={name} />,
         name,
         item.ownerUserId,
         agents.filter((a) => item.agentIds.includes(a.id)),

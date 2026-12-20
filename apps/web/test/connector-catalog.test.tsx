@@ -175,17 +175,35 @@ const withElevenLabs = (api: ReturnType<typeof createFakeApi>) => {
 };
 
 describe("coding apps in the store", () => {
+  function expectConnector(detail: HTMLElement, method: string, capability: string) {
+    expect(detail.querySelector(".brand-art canvas")).toBeTruthy();
+    expect(detail.querySelector(".connector-icon__mark")).toBeTruthy();
+    expect([...detail.querySelectorAll(".store-strip > div")].map((row) => row.textContent)).toEqual([
+      `Como conecta${method}`,
+      "Quem usaAgentes autorizados",
+    ]);
+    expect([...detail.querySelectorAll(".store-caps li")].map((l) => l.textContent)).toEqual([
+      capability,
+      "Pedir alterações no código e executar testes",
+      "Acompanhar o progresso e enviar instruções",
+    ]);
+    expect(within(detail).getByText("Depois de conectar")).toBeTruthy();
+  }
+
   test("Development lists both logos and T3 Code starts a team connection that returns to the store", async () => {
     const { store, state } = await open();
     await click(tab(store, "Desenvolvimento"));
-    expect(line(store, "T3 Code").querySelector('[data-mark="t3"]')).toBeTruthy();
-    expect(line(store, "Orca").querySelector('[data-mark="orca"]')).toBeTruthy();
+    expect(line(store, "T3 Code").querySelector(".connector-icon__mark")).toBeTruthy();
+    expect(line(store, "Orca").querySelector(".connector-icon__mark")).toBeTruthy();
     await searchStore(store, "t3code");
     expect(names(store)).toContain("T3 Code");
     const detail = await openService(store, "T3 Code");
-    expect(detail.textContent).toContain("Sharing & access");
+    expectConnector(detail, "Endereço MCP", "Listar projetos do T3 Code");
+    expect(detail.textContent).not.toContain("Sharing & access");
     await click(within(detail).getByRole("button", { name: "Conectar T3 Code" }));
     await settle(4);
+    expect(flow().textContent).toContain("Sharing & access");
+    expect(flow().querySelector(".brand-art canvas")).toBeTruthy();
     await type(within(flow()).getByLabelText("Endereço do servidor MCP"), "https://t3.example.com/mcp");
     await advanced();
     expect(within(flow()).queryByRole("radio", { name: /Para mim/ })).toBeNull();
@@ -204,11 +222,15 @@ describe("coding apps in the store", () => {
   test("Orca explains the required CLI and opens computer pairing", async () => {
     const { store } = await open();
     const detail = await openService(store, "Orca");
-    expect(detail.textContent).toContain("Orchestration");
+    expectConnector(detail, "Computador pareado", "Listar repositórios abertos no Orca");
+    expect(detail.textContent).not.toContain("Orchestration");
     expect(detail.textContent).not.toContain("MCP");
-    await click(within(detail).getByRole("button", { name: "Conectar um computador" }));
+    await click(within(detail).getByRole("button", { name: "Conectar Orca" }));
     await settle(8);
-    expect(within(flow()).getByText("Conectar um dispositivo")).toBeTruthy();
+    expect(within(flow()).getByText("Conectar um computador")).toBeTruthy();
+    expect(flow().textContent).toContain("Orchestration");
+    expect(flow().querySelector("#dv-ch-computers")).toBeTruthy();
+    expect(flow().querySelector("#dv-ch-phones")).toBeNull();
   });
 
   test("a renamed T3 Code account opens in place and an expired one has no connected check", async () => {
@@ -266,7 +288,7 @@ describe("coding apps in the store", () => {
     await backToList();
     await toSettings();
     expect(connectionLine("Orca").textContent).toContain(mac.name);
-    expect(connectionLine("Orca").querySelector('[data-mark="orca"]')).toBeTruthy();
+    expect(connectionLine("Orca").querySelector(".connector-icon__mark")).toBeTruthy();
     const fromStore = await openService(await openStore(), "Orca");
     await click(within(fromStore).getByRole("button", { name: "Gerenciar computadores" }));
     await settle(10);
@@ -280,7 +302,7 @@ describe("coding apps in the store", () => {
     const { store, router } = await open(state, api);
     const detail = await openService(store, "Orca");
     expect(line(store, "Orca").querySelector(".store-state")).toBeNull();
-    expect(within(detail).getByRole("button", { name: "Conectar um computador" })).toBeTruthy();
+    expect(within(detail).getByRole("button", { name: "Conectar Orca" })).toBeTruthy();
     await click(within(detail).getByRole("button", { name: "Gerenciar computadores" }));
     await settle(10);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices`);

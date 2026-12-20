@@ -10,6 +10,7 @@ import {
   type GitHubAppInfo,
   type GitHubAppInstallation,
 } from "@agenteschat/client";
+import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { connectedItems, isMcpItem, itemName } from "@agenteschat/client/lib/connected";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
 import { knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
@@ -37,6 +38,7 @@ import {
   catalogShelves,
   codingTiles,
   connectHow,
+  connectionBrand,
   connectionOf,
   doneFinishing,
   galleryTiles,
@@ -53,6 +55,7 @@ import {
   shelfColumns,
   shownMailboxes,
   stateOf,
+  storeDetails,
   suggestionsOf,
   tileConnected,
 } from "../../src/features/connectors/logic";
@@ -132,6 +135,54 @@ describe("coding apps in the store", () => {
     expect(search("t3code")).toBe("coding:t3");
     expect(search("Orca")).toBe("coding:orca");
     expect(search("orca-ide")).toBe("coding:orca");
+  });
+
+  test("native service details and account artwork use the same catalog marks and facts", async () => {
+    const t = await translator("pt-BR");
+    const apps = codingTiles(base);
+    for (const app of apps) {
+      expect(brandLook(app.iconUrl, app.brandColor).mark).toBe(`/connectors/${app.provider}.svg`);
+      const facts = storeDetails(t, existsIn(t), app, false, false);
+      expect(facts.how).toBe(t(app.provider === "t3" ? "coding.storeViaMcp" : "coding.storeViaComputer"));
+      expect(facts.who).toBe(t("coding.storeWho"));
+      expect(facts.can.map((c) => c.text)).toEqual([
+        t(app.provider === "t3" ? "coding.storeCanT3" : "coding.storeCanOrca"),
+        t("coding.storeCanCode"),
+        t("coding.storeCanFollow"),
+      ]);
+      expect(facts.after).toBe(t("coding.storeAfter"));
+      expect(facts.host).toBeNull();
+    }
+    const [account] = connectedItems([], [t3], []);
+    if (!account) throw new Error("Missing account");
+    expect(connectionBrand(account)?.iconUrl).toBe(apps.find((app) => app.provider === "t3")?.iconUrl);
+  });
+
+  test("ordinary services retain their own access and address on the shared page", async () => {
+    const t = await translator("en");
+    const item = def("linear", { kind: "remote_mcp", serverUrl: "https://mcp.example.com/tools" });
+    const details = (personal: boolean, connected: boolean) => storeDetails(t, existsIn(t), item, personal, connected);
+    expect(details(false, false)).toMatchObject({
+      how: t("connectors.howShort.oneClick"),
+      who: t("connectors.store.whoAll"),
+      host: "mcp.example.com",
+    });
+    expect(details(true, false).who).toBe(t("connectors.personal.note"));
+    expect(details(false, true).who).toBeNull();
+  });
+
+  test("only a usable connection offers a chat example, an expired account needs reconnecting first", async () => {
+    const t = await translator("pt-BR");
+    const details = (account: CustomServer) => {
+      const [app] = codingTiles({ ...base, pair: false, servers: [account] });
+      if (!app) throw new Error("Missing T3 Code");
+      return storeDetails(t, existsIn(t), app, false, app.connected);
+    };
+    expect(details(t3)).toMatchObject({
+      afterTitle: t("coding.askHint"),
+      after: t("coding.askExample", { app: "T3 Code" }),
+    });
+    expect(details({ ...t3, status: "needs_reconnect" }).after).toBeNull();
   });
 
   test("the T3 form belongs only to the team, with existing and reconnecting accounts available for management", () => {

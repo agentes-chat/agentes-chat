@@ -7,7 +7,15 @@ import type {
   PluginRecipe,
 } from "@agenteschat/client";
 import type { Level, LevelState } from "@agenteschat/client/lib/access-levels";
-import { codingStoreApps, codingStoreSearch, orcaDevices, t3Servers } from "@agenteschat/client/lib/coding-store";
+import {
+  codingStoreApps,
+  codingStoreBrand,
+  codingStoreDetails,
+  codingStoreSearch,
+  isT3Server,
+  orcaDevices,
+  t3Servers,
+} from "@agenteschat/client/lib/coding-store";
 import { hiddenWithoutComposio } from "@agenteschat/client/lib/composio";
 import {
   CONNECTOR_MARK,
@@ -22,6 +30,7 @@ import { checkedLevel, namesAndMore, whoMode } from "@agenteschat/client/lib/con
 import { heldWhole, joinNames } from "@agenteschat/client/lib/format";
 import { plainInline } from "@agenteschat/client/lib/markdown";
 import { messagePath, parseMessageLink } from "@agenteschat/client/lib/message-links";
+import { connectorName, scopeText } from "@agenteschat/client/lib/scopes";
 import { connectorSearchDoc, pluginSearchDoc, rankStore } from "@agenteschat/client/lib/store-search";
 import { matchesWords } from "@agenteschat/ui/search";
 import type { TFunction } from "i18next";
@@ -83,6 +92,11 @@ export function connectionOf(def: ConnectorDef, items: ConnectedItem[]): Connect
   return items.find((i) => i.def?.id === def.id);
 }
 
+/** The account and its store page share a mark, including servers renamed after setup. */
+export function connectionBrand(item: ConnectedItem) {
+  return item.server && isT3Server(item.server) ? codingStoreBrand("t3") : item.def;
+}
+
 /** Team MCP accounts and computers have different owners. A computer only counts when it reports Orca. */
 export function codingTiles(input: {
   team: boolean;
@@ -92,7 +106,6 @@ export function codingTiles(input: {
 }): CodingTile[] {
   const tiles: CodingTile[] = [];
   for (const app of codingStoreApps) {
-    const mark = { iconUrl: null, brandColor: null };
     if (app.target === "mcp") {
       if (!input.team) continue;
       const targets = t3Servers(input.servers).map((s) => ({
@@ -100,10 +113,10 @@ export function codingTiles(input: {
         name: s.label,
         reconnect: s.status === "needs_reconnect",
       }));
-      tiles.push({ ...app, ...mark, targets, connected: targets.some((x) => !x.reconnect) });
+      tiles.push({ ...app, targets, connected: targets.some((x) => !x.reconnect) });
     } else {
       const targets = orcaDevices(input.devices).map(({ id, name }) => ({ id, name }));
-      if (input.pair || targets.length > 0) tiles.push({ ...app, ...mark, targets, connected: targets.length > 0 });
+      if (input.pair || targets.length > 0) tiles.push({ ...app, targets, connected: targets.length > 0 });
     }
   }
   return tiles;
@@ -486,6 +499,52 @@ export function capabilityLines(
     return lines;
   }
   return def.scopes.map((s) => ({ text: scopeLabel(s), asks: s.sensitive }));
+}
+
+/** The service page describes each connection the same way, independently of how it opens. */
+export function storeDetails(
+  t: TFunction,
+  exists: (key: string) => boolean,
+  def: ConnectorDef | CodingTile,
+  personal: boolean,
+  connected: boolean,
+): {
+  how: string;
+  who: string | null;
+  can: ReturnType<typeof capabilityLines>;
+  afterTitle?: string;
+  after: string | null;
+  host: string | null;
+} {
+  if ("provider" in def) {
+    const facts = { ...codingStoreDetails(t, def), host: null };
+    if (!def.targets.length) return facts;
+    // The reconnect prompt and affected names are already shown by the management buttons.
+    if (!def.connected) return { ...facts, after: null };
+    return { ...facts, afterTitle: t("coding.askHint"), after: t("coding.askExample", { app: def.label }) };
+  }
+  const facts = serviceFacts(def);
+  const how =
+    def.via === "composio" || facts.how === "signIn" ? "oneClick" : facts.how === "either" ? "oauthOrKey" : "key";
+  const caps = capabilityLines(t as unknown as (key: string) => string, exists, def, (s) => scopeText(t, s).label);
+  return {
+    how: t(`connectors.howShort.${how}`),
+    // A connected account shows its actual agents by the button.
+    who: connected
+      ? null
+      : personal
+        ? t("connectors.personal.note")
+        : t(def.needsApp ? "connectors.store.whoChoose" : "connectors.store.whoAll"),
+    // A vendor's server announces its tools only after connecting.
+    can: caps.length
+      ? caps
+      : [
+          { text: t("connectors.otherSteps.2"), asks: false, said: true },
+          { text: t("connectors.otherSteps.ask"), asks: true, said: true },
+        ],
+    after: !connected && def.needsApp ? t("connectors.needsApp", { name: connectorName(t, def) }) : null,
+    host: facts.host,
+  };
 }
 
 /** The state an authorize URL carries (to recognize the answer the browser brings back). */

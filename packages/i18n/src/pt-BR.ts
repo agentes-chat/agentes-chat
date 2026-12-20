@@ -13658,7 +13658,12 @@ export const ptBR = {
     storeManage: "Gerenciar conexão",
     storeDevices: "Gerenciar computadores",
     storeViaMcp: "Endereço MCP",
-    storeViaComputer: "Como conectar o Orca",
+    storeViaComputer: "Computador pareado",
+    storeWho: "Agentes autorizados",
+    storeCanT3: "Listar projetos do T3 Code",
+    storeCanOrca: "Listar repositórios abertos no Orca",
+    storeCanCode: "Pedir alterações no código e executar testes",
+    storeCanFollow: "Acompanhar o progresso e enviar instruções",
     t3Setup:
       "No T3 Code, abra Settings → Sharing & access e copie a MCP URL. Se o computador estiver em uma rede privada, ative o T3 Connect.",
     t3Access:

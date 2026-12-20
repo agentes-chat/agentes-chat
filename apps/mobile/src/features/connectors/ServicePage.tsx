@@ -1,7 +1,6 @@
 import type { ConnectorDef } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
-import { personalAllowed } from "@agenteschat/client/lib/connected";
-import { connectorDescription, connectorName, scopeText } from "@agenteschat/client/lib/scopes";
+import { type ConnectedItem, personalAllowed } from "@agenteschat/client/lib/connected";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import type { ReactNode } from "react";
@@ -31,9 +30,9 @@ import { PushedHeader } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
 import { ConnectorIcon } from "./ConnectorIcon";
-import { useGallery } from "./ConnectorsScreen";
+import { useGallery, useStoreWords } from "./ConnectorsScreen";
 import { openAddress, openConnectForm, openConnection, useConnectNow } from "./connect";
-import { capabilityLines, connectChoices, connectionOf, galleryTiles, serviceFacts } from "./logic";
+import { connectChoices, connectionOf, galleryTiles, storeDetails } from "./logic";
 import type { CodingTile } from "./plugins";
 
 /** The page's brand art, behind the bar and the mark, going into the page under it. */
@@ -63,9 +62,7 @@ function Service({ id, personal: fromPersonal }: { id: string; personal: boolean
   const { t } = useTranslation();
   const { colors } = useTheme();
   const g = useGallery(fromPersonal ? "personal" : "team");
-  const coding = g.coding.find((app) => app.id === id);
-  if (coding) return <CodingPage app={coding} g={g} />;
-  const def = g.catalog.data?.connectors.find((d) => d.id === id);
+  const def = g.coding.find((app) => app.id === id) ?? g.catalog.data?.connectors.find((d) => d.id === id);
   if (!def)
     return (
       <View style={[styles.fill, { backgroundColor: colors.grouped }]}>
@@ -82,129 +79,69 @@ function Service({ id, personal: fromPersonal }: { id: string; personal: boolean
   return <Page def={def} g={g} />;
 }
 
-function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> }) {
+type Gallery = ReturnType<typeof useGallery>;
+
+/** All catalog entries have the same cover and sections. Only their connection flows differ. */
+function Page({ def, g }: { def: ConnectorDef | CodingTile; g: Gallery }) {
   const { t, i18n } = useTranslation();
-  const { colors: c } = useTheme();
-  const dir = useDirectory();
-  const { org, tabs, personal, frozen, manages, members } = g;
-  const connectNow = useConnectNow();
-  const name = connectorName(t, def);
-  const line = connectorDescription(t, def);
-  const existing = connectionOf(def, tabs.items);
-  const opens = galleryTiles([def], tabs.items)[0]?.opens ?? false;
-  // As connecting assumes: the team's for who manages connectors, one's own for anyone.
-  const mayConnect = !frozen && (manages || personalAllowed(def.id));
-  const facts = serviceFacts(def);
-  const tr = t as unknown as (key: string) => string;
-  const caps = capabilityLines(
-    tr,
-    (k) => i18n.exists(k),
-    def,
-    (s) => scopeText(t, s).label,
-  );
-  // A vendor's server says nothing of its tools until it is connected: how they are handled then.
-  const lines =
-    caps.length > 0
-      ? caps
-      : [
-          { text: t("connectors.otherSteps.2"), asks: false, said: true },
-          { text: t("connectors.otherSteps.ask"), asks: true, said: true },
-        ];
-  const users = (existing?.agentIds ?? []).filter((a) => dir.agentById.has(a));
-  const connect = () => void connectNow.run({ def, personal });
-  const choices = connectChoices(def, manages, members > 1);
+  const words = useStoreWords();
+  const existing = "provider" in def ? undefined : connectionOf(def, g.tabs.items);
+  const facts = storeDetails(t, (key) => i18n.exists(key), def, g.personal, !!existing);
+  const several = "provider" in def && def.targets.length > 1 ? def : null;
   return (
     <ServiceLayout
       def={def}
-      name={name}
-      line={line}
+      name={words.name(def)}
+      line={words.text(def)}
       action={
-        existing ? (
-          <>
-            <View style={styles.connected}>
-              <Icon name="check" size={15} color={c.ok} />
-              <Text variant="small" style={[styles.bold, { color: c.ok }]}>
-                {t("mobile.connectors.page.connected")}
-              </Text>
-            </View>
-            {users.length > 0 ? (
-              <View style={styles.users}>
-                <FacePile size={18} ground={c.grouped}>
-                  {users.slice(0, 3).map((a) => (
-                    <AgentFace key={a} agentId={a} size={18} live={false} />
-                  ))}
-                </FacePile>
-                <Text variant="footnote" tone="muted" numberOfLines={1}>
-                  {t("mobile.connectors.usedBy", {
-                    count: users.length,
-                    names: users.map((a) => dir.agentById.get(a)?.name ?? "").join(", "),
-                  })}
-                </Text>
-              </View>
-            ) : existing.account ? (
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {existing.account}
-              </Text>
-            ) : null}
-            <View style={styles.button}>
-              <Button
-                variant="secondary"
-                size="md"
-                wide
-                label={t("mobile.connectors.page.open")}
-                onPress={() => openConnection(existing.id)}
-              />
-            </View>
-          </>
-        ) : !opens ? (
-          <Text variant="small" tone="muted" style={styles.center}>
-            {t("mobile.connectors.soon")}
-          </Text>
-        ) : mayConnect ? (
-          <>
-            <View style={styles.button}>
-              <Button
-                variant="primary"
-                size="md"
-                wide
-                label={t("mobile.connectors.connect")}
-                loading={connectNow.busy}
-                onPress={connect}
-              />
-            </View>
-            {choices ? (
-              <Button
-                variant="text"
-                size="sm"
-                label={t("connectorUse.advanced")}
-                disabled={connectNow.busy}
-                onPress={() => openConnectForm({ def, personal }, { advanced: true })}
-              />
-            ) : null}
-          </>
-        ) : frozen ? null : (
-          <Text variant="small" tone="muted" style={styles.center}>
-            {/* A personal workspace's are whoever runs it, never "an admin of Personal" (ADR 0159). */}
-            {t(modeKey(org, "mobile.connectors.adminsOnly"), { org: org?.name ?? "" })}
-          </Text>
-        )
+        "provider" in def ? <CodingActions app={def} g={g} /> : <CatalogActions def={def} existing={existing} g={g} />
       }
     >
-      {lines.length > 0 ? (
+      <GroupedList>
+        <GroupedRow label={t("connectors.store.howLabel")} value={facts.how} />
+        {facts.who ? (
+          <GroupedRow
+            label={t("connectors.who")}
+            {...(g.personal && !("provider" in def) ? { sub: facts.who, subLines: 0 } : { value: facts.who })}
+          />
+        ) : null}
+      </GroupedList>
+      {several ? (
         <>
-          <GroupedHeader>{t("mobile.connectors.page.canTitle")}</GroupedHeader>
+          <GroupedHeader>{t("coding.storeManage")}</GroupedHeader>
           <GroupedList>
-            {lines.map((l) => (
+            {several.targets.map((target) => (
               <GroupedRow
-                key={l.text}
-                label={l.asks && !l.said ? t("mobile.connectors.asks", { text: l.text }) : l.text}
-                labelLines={0}
+                key={target.id}
+                label={target.name}
+                {...(target.reconnect
+                  ? { sub: t("connectors.composio.needsReconnect"), subTone: "amber" as const }
+                  : {})}
+                chevron
+                onPress={() => (several.target === "computer" ? openComputer(target.id) : openConnection(target.id))}
               />
             ))}
           </GroupedList>
         </>
       ) : null}
-      {/* Where it connects: one row, the address its value. */}
+      <GroupedHeader>{t("mobile.connectors.page.canTitle")}</GroupedHeader>
+      <GroupedList>
+        {facts.can.map((l) => (
+          <GroupedRow
+            key={l.text}
+            label={l.asks && !l.said ? t("mobile.connectors.asks", { text: l.text }) : l.text}
+            labelLines={0}
+          />
+        ))}
+      </GroupedList>
+      {facts.after ? (
+        <>
+          <GroupedHeader>{facts.afterTitle ?? t("connectors.store.afterTitle")}</GroupedHeader>
+          <GroupedList>
+            <GroupedRow label={facts.after} labelLines={0} />
+          </GroupedList>
+        </>
+      ) : null}
       {facts.host ? (
         <>
           <GroupedHeader>{t("mobile.connectors.page.address")}</GroupedHeader>
@@ -217,108 +154,176 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
   );
 }
 
-/** Keep the same store page for both routes. Connections and computers stay in their own settings. */
-function CodingPage({ app, g }: { app: CodingTile; g: ReturnType<typeof useGallery> }) {
+function ConnectButton({ onPress, loading = false }: { onPress: () => void; loading?: boolean }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const computer = app.target === "computer";
-  const query = computer ? g.devices : g.servers;
-  const add = () =>
-    computer
-      ? router.push({ pathname: "/settings/devices/connect", params: { kind: "app" } })
-      : openAddress({ codingApp: app.provider });
-  const canAdd = !g.frozen && (computer ? g.pair : g.manages && !g.personal);
-  const manage = computer ? openComputer : openConnection;
-  const only = app.targets.length === 1 ? app.targets[0] : undefined;
-  const addLabel = computer
-    ? t("devices.connectComputer")
-    : app.targets.length
-      ? t("connectors.detail.addAccount")
-      : t("connectFlow.connectTitle", { name: app.label });
-  const action = query.isLoading ? (
-    <SkeletonList rows={1} />
-  ) : query.isError && !query.data ? (
-    <LoadFailed onRetry={() => void query.refetch()} size="panel" />
-  ) : (
+  return (
+    <View style={styles.button}>
+      <Button
+        variant="primary"
+        size="md"
+        wide
+        label={t("mobile.connectors.connect")}
+        loading={loading}
+        onPress={onPress}
+      />
+    </View>
+  );
+}
+
+function Connected({
+  agentIds,
+  account,
+  reconnect,
+  onPress,
+}: {
+  agentIds: string[];
+  account: string | null;
+  reconnect: boolean;
+  onPress?: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors: c } = useTheme();
+  const dir = useDirectory();
+  const users = agentIds.filter((a) => dir.agentById.has(a));
+  return (
     <>
-      {only ? (
-        <>
-          <Text variant="footnote" tone="muted" numberOfLines={1}>
-            {only.name}
+      {reconnect ? (
+        <Text variant="small" style={[styles.bold, { color: c.amberInk }]}>
+          {t("connectors.composio.needsReconnect")}
+        </Text>
+      ) : (
+        <View style={styles.connected}>
+          <Icon name="check" size={15} color={c.ok} />
+          <Text variant="small" style={[styles.bold, { color: c.ok }]}>
+            {t("mobile.connectors.page.connected")}
           </Text>
-          {only.reconnect ? (
-            <Text variant="footnote" style={{ color: colors.amberInk }}>
-              {t("connectors.composio.needsReconnect")}
-            </Text>
-          ) : null}
-          <View style={styles.button}>
-            <Button
-              variant="secondary"
-              size="md"
-              wide
-              label={t(computer ? "coding.storeDevices" : "coding.storeManage")}
-              onPress={() => manage(only.id)}
-            />
-          </View>
-        </>
+        </View>
+      )}
+      {users.length > 0 ? (
+        <View style={styles.users}>
+          <FacePile size={18} ground={c.grouped}>
+            {users.slice(0, 3).map((a) => (
+              <AgentFace key={a} agentId={a} size={18} live={false} />
+            ))}
+          </FacePile>
+          <Text variant="footnote" tone="muted" numberOfLines={1}>
+            {t("mobile.connectors.usedBy", {
+              count: users.length,
+              names: users.map((a) => dir.agentById.get(a)?.name ?? "").join(", "),
+            })}
+          </Text>
+        </View>
+      ) : account ? (
+        <Text variant="footnote" tone="muted" numberOfLines={1}>
+          {account}
+        </Text>
       ) : null}
-      {canAdd && !app.targets.length ? (
+      {onPress ? (
         <View style={styles.button}>
-          <Button variant="primary" size="md" wide label={addLabel} onPress={add} />
+          <Button variant="secondary" size="md" wide label={t("mobile.connectors.page.open")} onPress={onPress} />
         </View>
       ) : null}
-      {canAdd && app.targets.length > 0 ? <Button variant="text" size="sm" label={addLabel} onPress={add} /> : null}
-      {computer && !app.targets.length && g.devices.data?.devices.length ? (
+    </>
+  );
+}
+
+function CatalogActions({ def, g, existing }: { def: ConnectorDef; g: Gallery; existing: ConnectedItem | undefined }) {
+  const { t } = useTranslation();
+  const { org, tabs, personal, frozen, manages, members } = g;
+  const connectNow = useConnectNow();
+  if (existing) {
+    return (
+      <Connected
+        agentIds={existing.agentIds}
+        account={existing.account}
+        reconnect={existing.needsReconnect}
+        onPress={() => openConnection(existing.id)}
+      />
+    );
+  }
+  if (!galleryTiles([def], tabs.items)[0]?.opens) {
+    return (
+      <Text variant="small" tone="muted" style={styles.center}>
+        {t("mobile.connectors.soon")}
+      </Text>
+    );
+  }
+  if (frozen) return null;
+  if (!manages && !personalAllowed(def.id)) {
+    return (
+      <Text variant="small" tone="muted" style={styles.center}>
+        {t(modeKey(org, "mobile.connectors.adminsOnly"), { org: org?.name ?? "" })}
+      </Text>
+    );
+  }
+  const connect = () => void connectNow.run({ def, personal });
+  return (
+    <>
+      <ConnectButton onPress={connect} loading={connectNow.busy} />
+      {connectChoices(def, manages, members > 1) ? (
         <Button
           variant="text"
           size="sm"
-          label={t("coding.storeDevices")}
-          onPress={() => router.push("/settings/devices")}
+          label={t("connectorUse.advanced")}
+          disabled={connectNow.busy}
+          onPress={() => openConnectForm({ def, personal }, { advanced: true })}
         />
       ) : null}
     </>
   );
+}
+
+/** An MCP account opens the connection settings. A paired computer opens the device settings. */
+function CodingActions({ app, g }: { app: CodingTile; g: Gallery }) {
+  const { t } = useTranslation();
+  const computer = app.target === "computer";
+  const query = computer ? g.devices : g.servers;
+  if (query.isLoading) return <SkeletonList rows={1} />;
+  if (query.isError && !query.data) return <LoadFailed onRetry={() => void query.refetch()} size="panel" />;
+  const canAdd = !g.frozen && (computer ? g.pair : g.manages && !g.personal);
+  const add = () =>
+    computer
+      ? router.push({ pathname: "/settings/devices/connect", params: { kind: "app", codingApp: app.provider } })
+      : openAddress({ codingApp: app.provider });
+  if (!app.targets.length) {
+    return (
+      <>
+        {canAdd ? <ConnectButton onPress={add} /> : null}
+        {computer && g.devices.data?.devices.length ? (
+          <Button
+            variant="text"
+            size="sm"
+            label={t("coding.storeDevices")}
+            onPress={() => router.push("/settings/devices")}
+          />
+        ) : null}
+      </>
+    );
+  }
+  const only = app.targets.length === 1 ? app.targets[0] : undefined;
+  const manage = computer ? openComputer : openConnection;
+  const users = computer
+    ? []
+    : g.tabs.items
+        .filter((item) => app.targets.some((target) => target.id === item.id))
+        .flatMap((item) => item.agentIds);
   return (
-    <ServiceLayout def={app} name={app.label} line={t(app.description)} action={action}>
-      {app.targets.length > 1 ? (
-        <>
-          <GroupedHeader>{t("coding.storeManage")}</GroupedHeader>
-          <GroupedList>
-            {app.targets.map((target) => (
-              <GroupedRow
-                key={target.id}
-                label={target.name}
-                {...(target.reconnect
-                  ? { sub: t("connectors.composio.needsReconnect"), subTone: "amber" as const }
-                  : {})}
-                chevron
-                onPress={() => manage(target.id)}
-              />
-            ))}
-          </GroupedList>
-        </>
+    <>
+      <Connected
+        agentIds={[...new Set(users)]}
+        account={only?.name ?? null}
+        reconnect={!app.connected}
+        {...(only ? { onPress: () => manage(only.id) } : {})}
+      />
+      {canAdd ? (
+        <Button
+          variant="text"
+          size="sm"
+          label={t(computer ? "devices.connectComputer" : "connectors.detail.addAccount")}
+          onPress={add}
+        />
       ) : null}
-      {app.targets.length ? (
-        <>
-          <GroupedHeader>{t("coding.askHint")}</GroupedHeader>
-          <GroupedList>
-            <GroupedRow label={t("coding.askExample", { app: app.label })} labelLines={0} />
-          </GroupedList>
-        </>
-      ) : query.data ? (
-        <>
-          <GroupedHeader>{t(computer ? "coding.storeViaComputer" : "coding.storeViaMcp")}</GroupedHeader>
-          <GroupedList>
-            <GroupedRow label={t(computer ? "coding.storeOrcaSetup" : app.setup)} labelLines={0} />
-            {"access" in app ? <GroupedRow label={t(app.access)} labelLines={0} /> : null}
-          </GroupedList>
-          <GroupedHeader>{t("connectors.store.afterTitle")}</GroupedHeader>
-          <GroupedList>
-            <GroupedRow label={t("coding.storeAfter")} labelLines={0} />
-          </GroupedList>
-        </>
-      ) : null}
-    </ServiceLayout>
+    </>
   );
 }
 
@@ -366,12 +371,7 @@ function ServiceLayout({
           </CoverParallax>
           <View style={[styles.hero, { paddingTop: insets.top + 58 }]}>
             <View style={[styles.mark, { boxShadow: MARK_SHADOW }]}>
-              <ConnectorIcon
-                def={def}
-                provider={"provider" in def ? def.provider : undefined}
-                label={name}
-                size={MARK}
-              />
+              <ConnectorIcon def={def} label={name} size={MARK} />
             </View>
             <Text variant="display2" style={styles.center} numberOfLines={2}>
               {name}

@@ -13920,7 +13920,12 @@ export const en = {
     storeManage: "Manage connection",
     storeDevices: "Manage computers",
     storeViaMcp: "MCP address",
-    storeViaComputer: "How to connect Orca",
+    storeViaComputer: "Paired computer",
+    storeWho: "Authorized agents",
+    storeCanT3: "List T3 Code projects",
+    storeCanOrca: "List repositories open in Orca",
+    storeCanCode: "Request code changes and run tests",
+    storeCanFollow: "Track progress and send instructions",
     t3Setup:
       "In T3 Code, open Settings → Sharing & access and copy the MCP URL. If your computer is on a private network, turn on T3 Connect.",
     t3Access:

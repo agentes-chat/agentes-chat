@@ -157,7 +157,7 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
   const accounts = items.filter((item) => item.server && isT3Server(item.server));
   const computers = orcaDevices(devices.data?.devices ?? []);
   const connectT3 = () => setFlow(codingConnectFlow(t, "t3"));
-  const pair = () => setPairing({ step: "choose" });
+  const pair = () => setPairing({ step: "choose", computerSetup: t("coding.storeOrcaSetup") });
   const manageT3 = () => {
     const only = accounts.length === 1 && accounts[0];
     if (only) return setFlow({ step: "open", item: only });

@@ -31131,7 +31131,22 @@
     "value": "MCP address"
   },
   "coding.storeViaComputer": {
-    "value": "How to connect Orca"
+    "value": "Paired computer"
+  },
+  "coding.storeWho": {
+    "value": "Authorized agents"
+  },
+  "coding.storeCanT3": {
+    "value": "List T3 Code projects"
+  },
+  "coding.storeCanOrca": {
+    "value": "List repositories open in Orca"
+  },
+  "coding.storeCanCode": {
+    "value": "Request code changes and run tests"
+  },
+  "coding.storeCanFollow": {
+    "value": "Track progress and send instructions"
   },
   "coding.t3Setup": {
     "value": "In T3 Code, open Settings → Sharing & access and copy the MCP URL. If your computer is on a private network, turn on T3 Connect."

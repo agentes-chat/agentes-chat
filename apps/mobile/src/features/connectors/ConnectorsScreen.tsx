@@ -1,5 +1,4 @@
 import {
-  type CodingProvider,
   type ConnectorDef,
   type MailAccount,
   useCatalog,
@@ -16,7 +15,6 @@ import {
   usePlugins,
   useTakeConnectionOffAgent,
 } from "@agenteschat/client";
-import { isT3Server } from "@agenteschat/client/lib/coding-store";
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
 import {
   type ConnectedItem,
@@ -72,14 +70,22 @@ import { ConnectorIcon } from "./ConnectorIcon";
 import { openAddress as openAddressScreen, openConnection, useConnectNow } from "./connect";
 import { ServerAppStep } from "./GitHubApp";
 import { KindTag, type StoreKind, useKindWord } from "./KindTag";
-import { type ConnectionTab, codingTiles, connectionTabs, galleryTiles, shelfColumns, shownMailboxes } from "./logic";
+import {
+  type ConnectionTab,
+  codingTiles,
+  connectionBrand,
+  connectionTabs,
+  galleryTiles,
+  shelfColumns,
+  shownMailboxes,
+} from "./logic";
 import { MailboxSheet } from "./MailboxSheet";
 import { connectorsHref } from "./nav";
 import { InstalledPlugins } from "./PluginRows";
 import { isPluginTile, type PluginTile, pluginTiles, type StoreDef } from "./plugins";
 
 /** What a store row draws of a service or a plugin: its key, its mark. */
-type StoreMark = Pick<ConnectorDef, "id" | "iconUrl" | "brandColor"> & { provider?: CodingProvider };
+type StoreMark = Pick<ConnectorDef, "id" | "iconUrl" | "brandColor">;
 
 /** A catalog row's mark; the text column starts after it, where its hairline does. */
 const LOCKUP_MARK = 44;
@@ -424,14 +430,7 @@ function Apps() {
                 {computerApp?.targets.map((device) => (
                   <GroupedRow
                     key={device.id}
-                    leading={
-                      <ConnectorIcon
-                        def={computerApp}
-                        provider={computerApp.provider}
-                        label={computerApp.label}
-                        size={ROW_MARK}
-                      />
-                    }
+                    leading={<ConnectorIcon def={computerApp} label={computerApp.label} size={ROW_MARK} />}
                     label={computerApp.label}
                     sub={device.name}
                     chevron
@@ -723,15 +722,7 @@ function ConnectedRow({ item, onPress }: { item: ConnectedItem; onPress: () => v
   const fact = item.account ?? (item.tools > 0 ? t("connectors.toolsCount", { count: item.tools }) : null);
   return (
     <GroupedRow
-      leading={
-        <ConnectorIcon
-          def={item.def}
-          provider={item.server && isT3Server(item.server) ? "t3" : undefined}
-          image={item.image}
-          label={name}
-          size={ROW_MARK}
-        />
-      }
+      leading={<ConnectorIcon def={connectionBrand(item)} image={item.image} label={name} size={ROW_MARK} />}
       label={name}
       {...(why ? { sub: why, subTone: "amber" as const } : fact ? { sub: fact } : {})}
       chevron
@@ -857,7 +848,7 @@ export function Lockup({
       style={styles.lockup}
     >
       {divider ? <View style={[styles.lockupLine, { backgroundColor: c.separator }]} /> : null}
-      <ConnectorIcon def={def} provider={def.provider} label={name} size={LOCKUP_MARK} check={connected} />
+      <ConnectorIcon def={def} label={name} size={LOCKUP_MARK} check={connected} />
       <View style={styles.grow}>
         <View style={styles.nameRow}>
           <Text variant="body" numberOfLines={1} style={[styles.bold, styles.name]}>
