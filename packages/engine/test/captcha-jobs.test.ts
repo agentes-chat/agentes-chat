@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { CaptchaSolver } from "@agenteschat/adapters";
 import { type Database, eq, schema } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
+import { createAgentRuns, insertMessage } from "../src";
 import type { CaptchaAttemptRow } from "../src/browser/captcha";
 import {
   type CaptchaJobDeps,
@@ -10,12 +11,34 @@ import {
   runCaptchaJobOrGiveUp,
 } from "../src/browser/captcha-jobs";
 import { setManagedCaptchaBlocklist } from "../src/browser/captcha-policy";
+import { createFakeJudge } from "../src/judge";
+import { addUser } from "./fixtures";
 
 let db: Database;
 let close: () => Promise<void>;
 let orgId: string;
 let agentId: string;
 let attemptId: string;
+let runId: string;
+let personRun: (body: string) => Promise<string>;
+
+/** The widget's form: a newsletter sign-up whose one control subscribes. */
+const FORM = {
+  fingerprint: "a".repeat(64),
+  method: "post",
+  action: "https://example.com/subscribe",
+  fields: [{ type: "email", label: "Email" }],
+  submits: [{ label: "Subscribe to the newsletter", enabled: true }],
+  cardFields: false,
+};
+const SUBMIT_ONCE = "Fill in the newsletter form, solve the CAPTCHA and submit it once.";
+/** Jev's stand-in: sends through the one control when the person asked to submit, else names why not. */
+const jev = (answer?: string) =>
+  createFakeJudge((kind, _id, state) =>
+    kind !== "captcha_submit"
+      ? undefined
+      : (answer ?? (/submit/.test(String((state.instruction as { typed: string }).typed)) ? "submit_0" : "not_asked")),
+  );
 
 beforeEach(async () => {
   ({ db, close } = await createTestDatabase());
@@ -31,6 +54,23 @@ beforeEach(async () => {
   agentId = agent.id;
   const [machine] = await db.insert(schema.machines).values({ orgId, name: "Test computer" }).returning();
   if (!machine) throw new Error("no machine");
+  const person = await addUser(db, "ana");
+  const [channel] = await db.insert(schema.channels).values({ orgId, name: "general" }).returning();
+  if (!channel) throw new Error("no channel");
+  personRun = async (body) => {
+    const message = await insertMessage(db, {
+      orgId,
+      channelId: channel.id,
+      author: { type: "person", userId: person.id },
+      body,
+      meta: {},
+    });
+    const [row] = await db.select().from(schema.messages).where(eq(schema.messages.id, message.id));
+    const [run] = await db.transaction((tx) => createAgentRuns(tx, row as never, [agentId], "mention"));
+    if (!run) throw new Error("no run");
+    return run.id;
+  };
+  runId = await personRun(SUBMIT_ONCE);
   const [attempt] = await db
     .insert(schema.captchaAttempts)
     .values({
@@ -53,7 +93,8 @@ beforeEach(async () => {
       maximumChargeNanoUsd: 1_000_000,
       deadlineAt: new Date(Date.now() + 90_000),
       completedAt: new Date(),
-      descriptor: { request: { disclosures: ["page_url", "sitekey", "user_agent"] } },
+      runId,
+      descriptor: { request: { disclosures: ["page_url", "sitekey", "user_agent"] }, form: FORM },
     })
     .returning();
   if (!attempt) throw new Error("no attempt");
@@ -72,26 +113,37 @@ afterEach(async () => {
   await close();
 });
 
-type Browser = { apply: Record<string, unknown>; detect: Record<string, unknown>; calls: string[] };
+type Browser = {
+  apply: Record<string, unknown>;
+  detect: Record<string, unknown>;
+  calls: string[];
+  applied: Record<string, unknown>[];
+};
 const browser = (apply: Record<string, unknown>, detect: Record<string, unknown> = { status: "none" }): Browser => ({
   apply,
   detect,
   calls: [],
+  applied: [],
 });
 
 function deps(
   solver: CaptchaSolver,
   reports: string[] = [],
   page: Browser = browser({ status: "applied", submission: "navigated" }, { status: "cleared" }),
+  judge: CaptchaJobDeps["judge"] | null = jev(),
 ): CaptchaJobDeps {
   return {
     db,
     solvers: { ninetile: solver },
     providerOrder: () => ["ninetile"],
+    ...(judge ? { judge } : {}),
     hub: {
       call: async (_machineId: string, request: { op: string }) => {
         page.calls.push(request.op);
-        if (request.op === "browser.captcha.apply") return page.apply;
+        if (request.op === "browser.captcha.apply") {
+          page.applied.push(request as Record<string, unknown>);
+          return page.apply;
+        }
         if (request.op === "browser.captcha.detect") return page.detect;
         return { success: true, data: { url: "https://example.com/done" } };
       },
@@ -291,7 +343,7 @@ describe("application and verification of a solved artifact", () => {
     expect(row({ state: "manual_required", errorClass: "user_agent", appliedAt: null })).toContain(
       "nothing was sent to the site",
     );
-    expect(row({ state: "manual_required", errorClass: "form", appliedAt: null })).toContain("a person sends");
+    expect(row({ state: "manual_required", errorClass: "form", appliedAt: null })).toContain("chosen control");
     expect(row({ state: "manual_required", errorClass: "verification_unclear", appliedAt: new Date() })).toContain(
       "It was not sent again",
     );
@@ -395,5 +447,128 @@ test("a job that fails for good ends its unsubmitted attempt and hands the failu
     ?.pending?.calls[0];
   expect(call?.result?.isError).toBe(true);
   const jobs = await db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
-  expect(jobs).toHaveLength(1);
+  expect(jobs.filter((j) => JSON.stringify(j.payload).includes(run.id))).toHaveLength(1);
+});
+
+describe("the decision to send the solved challenge's form", () => {
+  const counting = () => {
+    const seen = { submissions: 0, polls: 0 };
+    const solver: CaptchaSolver = {
+      ...solved,
+      submit: async () => {
+        seen.submissions++;
+        throw new Error("must not submit again");
+      },
+      poll: async (id) => {
+        seen.polls++;
+        return solved.poll(id);
+      },
+    };
+    return { solver, seen };
+  };
+  const secretsOut = async (row: CaptchaAttemptRow | undefined) => {
+    const text = JSON.stringify([row, captchaResultText(row as never)]);
+    for (const secret of ["P1_ephemeral-test-token", "FakeProviderSolver", SUBMIT_ONCE, "solve the CAPTCHA"]) {
+      expect(text).not.toContain(secret);
+    }
+  };
+
+  test("the person's 'solve and submit once' sends the newsletter form once through the chosen control", async () => {
+    const { solver, seen } = counting();
+    const reports: string[] = [];
+    const page = browser({ status: "applied", submission: "navigated" }, { status: "none" });
+    await runCaptchaJob(deps(solver, reports, page), attemptId, orgId);
+    const row = await currentAttempt();
+    expect(row?.state).toBe("accepted");
+    expect(page.applied).toHaveLength(1);
+    expect(page.applied[0]?.submit).toEqual({ formFingerprint: FORM.fingerprint, control: 0 });
+    expect(row?.descriptor.decision).toMatchObject({ outcome: "submit_once", control: 0 });
+    expect(Object.keys(row?.descriptor.decision ?? {}).sort()).toEqual(["at", "control", "outcome"]);
+    expect(reports).toEqual(["provider-job:accepted"]);
+    expect(seen).toEqual({ submissions: 0, polls: 1 });
+    await secretsOut(row);
+  });
+
+  const manualCases: { name: string; ask?: string; judge: () => CaptchaJobDeps["judge"] | null; reason: string }[] = [
+    {
+      name: "a request to solve without a submit request",
+      ask: "Solve the CAPTCHA on that page.",
+      judge: jev,
+      reason: "not_asked",
+    },
+    { name: "Jev unavailable", judge: () => null, reason: "unavailable" },
+    { name: "Jev's malformed answer", judge: () => jev("submit_9"), reason: "invalid" },
+    { name: "Jev's choice of another action", judge: () => jev("other_action"), reason: "other_action" },
+  ];
+  for (const c of manualCases) {
+    test(`${c.name}: nothing is applied, a person finishes, the provider hears 'unused', no new attempt`, async () => {
+      if (c.ask) {
+        const other = await personRun(c.ask);
+        await db.update(schema.captchaAttempts).set({ runId: other }).where(eq(schema.captchaAttempts.id, attemptId));
+      }
+      const { solver, seen } = counting();
+      const reports: string[] = [];
+      const page = browser({ status: "applied", submission: "navigated" }, { status: "none" });
+      await runCaptchaJob(deps(solver, reports, page, c.judge()), attemptId, orgId);
+      const row = await currentAttempt();
+      expect(row?.state).toBe("manual_required");
+      expect(row?.errorClass).toBe(`decision_${c.reason}`);
+      expect(row?.descriptor.decision).toMatchObject({ outcome: "manual_required", reason: c.reason });
+      expect(page.calls).toEqual([]);
+      expect(reports).toEqual(["provider-job:unused"]);
+      expect(seen).toEqual({ submissions: 0, polls: 1 });
+      expect(captchaResultText(row as never).content).toContain("nothing was sent");
+      const rows = await db.select().from(schema.captchaAttempts).where(eq(schema.captchaAttempts.orgId, orgId));
+      expect(rows).toHaveLength(1);
+      await secretsOut(row);
+
+      await runCaptchaJob(deps(solver, reports, page, c.judge()), attemptId, orgId);
+      expect(page.calls).toEqual([]);
+      expect(reports).toHaveLength(1);
+    });
+  }
+
+  test("an attempt without a form summary is never applied", async () => {
+    await db
+      .update(schema.captchaAttempts)
+      .set({ descriptor: { request: { disclosures: ["page_url", "sitekey", "user_agent"] } } })
+      .where(eq(schema.captchaAttempts.id, attemptId));
+    const page = browser({ status: "applied", submission: "navigated" });
+    const reports: string[] = [];
+    await runCaptchaJob(deps(solved, reports, page), attemptId, orgId);
+    expect((await currentAttempt())?.errorClass).toBe("decision_no_form");
+    expect(page.calls).toEqual([]);
+    expect(reports).toEqual(["provider-job:unused"]);
+  });
+
+  test("a decision that outlives the attempt's deadline is stale, never applied", async () => {
+    let late = false;
+    const slow: NonNullable<CaptchaJobDeps["judge"]> = {
+      name: "slow",
+      ask: async () => {
+        late = true;
+        return { decision: { choice: "submit_0", probabilities: { submit_0: 1 } } };
+      },
+    };
+    const page = browser({ status: "applied", submission: "navigated" });
+    const reports: string[] = [];
+    const job = { ...deps(solved, reports, page, slow), now: () => new Date(Date.now() + (late ? 200_000 : 0)) };
+    await runCaptchaJob(job, attemptId, orgId);
+    const row = await currentAttempt();
+    expect(row?.state).toBe("stale");
+    expect(row?.errorClass).toBe("expired_during_decision");
+    expect(page.calls).toEqual([]);
+    expect(reports).toEqual(["provider-job:unused"]);
+  });
+
+  test("a form that changed before application ends stale, and the provider hears 'unused'", async () => {
+    const page = browser({ status: "stale", reason: "form" });
+    const reports: string[] = [];
+    await runCaptchaJob(deps(solved, reports, page), attemptId, orgId);
+    const row = await currentAttempt();
+    expect(row?.state).toBe("stale");
+    expect(row?.errorClass).toBe("form");
+    expect(page.applied).toHaveLength(1);
+    expect(reports).toEqual(["provider-job:unused"]);
+  });
 });

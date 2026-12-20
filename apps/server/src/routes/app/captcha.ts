@@ -143,9 +143,11 @@ export function captchaRoutes(deps: AppDeps) {
                 deps.adapters.captchaRegistry?.solvers ??
                 (deps.adapters.captcha ? { [deps.adapters.captcha.id]: deps.adapters.captcha } : {}),
               providerOrder: deps.adapters.captchaRegistry?.providerOrder ?? (() => []),
-              apply: (row, artifact) =>
+              // An artifact a cancellation finds solved is never sent.
+              decide: async () => ({ outcome: "manual_required", reason: "cancelled" }),
+              apply: (row, artifact, submit) =>
                 runner && row.machineId
-                  ? runner.apply(row, scope, artifact)
+                  ? runner.apply(row, scope, artifact, submit)
                   : Promise.resolve({ status: "refused" as const, error: "browser_unavailable" }),
               verify: (row, applied) =>
                 runner && row.machineId
@@ -186,6 +188,7 @@ export function captchaRoutes(deps: AppDeps) {
             deps.adapters.captchaRegistry?.solvers ??
             (deps.adapters.captcha ? { [deps.adapters.captcha.id]: deps.adapters.captcha } : {}),
           providerOrder: deps.adapters.captchaRegistry?.providerOrder ?? (() => []),
+          decide: async () => ({ outcome: "manual_required", reason: "cancelled" }),
           apply: async () => ({ status: "refused" }),
           verify: async () => ({ status: "rejected" }),
         },

@@ -1,5 +1,6 @@
 import {
   type CaptchaDescriptor,
+  type CaptchaFormSummary,
   CaptchaProviderError,
   type CaptchaSolver,
   type CaptchaSubmission,
@@ -8,6 +9,7 @@ import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import { ConflictError, NotFoundError } from "../errors";
 import { budgetPeriodOf } from "../usage";
 import { reserveCaptchaBudget, settleCaptchaBudget } from "./captcha-budget";
+import type { CaptchaDecision } from "./captcha-decision";
 import { captchaPolicyRefusal, captchaRefusalMessage } from "./captcha-policy";
 
 const { captchaAttempts } = schema;
@@ -30,14 +32,20 @@ export type CaptchaVerification =
   | { status: "accepted"; score?: number }
   | { status: "rejected" | "stale" | "score_too_low" | "manual_required"; error?: string };
 
+/** The one control the form is sent with (null: it has none), for the form summary with this fingerprint. */
+export type CaptchaSubmitChoice = { formFingerprint: string; control: number | null };
+
 export interface CaptchaRecoveryDeps {
   db: Database;
   solvers: Record<string, CaptchaSolver>;
   /** Ordered per challenge kind. A fallback gets a new durable ordinal, never a repeated submission to one provider. */
   providerOrder(kind: CaptchaDescriptor["kind"]): string[];
+  /** After a valid artifact arrived and before it is applied: whether the form is sent, and through which control. */
+  decide(row: CaptchaAttemptRow): Promise<CaptchaDecision>;
   apply(
     row: CaptchaAttemptRow,
     artifact: Extract<CaptchaSubmission, { status: "solved" }>["artifact"],
+    submit: CaptchaSubmitChoice,
   ): Promise<CaptchaRunnerResult>;
   verify(
     row: CaptchaAttemptRow,
@@ -63,6 +71,8 @@ export interface CaptchaRequest {
   sitekey: string;
   action?: string;
   minScore?: number;
+  /** The runner's summary of the widget's form (`captchaFormOf`), read when the artifact is about to be applied. */
+  form?: CaptchaFormSummary;
 }
 
 const FINISHED = new Set([
@@ -223,7 +233,7 @@ export async function createCaptchaAttempt(
         maximumChargeNanoUsd: deps.providerOrder(input.kind)[0]
           ? (deps.solvers[deps.providerOrder(input.kind)[0] ?? ""]?.capabilities().maxChargeNanoUsd ?? 0)
           : 0,
-        descriptor: { request: { disclosures: input.disclosures } },
+        descriptor: { request: { disclosures: input.disclosures }, ...(input.form ? { form: input.form } : {}) },
       })
       .onConflictDoNothing()
       .returning();
@@ -371,13 +381,41 @@ async function applyAndVerify(
   if ((deps.now?.() ?? new Date()) >= row.deadlineAt) {
     return settle(deps, row, { state: "expired", errorClass: "expired" }, row.actualNanoUsd);
   }
+  const charged = submission.chargedNanoUsd ?? 0;
+  const decision = await deps
+    .decide(row)
+    .catch((): CaptchaDecision => ({ outcome: "manual_required", reason: "unavailable" }));
+  const at = (deps.now?.() ?? new Date()).toISOString();
+  if (decision.outcome !== "submit_once") {
+    // Nothing reached the target: a person finishes, and the provider hears the artifact went unused.
+    return settle(
+      deps,
+      row,
+      {
+        state: "manual_required",
+        errorClass: `decision_${decision.reason}`,
+        descriptor: { ...row.descriptor, decision: { outcome: decision.outcome, reason: decision.reason, at } },
+      },
+      charged,
+    );
+  }
+  const recorded = {
+    ...row.descriptor,
+    decision: { outcome: decision.outcome, control: decision.control, at },
+  };
+  if ((deps.now?.() ?? new Date()) >= row.deadlineAt) {
+    return settle(deps, row, { state: "stale", errorClass: "expired_during_decision", descriptor: recorded }, charged);
+  }
   const [applying] = await deps.db
     .update(captchaAttempts)
-    .set({ state: "applying", actualNanoUsd: submission.chargedNanoUsd ?? 0, updatedAt: new Date() })
+    .set({ state: "applying", actualNanoUsd: charged, descriptor: recorded, updatedAt: new Date() })
     .where(and(eq(captchaAttempts.id, row.id), inArray(captchaAttempts.state, ["submitted", "applying"])))
     .returning();
   if (!applying) throw new ConflictError("Verification attempt changed unexpectedly");
-  const applied = await deps.apply(applying, submission.artifact);
+  const applied = await deps.apply(applying, submission.artifact, {
+    formFingerprint: decision.formFingerprint,
+    control: decision.control,
+  });
   if (applied.status !== "applied") {
     // The browser refused before the target saw the artifact: a person takes over, the target rejected nothing.
     return settle(

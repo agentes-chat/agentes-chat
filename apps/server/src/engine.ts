@@ -1143,6 +1143,7 @@ export function buildEngine(o: EngineOptions) {
       db,
       pubsub: adapters.pubsub,
       hub: machineHub,
+      judge: context.judge,
       solvers:
         adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
       providerOrder: adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),

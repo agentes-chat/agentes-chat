@@ -1,6 +1,7 @@
 import type { CaptchaSolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, schema } from "@agenteschat/db";
 import { NotFoundError } from "../errors";
+import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
 import {
   BusyJobError,
@@ -22,6 +23,7 @@ import {
   getCaptchaAttempt,
   pollCaptchaAttempt,
 } from "./captcha";
+import { captchaFormOf, captchaInstruction, decideCaptchaSubmit } from "./captcha-decision";
 import { captchaDisabledByManagedPolicy } from "./captcha-policy";
 import { type CaptchaFreshRead, captchaAgentScope, captchaRunnerOperations } from "./captcha-runner";
 
@@ -41,6 +43,8 @@ export interface CaptchaJobDeps {
     providerAttemptId: string,
     outcome: "accepted" | "rejected" | "unknown" | "unused" | "error",
   ): Promise<void>;
+  /** Jev, which decides whether a solved challenge's form is sent (`decideCaptchaSubmit`); without it, a person does. */
+  judge?: Judge;
   now?: () => Date;
 }
 
@@ -66,10 +70,25 @@ export function captchaResultText(row: CaptchaAttemptRow): { content: string; is
   };
 }
 
+/** Why a solved challenge's form wasn't sent (`decision_<reason>`), for the agent. */
+const DECISION_TEXT: Record<string, string> = {
+  not_asked:
+    "The verification was solved, but nothing was sent: the request behind this task doesn't ask to send this form. If sending it is what's wanted, ask the person (browser_ask_person) or get their approval first.",
+  other_action:
+    "The verification was solved, but nothing was sent: this form does something other than what the request behind this task asks. Ask the person before sending it.",
+  ambiguous:
+    "The verification was solved, but nothing was sent: the form has more than one way to send it and the request doesn't say which. Ask the person which one.",
+  no_instruction:
+    "The verification was solved, but nothing was sent: no person's request or routine brief behind this task says to send this form.",
+};
+
 function manualText(row: CaptchaAttemptRow): Record<string, string> {
-  const text =
-    row.errorClass === "form"
-      ? "The page's form for this verification is one a person sends (several ways to send it, or a payment or deletion), so nothing was sent."
+  const decided = row.errorClass?.startsWith("decision_") ? row.errorClass.slice("decision_".length) : null;
+  const text = decided
+    ? (DECISION_TEXT[decided] ??
+      "The verification was solved, but whether to send the form couldn't be decided automatically, so nothing was sent.")
+    : row.errorClass === "form"
+      ? "The browser couldn't send the page's form through the chosen control (it changed or can't be used), so nothing was sent."
       : row.errorClass === "verification_unclear"
         ? "The form was sent once, but the page didn't clearly show whether the site accepted it. It was not sent again."
         : row.providerAttemptId && !row.appliedAt
@@ -90,7 +109,9 @@ export function captchaFeedback(row: CaptchaAttemptRow): CaptchaFeedback | null 
   if (row.state !== "stale" && row.state !== "manual_required") return null;
   // A restart mid-application can't say whether the form went.
   if (row.appliedAt || row.errorClass === "artifact_lost_on_recovery") return "unknown";
-  return row.state === "stale" || row.errorClass === "form" ? "unused" : "error";
+  return row.state === "stale" || row.errorClass === "form" || row.errorClass?.startsWith("decision_")
+    ? "unused"
+    : "error";
 }
 
 export async function resumeCaptchaRun(
@@ -124,7 +145,16 @@ async function recoveryDeps(deps: CaptchaJobDeps, row: CaptchaAttemptRow): Promi
     db: deps.db,
     solvers: deps.solvers,
     providerOrder: deps.providerOrder,
-    apply: (attempt, artifact) => runner.apply(attempt, scope, artifact),
+    decide: async (attempt) =>
+      decideCaptchaSubmit(deps.judge, {
+        orgId: attempt.orgId,
+        agentId: attempt.agentId,
+        runId: attempt.runId,
+        pageUrl: attempt.pageUrl,
+        instruction: await captchaInstruction(deps.db, attempt.orgId, attempt.agentId, attempt.runId),
+        form: captchaFormOf(attempt.descriptor.form),
+      }),
+    apply: (attempt, artifact, submit) => runner.apply(attempt, scope, artifact, submit),
     verify: (attempt, applied) => runner.verify(attempt, scope, applied),
     ...(deps.now ? { now: deps.now } : {}),
   };
@@ -148,7 +178,12 @@ export async function runCaptchaJob(deps: CaptchaJobDeps, attemptId: string, org
       "submit_unknown",
     ].includes(row.state)
   ) {
-    row = await cancelCaptchaAttempt(await recoveryDeps(deps, row), orgId, attemptId).catch(async () => {
+    const cancelling: CaptchaRecoveryDeps = {
+      ...(await recoveryDeps(deps, row)),
+      // An artifact the cancellation finds solved is never sent on a site the operator blocked.
+      decide: async () => ({ outcome: "manual_required", reason: "cancelled" }),
+    };
+    row = await cancelCaptchaAttempt(cancelling, orgId, attemptId).catch(async () => {
       const [manual] = await deps.db
         .update(captchaAttempts)
         .set({

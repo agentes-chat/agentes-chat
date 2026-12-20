@@ -120,6 +120,7 @@ function deps(primary: CaptchaSolver, overrides: Partial<CaptchaRecoveryDeps> = 
     db,
     solvers: { primary },
     providerOrder: () => ["primary"],
+    decide: async () => ({ outcome: "submit_once", control: 0, formFingerprint: "f".repeat(64) }),
     apply: async () => ({ status: "applied" }),
     verify: async () => ({ status: "accepted" }),
     ...overrides,
