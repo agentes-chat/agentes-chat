@@ -207,8 +207,10 @@ export async function viaOfRun(
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
   const via = latest?.meta.via as { kind?: unknown; linkId?: unknown; surface?: unknown } | undefined;
   if (!latest?.userId || via?.kind !== "surface" || typeof via.linkId !== "string") return null;
-  if (typeof via.surface !== "string") return null;
-  return { userId: latest.userId, messageId: latest.id, linkId: via.linkId, surface: via.surface };
+  // A mark written without its surface is the chat surface's, the only one a server had before ADR 0322.
+  const surface = typeof via.surface === "string" ? via.surface : surfaceOn()?.id;
+  if (!surface) return null;
+  return { userId: latest.userId, messageId: latest.id, linkId: via.linkId, surface };
 }
 
 /**
@@ -242,7 +244,7 @@ export async function surfaceConversation(
     .limit(1);
   const via = latest?.meta.via as { kind?: unknown; linkId?: unknown; surface?: unknown } | undefined;
   if (!latest?.userId || via?.kind !== "surface" || typeof via.linkId !== "string") return null;
-  if (via.surface !== surfaceOn()?.id) return null;
+  if ((typeof via.surface === "string" ? via.surface : surfaceOn()?.id) !== surfaceOn()?.id) return null;
   return { userId: latest.userId, linkId: via.linkId };
 }
 
