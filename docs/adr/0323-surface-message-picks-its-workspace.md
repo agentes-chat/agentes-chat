@@ -55,7 +55,7 @@ there is no command at all.
    reads on that message that it came there because it looked like it was about this workspace, and the places line
    tells it that writing plainly about another workspace may move the person, while only `/workspaces` is sure (no Jev,
    an unsure answer or a slow one leave them where they are).
-7. **The answer.** `POST /messages` answers `workspace: { id, name, switched }`. A chat's service may say "Now in
+7. **The answer.** `POST /messages` answers `workspace: { id, name, linkId, switched }` (`linkId`: the sender's link that is current after it). A chat's service may say "Now in
    Acme" in its own line; a public surface's service never names a workspace and ignores it.
 8. **Settings.** Nothing new. `/workspaces` and "Answering in" stay the manual way.
 
