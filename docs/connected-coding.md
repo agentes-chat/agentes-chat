@@ -69,7 +69,9 @@ For a native permission request, open Orca on that computer. Local workers have 
 Try “@dev use T3 Code to fix the total in the project Shop” or “@dev fix the total in
 https://github.com/example/shop”. You can give an exact project title, a repository link, an owner/repository
 pair or an absolute folder on the connected computer. Repository matching depends on the Git information
-the app shares. For a fork, use the link to your copy.
+the app shares. For a fork, use the link to your copy. Put the project name in quotes to require
+that exact name even if it is missing from the app. In ordinary messages, the agent checks unquoted
+names against the available projects so a phrase like “the project has a bug” can use your default.
 
 If several projects fit, the agent asks in chat before opening the coding thread. Pick a repository or
 computer, or supply the exact folder. The agent can then continue the original request. Without a project

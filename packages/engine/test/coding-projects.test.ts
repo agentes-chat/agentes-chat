@@ -82,6 +82,29 @@ test("only an implicit request can use a default or the only available project",
   expect(resolveProject([api], { project: "Shop" }).status).toBe("missing");
 });
 
+test("ordinary project talk and relative file paths leave the saved project alone", () => {
+  const input = { defaultProjectId: shop.id };
+  for (const text of [
+    "the project has a failing test, fix it",
+    "o projeto tem um bug no login, corrige",
+    "no repositório tem um teste quebrando",
+    "use t3 to fix the folder structure",
+    "tests are failing on main, check the repo please",
+    "fix the login in src/app",
+  ]) {
+    expect(resolveLaunch([shop, api], input, [text])).toEqual({ status: "matched", project: shop });
+    expect(resolveLaunch([shop, api], {}, [text]).status).toBe("choose");
+  }
+  expect(resolveLaunch(projects, input, ["The project has a failing test in repo example/api."])).toEqual({
+    status: "matched",
+    project: api,
+  });
+  expect(resolveLaunch(projects, input, ["O projeto tem um bug no projeto Shop API."])).toMatchObject({
+    project: api,
+  });
+  expect(resolveLaunch(projects, input, ["Fix in src/app in example/api."])).toMatchObject({ project: api });
+});
+
 test("request and answer constrain the launch even if an agent drops or changes a project", () => {
   const input = { defaultProjectId: "web" };
   expect(resolveLaunch(projects, input, ["No projeto Shop API ajuste o total."])).toMatchObject({
@@ -103,7 +126,12 @@ test("request and answer constrain the launch even if an agent drops or changes 
     project: api,
   });
   expect(resolveLaunch(projects, input, ["Fix https://github.com/example/lost"]).status).toBe("missing");
-  expect(resolveLaunch(projects, input, ["Corrija em example/lost."]).status).toBe("missing");
+  expect(resolveLaunch(projects, input, ['Use o projeto "Old Shop"']).status).toBe("missing");
+  expect(resolveLaunch(projects, input, ["Use a pasta /private/lost"]).status).toBe("missing");
+  expect(resolveLaunch(projects, input, ["Use o projeto Shop", "example/lost"]).status).toBe("missing");
+  expect(resolveLaunch(projects, { ...input, project: "example/lost" }, ["Corrija em example/lost."]).status).toBe(
+    "missing",
+  );
   expect(resolveLaunch(projects, input, ["Fix in src/file.ts"])).toMatchObject({ status: "matched", project: shop });
   expect(resolveLaunch(projects, input, ["No projeto Shop API, teste a busca."])).toMatchObject({ project: api });
   expect(resolveLaunch(projects, { project: "example/shop" }, ["Use o repo example/api"]).status).toBe("mismatch");

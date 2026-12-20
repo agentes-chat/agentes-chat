@@ -118,11 +118,26 @@ export function resolveProject(
   return { status: "choose", candidates: projects };
 }
 
+const githubLink = /(?:^|[\s(<\x60"])((?:https?:\/\/|git@)?github\.com[:/][\w.-]+\/[\w.-]+)/gi;
+const namedProject =
+  /(?:^|\s)(?:project|projeto|reposit[oó]rio|repository|repo|pasta|folder)(?:\s*[:=]\s*|\s+)(?:"([^"\n]+)"|“([^”\n]+)”|'([^'\n]+)'|\x60([^\x60\n]+)\x60|((?:[a-z]:[\\/])?[\\/\p{L}\p{N}_.-]+))/giu;
+const possibleSlug = /\b(?:em|no|na|in|for|on)\s+([\w-]+\/[\w-]+)(?=[.,!?]?(?:\s|$))/giu;
+
+/** Avoid listing projects on every reply. A possible mention still needs the live names to interpret it. */
+export function mayReferenceProject(texts: string[]) {
+  return (
+    texts.length > 1 ||
+    texts.some(
+      (text) => text.search(githubLink) >= 0 || text.search(namedProject) >= 0 || text.search(possibleSlug) >= 0,
+    )
+  );
+}
+
 /** A direct repository link or an explicitly named project in the request must still match when a
  * model forgets the project argument. Only a new project reference in the person's reply supersedes it. */
 function reference(text: string, answer: boolean, projects: CodingProject[]) {
   const links = new Set<string>();
-  for (const m of text.matchAll(/(?:^|[\s(<\x60"])((?:https?:\/\/|git@)?github\.com[:/][\w.-]+\/[\w.-]+)/gi)) {
+  for (const m of text.matchAll(githubLink)) {
     const key = repositoryKey(m[1]?.replace(/\.$/, ""));
     if (key) links.add(key);
   }
@@ -132,37 +147,32 @@ function reference(text: string, answer: boolean, projects: CodingProject[]) {
     const value = text.trim();
     if (projectPath(value) || projects.some((p) => folded(projectName(p)) === folded(value))) return value;
   }
-  const named =
-    /(?:^|\s)(?:project|projeto|reposit[oó]rio|repository|repo|pasta|folder)(?:\s*[:=]\s*|\s+)(?:"([^"\n]+)"|“([^”\n]+)”|'([^'\n]+)'|\x60([^\x60\n]+)\x60|((?:[a-z]:[\\/])?[\\/\p{L}\p{N}_.-]+))/iu.exec(
-      text,
-    );
-  if (named) {
-    const value = named.slice(1).find(Boolean)?.replace(/\.$/, "");
-    if (named[5] && value) {
-      // Unquoted multi-word titles can share a first word. Prefer the longest exact one written.
-      const rest = folded(text.slice((named.index ?? 0) + named[0].length - named[5].length));
-      const full = projects
-        .map(projectName)
-        .filter((name) => {
-          const title = folded(name);
-          return title.includes(" ") && rest.startsWith(title) && /^(?:$|[\s.,:;!?])/.test(rest.slice(title.length));
-        })
-        .sort((a, b) => b.length - a.length);
-      if (full[0]) return full[0];
-    }
-    if (
-      value &&
-      !/^(?:do|da|de|para|no|na|em|on|with|in|the|for|from|to|is|at|called|here|que|é|chamado|https?)$/i.test(value)
-    )
-      return value;
+  for (const named of text.matchAll(namedProject)) {
+    const word = named[5];
+    // Quotes and absolute folders are explicit even when the target is missing.
+    if (!word) return named.slice(1, 5).find(Boolean);
+    const value = word.replace(/\.$/, "");
+    if (projectPath(value)) return value;
+    // "The project has a bug" names no project. Match the longest live title before its first word.
+    const rest = folded(text.slice(named.index + named[0].length - word.length));
+    const full = projects
+      .map(projectName)
+      .filter((name) => {
+        const title = folded(name);
+        return title.includes(" ") && rest.startsWith(title) && /^(?:$|[\s.,:;!?])/.test(rest.slice(title.length));
+      })
+      .sort((a, b) => b.length - a.length);
+    if (full[0]) return full[0];
+    if (matching(projects, value).length) return value;
   }
   if (answer) {
     const last = text.split(" · ").at(-1)?.trim();
     if (last && (projectPath(last) || /^[\w.-]+\/[\w.-]+$/.test(last))) return last;
   }
-  // A bare owner/repo after a preposition is common in chat. Exclude source files and nested paths.
-  const slug = /\b(?:em|no|na|in|for|on)\s+([\w-]+\/[\w-]+)(?=[.,!?]?(?:\s|$))/iu.exec(text)?.[1];
-  if (slug) return slug;
+  // "in src/app" can just be a relative folder. Only a known repository constrains this form.
+  for (const [, slug] of text.matchAll(possibleSlug)) {
+    if (slug && matching(projects, slug).length) return slug;
+  }
   return undefined;
 }
 
