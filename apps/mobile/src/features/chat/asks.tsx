@@ -1445,7 +1445,7 @@ export function AskBar({
  * "Ver" at the bar's end, underlined. On iOS a press of its own (its slop the 44 a finger needs), which a screen reader
  * skips: the words before it say it. On Android only the word: the whole row opens it (`BarRow`).
  */
-function SeeWord({ onSee, thread }: { onSee: () => void; thread?: boolean }) {
+function SeeWord({ onSee, thread }: { onSee?: () => void; thread?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const word = (
@@ -1458,7 +1458,8 @@ function SeeWord({ onSee, thread }: { onSee: () => void; thread?: boolean }) {
       {thread ? t("threads.open") : t("ask.bar.see")}
     </Text>
   );
-  if (ANDROID) return word;
+  // A named origin is already one link, even on iOS. Show its destination without nesting a second button.
+  if (ANDROID || !onSee) return word;
   return (
     <Pressable
       onPress={onSee}
@@ -1584,7 +1585,7 @@ export function WaitingHereBar({
           {wordsText}
         </Pressable>
       )}
-      {!origin ? <SeeWord onSee={onSee} thread={Boolean(item.fromThread)} /> : null}
+      <SeeWord onSee={origin ? undefined : onSee} thread={Boolean(item.fromThread)} />
     </Animated.View>
   );
   const link = origin ? (

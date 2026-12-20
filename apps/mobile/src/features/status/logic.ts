@@ -83,18 +83,22 @@ export type StatusWords = string | IconWords;
 
 /** On a phone the badge already says "Working" or "Waiting for you". Leave room for which task. */
 export function dmAgentLine(
+  t: TFunction,
   presence: AgentFace,
   face: string,
   line: AgentLineShown,
   status: AgentStatusLine | null | undefined,
 ): StatusWords {
+  const work = status?.kind === "work" && !status.text ? status : null;
+  // When the titles are private the longer background-work sentence cuts off midway through the count.
+  if (work?.count && work.count > 1 && !work.subject && !work.wait)
+    return `${face} · ${t("taskManager.tasks", { count: work.count })}`;
   const single =
-    status?.kind === "work" &&
-    !status.text &&
-    (status.count ?? 1) === 1 &&
-    ((presence === "working" && !status.wait) ||
-      (presence === "waiting" && (status.wait === "answer" || status.wait === "approval")));
-  const text = single ? status.subject : line.text;
+    work &&
+    (work.count ?? 1) === 1 &&
+    ((presence === "working" && !work.wait) ||
+      (presence === "waiting" && (work.wait === "answer" || work.wait === "approval")));
+  const text = single ? work.subject : line.text;
   return text ? { lead: `${face} · `, icon: line.icon, text } : face;
 }
 

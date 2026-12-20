@@ -95,3 +95,15 @@ in the agent's DM, channels the agent belongs to and other threads the agent tak
   their own DMs. The card uses the reader's approval data and never quotes another conversation's notification text.
 - Personal requests come from the same inbox view. A reader who can decide a request addressed to someone else
   sees neutral wording and colours, following ADR 0084 §28. This adds no notification, unread count or message.
+
+## Addendum (2026-12-20). One question beside the input
+
+A DM or channel and a thread under it can both ask a question with the same choices. The message lists have
+different destinations, even though they share a channel ID. While a personal question is loaded at the current
+destination, keep other destinations' questions out of its composer. They remain in the inbox and on the thread
+link. After the reply, the link to the next request returns. Name its origin and open the exact message without
+quoting its question beside a different input. An unloaded request here takes precedence. Approval cards retain
+their own controls and access checks.
+
+The task count in the DM header follows the open conversation's run events on both clients. Refresh the existing
+task list once at each end of a burst, with the periodic read still covering work elsewhere.

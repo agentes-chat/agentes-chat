@@ -74,11 +74,13 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   };
   const type = async (body: string, id = dm, scope = "") => {
     const composer = `${scope}.ac-composer`;
+    const copies = async () => (await rows(id)).filter((m) => m.body === body).length;
+    const prior = await copies();
     await tab.run(`document.querySelector('${composer} textarea').focus()`);
     await tab.insertText(body);
     await wait("send disabled", () => tab.run(`Boolean(document.querySelector('${composer}__send:not(:disabled)'))`));
     await click(`${composer}__send`);
-    await wait("message did not reach the server", async () => (await rows(id)).some((m) => m.body === body));
+    await wait("message did not reach the server", async () => (await copies()) > prior);
   };
   const replyTo = async (id: string, body: string, channel = dm) => {
     const selector = `[data-message-id="${id}"] button[aria-label="Responder"]`;
@@ -104,7 +106,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
       [],
       "no hidden replies or progress posts",
     );
-    assert.equal((await f.threads(dm)).length, 0);
+    assert.equal((await f.threadRoots(dm)).length, 0);
     assert.equal(await count(".thread-line, .thread-panel"), 0);
     assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true, "horizontal overflow");
   };
@@ -607,6 +609,90 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   assert.equal(await text("O convite está salvo."), false);
   await shot("09-legacy-report");
 
+  step("DM · reuse a progress thread on purpose and type the same option here and there");
+  const options = ["Com narração", "Sem narração"];
+  const longQuestion = "Como fica o áudio do vídeo?";
+  const shortQuestion = "Qual é o áudio do corte?";
+  const longDone = "O vídeo tem narração.";
+  const shortDone = "O corte tem narração.";
+  script(begin("O vídeo"), ask(longQuestion, options));
+  await type("Prepara o vídeo do lançamento");
+  await drain();
+  await shown(longQuestion);
+  await click(".thread-line");
+  await shown("O convite está salvo.");
+  script(begin("O corte"), ask(shortQuestion, options));
+  await wait("no DM thread composer", async () => (await count(".thread-panel .ac-composer textarea")) === 1);
+  await type("Prepara o corte para o celular", dm, ".thread-panel ");
+  await drain();
+  await shown(shortQuestion);
+  const questionRows = await rows(dm);
+  const here = questionRows.findLast((m) => m.threadId === null && m.meta.questionId);
+  const there = questionRows.find((m) => m.threadId === invite.anchorMessageId && m.meta.questionId);
+  assert(here && there);
+  assert.equal(await count(".thread-panel .wait-line"), 0, "the main question is out of the thread's composer");
+  await shot("09-open-questions");
+  step("DM · answer here, then use the link to the other question without quoting it");
+  await open();
+  await shown(longQuestion);
+  assert.equal(await count(`[data-message-id="${there.id}"]`), 0);
+  assert.equal(await count(".wait-line"), 0, "a local question has the input to itself");
+  script(say(longDone));
+  await type("Com narração");
+  await drain();
+  await shown(longDone);
+  // The DM header counts work across conversations. Once this answer lands, just the thread is waiting.
+  if (size === "desktop")
+    await wait(
+      "the DM still counts an answered question",
+      () => count('.tm-pill[aria-label="1 tarefa · 1 espera você"]').then((n) => n === 1),
+      5_000,
+    );
+  const firstAnswer = (await rows(dm)).filter((m) => m.body === "Com narração");
+  assert.equal(firstAnswer.length, 1);
+  assert.equal(firstAnswer[0]?.meta.answersQuestionId, here.meta.questionId);
+  assert.equal(firstAnswer[0]?.threadId, null);
+  await wait("the link to the other question never came back", async () => (await count(".wait-line")) === 1);
+  assert.equal(await text(shortQuestion), false, "the other question is only a link here");
+  assert(await tab.run<boolean>(`document.querySelector(".wait-line").href.includes("${there.id}")`));
+  await shot("09-question-link");
+  await click(".wait-line");
+  await shown(shortQuestion);
+  await wait("no DM thread composer", async () => (await count(".thread-panel .ac-composer textarea")) === 1);
+  script(say(shortDone));
+  await type("Com narração", dm, ".thread-panel ");
+  await drain();
+  await shown(shortDone);
+  const deliveryRows = await rows(dm);
+  const answers = deliveryRows.filter((m) => m.body === "Com narração");
+  assert.equal(answers.length, 2);
+  assert.equal(answers[1]?.threadId, invite.anchorMessageId);
+  assert.equal(answers[1]?.meta.answersQuestionId, there.meta.questionId);
+  assert.deepEqual(
+    deliveryRows.filter((m) => m.body === longDone).map((m) => m.threadId),
+    [null],
+  );
+  assert.deepEqual(
+    deliveryRows.filter((m) => m.body === shortDone).map((m) => m.threadId),
+    [invite.anchorMessageId],
+  );
+  assert.deepEqual(await f.threadRoots(dm), [invite.anchorMessageId]);
+  await shot("09-same-option");
+  await open();
+  await shown(longDone);
+  const otherReport = deliveryRows.find((m) => m.body === shortDone);
+  assert(otherReport);
+  assert.equal(await count(`[data-message-id="${otherReport.id}"]`), 0, "the thread report never became a DM message");
+  assert.equal(await count(".thread-line"), 1);
+  if (size === "desktop") {
+    await wait("DM preview missing the thread label", () =>
+      tab.run<boolean>(
+        `[...document.querySelectorAll(".sidebar__preview")].some(el=>el.innerText.includes("Thread · ${shortDone}"))`,
+      ),
+    );
+    await shot("09-thread-preview");
+  }
+
   const channel = `${root}/c/${channelId}`;
   step("Channel · an ordinary mention and its result stay in the channel");
   await open(channel);
@@ -620,7 +706,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await type("@dev revisa o texto do anúncio", channelId);
   await drain();
   await shown(inChannel);
-  assert.equal((await f.threads(channelId)).length, 0);
+  assert.equal((await f.threadRoots(channelId)).length, 0);
   assert((await rows(channelId)).every((m) => !m.threadId && !m.meta.workUpdate));
   await shot("10-channel");
   step("Channel · reply to a completed job in place without mentioning its agent");
@@ -631,7 +717,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await replyTo(review.id, "Confere o subtítulo também", channelId);
   await drain();
   await shown(checked);
-  assert.equal((await f.threads(channelId)).length, 0);
+  assert.equal((await f.threadRoots(channelId)).length, 0);
   await shot("10-direct-reply");
 
   step("Channel · click an earlier card while another turn starts in a thread");
@@ -670,7 +756,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   const messages = (await rows(channelId)).filter((m) => m.threadId === main.id);
   const duration = messages.find((m) => m.meta.questionId);
   assert(duration);
-  assert.equal((await f.threads(channelId)).length, 1);
+  assert.deepEqual(await f.threadRoots(channelId), [main.id]);
   await wait("missing thread link", async () => (await count(".thread-line")) === 1);
   assert.equal(await count(`[data-message-id="${duration.id}"]`), 0);
   await shot("11-thread-link");
@@ -696,7 +782,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   assert.equal(final.length, 1);
   assert(final[0]);
   assert.equal(final[0].threadId, main.id);
-  assert.equal((await f.threads(channelId)).length, 1);
+  assert.deepEqual(await f.threadRoots(channelId), [main.id]);
   await open(thread);
   await shown(timed);
   await assertSingle(final[0].id);
@@ -721,7 +807,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   assert.equal(separate.length, 1);
   assert(separate[0]);
   assert.equal(separate[0].threadId, review.id);
-  assert.equal((await f.threads(channelId)).length, 2);
+  assert.deepEqual(await f.threadRoots(channelId), [main.id, review.id].sort());
   await shot("14-deliberate-thread");
   await open(channel);
   assert.equal(await count(`[data-message-id="${separate[0].id}"]`), 0);
@@ -744,7 +830,9 @@ try {
       try {
         await tab.guard(exercise(f, tab, size.name));
       } catch (error) {
-        if (shots) await tab.shot(join(shots, `${size.name}-failure.png`)).catch(() => {});
+        // A stalled renderer may not answer the capture either. Keep the original failure.
+        if (shots)
+          await Promise.race([tab.shot(join(shots, `${size.name}-failure.png`)).catch(() => {}), Bun.sleep(4_000)]);
         throw error;
       } finally {
         await tab.close();

@@ -45,7 +45,7 @@ for (const kind of ["choices", "block"] as const) {
     expect(rows.find((m) => m.body === "Seleção aplicada.")?.threadId).toBeNull();
     expect(rows.find((m) => m.id === report.id)?.meta).toEqual(report.meta);
     expect(rows.filter((m) => m.threadId)).toHaveLength(0);
-    expect(await f.threads(f.dm)).toHaveLength(0);
+    expect(await f.threadRoots(f.dm)).toHaveLength(0);
     expect((await send(id)).status).toBe(kind === "choices" ? 409 : 201);
     await f.drain();
   });
@@ -67,7 +67,7 @@ for (const kind of ["choices", "block"] as const) {
         .filter((m) => m.meta.choiceReply || m.meta.blockReply || m.meta.longWork || m.meta.workEnd)
         .every((m) => m.threadId === root.id),
     ).toBe(true);
-    expect((await f.threads(f.dm)).filter((t) => t.rootMessageId !== root.id)).toEqual([]);
+    expect(await f.threadRoots(f.dm)).toEqual([root.id]);
   });
 
   test(`a ${kind} reply in the channel never joins a queued run answering below another message`, async () => {
@@ -100,7 +100,7 @@ for (const kind of ["choices", "block"] as const) {
     await f.drain();
     expect((await cards()).map((q) => q.status)).toEqual(["open"]);
     expect((await f.rows(f.channelId)).find((m) => m.body === "Anotei a escolha.")?.threadId).toBeNull();
-    expect(await f.threads(f.channelId)).toHaveLength(0);
+    expect(await f.threadRoots(f.channelId)).toHaveLength(0);
   });
 }
 
@@ -147,6 +147,45 @@ test("a deliberate thread stays separate even while the same agent works in the 
   expect(rows.filter((m) => m.meta.workUpdate).map((m) => m.threadId)).toEqual([root.id]);
 });
 
+test("retrying a DM answer cannot answer a thread, but a separate send of the same words can", async () => {
+  const options = ["Sim", "Não"];
+  f.script(begin("O vídeo"), ask("Incluo a narração no vídeo?", options));
+  const root = await f.send(f.dm, "Prepara o vídeo");
+  await f.drain();
+  f.script(begin("O corte"), ask("Incluo a narração no corte também?", options));
+  await f.send(f.dm, "Faz um corte para o celular", root.id);
+  await f.drain();
+  const open = await cards();
+  const main = open.find((q) => !q.threadId);
+  const thread = open.find((q) => q.threadId === root.id);
+  if (!main || !thread) throw new Error("expected a question in each conversation");
+
+  const send = (clientId: string, threadId?: string) =>
+    f.read<{ id: string }>(`/channels/${f.dm}/messages`, { json: { body: "Sim", clientId, threadId } });
+  f.script(say("Vídeo com narração."));
+  const answer = await send("video-answer");
+  await f.drain();
+  expect((await send("video-answer")).id).toBe(answer.id);
+  await f.drain();
+  expect((await cards()).find((q) => q.id === thread.id)?.status).toBe("open");
+  expect((await cards()).find((q) => q.id === main.id)?.status).toBe("answered");
+
+  f.script(say("Corte com narração."));
+  const other = await send("cut-answer", root.id);
+  await f.drain();
+  expect(other.id).not.toBe(answer.id);
+  const rows = await f.rows(f.dm);
+  expect(rows.filter((m) => m.body === "Sim")).toMatchObject([
+    { id: answer.id, threadId: null, meta: { answersQuestionId: main.id } },
+    { id: other.id, threadId: root.id, meta: { answersQuestionId: thread.id } },
+  ]);
+  expect(rows.filter((m) => m.meta.workEnd)).toMatchObject([
+    { body: "Vídeo com narração.", threadId: null },
+    { body: "Corte com narração.", threadId: root.id },
+  ]);
+  expect(await f.threadRoots(f.dm)).toEqual([root.id]);
+});
+
 test("a work draft survives a silent continuation with one copy of its file", async () => {
   const draft = "Aqui está o simulador. Vou verificar mais uma vez.";
   f.drafts.add(draft);
@@ -157,7 +196,7 @@ test("a work draft survives a silent continuation with one copy of its file", as
   expect(rows.filter((m) => m.body === draft)).toHaveLength(1);
   expect(rows.find((m) => m.body === draft)?.meta.workEnd).toBeDefined();
   expect(rows.filter((m) => m.meta.artifacts)).toHaveLength(1);
-  expect(await f.threads(f.dm)).toHaveLength(0);
+  expect(await f.threadRoots(f.dm)).toHaveLength(0);
 });
 
 test("replying to a completed channel report without a mention reaches its agent in place", async () => {
@@ -173,7 +212,7 @@ test("replying to a completed channel report without a mention reaches its agent
   const rows = await f.rows(f.channelId);
   expect(rows.find((m) => m.id === more.id)?.meta.forWork).toBe(true);
   expect(rows.filter((m) => m.body === "A terceira cena também foi revisada.").map((m) => m.threadId)).toEqual([null]);
-  expect(await f.threads(f.channelId)).toHaveLength(0);
+  expect(await f.threadRoots(f.channelId)).toHaveLength(0);
 });
 
 test("a new DM request never answers the only waiting job, but a typed option can", async () => {
@@ -198,7 +237,7 @@ test("a new DM request never answers the only waiting job, but a typed option ca
   expect(await cards()).toMatchObject([{ id: question.id, status: "answered", answer: "vertical" }]);
   expect((await f.rows(f.dm)).find((m) => m.id === answer.id)?.meta.answersQuestionId).toBe(question.id);
   expect((await f.jobs()).filter((w) => w.status === "done")).toHaveLength(2);
-  expect(await f.threads(f.dm)).toHaveLength(0);
+  expect(await f.threadRoots(f.dm)).toHaveLength(0);
 });
 
 test("the same option on two jobs waits for a target, including a reply to a specific progress card", async () => {
@@ -227,7 +266,7 @@ test("the same option on two jobs waits for a target, including a reply to a spe
   expect((await cards()).find((q) => q.id === title.id)).toMatchObject({ status: "answered", answer: "incluir" });
   expect((await cards()).find((q) => q.id !== title.id)?.status).toBe("open");
   expect(history.filter((m) => m.meta.workEnd)).toMatchObject([{ threadId: null, meta: { workEnd: { id: ad.id } } }]);
-  expect(await f.threads(f.dm)).toHaveLength(0);
+  expect(await f.threadRoots(f.dm)).toHaveLength(0);
 });
 
 for (const state of ["removed", "relocated", "expired"] as const) {
@@ -296,7 +335,7 @@ test("a free-form background question waits for its own card or a direct reply",
   await f.drain();
   expect(await cards()).toMatchObject([{ id: question.id, status: "answered", answer: "Divulgar a oficina." }]);
   expect((await f.rows(f.dm)).filter((m) => m.meta.workEnd)).toHaveLength(1);
-  expect(await f.threads(f.dm)).toHaveLength(0);
+  expect(await f.threadRoots(f.dm)).toHaveLength(0);
 });
 
 test("stop and continue while the old worker is still closing, without a second stop or a stale draft", async () => {
@@ -337,7 +376,7 @@ test("stop and continue while the old worker is still closing, without a second 
   expect(ends).toHaveLength(2);
   expect(ends[0]?.meta.canceled).toMatchObject({ continuedRunId: continuation });
   expect(ends[1]?.meta).toMatchObject({ workEnd: { id: workId, status: "done" }, replyTo: { messageId: request.id } });
-  expect(await f.threads(f.dm)).toHaveLength(0);
+  expect(await f.threadRoots(f.dm)).toHaveLength(0);
 });
 
 test("only an authorized person can resume a member's failed job and simultaneous retries produce one reply", async () => {
@@ -370,7 +409,7 @@ test("only an authorized person can resume a member's failed job and simultaneou
   expect(answers[0]?.threadId).toBeNull();
   expect(rows.find((m) => m.id === failed.id)?.meta.workEnd).toMatchObject({ continuedRunId: answers[0]?.agentRunId });
   expect(await f.jobs()).toMatchObject([{ status: "done", resultMessageId: answers[0]?.id }]);
-  expect(await f.threads(f.channelId)).toHaveLength(0);
+  expect(await f.threadRoots(f.channelId)).toHaveLength(0);
 });
 
 test("a failed rewrite never sends the draft as a successful report, and can resume beside the request", async () => {
@@ -398,5 +437,5 @@ test("a failed rewrite never sends the draft as a successful report, and can res
   expect((await f.api(`/runs/${failure.agentRunId}/continue`, { json: {} })).status).toBe(409);
   await f.drain();
   expect((await f.rows(f.dm)).filter((m) => m.meta.workEnd)).toHaveLength(2);
-  expect(await f.threads(f.dm)).toHaveLength(0);
+  expect(await f.threadRoots(f.dm)).toHaveLength(0);
 });

@@ -49,7 +49,6 @@ import {
   type ReactionCount,
   type ReceiptsState,
   readConversationListsOncePerBurst,
-  readList,
   recheckRuns,
   reconcileConsults,
   reconcileRuns,
@@ -346,13 +345,6 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     // A comment on a picture, a video or a PDF was resolved or opened again (ADR 0208): its line and its pin follow.
     case "message.resolved":
       cacheResolved(qc, orgId, event.channelId, event.messageId, event.resolved);
-      break;
-    case "agent.run":
-    case "run.finished":
-      // "Working now" on Home, and the task manager (an agent's DM header counts its tasks here too), paced with the
-      // same run's `agent.status` on the workspace's topic (`applyWorkspaceEvent`).
-      readList(qc, `${orgId}:working`, { queryKey: keys.working(orgId) });
-      readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });
       break;
     case "message.reactions":
       cacheReactions(qc, orgId, channelId, event.messageId, event.reactions);
@@ -696,7 +688,7 @@ export function useChatLive(orgId: string, channelId: string, enabled: boolean, 
       dispatch({ type: "event", event, at: Date.now() });
       applyToCache(qc, orgId, channelId, event, meRef.current);
       applyMembershipEvent(qc, orgId, event);
-      // A file's cards (a deleted one says so) and an agent's memory list, as on the web.
+      // The task counts, a file's cards and an agent's memory list, as on the web.
       applyConversationEvent(qc, orgId, event, api);
     });
     // Left: shown again, it reads what it missed, as on the web. Back from the background, `onSubscribed` above does.

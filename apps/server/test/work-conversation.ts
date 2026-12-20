@@ -106,11 +106,17 @@ export async function workConversation(origin: string, webDir?: string) {
         .where(and(eq(schema.messages.orgId, orgId), eq(schema.messages.channelId, id)))
         .orderBy(schema.messages.createdAt, schema.messages.id);
     const jobs = () => t.db.select().from(schema.agentWorks).where(eq(schema.agentWorks.orgId, orgId));
-    const threads = (id: string) =>
-      t.db
-        .select()
+    // Most threads are implicit. Only a title, a lifecycle change or a context range needs its own row.
+    const threadRoots = async (id: string) => {
+      const roots = new Set<string>();
+      for (const m of await rows(id)) if (m.threadId) roots.add(m.threadId);
+      const state = await t.db
+        .select({ root: schema.threads.rootMessageId })
         .from(schema.threads)
         .where(and(eq(schema.threads.orgId, orgId), eq(schema.threads.channelId, id)));
+      for (const row of state) roots.add(row.root);
+      return [...roots].sort();
+    };
     const send = (id: string, body: string, threadId?: string) =>
       read<{ id: string }>(`/channels/${id}/messages`, {
         json: { body, ...(threadId ? { threadId } : {}) },
@@ -148,7 +154,7 @@ export async function workConversation(origin: string, webDir?: string) {
       rows,
       legacyUpdates,
       jobs,
-      threads,
+      threadRoots,
       send,
       script,
       drain,

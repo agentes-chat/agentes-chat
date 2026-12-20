@@ -277,7 +277,7 @@ export function useDmStatusLine(
     const presence = doing ? agentPresenceShown(a.status, true, true) : a.presence;
     const face = agentFaceWord(t, presence);
     // Its line after our icon (never an emoji), else what it does now or its role.
-    if (a.line) return dmAgentLine(presence, face, a.line, a.status?.status);
+    if (a.line) return dmAgentLine(t, presence, face, a.line, a.status?.status);
     return [face, doing ?? rest].filter(Boolean).join(" · ");
   }
   const p = of.person(who.id);
