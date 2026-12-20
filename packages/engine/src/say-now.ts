@@ -49,7 +49,13 @@ export interface SaidNow {
  * agents' DM, a mission's thread, background work, a routine's run or a confidential thread). Elsewhere the tool
  * refuses with the reason, and the prompt doesn't speak of it.
  */
-export async function sayNowApplies(db: Executor, run: RunRow, confidential?: boolean) {
+export async function sayNowApplies(
+  db: Executor,
+  run: RunRow,
+  confidential?: boolean,
+  /** The meta of the message that started the run, when the caller has it already (no read for it then). */
+  triggerMeta?: Record<string, unknown> | null,
+) {
   if (run.background || run.workId) return false;
   // Known to the run already (`sealedAtClaim`): no read of the thread's row on its way to the model.
   if (confidential ?? (await threadIsConfidential(db, run.orgId, run.threadRootId))) return false;
@@ -70,12 +76,17 @@ export async function sayNowApplies(db: Executor, run: RunRow, confidential?: bo
     return (await runAuthority(db, run)).kind === "person";
   }
   // Asked out loud in a call (`call_ask`): the call already heard it take the ask, and hears its answer.
-  const [trigger] = await db
-    .select({ meta: messages.meta })
-    .from(messages)
-    .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
-    .limit(1);
-  if (callAskOf(trigger?.meta)) return false;
+  const meta =
+    triggerMeta !== undefined
+      ? triggerMeta
+      : (
+          await db
+            .select({ meta: messages.meta })
+            .from(messages)
+            .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
+            .limit(1)
+        )[0]?.meta;
+  if (callAskOf(meta)) return false;
   return movableRun(db, run);
 }
 
