@@ -107,7 +107,9 @@ describe("each gesture's shape and words", () => {
 
   test("every act has a look and only a kind of gesture for words, never anything from the page", () => {
     const words = new Set(BROWSER_POINTER_ACTS.map((a) => cursorLook(a).words));
-    expect(words).toEqual(new Set([null, "click", "double", "drag", "open", "scroll", "solve", "type", "wait"] as const));
+    expect(words).toEqual(
+      new Set([null, "click", "double", "drag", "open", "scroll", "solve", "type", "wait"] as const),
+    );
   });
 
   test("a new act reaches an app that knows it; an unknown one is dropped, as an older app drops it", () => {
