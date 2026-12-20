@@ -324,7 +324,10 @@ const Posted = z
         "A key in `text` was taken out before core kept the message. Keep nothing of the text either (no digest, no copy): the person's own chat still shows it. Absent: none was.",
     }),
   })
-  .openapi("SurfacePosted");
+  .openapi("SurfacePosted", {
+    description:
+      "On a surface whose replies stay in the app (a public network), put nothing of this answer (`orgName`, `workspaces`, the account, or any other field) into anything posted publicly: a public acknowledgement is built from the sender's own words only.",
+  });
 
 const Workspace = z.object({
   orgId: z.uuid(),
