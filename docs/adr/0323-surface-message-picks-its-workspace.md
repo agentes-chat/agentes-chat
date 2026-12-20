@@ -37,11 +37,14 @@ there is no command at all.
    probability 1, so any guess would clear the bar. With Jev off, failing, or the workspace past its platform AI, the
    message stays in the current place, and a server without Jev never routes.
 4. **The pick.** The chosen place when its probability is at least `PLACE_SURE` (0.6, the bar other acting judgments
-   use) and `PLACE_MARGIN` (0.2) ahead of the next option; otherwise the current place. `none`, a judge that fails or
-   is absent, and a message with nothing to read (fewer than two words and no word of 8 letters or more in the
-   sender's own text, @handles left out: "ok", "thanks", an emoji, a file or a sticker alone, a voice note before its
-   words) stay too; the last ones are never sent to the judge. The post it replied to is read by the judge but never
-   makes a message judgeable on its own. A resend of a message already posted is found where it went, before any judgment.
+   use) and `PLACE_MARGIN` (0.2) ahead of the next option; otherwise the current place. `none`, a judge that fails, is
+   absent or takes longer than `PLACE_WAIT_MS` (2.5 s, the message waits on it), and a message with nothing to read
+   (fewer than two words and no word of 8 letters or more in the sender's own text, @handles left out: "ok", "thanks",
+   an emoji, a file or a sticker alone, a voice note before its words) stay too; the last ones are never sent to the
+   judge. The post it replied to is read by the judge but never makes a message judgeable on its own. A resend of a
+   message already posted, or of a voice note waiting for its words, is found where it went, before any judgment. The
+   post's limits (per sender a minute and a day, the surface's cap) are taken before the judgment, so a message they
+   refuse costs none.
 5. **Sticky.** A pick other than the current place moves the sender there once the message is in, with the same
    switch `/workspaces` makes (`switchLinkWorkspace`, `chosenAt` set), so replies, deliveries, approvals and the next
    messages follow. A manual choice stays the current place until the judge is sure about another one: an unsure
@@ -61,7 +64,9 @@ there is no command at all.
 - Privacy: the sketches go only to Jev, never to a workspace's own model, the surface, the service or a public reply. The judge
   only picks among places the person may already talk to; it never grants one.
 - Cost: one small judgment per message of a person with two or more places, about 1,000 to 2,000 input tokens
-  (under US$ 0.0001 on Jev). Skipped when it can't matter (one place, nothing to read, a resend), and per sender at
-  most 20 a minute, the post limit's own, so a flood costs no more judgments than it posts messages.
+  (under US$ 0.0001 on Jev). Skipped when it can't matter (one place, nothing to read, a resend, a post the limits refuse),
+  so a flood costs no more judgments than it posts messages.
+- A voice note without a caption stays in the current place: its words come later, from the transcription job. Routing
+  it there, before the job posts, is a known gap for a later step.
 - A wrong confident pick moves the person; the assistant there knows why and can say so, and `/workspaces` moves
   them back. The bar and margin are the knobs if live use shows too many moves.

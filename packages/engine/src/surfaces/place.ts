@@ -1,4 +1,3 @@
-import type { RateLimiter } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import { cutText, firstName } from "../format";
 import { type Judge, withJudgeBudget } from "../judge";
@@ -12,7 +11,7 @@ import { type SenderLink, senderLinks, surfaceWorkspaces } from "./links";
  * and a clear pick moves the message, and the sender, there. Anything else stays in the current place.
  */
 
-const { organizations, agents, channels, channelMembers, organizationMembers, users } = schema;
+const { organizations, agents, channels, channelMembers, organizationMembers, users, voiceClips } = schema;
 
 /** How likely the pick must be, and how far ahead of the next option, to leave the current place. */
 export const PLACE_SURE = 0.6;
@@ -22,8 +21,6 @@ export const PLACE_CANDIDATES = 8;
 /** The longest a message waits on its judgment, before it is posted: past it, it stays in the current place. */
 export const PLACE_WAIT_MS = 2_500;
 const SKETCH = { context: 300, agents: 12, channels: 15, people: 15 };
-/** Judgments per sender, the post limits' own: a flood costs no more judgments than it posts messages. */
-const GUESSES_PER_MINUTE = { limit: 20, windowMs: 60_000 };
 
 export interface SurfaceRoute {
   link: SenderLink;
@@ -48,7 +45,12 @@ interface Candidate {
  * already talk to.
  */
 export async function routeSurfacePost(
-  deps: { db: Database; judge?: Judge; rateLimiter: RateLimiter },
+  deps: {
+    db: Database;
+    judge?: Judge;
+    /** Takes the post's limits, or throws: before a judgment, so a message they refuse costs none. */
+    admit: () => Promise<void>;
+  },
   input: {
     current: SenderLink & { orgId: string };
     surface: SurfaceConfig;
@@ -66,14 +68,26 @@ export async function routeSurfacePost(
     if (await sentWithClientId(db, c.orgId, c.link.userId, input.clientId)) {
       return { ...stay, link: c.link, orgId: c.orgId };
     }
+    // A voice note waiting for its words has no message yet: its clip says where it went.
+    const [clip] = await db
+      .select({ id: voiceClips.id })
+      .from(voiceClips)
+      .where(
+        and(
+          eq(voiceClips.orgId, c.orgId),
+          eq(voiceClips.userId, c.link.userId),
+          eq(voiceClips.clientId, input.clientId),
+        ),
+      )
+      .limit(1);
+    if (clip) return { ...stay, link: c.link, orgId: c.orgId };
   }
   const text = input.text?.trim() ?? "";
   const post = input.context[0]?.text.trim() ?? "";
   // The sender's own words decide, without @handles: a public post carries the server account's, and a bare "thanks"
   // under a long post would otherwise pass on the post's words.
   if (!deps.judge || !namesSomething(text.replace(/(^|\s)@[\w.]+/g, " "))) return stay;
-  const taken = await deps.rateLimiter.consume(`surface:guess:${current.userId}`, GUESSES_PER_MINUTE);
-  if (!taken.allowed) return stay;
+  await deps.admit();
 
   const ids = candidates.map((_, i) => `w${i}`);
   const workspaces: Record<string, unknown> = {};

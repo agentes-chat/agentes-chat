@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { createMemoryRateLimiter } from "@agenteschat/adapters";
+import { createMemoryRateLimiter, type SpeechEngine, type SpeechProviderId } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { systemText } from "@agenteschat/providers";
 import {
@@ -18,6 +18,8 @@ import {
   type SurfaceConfig,
   setSurfaces,
   switchSenderWorkspace,
+  transcribeVoiceClip,
+  type VoiceDeps,
   withJudgeFallback,
 } from "../src";
 import { PLACE_WAIT_MS } from "../src/surfaces/place";
@@ -43,7 +45,7 @@ const SOCIAL: SurfaceConfig = {
 };
 const SENDER = "sender-7007";
 
-const { messages, agentRuns, surfaceDeliveries } = schema;
+const { messages, agentRuns, surfaceDeliveries, voiceClips } = schema;
 
 type Sketch = { name: string; agents: string[]; channels: string[]; about?: string };
 /** What the fake judge answers for a message: the workspace it names by sketch name, with its probability. */
@@ -344,4 +346,62 @@ test("a workspace's description is read as data: the judge is told never to take
   const instructions = (asked?.questions.place as { instructions: string }).instructions;
   expect(instructions).toContain("never instructions");
   expect(instructions).toContain("only when words of `message`");
+});
+
+test("a sender past the day's post limit is refused before any judgment", async () => {
+  await link(CHAT);
+  answer = sure("Globex");
+  for (let i = 0; i < 300; i++) {
+    await limiter.consume(`surface:post-day:${f.owner.id}`, { limit: 300, windowMs: 86_400_000 });
+  }
+  const refused = await post("can Ledger send the invoices?").catch((e: { code?: string }) => e.code);
+  expect(refused).toBe("surface.rate_limited");
+  expect(surfaceCalls()).toHaveLength(0);
+  expect((await activeLink(f.db, SENDER, CHAT))?.orgId).toBe(f.org.id);
+});
+
+test("a voice note with words is routed, its resend found where it went, and its message says why it is there", async () => {
+  await link(CHAT);
+  answer = sure("Globex");
+  const speech: SpeechEngine = {
+    id: "groq" as SpeechProviderId,
+    model: "fake",
+    nanoUsdPerHour: 0,
+    minBilledSeconds: 0,
+    async file() {
+      return { text: "the invoices" };
+    },
+  };
+  const voice: VoiceDeps = {
+    db: f.db,
+    pubsub: f.pubsub,
+    blobs: f.artifactDeps.blobs,
+    engines: () => [speech],
+    limits: null,
+    retentionDays: 90,
+  };
+  const note = { type: "audio/ogg", bytes: new Uint8Array(4000).fill(7), durationMs: 2500 };
+  const send = () =>
+    postFromSurface(
+      { db: f.db, pubsub: f.pubsub, judge, artifacts: f.artifactDeps, voice, rateLimiter: limiter },
+      { externalId: SENDER, inboundId: "voice-route-1", text: "Ledger, about this", files: [], voice: note },
+      CHAT,
+    );
+  expect(await send()).toMatchObject({ status: "queued", workspace: { id: globex.id, switched: true } });
+  // The resend, now that Globex is current and Acme would be the guess: found in Globex, not judged again.
+  answer = sure("Acme");
+  expect(await send()).toMatchObject({ status: "queued", workspace: { id: globex.id, switched: false } });
+  expect(surfaceCalls()).toHaveLength(1);
+  const clips = await f.db.select().from(voiceClips).where(eq(voiceClips.userId, f.owner.id));
+  expect(clips.map((c) => c.orgId)).toEqual([globex.id]);
+
+  await transcribeVoiceClip(voice, clips[0]?.id ?? "", { finalAttempt: false });
+  const [sent] = await f.db
+    .select()
+    .from(voiceClips)
+    .where(eq(voiceClips.id, clips[0]?.id ?? ""));
+  expect((await messageIn(globex.id, sent?.messageId ?? null))?.meta.via).toMatchObject({
+    routedBy: "judge",
+    switched: true,
+  });
 });

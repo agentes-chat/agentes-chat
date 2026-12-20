@@ -144,13 +144,26 @@ export async function postFromSurface(
   const current = place?.link ?? (await requireSenderLink(db, input.externalId, surface));
   const clientId = surfaceClientId(surface.id, input.inboundId);
   const outsideContext = (input.context ?? []).slice(0, SURFACE_CONTEXT_ITEMS).map(contextItem);
+  let admitted = false;
+  // The post's limits, taken once: before the workspace judgment when there is one, so a refused post costs none.
+  // Keyed on the account the sender talks to now, wherever the message then goes.
+  const admit = async () => {
+    if (admitted) return;
+    admitted = true;
+    if (input.files.length > MAX_MESSAGE_ATTACHMENTS) {
+      throw new ValidationError(`At most ${MAX_MESSAGE_ATTACHMENTS} files per message`, "message.too_many_attachments");
+    }
+    await takeLimit(deps.rateLimiter, `surface:post:${current.userId}`, PER_MINUTE, "minute");
+    await takeLimit(deps.rateLimiter, `surface:post-day:${current.userId}`, PER_DAY, "day");
+    await takeSurfaceCap({ db, rateLimiter: deps.rateLimiter, warn: deps.warn }, "posts", surface);
+  };
   // The place is the sender's current link and its workspace, or the one of their places the message is about
   // (ADR 0323), never the service's choice: what a quote or a tap names can't move a message. A nudge's button is the
   // one exception, and its place is core's own row.
   const routed =
     !place && current.orgId
       ? await routeSurfacePost(
-          { db, judge: deps.judge, rateLimiter: deps.rateLimiter },
+          { db, judge: deps.judge, admit },
           { current: { ...current, orgId: current.orgId }, surface, text, context: outsideContext, clientId },
         )
       : null;
@@ -188,12 +201,7 @@ export async function postFromSurface(
   const lodi = await lodiFor(db, orgId, userId);
   if (!lodi)
     throw new ConflictError("The assistant of this workspace can't talk to this person", "surface.no_assistant");
-  if (input.files.length > MAX_MESSAGE_ATTACHMENTS) {
-    throw new ValidationError(`At most ${MAX_MESSAGE_ATTACHMENTS} files per message`, "message.too_many_attachments");
-  }
-  await takeLimit(deps.rateLimiter, `surface:post:${userId}`, PER_MINUTE, "minute");
-  await takeLimit(deps.rateLimiter, `surface:post-day:${userId}`, PER_DAY, "day");
-  await takeSurfaceCap({ db, rateLimiter: deps.rateLimiter, warn: deps.warn }, "posts", surface);
+  await admit();
 
   const dm = await openPersonAgentDm(db, orgId, userId, lodi.id);
   const actor = { type: "person" as const, userId };
