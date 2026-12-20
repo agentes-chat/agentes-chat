@@ -2294,8 +2294,20 @@ export interface ActiveRun {
   replyInThread?: boolean;
 }
 
+/** `run.continued`: "Continuar" under the stopped reply `messageId`; `newRunId` picks up where `runId` stopped. */
+export interface RunContinuedEvent {
+  type: "run.continued";
+  channelId: string;
+  threadId: string | null;
+  agentId?: string;
+  runId: string;
+  newRunId: string;
+  messageId: string;
+}
+
 /** Real-time channel events (packages/engine/src/events.ts, docs/adr/0010-realtime.md). */
 export type ChannelEvent =
+  | RunContinuedEvent
   /** `message` is left out when too big for the server's pub/sub (read it over HTTP); its thread and run still come. */
   | {
       type: "message.created";

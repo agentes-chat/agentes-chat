@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { LiveConsult, LiveRun, LiveWork, Message, RunConsultation, SecretRequest } from "@agenteschat/client";
+import { withContinued } from "@agenteschat/client";
 import { activitySentence, barElapsed, barFaces, barWords, facesOf } from "@agenteschat/client/lib/activity";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import { runAround, runPosition } from "@agenteschat/client/lib/chat";
@@ -75,7 +76,6 @@ import {
   turnOpener,
   turnRuns,
   turnSignature,
-  withContinued,
   withOpacity,
 } from "../../src/features/chat/turn";
 import { pacedClock } from "../../src/features/shared/logic";
@@ -1330,6 +1330,19 @@ describe("an agent's turn: nothing drawn while it works, its work kept for the r
     const stuck = { stepLimit: { stuck: true }, bodyCode: "stuck" };
     expect(stepLimitOf(stuck)).toEqual({ continuedRunId: null, stuck: true });
     expect(stepLimitOf(withContinued(stuck, "r4"))).toEqual({ continuedRunId: "r4", stuck: true });
+  });
+
+  test("a continuation identifies the actual interruption and leaves unrelated metadata alone", () => {
+    const workEnd = { id: "w1", status: "canceled" };
+    const canceled = { byUserId: "u1", text: "Ok" };
+    const stopped = { canceled, workEnd };
+    const next = withContinued(stopped, "r2");
+    expect(next).toEqual({ canceled: { ...canceled, continuedRunId: "r2" }, workEnd });
+    expect(withContinued(next, "stale")).toBe(next);
+    expect(withContinued({ usageWait: { closed: {} } }, "r3")).toEqual({
+      usageWait: { closed: {}, continuedRunId: "r3" },
+    });
+    expect(withContinued({ unrelated: true }, "r3")).toEqual({ unrelated: true });
   });
 
   test("a long work's end its AI provider failed: continued in its own meta", () => {

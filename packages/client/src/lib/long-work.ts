@@ -1,9 +1,11 @@
 import type { TFunction } from "i18next";
 import type { AgentStatusLine, Message, WorkView } from "../api/types";
+import type { MessageReceipt } from "../realtime/receipts";
 import { runErrorText } from "./errors";
 import { formatTime, keepWhole, lowerFirst } from "./format";
 import { plainLines } from "./markdown";
 import { usageWhen } from "./plan-usage";
+import { replyOf } from "./reply";
 
 /**
  * Long work (ADR 0121), the same on every app: the line under the agent's "Vou cuidar disso" (WorkLine on web, its
@@ -174,7 +176,11 @@ export function handedLine(t: TFunction, w: WorkView, c: WorkLineContext): Hande
   );
   const out = { tone: base.tone, stop: base.stop, result: base.result, question: base.question };
   if (w.status === "done") return { ...out, state: say("work.handed.ready"), facts: [took] };
-  if (w.status === "failed") return { ...out, state: say("work.handed.failed"), facts: [], why: handedWhy(t, w) };
+  if (w.status === "failed") {
+    // An ordinary job's report has the full reason. Hand-offs can fold their report into this line.
+    const why = w.how !== "handed" && w.resultMessageId ? "" : handedWhy(t, w);
+    return { ...out, state: say("work.handed.failed"), facts: [], why };
+  }
   if (w.status === "canceled") return { ...out, state: say("work.handed.stopped"), facts: [took] };
   if (base.tone === "queued") return { ...out, state: say("work.handed.queued"), facts: [] };
   const mine = Boolean(c.meId && w.requestedByUserId === c.meId);
@@ -309,7 +315,7 @@ export function workAnchorBody(body: string, w: WorkView) {
  * A work's end posted home after its AI provider failed (`meta.workEnd`): Continuar goes on from there, once (ADR 0121).
  * Null for any other message or once it was continued.
  */
-export function workContinuable(meta: Record<string, unknown> | undefined): { continuedRunId: string | null } | null {
+export function workContinuable(meta: Record<string, unknown> | undefined) {
   const end = meta?.workEnd as
     | { status?: unknown; errorCode?: unknown; errorParams?: { provider?: unknown }; continuedRunId?: unknown }
     | undefined;
@@ -317,7 +323,63 @@ export function workContinuable(meta: Record<string, unknown> | undefined): { co
   // `run.our_error` with a provider: it failed there on the server's own key (`providerFailure` in the engine).
   if (!end.errorCode.startsWith("run.provider_") && !(end.errorCode === "run.our_error" && end.errorParams?.provider))
     return null;
-  return { continuedRunId: typeof end.continuedRunId === "string" ? end.continuedRunId : null };
+  return { code: end.errorCode, continuedRunId: typeof end.continuedRunId === "string" ? end.continuedRunId : null };
+}
+
+/** Who asked for a stopped job, even when its report is at the top level or the thread's root belongs to
+ * someone else. The server checks the person again. Only a report and its own work card identify the asker. */
+export function workRequester(report: Message, loaded: readonly Message[]) {
+  const end = report.meta?.workEnd as { id?: unknown; status?: unknown } | undefined;
+  if (
+    report.author.type !== "agent" ||
+    !report.agentRunId ||
+    typeof end?.id !== "string" ||
+    (end.status !== "failed" && end.status !== "canceled")
+  )
+    return null;
+  const request = replyOf(report.meta);
+  if (
+    request &&
+    !request.deleted &&
+    request.author.type === "person" &&
+    request.author.id &&
+    (request.threadId ?? null) === (report.threadId ?? null)
+  )
+    return request.author.id;
+  for (const m of loaded) {
+    const job = m.longWork;
+    if (
+      job &&
+      m.channelId === report.channelId &&
+      job.id === end.id &&
+      job.agentId === report.author.id &&
+      job.resultMessageId === report.id
+    )
+      return job.requestedByUserId;
+  }
+  return null;
+}
+
+/** A visible end owns the recovery action for its run, even after Continue was used. */
+export function workFailuresShown(rows: readonly Pick<Message, "author" | "agentRunId" | "meta" | "local">[]) {
+  let shown: Set<string> | undefined;
+  for (const row of rows) {
+    if (row.local || row.author.type !== "agent" || !row.agentRunId || !workContinuable(row.meta)) continue;
+    shown ??= new Set();
+    shown.add(row.agentRunId);
+  }
+  return shown;
+}
+
+/** Don't offer to start over under a request that already has a Continue action. Keep other agents' failures,
+ * including a later run of the same agent. Never alter the live state: paging the report out restores the receipt. */
+export function receiptBesideWork(receipt: MessageReceipt | undefined, shown: ReadonlySet<string> | undefined) {
+  if (!receipt?.runOf || !shown || receipt.byAgent) return receipt;
+  const { runOf } = receipt;
+  const agents = receipt.agents.filter(([id, phase]) => phase !== "failed" || !shown.has(runOf[id] ?? ""));
+  if (agents.length === receipt.agents.length) return receipt;
+  // Bystanders alone would now read as “nobody picked this up”.
+  return agents.some(([, phase]) => phase !== "seen") ? { ...receipt, agents } : undefined;
 }
 
 /** How far along its plan is: "2 de 5". Null without a plan. */
@@ -408,7 +470,13 @@ export function blockedText(
 function errorWords(t: TFunction, code: unknown, params?: unknown) {
   if (typeof code !== "string" || !code) return "";
   const values = params && typeof params === "object" ? (params as Record<string, unknown>) : {};
-  return lowerFirst((runErrorText(t, code, values) ?? "").replace(/\.$/, ""));
+  // A provider interruption already offers Continue here. Do not tell the reader to send the request again.
+  const specific = code.startsWith("run.provider_")
+    ? loose(t)(`work.failure.${code.slice(4)}`, { ...values, defaultValue: "" })
+    : "";
+  const reason = specific || runErrorText(t, code, values) || "";
+  // Older reports and folded cards can lack the provider name or other interpolation values.
+  return /\{\{[^{}]+\}\}/.test(reason) ? "" : lowerFirst(reason.replace(/\.$/, ""));
 }
 
 /**
@@ -427,7 +495,10 @@ export function workEndBody(
     errorCode?: unknown;
     errorParams?: unknown;
     lastUpdate?: unknown;
+    continuedRunId?: unknown;
   };
+  if (code === "work_end_failed" && typeof e.continuedRunId === "string" && e.continuedRunId)
+    return say("work.resumed");
   const why = errorWords(t, e.errorCode, e.errorParams);
   const name = typeof params.byName === "string" ? params.byName : "";
   const key =

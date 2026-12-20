@@ -136,6 +136,7 @@ export async function workConversation(origin: string, webDir?: string) {
     };
     return {
       t,
+      owner,
       executed,
       cookie: owner.cookie(),
       orgId,

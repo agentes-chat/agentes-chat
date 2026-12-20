@@ -70,6 +70,23 @@ async function open(view: WorkView) {
   return document.querySelector(".work-card") as HTMLElement;
 }
 
+test("the failure reason and recovery belong to the published report, never a placeholder in the work card", async () => {
+  const line = await open(
+    work({
+      status: "failed",
+      threadId: null,
+      state: null,
+      resultMessageId: "ask",
+      errorCode: "run.provider_down",
+      question: null,
+    }),
+  );
+  expect(line.querySelector(".work-card__label")?.textContent).toBe("Não terminou");
+  expect(line.querySelector(".work-card__facts")).toBeNull();
+  expect(line.textContent).toContain("Ver o que aconteceu");
+  expect(line.textContent).not.toContain("{{");
+});
+
 test("a finished job keeps its status, duration and result link together, without repeating the speaker", async () => {
   const line = await open(
     work({

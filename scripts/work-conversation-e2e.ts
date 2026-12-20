@@ -399,6 +399,30 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   assert(!afterStop.some((m) => m.body.includes(partial)));
   await assertSingle(stop.id);
   await shot("06-stop");
+  step("DM · another request and a temporary conflict cannot consume Continue");
+  const other = "O vídeo é para sexta-feira.";
+  const pause = Promise.withResolvers<void>();
+  script({ ...say(other), hold: pause.promise });
+  await type("Outra coisa, para quando ficou o vídeo?");
+  const answering = f.t.drain();
+  try {
+    await wait("agent never started the separate answer", async () => f.remaining() === 0);
+    await click(`[data-message-id="${stop.id}"] button`, "Continuar");
+    await shown("Espere ele terminar para continuar.");
+    await shot("06-busy");
+    assert.equal((await jobs()).find((job) => job.id === workId)?.status, "canceled");
+  } finally {
+    pause.resolve();
+    await answering;
+  }
+  await drain();
+  await shown(other);
+  await wait(
+    "temporary conflict never cleared",
+    async () => !(await text("Espere ele terminar para continuar.")),
+    15_000,
+  );
+  await shot("06-still-stopped");
   const complete = "Os créditos do vídeo estão prontos.";
   script(say(complete));
   await click(`[data-message-id="${stop.id}"] button`, "Continuar");
@@ -444,14 +468,50 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   assert(failed?.agentRunId);
   assert.equal(await text(unfinished), false);
   await assertSingle(failed.id);
+  const reason = "está fora do ar ou sobrecarregada";
+  const checkRecovery = async (resumed: boolean, page = tab) => {
+    const label = resumed ? "O trabalho foi retomado." : reason;
+    await wait(`missing ${label}`, () =>
+      page.run<boolean>(`document.body.innerText.includes(${JSON.stringify(label)})`),
+    );
+    await page.settle();
+    const body = await page.run<string>("document.body.innerText");
+    assert.equal(body.split(reason).length - 1, resumed ? 0 : 1);
+    assert(!body.includes("{{provider}}"));
+    assert(!body.includes("Tentar de novo"));
+    assert(!body.includes("Peça de novo"));
+    assert.equal(
+      await page.run<number>(
+        `[...document.querySelectorAll('[data-message-id="${failed.id}"] button')].filter(b => b.innerText.trim() === "Continuar").length`,
+      ),
+      resumed ? 0 : 1,
+    );
+  };
+  await checkRecovery(false);
   await shot("07-failed");
   const retried = "Revisei os textos e o pacote está pronto.";
-  script(say(retried));
-  await click(`[data-message-id="${failed.id}"] button`, "Continuar");
-  await drain();
-  await shown(retried);
+  // Another open client must see both the new answer and the updated failure without a page load.
+  const peer = await openTab(browser, size === "desktop" ? SIZES[1] : SIZES[0], { origin, cookies: f.cookie });
+  try {
+    await peer.navigate(url);
+    await peer.settle();
+    await checkRecovery(false, peer);
+    script(say(retried));
+    await click(`[data-message-id="${failed.id}"] button`, "Continuar");
+    await drain();
+    await shown(retried);
+    await checkRecovery(true);
+    await checkRecovery(true, peer);
+    await wait("the other client never received the result", () =>
+      peer.run<boolean>(`document.body.innerText.includes(${JSON.stringify(retried)})`),
+    );
+    if (shots) await peer.shot(join(shots, `${size}-07-recovered-peer.png`));
+  } finally {
+    await peer.close();
+  }
   await open();
   await shown(retried);
+  await checkRecovery(true);
   const recovered = await rows(dm);
   const single = recovered.filter((m) => m.body === retried);
   assert(single[0]?.meta.workEnd);

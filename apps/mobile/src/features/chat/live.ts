@@ -17,6 +17,7 @@ import {
   cacheApproval,
   cacheCardDelegate,
   cacheCodeSuggestion,
+  cacheContinued,
   cacheDmRead,
   cacheMessage,
   cacheMessageActions,
@@ -78,7 +79,6 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { callRecordingUpdateOf } from "../calls/recording";
 import { useConnection, useMeId } from "../shared/hooks";
-import { withContinued } from "./turn";
 
 /**
  * A conversation, live: subscribes to its channel while the screen is open,
@@ -254,19 +254,6 @@ function cacheReactions(
   });
 }
 
-/**
- * A stopped reply was continued (my own "Continuar"; others' arrive as `run.continued`, `useContinuedRun`):
- * its "Continuar" goes away in every loaded list of the channel (`meta.canceled.continuedRunId`).
- */
-export function cacheContinued(qc: QueryClient, orgId: string, channelId: string, messageId: string, newRunId: string) {
-  qc.setQueriesData({ queryKey: ["org", orgId, "channel", channelId] }, (data: unknown) => {
-    if (!Array.isArray(data)) return data;
-    const list = data as Message[];
-    if (!list.some((m) => m && m.id === messageId)) return data;
-    return list.map((m) => (m.id === messageId ? { ...m, meta: withContinued(m.meta, newRunId) } : m));
-  });
-}
-
 /** A question was asked or answered: its card (`meta.question`) in every loaded list of the channel. */
 function cacheQuestion(qc: QueryClient, orgId: string, channelId: string, question: AgentQuestion) {
   if (!question.messageId) return;
@@ -384,6 +371,9 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     case "message.actions":
       // An agent's receipts changed (undone, redone, a new one): replace the list.
       cacheMessageActions(qc, orgId, channelId, event.messageId, event.actions);
+      break;
+    case "run.continued":
+      cacheContinued(qc, orgId, channelId, event.messageId, event.newRunId);
       break;
     case "agent.work":
       // A long work moved, updated or ended (ADR 0121): its anchor's line redraws.

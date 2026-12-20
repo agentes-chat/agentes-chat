@@ -6846,9 +6846,10 @@ html:not([data-pointer]) .stop-run:focus-visible {
   margin: 0 2px 0 4px;
   background: var(--line);
 }
-/* Continue alone under an answer whose text already says why it stopped; a stopped answer's pill is `StopPill`. */
+/* Recovery under the report, including any model or key fix. A stopped answer's pill is `StopPill`. */
 p.run-canceled {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   color: var(--muted);

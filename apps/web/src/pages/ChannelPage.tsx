@@ -152,6 +152,7 @@ import {
   replyToWorkHere,
   workAnchorBody,
   workContinuable,
+  workFailuresShown,
   workIsOver,
 } from "@agenteschat/client/lib/long-work";
 import { messageToolOff, supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
@@ -444,6 +445,7 @@ import { ProfileTrigger } from "@/components/ProfileCard";
 import { QuoteSelection } from "@/components/QuoteSelection";
 import { ReachLines } from "@/components/ReachLines";
 import { ConversationEmojiLabels, MessageReactions, useEmojiLabels, useMessageReactions } from "@/components/Reactions";
+import { ReportProblem } from "@/components/ReportProblem";
 import {
   type AskRegistry,
   AskRegistryProvider,
@@ -4171,17 +4173,13 @@ const Timeline = memo(function Timeline({
       ),
     [items],
   );
+  const rowMessages = useMemo(() => items.flatMap((i) => (i.kind === "message" ? [i.message] : [])), [items]);
+  const reported = useMemo(() => workFailuresShown(rowMessages), [rowMessages]);
   // Commands allowed without a card, a minute apart: one line for the run of them.
-  const autoApproved = useMemo(
-    () => groupAutoApproved(items.flatMap((i) => (i.kind === "message" ? [i.message] : []))),
-    [items],
-  );
+  const autoApproved = useMemo(() => groupAutoApproved(rowMessages), [rowMessages]);
   // The milestones the code sessions opened from here told it (ADR 0215 §8, §11): each session's newest is its card,
   // the older ones stay lines.
-  const sessionCards = useMemo(
-    () => newestCodeSessionNotices(items.flatMap((i) => (i.kind === "message" ? [i.message] : []))),
-    [items],
-  );
+  const sessionCards = useMemo(() => newestCodeSessionNotices(rowMessages), [rowMessages]);
   /** A closed thread is one line; the root of a thread made from a range is its marker (or stub). */
   const threadRow = (key: string, m: MessageType) => {
     // A code session's newest milestone told here: the session's card.
@@ -4429,6 +4427,7 @@ const Timeline = memo(function Timeline({
           modelLabels={modelLabels}
           replyContext={item.context}
           answeredChoiceId={item.answeredChoiceId}
+          reportedFailures={m.author.type === "person" ? reported : undefined}
           lastOfRun={Boolean(m.agentRunId && lastByRun.get(m.agentRunId) === item.key)}
           dmPersonId={dmPersonId}
           seen={m.id === seenId}
@@ -4782,7 +4781,7 @@ function StoppedLine({
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const { canStop } = useStopRun();
-  const cont = useContinueRun();
+  const cont = useContinueRun(message);
   const continued = useWasContinued(runId, message);
   const stop = useStopNotice(runId);
   // The agent works here again, or wrote after the stop: it went on, so the stop is over and offers nothing.
@@ -4798,16 +4797,28 @@ function StoppedLine({
       : null;
   const said = Boolean(stop || byUserId || fallback);
   // Only a run a person stopped, one at its step limit, or long work its provider cut off, picks up again.
-  const can = Boolean(runId && (byUserId || stop || limit) && owner && !continued && !movedOn && canStop(owner));
-  if (!said && !can) return null;
-  // Nothing to say (its text already says why): Continuar alone.
+  const can = Boolean(
+    runId && (byUserId || stop || limit) && owner && !continued && !movedOn && canStop(owner, message),
+  );
+  if (!said && (continued || !runId || limit !== "failed")) return null;
+  // The report owns the recovery controls, including a key or model change when one is needed.
   if (!said && runId)
     return (
       <p className="ac-msg__activity run-canceled">
-        <button type="button" className="run-continue" disabled={cont.isPending} onClick={() => cont.mutate(runId)}>
-          <Icon name="play" size={14} />
-          {t("run.continueRun")}
-        </button>
+        {can && (
+          <button type="button" className="run-continue" disabled={cont.isPending} onClick={() => cont.mutate(runId)}>
+            <Icon name="play" size={14} />
+            {t("run.continueRun")}
+          </button>
+        )}
+        {owner && (
+          <FailedRunFix
+            code={workContinuable(message?.meta)?.code}
+            agentId={owner.agentId}
+            className="ac-receipt__action"
+          />
+        )}
+        <ReportProblem place="run" context={{ runId }} className="ac-receipt__action" />
       </p>
     );
   const go =
@@ -5276,6 +5287,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   modelLabels,
   replyContext,
   answeredChoiceId,
+  reportedFailures,
   live = null,
   failureSaid = false,
   seenLive,
@@ -5294,6 +5306,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   /** Shown away from the message it answers: that message, quoted above (`buildTimeline`). */
   replyContext?: ReplyRef;
   answeredChoiceId?: string;
+  reportedFailures?: ReadonlySet<string> | undefined;
   /** The run still at work (the row is its live block; `message` is a placeholder). */
   live?: LiveRun | null;
   /** Its run failed and the line under the message it answers says so (`failureSaidUnder`): the row doesn't. */
@@ -5831,7 +5844,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         aside={
           receipted || seenSlot ? (
             <>
-              {receipted && <MessageReceipts message={m} part="check" />}
+              {receipted && <MessageReceipts message={m} part="check" reportedFailures={reportedFailures} />}
               {seenSlot && <SeenMark personId={seen ? dmPersonId : undefined} />}
             </>
           ) : undefined
@@ -5839,7 +5852,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         foot={
           receipted ? (
             <>
-              <MessageReceipts message={m} part="line" />
+              <MessageReceipts message={m} part="line" reportedFailures={reportedFailures} />
               {m.author.type === "person" && m.mentionedAgentIds.length > 0 && <TalkAskLines message={m} />}
             </>
           ) : undefined

@@ -230,6 +230,13 @@ thread and hand-offs between agents. No history is copied or rewritten.
   report in the same conversation. Recheck the messages in the transaction and record the covered ids on
   that run. An unread request, another person's words, a stop, uncertain coverage or a failed check still
   gets follow-up. Identical words in two deliberate conversations are independent.
+- **One recovery action.** When the conversation shows a failed work with Continue, the original
+  request drops the separate retry for that exact run. An unrelated failure, a newer run and a report
+  outside the loaded history keep their own receipts. The card points to the report with its reason.
+  Key, model and support actions stay beside it. Continuing marks that report as resumed in every
+  open client so it cannot still ask the person to start over. A different job, another answer or a
+  temporary busy response cannot dismiss Continue. The requester can resume their own job even when
+  someone else owns the agent or started the thread. The server still checks every attempt.
 - **Stopping has one visible outcome.** The cancellation endpoint, the worker and recovery can all observe
   the same stop. The work owns its final message and, for an interrupted run that can resume, its Continue
   action. Keep drafts in the transcript. An old run cannot close an already resumed job or continue again

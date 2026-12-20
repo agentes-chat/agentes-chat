@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentStatusLine, WorkView } from "@agenteschat/client";
+import type { AgentStatusLine, Message, WorkView } from "@agenteschat/client";
 import {
   autoUpdateText,
   blockedText,
@@ -8,6 +8,7 @@ import {
   workContinuable,
   workDestination,
   workLine,
+  workRequester,
   workStatusText,
   workWaitsOnPerson,
 } from "@agenteschat/client/lib/long-work";
@@ -229,6 +230,10 @@ describe("the line under 'Vou cuidar disso' (phone and web share it)", () => {
     expect(serverBody(t, "fallback", failed)).toBe(
       "Esse trabalho em segundo plano não terminou (12 min): o provedor do modelo não respondeu: timeout.\n\nÚltimo update: Tabelas migradas.",
     );
+    const resumed = { ...failed, workEnd: { ...failed.workEnd, continuedRunId: "r2" } };
+    expect(serverBody(t, "fallback", resumed)).toBe("O trabalho foi retomado.");
+    const incomplete = { ...failed, workEnd: { status: "failed", errorCode: "run.provider_down" } };
+    expect(serverBody(t, "fallback", incomplete)).toBe("Esse trabalho em segundo plano não terminou (12 min).");
     const stuck = { ...failed, workEnd: { id: "w1", status: "failed", errorCode: "run.stuck" } };
     expect(serverBody(t, "fallback", stuck)).toBe(
       "Esse trabalho em segundo plano não terminou (12 min): parou porque travou.",
@@ -240,6 +245,7 @@ describe("the line under 'Vou cuidar disso' (phone and web share it)", () => {
     };
     expect(serverBody(t, "fallback", stopped)).toBe("Parado por Bia aos 12 min.");
     const en = await translator("en");
+    expect(serverBody(en, "fallback", resumed)).toBe("Work resumed.");
     expect(serverBody(en, "fallback", stopped)).toBe("Stopped by Bia after 12 min.");
     expect(serverBody(en, "fallback", stuck)).toBe(
       "This background work didn't finish (12 min): stopped because it got stuck.",
@@ -309,16 +315,46 @@ describe("a finished work's anchor (ADR 0121, owner decisions)", () => {
     );
   });
 
+  test("only the request or that report's own work identifies who can resume it", () => {
+    const report = {
+      id: "end",
+      channelId: "c1",
+      threadId: "a1",
+      author: { type: "agent", id: "ada" },
+      agentRunId: "r1",
+      meta: { workEnd: { id: "w1", status: "failed" } },
+    } as Message;
+    const anchor = { id: "a1", channelId: "c1", longWork: work({ resultMessageId: "end" }) } as Message;
+    expect(workRequester(report, [anchor])).toBe("me");
+    expect(workRequester(report, [{ ...anchor, channelId: "other" }])).toBeNull();
+    expect(workRequester(report, [{ ...anchor, longWork: work({ resultMessageId: "later" }) }])).toBeNull();
+    const replyTo = { messageId: "u1", threadId: "a1", author: { type: "person", id: "asker" }, excerpt: "Faz?" };
+    const quoted = { ...report, meta: { ...report.meta, replyTo } };
+    expect(workRequester(quoted, [])).toBe("asker");
+    expect(workRequester({ ...quoted, threadId: null }, [])).toBeNull();
+    expect(
+      workRequester({ ...report, meta: { ...report.meta, replyTo: { ...replyTo, deleted: true } } }, []),
+    ).toBeNull();
+  });
+
   test("Continuar only under the end of a work its AI provider failed, until it was continued", () => {
     const end = (over: Record<string, unknown>) => ({ workEnd: { id: "w1", status: "failed", ...over } });
-    expect(workContinuable(end({ errorCode: "run.provider_error" }))).toEqual({ continuedRunId: null });
-    expect(workContinuable(end({ errorCode: "run.provider_no_credit" }))).toEqual({ continuedRunId: null });
+    expect(workContinuable(end({ errorCode: "run.provider_error" }))).toEqual({
+      code: "run.provider_error",
+      continuedRunId: null,
+    });
+    expect(workContinuable(end({ errorCode: "run.provider_no_credit" }))).toEqual({
+      code: "run.provider_no_credit",
+      continuedRunId: null,
+    });
     // On the server's own key it reads as ours, and it goes on all the same; an error of ours with no provider doesn't.
     expect(workContinuable(end({ errorCode: "run.our_error", errorParams: { provider: "Claude" } }))).toEqual({
+      code: "run.our_error",
       continuedRunId: null,
     });
     expect(workContinuable(end({ errorCode: "run.our_error" }))).toBeNull();
     expect(workContinuable(end({ errorCode: "run.provider_unavailable", continuedRunId: "r2" }))).toEqual({
+      code: "run.provider_unavailable",
       continuedRunId: "r2",
     });
     expect(workContinuable(end({ errorCode: "run.budget_exceeded" }))).toBeNull();

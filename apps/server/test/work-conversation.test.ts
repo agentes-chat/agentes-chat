@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { ORIGIN } from "./harness";
+import { joinByInvitation, ORIGIN } from "./harness";
 import { ask, begin, calculator, choose, progress, say, workConversation } from "./work-conversation";
 
 setDefaultTimeout(30_000);
@@ -338,6 +338,39 @@ test("stop and continue while the old worker is still closing, without a second 
   expect(ends[0]?.meta.canceled).toMatchObject({ continuedRunId: continuation });
   expect(ends[1]?.meta).toMatchObject({ workEnd: { id: workId, status: "done" }, replyTo: { messageId: request.id } });
   expect(await f.threads(f.dm)).toHaveLength(0);
+});
+
+test("only an authorized person can resume a member's failed job and simultaneous retries produce one reply", async () => {
+  const requester = await joinByInvitation(f.t, f.owner, f.orgId, "requester@example.com");
+  const teammate = await joinByInvitation(f.t, f.owner, f.orgId, "teammate@example.com");
+  const org = `/api/app/organizations/${f.orgId}`;
+  const draft = "A primeira revisão ainda não está pronta.";
+  f.drafts.add(draft);
+  f.script(begin("O material da campanha"), say(draft), {
+    chunks: [],
+    failMidStream: { error: "model_error", retryable: false, inputTokens: null },
+  });
+  const sent = await requester(`${org}/channels/${f.channelId}/messages`, { json: { body: "@dev revisa a campanha" } });
+  expect(sent.status).toBe(201);
+  await f.drain();
+  const [failed] = (await f.rows(f.channelId)).filter((m) => m.meta.workEnd);
+  if (!failed?.agentRunId) throw new Error("expected a failed job");
+  expect(failed.meta.workEnd).toMatchObject({ status: "failed" });
+  const path = `${org}/runs/${failed.agentRunId}/continue`;
+  expect((await teammate(path, { json: {} })).status).toBe(403);
+  const final = "O material está revisado.";
+  f.script(say(final));
+  const attempts = await Promise.all([requester(path, { json: {} }), requester(path, { json: {} })]);
+  expect(attempts.filter((r) => r.ok)).toHaveLength(1);
+  expect(attempts.filter((r) => r.status === 409)).toHaveLength(1);
+  await f.drain();
+  const rows = await f.rows(f.channelId);
+  const answers = rows.filter((m) => m.body === final);
+  expect(answers).toHaveLength(1);
+  expect(answers[0]?.threadId).toBeNull();
+  expect(rows.find((m) => m.id === failed.id)?.meta.workEnd).toMatchObject({ continuedRunId: answers[0]?.agentRunId });
+  expect(await f.jobs()).toMatchObject([{ status: "done", resultMessageId: answers[0]?.id }]);
+  expect(await f.threads(f.channelId)).toHaveLength(0);
 });
 
 test("a failed rewrite never sends the draft as a successful report, and can resume beside the request", async () => {
