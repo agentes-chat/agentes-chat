@@ -5711,6 +5711,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   });
   // A row with a bar has the same actions in a menu a long press opens on touch (an agent's sticker gets a person's).
   const personBar = (m.author.type === "person" || mediaAfter) && !m.local;
+  const clockWords = formatTime(i18n.language, m.createdAt);
   const barred = !readOnly && (feedback || personBar);
   // Watched live here: the steps it took stay in the block, folded ("3 passos"), instead of the summary.
   const keptAll = seenLive?.work?.length ? seenLive.work : null;
@@ -5937,9 +5938,8 @@ export const TimelineMessage = memo(function TimelineMessage({
         author={authorNode}
         authorLabel={name}
         tags={authorTags}
-        time={
-          live ? <RunClock run={live} /> : <time dateTime={m.createdAt}>{formatTime(i18n.language, m.createdAt)}</time>
-        }
+        time={live ? <RunClock run={live} /> : <time dateTime={m.createdAt}>{clockWords}</time>}
+        timeText={live ? undefined : clockWords}
         meta={m.local || live ? undefined : details}
         note={joinedTip ? { label: t("chat.joined.label"), tip: joinedTip } : undefined}
         mark={
