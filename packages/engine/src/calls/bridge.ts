@@ -38,6 +38,7 @@ import { agentCamera, officeLinks } from "./camera";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
+  parseAside,
   parseWho,
   WHO_KIND,
   WHO_MAX_TOKENS,
@@ -225,7 +226,8 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       const team = new Set(present.flatMap((p) => (p.agentId ? [p.agentId] : [])));
       const rows = event.items.flatMap((item) => {
         const who = identityOf(item.speaker);
-        if (!who || !(who.kind === "person" ? people : team).has(who.id) || !item.text.trim()) return [];
+        const hand = item.mark === "hand" || item.mark === "hand_down";
+        if (!who || !(who.kind === "person" ? people : team).has(who.id) || (!hand && !item.text.trim())) return [];
         return [
           {
             orgId: call.orgId,
@@ -235,8 +237,9 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
             agentId: who.kind === "agent" ? who.id : null,
             startMs: item.startMs,
             endMs: Math.max(item.startMs, item.endMs),
-            text: item.text.trim(),
+            text: hand ? "" : item.text.trim(),
             lang: item.lang,
+            mark: item.mark ?? null,
           },
         ];
       });
@@ -668,6 +671,7 @@ export async function voiceWho(
       })
       .catch(failed);
     const answer = parseWho(result.text, keys);
+    if (parseAside(result.text)) return { answer: [], aside: true, reason: "reply aside" };
     return { answer, reason: `reply ${answer.length}` };
   }
   if (!deps.judge) throw new ConflictError("No judge for calls on this server", "call.who_off");

@@ -13,7 +13,7 @@ import { PermanentJobError } from "../outbox";
 import { personLocale } from "../requester";
 import { callRoomTitle } from "./calls";
 import { recapRecordings } from "./recordings";
-import type { CallOwner, CallRecapCard } from "./types";
+import { type CallOwner, type CallRecapCard, UTTERANCE_MARKS, type UtteranceMark } from "./types";
 
 const { calls, callParticipants, callUtterances, channels, agents, users, messages } = schema;
 
@@ -39,7 +39,7 @@ export interface RecapDeps {
 }
 
 const RECAP_SYSTEM = `You write the recap of a call between people and AI agents, from its transcript.
-Each line of the transcript is "[m:ss] <speaker id> <name>: <words>".
+Each line of the transcript is "[m:ss] <speaker id> <name>: <words>". "[cut off]" ends a line someone talked over, so only that much was said; "[raised a hand]" and "[lowered the hand]" are someone's raised hand, no words.
 Answer in the language most of the call was spoken in.
 - actionItems: what someone agreed to do, at most 15, each one short and concrete. owner is the speaker id ("u:..." or "a:...") of who will do it, or null when nobody took it. due is a date (YYYY-MM-DD) only when one was said, else null.
 - decisions: what was decided, at most 10, one line each.
@@ -118,8 +118,16 @@ const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
  */
 function worthARecap(lines: { speaker: string; text: string; startMs: number }[], words: number) {
   if (words >= RECAP_MIN_WORDS) return true;
-  const firstPerson = Math.min(...lines.filter((l) => l.speaker.startsWith("u:")).map((l) => l.startMs));
-  return words >= ANSWERED_MIN_WORDS && lines.some((l) => l.speaker.startsWith("a:") && l.startMs > firstPerson);
+  const spoken = lines.filter((l) => l.text);
+  const firstPerson = Math.min(...spoken.filter((l) => l.speaker.startsWith("u:")).map((l) => l.startMs));
+  return words >= ANSWERED_MIN_WORDS && spoken.some((l) => l.speaker.startsWith("a:") && l.startMs > firstPerson);
+}
+
+/** A transcript row's words as a model reads them: a line cut short says so, and a hand is a hand, not words. */
+export function markedLine(l: { text: string; mark: string | null }) {
+  if (l.mark === "hand") return "[raised a hand]";
+  if (l.mark === "hand_down") return "[lowered the hand]";
+  return l.mark === "cut" ? `${l.text} [cut off]` : l.text;
 }
 
 /** Who posts a call's recap (and its recordings' cards): the right hand, else the first agent in the call; null: neither. */
@@ -256,7 +264,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
   const names = new Map(roster.map((r) => [r.speaker, r.name]));
   const firstAgent = roster.find((r) => r.kind === "agent")?.id ?? null;
   const transcript = lines
-    .map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${l.text}`)
+    .map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${markedLine(l)}`)
     .join("\n")
     .slice(0, TRANSCRIPT_CHARS);
   const server = deps.serverModel;
@@ -446,6 +454,7 @@ export async function callTranscript(db: Database, orgId: string, callId: string
     endMs: l.endMs,
     text: l.text,
     lang: l.lang,
+    mark: (UTTERANCE_MARKS as readonly string[]).includes(l.mark ?? "") ? (l.mark as UtteranceMark) : null,
   }));
 }
 
