@@ -27,7 +27,7 @@ const RULES = `How to decide:
 - A line that calls by name someone who is not one of the agents (a person outside the call, an assistant or a tool that is not in it) is for them: nobody.
 - Everyone: a greeting to the whole room or a roll call gets every agent, in the order they are listed. So does a question each agent must answer for itself.
 - Nobody: opening a standup or a round ("let's go, what did everyone do yesterday") is said to the people, who report in turn. So are people talking among themselves, thinking aloud, jokes to the room, recapping the plan to the people, and wrapping up the meeting ("anything else?", thanks and goodbyes).
-- Keep out: when the line tells the agents to stop talking or stay out ("quiet, Max", "this isn't for you"), or the people say they are discussing it among themselves, nobody answers and the agents keep out of the talk until someone calls one of them by name.`;
+- Keep out: when the line tells the agents to stop talking or stay out ("let's keep this between us", "we'll sort this one out ourselves"), or the people say they are discussing it among themselves, nobody answers and the agents keep out of the talk until someone calls one of them by name.`;
 
 /** Made-up examples, in the three languages calls are heard in most: none taken from a real call. */
 const EXAMPLES: { recent?: string; from: string; line: string; answer: ("Ada" | "Max")[] | "everyone" | "aside" }[] = [
@@ -64,14 +64,14 @@ const EXAMPLES: { recent?: string; from: string; line: string; answer: ("Ada" | 
     line: "ok so not our bug at least",
     answer: [],
   },
-  { from: "Tom", line: "jarvis remind me to send the invoice later", answer: [] },
+  { from: "Tom", line: "oscar can you water the plants while I'm on this", answer: [] },
   {
     recent: "Max: I can look at the logs for you.",
     from: "Luísa",
-    line: "não max deixa a gente tá discutindo isso entre nós",
+    line: "max essa decisão fica com a gente",
     answer: "aside",
   },
-  { from: "Inés", line: "chicos esto no es con ustedes agentes", answer: "aside" },
+  { from: "Inés", line: "agentes esta parte la resolvemos nosotros", answer: "aside" },
 ];
 
 const EXAMPLE_CALL = "agents: a1 = Ada, finance; a2 = Max, infrastructure; people: Luísa, Tom, Inés";

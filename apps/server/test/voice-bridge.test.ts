@@ -37,7 +37,7 @@ const WHO_PICKS: Record<string, string> = {
   "Tá, Dev, você consegue compartilhar a tela aí?": "Dev",
   "o Dev me mandou mensagem no privado": "nobody",
   "Bom dia, pessoal!": "everyone",
-  "agora não, isso é entre a gente": "aside",
+  "essa parte a gente resolve sozinho": "aside",
 };
 
 beforeAll(async () => {
@@ -489,7 +489,7 @@ test("who answers a turn: the router's judge, when chosen, picks among the agent
   expect(((await slow.json()) as { error: { code: string } }).error.code).toBe("call.who_failed");
   expect((await who("Bom dia, pessoal!", other)).status).toBe(403);
   // A turn keeping the agents out: nobody answers, and the service is told to hold them out until one is named.
-  const out = (await (await who("agora não, isso é entre a gente")).json()) as { answer: string[]; aside?: boolean };
+  const out = (await (await who("essa parte a gente resolve sozinho")).json()) as { answer: string[]; aside?: boolean };
   expect(out).toMatchObject({ answer: [], aside: true });
   expect(logged.filter((l) => l.msg === "voice who").at(-1)?.fields).toMatchObject({ aside: true });
 });

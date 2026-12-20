@@ -157,10 +157,10 @@ test("a turn keeping the agents out: nobody answers, and both deciders say so", 
     expect(text).toContain("the agents keep out of the talk until someone calls one of them by name");
     // Someone called by a name no agent has (someone outside the call, another assistant) gets nobody.
     expect(text).toContain("calls by name someone who is not one of the agents");
-    expect(text).toContain("jarvis remind me to send the invoice later");
+    expect(text).toContain("oscar can you water the plants while I'm on this");
   }
-  expect(WHO_SYSTEM).toContain('"chicos esto no es con ustedes agentes" → {"answer":[],"aside":true}');
-  expect(WHO_INSTRUCTIONS).toContain('"chicos esto no es con ustedes agentes" → aside');
+  expect(WHO_SYSTEM).toContain('"agentes esta parte la resolvemos nosotros" → {"answer":[],"aside":true}');
+  expect(WHO_INSTRUCTIONS).toContain('"agentes esta parte la resolvemos nosotros" → aside');
 });
 
 test("an agent named like the keep-out option keeps an option of its own", () => {
