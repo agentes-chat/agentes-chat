@@ -66,8 +66,12 @@ describe("Help in a team's workspace", () => {
     expect(menu.querySelectorAll('[role="separator"]')).toHaveLength(1);
   });
 
-  test("without a support chat or feedback here: the docs and what's new only", async () => {
+  test("without a support chat or feedback here: Contact us still (it says who to ask), the docs and what's new", async () => {
     await go(seedState());
+    expect(itemsOf(await openHelp())).toEqual(["Fale conosco", "Central de ajuda", "Novidades"]);
+    cleanup();
+    // The server on this computer: nobody else to ask, so no Contact us.
+    await go(seedState({ authConfig: { workspaceComputer: true } }));
     expect(itemsOf(await openHelp())).toEqual(["Central de ajuda", "Novidades"]);
   });
 

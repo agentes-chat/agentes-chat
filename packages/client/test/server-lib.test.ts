@@ -5,7 +5,6 @@ import {
   appPairsWith,
   checkServer,
   connectLink,
-  helpCenterUrl,
   helpUrl,
   isLoopback,
   isPortMove,
@@ -17,7 +16,6 @@ import {
   readInstance,
   serverHost,
   webSettingsUrl,
-  whatsNewUrl,
   withoutTrailingSlashes,
 } from "../src/lib/server";
 
@@ -116,14 +114,6 @@ describe("help links", () => {
     expect(helpUrl("wiki", "zh-TW")).toBe("https://agentes.chat/zh/docs/wiki");
     expect(helpUrl("wiki", "ko")).toBe("https://agentes.chat/ko/docs/wiki");
     expect(helpUrl("wiki", "xx")).toBe("https://agentes.chat/docs/wiki");
-  });
-  test("the Help menu's Help center and What's new: the docs' index and the changelog, Portuguese's in its own words", () => {
-    expect(helpCenterUrl("en")).toBe("https://agentes.chat/docs");
-    expect(helpCenterUrl("pt-BR")).toBe("https://agentes.chat/pt/docs");
-    expect(whatsNewUrl("en-US")).toBe("https://agentes.chat/changelog");
-    expect(whatsNewUrl("pt-BR")).toBe("https://agentes.chat/pt/atualizacoes");
-    expect(whatsNewUrl("de")).toBe("https://agentes.chat/de/changelog");
-    expect(whatsNewUrl("zh-CN")).toBe("https://agentes.chat/zh/changelog");
   });
 });
 

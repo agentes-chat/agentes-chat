@@ -1,12 +1,12 @@
 import { useAuthConfig } from "@agenteschat/client";
-import { helpCenterUrl, whatsNewUrl } from "@agenteschat/client/lib/server";
+import { supportLineOf } from "@agenteschat/client/lib/errors";
 import { Button, Icon, type IconName, Menu, MenuItem, MenuSeparator } from "@agenteschat/ui";
 import { Fragment, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { openFeedback } from "@/lib/feedback";
+import { useHelpActions } from "./help-actions";
 import { useSupportChat } from "./SupportChat";
 
-export interface HelpAction {
+export interface HelpItem {
   key: "contact" | "center" | "feedback" | "news";
   icon: IconName;
   label: string;
@@ -18,42 +18,48 @@ export interface HelpAction {
 }
 
 /**
- * The ways to get help, in the Help menu and in Go to's Help group: Contact us (where this server has a support chat),
- * the docs, Send feedback (where it takes feedback), then what changed lately.
+ * Help's items, in the Help menu and in Go to's Help group, doing what the desktop app's Help menu does
+ * (`useHelpActions`): Contact us where there is a way to reach someone (the support chat, else the server's support
+ * email or who runs it), the docs, Send feedback where the server takes it, then what changed lately.
  */
-export function useHelpActions(): HelpAction[] {
-  const { t, i18n } = useTranslation();
-  const supportChat = useSupportChat();
-  const feedback = useAuthConfig().data?.feedback === true;
+export function useHelpItems(): HelpItem[] {
+  const { t } = useTranslation();
+  const config = useAuthConfig().data;
+  const chat = Boolean(useSupportChat().chat);
+  const actions = useHelpActions();
   // The same list while nothing it shows changes: Go to builds its items from it.
-  const show = useRef(supportChat.show);
-  show.current = supportChat.show;
-  const chat = Boolean(supportChat.chat);
-  const locale = i18n.language;
+  const act = useRef(actions);
+  act.current = actions;
+  const reachable = chat || supportLineOf(config) !== null;
+  const feedback = config?.feedback === true;
   return useMemo(() => {
-    const site = (url: string) => () => void window.open(url, "_blank", "noopener");
-    const actions: HelpAction[] = [];
-    if (chat)
-      actions.push({ key: "contact", icon: "comment", label: t("supportChat.open"), run: () => show.current(true) });
-    actions.push({
+    const items: HelpItem[] = [];
+    if (reachable)
+      items.push({ key: "contact", icon: "comment", label: t("supportChat.open"), run: () => act.current.contactUs() });
+    items.push({
       key: "center",
       icon: "book",
       label: t("help.center"),
       external: true,
-      run: site(helpCenterUrl(locale)),
+      run: () => act.current.helpCenter(),
     });
     if (feedback)
-      actions.push({ key: "feedback", icon: "message", label: t("feedback.open"), run: () => openFeedback() });
-    actions.push({
+      items.push({
+        key: "feedback",
+        icon: "message",
+        label: t("feedback.open"),
+        run: () => act.current.sendFeedback(),
+      });
+    items.push({
       key: "news",
       icon: "sparkle",
       label: t("help.whatsNew"),
       external: true,
       apart: true,
-      run: site(whatsNewUrl(locale)),
+      run: () => act.current.whatsNew(),
     });
-    return actions;
-  }, [chat, feedback, locale, t]);
+    return items;
+  }, [reachable, feedback, t]);
 }
 
 /**
@@ -62,7 +68,7 @@ export function useHelpActions(): HelpAction[] {
  */
 export function HelpMenu({ inline = false }: { inline?: boolean }) {
   const { t } = useTranslation();
-  const actions = useHelpActions();
+  const actions = useHelpItems();
   const label = t("help.title");
   // The chat's panel and the feedback dialog open once the menu is gone, so focus goes to them, not back to the tile. A
   // site page opens at once, while the click still counts as the person's (a popup blocker lets it through).

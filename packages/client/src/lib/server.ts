@@ -1,4 +1,4 @@
-import { changelogUrl, docsUrl } from "@agenteschat/i18n/docs";
+import { docsUrl } from "@agenteschat/i18n/docs";
 import { appLocale } from "@agenteschat/i18n/locale";
 import type { FetchLike } from "../api/http";
 import type { Instance } from "../api/types";
@@ -18,10 +18,6 @@ export const CLOUD_SERVER = "https://app.agentes.chat";
  */
 export const helpUrl = (slug: string, locale: string, section?: string) =>
   docsUrl(appLocale([locale], true) ?? "en", slug, section);
-
-/** The docs' index (the Help center) and the site's changelog (What's new), in the reader's language. */
-export const helpCenterUrl = (locale: string) => docsUrl(appLocale([locale], true) ?? "en");
-export const whatsNewUrl = (locale: string) => changelogUrl(appLocale([locale], true) ?? "en");
 
 /** The app API contract these apps speak; a server serves its `minApi` up to its `api` (`GET /api/instance`). */
 export const APP_API = 1;

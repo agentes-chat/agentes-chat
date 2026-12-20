@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { useAppStore } from "@/components/app-store-context";
-import { useHelpActions } from "@/components/Help";
+import { useHelpItems } from "@/components/Help";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { NewChannelDialog } from "@/components/NewChannelDialog";
 import { goToTarget } from "@/components/NotificationOpen";
@@ -89,7 +89,7 @@ function CommandMenuOpen({
   const theme = useTheme();
   const wiki = useWikiTree(org.id, true);
   const recents = useRecents(org.id, true);
-  const help = useHelpActions();
+  const help = useHelpItems();
 
   const goTo = t("palette.goTo");
   const items = useMemo<PaletteItem[]>(() => {

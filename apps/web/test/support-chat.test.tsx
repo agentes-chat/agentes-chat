@@ -13,6 +13,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   delete (window as { __agentesDesktop?: unknown }).__agentesDesktop;
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
 });
 
 const CHAT = { url: "https://chat.example.com", websiteToken: "site-token" };
@@ -59,13 +60,22 @@ const fromPage = (data: object, origin = CHAT.url) =>
   });
 
 describe("Contact us", () => {
-  test("not in the Help menu where the server has no support chat, nor in the desktop app", async () => {
-    await open(seedState());
-    expect(await chatItem()).toBeNull();
-    cleanup();
-    (window as { __agentesDesktop?: unknown }).__agentesDesktop = {};
-    await open();
-    expect(await chatItem()).toBeNull();
+  test("with no support chat here, or a desktop app that frames none, Contact us says who to ask and opens no panel", async () => {
+    for (const desktop of [false, true]) {
+      if (desktop) (window as { __agentesDesktop?: unknown }).__agentesDesktop = {};
+      const { router } = await open(desktop ? undefined : seedState());
+      const item = (await chatItem()) as HTMLElement;
+      item.focus();
+      await act(async () => {
+        fireEvent.keyDown(item, { key: "Enter" });
+        fireEvent.keyUp(item, { key: "Enter" });
+      });
+      await settle(6);
+      expect(router.state.location.search).not.toHaveProperty("support");
+      expect(screen().queryByRole("complementary", { name: ROW })).toBeNull();
+      expect(screen().getByText("Precisa de ajuda? Fale com quem cuida deste servidor.")).toBeTruthy();
+      cleanup();
+    }
   });
 
   test("the Help menu's Contact us opens the chat's page in a panel, told who I am once it loads; its token is kept for next time", async () => {
@@ -191,6 +201,77 @@ describe("Contact us", () => {
     } finally {
       // The rail is kept for the whole page: back to the full sidebar for the other tests.
       await click(toggle());
+    }
+  });
+});
+
+describe("Contact us in the desktop app", () => {
+  const win = () =>
+    window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown; __agentesMenu?: (action: string) => void };
+  /** An app that frames the chat once asked (`supportChat`); `answer` is what it says of the server's chat. */
+  const inTheApp = (answer: () => Promise<unknown>) => {
+    const asked: unknown[] = [];
+    win().__agentesDesktop = { version: "1.0.0", supportChat: true };
+    win().__TAURI_INTERNALS__ = {
+      invoke: async (cmd: string, args: { request: { kind: string } }) => {
+        if (cmd !== "this_mac") return {};
+        if (args.request.kind === "supportChat") {
+          asked.push(args.request);
+          return answer();
+        }
+        return { orgs: [] };
+      },
+    };
+    return asked;
+  };
+
+  test("an app from before it frames no chat: no panel", async () => {
+    win().__agentesDesktop = { version: "0.9.0" };
+    await open(undefined, "?support=chat");
+    expect(screen().queryByRole("complementary", { name: ROW })).toBeNull();
+  });
+
+  test("the menu bar's Contact us opens the panel, and its frame loads once the app let it", async () => {
+    const asked = inTheApp(async () => ({ url: CHAT.url }));
+    const { router } = await open();
+    await act(async () => win().__agentesMenu?.("contactUs"));
+    await settle(6);
+    expect(router.state.location.search).toMatchObject({ support: "chat" });
+    expect(asked).toEqual([{ kind: "supportChat" }]);
+    expect(frame()?.getAttribute("src")).toStartWith(`${CHAT.url}/widget?`);
+  });
+
+  test("the app refusing it: The chat didn't open, and Try again asks the app again", async () => {
+    let refuse = true;
+    const asked = inTheApp(async () => {
+      if (refuse) throw "no_support_chat";
+      return { url: CHAT.url };
+    });
+    await open(undefined, "?support=chat");
+    expect(frame()).toBeNull();
+    expect(screen().getByText("O chat não abriu")).toBeTruthy();
+    refuse = false;
+    await click(screen().getByRole("button", { name: "Tentar de novo" }));
+    await settle(6);
+    expect(asked).toHaveLength(2);
+    expect(frame()).not.toBeNull();
+  });
+
+  test("Help center and What's new open the public site in the person's language", async () => {
+    inTheApp(async () => ({ url: CHAT.url }));
+    const opened: string[] = [];
+    const realOpen = window.open;
+    window.open = (url?: string | URL) => {
+      opened.push(String(url));
+      return null;
+    };
+    try {
+      await open();
+      await act(async () => win().__agentesMenu?.("helpCenter"));
+      await act(async () => win().__agentesMenu?.("whatsNew"));
+      expect(opened).toEqual(["https://agentes.chat/pt/docs", "https://agentes.chat/pt/atualizacoes"]);
+    } finally {
+      window.open = realOpen;
     }
   });
 });
