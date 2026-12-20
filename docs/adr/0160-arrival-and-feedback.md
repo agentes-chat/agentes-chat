@@ -297,8 +297,8 @@ line says where the item is (`arrival.welcome.ready.feedback`).
 
 Help sat inside the menu a person's name opens, where nobody looks for it. Now:
 
-- **Help.** A "?" tile at the foot of a team's tool column opens the Help menu: Contact us (the support chat, renamed
-  from Chat with us, where this server has one), Help center (the docs' index), Send feedback (where this server takes
+- **Help.** A "?" tile at the foot of a team's tool column opens the Help menu: Contact us (renamed from Chat with us: the
+  support chat, else the server's support email or who runs it, as the desktop app's Help menu does), Help center (the docs' index), Send feedback (where this server takes
   it) and, under a line, What's new (the site's changelog). The two site pages open in a new tab. A personal
   workspace's sidebar has the same tile beside its Settings gear at the bottom (under More on its rail). Go to finds
   the same four in a Help group for "help", "support", "contact" and the like (`help.keywords`), shown only for a
