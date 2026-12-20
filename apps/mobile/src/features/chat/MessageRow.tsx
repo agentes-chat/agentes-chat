@@ -1913,6 +1913,8 @@ function ViaLine({ via, dot }: { via: ViaText; dot?: boolean }) {
   return (
     <Pressable
       onPress={() => (href ? openLink(href) : toast({ title: via.hint }))}
+      // A tap opens the post: the whole sentence stays on a long press, as the web's tip.
+      onLongPress={href ? () => toast({ title: via.hint }) : undefined}
       accessibilityRole={href ? "link" : undefined}
       accessibilityLabel={via.label}
       accessibilityHint={via.hint}

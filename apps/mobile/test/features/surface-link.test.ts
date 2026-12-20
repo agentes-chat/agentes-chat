@@ -310,6 +310,7 @@ describe("the mark on messages", () => {
     expect(src).toMatch(/accessibilityLabel=\{via\.label\}\s+accessibilityHint=\{via\.hint\}/);
     expect(src).toContain("onPress={() => (href ? openLink(href) : toast({ title: via.hint }))}");
     expect(src).toContain('accessibilityRole={href ? "link" : undefined}');
+    expect(src).toContain("onLongPress={href ? () => toast({ title: via.hint }) : undefined}");
   });
 });
 
