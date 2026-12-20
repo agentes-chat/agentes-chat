@@ -136,7 +136,7 @@ function CodingDialog({
   const [flow, setFlow] = useState<FlowState | null>(initial.flow ?? null);
   const admin = can(org, "manage_connectors");
   const servers = editor.apps.filter(({ value }) => codingApps[value].target === "mcp");
-  const ready = servers.filter(({ value }) => codingTargets(current, value).length > 0);
+  const ready = editor.apps.filter(({ value }) => value !== "orca" && codingTargets(current, value).length > 0);
   const missing = servers.find(
     ({ value }) => (!provider || provider === value) && !codingTargets(current, value).length,
   );

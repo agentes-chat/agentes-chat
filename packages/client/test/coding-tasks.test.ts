@@ -188,6 +188,27 @@ test("task reads, replies and setup use the current workspace, agent and connect
   ]);
 });
 
+test("Maestri pairs once in the workspace, keeps the code in the body and forgets the link by its own id", async () => {
+  const devices = { computers: [{ id: "studio", label: "Studio" }], links: [] };
+  const input = { machineId: "studio", code: "023456", port: 7434, host: "100.65.0.42", securityKey: "ab".repeat(32) };
+  const seen: unknown[] = [];
+  const api = createHttpApi({
+    fetch: async (url: string, init: RequestInit) => {
+      seen.push([init.method, url, init.body ? JSON.parse(String(init.body)) : null]);
+      return init.method === "GET" ? Response.json(devices) : new Response(null, { status: 204 });
+    },
+  });
+  expect(await api.code.maestri("w/1")).toEqual(devices);
+  await api.code.pairMaestri("w/1", input);
+  await api.code.forgetMaestri("w/1", "link/1");
+  const path = "/api/app/organizations/w%2F1/maestri";
+  expect(seen).toEqual([
+    ["GET", path, null],
+    ["POST", path, input],
+    ["DELETE", `${path}/link%2F1`, null],
+  ]);
+});
+
 test("the editor offers only matching connections, keeps older T3 settings and separates computers", () => {
   const saved: AgentCoding = {
     provider: null,
@@ -204,5 +225,9 @@ test("the editor offers only matching connections, keeps older T3 settings and s
   };
   expect(codingTargets(saved, "t3").map((target) => target.id)).toEqual(["t3", "old"]);
   expect(codingTargets(saved, "orca")).toEqual(saved.computers);
+  expect(codingTargets(saved, "maestri")).toEqual([]);
+  const paired = { ...saved, maestriComputers: [{ id: "link", label: "Laptop" }] };
+  expect(codingTargets(paired, "maestri")).toEqual(paired.maestriComputers);
+  expect(codingTargets(paired, "orca")).toEqual(saved.computers);
   expect(codingTargets(saved, null)).toEqual([]);
 });

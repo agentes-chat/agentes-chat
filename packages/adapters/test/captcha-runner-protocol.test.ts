@@ -56,7 +56,7 @@ test("the descriptor budget is UTF-8 bytes, not JavaScript characters", () => {
 
 test("protocol 115 carries the chosen control of the form a solved challenge is sent with", () => {
   expect(BROWSER_CAPTCHA_SUBMIT_PROTOCOL).toBe(115);
-  expect(MACHINE_PROTOCOL_VERSION).toBe(BROWSER_CAPTCHA_SUBMIT_PROTOCOL);
+  expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(BROWSER_CAPTCHA_SUBMIT_PROTOCOL);
   const apply = JSON.stringify({
     ...request,
     op: "browser.captcha.apply",

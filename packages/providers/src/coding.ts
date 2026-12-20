@@ -3,6 +3,7 @@
 export const codingApps = {
   t3: { label: "T3 Code", target: "mcp", setup: "coding.t3Setup", access: "coding.t3Access" },
   orca: { label: "Orca", target: "computer", setup: "coding.orcaSetup" },
+  maestri: { label: "Maestri", target: "computer", setup: "coding.maestriSetup" },
 } as const satisfies Record<string, { label: string; target: "mcp" | "computer"; setup: string; access?: string }>;
 
 export type CodingAppId = keyof typeof codingApps;

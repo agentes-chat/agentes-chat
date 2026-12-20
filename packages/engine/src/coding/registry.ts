@@ -3,6 +3,7 @@ import { type CodingAppId, codingAppIds, type codingApps } from "@agenteschat/pr
 import type { ToolAccess } from "../connectors/custom";
 import { ForbiddenError } from "../errors";
 import type { MachineCaller } from "../machine-hub";
+import { maestriProvider } from "./maestri";
 import { orcaProvider } from "./orca";
 import { importActions, type ProjectImport } from "./project-import";
 import type { CodingMcpCall, CodingProvider, McpCodingAdapter } from "./provider";
@@ -10,7 +11,12 @@ import { t3Adapter } from "./t3";
 
 interface ComputerCodingAdapter {
   target: "computer";
-  create: (hub: MachineCaller, machineId: string, agent: AgentScope) => CodingProvider;
+  create: (
+    hub: MachineCaller,
+    machineId: string,
+    agent: AgentScope,
+    link: { id: string; revoked: () => Promise<void> },
+  ) => CodingProvider;
 }
 
 /** Each public app must have a server implementation for exactly the transport it advertises. */
@@ -19,6 +25,7 @@ export const codingAdapters: {
 } = {
   t3: t3Adapter,
   orca: { target: "computer", create: orcaProvider },
+  maestri: { target: "computer", create: maestriProvider },
 };
 
 /** Discovery is a hint. Verify every required tool again when the agent actually uses a connection. */

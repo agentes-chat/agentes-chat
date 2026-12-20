@@ -189,6 +189,27 @@ export const agentCheckouts = pgTable(
   ],
 );
 
+/** One Wire pairing on a personal computer. Credentials and network addresses stay with its runner.
+ * Re-pairing always gets a fresh id so old tasks cannot change hosts. */
+export const maestriLinks = pgTable(
+  "maestri_links",
+  {
+    id: uuid().primaryKey(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    machineId: uuid().notNull(),
+    ownerUserId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.orgId, t.machineId),
+    foreignKey({ columns: [t.orgId, t.machineId], foreignColumns: [machines.orgId, machines.id] }).onDelete("cascade"),
+  ],
+);
+
 /** Where this agent delegates coding. A grant is always checked separately (ADR 0320). */
 export const codingDestinations = pgTable(
   "coding_destinations",
@@ -198,7 +219,7 @@ export const codingDestinations = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     agentId: uuid().notNull(),
     provider: text().$type<CodingAppId>().notNull(),
-    /** An authorized workspace MCP connection or a computer. */
+    /** An authorized workspace MCP connection, computer or Maestri pairing. */
     targetId: uuid().notNull(),
     projectId: text(),
   },

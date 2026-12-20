@@ -6,10 +6,11 @@ import type { StoreSearchDoc } from "./store-search";
 const storeWords = {
   t3: { description: "coding.storeT3", list: "coding.storeCanT3", alias: "t3code" },
   orca: { description: "coding.storeOrca", list: "coding.storeCanOrca", alias: "orca-ide" },
+  maestri: { description: "coding.storeMaestri", list: "coding.storeCanMaestri", alias: "maestri wire" },
 } as const satisfies Record<CodingAppId, { description: string; list: string; alias: string }>;
 
 export const codingStoreBrand = (provider: CodingAppId) => ({
-  iconUrl: `/connectors/${provider}.svg`,
+  iconUrl: provider === "maestri" ? "/brands/maestri.png" : `/connectors/${provider}.svg`,
   brandColor: null,
 });
 

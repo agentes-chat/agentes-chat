@@ -450,7 +450,10 @@ export async function startCodingTask(
     throw new ValidationError(
       "The person requested a different coding app. Ask before changing apps. No task started.",
     );
-  const projects = await access.provider.projects().catch(() => null);
+  const projects = await access.provider.projects({ forLaunch: true }).catch((error) => {
+    if (error instanceof ValidationError) throw error;
+    return null;
+  });
   if (!projects) throw new ValidationError("Couldn't list projects. Check the connection and access. No task started.");
   const selected = resolveLaunch(projects, { ...input, defaultProjectId: dest.projectId }, request);
   if (selected.status !== "matched") {

@@ -250,6 +250,8 @@ describe("coding details in a conversation", () => {
     // A computer capable of running commands does not tell us whether the CLI is installed.
     expect(codingExampleApp(pc, null)).toBeNull();
     expect(codingExampleApp(pc, "t3")).toBeNull();
+    expect(codingExampleApp(pc, "maestri")).toBeNull();
+    expect(codingExampleApp({ ...pc, maestriComputers: [{ id: "wire", label: "Laptop" }] }, null)).toBe("maestri");
     const team = { ...pc, connections: [{ id: "team", label: "Work" }] };
     expect(codingResume(team, automatic)).toEqual(automatic);
     expect(codingExampleApp(team, null)).toBe("t3");

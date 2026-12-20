@@ -97,12 +97,13 @@ export function connectionBrand(item: ConnectedItem) {
   return item.server && isT3Server(item.server) ? codingStoreBrand("t3") : item.def;
 }
 
-/** Team MCP accounts and computers have different owners. A computer only counts when it reports Orca. */
+/** Team MCP accounts, Wire pairings and local CLIs have different discovery rules. */
 export function codingTiles(input: {
   team: boolean;
   pair: boolean;
   servers: readonly CustomServer[];
   devices: readonly ComputerDevice[];
+  maestri?: readonly { id: string; label: string }[];
 }): CodingTile[] {
   const tiles: CodingTile[] = [];
   for (const app of codingStoreApps) {
@@ -114,6 +115,10 @@ export function codingTiles(input: {
         reconnect: s.status === "needs_reconnect",
       }));
       tiles.push({ ...app, targets, connected: targets.some((x) => !x.reconnect) });
+    } else if (app.provider === "maestri") {
+      if (!input.pair) continue;
+      const targets = (input.maestri ?? []).map(({ id, label }) => ({ id, name: label }));
+      tiles.push({ ...app, targets, connected: targets.length > 0 });
     } else {
       const targets = orcaDevices(input.devices).map(({ id, name }) => ({ id, name }));
       if (input.pair || targets.length > 0) tiles.push({ ...app, targets, connected: targets.length > 0 });
@@ -603,7 +608,7 @@ export function iconUri(base: string, iconUrl: string | null): string | null {
   return iconUrl && CONNECTOR_MARK.test(iconUrl) ? `${base}${iconUrl}` : null;
 }
 
-/** A mark's address on the server when it keeps its maker's colors (`/brands/{name}.svg`, never tinted), or null. */
+/** A mark's address on the server when it keeps its maker's colors (/brands/, never tinted), or null. */
 export function ownMarkUri(base: string, iconUrl: string | null): string | null {
   return iconUrl && OWN_MARK.test(iconUrl) ? `${base}${iconUrl}` : null;
 }

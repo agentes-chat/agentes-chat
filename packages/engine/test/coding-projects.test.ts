@@ -128,6 +128,10 @@ test("two different GitHub links need a choice even when only one is local", () 
 });
 
 test("an app change needs a clear choice, not the existence of a second connection", () => {
+  expect(requestedApp(["@dev usa o Maestri no projeto Shop"])).toBe("maestri");
+  expect(requestedApp(["use T3 Code or Maestri"])).toBeUndefined();
+  expect(requestedApp(["No Maestri", "Orca · Studio"])).toBe("orca");
+  expect(requestedApp(["Não use o Maestri"])).toBeUndefined();
   expect(requestedApp(["Use o T3 Code", "Orca · Mac"])).toBe("orca");
   expect(requestedApp(["Use o Orca", "T3 Code"])).toBe("t3");
   expect(requestedApp(["Use o T3 Code", "Sim"])).toBe("t3");

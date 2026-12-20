@@ -43,11 +43,12 @@ export function requestedApp(texts: string[]) {
   for (let i = texts.length - 1; i >= 0; i--) {
     const text = texts[i]?.trim() ?? "";
     const app =
-      /(?:^|\b(?:use|usar|usando|usa|via|with|using|in|no|pelo|para|pro)\s+(?:(?:o|the)\s+)?)(orca(?:-ide)?|t3(?:\s*code)?)\b/iu.exec(
+      /(?:^|\b(?:use|usar|usando|usa|via|with|using|in|no|pelo|para|pro)\s+(?:(?:o|the)\s+)?)(orca(?:-ide)?|maestri|t3(?:\s*code)?)\b/iu.exec(
         text,
       )?.[1];
-    if (!app || /\b(?:sem|without|n[aã]o|never|do not|don't)\b[^.!?\n]{0,40}\b(?:orca|t3)\b/iu.test(text)) continue;
-    if (/\borca\b/i.test(text) && /\bt3(?:code)?\b/i.test(text)) return;
-    return /^orca/i.test(app) ? "orca" : "t3";
+    if (!app || /\b(?:sem|without|n[aã]o|never|do not|don't)\b[^.!?\n]{0,40}\b(?:orca|maestri|t3)\b/iu.test(text))
+      continue;
+    if ([/\borca\b/i, /\bmaestri\b/i, /\bt3(?:code)?\b/i].filter((re) => re.test(text)).length > 1) return;
+    return /^orca/i.test(app) ? "orca" : /^maestri/i.test(app) ? "maestri" : "t3";
   }
 }

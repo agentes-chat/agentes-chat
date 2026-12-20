@@ -104,6 +104,7 @@ export * from "./code-sessions";
 export * from "./code-suggestions";
 export * from "./codes";
 export * from "./coding/access";
+export { forgetMaestri, maestriDevices, pairMaestri } from "./coding/maestri-links";
 export * from "./coding/tasks";
 export * from "./coding/tools";
 export * from "./computer-down";

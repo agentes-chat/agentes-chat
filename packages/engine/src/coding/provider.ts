@@ -16,7 +16,7 @@ export interface CodingProject {
 export type CodingSession = schema.CodingTurn;
 
 export interface CodingProvider {
-  projects(): Promise<CodingProject[]>;
+  projects(options?: { forLaunch: boolean }): Promise<CodingProject[]>;
   start(input: {
     projectId: string;
     project?: CodingProject;

@@ -95,10 +95,14 @@ export function createCodingToolSource(deps: CodingDeps): ToolSource {
         const tools = (Object.keys(operations) as (keyof typeof operations)[]).map((op): ToolDefinition => {
           const { name, description, properties, required } = operations[op];
           const reads = op === "read" || op === "projects";
+          const guidance =
+            op === "projects" && dest.provider === "maestri"
+              ? " Wire lists unlocked workspaces by name or absolute folder only. If missing, ask the person to open and unlock their workspace in Maestri and confirm its name or folder. Handle native permission prompts in Maestri."
+              : "";
           return {
             name: name + tag,
             connectorLabel: app,
-            description: `[${label}${preferred ? ", preferred for new work" : ""}] ${description}`,
+            description: `[${label}${preferred ? ", preferred for new work" : ""}] ${description}${guidance}`,
             inputSchema: { type: "object", properties, required, additionalProperties: false },
             ...(mcp
               ? {

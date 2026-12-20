@@ -22,6 +22,7 @@ export interface CodingTarget {
 export interface AgentCoding extends CodingTarget {
   connections: { id: string; label: string; providers?: CodingProvider[] }[];
   computers: { id: string; label: string }[];
+  maestriComputers?: { id: string; label: string }[];
   hasComputer: boolean;
   defaultComputerId: string | null;
 }
@@ -372,6 +373,8 @@ export function useAgentCoding(orgId: string, agentId: string) {
 /** A connection can advertise more than one app. Older servers only listed T3 connections. */
 export function codingTargets(current: AgentCoding, provider: CodingProvider | null) {
   if (!isCodingApp(provider)) return [];
+  // A Wire pairing has its own identity. A computer alone cannot receive a Maestri task.
+  if (provider === "maestri") return current.maestriComputers ?? [];
   if (codingApps[provider].target === "computer") return current.computers;
   return current.connections.filter((c) => c.providers?.includes(provider) ?? provider === "t3");
 }
@@ -394,7 +397,7 @@ export function useCodingEditor(orgId: string, agentId: string, current: AgentCo
   const apps = codingAppIds.map((value) => ({
     value,
     label: codingApps[value].label,
-    disabled: codingApps[value].target === "computer" && current.computers.length === 0,
+    disabled: codingApps[value].target === "computer" && codingTargets(current, value).length === 0,
   }));
   const targets = codingTargets(current, provider);
   const connected = !!provider && targets.some((c) => c.id === connectionId);
@@ -444,11 +447,7 @@ export function useCodingEditor(orgId: string, agentId: string, current: AgentCo
       set({
         provider: value,
         connectionId:
-          value && codingApps[value].target === "computer"
-            ? current.defaultComputerId
-            : choices.length === 1
-              ? (choices[0]?.id ?? null)
-              : null,
+          value === "orca" ? current.defaultComputerId : choices.length === 1 ? (choices[0]?.id ?? null) : null,
         projectId: null,
       });
     },

@@ -264,6 +264,7 @@ test("an agent manager can select the app and a project, then clear the destinat
     connectionId: null,
     projectId: null,
     connections: [{ id: "c", label: "Development" }],
+    maestriComputers: [{ id: "wire", label: "Studio" }],
     computers: [
       { id: "dev", label: "Dev workstation" },
       { id: "local", label: "Paired laptop" },
@@ -279,6 +280,7 @@ test("an agent manager can select the app and a project, then clear the destinat
   };
   api.code.projects = async (_org, _id, input) => {
     if (input.provider === "t3") return [{ id: "p", name: "Shop" }];
+    if (input.provider === "maestri" && input.connectionId === "wire") return [{ id: "ws", name: "Workspace Shop" }];
     return input.connectionId === "local" ? [{ id: "mobile", name: "Mobile app" }] : [{ id: "other", name: "Portal" }];
   };
   const page = await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=computer`, { api });
@@ -312,10 +314,17 @@ test("an agent manager can select the app and a project, then clear the destinat
   await pick(next.getByRole("combobox", { name: "Default project" }), "Mobile app");
   await click(next.getByRole("button", { name: "Save" }));
   expect(changes[1]).toEqual({ provider: "orca", connectionId: "local", projectId: "mobile" });
+  const wire = await editor();
+  await pick(wire.getByRole("combobox", { name: "Preferred app" }), "Maestri");
+  await settle(4);
+  expect(wire.getByRole("combobox", { name: "Computer" }).textContent).toContain("Studio");
+  await pick(wire.getByRole("combobox", { name: "Default project" }), "Workspace Shop");
+  await click(wire.getByRole("button", { name: "Save" }));
+  expect(changes[2]).toEqual({ provider: "maestri", connectionId: "wire", projectId: "ws" });
   const clear = await editor();
   await pick(clear.getByRole("combobox", { name: "Preferred app" }), "Automatic");
   await click(clear.getByRole("button", { name: "Save" }));
-  expect(changes[2]).toEqual({ provider: null, connectionId: null, projectId: null });
+  expect(changes[3]).toEqual({ provider: null, connectionId: null, projectId: null });
 });
 
 test("Orca needs a computer and a paired computer is chosen explicitly before project discovery", async () => {

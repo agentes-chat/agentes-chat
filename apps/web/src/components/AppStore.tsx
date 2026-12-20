@@ -15,6 +15,8 @@ import { isT3Server, orcaDevices } from "@agenteschat/client/lib/coding-store";
 import { connectedIds, connectedItems, personalAllowed } from "@agenteschat/client/lib/connected";
 import { connectChoices } from "@agenteschat/client/lib/connector-use";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
+import { useMaestri } from "@agenteschat/client/lib/maestri";
+import { availableMaestriComputers } from "@agenteschat/client/lib/maestri-pairing";
 import { choiceOf } from "@agenteschat/client/lib/mail";
 import { ownerScopeOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -48,6 +50,7 @@ import {
 import { DatabaseConnectFlow, type DatabaseFlowState } from "@/components/DatabaseConnect";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { useDevices } from "@/components/devices/queries";
+import { MaestriDialog, type MaestriFlow } from "@/components/MaestriDialog";
 import { MailConnectFlow, type MailFlowState, mailChoices } from "@/components/MailConnect";
 import { useOrg } from "@/components/org-context";
 import { PluginFlow, type PluginFlowState } from "@/components/plugins/PluginFlow";
@@ -118,6 +121,8 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
   const navigate = useNavigate();
   const devices = useDevices(org.id);
   const [pairing, setPairing] = useState<ConnectStart | null>(null);
+  const maestri = useMaestri(org.id, canPair);
+  const [wire, setWire] = useState<MaestriFlow | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const catalog = useCatalog();
   const connections = useConnections(org.id);
@@ -156,6 +161,11 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
   const boxes = (mailAccounts.data ?? []).filter((a) => ownerScopeOf(a, me.user.id) === "mine");
   const accounts = items.filter((item) => item.server && isT3Server(item.server));
   const computers = orcaDevices(devices.data?.devices ?? []);
+  const links = maestri.data?.links ?? [];
+  const connectMaestri = () => {
+    if (availableMaestriComputers(maestri.data).length) setWire({ kind: "pair" });
+    else setPairing({ step: "choose", computerSetup: t("coding.maestriSetup") });
+  };
   const connectT3 = () => setFlow(codingConnectFlow(t, "t3"));
   const pair = () => setPairing({ step: "choose", computerSetup: t("coding.storeOrcaSetup") });
   const manageT3 = () => {
@@ -197,6 +207,16 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
               connect: canPair ? pair : undefined,
             }
           : undefined,
+      maestri: canPair
+        ? {
+            connected: links.length > 0,
+            names: links.map((link) => link.label),
+            loading: maestri.isLoading,
+            retry: maestri.isError && !maestri.data ? () => void maestri.refetch() : undefined,
+            manage: links.length ? () => setWire({ kind: "manage" }) : undefined,
+            connect: connectMaestri,
+          }
+        : undefined,
     },
     onPick: (def) => {
       // Connected already: a server by address takes another account, a catalog connector a new sign-in. GitHub
@@ -250,6 +270,7 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
     flow !== null ||
     mailFlow !== null ||
     dbFlow !== null ||
+    wire !== null ||
     pluginFlow !== null ||
     pairing !== null;
   const wasOpen = useRef(open);
@@ -420,9 +441,16 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
       <ConnectFlow flow={flow} onChange={setFlow} onClose={() => setFlow(null)} returnTo={appStoreReturn(pathname)} />
       {pairing && (
         <Suspense fallback={null}>
-          <ConnectComputer start={pairing} onClose={() => setPairing(null)} />
+          <ConnectComputer
+            start={pairing}
+            onClose={() => {
+              setPairing(null);
+              if (canPair) void maestri.refetch();
+            }}
+          />
         </Suspense>
       )}
+      {wire && maestri.data && <MaestriDialog flow={wire} devices={maestri.data} close={() => setWire(null)} />}
       <MailConnectFlow flow={mailFlow} onChange={setMailFlow} onClose={() => setMailFlow(null)} />
       <DatabaseConnectFlow flow={dbFlow} onChange={setDbFlow} onClose={() => setDbFlow(null)} />
       <PluginFlow

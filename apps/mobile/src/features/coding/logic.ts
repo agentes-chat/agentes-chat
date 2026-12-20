@@ -33,7 +33,7 @@ export function codingAddress(app: unknown, initialUrl: string, team: boolean) {
 export function codingExampleApp(settings: AgentCoding, provider: CodingProvider | null) {
   if (provider) return codingTargets(settings, provider).length ? provider : null;
   const apps = (Object.keys(codingApps) as CodingProvider[]).filter(
-    (id) => codingApps[id].target === "mcp" && codingTargets(settings, id).length > 0,
+    (id) => id !== "orca" && codingTargets(settings, id).length > 0,
   );
   return apps.length === 1 ? apps[0] : null;
 }

@@ -63,7 +63,8 @@ async function requestedImport(access: ProjectImport, input: Record<string, unkn
   if (input.repository !== undefined && !repository)
     return "Use a GitHub owner/repository or plain HTTPS repository URL without credentials.";
   const texts = await codingRequestTexts(ctx);
-  if (requestedApp(texts) === "orca") return "Ask before switching to T3 Code to import a project.";
+  const app = requestedApp(texts);
+  if (app && app !== "t3") return "Ask before switching to T3 Code to import a project.";
   const supplied = texts.reverse().map(references);
   if (lastReference(supplied, projectPath) !== path)
     return "Ask the person for the exact folder on the T3 Code computer. Never invent a path.";
