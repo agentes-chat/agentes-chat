@@ -132,8 +132,8 @@ person back to `${PUBLIC_URL}/surface-link?surface=<id>&result=<pending|denied|e
 ### 8. Linked accounts, out of Notifications
 - The surfaces' rows and their settings (the workspace that answers, the unread reminder and its hours) are Settings
   › Your account › Linked accounts on the web (`/settings/links`, a tab beside Notifications) and Você › Linked
-  accounts on the phone (`/me/linked-accounts`). A link is not a notification setting, and people looked for it
-  among their accounts.
+  accounts on the phone (`/me/linked-accounts`). A link is an account on another app, not a notification setting: it
+  sits with the account's other sign-ins.
 - Shown to an account some bridged surface lets link (`linksShown`); while the list loads, only when it is the
   section opened.
 - `/settings/notifications?link=…`, which emails sent before, opens Linked accounts with the same dialog, on the web
