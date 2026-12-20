@@ -449,22 +449,16 @@ html:not([data-pointer]) .brw-key:focus-visible {
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink2);
 }
-.brw-captcha > .ac-iconline {
+.brw-captcha__line {
   flex: 1 1 16em;
   min-width: 0;
 }
-.brw-captcha > .is-now {
+.brw-captcha__line.is-now {
   color: var(--ink);
   font-weight: 600;
-}
-.brw-captcha[data-phase="passed"] .ac-icon {
-  color: var(--ok);
-}
-.brw-captcha[data-phase="failed"] .ac-icon {
-  color: var(--warn);
 }
 .brw-captcha__actions {
   display: flex;

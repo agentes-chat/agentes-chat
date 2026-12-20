@@ -617,7 +617,7 @@ export const BrowserCard = memo(function BrowserCard({
       // While its verification runs the run makes no steps: the card's line says it is solving.
       now:
         captcha?.phase === "solving"
-          ? lowerFirst(t(captchaPhaseKey("solving")), i18n.language)
+          ? t(captchaPhaseKey("solving"))
           : lastStep
             ? lowerFirst(stepText(t, lastStep), i18n.language)
             : null,

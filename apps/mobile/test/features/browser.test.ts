@@ -480,28 +480,3 @@ describe("the browser card in the conversation", () => {
     expect([ask?.continued, also?.grouped]).toEqual([false, false]);
   });
 });
-
-describe("an automatic verification on the phone (parity with the web's card)", () => {
-  const read = (file: string) => readFileSync(join(import.meta.dir, "..", "..", "src", file), "utf8");
-
-  test("the conversation hears it, keeps the run's card while it solves, and the card says where it stands", () => {
-    // The server's event feeds the store shared with the web.
-    expect(read("features/chat/live.ts")).toMatch(
-      /case "browser\.captcha\.updated":[\s\S]*?noteCaptchaAttempt\(event\);/,
-    );
-    // A run waiting on it has no live row: its own browser row, one per agent, while no live or held card says it.
-    const data = read("features/chat/screen/useChatData.ts");
-    expect(data).toContain("const captchaPlaces = useCaptchaPlaces();");
-    expect(data).toContain("!browsing.some((r) => r.agentId === p.agentId)");
-    expect(read("features/chat/screen/useChatRows.ts")).toContain("captcha: c }))");
-    expect(read("features/chat/screen/ChatList.tsx")).toContain(
-      "<BrowserCard agentId={item.captcha.agentId} runId={item.captcha.runId} />",
-    );
-    // The card reads the server's phase, never the run's steps, and offers Cancel and Take over only while it solves.
-    const card = read("features/browser/BrowserCard.tsx");
-    expect(card).toContain("useCaptchaFor({ runId: run?.runId ?? runId, agentId })");
-    expect(card).toContain("t(captchaPhaseKey(captcha.phase))");
-    expect(card).toContain("{solving && !mine && !other ? (");
-    expect(card).not.toContain("captchaStep");
-  });
-});

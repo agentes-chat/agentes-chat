@@ -151,7 +151,7 @@ describe("the conversation's rows", () => {
     // consulted agents' words folded into their askers' quotes, kept until a fold changes (`relaysKey`).
     expect(messages).toContain("}, [isThread, threadId, list, replyCount, superseded, style, relays, t]);");
     expect(chat).toContain("const relays = useMemo(() => relaysNow, [relaysKey]);");
-    expect(chat).toContain("[browsing, held, making, waits],");
+    expect(chat).toContain("[browsing, held, captchas, making, waits],");
     expect(chat).toContain('() => messageRows.flatMap((r) => (r.kind === "message" ? [r.message] : [])),');
     expect(chat).toContain("shownRef.current = keepSameRows(shownRef.current, next);");
   });

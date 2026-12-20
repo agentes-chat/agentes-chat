@@ -1156,7 +1156,7 @@ export function BrowserCard({
     // While its verification runs the run makes no steps: the card's line says it is solving.
     now:
       captcha?.phase === "solving"
-        ? lowerFirst(t(captchaPhaseKey("solving")), i18n.language)
+        ? t(captchaPhaseKey("solving"))
         : lastStep
           ? lowerFirst(stepText(t, lastStep), i18n.language)
           : null,
@@ -1810,6 +1810,7 @@ function FacesList({ agentIds }: { agentIds: string[] }) {
   );
 }
 
+const CAPTCHA_TONE = { passed: "ok", needs_person: "muted", failed: "warn" } as const;
 const CAPTCHA_ICON = { passed: "check", needs_person: "person", failed: "alert" } as const satisfies Record<
   Exclude<CaptchaPlace["phase"], "solving">,
   IconName
@@ -1838,11 +1839,15 @@ export function CaptchaStatus({
   const solving = captcha.phase === "solving";
   return (
     <div className="brw-captcha" data-phase={captcha.phase}>
-      <div className={solving ? "ac-iconline is-now" : "ac-iconline"} role="status" aria-live="polite">
+      <div
+        className={solving ? "ac-iconline brw-captcha__line is-now" : "ac-iconline brw-captcha__line"}
+        role="status"
+        aria-live="polite"
+      >
         {captcha.phase === "solving" ? (
           <PixelSpinner size={14} color={color} />
         ) : (
-          <Icon name={CAPTCHA_ICON[captcha.phase]} size={14} />
+          <Icon name={CAPTCHA_ICON[captcha.phase]} size={14} tone={CAPTCHA_TONE[captcha.phase]} />
         )}
         <span>{t(captchaPhaseKey(captcha.phase))}</span>
       </div>
