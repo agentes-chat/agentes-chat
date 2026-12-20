@@ -206,17 +206,7 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
           row.kind === "pending" ? (
             t(chat ? "surface.row.pending" : "surface.app.pending")
           ) : sender.length > 0 ? (
-            <span className={face ? "surface-sender__line ac-iconline" : "surface-sender__line"}>
-              {face && <Avatar size="xs" name={face.profileName ?? face.display ?? ""} imageUrl={face.avatarUrl} />}
-              <span>
-                {sender.map((s, i) => (
-                  <span key={s}>
-                    {i > 0 && " · "}
-                    <bdi>{s}</bdi>
-                  </span>
-                ))}
-              </span>
-            </span>
+            <SenderLine sender={sender} face={face} />
           ) : undefined
         }
         onOpen={row.kind === "pending" ? () => setOpen(1) : undefined}
@@ -768,5 +758,21 @@ function SenderWords({ link }: { link: SurfaceLink }) {
         </bdi>
       )}
     </>
+  );
+}
+
+function SenderLine({ sender, face }: { sender: readonly (string | null | undefined)[]; face: SurfaceLink | null }) {
+  return (
+    <span className={face ? "surface-sender__line ac-iconline" : "surface-sender__line"}>
+      {face && <Avatar size="xs" name={face.profileName ?? face.display ?? ""} imageUrl={face.avatarUrl} />}
+      <span>
+        {sender.map((s, i) => (
+          <span key={s}>
+            {i > 0 && " · "}
+            <bdi>{s}</bdi>
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }
