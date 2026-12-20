@@ -130,7 +130,10 @@ export async function wireRequest(
 ): Promise<unknown> {
   if (!peer.pin && (peer.host !== "127.0.0.1" || method !== "GET" || path !== "/api/info" || token || body))
     throw new WireFailure(495);
-  if ((!path.startsWith("/api/") && path !== "/pair") || !/^[a-z0-9_/?=&.%-]+$/i.test(path)) throw new WireFailure(400);
+  // Wire paths use literal segments and UUIDs. Reject dots and percent escapes before any URL normalization.
+  const validPath =
+    path === "/pair" ? method === "POST" && !token : /^\/api(?:\/[\w-]+)+(?:\?floor=[\w-]+)?$/.test(path);
+  if (!validPath) throw new WireFailure(400);
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
   const cert = await wireCertificate(peer, deadline);
   return new Promise((resolve, reject) => {

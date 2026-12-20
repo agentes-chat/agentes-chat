@@ -74,6 +74,24 @@ test("only a numeric Tailscale address with a verified security key or loopback 
   for (const port of [0, -1, 65536, 1.5, "443"]) expect(wireHost({ port })).toBeUndefined();
 });
 
+test("invalid Wire paths are rejected before certificate discovery", async () => {
+  const peer = { host: "127.0.0.1", port: 7434, pin: "aa".repeat(32) };
+  const signal = AbortSignal.abort();
+  for (const route of [
+    "/api/../pair",
+    "/api/./info",
+    "/api/%2e%2E/pair",
+    "/api/.%2e/pair",
+    "/api/%252e%252e/pair",
+    "/api/info%2f..%2fpair",
+    "/api//info",
+    "/api/info?floor=ground&floor=other",
+    "/pair",
+  ]) {
+    await expect(wireRequest(peer, signal, "POST", route, {}, token)).rejects.toMatchObject({ status: 400 });
+  }
+});
+
 test("machine protocol carries narrow actions, logs no pairing details, and guards paused or shared computers", async () => {
   const { ctx, run } = computer();
   expect(MAESTRI_PROTOCOL).toBe(117);
@@ -145,6 +163,7 @@ function fixture() {
           ...(auth && { role: status.role || undefined }),
         });
       if (url.pathname === "/pair") return json({ protocolVersion: 1, role: status.role, token }, status.pair);
+      if (url.pathname === `/api/workspaces/${projectId}/feed`) return json({ floor: url.searchParams.get("floor") });
       if (url.pathname === "/api/workspaces" && auth === `Bearer ${token}`)
         return json(
           { workspaces: [{ id: projectId, name: status.echo ? token : "Shop" }], private: token },
@@ -159,6 +178,15 @@ function fixture() {
 }
 
 const withTLS = test.skipIf(!Bun.which("openssl"));
+withTLS("Wire preserves the feed's ground and UUID floor selectors", async () => {
+  const { port, pin } = fixture();
+  const peer = { host: "127.0.0.1", port, pin };
+  for (const floor of ["ground", Bun.randomUUIDv7()]) {
+    const route = `/api/workspaces/${projectId}/feed?floor=${floor}`;
+    expect(await wireRequest(peer, scope.signal, "GET", route, undefined, token)).toEqual({ floor });
+  }
+});
+
 withTLS("a valid pin does not authorize an expired or not-yet-valid certificate", async () => {
   const { run, port, pin, calls } = fixture();
   const now = Date.now();
