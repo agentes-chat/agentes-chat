@@ -18,12 +18,14 @@ import {
   codeDeadline,
   DAY_HOURS,
   hourLabel,
+  isSurfaceLinkResult,
   LINK_POLL_MS,
   linkConfirmReady,
   NUDGE_AFTER_HOURS,
   newlyLinked,
   RENEW_BEFORE_MS,
   type SurfaceEntry,
+  type SurfaceLinkResult,
   surfaceEntryOf,
   surfaceMarkUrl,
   surfaceRowOf,
@@ -34,7 +36,9 @@ import {
 import { formatPhone } from "@agenteschat/i18n/format";
 import {
   Alert,
+  Avatar,
   Button,
+  Card,
   CodeInput,
   Dialog,
   DialogBody,
@@ -44,10 +48,12 @@ import {
   QrCode,
   Select,
   SettingRow,
+  SettingRows,
   Switch,
   useNow,
 } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
@@ -75,10 +81,10 @@ const MINT_FINAL = new Set(["surface.off", "surface.not_allowed", "surface.no_as
 /**
  * The surface's mark as one of the kit's glyphs: the `Icon` box at `size`, in the text's color, the brand's logo
  * inside the kit's 20 grid where its strokes sit (3 clear on each side), so it weighs what the glyphs beside it do. A
- * plain chat glyph while the logo loads, or when the surface's name names no file.
+ * plain chat glyph while the logo loads, or when the surface's id names no file.
  */
-export function SurfaceMark({ name, size = 16 }: { name: string; size?: 14 | 16 }) {
-  const url = surfaceMarkUrl(name);
+export function SurfaceMark({ id, size = 16 }: { id: string; size?: 14 | 16 }) {
+  const url = surfaceMarkUrl(id);
   const loads = useImageLoads(url);
   const mask = `surface-mark-${useId().replace(/[^\w-]/g, "")}`;
   if (!loads || !url) return <Icon name="message" size={size} />;
@@ -107,17 +113,30 @@ function useAssistantName(orgId: string): string | null | undefined {
   return agents ? rightHandName(agents) : undefined;
 }
 
-/** Settings › Notifications › Where they arrive: one row per surface the server bridges (ADR 0187, ADR 0322). */
-export function SurfacePrefRows() {
+/**
+ * Settings › Your account › Linked accounts: one row per surface the server bridges and lets this account link
+ * (ADR 0187, ADR 0322), each with its own settings under it. The tab is the title.
+ */
+export function LinkedAccountsSection() {
+  const { t } = useTranslation();
   const links = useSurfaceLinks();
-  return surfacesOf(links.data).map((entry) => <SurfacePrefRow key={entry.id} entry={entry} />);
+  return (
+    <Card aria-label={t("settings.section.links")}>
+      <SettingRows>
+        {surfacesOf(links.data).map((entry) => (
+          <SurfacePrefRow key={entry.id} entry={entry} />
+        ))}
+      </SettingRows>
+    </Card>
+  );
 }
 
 /**
  * One outside chat surface, only for an account the server lets link it. None: Link. A sender waiting on the person's
- * confirm: the line opens the dialog at that step. Linked: the sender as the surface shows it, with the workspace that
- * answers there (for someone in several) and Unlink. A surface whose replies stay in the app (`reply: "app"`) says so
- * in its own words and has no unread reminder.
+ * confirm: the line opens the dialog at that step. Linked: the sender as the surface shows it (with their picture when
+ * the surface sent one), with the workspace that answers there (for someone in several) and Unlink. A surface whose
+ * replies stay in the app (`reply: "app"`) says so in its own words and has no unread reminder. Back from a surface's
+ * own sign-in page (`?surface=<id>&result=`), its dialog opens on what happened there.
  */
 function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
   const { t } = useTranslation();
@@ -128,9 +147,28 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
   const chat = entry.reply === "chat";
   // The emailed links (`?link=1`, `?link=asked`) are the chat surface's: only it is asked for from its own chat.
   const [param, setParam] = useOpenParam("link");
+  const [named] = useOpenParam("surface");
+  const [result] = useOpenParam("result");
+  const navigate = useNavigate();
+  const returned = named === entry.id;
   const [appOpen, setAppOpen] = useState(false);
-  const open = chat ? param : appOpen ? "1" : null;
-  const setOpen = chat ? setParam : (value: number | null) => setAppOpen(value !== null);
+  const open = returned ? "1" : chat ? param : appOpen ? "1" : null;
+  // Closing takes every way it was opened out of the address, so a reload leaves it closed.
+  const dropParams = (keep: "result" | null) =>
+    void navigate({
+      to: ".",
+      replace: true,
+      search: (({ link: _link, surface: _surface, result: _result, ...rest }: Record<string, unknown>) =>
+        keep === "result" ? { ...rest, surface: named } : rest) as never,
+    });
+  const setOpen = (value: number | null) => {
+    if (value === null) {
+      setAppOpen(false);
+      dropParams(null);
+    } else if (returned) dropParams("result");
+    else if (chat) setParam(value);
+    else setAppOpen(true);
+  };
   const [unlinking, setUnlinking] = useState<SurfaceLink | null>(null);
   const row = surfaceRowOf(entry);
   if (row.kind === "hidden") return null;
@@ -140,12 +178,13 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
     row.kind === "active"
       ? [row.link.display && formatPhone(row.link.display), row.link.profileName].filter(Boolean)
       : [];
+  const face = row.kind === "active" && row.link.avatarUrl ? row.link : null;
 
   return (
     <>
       <SettingRow
         id={rowId}
-        lead={<SurfaceMark name={surface} />}
+        lead={<SurfaceMark id={entry.id} />}
         title={surface}
         hint={
           row.kind === "active"
@@ -158,13 +197,16 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
           row.kind === "pending" ? (
             t(chat ? "surface.row.pending" : "surface.app.pending")
           ) : sender.length > 0 ? (
-            <span className="surface-sender__line">
-              {sender.map((s, i) => (
-                <span key={s}>
-                  {i > 0 && " · "}
-                  <bdi>{s}</bdi>
-                </span>
-              ))}
+            <span className={face ? "surface-sender__line ac-iconline" : "surface-sender__line"}>
+              {face && <Avatar size="xs" name={face.profileName ?? face.display ?? ""} imageUrl={face.avatarUrl} />}
+              <span>
+                {sender.map((s, i) => (
+                  <span key={s}>
+                    {i > 0 && " · "}
+                    <bdi>{s}</bdi>
+                  </span>
+                ))}
+              </span>
             </span>
           ) : undefined
         }
@@ -188,6 +230,7 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
         surfaceId={entry.id}
         open={open !== null}
         asked={open === "asked"}
+        result={returned && isSurfaceLinkResult(result) ? result : undefined}
         onStartAgain={() => setOpen(1)}
         onClose={() => setOpen(null)}
       />
@@ -358,11 +401,16 @@ function SurfaceNudgeRows({
  * two digits the chat there shows. Opened from that email after the request ran out, the code step says so first;
  * once the person starts again (Não sou eu, or a new code after a refused confirm) it is no longer that request, and
  * `onStartAgain` drops `asked`.
+ *
+ * A surface whose replies stay in the app links through its own sign-in page, opened in this tab: no code to type or
+ * scan. That page sends the person back here (`result`): waiting on their confirm, the confirm step shows as it would
+ * have; anything else opens the first step with what happened there over the way to open it again.
  */
 export function SurfaceLinkDialog({
   surfaceId,
   open,
   asked = false,
+  result,
   onStartAgain,
   onClose,
 }: {
@@ -370,6 +418,8 @@ export function SurfaceLinkDialog({
   surfaceId: string;
   open: boolean;
   asked?: boolean;
+  /** How the surface's own sign-in page ended, when it just sent the person back here. */
+  result?: SurfaceLinkResult;
   onStartAgain?: () => void;
   onClose: () => void;
 }) {
@@ -526,15 +576,13 @@ export function SurfaceLinkDialog({
               <span className="small muted">
                 {pending.asked ? t("surface.link.askedBy") : t(chat ? "surface.link.sentBy" : "surface.app.sentBy")}
               </span>
-              {pending.display && (
-                <bdi className="surface-sender__display" dir="auto">
-                  {formatPhone(pending.display)}
-                </bdi>
-              )}
-              {pending.profileName && (
-                <bdi className="surface-sender__line" dir="auto">
-                  {pending.profileName}
-                </bdi>
+              {pending.avatarUrl ? (
+                <div className="ac-faceline">
+                  <Avatar name={pending.profileName ?? pending.display ?? ""} imageUrl={pending.avatarUrl} />
+                  <SenderWords link={pending} first="ac-captop" />
+                </div>
+              ) : (
+                <SenderWords link={pending} />
               )}
               {pending.orgName && (
                 <span className="small muted surface-sender__line">
@@ -603,7 +651,10 @@ export function SurfaceLinkDialog({
           {asked && links.data && step === "code" && (
             <Alert tone="neutral">{t("surface.link.askExpired", { surface })}</Alert>
           )}
-          {step === "code" && (
+          {result && result !== "pending" && step === "code" && (
+            <Alert tone="neutral">{t(`surface.app.result.${result}`, { surface })}</Alert>
+          )}
+          {step === "code" && chat && (
             <div className="phone-code">
               <div className="phone-code__qr" data-loading={!openUrl || undefined}>
                 {openUrl ? (
@@ -614,7 +665,7 @@ export function SurfaceLinkDialog({
               </div>
             </div>
           )}
-          {code.data && (
+          {code.data && chat && (
             <p className="small muted surface-link__code">
               <span>{t("surface.link.code", { code: code.data.code })}</span>
               <span>
@@ -625,12 +676,26 @@ export function SurfaceLinkDialog({
             </p>
           )}
           {steps}
-          {openUrl && (
-            <Button asChild block>
-              <a href={openUrl} target="_blank" rel="noreferrer" onClick={() => setSent(true)}>
-                <Icon name="external" size={16} />
-                {t("surface.link.open", { surface })}
-              </a>
+          {openUrl &&
+            (chat ? (
+              <Button asChild block>
+                <a href={openUrl} target="_blank" rel="noreferrer" onClick={() => setSent(true)}>
+                  <Icon name="external" size={16} />
+                  {t("surface.link.open", { surface })}
+                </a>
+              </Button>
+            ) : (
+              // Its sign-in page sends the person back to this dialog, so it opens here, not in another tab.
+              <Button asChild block variant="primary">
+                <a href={openUrl} rel="noreferrer">
+                  <SurfaceMark id={surfaceId} />
+                  {t("surface.link.open", { surface })}
+                </a>
+              </Button>
+            ))}
+          {!openUrl && !chat && (
+            <Button block variant="primary" loading disabled>
+              {t("surface.link.open", { surface })}
             </Button>
           )}
           {step === "wait" && (
@@ -641,5 +706,28 @@ export function SurfaceLinkDialog({
         </DialogBody>
       )}
     </Dialog>
+  );
+}
+
+/**
+ * The sender as the surface shows them: what it shows (a number formatted, a handle) large, then their own name. Both
+ * are the surface's untrusted words: they wrap anywhere, never cut. `first`: a class for the first line's box (its
+ * capitals start at a face's top beside it).
+ */
+function SenderWords({ link, first }: { link: SurfaceLink; first?: string }) {
+  const top = (own: string) => (first ? `${own} ${first}` : own);
+  return (
+    <span className="surface-sender__words">
+      {link.display && (
+        <bdi className={top("surface-sender__display")} dir="auto">
+          {formatPhone(link.display)}
+        </bdi>
+      )}
+      {link.profileName && (
+        <bdi className={link.display ? "surface-sender__line" : top("surface-sender__line")} dir="auto">
+          {link.profileName}
+        </bdi>
+      )}
+    </span>
   );
 }
