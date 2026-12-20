@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 116;
+export const MACHINE_PROTOCOL_VERSION = 117;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1062,7 +1062,7 @@ export const BROWSER_CAPTCHA_PROTOCOL = 114;
  */
 export const BROWSER_CAPTCHA_SUBMIT_PROTOCOL = 115;
 /** A local Maestri Wire pairing and its coding sessions. The bearer token stays with the paired computer. */
-export const MAESTRI_PROTOCOL = 116;
+export const MAESTRI_PROTOCOL = 117;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */

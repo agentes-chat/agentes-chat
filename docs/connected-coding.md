@@ -70,7 +70,7 @@ Maestri connects through a personal computer you paired with agentes.chat. It ca
 or on another machine the computer reaches over Tailscale. The cloud server needs no access to your tailnet.
 
 1. Open **App store → Development → Maestri → Connect**. Pair a computer if needed, enable commands on it
-   and choose it in the connection dialog. Use an up-to-date runner (protocol 116 or later). Check the
+   and choose it in the connection dialog. Use an up-to-date runner (protocol 117 or later). Check the
    computer's sharing settings. People who can use this computer and agents with permission to run code
    can use the connected Maestri workspaces. Workspace code execution must be enabled.
 2. On the machine running Maestri, open **Settings → Wire** and turn it on. Leave **Pairing** open.
