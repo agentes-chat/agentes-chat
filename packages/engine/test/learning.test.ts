@@ -176,7 +176,7 @@ const items = () => f.db.select().from(schema.contextItems).where(eq(schema.cont
 const receipts = () => f.db.select().from(schema.agentActions).where(eq(schema.agentActions.orgId, f.org.id));
 
 describe("agents learn on their own (ADR 0120)", () => {
-  test("a correction of what its instructions say fixes them, not only a note (addendum 2026-12-20)", async () => {
+  test("the agent is told to apply lasting corrections to the source", async () => {
     f = await setup();
     await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
       body: "@dev a voz é a do HeyGen, não a do outro serviço",
@@ -185,15 +185,13 @@ describe("agents learn on their own (ADR 0120)", () => {
     const request = f.provider.calls.find((c) => !isLearn(systemText(c.request.system)))?.request;
     // Its instructions outweigh a memory or a note: the correction goes where the old words are written.
     const system = systemText(request?.system ?? "");
-    expect(system).toContain(
-      "When a person corrects what your instructions or a skill say, fix that text in the same turn",
-    );
-    expect(system).toContain("propose_instruction_change with those words in replaces");
+    expect(system).toContain("For lasting corrections from a person, fix the source now");
+    expect(system).toContain("propose_instruction_change (exact old text in replaces) or update_skill");
     expect(request?.tools?.map((t) => t.name)).toContain("propose_instruction_change");
     // Where the agent reached for instead: its notebook says where the correction goes.
     const tools = await createNotebookToolSource().tools({} as ToolContext);
     expect(tools.find((t) => t.name === "notebook_write")?.description).toContain(
-      "A correction to your instructions or a skill is fixed there, not here.",
+      "Apply lasting corrections to the instructions or skill they change.",
     );
   });
 

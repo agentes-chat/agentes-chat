@@ -164,7 +164,7 @@ answer). The recipe's words now say so:
 1. **Voices are HeyGen's too.** The agent makes speech without a video with that command, in a voice
    `heygen model audio voices list` gives (the account's own; `--type public` lists HeyGen's), and delivers the audio
    as a file, as it does a video.
-2. **No other voice service unasked.** While the plugin is ready, the agent never proposes another voice service
-   unless a person asks for one.
+2. **The team picks its service.** An installed plugin tells the agent how to use it. The team's explicit choice
+   of a provider still applies.
 3. **It still asks.** Speech spends the account's credits: `tts create` is a `create`, which asks a person first like
    every other command that makes something (§4 of the 2026-12-14 addendum).
