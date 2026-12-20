@@ -717,10 +717,7 @@ export function createChatToolSource(deps: {
       const gif = ctx.runId && deps.gif ? await deps.gif.offered(ctx) : false;
       const surface = surfaceOn();
       const all = gif ? toolsWithGif : tools;
-      const listed =
-        ctx.runId && (await answersQuestion(ctx.db, ctx.orgId, ctx.runId))
-          ? all.filter((tool) => tool.name !== POST_MESSAGE_TOOL)
-          : all;
+      const listed = (await answersQuestion(ctx)) ? all.filter((tool) => tool.name !== POST_MESSAGE_TOOL) : all;
       // The right hand alone may reach a teammate's linked outside chat (ADR 0187 §13), and only while there is one.
       const own =
         surface && (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
