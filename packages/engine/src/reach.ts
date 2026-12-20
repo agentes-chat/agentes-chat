@@ -228,8 +228,6 @@ export async function settleReach(
         reason: blockedReason,
         consultationId: sent.consultationId,
       });
-      if (fresh?.trace && deps.pubsub)
-        await publishMessageCreated(deps.pubsub, messageView(fresh.trace)).catch(() => {});
       if (fresh && deps.pubsub && runId) {
         await publishChannelEvent(deps.pubsub, {
           type: "agent.consulting",

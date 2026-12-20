@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { channelTopic, type RealtimeEvent } from "@agenteschat/adapters";
 import { asc, eq, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import { systemText } from "@agenteschat/providers";
@@ -25,6 +26,7 @@ import {
   type ToolContext,
 } from "../src";
 import { isQuietNotice, noticeText } from "../src/notices";
+import { settleReach } from "../src/reach";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine, RUNNER } from "./machine-fixtures";
 
@@ -398,6 +400,8 @@ describe("where the trace goes, and what it carries", () => {
     const devDm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
     const dev = await devRun(devDm.id, "@dev passa a tarefa do cardápio pra Ada");
     const made = await createIssue(deps, { type: "person", userId: f.owner.id }, f.org.id, { title: "Cardápio novo" });
+    const heard: RealtimeEvent[] = [];
+    f.pubsub.subscribe(channelTopic(dm.id), (e) => heard.push(e));
     await askAgentToImplement(deps, f.owner.id, f.org.id, made.id, a.id, {
       agentId: f.agent.id,
       runId: dev.id,
@@ -413,8 +417,37 @@ describe("where the trace goes, and what it carries", () => {
       agentId: a.id,
       kind: "note",
     });
+    // Sent as it is written: the line shows without a reload.
+    expect(heard).toContainEqual(expect.objectContaining({ type: "message.created", messageId: rows[0]?.message.id }));
     const opened = await handedConversation(f.db, f.org.id, dm.id, c?.id ?? "", f.owner.id);
     expect(opened?.consultation).toMatchObject({ id: c?.id, consultedAgentId: a.id });
+  });
+
+  test("an @mention passed on as a note to an agent the person reaches only through agents: no line, as it isn't theirs to talk to", async () => {
+    f = await setup({ askAgent: true });
+    const a = await ada();
+    const bob = await addMember(f.db, f.org.id, "member", "bob");
+    // The person keeps an old DM with Ada, but Ada now answers them only through other agents.
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: a.id });
+    await f.db
+      .update(schema.agents)
+      .set({ ownerUserId: bob.id, audienceMode: "owner" })
+      .where(eq(schema.agents.id, a.id));
+    const dev = await devRun(f.general.id, "@dev pergunta pra Ada sobre a feira");
+    const said = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: dev.triggerMessageId,
+      author: { type: "agent", agentId: f.agent.id, runId: dev.id, hop: 1 },
+      body: "@ada a feira é sábado ou domingo?",
+    });
+    const heard: RealtimeEvent[] = [];
+    f.pubsub.subscribe(channelTopic(dm.id), (e) => heard.push(e));
+    await settleReach({ db: f.db, pubsub: f.pubsub }, said, { blocked: [a.id] });
+    const [c] = await f.db.select().from(schema.agentConsultations);
+    expect(c).toMatchObject({ kind: "note", targetAgentId: a.id });
+    expect(await traces()).toEqual([]);
+    expect(heard).toEqual([]);
   });
 
   test("handed off from a task's conversation the person wrote in: its trace opens the exchange", async () => {
