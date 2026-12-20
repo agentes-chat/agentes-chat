@@ -20955,6 +20955,7 @@
       "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu."
     },
     "continueInThread": "Bir ileti dizisinde devam et",
+    "continueInThisThread": "Bu ileti dizisinde devam et",
     "backToMain": "Ana sohbette devam et",
     "moveFailed": "Bu görev şu anda taşınamıyor.",
     "viewQuestion": "Soruyu gör",

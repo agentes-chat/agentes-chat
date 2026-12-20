@@ -21037,6 +21037,7 @@
       "provider_unreachable": "Die Verbindung von unserem Server zu {{provider}} ist fehlgeschlagen."
     },
     "continueInThread": "In einem Thread fortfahren",
+    "continueInThisThread": "In diesem Thread fortfahren",
     "backToMain": "Im Hauptchat fortfahren",
     "moveFailed": "Diese Aufgabe lässt sich gerade nicht verschieben.",
     "viewQuestion": "Frage ansehen",

@@ -345,6 +345,8 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     const history = await rows(channelId);
     assert.equal(history.find((m) => m.id === format.id)?.threadId, rootId);
     assert.equal(history.find((m) => m.id === paper.id)?.threadId, null);
+    await shown("Continuar nesta thread");
+    assert.equal(await text("Continuar em uma thread"), false);
     await shot("17-history-link");
     await click(".thread-line");
     await wait("earlier answer missing from history", async () => (await count(`.thread-panel ${oldCard}`)) === 1);
@@ -437,7 +439,13 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   const title = "As capas do vídeo";
   const request = "Prepara as capas do vídeo da campanha";
   const question = "Qual formato você prefere para as capas?";
-  script(begin(title), progress("Conferi o material da campanha."), ask(question, ["Vertical", "Quadrado"]));
+  const preview = "Segue o primeiro esboço.";
+  script(
+    begin(title),
+    progress("Conferi o material da campanha."),
+    tool("create_artifact", { kind: "document", title: "Esboço da capa", markdown: "# Abertura" }),
+    { ...ask(question, ["Vertical", "Quadrado"]), chunks: [preview] },
+  );
   await type(request);
   await drain();
   await shown(question);
@@ -457,6 +465,21 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   await open();
   await shown(question);
   await flat();
+  step("DM · reply to a file sent before the question without starting another thread or answering the question");
+  const file = (await rows(dm)).find((m) => m.body === preview);
+  assert(file?.meta.artifacts);
+  assert.equal(file.agentRunId, card.agentRunId);
+  await assertSingle(file.id);
+  const ack = "Vou manter a cor da marca.";
+  script(say(ack));
+  const note = await replyTo(file.id, "Mantém a cor da marca.");
+  assert.equal(note.meta.replyToWorkId, work.id);
+  assert.equal(note.meta.answersQuestionId, undefined);
+  await drain();
+  await shown(ack);
+  await assertSingle(card.id);
+  await flat();
+  await shot("01-preview-reply");
   await click(".work-card button", "Ver pergunta");
   await assertSingle(card.id);
   assert.equal(await count(".work-card__question"), 0);
@@ -471,6 +494,8 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   const done = (await jobs()).find((w) => w.id === work.id);
   assert(done?.resultMessageId);
   const result = (await rows(dm)).find((m) => m.id === done.resultMessageId);
+  assert.equal(result?.agentRunId, file.agentRunId);
+  assert.equal((await rows(dm)).filter((m) => m.meta.artifacts).length, 1);
   assert.deepEqual((result?.meta.replyTo as { messageId: string })?.messageId, original?.id);
   assert.equal(
     (await f.api(`/questions/${card.meta.questionId}/answer`, { json: { choice: "Quadrado" } })).status,
