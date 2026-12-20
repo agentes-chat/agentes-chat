@@ -19,6 +19,11 @@ export const inChannelRun = (r: SQL) =>
 export const inConversationRun = (r: SQL, threadId: string | null) =>
   threadId ? sql`${r}.thread_root_id = ${threadId}::uuid` : inChannelRun(r);
 
+// A click or a direct reply to a work has an address already. The server writes these fields.
+// Apply the same constraint when starting a new run, adding to a running one and checking a waiting one.
+const fixedConversation = (meta?: Record<string, unknown> | null) =>
+  Boolean(meta?.choiceReply || meta?.blockReply || meta?.replyToWorkId);
+
 /**
  * SQL: a run asked by a message in `channelId` (in the thread `threadId`, null for the main timeline) answers in the
  * thread under that message (`agent_runs.reply_in_thread`, ADR 0214): asked in a regular channel's main timeline
@@ -29,9 +34,7 @@ export const repliesInThreadSql = (
   threadId: string | null,
   meta?: Record<string, unknown> | null,
 ) => {
-  // An interactive card already chose its conversation when it was posted. Changing the channel preference
-  // later must not split the click from the card. The server, not a client, writes this metadata.
-  if (meta?.choiceReply || meta?.blockReply || meta?.replyToWorkId) return sql<boolean>`false`;
+  if (fixedConversation(meta)) return sql<boolean>`false`;
   // A message of one picture, video, PDF or page has no thread under it, its comments being its talk: it is answered
   // in the channel (ADR 0199, addendum of 2026-12-14).
   const file = threadId ? null : oneFileOf(meta);
@@ -70,19 +73,25 @@ export type Arrival =
   | { thread: string | SQL }
   /** New in the main timeline, from `userId`. `several`: it calls other agents too. */
   | { main: { userId: string | null; several: boolean | SQL } }
-  /** In the main timeline, handed on from a run that answered there (`placeAfter`). */
-  | { main: "handed" };
+  /** Already addressed to the main timeline, by a card or a run that answered there (`placeAfter`). */
+  | { main: "inline" };
+
+export const mainArrival = (
+  userId: string | null,
+  several: boolean | SQL,
+  meta?: Record<string, unknown> | null,
+): Arrival => (fixedConversation(meta) ? { main: "inline" } : { main: { userId, several } });
 
 /**
  * SQL: the join rule (ADR 0214 §5). A message that arrives `at` may join the run `r`; each caller adds which states of
- * a run take it. In a thread, the runs of that thread. Handed on in the main timeline, only the runs that answer there
+ * a run take it. In a thread, the runs of that thread. For a fixed main-timeline reply, only the runs that answer there
  * (`inChannelRun`). New in the main timeline, those runs too, and a run that answers under a message of the main
  * timeline when `userId` asked it (`askedBy`), however it went on; anyone else's call starts a run under their own.
  * `several`, in a channel that replies in threads: the message joins no run, so every agent it calls answers under it.
  */
 export const joinsRun = (r: SQL, at: Arrival): SQL => {
   if ("thread" in at) return sql`(${r}.thread_root_id = ${at.thread}::uuid)`;
-  if (at.main === "handed") return inChannelRun(r);
+  if (at.main === "inline") return inChannelRun(r);
   const { userId, several } = at.main;
   // An automatic hand-off thread holds the work of one request. Even its asker may start another one in the
   // main timeline while it runs. Replies inside the thread still reach it above.

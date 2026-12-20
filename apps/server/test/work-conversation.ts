@@ -115,6 +115,17 @@ export async function workConversation(origin: string, webDir?: string) {
       read<{ id: string }>(`/channels/${id}/messages`, {
         json: { body, ...(threadId ? { threadId } : {}) },
       });
+    // Recreate the old worker's stored addresses without changing the report or any other historical messages.
+    const legacyUpdates = async (work: { id: string; anchorMessageId: string }, artifactId: string) => {
+      await t.db
+        .update(schema.agentWorks)
+        .set({ ownThread: true })
+        .where(and(eq(schema.agentWorks.orgId, orgId), eq(schema.agentWorks.id, work.id)));
+      await t.db
+        .update(schema.artifacts)
+        .set({ threadId: work.anchorMessageId })
+        .where(and(eq(schema.artifacts.orgId, orgId), eq(schema.artifacts.id, artifactId)));
+    };
     const script = (...answers: Answer[]) => {
       queue.push(...answers);
     };
@@ -134,6 +145,7 @@ export async function workConversation(origin: string, webDir?: string) {
       api,
       read,
       rows,
+      legacyUpdates,
       jobs,
       threads,
       send,

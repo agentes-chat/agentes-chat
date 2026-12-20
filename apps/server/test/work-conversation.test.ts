@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { and, eq, schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import { ORIGIN } from "./harness";
 import { ask, begin, calculator, choose, progress, say, workConversation } from "./work-conversation";
 
@@ -35,15 +35,7 @@ async function makeCard(kind: "choices" | "block", channelId = f.dm, threadId?: 
 for (const kind of ["choices", "block"] as const) {
   test(`an old ${kind} card on a main report sends its answer there, even after an upgrade`, async () => {
     const { id, work, report } = await makeCard(kind);
-    // The shape written by the old worker. No rewriting old messages on deploy.
-    await f.t.db
-      .update(schema.agentWorks)
-      .set({ ownThread: true })
-      .where(and(eq(schema.agentWorks.orgId, f.orgId), eq(schema.agentWorks.id, work.id)));
-    await f.t.db
-      .update(schema.artifacts)
-      .set({ threadId: work.anchorMessageId })
-      .where(and(eq(schema.artifacts.orgId, f.orgId), eq(schema.artifacts.id, id)));
+    await f.legacyUpdates(work, id);
     f.script(say("Seleção aplicada."));
     const send = kind === "choices" ? pick : block;
     expect((await send(id)).status).toBe(kind === "choices" ? 200 : 201);
@@ -78,6 +70,25 @@ for (const kind of ["choices", "block"] as const) {
     expect((await f.threads(f.dm)).filter((t) => t.rootMessageId !== root.id)).toEqual([]);
   });
 
+  test(`a ${kind} reply in the channel never joins a queued run answering below another message`, async () => {
+    const { id } = await makeCard(kind, f.channelId);
+    await setThreads(true);
+    const other = await f.send(f.channelId, "@dev revisa o roteiro");
+    expect((await (kind === "choices" ? pick : block)(id)).ok).toBe(true);
+    const click = (await f.rows(f.channelId)).find((m) => m.meta.choiceReply || m.meta.blockReply);
+    if (!click) throw new Error("missing click");
+    const runs = await f.t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.orgId, f.orgId));
+    const inThread = runs.find((r) => r.triggerMessageId === other.id);
+    const inChannel = runs.find((r) => r.triggerMessageId === click.id);
+    expect(inThread).toMatchObject({ replyInThread: true, pendingMessageIds: [] });
+    expect(inChannel).toMatchObject({ replyInThread: false, threadRootId: click.id });
+    f.script(say("Uma resposta."), say("Outra resposta."));
+    await f.drain();
+    const history = await f.rows(f.channelId);
+    expect(history.find((m) => m.agentRunId === inChannel?.id)?.threadId).toBeNull();
+    expect(history.find((m) => m.agentRunId === inThread?.id)?.threadId).toBe(other.id);
+  });
+
   test(`a ${kind} click on a main report after a channel setting change never closes another waiting question`, async () => {
     const { id } = await makeCard(kind, f.channelId);
     f.script(begin("As legendas"), ask("Qual idioma?", ["Inglês", "Espanhol"]));
@@ -95,8 +106,7 @@ for (const kind of ["choices", "block"] as const) {
 
 test("an unrelated card in a legacy updates thread stays there when its id is absent from the report", async () => {
   const { id, work, report } = await makeCard("choices");
-  await f.t.db.update(schema.agentWorks).set({ ownThread: true }).where(eq(schema.agentWorks.id, work.id));
-  await f.t.db.update(schema.artifacts).set({ threadId: work.anchorMessageId }).where(eq(schema.artifacts.id, id));
+  await f.legacyUpdates(work, id);
   await f.t.db
     .update(schema.messages)
     .set({ meta: { ...report.meta, artifacts: [] } })
@@ -189,6 +199,84 @@ test("a new DM request never answers the only waiting job, but a typed option ca
   expect((await f.rows(f.dm)).find((m) => m.id === answer.id)?.meta.answersQuestionId).toBe(question.id);
   expect((await f.jobs()).filter((w) => w.status === "done")).toHaveLength(2);
   expect(await f.threads(f.dm)).toHaveLength(0);
+});
+
+test("the same option on two jobs waits for a target, including a reply to a specific progress card", async () => {
+  const same = ["Incluir", "Remover"];
+  f.script(begin("O anúncio"), ask("Incluo o título no anúncio?", same));
+  await f.send(f.dm, "Prepara o anúncio");
+  await f.drain();
+  const [ad] = await f.jobs();
+  const [title] = await cards();
+  if (!ad || !title) throw new Error("missing job");
+  f.script(begin("O roteiro"), ask("Incluo música no roteiro?", same));
+  await f.send(f.dm, "Escreve o roteiro");
+  await f.drain();
+  f.script(say("Você se refere ao título ou à música?"));
+  await f.send(f.dm, "Incluir");
+  await f.drain();
+  expect((await cards()).filter((q) => q.status === "open")).toHaveLength(2);
+  f.script(say("Incluí o título no anúncio."));
+  const selected = await quote(f.dm, ad.anchorMessageId, "incluir");
+  await f.drain();
+  const history = await f.rows(f.dm);
+  expect(history.find((m) => m.id === selected.id)?.meta).toMatchObject({
+    replyToWorkId: ad.id,
+    answersQuestionId: title.id,
+  });
+  expect((await cards()).find((q) => q.id === title.id)).toMatchObject({ status: "answered", answer: "incluir" });
+  expect((await cards()).find((q) => q.id !== title.id)?.status).toBe("open");
+  expect(history.filter((m) => m.meta.workEnd)).toMatchObject([{ threadId: null, meta: { workEnd: { id: ad.id } } }]);
+  expect(await f.threads(f.dm)).toHaveLength(0);
+});
+
+for (const state of ["removed", "relocated", "expired"] as const) {
+  test(`a ${state} background question cannot consume a typed option from the main conversation`, async () => {
+    f.script(begin("O anúncio"), ask("Incluo música?", ["Incluir", "Remover"]));
+    const root = await f.send(f.dm, "Prepara o anúncio");
+    await f.drain();
+    const [question] = await cards();
+    if (!question?.messageId) throw new Error("missing card");
+    if (state === "expired") {
+      await f.t.db
+        .update(schema.agentQuestions)
+        .set({ expiresAt: new Date(0) })
+        .where(eq(schema.agentQuestions.id, question.id));
+    } else {
+      await f.t.db
+        .update(schema.messages)
+        .set(state === "relocated" ? { threadId: root.id } : { deletedAt: new Date() })
+        .where(eq(schema.messages.id, question.messageId));
+    }
+    f.script(say("O que você quer incluir?"));
+    const text = await f.send(f.dm, "Incluir");
+    await f.drain();
+    expect((await f.rows(f.dm)).find((m) => m.id === text.id)?.meta.answersQuestionId).toBeUndefined();
+    expect((await cards()).find((q) => q.id === question.id)?.answer).toBeNull();
+  });
+}
+
+test("even on the same job, an option on two different questions needs a specific question", async () => {
+  const options = ["Manter", "Trocar"];
+  const first = ask("Como fica o título?", options);
+  const second = ask("E a capa?", options);
+  f.script(begin("O catálogo"), { chunks: [], toolUses: [...(first.toolUses ?? []), ...(second.toolUses ?? [])] });
+  await f.send(f.dm, "Prepara o catálogo");
+  await f.drain();
+  const [job] = await f.jobs();
+  const all = await cards();
+  expect(all).toHaveLength(2);
+  const title = all.find((q) => q.text === "Como fica o título?");
+  if (!job || !title?.messageId) throw new Error("missing card");
+  f.script(say("Você quer manter o título ou a capa?"));
+  const both = await quote(f.dm, job.anchorMessageId, "Manter");
+  await f.drain();
+  expect((await f.rows(f.dm)).find((m) => m.id === both.id)?.meta.answersQuestionId).toBeUndefined();
+  expect((await cards()).filter((q) => q.status === "open")).toHaveLength(2);
+  await quote(f.dm, title.messageId, "Manter");
+  await f.drain();
+  expect((await cards()).find((q) => q.id === title.id)?.status).toBe("answered");
+  expect((await cards()).find((q) => q.id !== title.id)?.status).toBe("open");
 });
 
 test("a free-form background question waits for its own card or a direct reply", async () => {

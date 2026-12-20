@@ -976,7 +976,7 @@ export async function lastExchange(
         where s.org_id = ${run.orgId}::uuid and s.run_id = ${run.id}::uuid and s.kind = 'context' and s.created_at >= ${from}::timestamptz
           and jsonb_typeof(s.data->'steeredMessageIds') = 'array'
           and exists (select 1 from ${messages} pm where pm.org_id = ${run.orgId}::uuid and pm.author_type = 'person'
-            and pm.id::text in (select jsonb_array_elements_text(s.data->'steeredMessageIds'))))
+            and pm.id in (select jsonb_array_elements_text(s.data->'steeredMessageIds')::uuid)))
     ) as at`),
   );
   return row?.at ? new Date(row.at) : null;

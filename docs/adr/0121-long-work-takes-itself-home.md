@@ -206,8 +206,10 @@ thread and hand-offs between agents. No history is copied or rewritten.
 
 - **One progress card.** In the main timeline a progress update refreshes the anchor's latest line and the
   task board. If the anchor is gone, post the update in the conversation. Keep progress messages in real
-  threads. The card opens the pending question or approval, then the result, by its actual message and
-  thread. Missing, confidential and inaccessible messages keep their usual visibility rules.
+  threads. The card names the job and opens the pending question or approval, then the result, by its
+  actual message and thread. Missing, confidential and inaccessible messages keep their usual visibility
+  rules. On Android the native stack reserves the conversation bar's height so the list cannot cover the
+  title, Back and the menu when returning from a thread. The iPhone's floating bar stays as it was.
 - **A reply goes where it was made.** On web and phone, Reply on an inline job quotes it in the same
   conversation. Starting a thread is a separate action. A choice or interactive block on a report replies
   beside that report even if the channel preference changed. For older jobs, require the exact artifact on
@@ -216,8 +218,11 @@ thread and hand-offs between agents. No history is copied or rewritten.
   request when it is safe to show it. The server resolves quotes of a work card or report from stored messages.
   A correction to a particular job cannot be forwarded to or stop another one. A new request can start while
   the first is waiting. A background question there accepts a response on its card, a direct quote, or a
-  matching typed option when the recipient has a single asking run. A bare reply with two asking runs settles
-  neither. The normal rules for foreground questions and questions in existing threads remain in force.
+  matching typed option when a single asking run has one visible question offering it. A bare reply with
+  two asking runs settles neither. A quote of a live progress card narrows the choice to that job. Two
+  questions on the same job offering that option still need a specific question. A removed, moved or
+  expired card cannot take an option from the main timeline. Foreground questions and questions inside
+  existing threads still accept free text.
 - **One report.** A draft reopened by a correction or a turn-end check stays private until the run ends.
   A revised report replaces it. If the agent ends silently the saved wording still goes out with the files.
   For short requests read during the work, check whether the same visible report explicitly covers each one

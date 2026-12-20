@@ -71,9 +71,9 @@ import { afterReplyAnswered } from "./questions";
 import { rightHandReaches } from "./right-hand";
 import { routineBriefOf } from "./routine-brief";
 import {
-  type Arrival,
   askedBy,
   joinsRun,
+  mainArrival,
   repliesInThreadSql,
   waitsOnUsage,
   workKeepsThread,
@@ -1002,7 +1002,7 @@ export async function insertMessageWithRuns(
         and rm.id = ${threadId}::uuid))))`;
   // Where it reaches runs from (`joinsRun`) when it is new in the main timeline. It calls several agents: where it
   // answers in the thread under it, it joins none of their runs (ADR 0214 §5).
-  const main: Arrival = { main: { userId, several: sql`((select count(*) from answering) > 1)` } };
+  const main = mainArrival(userId, sql`((select count(*) from answering) > 1)`, input.meta);
   // Idempotent send: a person's `clientId` is claimed with the message; a resend finds it taken.
   const clientId = person ? normalizeClientId(input.clientId) : null;
   // Where the message may go: no thread, or a top-level message of this channel (`m` checks it too).
@@ -1095,7 +1095,8 @@ export async function insertMessageWithRuns(
       ), work_target as (
         -- Resolve a quote of an anchor or report from the stored message. A client never picks a work id.
         -- The report can reach the reader just before endWork links it, or be from a previous continuation.
-        select w.id, w.agent_id from ${schema.agentWorks} w
+        select w.id, w.agent_id, (wm.id = w.anchor_message_id and w.status = 'live') as on_card
+        from ${schema.agentWorks} w
         join ${messages} wm on wm.org_id = w.org_id and wm.channel_id = w.channel_id and wm.author_agent_id = w.agent_id
           and wm.id = ${replyId}::uuid and wm.deleted_at is null and wm.thread_id is not distinct from ${threadId}::uuid
         where ${startRuns && person && !!replyId}::boolean and w.org_id = ${input.orgId}::uuid and w.channel_id = ${input.channelId}::uuid
@@ -1104,20 +1105,21 @@ export async function insertMessageWithRuns(
           and w.how <> 'handed' and not ${forAnother(sql`w.agent_id`)}
           and not exists (select 1 from mentioned_people)
       ), candidates as (
-        -- A quote answers that question only. In a shared timeline two independent jobs can both be asking:
-        -- never guess which one a bare "yes" belongs to. Several cards from one run keep their usual order.
-        -- A background question now shares the main timeline with new requests. Only its own card, a
-        -- quote of the question or a matching option answers it. Count the other open runs before
-        -- matching options, so a short reply can't select one of two unrelated questions by accident.
+        -- A foreground question or one in a thread keeps accepting text. In a shared timeline a
+        -- background job needs a direct answer to its question or an unambiguous typed option.
+        -- Quoting its live card narrows the options to that job. A report or an unrelated quote cannot.
         select oq.id, oq.run_id, oq.created_at,
-          (oq.thread_id is not null or oq.message_id = ${replyId}::uuid
-            or exists (select 1 from unnest(oq.choices) choice where lower(choice) = lower(btrim(${body})))
-            or not exists (select 1 from ${agentRuns} qr
-              where qr.org_id = oq.org_id and qr.id = oq.run_id and qr.work_id is not null)) as accepts_text
+          (oq.thread_id is not null or qr.work_id is null or oq.message_id = ${replyId}::uuid) as accepts_text,
+          exists (select 1 from unnest(oq.choices) choice where lower(choice) = lower(btrim(${body}))) as matches_option
         from ${agentQuestions} oq
+        join ${agentRuns} qr on qr.org_id = oq.org_id and qr.id = oq.run_id
         where oq.org_id = ${input.orgId}::uuid and oq.channel_id = ${input.channelId}::uuid
           and ${answers}::boolean and oq.status = 'open' and oq.expires_at > now()
+          and (qr.work_id is null or oq.thread_id is not null or exists (
+            select 1 from ${messages} qm where qm.org_id = oq.org_id and qm.id = oq.message_id
+              and qm.channel_id = oq.channel_id and qm.thread_id is null and qm.deleted_at is null))
           and (${replyId}::uuid is null or oq.message_id = ${replyId}::uuid
+            or (oq.thread_id is null and qr.work_id in (select id from work_target where on_card))
             -- A mention can answer with evidence quoted from someone else.
             or (oq.agent_id in (select id from named) and oq.agent_id is distinct from ${quotedAgentId}::uuid))
           and not ${forAnother(sql`oq.agent_id`)}
@@ -1131,13 +1133,15 @@ export async function insertMessageWithRuns(
             or not exists (select 1 from ${channels} c where c.id = ${input.channelId}::uuid and c.kind = 'channel')
             -- Named: a mention of everyone is no answer to whatever each agent asked.
             or oq.agent_id in (select id from named)
-            or exists (select 1 from ${agentRuns} ar join ${messages} tm on tm.id = ar.trigger_message_id
-              where ar.id = oq.run_id and tm.author_user_id = ${userId}))
+            or exists (select 1 from ${messages} tm where tm.org_id = oq.org_id
+              and tm.id = qr.trigger_message_id and tm.author_user_id = ${userId}))
       ), answered as (
         update ${agentQuestions} q set status = 'answered', answer = ${body}, answered_by_user_id = ${userId},
           answered_at = now()
         where q.status = 'open' and not exists (select 1 from archived) and exists (select 1 from fresh)
-          and q.id = (select id from candidates where accepts_text and (select count(distinct run_id) from candidates) = 1
+          and q.id = (select id from candidates
+            where (select count(distinct run_id) from candidates) = 1
+              and (accepts_text or (matches_option and (select count(*) from candidates where matches_option) = 1))
             order by created_at desc, id desc limit 1)
           and (${threadId}::uuid is null or exists (
             select 1 from ${messages} r where r.id = ${threadId}::uuid and r.org_id = ${input.orgId}::uuid

@@ -63,7 +63,9 @@ agent act on the recommendation. The marker belongs to the pending reply and sta
 
 A choice on a work report takes the next turn in the report's conversation (ADR 0121). This also applies to
 a card created by older builds that kept progress under a different message. The server checks that the
-report actually contains that card.
+report actually contains that card. When the main conversation has a queued or active turn answering
+under a different message, a click stays in the main conversation. Apply this rule when starting a run,
+joining one in progress or checking a waiting one, for both choices and interactive blocks.
 
 If the next visible row already gives each question and answer in the person's own message, web and phone
 omit just that answered card from the agent's row. Preserve its words, other files, message actions and links.

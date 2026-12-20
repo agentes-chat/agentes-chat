@@ -38,7 +38,7 @@ import { openRequestsOf } from "./open-requests";
 import { withdrawQuestion } from "./questions";
 import { releaseInbox } from "./run-inbox";
 import { resumeRunWithResult } from "./run-resume";
-import { joinsRun, placeAfter } from "./run-scope";
+import { joinsRun, mainArrival, placeAfter } from "./run-scope";
 import { runState } from "./run-state";
 import { type AgentRun, addRunStep, computerWaitOf, replyThreadOf, transitionRun, usageWaitOf } from "./runs";
 import { withdrawSecretRequest } from "./secrets";
@@ -103,7 +103,7 @@ export async function scheduleParkedChecks(db: Executor, m: Message) {
         thread
           ? sql`((r.thread_root_id = ${thread}::uuid and r.thread_root_id <> r.trigger_message_id)
             or r.trigger_message_id = ${thread}::uuid or ${thread}::uuid = any(r.pending_message_ids))`
-          : joinsRun(sql`r`, { main: { userId: m.authorUserId, several } })
+          : joinsRun(sql`r`, mainArrival(m.authorUserId, several, m.meta))
       }
     on conflict do nothing`);
 }

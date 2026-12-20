@@ -281,8 +281,13 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   step("DM · two requests in parallel, both questions stay open until explicitly answered");
   const first = "Incluo a abertura no vídeo?";
   const second = "Qual é o idioma das legendas?";
+  const both = "Manter o padrão";
   const held = Promise.withResolvers<void>();
-  script(begin("A abertura do vídeo"), { ...ask(first, ["Incluir", "Remover"]), chunks: [""], hold: held.promise });
+  script(begin("A abertura do vídeo"), {
+    ...ask(first, ["Incluir", "Remover", both]),
+    chunks: [""],
+    hold: held.promise,
+  });
   await type("Edita a abertura do vídeo");
   const pending = f.t.drain();
   try {
@@ -290,7 +295,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
       "the first work never yielded its conversation",
       async () => f.remaining() === 0 && (await jobs()).some((w) => w.status === "live"),
     );
-    script(begin("As legendas da campanha"), ask(second, ["Espanhol", "Inglês"]));
+    script(begin("As legendas da campanha"), ask(second, ["Espanhol", "Inglês", both]));
     await type("Em paralelo, prepara também as legendas", dm);
     await drain();
     await shown(second);
@@ -323,13 +328,18 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await shot("06-parallel");
   const clarify = "Você quer confirmar a abertura ou o idioma?";
   script(say(clarify));
-  await type("Sim");
+  await type(both);
   await drain();
   await shown(clarify);
+  assert.equal((await rows(dm)).find((m) => m.body === both)?.meta.answersQuestionId, undefined);
   assert.equal((await jobs()).filter((w) => w.status === "live").length, 2);
   const finishedFirst = "Incluí a abertura.";
   script(say(finishedFirst));
-  await click(".rq__choice", "Incluir");
+  const opening = (await jobs()).find((w) => w.title === "A abertura do vídeo");
+  assert(opening);
+  const selectedOpening = await replyTo(opening.anchorMessageId, "Incluir");
+  assert.equal(selectedOpening.meta.replyToWorkId, opening.id);
+  assert.equal(selectedOpening.meta.answersQuestionId, simultaneous.find((m) => m.body === first)?.meta.questionId);
   await drain();
   await shown(finishedFirst);
   assert.deepEqual(
@@ -482,11 +492,61 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
     assert.equal(messages.filter((m) => m.body === done && m.meta.workEnd).length, 1);
     await shot("09-auto-report");
   }
+
+  step("DM · an older report still answers here, leaving its existing progress thread intact");
+  const layout = "Qual diagramação prefere?";
+  script(
+    begin("O convite"),
+    choose("Convite", layout, ["Centralizada", "Alinhada à esquerda"]),
+    say("Escolha a diagramação do convite."),
+  );
+  await type("Prepara o convite");
+  await drain();
+  await shown(layout);
+  const invite = (await jobs()).find((w) => w.title === "O convite");
+  assert(invite?.resultMessageId);
+  const inviteReport = (await rows(dm)).find((m) => m.id === invite.resultMessageId);
+  const cardId = (inviteReport?.meta.artifacts as { id: string }[] | undefined)?.[0]?.id;
+  assert(cardId);
+  await f.legacyUpdates(invite, cardId);
+  script(say("O convite está salvo."));
+  await f.send(dm, "Salvou o convite?", invite.anchorMessageId);
+  await drain();
+  const before = (await rows(dm)).filter((m) => m.threadId);
+  assert.equal(before.length, 2);
+  await open();
+  await shown(layout);
+  assert.equal(await count(".thread-line"), 1);
+  const applied = "Centralizei o texto do convite.";
+  script(say(applied));
+  await click(".choices__options .rq__choice", "Centralizada");
+  await drain();
+  await shown(applied);
+  await open();
+  await shown(applied);
+  const after = await rows(dm);
+  const clicked = after.filter((m) => (m.meta.choiceReply as { id?: string } | undefined)?.id === cardId);
+  assert.equal(clicked.length, 1);
+  assert.equal(clicked[0]?.threadId, null);
+  assert.equal(after.find((m) => m.body === applied)?.threadId, null);
+  assert.deepEqual(
+    after.filter((m) => m.threadId).map((m) => m.id),
+    before.map((m) => m.id),
+  );
+  assert.equal(await count(".thread-line"), 1);
+  assert.equal(await text("O convite está salvo."), false);
+  await shot("09-legacy-report");
+
   const channel = `${root}/c/${channelId}`;
   step("Channel · an ordinary mention and its result stay in the channel");
   await open(channel);
   const inChannel = "O texto do anúncio está revisado.";
-  script(begin("O anúncio"), progress("Conferi o título do anúncio."), say(inChannel));
+  script(
+    begin("O anúncio"),
+    progress("Conferi o título do anúncio."),
+    choose("Paleta do anúncio", "Qual cor de fundo?", ["Azul", "Verde"]),
+    say(inChannel),
+  );
   await type("@dev revisa o texto do anúncio", channelId);
   await drain();
   await shown(inChannel);
@@ -504,14 +564,35 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   assert.equal((await f.threads(channelId)).length, 0);
   await shot("10-direct-reply");
 
-  step("Channel · a thread requested by policy survives a preference change mid-task");
+  step("Channel · click an earlier card while another turn starts in a thread");
   const setThreads = (replyInThreads: boolean) =>
     f.read(`/channels/${channelId}`, { method: "PATCH", json: { replyInThreads } });
   await setThreads(true);
   const prompt = "@dev ajusta a duração do anúncio";
   const length = "Qual a duração do anúncio?";
-  script(begin("A duração do anúncio"), ask(length, ["15 segundos", "30 segundos"]));
+  const durationStart = Promise.withResolvers<void>();
+  script({ ...begin("A duração do anúncio"), chunks: [""], hold: durationStart.promise });
   await type(prompt, channelId);
+  const measuring = f.t.drain();
+  try {
+    await wait("duration check never started", async () => f.remaining() === 0);
+    const background = "Apliquei o fundo verde.";
+    script(say(background));
+    await click(".choices__options .rq__choice", "Verde");
+    await wait("missing pick in the channel", async () => (await rows(channelId)).some((m) => m.meta.choiceReply));
+    await drain();
+    await shown(background);
+    const written = await rows(channelId);
+    assert.equal(written.find((m) => m.meta.choiceReply)?.threadId, null);
+    assert.equal(written.find((m) => m.body === background)?.threadId, null);
+    assert.equal(written.filter((m) => m.body === background).length, 1);
+    await shot("11-click-during-thread");
+    script(ask(length, ["15 segundos", "30 segundos"]));
+  } finally {
+    durationStart.resolve();
+    await measuring;
+  }
+  step("Channel · a thread requested by policy survives a preference change mid-task");
   await drain();
   const main = (await rows(channelId)).find((m) => m.body === prompt);
   assert(main);
@@ -525,6 +606,12 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await shot("11-thread-link");
   await click(".thread-line");
   await shown(length);
+  assert(
+    await tab.run<boolean>(
+      `Array.from(document.querySelectorAll(".work-card__title")).some(el => el.textContent === "A duração do anúncio")`,
+    ),
+    "work inside a deliberate thread has a name",
+  );
   await assertSingle(duration.id);
   await click(".work-card button", "Ver pergunta");
   await assertSingle(duration.id);
