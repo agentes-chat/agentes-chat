@@ -795,6 +795,7 @@ const LAST_PART_META = [
   "unreachedPeople",
   "memoryUpdates",
   "feedbackOffer",
+  "contactOffer",
 ];
 
 /**
