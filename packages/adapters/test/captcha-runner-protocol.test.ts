@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import {
+  BROWSER_CAPTCHA_ERROR_PROTOCOL,
   BROWSER_CAPTCHA_PROTOCOL,
   BROWSER_CAPTCHA_SUBMIT_PROTOCOL,
   CAPTCHA_DESCRIPTOR_MAX_BYTES,
   MACHINE_OPS,
   MACHINE_PROTOCOL_VERSION,
+  type MachineReplies,
   parseBrowserInfo,
   parseServerFrame,
 } from "../src/machine-protocol";
@@ -56,7 +58,7 @@ test("the descriptor budget is UTF-8 bytes, not JavaScript characters", () => {
 
 test("protocol 115 carries the chosen control of the form a solved challenge is sent with", () => {
   expect(BROWSER_CAPTCHA_SUBMIT_PROTOCOL).toBe(115);
-  expect(MACHINE_PROTOCOL_VERSION).toBe(BROWSER_CAPTCHA_SUBMIT_PROTOCOL);
+  expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(BROWSER_CAPTCHA_SUBMIT_PROTOCOL);
   const apply = JSON.stringify({
     ...request,
     op: "browser.captcha.apply",
@@ -68,4 +70,11 @@ test("protocol 115 carries the chosen control of the form a solved challenge is 
     submit: { formFingerprint: "b".repeat(64), control: 0 },
   });
   expect(parseServerFrame(apply)).toMatchObject({ submit: { formFingerprint: "b".repeat(64), control: 0 } });
+});
+
+test("protocol 116: a detection that couldn't read the page says so, with a code and never the page's words", () => {
+  expect(BROWSER_CAPTCHA_ERROR_PROTOCOL).toBe(116);
+  expect(MACHINE_PROTOCOL_VERSION).toBe(BROWSER_CAPTCHA_ERROR_PROTOCOL);
+  const reply: MachineReplies["browser.captcha.detect"] = { status: "unsupported", kind: "unknown", error: "timeout" };
+  expect(Object.keys(reply).sort()).toEqual(["error", "kind", "status"]);
 });

@@ -527,8 +527,9 @@ export async function detectCaptcha(o: {
         form: (await readForm(page, top.id, c))?.summary ?? null,
       },
     };
-  } catch {
-    return { status: "unsupported", kind: "unknown" };
+  } catch (error) {
+    const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    return { status: "unsupported", kind: "unknown", error: timeout ? "timeout" : "browser" };
   } finally {
     page?.close();
   }
