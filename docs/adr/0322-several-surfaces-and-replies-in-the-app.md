@@ -132,7 +132,8 @@ person back to `${PUBLIC_URL}/surface-link?surface=<id>&result=<pending|denied|e
 - A surface in `SURFACES` takes `id` (lower-case letters, digits, `-` and `_`, at most 32), what rows, codes and
   `meta.via` store; absent, the lower-cased name as before. So the name people read may be a symbol (a network whose
   mark is a letter) or change its capitals without ending a link. The apps find a surface's mark by its id
-  (`/connectors/<id>.svg`) and name a message's surface by the server's name for that id.
+  (`/connectors/<id>.svg`) and name a message's surface by the server's name for that id. A surface already in use
+  that adds `id` sets it to its lower-cased name of before: any other id leaves its links, codes and `meta.via` behind.
 
 ### 8. Linked accounts, out of Notifications
 - The surfaces' rows and their settings (the workspace that answers, the unread reminder and its hours) are Settings
