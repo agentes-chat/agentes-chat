@@ -9753,6 +9753,7 @@ function patchConversationRow(
                 ? {
                     lastMessage: {
                       id: line.id,
+                      ...(e.threadId && { threadId: e.threadId }),
                       body: last.body,
                       meta: last.meta,
                       mediaKind: last.mediaKind,

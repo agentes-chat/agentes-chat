@@ -243,6 +243,10 @@ thread and hand-offs between agents. No history is copied or rewritten.
   from an obsolete failure. If a run reads confidential data after it starts, its private progress and
   action receipts must stay off the shared card and the public stop message.
 
+The DM list keeps the most recent activity, including replies in a thread. A preview from a thread carries its
+label on first load and on live updates. The next main message clears the label. This leaves unread counts and
+the content permitted in a preview unchanged. ADR 0172 covers concurrent questions in the two places.
+
 The regression suite uses two overlapping jobs, a correction arriving during a model turn, interactive
 reports, old cards and a channel that changes preferences. Run `bun run --cwd apps/web build` followed by
 `bun run check:work-conversation` for the browser flow. Run `bun run check:work-conversation --safety-net`
