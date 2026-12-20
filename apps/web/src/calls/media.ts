@@ -3,6 +3,7 @@ import { CALL_AUDIO_KEY, type CallAudio, callAudioOf } from "@agenteschat/client
 import { CALL_BACKGROUND_KEY, type CallBackground, callBackgroundOf } from "@agenteschat/client/lib/call-backgrounds";
 import type { Caption, FaceEvent } from "@agenteschat/client/lib/call-faces";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
+import { mediaViews } from "@agenteschat/client/lib/call-views";
 import { createContext } from "react";
 
 /**
@@ -78,44 +79,14 @@ export interface CallMediaOptions {
 
 export type ConnectCallMedia = (join: CallJoin, options: CallMediaOptions) => Promise<CallMedia>;
 
-/**
- * The tiles' videos, kept across media connections: a tile can mount before its call's media has connected (a room
- * event brought its member first) or outlive one (a rejoin), and `attachVideo` on no media shows nothing for good.
- * Each connection `set` here gets every video still on screen.
- */
+/** The tiles' videos across media connections (`mediaViews`). */
 export function createVideoViews() {
-  type View = { identity: string; source: "camera" | "screen"; el: HTMLVideoElement; detach: () => void };
-  const views = new Set<View>();
-  let media: CallMedia | null = null;
-  const attach = (v: View) => {
-    v.detach = () => {};
-    v.detach = media?.attachVideo(v.identity, v.source, v.el) ?? v.detach;
-  };
+  type View = { identity: string; source: "camera" | "screen"; el: HTMLVideoElement };
+  const views = mediaViews<CallMedia, View>((media, v) => media.attachVideo(v.identity, v.source, v.el));
   return {
-    set(next: CallMedia | null) {
-      if (next === media) return;
-      for (const v of views) v.detach();
-      media = next;
-      for (const v of views) {
-        try {
-          attach(v);
-        } catch (error) {
-          // One tile that can't show its video: the others and the connection go on.
-          queueMicrotask(() => {
-            throw error;
-          });
-        }
-      }
-    },
-    attach(identity: string, source: "camera" | "screen", el: HTMLVideoElement) {
-      const v: View = { identity, source, el, detach: () => {} };
-      views.add(v);
-      attach(v);
-      return () => {
-        views.delete(v);
-        v.detach();
-      };
-    },
+    set: views.set,
+    attach: (identity: string, source: "camera" | "screen", el: HTMLVideoElement) =>
+      views.add({ identity, source, el }),
   };
 }
 
