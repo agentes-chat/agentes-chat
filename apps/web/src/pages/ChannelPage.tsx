@@ -147,7 +147,13 @@ import { dayLabel, formatClock, formatFullDate, formatTime } from "@agenteschat/
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { issueTakenOf, issueWorkOf, taskConversationOf } from "@agenteschat/client/lib/issues";
-import { handedReportsShown, workAnchorBody, workContinuable, workIsOver } from "@agenteschat/client/lib/long-work";
+import {
+  handedReportsShown,
+  replyToWorkHere,
+  workAnchorBody,
+  workContinuable,
+  workIsOver,
+} from "@agenteschat/client/lib/long-work";
 import { messageToolOff, supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
 import { hasWideBlock } from "@agenteschat/client/lib/markdown";
 import { isMediaAfterReply, isMediaAlone, messageMediaOf, quoteText } from "@agenteschat/client/lib/media";
@@ -3173,23 +3179,22 @@ function ChannelView({
     letGo,
     channelAgents,
     channelName: channel.name,
-    // "Responder": in a thread view the next message answers this one (there are no threads in a thread); in a
-    // channel, the message's thread opens in the panel (a reply there starts it).
-    reply: thread
-      ? (message) => {
-          setMissionReply(null);
-          setQuote(message);
-          composer.current?.focus();
-        }
-      : (message) => {
-          if (profileKeeps()) return;
-          setSearchOpen(false);
-          const file = message.threadId
-            ? null
-            : talkFileOf(artifactRefs(message.meta), (id) => qc.getQueryData(keys.artifact(org.id, id)));
-          if (file && viewer) viewer.open(file, undefined, undefined, {});
-          else setPanel({ id: message.threadId ?? message.id, reply: true });
-        },
+    // Reply in place inside a thread and on a work card or report. Opening a separate thread is explicit.
+    reply: (message, mode) => {
+      if (thread || (mode !== "thread" && replyToWorkHere(message))) {
+        setMissionReply(null);
+        setQuote(message);
+        composer.current?.focus();
+        return;
+      }
+      if (profileKeeps()) return;
+      setSearchOpen(false);
+      const file = message.threadId
+        ? null
+        : talkFileOf(artifactRefs(message.meta), (id) => qc.getQueryData(keys.artifact(org.id, id)));
+      if (file && viewer) viewer.open(file, undefined, undefined, {});
+      else setPanel({ id: message.threadId ?? message.id, reply: true });
+    },
     openThread: (id, focus) => {
       if (profileKeeps()) return;
       setSearchOpen(false);
@@ -3231,7 +3236,7 @@ function ChannelView({
       letGo: () => now().letGo(),
       channelAgents,
       channelName: channel.name,
-      reply: replies ? (message) => now().reply(message) : undefined,
+      reply: replies ? (message, mode) => now().reply(message, mode) : undefined,
       // A thread view has no panel: its links go to the thread's page.
       openThread: inThread ? undefined : (id, focus) => now().openThread(id, focus),
       openConsultation: (id, group) => now().openConsultation(id, group),
@@ -4410,6 +4415,7 @@ const Timeline = memo(function Timeline({
           entering={false}
           modelLabels={modelLabels}
           replyContext={item.context}
+          answeredChoiceId={item.answeredChoiceId}
           lastOfRun={lastByRun.get(m.agentRunId) === item.key}
           run={run}
           answer={answers.has(m.id)}
@@ -4422,6 +4428,7 @@ const Timeline = memo(function Timeline({
           entering={entering}
           modelLabels={modelLabels}
           replyContext={item.context}
+          answeredChoiceId={item.answeredChoiceId}
           lastOfRun={Boolean(m.agentRunId && lastByRun.get(m.agentRunId) === item.key)}
           dmPersonId={dmPersonId}
           seen={m.id === seenId}
@@ -4526,6 +4533,7 @@ function RunBlock({
   entering: boolean;
   modelLabels: Map<string, string>;
   replyContext?: ReplyRef;
+  answeredChoiceId?: string;
   lastOfRun?: boolean;
   run?: RunPosition;
   answer?: boolean;
@@ -5267,6 +5275,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   entering,
   modelLabels,
   replyContext,
+  answeredChoiceId,
   live = null,
   failureSaid = false,
   seenLive,
@@ -5284,6 +5293,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   modelLabels: Map<string, string>;
   /** Shown away from the message it answers: that message, quoted above (`buildTimeline`). */
   replyContext?: ReplyRef;
+  answeredChoiceId?: string;
   /** The run still at work (the row is its live block; `message` is a placeholder). */
   live?: LiveRun | null;
   /** Its run failed and the line under the message it answers says so (`failureSaidUnder`): the row doesn't. */
@@ -5446,7 +5456,8 @@ export const TimelineMessage = memo(function TimelineMessage({
     [browserTrail, desktopTrail],
   );
   // Files an agent made, or a person attached.
-  const artifacts = artifactRefs(meta);
+  const refs = artifactRefs(meta);
+  const artifacts = answeredChoiceId ? refs.filter((r) => r.id !== answeredChoiceId) : refs;
   // In a code session a phone's recording or screenshot is a line that opens its tab (ADR 0215 §18), not a card.
   const captures = screenPanel ? artifacts.filter(isPhoneCapture) : [];
   const fileCards = captures.length > 0 ? artifacts.filter((r) => !isPhoneCapture(r)) : artifacts;
@@ -5556,6 +5567,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const reactions = useMessageReactions(m.id, m.reactions, { feedback, load: feedback && active });
   const menu = useMessageMenu(m, channelName ?? "", {
     reactions,
+    replyInThread: !readOnly && inChannel && !talkFile && replyToWorkHere(m),
     feedback,
     readOnly,
     agentName: agent?.name ?? t("channel.unknownAgent"),
@@ -6063,7 +6075,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                 <MessageWorkLine
                   message={m}
                   threaded={Boolean(threadLine)}
-                  inThread={!inChannel && (m.threadId ?? m.id) === (m.longWork.threadId ?? m.longWork.anchorMessageId)}
+                  inThread={!inChannel && (m.threadId ?? m.id) === m.longWork.threadId}
                 />
               )}
               {/* A routine the agent started from here (`meta.routineRuns`): it works in its own room, its card here. */}

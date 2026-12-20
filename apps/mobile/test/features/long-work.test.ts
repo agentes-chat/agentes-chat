@@ -3,8 +3,10 @@ import type { AgentStatusLine, WorkView } from "@agenteschat/client";
 import {
   autoUpdateText,
   blockedText,
+  replyToWorkHere,
   workAnchorBody,
   workContinuable,
+  workDestination,
   workLine,
   workStatusText,
   workWaitsOnPerson,
@@ -44,6 +46,34 @@ const work = (over: Partial<WorkView> = {}): WorkView => ({
 });
 
 const ctx = { locale: "pt-BR", now: NOW, meId: "me", agentName: "Ada", canStop: true, nameOf: () => "Bia" };
+
+test("where a tap or swipe goes in the main timeline, a thread and an older work", () => {
+  const flat = work({ threadId: null });
+  expect(workDestination(flat)).toMatchObject({ threadId: null, messageId: "a1", label: "issues.openConversation" });
+  const question = { messageId: "q1", text: "Publico hoje?" };
+  expect(workDestination({ ...flat, state: "waiting_input", question })).toMatchObject({
+    threadId: null,
+    messageId: "q1",
+    label: "work.viewQuestion",
+  });
+  expect(
+    workDestination({ ...flat, state: "waiting_approval", approval: { askedOf: ["me"], messageId: "request" } }),
+  ).toMatchObject({
+    threadId: null,
+    messageId: "request",
+    label: "work.viewApproval",
+  });
+  expect(workDestination({ ...flat, question })).toMatchObject({ messageId: "a1", pending: null });
+  expect(
+    workDestination({ ...flat, threadId: "root", homeThreadId: "root", state: "waiting_input", question }),
+  ).toMatchObject({ threadId: "root", messageId: "q1", label: "work.openThread" });
+  expect(workDestination(work())).toMatchObject({ threadId: "a1", messageId: null, label: "work.openThread" });
+  expect(replyToWorkHere({ threadId: null, longWork: flat })).toBe(true);
+  expect(replyToWorkHere({ threadId: null, meta: { workEnd: { id: flat.id } } })).toBe(true);
+  expect(replyToWorkHere({ threadId: "root", longWork: flat })).toBe(false);
+  expect(replyToWorkHere({ threadId: null, longWork: work() })).toBe(false);
+  expect(replyToWorkHere({ threadId: null })).toBe(false);
+});
 
 describe("the line under 'Vou cuidar disso' (phone and web share it)", () => {
   test("every state, in pt-BR", async () => {

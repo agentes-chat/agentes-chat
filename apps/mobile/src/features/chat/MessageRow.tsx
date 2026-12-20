@@ -297,6 +297,7 @@ interface RowProps {
   elsewhere?: string | undefined;
   /** Its tasks a hand-off card here follows, space-joined: they draw no chip (`chippedTasksOf`). */
   linedTasks?: string | undefined;
+  answeredChoiceId?: string | undefined;
   /** The exchanges right above that its first hand-off card stands for. */
   before?: readonly ConsultPairItem[] | undefined;
 }
@@ -321,6 +322,7 @@ function RowBody({
   works,
   elsewhere,
   linedTasks,
+  answeredChoiceId,
   before,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
@@ -554,7 +556,8 @@ function RowBody({
   const link = missionLinkOf(meta);
   // A code session it suggested for a change asked here (ADR 0215 §11): the person's card under the reply.
   const suggestion = m.author.type === "agent" && !m.local ? codeSuggestionOf(meta) : null;
-  const files = artifactsOf(meta);
+  const refs = artifactsOf(meta);
+  const files = answeredChoiceId ? refs.filter((r) => r.id !== answeredChoiceId) : refs;
   // One picture, video, PDF or page: its comments are the message's talk, the only line under it (ADR 0199).
   const one = files.length === 1 && !files[0]?.deleted ? files[0] : undefined;
   const oneFile = useArtifact(orgId, one?.id ?? null).data;

@@ -17,6 +17,7 @@ import {
   blockedText,
   handedLine,
   handedRows,
+  workDestination,
   workLine,
   workPlanProgress,
   workWaitsOnPerson,
@@ -86,9 +87,11 @@ function useLine(work: WorkView, inUpdatesThread = false) {
   return { view, handed: () => handedLine(t, work, context), agentName: agent?.name ?? "", stop, t };
 }
 
-/** The work's thread, where its updates are, on the question it waits on. */
-const threadHref = (work: WorkView) =>
-  chatHref(work.channelId, work.threadId ?? work.anchorMessageId, work.question?.messageId);
+/** A message in the main timeline stays there when opened from a task or a progress card. */
+const workHref = (work: WorkView) => {
+  const { threadId, messageId } = workDestination(work);
+  return chatHref(work.channelId, threadId, messageId);
+};
 
 /** At most this many actions under the line: one row at the default text size, never a ragged second one. */
 const MAX_ACTIONS = 3;
@@ -138,11 +141,22 @@ function Line({
           : { icon: "clock" as const, color: c.warn };
   // Ver resultado: the report where it was asked, scrolled to when this conversation shows it.
   const seeResult = (messageId: string) => {
-    if (!jump?.(messageId)) router.push(chatHref(work.channelId, work.homeThreadId));
+    if (!jump?.(messageId)) router.push(chatHref(work.channelId, work.homeThreadId, messageId));
   };
   // Priority when more than MAX_ACTIONS apply: stopping, then the result, the task, the thread; shown in reading order.
   const all: (WorkAction & { rank: number })[] = [];
-  if (onThread && view.threadId) all.push({ key: "thread", rank: 3, label: t("work.openThread"), onPress: onThread });
+  const destination = workDestination(work, inUpdatesThread);
+  const here = !view.threadId || inUpdatesThread;
+  if (onThread)
+    all.push({
+      key: "thread",
+      rank: destination.pending ? 1 : 3,
+      label: t(destination.label),
+      onPress: () => {
+        if (inBody && here && destination.pending && jump?.(destination.pending)) return;
+        onThread();
+      },
+    });
   if (onSee) all.push({ key: "see", rank: 1, label: t("run.strip.see"), onPress: onSee });
   if (view.task) {
     const number = view.task.number;
@@ -222,9 +236,11 @@ function Line({
     const after = h
       ? (h.why ?? h.facts.at(-1) ?? "")
       : [state.why, ...state.facts, go?.label].filter(Boolean).join(" · ");
-    const title = h ? t("mobile.chat.handedTo", { name: g.name, context: g.context }) : t("mobile.chat.inBackground");
+    const title = h
+      ? t("mobile.chat.handedTo", { name: g.name, context: g.context })
+      : (!view.threadId && work.title) || t("mobile.chat.inBackground");
     // The agent's own work: what it last said (or asks).
-    const detail = h ? null : (view.question?.text ?? view.update);
+    const detail = h || (here && destination.pending) ? null : (view.question?.text ?? view.update);
     return (
       <WorkBubble
         title={title}
@@ -466,10 +482,10 @@ export function MessageWorkLine({ message, threaded }: { message: Message; threa
   const { thread } = useLocalSearchParams<{ thread?: string }>();
   const work = message.longWork;
   if (!work) return null;
-  const inside = thread === (work.threadId ?? work.anchorMessageId);
-  const hidden = inside || (threaded && !workWaitsOnPerson(work));
+  const inside = Boolean(work.threadId && thread === work.threadId);
+  const hidden = work.threadId && !inside ? threaded && !workWaitsOnPerson(work) : !workDestination(work).pending;
   return (
-    <Line work={work} inUpdatesThread={inside} onThread={hidden ? undefined : () => router.push(threadHref(work))} />
+    <Line work={work} inUpdatesThread={inside} onThread={hidden ? undefined : () => router.push(workHref(work))} />
   );
 }
 
@@ -553,7 +569,7 @@ export function IssueWorkLine({ issue, style }: { issue: Issue; style?: StylePro
       {work ? (
         <Line
           work={work}
-          onThread={() => router.push(threadHref(work))}
+          onThread={() => router.push(workHref(work))}
           below={
             progress ? (
               <View style={styles.plan}>

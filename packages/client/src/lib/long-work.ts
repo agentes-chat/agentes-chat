@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { AgentStatusLine, WorkView } from "../api/types";
+import type { AgentStatusLine, Message, WorkView } from "../api/types";
 import { runErrorText } from "./errors";
 import { formatTime, keepWhole, lowerFirst } from "./format";
 import { plainLines } from "./markdown";
@@ -257,7 +257,36 @@ export function handedReportsShown(
   return new Set(rows.flatMap((r) => (reports.has(r.id) && !workContinuable(r.meta) ? [r.id] : [])));
 }
 
-/** Held on a person's answer or approval, whose card is in its thread: its line opens the thread, whatever else does. */
+/** A reply to the progress card or report belongs beside it. Starting a thread remains a separate action. */
+export const replyToWorkHere = (m: Pick<Message, "threadId" | "longWork" | "meta">) =>
+  !m.threadId &&
+  Boolean(
+    (m.longWork && !m.longWork.threadId) ||
+      m.meta?.workEnd ||
+      (m.meta?.replyTo && (m.meta.questionId || m.meta.approvalId || m.meta.secretRequestId)),
+  );
+
+/** Where to follow a job. Never invent a thread from its anchor. Pending cards take priority over progress. */
+export function workDestination(w: WorkView, inside = false) {
+  const question = w.state === "waiting_input" ? w.question?.messageId : null;
+  const approval = w.state === "waiting_approval" ? w.approval?.messageId : null;
+  const pending = question || approval || null;
+  return {
+    threadId: w.threadId,
+    messageId: pending ?? (w.threadId ? null : w.anchorMessageId),
+    label:
+      w.threadId && !inside
+        ? "work.openThread"
+        : question
+          ? "work.viewQuestion"
+          : approval
+            ? "work.viewApproval"
+            : "issues.openConversation",
+    pending,
+  } as const;
+}
+
+/** Held on a person's answer or approval. */
 export const workWaitsOnPerson = (w: Pick<WorkView, "state">) =>
   w.state === "waiting_input" || w.state === "waiting_approval";
 

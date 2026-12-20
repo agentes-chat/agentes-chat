@@ -1,6 +1,13 @@
-import type { Availability, MemberPresence, MemberStatus, StatusInput } from "@agenteschat/client";
+import type { AgentStatusLine, Availability, MemberPresence, MemberStatus, StatusInput } from "@agenteschat/client";
 import { lowerFirst } from "@agenteschat/client/lib/format";
-import { type AgentStatusIcon, clearsText, type UntilChoice, untilFor } from "@agenteschat/client/lib/presence";
+import {
+  type AgentFace,
+  type AgentLineShown,
+  type AgentStatusIcon,
+  clearsText,
+  type UntilChoice,
+  untilFor,
+} from "@agenteschat/client/lib/presence";
 import type { TFunction } from "i18next";
 
 /**
@@ -73,6 +80,22 @@ export interface IconWords {
   text: string;
 }
 export type StatusWords = string | IconWords;
+
+/** In a narrow DM header the face already tells the reader a reply is theirs. Leave room for which task. */
+export function dmAgentLine(
+  presence: AgentFace,
+  face: string,
+  line: AgentLineShown,
+  status: AgentStatusLine | null | undefined,
+): StatusWords {
+  const waiting =
+    presence === "waiting" &&
+    status?.kind === "work" &&
+    (status.count ?? 1) === 1 &&
+    (status.wait === "answer" || status.wait === "approval");
+  const text = waiting ? status.subject : line.text;
+  return text ? { lead: `${face} · `, icon: line.icon, text } : face;
+}
 
 /** The line as words alone: what a screen reader says and what a changed line is told apart by. */
 export const wordsOf = (w: StatusWords): string => (typeof w === "string" ? w : `${w.lead}${w.text}`);

@@ -25,11 +25,10 @@ export interface ChannelActions {
   /** The conversation's name ("eng"), for what its rows say about where they are (a copied link's text). */
   channelName?: string;
   /**
-   * "Responder": in a channel, that message's thread opens in the panel beside it (a reply there
-   * starts the thread); in a thread view, the next message answers this one ("Respondendo a Ana"). Absent where
-   * nothing can be written.
+   * "Responder" quotes in place inside a thread or on a work card or report. Other messages open their
+   * thread beside the channel. The menu can explicitly request a thread. Absent where nothing can be written.
    */
-  reply?: (message: MessageType) => void;
+  reply?: (message: MessageType, mode?: "thread") => void;
   /**
    * A thread's line or link: the panel beside the channel (absent in a thread view: links go to its page). With
    * `focusMessageId`, it opens at that message (a pin).

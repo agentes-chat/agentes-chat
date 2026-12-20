@@ -39,13 +39,47 @@ export function workConversation(state: FakeState) {
   };
   state.messages.push(
     {
-      ...job("import", "I'll check the source files.", 15, { status: "failed", errorCode: "run.no_ai" }),
+      ...job("import", "I'll check the source files.", 15, {
+        title: "Source files",
+        status: "failed",
+        errorCode: "run.no_ai",
+      }),
       reactions: [{ reaction: "👀", count: 1, userIds: ["u-joao"] }],
     },
-    job("covers", "I'll make the six covers and let you know here.", 9, { resultMessageId: "covers-ready" }),
+    job("covers", "I'll make the six covers and let you know here.", 9, {
+      title: "Cover designs",
+      resultMessageId: "covers-ready",
+    }),
     lineOf("covers-ready", ENG_ID, agent, "The six covers are ready.", 8),
+    job("schedule", "I’ll prepare the announcement.", 5, {
+      title: "Launch announcement",
+      status: "live",
+      state: "waiting_input",
+      finishedAt: null,
+      question: { text: "Who should get the announcement?", messageId: "recipients" },
+    }),
+    lineOf("recipients", ENG_ID, agent, "", 4, {
+      agentRunId: "run-schedule",
+      meta: {
+        questionId: "who",
+        question: {
+          id: "who",
+          agentId: ADA_ID,
+          runId: "run-schedule",
+          channelId: ENG_ID,
+          threadId: null,
+          messageId: "recipients",
+          text: "Who should get the announcement?",
+          choices: ["Everyone", "The design team"],
+          status: "open",
+          answer: null,
+          answeredByUserId: null,
+        },
+      },
+    }),
     job("export", "I'll prepare the print versions.", 2, {
       status: "live",
+      title: "Print versions",
       state: "working",
       finishedAt: null,
       startedAt: new Date(Date.now() - 120_000).toISOString(),

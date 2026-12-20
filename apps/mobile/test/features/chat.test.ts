@@ -95,6 +95,34 @@ describe("timeline", () => {
     expect(mergeTimeline([a, c], [[b, a]]).map((m) => m.id)).toEqual(["a", "b", "c"]);
   });
 
+  test("a direct choice reply shows the question once in a DM and inside the thread, in every chat style", () => {
+    for (const threadId of [null, "thread"]) {
+      const card = message({
+        id: "card",
+        threadId,
+        createdAt: at(10),
+        author: { type: "agent", id: "dev" },
+        body: "Escolha a cor",
+        meta: { artifacts: [{ id: "color", version: 1 }] },
+      });
+      const reply = message({
+        id: "answer",
+        threadId,
+        createdAt: at(9),
+        body: "Qual cor? Verde",
+        meta: { choiceReply: { id: "color", answers: [{ question: "Qual cor?", answer: "Verde" }] } },
+      });
+      for (const style of ["comfortable", "left", "bubbles", "compact"] as const) {
+        const first = (ms: Message[]) => buildRows(ms, undefined, style).find((r) => r.kind === "message");
+        expect(first([card, reply])).toMatchObject({ message: card, answeredChoiceId: "color" });
+        expect(first([card, message({ id: "other", threadId, createdAt: at(9.5) }), reply])).not.toHaveProperty(
+          "answeredChoiceId",
+        );
+        expect(first([card])).not.toHaveProperty("answeredChoiceId");
+      }
+    }
+  });
+
   test("a reply to a message starts its own block, and the next one groups under it", () => {
     const quote = { replyTo: { messageId: "1", excerpt: "oi", author: { type: "person", id: "u" } } };
     const rows = buildRows([message({ id: "1" }), message({ id: "2", meta: quote }), message({ id: "3" })]).flatMap(

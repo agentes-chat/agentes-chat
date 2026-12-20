@@ -18,6 +18,7 @@ import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } 
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
 import { type RunPosition, runPosition } from "@agenteschat/client/lib/chat";
 import type { ChatStyle, ChatTextSize, ChatTone } from "@agenteschat/client/lib/chat-look";
+import { choiceAnsweredBelow } from "@agenteschat/client/lib/choices";
 import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
 import { capitalize } from "@agenteschat/client/lib/format";
@@ -471,6 +472,7 @@ export type ChatRow =
       elsewhere?: string;
       /** Its tasks (`meta.tasks`) a hand-off card here follows, space-joined: no chip says them again. */
       linedTasks?: string;
+      answeredChoiceId?: string;
       /** The exchanges right above that its first hand-off card stands for (`ConsultPlaces.earlier`). */
       before?: readonly ConsultPairItem[];
       /** Talk rows right before it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
@@ -557,6 +559,10 @@ export function buildRows(
       (continuesReply(prev, m) ||
         (prev !== null && !alone && !lastAlone && !isTalkerReply(m.meta) && groupsAcross(prev, m, at - lastAt)));
     const last = rows.at(-1);
+    if (m.meta?.choiceReply && last?.kind === "message") {
+      const id = choiceAnsweredBelow(last.message, m);
+      if (id) last.answeredChoiceId = id;
+    }
     const above = grouped && last?.kind === "message" ? last : undefined;
     if (above) above.continued = true;
     rows.push({ kind: "message", key: messageKey(m), message: m, grouped, ...(above && { above: above.message }) });

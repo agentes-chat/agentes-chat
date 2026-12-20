@@ -3,6 +3,7 @@ import type { AgentPresence, AgentStatus } from "@agenteschat/client";
 import { agentPresenceShown, agentWhyKey, STATUS_SUGGESTIONS, statusEndNote } from "@agenteschat/client/lib/presence";
 import {
   availabilityOf,
+  dmAgentLine,
   draftOf,
   inputOf,
   isSuggestion,
@@ -10,6 +11,7 @@ import {
   personLine,
   STATUS_EMOJIS,
   untilOf,
+  wordsOf,
 } from "../../src/features/status/logic";
 import { translator } from "./fixtures";
 
@@ -81,6 +83,24 @@ describe("the Status screen's draft (ADR 0084)", () => {
 });
 
 describe("how a status reads in a row, a pill and a profile", () => {
+  test("a DM names the waiting task once, and keeps other people's or multiple waits distinct", () => {
+    const status = {
+      by: "auto",
+      text: null,
+      kind: "work",
+      subject: "A capa",
+      emoji: null,
+      until: null,
+      wait: "answer",
+    } as const;
+    const line = { icon: null, text: "Aguardando uma resposta" };
+    const face = "Aguardando você";
+    expect(wordsOf(dmAgentLine("waiting", face, line, status))).toBe("Aguardando você · A capa");
+    expect(dmAgentLine("waiting", face, line, { ...status, wait: "approval", subject: null })).toBe(face);
+    expect(wordsOf(dmAgentLine("working", "Trabalhando", line, status))).toContain(line.text);
+    expect(wordsOf(dmAgentLine("waiting", face, line, { ...status, count: 2 }))).toContain(line.text);
+  });
+
   test("the line under a status: with no end, only its owner reads Até você mudar", async () => {
     const t = await translator("pt-BR");
     expect(statusEndNote(t, "pt-BR", null, true)).toBe("Até você mudar");

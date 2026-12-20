@@ -1,6 +1,6 @@
 import { isMediaKind, type Message, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
 import { dockRequestsOf } from "@agenteschat/client/lib/chat-look";
-import { workIsOver } from "@agenteschat/client/lib/long-work";
+import { replyToWorkHere, workIsOver } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
 import type { LegendListRef } from "@legendapp/list/react-native";
@@ -424,7 +424,7 @@ function Chat({
   const qc = useQueryClient();
   const onReply = useCallback(
     (m: Message) => {
-      const file = isThread ? null : messageTalkFile(qc, orgId, m);
+      const file = isThread || replyToWorkHere(m) ? null : messageTalkFile(qc, orgId, m);
       if (!file) return quoteReply(m);
       openFileTalkOf(api, qc, orgId, file).catch(() => toast({ title: t("mobile.app.failed"), icon: "x" }));
     },
