@@ -24487,6 +24487,8 @@ export const en = {
       wait: "Waiting",
       /** Going to a web address, back or forward, or reloading. */
       open: "Opening a site",
+      /** On a page's verification challenge (a CAPTCHA) while it is solved automatically. */
+      solve: "Verifying",
     },
     watch: {
       title: "In the browser",
@@ -24495,6 +24497,8 @@ export const en = {
       /** Automatic verification on the browser card: open, then how it ended. */
       captcha: {
         solving: "Solving the verification…",
+        /** Solved, and the form went with it: the site's answer is still awaited. */
+        sent: "Form sent. Checking the site's answer…",
         passed: "Verification passed and the form was sent.",
         needsPerson: "A person needs to finish the verification.",
         cancelled: "Verification cancelled.",
