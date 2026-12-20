@@ -835,14 +835,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
             ? await dispatchMentions(deps.db, input, { maxHops: deps.maxHops, onlyAgentIds: allowed })
             : { runs: [] };
           const dropped = "dropped" in res ? (res.dropped ?? []) : [];
-          // Woken in a channel for a person: the person's DM with each agent it woke shows the two agents' line.
+          // Woken in a channel for a person: the person's DM with each agent it woke shows the two agents' line. Best
+          // effort: the runs already started, and the reach notes and receipts below must not wait on a side line.
           if (askerRun && where?.kind === "channel" && res.runs.length > 0)
             await traceMention(
               deps,
               message,
               askerRun,
               res.runs.map((r) => r.agentId),
-            );
+            ).catch(() => {});
           // A member its mention didn't reach hears it as a note, or the people here read why not.
           const reach = await settleReach(deps, message, {
             blocked: [...dropped.filter((d) => d.reason === "audience").map((d) => d.agentId), ...refused],
