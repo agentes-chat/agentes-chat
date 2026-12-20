@@ -124,8 +124,9 @@ const unique = (ids: readonly string[]) => [...new Set(ids)];
  * (`foldsAway`: the line says the newest), and is another line otherwise. `rows`: the rows as drawn, in order (any
  * other row between two breaks the run). The line is in the newest row's place, so the row already there stays put as
  * an earlier one folds into it.
- * An @mention's row folds with no other, except that a closed one right before a hand-off between the same two agents
- * folds away into it (one run that mentioned an agent and then handed it something draws one line).
+ * An @mention's row joins no fold, but a closed one right before another line between the same two agents (a hand-off,
+ * a later mention) folds away into it: a run that mentioned an agent and then handed it something, or two agents
+ * mentioning each other back and forth in a channel, draw one line.
  * `groups`: by the last row's id, every talk row it stands for (two or more), oldest first; `folded`: the ids that
  * draw nothing.
  */
@@ -145,8 +146,9 @@ export function talkFolds(rows: readonly { id: string; meta?: Record<string, unk
   for (const row of rows) {
     const found = talkNoticeOf(row.meta);
     const talk = found?.mention ? null : found;
-    // A run's closed @mention right before its own hand-off to the same agent: the hand-off's line stands for both.
-    if (talk && mentionBefore?.talk.askerId === talk.askerId && mentionBefore.talk.askedId === talk.askedId)
+    // A closed @mention right before another line between the same two (a hand-off, a later mention): that line
+    // stands for both, as an answered talk folds into the newer one.
+    if (found && mentionBefore?.talk.askerId === found.askerId && mentionBefore.talk.askedId === found.askedId)
       folded.add(mentionBefore.id);
     mentionBefore = found?.mention && foldsAway(found.item) ? { id: row.id, talk: found } : null;
     const talks = run?.talks;

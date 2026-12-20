@@ -168,6 +168,14 @@ describe("one agent asking another is one line", () => {
       { id: "b", meta: handOff("theo", "atlas", "c1") },
     ]);
     expect([[...after.folded], after.groups.size]).toEqual([["a"], 0]);
+    // Mention after mention between the same two: the newest stands for them.
+    expect([
+      ...talkFolds([
+        { id: "a", meta: mention("theo", "atlas", "m1") },
+        { id: "b", meta: mention("theo", "atlas", "m2") },
+        { id: "c", meta: mention("theo", "atlas", "m3") },
+      ]).folded,
+    ]).toEqual(["a", "b"]);
     // Another asker's hand-off keeps its own line.
     expect(
       talkFolds([
