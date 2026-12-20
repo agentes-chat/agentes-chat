@@ -1674,6 +1674,24 @@ describe("Message aside and foot", () => {
     const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
     expect(css).toContain(".ac-msg__aside:empty,\n.ac-msg__foot:empty {\n  display: none;\n}");
   });
+
+  test("a failed send's mark in a bubble's time stays red, over the bubble's quiet ink", async () => {
+    const css = (await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text()).replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    const color = (selector: string) =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter((m) => (m[1] ?? "").split(/,(?![^(]*\))/).some((s) => s.trim() === selector))
+        .map((m) => /(?:^|;)\s*color:\s*([^;]+)/.exec(m[2] ?? "")?.[1]?.trim())
+        .at(-1);
+    const failed = '.ac-msg__in-time .ac-receipt__check[data-state-kind="failed"]';
+    // More specific than the stamp's `color: inherit`, so the red wins wherever the stamp sits.
+    expect(color(".ac-msg__in-time .ac-receipt__check")).toBe("inherit");
+    expect(color(failed)).toBe("var(--danger)");
+    expect(color(`.ac-msg--own:is([data-tone="strong"], [data-tone="ink"]) ${failed}`)).toBe("var(--on-dark-danger)");
+    expect(color(`[data-theme="dark"] .ac-msg--own[data-tone="ink"] ${failed}`)).toBe("var(--call-end)");
+  });
 });
 
 describe("Message on touch", () => {

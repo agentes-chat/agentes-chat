@@ -9515,6 +9515,20 @@ article.ac-msg[data-bare]:has(> .ac-msg__body > .ac-msg__bubble-head:only-child 
   padding: 0;
   color: inherit;
 }
+.ac-msg__in-time .ac-receipt__check:hover {
+  color: var(--own-words, var(--ink));
+}
+/* A failed send keeps its red, the only failure cue in the bubble: a lighter red on my dark bubbles, a darker one on a
+   light ink bubble (the dark theme's). */
+.ac-msg__in-time .ac-receipt__check[data-state-kind="failed"] {
+  color: var(--danger);
+}
+.ac-msg--own:is([data-tone="strong"], [data-tone="ink"]) .ac-msg__in-time .ac-receipt__check[data-state-kind="failed"] {
+  color: var(--on-dark-danger);
+}
+[data-theme="dark"] .ac-msg--own[data-tone="ink"] .ac-msg__in-time .ac-receipt__check[data-state-kind="failed"] {
+  color: var(--call-end);
+}
 .ac-msg__in-time .ac-receipt__check .ac-icon {
   width: 14px;
   height: 14px;
