@@ -81,19 +81,20 @@ export interface IconWords {
 }
 export type StatusWords = string | IconWords;
 
-/** In a narrow DM header the face already tells the reader a reply is theirs. Leave room for which task. */
+/** On a phone the badge already says "Working" or "Waiting for you". Leave room for which task. */
 export function dmAgentLine(
   presence: AgentFace,
   face: string,
   line: AgentLineShown,
   status: AgentStatusLine | null | undefined,
 ): StatusWords {
-  const waiting =
-    presence === "waiting" &&
+  const single =
     status?.kind === "work" &&
+    !status.text &&
     (status.count ?? 1) === 1 &&
-    (status.wait === "answer" || status.wait === "approval");
-  const text = waiting ? status.subject : line.text;
+    ((presence === "working" && !status.wait) ||
+      (presence === "waiting" && (status.wait === "answer" || status.wait === "approval")));
+  const text = single ? status.subject : line.text;
   return text ? { lead: `${face} · `, icon: line.icon, text } : face;
 }
 
