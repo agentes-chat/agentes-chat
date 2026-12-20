@@ -382,6 +382,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   set_status: "settingStatus",
   set_reply_style: "settingReplyStyle",
   set_call_voice: "settingVoice",
+  share_call_screen: "sharingScreen",
   commit_co_author: "settingCommitLine",
   send_feedback: "sendingFeedback",
   offer_feedback: "offeringFeedback",
