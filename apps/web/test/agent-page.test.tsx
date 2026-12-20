@@ -149,6 +149,16 @@ describe("agent page: tabs and the URL", () => {
 });
 
 describe("agent page: Configurações", () => {
+  test("settings edits a single profile in the animated cover", async () => {
+    await go("?tab=settings");
+    const hero = document.querySelector(".agp-hero") as HTMLElement;
+    expect(hero.querySelector(".agp-cover__sky")).toBeTruthy();
+    expect(hero.querySelector("#agp-name")?.textContent).toBe("Ada");
+    expect(hero.querySelector("#agp-handle")?.textContent).toBe("@ada");
+    expect(document.querySelectorAll(".agp-id .agp-id__fields")).toHaveLength(1);
+    expect(hero.querySelector(".agp-cover__acts button")).toBeTruthy();
+  });
+
   test("the first section is current until one is chosen; Arquivar is a plain button, only Apagar is red", async () => {
     await go("?tab=settings");
     const nav = screen().getByRole("navigation", { name: "Seções das configurações" });
@@ -162,9 +172,9 @@ describe("agent page: Configurações", () => {
     const danger = document.getElementById("agp-sec-danger") as HTMLElement;
     expect(within(danger).getByRole("button", { name: "Arquivar" }).className).not.toContain("danger");
     expect(within(danger).getByRole("button", { name: "Apagar" }).className).toContain("danger");
-    // The face beside its name and @handle only: who it reports to goes under them, the card's width.
+    // Reporting stays in the card, separate from the editable profile.
     const id = document.getElementById("agp-sec-identity") as HTMLElement;
-    expect(id.querySelector(".agp-id__fields")?.textContent).not.toContain("Responde a");
+    expect(id.querySelector(".agp-id__fields")).toBeNull();
     expect(id.querySelector(".agp-id__more")?.textContent).toContain("Responde a");
     // What editing covers is the card's ⓘ, not a paragraph under its choices.
     const editors = document.getElementById("agp-sec-editors") as HTMLElement;
