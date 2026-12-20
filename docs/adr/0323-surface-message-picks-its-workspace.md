@@ -30,9 +30,12 @@ there is no command at all.
    public ones and those the account is in), and its people's first names (15). Names in the person's recent
    messages there are not read: a query per place per message for little more.
 3. **The question.** One `choice` (`surface_place`): one option per place, plus `none` ("small talk, thanks, an
-   acknowledgement, or a request any of them could take"), asked of the shared judge in the current workspace's name.
-   Usage is recorded like every judgment (kind `router`, billed to the installation's Jev key, `billed_to =
-   platform`; the small model bills the workspace's key when Jev is off or fails).
+   acknowledgement, or a request any of them could take"), asked of the shared judge in the current workspace's name
+   as a calibrated request: Jev alone answers. Usage is recorded like every judgment (kind `router`, billed to the
+   installation's Jev key, `billed_to = platform`). The small model is never asked: it would read other workspaces'
+   sketches, other accounts' among them, on the current workspace's own key, and it answers every choice with
+   probability 1, so any guess would clear the bar. With Jev off, failing, or the workspace past its platform AI, the
+   message stays in the current place, and a server without Jev never routes.
 4. **The pick.** The chosen place when its probability is at least `PLACE_SURE` (0.6, the bar other acting judgments
    use) and `PLACE_MARGIN` (0.2) ahead of the next option; otherwise the current place. `none`, a judge that fails or
    is absent, and a message with nothing to read (fewer than two words and no word of 8 letters or more: "ok",
@@ -54,7 +57,7 @@ there is no command at all.
 ## Consequences
 
 - People with one workspace are unaffected and cost nothing: the candidates are counted before anything is asked.
-- Privacy: the sketches go only to the platform judge, never to the surface, the service or a public reply. The judge
+- Privacy: the sketches go only to Jev, never to a workspace's own model, the surface, the service or a public reply. The judge
   only picks among places the person may already talk to; it never grants one.
 - Cost: one small judgment per message of a person with two or more places, about 1,000 to 2,000 input tokens
   (under US$ 0.0001 on Jev). Skipped when it can't matter (one place, nothing to read, a resend), and per sender at

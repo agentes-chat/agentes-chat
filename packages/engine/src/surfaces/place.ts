@@ -78,6 +78,9 @@ export async function routeSurfacePost(
     .ask({
       orgId: current.orgId,
       kind: "surface_place",
+      // Jev alone: the small model would read other workspaces' sketches on this workspace's own key, and its answer
+      // is always sure, so it would move people on any guess. Off, failing or past the cap, the message stays.
+      calibrated: true,
       state: {
         message: cutText(text, 2000),
         ...(post ? { post_it_replies_to: cutText(post, 1000) } : {}),

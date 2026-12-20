@@ -18,6 +18,7 @@ import {
   type SurfaceConfig,
   setSurfaces,
   switchSenderWorkspace,
+  withJudgeFallback,
 } from "../src";
 import { addUser, type Fixture, setup } from "./fixtures";
 
@@ -253,4 +254,35 @@ test("a public post from a surface whose replies stay in the app goes to the wor
   });
   expect(surfaceCalls().at(-1)?.state).toMatchObject({ post_it_replies_to: "Our rocket engine test went well today" });
   expect(replied.workspace).toEqual({ id: f.org.id, name: "Acme", switched: true });
+});
+
+test("without Jev the small model is never asked, and a /workspaces choice holds", async () => {
+  const mine = await link(CHAT);
+  await switchSenderWorkspace({ db: f.db }, { externalId: SENDER, linkId: mine.id, orgId: globex.id });
+  // The small model answers every choice with probability 1: asked, it would move the sender on any guess.
+  const small = createFakeJudge((kind, _q, state) =>
+    kind === "surface_place" ? idOf(state.workspaces as Record<string, Sketch>, "Acme") : undefined,
+  );
+  const jevOff = {
+    name: "jev",
+    ask: async () => {
+      throw new Error("jev off");
+    },
+  };
+  const posted = await postFromSurface(
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      judge: withJudgeFallback(jevOff, small),
+      artifacts: f.artifactDeps,
+      voice: null,
+      rateLimiter: limiter,
+    },
+    { externalId: SENDER, inboundId: "no-jev-1", text: "ask Dev about the rocket launch", files: [] },
+    CHAT,
+  );
+  expect(posted.workspace).toEqual({ id: globex.id, name: "Globex", switched: false });
+  expect((await messageIn(globex.id, posted.messageId))?.meta.via).toMatchObject({ routedBy: "current" });
+  expect(small.calls.filter((c) => c.kind === "surface_place")).toHaveLength(0);
+  expect((await activeLink(f.db, SENDER, CHAT))?.orgId).toBe(globex.id);
 });
