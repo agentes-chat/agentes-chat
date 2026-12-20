@@ -225,3 +225,31 @@ test("an anchor in a thread its updates no longer go to keeps the last update on
   const line = panel.querySelector(".work-card") as HTMLElement;
   expect(line.querySelector(".work-card__update")?.textContent).toBe(UPDATE);
 });
+
+test("a request started in a thread keeps its own title even when another job runs there", async () => {
+  const state = seedState();
+  state.messages = state.messages.filter((m) => m.channelId !== ENG_ID);
+  state.messages.push(message("root", null, "Revisar a campanha"));
+  for (const [id, title] of [
+    ["job1", "A duração do anúncio"],
+    ["job2", "As cores da campanha"],
+  ] as const) {
+    const longWork = work({
+      id,
+      anchorMessageId: id,
+      threadId: "root",
+      homeThreadId: "root",
+      title,
+      state: "working",
+      question: null,
+    });
+    state.messages.push(message(id, "root", "Vou cuidar disso.", { longWork }));
+  }
+  rendered = await renderApp(`/org/${ORG_ID}/threads/root`, { api: createFakeApi(state) });
+  const panel = await waitFor(() => screen().getByRole("complementary", { name: "Thread" }));
+  await settle(4);
+  expect([...panel.querySelectorAll(".work-card__title")].map((el) => el.textContent).sort()).toEqual([
+    "A duração do anúncio",
+    "As cores da campanha",
+  ]);
+});

@@ -101,8 +101,8 @@ const OFFER_DONE = "done";
 /** Even if a layout never reaches us, let the list measure itself after this long (ms). */
 const LIST_UP_MAX_MS = 120;
 /**
- * Android's conversation bar is Material 3's opaque top app bar: a solid band in the bars' tone (`colors.chrome`), as
- * tall as the bar, under its clear header. iOS's bar stays clear, the conversation fading under it.
+ * The native Android bar has its own space above the list. In a split pane the bar still floats over
+ * its own band. On iOS the conversation fades under the clear header.
  */
 const OPAQUE_BAR = Platform.OS === "android";
 const ANDROID = Platform.OS === "android";
@@ -669,20 +669,21 @@ function Chat({
       );
   };
   const bottomPad = Math.max(insets.bottom, 10);
-  // The header floats over the conversation (glass on iOS 26, a blur before), which fades under it. On Android it is
-  // Material 3's opaque bar: a solid band in the bars' tone under it (`OPAQUE_BAR`).
+  // Only a floating header needs an inset in the list. The native Android header already laid the
+  // entire screen out below it, including the wallpaper and pinned messages.
   // Peeked at from the list (iOS's long press): no bar over it and no composer, so no room for either (no stack's
   // header there to measure: read without `useHeaderHeight`, which throws where there is none).
   const barHeight = useContext(HeaderHeightContext) ?? 0;
   // On iOS's own bar a DM's and a channel's name hangs under the bar (`NamePill`): the conversation starts below it.
   const nameDrop =
     Platform.OS === "ios" && !pane && !isThread && (dm || channel) ? nameDropOf(insets.top, barHeight, !dm) : 0;
-  const headerHeight = peeking ? 0 : barHeight + nameDrop;
+  const headerHeight = peeking || (OPAQUE_BAR && pane === null) ? 0 : barHeight + nameDrop;
   const { band: topBand, hold: topHold } = headerFade(headerHeight, insets.top, isThread);
   // Android: the bar's own band, exactly its height, the same over a background, a pinned card or the conversation.
-  const barBand = OPAQUE_BAR ? (
-    <View pointerEvents="none" style={[styles.topFade, { height: headerHeight, backgroundColor: c.chrome }]} />
-  ) : null;
+  const barBand =
+    OPAQUE_BAR && pane !== null ? (
+      <View pointerEvents="none" style={[styles.topFade, { height: headerHeight, backgroundColor: c.chrome }]} />
+    ) : null;
   // In a pane whose foot stands above the window's (ADR 0212; Android's tabs end above their bar) the keyboard, rising
   // from the window's edge, covers that much less of the conversation.
   const lift = Math.max(0, bottomPad - KEYBOARD_GAP) + (pane?.below ?? 0);

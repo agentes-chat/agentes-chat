@@ -253,7 +253,7 @@ function AnchorLine({ work, threaded, inThread }: { work: WorkView; threaded: bo
   return (
     <WorkCard
       tone={state.tone}
-      title={(!view.threadId && work.title) || t("work.working")}
+      title={(work.threadId === work.homeThreadId && work.title) || t("work.working")}
       state={upperFirst(state.state, i18n.language)}
       facts={facts}
       ways={ways}

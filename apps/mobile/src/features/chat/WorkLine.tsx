@@ -238,7 +238,7 @@ function Line({
       : [state.why, ...state.facts, go?.label].filter(Boolean).join(" · ");
     const title = h
       ? t("mobile.chat.handedTo", { name: g.name, context: g.context })
-      : (!view.threadId && work.title) || t("mobile.chat.inBackground");
+      : (work.threadId === work.homeThreadId && work.title) || t("mobile.chat.inBackground");
     // The agent's own work: what it last said (or asks).
     const detail = h || (here && destination.pending) ? null : (view.question?.text ?? view.update);
     return (
