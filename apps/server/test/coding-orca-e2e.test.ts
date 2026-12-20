@@ -264,15 +264,12 @@ test("Orca from a chat thread: choose a repo, launch, poll, answer, receive PR, 
   ]);
   await poll();
   expect(await read()).toMatchObject({ state: "completed", prUrl: pr, text: `Done @dev. ${pr}` });
-  const report = (await thread()).find(
-    (m) => (m.meta.codingUpdate as { id: string } | undefined)?.id === id && m.body.includes(pr),
-  );
-  expect(report?.body).toContain("Done @\u200bdev");
   // Both the question and the final report carry their source in the chat API, even
   // when this discussion contains other messages from the same agent.
   const history = (await (await api(`${path}?threadId=${root.id}`)).json()) as { messages: MessageView[] };
   const updates = history.messages.filter((m) => m.meta.codingUpdate);
   expect(updates).toHaveLength(2);
+  expect(updates.flatMap((m) => m.body.split("\n"))).toContain(`Done @\u200bdev. ${pr}`);
   for (const message of updates) {
     expect(message).toMatchObject({
       author: { type: "agent", id: agentId },
