@@ -21350,9 +21350,11 @@
         "settingStatus": "Kendi durumunu güncelledi",
         "settingReplyStyle": "Yanıtlama biçimini ayarladı",
         "settingVoice": "Sesini değiştirdi",
+        "sharingScreen": "Görüşmedeki ekran paylaşımını değiştirdi",
         "settingCommitLine": "Commit'lerdeki ajan satırını ayarladı",
         "sendingFeedback": "Geri bildirim göndermeyi istedi",
         "offeringFeedback": "Bir sorunu bildirmeyi önerdi",
+        "offeringContact": "Bize ulaşın'ı önerdi",
         "deletingRoutine": "Bir rutini sildi",
         "runningRoutine": "Bir rutini şimdi çalıştırdı",
         "proposingTeam": "Bir ekip önerdi",
@@ -21479,9 +21481,11 @@
       "settingStatus": "kendi durumunu güncelliyor",
       "settingReplyStyle": "yanıtlama biçimini ayarlıyor",
       "settingVoice": "sesini değiştiriyor",
+      "sharingScreen": "görüşmedeki ekran paylaşımını değiştiriyor",
       "settingCommitLine": "commit'lerdeki ajan satırını ayarlıyor",
       "sendingFeedback": "geri bildirim hazırlıyor",
       "offeringFeedback": "bildirim hazırlıyor",
+      "offeringContact": "Bize ulaşın'ı öneriyor",
       "deletingRoutine": "bir rutini siliyor",
       "runningRoutine": "bir rutini şimdi çalıştırıyor",
       "proposingTeam": "bir ekip öneriyor",
@@ -22622,7 +22626,7 @@
     }
   },
   "support": {
-    "writeBefore": "Yardım mı lazım? Şu adrese yazın:",
+    "writeBefore": "Yardım mı lazım? Şu adrese yazın: ",
     "writeAfter": ".",
     "ask": "Yardım mı lazım? Bu sunucuyu yönetenlere sorun."
   },
@@ -24599,7 +24603,8 @@
   },
   "supportChat": {
     "open": "Bize ulaşın",
-    "failed": "Sohbet açılmadı"
+    "failed": "Sohbet açılmadı",
+    "offer": "Destek ekibinden biri bu konuda yardımcı olabilir"
   },
   "help": {
     "title": "Yardım",
@@ -26538,6 +26543,7 @@
       "deafen": "Duyduklarını sessize al",
       "undeafen": "Aramayı yeniden duy",
       "micOptions": "Mikrofon seçenekleri",
+      "micSettings": "Mikrofon ayarları",
       "soundOptions": "Ses seçenekleri",
       "input": "Giriş aygıtı",
       "output": "Çıkış aygıtı",
@@ -26546,6 +26552,17 @@
       "speakerN": "Hoparlör {{n}}",
       "outputSystemOnly": "Bu tarayıcı aramaları bilgisayarın kendi hoparlöründen çalar.",
       "deviceFailed": "O aygıt başlamadı. Arama öncekinde devam ediyor.",
+      "deviceFellBack": "O mikrofon başlamadı. Arama sistemin mikrofonunu kullanıyor.",
+      "noiseFailed": "Güçlü gürültü engelleme burada çalışmıyor. Arama standardı kullanıyor.",
+      "level": "Mikrofon seviyesi",
+      "mutedSpeech": "Mikrofonunuz kapalıyken konuşuyorsunuz.",
+      "unmute": "Mikrofonu aç",
+      "noise": {
+        "title": "Gürültü engelleme",
+        "standard": "Standart",
+        "strong": "Güçlü",
+        "off": "Kapalı"
+      },
       "camera": "Kamera",
       "quality": {
         "good": "İyi bağlantı, {{ms}} ms gidiş dönüş",
@@ -26590,6 +26607,8 @@
       "unmuteForMe": "Benim için sesi aç",
       "muteForAll": "Herkes için sesi kapat",
       "mutedForYou": "Sizin için sesi kapalı",
+      "poorLink": "Zayıf bağlantı",
+      "cameraStuck": "Diğerleri kameranızı göremiyor",
       "remove": "Aramadan çıkar"
     },
     "joiningSoon": "{{name}} birazdan katılacak",

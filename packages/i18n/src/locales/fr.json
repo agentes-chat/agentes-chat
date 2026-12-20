@@ -22091,9 +22091,11 @@
         "settingStatus": "A mis à jour son statut",
         "settingReplyStyle": "A ajusté sa façon de répondre",
         "settingVoice": "A changé de voix",
+        "sharingScreen": "A modifié le partage d'écran dans l'appel",
         "settingCommitLine": "A ajusté la ligne des agents dans les commits",
         "sendingFeedback": "A demandé à envoyer un retour",
         "offeringFeedback": "A proposé de signaler un problème",
+        "offeringContact": "A proposé Nous contacter",
         "deletingRoutine": "A supprimé une routine",
         "runningRoutine": "A lancé une routine maintenant",
         "proposingTeam": "A proposé une équipe",
@@ -22220,9 +22222,11 @@
       "settingStatus": "mise à jour de son statut",
       "settingReplyStyle": "réglage de sa façon de répondre",
       "settingVoice": "change de voix",
+      "sharingScreen": "modifie le partage d'écran dans l'appel",
       "settingCommitLine": "réglage de la ligne des agents dans les commits",
       "sendingFeedback": "prépare un retour",
       "offeringFeedback": "prépare un rapport",
+      "offeringContact": "propose Nous contacter",
       "deletingRoutine": "suppression d'une routine",
       "runningRoutine": "lancement d'une routine maintenant",
       "proposingTeam": "proposition d'une équipe",
@@ -25495,7 +25499,8 @@
   },
   "supportChat": {
     "open": "Nous contacter",
-    "failed": "Le chat ne s'est pas ouvert"
+    "failed": "Le chat ne s'est pas ouvert",
+    "offer": "Une personne de l'équipe d'assistance peut vous aider"
   },
   "help": {
     "title": "Aide",
@@ -27460,6 +27465,7 @@
       "deafen": "Couper ce que vous entendez",
       "undeafen": "Réentendre l'appel",
       "micOptions": "Options du micro",
+      "micSettings": "Réglages du micro",
       "soundOptions": "Options du son",
       "input": "Périphérique d'entrée",
       "output": "Périphérique de sortie",
@@ -27468,6 +27474,17 @@
       "speakerN": "Haut-parleur {{n}}",
       "outputSystemOnly": "Ce navigateur joue les appels sur le haut-parleur de l'ordinateur.",
       "deviceFailed": "Cet appareil n'a pas démarré. L'appel reste sur le précédent.",
+      "deviceFellBack": "Ce micro n'a pas démarré. L'appel utilise le micro du système.",
+      "noiseFailed": "La suppression de bruit forte ne fonctionne pas ici. L'appel utilise la standard.",
+      "level": "Niveau du micro",
+      "mutedSpeech": "Vous parlez avec le micro coupé.",
+      "unmute": "Activer le micro",
+      "noise": {
+        "title": "Suppression du bruit",
+        "standard": "Standard",
+        "strong": "Forte",
+        "off": "Désactivée"
+      },
       "camera": "Caméra",
       "quality": {
         "good": "Bonne connexion, {{ms}} ms aller-retour",
@@ -27513,6 +27530,8 @@
       "unmuteForMe": "Rétablir le son pour moi",
       "muteForAll": "Couper le micro pour tous",
       "mutedForYou": "Son coupé pour vous",
+      "poorLink": "Connexion instable",
+      "cameraStuck": "Les autres ne voient pas votre caméra",
       "remove": "Retirer de l'appel"
     },
     "joiningSoon": "{{name}} arrive dans un instant",

@@ -21432,9 +21432,11 @@
         "settingStatus": "Den eigenen Status aktualisiert",
         "settingReplyStyle": "Die Art zu antworten angepasst",
         "settingVoice": "Hat seine Stimme geändert",
+        "sharingScreen": "Hat die Bildschirmfreigabe im Anruf geändert",
         "settingCommitLine": "Die Zeile der Agenten in Commits angepasst",
         "sendingFeedback": "Um das Senden von Feedback gebeten",
         "offeringFeedback": "Angeboten, ein Problem zu melden",
+        "offeringContact": "Kontakt angeboten",
         "deletingRoutine": "Eine Routine gelöscht",
         "runningRoutine": "Eine Routine jetzt ausgeführt",
         "proposingTeam": "Ein Team vorgeschlagen",
@@ -21561,9 +21563,11 @@
       "settingStatus": "Aktualisieren des eigenen Status",
       "settingReplyStyle": "Anpassen der Art zu antworten",
       "settingVoice": "ändert seine Stimme",
+      "sharingScreen": "ändert die Bildschirmfreigabe im Anruf",
       "settingCommitLine": "Anpassen der Zeile der Agenten in Commits",
       "sendingFeedback": "Feedback vorbereiten",
       "offeringFeedback": "Bericht vorbereiten",
+      "offeringContact": "bietet Kontakt an",
       "deletingRoutine": "Löschen einer Routine",
       "runningRoutine": "Ausführen einer Routine",
       "proposingTeam": "Vorschlagen eines Teams",
@@ -24682,7 +24686,8 @@
   },
   "supportChat": {
     "open": "Kontakt aufnehmen",
-    "failed": "Der Chat hat sich nicht geöffnet"
+    "failed": "Der Chat hat sich nicht geöffnet",
+    "offer": "Jemand vom Support-Team kann dir dabei helfen"
   },
   "help": {
     "title": "Hilfe",
@@ -26622,6 +26627,7 @@
       "deafen": "Ton stummschalten",
       "undeafen": "Anruf wieder hören",
       "micOptions": "Mikrofonoptionen",
+      "micSettings": "Mikrofoneinstellungen",
       "soundOptions": "Tonoptionen",
       "input": "Eingabegerät",
       "output": "Ausgabegerät",
@@ -26630,6 +26636,17 @@
       "speakerN": "Lautsprecher {{n}}",
       "outputSystemOnly": "Dieser Browser spielt Anrufe über den Lautsprecher des Computers ab.",
       "deviceFailed": "Dieses Gerät ist nicht gestartet. Der Anruf bleibt beim vorherigen.",
+      "deviceFellBack": "Dieses Mikrofon ist nicht gestartet. Der Anruf nutzt das Mikrofon des Systems.",
+      "noiseFailed": "Die starke Rauschunterdrückung läuft hier nicht. Der Anruf nutzt die normale.",
+      "level": "Mikrofonpegel",
+      "mutedSpeech": "Du sprichst mit ausgeschaltetem Mikrofon.",
+      "unmute": "Mikrofon an",
+      "noise": {
+        "title": "Rauschunterdrückung",
+        "standard": "Normal",
+        "strong": "Stark",
+        "off": "Aus"
+      },
       "camera": "Kamera",
       "quality": {
         "good": "Gute Verbindung, {{ms}} ms Umlaufzeit",
@@ -26674,6 +26691,8 @@
       "unmuteForMe": "Für mich wieder einschalten",
       "muteForAll": "Für alle stummschalten",
       "mutedForYou": "Für dich stummgeschaltet",
+      "poorLink": "Schwache Verbindung",
+      "cameraStuck": "Andere sehen deine Kamera nicht",
       "remove": "Aus dem Anruf nehmen"
     },
     "joiningSoon": "{{name}} kommt gleich dazu",

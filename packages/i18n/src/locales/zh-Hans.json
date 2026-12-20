@@ -20801,9 +20801,11 @@
         "settingStatus": "更新了自己的状态",
         "settingReplyStyle": "调整了回复方式",
         "settingVoice": "换了声音",
+        "sharingScreen": "更改了通话中的屏幕共享",
         "settingCommitLine": "调整了提交中的智能体署名行",
         "sendingFeedback": "请求发送反馈",
         "offeringFeedback": "提出报告一个问题",
+        "offeringContact": "提供了联系我们",
         "deletingRoutine": "删除了例行工作",
         "runningRoutine": "立即运行了例行工作",
         "proposingTeam": "提议了一个团队",
@@ -20930,9 +20932,11 @@
       "settingStatus": "更新自己的状态",
       "settingReplyStyle": "调整回复方式",
       "settingVoice": "正在换声音",
+      "sharingScreen": "正在更改通话中的屏幕共享",
       "settingCommitLine": "调整提交中的智能体署名行",
       "sendingFeedback": "准备反馈",
       "offeringFeedback": "准备报告",
+      "offeringContact": "正在提供联系我们",
       "deletingRoutine": "删除例行工作",
       "runningRoutine": "立即运行例行工作",
       "proposingTeam": "提议团队",
@@ -24103,7 +24107,8 @@
   },
   "supportChat": {
     "open": "联系我们",
-    "failed": "聊天未能打开"
+    "failed": "聊天未能打开",
+    "offer": "支持团队的工作人员可以帮你处理"
   },
   "help": {
     "title": "帮助",
@@ -26017,6 +26022,7 @@
       "deafen": "静音你听到的声音",
       "undeafen": "重新听到通话",
       "micOptions": "麦克风选项",
+      "micSettings": "麦克风设置",
       "soundOptions": "声音选项",
       "input": "输入设备",
       "output": "输出设备",
@@ -26025,6 +26031,17 @@
       "speakerN": "扬声器 {{n}}",
       "outputSystemOnly": "此浏览器通过电脑自带的扬声器播放通话。",
       "deviceFailed": "该设备未能启动。通话仍使用之前的设备。",
+      "deviceFellBack": "那个麦克风没有启动。通话使用系统的麦克风。",
+      "noiseFailed": "强降噪无法在这里运行。通话使用标准降噪。",
+      "level": "麦克风音量",
+      "mutedSpeech": "你在麦克风关闭时说话。",
+      "unmute": "打开麦克风",
+      "noise": {
+        "title": "降噪",
+        "standard": "标准",
+        "strong": "强",
+        "off": "关闭"
+      },
       "camera": "摄像头",
       "quality": {
         "good": "连接良好，往返 {{ms}} 毫秒",
@@ -26068,6 +26085,8 @@
       "unmuteForMe": "为我取消静音",
       "muteForAll": "为所有人静音",
       "mutedForYou": "已为你静音",
+      "poorLink": "连接不稳定",
+      "cameraStuck": "其他人看不到你的摄像头",
       "remove": "移出通话"
     },
     "joiningSoon": "{{name}} 马上加入",

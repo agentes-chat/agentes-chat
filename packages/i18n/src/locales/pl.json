@@ -22769,9 +22769,11 @@
         "settingStatus": "Zaktualizowano własny status",
         "settingReplyStyle": "Dostosowano sposób odpowiadania",
         "settingVoice": "Zmienił swój głos",
+        "sharingScreen": "Zmienił udostępnianie ekranu w rozmowie",
         "settingCommitLine": "Dostosowano linię agentów w commitach",
         "sendingFeedback": "Poproszono o wysłanie opinii",
         "offeringFeedback": "Zaproponowano zgłoszenie problemu",
+        "offeringContact": "Zaproponował Kontakt",
         "deletingRoutine": "Usunięto rutynę",
         "runningRoutine": "Uruchomiono rutynę teraz",
         "proposingTeam": "Zaproponowano zespół",
@@ -22898,9 +22900,11 @@
       "settingStatus": "aktualizowanie własnego statusu",
       "settingReplyStyle": "dostosowywanie sposobu odpowiadania",
       "settingVoice": "zmienia swój głos",
+      "sharingScreen": "zmienia udostępnianie ekranu w rozmowie",
       "settingCommitLine": "dostosowywanie linii agentów w commitach",
       "sendingFeedback": "przygotowywanie opinii",
       "offeringFeedback": "przygotowywanie zgłoszenia",
+      "offeringContact": "proponuje Kontakt",
       "deletingRoutine": "usuwanie rutyny",
       "runningRoutine": "uruchamianie rutyny teraz",
       "proposingTeam": "proponowanie zespołu",
@@ -26196,7 +26200,8 @@
   },
   "supportChat": {
     "open": "Skontaktuj się z nami",
-    "failed": "Czat się nie otworzył"
+    "failed": "Czat się nie otworzył",
+    "offer": "Ktoś z zespołu wsparcia może w tym pomóc"
   },
   "help": {
     "title": "Pomoc",
@@ -28195,6 +28200,7 @@
       "deafen": "Wycisz to, co słyszysz",
       "undeafen": "Słuchaj rozmowy znowu",
       "micOptions": "Opcje mikrofonu",
+      "micSettings": "Ustawienia mikrofonu",
       "soundOptions": "Opcje dźwięku",
       "input": "Urządzenie wejściowe",
       "output": "Urządzenie wyjściowe",
@@ -28203,6 +28209,17 @@
       "speakerN": "Głośnik {{n}}",
       "outputSystemOnly": "Ta przeglądarka odtwarza rozmowy przez głośnik komputera.",
       "deviceFailed": "To urządzenie się nie uruchomiło. Rozmowa zostaje na poprzednim.",
+      "deviceFellBack": "Ten mikrofon się nie uruchomił. Rozmowa używa mikrofonu systemu.",
+      "noiseFailed": "Silne tłumienie szumów nie działa tutaj. Rozmowa używa standardowego.",
+      "level": "Poziom mikrofonu",
+      "mutedSpeech": "Mówisz z wyłączonym mikrofonem.",
+      "unmute": "Włącz mikrofon",
+      "noise": {
+        "title": "Tłumienie szumów",
+        "standard": "Standardowe",
+        "strong": "Silne",
+        "off": "Wyłączone"
+      },
       "camera": "Kamera",
       "quality": {
         "good": "Dobre połączenie, {{ms}} ms w obie strony",
@@ -28249,6 +28266,8 @@
       "unmuteForMe": "Włącz dźwięk dla mnie",
       "muteForAll": "Wycisz dla wszystkich",
       "mutedForYou": "Wyciszone dla ciebie",
+      "poorLink": "Słabe połączenie",
+      "cameraStuck": "Inni nie widzą twojej kamery",
       "remove": "Usuń z rozmowy"
     },
     "joiningSoon": "{{name}} zaraz dołączy",

@@ -21504,9 +21504,11 @@
         "settingStatus": "De eigen status bijgewerkt",
         "settingReplyStyle": "Aangepast hoe er wordt geantwoord",
         "settingVoice": "Heeft zijn stem veranderd",
+        "sharingScreen": "Heeft het scherm delen in het gesprek aangepast",
         "settingCommitLine": "De regel van de agents in commits aangepast",
         "sendingFeedback": "Gevraagd om feedback te versturen",
         "offeringFeedback": "Aangeboden om een probleem te melden",
+        "offeringContact": "Bood Contact aan",
         "deletingRoutine": "Een routine verwijderd",
         "runningRoutine": "Een routine nu uitgevoerd",
         "proposingTeam": "Een team voorgesteld",
@@ -21633,9 +21635,11 @@
       "settingStatus": "de eigen status aan het bijwerken",
       "settingReplyStyle": "aan het aanpassen hoe er wordt geantwoord",
       "settingVoice": "verandert zijn stem",
+      "sharingScreen": "past het scherm delen in het gesprek aan",
       "settingCommitLine": "aan het aanpassen van de regel van de agents in commits",
       "sendingFeedback": "feedback aan het voorbereiden",
       "offeringFeedback": "een melding aan het voorbereiden",
+      "offeringContact": "biedt Contact aan",
       "deletingRoutine": "een routine aan het verwijderen",
       "runningRoutine": "een routine nu aan het uitvoeren",
       "proposingTeam": "een team aan het voorstellen",
@@ -24861,7 +24865,8 @@
   },
   "supportChat": {
     "open": "Contact opnemen",
-    "failed": "De chat ging niet open"
+    "failed": "De chat ging niet open",
+    "offer": "Iemand van het supportteam kan je hiermee helpen"
   },
   "help": {
     "title": "Hulp",
@@ -26801,6 +26806,7 @@
       "deafen": "Dempen wat je hoort",
       "undeafen": "Het gesprek weer horen",
       "micOptions": "Microfoonopties",
+      "micSettings": "Microfooninstellingen",
       "soundOptions": "Geluidsopties",
       "input": "Invoerapparaat",
       "output": "Uitvoerapparaat",
@@ -26809,6 +26815,17 @@
       "speakerN": "Luidspreker {{n}}",
       "outputSystemOnly": "Deze browser speelt gesprekken af via de eigen luidspreker van de computer.",
       "deviceFailed": "Dat apparaat is niet gestart. Het gesprek blijft op het vorige.",
+      "deviceFellBack": "Die microfoon is niet gestart. Het gesprek gebruikt de microfoon van het systeem.",
+      "noiseFailed": "Sterke ruisonderdrukking werkt hier niet. Het gesprek gebruikt de standaard.",
+      "level": "Microfoonniveau",
+      "mutedSpeech": "Je praat met je microfoon uit.",
+      "unmute": "Microfoon aan",
+      "noise": {
+        "title": "Ruisonderdrukking",
+        "standard": "Standaard",
+        "strong": "Sterk",
+        "off": "Uit"
+      },
       "camera": "Camera",
       "quality": {
         "good": "Goede verbinding, {{ms}} ms heen en terug",
@@ -26853,6 +26870,8 @@
       "unmuteForMe": "Geluid aan voor mij",
       "muteForAll": "Dempen voor iedereen",
       "mutedForYou": "Gedempt voor jou",
+      "poorLink": "Zwakke verbinding",
+      "cameraStuck": "Anderen zien je camera niet",
       "remove": "Uit het gesprek halen"
     },
     "joiningSoon": "{{name}} komt er zo bij",

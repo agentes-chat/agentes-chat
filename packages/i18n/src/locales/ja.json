@@ -20724,9 +20724,11 @@
         "settingStatus": "自分のステータスを更新しました",
         "settingReplyStyle": "返信のしかたを調整しました",
         "settingVoice": "声を変えました",
+        "sharingScreen": "通話の画面共有を切り替えました",
         "settingCommitLine": "コミットのエージェントの行を調整しました",
         "sendingFeedback": "フィードバックの送信を依頼しました",
         "offeringFeedback": "問題の報告を提案しました",
+        "offeringContact": "お問い合わせを案内しました",
         "deletingRoutine": "ルーティンを削除しました",
         "runningRoutine": "ルーティンを今すぐ実行しました",
         "proposingTeam": "チームを提案しました",
@@ -20853,9 +20855,11 @@
       "settingStatus": "自分のステータスを更新中",
       "settingReplyStyle": "返信のしかたを調整中",
       "settingVoice": "声を変えています",
+      "sharingScreen": "通話の画面共有を切り替えています",
       "settingCommitLine": "コミットのエージェントの行を調整中",
       "sendingFeedback": "フィードバックを準備中",
       "offeringFeedback": "報告を準備中",
+      "offeringContact": "お問い合わせを案内中",
       "deletingRoutine": "ルーティンを削除中",
       "runningRoutine": "ルーティンを今すぐ実行中",
       "proposingTeam": "チームを提案中",
@@ -23919,7 +23923,8 @@
   },
   "supportChat": {
     "open": "お問い合わせ",
-    "failed": "チャットを開けませんでした"
+    "failed": "チャットを開けませんでした",
+    "offer": "サポートチームの担当者がお手伝いします"
   },
   "help": {
     "title": "ヘルプ",
@@ -25832,6 +25837,7 @@
       "deafen": "聞こえる音をミュート",
       "undeafen": "通話の音を戻す",
       "micOptions": "マイクのオプション",
+      "micSettings": "マイクの設定",
       "soundOptions": "サウンドのオプション",
       "input": "入力デバイス",
       "output": "出力デバイス",
@@ -25840,6 +25846,17 @@
       "speakerN": "スピーカー {{n}}",
       "outputSystemOnly": "このブラウザでは通話はコンピューター本体のスピーカーから流れます。",
       "deviceFailed": "そのデバイスを起動できませんでした。通話は前のデバイスのままです。",
+      "deviceFellBack": "そのマイクは起動しませんでした。通話はシステムのマイクを使います。",
+      "noiseFailed": "強いノイズ抑制はここでは使えません。通話は標準を使います。",
+      "level": "マイクの音量",
+      "mutedSpeech": "マイクがオフのまま話しています。",
+      "unmute": "マイクをオン",
+      "noise": {
+        "title": "ノイズ抑制",
+        "standard": "標準",
+        "strong": "強",
+        "off": "オフ"
+      },
       "camera": "カメラ",
       "quality": {
         "good": "接続良好、往復 {{ms}} ms",
@@ -25883,6 +25900,8 @@
       "unmuteForMe": "自分だけミュート解除",
       "muteForAll": "全員に対してミュート",
       "mutedForYou": "あなたにはミュート中",
+      "poorLink": "接続が不安定です",
+      "cameraStuck": "ほかの人にはあなたのカメラが見えていません",
       "remove": "通話から外す"
     },
     "joiningSoon": "{{name}}はまもなく参加します",

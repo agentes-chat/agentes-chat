@@ -1,5 +1,5 @@
 {
-  "id": "a4ef4b4d-35b7-4c7e-8c88-319f96fbf581",
+  "id": "0ed135f4-2137-4140-bdd7-2b8e8374209c",
   "prevId": "03ff1149-b5b6-40e3-b235-336018eba782",
   "version": "7",
   "dialect": "postgresql",
@@ -4304,12 +4304,6 @@
         },
         "lang": {
           "name": "lang",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mark": {
-          "name": "mark",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -24519,6 +24513,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
+        },
+        "outbox_open_created_idx": {
+          "name": "outbox_open_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"status\" in ('pending', 'processing')",
           "concurrently": true,
           "method": "btree",
           "with": {}
