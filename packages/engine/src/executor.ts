@@ -3687,6 +3687,9 @@ async function executeRunInner(
           if (kept) await publishApproval({ db, pubsub: deps.pubsub }, kept, "approval.decided").catch(() => {});
         } else if (approval?.status === "approved" && deps.tools) {
           const output = await deps.tools.executeApproved(ctx, approval);
+          // A coding thread opened after approval can already be the visible reply, just as in the live tool loop.
+          if (!output.isError && output.data?.codingTaskId && output.data.mediaSent)
+            absorbToolData(transcript, output.data);
           result = { content: output.content, isError: output.isError === true };
           // The approvals screen shows it ran (and what came back).
           const [ran] = await db.select().from(approvals).where(eq(approvals.id, approval.id));

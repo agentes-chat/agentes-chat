@@ -1316,12 +1316,10 @@ async function sessionAgentsIn(
 }
 
 /**
- * Whether Code has anything for this person (ADR 0215 §12): an agent they can start a session with, or an open session
- * they take part in (its agent may have left since). The apps offer Code only then; the caller checked the membership.
+ * Code remains available to people with an open legacy session (ADR 0320).
+ * New work starts from the conversation.
  */
 export async function hasCodeWork(db: Database, userId: string, orgId: string): Promise<boolean> {
-  const speaker = speakerOf(await getMembership(db, userId, orgId));
-  if ((await sessionAgentsIn(db, orgId, userId, speaker, true)).length > 0) return true;
   const [session] = await db
     .select({ id: codeSessions.id })
     .from(codeSessions)
