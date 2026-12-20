@@ -194,7 +194,12 @@ export async function setCaptchaPolicy(
 ): Promise<CaptchaPolicy> {
   await requirePermission(db, actorId, orgId, "configure");
   const before = await getCaptchaPolicy(db, actorId, orgId);
-  const value = validated({ ...before, ...input });
+  // A minimum saved before the floor was raised is lifted to it, so any other change (turning it off) still saves.
+  const value = validated({
+    ...before,
+    minimumScore: Math.max(CAPTCHA_MIN_SCORE, before.minimumScore),
+    ...input,
+  });
   if (input.enabled !== false && !value.providerConfigId) {
     throw new ValidationError("Choose a provider before enabling automatic verification");
   }

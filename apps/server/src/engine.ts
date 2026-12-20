@@ -1185,7 +1185,7 @@ export function buildEngine(o: EngineOptions) {
           const verdict = assessment as Record<string, unknown>;
           return {
             url,
-            actionMatches: verdict.action === row.action,
+            ...(typeof verdict.action === "string" ? { actionMatches: verdict.action === row.action } : {}),
             ...(typeof verdict.score === "number" ? { score: verdict.score } : {}),
           };
         }

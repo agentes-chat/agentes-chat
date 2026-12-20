@@ -14,6 +14,7 @@ import {
   pollCaptchaAttempt,
 } from "../src/browser/captcha";
 import { CaptchaBudgetExceededError, reserveCaptchaBudget, settleCaptchaBudget } from "../src/browser/captcha-budget";
+import { captchaFeedback } from "../src/browser/captcha-jobs";
 import {
   captchaBlockedByOperator,
   captchaDomainAllowed,
@@ -60,7 +61,7 @@ function solver(
     pending?: boolean;
     solved?: boolean;
     submitError?: boolean;
-    cancel?: "cancelled" | "unsupported" | "not_found";
+    cancel?: "cancelled" | "unsupported" | "not_found" | "already_terminal";
   } = {},
 ) {
   const calls: string[] = [];
@@ -619,6 +620,48 @@ describe("CAPTCHA lifecycle", () => {
     const [kept] = await db.select().from(schema.captchaAttempts).where(eq(schema.captchaAttempts.id, attempt.id));
     expect(kept?.state).toBe("submitted");
     expect(kept?.errorClass).toBe("cancellation_unsupported");
+  });
+
+  test("a cancel the provider finished first: its solved artifact is never applied and is reported unused", async () => {
+    const { org, agent } = await tenant();
+    const fake = solver("primary", { pending: true, cancel: "already_terminal" });
+    const attempt = await createCaptchaAttempt(deps(fake.implementation), request(org, agent));
+    await advanceCaptchaAttempt(deps(fake.implementation), org.id, attempt.id);
+    let applied = 0;
+    const result = await cancelCaptchaAttempt(
+      deps(fake.implementation, {
+        apply: async () => {
+          applied += 1;
+          return { status: "applied" };
+        },
+      }),
+      org.id,
+      attempt.id,
+    );
+    expect(result).toMatchObject({ state: "manual_required", errorClass: "decision_cancelled", appliedAt: null });
+    expect(applied).toBe(0);
+    expect(captchaFeedback(result)).toBe("unused");
+    expect(fake.calls).toEqual(["submit", "cancel", "poll"]);
+  });
+
+  test("a stop after a half-made reservation never goes on to pay a provider", async () => {
+    const { org, agent } = await tenant();
+    const fake = solver("primary");
+    const attempt = await createCaptchaAttempt(deps(fake.implementation), request(org, agent));
+    await db
+      .update(schema.captchaAttempts)
+      .set({ state: "policy_checked", provider: "primary", reservedNanoUsd: 1_000_000 })
+      .where(eq(schema.captchaAttempts.id, attempt.id));
+    await expect(
+      advanceCaptchaAttempt(
+        deps(fake.implementation, { decide: async () => ({ outcome: "manual_required", reason: "not_asked" }) }),
+        org.id,
+        attempt.id,
+      ),
+    ).rejects.toMatchObject({ code: "captcha_reconciliation_required" });
+    const kept = await getCaptchaAttempt(db, org.id, attempt.id);
+    expect(kept).toMatchObject({ state: "policy_checked", reconciliationRequired: true });
+    expect(fake.calls).toEqual([]);
   });
 
   test("tenant isolation prevents reading or advancing another workspace's attempt", async () => {

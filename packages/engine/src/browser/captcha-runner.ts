@@ -110,7 +110,7 @@ export function captchaRunnerOperations(deps: CaptchaRunnerDeps) {
       const verdict = captchaScoreVerdict(row.minScore, score);
       if (verdict === "low") return { status: "score_too_low", error: "score_too_low", score };
       // No score to judge: the form went, but whether the site's score met the policy is unknown, not low.
-      if (verdict === "unread") return { status: "manual_required", error: "score_unread" };
+      if (verdict === "unread") return { status: "manual_required", error: "score_unread", score };
       return { status: "accepted", score };
     },
   };

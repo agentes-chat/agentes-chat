@@ -22,7 +22,7 @@ import { ConflictError, NotFoundError } from "../errors";
 import { budgetPeriodOf } from "../usage";
 import { reserveCaptchaBudget, settleCaptchaBudget } from "./captcha-budget";
 import type { CaptchaDecision } from "./captcha-decision";
-import { captchaPolicyRefusal, captchaRefusalMessage, captchaSwitchedOff } from "./captcha-policy";
+import { CAPTCHA_MIN_SCORE, captchaPolicyRefusal, captchaRefusalMessage, captchaSwitchedOff } from "./captcha-policy";
 
 const { captchaAttempts } = schema;
 export const CAPTCHA_APPLICATION_DEADLINE_MS = 105_000;
@@ -47,8 +47,8 @@ export type CaptchaScore = NonNullable<CaptchaAttemptRow["descriptor"]["score"]>
  */
 export type CaptchaVerification =
   | { status: "accepted"; score?: CaptchaScore }
-  | { status: "score_too_low"; error?: string; score?: CaptchaScore }
-  | { status: "rejected" | "stale" | "manual_required"; error?: string };
+  | { status: "score_too_low" | "manual_required"; error?: string; score?: CaptchaScore }
+  | { status: "rejected" | "stale"; error?: string };
 
 /**
  * A v3 assessment against its minimum: `unread` when the page gave no score (or no action) that could fail it. The score
@@ -57,7 +57,7 @@ export type CaptchaVerification =
 export function captchaScoreVerdict(minimum: number | null, score: CaptchaScore | undefined): "met" | "low" | "unread" {
   if (score?.actionMatched === false) return "low";
   if (!score || score.value === null) return "unread";
-  if (minimum === null || score.value < minimum) return "low";
+  if (score.value < (minimum ?? CAPTCHA_MIN_SCORE)) return "low";
   return score.actionMatched === true ? "met" : "unread";
 }
 
@@ -418,7 +418,12 @@ async function settle(
  * What a cancellation leaves on an attempt it couldn't end at once (its provider can't cancel, or it was mid-submit):
  * its artifact is never sent.
  */
-const CANCEL_REQUESTED = ["cancellation_unsupported", "workspace_disabled_cancellation", "cancel_during_submission"];
+const CANCEL_REQUESTED = [
+  "cancel_requested",
+  "cancellation_unsupported",
+  "workspace_disabled_cancellation",
+  "cancel_during_submission",
+];
 const cancelRequested = (row: CaptchaAttemptRow) => !!row.errorClass && CANCEL_REQUESTED.includes(row.errorClass);
 
 function unknownSubmission(_row: CaptchaAttemptRow, kind: string): Partial<typeof captchaAttempts.$inferInsert> {
@@ -549,8 +554,7 @@ async function applyAndVerify(
     .returning();
   if (!verifying) throw new ConflictError("Verification attempt changed unexpectedly");
   const verification = await deps.verify(verifying, applied);
-  const score =
-    verification.status === "accepted" || verification.status === "score_too_low" ? verification.score : undefined;
+  const score = "score" in verification ? verification.score : undefined;
   // One submission, one verdict: a low score ends here, with no new provider task and no second send.
   const verdict =
     verifying.kind === "recaptcha_v3" && verification.status === "accepted"
@@ -592,17 +596,14 @@ async function decideBeforePaying(deps: CaptchaRecoveryDeps, row: CaptchaAttempt
         ? { outcome: "manual_required", reason: "cancelled" }
         : null;
   if (stop?.outcome === "manual_required") {
-    return endUnsubmittedCaptchaAttempt(deps, now.orgId, now.id, {
+    return stopUnpaid(deps, now, {
       state: "manual_required",
       errorClass: `decision_${stop.reason}`,
       descriptor: { ...now.descriptor, decision: { outcome: stop.outcome, reason: stop.reason, at } },
     });
   }
   if ((deps.now?.() ?? new Date()) >= now.deadlineAt) {
-    return endUnsubmittedCaptchaAttempt(deps, now.orgId, now.id, {
-      state: "stale",
-      errorClass: "expired_during_decision",
-    });
+    return stopUnpaid(deps, now, { state: "stale", errorClass: "expired_during_decision" });
   }
   if (decision.outcome !== "submit_once" || recordedDecision(now)) return now;
   const [kept] = await deps.db
@@ -617,6 +618,27 @@ async function decideBeforePaying(deps: CaptchaRecoveryDeps, row: CaptchaAttempt
     .where(and(eq(captchaAttempts.id, now.id), eq(captchaAttempts.state, "policy_checked")))
     .returning();
   return kept ?? getCaptchaAttempt(deps.db, now.orgId, now.id);
+}
+
+/**
+ * A stop before paying must never reach `reserve`: a reservation half made by a job that died stays `policy_checked`,
+ * so it is flagged for reconciliation instead of going on to a provider.
+ */
+async function stopUnpaid(
+  deps: Pick<CaptchaRecoveryDeps, "db">,
+  row: CaptchaAttemptRow,
+  end: Parameters<typeof endUnsubmittedCaptchaAttempt>[3],
+): Promise<CaptchaAttemptRow> {
+  const ended = await endUnsubmittedCaptchaAttempt(deps, row.orgId, row.id, end);
+  if (ended.state !== "policy_checked") return ended;
+  await deps.db
+    .update(captchaAttempts)
+    .set({ reconciliationRequired: true, updatedAt: new Date() })
+    .where(eq(captchaAttempts.id, row.id));
+  throw new ConflictError(
+    "A verification attempt stopped mid-reservation needs budget reconciliation",
+    "captcha_reconciliation_required",
+  );
 }
 
 /**
@@ -851,9 +873,10 @@ export async function cancelCaptchaAttempt(
     if (!solver) throw new ConflictError("Verification provider is unavailable", "captcha_provider_unavailable");
     const cancelled = await solver.cancel(row.providerAttemptId);
     if (cancelled.status === "already_terminal") {
+      // The provider finished first: whatever it solved is reported unused, never sent.
       await deps.db
         .update(captchaAttempts)
-        .set({ state: "submitted", completedAt: null, updatedAt: new Date() })
+        .set({ state: "submitted", errorClass: "cancel_requested", completedAt: null, updatedAt: new Date() })
         .where(eq(captchaAttempts.id, row.id));
       return pollCaptchaAttempt(deps, orgId, attemptId);
     }

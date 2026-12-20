@@ -166,7 +166,7 @@ function manualText(row: CaptchaAttemptRow): Record<string, string> {
     : row.errorClass === "form"
       ? "The browser couldn't send the page's form through the chosen control (it changed or can't be used)."
       : row.errorClass === "score_unread"
-        ? "The page gave no verification score, so whether the site's score met this site's policy is unknown."
+        ? "The form was sent once with the provider's token, but the page gave no verification score, so whether the site's score met this site's policy is unknown. Don't send the form again: tell your person, who checks the result and finishes this step."
         : row.errorClass === "verification_unclear"
           ? "The page didn't clearly show whether the site accepted it."
           : row.providerAttemptId && !row.appliedAt

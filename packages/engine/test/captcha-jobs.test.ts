@@ -813,9 +813,11 @@ describe("reCAPTCHA v3: one token, one send, an honest verdict", () => {
     expect(row?.state).toBe("manual_required");
     expect(row?.errorClass).toBe("score_unread");
     expect(reports).toEqual(["provider-job:unknown"]);
-    expect(captchaResultText(row as never).content).toContain(
-      "whether the site's score met this site's policy is unknown",
-    );
+    expect(row?.descriptor.score).toEqual({ value: null, minimum: 0.9, actionMatched: null });
+    const text = captchaResultText(row as never).content;
+    expect(text).toContain("The form was sent once with the provider's token");
+    expect(text).toContain("whether the site's score met this site's policy is unknown");
+    expect(text).toContain("Don't send the form again");
   });
 
   test("a score at the minimum with the action matched is accepted", async () => {
