@@ -3218,8 +3218,36 @@
     {
       "idx": 479,
       "version": "7",
-      "when": 1797653667851,
-      "tag": "0479_widget_looks",
+      "when": 1797738788532,
+      "tag": "0479_outbox_open_created",
+      "breakpoints": true
+    },
+    {
+      "idx": 480,
+      "version": "7",
+      "when": 1797744398091,
+      "tag": "0480_connected_coding",
+      "breakpoints": true
+    },
+    {
+      "idx": 481,
+      "version": "7",
+      "when": 1797776362682,
+      "tag": "0481_call_utterance_mark",
+      "breakpoints": true
+    },
+    {
+      "idx": 484,
+      "version": "7",
+      "when": 1797790987155,
+      "tag": "0484_surface_link_avatar",
+      "breakpoints": true
+    },
+    {
+      "idx": 485,
+      "version": "7",
+      "when": 1797809897584,
+      "tag": "0485_widget_looks",
       "breakpoints": true
     }
   ]

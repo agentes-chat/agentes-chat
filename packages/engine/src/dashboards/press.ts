@@ -11,7 +11,7 @@ import { DASHBOARD_ERRORS, type DashboardDeps, type WidgetStatus, type WidgetVie
 const { dashboardWidgets, dashboardWidgetUpdates } = schema;
 
 /**
- * A person presses a custom widget's button or ticks its checklist (ADR 0320 §5), like answering a poll: whoever sees
+ * A person presses a custom widget's button or ticks its checklist (ADR 0323 §5), like answering a poll: whoever sees
  * its board, in one transaction under the widget's lock, changing only the widget's own data by the rule its spec
  * states, kept in its history with who pressed. Opening an address, going to a place of the app or asking an agent
  * are the apps' own and never come here. `random` picks a name for a `pick` button (tests pass their own).

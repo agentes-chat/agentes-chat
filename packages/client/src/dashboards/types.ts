@@ -2,7 +2,7 @@
  * Dashboards and widgets (ADR 0135) as the API sends them: the server's views
  * (`packages/engine/src/dashboards/types.ts`) and request bodies. `WidgetSpec` mirrors
  * `@agenteschat/ui/widgets/spec` (where it is checked and its helpers live): the web and the phone pass these
- * straight to the renderers, so the two stay the same shape. The custom kind and a widget's look (ADR 0320) are the
+ * straight to the renderers, so the two stay the same shape. The custom kind and a widget's look (ADR 0323) are the
  * kit's own types, read from there.
  */
 
@@ -240,7 +240,7 @@ export interface Widget {
   format: WidgetFormat;
   kind: WidgetKind | null;
   spec: WidgetSpec | null;
-  /** How it is drawn (ADR 0320); null for the standard look. Absent from an older server. */
+  /** How it is drawn (ADR 0323); null for the standard look. Absent from an older server. */
   look?: WidgetLook | null;
   sources: string[];
   layout: { position: number; w: WidgetWidth; h: WidgetHeight };
@@ -283,7 +283,7 @@ export interface WidgetUpdate {
   failureCode: string | null;
   change: string | null;
   costUsd: number | null;
-  /** A person's press on a custom widget (ADR 0320 §5); null for its agent's update. Absent from an older server. */
+  /** A person's press on a custom widget (ADR 0323 §5); null for its agent's update. Absent from an older server. */
   press?: WidgetPress | null;
 }
 
@@ -411,7 +411,7 @@ export interface UpdateWidgetInput {
   schedule?: WidgetSchedule;
   alert?: { enabled: boolean; condition: string };
   size?: WidgetSize;
-  /** Its look (null: the standard one), kept from then on (ADR 0320 §2). */
+  /** Its look (null: the standard one), kept from then on (ADR 0323 §2). */
   look?: WidgetLookInput | null;
   dashboardId?: string;
 }

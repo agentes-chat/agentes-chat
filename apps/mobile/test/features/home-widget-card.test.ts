@@ -155,7 +155,7 @@ describe("the dashboard data on the Home Screen", () => {
   });
 });
 
-describe("a widget's look and a custom widget on the Home Screen (ADR 0320 §7)", () => {
+describe("a widget's look and a custom widget on the Home Screen (ADR 0323 §7)", () => {
   const NOW = Date.parse("2026-12-15T12:00:00Z");
   const launch: CustomWidgetSpec = {
     kind: "custom",
@@ -218,6 +218,22 @@ describe("a widget's look and a custom widget on the Home Screen (ADR 0320 §7)"
     expect(chart.scene).toBeUndefined();
   });
 
+  test("the update stamp and countdown use the phone's hour format", () => {
+    const morning = new Date(2026, 11, 16, 8, 5);
+    const iso = morning.toISOString();
+    const spec = { ...launch, data: { launch: iso } };
+    const widget = { ...source, kind: spec.kind, spec, refreshedAt: iso };
+    for (const [locale, hour] of [
+      ["en-US", "numeric"],
+      ["pt-BR", "2-digit"],
+    ] as const) {
+      const card = homeCard("pick", widget, "teal", locale, name, morning.getTime() - 60_000);
+      const expected = morning.toLocaleString(locale, { day: "numeric", month: "short", hour, minute: "2-digit" });
+      expect(card.stamp).toBe(expected);
+      expect(card.value).toBe(expected);
+    }
+  });
+
   test("a countdown runs by the system's clock: the card says its time and stays the same as time passes", () => {
     const card = custom(launch);
     expect(card.countdown).toEqual({ to: "2026-12-15T17:42:00.000Z", done: "We're live" });
@@ -225,7 +241,7 @@ describe("a widget's look and a custom widget on the Home Screen (ADR 0320 §7)"
       new Date("2026-12-15T17:42:00Z").toLocaleString("en", {
         day: "numeric",
         month: "short",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
       }),
     );

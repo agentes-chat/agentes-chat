@@ -163,11 +163,11 @@ export const dashboardWidgets = pgTable(
     /** A person named it (on create, on confirm or with Rename): its agent never renames it (ADR 0135 §17). */
     titleSetByUser: boolean().notNull().default(false),
     /**
-     * How it is drawn (ADR 0320): `{ ground, voice, texture }` from the closed lists of `@agenteschat/ui/widgets/look`;
+     * How it is drawn (ADR 0323): `{ ground, voice, texture }` from the closed lists of `@agenteschat/ui/widgets/look`;
      * null for the standard look.
      */
     look: jsonb().$type<Record<string, unknown>>(),
-    /** A person set or cleared its look: its agent never changes it again (ADR 0320 §2). */
+    /** A person set or cleared its look: its agent never changes it again (ADR 0323 §2). */
     lookSetByUser: boolean().notNull().default(false),
     /**
      * A test of a widget not made yet ("Test" in New widget, ADR 0135 §16): on no board's list, seen only by its
@@ -214,7 +214,7 @@ export const dashboardWidgetUpdates = pgTable(
     failureCode: text(),
     /** A person's change request this update answered. */
     change: text(),
-    /** Who pressed a custom widget's button or ticked its checklist (ADR 0320 §5); null for an agent's update. */
+    /** Who pressed a custom widget's button or ticked its checklist (ADR 0323 §5); null for an agent's update. */
     pressedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     /** What they pressed: a button (its label), or a checklist's item (its text) and whether it is ticked now. */
     press: jsonb().$type<{ button: string } | { check: string; done: boolean }>(),

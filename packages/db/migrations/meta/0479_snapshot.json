@@ -1,5 +1,5 @@
 {
-  "id": "c31b7184-7846-4b6c-a73f-e9ae914be224",
+  "id": "0ed135f4-2137-4140-bdd7-2b8e8374209c",
   "prevId": "03ff1149-b5b6-40e3-b235-336018eba782",
   "version": "7",
   "dialect": "postgresql",
@@ -11170,18 +11170,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "pressed_by_user_id": {
-          "name": "pressed_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "press": {
-          "name": "press",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "cost_nano_usd": {
           "name": "cost_nano_usd",
           "type": "bigint",
@@ -11252,19 +11240,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dashboard_widget_updates_pressed_by_user_id_users_id_fk": {
-          "name": "dashboard_widget_updates_pressed_by_user_id_users_id_fk",
-          "tableFrom": "dashboard_widget_updates",
-          "tableTo": "users",
-          "columnsFrom": [
-            "pressed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -11446,19 +11421,6 @@
         },
         "title_set_by_user": {
           "name": "title_set_by_user",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "look": {
-          "name": "look",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "look_set_by_user": {
-          "name": "look_set_by_user",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -24551,6 +24513,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
+        },
+        "outbox_open_created_idx": {
+          "name": "outbox_open_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"status\" in ('pending', 'processing')",
           "concurrently": true,
           "method": "btree",
           "with": {}

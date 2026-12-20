@@ -76,7 +76,7 @@ const { dashboards, dashboardWidgets, messages, orgRoles, users, agents, agentRu
  *   the run (else the accountable person), private; a wider `audience` becomes a proposal to them.
  * - `create_widget` `{ dashboard_id?, title, prompt, kind?, schedule, alert?, size?, look?, data?, sources? }`: on a
  *   board that person edits (default: their home); `data` (a `WidgetSpec`) shows at once, else the first build is
- *   queued. `look` draws it in a ground, a voice and a texture of the palette (ADR 0320).
+ *   queued. `look` draws it in a ground, a voice and a texture of the palette (ADR 0323).
  * - `share_dashboard` `{ dashboard_id, audience?, roles?, why?, edit?, edit_roles? }`: narrower applies (on a board
  *   the agent made or the person manages), wider is a proposal; a routine's or unattended run only ever proposes.
  *   Who edits (`edit`, `edit_roles`) applies at once: editing isn't seeing (ADR 0135 §8).
@@ -263,7 +263,7 @@ const SCHEDULE_WORDS: Record<WidgetSchedule, string> = {
   manual: "only when someone asks",
 };
 
-/** A widget's `look` as the tools take it (ADR 0320 §1): words of the palette, never colours. */
+/** A widget's `look` as the tools take it (ADR 0323 §1): words of the palette, never colours. */
 const lookSchema = (description: string) => ({
   type: ["object", "null"],
   description: `${description} A ground (${WIDGET_GROUNDS.join(", ")}), a voice for its big numbers and words (sans, the app's own; display, large and round; mono; dots, a dot-matrix face) and a texture (plain; dots, a fine dither from a corner). null is the standard look.`,
@@ -577,7 +577,7 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
           : "";
         return {
           content: `Added widget ${row.id} «${row.title}» to ${where}, updated ${SCHEDULE_WORDS[schedule]}. ${shows}${alertText}${unattended} Tell ${person.name} where it is.`,
-          // The reply draws it (`meta.widgets`, ADR 0320 §6) for whoever sees its board.
+          // The reply draws it (`meta.widgets`, ADR 0323 §6) for whoever sees its board.
           data: {
             widget: { id: row.id, dashboardId: board.id },
             madeWidget: { id: row.id, dashboardId: board.id, w: row.w, h: row.h },

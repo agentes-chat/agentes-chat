@@ -109,7 +109,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
   const needsAi = useWidgetLacksAi(orgId, w);
   const aiWay = useWidgetAiWay(needsAi ? w.agentId : null, w.failure?.detail);
   const pick = usePickMenu();
-  // A custom widget's buttons and ticks work here (ADR 0320 §5).
+  // A custom widget's buttons and ticks work here (ADR 0323 §5).
   const custom = useCustomHandlers(w);
   const home = w.dashboard.kind === "home";
   const screen = w.draft ? null : homeWidgets;

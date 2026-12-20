@@ -105,14 +105,14 @@ import {
 /** The card's corners: three round ones and the design system's cut one (bottom left). */
 const CARD_ROUND = 20;
 const CARD_CUT = 6;
-/** The card's corners as a style, for what stands around it (a reply's shadow and ring, ADR 0320 §6). */
+/** The card's corners as a style, for what stands around it (a reply's shadow and ring, ADR 0323 §6). */
 export const WIDGET_CORNERS = {
   borderTopLeftRadius: CARD_ROUND,
   borderTopRightRadius: CARD_ROUND,
   borderBottomRightRadius: CARD_ROUND,
   borderBottomLeftRadius: CARD_CUT,
 } as const;
-/** With a look, its agent's face in the title line's corner (ADR 0320 §1). */
+/** With a look, its agent's face in the title line's corner (ADR 0323 §1). */
 const CORNER_FACE = 20;
 /** The room between a card's parts, on a board and on the strip. */
 const GAP = 10;
@@ -222,9 +222,9 @@ export const WidgetBody = memo(function WidgetBody({
    * the data stands alone there.
    */
   showNote?: boolean;
-  /** Its charts' tone: its agent's color, or its look's (ADR 0320 §3). */
+  /** Its charts' tone: its agent's color, or its look's (ADR 0323 §3). */
   tone?: WidgetTone | undefined;
-  /** What a custom widget's buttons and ticks do here (ADR 0320 §5). */
+  /** What a custom widget's buttons and ticks do here (ADR 0323 §5). */
   custom?: CustomHandlers | undefined;
 }) {
   const { t } = useTranslation();
@@ -386,7 +386,7 @@ function SpecBody({
 }
 
 /**
- * A number on a card with a look (ADR 0320 §1): larger, in the look's voice, shrinking to the card's width past it;
+ * A number on a card with a look (ADR 0323 §1): larger, in the look's voice, shrinking to the card's width past it;
  * in dots its separators are round dots (`dotsFigure`). Null on the standard card.
  */
 const numberLook = (look: CardLook | null, big: boolean): StyleProp<TextStyle> =>
@@ -515,7 +515,7 @@ function Goal({
         {mark}
       </View>
       {look ? (
-        // On a look its ten cells, as its other parts are drawn in pixels (ADR 0320 §1).
+        // On a look its ten cells, as its other parts are drawn in pixels (ADR 0323 §1).
         <View style={styles.cells}>
           <PixelProgress pct={spec.pct} color={color} height={compact ? 8 : 12} />
         </View>
@@ -1112,7 +1112,7 @@ export interface WidgetCardData {
   wait?: WidgetWait | null;
   /** While it builds or updates, the call its run is in ("reading GitHub"): the foot says it. */
   step?: WidgetStep | null;
-  /** Its look (ADR 0320): a ground, a voice and a texture. Null or absent, the standard card. */
+  /** Its look (ADR 0323): a ground, a voice and a texture. Null or absent, the standard card. */
   look?: WidgetLook | null;
 }
 
@@ -1167,11 +1167,11 @@ export function WidgetCard({
    */
   compact?: boolean;
   /**
-   * On a board or the home's strip (ADR 0320 §3): with a look, it rests in the standard card, its ground's tone only in
+   * On a board or the home's strip (ADR 0323 §3): with a look, it rests in the standard card, its ground's tone only in
    * its charts, and a corner takes that tone while pressed. Alone (its screen, a preview) it shows its look.
    */
   calm?: boolean;
-  /** What a custom widget's buttons and ticks do here (ADR 0320 §5). */
+  /** What a custom widget's buttons and ticks do here (ADR 0323 §5). */
   custom?: CustomHandlers | undefined;
 }) {
   const { t, i18n } = useTranslation();
@@ -1184,7 +1184,7 @@ export function WidgetCard({
   const padX = compact ? COMPACT_PAD : PAD_X;
   const look = useAgentLook(w.agentId);
   const words = useWidgetWords();
-  // A press on the board only tints the corner. Opening the card shows its full look (ADR 0320 §3).
+  // A press on the board only tints the corner. Opening the card shows its full look (ADR 0323 §3).
   const cardLook = w.look ?? null;
   const looked = Boolean(cardLook);
   const resting = looked && calm;
@@ -1284,7 +1284,7 @@ export function WidgetCard({
       : "";
   // When it last updated, at the title line's end where there's room (a wide card, its own screen): a half-width
   // card's title stays whole, its time is on its screen.
-  // With a look its agent's face has that corner (ADR 0320 §1): its screen says when.
+  // With a look its agent's face has that corner (ADR 0323 §1): its screen says when.
   const when =
     agentFoot &&
     !looked &&
@@ -1328,7 +1328,7 @@ export function WidgetCard({
     </View>
   ) : null;
   // A custom widget's buttons close it, under what its agent says (not on the strip, which only opens it); its tape
-  // runs along the card's foot, hidden while a calm card rests (ADR 0320 §4, §5).
+  // runs along the card's foot, hidden while a calm card rests (ADR 0323 §4, §5).
   const customSpec = drawn && w.spec?.kind === "custom" ? w.spec : null;
   const buttons =
     customSpec && !compact && agentFoot && shownButtons(customSpec, custom?.can).length > 0 ? customSpec : null;
@@ -1674,7 +1674,7 @@ const styles = StyleSheet.create({
   bodyKept: { minWidth: 0 },
   num: { fontSize: 30, lineHeight: 34, fontWeight: "700", letterSpacing: -0.9, fontVariant: ["tabular-nums"] },
   numBig: { fontSize: 40, lineHeight: 44, letterSpacing: -1.2 },
-  // On a look (ADR 0320 §1): its numbers larger, their affixes too.
+  // On a look (ADR 0323 §1): its numbers larger, their affixes too.
   numLook: { fontSize: 52, lineHeight: 56 },
   numLookBig: { fontSize: 64, lineHeight: 68 },
   affix: { fontSize: 15, fontWeight: "600", letterSpacing: 0 },

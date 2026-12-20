@@ -1,5 +1,5 @@
 /**
- * The widgets an agent made in a conversation (ADR 0320 §6), as its reply carries them (`meta.widgets`): their ids,
+ * The widgets an agent made in a conversation (ADR 0323 §6), as its reply carries them (`meta.widgets`): their ids,
  * read again by the apps (`useWidget`), so a widget shows only to whoever sees its board, as it is now, and the size
  * each was made at, the room the reply holds while it loads.
  */

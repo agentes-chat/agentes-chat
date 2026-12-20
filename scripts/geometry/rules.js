@@ -149,7 +149,7 @@
   };
   /**
    * What the eye reads as the content of a box: its words, its icons, and anything with a surface of its own (a key cap,
-   * a count). An icon stands in the kit's square, so it counts as that, except a ✕ whose plate shows only on hover: that
+   * a count, a face's gradient). An icon stands in the kit's square, so it counts as that, except a ✕ whose plate shows only on hover: that
    * one counts as what it draws.
    */
   const contentRect = (box) => {
@@ -178,6 +178,8 @@
         tag === "img" ||
         tag === "canvas" ||
         !node.childNodes.length ||
+        // A person's face is its gradient plate (`background-image`), not the initials centred in it.
+        style(node).backgroundImage !== "none" ||
         (hasSurface(style(node)) && !node.matches("[class*='remove']"))
       ) {
         rects.push(node.getBoundingClientRect());
@@ -1234,9 +1236,9 @@
         }
       }
     },
-    /** A bubble's status fits its body. Its hover clock fits the row even before it fades in. */
+    /** A bubble's status and the time in it fit their box. Its hover clock fits the row even before it fades in. */
     stampout(out) {
-      for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time")) {
+      for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time, .ac-msg__in-time")) {
         const s = stamp.getBoundingClientRect();
         if (!s.width || !s.height) continue;
         const b = stamp.parentElement.getBoundingClientRect();
@@ -1252,9 +1254,9 @@
           });
       }
     },
-    /** Even when revealed on hover, the clock in the opposite margin must clear the words. */
+    /** The time in a bubble, and the clock in the opposite margin even when revealed on hover, clear the words. */
     stampover(out) {
-      for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time")) {
+      for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time, .ac-msg__in-time")) {
         if (style(stamp).position !== "absolute") continue;
         const s = stamp.getBoundingClientRect();
         if (!s.width || !s.height) continue;

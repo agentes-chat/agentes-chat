@@ -1,5 +1,5 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import type { ModelMessage } from "@agenteschat/providers";
 import { type Agent, getAgentCached } from "./agents";
 import { answersOthers, audienceOf } from "./audience";
@@ -14,12 +14,13 @@ import {
   decisionNudge,
   FOLLOW_THROUGH_NUDGE,
   FOLLOW_THROUGH_NUDGE_DM,
+  FOLLOW_UP_TOOL,
   MISSION_ASK_NUDGE,
   type RunReturn,
 } from "./follow-through";
 import { cutText, cutTextEnd } from "./format";
 import { type Judge, JudgeBudgetError, type JudgeQuestion } from "./judge";
-import type { NoticeKind } from "./notices";
+import { isSelfWake, type NoticeKind } from "./notices";
 import { notifyRunFailed } from "./notification-producers";
 import { isPlatformCapError } from "./platform-cap";
 import { ANSWER_NUDGE } from "./reply-policy";
@@ -28,6 +29,7 @@ import type { AgentRun } from "./runs";
 import { isSayNow } from "./say-now";
 import { runStretchOf } from "./stretch";
 import { handOverStep } from "./tools/directory";
+import { type PolicyTool, toolKind } from "./tools/run-policy";
 import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
 
 /**
@@ -150,13 +152,61 @@ export async function heldReplyRead(
           reply:
             "`reply` stands on its own: it gives the answer, or what it did and what is left, so the person needs nothing from `held`.",
           both: "`reply` builds on `held`: it adds to it, corrects a part of it or leaves the rest to it, so the person needs `held` too.",
-          held: "`reply` adds nothing: it only says there is nothing to add, that it already answered, or to see the message above.",
+          held: "`reply` adds nothing: it only restates `held` in other words, says there is nothing to add or nothing changed, that it already answered, or to see the message above.",
         },
       },
     },
   });
   const choice = answers.read?.choice;
   return choice === "both" || choice === "held" ? choice : "reply";
+}
+
+/**
+ * A run its own follow-up woke that only looked (reads) and set another follow-up, and whose `reply` adds nothing to
+ * its last message here ("still running", "nothing changed"): nothing is posted, the new follow-up's line shows it is
+ * still on it. Read with `held_reply` against that last message, which people already have; a judge error posts.
+ */
+export async function noNewsOnReturn(
+  db: Database,
+  judge: Judge,
+  run: AgentRun,
+  input: {
+    trigger: { authorAgentId: string | null; meta?: Record<string, unknown> | null } | null | undefined;
+    reply: string;
+    tools: PolicyTool[];
+    threadId: string | null;
+  },
+): Promise<boolean> {
+  if (!input.reply.trim() || !input.trigger || !isSelfWake(input.trigger, run.agentId)) return false;
+  const kinds = new Map(input.tools.map((t) => [t.name, toolKind(t).kind]));
+  const calls = await runCalls(db, run);
+  if (!calls.some((c) => c.name === FOLLOW_UP_TOOL && c.result && !c.result.isError)) return false;
+  if (!calls.every((c) => c.name === FOLLOW_UP_TOOL || kinds.get(c.name) === "read")) return false;
+  const m = schema.messages;
+  const [last] = await db
+    .select({ body: m.body })
+    .from(m)
+    .where(
+      and(
+        eq(m.orgId, run.orgId),
+        eq(m.channelId, run.channelId),
+        eq(m.authorAgentId, run.agentId),
+        isNull(m.deletedAt),
+        sql`${m.meta}->'notice' is null`,
+        input.threadId ? or(eq(m.threadId, input.threadId), eq(m.id, input.threadId)) : isNull(m.threadId),
+      ),
+    )
+    .orderBy(desc(m.createdAt))
+    .limit(1);
+  if (!last?.body.trim()) return false;
+  const read = await heldReplyRead(judge, {
+    orgId: run.orgId,
+    agentId: run.agentId,
+    runId: run.id,
+    held: last.body,
+    reply: input.reply,
+  }).catch(() => "reply" as const);
+  return read === "held";
 }
 
 /**
@@ -409,10 +459,12 @@ export const RETURN_PAUSE_NUDGE =
 
 /**
  * What a run reads when its return waits on something real but part of what the person asked needs nothing from it
- * (`readReturns` → `meanwhile`): the return stays, its reply was posted, and the run goes on with the rest now.
+ * (`readReturns` → `meanwhile`): the return stays, and its reply is held back (`Transcript.held`) while the run goes on
+ * with the rest, so it goes out once, with what the rest adds or alone. Posted first, the next turn's "nothing to add"
+ * or the same reply again went out below it.
  */
 export const RETURN_MEANWHILE_NUDGE =
-  "Your follow-up stays set for what it waits on. Part of what they asked needs nothing from that wait: go on with it now, and tell them what came of it once it is done. When nothing is left before your follow-up, end your turn without writing anything more.";
+  "Not posted yet: nobody has seen your reply above. Your follow-up stays set for what it waits on. Part of what they asked needs nothing from that wait: go on with it now. Then write only what you add to that reply: both go out as one message. When nothing is left before your follow-up, end your turn without any text and your reply is posted as it is.";
 
 export const RETURN_PAUSE_QUESTION = {
   type: "noul",
@@ -856,9 +908,10 @@ export async function decideTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
 
 /**
  * Rules whose reply is not posted as the turn's answer: a bound past which no rewrite fits, a quiet turn, a widget's,
- * one with no words, a reply held for what it says (an untried give-up, a secret asked in the chat, an unbacked claim),
- * or one posted only by its own rule's cap. A reply held for its wording (`wordingHold`) is posted if the rewrite never
- * comes, so only a reply about to be posted can be held for it.
+ * one with no words, a reply held for what it says (an untried give-up, a secret asked in the chat, an unbacked claim)
+ * or until the work beside its return is done (`meanwhile`), or one posted only by its own rule's cap. A reply held for
+ * its wording (`wordingHold`) is posted if the rewrite never comes, so only a reply about to be posted can be held for
+ * it.
  */
 const UNPOSTED = new Set([
   "pause",
@@ -869,6 +922,7 @@ const UNPOSTED = new Set([
   "decision",
   "answer",
   "untried",
+  "meanwhile",
   "secret",
   "secret_cap",
   "unbacked",

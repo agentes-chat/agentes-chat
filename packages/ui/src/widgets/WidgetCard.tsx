@@ -94,15 +94,15 @@ export type WidgetCardProps = {
    * in the title because its own controls can take up most of the space below the reading.
    */
   board?: CardBoardLabels;
-  /** Its look (ADR 0320 §1): a ground, a voice and a texture. Null or absent, the standard card. */
+  /** Its look (ADR 0323 §1): a ground, a voice and a texture. Null or absent, the standard card. */
   look?: WidgetLook | null | undefined;
-  /** On a board the surface and typography stay neutral. Hover, focus and selection tint a corner (ADR 0320 §3). */
+  /** On a board the surface and typography stay neutral. Hover, focus and selection tint a corner (ADR 0323 §3). */
   calm?: boolean;
   /** A detail panel already supplies the heading and the refresh action. */
   inPanel?: boolean;
   /** The widget is also open in its side panel. */
   on?: boolean;
-  /** A custom widget's buttons and ticks (ADR 0320 §5): without them, they wait. */
+  /** A custom widget's buttons and ticks (ADR 0323 §5): without them, they wait. */
   custom?: CustomHandlers | undefined;
   className?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "title" | "color">;
@@ -116,7 +116,7 @@ export interface CardBoardLabels {
 const FLASH_MS = 1200;
 
 /**
- * A widget on a board (ADR 0135, ADR 0320). Its agent stays by the title with a one-line balloon underneath.
+ * A widget on a board (ADR 0135, ADR 0323). Its agent stays by the title with a one-line balloon underneath.
  * The reading follows, then a custom widget's actions or a number's trend. During updates the last data stays
  * readable while the balloon says what the agent is doing. On failure the balloon says why, with a way out.
  * A standalone card shows the full ground and voice, with the agent speaking beside the reading.
@@ -422,7 +422,7 @@ function Landscape({ ground, dark }: { ground: WidgetGround; dark: boolean }) {
 }
 
 /**
- * What a look gives the card now (ADR 0320 §3): its ground's tones in the reader's theme, whether what is drawn on it
+ * What a look gives the card now (ADR 0323 §3): its ground's tones in the reader's theme, whether what is drawn on it
  * draws as on a dark card, and its charts' tone: the ground's own once lit, else the tone it keeps on the standard
  * card.
  */

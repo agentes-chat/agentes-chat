@@ -20,7 +20,7 @@ type Choice = WidgetGround | "standard";
 const CHOICES: readonly Choice[] = ["standard", ...WIDGET_GROUNDS];
 
 /**
- * A widget's look, picked (ADR 0320 §1): Standard or one of the grounds, each a small card in its colours with its
+ * A widget's look, picked (ADR 0323 §1): Standard or one of the grounds, each a small card in its colours with its
  * accent in the corner (Standard's is the agent's tone, as its charts are), then its type and its texture. The type
  * and the texture belong to a ground: on Standard they aren't offered.
  */

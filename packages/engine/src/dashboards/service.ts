@@ -1129,7 +1129,7 @@ export async function insertWidget(
     createdByRunId?: string | null;
     routineCreatorUserId?: string | null;
     titleSetByUser?: boolean;
-    /** How it is drawn (ADR 0320): an agent's choice, checked here. */
+    /** How it is drawn (ADR 0323): an agent's choice, checked here. */
     look?: WidgetLook | null;
     draft?: boolean;
   },
@@ -1208,7 +1208,7 @@ export async function insertWidget(
 
 /**
  * Title, instructions, schedule, alert (its recipient becomes the person who changed it), size, look (kept from then
- * on, ADR 0320 §2), or another board the person edits (editors). A schedule change goes through `syncWidgetRoutine`.
+ * on, ADR 0323 §2), or another board the person edits (editors). A schedule change goes through `syncWidgetRoutine`.
  * Whoever writes its instructions or moves it becomes its person (`createdByUserId`).
  */
 export async function updateWidget(
@@ -1264,7 +1264,7 @@ export async function updateWidget(
     set.h = layout.h;
   }
   if (patch.look !== undefined) {
-    // A person's look stays: its agent never changes it again (ADR 0320 §2), even when it is the standard one.
+    // A person's look stays: its agent never changes it again (ADR 0323 §2), even when it is the standard one.
     const look = lookOf(patch.look);
     if (!sameLook(look, widgetLookOf(widget.look))) set.look = look as Record<string, unknown> | null;
     if (!widget.lookSetByUser) set.lookSetByUser = true;
@@ -1588,7 +1588,7 @@ async function widgetStep(
   };
 }
 
-/** A press as its history row keeps it (ADR 0320 §5), or null for an agent's update. */
+/** A press as its history row keeps it (ADR 0323 §5), or null for an agent's update. */
 function pressOf(raw: unknown, by: { id: string; name: string } | null): WidgetPressView | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;

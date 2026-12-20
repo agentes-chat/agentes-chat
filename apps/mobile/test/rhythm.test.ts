@@ -108,7 +108,7 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
   const button = source("Button.tsx");
   expect(button).toMatch(/const SMALL: ButtonMetrics = \{\s*height: 34,\s*radius: controlRadius\(34\),\s*padding: 14,/);
   // The wide one is 50 tall. The primary uses ink by default, with an optional tint for notifications, its words white
-  // unless the tint asks for its own (`tintInk`: a widget's ground's main button, ADR 0320).
+  // unless the tint asks for its own (`tintInk`: a widget's ground's main button, ADR 0323).
   // A request's other choices use the keys of its card (`DecisionKeys`) in place of the usual tonal fill.
   expect(button).toMatch(
     /md: \{ height: 50, radius: controlRadius\(50\), padding: 22, text: "headline", weight: weights\.semibold \},/,

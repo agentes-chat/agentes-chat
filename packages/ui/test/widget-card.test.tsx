@@ -739,7 +739,7 @@ describe("the agent's tones", () => {
   });
 });
 
-describe("a widget's look (ADR 0320 §1)", () => {
+describe("a widget's look (ADR 0323 §1)", () => {
   const SUN = { ground: "sun", voice: "display", texture: "plain" } as const;
   const DAYS: WidgetSpec = {
     kind: "custom",

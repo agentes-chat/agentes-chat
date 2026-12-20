@@ -42,6 +42,7 @@ import {
   type SystemBlock,
   type ToolImage,
   textOf,
+  toolLimitOf,
 } from "@agenteschat/providers";
 import {
   autoPlanModel,
@@ -61,7 +62,7 @@ import { type Agent, getAgentCached } from "./agents";
 import { agentsDmReads, readerOfRun } from "./agents-dm-reads";
 import { reachFamily } from "./agents-reach";
 import { planKeyFallbackOn } from "./ai-accounts/fallback";
-import { insertPlanAsk } from "./ai-accounts/plan-ask";
+import { insertPlanAsk, refusedFiring } from "./ai-accounts/plan-ask";
 import { runAsker } from "./ai-accounts/reply";
 import { type AgentAi, agentAiState, noAiReasonOf, ownNotSignedIn } from "./ai-status";
 import { heldBehind, markNotRun, notRunAfter, notRunText, wakeLine } from "./approval-order";
@@ -134,12 +135,12 @@ import {
 } from "./brains/types";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
-import { browsersPrompt } from "./browser/tools";
+import { browserPlacePrompt, browsersPrompt } from "./browser/tools";
 import { BROWSER_SCOPE } from "./browser/types";
 import { tellBudgetPause } from "./budget-pause";
 import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
 import { typingLogFor, waitWhileTyping } from "./burst";
-import { type CallsEngine, spokenRunEnded } from "./calls/bridge";
+import { type CallsEngine, callHears, saidWhole, spokenRunEnded } from "./calls/bridge";
 import {
   isShutdown,
   REROUTED,
@@ -263,6 +264,7 @@ import {
   heldReplyRead,
   type LearnSignal,
   localPathsCited,
+  noNewsOnReturn,
   readReturns,
   repeatedCalls,
   reportRunFailure,
@@ -301,9 +303,10 @@ import {
 } from "./events";
 import { type Feedback, queueFeedback } from "./feedback";
 import type { PendingFeedbackOffer } from "./feedback-offers";
+import type { ContactOffer } from "./feedback-tools";
 import { deliverySummary } from "./first-delivery";
 import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
-import { cutText, hasQuestionMark, withoutShown } from "./format";
+import { cutText, dropRestated, hasQuestionMark, withoutShown } from "./format";
 import type { ModelGateway } from "./gateway";
 import { type CodeSetup, codeStart } from "./git/machine";
 import { agentRepositoryList, repositoriesPrompt } from "./git/repos";
@@ -349,6 +352,7 @@ import {
 import { missionAsksPerson, missionReportSince, scheduleKeepGoing } from "./missions-engine";
 import { type NoAiCardReason, postNoAiCard, postStandInLine } from "./no-ai";
 import { queueNoInternetNotice, resolveAgentsNoInternet } from "./no-internet-notice";
+import { callAskOf } from "./notices";
 import {
   notifyCatchUpClosed,
   notifyCatchUpClosedAsker,
@@ -375,7 +379,7 @@ import {
   routedAsFollowUp,
   stripSentinel,
 } from "./reply-policy";
-import { routineCreatorOf, wikiPersonOf } from "./requester";
+import { lineLocale, routineCreatorOf, wikiPersonOf } from "./requester";
 import {
   isRightHand,
   locksTurn,
@@ -466,6 +470,7 @@ import {
   runAtWork,
   runErrorDetail,
   STUCK_ERROR,
+  stopError,
   stopNote,
   transitionRun,
 } from "./runs";
@@ -513,7 +518,9 @@ import {
   type ToolGroupChoice,
 } from "./tool-loading";
 import {
+  capTools,
   EVERY_TOOL,
+  groupsWithin,
   isCore,
   isStableTool,
   LIVE_FILE_TOOLS,
@@ -782,10 +789,11 @@ export interface Transcript {
    */
   held?: string;
   /**
-   * Its last message was a reply judged `untried` and posted at once (`shownNudge`): the next words go out below it,
-   * unless they only say there is nothing to add (`heldWords`).
+   * Its last message was a reply judged `untried`, or a promise (`"promise"`), posted at once (`shownNudge`): the next
+   * words go out below it, unless they only restate it or say there is nothing to add (`heldWords`). Words a promise's
+   * next turn drops that way are still judged: a promise only repeated is still unkept.
    */
-  addsTo?: true;
+  addsTo?: true | "promise";
   /**
    * A reply held for its wording (`tool_names`, `local_paths`), always one the run would otherwise have posted: unseen,
    * and never merged into its next words. It goes out wherever the run ends before any (an empty rewrite, a pass, a
@@ -824,6 +832,8 @@ export interface Transcript {
   widgets?: MadeWidget[];
   /** A report it offered about the app, not yet on a posted message (`meta.feedbackOffer`, ADR 0160 §12). */
   feedbackOffer?: PendingFeedbackOffer;
+  /** A Contact us button it offered (`offer_contact_us`), not yet on a posted message (`meta.contactOffer`). */
+  contactOffer?: ContactOffer;
   /** A switch a call found off on its computer, not yet on a posted message (`meta.toolOff`, its one-click card). */
   toolOff?: { machineId: string; tool: string };
   /** The line it told them on the way (`say_now`, ADR 0207), with where it called it: never its reply. */
@@ -836,6 +846,8 @@ export interface Transcript {
   views?: SurfaceViewRef[];
   /** It sent a GIF or its sticker (`send_gif`, `send_sticker`, ADR 0091): an empty final answer posts nothing. */
   mediaSent?: boolean;
+  /** What `post_message` posted at its own conversation's top level: its reply, never posted twice. */
+  repliedHere?: string;
   /** A mission `report` card was posted this run: it is the answer, an empty final reply posts nothing. */
   reported?: boolean;
   /** Nobody called it by name and it called `pass`: the run ends without a message. */
@@ -1779,12 +1791,13 @@ async function executeRunInner(
   // Long work (ADR 0118) counts the calls of this claim: a person acting on the run starts a new one.
   const turnsAtClaim = run.turns;
   // Asked in the main timeline, the run answers there; asked in a thread, in that thread.
-  // A top-level trigger is read here, together with the channel, and reused for the context below.
+  // The trigger is read here, together with the channel, and reused below (a top-level one for the context too).
   const topLevel = run.threadRootId === run.triggerMessageId;
-  const [firstChannel, topTrigger] = await Promise.all([
+  const [firstChannel, claimedTrigger] = await Promise.all([
     getChannelCached(db, run.orgId, run.channelId),
-    topLevel ? getMessage(db, run.orgId, run.triggerMessageId) : Promise.resolve(null),
+    getMessage(db, run.orgId, run.triggerMessageId),
   ]);
+  const topTrigger = topLevel ? claimedTrigger : null;
   let channelRow = firstChannel;
   // Asked by the root of a confidential thread (ADR 0190): every message of such a thread carries the mark, so the
   // thread's row is read only for a message that carries it (a marked message can also sit outside such a thread).
@@ -1799,7 +1812,11 @@ async function executeRunInner(
     (phase) => void publishChannelEvent(deps.pubsub, { type: "agent.phase", ...where, phase }).catch(() => {}),
   );
   // Background work (a routine's run, or long work) says so: the apps keep it out of the conversation's "working" row.
-  let bg: { background?: true } = run.background || run.workId ? { background: true as const } : {};
+  // So is work asked out loud in a call, from its first event: a device that missed the delivery's mark still hears it.
+  let bg: { background?: true } =
+    run.background || run.workId || callAskOf(claimedTrigger?.meta) ? { background: true as const } : {};
+  /** Its answer kept out of the chat for the call to say (`saidWhole`): `finished` hands it to the call. */
+  let unsaid: string | null = null;
   if (!askingForRoom) {
     await publishChannelEvent(deps.pubsub, { type: "agent.thinking", ...where, ...bg });
     await publishChannelEvent(deps.pubsub, {
@@ -1888,7 +1905,7 @@ async function executeRunInner(
     const onPerson = status === "waiting_approval" || (status === "waiting_input" && !outage && !computer && !usage);
     if ((status !== "waiting_input" || onPerson) && deps.calls && !run.background) {
       const pause = onPerson ? transcript?.pending?.calls[0]?.toolUseId : undefined;
-      if (await spokenRunEnded(db, run, status, pause).catch(() => false)) deps.calls.wake?.();
+      if (await spokenRunEnded(db, run, status, pause, unsaid).catch(() => false)) deps.calls.wake?.();
     }
     // Done in a thread of its own with nothing waiting there: the thread closes itself, after its last line.
     if (status === "done" && run.replyInThread) await closeDoneTurnThread(db, deps.pubsub, run.id).catch(() => null);
@@ -2450,6 +2467,23 @@ async function executeRunInner(
     t.toolGroups = [];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
+  /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
+  let capped: readonly string[] | null = null;
+  /**
+   * The run's tools within `max`, a provider's cap on tools per request: the last groups behind `find_tools`
+   * (`groupsWithin`), for this turn and the next ones, and a hard cut when the core tools alone are over.
+   */
+  const fewerTools = (max: number) => {
+    const groups = groupsWithin(granted, isSensitive, ctx.loadedGroups, max);
+    if (groups !== ctx.loadedGroups) {
+      capped = groups ?? [];
+      ctx.loadedGroups = capped;
+      if (transcript) transcript.toolGroups = [...capped];
+      tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
+    }
+    tools = capTools(tools, max);
+    return tools;
+  };
   const trigger = triggerRows[0];
   // A welcome to a newcomer (`member_joined`): a light turn, words or a pass, no tools.
   const welcoming =
@@ -2681,11 +2715,14 @@ async function executeRunInner(
 
   // Started by a routine: its answer carries the routine (the app shows a small tag on the
   // agent's message, since the routine's own call isn't shown), and it may end in silence.
-  const triggerMessage = trigger ?? topTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId));
+  const triggerMessage = trigger ?? claimedTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId));
   const triggerNotice = (triggerMessage?.meta?.notice as { kind?: unknown } | undefined)?.kind;
   const wokenByResult = triggerNotice === "proposal_result" || triggerNotice === "wait_result";
   /** Woken by a person's first delivery (`first-delivery.ts`): its replies carry `meta.firstDelivery`. */
   const firstDelivery = triggerNotice === "first_delivery";
+  // Work asked out loud in a call: the call shows it at work (its tile) and hears its answer, so it holds no working
+  // row in the conversation, and the chat gets only what can't be said (`saidWhole`).
+  const callAsk = callAskOf(triggerMessage?.meta);
   if (
     !ctx.confidential &&
     isConfidential(triggerMessage?.meta) &&
@@ -3083,7 +3120,8 @@ async function executeRunInner(
    * What it says now only repeats its last message word for word: a brain sent on with a nudge (or after an
    * answer) often opens its next turn with the same line ("Vou procurar…"), and posting it again shows it twice.
    */
-  const repeatsLastPost = (text: string) => text.trim() !== "" && text.trim() === transcript?.lastPosted;
+  const repeatsLastPost = (text: string) =>
+    text.trim() !== "" && (text.trim() === transcript?.lastPosted || text.trim() === transcript?.repliedHere);
   /**
    * What a message of the run says when it held a reply back (`held`): `words` alone when they stand on their own, the
    * held reply with them, or the held reply alone when they add nothing ("nothing to add", "see above", no words, the
@@ -3165,15 +3203,22 @@ async function executeRunInner(
               .then(repositoriesPrompt)
           : "",
         // Its shared browser profiles (ADR 0110), by name. Granted, not listed: on demand (ADR 0043) the tool is one
-        // `use_tool` away, and `promptKey` must not follow tool groups.
-        granted.some((t) => t.name === "browser_profile")
-          ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
-          : "",
+        // `use_tool` away, and `promptKey` must not follow tool groups. Then the country sites place its browser in.
+        Promise.all([
+          granted.some((t) => t.name === "browser_profile")
+            ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
+            : "",
+          granted.some((t) => t.name === "browser_open")
+            ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+            : "",
+        ]).then((parts) => parts.filter(Boolean).join(" ")),
         // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
         every ? workMayStart(ctx) : true,
         every ? someoneAnswers(ctx) : true,
         // Listed in every run with an id: the line before slow work is spoken of only where people read it as it goes.
-        tools.some((t) => t.name === SAY_NOW_TOOL) ? sayNowApplies(db, run, sealedAtClaim).catch(() => false) : false,
+        tools.some((t) => t.name === SAY_NOW_TOOL)
+          ? sayNowApplies(db, run, sealedAtClaim, triggerMessage?.meta ?? null).catch(() => false)
+          : false,
         deps.voiceStatus ? deps.voiceStatus(run.orgId).catch(() => null) : null,
       ]);
     // What its servers connected by address say on using their tools: granted, like the repositories above.
@@ -3283,6 +3328,10 @@ async function executeRunInner(
       await judging;
       prof.part(toolChoice?.source === "timeout" ? "judging_timeout" : "judging");
     }
+    // A model whose API takes fewer tools per request than this run would list (`toolLimitOf`): the last groups wait
+    // behind `find_tools`, the same in every turn (`ctx.loadedGroups`) and when the run resumes (`toolGroups`).
+    const toolCap = every ? null : toolLimitOf(agent.model);
+    if (toolCap && tools.length > toolCap) fewerTools(toolCap);
     // Its thread turned confidential after the claim read the message that asked: it is a run of that thread now.
     if (context.confidential && !ctx.confidential) {
       ctx.confidential = true;
@@ -3412,6 +3461,7 @@ async function executeRunInner(
       model: agent.model,
       tools: tools.map((t) => t.name),
       ...(toolChoice ? { toolGroups: toolChoice } : {}),
+      ...(capped ? { toolsCapped: { max: toolCap, groups: capped } } : {}),
       memoryItems: memory.itemIds,
       // The memory holdout's arm (ADR 0167): its scorecard compares the two.
       memoryArm: memoryArmOf(run.id),
@@ -3449,7 +3499,13 @@ async function executeRunInner(
       system: stableFirst(system),
       messages: context.messages,
       notesAt: context.messages.length - 1,
-      ...(toolChoice ? { toolGroups: toolChoice.groups } : every ? { toolGroups: [EVERY_TOOL] } : {}),
+      ...(capped
+        ? { toolGroups: [...capped] }
+        : toolChoice
+          ? { toolGroups: toolChoice.groups }
+          : every
+            ? { toolGroups: [EVERY_TOOL] }
+            : {}),
       ...(tools.some((t) => t.name === PASS_TOOL) ? { passListed: true } : {}),
       sessionParts: sessionPartsKey(system),
       promptKey: sha256(JSON.stringify(keyParts.flatMap(([, value, spread]) => (spread ? value : [value])))),
@@ -3633,6 +3689,8 @@ async function executeRunInner(
     let mootCalls = 0;
     /** Its requests settled here: the agent's runs waiting behind them on their card go next (`wakeLine`). */
     const settled: Approval[] = [];
+    /** An approved call started a wait: the run waits on it before going on. */
+    let waitsAgain = false;
     for (const call of transcript.pending.calls) {
       let result = call.result;
       const mootText = moot[call.questionId ?? call.secretRequestId ?? call.waitId ?? call.approvalId ?? ""];
@@ -3690,10 +3748,20 @@ async function executeRunInner(
           if (kept) await publishApproval({ db, pubsub: deps.pubsub }, kept, "approval.decided").catch(() => {});
         } else if (approval?.status === "approved" && deps.tools) {
           const output = await deps.tools.executeApproved(ctx, approval);
-          result = { content: output.content, isError: output.isError === true };
+          // A coding thread opened after approval can already be the visible reply, just as in the live tool loop.
+          if (!output.isError && output.data?.codingTaskId && output.data.mediaSent)
+            absorbToolData(transcript, output.data);
           // The approvals screen shows it ran (and what came back).
           const [ran] = await db.select().from(approvals).where(eq(approvals.id, approval.id));
           if (ran) await publishApproval({ db, pubsub: deps.pubsub }, ran, "approval.decided").catch(() => {});
+          // An approved call that starts a wait (`browser_solve`'s attempt) is waited on as in the live tool loop.
+          const wait = !call.bridged && !output.isError ? waitOf(output.data) : null;
+          if (wait) {
+            call.waitId = wait.id;
+            waitsAgain = true;
+            continue;
+          }
+          result = { content: output.content, isError: output.isError === true };
         } else if (approval?.status === "canceled" && mootText) {
           // Replaced by its newer request (`supersedeApprovals`), or no longer asked (`releaseUnasked`): nothing was
           // decided here.
@@ -3706,6 +3774,8 @@ async function executeRunInner(
           }
         }
       }
+      // Kept on the call: when another call still waits, the run waits again and these aren't asked or run twice.
+      if (result) call.result = result;
       const line = `${call.name}${result?.isError ? " (not done)" : ""}: ${result?.content ?? ""}`;
       if (mootText && result?.content === mootText) mootCalls++;
       // Cut in the middle: a result in an outside envelope keeps its end and closing marker. A moot one decided nothing.
@@ -3723,8 +3793,17 @@ async function executeRunInner(
         ...(result?.isError ? { isError: true } : {}),
       });
     }
-    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
     await wakeLine(db, settled).catch(() => {});
+    if (waitsAgain) {
+      if (byPerson) transcript.answerOwed = true;
+      if (!(await transitionRun(db, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) })))
+        throw new PermanentJobError("run changed state while executing");
+      await publishChannelEvent(deps.pubsub, event("waiting_input"));
+      await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
+      await finished("waiting_input");
+      return;
+    }
+    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
     if (bridgedLines.length > 0) {
       resumeText = `What a person decided on your waiting call${bridgedLines.length > 1 ? "s" : ""}:\n${bridgedLines.join("\n")}`;
     }
@@ -3834,7 +3913,7 @@ async function executeRunInner(
     // Cut mid-stream: what it was writing stays in the transcript too ("Continuar" picks up from there).
     if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
       t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
-    const note = stopNote(person?.name, stopper?.name);
+    const note = stopNote(await lineLocale(db, run.orgId, null, run.id), person?.name, stopper?.name);
     const message = await db.transaction(async (tx) => {
       // What rides on the reply (files, memory, its browser's trail).
       const carried = takeMemoryUpdates(t);
@@ -4332,7 +4411,7 @@ async function executeRunInner(
     }
     return true;
   };
-  let brain = createBrain(deps, thinker, run, plan.kind, turnToken, () => transcript as Transcript);
+  let brain = createBrain(deps, thinker, run, plan.kind, turnToken, () => transcript as Transcript, fewerTools);
   /**
    * What the key stands in for since this claim's stand-in for the right hand, until it answers a turn: the plan and
    * the tools it listed, taken back if the key is refused first (`backToOwnBrain`).
@@ -4497,7 +4576,7 @@ async function executeRunInner(
    * only the silence word, or nothing. A message that came in meanwhile is read first instead (false).
    * A run that changed something posts its receipts instead (`endWithReceipts`).
    */
-  const endQuietly = async (how: "pass" | "sentinel" | "empty", reason: string): Promise<boolean> => {
+  const endQuietly = async (how: "pass" | "sentinel" | "empty" | "no_news", reason: string): Promise<boolean> => {
     const still = { pending: await unreadNow(db, run.id, { awaitTriage }) };
     const t = transcript as Transcript;
     if (still.pending.length > 0) {
@@ -4522,7 +4601,7 @@ async function executeRunInner(
     t.postedUpTo = t.messages.length;
     // `silent`: it said nothing anywhere, so its receipt reads "didn't reply" (`receiptsFor`), not "replied". A reaction,
     // a GIF or a sticker it sent earlier was its answer, though none of them counts as a post.
-    const silent = t.postedCount === 0 && !t.reacted && !t.mediaSent;
+    const silent = t.postedCount === 0 && !t.reacted && !t.mediaSent && !t.repliedHere;
     await addRunStep(db, run, "context", {
       passed: { how, ...(reason ? { reason } : {}), ...(silent ? { silent } : {}) },
     });
@@ -4597,6 +4676,40 @@ async function executeRunInner(
     await publishPauseCards(deps, run, pause);
     await publishChannelEvent(deps.pubsub, event("waiting_approval"));
     await finished("waiting_approval");
+    return true;
+  };
+
+  /**
+   * A routine firing whose plan's owner said No to its plan ask: that firing alone ends, stopped by them, so it counts
+   * as no failure and the routine keeps its schedule. One line under the card says so and when it runs next. False:
+   * this is no such firing.
+   */
+  const endRefusedFiring = async (): Promise<boolean> => {
+    const refused = await refusedFiring(db, run).catch(() => null);
+    if (!refused) return false;
+    await deferred;
+    const stopped = await transitionRun(db, run.id, "running", "canceled", {
+      error: stopError({ type: "person", id: refused.byUserId }),
+    });
+    if (!stopped) throw new PermanentJobError("run changed state while executing");
+    await closeRoutine({ status: "canceled", code: "declined", byUserId: refused.byUserId });
+    const card = refused.messageId ? await getMessage(db, run.orgId, refused.messageId) : null;
+    if (card) {
+      const next = refused.nextRunAt && refused.nextRunAt.getTime() > Date.now() ? refused.nextRunAt : null;
+      const line = await insertMessage(db, {
+        orgId: run.orgId,
+        channelId: card.channelId,
+        threadId: card.threadId,
+        author: { type: "agent", agentId: run.agentId, runId: run.id, hop: run.hop },
+        body: next
+          ? `Ok, I won't run it this time. It runs again at ${next.toISOString()}.`
+          : "Ok, I won't run it this time.",
+        meta: next ? bodyCode("routine_declined", { at: next.toISOString() }) : bodyCode("routine_declinedNoNext"),
+      });
+      await publishMessageCreated(deps.pubsub, messageView(line));
+    }
+    await publishChannelEvent(deps.pubsub, event("canceled"));
+    await finished("canceled");
     return true;
   };
 
@@ -4972,7 +5085,7 @@ async function executeRunInner(
         ...(plan.missionId ? { missionId: plan.missionId } : {}),
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
-      brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript);
+      brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, fewerTools);
       onDemandForOtherBrain(t);
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
@@ -5000,6 +5113,7 @@ async function executeRunInner(
         return "waited";
       }
       if (await askPlanOwner()) return "waited";
+      if (await endRefusedFiring()) return "failed";
       await fail(PLAN_NOT_SHARED, { code: u.code, detail: u.message });
       return "failed";
     }
@@ -7295,7 +7409,8 @@ async function executeRunInner(
       // A computer brain's turn with nothing to say (its tools ran through the bridge) adds no empty message.
       if (result.content.length > 0) transcript.messages.push({ role: "assistant", content: result.content });
       // Text before tool calls is narration of the work: kept on the model call's step for its activity, never live.
-      const turnText = dropSquashedEcho(`${transcript.cutReply ?? ""}${textOf(result.content)}`.trim());
+      const joined = dropSquashedEcho(`${transcript.cutReply ?? ""}${textOf(result.content)}`.trim());
+      const turnText = isComputerBrain(plan.kind) ? dropRestated(joined) : joined;
       // Text it wrote before its calls, without the line it said on the way in the same response (`say_now`).
       const lines = result.toolCalls.filter((c) => isSayNow(c.name));
       // Notes its API kept apart (Claude's progress updates, a reasoning summary) narrate the same work.
@@ -7752,7 +7867,20 @@ async function executeRunInner(
         return finishBackground(kept);
       }
       // Nobody called it by name: it passed, or ended with nothing to say. Nothing is posted. (A reaction, a GIF or
-      // a sticker it sent is an answer: below.)
+      // a sticker it sent is an answer: below.) Nor when, back on its own follow-up, it only set another and says
+      // nothing changed (`noNewsOnReturn`).
+      const noNews =
+        policy.mayPass &&
+        !transcript.passed &&
+        judge !== undefined &&
+        updates.length === 0 &&
+        !saved &&
+        (await noNewsOnReturn(db, judge, run, {
+          trigger: triggerMessage,
+          reply: said,
+          tools: [...granted, ...tools],
+          threadId: replyThreadId,
+        }).catch(() => false));
       if (
         policy.mayPass &&
         // Asks passed on to a background work that ended: only `pass`, which checks each has an answer, ends it quiet.
@@ -7762,14 +7890,16 @@ async function executeRunInner(
         !transcript.answerOwed &&
         !transcript.reacted &&
         !transcript.mediaSent &&
+        !transcript.repliedHere &&
         (transcript.passed ||
           (transcript.takenOver !== undefined &&
             (transcript.executedCalls ?? 0) <= transcript.takenOver &&
             updates.length === 0 &&
             !saved) ||
-          (!anythingPosted && (wantsQuiet || !said) && updates.length === 0 && !saved && !transcript.reported))
+          (!anythingPosted && (wantsQuiet || !said) && updates.length === 0 && !saved && !transcript.reported) ||
+          noNews)
       ) {
-        const how = transcript.passed ? "pass" : wantsQuiet ? "sentinel" : "empty";
+        const how = transcript.passed ? "pass" : noNews ? "no_news" : wantsQuiet ? "sentinel" : "empty";
         if (await endQuietly(how, transcript.passed?.reason ?? "")) return;
         continue;
       }
@@ -7778,12 +7908,15 @@ async function executeRunInner(
       // Or it sent a GIF or its sticker and wrote nothing after it, with no card left to attach: that was the answer.
       // Or it posted a mission report and has no card left to attach: the report is the answer. Coding CLIs
       // always close with a summary that repeats it, whatever the prompt says, so the text is dropped too.
-      const noCards = !transcript.artifacts?.length && !transcript.memoryUpdates?.length;
+      // A coding thread can already have its own acknowledgement. An offer still needs a reply to carry it.
+      const pendingOffer = Boolean(transcript.contactOffer || transcript.feedbackOffer);
+      const noCards = !saved && updates.length === 0 && !pendingOffer;
       // A reply it held back (`held`, `heldWording`) is no reaction's or GIF's to replace.
       const held = transcript.held || transcript.heldWording || "";
       const silent =
         (!held && Boolean(transcript.reacted) && restatesReaction(said)) ||
         (!held && Boolean(transcript.mediaSent) && !said && noCards) ||
+        (!held && Boolean(transcript.repliedHere) && (!said || repeatsLastPost(said)) && noCards) ||
         (Boolean(transcript.reported) && noCards);
       // Its own words: this turn's, with the reply it held back, or that reply alone when this turn adds nothing. A
       // reply held for its wording is the answer when its rewrite writes nothing (a tool call alone, an empty turn, an
@@ -7814,7 +7947,7 @@ async function executeRunInner(
       const judged = !silent
         ? held && words === held
           ? ""
-          : words
+          : words || (transcript.addsTo === "promise" ? said : "")
         : plan.missionId && t.reported
           ? said || (await missionReportSince(db, run, replyThreadId).catch(() => ""))
           : "";
@@ -7923,7 +8056,10 @@ async function executeRunInner(
         quiet: silent && !judged,
         decided: decided && !silent && !said && !capped && !closingSummary(t) ? decided : null,
         unanswered:
-          !silent && !viaRoutine && !words && (sentinelOnly || Boolean(noReply) || (!text && !anythingPosted)),
+          !silent &&
+          !viaRoutine &&
+          !words &&
+          (sentinelOnly || Boolean(noReply) || (!text && (!anythingPosted || pendingOffer))),
         unreached,
         judged: owesAnswer && !capped ? judged : "",
         mission: Boolean(plan.missionId),
@@ -8040,13 +8176,17 @@ async function executeRunInner(
       if (decision.outcome !== "continue") learnLater(decision);
       if (decision.outcome === "ask_card") return askWithCard(text || judged);
       let keep: string | null = null;
-      let addsTo = false;
+      let addsTo: Transcript["addsTo"];
       if (decision.outcome === "continue" && decision.nudge) {
         // A give-up judged untried in a person's conversation goes out now: they read it while the run tries again, and
         // only what that adds goes out below it. In an agents' DM, where nobody waits on it, it is held back (`held`):
         // it reads as unseen, and goes out if nothing better comes.
-        const shown = decision.rule === "untried" && !betweenAgents;
-        if (decision.rule === "untried" && !shown) t.held = text;
+        // Nor in a call: the call hears one answer, its last, and a first try said before it is only noise there.
+        // So does a promise it is sent to keep: a next turn that only sets a follow-up and restates it, or says nothing
+        // changed, adds nothing below it (`heldWords`).
+        const shown = (decision.rule === "untried" || decision.rule === "promise") && !betweenAgents && !callAsk;
+        // A reply beside a return of its own waits for the work it goes on with now (`RETURN_MEANWHILE_NUDGE`).
+        if ((decision.rule === "untried" && !shown) || decision.rule === "meanwhile") t.held = text;
         // A check that couldn't run says so in its own nudge (`uncheckedNudge`).
         const nudge = shown
           ? shownNudge(decision.nudge)
@@ -8060,11 +8200,13 @@ async function executeRunInner(
         // Nor a secret asked in the chat (ADR 0109 addendum).
         // Nor a result it claims that no call produced (ADR 0167).
         // Nor a reply naming its tools to a person, nor one citing files on its computer, which nobody else can open.
-        // Nor one announcing when it comes back to work it goes on with now (`pause`).
+        // Nor one announcing when it comes back to work it goes on with now (`pause`), nor one beside its return
+        // (`meanwhile`): what the rest adds goes out with it.
         if (
           decision.rule === "decision" ||
           decision.rule === "answer" ||
           (decision.rule === "untried" && !shown) ||
+          decision.rule === "meanwhile" ||
           decision.rule === "secret" ||
           decision.rule === "unbacked" ||
           decision.rule === "tool_names" ||
@@ -8089,7 +8231,7 @@ async function executeRunInner(
           continue;
         }
         keep = decision.nudge;
-        if (shown) addsTo = true;
+        if (shown) addsTo = decision.rule === "promise" ? "promise" : true;
       }
       // No words after being asked for them: a computer brain's CLI answered nothing (`cli_empty`, whose line says to
       // ask again and check that program there); the API's model fails saying how its last call ended.
@@ -8137,19 +8279,26 @@ async function executeRunInner(
           later(() => addRunStep(db, run, "context", { overtaken: t.overtaken }));
           continue;
         }
+        // Asked out loud in a call: the call hears one answer, its last. Words on the way (a promise, an answer before
+        // what came in) are held for it (`held`), never posted in the call's chat; they go out if nothing better comes.
+        if (callAsk && text) {
+          t.held = text;
+          await saveTranscript(db, t);
+          continue;
+        }
         const posted =
           text && !repeatsLastPost(text)
             ? await db.transaction(async (tx) => {
                 const m = await post(tx, replyThreadId, text, withFallback(t, withCode(takeMemoryUpdates(t), code)));
                 t.postedUpTo = t.messages.length;
                 t.postedCount++;
-                if (addsTo) t.addsTo = true;
+                if (addsTo) t.addsTo = addsTo;
                 await addRunStep(tx, run, "message", { messageId: m.id });
                 await saveTranscript(tx, t);
                 return m;
               })
             : null;
-        if (addsTo) t.addsTo = true;
+        if (addsTo) t.addsTo = addsTo;
         if (posted) {
           const [view] = await withWikiLinks(db, run.orgId, [messageView(posted)]);
           // Not its end: the apps keep its working row while it reads on.
@@ -8174,14 +8323,30 @@ async function executeRunInner(
         const home = workEnd(
           t.stuck?.endAt !== undefined ? "run.stuck" : t.wrapUpNoted ? "run.too_many_tool_calls" : undefined,
         );
-        const message = text
-          ? await post(
-              tx,
-              workThread(),
-              text,
-              withFallback(t, withCode({ ...takeMemoryUpdates(t), ...ended, ...home }, code)),
-            )
-          : null;
+        // Asked out loud in a call that still hears it: an answer said whole stays out of the chat (`saidWhole`).
+        // One that made changes (their receipts), saved files or memory, or stopped short, is posted for what it shows.
+        unsaid =
+          text &&
+          callAsk &&
+          !ctx.confidential &&
+          !t.wrapUpNoted &&
+          t.stuck?.endAt === undefined &&
+          !(t.artifacts ?? []).length &&
+          !(t.memoryUpdates ?? []).length &&
+          saidWhole(text, {}) &&
+          !(await hasUnpostedReceipts(tx, run)) &&
+          (await callHears(tx, callAsk.callId, run.agentId))
+            ? text
+            : null;
+        const message =
+          text && !unsaid
+            ? await post(
+                tx,
+                workThread(),
+                text,
+                withFallback(t, withCode({ ...takeMemoryUpdates(t), ...ended, ...home }, code)),
+              )
+            : null;
         t.postedUpTo = t.messages.length;
         if (message) t.postedCount++;
         if (message) {
@@ -8316,6 +8481,8 @@ function createBrain(
   kind: BrainKind,
   token: { current: string },
   transcript: () => Transcript,
+  /** The run's tools within a cap a provider refused a request over (`ModelBrainOptions.fewerTools`). */
+  fewerTools?: (max: number) => ToolDefinition[],
 ): Brain {
   const factory = deps.brains?.[kind];
   if (factory) return factory(agent, run, { mcpToken: () => token.current });
@@ -8339,6 +8506,7 @@ function createBrain(
     },
     // Where it answers, as a computer brain's session counts it: its thread, or the channel it answers in.
     session: brainSessionId(agent.id, replyThreadOf(run) ?? run.channelId, "model"),
+    ...(fewerTools ? { fewerTools } : {}),
   });
 }
 
@@ -9156,11 +9324,13 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const routineRuns = t.routineRuns ?? [];
   const widgets = t.widgets ?? [];
   const offer = t.feedbackOffer;
+  const contact = t.contactOffer;
   const textOnly = t.filesTextOnly === true;
   const toolOff = t.toolOff;
   const views = t.views ?? [];
   if (
     !offer &&
+    !contact &&
     !textOnly &&
     !toolOff &&
     updates.length === 0 &&
@@ -9189,6 +9359,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.routineRuns = [];
   t.widgets = [];
   t.feedbackOffer = undefined;
+  t.contactOffer = undefined;
   t.filesTextOnly = undefined;
   t.toolOff = undefined;
   t.views = [];
@@ -9209,6 +9380,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (widgets.length > 0) meta.widgets = widgets;
   // The outside chat sends at most `VIEWS_PER_REPLY` links: the app shows the same ones.
   if (views.length > 0) meta.views = views.slice(0, VIEWS_PER_REPLY);
+  if (contact) meta.contactOffer = contact;
   if (offer) {
     meta.feedbackOffer = offer.view;
     if (offer.send) meta[FEEDBACK_SEND] = { key: `offer:${offer.view.id}`, feedback: offer.send };

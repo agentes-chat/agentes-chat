@@ -16,7 +16,7 @@ import { WIDGET_CORNERS, WidgetCard, type WidgetCardData } from "./WidgetView";
 const REPLY_MIN = 156;
 
 /**
- * The widgets an agent made in its reply (ADR 0320 §6), as the web shows them: each as it is now and in its look, as
+ * The widgets an agent made in its reply (ADR 0323 §6), as the web shows them: each as it is now and in its look, as
  * wide as the message's cards, for whoever sees its board. One this person can't see (another's board, a widget since
  * removed) isn't drawn. A tap opens its screen, where it is pressed, changed or updated; its buttons work here too.
  */

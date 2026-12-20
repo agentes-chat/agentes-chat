@@ -77,7 +77,9 @@ describe("deploy/deploy.sh", () => {
 
     // `compose config` answers as for an .env with AGENTES_IMAGE=agentes:current and no backup profile, or with the
     // services in the checkout's `services`, else the state's. Files in the state make the speech image's build, the
-    // speech service's start or the app's health check fail.
+    // speech service's start or the app's health check fail. An image id's line in the state's `platforms` names its
+    // manifest for the daemon's platform (else the id itself), as with the containerd image store; `no-platform` is a
+    // Docker whose image inspect lacks --platform.
     stub(
       bin,
       "docker",
@@ -87,9 +89,12 @@ state=$STUB_STATE
 printf '%s\\n' "\${AGENTES_IMAGE:+AGENTES_IMAGE=$AGENTES_IMAGE }docker $*" >>"$state/calls"
 id_of() { awk -v tag="$1" '$1 == tag { id = $2 } END { if (id == "") exit 1; print id }' "$state/tags"; }
 tag() { { grep -v "^$1 " "$state/tags" || true; echo "$1 $2"; } >"$state/tags.new" && mv "$state/tags.new" "$state/tags"; }
+platform_of() { { cat "$state/platforms" 2>/dev/null || true; } | awk -v id="$1" '$1 == id { m = $2 } END { print (m == "" ? id : m) }'; }
 case "$*" in
 "compose config --images") printf 'pgvector/pgvector:0.8.7-pg18\\nagentes:current\\n' ;;
 "compose config --services") cat services 2>/dev/null || cat "$state/services" 2>/dev/null || printf 'postgres\\nagentes\\n' ;;
+"version --format "*) echo linux/amd64 ;;
+"image inspect --platform linux/amd64 --format {{.Id}} "*) [[ ! -f $state/no-platform ]] && platform_of "$(id_of "$7")" ;;
 "image inspect --format {{index"*) cat "$state/speech-label" 2>/dev/null ;;
 "image inspect --format "*) id_of "$5" ;;
 "build "*" -") cat >"$state/dockerfile" && tag agentes:next sha256:versioned ;;
@@ -97,7 +102,7 @@ case "$*" in
 "compose ps --quiet postgres") [[ ! -f $state/postgres-hash ]] || echo cafe ;;
 "inspect --format {{index .Config.Labels "*" cafe") echo p1 ;;
 "compose config --hash postgres") echo "postgres $(cat "$state/postgres-hash")" ;;
-"inspect --format {{.Image}} c0ffee") cat "$state/backup-image" ;;
+'inspect --format {{index .Config.Labels "com.docker.compose.image"}} c0ffee') cat "$state/backup-image" ;;
 "inspect --format {{index .Config.Labels "*" c0ffee") echo h1 ;;
 "compose config --hash backup") echo "backup $(cat "$state/backup-hash" 2>/dev/null || echo h1)" ;;
 "build --quiet --tag agentes-backup:current deploy/backup") tag agentes-backup:current "$(cat "$state/backup-build" 2>/dev/null || echo sha256:backup)" ;;
@@ -352,6 +357,18 @@ esac
     stopped(migration);
     expect(looks(migration.calls)).toBeGreaterThan(1);
 
+    // The backup image rebuilt from cache with the containerd image store: a new index (its provenance has the build
+    // time), the same manifest for the platform, so compose keeps the container.
+    const rebuilt = dumping(commits.first, 2000, "sha256:rebuilt");
+    writeFileSync(join(rebuilt.state, "platforms"), "sha256:rebuilt sha256:backup\n");
+    const kept = rebuilt.deploy([commits.second]);
+    expect({ code: kept.code, out: kept.out }).toMatchObject({ code: 0 });
+    expect(looks(kept.calls)).toBe(0);
+    // A Docker that can't say the platform's manifest waits, as for a new image.
+    const unsure = dumping(commits.first, 2000);
+    writeFileSync(join(unsure.state, "no-platform"), "");
+    stopped(unsure.deploy([commits.second]));
+
     // A new backup image: compose would recreate the container that runs the dump. A deploy again, once the first
     // stopped, finds the tag on the new image already, and the container still on the old one.
     const fresh = dumping(commits.first, 2000, "sha256:fresh");
@@ -552,7 +569,17 @@ esac
 `,
     );
     stub(shared, "psql", `#!/bin/sh\necho "\${STUB_ARCHIVE:-on}"\n`);
-    stub(shared, "pg_isready", `#!/bin/sh\nexit "\${STUB_PG_UP:-2}"\n`);
+    // Up when a test says so, or once the replay below has promoted (its pid written, recovery.signal gone).
+    stub(
+      shared,
+      "pg_isready",
+      `#!/bin/sh\n[ -e "$STUB_STATE/postgres.pid" ] && [ ! -e "$PGDATA/recovery.signal" ] && exit 0\nexit "\${STUB_PG_UP:-2}"\n`,
+    );
+    stub(
+      shared,
+      "pg_controldata",
+      `#!/bin/sh\necho "Database cluster state:               \${STUB_CLUSTER_STATE:-shut down}"\n`,
+    );
     stub(shared, "date", `#!/bin/sh\ncase "$*" in *+%s*) echo "${now}" ;; *) exec /bin/date "$@" ;; esac\n`);
     // The replay: says where it would replay to, then promotes (recovery.signal goes) and runs until pg_ctl stops it.
     stub(
@@ -715,7 +742,8 @@ kill -TERM "$PPID"
     expect(readdirSync(join(run.state, "pg", aside[0] ?? "")).sort()).toEqual(["PG_VERSION", "postmaster.pid"]);
     expect(run.lines("postgres")).toEqual(
       expect.arrayContaining([
-        "recovery_target_time=2026-10-29T09:00:00Z",
+        "recovery_target_time=2026-10-29 09:00:00+00",
+        "port=5432",
         "recovery_target_action=promote",
         "restore_command=wal-g wal-fetch %f %p",
         "archive_mode=on",
@@ -725,15 +753,20 @@ kill -TERM "$PPID"
     expect(run.read("pg_ctl")).toContain("stop");
     expect(run.out).toContain("backup: restored");
 
-    // Before this morning's base finished: yesterday's.
-    const earlier = pitr(["restore", "--time", "2026-10-29T07:10:00Z"]);
+    // Before this morning's base finished: yesterday's, replayed to the fraction of a second.
+    const earlier = pitr(["restore", "--time", "2026-10-29T07:10:00.25Z"]);
     expect(earlier.code).toBe(0);
     expect(earlier.lines("walg")).toContain(`backup-fetch ${earlier.pgdata} base_000000010000000000000004`);
+    expect(earlier.lines("postgres")).toContain("recovery_target_time=2026-10-29 07:10:00.25+00");
     // A restore point replays from the newest base unless --base names another.
     const named = pitr(["restore", "--name", "deploy-2026.10.29.1", "--base", "base_000000010000000000000004"]);
     expect(named.code).toBe(0);
     expect(named.lines("walg")).toContain(`backup-fetch ${named.pgdata} base_000000010000000000000004`);
     expect(named.lines("postgres")).toContain("recovery_target_name=deploy-2026.10.29.1");
+    // A stop that left the cluster in recovery would replay past the target at its next start.
+    const unclean = pitr(["restore", "--latest"], { env: { STUB_CLUSTER_STATE: "shut down in recovery" } });
+    expect(unclean.code).toBe(1);
+    expect(unclean.out).toContain("did not shut down cleanly");
   });
 
   test("a restore refuses a running Postgres, a moment outside the window, a missing key and a read-only mount", () => {

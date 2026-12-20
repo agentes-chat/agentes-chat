@@ -259,7 +259,7 @@ export function widgetSettings(widget: Pick<Widget, "title" | "layout" | "schedu
   };
 }
 
-/** Only a deliberate change should pin the title or the look against future agent updates (ADR 0320 §2).
+/** Only a deliberate change should pin the title or the look against future agent updates (ADR 0323 §2).
  * Comparing with the opening snapshot also leaves concurrent edits to untouched fields alone. */
 export function widgetSettingsPatch(
   original: ReturnType<typeof widgetSettings>,
@@ -370,7 +370,7 @@ export function widgetFailureText(t: TFunction, failure: WidgetFailure | null, n
   return t(key, { name, detail: failure.detail ?? "" });
 }
 
-/** A custom widget's words in the reader's language (ADR 0320 §4): its countdown's time left, its stars, its checks. */
+/** A custom widget's words in the reader's language (ADR 0323 §4): its countdown's time left, its stars, its checks. */
 export function customWidgetWords(t: TFunction): CustomWords {
   return {
     units: {
@@ -385,7 +385,7 @@ export function customWidgetWords(t: TFunction): CustomWords {
   };
 }
 
-/** A look's names in the reader's language (ADR 0320 §1), for its picker on the web and the phone. */
+/** A look's names in the reader's language (ADR 0323 §1), for its picker on the web and the phone. */
 export function widgetLookWords(t: TFunction): WidgetLookWords {
   const each = <K extends string>(keys: readonly K[], name: (k: K) => string) =>
     Object.fromEntries(keys.map((k) => [k, name(k)])) as Record<K, string>;
@@ -400,7 +400,7 @@ export function widgetLookWords(t: TFunction): WidgetLookWords {
   };
 }
 
-/** A person's press in a widget's history (ADR 0320 §5): "Ana pressed “Reset”", "Ana ticked “Tests”". */
+/** A person's press in a widget's history (ADR 0323 §5): "Ana pressed “Reset”", "Ana ticked “Tests”". */
 export function widgetPressText(t: TFunction, press: WidgetPress): string {
   const name = press.by?.name ?? t("widgets.press.someone");
   if ("button" in press) return t("widgets.press.button", { name, label: press.button });

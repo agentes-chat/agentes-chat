@@ -3,7 +3,7 @@ import { groundTones, type WidgetGround } from "./look";
 import type { WidgetSpec } from "./spec";
 
 /**
- * A small, still landscape at the free end of a reading (ADR 0320 §3). One drawing for canvas, Skia and the
+ * A small, still landscape at the free end of a reading (ADR 0323 §3). One drawing for canvas, Skia and the
  * phone's Home Screen. The first part must stand on its own. Charts and lists already have a shape of their own.
  */
 export function hasLandscape(spec: WidgetSpec | null | undefined): boolean {

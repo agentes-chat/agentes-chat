@@ -8,7 +8,7 @@ import { openLink } from "@/features/links/open-link";
 
 /**
  * A Home Screen placement only knows its local key. Old or withdrawn links open the dashboard list. Its button
- * (`press=button`) opens the address its card's `open` button keeps, over the widget (ADR 0320 §7).
+ * (`press=button`) opens the address its card's `open` button keeps, over the widget (ADR 0323 §7).
  */
 export default function HomeWidgetRoute() {
   const { key, press } = useLocalSearchParams<{ key: string; press?: string }>();

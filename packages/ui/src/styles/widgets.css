@@ -1465,7 +1465,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   height: 170px;
 }
 /*
- * A widget in its agent's reply (ADR 0320 §6): as many of a board's rows high as on its board and cut there under
+ * A widget in its agent's reply (ADR 0323 §6): as many of a board's rows high as on its board and cut there under
  * "See more" as on a board, as wide as a message's cards (a narrow one as on the board), so its placeholder, at the
  * size it was made at, holds its room while it loads.
  */
@@ -1485,7 +1485,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 
 /*
- * ── A widget's look (ADR 0320) ─────────────────────────────────────────
+ * ── A widget's look (ADR 0323) ─────────────────────────────────────────
  * On a board only a corner takes the chart's tone, in a Bayer order. The full ground, voice and texture belong to
  * standalone cards. Their contents inherit the ground's ink and plates.
  */
@@ -1768,7 +1768,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 
 /*
- * ── The custom kind (ADR 0320 §4) ──────────────────────────────────────
+ * ── The custom kind (ADR 0323 §4) ──────────────────────────────────────
  * Its parts top to bottom, 8 apart, its buttons at the body's end. A number is a number widget's; a word, a caption and
  * a countdown wrap; its charts are drawn in the card's tone like every kind's.
  */
@@ -2092,7 +2092,7 @@ html:not([data-pointer]) .wc-btn:focus-visible {
 }
 
 /*
- * A widget's look, picked (ADR 0320 §1): Standard and the grounds as small cards in the agent's shape, each with its
+ * A widget's look, picked (ADR 0323 §1): Standard and the grounds as small cards in the agent's shape, each with its
  * accent in the corner, in one row (two under 641), then the type and the texture.
  */
 .wlp {

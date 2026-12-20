@@ -76,7 +76,7 @@ internal object HomeCards {
     edit.apply()
   }
 
-  /** `press`: its button's, which opens the address the card keeps, else the widget (ADR 0320 §7). */
+  /** `press`: its button's, which opens the address the card keeps, else the widget (ADR 0323 §7). */
   fun open(context: Context, key: String? = null, press: Boolean = false): Intent {
     val path = when {
       key == null -> "dashboards"
@@ -110,7 +110,7 @@ internal object HomeCards {
   }
 
   /**
-   * A countdown switches to the system clock at 99:59:59 and says its words at zero (ADR 0320 §7). Wake the
+   * A countdown switches to the system clock at 99:59:59 and says its words at zero (ADR 0323 §7). Wake the
    * provider at the next of those turns to draw it again, without waking the phone for it.
    */
   private fun nextTurn(context: Context) {

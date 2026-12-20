@@ -440,7 +440,7 @@ function AlertEdit({
 
 /**
  * One update in the history: when, and what it showed, alerted, changed, or why it failed; a person's press on a
- * custom widget says who pressed what (ADR 0320 §5).
+ * custom widget says who pressed what (ADR 0323 §5).
  */
 function HistoryRow({ update, name, now }: { update: WidgetUpdate; name: string; now: number }) {
   const { t, i18n } = useTranslation();

@@ -44,6 +44,7 @@ import {
   studioVideo,
 } from "../../web/stories/chat/agent-package";
 import { views as landscapes, report } from "../../web/stories/chat/album";
+import { codingConversation } from "../../web/stories/chat/coding-task";
 import { dailySummary } from "../../web/stories/chat/daily-summary";
 import { channelEvents } from "../../web/stories/chat/events";
 import { groupFaces } from "../../web/stories/chat/group-faces";
@@ -71,6 +72,7 @@ import {
   NOW,
   ORG_ID,
   seedDm,
+  withChatPrefs,
   withRightHand,
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
@@ -395,7 +397,7 @@ export const SECTOR_ID = "sector-eng";
 export const BOARD_ID = "board-team";
 export const EMPTY_BOARD_ID = "board-empty";
 export const WIDGET_ID = "widget-revenue";
-/** The looks world's board (ADR 0320): a number, a launch's countdown and a goal, each in a look of its own. */
+/** The looks world's board (ADR 0323): a number, a launch's countdown and a goal, each in a look of its own. */
 export const LOOKS_BOARD_ID = "board-studio";
 export const LOOK_WIDGET_ID = "widget-signups";
 export const CUSTOM_WIDGET_ID = "widget-launch";
@@ -1265,7 +1267,7 @@ const workWorld: World = {
 
 /**
  * A launch five hours and forty-two minutes away, as a clock under a day (the pictures' clock is `NOW`), its checklist
- * with who each step is for, its buttons and the tape along its foot (ADR 0320 §4).
+ * with who each step is for, its buttons and the tape along its foot (ADR 0323 §4).
  */
 const LAUNCH: CustomWidgetSpec = {
   kind: "custom",
@@ -1698,6 +1700,8 @@ const callStageWorld = (tweaks: StageTweaks = {}): World => ({
       lastActiveAt: now,
       idle: "awake",
       micBlocked: false,
+      poorLink: false,
+      cameraStuck: false,
       silenced: [],
       deafened: false,
       mySpeech: MY_SPEECH_IDLE,
@@ -2039,7 +2043,88 @@ const approvalThread: World = {
   },
 };
 
+/** Ada is working in #eng and has a separate question in a thread. Opening the thread shows its choices. */
+const questionThread: World = {
+  signedIn: true,
+  locale: "pt-BR",
+  state(state) {
+    const ada = { type: "agent", id: ADA_ID } as const;
+    const me = { type: "person", id: "u-walter" } as const;
+    const source = { channelId: ENG_ID, threadId: "m-1", messageId: "ask-build", questionId: "build" };
+    const text = "Você conseguiu abrir os projetos no celular depois de atualizar o app?";
+    state.approvals = [];
+    state.messages = [
+      lineOf(source.threadId, ENG_ID, me, "Acesso aos projetos depois da atualização do app", 12),
+      lineOf("build", ENG_ID, ada, "Corrigi o problema de acesso e enviei uma versão para teste.", 6),
+      lineOf(source.messageId, ENG_ID, ada, text, 4, {
+        threadId: source.threadId,
+        meta: {
+          question: {
+            id: source.questionId,
+            agentId: ADA_ID,
+            text,
+            status: "open",
+            choices: [
+              "Sim, pode publicar",
+              "Não, tente a outra correção",
+              "Quero testar em outro celular antes de publicar",
+            ],
+          },
+          why: "Os testes passaram, mas só cobrem sessões novas. Antes de liberar a atualização, quero confirmar se quem já estava conectado continua com acesso aos projetos.",
+        },
+      }),
+      lineOf("check-logs", ENG_ID, me, "@ada Confere os últimos registros também?", 1, { mentionedAgentIds: [ADA_ID] }),
+    ];
+    state.notifications = [
+      notification({ id: QUESTION_ID, kind: "agent_question", actors: [ada], source, waiting: true, latest: { text } }),
+    ];
+    state.activeRuns = {
+      [ENG_ID]: [
+        {
+          runId: "logs",
+          agentId: ADA_ID,
+          channelId: ENG_ID,
+          threadId: null,
+          triggerMessageId: "check-logs",
+          status: "running",
+        },
+      ],
+    };
+    return withChatPrefs(state, { dockRequests: true });
+  },
+};
+
+function codingWorld(...args: Parameters<typeof codingConversation>): World {
+  const { state, prepare } = codingConversation(...args);
+  return {
+    signedIn: true,
+    state,
+    made: async (api) => {
+      await prepare(api);
+      return {};
+    },
+  };
+}
+
 export const WORLDS: Record<string, World> = {
+  "coding-question": codingWorld(),
+  "coding-threads": codingWorld(
+    { state: "working", branch: null, text: "I found where the cart keeps the old shipping price." },
+    true,
+  ),
+  "coding-review": codingWorld({
+    provider: "orca",
+    targetLabel: "Dev workstation",
+    state: "completed",
+    branch: "fix/recalculate-cart-after-removing-coupon",
+    changes: { additions: 1129, deletions: 36 },
+    text: "The change covers guest carts and signed-in users.",
+    url: null,
+    prUrl: "https://example.com/shop/pull/17",
+    prState: "open",
+    ci: "passed",
+  }),
+  "thread-question": questionThread,
   "thread-approval": approvalThread,
   "thread-approvals-in-channel": { ...approvalThread, state: threadApprovalsInChannel },
   "bubble-requests": bubbleRequests,
@@ -2226,7 +2311,7 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   work: workWorld,
-  /** The work world with a board of looks and Ada's reply that made a widget (ADR 0320). */
+  /** The work world with a board of looks and Ada's reply that made a widget (ADR 0323). */
   looks: { ...workWorld, state: looks, prepare: looksApi },
   "wiki-git-setup": {
     ...workWorld,

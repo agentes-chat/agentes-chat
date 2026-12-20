@@ -2,6 +2,7 @@ import type { OrgSummary } from "@agenteschat/client";
 import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { IconName } from "@/ui";
+import { SUPPORT_CHAT_ROUTE } from "../me/support-chat";
 import { fold } from "../search/logic";
 import {
   groupLabel,
@@ -54,6 +55,8 @@ export interface SettingsReach {
   /** The server has a support chat (Contact us) and takes feedback (Send feedback): Você's Help sheets. */
   contact?: boolean;
   feedback?: boolean;
+  /** Some outside surface the server bridges lets this account link it: Você's Linked accounts. */
+  links?: boolean;
 }
 
 const ME = "mobile.me.title";
@@ -114,6 +117,14 @@ function mine(reach: SettingsReach): SettingEntry[] {
       path: pref,
       href: "/me/notifications",
       words: `${WORDS}.notifications`,
+    },
+    reach.links === true && {
+      id: "links",
+      scope: "me",
+      icon: "link",
+      label: "settings.section.links",
+      path: pref,
+      href: "/me/linked-accounts",
     },
     // A personal workspace lists its approvals under Settings › Advanced (ADR 0159 §3).
     {
@@ -230,7 +241,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       icon: "comment",
       label: "supportChat.open",
       path: [ME, HELP],
-      href: "/support-chat",
+      href: SUPPORT_CHAT_ROUTE,
       words: `${WORDS}.contact`,
     },
     reach.feedback === true && {

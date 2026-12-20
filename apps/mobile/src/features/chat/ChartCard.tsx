@@ -619,7 +619,7 @@ export function Line({
   onPick,
 }: {
   spec: ChartSpec;
-  /** Its agent's color, or a widget's look's tone (ADR 0320). */
+  /** Its agent's color, or a widget's look's tone (ADR 0323). */
   accent: AgentColorName | SkyPair;
   big: boolean;
   spark?: boolean;

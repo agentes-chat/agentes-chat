@@ -648,13 +648,13 @@ export async function applyWidgetUpdate(
   }
 
   // A note is one line of the card's foot: shorter on a card a quarter of the board wide (`noteLimitFor`). A custom
-  // widget's data goes over what people left first: a value the agent leaves out keeps their presses (ADR 0320 §5).
+  // widget's data goes over what people left first: a value the agent leaves out keeps their presses (ADR 0323 §5).
   const noteMax = noteLimitFor(widget.w);
   const check = validateWidgetSpec(withKeptData(update.spec, customOf(widget.spec)), { noteMax });
   if (!check.ok) return refuseData(db, rr.id, check.error);
   let spec = check.spec;
   const firstBuild = widget.spec === null || widget.kind === null;
-  // Its look, from its agent only on a first build or a change request, never over a person's (ADR 0320 §2).
+  // Its look, from its agent only on a first build or a change request, never over a person's (ADR 0323 §2).
   const styling = (firstBuild || change !== null) && !widget.lookSetByUser && update.look !== undefined;
   const lookCheck = styling ? validateWidgetLook(update.look) : null;
   if (lookCheck && !lookCheck.ok) return refuseData(db, rr.id, lookCheck.error);

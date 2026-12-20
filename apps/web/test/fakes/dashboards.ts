@@ -427,7 +427,7 @@ export function createFakeDashboards(
         const { d, w } = find(widgetId);
         const { size, dashboardId, look, ...rest } = patch;
         Object.assign(w, rest, { updatedAt: at() });
-        // A look as the server keeps it (ADR 0320 §1): its voice and texture filled in, `null` the standard one.
+        // A look as the server keeps it (ADR 0323 §1): its voice and texture filled in, `null` the standard one.
         if (look !== undefined) w.look = widgetLookOf(look);
         if (size) w.layout = { ...w.layout, ...sizeToLayout(size) };
         if (dashboardId && dashboardId !== d.id) {
@@ -441,7 +441,7 @@ export function createFakeDashboards(
         touch(d);
         return clone(w);
       },
-      // As the server (ADR 0320 §5): a custom widget's own data changes by its spec's rule, kept in its history with
+      // As the server (ADR 0323 §5): a custom widget's own data changes by its spec's rule, kept in its history with
       // who pressed. `pick` takes the first name it may (never the last one chosen again).
       pressWidget: async (orgId, widgetId, press) => {
         log("dashboards.pressWidget", orgId, widgetId, press);

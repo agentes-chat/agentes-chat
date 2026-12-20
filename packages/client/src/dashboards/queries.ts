@@ -550,7 +550,7 @@ export function useWidgetLacksAi(orgId: string, widget: Widget | null | undefine
 }
 
 /**
- * A custom widget's button or tick (ADR 0320 §5). What it changes shows at once by the widget's own rule
+ * A custom widget's button or tick (ADR 0323 §5). What it changes shows at once by the widget's own rule
  * (`pressCustom`), but a pick, whose name the server draws; the answer replaces it, a refusal puts it back.
  */
 export function usePressWidget(orgId: string) {

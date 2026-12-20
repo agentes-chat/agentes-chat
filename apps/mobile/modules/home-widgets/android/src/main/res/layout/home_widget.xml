@@ -5,7 +5,7 @@
   android:layout_height="match_parent"
   android:background="@drawable/home_widget_surface"
   android:clipToOutline="true">
-  <!-- A widget's look (ADR 0320 §7): its ground, then its texture's cells faded out from the top corner. -->
+  <!-- A widget's look (ADR 0323 §7): its ground, then its texture's cells faded out from the top corner. -->
   <ImageView
     android:id="@+id/home_widget_ground"
     android:layout_width="match_parent"

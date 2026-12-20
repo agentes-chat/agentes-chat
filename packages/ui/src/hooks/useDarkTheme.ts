@@ -8,7 +8,7 @@ const subscribeTheme = (onChange: () => void) => {
 };
 
 /**
- * A surface drawn dark or light whatever the page's theme (a widget's ground, ADR 0320): what is drawn on it picks its
+ * A surface drawn dark or light whatever the page's theme (a widget's ground, ADR 0323): what is drawn on it picks its
  * colors for it. Null: the page's theme.
  */
 export const DarkSurface = createContext<boolean | null>(null);

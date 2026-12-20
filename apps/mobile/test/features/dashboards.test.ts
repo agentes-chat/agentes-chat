@@ -258,7 +258,7 @@ describe("dashboards on the phone (ADR 0135)", () => {
     // As the first, smaller part of the number's own text, the line took its height and cut the digits' tops.
     expect(view).not.toMatch(/\$\{spec\.prefix\}/);
     expect(view).toContain(
-      // Its style is the look's when the widget has one (ADR 0320), the card's own affix otherwise.
+      // Its style is the look's when the widget has one (ADR 0323), the card's own affix otherwise.
       "{spec.prefix ? <Text style={[affixStyle(look), { color: c.muted }]}>{spec.prefix}</Text> : null}",
     );
     expect(view).toContain('figure: { flexDirection: "row", alignItems: "baseline", gap: 4 },');
@@ -864,7 +864,7 @@ describe("one of many, on a pushed screen", () => {
   });
 });
 
-describe("a widget's look (ADR 0320)", () => {
+describe("a widget's look (ADR 0323)", () => {
   const night: WidgetLook = { ground: "night", voice: "sans", texture: "plain" };
 
   test("at rest its charts keep the ground's rest tone on the reader's card; lit, its accent on its own ground", () => {

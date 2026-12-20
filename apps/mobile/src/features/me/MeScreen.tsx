@@ -1,6 +1,15 @@
-import { useApi, useArchivedChannels, useAuthConfig, useIssues, useMe, useOverview } from "@agenteschat/client";
+import {
+  useApi,
+  useArchivedChannels,
+  useAuthConfig,
+  useIssues,
+  useMe,
+  useOverview,
+  useSurfaceLinks,
+} from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { can } from "@agenteschat/client/lib/permissions";
+import { linksShown } from "@agenteschat/client/lib/surface-links";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { changelogUrl, docsUrl } from "@agenteschat/i18n/docs";
 import { appLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
@@ -70,7 +79,9 @@ import {
 } from "./PreferencePages";
 import { useChangePhoto } from "./parts";
 import { useMePickers } from "./pickers";
+import { LinkedAccountsPage } from "./SurfaceLink";
 import { ME_FALLBACK, type MePageHref, meSplit } from "./split";
+import { SUPPORT_CHAT_ROUTE } from "./support-chat";
 import { useWorkspacesAcross, WorkspaceMark } from "./WorkspacesPages";
 
 /** Opens a screen over this page with the platform's push (back comes here), in either size. */
@@ -86,6 +97,7 @@ const EDIT_ICON = Platform.OS === "android";
 const ME_PAGE_VIEWS = {
   "/me/status": () => <StatusScreen />,
   "/me/notifications": () => <NotificationsPage />,
+  "/me/linked-accounts": () => <LinkedAccountsPage />,
   "/me/approvals": () => <ApprovalsPage />,
   "/me/start": () => <StartPage />,
   "/me/appearance": () => <AppearancePage />,
@@ -187,6 +199,7 @@ function MePage() {
   const overview = useOverview(org.orgId).data;
   const archived = useArchivedChannels(org.orgId).data?.length ?? 0;
   const push = usePushSwitch().on;
+  const surfaceLinks = useSurfaceLinks().data;
   const server = useAuthConfig().data;
   const about = showsAbout(server);
   const toast = useToast();
@@ -276,8 +289,7 @@ function MePage() {
         onPress={() => open("/settings/skills")}
       />
     ) : null,
-    // Code (ADR 0215): the sessions where agents program, as the web's sidebar tool; only where it has anything for me
-    // (§12: an agent that programs on a computer, or an open session of mine).
+    // As in the web sidebar, keep access to existing sessions for their participants.
     code: overview?.code ? (
       <GroupedRow key="code" icon="code" label={t("shell.code")} chevron onPress={() => open("/coding")} />
     ) : null,
@@ -338,7 +350,7 @@ function MePage() {
         icon="comment"
         label={t("supportChat.open")}
         chevron
-        onPress={() => pushScreen("/support-chat")}
+        onPress={() => pushScreen(SUPPORT_CHAT_ROUTE)}
       />
     ),
     docs: (
@@ -537,6 +549,17 @@ function MePage() {
               chevron
               onPress={() => open("/me/notifications")}
             />
+            {/* The outside apps linked to the account (ADR 0187, ADR 0322), for one some bridged surface lets link. */}
+            {linksShown(surfaceLinks) ? (
+              <GroupedRow
+                key="links"
+                icon="link"
+                label={t("settings.section.links")}
+                {...lit("/me/linked-accounts")}
+                chevron
+                onPress={() => open("/me/linked-accounts")}
+              />
+            ) : null}
             {/* Who approves for me, and whom I approve for (ADR 0139); a personal workspace lists it in Settings ›
                 Advanced instead (ADR 0159 §3). */}
             {personal ? null : (
