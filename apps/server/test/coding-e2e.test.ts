@@ -45,6 +45,7 @@ function services() {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const remote = {
     state: "running",
+    settled: false,
     merged: false,
     check: null as string | null,
     down: false,
@@ -134,6 +135,8 @@ function services() {
         thread: {
           threadId,
           status: remote.state,
+          settled: remote.settled,
+          settledAt: remote.settled ? "2026-05-07T10:00:00Z" : null,
           branch: remote.state === "waiting" ? "fix/cart" : null,
           latestRunId: "run1",
           ...(remote.state === "waiting" ? { pendingQuestionRequestIds: ["q1"] } : {}),
@@ -739,6 +742,27 @@ test("a dedicated thread leaves conversations with teammates and an unavailable 
   expect(calls.filter((c) => c.name === T3_ACTIONS.send)).toHaveLength(0);
 });
 
+test("closing a discussion lets the external turn finish and a person can reopen it by replying", async () => {
+  const { api, allow, tick, remote, calls, path } = await setup();
+  const { view, history } = await allow();
+  const { threadId } = (await view()) as { threadId: string };
+  const thread = `/threads/${threadId}`;
+  const read = async () => (await api(thread)).json();
+  expect((await api(`${thread}/close`, { json: {} })).status).toBe(200);
+  expect(await read()).toMatchObject({ state: "closed" });
+  expect(await view()).toMatchObject({ state: "working" });
+  expect(calls.some((c) => c.name === T3_ACTIONS.stop || c.name === "t3_thread_organize")).toBe(false);
+
+  remote.state = "completed";
+  await tick();
+  expect(await history()).toContain(remote.result);
+  expect(await read()).toMatchObject({ state: "closed", working: false });
+  expect((await api(path, { json: { threadId, body: "@reader can you review the result?" } })).status).toBe(201);
+  expect(await read()).toMatchObject({ state: "open", working: false });
+  expect(await view()).toMatchObject({ state: "completed" });
+  expect(calls.some((c) => c.name === T3_ACTIONS.send || c.name === "t3_thread_organize")).toBe(false);
+});
+
 test("two parallel coding threads keep their own history, permissions, controls and remote session", async () => {
   const { t, api, base, member, allow, startAnother, remote, calls, tick, orgId, channelId, agentId } = await setup();
   const { view, task, replyToCard } = await allow();
@@ -844,8 +868,11 @@ test("two parallel coding threads keep their own history, permissions, controls 
   expect(calls.filter((c) => c.name === T3_ACTIONS.start)).toHaveLength(2);
 
   remote.state = "completed";
+  remote.settled = true;
   remote.result = `${"Changes applied. ".repeat(180)}All tests passed.`;
   await tick();
+  // T3's own inbox organization has no authority over this shared discussion.
+  expect((await list()).find((r) => r.id === first.id)).toMatchObject({ state: "completed", threadState: "open" });
   expect((await transcript(first.threadId)).some((m) => m.body.startsWith(remote.result))).toBe(true);
   expect((await transcript(second.threadId)).some((m) => m.body.includes("All tests passed."))).toBe(false);
   expect((await api(thread, { method: "PATCH", json: { title: "Coupons on mobile" } })).status).toBe(200);
