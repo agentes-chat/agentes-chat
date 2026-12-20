@@ -1,6 +1,6 @@
 /**
- * bun run --cwd apps/web build && bun run check:work-conversation [--shots <dir>] [--safety-net]
- * Use --safety-net for the separate real four-minute timer test.
+ * bun run --cwd apps/web build && bun run check:work-conversation [--shots <dir>] [--safety-net | --recent-update]
+ * The two real-time tests cover an idle run and a run that speaks just before the original deadline.
  * Chromium, the built app, the actual HTTP and WebSocket server, workers and a disposable PostgreSQL database.
  */
 import assert from "node:assert/strict";
@@ -25,8 +25,10 @@ const web = join(import.meta.dir, "../apps/web/dist");
 assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web first");
 const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : undefined;
 // The real timer runs separately so each suite gets the browser watchdog's full ten minutes.
-const realTimer = process.argv.includes("--safety-net");
-const port = 3989;
+const recentUpdate = process.argv.includes("--recent-update");
+const realTimer = recentUpdate || process.argv.includes("--safety-net");
+// The wall-clock checks can run alongside each other and the interaction suite.
+const port = recentUpdate ? 3991 : realTimer ? 3989 : 3990;
 const origin = `http://localhost:${port}`;
 type Fixture = Awaited<ReturnType<typeof workConversation>>;
 type Tab = Awaited<ReturnType<typeof openTab>>;
@@ -113,28 +115,55 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
 
   // Exercise the production timer without editing a clock or database timestamps. One viewport is sufficient.
   if (realTimer) {
-    step("DM · real four-minute automatic move during a slow model turn", 310_000);
+    step(
+      recentUpdate ? "DM · a progress message restarts the timer" : "DM · four minutes of silence",
+      recentUpdate ? 510_000 : 310_000,
+    );
     await open();
+    const speak = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
+    const update = "Conferi a primeira parte. Vou revisar os detalhes.";
     const done = "A revisão completa terminou.";
+    if (recentUpdate) script({ ...tool("say_now", { text: update }), chunks: [""], hold: speak.promise });
     script({ ...progress("Conferi o roteiro."), chunks: [""], hold: release.promise }, say(done));
     const started = Date.now();
     await type("Confere a versão mais longa do roteiro");
     const pending = drain();
+    let lastSpoke = started;
     try {
-      const deadline = Date.now() + 285_000;
+      if (recentUpdate) {
+        await wait("first model call never started", async () => f.remaining() === 2);
+        // An update 49 seconds before the original deadline must buy four full minutes from the update.
+        await Bun.sleep(191_000);
+        speak.resolve();
+        await shown(update);
+        const line = (await rows(dm)).find((m) => m.body === update);
+        assert(line?.meta.sayNow && !line.threadId);
+        lastSpoke = line.createdAt.getTime();
+        await Bun.sleep(55_000);
+        assert.equal((await jobs()).length, 0, "the original deadline moved an active conversation");
+        await assertSingle(line.id);
+        await flat();
+        await shot("08-active");
+      }
+      const deadline = lastSpoke + 285_000;
       while (!(await jobs()).some((job) => job.channelId === dm && job.how === "auto" && job.status === "live")) {
         if (Date.now() > deadline) throw new Error("automatic move never arrived");
         await Bun.sleep(1_000);
       }
-      assert(Date.now() - started >= 240_000, "the four-minute timer fired early");
       await tab.settle();
       const auto = (await jobs()).find((job) => job.how === "auto");
       assert(auto && !auto.ownThread);
       await assertSingle(auto.anchorMessageId);
+      const anchor = (await rows(dm)).find((m) => m.id === auto.anchorMessageId);
+      assert(anchor);
+      const quiet = anchor.createdAt.getTime() - lastSpoke;
+      assert(quiet >= 240_000, "the four-minute timer fired early");
+      console.log("Time since the last exchange (ms)", quiet);
       await flat();
-      await shot("08-auto");
+      await shot(recentUpdate ? "08-after-update" : "08-auto");
     } finally {
+      speak.resolve();
       release.resolve();
       await pending;
     }
@@ -145,7 +174,7 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
     await open();
     await shown(done);
     await flat();
-    await shot("09-auto-report");
+    await shot(recentUpdate ? "09-report-after-update" : "09-auto-report");
     return;
   }
 
@@ -461,6 +490,29 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   await open();
   await checkChange();
   await shot("06-withdrawn");
+  const captions = simultaneous.find((m) => m.body === second);
+  assert(captions);
+  const captionChoices = `[data-message-id="${captions.id}"] .rq__choice`;
+  const showCaptions = async () => {
+    await click(".ac-typing[data-ask] button", "Ver pergunta");
+    // A DOM match alone can be offscreen or covered by another card. Check the hit target before
+    // click() has a chance to scroll the choice into view itself.
+    await wait("the shortcut did not reveal the remaining question", () =>
+      tab.run<boolean>(
+        `(() => {
+          if (document.querySelector('.ac-typing[data-ask]')) return false;
+          const option = Array.from(document.querySelectorAll('${captionChoices}')).find(el => el.innerText.includes("Espanhol"));
+          if (!option) return false;
+          const box = option.getBoundingClientRect();
+          return option.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        })()`,
+      ),
+    );
+    await flat();
+  };
+  await showCaptions();
+  await shot("06-open-question");
+  await open();
   step("DM · stop a different job while a question is open, then continue without a second stop");
   const cut = Promise.withResolvers<void>();
   const partial = "Texto provisório que não deve sair.";
@@ -533,11 +585,16 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
   );
   await flat();
   await shot("06-continued");
+  await showCaptions();
+  await shot("06-after-resume");
   const finishedSecond = "As legendas em espanhol estão prontas.";
   script(say(finishedSecond));
-  await click(".rq__choice", "Espanhol");
+  await click(captionChoices, "Espanhol");
   await drain();
   await shown(finishedSecond);
+  await open();
+  await shown(finishedSecond);
+  assert.equal(await count(".ac-typing[data-ask]"), 0);
   const history = await rows(dm);
   for (const [request, answer] of [
     ["Edita a abertura do vídeo", finishedFirst],
