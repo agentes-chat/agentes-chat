@@ -27607,6 +27607,8 @@
     "csvSpeaker": "Quién habló",
     "csvText": "Lo que dijo",
     "recorded": "Grabada",
-    "watch": "Ver"
+    "watch": "Ver",
+    "handUp": "(levantó la mano)",
+    "handDown": "(bajó la mano)"
   }
 }
