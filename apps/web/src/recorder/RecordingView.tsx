@@ -152,6 +152,8 @@ function RecorderCalls({
         speaking: () => {},
         micOff: () => {},
         backgroundFailed: () => {},
+        mutedSpeech: () => {},
+        link: () => {},
       },
     };
     connect(join as CallJoin, options)
@@ -177,6 +179,7 @@ function RecorderCalls({
       toggleMic: () => {},
       toggleDeafen: () => {},
       setDevice: () => {},
+      setNoise: () => {},
       rtt: async () => null,
       toggleCamera: () => {},
       toggleScreen: () => {},

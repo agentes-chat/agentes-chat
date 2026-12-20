@@ -28025,6 +28025,18 @@ export const ptBR = {
       speakerN: "Alto-falante {{n}}",
       outputSystemOnly: "Este navegador toca as chamadas pelo alto-falante do próprio computador.",
       deviceFailed: "Esse dispositivo não iniciou. A chamada continua no anterior.",
+      deviceFellBack: "Esse microfone não iniciou. A chamada usa o microfone do sistema.",
+      noiseFailed: "A supressão forte de ruído não funciona aqui. A chamada usa a padrão.",
+      level: "Nível do microfone",
+      mutedSpeech: "Você está falando com o microfone desligado.",
+      unmute: "Ligar microfone",
+      /** How much of the room's noise the microphone takes out. */
+      noise: {
+        title: "Supressão de ruído",
+        standard: "Padrão",
+        strong: "Forte",
+        off: "Desligada",
+      },
       camera: "Câmera",
       quality: {
         good: "Conexão boa, {{ms}} ms de ida e volta",
@@ -28069,6 +28081,8 @@ export const ptBR = {
       unmuteForMe: "Ativar som para mim",
       muteForAll: "Silenciar para todos",
       mutedForYou: "Silenciado para você",
+      poorLink: "Conexão instável",
+      cameraStuck: "Os outros não veem sua câmera",
       remove: "Tirar da chamada",
     },
     joiningSoon: "{{name}} entra em instantes",

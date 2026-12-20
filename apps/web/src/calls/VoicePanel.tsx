@@ -1,10 +1,25 @@
-import { callQualityOf } from "@agenteschat/client/lib/call-audio";
-import { Button, VoiceConnection, type VoiceDevice, VoiceToggle } from "@agenteschat/ui";
+import { callQualityOf, NOISE_SUPPRESSIONS, type NoiseSuppression } from "@agenteschat/client/lib/call-audio";
+import {
+  Button,
+  Field,
+  MenuNote,
+  MenuRadioGroup,
+  MenuSeparator,
+  Popover,
+  Segmented,
+  Select,
+  VoiceConnection,
+  type VoiceDevice,
+  VoiceLevel,
+  VoiceToggle,
+} from "@agenteschat/ui";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useOrg } from "@/components/org-context";
 import { useCallState, useCalls } from "./CallProvider";
 import { useConversationName, useOpenCall } from "./conversation";
-import { outputPickSupported, screenShareSupported } from "./media";
+import { outputPickSupported, screenShareSupported, strongNoiseSupported } from "./media";
 
 /** How often the connection's round trip is read while connected (ms). */
 const RTT_EVERY_MS = 5_000;
@@ -28,9 +43,27 @@ function useDevices(kind: "audioinput" | "audiooutput") {
   return { list, refresh };
 }
 
+/** The noise suppression choices this browser has (strong needs an audio worklet). */
+const noiseChoices = (t: TFunction) =>
+  NOISE_SUPPRESSIONS.filter((n) => n !== "strong" || strongNoiseSupported()).map((n) => ({
+    value: n,
+    label: t(`call.voice.noise.${n}`),
+  }));
+
+/** My microphone's level while I'm in a call: what the call hears of me. */
+function MyLevel() {
+  const { t } = useTranslation();
+  const calls = useCalls();
+  const me = `u:${useOrg().me.user.id}`;
+  const inCall = useCallState((s) => s.status === "connected" || s.status === "reconnecting");
+  if (!calls || !inCall) return null;
+  return <VoiceLevel level={calls.level(me)} label={t("call.voice.level")} />;
+}
+
 /**
  * The person's own call audio at the sidebar's foot, in a call or out of one: the microphone and what they hear, each
- * with its devices behind a chevron. Out of a call it is what the next call starts with.
+ * with its devices behind a chevron, the microphone's level and noise suppression with them. Out of a call it is what
+ * the next call starts with.
  */
 export function VoiceToggles() {
   return useCalls()?.available ? <Toggles /> : null;
@@ -63,7 +96,18 @@ function Toggles() {
         device={audio.input}
         onDevice={(id) => calls.setDevice("audioinput", id)}
         onOpen={inputs.refresh}
-      />
+      >
+        <MenuNote>
+          <MyLevel />
+        </MenuNote>
+        <MenuSeparator />
+        <MenuRadioGroup
+          label={t("call.voice.noise.title")}
+          value={audio.noise}
+          onValueChange={(v) => calls.setNoise(v as NoiseSuppression)}
+          options={noiseChoices(t)}
+        />
+      </VoiceToggle>
       <VoiceToggle
         icon="headphones"
         offIcon="headphonesOff"
@@ -176,5 +220,76 @@ function Connection({ channelId }: { channelId: string }) {
         />
       )}
     </VoiceConnection>
+  );
+}
+
+/**
+ * The microphone's chevron on the call's bar, as a meeting app's audio settings: which microphone (with its level, so
+ * a quiet headset shows before anyone says so), which speaker, and how much noise it takes out.
+ */
+export function MicPanel() {
+  const { t } = useTranslation();
+  const calls = useCalls();
+  const audio = useCallState((s) => s.audio);
+  const [open, setOpen] = useState(false);
+  const inputs = useDevices("audioinput");
+  const outputs = useDevices("audiooutput");
+  if (!calls) return null;
+  const SYSTEM = "system";
+  const options = (list: MediaDeviceInfo[], unnamed: "call.voice.micN" | "call.voice.speakerN") => [
+    { value: SYSTEM, label: t("call.voice.systemDefault") },
+    ...list.map((d, i) => ({ value: d.deviceId, label: d.label || t(unnamed, { n: i + 1 }) })),
+  ];
+  const pick = (kind: "audioinput" | "audiooutput") => (v: string) => calls.setDevice(kind, v === SYSTEM ? null : v);
+  const shown = (id: string | null, list: MediaDeviceInfo[]) =>
+    id && list.some((d) => d.deviceId === id) ? id : SYSTEM;
+  return (
+    <Popover
+      label={t("call.voice.micOptions")}
+      className="call-mic"
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) {
+          inputs.refresh();
+          outputs.refresh();
+        }
+      }}
+      align="center"
+      trigger={
+        <Button
+          iconOnly
+          icon={open ? "chevronDown" : "chevronUp"}
+          aria-label={t("call.voice.micOptions")}
+          title={t("call.voice.micOptions")}
+        />
+      }
+    >
+      <Field label={t("call.voice.input")}>
+        <Select
+          value={shown(audio.input, inputs.list)}
+          onValueChange={pick("audioinput")}
+          options={options(inputs.list, "call.voice.micN")}
+        />
+      </Field>
+      <MyLevel />
+      {outputPickSupported() && (
+        <Field label={t("call.voice.output")}>
+          <Select
+            value={shown(audio.output, outputs.list)}
+            onValueChange={pick("audiooutput")}
+            options={options(outputs.list, "call.voice.speakerN")}
+          />
+        </Field>
+      )}
+      <Field label={t("call.voice.noise.title")} group>
+        <Segmented
+          label={t("call.voice.noise.title")}
+          value={audio.noise}
+          onValueChange={(v) => calls.setNoise(v)}
+          options={noiseChoices(t)}
+        />
+      </Field>
+    </Popover>
   );
 }
