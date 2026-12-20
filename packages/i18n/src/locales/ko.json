@@ -3500,7 +3500,8 @@
     "approvals": {
       "title_other": "{{name}} 님의 요청 {{count}}개가 기다리고 있어요",
       "line": "{{since}}부터 기다리는 중이에요.",
-      "action": "보고 승인하기"
+      "action": "보고 승인하기",
+      "decide": "결정하기"
     },
     "budget": {
       "title": "{{name}} 님의 예산: {{from}} → {{to}}",
@@ -3608,6 +3609,23 @@
       "stop": "추적 중단",
       "stopped": "더 이상 추적하지 않아요. 다시 추적하려면 말해 주세요.",
       "helpPick": "고르는 걸 도와줘"
+    },
+    "learned": {
+      "line": "{{name}}이(가) 알게 된 것",
+      "action": "열기"
+    },
+    "note": {
+      "moved": "지난주 대비: {{moves}}.",
+      "up": "{{name}} {{change}}% 상승",
+      "down": "{{name}} {{change}}% 하락",
+      "same": "{{name}} 변동 없음",
+      "from": "{{name}} {{before}}에서 {{value}}(으)로",
+      "none": "아직 매출이나 가입 수를 볼 수 없어요. 결제나 분석 앱을 연결하면 비즈니스가 어떻게 움직였는지 여기서 알려 드릴게요.",
+      "connect": "앱 연결"
+    },
+    "team": {
+      "title": "내 팀",
+      "more_other": "살펴볼 항목 {{count}}개"
     },
     "why": {
       "idle": "4주 동안 작업이 없고, 루틴도 열린 작업도 없어요.",

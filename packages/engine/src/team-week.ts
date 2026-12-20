@@ -20,6 +20,7 @@ import { type QualityRow, qualityRows } from "./agent-quality";
 import { listApprovals } from "./approvals";
 import { DIGEST_FROM, digestWaitingOn } from "./approvals-digest";
 import { ownsAgentSql } from "./audience";
+import { presetForServer } from "./connectors/presets";
 import { editContextItem, howToSql } from "./context/items";
 import { LEARN_DEFAULTS } from "./context/learn";
 import {
@@ -78,7 +79,7 @@ import { listWaiting } from "./waiting";
  * person's own choice (`right-hand-prefs.ts`).
  */
 
-const { agents, contextItems, contextProposals, organizationSettings, outbox } = schema;
+const { agents, connectorConnections, contextItems, contextProposals, organizationSettings, outbox } = schema;
 
 export const TEAM_WEEK_JOB = "team_week.post";
 /**
@@ -282,7 +283,13 @@ export type TeamWeekMoreRow =
    * A number the reader named as telling them their week went well (`kpis.ts`), as it read at the slot and the week
    * before. It leads the card. "Stop tracking" puts it away for good.
    */
-  | ({ id: string; kind: "kpi" } & KpiReading);
+  | ({ id: string; kind: "kpi" } & KpiReading)
+  /**
+   * A fact about the business an agent saved for the whole workspace inside the day's window, where the reader reads:
+   * the day's card shows it and "Open" goes to the conversation it was learned in. A workspace fact is no agent's own
+   * (`agent_id` is null), so no agent's memory page lists it. It never posts a card alone.
+   */
+  | { id: string; kind: "learned"; agentId: string; channelId: string; title: string };
 
 export type TeamWeekHighlight =
   | { kind: "runs"; agentId: string; channelId: string; count: number }
@@ -324,6 +331,11 @@ export interface TeamWeekCard {
    * row to speak of, no model, or nothing it wrote held up.
    */
   lead?: string;
+  /**
+   * The day's card: `none` when the reader named no number and the workspace has no billing or analytics app they can
+   * use, so the card offers to connect one instead of saying how the business moved. Absent otherwise.
+   */
+  business?: "none";
   /** "Agora não". */
   dismissedAt: string | null;
 }
@@ -776,7 +788,7 @@ export function stuckCause(run: {
 }
 
 const isMoreRow = (r: TeamWeekRow | TeamWeekMoreRow): r is TeamWeekMoreRow =>
-  r.kind === "waiting" || r.kind === "stuck" || r.kind === "kpi" || r.kind === "quality";
+  r.kind === "waiting" || r.kind === "stuck" || r.kind === "kpi" || r.kind === "quality" || r.kind === "learned";
 
 /**
  * The day's card for this person and whether it rings, or null when there is nothing worth their time (or no team
@@ -919,6 +931,7 @@ export async function buildTeamDay(
   const stalled = wanted("stalled") ? await stalledSteps(db, w, true) : null;
   const rest: TeamWeekRow[] = [...(wanted("howto") ? await provenHowTos(db, w) : []), ...(stalled ? [stalled] : [])];
   const quality = wanted("quality") ? await qualityRows(db, w) : [];
+  const learned = wanted("learned") ? await learnedFact(db, w) : [];
 
   // Enough approvals for the summary of approvals, by its own count: that card lists them, and decides them.
   const digested =
@@ -934,14 +947,18 @@ export async function buildTeamDay(
   // A number they named that moved sharply on the week before: news whatever the pace, once each way it turns.
   const sharp = wanted("kpi") ? (w.kpis ?? []).filter(sharpKpi) : [];
   const newKpi = sharp.some((k) => !seen.has(kpiSeen(k)));
+  // Every number they named rides on a card that goes out (the first is the card's head): only a sharp move posts one.
   const shown = [
-    ...kpiRows(sharp),
-    ...(wanted("approvals") ? approvalRows(digested ? [] : approvals) : []),
-    ...(wanted("waiting") ? waitingRow : []),
-    ...(wanted("stuck") ? stuckRows : []),
-    ...quality,
-    ...rest,
-  ].slice(0, MAX_DAY_ROWS);
+    ...kpiRows(wanted("kpi") ? w.kpis : []),
+    ...[
+      ...(wanted("approvals") ? approvalRows(digested ? [] : approvals) : []),
+      ...(wanted("waiting") ? waitingRow : []),
+      ...learned,
+      ...(wanted("stuck") ? stuckRows : []),
+      ...quality,
+      ...rest,
+    ].slice(0, MAX_DAY_ROWS),
+  ];
   // A quality row is new only where it fits: one cut off is not marked shown, and would post a card each day.
   const newQuality = shown.some((r) => r.kind === "quality");
   if (!(newWaiting || newHeld || newKpi || (!w.quiet && (failed || newStalled || newQuality)))) return null;
@@ -964,6 +981,7 @@ export async function buildTeamDay(
       moreRows: shown.filter(isMoreRow),
       seen: [...waiting.items.map((i) => i.id), ...heldKeys, ...rest.map((r) => r.id), ...sharp.map(kpiSeen)],
       proposalIds: [],
+      ...(!w.kpis?.length && !(await businessAppsExist(db, w.orgId, w.userId)) ? { business: "none" as const } : {}),
     },
     // It rings for a run held that was not said before: nothing told its person yet. What waits on them rang when it
     // was asked and is reminded of by the team watch, a run that failed told its person when it did (their inbox),
@@ -1193,6 +1211,55 @@ async function provenHowTos(db: Database, w: Window): Promise<TeamWeekRow[]> {
     title: cutText(r.title || r.content, 120),
     uses: r.uses,
   }));
+}
+
+/**
+ * The newest fact about the business an agent saved for the whole workspace inside the window, where this person reads.
+ * What an agent learned about a person, about itself or about who holds an access is left out: none is the business.
+ */
+async function learnedFact(db: Database, w: Window): Promise<TeamWeekMoreRow[]> {
+  const visible = await userVisibleChannels(db, w.orgId, w.userId);
+  const [fact] = rowsOf<{ id: string; agent_id: string; channel_id: string; title: string; content: string }>(
+    await db.execute(sql`select i.id, a.id as agent_id, i.channel_ids[1] as channel_id, i.title, i.content
+      from context_items i
+      join agents a on a.org_id = i.org_id and a.id::text = i.created_by_id and a.deleted_at is null
+        and a.archived_at is null
+      where i.org_id = ${w.orgId} and i.kind = 'fact' and i.scope_type = 'org' and i.created_by_kind = 'agent'
+        and i.status = 'active' and i.superseded_by is null and not i.disputed and i.trust = 'high'
+        and i.subject_key not like 'access %'
+        and i.created_at >= ${w.start.toISOString()}::timestamptz and i.created_at < ${w.end.toISOString()}::timestamptz
+        and cardinality(i.channel_ids) > 0 and i.channel_ids <@ ${`{${visible.join(",")}}`}::uuid[]
+      order by i.created_at desc limit 1`),
+  );
+  return fact
+    ? [
+        {
+          id: `learned:${fact.id}`,
+          kind: "learned",
+          agentId: fact.agent_id,
+          channelId: fact.channel_id,
+          title: cutText(fact.title || fact.content, 160),
+        },
+      ]
+    : [];
+}
+
+/** Connected-app categories that say how the business moved: money in, and who came and stayed. */
+const BUSINESS_CATEGORIES: ReadonlySet<string> = new Set(["payments", "data"]);
+
+/** Whether a billing or analytics app is connected that this person can use: the team's, or their own. */
+async function businessAppsExist(db: Database, orgId: string, userId: string) {
+  const apps = await db
+    .select({ serverUrl: connectorConnections.serverUrl })
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.orgId, orgId),
+        isNull(connectorConnections.revokedAt),
+        sql`coalesce(${connectorConnections.ownerUserId}, ${userId}) = ${userId}`,
+      ),
+    );
+  return apps.some((a) => BUSINESS_CATEGORIES.has(presetForServer(a.serverUrl)?.category ?? ""));
 }
 
 // --- When it goes out ------------------------------------------------------------------------------------------

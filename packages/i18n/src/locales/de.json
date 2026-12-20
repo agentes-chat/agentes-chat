@@ -3649,7 +3649,8 @@
       "title_one": "{{count}} Anfrage von {{name}} wartet auf dich",
       "title_other": "{{count}} Anfragen von {{name}} warten auf dich",
       "line": "Wartet seit {{since}}.",
-      "action": "Ansehen und freigeben"
+      "action": "Ansehen und freigeben",
+      "decide": "Entscheiden"
     },
     "budget": {
       "title": "Budget von {{name}}: {{from}} → {{to}}",
@@ -3768,6 +3769,24 @@
       "stop": "Nicht mehr verfolgen",
       "stopped": "Wird nicht mehr verfolgt. Sag mir, wenn ich es wieder verfolgen soll.",
       "helpPick": "Hilf mir bei der Auswahl"
+    },
+    "learned": {
+      "line": "Gelernt von {{name}}",
+      "action": "Öffnen"
+    },
+    "note": {
+      "moved": "Im Vergleich zur letzten Woche: {{moves}}.",
+      "up": "{{name}} plus {{change}} %",
+      "down": "{{name}} minus {{change}} %",
+      "same": "{{name}} unverändert",
+      "from": "{{name}} von {{before}} auf {{value}}",
+      "none": "Ich sehe deinen Umsatz und deine Anmeldungen noch nicht. Verbinde Abrechnung oder Analytics, dann sage ich dir hier, wie sich das Geschäft entwickelt hat.",
+      "connect": "App verbinden"
+    },
+    "team": {
+      "title": "Dein Team",
+      "more_one": "{{count}} Sache zum Ansehen",
+      "more_other": "{{count}} Sachen zum Ansehen"
     },
     "why": {
       "idle": "Seit 4 Wochen keine Arbeit, keine Routine und keine offene Aufgabe.",

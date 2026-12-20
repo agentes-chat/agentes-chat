@@ -18,7 +18,12 @@ import { reviewWords } from "@agenteschat/client/lib/proposals";
 import { isRightHand, RIGHT_HAND_DEFAULT } from "@agenteschat/client/lib/right-hand";
 import { type TeamWeekPeriod, teamWeekOn, teamWeekWhen } from "@agenteschat/client/lib/right-hand-prefs";
 import {
+  hourText,
+  kpiGood,
+  kpiValueText,
   markedAtFirst,
+  morningNote,
+  noteSentence,
   opensPlace,
   skipsAlone,
   type TeamWeekCard,
@@ -40,12 +45,26 @@ import {
   teamWeekSectionKey,
   teamWeekTitleKey,
 } from "@agenteschat/client/lib/team-week";
-import { Button, Checkbox, cx, Icon, type IconName, MessageLookContext, Popover } from "@agenteschat/ui";
+import {
+  Button,
+  Checkbox,
+  cx,
+  Disclosure,
+  Icon,
+  type IconName,
+  MenuItem,
+  MenuRadioGroup,
+  MenuSub,
+  MessageLookContext,
+  MoreMenu,
+  Popover,
+} from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useContext, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useOpenAppStore } from "@/components/app-store-context";
 import { isReviewing, ProposalAction, proposalOutcome } from "@/components/ChatCards";
 import { useOrg } from "@/components/org-context";
 import { WaitMark } from "@/components/RequestCard";
@@ -176,6 +195,74 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
       />
     );
   };
+  // What waits or is stuck opens where it is; the rest are marked suggestions under their agent's face.
+  const list = (shown: TeamWeekRow[]) => (
+    <div className="tw__list">
+      {shown.filter(opensPlace).map(placeRow)}
+      {teamWeekGroups(shown).map((group) => (
+        <MarkGroup
+          key={group.agentId ?? group.rows[0]?.id}
+          agentId={group.agentId}
+          title={teamWeekGroupTitle(t, group, names)}
+        >
+          {group.rows.map((row) => {
+            const text = teamWeekItemText(t, locale, row, names);
+            const item = (
+              <MarkRow
+                key={row.id}
+                message={message}
+                state={stateOf(row)}
+                title={text.title}
+                line={text.line}
+                marked={isMarked(row)}
+                onMark={(on) => setMarks((m) => ({ ...m, [row.id]: on }))}
+                change={isChange(row)}
+                proposal={proposals.find((p) => "proposalId" in row && p.id === row.proposalId)}
+                doneText={doneText(row)}
+                endedText={ended(row, stateOf(row))}
+                onSkip={skipsAlone(row) ? () => skip(row) : undefined}
+                onLess={() => less(row)}
+                applying={applying}
+                busy={applying || act.isPending}
+              />
+            );
+            // A row about no agent has no face over it: the kind's icon in the face's place.
+            return group.agentId ? (
+              item
+            ) : (
+              <div key={row.id} className="tw__alone">
+                <KindIcon row={row} />
+                {item}
+              </div>
+            );
+          })}
+        </MarkGroup>
+      ))}
+    </div>
+  );
+  const applyButton = marked.length > 0 && (
+    <Button size="sm" variant="primary" loading={applying} disabled={act.isPending} onClick={() => void applyMarked()}>
+      {teamWeekApplyLabel(t, marked)}
+    </Button>
+  );
+  if (card.period === "day")
+    return (
+      <MorningNote
+        card={card}
+        title={t(teamWeekTitleKey(card))}
+        bubbles={bubbles}
+        stateOf={stateOf}
+        names={names}
+        doneText={doneText}
+        endedText={(row) => ended(row, stateOf(row))}
+        onOpen={(row) => {
+          const place = teamWeekRowPlace(row);
+          if (place) void go(place);
+        }}
+        team={(rows) => list(rows)}
+        apply={applyButton}
+      />
+    );
   return (
     // A direct sibling of the message's words so the chat joins their corners and sizes the card.
     // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
@@ -201,63 +288,12 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
         rows.length > 0 && (
           <section className="tw__sec">
             {sectionKey && <h4 className="tw__sec-t">{t(sectionKey)}</h4>}
-            <div className="tw__list">
-              {rows.filter(opensPlace).map(placeRow)}
-              {teamWeekGroups(rows).map((group) => (
-                <MarkGroup
-                  key={group.agentId ?? group.rows[0]?.id}
-                  agentId={group.agentId}
-                  title={teamWeekGroupTitle(t, group, names)}
-                >
-                  {group.rows.map((row) => {
-                    const text = teamWeekItemText(t, locale, row, names);
-                    const item = (
-                      <MarkRow
-                        key={row.id}
-                        message={message}
-                        state={stateOf(row)}
-                        title={text.title}
-                        line={text.line}
-                        marked={isMarked(row)}
-                        onMark={(on) => setMarks((m) => ({ ...m, [row.id]: on }))}
-                        change={isChange(row)}
-                        proposal={proposals.find((p) => "proposalId" in row && p.id === row.proposalId)}
-                        doneText={doneText(row)}
-                        endedText={ended(row, stateOf(row))}
-                        onSkip={skipsAlone(row) ? () => skip(row) : undefined}
-                        onLess={() => less(row)}
-                        applying={applying}
-                        busy={applying || act.isPending}
-                      />
-                    );
-                    // A row about no agent has no face over it: the kind's icon in the face's place.
-                    return group.agentId ? (
-                      item
-                    ) : (
-                      <div key={row.id} className="tw__alone">
-                        <KindIcon row={row} />
-                        {item}
-                      </div>
-                    );
-                  })}
-                </MarkGroup>
-              ))}
-            </div>
+            {list(rows)}
           </section>
         )
       )}
       <div className="rq__foot ac-tailrow">
-        {!dismissed && marked.length > 0 && (
-          <Button
-            size="sm"
-            variant="primary"
-            loading={applying}
-            disabled={act.isPending}
-            onClick={() => void applyMarked()}
-          >
-            {teamWeekApplyLabel(t, marked)}
-          </Button>
-        )}
+        {!dismissed && applyButton}
         {!dismissed && open.length > 0 && (
           <Button
             size="sm"
@@ -277,16 +313,248 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
   );
 }
 
+/**
+ * The day's card as a morning note (ADR 0177 §2): one sentence on how the business moved, from the numbers the reader
+ * named (the first in the head), or an offer to connect a billing or analytics app when there is nothing to read it
+ * from. Then at most three items, each with exactly one button, and the team's upkeep and suggestions under "Seu time",
+ * closed at first. It counts no work done.
+ */
+function MorningNote({
+  card,
+  title,
+  bubbles,
+  stateOf,
+  names,
+  doneText,
+  endedText,
+  onOpen,
+  team,
+  apply,
+}: {
+  card: TeamWeekCard;
+  title: string;
+  bubbles: boolean;
+  stateOf: (row: TeamWeekRow) => TeamWeekRowState;
+  names: TeamWeekNames;
+  doneText: (row: TeamWeekRow) => string;
+  endedText: (row: TeamWeekRow) => string;
+  onOpen: (row: TeamWeekRow) => void;
+  /** The team's rows as the week's card draws them. */
+  team: (rows: TeamWeekRow[]) => ReactNode;
+  /** The button that applies the team's marked suggestions, when any is marked. */
+  apply: ReactNode;
+}) {
+  const { t, i18n } = useTranslation();
+  const openStore = useOpenAppStore();
+  const waiting = useWaitingOnMe(useOrg().org.id);
+  const locale = i18n.language;
+  const note = morningNote(card);
+  const sentence = noteSentence(t, locale, note.kpis, names.join);
+  const head = note.kpis[0];
+  const toLook = note.team.filter((row) => stateOf(row) === "open").length;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
+    <div className={cx("tw rq ac-msgcard", bubbles && "rq--bubble ac-msgcard--bubble")} role="group" aria-label={title}>
+      <div className="rq__head">
+        <span className="rq__top-words">{title}</span>
+        <span className="tw__head-end">
+          {head && <KpiHead row={head} />}
+          <NoteSchedule />
+        </span>
+      </div>
+      {sentence && <p className="tw__lead">{sentence}</p>}
+      {card.business === "none" && (
+        <>
+          <p className="tw__lead">{t("teamWeek.note.none")}</p>
+          <div className="tw__connect">
+            <Button size="sm" variant="default" onClick={() => openStore()}>
+              {t("teamWeek.note.connect")}
+            </Button>
+          </div>
+        </>
+      )}
+      {card.dismissedAt ? (
+        <p className="tw__dismissed">{t("teamWeek.dismissed")}</p>
+      ) : (
+        <>
+          {note.items.length > 0 && (
+            <div className="tw__list tw__note">
+              {note.items.map((row) => {
+                const text = teamWeekRowText(t, locale, row, names, waiting.data?.items);
+                return (
+                  <NoteItem
+                    key={row.id}
+                    row={row}
+                    state={stateOf(row)}
+                    title={text.title}
+                    line={text.line}
+                    action={row.kind === "approvals" ? t("teamWeek.approvals.decide") : text.action}
+                    doneText={doneText(row)}
+                    endedText={endedText(row)}
+                    onOpen={() => onOpen(row)}
+                  />
+                );
+              })}
+            </div>
+          )}
+          {note.team.length > 0 && (
+            <Disclosure
+              className="tw__team"
+              summary={
+                <>
+                  {t("teamWeek.team.title")}
+                  {toLook > 0 && <span className="tw__team-more">{t("teamWeek.team.more", { count: toLook })}</span>}
+                </>
+              }
+            >
+              {team(note.team)}
+              {apply && <div className="rq__foot ac-tailrow">{apply}</div>}
+            </Disclosure>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The first number the reader named, in the note's head: its name, its value and how it moved on last week. */
+function KpiHead({ row }: { row: Extract<TeamWeekRow, { kind: "kpi" }> }) {
+  const { i18n } = useTranslation();
+  const good = kpiGood(row);
+  return (
+    <span className="tw__kpi">
+      <span className="tw__kpi-name">{row.name}</span>
+      <b>{kpiValueText(i18n.language, row)}</b>
+      {row.change ? (
+        <span className="tw__kpi-move" data-good={good ? "" : undefined} data-bad={good ? undefined : ""}>
+          <Icon name={row.change > 0 ? "arrowUp" : "arrowDown"} size={14} />
+          {Math.abs(row.change)}%
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** The note's "…": when it comes (its hour, in a submenu) and stopping it, in the kit's ⋯ menu. */
+function NoteSchedule() {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const prefs = useTeamWeekPrefs(org.id).data;
+  const set = useSetTeamWeekPrefs(org.id);
+  const toast = useToast();
+  if (!prefs) return null;
+  const locale = i18n.language;
+  const on = teamWeekOn(prefs, "day", can(org, "administrator"));
+  const save = (patch: Parameters<typeof set.mutate>[0]) =>
+    set.mutate(patch, { onError: (e) => toast.show(errorText(t, e), "error") });
+  return (
+    <MoreMenu label={t("teamWeek.schedule.title")}>
+      {on && (
+        <MenuSub icon="clock" label={teamWeekWhen(t, locale, prefs, "day")}>
+          <MenuRadioGroup
+            label={t("teamWeek.schedule.hour")}
+            value={String(prefs.dayHour)}
+            onValueChange={(v) => save({ dayHour: Number(v) })}
+            options={Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourText(locale, h) }))}
+          />
+        </MenuSub>
+      )}
+      <MenuItem icon={on ? "pause" : "bell"} disabled={set.isPending} onSelect={() => save({ dayOff: on })}>
+        {t(on ? "teamWeek.schedule.stop" : "teamWeek.schedule.start")}
+      </MenuItem>
+    </MoreMenu>
+  );
+}
+
+/**
+ * One of the note's items: the face (or the kind's icon), the title over its line, and its one button on the title's
+ * line. Approvals open under it; the rest go where they wait. Done, it says so in the line and has no button.
+ */
+function NoteItem({
+  row,
+  state,
+  title,
+  line,
+  action,
+  doneText,
+  endedText,
+  onOpen,
+}: {
+  row: TeamWeekRow;
+  state: TeamWeekRowState;
+  title: string;
+  line: string;
+  action: string;
+  doneText: string;
+  endedText: string;
+  onOpen: () => void;
+}) {
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const [showing, setShowing] = useState(false);
+  const list = useId();
+  const agentId = "agentId" in row ? row.agentId : null;
+  const lead = agentId ? (
+    <AgentAvatar agentId={agentId} name={dir.anyAgent(agentId)?.name ?? ""} size="sm" />
+  ) : (
+    <KindIcon row={row} />
+  );
+  const asks = row.kind === "approvals" ? row.approvalIds : null;
+  return (
+    <>
+      <div className="tw__go" data-ended={state === "open" ? undefined : ""}>
+        {lead}
+        <span className="tw__text">
+          <span className="tw__title">{title}</span>
+          {state === "open" ? (
+            <span className="tw__line">{line}</span>
+          ) : state === "done" ? (
+            <span className="tw__line ac-iconline" data-ok="">
+              <Icon name="check" size={14} />
+              <span>{doneText}</span>
+            </span>
+          ) : (
+            <span className="tw__line">{endedText}</span>
+          )}
+        </span>
+        {state === "open" && (
+          <Button
+            size="sm"
+            variant="default"
+            className="tw__act"
+            aria-expanded={asks ? showing : undefined}
+            aria-controls={asks && showing ? list : undefined}
+            onClick={asks ? () => setShowing((v) => !v) : onOpen}
+          >
+            {action}
+          </Button>
+        )}
+      </div>
+      {asks && showing && state === "open" && (
+        <RequestDockProvider value={null}>
+          <div id={list} className="tw__approvals">
+            {asks.map((id) => (
+              <CardApproval key={id} id={id} />
+            ))}
+          </div>
+        </RequestDockProvider>
+      )}
+    </>
+  );
+}
+
 const kindIcon = (row: TeamWeekRow): IconName =>
   row.kind === "kpi"
     ? "chart"
-    : row.kind === "unanswered" || row.kind === "waiting"
-      ? "question"
-      : row.kind === "stalled"
-        ? "issues"
-        : row.kind === "howto"
-          ? "book"
-          : "routines";
+    : row.kind === "learned"
+      ? "bulb"
+      : row.kind === "unanswered" || row.kind === "waiting"
+        ? "question"
+        : row.kind === "stalled"
+          ? "issues"
+          : row.kind === "howto"
+            ? "book"
+            : "routines";
 
 /** The kind's icon where a row about no agent has no face: loose, in the face's room. */
 function KindIcon({ row }: { row: TeamWeekRow }) {
