@@ -1187,6 +1187,26 @@ export async function answersOpen(db: Executor, run: Pick<AgentRun, "id" | "orgI
   return Boolean(row);
 }
 
+/**
+ * Whether the run answers another agent's question (`ask_agent`): its answer is all that goes out, through the agent
+ * that asked, so it gets no tool that posts on its own (`post_message`, `say_now`). A handed task (`tell_agent`) keeps
+ * them: posting can be the work.
+ */
+export async function answersQuestion(db: Executor, orgId: string, runId: string) {
+  const [row] = await db
+    .select({ id: agentConsultations.id })
+    .from(agentConsultations)
+    .where(
+      and(
+        eq(agentConsultations.orgId, orgId),
+        eq(agentConsultations.targetRunId, runId),
+        eq(agentConsultations.kind, "question"),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 /** A question or a hand-off as `handOffsFrom` reads it, with where its colleague's run is. */
 export interface HandOff {
   id: string;

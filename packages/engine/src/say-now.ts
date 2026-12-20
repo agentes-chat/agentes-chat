@@ -2,6 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gte, schema, sql } from "@agenteschat/db";
 import { runAuthority } from "./authority";
 import { threadIsConfidential } from "./confidential";
+import { answersQuestion } from "./consultations";
 import { getChannelCached } from "./context";
 import { inAgentOnlyDm } from "./dms";
 import { publishMessageCreated } from "./events";
@@ -287,8 +288,14 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
   return {
     name: "say-now",
     async tools(ctx) {
-      // The same list in every run but a background one or one between agents: where it doesn't apply, it says why.
-      return ctx.runId && !ctx.background && (listsEveryTool(ctx) || !(await inAgentOnlyDm(ctx))) ? [tool] : [];
+      // The same list in every run but a background one, one between agents or one answering an agent's question:
+      // where it doesn't apply, it says why.
+      return ctx.runId &&
+        !ctx.background &&
+        (listsEveryTool(ctx) || !(await inAgentOnlyDm(ctx))) &&
+        !(await answersQuestion(ctx.db, ctx.orgId, ctx.runId))
+        ? [tool]
+        : [];
     },
   };
 }
