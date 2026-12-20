@@ -1,5 +1,5 @@
 /**
- * bun run --cwd apps/web build && bun run check:work-conversation [--shots <dir>] [--safety-net | --recent-update]
+ * bun run --cwd apps/web build && bun run check:work-conversation [--shots <dir>] [--safety-net | --recent-update | --transfer]
  * The two real-time tests cover an idle run and a run that speaks just before the original deadline.
  * Chromium, the built app, the actual HTTP and WebSocket server, workers and a disposable PostgreSQL database.
  */
@@ -25,6 +25,7 @@ const web = join(import.meta.dir, "../apps/web/dist");
 assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web first");
 const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : undefined;
 // The real timer runs separately so each suite gets the browser watchdog's full ten minutes.
+const transferOnly = process.argv.includes("--transfer");
 const recentUpdate = process.argv.includes("--recent-update");
 const realTimer = recentUpdate || process.argv.includes("--safety-net");
 // The wall-clock checks can run alongside each other and the interaction suite.
@@ -112,6 +113,126 @@ async function exercise(f: Fixture, tab: Tab, size: string) {
     assert.equal(await count(".thread-line, .thread-panel"), 0);
     assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true, "horizontal overflow");
   };
+
+  const transfer = async () => {
+    step("DM · move a live question to a thread, then bring it back without restarting the job", 65_000);
+    await open();
+    const question = "Qual o destino do material impresso?";
+    const title = "Os cartazes para o evento";
+    script(begin(title), ask(question, ["Recepção", "Auditório"]));
+    await type("Prepara os cartazes do nosso evento");
+    await drain();
+    await shown(question);
+    const work = (await jobs()).find((job) => job.title === title);
+    const card = (await rows(dm)).find((m) => m.body === question);
+    assert(work && card);
+    const anchor = work.anchorMessageId;
+    const controls = `[data-message-id="${anchor}"] .work-card button`;
+    const askCard = `[data-message-id="${card.id}"]`;
+    const cardPlace = async () => (await rows(dm)).find((m) => m.id === card.id)?.threadId;
+    const threadCard = `.thread-panel ${askCard}`;
+    assert.equal(await cardPlace(), null);
+    await assertSingle(card.id);
+    await shot("15-move-offer");
+    await click(controls, "Continuar em uma thread");
+    await wait("the thread did not open at its question", async () => (await count(threadCard)) === 1);
+    await shown("Continuar no chat principal");
+    await wait("the main timeline still has the question", async () => (await count(askCard)) === 1);
+    assert.equal(await cardPlace(), anchor);
+    assert.equal(await count(`[data-message-id="${anchor}"] .work-card__question`), 0);
+    assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true);
+    await shot("15-moved");
+    await click(`.thread-panel ${controls}`, "Continuar no chat principal");
+    await wait("did not return to the original chat", async () => (await count(".thread-panel")) === 0);
+    await shown(question);
+    await assertSingle(card.id);
+    assert.equal(await cardPlace(), null);
+    const threads = await f.read<{ threads: { id: string }[] }>("/threads");
+    assert(!threads.threads.some((entry) => entry.id === anchor), "returning left an empty thread in the list");
+    await shot("15-back");
+    step("DM · reopen the selected thread after reload and deliver the answer there only");
+    await click(controls, "Continuar em uma thread");
+    await wait("question missing after the second move", async () => (await count(threadCard)) === 1);
+    await open();
+    await wait("card missing after reload", async () => (await count(controls)) > 0);
+    assert.equal(await count(askCard), 0);
+    assert.equal(await text(question), false, "the main composer repeats the moved question");
+    await shot("15-main");
+    await click(controls, "Abrir thread");
+    await wait("moved question missing after reload", async () => (await count(threadCard)) === 1);
+    const report = "Os cartazes foram preparados para o auditório.";
+    script(say(report));
+    await click(`${threadCard} .rq__choice`, "Auditório");
+    await drain();
+    await shown(report);
+    const reports = (await rows(dm)).filter((m) => m.body === report);
+    assert.equal(reports.length, 1);
+    const [delivery] = reports;
+    assert(delivery);
+    assert.equal(delivery.threadId, anchor);
+    assert.equal(delivery.agentRunId, card.agentRunId);
+    assert.equal((await jobs()).filter((job) => job.id === work.id && job.status === "done").length, 1);
+    assert.equal(await count(`.thread-panel [data-message-id="${delivery.id}"]`), 1);
+    await shot("15-finished");
+    await open();
+    assert.equal(await count(`[data-message-id="${delivery.id}"]`), 0);
+    await click(controls, "Ver resultado");
+    await shown(report);
+    await assertSingle(delivery.id);
+
+    step("Channel · move the job before its first reply, bring an approval back and approve just once", 65_000);
+    await open(`${root}/c/${channelId}`);
+    const held = Promise.withResolvers<void>();
+    const action = "A publicação dos horários";
+    const executions = f.executed.length;
+    script(begin(action), { ...publish(), chunks: [""], hold: held.promise });
+    await type("@dev publica os horários das palestras quando eu aprovar", channelId);
+    const pending = drain();
+    try {
+      await wait("provider did not start the work", async () => f.remaining() === 0);
+      await shown("Continuar em uma thread");
+      const job = (await jobs()).find((j) => j.title === action);
+      assert(job);
+      const button = `[data-message-id="${job.anchorMessageId}"] .work-card button`;
+      await click(button, "Continuar em uma thread");
+      await shown("Continuar no chat principal");
+      assert.equal((await rows(channelId)).filter((m) => m.threadId === job.anchorMessageId).length, 0);
+      await shot("16-no-reply-yet");
+    } finally {
+      held.resolve();
+      await pending;
+    }
+    await drain();
+    const job = (await jobs()).find((j) => j.title === action);
+    assert(job);
+    const request = (await rows(channelId)).find((m) => m.threadId === job.anchorMessageId && m.meta.approvalId);
+    assert(request);
+    const approve = `[data-approve="${request.meta.approvalId}"]`;
+    await wait("approval missing in the thread", async () => (await count(`.thread-panel ${approve}`)) === 1);
+    await assertSingle(request.id);
+    assert.equal(f.executed.length, executions);
+    await shot("16-approval");
+    await click(".thread-panel .work-card button", "Continuar no chat principal");
+    await wait(
+      "approval did not follow the job back",
+      async () => (await count(".thread-panel")) === 0 && (await count(approve)) === 1,
+    );
+    await assertSingle(request.id);
+    assert.equal((await rows(channelId)).find((m) => m.id === request.id)?.threadId, null);
+    assert.equal(f.executed.length, executions);
+    const confirmed = "Os horários das palestras foram publicados.";
+    script(say(confirmed));
+    await click(approve);
+    await drain();
+    await shown(confirmed);
+    const published = (await rows(channelId)).filter((m) => m.body === confirmed);
+    assert.equal(published.length, 1);
+    assert.equal(published[0]?.threadId, null);
+    assert.equal(published[0]?.agentRunId, request.agentRunId);
+    assert.equal(f.executed.length, executions + 1);
+    await shot("16-approved");
+  };
+  if (transferOnly) return transfer();
 
   // Exercise the production timer without editing a clock or database timestamps. One viewport is sufficient.
   if (realTimer) {
@@ -947,7 +1068,10 @@ try {
       } catch (error) {
         // A stalled renderer may not answer the capture either. Keep the original failure.
         if (shots)
-          await Promise.race([tab.shot(join(shots, `${size.name}-failure.png`)).catch(() => {}), Bun.sleep(4_000)]);
+          await Promise.race([
+            tab.shot(join(shots, `${size.name}-${transferOnly ? "transfer-" : ""}failure.png`)).catch(() => {}),
+            Bun.sleep(4_000),
+          ]);
         throw error;
       } finally {
         await tab.close();

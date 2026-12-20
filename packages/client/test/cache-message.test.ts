@@ -6,6 +6,7 @@ import {
   cacheMessage,
   cacheReceipts,
   catchUpChannel,
+  forgetMovedMessages,
   keys,
   loadThreadRange,
   messagesQuery,
@@ -27,6 +28,31 @@ const msg = (over: Partial<Message>): Message => ({
   meta: {},
   createdAt: "2026-10-16T04:24:00.000Z",
   ...over,
+});
+
+test("a move evicts only the old copy of each pending card before a refetch or a saved chat can replay it", () => {
+  const qc = new QueryClient();
+  const main = keys.messages("org", "c1");
+  const thread = keys.thread("org", "c1", "anchor");
+  const other = keys.messages("another", "c1");
+  const anchor = msg({ id: "anchor" });
+  const request = msg({ id: "request" });
+  const pending = [anchor, request, msg({ id: "secret" })];
+  qc.setQueryData(main, pending);
+  qc.setQueryData(other, pending);
+  forgetMovedMessages(qc, "org", "c1", null, ["request", "secret"]);
+  expect(qc.getQueryData(main)).toEqual([anchor]);
+  expect(qc.getQueryData(other)).toBe(pending);
+  expect(qc.getQueryData(thread)).toBeUndefined();
+  const inThread = { ...request, threadId: "anchor" };
+  const answered = msg({ id: "answered", threadId: "anchor" });
+  qc.setQueryData(thread, [anchor, answered, inThread]);
+  qc.setQueryData(main, [anchor, request]);
+  forgetMovedMessages(qc, "org", "c1", "anchor", ["request"]);
+  forgetMovedMessages(qc, "org", "c1", "anchor", ["request"]);
+  expect(qc.getQueryData(thread)).toEqual([anchor, answered]);
+  expect(qc.getQueryData(main)).toEqual([anchor, request]);
+  qc.clear();
 });
 
 test("Continue updates the right report across lists and devices without rewriting the saved message", () => {

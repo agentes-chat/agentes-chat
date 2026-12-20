@@ -5806,6 +5806,47 @@ export function withHandedWork(list: Message[], work: WorkView): Message[] {
   return list.map((m, i) => (i === last ? { ...m, handedWorks: [...(m.handedWorks ?? []), work] } : m));
 }
 
+/**
+ * A move is already committed. Remove its rows before saving the next local snapshot, including on
+ * other devices. Refetch the destination normally so it never starts with an incomplete thread.
+ */
+export function forgetMovedMessages(
+  qc: QueryClient,
+  orgId: string,
+  channelId: string,
+  from: string | null,
+  ids?: string[],
+) {
+  if (!ids?.length) return;
+  const key = from ? keys.thread(orgId, channelId, from) : keys.messages(orgId, channelId);
+  const moved = new Set(ids);
+  qc.setQueryData<Message[]>(key, (list) =>
+    list?.some((m) => moved.has(m.id)) ? list.filter((m) => !moved.has(m.id)) : undefined,
+  );
+}
+
+/** Set an explicit destination. An open card moves between two lists and keeps the same message id. */
+export function useSetWorkThread(orgId: string, channelId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ runId, inThread }: { runId: string; inThread: boolean }) =>
+      api.agents.setWorkThread(orgId, runId, inThread),
+    onSuccess: ({ work, messageIds }, { inThread }) => {
+      forgetMovedMessages(qc, orgId, channelId, inThread ? null : work.anchorMessageId, messageIds);
+      cacheMessageWork(qc, orgId, channelId, work);
+    },
+    onSettled: () => {
+      // A stale button can also mean that a different device already moved or finished this job.
+      void qc.invalidateQueries({ queryKey: ["org", orgId, "channel", channelId] });
+      void qc.invalidateQueries({ queryKey: keys.threads(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.notifications(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
+    },
+    meta: { silent: true },
+  });
+}
+
 /** A long work changed (`agent.work`, ADR 0121): its anchor's cached message carries the new view. */
 export function cacheMessageWork(
   qc: ReturnType<typeof useQueryClient>,
