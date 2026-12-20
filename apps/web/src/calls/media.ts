@@ -78,6 +78,47 @@ export interface CallMediaOptions {
 
 export type ConnectCallMedia = (join: CallJoin, options: CallMediaOptions) => Promise<CallMedia>;
 
+/**
+ * The tiles' videos, kept across media connections: a tile can mount before its call's media has connected (a room
+ * event brought its member first) or outlive one (a rejoin), and `attachVideo` on no media shows nothing for good.
+ * Each connection `set` here gets every video still on screen.
+ */
+export function createVideoViews() {
+  type View = { identity: string; source: "camera" | "screen"; el: HTMLVideoElement; detach: () => void };
+  const views = new Set<View>();
+  let media: CallMedia | null = null;
+  const attach = (v: View) => {
+    v.detach = () => {};
+    v.detach = media?.attachVideo(v.identity, v.source, v.el) ?? v.detach;
+  };
+  return {
+    set(next: CallMedia | null) {
+      if (next === media) return;
+      for (const v of views) v.detach();
+      media = next;
+      for (const v of views) {
+        try {
+          attach(v);
+        } catch (error) {
+          // One tile that can't show its video: the others and the connection go on.
+          queueMicrotask(() => {
+            throw error;
+          });
+        }
+      }
+    },
+    attach(identity: string, source: "camera" | "screen", el: HTMLVideoElement) {
+      const v: View = { identity, source, el, detach: () => {} };
+      views.add(v);
+      attach(v);
+      return () => {
+        views.delete(v);
+        v.detach();
+      };
+    },
+  };
+}
+
 /** Why media can't start: each has its own way out on screen. */
 export class CallMediaError extends Error {
   constructor(readonly problem: "mic_blocked" | "no_webrtc" | "connect") {
