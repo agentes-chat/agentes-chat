@@ -40,6 +40,9 @@ A server that already bridges a chat must keep it, with no change to its environ
   the surface it was minted for (its row names it; one minted before names none and is the chat surface's), and a
   sender is known per surface. A person holds one active link per surface (the unique index on account and surface
   ADR 0187 already had).
+- A sender linked to several accounts on an `app` surface has no place there to choose which one they talk to
+  (ADR 0187 §10): the account that confirmed last takes their posts, and when its link ends the oldest one left does,
+  never `surface.choose_place`.
 - The operator listener starts when any surface is set. Caps across senders (§1 of ADR 0187) are the chat surface's
   as before; each `app` surface has its own, and the `surface.cap_reached` event names the surface.
 
@@ -80,6 +83,8 @@ A server that already bridges a chat must keep it, with no change to its environ
   keeps `surface`, `allowed`, `links` and `workspaces` as the chat surface's entry for apps from before.
   `POST /organizations/{orgId}/surface-link/code` takes `surface` (an id; absent, the chat surface). Confirming,
   choosing the workspace and unlinking go by the link, whose surface the server knows.
+- `GET /api/app/auth-config`'s `surface` is true when any surface is bridged, an `app` one alone included: it is
+  what tells the apps to ask for the list.
 - Settings › Notifications shows one row per surface. An `app` surface's row, dialog and recorded consent say what
   it does in its own words, its dialog opens in place (the emailed `?link` is the chat surface's), and it has no
   unread reminder.

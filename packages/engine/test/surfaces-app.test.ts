@@ -6,12 +6,14 @@ import {
   buildRunContext,
   claimLink,
   confirmLink,
+  createOrganization,
   insertMessage,
   listLinks,
   lodiFor,
   mintLinkCode,
   postFromSurface,
   queueSurfaceDelivery,
+  removeLink,
   type SurfaceConfig,
   setSurfaces,
   surfaceConversationNow,
@@ -22,7 +24,7 @@ import {
 } from "../src";
 import { ownTyped } from "../src/message-origin";
 import { runReadOutsideById } from "../src/outside";
-import { type Fixture, setup } from "./fixtures";
+import { addUser, type Fixture, setup } from "./fixtures";
 
 // Two surfaces on one server (ADR 0322): a chat whose replies go back there, and a public one whose replies stay here.
 const CHAT: SurfaceConfig = {
@@ -60,14 +62,14 @@ const errorOf = async (p: Promise<unknown>) => {
   }
 };
 
-async function link(surface: SurfaceConfig, externalId: string) {
-  const { code } = await mintLinkCode(f.db, f.owner.id, f.org.id, surface);
+async function link(surface: SurfaceConfig, externalId: string, userId = f.owner.id, orgId = f.org.id) {
+  const { code } = await mintLinkCode(f.db, userId, orgId, surface);
   const { link } = await claimLink(
     { db: f.db },
     { externalId, display: "@ana_example", profileName: "Ana", code },
     surface,
   );
-  return confirmLink({ db: f.db }, f.owner.id, link.id);
+  return confirmLink({ db: f.db }, userId, link.id);
 }
 
 const post = (text: string, extra: Partial<Parameters<typeof postFromSurface>[1]> = {}) =>
@@ -201,4 +203,15 @@ test("context is cut to its limits and a key in it is hidden", async () => {
   expect(items).toHaveLength(3);
   expect(items[0]?.text).toHaveLength(4000);
   expect(items[1]?.text).toBe("the key is •••");
+});
+
+test("one public sender on two accounts: the latest confirm is where posts land, and the other takes over when it ends", async () => {
+  const bea = await addUser(f.db, "bea");
+  const beta = (await createOrganization(f.db, bea.id, { name: "Beta", context: "Beta." })).organization;
+  await link(SOCIAL, "social-42");
+  const hers = await link(SOCIAL, "social-42", bea.id, beta.id);
+  expect(await post("to the newest")).toMatchObject({ orgId: beta.id });
+  // Ended in the app, with no place on the surface to choose another: the one left takes the posts.
+  await removeLink({ db: f.db, pubsub: f.pubsub }, bea.id, hers.id);
+  expect(await post("to the one left")).toMatchObject({ orgId: f.org.id });
 });

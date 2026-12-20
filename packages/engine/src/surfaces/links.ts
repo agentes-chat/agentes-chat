@@ -732,7 +732,8 @@ const forgetOtherChoices = (tx: Executor, link: SurfaceLinkRow) =>
  * stay, up to `ACCOUNTS_PER_SENDER` in all (`surface.accounts_full`), and each of those accounts is emailed that
  * another one was linked to the same sender, never which (`tellActivated` says it in their apps). With another
  * account there, the sender goes on talking to the one they chose: only their own choice moves them
- * (`switchSenderWorkspace`). `answersIn`: the pending link's workspace, when its right hand may talk to the account.
+ * (`switchSenderWorkspace`); on a surface whose replies stay in the app, the latest confirm moves them. `answersIn`: the
+ * pending link's workspace, when its right hand may talk to the account.
  */
 async function activate(
   deps: LinkDeps,
@@ -770,7 +771,7 @@ async function activate(
   const now = new Date();
   const [current] = links.filter((l) => l.chosenAt && surfaceAllowed(l.email, surface));
   const alone = !others.some((l) => surfaceAllowed(l.email, surface));
-  const chosenAt = alone || current?.userId === userId ? now : null;
+  const chosenAt = replyInApp(surface) || alone || current?.userId === userId ? now : null;
   const [active] = await tx
     .update(surfaceLinks)
     .set({ status: "active", confirmedAt: now, ...(moved ? keptOf(moved) : {}), chosenAt })
@@ -1138,9 +1139,12 @@ async function linksOfSender(db: Executor, externalId: string, surface = surface
   return rows.map(({ link, email, name }) => ({ ...link, email, name }));
 }
 
-/** The sender talks to this link's account now, given their links in `linksOfSender`'s order. */
+/**
+ * The sender talks to this link's account now, given their links in `linksOfSender`'s order. On a surface whose
+ * replies stay in the app the first one is, chosen or not: nothing there lets the sender choose (ADR 0322).
+ */
 const isCurrent = (links: SenderLink[], link: Pick<SurfaceLinkRow, "id">) =>
-  links[0]?.id === link.id && links[0].chosenAt !== null;
+  links[0]?.id === link.id && (links[0].chosenAt !== null || replyInApp(surfaceById(links[0].surface)));
 
 /** Whether the sender is linked to `ACCOUNTS_PER_SENDER` accounts already, `userId`'s not counted: it may link again. */
 const senderFull = async (db: Executor, externalId: string, userId: string, surface = surfaceOn()) =>
@@ -1197,7 +1201,7 @@ export async function senderLinks(db: Executor, externalId: string, surface = su
 /**
  * The sender's current link (`senderLinks`), else `surface.unlinked`. `surface.choose_place` when the account they
  * talked to is gone and others are left: what they write was meant for the one that ended, so it goes nowhere until
- * they choose again.
+ * they choose again. Never on a surface whose replies stay in the app (`isCurrent`).
  */
 export async function requireSenderLink(db: Executor, externalId: string, surface = surfaceOn()): Promise<SenderLink> {
   const links = await senderLinks(db, externalId, surface);
