@@ -93,7 +93,6 @@ export const CURSOR_MARKS = {
   shield: [
     "XXXXXXXXXXX",
     "XoooooooooX",
-    "XoooooooooX",
     "XoooooooXoX",
     "XooooooXooX",
     "XoXoooXoooX",
