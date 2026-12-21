@@ -62,7 +62,7 @@ html:not([data-pointer]) .dv-status-tip:focus-visible {
 
 /* ---------- Device row (on .ac-list__row) -------------------------------------------
    portrait · name over kind · status pill over its detail · who can use it (an icon, whose it is in its hint) · ⋯
-   A name and a status with details start on the same line. Single badges and the two controls centre in the row. */
+   Computer and phone badges stay on the name's first line, even when it wraps. The two controls centre in the row. */
 .ac-list__row.dv-row {
   --dv-lead: 48px;
   --dv-col-status: 148px;
@@ -159,12 +159,9 @@ a.dv-row__detail {
     justify-items: start;
   }
   .dv-row:not(.dv-row--ask) > .dv-row__main,
-  .dv-row__status:has(> .dv-row__detail) {
+  .dv-row__status {
     min-height: var(--dv-lines);
     margin-block-start: calc((var(--control-h-lg) - var(--dv-lines)) / 2);
-  }
-  .dv-row__status:has(> :only-child) {
-    align-self: center;
   }
   /* The name rises to the portrait's top only on a phone or for a computer asking to join. */
   .dv-row:not(.dv-row--ask) .dv-row__name.ac-captop {
