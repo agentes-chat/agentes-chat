@@ -316,12 +316,7 @@ function SideLine({
         </span>
         <span className="side-row__sub">
           {work ? threadWorkWord(t, work.state, { at: work.laterAt, locale: i18n.language }) : sub}
-          {thread && !work && (
-            <>
-              {" · "}
-              {time}
-            </>
-          )}
+          {thread && !work && time}
         </span>
       </span>
     </>

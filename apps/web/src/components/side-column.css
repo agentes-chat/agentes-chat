@@ -278,6 +278,15 @@ html:not([data-pointer]) .side-row--press:focus-visible {
 .side-rows--threads .side-row__title {
   font-weight: 500;
 }
+.side-thread .side-row__sub:has(> time) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+.side-thread .side-row__time {
+  margin-inline-start: auto;
+}
 .side-rows--threads [data-tone="attention"] {
   color: var(--attention);
 }
