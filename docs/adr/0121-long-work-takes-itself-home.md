@@ -295,3 +295,5 @@ report says the work ended.
 - **A person in the thread is answered there.** A run a person's message started keeps answering where they wrote.
 - **A thread the requester chose stays the destination.** The work reports there, so a later timer's answer
   stays there too. The rule for an automatic progress thread applies only to older work with `ownThread`.
+  If the requester moves the work while a timer or another agent's answer is arriving, the notice and the
+  turn it wakes use the destination on the locked run, even if the work finished during delivery.
