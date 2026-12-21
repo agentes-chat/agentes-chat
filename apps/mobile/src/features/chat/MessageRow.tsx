@@ -873,6 +873,7 @@ function RowBody({
         bare
         under={Boolean(body || quote)}
         own={solidInk ? { ink: solidInk, fill: myFill } : undefined}
+        behind={[myFill]}
       />
     ) : null;
     // A choice's answer or my bubble. Media and files keep their own place even when there are no typed words.
@@ -1402,6 +1403,7 @@ function RowBody({
                                 message={m}
                                 bare
                                 under={Boolean(quote || opener || words)}
+                                behind={[otherBubble]}
                                 {...(voiceColor ? { tone: voiceColor } : {})}
                               />
                             ) : null}
