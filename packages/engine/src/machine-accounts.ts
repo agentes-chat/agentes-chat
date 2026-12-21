@@ -69,6 +69,7 @@ import {
 } from "@agenteschat/db";
 import {
   ACCOUNT_ONLY_BRAINS,
+  CYCLE_KINDS,
   GEMINI_ENTERPRISE_PROVIDER,
   isPlanId,
   loginPerAgent,
@@ -92,6 +93,7 @@ import {
 
 export * from "./ai-accounts/name";
 
+import { cycleProvidersOn } from "./ai-accounts/fallback";
 import { accountDisplayName, defaultAccountLabel, isDefaultAccountLabel } from "./ai-accounts/name";
 import { accountPersonOf, accountServesSql, loginPermissions, managesAccount } from "./ai-accounts/serves";
 import { recordAudit } from "./audit";
@@ -362,7 +364,7 @@ function accountView(
 const runMayMoveTo = (
   row: Pick<MachineAccountRow, "kind" | "provider" | "authMethod" | "shared" | "status" | "providerHold">,
 ) =>
-  (NEXT_ACCOUNT_KINDS as readonly string[]).includes(row.kind) &&
+  CYCLE_KINDS.includes(row.kind) &&
   row.provider === null &&
   row.authMethod !== "api_key" &&
   row.shared &&
@@ -448,7 +450,10 @@ export async function listMachineAccounts(
   });
 }
 
-/** One computer's accounts of one kind in their order of use (ADR 0041 §6). */
+/**
+ * One computer's accounts of one kind in their order of use (ADR 0041 §6), or of every maker with `cycleProviders` on
+ * (`kind` then the first account's).
+ */
 export interface AccountOrderGroup {
   machineId: string;
   computer: string;
@@ -457,11 +462,14 @@ export interface AccountOrderGroup {
   accounts: (MachineAccountView & { canMove: boolean })[];
 }
 
-/** Accounts a run may go on with at its plan's limit (`nextAccountPlan`): the CLI's own sign-in, never a key. */
-const inOrder = (orgId: string) =>
+/**
+ * Accounts a run may go on with at its plan's limit (`nextAccountPlan`): the CLI's own sign-in, never a key. Gemini's
+ * only across makers (`cycle`): never one after another of its own.
+ */
+const inOrder = (orgId: string, cycle: boolean) =>
   and(
     eq(machineAccounts.orgId, orgId),
-    inArray(machineAccounts.kind, [...NEXT_ACCOUNT_KINDS]),
+    inArray(machineAccounts.kind, [...(cycle ? CYCLE_KINDS : NEXT_ACCOUNT_KINDS)]),
     inArray(machineAccounts.status, LISTED_ACCOUNT_STATUSES),
     isNull(machineAccounts.provider),
     sql`${machineAccounts.authMethod} is distinct from 'api_key'`,
@@ -475,7 +483,7 @@ const orderOfUse = [
 
 /**
  * `GET …/ai-accounts/order` (any member): every computer's Claude and ChatGPT accounts in the workspace's order of use,
- * by computer and kind. Owner-only ones are listed too: they keep their place for their owner's agents. Those a run
+ * by computer and kind; with `cycleProviders` on, by computer alone, Gemini's too, in one order across makers. Owner-only ones are listed too: they keep their place for their owner's agents. Those a run
  * never moves to (a login for one agent, one signed out) come last, with no place.
  */
 export async function listAccountOrder(
@@ -485,12 +493,19 @@ export async function listAccountOrder(
 ): Promise<AccountOrderGroup[]> {
   const membership = await requirePermission(deps.db, userId, orgId, "read");
   const admin = can(membership, "configure");
+  const cycle = await cycleProvidersOn(deps.db, orgId);
   const rows = await deps.db
     .select({ id: machineAccounts.id, machineId: machineAccounts.machineId, computer: machines.name })
     .from(machineAccounts)
     .innerJoin(machines, and(eq(machines.id, machineAccounts.machineId), isNull(machines.deletedAt)))
-    .where(inOrder(orgId))
-    .orderBy(machines.createdAt, machines.id, machineAccounts.kind, sql`${movableRow} desc`, ...orderOfUse);
+    .where(inOrder(orgId, cycle))
+    .orderBy(
+      machines.createdAt,
+      machines.id,
+      ...(cycle ? [] : [machineAccounts.kind]),
+      sql`${movableRow} desc`,
+      ...orderOfUse,
+    );
   const views = new Map<string, MachineAccountView>();
   for (const machineId of new Set(rows.map((r) => r.machineId))) {
     for (const v of await listMachineAccounts(deps, orgId, machineId, userId)) views.set(v.id, v);
@@ -499,7 +514,7 @@ export async function listAccountOrder(
   for (const r of rows) {
     const view = views.get(r.id);
     if (!view) continue;
-    let group = groups.find((g) => g.machineId === r.machineId && g.kind === view.kind);
+    let group = groups.find((g) => g.machineId === r.machineId && (cycle || g.kind === view.kind));
     if (!group) {
       group = { machineId: r.machineId, computer: r.computer, kind: view.kind, accounts: [] };
       groups.push(group);
@@ -511,7 +526,7 @@ export async function listAccountOrder(
 
 /**
  * `PUT …/ai-accounts/{id}/order`: the account takes place `index` (0 first) among its computer's accounts of its kind
- * that have a place (`movableRow`), the others keeping theirs in order. An account signed in once per agent is one
+ * (of every kind of the order with `cycleProviders` on) that have a place (`movableRow`), the others keeping theirs in order. An account signed in once per agent is one
  * place: its logins with a place (`sameAccountWhere`) move together, and `index` counts accounts, not logins. Its owner
  * or an admin (`account.order_forbidden`). Audited as `account.order`.
  */
@@ -526,10 +541,11 @@ export async function moveAccountInOrder(
     throw new ValidationError("The place is a whole number from 0", "account.invalid_order");
   }
   const membership = await requirePermission(deps.db, userId, orgId, "read");
+  const cycle = await cycleProvidersOn(deps.db, orgId);
   const [row] = await deps.db
     .select()
     .from(machineAccounts)
-    .where(and(inOrder(orgId), movableRow, eq(machineAccounts.id, accountId)));
+    .where(and(inOrder(orgId, cycle), movableRow, eq(machineAccounts.id, accountId)));
   if (!row) throw new NotFoundError("Account not found", "account.not_found");
   if (row.createdBy !== userId && !can(membership, "configure")) {
     throw new ForbiddenError(
@@ -543,10 +559,10 @@ export async function moveAccountInOrder(
       .from(machineAccounts)
       .where(
         and(
-          inOrder(orgId),
+          inOrder(orgId, cycle),
           movableRow,
           eq(machineAccounts.machineId, row.machineId),
-          eq(machineAccounts.kind, row.kind),
+          cycle ? undefined : eq(machineAccounts.kind, row.kind),
         ),
       )
       .orderBy(...orderOfUse)
@@ -574,7 +590,7 @@ export async function moveAccountInOrder(
   });
   await publishAccountsChanged(deps.pubsub, orgId, row.machineId);
   const groups = await listAccountOrder(deps, userId, orgId);
-  const found = groups.find((g) => g.machineId === row.machineId && g.kind === row.kind);
+  const found = groups.find((g) => g.machineId === row.machineId && g.accounts.some((a) => a.id === row.id));
   if (!found) throw new NotFoundError("Account not found", "account.not_found");
   return found;
 }

@@ -6766,6 +6766,7 @@
           "waits": "Sınıra gelince hesabın sıfırlanmasını bekler.",
           "now": "Bu arada {{account}} ile devam eder.",
           "waitsNow": "Hesabın sıfırlanmasını bekler.",
+          "otherMaker": "{{account}} ({{maker}})",
           "ownFirst": "Önce bu bilgisayarın hesabını kullan"
         },
         "pinned": "Yalnızca bu hesap",
@@ -12009,8 +12010,12 @@
     },
     "order": {
       "title": "Kullanım sırası",
-      "sub": "Sınıra gelince ajanlar sonraki hesaba geçer.",
+      "sub": "Bir hesap sınırına geldiğinde ajanlar bu sıradaki bir sonrakiyle devam eder.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Tüm sağlayıcılar",
+      "allMakersHint": "Bir sınıra gelindiğinde ajanlar, sağlayıcısı ne olursa olsun boşluğu olan bir sonraki hesapla devam eder ve ilki sıfırlandığında ona döner.",
+      "cycle": "Diğer sağlayıcıların hesaplarıyla devam et",
+      "cycleHint": "Açık: bir hesap sınırına geldiğinde ajanlar bu sıradaki bir sonraki hesapla devam eder, başka bir sağlayıcıdan olsa bile, örneğin Claude'dan ChatGPT'ye. Kapalı: yalnızca aynı sağlayıcının başka bir hesabıyla devam ederler. Google izin vermediği için bir Gemini hesabından diğerine asla geçmezler.",
       "signedOut": "Bağlı değil · atlandı",
       "skipped": "Atlandı",
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
@@ -21057,6 +21062,7 @@
       "ownerTurnsOn": "{{owner}} bunu {{computer}} sayfasından yeniden açabilir.",
       "undo": "Geri al"
     },
+    "wentOn": "<to></to> ile devam etti",
     "spilled": {
       "full": "{{to}} üzerinde düşündü: {{from}} doluydu.",
       "away": "{{to}} üzerinde düşündü: {{from}} uzaktaydı.",

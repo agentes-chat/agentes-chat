@@ -7884,6 +7884,8 @@ export interface AgentBrain {
   canManageAccounts: boolean;
   /** False while the app on the computer is too old for accounts (nothing about them shows). */
   accountsSupported: boolean;
+  /** Its runs go on with other makers' accounts of the order at a limit (`AiHub.cycleProviders`). */
+  cycleProviders?: boolean;
   /** Nobody but the agent's owner talks to it ("Atende outras pessoas" off). */
   onlyOwner: boolean;
   /** The viewer owns the agent: only they connect its plan. */
@@ -8098,6 +8100,11 @@ export interface AiHub {
   order: AccountOrderGroup[];
   /** "Continuar com a chave de API quando todos os planos estiverem no limite" (off by default). */
   keyFallback: boolean;
+  /**
+   * At a limit, a run goes on with the next account of its computer's order whatever its maker (on by default; absent:
+   * an older server, which never does).
+   */
+  cycleProviders?: boolean;
   canManageKeys: boolean;
   /** Turns `keyFallback` on or off and moves anyone's account in the order. */
   canConfigure: boolean;

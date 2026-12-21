@@ -622,6 +622,26 @@ export const accountOnlyBrain = (kind: string) => (ACCOUNT_ONLY_BRAINS as readon
 export const NEXT_ACCOUNT_KINDS: readonly string[] = ["claude_code", "codex"];
 
 /**
+ * The kinds a run goes on with across makers when the workspace cycles providers (`cycleProviders`, ADR 0041 §6 as
+ * amended 2026-12-21). A Gemini account (Antigravity) may follow another maker's, but a run never goes from one Gemini
+ * account to another: Google forbids automating rotation between its consumer accounts (ADR 0143).
+ */
+export const CYCLE_KINDS: readonly string[] = ["claude_code", "codex", "antigravity"];
+const NO_ROTATION_KIND = "antigravity";
+
+/**
+ * The kinds of account a run on `kind` may go on with at its limit: its own kind's (never Gemini's) and, with `cycle`,
+ * every other maker's of `CYCLE_KINDS`, Gemini's only while the run has used no Gemini account yet (`usedKinds`: what
+ * it started on and every account it tried).
+ */
+export function nextAccountKinds(kind: string, cycle: boolean, usedKinds: readonly string[] = []): string[] {
+  if (!cycle) return NEXT_ACCOUNT_KINDS.includes(kind) ? [kind] : [];
+  if (!CYCLE_KINDS.includes(kind)) return [];
+  const geminiUsed = kind === NO_ROTATION_KIND || usedKinds.includes(NO_ROTATION_KIND);
+  return CYCLE_KINDS.filter((k) => k !== NO_ROTATION_KIND || !geminiUsed);
+}
+
+/**
  * The computer's own sign-in where a run's accounts and sign-ins go by id (a move's `from`, the accounts it tried, a
  * switch's `from`, a sign-in's slot and wait keys): it has no account row, so it is never compared with an account's id
  * in SQL. A run moves onto it only back, where it started (`nextAccountPlan`'s `own`).

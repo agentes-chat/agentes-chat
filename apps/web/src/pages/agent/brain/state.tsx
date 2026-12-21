@@ -432,6 +432,7 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
     kind,
     pinned: view.accountPinned === true,
     ...(view.scope ? { scope: view.scope } : {}),
+    cycle: view.cycleProviders === true,
   };
   const next = kind === "model" || (view.account === null && !view.ownSignIn) ? null : nextAccounts(allAccounts, order);
   const moves = (next?.length ?? 0) > 0;

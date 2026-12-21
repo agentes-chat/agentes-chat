@@ -1,12 +1,13 @@
 import type { PlanUsage } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
-import { NEXT_ACCOUNT_KINDS, OWN_SIGN_IN } from "@agenteschat/providers/plans";
+import { CYCLE_KINDS, nextAccountKinds, OWN_SIGN_IN } from "@agenteschat/providers/plans";
 import type { Agent } from "./agents";
 import { movableKindSql } from "./ai-accounts/chain";
+import { cycleProvidersOn } from "./ai-accounts/fallback";
 import { accountsServing } from "./ai-accounts/serves";
 import { brainOf } from "./brain-settings";
 import { planLimitOf } from "./brains/select";
-import { isComputerBrain } from "./brains/types";
+import { type BrainKind, isComputerBrain } from "./brains/types";
 import { isRightHand } from "./right-hand";
 import { monthStartUtc, orgDefaultAgentBudget } from "./usage";
 import { nextMonthStart, paysExtraUsage } from "./usage-pause";
@@ -76,7 +77,8 @@ export async function outOfOffice(
     if (limited && movesOn(a, own)) chained.push({ agent: a, own, until: limited.until });
   }
   if (chained.length === 0) return out;
-  const next = await nextAccounts(db, orgId, chained);
+  const cycle = await cycleProvidersOn(db, orgId);
+  const next = await nextAccounts(db, orgId, chained, cycle);
   const owners = [...new Set(chained.map((c) => c.agent.ownerUserId ?? null))];
   const serving = new Map(
     await Promise.all(
@@ -98,11 +100,12 @@ export async function outOfOffice(
     let earliest = until;
     let room = false;
     for (const r of next) {
-      if (r.machineId !== own.machineId || r.kind !== own.kind || r.id === own.id) continue;
+      if (r.machineId !== own.machineId || r.id === own.id) continue;
+      if (!nextAccountKinds(own.kind, cycle).includes(r.kind)) continue;
       if (!serving.get(a.ownerUserId ?? null)?.has(r.id)) continue;
       const limit = planLimitOf(
         own.machineId,
-        brainOf(a.brain),
+        r.kind === own.kind ? brainOf(a.brain) : (r.kind as BrainKind),
         r.id,
         r.usage as PlanUsage | null,
         ms,
@@ -122,14 +125,14 @@ export async function outOfOffice(
 
 /** The server's `nextAccountPlan` rules that a stored reading can answer: a CLI sign-in of a kind that moves, unpinned. */
 const movesOn = (a: OutOfOfficeAgent, own: AccountUsage) =>
-  NEXT_ACCOUNT_KINDS.includes(own.kind) &&
+  CYCLE_KINDS.includes(own.kind) &&
   own.provider === null &&
   !a.brainAccountPinned &&
   Boolean(a.ownerUserId) &&
   !isRightHand(a);
 
 /** The shared signed-in CLI accounts on the computers and kinds of `chained` (whom each serves is `accountsServing`'s). */
-function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage }[]) {
+function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage }[], cycle: boolean) {
   const { machineAccounts } = schema;
   return db
     .select({
@@ -144,7 +147,7 @@ function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage 
       and(
         eq(machineAccounts.orgId, orgId),
         inArray(machineAccounts.machineId, [...new Set(chained.map((c) => c.own.machineId))]),
-        inArray(machineAccounts.kind, [...new Set(chained.map((c) => c.own.kind))]),
+        inArray(machineAccounts.kind, cycle ? [...CYCLE_KINDS] : [...new Set(chained.map((c) => c.own.kind))]),
         eq(machineAccounts.status, "active"),
         eq(machineAccounts.shared, true),
         movableKindSql,

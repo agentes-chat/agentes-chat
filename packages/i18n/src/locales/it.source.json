@@ -16739,6 +16739,9 @@
   "agentPage.work.brain.limit.waitsNow": {
     "value": "Waits for it to reset."
   },
+  "agentPage.work.brain.limit.otherMaker": {
+    "value": "{{account}} ({{maker}})"
+  },
   "agentPage.work.brain.limit.ownFirst": {
     "value": "Use this computer's account first"
   },
@@ -29331,10 +29334,22 @@
     "value": "Order of use"
   },
   "aiHub.order.sub": {
-    "value": "At a limit, agents move on to the next account."
+    "value": "When an account reaches its limit, agents go on with the next one in this order."
   },
   "aiHub.order.group": {
     "value": "{{maker}} · {{computer}}"
+  },
+  "aiHub.order.allMakers": {
+    "value": "All providers"
+  },
+  "aiHub.order.allMakersHint": {
+    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets."
+  },
+  "aiHub.order.cycle": {
+    "value": "Go on with other providers' accounts"
+  },
+  "aiHub.order.cycleHint": {
+    "value": "On: when an account reaches its limit, agents go on with the next account in this order, even from another provider, like Claude to ChatGPT. Off: they only go on with another account of the same provider. They never go from one Gemini account to another, because Google doesn't allow it."
   },
   "aiHub.order.signedOut": {
     "value": "Disconnected · skipped"
@@ -51585,6 +51600,9 @@
   },
   "chat.noInternet.undo": {
     "value": "Undo"
+  },
+  "chat.wentOn": {
+    "value": "Went on with <to></to>"
   },
   "chat.spilled.full": {
     "value": "Thought on {{to}}: {{from}} was full."

@@ -1527,7 +1527,10 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
   const limited = usage(100);
   const view = (
     over: Partial<
-      Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope" | "brain" | "ownSignIn" | "ownUsage">
+      Pick<
+        AgentBrain,
+        "accounts" | "account" | "accountPinned" | "scope" | "brain" | "ownSignIn" | "ownUsage" | "cycleProviders"
+      >
     > = {},
   ) => ({
     brain: "claude_code" as const,
@@ -1553,6 +1556,17 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
     });
     expect(at(full)).toEqual({ moves: true, waits: true, with: null });
     expect(at(view({ accountPinned: true }))).toEqual({ moves: false, waits: true, with: null });
+  });
+
+  test("with other providers on, another maker's account of its order takes its runs at its limit", () => {
+    const mixed = view({
+      accounts: [
+        account("own", { usage: limited, shared: true, useOrder: 0 }),
+        account("chatgpt", { kind: "codex", usage: usage(20), shared: true, useOrder: 1 }),
+      ],
+    });
+    expect(at(mixed)).toEqual({ moves: false, waits: true, with: null });
+    expect(at({ ...mixed, cycleProviders: true })).toEqual({ moves: true, waits: false, with: "chatgpt" });
   });
 
   test("on its computer's own sign-in, the accounts of its order take its runs at its limit too", () => {
@@ -1705,7 +1719,7 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
     expect(ai).toContain('? t("agentPage.work.brain.v2.fullWait", g)');
     expect(ai).not.toContain("offers.map(");
     expect(ai).toContain("const offers = waits && kind && view ?");
-    expect(ai).toContain('t("agentPage.work.brain.limit.now", { account: accountInLine(t, chain.goesOnWith) })');
+    expect(ai).toContain('t("agentPage.work.brain.limit.now", { account: accountInChain(t, chain.goesOnWith, kind) })');
     // Where it goes at its limit is behind the Account header's ⓘ, not a line under the list.
     expect(ai).toContain("text: limitLine } }");
     expect(ai).not.toContain("{[accountNote, limitLine]");

@@ -9,9 +9,10 @@ import {
   usePlanUsage,
   useRoles,
   useSetAccountPermissions,
+  useSetCycleProviders,
   useSetKeyFallback,
 } from "@agenteschat/client";
-import { orderDrop, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
+import { accountMark, orderDrop, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import { groupUsageAccounts, notSharedText } from "@agenteschat/client/lib/plan-usage";
@@ -496,7 +497,8 @@ export function AccountAudienceScreen({
 /**
  * Ordem de uso: the accounts of each AI on each computer, numbered, in the order agents go through them at a limit;
  * each held by its handle and dragged, or moved up and down from its menu (and VoiceOver's actions). A signed-out
- * account is at the end, skipped. Under them, admins' switch to go on with the API key after the last plan.
+ * account is at the end, skipped. With `cycleProviders` on, one order per computer across makers, each row led by its
+ * maker's mark. Under them, admins' switches: other makers' accounts at a limit, the API key after the last plan.
  */
 export function AccountOrderScreen() {
   const { t, i18n } = useTranslation();
@@ -505,6 +507,8 @@ export function AccountOrderScreen() {
   const order = useAccountOrder(orgId);
   const move = useMoveAccountInOrder(orgId);
   const fallback = useSetKeyFallback(orgId);
+  const cycle = useSetCycleProviders(orgId);
+  const cycling = order.data?.cycleProviders === true;
   // A drop shows at once, before the server answers: the group's rows as the person left them.
   const [draft, setDraft] = useState<{ group: string; rows: OrderRow[] } | null>(null);
   const failed = (e: unknown) => {
@@ -533,17 +537,21 @@ export function AccountOrderScreen() {
       {groups.map((g) => {
         const rows = draft?.group === groupKey(g) ? draft.rows : orderRows(g);
         const placed = rows.filter((r) => r.place !== null).length;
-        const plan = t(`aiAccounts.connect.${g.kind}`);
+        const plan = cycling ? t("aiHub.order.allMakers") : t(`aiAccounts.connect.${g.kind}`);
         return (
           <View key={groupKey(g)}>
             <GroupedHeader
-              hint={{
-                name: t("common.about", { label: t("usageViews.order.termsLabel", { plan }) }),
-                text: t("common.joinSentences", {
-                  a: t("usageViews.order.hint"),
-                  b: t("usageViews.order.termsHint", { plan }),
-                }),
-              }}
+              hint={
+                cycling
+                  ? { name: t("common.about", { label: plan }), text: t("aiHub.order.allMakersHint") }
+                  : {
+                      name: t("common.about", { label: t("usageViews.order.termsLabel", { plan }) }),
+                      text: t("common.joinSentences", {
+                        a: t("usageViews.order.hint"),
+                        b: t("usageViews.order.termsHint", { plan }),
+                      }),
+                    }
+              }
             >
               {t("mobile.aiHub.orderGroup", { plan, computer: g.computer })}
             </GroupedHeader>
@@ -572,6 +580,7 @@ export function AccountOrderScreen() {
                   <OrderAccountRow
                     row={r}
                     numbered={placed > 0}
+                    maker={cycling}
                     locale={i18n.language}
                     disabled={move.isPending}
                     steps={
@@ -600,6 +609,19 @@ export function AccountOrderScreen() {
         <>
           <GroupedHeader> </GroupedHeader>
           <GroupedList>
+            {order.data.cycleProviders !== undefined ? (
+              <GroupedRow
+                label={t("aiHub.order.cycle")}
+                labelLines={2}
+                hint={{
+                  name: t("common.about", { label: t("aiHub.order.cycle") }),
+                  text: t("aiHub.order.cycleHint"),
+                }}
+                toggle={cycling}
+                disabled={!order.data.canConfigure || cycle.isPending}
+                onPress={() => cycle.mutate(!cycling, { onError: failed })}
+              />
+            ) : null}
             <GroupedRow
               label={t("mobile.aiHub.keyFallback")}
               labelLines={2}
@@ -625,6 +647,7 @@ const groupKey = (g: Pick<AccountOrderGroup, "machineId" | "kind">) => `${g.mach
 function OrderAccountRow({
   row,
   numbered,
+  maker,
   locale,
   steps,
   disabled,
@@ -632,6 +655,8 @@ function OrderAccountRow({
   row: OrderRow;
   /** Some account of its group has a place: the numbers' column stands in every row, so the names line up. */
   numbered: boolean;
+  /** The order goes across makers: the row's maker's mark after its number. */
+  maker: boolean;
   locale: string;
   steps: { label: string; onPress: () => void }[];
   disabled: boolean;
@@ -643,14 +668,23 @@ function OrderAccountRow({
   const stateText = skipped
     ? [state?.text ?? t("usageViews.signedOut"), t("mobile.aiHub.skipped")].join(" · ")
     : state?.text;
+  const place = (
+    <Text variant="callout" tone="muted" style={styles.place}>
+      {row.place ?? ""}
+    </Text>
+  );
+  const mark = <ProviderLogo id={accountMark(a)} size="row" off={a.status !== "active"} />;
   return (
     <GroupedRow
-      {...(numbered
+      {...(numbered || maker
         ? {
-            leading: (
-              <Text variant="callout" tone="muted" style={styles.place}>
-                {row.place ?? ""}
-              </Text>
+            leading: maker ? (
+              <View style={styles.lead}>
+                {numbered ? place : null}
+                {mark}
+              </View>
+            ) : (
+              place
             ),
           }
         : {})}
@@ -674,4 +708,5 @@ const styles = StyleSheet.create({
   meter: { paddingHorizontal: 16, paddingVertical: 12 },
   out: { paddingHorizontal: SCREEN_X, paddingVertical: SPACE[3], gap: SPACE[3] },
   place: { minWidth: 24, textAlign: "center", fontVariant: ["tabular-nums"], fontWeight: "600" },
+  lead: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
 });

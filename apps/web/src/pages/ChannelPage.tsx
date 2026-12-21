@@ -108,6 +108,7 @@ import {
 import type { AgentTab } from "@agenteschat/client/lib/agent-edit";
 import { foldTalk, TALK_LINE_CHARS, talksToAgent } from "@agenteschat/client/lib/agent-talk";
 import { returnsHere } from "@agenteschat/client/lib/agent-work";
+import { wentOnOf } from "@agenteschat/client/lib/ai-accounts";
 import { type FoundKey, looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
 import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
@@ -358,6 +359,7 @@ import {
   UnshownLine,
   useStopMovedOn,
   useStopNotice,
+  WentOnLine,
 } from "@/components/ChatNotices";
 import { ChatWallpaper } from "@/components/ChatWallpaper";
 import { QueueWaitTurns, useAgentsMachineId } from "@/components/ComputerQueue";
@@ -5561,6 +5563,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const meta = m.meta ?? {};
   const standIn = modelStandInText(t, meta);
   const spilled = m.author.type === "agent" ? spilledText(t, meta, org) : null;
+  const wentOn = m.author.type === "agent" ? wentOnOf(meta) : null;
   const approvalId = typeof meta.approvalId === "string" ? meta.approvalId : null;
   const proposalId = typeof meta.proposalId === "string" ? meta.proposalId : null;
   const memoryUpdates = Array.isArray(meta.memoryUpdates)
@@ -6098,6 +6101,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {m.author.type === "agent" && meta.speedFallback === true && <SpeedFallbackLine agent={agent} />}
               {m.author.type === "agent" && standIn && <ModelStandInLine text={standIn} agent={agent} meta={meta} />}
               {spilled && <SpilledLine text={spilled} />}
+              {wentOn && <WentOnLine account={wentOn} />}
               {(stopped.canceled || atLimit || providerCut) && (
                 <StoppedLine
                   runId={m.agentRunId}

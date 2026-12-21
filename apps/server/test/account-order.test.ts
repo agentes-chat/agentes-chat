@@ -31,7 +31,8 @@ type Group = {
   accounts: { id: string; canMove: boolean; useOrder: number | null; movable: boolean }[];
 };
 
-async function workspace() {
+/** `cycle` false: the order by maker, as with "Seguir com contas de outros provedores" off. */
+async function workspace(cycle = true) {
   t = await createTestServer({ env: { ALLOW_SIGNUP: "true" }, reply: () => ({ chunks: ["ok"] }) });
   const owner = browser(t);
   await signUp(owner, "walter@example.com");
@@ -71,6 +72,8 @@ async function workspace() {
   await account(OWNER_KEY, ownerId, { provider: "zai", authMethod: "api_key" });
   await account(OWNER_CODEX, ownerId, { kind: "codex" });
   await account(OWNER_GEMINI, ownerId, { kind: "antigravity" });
+  if (!cycle)
+    expect((await api("/ai-accounts/cycle-providers", { method: "PUT", json: { on: false } })).status).toBe(200);
   return { ...seeded, api, asAda: as(admin), asJoao: as(member), mac };
 }
 
@@ -86,7 +89,7 @@ const move = (call: Call, accountId: string, index: unknown) =>
 const code = async (r: Response) => ((await r.json()) as { error: { code: string } }).error.code;
 
 test("the order of use: by computer and kind, the CLI's own sign-ins only, placed ones first and then the oldest", async () => {
-  const { asJoao, mac } = await workspace();
+  const { asJoao, mac } = await workspace(false);
   await t.db.update(schema.machineAccounts).set({ useOrder: 0 }).where(eq(schema.machineAccounts.id, OWNER_B));
   const groups = await order(asJoao);
   // Never a key's account, never Gemini (Google forbids rotating accounts). Owner-only accounts keep their place.
@@ -102,7 +105,7 @@ test("the order of use: by computer and kind, the CLI's own sign-ins only, place
 });
 
 test("only accounts a run may move to have a place: a one-agent login and a signed-out one come last, out of the moves", async () => {
-  const { api } = await workspace();
+  const { api } = await workspace(false);
   await t.db
     .update(schema.machineAccounts)
     .set({ shared: false, useOrder: 0 })
@@ -119,7 +122,7 @@ test("only accounts a run may move to have a place: a one-agent login and a sign
 });
 
 test("moving an account: its owner or an admin, the others keep their order; anyone else is refused in words", async () => {
-  const { api, asAda, asJoao } = await workspace();
+  const { api, asAda, asJoao } = await workspace(false);
   // João puts his own account first.
   const first = await move(asJoao, JOAO_A, 0);
   expect(first.status).toBe(200);
@@ -153,6 +156,32 @@ test("moving an account: its owner or an admin, the others keep their order; any
   expect((await move(api, OWNER_A, 1.5)).status).toBe(400);
   const audit = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "account.order"));
   expect(audit).toHaveLength(2);
+});
+
+test("other providers (on by default): one order per computer across makers, Gemini's included; a move counts them all", async () => {
+  const { api, asJoao, asAda, mac } = await workspace();
+  await t.db.update(schema.machineAccounts).set({ useOrder: 0 }).where(eq(schema.machineAccounts.id, OWNER_CODEX));
+  expect(await (await api("/ai-accounts/order")).json()).toMatchObject({ cycleProviders: true });
+  const groups = await order(asJoao);
+  expect(groups.map((g) => g.machineId)).toEqual([mac.machineId]);
+  // Never a key's account. The placed one first, then the oldest, whatever its maker.
+  expect(ids(groups[0])).toEqual([OWNER_CODEX, OWNER_A, JOAO_A, OWNER_B, JOAO_ONLY, OWNER_GEMINI]);
+  // The Gemini account goes to second, the others keep their order.
+  const moved = await move(api, OWNER_GEMINI, 1);
+  expect(moved.status).toBe(200);
+  expect(ids((await moved.json()) as Group)).toEqual([OWNER_CODEX, OWNER_GEMINI, OWNER_A, JOAO_A, OWNER_B, JOAO_ONLY]);
+  // The switch: admins only, audited; off, the order is by maker again and Gemini leaves it.
+  const refused = await asJoao("/ai-accounts/cycle-providers", { method: "PUT", json: { on: false } });
+  expect(refused.status).toBe(403);
+  expect((await asAda("/ai-accounts/cycle-providers", { method: "PUT", json: { on: "no" } })).status).toBe(400);
+  expect((await asAda("/ai-accounts/cycle-providers", { method: "PUT", json: { on: false } })).status).toBe(200);
+  const audit = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "ai.cycle_providers"));
+  expect(audit.map((a) => a.details)).toEqual([{ on: false }]);
+  const byMaker = await order(asJoao);
+  expect(byMaker.map((g) => g.kind)).toEqual(["claude_code", "codex"]);
+  expect((await (await asJoao("/ai-accounts")).json()) as { hub: { cycleProviders: boolean } }).toMatchObject({
+    hub: { cycleProviders: false },
+  });
 });
 
 test("Só esta conta: off by default, kept by the agent, shown in its brain view", async () => {

@@ -6814,6 +6814,7 @@
           "waits": "Bij de limiet wacht het tot het account is gereset.",
           "now": "Gaat intussen verder met {{account}}.",
           "waitsNow": "Wacht tot het account is gereset.",
+          "otherMaker": "{{account}} ({{maker}})",
           "ownFirst": "Eerst het account van deze computer gebruiken"
         },
         "pinned": "Alleen dit account",
@@ -12116,8 +12117,12 @@
     },
     "order": {
       "title": "Gebruiksvolgorde",
-      "sub": "Bij een limiet gaan agents door naar het volgende account.",
+      "sub": "Als een account zijn limiet bereikt, gaan agents verder met het volgende in deze volgorde.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle aanbieders",
+      "allMakersHint": "Bij een limiet gaan agents verder met het volgende account dat nog ruimte heeft, van welke aanbieder ook, en keren ze terug naar het eerste zodra dat is gereset.",
+      "cycle": "Doorgaan met accounts van andere aanbieders",
+      "cycleHint": "Aan: als een account zijn limiet bereikt, gaan agents verder met het volgende account in deze volgorde, ook van een andere aanbieder, zoals van Claude naar ChatGPT. Uit: ze gaan alleen verder met een ander account van dezelfde aanbieder. Ze gaan nooit van het ene Gemini-account naar een ander, omdat Google dat niet toestaat.",
       "signedOut": "Losgekoppeld · overgeslagen",
       "skipped": "Overgeslagen",
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
@@ -21197,6 +21202,7 @@
       "ownerTurnsOn": "{{owner}} kan het weer aanzetten op de pagina van {{computer}}.",
       "undo": "Ongedaan maken"
     },
+    "wentOn": "Ging verder met <to></to>",
     "spilled": {
       "full": "Dacht op {{to}}: {{from}} was vol.",
       "away": "Dacht op {{to}}: {{from}} was weg.",

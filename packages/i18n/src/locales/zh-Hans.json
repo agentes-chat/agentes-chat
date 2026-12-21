@@ -6540,6 +6540,7 @@
           "waits": "达到限额时，等账号重置。",
           "now": "在此期间改用 {{account}} 继续。",
           "waitsNow": "等账号重置。",
+          "otherMaker": "{{account}}（{{maker}}）",
           "ownFirst": "先用此电脑的账号"
         },
         "pinned": "仅此账号",
@@ -11629,8 +11630,12 @@
     },
     "order": {
       "title": "使用顺序",
-      "sub": "达到上限时，智能体会换到下一个账号。",
+      "sub": "某个账号达到限额时，智能体会按这个顺序改用下一个账号继续。",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "所有提供商",
+      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。",
+      "cycle": "改用其他提供商的账号继续",
+      "cycleHint": "开启：某个账号达到限额时，智能体会按这个顺序改用下一个账号继续，即使它来自其他提供商，比如从 Claude 换到 ChatGPT。关闭：只改用同一提供商的其他账号。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。",
       "signedOut": "已断开 · 跳过",
       "skipped": "跳过",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
@@ -20499,6 +20504,7 @@
       "ownerTurnsOn": "{{owner}} 可以在 {{computer}} 的页面重新开启。",
       "undo": "撤销"
     },
+    "wentOn": "改用 <to></to> 继续",
     "spilled": {
       "full": "在 {{to}} 上思考：{{from}} 已满载。",
       "away": "在 {{to}} 上思考：{{from}} 不在线。",

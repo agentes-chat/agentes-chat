@@ -531,4 +531,36 @@ describe("IA e uso › Contas: the order of use at a limit (ADR 0041 §6)", () =
       ["acct_b", 0],
     ]);
   });
+
+  test("Seguir com contas de outros provedores: one order across makers, each row with its maker's mark", async () => {
+    const state = onPlans();
+    await go("settings/usage?tab=accounts", state, [
+      ...ORDER,
+      { ...claude("acct_g", "Gemini"), kind: "antigravity", email: "gemini@example.com" },
+    ]);
+    await openOrder();
+    // Off here (an older server's way): one box per maker, Gemini's out of it.
+    expect(plans().querySelectorAll(".plan-order")).toHaveLength(2);
+    const cycle = within(plans()).getByRole("switch", { name: "Seguir com contas de outros provedores" });
+    expect(cycle.getAttribute("aria-checked")).toBe("false");
+    expect(within(plans()).getByRole("button", { name: "Sobre Seguir com contas de outros provedores" })).toBeTruthy();
+    await click(cycle);
+    expect(state.calls.filter((c) => c.method === "machines.setCycleProviders").map((c) => c.args)).toEqual([
+      [ORG_ID, true],
+    ]);
+    // On: one box for the computer, every maker in one order, each row led by its maker's mark.
+    const boxes = plans().querySelectorAll(".plan-order");
+    expect(boxes).toHaveLength(1);
+    // One computer in the order: its heading needs no computer's name.
+    expect(boxes[0]?.querySelector(".plan-order__title .ac-hintline > span")?.textContent).toBe("Todos os provedores");
+    expect(boxes[0]?.querySelector(".plan-order__title .ac-brand")).toBeNull();
+    expect(places().map(([, name]) => name)).toEqual([
+      "Trabalho",
+      "Pessoal",
+      "Conta do João",
+      "acct_x@example.com",
+      "gemini@example.com",
+    ]);
+    expect(boxes[0]?.querySelectorAll(".plan-row__head .ac-brand")).toHaveLength(5);
+  });
 });

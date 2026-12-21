@@ -36,3 +36,34 @@ export async function setPlanKeyFallback(db: Executor, userId: string, orgId: st
   });
   return on;
 }
+
+/**
+ * "Seguir com contas de outros provedores": at a plan's limit a run goes on with the next account of its computer's
+ * order whatever its maker, not only the same maker's (ADR 0041 §6). On by default.
+ */
+export async function cycleProvidersOn(db: Executor, orgId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ on: organizationSettings.cycleProviders })
+    .from(organizationSettings)
+    .where(eq(organizationSettings.orgId, orgId));
+  return row?.on !== false;
+}
+
+/** `PUT …/ai-accounts/cycle-providers` (admins, `configure`). Audited as `ai.cycle_providers`. */
+export async function setCycleProviders(db: Executor, userId: string, orgId: string, on: unknown): Promise<boolean> {
+  if (typeof on !== "boolean") throw new ValidationError("on is true or false", "ai.invalid_cycle_providers");
+  await requirePermission(db, userId, orgId, "configure");
+  if ((await cycleProvidersOn(db, orgId)) === on) return on;
+  await db
+    .insert(organizationSettings)
+    .values({ orgId, cycleProviders: on })
+    .onConflictDoUpdate({ target: organizationSettings.orgId, set: { cycleProviders: on } });
+  await recordAudit(db, {
+    orgId,
+    actor: { type: "person", id: userId },
+    action: "ai.cycle_providers",
+    target: { type: "organization", id: orgId },
+    details: { on },
+  });
+  return on;
+}

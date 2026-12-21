@@ -1521,6 +1521,10 @@ export const AgentBrain = z
         "The caller may add an account there for this agent: its owner or who manages it, on a computer where they add accounts.",
     }),
     accountsSupported: z.boolean().openapi({ description: "The computer's runner knows accounts (protocol 13)." }),
+    cycleProviders: z.boolean().optional().openapi({
+      description:
+        "At a plan's limit its runs go on with the next account of its computer's order whatever its maker (`PUT …/ai-accounts/cycle-providers`).",
+    }),
     onlyOwner: z.boolean().openapi({ description: '"Atende outras pessoas" off: nobody but its owner talks to it.' }),
     canUsePlans: z.boolean().openapi({
       description:

@@ -95,6 +95,16 @@
   grid-column: 1 / -1;
   padding-left: var(--space-4);
 }
+/* An order across makers: each row's maker's mark leads its name, on the name's line, the state at the end. */
+.ac-dialog.aa-order .plan-row--maker > .plan-row__head {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.ac-dialog.aa-order .plan-row--maker > .plan-row__head > .plan-acct__name {
+  grid-column: 2;
+}
+.ac-dialog.aa-order .plan-row--maker > .plan-row__head > .aa-state {
+  grid-column: 3;
+}
 
 @media (max-width: 560px) {
   /* A line on a phone: the mark, the name (wrapping whole) and the chevron. Under them, from the mark's edge, one line
@@ -187,5 +197,21 @@
     > .plan-row__head
     > :is(.plan-acct__name, .aa-state) {
     grid-column: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  /* Across makers on a phone: the place, the mark and the name on the first line, the state under the name. */
+  .ac-dialog.aa-order .plan-row--maker > .plan-row__head {
+    grid-template-columns: calc(var(--control-h-sm) + var(--space-3)) auto minmax(0, 1fr);
+  }
+  .ac-dialog.aa-order .plan-row--maker > .plan-row__head > .ac-brand {
+    grid-area: 1 / 2;
+  }
+  .ac-dialog.aa-order .plan-row--maker > .plan-row__head > .plan-acct__name {
+    grid-area: 1 / 3;
+  }
+  .ac-dialog.aa-order .plan-row--maker > .plan-row__head > .aa-state {
+    grid-area: 2 / 3;
   }
 }

@@ -7355,6 +7355,7 @@ export const ptBR = {
           waits: "No limite, espera a conta renovar.",
           now: "Enquanto isso, segue com {{account}}.",
           waitsNow: "Espera a conta renovar.",
+          otherMaker: "{{account}} ({{maker}})",
           ownFirst: "Usar primeiro a conta deste computador",
         },
         pinned: "Só esta conta",
@@ -12801,8 +12802,14 @@ export const ptBR = {
     },
     order: {
       title: "Ordem de uso",
-      sub: "No limite, os agentes passam para a próxima conta.",
+      sub: "Quando uma conta chega ao limite, os agentes seguem com a próxima desta ordem.",
       group: "{{maker}} · {{computer}}",
+      allMakers: "Todos os provedores",
+      allMakersHint:
+        "No limite, os agentes seguem com a próxima conta que tem espaço, de qualquer provedor, e voltam para a primeira quando ela renova.",
+      cycle: "Seguir com contas de outros provedores",
+      cycleHint:
+        "Ligado: quando uma conta chega ao limite, os agentes seguem com a próxima desta ordem, mesmo de outro provedor, como do Claude para o ChatGPT. Desligado: só seguem com outra conta do mesmo provedor. Nunca passam de uma conta do Gemini para outra, porque o Google não permite.",
       signedOut: "Desconectado · pulada",
       skipped: "Pulada",
       fallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
@@ -22056,6 +22063,7 @@ export const ptBR = {
       ownerTurnsOn: "{{owner}} pode ligar de novo na página de {{computer}}.",
       undo: "Desfazer",
     },
+    wentOn: "Seguiu com <to></to>",
     spilled: {
       full: "Pensou em {{to}}: {{from}} estava cheio.",
       away: "Pensou em {{to}}: {{from}} estava fora.",

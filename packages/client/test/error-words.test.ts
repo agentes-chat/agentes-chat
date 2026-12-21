@@ -679,6 +679,8 @@ const PLAIN_LINE = new Set([
   "account.invalid_permission",
   // The API-key switch sends on or off only.
   "ai.invalid_key_fallback",
+  // The other-providers switch sends on or off only.
+  "ai.invalid_cycle_providers",
   // A workspace change's card offers Apply, Dismiss and Send on only to whom may (`mayApplyCard`).
   "action_card.not_allowed",
   "action_card.not_requester",

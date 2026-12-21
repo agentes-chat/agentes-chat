@@ -6174,7 +6174,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     const view = await seededAi(...args);
     if (view.hub) return view;
     const nobody = { userIds: [], roleIds: [] };
-    const { groups, keyFallback, canConfigure } = await client.machines.accountOrder(args[0]);
+    const { groups, keyFallback, cycleProviders, canConfigure } = await client.machines.accountOrder(args[0]);
     return {
       ...view,
       hub: {
@@ -6218,6 +6218,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           })),
         order: groups,
         keyFallback: keyFallback ?? false,
+        cycleProviders: cycleProviders ?? false,
         canManageKeys: true,
         canConfigure: canConfigure ?? false,
       },

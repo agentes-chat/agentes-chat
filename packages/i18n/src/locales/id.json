@@ -6541,6 +6541,7 @@
           "waits": "Saat mencapai batas, menunggu akunnya direset.",
           "now": "Sementara itu lanjut dengan {{account}}.",
           "waitsNow": "Menunggu akunnya direset.",
+          "otherMaker": "{{account}} ({{maker}})",
           "ownFirst": "Pakai akun komputer ini dulu"
         },
         "pinned": "Hanya akun ini",
@@ -11639,8 +11640,12 @@
     },
     "order": {
       "title": "Urutan pemakaian",
-      "sub": "Saat mencapai batas, agen pindah ke akun berikutnya.",
+      "sub": "Saat sebuah akun mencapai batas, agen lanjut dengan akun berikutnya dalam urutan ini.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Semua penyedia",
+      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset.",
+      "cycle": "Lanjut dengan akun penyedia lain",
+      "cycleHint": "Aktif: saat sebuah akun mencapai batas, agen lanjut dengan akun berikutnya dalam urutan ini, meski dari penyedia lain, misalnya dari Claude ke ChatGPT. Nonaktif: agen hanya lanjut dengan akun lain dari penyedia yang sama. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya.",
       "signedOut": "Terputus · dilewati",
       "skipped": "Dilewati",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
@@ -20493,6 +20498,7 @@
       "ownerTurnsOn": "{{owner}} bisa menyalakannya lagi dari halaman {{computer}}.",
       "undo": "Urungkan"
     },
+    "wentOn": "Lanjut dengan <to></to>",
     "spilled": {
       "full": "Berpikir di {{to}}: {{from}} sedang penuh.",
       "away": "Berpikir di {{to}}: {{from}} sedang tidak ada.",

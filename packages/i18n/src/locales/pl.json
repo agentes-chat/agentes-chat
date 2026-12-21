@@ -7305,6 +7305,7 @@
           "waits": "Po dojściu do limitu czeka na odnowienie konta.",
           "now": "W tym czasie przechodzi na {{account}}.",
           "waitsNow": "Czeka na odnowienie konta.",
+          "otherMaker": "{{account}} ({{maker}})",
           "ownFirst": "Najpierw użyj konta tego komputera"
         },
         "pinned": "Tylko to konto",
@@ -12953,8 +12954,12 @@
     },
     "order": {
       "title": "Kolejność użycia",
-      "sub": "Po osiągnięciu limitu agenci przechodzą na kolejne konto.",
+      "sub": "Gdy konto osiągnie limit, agenci przechodzą na następne z tej kolejności.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Wszyscy dostawcy",
+      "allMakersHint": "Po dojściu do limitu agenci działają dalej na następnym koncie, które ma zapas, niezależnie od dostawcy, i wracają do pierwszego, gdy się odnowi.",
+      "cycle": "Kontynuuj na kontach innych dostawców",
+      "cycleHint": "Włączone: gdy konto osiągnie limit, agenci działają dalej na następnym koncie z tej kolejności, nawet u innego dostawcy, na przykład z Claude na ChatGPT. Wyłączone: przechodzą tylko na inne konto tego samego dostawcy. Nigdy nie przechodzą z jednego konta Gemini na drugie, bo Google na to nie pozwala.",
       "signedOut": "Rozłączono · pominięte",
       "skipped": "Pominięte",
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
@@ -22451,6 +22456,7 @@
       "ownerTurnsOn": "{{owner}} może to ponownie włączyć na stronie {{computer}}.",
       "undo": "Cofnij"
     },
+    "wentOn": "Kontynuował na <to></to>",
     "spilled": {
       "full": "Myślał na {{to}}: {{from}} był pełny.",
       "away": "Myślał na {{to}}: {{from}} był niedostępny.",

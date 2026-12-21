@@ -5,6 +5,7 @@ import {
   beginAccountLogin,
   can,
   cancelAccountLogin,
+  cycleProvidersOn,
   getMachineAccounts,
   getMembership,
   keepSignedInAccount,
@@ -23,6 +24,7 @@ import {
   setAccountCredits,
   setAccountPermissions,
   setAccountServes,
+  setCycleProviders,
   setOwnCredits,
   setPlanKeyFallback,
   takeBackPlan,
@@ -110,7 +112,10 @@ const AccountOrderGroup = z
       }),
     ),
   })
-  .openapi("AccountOrderGroup", { description: "One computer's accounts of one kind, first to last." });
+  .openapi("AccountOrderGroup", {
+    description:
+      "One computer's accounts of one kind, first to last; of every maker with `cycleProviders` on (`kind`: the first's).",
+  });
 
 const AiHub = z
   .object({
@@ -131,6 +136,10 @@ const AiHub = z
     keyFallback: z.boolean().openapi({
       description:
         "With every plan account of a run's order at its limit, the run goes on with the workspace's API key (off by default).",
+    }),
+    cycleProviders: z.boolean().openapi({
+      description:
+        "At a plan's limit a run goes on with the next account of its computer's order whatever its maker, not only the same maker's (on by default).",
     }),
     canManageKeys: z.boolean().openapi({ description: "The caller adds and removes keys (`manage_credentials`)." }),
     canConfigure: z.boolean().openapi({
@@ -617,6 +626,10 @@ export function machineAccountRoutes(deps: AppDeps) {
             keyFallback: z.boolean().optional().openapi({
               description: '"Continuar com a chave de API quando todos os planos estiverem no limite", off by default.',
             }),
+            cycleProviders: z.boolean().optional().openapi({
+              description:
+                "The order goes across makers (on by default): one group per computer, Gemini's accounts included.",
+            }),
             canConfigure: z
               .boolean()
               .optional()
@@ -629,12 +642,32 @@ export function machineAccountRoutes(deps: AppDeps) {
     async (c) => {
       const userId = c.get("user").id;
       const { orgId } = c.req.valid("param");
-      const [groups, keyFallback, canConfigure] = await Promise.all([
+      const [groups, keyFallback, cycleProviders, canConfigure] = await Promise.all([
         listAccountOrder({ db }, userId, orgId),
         planKeyFallbackOn(db, orgId),
+        cycleProvidersOn(db, orgId),
         getMembership(db, userId, orgId).then((m) => can(m, "configure")),
       ]);
-      return c.json({ groups, keyFallback, canConfigure }, 200);
+      return c.json({ groups, keyFallback, cycleProviders, canConfigure }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/ai-accounts/cycle-providers",
+      tags,
+      security,
+      summary: "Turn on or off going on with other makers' accounts in the order at a plan's limit (admins)",
+      description:
+        "On by default: a run at its plan's limit goes on with the next account of its computer's order whatever its maker. Never from one Gemini account to another. Needs `configure`. Audited as `ai.cycle_providers`.",
+      request: { params: OrgParams, body: body(z.object({ on: z.boolean() })) },
+      responses: { 200: json(z.object({ on: z.boolean() })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const on = await setCycleProviders(db, c.get("user").id, orgId, c.req.valid("json").on);
+      return c.json({ on }, 200);
     },
   );
 

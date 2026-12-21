@@ -123,6 +123,26 @@ export function useSetKeyFallback(orgId: string) {
   });
 }
 
+/**
+ * "Seguir com contas de outros provedores" (admins): the order's groups change shape (one per computer), so the order,
+ * the hub and the agents' brain views are read again.
+ */
+export function useSetCycleProviders(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => api.machines.setCycleProviders(orgId, on),
+    onSuccess: ({ on }) => {
+      qc.setQueryData<AiAccounts>(keys.aiAccounts(orgId), (old) =>
+        old?.hub ? { ...old, hub: { ...old.hub, cycleProviders: on } } : old,
+      );
+      // Every agent's brain view says where its runs go at a limit (`["org", orgId, "agent", id, "brain"]`).
+      for (const key of [keys.accountOrder(orgId), keys.aiAccounts(orgId), ["org", orgId, "agent"]])
+        void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
 /** What `useAiChoice` gives a picker. */
 export interface AiChoiceState {
   target: AiChoiceTarget;

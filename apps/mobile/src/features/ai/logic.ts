@@ -312,7 +312,10 @@ export function accountToast(
  * at its limit, has room.
  */
 export function agentChain(
-  view: Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope" | "brain" | "ownSignIn" | "ownUsage">,
+  view: Pick<
+    AgentBrain,
+    "accounts" | "account" | "accountPinned" | "scope" | "brain" | "ownSignIn" | "ownUsage" | "cycleProviders"
+  >,
   ownerUserId: string | null | undefined,
 ) {
   const kind = accountKindOf(view.brain);
@@ -322,6 +325,7 @@ export function agentChain(
     kind,
     pinned: view.accountPinned === true,
     ...(view.scope ? { scope: view.scope } : {}),
+    cycle: view.cycleProviders === true,
   };
   // The computer's own sign-in only while it can think for it.
   const next = view.account === null && !view.ownSignIn ? null : nextAccounts(view.accounts, order);

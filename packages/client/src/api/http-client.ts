@@ -1750,9 +1750,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           { method: "PUT", json: { on } },
         ),
       accountOrder: (orgId) =>
-        request<{ groups: AccountOrderGroup[]; keyFallback?: boolean; canConfigure?: boolean }>(
-          `${org(orgId)}/ai-accounts/order`,
-        ),
+        request<{
+          groups: AccountOrderGroup[];
+          keyFallback?: boolean;
+          cycleProviders?: boolean;
+          canConfigure?: boolean;
+        }>(`${org(orgId)}/ai-accounts/order`),
       setAccountPermissions: (orgId, accountId, input) =>
         request<{ permissions: AccountPermissions; agentIds: string[] }>(
           `${org(orgId)}/ai-accounts/${enc(accountId)}/permissions`,
@@ -1760,6 +1763,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ),
       setKeyFallback: (orgId, on) =>
         request<{ on: boolean }>(`${org(orgId)}/ai-accounts/key-fallback`, { method: "PUT", json: { on } }),
+      setCycleProviders: (orgId, on) =>
+        request<{ on: boolean }>(`${org(orgId)}/ai-accounts/cycle-providers`, { method: "PUT", json: { on } }),
       moveAccountInOrder: (orgId, accountId, index) =>
         request<AccountOrderGroup>(`${org(orgId)}/ai-accounts/${enc(accountId)}/order`, {
           method: "PUT",

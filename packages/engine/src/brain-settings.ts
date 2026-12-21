@@ -72,6 +72,7 @@ import {
   speedFits,
 } from "@agenteschat/providers/plans";
 import { type Agent, getAgent, rememberAgentSetup, setupOfAgent } from "./agents";
+import { cycleProvidersOn } from "./ai-accounts/fallback";
 import { accountServes, accountsServing } from "./ai-accounts/serves";
 import {
   type AgentAudience,
@@ -808,6 +809,8 @@ export interface AgentBrainView {
   canManageAccounts: boolean;
   /** The computer's runner knows accounts (protocol 13). */
   accountsSupported: boolean;
+  /** At a limit its runs go on with other makers' accounts of the order too (`cycleProviders`); absent: no computer. */
+  cycleProviders?: boolean;
   /** Nobody but its owner talks to it ("Atende outras pessoas" off, ADR 0059 §5). */
   onlyOwner: boolean;
   /**
@@ -850,6 +853,8 @@ interface BrainAccounts {
   accountsSupported: boolean;
   /** The account it thinks with answers only the agent's owner ("Atender todos"), which older apps show as `onlyOwner`. */
   replyOwnerOnly?: boolean;
+  /** Its runs go on with other makers' accounts of the order at a limit (`cycleProviders`). */
+  cycleProviders?: boolean;
 }
 
 const NO_ACCOUNTS: BrainAccounts = { accounts: [], canManageAccounts: false, accountsSupported: false };
@@ -876,7 +881,7 @@ async function brainAccounts(
   if (!machine) return NO_ACCOUNTS;
   const supported = machine.protocol >= ACCOUNTS_PROTOCOL;
   const accounts = await listMachineAccounts({ db }, orgId, machine.id, userId);
-  const [serving, [current]] = await Promise.all([
+  const [serving, [current], cycleProviders] = await Promise.all([
     accountsServing(
       db,
       orgId,
@@ -889,9 +894,11 @@ async function brainAccounts(
           .from(schema.machineAccounts)
           .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, agent.brainAccountId)))
       : Promise.resolve([]),
+    cycleProvidersOn(db, orgId),
   ]);
   return {
     replyOwnerOnly: current?.replyMode === "owner",
+    cycleProviders,
     accounts: accounts
       .filter((a) => serving.has(a.id) || a.id === agent.brainAccountId)
       .map((a) => ({ ...a, usable: serving.has(a.id) })),

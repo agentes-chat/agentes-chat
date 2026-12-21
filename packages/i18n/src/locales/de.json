@@ -6796,6 +6796,7 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
+          "otherMaker": "{{account}} ({{maker}})",
           "ownFirst": "Zuerst das Konto dieses Computers nutzen"
         },
         "pinned": "Nur dieses Konto",
@@ -12076,8 +12077,12 @@
     },
     "order": {
       "title": "Nutzungsreihenfolge",
-      "sub": "Am Limit wechseln die Agenten zum nächsten Konto.",
+      "sub": "Wenn ein Konto sein Limit erreicht, machen die Agenten mit dem nächsten in dieser Reihenfolge weiter.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt.",
+      "cycle": "Mit Konten anderer Anbieter weitermachen",
+      "cycleHint": "An: Wenn ein Konto sein Limit erreicht, machen die Agenten mit dem nächsten Konto dieser Reihenfolge weiter, auch bei einem anderen Anbieter, etwa von Claude zu ChatGPT. Aus: Sie machen nur mit einem anderen Konto desselben Anbieters weiter. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt.",
       "signedOut": "Getrennt · übersprungen",
       "skipped": "Übersprungen",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
@@ -21139,6 +21144,7 @@
       "ownerTurnsOn": "{{owner}} kann es auf der Seite von {{computer}} wieder einschalten.",
       "undo": "Rückgängig"
     },
+    "wentOn": "Weiter mit <to></to>",
     "spilled": {
       "full": "Hat auf {{to}} gedacht: {{from}} war voll.",
       "away": "Hat auf {{to}} gedacht: {{from}} war weg.",

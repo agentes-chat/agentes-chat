@@ -7013,6 +7013,7 @@
           "waits": "Al llegar al límite, espera a que la cuenta se renueve.",
           "now": "Mientras tanto, sigue con {{account}}.",
           "waitsNow": "Espera a que la cuenta se renueve.",
+          "otherMaker": "{{account}} ({{maker}})",
           "ownFirst": "Usar primero la cuenta de este ordenador"
         },
         "pinned": "Solo esta cuenta",
@@ -12461,8 +12462,12 @@
     },
     "order": {
       "title": "Orden de uso",
-      "sub": "Al llegar al límite, los agentes pasan a la siguiente cuenta.",
+      "sub": "Cuando una cuenta llega a su límite, los agentes siguen con la siguiente de este orden.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Todos los proveedores",
+      "allMakersHint": "Al llegar a un límite, los agentes siguen con la siguiente cuenta que tenga margen, sea del proveedor que sea, y vuelven a la primera cuando se renueva.",
+      "cycle": "Seguir con cuentas de otros proveedores",
+      "cycleHint": "Activado: cuando una cuenta llega a su límite, los agentes siguen con la siguiente de este orden, aunque sea de otro proveedor, como de Claude a ChatGPT. Desactivado: solo siguen con otra cuenta del mismo proveedor. Nunca pasan de una cuenta de Gemini a otra, porque Google no lo permite.",
       "signedOut": "Desconectada · se omite",
       "skipped": "Se omite",
       "fallback": "Seguir con la clave de API cuando todos los planes lleguen al límite",
@@ -21704,6 +21709,7 @@
       "ownerTurnsOn": "{{owner}} puede volver a activarlo en la página de {{computer}}.",
       "undo": "Deshacer"
     },
+    "wentOn": "Siguió con <to></to>",
     "spilled": {
       "full": "Pensó en {{to}}: {{from}} estaba llena.",
       "away": "Pensó en {{to}}: {{from}} estaba fuera.",

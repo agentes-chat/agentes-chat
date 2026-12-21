@@ -30,6 +30,7 @@ import {
   stretchCardOf,
   teamProposalOf,
 } from "@agenteschat/client/lib/action-cards";
+import { wentOnOf } from "@agenteschat/client/lib/ai-accounts";
 import { APP_BRANDS } from "@agenteschat/client/lib/apps";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -221,7 +222,7 @@ import { useCachedReactions, useRowReactionToggle } from "./row-reactions";
 import { rowMentionsMe, rowTalkOf, rowWideOf, rowWordsOf } from "./row-text";
 import { SecretCard } from "./SecretCard";
 import { SecretItemsCard } from "./SecretItemsCard";
-import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill } from "./StoppedLine";
+import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill, WentOnLine } from "./StoppedLine";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
 import { TalkAskLines } from "./TalkAsks";
@@ -393,6 +394,7 @@ function RowBody({
   }
   const org = useRowOrgSummary();
   const spilled = isAgent ? spilledText(t, meta, org) : null;
+  const wentOn = isAgent ? wentOnOf(meta) : null;
   const shows = useShowsWork(org);
   // Found again only when the cached lists it reads change, not on every draw of the row.
   const noticeId = routine?.noticeId;
@@ -1280,7 +1282,8 @@ function RowBody({
     !(bubbled && viaFoot) &&
     !(voiceOf(meta) && !voiced) &&
     !(isAgent && (meta?.speedFallback === true || standIn)) &&
-    !spilled;
+    !spilled &&
+    !wentOn;
   const stopUnderName = nameLine && stopFirst;
   // In Bolhas that line, with no bubble behind it, starts where the name does (a grouped row's where its turn's words do).
   const stopInset = bubbled && stopFirst ? bareLineInset(placement, nameLine, BUBBLE_X) : 0;
@@ -1447,6 +1450,7 @@ function RowBody({
                   {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
                   {spilled ? <SpilledLine text={spilled} /> : null}
+                  {wentOn ? <WentOnLine account={wentOn} /> : null}
                   {(stopped || atLimit || providerCut) && m.agentRunId ? (
                     <EventPillUnderName.Provider value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}>
                       <StoppedLine

@@ -712,7 +712,7 @@ describe("nextAccounts: the accounts a run goes on with at its plan's limit, aft
   const agent = { ownerId: "u_ana", account: "own1" as string | null, kind: "claude_code" };
   const nextOf = (
     accounts: MachineAccount[],
-    over: Partial<typeof agent & { pinned: boolean; scope: "mine" | "workspace" }> = {},
+    over: Partial<typeof agent & { pinned: boolean; scope: "mine" | "workspace"; cycle: boolean }> = {},
   ) => nextAccounts(accounts, { ...agent, ...over })?.map((a) => a.id) ?? null;
 
   test("its owner's others first, then those that serve everyone, each by its place", () => {
@@ -796,6 +796,36 @@ describe("nextAccounts: the accounts a run goes on with at its plan's limit, aft
     expect(limitOrderText(t, [named("Work"), named("Home")])).toBe("agentPage.work.brain.limit.two(Work,Home)");
     expect(limitOrderText(t, [named("Work"), named("Home"), named("Team"), named("Spare")])).toBe(
       "agentPage.work.brain.limit.more(Work,Home,2)",
+    );
+  });
+
+  test("other providers on: the order goes across makers, one Gemini account at most, never from one Gemini to another", () => {
+    const accounts = [
+      claude("own1", { useOrder: 0 }),
+      claude("gem1", { kind: "antigravity", useOrder: 1 }),
+      claude("codex", { kind: "codex", useOrder: 2 }),
+      claude("gem2", { kind: "antigravity", useOrder: 3 }),
+      claude("own2", { useOrder: 4 }),
+      claude("cursor", { kind: "cursor", useOrder: 5 }),
+    ];
+    expect(nextOf(accounts, { cycle: true })).toEqual(["gem1", "codex", "own2"]);
+    expect(nextOf(accounts)).toEqual(["own2"]);
+    // On a Gemini account: on to the other makers', never the other Gemini one.
+    expect(nextOf(accounts, { account: "gem1", kind: "antigravity", cycle: true })).toEqual(["own1", "codex", "own2"]);
+    expect(nextOf(accounts, { account: "gem1", kind: "antigravity" })).toBeNull();
+  });
+
+  test("another maker's account says its maker in the line under the account in use", () => {
+    const t = ((key: string, o?: Record<string, unknown>) =>
+      o ? `${key}(${Object.values(o).join(",")})` : key) as unknown as TFunction;
+    const named = (id: string, kind: MachineAccount["kind"] = "claude_code") =>
+      claude(id, { label: id, named: true, kind });
+    expect(limitOrderText(t, [named("Work"), named("Home", "codex")], "claude_code")).toBe(
+      "agentPage.work.brain.limit.two(Work,agentPage.work.brain.limit.otherMaker(Home,aiAccounts.connect.codex))",
+    );
+    // An account read by its maker's name already says it.
+    expect(limitOrderText(t, [claude("x", { kind: "codex", label: "ChatGPT Plus" })], "claude_code")).toBe(
+      "agentPage.work.brain.limit.next(aiAccounts.connect.codex)",
     );
   });
 

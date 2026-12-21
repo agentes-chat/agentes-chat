@@ -7676,6 +7676,8 @@ export const en = {
           now: "Goes on with {{account}} meanwhile.",
           /** At its limit now, no account of the order with room. */
           waitsNow: "Waits for it to reset.",
+          /** An account of another maker than the agent's own in the line above (`cycleProviders`). */
+          otherMaker: "{{account}} ({{maker}})",
           /**
            * The way out on an added account nothing follows: the agent thinks with the computer's own sign-in instead,
            * this account next after it.
@@ -13097,8 +13099,16 @@ export const en = {
     },
     order: {
       title: "Order of use",
-      sub: "At a limit, agents move on to the next account.",
+      sub: "When an account reaches its limit, agents go on with the next one in this order.",
       group: "{{maker}} · {{computer}}",
+      /** The order's heading when it goes across makers (`cycleProviders`), one per computer. */
+      allMakers: "All providers",
+      allMakersHint:
+        "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets.",
+      /** Admins' switch: at a limit, go on with the next account of the order whatever its maker (on by default). */
+      cycle: "Go on with other providers' accounts",
+      cycleHint:
+        "On: when an account reaches its limit, agents go on with the next account in this order, even from another provider, like Claude to ChatGPT. Off: they only go on with another account of the same provider. They never go from one Gemini account to another, because Google doesn't allow it.",
       signedOut: "Disconnected · skipped",
       skipped: "Skipped",
       fallback: "Continue with the API key when every plan is at its limit",
@@ -22662,6 +22672,8 @@ export const en = {
       ownerTurnsOn: "{{owner}} can turn it back on from {{computer}}'s page.",
       undo: "Undo",
     },
+    /** Under a reply whose run went on with another AI account (`meta.wentOn`), mostly at a plan's limit: its pill. */
+    wentOn: "Went on with <to></to>",
     /** Beside the time of a line the server wrote for an agent (`bodyCode`), not its AI, and its tip. */
     /**
      * Under a reply that thought on another computer because the agent's own was full or away (`meta.spilled`, ADR
