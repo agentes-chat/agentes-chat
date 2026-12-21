@@ -1,13 +1,14 @@
 import type { AgentScope } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, type Executor, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { getAgentCached, workspaceHomeId } from "./agents";
-import { UUID } from "./authority";
+import { fedByWebhook, fromApp, runAuthorityById, UUID } from "./authority";
 import { BROWSER_SCOPE, DESKTOP_SCOPE } from "./browser/types";
 import { ForbiddenError, NotFoundError } from "./errors";
 import type { MachineCaller } from "./machine-hub";
 import { can, getMembership } from "./organizations";
+import { place } from "./places";
 import { personBehindCall } from "./requester";
-import { isRightHand, isRightHandId, RIGHT_HAND, soleReader } from "./right-hand";
+import { isRightHand, isRightHandId, RIGHT_HAND, rightHandReader, soleReader } from "./right-hand";
 import { SANDBOX_SCOPE } from "./sandbox-scope";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext } from "./tools/types";
@@ -19,12 +20,15 @@ const { agents, organizationMembers, rightHandSeats, users } = schema;
  * person has a seat: a stored random id the computer takes for an agent's, which gives that person's right hand its
  * own OS user, home, browser profile and sign-ins there. Where others read what it does (a channel, a widget, a
  * routine that reports outside its creator's own conversation) it works in one more seat, the workspace's shared one,
- * with an id, a user and a home of its own, which a run nobody asked for in a person's own conversation uses too
- * (`runSeat`). The agent's own id never goes to a computer for anything but its locked
+ * with an id, a user and a home of its own (`runSeat`). On a computer that runs every agent as one OS user, the
+ * workspace's only person's seat works in the agent's own folder instead (`seatFolder`). The agent's own id never goes to a
+ * computer for anything but its locked
  * chat turn (the hub refuses it), so a request built without a seat fails instead of landing every member in one home.
  *
  * A person's own seat may instead sit on a computer that person connected (ADR 0175, amendment of 2026-12-02), as any
  * agent of theirs does: `seatPlaceOf` says where each seat is. The shared seat never leaves the workspace's computer.
+ * Another computer a run names (`computer`) takes the same seat's id, as it takes any agent's: whether the run may use
+ * that computer is its rule's call (`checkDeviceUse`), made before the request is built (amendment of 2026-12-19).
  */
 
 /**
@@ -53,12 +57,7 @@ export const NO_SEAT_MESSAGE =
   "You have no computer for this: the person behind it is not a member of this workspace, or the call belongs to no conversation. Hand this to an agent that has a computer (ask_agent, tell_agent, or create_issue assigned to it), and never ask the person to try again here.";
 
 /** The workspace has no computer of its own connected: the right hand has none either. */
-export const NO_HOME_MESSAGE =
-  'You have no computer here: this workspace has no computer of its own connected. An admin connects one in Settings, under Computers, or makes one an admin connected there the workspace\'s own: on its page, "Belongs to the workspace" on and open to everyone in the workspace. Say so. Until then hand this to an agent that has a computer (ask_agent, tell_agent, or create_issue assigned to it) when one does, and never ask the person to try again.';
-
-/** Another computer of the workspace (one a person brought, a phone's host): the right hand has no seat there. */
-export const notHomeMessage = (computer: string) =>
-  `You have no place of your own on ${computer}: you work on the computer picked on your page. Do it there, or hand this to an agent that uses ${computer} (ask_agent, tell_agent, or create_issue assigned to it).`;
+export const NO_HOME_MESSAGE = `You have no computer of your own here: this workspace has no computer of its own connected. Another computer computer_status lists as one you may use works when you name it with \`computer\`. Otherwise an admin connects one in ${place("devices")}, or makes one an admin connected there the workspace's own: on its page, "Belongs to the workspace" on and open to everyone in the workspace. Say so, and until then hand this to an agent that has a computer (ask_agent, tell_agent, or create_issue assigned to it) when one does; never ask the person to try again.`;
 
 /**
  * A new seat's id. The computer names an OS user from an id's first 8 letters and digits and never frees one, so the
@@ -366,18 +365,16 @@ export async function rightHandPlaceOn(db: Executor, orgId: string, machineId: s
 }
 
 /** A computer as a seat's rules read it. */
-type SeatMachine = { id: string; orgId: string; name: string };
+type SeatMachine = { id: string; orgId: string };
 
-/**
- * Why the right hand has no seat: the workspace has no computer of its own (`no_home`), this one isn't it
- * (`not_home`), or the person isn't a member (`no_seat`).
- */
-export type SeatRefusal = "no_home" | "not_home" | "no_seat";
+/** Why the right hand has no seat: no computer to put it on (`no_home`), or the person isn't a member (`no_seat`). */
+export type SeatRefusal = "no_home" | "no_seat";
 
 /**
  * `userId`'s seat (or with `SHARED_SEAT` the shared one) on `machine` as a request's agent, or why there is none. The
- * one place a seat is given: only on the computer it sits on (`seatPlaceOf`), the workspace's own unless its person
- * picked one they connected. Where every agent there is the same OS user, a
+ * one place a seat is given. A seat made now is kept where it sits (`seatPlaceOf`), the workspace's own computer unless
+ * its person picked one they connected; on any other computer of the workspace it is the same id, as an agent's is on a
+ * computer it names (whose rule the caller checked). Where every agent there is the same OS user, a
  * seat is a folder and a browser profile of that user, as any agent's there is (ADR 0175, amendment of 2026-11-22).
  * `told`: tells the workspace's computers of a seat just made, which they list like an agent (its containers, its
  * desktop kept), before its first request. `make` off (reading a screen's state): a seat that doesn't exist yet is
@@ -391,11 +388,8 @@ async function seatOn(
   told?: (orgId: string) => Promise<void>,
   make = true,
 ): Promise<{ ok: true; scope: AgentScope | null } | { ok: false; reason: SeatRefusal; message: string }> {
+  if (!machine || machine.orgId !== agent.orgId) return { ok: false, reason: "no_home", message: NO_HOME_MESSAGE };
   const place = await seatPlaceOf(db, agent.orgId, userId);
-  if (!place.machineId || !machine || machine.orgId !== agent.orgId) {
-    return { ok: false, reason: "no_home", message: NO_HOME_MESSAGE };
-  }
-  if (machine.id !== place.machineId) return { ok: false, reason: "not_home", message: notHomeMessage(machine.name) };
   const seat = await seatOf(db, agent.orgId, userId, make, place.own ? place.machineId : null);
   if (!seat) return make ? { ok: false, reason: "no_seat", message: NO_SEAT_MESSAGE } : { ok: true, scope: null };
   if (seat.made) await told?.(agent.orgId);
@@ -409,17 +403,17 @@ type SeatRun = Pick<ToolContext, "orgId" | "agentId" | "channelId" | "runId" | "
 
 /**
  * Whose seat a run of the right hand works in: a person's user id, or `SHARED_SEAT`. The one place it is decided, from
- * who is behind the run and where its work is read, never from what the model says.
+ * who is behind the run and where its work is read, never from what the model says (ADR 0175, addendum of 2026-12-04).
  *
- * - A person's own seat only in their own DM with it, where they alone read, and only when they are the person behind
- *   the run.
- * - The shared seat for everything else, like any agent's one computer: a channel and any thread in one, a widget, a
- *   routine wherever it reports, and a run nobody asked for in a person's own DM (another agent's message, an event
- *   from a connected app, a routine's report). Such a run may carry text from outside, so it never gets that person's
- *   files and sign-ins.
+ * - A person's own seat for every run of theirs: in their own DM with it, whatever started the run (what they typed, a
+ *   routine's report, another agent's note, a connected app's event, a hand-off), unless another person or someone
+ *   outside is behind it; and a routine's own run that only they read (`rightHandReader`).
+ * - The shared seat for everything others read: a channel and any thread in one, a widget, a routine that reports where
+ *   others read, a run another person is behind in someone's DM, and one fed by someone outside the workspace (a
+ *   webhook's calls, an integration app's message: ADR 0251), who writes what it reads and may read what it says.
  *
- * So what one person's seat holds is never worked on where another person reads or by a run they did not ask for, and
- * a run in the shared seat is never given a person's.
+ * So what one person's seat holds is never worked on where another person reads or by a run another person is behind,
+ * and a run in the shared seat is never given a person's.
  */
 export async function runSeat(ctx: SeatRun): Promise<string> {
   // Ids the database would refuse are no run's: nobody is behind them, and a failed read fails the call instead of
@@ -430,7 +424,13 @@ export async function runSeat(ctx: SeatRun): Promise<string> {
     triggerMessageId: UUID.test(ctx.triggerMessageId ?? "") ? ctx.triggerMessageId : "",
   };
   const reader = await soleReader(ctx.db, ctx.channelId, ctx.agentId);
-  return reader && (await personBehindCall(run)) === reader ? reader : SHARED_SEAT;
+  if (reader) {
+    const behind = await personBehindCall(run);
+    if (behind) return behind === reader ? reader : SHARED_SEAT;
+    const authority = run.runId ? await runAuthorityById(ctx.db, ctx.orgId, run.runId) : null;
+    return fedByWebhook(authority) || fromApp(authority) ? SHARED_SEAT : reader;
+  }
+  return (await rightHandReader(run)) ?? SHARED_SEAT;
 }
 
 /**
@@ -466,6 +466,76 @@ export type SeatState = "seat" | "own" | "shared" | "none";
  */
 export const oneUserComputer = (m: { kind: string; executors?: { mode?: string } | null }) =>
   m.kind !== "managed" && m.executors?.mode !== "system";
+
+/**
+ * The folder a seat works in on a computer that runs every agent as one OS user (ADR 0175, addendum of 2026-12-04),
+ * as fields of its request's `agent`; null for its own folder (`<handle>-<first 8 of the seat's id>`).
+ *
+ * - The right hand's own folder (`<handle>-<first 8 of the agent's id>`, where its locked turn already thinks) is one
+ *   person's: the seat that holds it (`right_hand_seats.agent_folder`). The workspace's only member takes it with their
+ *   seat's first request there while no other person has ever had a seat; it never passes to anyone else, a removed
+ *   seat's included, so one person's notes never reach another's runs.
+ * - Every other seat keeps its own folder: each other person's, one per person, and the shared seat, always. The
+ *   shared place is the workspace's, there for whoever joins; and the runner keys a browser session by the seat's id
+ *   while its profile lives in the folder, so two seats in one folder would start two Chromes on one profile.
+ *
+ * `mergeFolders`: the holder's seats, removed ones too, the live one first (its browser profile is the one kept whole).
+ * `mergeNotes`: once, with the request that takes the folder, the shared seat's, whose notes (`MEMORY.md`, `memory/`)
+ * the runner moves in: the person's routines kept their day logs there before (every run there was theirs, as they
+ * were the only member and no one else ever had a seat). Never another person's.
+ */
+export async function seatFolder(
+  db: Executor,
+  orgId: string,
+  machineId: string,
+  seatId: string,
+): Promise<{ folder: string; mergeFolders: string[]; mergeNotes?: string[] } | null> {
+  if (!UUID.test(seatId)) return null;
+  const [seat] = await db
+    .select({ userId: rightHandSeats.userId })
+    .from(rightHandSeats)
+    .where(and(eq(rightHandSeats.orgId, orgId), eq(rightHandSeats.id, seatId), isNull(rightHandSeats.removedAt)));
+  if (!seat || seat.userId === SHARED_SEAT) return null;
+  const [machine] = await db
+    .select({ kind: schema.machines.kind, executors: schema.machines.executors })
+    .from(schema.machines)
+    .where(and(eq(schema.machines.orgId, orgId), eq(schema.machines.id, machineId)));
+  if (!machine || !oneUserComputer(machine)) return null;
+  const took = await db
+    .update(rightHandSeats)
+    .set({ agentFolder: true })
+    .where(
+      and(
+        eq(rightHandSeats.id, seatId),
+        sql`(select count(*) from ${organizationMembers} m where m.org_id = ${orgId}::uuid) = 1`,
+        sql`exists (select 1 from ${organizationMembers} m where m.org_id = ${orgId}::uuid and m.user_id = ${seat.userId})`,
+        sql`not exists (select 1 from ${rightHandSeats} o where o.org_id = ${orgId}::uuid
+          and (o.agent_folder or o.user_id not in (${seat.userId}, ${SHARED_SEAT})))`,
+      ),
+    )
+    .returning({ id: rightHandSeats.id });
+  const [holder] = await db
+    .select({ id: rightHandSeats.id })
+    .from(rightHandSeats)
+    .where(and(eq(rightHandSeats.orgId, orgId), eq(rightHandSeats.agentFolder, true)));
+  if (holder?.id !== seatId) return null;
+  const [agent] = await db
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), eq(agents.builtin, RIGHT_HAND)));
+  if (!agent) return null;
+  const seats = (userId: string) =>
+    db
+      .select({ id: rightHandSeats.id })
+      .from(rightHandSeats)
+      .where(and(eq(rightHandSeats.orgId, orgId), eq(rightHandSeats.userId, userId)))
+      .orderBy(sql`${rightHandSeats.removedAt} is not null`, desc(rightHandSeats.createdAt));
+  const mergeFolders = (await seats(seat.userId)).map((row) => row.id);
+  // ponytail: only the request that takes the folder carries them; one that never opens the folder (a Vault key, a
+  // task's status) leaves those notes where they were. A column marking the move done would retry it.
+  const mergeNotes = took.length ? (await seats(SHARED_SEAT)).map((row) => row.id) : [];
+  return { folder: agent.id, mergeFolders, ...(mergeNotes.length ? { mergeNotes } : {}) };
+}
 
 type SeatRunRow = { orgId: string; agentId: string; channelId: string; id: string; triggerMessageId: string };
 
@@ -544,9 +614,20 @@ export async function toolMachineId(
 }
 
 /**
+ * The language an agent's browser speaks to sites: its person's (the owner's app language), so every agent of theirs
+ * on a computer reads the same pages, never what one profile picked up. Null without an owner who chose one.
+ */
+export async function agentLang(db: Executor, agent: { ownerUserId: string | null } | null | undefined) {
+  if (!agent?.ownerUserId) return null;
+  const [row] = await db.select({ locale: users.locale }).from(users).where(eq(users.id, agent.ownerUserId));
+  return row?.locale ?? null;
+}
+
+/**
  * The agent a request to `machineId` is for, built from a tool call: the agent itself, or for the right hand the seat
- * its run works in (`runSeat`: a person's own, or the shared one). Throws what the agent reads when the right hand
- * has no seat there: a run with none, a call with no conversation, a computer that isn't the workspace's own.
+ * its run works in (`runSeat`: a person's own, or the shared one), on whichever computer of the workspace the call is
+ * for: whether it may use that one is checked before (`checkDeviceUse` for a computer it names). Throws what the agent
+ * reads when the right hand has no seat: a call with no conversation, a person who isn't a member, a computer gone.
  */
 export async function machineScope(
   hub: Pick<MachineCaller, "status" | "agentsChanged">,
@@ -555,7 +636,13 @@ export async function machineScope(
 ): Promise<AgentScope> {
   const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
   if (!isRightHand(agent)) {
-    return { id: ctx.agentId, handle: agent?.handle ?? "agent", ...(agent?.name ? { name: agent.name } : {}) };
+    const lang = await agentLang(ctx.db, agent);
+    return {
+      id: ctx.agentId,
+      handle: agent?.handle ?? "agent",
+      ...(agent?.name ? { name: agent.name } : {}),
+      ...(lang ? { lang } : {}),
+    };
   }
   const owner =
     agent && ctx.channelId
@@ -568,12 +655,8 @@ export async function machineScope(
       : null;
   if (!agent || !owner) throw new (await sandbox()).SandboxUnavailableError(NO_SEAT_MESSAGE);
   const status = await hub.status(machineId);
-  const seat = await seatOn(
-    ctx.db,
-    agent,
-    owner,
-    status && { id: machineId, orgId: status.orgId, name: status.name },
-    async (orgId) => hub.agentsChanged?.(orgId),
+  const seat = await seatOn(ctx.db, agent, owner, status && { id: machineId, orgId: status.orgId }, async (orgId) =>
+    hub.agentsChanged?.(orgId),
   );
   if (!seat.ok) throw new (await sandbox()).SandboxUnavailableError(seat.message);
   if (!seat.scope) throw new (await sandbox()).SandboxUnavailableError(NO_SEAT_MESSAGE);
@@ -635,7 +718,7 @@ export async function viewerScope(
     db,
     agent,
     shared ? SHARED_SEAT : viewerId,
-    machine && { id: machine.id, orgId: machine.orgId, name: machine.name },
+    machine && { id: machine.id, orgId: machine.orgId },
     told,
     make,
   );

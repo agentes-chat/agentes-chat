@@ -15,7 +15,7 @@ import {
 } from "@agenteschat/client/lib/blocks";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
-import { BoundedMap, Button, Menu, MenuItem, Spinner } from "@agenteschat/ui";
+import { BoundedMap, Button, MenuItem, MoreMenu, Spinner } from "@agenteschat/ui";
 import { chartRamp } from "@agenteschat/ui/sky/chart";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -371,7 +371,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
   const a = query.data;
   if (a?.content.kind !== "block") {
     return (
-      <div className="live-block live-block--loading" aria-busy="true">
+      <div className="live-block ac-msgcard live-block--loading" aria-busy="true">
         <Spinner />
         <span>{t("blocks.building")}</span>
       </div>
@@ -380,8 +380,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
   const agentId = a.createdBy.id;
   const subtitle = a.inDrive ? t("blocks.inDrive") : a.content.subtitle;
   return (
-    // Its words quoted ("Citar") from a message come from the panel, not from the message's words.
-    <section className="live-block" aria-label={a.title} {...{ [QUOTE_FILE]: a.id }}>
+    <section className="live-block ac-msgcard" aria-label={a.title} {...{ [QUOTE_FILE]: a.id }}>
       <CardSky color={colorOf(dir.anyAgent(agentId))} />
       <header className="live-block__head ac-actline">
         <span className="live-block__titles">
@@ -398,11 +397,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
             title={t("blocks.openBig")}
             onClick={() => viewer.open(a.id)}
           />
-          <Menu
-            align="end"
-            label={t("blocks.more")}
-            trigger={<Button variant="ghost" size="sm" iconOnly icon="more" aria-label={t("blocks.more")} />}
-          >
+          <MoreMenu label={t("blocks.more")}>
             <MenuItem
               icon="drive"
               disabled={a.inDrive || keep.isPending}
@@ -410,7 +405,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
             >
               {a.inDrive ? t("blocks.inDrive") : t("blocks.keep")}
             </MenuItem>
-          </Menu>
+          </MoreMenu>
         </span>
       </header>
       {a.content.spec ? (

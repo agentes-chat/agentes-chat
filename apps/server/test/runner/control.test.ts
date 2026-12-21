@@ -495,6 +495,45 @@ test("a service with no app still looks for the CLIs on a new install, and tells
   await daemon.stop();
 });
 
+test("desktops installed while the runner runs: it connects again, and the new hello says they're available", async () => {
+  const { home } = pairedHome();
+  const sockets: FakeSocket[] = [];
+  const daemon = new RunnerDaemon({
+    home,
+    mode: "start",
+    log: () => {},
+    print: () => {},
+    watch: false,
+    self: SELF,
+    caffeinate: false,
+    screensLookMs: 20,
+    dial: (_url, handlers) => {
+      const s = new FakeSocket(handlers);
+      sockets.push(s);
+      return s;
+    },
+    fetch: async () => new Response(null, { status: 404 }),
+  });
+  daemon.desktops.info = () => ({ available: false, reason: "Install the agents' desktops", code: "desktop_install" });
+  void daemon.runStart();
+  await waitFor(() => sockets.length === 1);
+  const first = sockets[0] as FakeSocket;
+  first.handlers.onOpen();
+  await waitFor(() => first.of("hello").length === 1);
+  first.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+  expect(first.of("hello")[0]).toMatchObject({ desktop: { available: false, code: "desktop_install" } });
+  // Nothing changed: the same socket stays.
+  await Bun.sleep(100);
+  expect(sockets).toHaveLength(1);
+  daemon.desktops.info = () => ({ available: true, width: 1280, height: 900 });
+  await waitFor(() => first.closed && sockets.length === 2, 3000);
+  const second = sockets[1] as FakeSocket;
+  second.handlers.onOpen();
+  await waitFor(() => second.of("hello").length === 1);
+  expect(second.of("hello")[0]).toMatchObject({ desktop: { available: true } });
+  await daemon.stop();
+});
+
 test("an operator's standby: the link drops and stays down with the rest running; resume dials at once", async () => {
   const { home } = pairedHome();
   const sockets: FakeSocket[] = [];
@@ -631,6 +670,32 @@ test("jobs and the activity log: each request is a job while it runs and a line 
   await waitFor(() => s.sent.some((f) => f.id === "x1"));
   expect(s.sent.find((f) => f.id === "x1")).toMatchObject({ ok: false, error: { code: "exec_disabled" } });
   await waitFor(() => c.events("activity").some((e) => e.kind === "activity" && e.entry.result === "refused"));
+});
+
+test("run_code's own script stays out of the activity, and its command reads as its language and first line", async () => {
+  const { home } = pairedHome();
+  const c = control(home);
+  const s = await c.connect();
+  const script = { path: ".agentes/run-1.sh", base64: Buffer.from("ls -la").toString("base64") };
+  s.frame({ type: "request", id: "w1", op: "write", ...script, internal: true, agent: AGENT });
+  await waitFor(() => s.sent.some((f) => f.id === "w1"));
+  s.frame({
+    type: "request",
+    id: "x1",
+    op: "exec",
+    command: "bash .agentes/run-1.sh",
+    label: "bash: ls -la",
+    timeoutSeconds: 10,
+    stream: false,
+    agent: AGENT,
+  });
+  await waitFor(() => c.events("activity").length >= 1);
+  const all = await c.data<{ entries: { summary: string; command?: string }[] }>({ type: "activity" });
+  // Commands are off on a new pairing: the one line is the refused command, by its label.
+  expect(all.entries.map((e) => [e.summary.split(" (refused")[0], e.command])).toEqual([
+    ["bash: ls -la", "bash: ls -la"],
+  ]);
+  expect(c.events("job.started").map((e) => e.kind === "job.started" && e.job.id)).toEqual(["x1"]);
 });
 
 test("a command macOS refused: the reply names the permission, the app and the server hear the wait until it's allowed", async () => {

@@ -2,7 +2,7 @@
 
 - Status: Accepted (built)
 - Date: 2026-11-02
-- Supersedes: ADR 0045 (background work, proposed and never built). Takes only ideas from the unmerged draft on `feat/agents-find-a-way` (ADR 0099 § Background work).
+- Supersedes: background work (`start_work`, proposed and never built). Takes only ideas from the unmerged draft on `feat/agents-find-a-way` (ADR 0099 § Background work).
 - Extends: ADR 0008 (runs), 0032 (brains), 0084 (agent status), 0089 (stretches), 0095 (hand-offs), 0097 (`decideTurnEnd`), 0112 (steering), 0114 (Cursor), 0118 (usage pause)
 - Code: `packages/engine/src/works.ts` (move, updates, check-in job, queue, end, reconcile, views), `work-tools.ts` (the four tools), `executor.ts` (adoption, safety net, queue park, job yield, report home, wait/end hooks), `messages.ts` / `dispatch.ts` / `run-scope.ts` (`workKeepsThread`), `brains/select.ts` (`sessionFor`, `mayFallBack`), `agent-status.ts` (`work` line), `working.ts`, `recovery.ts` (`activeRunsIn`), `issues.ts` (`linkIssueToWork`, `setWorkIssueState`, `shareIssueWithEveryone`, `blocked`, `backgroundWork`), `notification-producers.ts`, `cancel.ts`, `continue-run.ts`, `context.ts` (prompt line, "# Your background work here"), `context/learn.ts`, `usage-pause.ts`, `notices.ts`, `events.ts` (`agent.work`); server `routes/app/issues.ts` (`POST …/issues/{id}/share`), `schemas.ts` (`WorkView`), `workers.ts` (sweep), `engine.ts`; client `lib/long-work.ts`; ui `components/WorkLine.tsx`; web `components/BackgroundWork.tsx`; phone `features/chat/WorkLine.tsx`; migration `0174_background_work.sql`; env `AGENT_WORK_MAX_PER_ORG`
 
@@ -19,14 +19,14 @@
 
 Going to the background starts no child run: the run already working keeps going and stops holding the conversation's slot. Permissions, audience, scopes, budget and the person behind it stay the same, the computer brain's session and process carry on mid-turn, and cards, hand-offs, proof and the controller keep working unchanged.
 
-`moveToBackground` (`works.ts`), in one transaction: locks the run and claims it (`work_id is null`), posts the **anchor** where the run answers now (the agent's `say`, or on an automatic move the `work_auto_moved` body code with the workspace language's words as the fallback; `meta.longWork = { id, auto? }`), inserts the `agent_works` row and, for an ask in a main timeline, makes the anchor the run's thread (`own_thread`). Asked inside a thread, the thread stays (threads don't nest). It then publishes the anchor, `agent.work`, an `agent.idle` marked `background` (the apps drop the run's live bubble) and a message on `run-work:{runId}` so the executor holding the run adopts it even when the tool ran through the bridge on another replica. The executor's `replyThreadId`, `where`, `ctx.threadRootId` and its events' `background` mark are mutable and follow the move.
+`moveToBackground` (`works.ts`), in one transaction: locks the run and claims it (`work_id is null`), posts the **anchor** where the run answers now (the agent's `say`; on an automatic move the cheap model's line about the work, else the `work_auto_moved` body code with the workspace language's words as the fallback; `meta.longWork = { id, auto? }`), inserts the `agent_works` row and, for an ask in a main timeline, makes the anchor the run's thread (`own_thread`). Asked inside a thread, the thread stays (threads don't nest). It then publishes the anchor, `agent.work`, an `agent.idle` marked `background` (the apps drop the run's live bubble) and a message on `run-work:{runId}` so the executor holding the run adopts it even when the tool ran through the bridge on another replica. The executor's `replyThreadId`, `where`, `ctx.threadRootId` and its events' `background` mark are mutable and follow the move.
 
 `meta.work` already names a reply's tool block, so the anchor's meta is `longWork`; updates carry `workUpdate`, ends `workEnd`.
 
 ### 1. When work becomes background work
 
 - **The agent decides**: `work_in_background({ title, say, next_update_minutes?, plan?, card?, card_issue?, description? })`, through the tool gateway and so the MCP bridge on every brain. Listed only for a run a person is behind (`runAuthority` → `person`), in a channel or DM people read, never in a mission's thread, an agents' DM, a routine's run or a run that already is a work (`workEligible`). The prompt line (`WORK_IN_BACKGROUND_LINE`) goes in "How you work" when the tool is there.
-- **The safety net is deterministic**: a timer per execution attempt (`autoMove` in the executor) counts active time (`transcript.activeMs` across parks, waits excluded) and model calls, and moves an eligible run at `WORK_AUTO_AFTER_MS` (4 min) or `WORK_AUTO_AFTER_CALLS` (20), concurrently with a long computer turn. Its title is the thread's when a person wrote it, else a short name the org's cheap model gives the conversation in its language (`nameConversation`: a thread, or a top-level ask with the few main-timeline messages before it; recorded with the run's agent), never the ask's own words; with no name it is empty (the line says "em segundo plano") and its card waits for a name. The note reaches the brain like a check-in (an agent-only `work_check_in` notice, live on a steerable turn).
+- **The safety net is deterministic**: a timer per execution attempt (`autoMove` in the executor) counts active time (`transcript.activeMs` across parks, waits excluded) and model calls, and moves an eligible run at `WORK_AUTO_AFTER_MS` (4 min) or `WORK_AUTO_AFTER_CALLS` (20), concurrently with a long computer turn. Its title is the thread's when a person wrote it, else a short name the org's cheap model gives the conversation in its language (`nameWork`: a thread, or a top-level ask with the few main-timeline messages before it; recorded with the run's agent), never the ask's own words; with no name it is empty (the line says "em segundo plano") and its card waits for a name. The same call words the anchor (see the addendum of 2026-12-08). The note reaches the brain like a check-in (an agent-only `work_check_in` notice, live on a steerable turn).
 
 ### 2. Every brain, one surface
 
@@ -96,7 +96,7 @@ Migration `0174_background_work.sql`: `agent_works` (with `org_id`, `anchor_mess
 
 - **A card from a DM or a private channel stays private** to who reads that conversation; Mostrar para todos stays the way to show it to everyone (`works.test.ts` holds it).
 - **Continuar after a provider error**: a work whose run failed with `run.provider_error` or `run.provider_unavailable` shows Continuar under its end (`workContinuable` in the apps; `continueRun` takes the work's `result_message_id` and marks `meta.workEnd.continuedRunId`). It carries the same work, as Continuar at the step limit does.
-- **A finished anchor keeps no promise**: the line says "Terminou em N min" (or the failed or stopped wording), the anchor's text is dimmed, the server's automatic anchor shows its words without the next update (`work_auto_movedOver`), and an agent's anchor drops a last sentence that promises a time (`workAnchorBody`). `say` no longer carries a time: the line under it does.
+- **A finished anchor keeps no promise**: the line says "Terminou em N min" (or the failed or stopped wording), the anchor's text is dimmed, the server's automatic anchor never promised one (since 2026-12-08), and an agent's anchor drops a last sentence that promises a time (`workAnchorBody`). `say` no longer carries a time: the line under it does.
 
 ## Left out
 
@@ -165,3 +165,135 @@ The judge now reads the titles of the agent's own work running in the background
 ## Addendum 2026-11-19: the line before shorter work (ADR 0207)
 
 `work_in_background`'s `say` is what a person reads at once before long work. Work of seconds to a couple of minutes (a search, a page in the browser, a few files) had no such line: until the reply, the person had only the step line. `say_now` (ADR 0207) is that line for the rest: one short line, once per run, posted at once where the run answers. It doesn't apply to a work (`workId`: its voice is `post_update`, and the tool says so), and the prompt says never to call it with `work_in_background`, whose `say` already is the line. A line said before a run moves to the background stays where it was posted, and the anchor comes after it.
+
+## Addendum 2026-12-04: the anchor's line is a card on the web too
+
+Under the anchor the web drew §6's line in a grey plate ("Em segundo plano · 2 min · próximo update em ~9 min", the last update under it, Parar as a word), while the phone had moved it into the conversation's card. The web now draws that card (`AnchorLine` in `apps/web/src/components/BackgroundWork.tsx`): the card's frame (the hairline and the cut corner, as a reply's tools), the agent's face in its aura while it works, "Em segundo plano" on the face's top with the stop square ending that line (`StopTaskButton`, "Parar: <title>" to a screen reader), the state as the hand-off line's badge (`handedLine`: "Trabalhando", "Esperando sua resposta", "Pronto") with its facts and ways in (Abrir thread, Tarefa #, Ver resultado) under it; under a hairline, what it asks or its last update, and when it says more as a line of its own (`nextUpdateLine`, which the phone's card reads too). Under 420px of the message's width the state goes under the face across the card (a MediaRow). A task's page keeps the plain WorkLine.
+
+## Addendum 2026-12-08: a move the server made says what the work is
+
+When the safety net moved a run, the anchor was the same sentence for every work ("This will take a while, so I'll keep going in the background. I'll post updates here, the next one in about 10 min."), a system line in the agent's voice that named nothing, and it repeated the next update the card's line already shows. When the cheap model couldn't name the work either, the card said only "In the background": nothing told the people what the agent was doing.
+
+- **The anchor names the work.** `nameWork` (`thread-assess.ts`) asks the org's cheap model, in the one call that names the work, for the line the agent posts: first person, the conversation's language, what it works on, that it goes on in the background and posts updates here, no time and no promised result. The model reads the run's own message marked `[the ask]`. That line is the anchor's body, with no `bodyCode`. A person's thread title still names the work, and the call is made for the line alone. When the model gives no line (no cheap model, a failure, a confidential thread), the anchor keeps `work_auto_moved`, whose words no longer carry a time in any language. `bodyParams.minutes` stays only for phone builds whose words still promised it. `work_auto_movedOver` is gone: the server's line has nothing to drop once the work is over.
+- **The agent speaks first.** The note the run reads after an automatic move (`autoMovedNote` in `work-tools.ts`) asks for a `post_update` right away, in the agent's own words, saying what it is doing. The card shows that update under its title within one step. The first update has no gap to wait. When nothing named the work, the note also asks for `title`: `post_update` takes it only while the work has none, and gives it to the work's own thread when that thread has no title or only the cheap model's.
+- Tests: `works.test.ts` (the model's line as the anchor from one call that marks the ask; the server's line without a time when the model gives none; a person's thread title with the model's line; `post_update` naming an unnamed work and its thread, a named work keeping its title; the safety net's note asking for the first update and a name), `apps/mobile/test/features/long-work.test.ts`.
+
+## Addendum 2026-12-10: a person reaches their work from any conversation they read
+
+"# Your background work here" and `steer_work` reached only works homed in the run's own conversation, so a person who
+changed their mind about a work elsewhere (in their DM with the agent while it worked in a channel, or about a work
+another agent handed it) was never heard by it, and the agent went on with the old plan.
+
+- **The brief lists the works the run's person asked for** (`liveWorksHere`, `workBrief`), here and in any other
+  conversation that person reads, each with where it is. `steer_work` and `stop_work` take those too. Nobody else's.
+- **The follow-through judge** reads those works as keeping a promise about them, as one here does.
+- **News about a work's own item** (ADR 0156's events): a merge or a comment on the pull request a live work opened
+  reaches that work's run at its next step (`deliverNoticeToRun`), not a second run beside it. A work held on a decision
+  (its own merge's approval) still gets one: that run reads nothing new until the decision comes.
+
+## Addendum 2026-12-20. Background work stays in the conversation
+
+A person could ask in a DM, see progress and a question move under an unfamiliar message, get the answer back
+in the DM, and click a choice there that sent the next turn back under the progress message. A correction sent
+to both places could even produce two answers. The server had coupled freeing the conversation's slot to
+opening a thread. A thread also became a second, implicit address for tools and replies.
+
+**Keep the conversation until the requester chooses a different one.** The existing reply policy selects the main timeline or a thread when a turn
+starts. Both voluntary and automatic background work keep that address. An active exchange postpones the
+automatic change until the last line, question, decision or message read from a person is four minutes old.
+Moving a conversation explicitly still works. Keep existing threads, including work already using its own
+thread and hand-offs between agents. No history is copied or rewritten.
+
+- **An optional action on the progress card.** A person who asked for a live or queued job in the main
+  conversation can choose “Continue in a thread”. Nothing waits for this decision. The progress card
+  becomes the root, opens the thread and stays in the main conversation as the way back into the work.
+  With earlier replies, “Continue in this thread” reuses their thread. Opening the replies alone changes no destination.
+  Closing the panel only changes what the person sees. “Continue in the main chat” on the thread's
+  root brings the job back. Both clients use the same choices. Only the requester can move the work
+  on the card. Lodi and connected MCP apps cannot move it on their behalf. Work that started in another thread,
+  legacy progress threads, hand-offs and confidential conversations keep their existing rules.
+- **One destination for new messages and open decisions.** The server checks the requester and their
+  current permission to post. Each action sets a destination, so duplicate clicks are safe. The run,
+  work, unanswered questions, pending approvals, secret forms and their inbox links change together.
+  The same message ids keep each decision actionable once. No new notification or agent turn is needed.
+  A card with replies or an approval shared with another run prevents the move. Answered cards, earlier
+  updates and other jobs stay where they were. A live job appears in Threads before its first reply.
+  Returning to the chat leaves no empty entry behind. Existing replies, titles and thread state survive.
+  On return the server tells every open client whether a thread remains, its reply count and whether
+  it is idle. The sidebar and the link below the card stop asking for a reply there before the list
+  refreshes. A different job can still be waiting there. Each reader's personal status stays private.
+  A discussion under the card keeps the work's title in Threads and Recents unless it has its own name.
+- **A move during generation.** The worker and the move lock the same run before posting a card or
+  report. A delayed worker reads the current destination in that transaction. A delayed notification
+  reads the card's current location. The apps remove moved messages from the old list before refreshing
+  both views, so a saved chat cannot put the question back above the wrong composer.
+- **One progress card.** In the main timeline a progress update refreshes the anchor's latest line and the
+  task board. If the anchor is gone, post the update in the conversation. Keep progress messages in real
+  threads. The card names the job and opens the pending question or approval, then the result, by its
+  actual message and thread. Missing, confidential and inaccessible messages keep their usual visibility
+  rules. On Android the native stack reserves the conversation bar's height so the list cannot cover the
+  title, Back and the menu when returning from a thread. The iPhone's floating bar stays as it was.
+- **A reply goes where it was made.** On web and phone, Reply on an inline job quotes it in the same
+  conversation. Starting a thread is a separate action. A choice or interactive block on a report replies
+  beside that report even if the channel preference changed. For older jobs, require the exact artifact on
+  the public report before redirecting an answer away from the old progress thread.
+- **Keep parallel requests apart.** In the main conversation, a decision and a report quote the original
+  request when it is safe to show it. The server resolves quotes of a work card or report from stored messages.
+  An intermediate message such as a file preview before a question carries `workReply`. Reply quotes it in
+  place and addresses its stored run's job only while the conversation matches. It never selects a question.
+  The file's own comments remain available separately.
+  A correction to a particular job cannot be forwarded to or stop another one. A new request can start while
+  the first is waiting. A background question there accepts a response on its card, a direct quote, or a
+  matching typed option when a single asking run has one visible question offering it. A bare reply with
+  two asking runs settles neither. A quote of a live progress card narrows the choice to that job. Two
+  questions on the same job offering that option still need a specific question. A removed, moved or
+  expired card cannot take an option. These rules follow a job into its card's thread and back. Another
+  request in that thread can start its own task while the first question remains open. Foreground
+  questions and jobs started inside existing threads still accept free text.
+- **One report.** A draft reopened by a correction or a turn-end check stays private until the run ends.
+  A revised report replaces it. If the agent ends silently the saved wording still goes out with the files.
+  For short requests read during the work, check whether the same visible report explicitly covers each one
+  before starting another turn. This check is limited to the requester's own plain text and a successful
+  report in the same conversation. Require a calibrated score of at least 0.95 for each request. A binary
+  yes gives no measure of confidence. Skip the check for more than eight messages, requests over 2,000
+  characters or a report over 12,000 characters. Never judge a truncated text. Recheck the messages in
+  the transaction and record the covered ids on that run. An unread request, another person's words,
+  a stop, uncertain coverage or a failed check still gets follow-up. Identical words in two deliberate
+  conversations are independent.
+- **One recovery action.** When the conversation shows a failed work with Continue, the original
+  request drops the separate retry for that exact run. An unrelated failure, a newer run and a report
+  outside the loaded history keep their own receipts. The card points to the report with its reason.
+  Key, model and support actions stay beside it. Continuing marks that report as resumed in every
+  open client so it cannot still ask the person to start over. A different job, another answer or a
+  temporary busy response cannot dismiss Continue. The requester can resume their own job even when
+  someone else owns the agent or started the thread. The server still checks every attempt.
+- **Stopping has one visible outcome.** The cancellation endpoint, the worker and recovery can all observe
+  the same stop. The work owns its final message and, for an interrupted run that can resume, its Continue
+  action. Keep drafts in the transcript. An old run cannot close an already resumed job or continue again
+  from an obsolete failure. If a run reads confidential data after it starts, its private progress and
+  action receipts must stay off the shared card and the public stop message.
+
+The DM list keeps the most recent activity, including replies in a thread. A preview from a thread carries its
+label on first load and on live updates. The next main message clears the label. This leaves unread counts and
+the content permitted in a preview unchanged. ADR 0172 covers concurrent questions in the two places.
+
+The regression suite uses two overlapping jobs, a correction arriving during a model turn, interactive
+reports, old cards and a channel that changes preferences. Run `bun run --cwd apps/web build` followed by
+`bun run check:work-conversation` for the browser flow and `bun run check:work-conversation --transfer`
+for DM and channel moves, reload, approval and final delivery. Run `bun run check:work-conversation --safety-net`
+separately to exercise the real four-minute timer.
+
+## Addendum 2026-12-20. Follow-ups in a legacy progress thread
+
+After a work reported home, its agent could keep going in the work's own thread: a timer a turn set there
+(`follow_up`), an answer a turn there waited on. Each result landed under the anchor, where nobody looks once the
+report says the work ended.
+
+- **The closing message goes home.** A run its trigger's notice woke (`meta.notice`), whose closing message would go in
+  the own thread of an ended work of its agent (`endedWorkThread`), posts that message where the report went
+  (`workThread` in the executor). What it says on the way, its cards and lines stay in the thread.
+- **A person in the thread is answered there.** A run a person's message started keeps answering where they wrote.
+- **A thread the requester chose stays the destination.** The work reports there, so a later timer's answer
+  stays there too. The rule for an automatic progress thread applies only to older work with `ownThread`.
+  If the requester moves the work while a timer or another agent's answer is arriving, the notice and the
+  turn it wakes use the destination on the locked run, even if the work finished during delivery.

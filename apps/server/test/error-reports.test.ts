@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { createFakeErrorReporter, StorageError } from "@agenteschat/adapters";
 import { schema, sql } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
-import { createOutboxPump, enqueue, NotFoundError } from "@agenteschat/engine";
+import { createOutboxPump, enqueue, NotFoundError, PermanentJobError } from "@agenteschat/engine";
 import type { AgentesModule, ModuleContext } from "@agenteschat/modules";
 import { validator } from "hono/validator";
 import { createApp } from "../src/app";
@@ -162,6 +162,14 @@ describe("error reports (ADR 0104)", () => {
       // Out of attempts, even a transient one is.
       logJobFailure(log, job, Object.assign(new Error("overloaded"), { retryable: true }), "failed");
       expect(errors.reports).toHaveLength(2);
+      // A CAPTCHA job no process has a handler for is still reported; one its handler already reported (with its
+      // operation and reason) is logged only.
+      const captcha = { ...job, kind: "captcha.advance" };
+      logJobFailure(log, captcha, new PermanentJobError("no handler for job kind captcha.advance"), "failed");
+      expect(errors.reports).toHaveLength(3);
+      expect(errors.reports[2]?.tags).toMatchObject({ job_kind: "captcha.advance", job_outcome: "failed" });
+      logJobFailure(log, captcha, Object.assign(new Error("gave up"), { reported: true }), "failed");
+      expect(errors.reports).toHaveLength(3);
     } finally {
       await close();
     }
@@ -205,11 +213,26 @@ describe("error reports (ADR 0104)", () => {
     });
   });
 
+  test("the desktop app reports to its own project when SENTRY_DESKTOP_DSN is set, else to the web app's", async () => {
+    t = await createTestServer({
+      env: {
+        SENTRY_WEB_DSN: "https://public@example.invalid/2",
+        SENTRY_DESKTOP_DSN: "https://public@example.invalid/4",
+      },
+    });
+    expect(await (await browser(t)("/api/app/auth-config")).json()).toMatchObject({
+      errorReports: { dsn: "https://public@example.invalid/2" },
+      desktopErrorReports: { dsn: "https://public@example.invalid/4", environment: "production" },
+      mobileErrorReports: { dsn: "https://public@example.invalid/2" },
+    });
+  });
+
   test("without SENTRY_WEB_DSN the web app gets no reporting, and the version is the server's own", async () => {
     t = await createTestServer();
     expect(await (await t.app.request("/api/instance")).json()).toMatchObject({ version: "test" });
     expect(await (await browser(t)("/api/app/auth-config")).json()).toMatchObject({
       errorReports: null,
+      desktopErrorReports: null,
       mobileErrorReports: null,
     });
   });

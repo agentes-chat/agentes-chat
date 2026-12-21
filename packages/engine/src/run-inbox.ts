@@ -36,10 +36,33 @@ const { agentConsultations, agentRunSteps, agentRuns, agentWorks, agents, approv
  * the run is active (one active run per agent and conversation), read at its next step. The rule
  * that makes delivery safe: a message is only ever queued on a run that is still active, and when
  * a run ends (done, failed, canceled, interrupted) whatever it hasn't read goes to a run of its own.
- * Nothing sent to an agent is dropped (unless it was archived), nor left on a dead run; the sweeper is the
- * safety net.
+ * Nothing sent to an agent is dropped (unless it was archived, or the code session it was sent in closed), nor left
+ * on a dead run; the sweeper is the safety net.
  */
 export const ACTIVE_RUN_STATUSES = ["queued", "running", "waiting_approval", "waiting_input"] as const;
+
+/** One copy even when a request withdrawal and steer_work both pass on the same message. */
+export const appendToWorkInbox = (id: string) =>
+  sql`case when ${id}::uuid = any(${agentRuns.pendingMessageIds})
+    or exists (select 1 from ${messages} m where m.org_id = ${agentRuns.orgId} and m.id = ${id}::uuid
+      and m.meta->'steeredRunIds' ? ${agentRuns.id}::text)
+    then ${agentRuns.pendingMessageIds} else array_append(${agentRuns.pendingMessageIds}, ${id}::uuid) end`;
+
+/** Record the destination in the same transaction as the delivery. The worker reads the change as part
+ * of its job. An unfinished part still gets its own follow-up at the end. */
+export async function markPassedOn(tx: Executor, orgId: string, id: string, workId: string, runId?: string) {
+  const work = sql`jsonb_set(${messages.meta}, '{steeredWorkIds}',
+    (coalesce(${messages.meta}->'steeredWorkIds', '[]'::jsonb) - ${workId}::text) || jsonb_build_array(${workId}::text))`;
+  await tx
+    .update(messages)
+    .set({
+      meta: runId
+        ? sql`jsonb_set(${work}, '{steeredRunIds}',
+          (coalesce(${messages.meta}->'steeredRunIds', '[]'::jsonb) - ${runId}::text) || jsonb_build_array(${runId}::text))`
+        : work,
+    })
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, id)));
+}
 
 /**
  * Why a run's unread messages were handed on (kept on the run's trail). `held`: the run waits on
@@ -568,9 +591,12 @@ async function handOn(
   const [agent] = await db.select({ archivedAt: agents.archivedAt }).from(agents).where(eq(agents.id, run.agentId));
   if (!agent || agent.archivedAt) return null;
   const [channel] = await db
-    .select({ kind: channels.kind, dmKey: channels.dmKey })
+    .select({ kind: channels.kind, dmKey: channels.dmKey, archivedAt: channels.archivedAt })
     .from(channels)
     .where(eq(channels.id, run.channelId));
+  // Nothing runs in a closed code session (ADR 0215 §17): what its runs gave back, a turn's live messages included, ends
+  // with it.
+  if (channel?.kind === "code" && channel.archivedAt) return null;
   const betweenAgents = Boolean(channel && isAgentOnlyDm(channel));
   // Between agents, a colleague's result the run didn't read is already in the answer it owes (`handBack`): no run
   // starts to read it.

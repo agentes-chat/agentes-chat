@@ -5,6 +5,8 @@ setupDom();
 
 import type { Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent } from "@testing-library/react";
+import { holdToWords } from "@/lib/selection-words";
+import { builtCss, declarations } from "./built-css";
 import { ADA_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -43,7 +45,10 @@ const textNode = (el: Node, text: string): Text => {
   throw new Error(`no text "${text}"`);
 };
 
-/** Selects from `start` to `end` (two places, possibly in two messages), as a mouse would. */
+/**
+ * Selects from `start` to `end` (two places, possibly in two messages), as a mouse would, then holds it to its words as
+ * the app does once the pointer lets go (`holdSelectionsToWords`, installed by `main.tsx`, which tests don't run).
+ */
 const select = async (start: [Node, number], end: [Node, number]) => {
   await act(async () => {
     const range = document.createRange();
@@ -52,6 +57,7 @@ const select = async (start: [Node, number], end: [Node, number]) => {
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
+    if (selection) holdToWords(selection);
     document.dispatchEvent(new Event("selectionchange"));
   });
   await settle(2);
@@ -85,7 +91,24 @@ const clear = async () => {
   composer().setSelectionRange(0, 0);
 };
 
+// The time now sits inside the element that holds the words. The test DOM doesn't
+// load the app stylesheet. Apply the built rule so the clock never becomes the last
+// selected word, including in the cases that end directly after the text element.
+const stamp = ".ac-msg__in-time";
+const stampSelection = declarations(await builtCss(), stamp)
+  .filter(([property]) => property === "user-select" || property === "-webkit-user-select")
+  .map(([property, value]) => `${property}: ${value}`)
+  .join("; ");
+
 describe("Citar on a whole paragraph, taken with a triple click", () => {
+  let clockStyle: HTMLStyleElement;
+  beforeEach(() => {
+    clockStyle = document.createElement("style");
+    clockStyle.textContent = `${stamp} { ${stampSelection} }`;
+    document.head.append(clockStyle);
+  });
+  afterEach(() => clockStyle.remove());
+
   test("the last paragraph, the only one and one in the middle all show Citar, and quote just their words", async () => {
     await renderApp(URL_OF(), { api: createFakeApi(withPlan()) });
     await settle(8);
@@ -112,7 +135,9 @@ describe("Citar on a whole paragraph, taken with a triple click", () => {
     const last = paragraph("g-1", 2);
     const [after, at] = pastEnd(last);
     await act(async () => {
-      window.getSelection()?.setBaseAndExtent(after, at, textNode(last, ""), 0);
+      const selection = window.getSelection();
+      selection?.setBaseAndExtent(after, at, textNode(last, ""), 0);
+      if (selection) holdToWords(selection);
       document.dispatchEvent(new Event("selectionchange"));
     });
     await settle(2);
@@ -131,7 +156,7 @@ describe("Citar on a whole paragraph, taken with a triple click", () => {
     /** The rows' chrome the app's CSS keeps out of a selection (components.css and looks.css). */
     const CHROME = `.ac-msg__avatar, .ac-msg__gutter, .ac-msg__reply, .ac-msg__head, .ac-msg__aside, .ac-msg__foot,
       .ac-msg__actions, .ac-msg .ac-visually-hidden, .ac-msg .ac-reacts, .ac-msg .ac-receipt, .ac-msg .thread-line,
-      .ac-msg__own-time, .ac-msg__bubble-head, .ac-msg__stamp, .ac-msg__clock { user-select: none; }`;
+      .ac-msg__own-time, .ac-msg__bubble-head, .ac-msg__bubble-time, .ac-msg__stamp, .ac-msg__clock { user-select: none; }`;
     let style: HTMLStyleElement;
     beforeEach(() => {
       style = document.createElement("style");

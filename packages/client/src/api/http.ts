@@ -36,6 +36,16 @@ export class NetworkError extends TypeError {
   }
 }
 
+/**
+ * A throw of `fetch` that means no answer came. The browser's `fetch` throws a `TypeError`; the phone's is Expo's, which
+ * throws a plain `Error` "fetch failed: …" for any native request failure (offline, out of reach, TLS). Read as anything
+ * but a `NetworkError`, a message sent from a phone with no signal turned "Não enviada" instead of waiting for the
+ * connection (`sendWaits`). A request its caller stopped (a Cancel) stays what it was: Expo says that one the same way.
+ */
+const noAnswerThrown = (error: unknown, init: RequestInit) =>
+  error instanceof TypeError ||
+  (error instanceof Error && error.message.startsWith("fetch failed: ") && !init.signal?.aborted);
+
 export type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -49,6 +59,11 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** The share of the body sent so far, 0 to 1. Sends by `XMLHttpRequest` where there is one: `fetch` can't tell. */
   onUploadProgress?: (sent: number) => void;
+  /**
+   * A small write that goes on as the page closes (`fetch`'s `keepalive`): not counted as a write a reload would cut
+   * (`writesInFlight`).
+   */
+  keepalive?: boolean;
 }
 
 /** A large write's Cancel and progress (`RequestOptions.signal`, `onUploadProgress`). */
@@ -96,7 +111,7 @@ function transport(options: TransportOptions): Transport {
       try {
         return await send(input, init);
       } catch (error) {
-        throw error instanceof TypeError ? new NetworkError(error) : error;
+        throw noAnswerThrown(error, init) ? new NetworkError(error) : error;
       }
     },
     ownFetch: Boolean(options.fetch),
@@ -186,7 +201,8 @@ export function createRequester(options: TransportOptions = {}) {
     const deadline = method === "GET" ? new AbortController() : null;
     const timer = deadline ? setTimeout(() => deadline.abort(), readTimeoutMs) : null;
     const signal = deadline?.signal ?? options.signal;
-    if (!deadline) writing++;
+    const counted = !deadline && !options.keepalive;
+    if (counted) writing++;
     try {
       const progress = options.onUploadProgress;
       const xhr = progress && method === "POST" && !t.ownFetch ? platformXhr() : undefined;
@@ -204,6 +220,7 @@ export function createRequester(options: TransportOptions = {}) {
               credentials: t.credentials,
               body: hasBody ? JSON.stringify(options.json ?? {}) : undefined,
               ...(signal ? { signal } : {}),
+              ...(options.keepalive ? { keepalive: true } : {}),
             });
       return await parseResponse<T>(res);
     } catch (error) {
@@ -212,7 +229,7 @@ export function createRequester(options: TransportOptions = {}) {
       throw error;
     } finally {
       if (timer) clearTimeout(timer);
-      if (!deadline) writing--;
+      if (counted) writing--;
     }
   };
 }

@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { Message } from "../src/api/types";
-import { failedRunFix, filesTextOnlyOf, runErrorWords, runFailureLine } from "../src/lib/errors";
+import { failedRunFix, filesTextOnlyOf, runErrorWords, runFailureLine, runFailureParts } from "../src/lib/errors";
+import { receiptBesideWork, workFailuresShown } from "../src/lib/long-work";
 import { serverBody } from "../src/lib/message-body";
-import { applyReceiptEvent, seedReceipt } from "../src/realtime/receipts";
+import { applyReceiptEvent, failureSaidUnder, seedReceipt } from "../src/realtime/receipts";
 
 const handled = {
   type: "message.handled" as const,
@@ -14,6 +15,73 @@ const handled = {
   runId: "r1",
   status: "failed" as const,
 };
+
+describe("a visible work failure owns the recovery action", () => {
+  const end = { status: "failed", errorCode: "run.provider_down" };
+  const row = { author: { type: "agent" as const, id: "ada" }, agentRunId: "r1", meta: { workEnd: end } };
+  const receipt = applyReceiptEvent({}, { ...handled, errorCode: end.errorCode }).m1;
+
+  test("only the exact report displaces retry, before and after Continue", () => {
+    expect(receipt?.runOf).toEqual({ ada: "r1" });
+    for (const workEnd of [end, { ...end, continuedRunId: "r2" }]) {
+      expect(receiptBesideWork(receipt, workFailuresShown([{ ...row, meta: { workEnd } }]))).toBeUndefined();
+    }
+    expect(receiptBesideWork(receipt, workFailuresShown([]))).toBe(receipt);
+    expect(receiptBesideWork(receipt, workFailuresShown([{ ...row, agentRunId: "other" }]))).toBe(receipt);
+    expect(receipt?.agents).toEqual([["ada", "failed"]]);
+  });
+
+  test("a pending, unrelated, or non-recoverable message cannot hide a real failure", () => {
+    expect(
+      workFailuresShown([
+        { ...row, local: "pending" },
+        { ...row, author: { type: "person", id: "u" } },
+        { ...row, agentRunId: null },
+        { ...row, meta: { workEnd: { ...end, errorCode: "run.stuck" } } },
+        { ...row, meta: { workEnd: { ...end, status: "done" } } },
+      ]),
+    ).toBeUndefined();
+    const shown = workFailuresShown([row]);
+    const unknown = { routed: true, agents: receipt?.agents ?? [] };
+    expect(receiptBesideWork(unknown, shown)).toBe(unknown);
+    const newer = { ...unknown, runOf: { ada: "r2" } };
+    expect(receiptBesideWork(newer, shown)).toBe(newer);
+    expect(receiptBesideWork({ ...unknown, agents: [["ada", "no_ai"]], runOf: { ada: "r1" } }, shown)?.agents).toEqual([
+      ["ada", "no_ai"],
+    ]);
+  });
+
+  test("other agents keep their own failures and work in progress", () => {
+    const shown = workFailuresShown([row]);
+    for (const phase of ["failed", "claimed", "handled", "queued", "no_ai"] as const) {
+      const other = receiptBesideWork(
+        {
+          routed: true,
+          agents: [
+            ["ada", "failed"],
+            ["ben", phase],
+          ],
+          runOf: { ada: "r1", ben: "r3" },
+        },
+        shown,
+      );
+      expect(other?.agents).toEqual([["ben", phase]]);
+    }
+    expect(
+      receiptBesideWork(
+        {
+          routed: true,
+          agents: [
+            ["ada", "failed"],
+            ["ben", "seen"],
+          ],
+          runOf: { ada: "r1" },
+        },
+        shown,
+      ),
+    ).toBeUndefined();
+  });
+});
 
 test("a failed run's reason stays on the receipt, from the event and from the list", () => {
   const heard = applyReceiptEvent({}, { ...handled, errorCode: "run.computer_failed", errorParams: { code: "x" } });
@@ -69,6 +137,9 @@ test("a failed run's one fix: a key for a missing, revoked or wrong one, another
   expect(filesTextOnlyOf({})).toBeNull();
   expect(failedRunFix("run.account_missing", everyone)).toBe("changeAccount");
   expect(failedRunFix("run.account_missing", nobody)).toBeNull();
+  // An account that doesn't answer who asked: another account for the agent.
+  expect(failedRunFix("run.plan_not_shared", { ...nobody, owner: true })).toBe("changeAccount");
+  expect(failedRunFix("run.plan_not_shared", nobody)).toBeNull();
 });
 
 describe("a failed run as one line (runFailureLine)", () => {
@@ -136,6 +207,62 @@ describe("a failed run as one line (runFailureLine)", () => {
     expect(runFailureLine(real, "Ada", { code: "run.failed", params: { detail: "x" } })).toBeNull();
     expect(runFailureLine(real, "Ada", {})).toBeNull();
   });
+});
+
+describe("a failed run on the line under its message (runFailureParts)", () => {
+  const instance = i18next.createInstance();
+  void instance.init({ lng: "pt-BR", fallbackLng: "en", resources, initAsync: false });
+  const real = instance.t.bind(instance) as TFunction;
+
+  test("who, then the reason in a few words where the line's action is the fix", () => {
+    expect(
+      runFailureParts(
+        real,
+        "Iris",
+        { code: "run.provider_model_unavailable", params: { provider: "Gemini" } },
+        "pt-BR",
+      ),
+    ).toEqual({ lead: "Iris não conseguiu responder:", why: "modelo indisponível no Gemini" });
+    expect(
+      runFailureParts(real, "Ada", { code: "run.provider_no_credit", params: { provider: "OpenRouter" } }),
+    ).toEqual({ lead: "Ada não conseguiu responder:", why: "sem crédito no OpenRouter" });
+    // Never the computer's fault when the account leaves out who asked.
+    expect(runFailureParts(real, "Ada", { code: "run.plan_not_shared" }, "pt-BR")).toEqual({
+      lead: "Ada não conseguiu responder:",
+      why: "a conta de IA dele não atende quem pediu",
+    });
+  });
+
+  test("any other reason as the run's words; a restriction as not answering; no words, only who", () => {
+    expect(runFailureParts(real, "Ada", { code: "run.computer_failed", params: { code: "x" } }, "pt-BR")).toEqual({
+      lead: "Ada não conseguiu responder:",
+      why: "o computador teve um problema e parou",
+    });
+    expect(runFailureParts(real, "Ada", { code: "run.agent_paused" }).lead).toBe("Ada não respondeu:");
+    expect(runFailureParts(real, "Ada", { code: "run.failed", params: { detail: "x" } })).toEqual({
+      lead: "Ada não conseguiu responder",
+      why: null,
+    });
+    expect(runFailureParts(real, "Ada", undefined)).toEqual({ lead: "Ada não conseguiu responder", why: null });
+  });
+});
+
+test("a failed run is said under its message only when that receipt follows the run and it alone failed there", () => {
+  const asked = { type: "message.claimed" as const, channelId: "c1", messageId: "m1", agentId: "ada", runId: "r1" };
+  const following = applyReceiptEvent(applyReceiptEvent({}, asked), handled);
+  expect(failureSaidUnder(following, { runId: "r1", agentId: "ada" })).toBe(true);
+  // Another run of hers (an earlier try), or another agent's run.
+  expect(failureSaidUnder(following, { runId: "r0", agentId: "ada" })).toBe(false);
+  expect(failureSaidUnder(following, { runId: "r1", agentId: "atlas" })).toBe(false);
+  // Still at work there: nothing failed yet.
+  expect(failureSaidUnder(applyReceiptEvent({}, asked), { runId: "r1", agentId: "ada" })).toBe(false);
+  // Two agents failed: the line only names them, so each run's row says its own why.
+  const both = applyReceiptEvent(applyReceiptEvent(following, { ...asked, agentId: "atlas", runId: "r2" }), {
+    ...handled,
+    agentId: "atlas",
+    runId: "r2",
+  });
+  expect(failureSaidUnder(both, { runId: "r1", agentId: "ada" })).toBe(false);
 });
 
 test("a failed run's stored text stands as its reason only when it's words, never a bare code", () => {

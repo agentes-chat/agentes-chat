@@ -534,7 +534,7 @@ describe("the request card and the screens", () => {
   });
 
   test("every Vault screen is a route of the app, and the org event refreshes the Vault's queries", () => {
-    const app = join(import.meta.dir, "..", "..", "app", "(app)", "(main)");
+    const app = join(import.meta.dir, "..", "..", "app", "(app)", "(main,sheet)");
     const hrefs = [
       vaultHref.list,
       vaultHref.item("i1"),
@@ -564,7 +564,7 @@ describe("the request card and the screens", () => {
       "https://box.example.com/org/o%201/settings/vault",
     );
     const screen = readFileSync(join(import.meta.dir, "../../src/features/vault/VaultScreen.tsx"), "utf8");
-    expect(screen).toContain('onPress={() => openPage(webSettingsUrl(serverUrl(), orgId, "vault"))}');
+    expect(screen).toContain('onPress: () => openPage(webSettingsUrl(serverUrl(), orgId, "vault")),');
   });
 
   test("route parameters", () => {

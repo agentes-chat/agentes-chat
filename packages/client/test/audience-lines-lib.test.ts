@@ -14,6 +14,8 @@ import {
   hiddenAgentIds,
   opensDetails,
   opensOthersPlan,
+  planKeepsOut,
+  planOwnerOnlyText,
   setupPlanOpens,
   setupPlanQuestion,
   startsDm,
@@ -249,6 +251,26 @@ describe("unavailableNotice (an agent I named won't answer me)", () => {
     const noDm = new ApiError(403, "audience.no_dm", "Your roles don't include…", { agentName: "Theo" });
     expect(knownErrorText(t, noDm)).toBe('audience.notice.noDm{"name":"Theo"}');
   });
+
+  test("its plan's refusal names the owner whose plan it is, the server's name or the directory's", () => {
+    const named = { code: "audience.plan_owner_only", params: { agentName: "Theo", ownerName: "Bruno Lima" } };
+    expect(unavailableNotice(t, named, undefined, nobody)).toBe('audience.plan.only{"name":"Theo","owner":"Bruno"}');
+    const plan = { ownerUserId: "u-bruno", canOpen: false };
+    const theo = {
+      name: "Theo",
+      ownerUserId: "u-bruno",
+      canTalk: true,
+      brain: { kind: "claude_code", model: null, planOwnerOnly: plan },
+    } as unknown as Agent;
+    const names = (id: string) => (id === "u-bruno" ? "Bruno Lima" : undefined);
+    expect(planOwnerOnlyText(t, theo, names)).toBe('audience.plan.only{"name":"Theo","owner":"Bruno"}');
+    // Someone else's plan given to it: who may change it, never a name that isn't whom it answers.
+    expect(planOwnerOnlyText(t, { ...theo, ownerUserId: "u-other" }, names)).toBe(
+      'audience.notice.planOwnerOnly{"name":"Theo"}',
+    );
+    expect(planOwnerOnlyText(t, { ...theo, canTalk: false }, names)).toBe("");
+    expect(planKeepsOut({ ...theo, brain: { kind: "claude_code", model: null } })).toBeNull();
+  });
 });
 
 describe("DMs with agents (`dm_agents`, ADR 0085 addendum of 2026-12-02)", () => {
@@ -262,6 +284,15 @@ describe("DMs with agents (`dm_agents`, ADR 0085 addendum of 2026-12-02)", () =>
     expect([startsDm(writer, theo), startsDm(caller, theo), startsDm(caller, lodi)]).toEqual([true, false, true]);
     expect([...hiddenAgentIds(caller, [theo, lodi])]).toEqual(["a-theo"]);
     expect([...hiddenAgentIds(writer, [theo, lodi])]).toEqual([]);
+  });
+
+  test("an owner and an administrator write to every agent, even where the server's list leaves the key out", () => {
+    // A server from before the key lists `dm_agents` for nobody; it still lets an owner and an administrator write.
+    const owner = { role: "owner", permissions: ["read", "talk_to_agents", "manage_roles"] } as unknown as OrgSummary;
+    const admin = { role: "member", permissions: ["read", "administrator", "talk_to_agents"] } as unknown as OrgSummary;
+    expect([writesDm(owner, theo), writesDm(admin, theo), writesDm(caller, theo)]).toEqual([true, true, false]);
+    expect([startsDm(owner, theo), startsDm(admin, theo)]).toEqual([true, true]);
+    expect([...hiddenAgentIds(owner, [theo, lodi])]).toEqual([]);
   });
 
   test("the channel to call it in: one I'm in first, else one I see, never one I don't", () => {

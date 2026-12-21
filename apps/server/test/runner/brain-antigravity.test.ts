@@ -47,7 +47,7 @@ import type { CodexBrainEvent } from "../../runner/brain-codex";
 import { detectExecutors, inHomeDirs, parseAgyModels } from "../../runner/executors";
 import { addUsualDirs } from "../../runner/login-path";
 import { CODEX_MCP_SERVER } from "../../runner/mcp";
-import { resetFromWords } from "../../runner/plan-usage";
+import { antigravityUsage, resetFromWords } from "../../runner/plan-usage";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir, waitFor } from "./helpers";
 
@@ -61,6 +61,7 @@ afterEach(async () => {
   delete process.env.FAKE_AGY_KEYRING;
   delete process.env.FAKE_AGY_REFRESH_MS;
   delete process.env.FAKE_AGY_CHECK;
+  delete process.env.FAKE_AGY_NO_EFFORT;
   removeDirs(dirs);
 });
 
@@ -86,6 +87,11 @@ test("command line: headless stream-json in the sandbox; work takes edits, plan 
   expect(extra).not.toContain("--effort");
   expect(work.join(" ")).toContain(`--conversation ${FIRST}`);
   expect(antigravityTurnArgs({ prompt: "oi", effort: "xhigh" }).join(" ")).toContain("--effort high");
+  // A Neon model takes no `--effort` at all: the CLI refuses the turn with one.
+  const neon = antigravityTurnArgs({ prompt: "oi", model: "gemini-pro-orchestrator-neon", effort: "low" });
+  expect(neon.join(" ")).toContain("--model gemini-pro-orchestrator-neon");
+  expect(neon).not.toContain("--effort");
+  expect(antigravityTurnArgs({ prompt: "oi", model: "gemini-pro", effort: "low" }).join(" ")).toContain("--effort low");
   const plan = antigravityTurnArgs({ prompt: "oi", profile: "plan" }).join(" ");
   expect(plan).not.toContain("--mode");
   expect(plan).not.toContain("--dangerously-skip-permissions");
@@ -254,7 +260,7 @@ test("a turn that went wrong: AGY_ERROR's quota is a plan limit with its reset, 
   expect(parseAgyError('AGY_ERROR: {"reason":"sandbox setup"}')?.message).toBe('{"reason":"sandbox setup"}');
 });
 
-test("the CLI's words: its models, its sign-in status, its sign-in link and when a quota resets", () => {
+test("the CLI's words: its models, its sign-in status, its sign-in link and its /usage quotas", () => {
   expect(parseAgyModels("gemini-4-argon-high       Gemini 4 Argon (High)\n...\n")).toEqual([
     { id: "gemini-4-argon-high", label: "Gemini 4 Argon (High)" },
   ]);
@@ -301,7 +307,37 @@ test("the CLI's words: its models, its sign-in status, its sign-in link and when
   expect(loginFailureOf("panic: something else")).toBe("cli_exit");
   expect(cutAtWord("Eligibility check failed: PERMISSION_DENIED", 30)).toBe("Eligibility check failed:…");
   expect(cutAtWord("short", 30)).toBe("short");
+  const usage = antigravityUsage(
+    "Model quotas\n\nGemini Models\nWeekly Limit Remaining\n75%\nFive Hour Limit Remaining\n40% · resets in 2h 30m\n\nClaude and GPT models\nWeekly Limit Remaining\n100%\n",
+    "probe",
+    NOW,
+  );
+  expect(usage?.windows).toEqual([
+    { kind: "seven_day", usedPercent: 25 },
+    { kind: "five_hour", usedPercent: 60, resetsAt: "2026-11-04T14:30:00.000Z" },
+    { kind: "other", label: "Claude and GPT models · 7d", usedPercent: 0 },
+  ]);
+  // A CLI that answers `/usage` with words that hold no quota leaves no reading.
+  expect(antigravityUsage("Unknown command: /usage", "probe", NOW)).toBeNull();
   expect(resetFromWords("Resets at 2026-11-05T10:00:00Z")).toBe("2026-11-05T10:00:00.000Z");
+});
+
+test("the CLI's real /usage: one tab-separated row per quota, each model group its own, disabled ones skipped", () => {
+  // `agy -p /usage` of Antigravity CLI 1.5.6, 2026-11-14: group, quota, percent left (or "disabled"), its reset.
+  const report = [
+    "Gemini Models\tWeekly Limit Remaining\t98%\t2026-11-21T21:48:50Z",
+    "Gemini Models\tFive Hour Limit Remaining\t97%\t2026-11-15T02:48:50Z",
+    "Claude and GPT models\tWeekly Limit Remaining\t0%\t2026-11-17T04:21:04Z",
+    "Claude and GPT models\tFive Hour Limit Remaining\tdisabled\t",
+    "Gemini 4 Argon\tGemini 4 Argon Weekly Limit\t99%\t2026-11-21T21:45:50Z",
+    "",
+  ].join("\n");
+  expect(antigravityUsage(report, "probe", NOW)?.windows).toEqual([
+    { kind: "seven_day", usedPercent: 2, resetsAt: "2026-11-21T21:48:50.000Z" },
+    { kind: "five_hour", usedPercent: 3, resetsAt: "2026-11-15T02:48:50.000Z" },
+    { kind: "other", label: "Claude and GPT models · 7d", usedPercent: 100, resetsAt: "2026-11-17T04:21:04.000Z" },
+    { kind: "other", label: "Gemini 4 Argon · 7d", usedPercent: 1, resetsAt: "2026-11-21T21:45:50.000Z" },
+  ]);
 });
 
 test("an account's folder is the CLI's whole home: no keyring, no Gemini key or ADC from the runner, no updates", () => {
@@ -456,7 +492,13 @@ test.skipIf(!posix)(
     const log = path.join(root, "agy.log");
     process.env.FAKE_AGY_LOG = log;
     const events = await run(ctx, turn());
-    expect(events.at(-1)).toEqual({ type: "done", text: "Let me check. All good.", session: { id: SESSION } });
+    const done = events.at(-1);
+    expect(done).toMatchObject({ type: "done", text: "Let me check. All good.", session: { id: SESSION } });
+    // A new process each turn: until its `init`, then to its first step, as `cli_init` and `cli_first_byte`.
+    const timings = done?.type === "done" ? done.timings : undefined;
+    expect(timings?.warm).toBe(false);
+    expect(timings?.initMs).toBeGreaterThanOrEqual(0);
+    expect(timings?.firstEventMs).toBeGreaterThanOrEqual(timings?.initMs ?? 0);
     expect(
       events
         .filter((e) => e.type === "text_delta")
@@ -503,6 +545,56 @@ test.skipIf(!posix)(
     const again = await run(other.ctx, turn({ runId: RUN.replace(/1$/, "3"), prompt: "still there?" }));
     expect(again.at(-1)).toMatchObject({ type: "done" });
     expect(logOf(log).at(-1)?.args[1]).toBe("You are Dev, the team's developer.\n\nstill there?");
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a resume of a conversation the CLI no longer has: the new one reads the whole conversation (promptFresh), told once",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx, home, accountDir } = turnContext(root);
+    signIn(accountDir);
+    mkdirSync(path.dirname(antigravityChatsFile(home)), { recursive: true });
+    writeFileSync(
+      antigravityChatsFile(home),
+      JSON.stringify({ [`${ACCOUNT}:${SESSION}`]: "c3b60000-0000-4000-8000-0000000000ff" }),
+    );
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    const whole = "The conversation so far:\n\nUser: build it\n\nYou: built\n\nNow answer this:\n\nand now?";
+    const events = await run(
+      ctx,
+      turn({ session: { id: SESSION, resume: true }, prompt: "and now?", promptFresh: whole }),
+    );
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+    const [lost, fresh] = logOf(log);
+    expect(lost?.args[1]).toBe("and now?");
+    expect(fresh?.args[1]).toBe(`You are Dev, the team's developer.\n\n${whole}`);
+    expect(events.filter((e) => e.type === "session_fresh")).toHaveLength(1);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a fake agy: a model the CLI refuses an effort for runs its turn again without one, as a new conversation",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx, home, accountDir } = turnContext(root);
+    signIn(accountDir);
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    process.env.FAKE_AGY_NO_EFFORT = "gemini-9-krypton";
+    const events = await run(ctx, turn({ model: "gemini-9-krypton", effort: "medium" }));
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+    const [refused, again] = logOf(log);
+    expect(refused?.args.join(" ")).toContain("--effort medium");
+    expect(again?.args).not.toContain("--effort");
+    expect(again?.args).not.toContain("--conversation");
+    expect(again?.args[1]).toBe("You are Dev, the team's developer.\n\nrun the tests");
+    expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({ [`${ACCOUNT}:${SESSION}`]: FIRST });
   },
   20_000,
 );
@@ -880,11 +972,15 @@ test.skipIf(!posix)(
     expect(grant).toEqual({ kind: "agy_auth", auth: { ...TOKEN, home: dir }, type: "oauth-personal" });
     await looking;
     delete process.env.FAKE_AGY_REFRESH_MS;
-    // Its plan's usage is never read, following Google's guidance for third-party apps: no `/usage`, nothing reported.
+    // Its plan's usage, from its CLI's `/usage` in root's folder.
     m.probeUsage([ACCOUNT]);
-    await new Promise((r) => setTimeout(r, 300));
-    expect(logOf(log).some((l) => l.args.includes("/usage"))).toBe(false);
-    expect(m.snapshot()?.[0]?.usage).toBeUndefined();
+    await waitFor(() => m.snapshot()?.[0]?.usage !== undefined, 5000);
+    expect(
+      logOf(log)
+        .filter((l) => l.args.includes("/usage"))
+        .map((l) => l.home),
+    ).toEqual([dir]);
+    expect(m.snapshot()?.[0]?.usage?.windows[0]).toEqual({ kind: "seven_day", usedPercent: 25 });
     const worker = (n: number, given: typeof grant) => {
       const { ctx, home: runner } = turnContext(path.join(home, `agent-${n}`));
       const folders: AccountFolders = { accountDir: () => null, agentHome: (k, id) => agentAccountHome(runner, k, id) };

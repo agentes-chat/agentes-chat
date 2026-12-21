@@ -11,6 +11,7 @@ import { isBlankPage } from "../lib/sites";
 import type { LiveWork } from "../realtime/streams";
 import { noteHandoffPlace } from "./held";
 
+export * from "./captcha";
 export * from "./cursor";
 export * from "./frame-bytes";
 export * from "./held";
@@ -151,6 +152,46 @@ export function browserSteps(work: LiveWork[] | undefined): BrowserStep[] {
         ]
       : [],
   );
+}
+
+/**
+ * Whether a run's live block draws its browser card for an attempt (`captcha`): with a browser step there, or once the
+ * attempt is no longer solving. A run that writes a line while its attempt solves has neither, so the card held for
+ * the attempt stays where it is (`HeldBrowserCard`) instead of leaving a gap.
+ */
+export const liveDrawsBrowser = (work: LiveWork[] | undefined, captcha: { phase: string } | null | undefined) =>
+  browserSteps(work).length > 0 || captcha?.phase !== "solving";
+
+/**
+ * Whether an attempt still heard as solving (`place`) ended unheard (a reconnect): its run went back to browser work,
+ * a step that began after the attempt was heard. A run only writing a line while it solves has none.
+ */
+export const captchaEndUnheard = (work: LiveWork[] | undefined, place: { phase: string; at: number } | null) =>
+  place?.phase === "solving" && browserSteps(work).some((s) => (s.since ?? 0) > place.at);
+
+/** When a run's browser card showed: its first browser step, by this device's clock. */
+export const browserShownAt = (work: LiveWork[] | undefined) =>
+  browserSteps(work).find((s) => s.since !== undefined)?.since;
+
+/**
+ * Where a run's browser card goes among a conversation's rows (oldest first): before the first message posted after
+ * the card showed (`browserShownAt`), so what people send while the agent browses reads under it. Never above the
+ * message that started the run: that time is the server's clock. The end (`rows.length`) when no step says when it
+ * showed, or nothing came after.
+ */
+export function browserCardAt<T>(
+  rows: readonly T[],
+  run: { shownAt: number | undefined; triggerMessageId?: string | null },
+  messageOf: (row: T) => { id: string; createdAt: string } | null | undefined,
+): number {
+  if (run.shownAt === undefined) return rows.length;
+  const trigger = run.triggerMessageId ? rows.findIndex((r) => messageOf(r)?.id === run.triggerMessageId) : -1;
+  for (let i = trigger + 1; i < rows.length; i++) {
+    const row = rows[i];
+    const m = row === undefined ? null : messageOf(row);
+    if (m && Date.parse(m.createdAt) > run.shownAt) return i;
+  }
+  return rows.length;
 }
 
 /** A step on either screen, with the screen it was on (the computer's step strip). */

@@ -334,6 +334,8 @@ export interface DmSummary {
   with: { type: "person" | "agent"; id: string; name: string; handle: string | null };
   lastMessage: {
     id: string;
+    /** The latest activity can be a reply, even when opening the DM leads to the main timeline. */
+    threadId?: string;
     body: string;
     /** What the app needs to show a server-written body in the reader's language; null for a plain message. */
     meta: PreviewMeta | null;
@@ -380,6 +382,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
     .select({
       channelId: messages.channelId,
       id: messages.id,
+      threadId: messages.threadId,
       body: messages.body,
       meta: messages.meta,
       createdAt: messages.createdAt,
@@ -430,6 +433,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
       .select({
         channelId: newest.channelId,
         id: newest.id,
+        threadId: newest.threadId,
         body: newest.body,
         meta: newest.meta,
         createdAt: newest.createdAt,
@@ -481,6 +485,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
           lastMessage: m
             ? {
                 id: m.id,
+                ...(m.threadId && { threadId: m.threadId }),
                 body: readableBody(
                   wordsOf(m.body, m.meta as Record<string, unknown> | null),
                   m.meta as Record<string, unknown> | null,
@@ -506,9 +511,10 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
 
 /**
  * Marks a channel (or DM) read up to now for me. In a DM between people the other one hears it
- * (`channel.read`): their app says "Visto" under the last message I read. An agent's answers there
+ * (`channel.read`): their app says "Visto" under the last message I read. An agent's answers outside its threads
  * (`agent_reply`) and what the right hand wrote there by itself are seen, so they leave the inbox and never push
- * (ADR 0071); what else was said to me there is read (`readConversationNotifications`).
+ * (ADR 0071); what else was said to me there is read (`readConversationNotifications`). An answer in a thread waits
+ * for that thread to be opened (`markThreadRead`): the conversation's own view doesn't show it.
  */
 export async function markChannelRead(
   db: Database,
@@ -531,7 +537,11 @@ export async function markChannelRead(
     .values({ orgId, channelId, userId: actorId, lastReadAt: at })
     .onConflictDoUpdate({ target: [channelReads.channelId, channelReads.userId], set: { lastReadAt: at } });
   // By place, not group key: a long work's end files its reply under `work_end:<id>`.
-  await resolveNotifications({ db, pubsub }, orgId, { place: { channelId }, userIds: [actorId], kind: "agent_reply" });
+  await resolveNotifications({ db, pubsub }, orgId, {
+    place: { channelId, threadId: null },
+    userIds: [actorId],
+    kind: "agent_reply",
+  });
   await resolveNotifications({ db, pubsub }, orgId, { groupKeyPrefix: unaskedGroup(channelId), userIds: [actorId] });
   await readConversationNotifications({ db, pubsub }, orgId, actorId, { channelId }, at);
   const read = { type: "channel.read" as const, channelId, userId: actorId, lastReadAt: at.toISOString() };
@@ -539,6 +549,62 @@ export async function markChannelRead(
   // My other devices: the conversation stops looking unread there too.
   await publishUserEvent(pubsub, orgId, actorId, read);
   await publishPlaceVisited(pubsub, orgId, actorId, { channelId, threadId: null, at });
+}
+
+/**
+ * "Mark as unread": my read of a channel (or DM) moves back to just before its newest message someone else wrote, so
+ * that message, and whatever landed after it, counts as unread again. With no such message nothing changes (false).
+ * My other devices hear `channel.read` with the new mark. The others in a DM hear nothing and keep their "Visto": how
+ * far I had read stays (`seenAt`, which `dmReads` says), as a read receipt is never taken back.
+ */
+export async function markChannelUnread(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  channelId: string,
+  pubsub?: PubSub,
+): Promise<boolean> {
+  const [member] = await db
+    .select({ id: channelMembers.id })
+    .from(channelMembers)
+    .where(
+      and(eq(channelMembers.orgId, orgId), eq(channelMembers.channelId, channelId), eq(channelMembers.userId, actorId)),
+    );
+  if (!member) throw new NotFoundError("Channel not found");
+  // A message the unread counts count (`listChannels`, `listDms`): on the timeline, not mine, no notice, no media after.
+  const [newest] = await db
+    .select({ createdAt: messages.createdAt })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, channelId),
+        isNull(messages.threadId),
+        isNull(messages.deletedAt),
+        sql`(${messages.authorUserId} is null or ${messages.authorUserId} <> ${actorId})`,
+        sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+        sql`${messages.meta}->>'mediaAfter' is null`,
+      ),
+    )
+    .orderBy(desc(messages.createdAt))
+    .limit(1);
+  if (!newest) return false;
+  // Read back cut to milliseconds (Postgres keeps microseconds): a millisecond before it still lies before it.
+  const at = new Date(newest.createdAt.getTime() - 1);
+  await db
+    .insert(channelReads)
+    .values({ orgId, channelId, userId: actorId, lastReadAt: at })
+    .onConflictDoUpdate({
+      target: [channelReads.channelId, channelReads.userId],
+      set: { lastReadAt: at, seenAt: sql`greatest(${channelReads.seenAt}, ${channelReads.lastReadAt})` },
+    });
+  await publishUserEvent(pubsub, orgId, actorId, {
+    type: "channel.read",
+    channelId,
+    userId: actorId,
+    lastReadAt: at.toISOString(),
+  });
+  return true;
 }
 
 /**
@@ -590,10 +656,13 @@ export async function dmReads(
   if (!member) throw new NotFoundError("Channel not found");
   if (member.kind !== "dm") return [];
   const rows = await db
-    .select({ userId: channelReads.userId, lastReadAt: channelReads.lastReadAt })
+    .select({ userId: channelReads.userId, lastReadAt: channelReads.lastReadAt, seenAt: channelReads.seenAt })
     .from(channelReads)
     .where(and(eq(channelReads.orgId, orgId), eq(channelReads.channelId, channelId), ne(channelReads.userId, actorId)));
-  return rows.map((r) => ({ userId: r.userId, lastReadAt: r.lastReadAt.toISOString() }));
+  return rows.map((r) => ({
+    userId: r.userId,
+    lastReadAt: (r.seenAt && r.seenAt > r.lastReadAt ? r.seenAt : r.lastReadAt).toISOString(),
+  }));
 }
 
 /** The agents of a DM other than the author (who answers without a mention). */

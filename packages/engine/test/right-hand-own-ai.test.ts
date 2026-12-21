@@ -20,7 +20,6 @@ import {
   machineAgents,
   makeDefaultCredential,
   openPersonAgentDm,
-  PLAN_LENT_JOB,
   postPersonMessage,
   RIGHT_HAND,
   refreshWidgetNow,
@@ -290,7 +289,6 @@ test("someone else's plan: any that serves everyone, never one its owner keeps t
   const plan = await runIn(bia.id);
   expect(plan).toMatchObject({ kind: "claude_code", account: { id: ANAS } });
   expect(plan.unavailable).toBeUndefined();
-  expect(await fx.db.select().from(schema.outbox).where(eq(schema.outbox.kind, PLAN_LENT_JOB))).toEqual([]);
   // Only the person who connected it chooses who it serves.
   expect(await codeOf(setAccountServes(deps, caio.id, fx.org.id, ANAS, "owner"))).toBe("account.not_owner");
   await fx.db.insert(schema.notifications).values({
@@ -373,6 +371,20 @@ test("the workspace's plan kept to its owner serves only them; the AI status say
   expect(await backgroundAiState(seen(TASK_OFFLINE_GRACE_MS + 5_000), agent)).toEqual({
     state: "no_ai",
     reason: "computer_away",
+  });
+  // Away for what we do to it (its server's maintenance, a restart, a move), however long: its work waits for it.
+  const maintenance = {
+    kind: "host_maintenance" as const,
+    since: new Date().toISOString(),
+    eta: new Date(Date.now() + 20 * 60_000).toISOString(),
+    detail: null,
+    away: true,
+  };
+  const ours = away({ lastSeenAt: new Date(0).toISOString(), moving: true, maintenance });
+  expect(await backgroundAiState(ours, agent)).toEqual({ state: "waiting" });
+  // The workspace's own computer away however long (its host rebooting) comes back by itself: its run waits for it.
+  expect(await backgroundAiState(away({ kind: "managed", lastSeenAt: new Date(0).toISOString() }), agent)).toEqual({
+    state: "waiting",
   });
 });
 

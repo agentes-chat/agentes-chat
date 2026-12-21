@@ -5,7 +5,7 @@ import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
   Button,
-  Chip,
+  CloseButton,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -19,7 +19,7 @@ import {
 } from "@agenteschat/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -262,7 +262,7 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
       onOpenChange={(open) => !open && onClose()}
       title={title}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
       bare
       initialFocus={box}
       // What was typed or added stays until it is sent or given up with a button.
@@ -278,15 +278,7 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
         >
           <Envelope sent={sent} />
         </TeamScene>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="close"
-          className="arrival-hero__close"
-          aria-label={t("common.close")}
-          onClick={onClose}
-        />
+        <CloseButton glass className="arrival-hero__close" onClick={onClose} />
       </div>
       <div className="arrival-lede" aria-live="polite">
         <p className="arrival-lede__title" aria-hidden="true">
@@ -386,13 +378,9 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
                         formatBytes(i18n.language, f.size)
                       )}
                     </span>
-                    <Button
+                    <CloseButton
+                      label={t("feedback.removeFile", { name: f.name })}
                       type="button"
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      icon="close"
-                      aria-label={t("feedback.removeFile", { name: f.name })}
                       onClick={() => remove(f)}
                     />
                   </li>
@@ -481,27 +469,4 @@ export function FeedbackHost() {
   useEffect(() => closeFeedback, []);
   if (!on || !open) return null;
   return <FeedbackDialog key={open.n} reported={open.reported} onClose={closeFeedback} />;
-}
-
-/**
- * The way to the feedback form: a quiet row at the bottom of the sidebar, marked Beta. Only where the server takes
- * feedback (`FEEDBACK_EMAIL`): elsewhere there is no row.
- */
-export function FeedbackMark({ lead }: { lead?: ReactNode }) {
-  const { t } = useTranslation();
-  const on = useAuthConfig().data?.feedback === true;
-  // `lead` (a personal workspace's Settings gear) keeps the line where this server takes no feedback.
-  if (!on && !lead) return null;
-  return (
-    <div className="sidebar__feedback">
-      {lead}
-      {on && (
-        <button type="button" className="sidebar__item" aria-label={t("feedback.open")} onClick={() => openFeedback()}>
-          <Icon name="message" />
-          <span className="sidebar__item-label">{t("feedback.open")}</span>
-          <Chip>{t("feedback.mark")}</Chip>
-        </button>
-      )}
-    </div>
-  );
 }

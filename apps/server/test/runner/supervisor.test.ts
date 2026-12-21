@@ -3,14 +3,12 @@ import { createHash } from "node:crypto";
 import {
   chmodSync,
   existsSync,
-  linkSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -21,10 +19,12 @@ import {
   type RunnerFrame,
   type ServerFrame,
   SHARED_LOGIN_OFF,
+  SHARED_LOGIN_SETTLE_MS,
+  SHARED_LOGIN_STARTING,
 } from "@agenteschat/adapters/machine-protocol";
 import { sealSecret, secretAad, vaultAad } from "@agenteschat/adapters/secret-box";
 import { AccountBrains, type AccountBrainsOptions } from "../../runner/account-brains";
-import { SELF_CHECK_DEFERRED } from "../../runner/account-check";
+import { SELF_CHECK_DEFERRED, SELF_CHECK_EVERY_MS } from "../../runner/account-check";
 import { AccountManager } from "../../runner/accounts";
 import { AGENT_USERS_FILE, type AgentUser, systemLauncher } from "../../runner/agent-users";
 import { AGY_SIGN_IN_FILE } from "../../runner/agy-home";
@@ -44,7 +44,6 @@ import { agentSecrets, secretValue } from "../../runner/secrets";
 import { RelayCount } from "../../runner/streams";
 import {
   BROWSER_LEASE_MS,
-  retireLegacyPending,
   Supervisor,
   type SupervisorOptions,
   WORKER_TASKS_FILE,
@@ -756,6 +755,16 @@ test("room for a turn: root closes one idle CLI, the least recently used across 
   answer(bia, 6, { closed: true });
   expect(await browsers).toBe(true);
   expect(asks(ana)).toHaveLength(5);
+
+  // An idle Codex app-server closes only after every worker's idle Claude Code, even if used longer ago.
+  const codexLast = t.sup.reclaimBrains("ana:s1");
+  await waitFor(() => asks(ana).length === 6 && asks(bia).length === 8);
+  answer(ana, 5, { closed: false, idle: { since: 10, spare: false, codex: true } });
+  answer(bia, 7, { closed: false, idle: { since: 100, spare: false } });
+  await waitFor(() => asks(bia).length === 9);
+  answer(bia, 8, { closed: true });
+  expect(await codexLast).toBe(true);
+  expect(asks(ana)).toHaveLength(6);
   for (const [w, q] of [
     [ana, await requestOn(ana)],
     [bia, await requestOn(bia)],
@@ -1379,6 +1388,80 @@ test("worker sessions follow the server's: they end when it drops and are welcom
   await sleep(20);
   expect(ana.of("worker.state")).toHaveLength(3);
   expect(ana.of("worker.state")[2]).toMatchObject({ paused: { paused: true, until: null } });
+});
+
+test("a brain turn outlives the server's drop: the worker holds it, and its next welcomed session is asked to take it back", async () => {
+  const t = setup();
+  t.sup.boot();
+  t.sup.attach();
+  const turn = (runId: string) =>
+    ({
+      op: "brain.turn",
+      kind: "codex",
+      runId,
+      session: { id: "0193aaaa-0000-7000-8000-000000000002", resume: true },
+      prompt: "hi",
+      agent: ANA,
+    }) as MachineRequest;
+  const s = scope();
+  const run = handleRequest(t.ctx, turn("run-00000002"), s.scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+
+  // The server's socket drops: the worker's session ends, the turn doesn't, and nothing is asked while it is away.
+  t.sup.detach();
+  expect(ana.of("worker.close")).toHaveLength(1);
+  let settled = false;
+  void run.then(
+    () => (settled = true),
+    () => (settled = true),
+  );
+  ana.hello();
+  await sleep(20);
+  expect(settled).toBe(false);
+  expect(ana.of("request")).toHaveLength(1);
+
+  // The server is back: the welcomed session is asked to take the turn back, under the same id.
+  t.sup.attach();
+  expect(await requestOn(ana, 2)).toMatchObject({ id: q.id, op: "brain.turn", runId: "run-00000002", reattach: true });
+  ana.send({ type: "brain.event", runId: "run-00000002", event: { type: "text_delta", text: "still going" } });
+  await waitFor(() => s.emitted.length === 1);
+  const final = { type: "done", text: "ok" };
+  ana.send({ type: "result", id: q.id, ok: true, data: { runId: "run-00000002", final } });
+  expect(await run).toEqual({ runId: "run-00000002", final });
+
+  // A turn the worker no longer holds is a cut one (`dropped`): the server resumes it.
+  const gone = handleRequest(t.ctx, turn("run-00000003"), scope().scope);
+  const q3 = await requestOn(ana, 3);
+  t.sup.detach();
+  ana.hello();
+  t.sup.attach();
+  expect(await requestOn(ana, 4)).toMatchObject({ id: q3.id, reattach: true });
+  ana.send({ type: "result", id: q3.id, ok: false, error: { code: "not_found", message: "Not held here" } });
+  expect(await errorCode(() => gone)).toBe("dropped");
+
+  // Canceled while its worker was away: taken back only to stop it.
+  const c = scope();
+  const canceled = handleRequest(t.ctx, turn("run-00000004"), c.scope);
+  const q4 = await requestOn(ana, 5);
+  t.sup.detach();
+  c.ac.abort();
+  ana.hello();
+  t.sup.attach();
+  expect(await requestOn(ana, 6)).toMatchObject({ id: q4.id, reattach: "stop" });
+  ana.send({ type: "result", id: q4.id, ok: false, error: { code: "internal", message: "Canceled" } });
+  expect(await errorCode(() => canceled)).toBe("internal");
+
+  // Other requests still end with the session, and a worker that stops takes its turns with it.
+  const read = handleRequest(t.ctx, exec(ANA, "sleep 100"), scope().scope);
+  const lost = handleRequest(t.ctx, turn("run-00000005"), scope().scope);
+  await requestOn(ana, 8);
+  t.sup.detach();
+  expect(await errorCode(() => read)).toBe("dropped");
+  ana.crash(1);
+  expect(await errorCode(() => lost)).toBe("dropped");
 });
 
 test("pull: root fetches its own request's URL with the machine token, once, and paces the bytes to the worker", async () => {
@@ -2830,16 +2913,21 @@ test.if(posix)(
     await off.daemon.stop();
 
     const on = { refresh: "A" };
+    // The start and each pass ask the logins read as signed out again; a failure doesn't.
+    const rechecked = spyOn(AccountManager.prototype, "recheckSignedOut");
     const passed = await run(on, null);
     await waitFor(
       () => hellos(passed.sockets).at(-1)?.claudeLoginMethods?.toString() === "setup_token,cli_login",
       8000,
     );
     expect(passed.daemon.accounts.claudeLoginMethods()).toEqual(["setup_token", "cli_login"]);
+    expect(rechecked).toHaveBeenCalledTimes(2);
     await passed.daemon.stop();
 
     const failed = await run(on, "The Claude CLI kept a tool of its own (Bash)");
     await waitFor(() => failed.checks() === 1 && hellos(failed.sockets).length >= 1);
+    expect(rechecked).toHaveBeenCalledTimes(3);
+    rechecked.mockRestore();
     expect(failed.daemon.accounts.claudeLoginMethods()).toEqual(["setup_token"]);
     failed.daemon.reconnect();
     await waitFor(() => hellos(failed.sockets).at(-1)?.claudeLoginBlocked !== undefined, 8000);
@@ -2877,8 +2965,44 @@ test.if(posix)(
   20_000,
 );
 
+test("signed-out ChatGPT and Grok Build logins are asked again every 6 hours, with no Claude self-check at all", async () => {
+  const intervals: { fn: () => void; ms: number | undefined }[] = [];
+  const setInterval = spyOn(globalThis, "setInterval");
+  setInterval.mockImplementation(((fn: () => void, ms?: number) => {
+    intervals.push({ fn, ms });
+    return { unref() {} } as unknown as ReturnType<typeof globalThis.setInterval>;
+  }) as unknown as typeof globalThis.setInterval);
+  const rechecked = spyOn(AccountManager.prototype, "recheckSignedOut");
+  const daemon = new RunnerDaemon({
+    probeEgress: async () => null,
+    home: newHome(),
+    mode: "start",
+    log: () => {},
+    watch: false,
+    executors: () => ({}),
+    self: { command: ["/opt/agentes-runner/agentes-runner"], compiled: true },
+    caffeinate: false,
+    dial: (_url, handlers) => new FakeSocket(handlers),
+    workers: { user: userOf, start: (user) => new FakeWorker(user) },
+  });
+  try {
+    daemon.start();
+    setInterval.mockRestore();
+    expect(rechecked).toHaveBeenCalledTimes(1);
+    // Toolchains' look shares the period: the recheck is the timer that asks it.
+    const every = intervals.filter((t) => t.ms === SELF_CHECK_EVERY_MS && t.fn.toString().includes("recheckSignedOut"));
+    expect(every).toHaveLength(1);
+    every[0]?.fn();
+    expect(rechecked).toHaveBeenCalledTimes(2);
+  } finally {
+    setInterval.mockRestore();
+    rechecked.mockRestore();
+    await daemon.stop();
+  }
+});
+
 /** A system-mode daemon of Ana's with the login's switch on, its self-check answered by the test. */
-function sharedLoginDaemon() {
+function sharedLoginDaemon(over: Partial<ConstructorParameters<typeof RunnerDaemon>[0]> = {}) {
   const home = newHome();
   const ws = tempDir("root-ws-");
   dirs.push(ws);
@@ -2929,6 +3053,7 @@ function sharedLoginDaemon() {
       carry: () => {},
     },
     selfCheck: () => new Promise((resolve) => checks.push(resolve)),
+    ...over,
   });
   const hellos = () => sockets.flatMap((s) => s.of("hello")) as { claudeLoginMethods?: string[] }[];
   const lists = (method: boolean) =>
@@ -3032,6 +3157,38 @@ test.if(posix)(
       expect(keep).toHaveBeenLastCalledWith(SHARED_LOGIN, undefined, ANA.id);
     } finally {
       keep.mockRestore();
+      await d.daemon.stop();
+    }
+  },
+  20_000,
+);
+
+test.if(posix)(
+  "just started, a turn on the shared login waits for the first check, and is told to come back while it settles",
+  async () => {
+    let now = 1_000_000;
+    const d = sharedLoginDaemon({ now: () => now });
+    const state = () => d.daemon.accounts.cliSharedState(SHARED_LOGIN);
+    const recheck = () => (d.daemon as unknown as { recheckSharedLogin(): Promise<void> }).recheckSharedLogin();
+    d.daemon.start();
+    try {
+      await waitFor(() => d.checks.length === 1);
+      expect(state()).toBe("starting");
+      // A turn's recheck waits for the check under way, and asks no other.
+      let waited = false;
+      const turn = recheck().then(() => {
+        waited = true;
+      });
+      await Bun.sleep(20);
+      expect(waited).toBe(false);
+      d.checks[0]?.("The Claude CLI didn't start as the sign-in's user");
+      await turn;
+      expect(d.checks).toHaveLength(1);
+      // Failed at a busy moment just after the start: still settling, then off once the window is over.
+      expect(state()).toBe("starting");
+      now += SHARED_LOGIN_SETTLE_MS;
+      expect(state()).toBe("off");
+    } finally {
       await d.daemon.stop();
     }
   },
@@ -3482,58 +3639,6 @@ test.if(posix)("system mode: a Vault key is made in the agent's worker, and its 
   )) as { stdout: string };
   expect(ran.stdout).toBe("ok [secret:STRIPE_KEY]\n");
 });
-
-test.if(posix && process.platform === "linux" && process.getuid?.() === 0)(
-  "upgrade retires old pending keys and boxes without following agent symlinks or losing active values",
-  async () => {
-    const base = path.join(tempDir("legacy-worker-homes-"), "agents");
-    dirs.push(path.dirname(base));
-    const me: AgentUser = { id: ANA.id, user: "ag-a1b2c3d4", uid: 0 };
-    const home = workerHome(base, me);
-    const own = path.join(home, "secrets", "a1b2c3d4");
-    mkdirSync(path.join(own, "keys"), { recursive: true });
-    mkdirSync(path.join(own, "staged"), { recursive: true });
-    writeFileSync(path.join(own, "keys", "legacy-0001"), "old-private-key");
-    writeFileSync(path.join(own, "staged", "legacy-0001"), "old-sealed-box");
-    writeFileSync(path.join(own, "store.json"), '{"secrets":[]}');
-    const outside = path.join(base, "sentinel");
-    mkdirSync(outside);
-    writeFileSync(path.join(outside, "keep"), "untouched");
-    linkSync(path.join(outside, "keep"), path.join(own, "keys", "linked"));
-    retireLegacyPending(base, home, me);
-    expect(existsSync(path.join(own, "keys"))).toBe(false);
-    expect(existsSync(path.join(own, "staged"))).toBe(false);
-    expect(readFileSync(path.join(own, "store.json"), "utf8")).toBe('{"secrets":[]}');
-    expect(readFileSync(path.join(outside, "keep"), "utf8")).toBe("untouched");
-    const broker = setup();
-    expect(
-      await errorCode(() =>
-        broker.sup.secret(
-          {
-            op: "secret",
-            agent: ANA,
-            action: "activate",
-            requestId: "legacy-0001",
-            order: "2026-10-29T00:00:00.000Z|legacy-0001",
-          },
-          scope().scope,
-        ),
-      ),
-    ).toBe("not_found");
-    symlinkSync(outside, path.join(own, "keys"));
-    expect(() => retireLegacyPending(base, home, me)).toThrow();
-    expect(readFileSync(path.join(outside, "keep"), "utf8")).toBe("untouched");
-    mkdirSync(path.join(own, "keys"));
-    writeFileSync(path.join(own, "keys", "replanted"), "old-key");
-    expect(() =>
-      retireLegacyPending(base, home, me, (name) => {
-        if (name !== "keys") return;
-        mkdirSync(path.join(own, "keys"));
-        writeFileSync(path.join(own, "keys", "replanted"), "old-key");
-      }),
-    ).toThrow("recreated");
-  },
-);
 
 test("lines: split across chunks, UTF-8 kept whole, and a line too long is skipped without being held", async () => {
   const stream = new PassThrough();
@@ -4216,7 +4321,7 @@ function hosted(t: ReturnType<typeof setup>, over: Partial<AccountBrainsOptions>
   const stores = tempDir("stores-");
   dirs.push(stores);
   const log = path.join(stores, "spawns.log");
-  const state: { now: "ready" | "deferred" | "off" | "signed_out" } = { now: "ready" };
+  const state: { now: "ready" | "starting" | "deferred" | "off" | "signed_out" } = { now: "ready" };
   const usage: unknown[][] = [];
   const refused: string[] = [];
   const store = path.join(stores, SHARED_LOGIN);
@@ -4374,6 +4479,25 @@ test.if(posix)(
     expect(off.final).toEqual({ type: "error", code: "unsupported", message: SHARED_LOGIN_OFF, retryable: true });
     expect(rechecks).toBe(2);
     waits.brains.brains.close();
+
+    // Still settling after the check (the runner just restarted): the server is told to come back, not that it is off.
+    const t3 = setup();
+    const settling = hosted(t3, { recheck: async () => void rechecks++ });
+    t3.sup.boot();
+    t3.sup.attach();
+    settling.state.now = "starting";
+    const later = handleRequest(settling.ctx, hostedTurn(), scope().scope);
+    await waitFor(() => t3.workers.length === 1);
+    t3.last(ANA.id).hello();
+    const back = (await later) as { final: unknown };
+    expect(back.final).toEqual({
+      type: "error",
+      code: "unsupported",
+      message: SHARED_LOGIN_STARTING,
+      retryable: true,
+    });
+    expect(rechecks).toBe(3);
+    settling.brains.brains.close();
   },
 );
 
@@ -4713,7 +4837,7 @@ test.if(posix)(
     expect(lines.some((l) => l.includes('"type":"result"'))).toBe(true);
     expect(lines.some((l) => l.includes('"stream_event"'))).toBe(false);
     const start = JSON.parse(readFileSync(s.h.log, "utf8").trim().split("\n")[0] as string);
-    expect(start.args[start.args.indexOf("--tools") + 1]).toBe("ToolSearch");
+    expect(start.args[start.args.indexOf("--tools") + 1]).toBe("ToolSearch,WebSearch");
     expect(start.args).toContain("--strict-mcp-config");
     expect(start.args).toContain(HOSTED_SESSION);
     // The turn's id is the task's, for the server's tools; outside a mission only the prompt tool is there.

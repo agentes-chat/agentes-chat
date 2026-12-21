@@ -2,6 +2,7 @@ import { useOrg } from "@/providers/org";
 import { ConnectorsScreen } from "../connectors/ConnectorsScreen";
 import { DevicesScreen } from "../devices/DevicesScreen";
 import { AccountPage } from "../me/AccountPage";
+import { ApprovalsPage } from "../me/ApprovalsPage";
 import { InvitesScreen } from "../members/InvitesScreen";
 import { MembersPage } from "../members/MembersPage";
 import { RolesScreen } from "../roles/RolesScreen";
@@ -23,7 +24,7 @@ import { settingsFallback, settingsSplit } from "./split";
 import { WorkspaceScreen } from "./WorkspaceScreen";
 
 /**
- * Each page a row of the settings opens, drawn as its route draws it (`app/(app)/(main)/settings/*`, `usage`,
+ * Each page a row of the settings opens, drawn as its route draws it (`app/(app)/(main,sheet)/settings/*`, `usage`,
  * `connectors`, `me/members`, `me/account`), so it can stand beside the list (`SETTINGS_PAGES` names them).
  */
 const SETTINGS_PAGE_VIEWS = {
@@ -44,6 +45,7 @@ const SETTINGS_PAGE_VIEWS = {
   "/settings/import": () => <ImportScreen />,
   "/settings/audit": () => <AuditScreen agentId={null} />,
   "/me/account": () => <AccountPage />,
+  "/me/approvals": () => <ApprovalsPage />,
   "/settings/advanced": () => <AdvancedScreen />,
 } satisfies SplitPages;
 

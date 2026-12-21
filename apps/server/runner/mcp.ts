@@ -1,6 +1,18 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { EventEmitter } from "node:events";
-import { chmodSync, existsSync, readFileSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeSync,
+} from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -12,6 +24,7 @@ import {
   type CommandProfile,
   type CommandScope,
   commandCall,
+  homeSecretBashRules,
   INLINE_CODE_DENY_RULES,
   localVerdict,
   MISSION_DENY_RULES,
@@ -37,7 +50,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import { commandApproval, lonePush, pushesOwnBranches, pushThroughProxy } from "./command-gate";
 import { RUNNER_VERSION } from "./errors";
-import { type LocalSpawn, serveLocal } from "./local-mcp";
+import { type LocalSpawn, serveLocal, toolPrefixOf } from "./local-mcp";
 
 /**
  * The local `agentes` MCP server of a mission task (protocol 5, ADR 0029).
@@ -109,26 +122,264 @@ export interface McpTaskInfo {
 export type McpContent =
   | { type: "text"; text: string }
   | { type: "image"; data: string; mimeType: string }
-  /** A PDF a tool returned, as an embedded resource: the CLIs keep it as a file their own reader opens. */
+  /**
+   * A PDF a tool returned, as an embedded resource, only when it has no folder of the turn to be written in: a CLI
+   * keeps it in its own config folder, inside the runner's home, which every turn's deny rules refuse (issue #2346).
+   */
   | { type: "resource"; resource: { uri: string; mimeType: string; blob: string } };
 
 /** A picture or a PDF in a server tool's answer (`MCP_IMAGES_PROTOCOL`), base64. */
 export type McpImage = { mediaType: string; data: string; name?: string };
 
-/** A server tool's pictures as MCP content: images as `image`, a PDF as an embedded `resource`. */
-export function mcpImageContent(images: readonly McpImage[]): McpContent[] {
-  return images.map((i) =>
-    i.mediaType === "application/pdf"
-      ? {
-          type: "resource" as const,
-          resource: {
-            uri: `agentes://file/${encodeURIComponent(i.name ?? "file.pdf")}`,
-            mimeType: i.mediaType,
-            blob: i.data,
-          },
-        }
-      : { type: "image" as const, data: i.data, mimeType: i.mediaType },
+/** Where a tool's own file goes, inside the task's folder: the turn reads it there (never the runner's home). */
+export const MCP_FILES_FOLDER = ".agentes/files";
+
+/** A PDF's name without directories or anything a shell or a folder would trip on; `file` when nothing is left. */
+function pdfStem(name: string | undefined) {
+  const last = (name ?? "").replace(/\\/g, "/").split("/").pop() ?? "";
+  return (
+    last
+      .replace(/\.pdf$/i, "")
+      .replace(/[^\p{L}\p{N}._-]+/gu, "-")
+      .replace(/^[.-]+|[.-]+$/g, "")
+      .slice(0, 80) || "file"
   );
+}
+
+/** Whether `p` is `root` or inside it (both real paths). */
+function under(root: string, p: string) {
+  const rel = path.relative(root, p);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+/** A failed filesystem call's short code (`EACCES`, `ENOSPC`…), or `no access` when it has none. */
+function failureCode(err: unknown) {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === "string" && /^[A-Z][A-Z0-9_]{1,20}$/.test(code) ? code : "no access";
+}
+
+/** A folder that couldn't be opened: a link in the way says so; anything else names its code. */
+function folderReason(part: string, err: unknown) {
+  const code = failureCode(err);
+  return code === "ELOOP" || code === "ENOTDIR"
+    ? `a symbolic link or a file is in the way of "${part}"`
+    : `the folder "${part}" could not be opened (${code})`;
+}
+
+/**
+ * Where a platform keeps open descriptors as paths a child can be opened under: Linux's procfs. macOS's `/dev/fd/<n>`
+ * opens the directory itself but no path below it (ENOENT), so it can't anchor a write.
+ */
+const FD_BASES = ["/proc/self/fd"] as const;
+
+/**
+ * The first base of open descriptors this computer has, or null. A path under it reaches the directory a descriptor
+ * holds, whatever the workspace's own path became: the only way this runner writes a tool's file safely. Without one
+ * the write refuses (`this platform cannot anchor the write safely`), never by a path that was only checked.
+ * `exists` is for the tests: macOS's base can't be had on this host.
+ */
+export function fdBase(exists: (p: string) => boolean = existsSync): string | null {
+  return FD_BASES.find((base) => exists(base)) ?? null;
+}
+
+const DIR_FLAGS =
+  constants.O_RDONLY |
+  ((constants as { O_DIRECTORY?: number }).O_DIRECTORY ?? 0) |
+  ((constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0);
+
+/** `p` made if it isn't there; an existing one (a link included) is left for the open after it to take or refuse. */
+function mkdirHere(p: string) {
+  try {
+    mkdirSync(p, { mode: 0o700 });
+  } catch (err) {
+    if ((err as { code?: unknown }).code !== "EEXIST") throw err;
+  }
+}
+
+/** Whether an open folder is a directory of this process's own user: the runner's, never somebody else's. */
+function folderProblem(st: ReturnType<typeof fstatSync>, part: string) {
+  if (!st.isDirectory()) return `"${part}" is not a folder`;
+  const uid = process.getuid?.();
+  return uid !== undefined && st.uid !== uid ? `the folder "${part}" belongs to another user` : null;
+}
+
+/** The existing `file` holds exactly `bytes`, as a regular file under `root`: a link is never followed or reused. */
+function sameBytes(file: string, root: string, bytes: Buffer): boolean {
+  // `O_NOFOLLOW` is on Linux and macOS; without it the file and real-path checks after opening refuse a link.
+  const noFollow = (constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0;
+  let fd: number;
+  try {
+    fd = openSync(file, constants.O_RDONLY | noFollow);
+  } catch {
+    return false;
+  }
+  try {
+    if (!fstatSync(fd).isFile() || !under(root, realpathSync(file))) return false;
+    return readFileSync(fd).equals(bytes);
+  } catch {
+    return false;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/**
+ * Where a tool's PDF went, or why it didn't. `at` (a refusal) is where it would have gone: a path to clear, never a
+ * file to read.
+ */
+export type PdfSave = { file: string } | { refused: string; at: string };
+
+/** Whether the path handed to the turn still reaches the file just written, and not a link somewhere else. */
+const atIsReal = (at: string, root: string, name: string) => {
+  try {
+    return realpathSync(at) === path.join(root, MCP_FILES_FOLDER, name);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Anchored: `.agentes` and `files` opened by descriptor (`O_DIRECTORY | O_NOFOLLOW`) under `base` (`/proc/self/fd`),
+ * the file made under `files`' own descriptor (`openat` by path), so a folder swapped for a link after the
+ * checks can't take the bytes: the descriptor keeps the directory it opened.
+ */
+function anchoredSave(
+  base: string,
+  root: string,
+  at: string,
+  name: string,
+  bytes: Buffer,
+  beforeOpen?: () => void,
+): PdfSave {
+  const agentes = path.join(root, ".agentes");
+  let agentesFd: number;
+  try {
+    mkdirHere(agentes);
+    agentesFd = openSync(agentes, DIR_FLAGS);
+  } catch (err) {
+    return { refused: folderReason(".agentes", err), at };
+  }
+  try {
+    const bad = folderProblem(fstatSync(agentesFd), ".agentes");
+    if (bad) return { refused: bad, at };
+    const filesPath = `${base}/${agentesFd}/files`;
+    let filesFd: number;
+    try {
+      mkdirHere(filesPath);
+      filesFd = openSync(filesPath, DIR_FLAGS);
+    } catch (err) {
+      return { refused: folderReason("files", err), at };
+    }
+    try {
+      const bad = folderProblem(fstatSync(filesFd), "files");
+      if (bad) return { refused: bad, at };
+      beforeOpen?.();
+      const anchored = `${base}/${filesFd}/${name}`;
+      let fd: number;
+      try {
+        fd = openSync(
+          anchored,
+          constants.O_WRONLY |
+            constants.O_CREAT |
+            constants.O_EXCL |
+            ((constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0),
+          0o600,
+        );
+      } catch (err) {
+        if ((err as { code?: unknown }).code !== "EEXIST") {
+          return { refused: `the file could not be opened for writing (${failureCode(err)})`, at };
+        }
+        // One read of the same PDF again: its bytes are already there. Anything else (a link, another file's data)
+        // refuses, and the outside file keeps what it had.
+        if (sameBytes(anchored, root, bytes) && atIsReal(at, root, name)) return { file: at };
+        return { refused: "a symbolic link or another file already holds that name", at };
+      }
+      try {
+        writeSync(fd, bytes);
+      } catch (err) {
+        try {
+          closeSync(fd);
+        } catch {
+          // already closed
+        }
+        rmSync(anchored, { force: true });
+        return { refused: `the file could not be written (${failureCode(err)})`, at };
+      }
+      closeSync(fd);
+      // The visible path is what the turn Reads: if it no longer reaches this file (a swap after the open), refuse.
+      if (atIsReal(at, root, name)) return { file: at };
+      rmSync(anchored, { force: true });
+      return { refused: "the folder was swapped for a link while saving", at };
+    } finally {
+      closeSync(filesFd);
+    }
+  } finally {
+    closeSync(agentesFd);
+  }
+}
+
+/**
+ * A PDF from a server tool, written into the task's own folder as `<cwd>/.agentes/files/<name>-<hash>.pdf`, where
+ * Claude Code's Read opens it (issue #2346). The hash of its bytes: two reads of different PDFs that share a name keep
+ * both files, and one read again finds the same bytes there, already. The write is anchored to directory descriptors
+ * (`/proc/self/fd`); without it it refuses rather than write by a path that was only checked. A
+ * refusal says why, for the CLI to read; null only when `dir` isn't a task folder at all (not a CLI turn that runs in
+ * one).
+ */
+export function writePdfForTask(
+  dir: string,
+  image: McpImage,
+  /**
+   * Tests: `beforeOpen` races a swap once the folders are anchored; `fdBase` picks the descriptor base (`null`: none).
+   */
+  opts: { beforeOpen?: () => void; fdBase?: string | null } = {},
+): PdfSave | null {
+  if (!path.isAbsolute(dir)) return null;
+  const bytes = Buffer.from(image.data, "base64");
+  const name = `${pdfStem(image.name)}-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.pdf`;
+  const at = path.join(dir, MCP_FILES_FOLDER, name);
+  if (bytes.length === 0) return { refused: "the tool returned no bytes", at };
+  const base = opts.fdBase === undefined ? fdBase() : opts.fdBase;
+  if (!base) return { refused: "this platform cannot anchor the write safely", at };
+  try {
+    const root = realpathSync(dir);
+    return anchoredSave(base, root, at, name, bytes, opts.beforeOpen);
+  } catch (err) {
+    return { refused: `the task's folder could not be resolved (${failureCode(err)})`, at };
+  }
+}
+
+/**
+ * A server tool's pictures and PDFs as MCP content. A picture is an `image`. A PDF is a text block naming its copy in
+ * the task's folder (`dir`), which the turn's Read opens by page ranges. A CLI turn whose copy can't be saved reads
+ * why, at the path it was meant for — never a path that isn't there. Without a task folder at all (not a CLI turn
+ * that runs in one), an embedded `resource`, as before.
+ */
+export function mcpImageContent(images: readonly McpImage[], dir?: string): McpContent[] {
+  return images.map((i) => {
+    if (i.mediaType !== "application/pdf") return { type: "image" as const, data: i.data, mimeType: i.mediaType };
+    const resource: McpContent = {
+      type: "resource" as const,
+      resource: {
+        uri: `agentes://file/${encodeURIComponent(i.name ?? "file.pdf")}`,
+        mimeType: i.mediaType,
+        blob: i.data,
+      },
+    };
+    if (!dir) return resource;
+    const saved = writePdfForTask(dir, i);
+    if (!saved) return resource;
+    if ("file" in saved) {
+      return {
+        type: "text" as const,
+        text: `The PDF is saved at ${saved.file}. Read it by page ranges (for example pages: "1-20").`,
+      };
+    }
+    return {
+      type: "text" as const,
+      text: `The PDF could not be saved at ${saved.at}: ${saved.refused}. Its pages are not shown here; what the tool read as text is above. Clear what is in the way (or make that folder writable), or save a copy of the PDF in your folder and Read that.`,
+    };
+  });
 }
 export type McpToolResult = { content: McpContent[]; isError: boolean };
 
@@ -1035,7 +1286,7 @@ export async function handleMcpMessage(
         result: {
           content: [
             { type: "text", text: reply.ok ? reply.text : reply.error },
-            ...(reply.ok && reply.images ? mcpImageContent(reply.images) : []),
+            ...(reply.ok && reply.images ? mcpImageContent(reply.images, scope?.cwd) : []),
           ],
           isError: !reply.ok,
         },
@@ -1410,6 +1661,15 @@ const NOBODY_TO_ASK = "nobody can approve commands inside a background task";
 /** The tools of such a task's MCP process: the prompt alone. */
 const PROMPT_ONLY = MISSION_MCP_TOOLS.filter((t) => t.name === PERMISSION_TOOL);
 
+/**
+ * Claude Code saves an MCP result past `MAX_MCP_OUTPUT_TOKENS` to `<CLAUDE_CONFIG_DIR>/projects/<cwd>/<session>/
+ * tool-results/` and tells the model to Read it there. A sign-in's folder sits in the runner's home, which every turn's
+ * deny rules keep from its tools (deny outranks every allow, and no rule leaves one folder out), and a locked turn has
+ * no Read at all: the model never saw the output. Off, the CLI cuts the result inline and tells the model to page
+ * (`ENABLE_MCP_LARGE_OUTPUT_FILES`, read off the 2.1.336 binary; a version without it ignores it).
+ */
+export const NO_MCP_RESULT_FILES_ENV = { ENABLE_MCP_LARGE_OUTPUT_FILES: "false" } as const;
+
 /** The MCP config Claude Code reads (`--mcp-config <file>`): our server, bound to the task. */
 export function claudeMcpConfig(input: {
   command: string[];
@@ -1596,22 +1856,49 @@ export const CHAT_DENIED_TOOLS = [
 ] as const;
 
 /**
+ * A `files` turn's own tools (ADR 0252 addendum 2026-12-03): its files in its folders, and ToolSearch for ours. Never a
+ * shell.
+ */
+export const FILES_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "ToolSearch"] as const;
+/** Everything a `chat` turn is denied but a `files` turn's own tools. */
+export const FILES_DENIED_TOOLS = CHAT_DENIED_TOOLS.filter((t) => !(FILES_TOOLS as readonly string[]).includes(t));
+
+/**
  * A `chat` turn's guard, read on Claude Code's `system` `init` (it lists every tool the model gets, and the MCP
  * servers): anything but our bridge (`mcp__agentes__…`, server `agentes`) is a breach, and so is an `init` without
  * the lists. A tool a new version adds that `--tools ""` doesn't take away stops the turn before it can run.
+ * `servers`: the owner's servers the turn loads (`localMcp`, named as in its MCP config), with their tools.
  */
-export const chatToolsBreach = (init: Record<string, unknown>) => toolsBreach(init, []);
+export const chatToolsBreach = (init: Record<string, unknown>, servers: readonly string[] = []) =>
+  toolsBreach(init, [], servers);
 
-/** The same for a delegated CLI, which keeps ToolSearch to load our tools and nothing else of its own. */
-export const delegatedToolsBreach = (init: Record<string, unknown>) => toolsBreach(init, ["ToolSearch"]);
+/** A `files` turn's (ADR 0252 addendum 2026-12-03): `chatToolsBreach` with Claude Code's own file tools too. */
+export const filesToolsBreach = (init: Record<string, unknown>, servers: readonly string[] = []) =>
+  toolsBreach(init, FILES_TOOLS, servers);
 
-function toolsBreach(init: Record<string, unknown>, own: readonly string[]): string | null {
+/**
+ * The same for a delegated CLI, which keeps ToolSearch to load our tools and its web search, nothing else of its own
+ * (`DELEGATED_BUILTIN_TOOLS` in brain.ts).
+ */
+export const delegatedToolsBreach = (init: Record<string, unknown>) => toolsBreach(init, ["ToolSearch", "WebSearch"]);
+
+function toolsBreach(
+  init: Record<string, unknown>,
+  own: readonly string[],
+  local: readonly string[] = [],
+): string | null {
   const version = typeof init.claude_code_version === "string" ? ` ${init.claude_code_version.slice(0, 40)}` : "";
   if (!Array.isArray(init.tools) || !Array.isArray(init.mcp_servers)) {
     return `Claude Code${version} didn't list its tools, so the turn stopped before it began.`;
   }
-  const tools = init.tools.filter((t) => typeof t !== "string" || !(t.startsWith("mcp__agentes__") || own.includes(t)));
-  const servers = init.mcp_servers.filter((s) => (s as { name?: unknown } | null)?.name !== "agentes");
+  const prefixes = ["mcp__agentes__", ...local.map(toolPrefixOf)];
+  const tools = init.tools.filter(
+    (t) => typeof t !== "string" || !(prefixes.some((p) => t.startsWith(p)) || own.includes(t)),
+  );
+  const servers = init.mcp_servers.filter((s) => {
+    const name = (s as { name?: unknown } | null)?.name;
+    return name !== "agentes" && !(typeof name === "string" && local.includes(name));
+  });
   if (tools.length === 0 && servers.length === 0) return null;
   const names = [
     ...tools.map((t) => String(t)),
@@ -1619,6 +1906,28 @@ function toolsBreach(init: Record<string, unknown>, own: readonly string[]): str
   ];
   return `Claude Code${version} offers tools of its own here (${names.slice(0, 8).join(", ")}), so the turn stopped before it could use them.`;
 }
+
+/**
+ * A turn with hidden tools of the owner's servers (`hiddenToolRules`): its `init` must list its tools, and none of
+ * them. One still listed means the deny rule didn't take it off the model's list, and the turn stops before it runs.
+ */
+export function hiddenToolsBreach(init: Record<string, unknown>, rules: readonly string[]): string | null {
+  const version = typeof init.claude_code_version === "string" ? ` ${init.claude_code_version.slice(0, 40)}` : "";
+  if (!Array.isArray(init.tools))
+    return `Claude Code${version} didn't list its tools, so the turn stopped before it began.`;
+  const listed = init.tools.filter((t): t is string => typeof t === "string" && rules.includes(t));
+  if (listed.length === 0) return null;
+  return `Claude Code${version} still offers tools hidden from this agent (${listed.slice(0, 8).join(", ")}), so the turn stopped before it could use them.`;
+}
+
+/** A turn's settings with its hidden tools denied too (`hiddenToolRules`). */
+export const withHiddenTools = <T extends { permissions: { deny: string[] } }>(
+  settings: T,
+  rules: readonly string[],
+) =>
+  rules.length
+    ? { ...settings, permissions: { ...settings.permissions, deny: [...settings.permissions.deny, ...rules] } }
+    : settings;
 
 /**
  * Denied in every profile (Claude Code checks deny rules before allow rules):
@@ -1652,7 +1961,7 @@ const PLAN_DENY = ["Edit", "Write", "NotebookEdit"];
  * rules), so the prompt tool reads where it goes; `plan` and `chat` deny inline code.
  */
 export function claudePermissionSettings(
-  mode: "plan" | "work" | "chat",
+  mode: "plan" | "work" | "chat" | "files",
   missionAllow: string[] = [],
   /** An item's mission folder when it runs elsewhere (its worktree or subfolder). */
   missionFolder?: string,
@@ -1664,6 +1973,8 @@ export function claudePermissionSettings(
     promptReads?: boolean;
     /** The runner's home when it isn't under `.agentes-runner` (system mode): read by no tool or command either. */
     runnerHome?: string;
+    /** The CLI's home, where shell reads are allow rules: its `~/.claude` and the like by their real path too. */
+    home?: string;
     /**
      * The agent always asks (ADR 0173): a `work` turn allows only what reads, so every edit and every other command
      * reaches our prompt tool, and from there the server.
@@ -1672,14 +1983,29 @@ export function claudePermissionSettings(
   } = {},
 ) {
   const shellReads = opts.promptReads ? [] : readOnlyShell();
-  const home = opts.runnerHome?.startsWith("/") && !opts.runnerHome.includes("*") ? opts.runnerHome : null;
-  const homeDeny = home ? [`Read(/${home}/**)`, `Bash(*${home}/*)`] : [];
+  const plain = (p: string | undefined) => (p?.startsWith("/") && !p.includes("*") ? p : null);
+  const home = plain(opts.runnerHome);
+  const personal = plain(opts.home);
+  const homeDeny = [
+    ...(home ? [`Read(/${home}/**)`, `Bash(*${home}/*)`] : []),
+    ...(personal ? homeSecretBashRules(personal) : []),
+  ];
   // The team's right hand on a person's plan (protocol 41): our tools only, every tool of Claude Code's own refused.
   if (mode === "chat") {
     return {
       permissions: {
         allow: ["mcp__agentes"],
         deny: [...CHAT_DENIED_TOOLS, ...ALWAYS_DENY_RULES, ...INLINE_CODE_DENY_RULES, ...homeDeny],
+      },
+    };
+  }
+  // "Files only" (ADR 0252 addendum 2026-12-03): its file tools in its folders, edits accepted there by the launch's
+  // mode; any other of its own tools refused, and an edit elsewhere reaches our prompt tool, which refuses it.
+  if (mode === "files") {
+    return {
+      permissions: {
+        allow: ["mcp__agentes"],
+        deny: [...FILES_DENIED_TOOLS, ...ALWAYS_DENY_RULES, ...INLINE_CODE_DENY_RULES, ...homeDeny],
       },
     };
   }

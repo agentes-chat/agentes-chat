@@ -8,7 +8,9 @@ import { NO_PROJECT, pickableProjects } from "@agenteschat/client/lib/issue-proj
 import { type AudienceChoice, EVERYONE } from "@agenteschat/client/lib/who-sees";
 import {
   Button,
+  CloseButton,
   ColorDot,
+  ComposerFiles,
   cx,
   DatePicker,
   DetailsSection,
@@ -350,7 +352,7 @@ export function NewIssueDialog({
       subtitle={wide && chosenColumn ? t("issues.newIn", { column: columnTitle(chosenColumn) }) : undefined}
       closeLabel={t("common.close")}
       unsaved={unsaved}
-      width={wide ? 1040 : 640}
+      size={wide ? "lg" : "md"}
       className={cx("issue-new", wide && "issue-new--wide")}
       actions={
         <Button
@@ -441,12 +443,8 @@ export function NewIssueDialog({
                           }}
                           aria-label={t("issues.criteria")}
                         />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          iconOnly
-                          icon="close"
-                          aria-label={t("issues.form.removeCriterion")}
+                        <CloseButton
+                          label={t("issues.form.removeCriterion")}
                           onClick={() => setCriteria((all) => all.filter((_, j) => j !== i))}
                         />
                       </li>
@@ -507,9 +505,7 @@ export function NewIssueDialog({
                 aria-label={t("issues.form.description")}
               />
               <LimitLine id="ni-text-limit" value={text} limit={limit} />
-              {files.attachments && (
-                <div className="ac-composer__attachments issue-new__files">{files.attachments}</div>
-              )}
+              {files.attachments && <ComposerFiles>{files.attachments}</ComposerFiles>}
               {quickCriteria.length > 0 && (
                 <p className="issue-new__hint small muted" aria-live="polite">
                   <Icon name="checks" size={14} />

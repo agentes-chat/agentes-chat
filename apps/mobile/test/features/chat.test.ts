@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { LiveConsult, LiveRun, LiveWork, Message, RunConsultation, SecretRequest } from "@agenteschat/client";
+import { withContinued } from "@agenteschat/client";
 import { activitySentence, barElapsed, barFaces, barWords, facesOf } from "@agenteschat/client/lib/activity";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import { runAround, runPosition } from "@agenteschat/client/lib/chat";
 import { consultBlocksNearEnd, consultsForLine } from "@agenteschat/client/lib/consult-group";
 import { formatInt } from "@agenteschat/client/lib/format";
 import { issueTakenOf, issueWorkOf } from "@agenteschat/client/lib/issues";
+import { isEventLine } from "@agenteschat/client/lib/notices";
 import {
   latestSecret,
   secretClosedBy,
@@ -22,6 +24,7 @@ import {
   aboutFits,
   artifactsOf,
   awayRun,
+  blocksOf,
   buildRows,
   consultationsOf,
   eventLineOf,
@@ -49,6 +52,7 @@ import {
   reactionName,
   reactionPills,
   readMark,
+  readMessageAsOne,
   standsAlone,
   stoppableInLine,
   TABLE_COL_MAX,
@@ -56,11 +60,13 @@ import {
   tableColumnWidths,
   tableHidden,
   threadFaces,
+  threadMenuSubtitle,
   threadTitleFrom,
   turnPhrase,
   workingEntries,
   workStepsOf,
 } from "../../src/features/chat/logic";
+import { type Row, visibleTurn } from "../../src/features/chat/screen/rows";
 import {
   outputTail,
   recentTurn,
@@ -71,7 +77,6 @@ import {
   turnOpener,
   turnRuns,
   turnSignature,
-  withContinued,
   withOpacity,
 } from "../../src/features/chat/turn";
 import { pacedClock } from "../../src/features/shared/logic";
@@ -89,6 +94,34 @@ describe("timeline", () => {
     const b = message({ id: "b", createdAt: at(8), threadId: "a", author: { type: "agent", id: "dev" } });
     const c = message({ id: "c", createdAt: at(5) });
     expect(mergeTimeline([a, c], [[b, a]]).map((m) => m.id)).toEqual(["a", "b", "c"]);
+  });
+
+  test("a direct choice reply shows the question once in a DM and inside the thread, in every chat style", () => {
+    for (const threadId of [null, "thread"]) {
+      const card = message({
+        id: "card",
+        threadId,
+        createdAt: at(10),
+        author: { type: "agent", id: "dev" },
+        body: "Escolha a cor",
+        meta: { artifacts: [{ id: "color", version: 1 }] },
+      });
+      const reply = message({
+        id: "answer",
+        threadId,
+        createdAt: at(9),
+        body: "Qual cor? Verde",
+        meta: { choiceReply: { id: "color", answers: [{ question: "Qual cor?", answer: "Verde" }] } },
+      });
+      for (const style of ["comfortable", "left", "bubbles", "compact"] as const) {
+        const first = (ms: Message[]) => buildRows(ms, undefined, style).find((r) => r.kind === "message");
+        expect(first([card, reply])).toMatchObject({ message: card, answeredChoiceId: "color" });
+        expect(first([card, message({ id: "other", threadId, createdAt: at(9.5) }), reply])).not.toHaveProperty(
+          "answeredChoiceId",
+        );
+        expect(first([card])).not.toHaveProperty("answeredChoiceId");
+      }
+    }
   });
 
   test("a reply to a message starts its own block, and the next one groups under it", () => {
@@ -171,12 +204,34 @@ describe("timeline", () => {
     expect(runAround("mid", true, true)).toBe("solo");
   });
 
-  test("my row takes its place in the run: one bubble shape, the time under the run's last", async () => {
-    expect(chatScreenSource()).toContain("run={runPosition(item.grouped, item.continued ?? false)}");
-    const row = await source("features/chat/MessageRow.tsx");
-    expect(row).toContain("MY_BUBBLE_CORNERS,");
-    expect(row).toContain("THEIR_BUBBLE_CORNERS,");
-    expect(row).toContain('(run === "end" || run === "solo")');
+  test("VoiceOver groups plain words and leaves a row's actions individually reachable", () => {
+    const plain = message({ id: "m", meta: {} });
+    expect(readMessageAsOne(plain, false, false)).toBe(true);
+    expect(readMessageAsOne(plain, true, false)).toBe(false);
+    expect(readMessageAsOne(plain, false, true)).toBe(false);
+    expect(readMessageAsOne({ ...plain, meta: { approvalId: "a" } }, false, false)).toBe(false);
+    expect(readMessageAsOne({ ...plain, body: "See https://example.com" }, false, false)).toBe(false);
+  });
+
+  test("in a group each speaker starts a new byline and a divider breaks both neighbouring joins", () => {
+    const rows = buildRows(
+      ["lia", "lia", "lia", "me", "me", "ada", "lia"].map((id, i) =>
+        message({
+          id: String(i),
+          createdAt: new Date(1_800_000_000_000 + i * 1000).toISOString(),
+          author: id === "ada" ? { type: "agent", id } : { type: "person", id },
+        }),
+      ),
+    );
+    const positions = (all: Row[]) =>
+      all
+        .map(visibleTurn)
+        .flatMap((row) => (row.kind === "message" ? [runPosition(row.grouped, row.continued ?? false)] : []));
+    expect(positions(rows)).toEqual(["start", "mid", "end", "start", "end", "solo", "solo"]);
+    // The day divider and the first two messages are followed by the unread boundary.
+    const split: Row[] = [...rows.slice(0, 3), { kind: "unseen", key: "new" }, ...rows.slice(3)];
+    expect(positions(split)).toEqual(["start", "end", "solo", "start", "end", "solo", "solo"]);
+    expect(split.map(visibleTurn)[4]).toMatchObject({ grouped: false, above: undefined });
   });
 
   test("reading marks read up to the message posted last, wherever its place, and counts a reply placed above as new", async () => {
@@ -245,13 +300,13 @@ describe("what a message carries", () => {
     expect(
       artifactsOf({ artifacts: [{ id: "f1", version: 2, title: "Relatório" }, { id: "f2", deleted: true }, {}] }),
     ).toEqual([
-      { id: "f1", version: 2, title: "Relatório", deleted: false },
+      { id: "f1", title: "Relatório", deleted: false },
       { id: "f2", title: "", deleted: true },
     ]);
     // A picture's size, when the server read it, rides along.
     expect(
       artifactsOf({ artifacts: [{ id: "p1", version: 1, title: "farol.png", width: 1024, height: 1536 }] }),
-    ).toEqual([{ id: "p1", version: 1, title: "farol.png", deleted: false, width: 1024, height: 1536 }]);
+    ).toEqual([{ id: "p1", title: "farol.png", deleted: false, width: 1024, height: 1536 }]);
   });
 });
 
@@ -603,12 +658,13 @@ describe("working line", () => {
     const atlas = run({ runId: "s", agentId: "atlas" });
     expect(barWords(en, workingEntries([ada], [], name), markName)[0]).toBe(markName("Ada"));
     expect(barWords(en, workingEntries([ada, atlas], [], name))[0]).toBe("Ada and Atlas are working…");
-    // Whoever does the work leads it with its face and its rings (`OrbitFace`, not the pixel orbit); the stack's small
-    // faces are the others.
+    // Whoever does the work leads it with its face in its aura (`AgentFace` at work, not the pixel orbit); the stack's
+    // small faces are the others.
     const lines = await source("features/chat/LiveRows.tsx");
     const line = lines.slice(lines.indexOf("export function WorkingLine("), lines.indexOf("type LinePiece"));
-    expect(line).toContain("const faces = barFaces(entries).filter((e) => e !== lead);");
-    expect(line).toContain("<OrbitFace ");
+    expect(line).toContain("const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);");
+    expect(line).toContain("const leadFace = talk ? TALK_FACE : LEAD_FACE;");
+    expect(line).toContain("auraSize={leadFace}");
     expect(line).not.toContain("PixelOrbit");
   });
 
@@ -637,7 +693,9 @@ describe("working line", () => {
     const line = lines.slice(lines.indexOf("export function WorkingLine("), lines.indexOf("type LinePiece"));
     expect(line).not.toContain("seeable");
     expect(line).toContain("const stopHere = stop?.runs ?? [];");
-    expect(line).toContain('<LineStop runs={stopHere} onStop={stop.onStop} place="word" />');
+    expect(line).toContain(
+      '<LineStop runs={stopHere} onStop={stop.onStop} place="word" variant={talk ? "small" : LINE_VARIANT} />',
+    );
     const screen = chatScreenSource();
     expect(screen).toContain("const busy = busyRuns.length > 0;");
     expect(screen).toContain("const working = useMemo<ComposerWorking | null>(() => (busy ? {} : null), [busy]);");
@@ -780,6 +838,15 @@ describe("composer", () => {
       "Achei a causa: o Google mudou",
     );
   });
+  test("the thread menu shows a public channel name and omits empty or internal names", async () => {
+    const t = await translator("pt-BR");
+    const channel = { channelKind: "channel", channelName: "loja" } as const;
+    expect(threadMenuSubtitle(t, channel, false)).toBe("Thread em #loja");
+    expect(threadMenuSubtitle(t, channel, true)).toBe("Missão em #loja");
+    expect(threadMenuSubtitle(t, { ...channel, channelName: " " }, false)).toBeUndefined();
+    expect(threadMenuSubtitle(t, { channelKind: "dm", channelName: "" }, false)).toBeUndefined();
+    expect(threadMenuSubtitle(t, { channelKind: "dm", channelName: "dm-123" }, true)).toBeUndefined();
+  });
   test("thread faces: distinct, known, at most two", () => {
     expect(
       threadFaces([
@@ -797,6 +864,20 @@ describe("composer", () => {
 });
 
 describe("markdown", () => {
+  test("inline quotes keep the surrounding style and the mentions inside them", () => {
+    expect(parseInline('Falha "Sem resposta" e “Tente de novo”.')).toEqual([
+      { kind: "text", text: "Falha “Sem resposta” e “Tente de novo”." },
+    ]);
+    expect(parseInline('**"Aviso"** e _“atenção”_: "@lia chegou".')).toEqual([
+      { kind: "bold", text: "“Aviso”" },
+      { kind: "text", text: " e " },
+      { kind: "italic", text: "“atenção”" },
+      { kind: "text", text: ": “" },
+      { kind: "mention", text: "@lia" },
+      { kind: "text", text: " chegou”." },
+    ]);
+  });
+
   test("inline marks, links, mentions", () => {
     expect(parseInline("Oi @theo, veja **isto** e `npm i` em [docs](https://x)")).toEqual([
       { kind: "text", text: "Oi " },
@@ -836,6 +917,10 @@ describe("markdown", () => {
     expect(blocks[1]).toEqual({ kind: "paragraph", inline: [{ kind: "text", text: "Linha um\nlinha dois" }] });
     expect(blocks[3]).toMatchObject({ kind: "bullet", ordinal: "2" });
     expect(blocks[5]).toEqual({ kind: "code", lang: "ts", text: "const a = 1;" });
+  });
+  test("blocks: consecutive quote lines are one quote, a bare > a paragraph break inside it", () => {
+    expect(blocksOf("> a\n>\n> b")).toEqual([{ kind: "quote", inline: [{ kind: "text", text: "a\n\nb" }] }]);
+    expect(blocksOf(">\n> só\n>\nDepois.").map((b) => b.kind)).toEqual(["quote", "paragraph"]);
   });
   test("blocks: <details> is one collapsed block whose body stays Markdown; a fenced one is code (ADR 0147)", () => {
     const blocks = parseBlocks(
@@ -978,6 +1063,37 @@ describe("an agent's question (ask_user)", () => {
     expect(hidesBody(message({ id: "a2", author: { type: "agent", id: "dev" }, meta: { actionCard: connect } }))).toBe(
       false,
     );
+    // Why an agent gave no answer (`tellNoReply`): the message's words lead the Open card, never said twice.
+    const noReply = { kind: "open_page", forUserId: null, params: { page: "agent", agentId: "ada", why: "" } };
+    expect(
+      hidesBody(
+        message({
+          id: "a4",
+          author: { type: "agent", id: "lodi" },
+          body: "Your messages got no answer today.",
+          meta: { actionCard: noReply, bodyCode: "no_reply_mention_only" },
+        }),
+      ),
+    ).toBe(true);
+    // An Open card with its own line says it all: its fallback ("Open a screen") isn't printed above it.
+    const opens = { ...noReply, params: { page: "roles", why: "Os cargos." } };
+    expect(hidesBody(message({ id: "a5", author: { type: "agent", id: "lodi" }, meta: { actionCard: opens } }))).toBe(
+      true,
+    );
+    // A rule card asks its question whole, for one rule as for instructions that disagree.
+    const rule = (key: string) => ({
+      kind: "rule_choice",
+      forUserId: null,
+      proposalIds: ["p1"],
+      choices: [
+        { key, accept: ["p1"], agentIds: [] },
+        { key: key === "line" ? "line" : "just", accept: [], agentIds: ["ada"] },
+      ],
+    });
+    const ruleRow = (key: string) =>
+      message({ id: "a6", author: { type: "agent", id: "lodi" }, meta: { actionCard: rule(key) } });
+    expect(hidesBody(ruleRow("all"))).toBe(true);
+    expect(hidesBody(ruleRow("line"))).toBe(true);
     // A stretch's pause card says who stopped and why itself (ADR 0089).
     const paused = { kind: "stretch_paused", state: "paused", reason: "runs", limit: 50, agentIds: ["ada"] };
     expect(hidesBody(message({ id: "a3", author: { type: "agent", id: "dev" }, meta: { actionCard: paused } }))).toBe(
@@ -1011,6 +1127,26 @@ describe("asking an agent to implement an issue", () => {
     expect(standsAlone(line)).toBe(true);
     expect(issueTakenOf({ issueTaken: { issueId: "x" } })).toBeNull();
     expect(issueWorkOf(message({ id: "plain" }).meta)).toBeNull();
+  });
+
+  test("a line the workspace posts itself (a call's recap, the voice time used up) stands alone, with no sender", () => {
+    const recap = message({
+      id: "recap",
+      author: { type: "agent", id: "lodi" },
+      body: "Call recap: Standup",
+      meta: { bodyCode: "call_recap", bodyParams: { name: "Standup" }, callRecap: { v: 1 } },
+    });
+    const capped = message({
+      id: "capped",
+      author: { type: "agent", id: "lodi" },
+      body: "Voice time for this month is used up.",
+      meta: { bodyCode: "call_voice_capped", bodyParams: { date: "2027-01-01" } },
+    });
+    // An automatic line to the list (`isEventLine`: `EventLine` draws it), never a message under a face and a name.
+    for (const m of [recap, capped]) {
+      expect(standsAlone(m)).toBe(true);
+      expect(isEventLine(m.meta)).toBe(true);
+    }
   });
 });
 
@@ -1206,6 +1342,19 @@ describe("an agent's turn: nothing drawn while it works, its work kept for the r
     expect(stepLimitOf(withContinued(stuck, "r4"))).toEqual({ continuedRunId: "r4", stuck: true });
   });
 
+  test("a continuation identifies the actual interruption and leaves unrelated metadata alone", () => {
+    const workEnd = { id: "w1", status: "canceled" };
+    const canceled = { byUserId: "u1", text: "Ok" };
+    const stopped = { canceled, workEnd };
+    const next = withContinued(stopped, "r2");
+    expect(next).toEqual({ canceled: { ...canceled, continuedRunId: "r2" }, workEnd });
+    expect(withContinued(next, "stale")).toBe(next);
+    expect(withContinued({ usageWait: { closed: {} } }, "r3")).toEqual({
+      usageWait: { closed: {}, continuedRunId: "r3" },
+    });
+    expect(withContinued({ unrelated: true }, "r3")).toEqual({ unrelated: true });
+  });
+
   test("a long work's end its AI provider failed: continued in its own meta", () => {
     const end = { workEnd: { id: "w1", status: "failed", errorCode: "run.provider_error" } };
     expect(withContinued(end, "r5")).toEqual({ workEnd: { ...end.workEnd, continuedRunId: "r5" } });
@@ -1255,11 +1404,43 @@ describe("automatic lines (notices) and fast replies", () => {
       names,
     );
     expect(line).toMatchObject({
+      kind: "card",
+      icon: "github",
       key: "chat.notice.github.commentIssue",
       values: { who: "drive-by", number: "5", repo: "acme/app" },
       detail: { content: "Pode revisar?\n\nhttps://github.com/acme/app/issues/5" },
       answer: true,
     });
+  });
+
+  test("a merge keeps Show beside its summary and opens the pull request link", () => {
+    const url = "https://github.com/acme/app/pull/7";
+    const refs = { event: "merged", item: "pull_request", who: "river", number: "7", repo: "acme/app", url };
+    const notice = { kind: "github_event", text: "", refs };
+    expect(eventLineOf(agentMsg("merged", { notice }), names)).toMatchObject({
+      kind: "summary",
+      icon: "github",
+      key: "chat.notice.github.merged",
+      detail: { content: url },
+      answer: false,
+    });
+  });
+
+  test("a GitHub check has a detail to open only when there are words or a link, and never requests an answer", () => {
+    const check = (text: string) =>
+      eventLineOf(agentMsg("check", { notice: { kind: "github_check", text, refs: { number: "7" } } }), names);
+    expect(check("")).toMatchObject({ kind: "notice", icon: "github", detail: null, answer: false });
+    expect(check("Tests failed")).toMatchObject({
+      kind: "summary",
+      icon: "github",
+      detail: { content: "Tests failed" },
+      answer: false,
+    });
+  });
+
+  test("asking for a reply can be the only button on a GitHub card", () => {
+    const notice = { kind: "github_event", text: "", refs: { outside: "1" } };
+    expect(eventLineOf(agentMsg("ask", { notice }), names)).toMatchObject({ kind: "card", detail: null, answer: true });
   });
 
   test("another agent's answer and note say its name, not the agent-facing handle (no @)", () => {
@@ -1323,14 +1504,19 @@ describe("automatic lines (notices) and fast replies", () => {
     expect(aboutFits(600, 0, 180)).toBe(false);
   });
 
-  test("the dock's line measures its sentence off the line, so a name never gives way to her words; 44 points to touch", async () => {
+  test("the dock's line measures its sentence off the line, so a name never gives way to her words; a finger's target to touch", async () => {
     const src = await source("features/chat/Returns.tsx");
     // The visible sentence shrinks its name to make room: measured there, her words would stay once shown (a canceled
     // return's next one would read "… retorna às 00:50 · …"). An unseen copy, out of the row, says its own width.
     expect(src).toContain("<View style={styles.said}>{pieces}</View>");
     expect(src).toMatch(/style=\{\[styles\.said, styles\.measure\]\}[^>]*onLayout=\{\(e\) => setSaid\(/);
     expect(src.match(/setSaid\(/g)?.length).toBe(1);
-    expect(src).toContain("hitSlop={{ top: 8, bottom: 8 }}");
+    // The 28-point line grown to a finger's target (`TOUCH`): 8 above and below for iOS's 44, as before, and 10 for
+    // Android's 48, the whole of its dock's row.
+    expect(src).toContain("hitSlop={{ top: (TOUCH - 28) / 2, bottom: (TOUCH - 28) / 2 }}");
+    expect(await source("ui/rhythm.ts")).toContain(
+      "export const TOUCH_OF: Readonly<Record<OS, number>> = { ios: 44, android: 48 };",
+    );
   });
 
   test("a wait's result names the agent that waited, and opens nothing written for the agent", () => {

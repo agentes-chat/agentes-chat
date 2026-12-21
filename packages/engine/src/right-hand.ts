@@ -5,9 +5,10 @@ import { appLocale } from "@agenteschat/i18n/locale";
 import { AUTO_MODEL } from "@agenteschat/providers";
 import type { Agent } from "./agents";
 import { accountOrderSql } from "./ai-accounts/chain";
+import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { accountServesSql } from "./ai-accounts/serves";
 import { recordAudit } from "./audit";
-import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthorityById } from "./authority";
+import { accountablePerson, fedByRoutine, fedByWebhook, personOfMessage, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
 import { ForbiddenError } from "./errors";
@@ -18,8 +19,9 @@ import { personBehindCall } from "./requester";
 import type { RoutineBrief } from "./routine-brief";
 import { runnerUpdateWay } from "./runner-update";
 import { type AgentRun, isCliFailure } from "./runs";
-import { SANDBOX_SCOPE } from "./sandbox-scope";
+import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { scrubSignIns } from "./tool-detail";
+import { outsideFed } from "./tools/run-policy";
 import type { ToolContext } from "./tools/types";
 
 const {
@@ -42,12 +44,16 @@ export const RIGHT_HAND = "right_hand" as const;
 
 export const isRightHand = (a: { builtin?: string | null } | null | undefined) => a?.builtin === RIGHT_HAND;
 
-/** What it starts with. The name is the same in every language; admins may rename it and change its look. */
+/**
+ * What it starts with. The name is the same in every language; admins may rename it and change its look. The look is
+ * the product icon's agent (its blue, the logo's eyes), so the icon and this agent read as one character, wearing the
+ * headset: without it, it is the look of an agent made from scratch or with none of its own.
+ */
 export const RIGHT_HAND_DEFAULTS = {
   name: "Lodi",
   handle: "lodi",
   model: AUTO_MODEL,
-  appearance: { color: "teal", eyes: "happy", accessory: "headset" },
+  appearance: { color: "sky", eyes: "round", accessory: "headset" },
 } as const;
 
 /** What "Automático" reads of it (`chooseAutoModel`): the cheap tier only for a turn that only answers. */
@@ -65,7 +71,8 @@ export const RIGHT_HAND_ROUTING_ABOUT =
  * What it holds whatever its grant rows say (`loadScopeKeys` adds the rows on top: apps, mailboxes, databases, a
  * tool turned off): every built-in scope an agent can be given but a computer's, and the setup cards. A computer's
  * (`sandbox:run`, `browser:use`, `desktop:use`) are rows like any agent's, given when it is made
- * (`RIGHT_HAND_COMPUTER_GRANTS`, ADR 0175), so an admin turns them off on its page. One row answers everyone, so what
+ * (`RIGHT_HAND_COMPUTER_GRANTS`, ADR 0175), so an admin turns them off on its page.
+ * One row answers everyone, so what
  * is one person's stays in that person's own DM with it (`rightHandReader`): their Vault items, their mailbox, their
  * tasks, what it remembers for them, and their seat on the workspace's computer (`right-hand-seats.ts`).
  */
@@ -100,7 +107,7 @@ export const RIGHT_HAND_NOT_OFFERED: ReadonlySet<string> = new Set([
 ]);
 
 /** The grant rows it is made with: its computer's scopes, used in a seat there, a person's own or the shared one (ADR 0175). */
-export const RIGHT_HAND_COMPUTER_GRANTS = ["sandbox:run", "browser:use", "desktop:use"] as const;
+export const RIGHT_HAND_COMPUTER_GRANTS = ["sandbox:run", "sandbox:files", "browser:use", "desktop:use"] as const;
 
 /**
  * Its owner (the person accountable for it) is the workspace's longest-standing owner who can still sign in: set
@@ -224,6 +231,10 @@ export const RIGHT_HAND_EDITABLE: ReadonlySet<string> = new Set([
   "credentialId",
   "monthlyBudgetNanoUsd",
   "approvalsLevel",
+  "voiceId",
+  "callLook",
+  "cameraScene",
+  "shareOffice",
 ]);
 
 /** Whether `agentId` is the workspace's right hand, for a caller that holds only its id. */
@@ -359,34 +370,41 @@ export async function rightHandAwayRun(db: Executor, run: { orgId: string; agent
 export const RIGHT_HAND_TURN = { mode: "chat" } as const;
 
 /**
- * Whether a computer turn is locked to our tools (`RIGHT_HAND_TURN`): the right hand's; one of a run an integration
- * app's message started (ADR 0252), where the CLI's own shell and files would read the computer, unasked, for someone
- * outside; and a computer-brain agent's whose "Run code" (`sandbox:run`) is off, or on a computer whose Commands switch
- * is off (ADR 0252 addendum), so either switch means no shell for every brain. Grants are read fresh, never cached.
+ * How a computer turn is locked (`turnLock`): `chat` to our tools only (`RIGHT_HAND_TURN`), `files` to our tools and
+ * the CLI's own file tools in the agent's folders (ADR 0252 addendum 2026-12-03); null for a turn with its shell.
+ */
+export type TurnLock = "chat" | "files" | null;
+
+/**
+ * Whether a computer turn is locked to our tools (`RIGHT_HAND_TURN`): the right hand's; one of a run text from outside
+ * the team feeds (`outsideFed`: an integration app's message, ADR 0252, or a plain webhook's calls, with every run it
+ * asks or mentions), where the CLI's own shell and files would act on the computer, unasked, for someone outside; and a computer-brain agent's whose "Run code" (`sandbox:run`) is off, or on a computer whose Commands switch
+ * is off (ADR 0252 addendum), so either switch means no shell for every brain. A computer-brain agent at "Files only"
+ * (`sandbox:files` without `sandbox:run`) is locked to `files`: no shell, its CLI's file tools kept where the brain
+ * can be held to them (the caller's to downgrade to `chat` where it can't). Grants are read fresh, never cached.
  * `turn.computer` marks a turn known to think on a computer: a model agent's mission turn runs Claude Code there, so the
  * Commands switch applies to it too, while Run code stays a computer-brain agent's (the agents migration 0378 covers).
  */
-export async function locksTurn(
+export async function turnLock(
   db: Executor,
   agent: { id: string; builtin?: string | null; brain?: string | null; machineId?: string | null } | null | undefined,
   turn: { orgId: string; runId: string; machineId?: string | null; computer?: boolean },
-): Promise<boolean> {
-  if (isRightHand(agent) || fromApp(await runAuthorityById(db, turn.orgId, turn.runId))) return true;
-  if (!agent || !(turn.computer ?? isComputerBrain(agent.brain))) return false;
+): Promise<TurnLock> {
+  if (isRightHand(agent) || outsideFed(await runAuthorityById(db, turn.orgId, turn.runId))) return "chat";
+  if (!agent || !(turn.computer ?? isComputerBrain(agent.brain))) return null;
   const machineId = turn.machineId ?? agent.machineId;
-  const [[grant], [machine]] = await Promise.all([
+  const [grants, [machine]] = await Promise.all([
     db
-      .select({ id: schema.agentScopes.id })
+      .select({ scope: schema.agentScopes.scope })
       .from(schema.agentScopes)
       .where(
         and(
           eq(schema.agentScopes.orgId, turn.orgId),
           eq(schema.agentScopes.agentId, agent.id),
           isNull(schema.agentScopes.connectionId),
-          eq(schema.agentScopes.scope, SANDBOX_SCOPE),
+          inArray(schema.agentScopes.scope, [SANDBOX_SCOPE, SANDBOX_FILES_SCOPE]),
         ),
-      )
-      .limit(1),
+      ),
     machineId
       ? db
           .select({ access: schema.machines.access })
@@ -394,8 +412,13 @@ export async function locksTurn(
           .where(and(eq(schema.machines.orgId, turn.orgId), eq(schema.machines.id, machineId)))
       : [],
   ]);
-  return (isComputerBrain(agent.brain) && !grant) || machine?.access?.tools.commands === false;
+  if (machine?.access?.tools.commands === false) return "chat";
+  if (!isComputerBrain(agent.brain) || grants.some((g) => g.scope === SANDBOX_SCOPE)) return null;
+  return grants.length > 0 ? "files" : "chat";
 }
+
+/** Whether a computer turn has no shell of its own (`turnLock`: `chat` or `files`). */
+export const locksTurn = async (...args: Parameters<typeof turnLock>) => (await turnLock(...args)) !== null;
 
 type ThinkingAgent = Pick<Agent, "orgId" | "brainAccountId" | "machineId"> &
   Partial<Pick<Agent, "builtin" | "ownerUserId" | "brain" | "brainModel" | "brainEffort" | "brainAccountLentBy">> &
@@ -467,10 +490,8 @@ export async function servingPlans(
   const rows = await db
     .select({
       id: machineAccounts.id,
-      kind: machineAccounts.kind,
-      label: machineAccounts.label,
+      ...accountNameColumns,
       usage: machineAccounts.usage,
-      ownerId: machineAccounts.createdBy,
       machineId: machineAccounts.machineId,
       online: machines.online,
       lastSeenAt: machines.lastSeenAt,
@@ -507,6 +528,8 @@ export async function servingPlans(
   return rows
     .map((r) => ({
       ...r,
+      // Read in the conversation (the stand-in's line): never by its email.
+      label: accountDisplayName(r),
       online: machineOnline(r, new Date(now)),
       mine: person !== null && r.ownerId === person,
       room: planRoom(r.usage as Parameters<typeof planRoom>[0], now),
@@ -518,6 +541,8 @@ export async function servingPlans(
  * What thinks for the right hand while its own plan can't (ADR 0137 §7, amended 2026-11-15), in this order: another
  * plan that serves the person on a computer online now (`servingPlans`), else the workspace's API key. `via` names
  * what answered and `plan` the plan that couldn't, for the line under the reply (`postStandInLine`); `code` is why.
+ * `viaKind`: another plan or the key (billed by use); `sameMaker`: another plan of the failing plan's own maker, a
+ * failover that costs nothing extra and gets no line.
  * `keyOnly`: mid-turn, where only the key can take over the same transcript. Null: nothing can, and the run fails
  * `no_ai` with its card, whose way out is the workspace's (payment on a hold, else Connect).
  */
@@ -529,6 +554,8 @@ export interface RightHandStandIn {
   via: string;
   plan: string;
   code: string;
+  viaKind: "plan" | "key";
+  sameMaker: boolean;
 }
 
 export async function rightHandStandIn(
@@ -546,12 +573,14 @@ export async function rightHandStandIn(
   const { db } = deps;
   const [failing] = agent.brainAccountId
     ? await db
-        .select({ label: machineAccounts.label })
+        .select(accountNameColumns)
         .from(machineAccounts)
         .where(and(eq(machineAccounts.orgId, agent.orgId), eq(machineAccounts.id, agent.brainAccountId)))
     : [];
   const { planName } = await import("./brains/types");
-  const plan = failing?.label ?? planName((agent.brain ?? "claude_code") as Parameters<typeof planName>[0]);
+  const plan = failing
+    ? accountDisplayName(failing)
+    : planName((agent.brain ?? "claude_code") as Parameters<typeof planName>[0]);
   if (!options.keyOnly) {
     const plans = await servingPlans(db, agent.orgId, person, {
       exclude: agent.brainAccountId,
@@ -574,12 +603,14 @@ export async function rightHandStandIn(
         via: other.label,
         plan,
         code,
+        viaKind: "plan",
+        sameMaker: other.kind === (failing?.kind ?? agent.brain ?? "claude_code"),
       };
   }
   if (!deps.gateway || (agent.brain ?? "model") === "model") return null;
   const { modelReady } = await import("./ai-status");
   if (!(await modelReady({ db, gateway: deps.gateway }, { ...agent, brain: "model" } as never))) return null;
-  return { brain: "model", via: await keyLabel(db, agent), plan, code };
+  return { brain: "model", via: await keyLabel(db, agent), plan, code, viaKind: "key", sameMaker: false };
 }
 
 /** The key the API answers with, by its name ("Acme OpenAI"), else its maker's ("Claude"). */
@@ -804,6 +835,7 @@ export function rightHandNoAiReason(code: string, scope?: ModelScope): NoAiCardR
   if (code === "tools_not_locked") return "plan_tools";
   if (code === "no_computer" || code === "no_session") return "no_computer";
   if (code === "not_logged_in") return "not_signed_in";
+  if (code === "account_on_hold") return "account_on_hold";
   if (code === "cli_missing" || code.endsWith("_missing")) return "cli_missing";
   // Only a failure that may pass is left (a retryable one): its card offers "Responder agora" once it can think. The
   // plan's CLI failing is its own, not its computer's.

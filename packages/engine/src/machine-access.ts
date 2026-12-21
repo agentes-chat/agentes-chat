@@ -8,6 +8,7 @@ import {
   type PubSub,
   permissionAllowedText,
   type RunnerAccess,
+  type RunnerBrowserInfo,
   type RunnerFrame,
   type RunnerInfo,
   type RunnerToolchains,
@@ -20,7 +21,7 @@ import { publishDelivery } from "./delivery";
 import { createAgentRuns, eligibleChannelAgents } from "./dispatch";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
-import type { MachineCaller } from "./machine-hub";
+import { type MachineCaller, requireAwakeForPerson } from "./machine-hub";
 import { taskRequester } from "./machine-tasks";
 import {
   assertNotPaused,
@@ -54,6 +55,21 @@ const { machines, machineAccessRequests, agentRuns } = schema;
  * agent's thread and wakes it there, like a background task's end.
  */
 export type AccessRequestRow = typeof machineAccessRequests.$inferSelect;
+
+/** The programs and tools a computer lets agents use, each with its own switch (`RunnerTools`). */
+export const MACHINE_TOOLS = [
+  "claude",
+  "codex",
+  "cursor",
+  "opencode",
+  "grok",
+  "antigravity",
+  "devin",
+  "commands",
+  "browser",
+  "desktop",
+  "terminal",
+] as const satisfies readonly (keyof RunnerTools)[];
 
 export interface AccessDeps {
   db: Database;
@@ -176,6 +192,27 @@ export async function storeMachineToolchains(deps: AccessDeps, machineId: string
   if (row) await publishMachineUpdated(deps.pubsub, row.orgId, machineId, { toolchains: true });
 }
 
+/**
+ * `browser.changed`: what `hello.browser` said, replaced whole (a Chrome installed or removed, the runner's Chrome for
+ * Testing fetched); the rest of `executors` stays. What it said before, for whoever tells a Chrome that went missing.
+ */
+export async function storeMachineBrowser(deps: AccessDeps, machineId: string, browser: RunnerBrowserInfo) {
+  const [before] = await deps.db
+    .select({ executors: machines.executors })
+    .from(machines)
+    .where(eq(machines.id, machineId));
+  const [row] = await deps.db
+    .update(machines)
+    .set({
+      executors: sql`coalesce(${machines.executors}, '{}'::jsonb) || jsonb_build_object('browser', ${JSON.stringify(browser)}::jsonb)`,
+      updatedAt: new Date(),
+    })
+    .where(eq(machines.id, machineId))
+    .returning({ orgId: machines.orgId });
+  if (row) await publishMachineUpdated(deps.pubsub, row.orgId, machineId, { browser: true });
+  return before?.executors?.browser ?? null;
+}
+
 /** `permissions.changed`: the OS permissions the computer waits on, replaced whole; the rest of `executors` stays. */
 export async function storeMachinePermissions(
   deps: AccessDeps,
@@ -274,8 +311,7 @@ export async function reduceMachineAccess(
       "machine.access_outdated",
     );
   }
-  const status = await deps.hub.status(machine.id);
-  if (!status?.online) throw new MachineOfflineError(machine.name, machine.kind);
+  await requireAwakeForPerson(deps.hub, machine);
   const removeFolder = input.removeFolder
     ? {
         path: input.removeFolder.path.slice(0, ACCESS_LIMITS.path),
@@ -335,8 +371,7 @@ export async function allowMachineTool(
       { name: machine.name },
     );
   }
-  const status = await deps.hub.status(machine.id);
-  if (!status?.online) throw new MachineOfflineError(machine.name, machine.kind);
+  await requireAwakeForPerson(deps.hub, machine);
   const [me] = await deps.db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, actorId));
   const reply = await deps.hub.call(machine.id, { op: "access.allow", tool, by: actorId, byName: me?.name ?? "" });
   await storeMachineAccess(deps, machine.id, reply.access);
@@ -395,8 +430,7 @@ export async function askMachineFolder(
       throw new ConflictError("This request was already answered or has expired", "machine.request_done");
     }
   }
-  const status = await deps.hub.status(machine.id);
-  if (!status?.online) throw new MachineOfflineError(machine.name, machine.kind);
+  await requireAwakeForPerson(deps.hub, machine);
   const [me] = await deps.db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, actorId));
   await deps.hub.call(machine.id, {
     op: "access.pick",

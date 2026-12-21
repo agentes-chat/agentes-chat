@@ -1,3 +1,4 @@
+import { CHROME_DOWNLOAD_URL } from "@agenteschat/adapters/machine-protocol";
 import {
   ApiError,
   type BrowserFrame,
@@ -17,7 +18,7 @@ import {
 } from "@agenteschat/client";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { type CopySlot, nextCopy } from "@agenteschat/client/lib/next-copy";
-import { openRefusalKey } from "@agenteschat/client/lib/sites";
+import { openRefusalKey, refusalGetsChrome } from "@agenteschat/client/lib/sites";
 import { type AgentColorName, gradientOf, mixHex } from "@agenteschat/ui/agent/engine";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
@@ -29,6 +30,7 @@ import { useDerivedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { fieldText, Icon, Locked, PictureEdge, PressScale, Text } from "@/ui";
 import { withAlpha } from "@/ui/palette";
+import { openPage } from "../ai/parts";
 import { AgentPointer } from "../computer/AgentPointer";
 import { useColors, useConnection } from "../shared/hooks";
 import { tapHaptic, useSurface } from "../shared/parts";
@@ -53,7 +55,13 @@ export function FrameView({
   enabled: boolean;
   onInput: (events: BrowserInputEvent[]) => void;
   /** The agent's cursor over its page (null `pointer`: none, as while someone is in control). */
-  cursor?: { agentId: string; name: string; color: string | undefined; pointer: CountedPointer | null };
+  cursor?: {
+    agentId: string;
+    name: string;
+    color: string | undefined;
+    pointer: CountedPointer | null;
+    solving?: number | null;
+  };
   /** The radius of the box that clips the picture: its hairline, over the picture and under the cursor. */
   edge?: number;
 }) {
@@ -329,16 +337,19 @@ export const browserTyping = (send: (events: BrowserInputEvent[]) => void, tooLo
 /**
  * The address of the agent's browser while a person is in control of its page full screen: the site
  * opens there (a closed browser starts, to sign in ahead of time); a refusal (outside the agent's sites,
- * not an address, a page that didn't load) is said under the field, as on the web.
+ * not an address, a page that didn't load, a computer without Google Chrome) is said under the field, as on the web.
  */
 export function AddressBar({
   name,
   cloud,
+  computer,
   onOpen,
 }: {
   name: string;
   /** The workspace's own computer: its refusals never say it is off. */
   cloud: boolean;
+  /** The computer the browser runs on, as people call it: a refusal about its Chrome names it. */
+  computer: string;
   /** Opens the typed address; rejects with the server's refusal. */
   onOpen: (url: string) => Promise<unknown>;
 }) {
@@ -347,6 +358,7 @@ export function AddressBar({
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [getChrome, setGetChrome] = useState(false);
   const go = async () => {
     const typed = url.trim();
     if (!typed || busy) return;
@@ -356,7 +368,9 @@ export function AddressBar({
       await onOpen(typed);
       setUrl("");
     } catch (e) {
-      setError(t(openRefusalKey(e instanceof ApiError ? e.code : undefined, cloud), agentGrammar(name)));
+      const code = e instanceof ApiError ? e.code : undefined;
+      setError(t(openRefusalKey(code, cloud), { ...agentGrammar(name), computer }));
+      setGetChrome(refusalGetsChrome(code));
     } finally {
       setBusy(false);
     }
@@ -401,6 +415,20 @@ export function AddressBar({
       {error ? (
         <Text variant="caption" tone="danger" accessibilityRole="alert">
           {error}
+          {getChrome ? (
+            <>
+              {" "}
+              <Text
+                variant="caption"
+                tone="ink"
+                accessibilityRole="link"
+                style={styles.link}
+                onPress={() => openPage(CHROME_DOWNLOAD_URL)}
+              >
+                {t("browser.chrome.get")}
+              </Text>
+            </>
+          ) : null}
         </Text>
       ) : null}
     </View>
@@ -466,9 +494,10 @@ export interface LiveState {
  * web's `useBrowserLive`: frames, who is in control, why it can't be shown. Watches again after the
  * socket reconnects; the shared connection retries on its own while the computer is "reconnecting".
  * `maxFps`: the frames a second this view needs (`BROWSER_FPS.preview` for a small picture; none for the
- * stream's own rate), changed in place as the card opens or closes (ADR 0040 §7.1).
+ * stream's own rate), changed in place as the card opens or closes (ADR 0040 §7.1). `open`: a closed browser opens
+ * for this view.
  */
-export function useLiveConnection(agentId: string, enabled: boolean, maxFps?: number): LiveState {
+export function useLiveConnection(agentId: string, enabled: boolean, maxFps?: number, open = false): LiveState {
   const connection = useConnection();
   const [frame, setFrame] = useState<BrowserFrame | null>(null);
   const [unavailable, setUnavailable] = useState<Unavailable>(null);
@@ -485,6 +514,8 @@ export function useLiveConnection(agentId: string, enabled: boolean, maxFps?: nu
   // The rate when the watch starts; a change later goes through `setMaxFps` (never a new watch).
   const fps = useRef(maxFps);
   fps.current = maxFps;
+  const opens = useRef(open);
+  opens.current = open;
 
   useEffect(() => {
     if (!connection || !enabled) return;
@@ -495,6 +526,7 @@ export function useLiveConnection(agentId: string, enabled: boolean, maxFps?: nu
       watcher: connection.browserWatcher,
       agentId,
       maxFps: fps.current,
+      open: opens.current,
       onFrame: (f) => {
         setUnavailable(null);
         setEndedBy(null);
@@ -560,6 +592,9 @@ export function useLiveConnection(agentId: string, enabled: boolean, maxFps?: nu
   useEffect(() => {
     liveRef.current?.setMaxFps(maxFps);
   }, [maxFps]);
+  useEffect(() => {
+    liveRef.current?.setOpen(open);
+  }, [open]);
 
   const sendInput = useCallback((events: BrowserInputEvent[]) => {
     liveRef.current?.sendInput(events);
@@ -591,6 +626,7 @@ const KEY_SLOP = { top: 5, bottom: 5 };
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
+  link: { textDecorationLine: "underline" },
   hintRow: { position: "absolute", top: 8, left: 8, right: 8, alignItems: "center" },
   hint: { maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   medium: { fontWeight: "500" },

@@ -1,5 +1,6 @@
 import type { Approval, Message, ReplyRef } from "../api/types";
 import type { LiveRun } from "../realtime/streams";
+import { choiceAnsweredBelow } from "./choices";
 import { messageMediaOf } from "./media";
 import {
   answeredNotices,
@@ -11,6 +12,7 @@ import {
 } from "./notices";
 import { quoteExcerpt, replyOf } from "./reply";
 import { isRoutineCall, routineReplyOf } from "./routines";
+import { sameByline } from "./via";
 import { listedText, voiceOf } from "./voice";
 
 type Timed = { createdAt: string; id: string; local?: Message["local"] };
@@ -107,6 +109,7 @@ export type TimelineItem =
       grouped: boolean;
       /** A reply shown away from the message it answers (others came in between): that message, quoted. */
       context?: ReplyRef;
+      answeredChoiceId?: string;
     }
   | { kind: "approval"; key: string; approval: Approval }
   | { kind: "run"; key: string; run: LiveRun };
@@ -183,6 +186,13 @@ export function buildTimeline(messages: Message[], approvals: Approval[], runs: 
     }
     if (entry.item.kind === "message") {
       const m = entry.item.message;
+      if (m.meta?.choiceReply) {
+        const above = out.at(-1);
+        if (above?.kind === "message") {
+          const id = choiceAnsweredBelow(above.message, m);
+          if (id) above.answeredChoiceId = id;
+        }
+      }
       // A routine's answer (or an automatic line: a notice) always shows its own header, and nothing groups under it.
       const routine = Boolean(routineReplyOf(m)) || isEventLine(m.meta);
       const prevRoutine = Boolean(prev && (routineReplyOf(prev) || isEventLine(prev.meta)));
@@ -205,14 +215,15 @@ export function buildTimeline(messages: Message[], approvals: Approval[], runs: 
       out.push({
         ...entry.item,
         // A reply that quotes a message starts its own block, its face under the quote; a fast reply while it works
-        // shows its header ("enquanto trabalha").
+        // shows its header ("enquanto trabalha"). The app or the person behind a message lives on that header too.
         grouped:
           !context &&
           !replyOf(m.meta) &&
           !routine &&
           !prevRoutine &&
           !isTalkerReply(m.meta) &&
-          groupsWith(prev, m.author, m.createdAt),
+          groupsWith(prev, m.author, m.createdAt) &&
+          sameByline(prev?.meta, m.meta),
         ...(context ? { context } : {}),
       });
       prev = m;

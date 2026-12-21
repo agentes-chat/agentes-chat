@@ -6,8 +6,10 @@ import {
   BROWSER_INPUT_BATCH,
   BROWSER_UNWATCH_DELAY_MS,
   type BrowserInputEvent,
+  browserCardAt,
   browserFps,
   browserHandoffOf,
+  browserShownAt,
   browserSiteUrl,
   browserSteps,
   clickEvents,
@@ -600,6 +602,36 @@ describe("agent browser requests (ADR 0040)", () => {
       ]).map((s) => s.tool),
     ).toEqual(["browser_open"]);
   });
+
+  test("the card stays where it showed: what people send while it browses goes under it", () => {
+    const at = (iso: string) => Date.parse(iso);
+    const step = (since?: number) => ({
+      kind: "call" as const,
+      id: "c1",
+      tool: "browser_open",
+      connector: null,
+      detail: null,
+      code: null,
+      output: [],
+      running: true,
+      ...(since === undefined ? {} : { since }),
+    });
+    const rows = [
+      { id: "ask", createdAt: "2026-12-04T10:00:00.000Z" },
+      { id: "also", createdAt: "2026-12-04T10:00:30.000Z" },
+      { id: "more", createdAt: "2026-12-04T10:00:40.000Z" },
+    ];
+    const run = { shownAt: browserShownAt([step(at("2026-12-04T10:00:10.000Z"))]), triggerMessageId: "ask" };
+    expect(browserCardAt(rows, run, (r) => r)).toBe(1);
+    // Nothing since it showed, or no step says when: at the end, as it always was.
+    expect(browserCardAt(rows.slice(0, 1), run, (r) => r)).toBe(1);
+    expect(browserCardAt(rows, { shownAt: browserShownAt([step()]), triggerMessageId: "ask" }, (r) => r)).toBe(3);
+    // A device clock behind the server's never puts it above the message that started it.
+    const behind = { shownAt: at("2026-12-04T09:59:00.000Z"), triggerMessageId: "ask" };
+    expect(browserCardAt(rows, behind, (r) => r)).toBe(1);
+    // Rows that aren't messages (a day's line) are passed over.
+    expect(browserCardAt([null, ...rows], run, (r) => r)).toBe(2);
+  });
 });
 
 describe("one watch per agent on a socket (no stream flapping)", () => {
@@ -894,6 +926,7 @@ describe("input in bursts, not one message per event", () => {
 
 describe("the agent is in its browser", () => {
   test("its current tool, or its latest call, is a browser tool (also through the computer's bridge)", () => {
+    expect(usesBrowser({ tool: "personal_browser" })).toBe(false);
     expect(usesBrowser({ tool: "browser_click" })).toBe(true);
     expect(usesBrowser({ tool: "mcp__agentes__browser_read" })).toBe(true);
     const call = (id: string, tool: string) => ({ kind: "call", id, tool, detail: null, running: false });
@@ -906,6 +939,8 @@ describe("the agent is in its browser", () => {
 
   test("the bar says 'usando o navegador', not 'consultando o browser'", () => {
     expect(toolActivity("browser_open")).toEqual({ kind: "browsing" });
+    expect(toolActivity("personal_browser")).toEqual({ kind: "browsing" });
+    expect(toolActivity("mcp__agentes__personal_browser")).toEqual({ kind: "browsing" });
     expect(toolActivity("mcp__agentes__browser_click")).toEqual({ kind: "browsing" });
   });
 });

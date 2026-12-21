@@ -19,6 +19,7 @@ import { isAutoModel } from "@agenteschat/providers";
 import { autoPlanModel, claudeCodeModel, planOf } from "@agenteschat/providers/plans";
 import { getAgentCached } from "./agents";
 import { recordAudit } from "./audit";
+import { WRITE_HOLDING_STATUSES } from "./code-session-write";
 import { createAgentRuns, eligibleChannelAgents } from "./dispatch";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { cutText } from "./format";
@@ -32,13 +33,14 @@ import {
   type MachineRow,
   machineOnline,
   publishMachineStatus,
+  shownReconnecting,
 } from "./machines";
-
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
 import { blockedOfTask, missionAllowRules, recordTaskDenials } from "./mission-command-rules";
 import { MISSION_RULES } from "./mission-rules";
 import { recordTaskFinished } from "./operator-events";
 import { enqueue } from "./outbox";
+import { place } from "./places";
 import { lineLocale, personBehindCall } from "./requester";
 import { seatLive } from "./right-hand-seats";
 import { routineBriefOf } from "./routine-brief";
@@ -360,8 +362,16 @@ export async function taskSignIn(
   const { kind, cli, plan } = TASK_CLIS[input.executor];
   const own = await brainAccountFor(db, agent, kind, machine.id);
   const account = own && machine.protocol >= TASK_ACCOUNTS_PROTOCOL ? own : undefined;
+  // An executor asked for by name that isn't the CLI the agent thinks with: its own one is named, as it works there.
+  const ownExecutor = agent.brain === "codex" ? "codex" : agent.brain === "claude_code" ? "claude" : null;
+  const ownWay =
+    ownExecutor && ownExecutor !== input.executor
+      ? ` You asked for executor "${input.executor}"; you think with ${TASK_CLIS[ownExecutor].cli}: start the task with executor "${ownExecutor}", or leave executor out.`
+      : "";
   const refuse = (why: string, who: string) =>
-    new TaskSignInError(`${why} Tell the person: ${who} (until then do this work with run_code or a shell task).`);
+    new TaskSignInError(
+      `${why}${ownWay} Tell the person: ${who} (until then do this work with run_code or a shell task).`,
+    );
   // On a computer nobody connected, nobody signs its CLIs in: only an account of the agent's own can.
   if (!account && machine.pairedByUserId === null) {
     if (own) {
@@ -373,7 +383,7 @@ export async function taskSignIn(
     const other = input.executor === "codex" ? "claude" : "codex";
     const instead = await brainAccountFor(db, agent, TASK_CLIS[other].kind, machine.id);
     throw refuse(
-      `${cli} has nothing to sign in with on ${machine.name}: you have no ${plan} account there, and nobody signs ${cli} in on that computer itself.${instead ? ` Your own account there signs in ${TASK_CLIS[other].cli}: start the task with executor "${other}".` : ""}`,
+      `${cli} has nothing to sign in with on ${machine.name}: you have no ${plan} account there, and nobody signs ${cli} in on that computer itself.${instead && other !== ownExecutor ? ` Your own account there signs in ${TASK_CLIS[other].cli}: start the task with executor "${other}".` : ""}`,
       `your owner can connect a ${plan} account on your page`,
     );
   }
@@ -386,10 +396,16 @@ export async function taskSignIn(
       `your owner can connect a ${plan} account of their own on your page`,
     );
   }
+  if (account?.hold) {
+    throw refuse(
+      `${plan} put your account "${account.label}" on ${machine.name} on hold, so ${cli} can't sign in for this task.`,
+      "your owner can choose another account on your page, or the account's owner can appeal",
+    );
+  }
   if (account?.status === "signed_out") {
     throw refuse(
       `Your ${plan} account "${account.label}" on ${machine.name} is signed out, so ${cli} can't sign in for this task.`,
-      "its owner can sign in to it again in Settings, AI accounts",
+      `its owner can sign in to it again in ${place("ai")}`,
     );
   }
   if (!account && kind === "claude_code" && machine.executors?.claude?.loggedIn === false) {
@@ -631,14 +647,20 @@ export async function queueMachineTask(deps: TaskDeps, input: StartTaskInput) {
  * back) and while a turn of the mission's main session that began before it
  * was queued still runs (that turn may be writing in the folder: the item
  * starts when it ends, `afterMissionRunEnded`; a turn that began after sees
- * the item and only reads). One claim at a time per machine (an advisory
- * lock), so two write items of a mission never start together. Null:
- * nothing may start.
+ * the item and only reads). A code session's write task (Claude Code or
+ * Codex in its worktree, no mission) waits while the session is closed or its
+ * worktree isn't ready, while the session's writer run still holds the
+ * worktree, and while another write task of the session holds it (taken from
+ * the line, or started at once), ADR 0215 §15. One claim at a time per
+ * machine (an advisory lock, the one `claimCodeSessionWrite` takes too), so
+ * two write items of a mission never start together, nor a session's write
+ * task while one of its turns takes the worktree. Null: nothing may start.
  */
 export async function claimQueuedTask(
   db: Database,
   machineId: string,
 ): Promise<{ row: MachineTaskRow; start: QueuedTaskStart } | null> {
+  const holding = sql.raw(WRITE_HOLDING_STATUSES.map((s) => `'${s}'`).join(", "));
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`machine-queue:${machineId}`}))`);
     const [next] = await tx
@@ -656,7 +678,18 @@ export async function claimQueuedTask(
                   and (w.start_request is null or w.start_request->>'claimedAt' is not null) and ${liveTaskSqlAs("w")})
               and not exists (select 1 from ${agentRuns} r
                 where r.thread_root_id = m.thread_root_id and r.agent_id = m.agent_id
-                  and r.status = 'running' and r.started_at <= q.created_at)))
+                  and r.status = 'running' and r.started_at <= q.created_at)
+              and (q.mission_id is not null or not exists (select 1 from ${schema.codeSessions} cs
+                where cs.org_id = q.org_id and cs.channel_id = q.channel_id and (
+                  cs.archived_at is not null or cs.worktree_state <> 'ready'
+                  or exists (select 1 from ${agentRuns} r2
+                    where r2.org_id = cs.org_id and r2.id = cs.writer_run_id and r2.channel_id = cs.channel_id
+                      and r2.status in (${holding}))
+                  or exists (select 1 from ${machineTasks} w2
+                    where w2.org_id = q.org_id and w2.channel_id = q.channel_id and w2.mission_id is null
+                      and w2.id <> q.id and w2.mode = 'write'
+                      and (w2.start_request is null or w2.start_request->>'claimedAt' is not null)
+                      and ${liveTaskSqlAs("w2")}))))))
           order by q.created_at, q.id
           limit 1)`,
       );
@@ -1145,6 +1178,18 @@ export async function interruptOfflineMachineTasks(
 ) {
   const machine = await getMachineById(deps.db, machineId);
   if (!machine || machineOnline(machine)) return [];
+  const reconnecting = shownReconnecting(machine);
+  // Still reconnecting (cut off by our own stop, it counts from this server's start): the apps hear when that ends.
+  if (options.statusOnly && reconnecting?.eta) {
+    await enqueue(deps.db, {
+      orgId: machine.orgId,
+      kind: "machine.tasks_offline",
+      payload: { machineId, statusOnly: true },
+      dedupeKey: `machine.tasks_offline:${machineId}:status:${reconnecting.eta}`,
+      runAt: new Date(reconnecting.eta),
+    });
+    return [];
+  }
   // Away past the grace: open apps look again, and it is an outage now (`listMachineOutages`).
   await publishMachineStatus(deps.pubsub, machine.orgId, machineId, false).catch(() => undefined);
   if (options.statusOnly) return [];
@@ -1205,22 +1250,29 @@ export async function interruptOfflineMachineTasks(
 }
 
 /**
- * Stops every live task of a workspace (it was suspended) or of one agent (being deleted), all at once: its
- * computer stops each one it runs, and that task's `task.done` ends the row; one it doesn't run (queued here,
- * its computer offline or not answering) ends `canceled` now, and an interrupted one never resumes. Returns how many.
+ * Stops every live task of a workspace (it was suspended), of one agent (being deleted) or of one conversation (its
+ * code session closed, ADR 0215 §17), all at once: its computer stops each one it runs, and that task's `task.done`
+ * ends the row; one it doesn't run (queued here, its computer offline or not answering) ends `canceled` now, and an
+ * interrupted one never resumes. Returns how many.
  */
 export async function cancelOrgTasks(
   deps: TaskDeps & { call?: TaskCall },
   orgId: string,
   canceledBy: string,
   agentId?: string,
+  channelId?: string,
 ) {
   const rows = await deps.db
     .select({ task: machineTasks, handle: schema.agents.handle })
     .from(machineTasks)
     .innerJoin(schema.agents, eq(schema.agents.id, machineTasks.agentId))
     .where(
-      and(eq(machineTasks.orgId, orgId), liveTaskWhere(), agentId ? eq(machineTasks.agentId, agentId) : undefined),
+      and(
+        eq(machineTasks.orgId, orgId),
+        liveTaskWhere(),
+        agentId ? eq(machineTasks.agentId, agentId) : undefined,
+        channelId ? eq(machineTasks.channelId, channelId) : undefined,
+      ),
     );
   await Promise.all(
     rows.map(async ({ task, handle }) => {

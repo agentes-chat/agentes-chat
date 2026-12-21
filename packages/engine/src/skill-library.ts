@@ -1,8 +1,10 @@
 import { and, asc, type Database, desc, type Executor, eq, gt, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { appLocale, localeInfo } from "@agenteschat/i18n/locale";
+import { isAutoModel } from "@agenteschat/providers";
 import { hasApp, replaceableGrants, resolveApps } from "./access";
 import { editsAgent } from "./audience";
 import { recordAudit } from "./audit";
+import { autoLine, autoModelFor } from "./auto-model";
 import { changesPermissions, looksLikeSecret } from "./context/items";
 import { type ContextDeps, resolveSummaryModel } from "./context/summaries";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -13,12 +15,14 @@ import { ownTypedSql } from "./message-origin";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { rightHandId } from "./right-hand";
+import { smallModelFor } from "./router";
 import { answerOnPlan } from "./router-plan";
 import {
   maySkill,
   type SkillDeps,
   type SkillDetail,
   type SkillRow,
+  sameSkillScope,
   saveSkill,
   skillDetail,
   skillFolderFiles,
@@ -194,7 +198,7 @@ export async function describeSkill(deps: ContextDeps, orgId: string, skillId: s
       icon: isIcon(raw.icon) ? raw.icon : "book",
       describedHash: hash,
     })
-    .where(and(eq(skills.id, s.id), eq(skills.orgId, orgId)));
+    .where(and(sameSkillScope(s), eq(skills.version, s.version)));
 }
 
 /** A person names a skill (its page): kept through new versions. Empty gives it back its own name. */
@@ -203,8 +207,11 @@ export async function setSkillTitle(deps: SkillDeps, actorId: string, orgId: str
   const clean = oneLine(title, 60);
   await deps.db
     .update(skills)
-    .set(clean && clean !== s.name ? { title: clean, titleByPerson: true } : { title: null, titleByPerson: false })
-    .where(eq(skills.id, s.id));
+    .set({
+      ...(clean && clean !== s.name ? { title: clean, titleByPerson: true } : { title: null, titleByPerson: false }),
+      updatedAt: new Date(),
+    })
+    .where(sameSkillScope(s));
 }
 
 // ── Use ──────────────────────────────────────────────────────────────────────
@@ -234,11 +241,19 @@ export async function recordSkillUse(
   });
 }
 
+/** A change of audience starts a fresh use history, including the counts shown on each agent. */
+const currentSkillUses = and(
+  eq(skills.orgId, skillUses.orgId),
+  eq(skills.id, skillUses.skillId),
+  sql`(${skills.scopeChangedAt} is null or ${skillUses.createdAt} > ${skills.scopeChangedAt})`,
+);
+
 /** Each skill's uses in the last week, and by which agents (most uses first). */
 export async function weekUsesBySkill(db: Database, orgId: string, now = new Date()) {
   const rows = await db
     .select({ skillId: skillUses.skillId, agentId: skillUses.agentId, n: sql<number>`count(*)::int` })
     .from(skillUses)
+    .innerJoin(skills, currentSkillUses)
     .where(and(eq(skillUses.orgId, orgId), gt(skillUses.createdAt, weekAgo(now))))
     .groupBy(skillUses.skillId, skillUses.agentId);
   const out = new Map<string, { uses: number; byAgent: Map<string, number> }>();
@@ -260,6 +275,7 @@ export async function agentSkillUses(db: Database, orgId: string, agentId: strin
       last: sql<string>`max(${skillUses.createdAt})`,
     })
     .from(skillUses)
+    .innerJoin(skills, currentSkillUses)
     .where(and(eq(skillUses.orgId, orgId), eq(skillUses.agentId, agentId)))
     .groupBy(skillUses.skillId);
   return new Map(rows.map((r) => [r.skillId, { week: Number(r.week), lastAt: new Date(r.last).toISOString() }]));
@@ -307,9 +323,16 @@ export async function skillRecentUses(
       body: messages.body,
     })
     .from(skillUses)
+    .innerJoin(skills, currentSkillUses)
     .leftJoin(channels, and(eq(channels.id, skillUses.channelId), eq(channels.orgId, orgId)))
     .leftJoin(messages, and(eq(messages.id, skillUses.messageId), eq(messages.orgId, orgId)))
-    .where(and(eq(skillUses.orgId, orgId), eq(skillUses.skillId, skillId)))
+    .where(
+      and(
+        eq(skillUses.orgId, orgId),
+        eq(skillUses.skillId, skillId),
+        sql`(${skills.ownerUserId} is null or ${skills.ownerUserId} = ${actorId})`,
+      ),
+    )
     .orderBy(desc(skillUses.createdAt))
     .limit(limit);
   const placeIds = [...new Set(rows.flatMap((r) => (r.channelId ? [r.channelId] : [])))];
@@ -382,13 +405,25 @@ const AUDIT_KINDS: Record<string, SkillEvent["kind"]> = {
 /** A skill's history from the workspace's audit (people and its link) and the agents' receipts. */
 export async function skillHistory(
   db: Database,
-  s: Pick<SkillDetail, "id" | "lastUpdate">,
+  s: Pick<SkillDetail, "id" | "lastUpdate" | "ownerUserId">,
   orgId: string,
 ): Promise<SkillEvent[]> {
+  const [current] = await db
+    .select({ since: skills.scopeChangedAt })
+    .from(skills)
+    .where(and(eq(skills.orgId, orgId), eq(skills.id, s.id), skillsOf(s.ownerUserId), isNull(skills.deletedAt)));
+  if (!current) return [];
   const audits = await db
     .select()
     .from(auditLog)
-    .where(and(eq(auditLog.orgId, orgId), eq(auditLog.targetType, "skill"), eq(auditLog.targetId, s.id)))
+    .where(
+      and(
+        eq(auditLog.orgId, orgId),
+        eq(auditLog.targetType, "skill"),
+        eq(auditLog.targetId, s.id),
+        current.since ? gt(auditLog.createdAt, current.since) : undefined,
+      ),
+    )
     .orderBy(desc(auditLog.createdAt))
     .limit(SKILL_HISTORY_SHOWN);
   const acts = await db
@@ -398,6 +433,7 @@ export async function skillHistory(
       and(
         eq(agentActions.orgId, orgId),
         eq(agentActions.targetId, s.id),
+        current.since ? gt(agentActions.createdAt, current.since) : undefined,
         inArray(agentActions.kind, ["skill.updated", "skill.created"]),
       ),
     )
@@ -544,10 +580,103 @@ async function appsFor(db: Database, orgId: string, names: string[], agentIds: s
 }
 
 /**
- * "Teach something new": the skill written from the person's words by the workspace's summary model (the right hand's
- * call, through the Model Gateway), or that draft with the change they asked. A workspace with no key for it writes it
- * on a plan instead (`answerOnPlan`, given `plans`): the person's own, else the chosen agents'. Nothing is saved: the
- * person reads it, then saves it (`saveSkill`). The draft says which of the chosen agents lack an app it uses.
+ * A model the workspace's keys reach for a person's ask about a skill: its summary model, else its small model (any
+ * provider it has a key of), else the one an agent of `agentIds`, then the right hand, thinks with (`auto`: its line's),
+ * which is how a workspace whose only AI is its own endpoint writes one. Null: no key reaches any.
+ */
+export async function keyedModel(
+  deps: ContextDeps,
+  orgId: string,
+  agentIds: readonly string[],
+): Promise<string | null> {
+  const reachable = async (model: string | null) =>
+    model !== null && (await deps.gateway.hasModelCredential({ orgId, model, credentialId: null }).catch(() => false));
+  const summary = await resolveSummaryModel(deps, orgId).catch(() => null);
+  if (await reachable(summary)) return summary;
+  const small = await smallModelFor(deps, orgId).catch(() => null);
+  if (small) return small;
+  const rightHand = await rightHandId(deps.db, orgId);
+  const ids = [...agentIds, ...(rightHand ? [rightHand] : [])];
+  if (ids.length === 0) return null;
+  const rows = await deps.db
+    .select({ id: agents.id, model: agents.model, credentialId: agents.credentialId })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), inArray(agents.id, ids)));
+  for (const id of ids) {
+    const agent = rows.find((r) => r.id === id);
+    if (!agent) continue;
+    const line = isAutoModel(agent.model) ? await autoLine(deps.db, { orgId, ...agent }).catch(() => null) : null;
+    const model = isAutoModel(agent.model)
+      ? line && autoModelFor(line.provider, "small", undefined, line.endpoint)
+      : agent.model;
+    if (await reachable(model ?? null)) return model;
+  }
+  return null;
+}
+
+/**
+ * A person's ask about a skill answered in `ask.schema`'s shape: on the workspace's keys (`keyedModel`), else on a
+ * plan (`answerOnPlan`, given `plans`): their own, else one the agents in `agentIds` think with. Each way it can't says
+ * why: no AI at all, every plan busy with a turn (the one wait), or the plans failed.
+ */
+async function answerSkillAsk(
+  deps: ContextDeps,
+  orgId: string,
+  who: { userId: string; agentIds: readonly string[]; agentId: string | null },
+  ask: { system: string; prompt: string; schema: Record<string, unknown>; maxTokens: number },
+  plans?: Pick<MachineCaller, "call" | "status">,
+): Promise<Record<string, unknown>> {
+  const model = await keyedModel(deps, orgId, who.agentIds);
+  if (model) {
+    const result = await deps.gateway.complete({
+      orgId,
+      agentId: who.agentId,
+      kind: "summary",
+      model,
+      system: ask.system,
+      messages: [{ role: "user", content: ask.prompt }],
+      maxTokens: ask.maxTokens,
+      effort: "low",
+      outputSchema: ask.schema,
+    });
+    try {
+      const json = JSON.parse(result.text) as unknown;
+      if (json && typeof json === "object" && !Array.isArray(json)) return json as Record<string, unknown>;
+    } catch {
+      // read as no answer below
+    }
+    throw new ValidationError("The skill couldn't be written. Try again.", "skill.draft_failed");
+  }
+  const answer = plans
+    ? await answerOnPlan({ db: deps.db, hub: plans }, orgId, who, {
+        system: ask.system,
+        prompt: ask.prompt,
+        schema: ask.schema,
+      })
+    : "none";
+  if (answer === "none")
+    throw new ValidationError(
+      "The workspace has no AI to write it: connect a plan or an API key.",
+      "skill.draft_no_ai",
+    );
+  if (answer === "busy")
+    throw new ValidationError(
+      "The AI that writes it is busy with an agent's turn. Try again when it ends.",
+      "skill.draft_unavailable",
+    );
+  if (answer === "failed")
+    throw new ValidationError(
+      "The AI plan that writes it didn't answer: check its sign-in.",
+      "skill.draft_plan_failed",
+    );
+  return answer.json;
+}
+
+/**
+ * "Teach something new": the skill written from the person's words (the right hand's call, `answerSkillAsk`: any model
+ * a workspace key reaches, the chosen agents' included, else a plan), or that draft with the change they asked.
+ * Nothing is saved: the person reads it, then saves it (`saveSkill`). The draft says which of the chosen agents lack an
+ * app it uses.
  */
 export async function draftSkill(
   deps: ContextDeps,
@@ -569,10 +698,6 @@ export async function draftSkill(
   if (!words) throw new ValidationError("Say how the task is done.", "skill.draft_empty");
   if (looksLikeSecret(words))
     throw new ValidationError("This looks like a credential, so it can't go in a skill.", "skill.secret");
-  const model = await resolveSummaryModel(deps, orgId).catch(() => null);
-  const keyed =
-    model !== null && (await deps.gateway.hasModelCredential({ orgId, model, credentialId: null }).catch(() => false));
-  if (!keyed && !plans) throw new ValidationError("No AI model can write it now.", "skill.draft_unavailable");
   const agentIds = await activeAgents(deps.db, orgId, input.agentIds ?? []);
   const apps = await teamApps(deps.db, orgId);
   const language = await languageOf(deps.db, actorId);
@@ -587,39 +712,13 @@ export async function draftSkill(
       `<draft>\nName: ${input.draft.name}\nWhen: ${cutText(input.draft.description, 1024)}\n\n${cutText(input.draft.body, 12000)}\n</draft>`,
       `<change>\n${cutText(input.change.trim(), 2000)}\n</change>`,
     );
-  let raw: Record<string, unknown> = {};
-  if (keyed && model) {
-    const result = await deps.gateway.complete({
-      orgId,
-      agentId: await rightHandId(deps.db, orgId),
-      kind: "summary",
-      model,
-      system: DRAFT_SYSTEM,
-      messages: [{ role: "user", content: parts.join("\n\n") }],
-      maxTokens: 3000,
-      effort: "low",
-      outputSchema: DRAFT_SCHEMA,
-    });
-    try {
-      raw = JSON.parse(result.text) as Record<string, unknown>;
-    } catch {
-      throw new ValidationError("The skill couldn't be written. Try again.", "skill.draft_failed");
-    }
-  } else if (plans) {
-    const answer = await answerOnPlan(
-      { db: deps.db, hub: plans },
-      orgId,
-      { userId: actorId, agentIds },
-      { system: DRAFT_SYSTEM, prompt: parts.join("\n\n"), schema: DRAFT_SCHEMA },
-    );
-    if (answer === "none")
-      throw new ValidationError(
-        "The workspace has no AI to write it: connect a plan or an API key.",
-        "skill.draft_no_ai",
-      );
-    if (answer === "busy") throw new ValidationError("No AI model can write it now.", "skill.draft_unavailable");
-    raw = answer.json;
-  }
+  const raw = await answerSkillAsk(
+    deps,
+    orgId,
+    { userId: actorId, agentIds, agentId: await rightHandId(deps.db, orgId) },
+    { system: DRAFT_SYSTEM, prompt: parts.join("\n\n"), schema: DRAFT_SCHEMA, maxTokens: 3000 },
+    plans,
+  );
   const draft = {
     name: kebab(String(raw.name ?? "")) || "new-skill",
     title: oneLine(raw.title, 60),
@@ -686,7 +785,7 @@ export async function saveDraftedSkill(
       icon: isIcon(input.icon) ? input.icon : "book",
       describedHash: describedHashOf(input),
     })
-    .where(eq(skills.id, skill.id));
+    .where(and(eq(skills.orgId, orgId), eq(skills.id, skill.id), eq(skills.version, skill.version)));
   return skill;
 }
 
@@ -714,8 +813,8 @@ export interface SkillProposal {
 }
 
 /**
- * "Ask for a change": the skill rewritten as the person says, by the workspace's summary model (on behalf of one of
- * the agents that use it, else the right hand), and checked like a person's own text. Nothing is saved: the person
+ * "Ask for a change": the skill rewritten as the person says (`answerSkillAsk`, on behalf of one of the agents that use
+ * it, else the right hand), and checked like a person's own text. Nothing is saved: the person
  * reads it as a diff and applies it (`saveSkillText`).
  */
 export async function proposeSkillRewrite(
@@ -725,14 +824,13 @@ export async function proposeSkillRewrite(
   orgId: string,
   id: string,
   words: string,
+  plans?: Pick<MachineCaller, "call" | "status">,
 ): Promise<SkillProposal> {
   const s = await skillFor(deps.db, actorId, orgId, id, "change");
   const asked = words.trim();
   if (!asked) throw new ValidationError("Say what to change.", "skill.change_empty");
   if (looksLikeSecret(asked))
     throw new ValidationError("This looks like a credential, so it can't go in a skill.", "skill.secret");
-  const model = await resolveSummaryModel(context, orgId).catch(() => null);
-  if (!model) throw new ValidationError("No AI model can change it now.", "skill.draft_unavailable");
   const [holder] = await deps.db
     .select({ id: agents.id })
     .from(schema.agentSkills)
@@ -747,29 +845,23 @@ export async function proposeSkillRewrite(
       ),
     )
     .limit(1);
-  const agentId = holder?.id ?? (await rightHandId(deps.db, orgId));
-  const result = await context.gateway.complete({
+  const raw = await answerSkillAsk(
+    context,
     orgId,
-    agentId,
-    kind: "summary",
-    model,
-    system: REWRITE_SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: `<skill>\nWhen to use: ${cutText(s.description, 1024)}\n\n${cutText(s.body, 30000)}\n</skill>\n\n<change>\n${cutText(asked, 2000)}\n</change>`,
-      },
-    ],
-    maxTokens: 6000,
-    effort: "low",
-    outputSchema: REWRITE_SCHEMA,
-  });
-  let raw: { description?: unknown; body?: unknown } = {};
-  try {
-    raw = JSON.parse(result.text) as typeof raw;
-  } catch {
-    throw new ValidationError("The change couldn't be made. Try again.", "skill.draft_failed");
-  }
+    {
+      userId: actorId,
+      agentIds: holder ? [holder.id] : [],
+      agentId: holder?.id ?? (await rightHandId(deps.db, orgId)),
+    },
+    {
+      system: REWRITE_SYSTEM,
+      // The change first: a plan's prompt is cut at `ROUTE_LIMITS.prompt`, which a long skill reaches.
+      prompt: `<change>\n${cutText(asked, 2000)}\n</change>\n\n<skill>\nWhen to use: ${cutText(s.description, 1024)}\n\n${cutText(s.body, 30000)}\n</skill>`,
+      schema: REWRITE_SCHEMA,
+      maxTokens: 6000,
+    },
+    plans,
+  );
   const body = typeof raw.body === "string" ? raw.body.trim() : "";
   const description = typeof raw.description === "string" ? cutText(raw.description.trim(), 1024) : s.description;
   if (!body) throw new ValidationError("The change couldn't be made. Try again.", "skill.draft_failed");
@@ -855,8 +947,9 @@ export async function rewriteSkill(
   orgId: string,
   id: string,
   words: string,
+  plans?: Pick<MachineCaller, "call" | "status">,
 ): Promise<SkillDetail> {
-  const proposal = await proposeSkillRewrite(context, deps, actorId, orgId, id, words);
+  const proposal = await proposeSkillRewrite(context, deps, actorId, orgId, id, words, plans);
   return saveSkillText(deps, actorId, orgId, id, { ...proposal, words });
 }
 
