@@ -5023,12 +5023,15 @@ async function executeRunInner(
       const until = t.standbyWaitSince + TASK_OFFLINE_GRACE_MS;
       if (Date.now() < until) quietUntil = until;
     } else if (status && !status.online && Date.now() < reconnectEnds(status)) quietUntil = reconnectEnds(status);
-    return { quietUntil, moving };
+    return { quietUntil, moving, managed: status?.kind === "managed" };
   };
-  /** Just gone, waking, or away for what we do to it (`quietWait`): the right hand waits for it too, never "no AI". */
+  /**
+   * Just gone, waking, or away for what we do to it (`quietWait`): the right hand waits for it too, never "no AI". So
+   * does the workspace's own computer, which only our own work takes away and which comes back by itself.
+   */
   const waitsQuietly = async (machineId: string) => {
     const away = await quietWait(machineId);
-    return away.quietUntil !== null || away.moving;
+    return away.quietUntil !== null || away.moving || away.managed;
   };
 
   /**
@@ -5170,7 +5173,9 @@ async function executeRunInner(
       !plan.missionId &&
       (await planKeyFallbackOn(db, run.orgId));
     // Just gone or waking from standby, the right hand waits without a word as any agent does: a standby the person
-    // never sees must not read as its computer away (ADR 0161).
+    // never sees must not read as its computer away (ADR 0161). The workspace's own computer away is our doing (its
+    // host's reboot, a restart, a wake its host holds up) and comes back by itself: the right hand waits for it as any
+    // agent does, however long it takes, and goes on when it is back (`resumeRunsWaitingForMachine`).
     // No internet waits like any agent's run (the message is kept): no plan could think there either.
     if (
       !goOnOnly &&
