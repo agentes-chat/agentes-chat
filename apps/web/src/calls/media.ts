@@ -118,6 +118,13 @@ export const screenShareSupported = () =>
 export const isMicBlocked = (error: unknown) =>
   error instanceof Error && (error.name === "NotAllowedError" || error.name === "SecurityError");
 
+/** The microphones as the system lists them; on the default, the call reopens it only when this changes. */
+export const micListKey = (devices: MediaDeviceInfo[]) =>
+  devices
+    .filter((d) => d.kind === "audioinput")
+    .map((d) => `${d.deviceId}|${d.groupId}|${d.label}`)
+    .join(",");
+
 export const connectRoomMedia: ConnectCallMedia = async (join, options) => {
   if (webrtcMissing()) throw new CallMediaError("no_webrtc");
   const { connectSfu } = await import("./media-sfu");

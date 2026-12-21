@@ -40,6 +40,7 @@ import {
   CallMediaError,
   type CallMediaOptions,
   isMicBlocked,
+  micListKey,
   savedAudio,
   savedBackground,
   savedCamera,
@@ -428,8 +429,16 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   /**
    * A device plugged in or out: a microphone that is gone moves to the system's, and on the system's default the call
    * opens it again, as call apps do. The browser's word on which device the default is can't be trusted (it may name
-   * the new one while the call still records the unplugged one, in silence), so it isn't asked.
+   * the new one while the call still records the unplugged one, in silence), so it isn't asked. A change that leaves
+   * the microphones as they were (a camera, speakers, a monitor) doesn't touch it.
    */
+  let micList = "";
+  void navigator.mediaDevices
+    ?.enumerateDevices?.()
+    .then((all) => {
+      micList = micListKey(all);
+    })
+    .catch(() => {});
   const onDevices = () => {
     const mic = local.mic;
     if (!mic) return;
@@ -438,13 +447,16 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       .then((all) => {
         const mine = mic.getSettings?.() ?? {};
         const inputs = all.filter((d) => d.kind === "audioinput");
+        const list = micListKey(all);
+        const changed = list !== micList;
+        micList = list;
         const gone = !!mine.deviceId && !inputs.some((d) => d.deviceId === mine.deviceId);
         if (local.mic !== mic) return;
         // Lost before (unplugged, nothing to move to): the same device plugged back keeps its id, so only this tells.
         if (mic.readyState === "ended") return recoverMic(mic, () => {});
         if (gone) return recoverMic(mic, micLost);
         // Still working where it is: a move that fails keeps it.
-        if (!input) return recoverMic(mic, () => {});
+        if (!input && changed) return recoverMic(mic, () => {});
       })
       .catch(() => {});
   };

@@ -326,7 +326,7 @@ describe("call media through the forwarding unit (web)", () => {
     const sent = () => peers[0]?.transceivers[0]?.sent;
     const first = sent();
     // The browser still names the same default device, and the first try to open it fails mid-switch.
-    devices = [{ kind: "audioinput", deviceId: "default", groupId: "system" }];
+    devices = [{ kind: "audioinput", deviceId: "system", groupId: "system" }];
     brokenMics = ["system"];
     for (const cb of deviceListeners) cb();
     await settle();
@@ -336,6 +336,14 @@ describe("call media through the forwarding unit (web)", () => {
     expect(sent()?.readyState).toBe("live");
     expect(first?.stopped).toBe(true);
     expect(seen.micOff).toBe(0);
+    // A camera plugged in leaves the microphones as they were: the one sending stays.
+    const reopened = sent();
+    const asked = micAsked.length;
+    devices = [...devices, { kind: "videoinput", deviceId: "cam", groupId: "cam" }];
+    for (const cb of deviceListeners) cb();
+    await settle();
+    expect(sent()).toBe(reopened);
+    expect(micAsked.length).toBe(asked);
     media.disconnect();
   });
 
