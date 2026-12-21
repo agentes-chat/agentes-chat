@@ -1,5 +1,13 @@
 import type { Credential, MachineAccount } from "@agenteschat/client";
-import { keys, useAddCredential, useAiStatus, useApi, useMachines, useModels } from "@agenteschat/client";
+import {
+  keys,
+  useAddCredential,
+  useAiAccounts,
+  useAiStatus,
+  useApi,
+  useMachines,
+  useModels,
+} from "@agenteschat/client";
 import { accountTitle } from "@agenteschat/client/lib/ai-accounts";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
@@ -64,7 +72,7 @@ export function AddAccountDialog({
   provider?: string;
   /** An AI already there: only who uses it. */
   who?: AiSource;
-  /** The agents it was opened for: they start checked, and a plan signs in on the first one's computer. */
+  /** The agents it was opened for: they start checked, and a plan signs in on their computer. */
   agentIds?: readonly string[];
   /** One more account for when another reaches its limit: nobody starts checked. */
   spare?: boolean;
@@ -83,7 +91,10 @@ export function AddAccountDialog({
   const hold = usePlanHold();
   const status = useAiStatus(org.id, true, poll);
   const machines = useMachines(org.id, agentIds !== undefined, poll);
-  const at = machines.data?.find((m) => m.agents.some((a) => agentIds?.includes(a.id)))?.id;
+  const computers = useAiAccounts(org.id, agentIds !== undefined, poll).data?.computers;
+  // Where those agents work: of several computers, one the viewer adds accounts to.
+  const hosts = machines.data?.filter((m) => m.agents.some((a) => agentIds?.includes(a.id))) ?? [];
+  const at = (hosts.find((m) => computers?.some((c) => c.machineId === m.id && c.canAdd)) ?? hosts[0])?.id;
   const gates = useGatesWithoutAgent(org.id, true, poll, at);
   // A key is the workspace's: only who manages keys adds one, anyone else starts on the choices.
   const mayAddKey = can(org, "manage_credentials");
@@ -101,8 +112,8 @@ export function AddAccountDialog({
   const mine = dir.agents.filter((a) => connectsPlanFor(a, me.user.id));
   const asleep = (id: string) => (aiStateOf(status.data, id) ?? "no_ai") === "no_ai";
   const done = (signedIn: MachineAccount) => {
-    for (const k of [keys.aiAccounts(org.id), keys.planUsage(org.id), keys.brainMachines(org.id)])
-      void qc.invalidateQueries({ queryKey: k });
+    const said = [keys.aiAccounts(org.id), keys.planUsage(org.id), keys.brainMachines(org.id), keys.agentPages(org.id)];
+    for (const k of said) void qc.invalidateQueries({ queryKey: k });
     setAccount(signedIn);
     setAdded({ account: signedIn.id });
   };

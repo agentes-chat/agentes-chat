@@ -847,7 +847,7 @@ export function useGatesWithoutAgent(orgId: string, on: boolean, poll: number | 
       standing: org.standing,
     });
   const reading = on && (ai.isPending || machines.isPending || setupQ.isPending);
-  return { at, edition, accounts: ai.data?.accounts, reading };
+  return { at, edition, accounts: ai.data?.accounts, reading, pinned: machineId !== undefined };
 }
 
 export type GatesWithoutAgent = ReturnType<typeof useGatesWithoutAgent>;
@@ -903,9 +903,10 @@ export function PlanWithoutAgent({
     gate.state === "ready" ||
     gate.state === "preparing" ||
     (gate.state === "offline" && (signingIn || hostConnecting(gate, row)));
-  // Only whoever connected the computers there signs a plan in on them: a computer of their own is the way on.
+  // Only whoever connected the computers there signs a plan in on them: a computer of their own is the way on, but not
+  // for an agent that works on someone else's (`pinned`).
   const elsewhere = gate.state === "locked" && !cloud;
-  const pairsOwn = elsewhere && can(org, "pair_computers");
+  const pairsOwn = elsewhere && !gates.pinned && can(org, "pair_computers");
   // Another account of a plan the browser is likely signed in to already: the provider's page would take that one.
   const kind = kindOf(choice);
   const theirs = plain
