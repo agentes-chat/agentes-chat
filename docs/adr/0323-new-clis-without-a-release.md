@@ -79,5 +79,7 @@ sends the code's pins alone.
 - Before: a CLI's turns ran the pins of the deployed code. Now the runs' CLI versions can move between deploys;
   `agent_runs.cli` records which one each run used.
 - The desktop app keeps the list bundled in it (ADR 0265 §3): moving it too needs signed pin lists.
-- Not built: a person's own hold or promote from the operator's tools, a gradual ramp across the fleet, and rolling a
-  canary back.
+- An operator reads the releases at `GET /api/operator/v1/clis/releases` (each canary with its turns) and holds one or
+  sends it to every computer at `PUT /api/operator/v1/clis/releases/{cli}/{version}/state` (`held`, `fleet`). Every hub
+  hears it at once. A release whose hash never held can't go to every computer (409 `unconfirmed`).
+- Not built: a gradual ramp across the fleet, and rolling a canary back.

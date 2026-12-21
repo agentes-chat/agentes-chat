@@ -1,0 +1,74 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { createMemoryPubSub } from "@agenteschat/adapters";
+import { schema } from "@agenteschat/db";
+import { CLI_RELEASES_EVENT, MACHINE_CONTROL_TOPIC } from "@agenteschat/engine";
+import { createLogger } from "../src/logger";
+import { createOperatorApp } from "../src/operator/app";
+import { createTestServer, type TestServer } from "./harness";
+
+/** ADR 0323 through the operator API: the releases read, and a person's hold or promotion. */
+
+const TOKEN = "operator-test-token-".padEnd(48, "x");
+const READ = "operator-read-token-".padEnd(48, "x");
+const pubsub = createMemoryPubSub();
+const heard: unknown[] = [];
+
+let t: TestServer;
+let app: ReturnType<typeof createOperatorApp>;
+
+beforeAll(async () => {
+  t = await createTestServer({ env: { OPERATOR_API_TOKEN: TOKEN } });
+  app = createOperatorApp(
+    { db: t.db, config: t.config, version: "test", log: createLogger("error"), pubsub },
+    TOKEN,
+    READ,
+  );
+  pubsub.subscribe(MACHINE_CONTROL_TOPIC, (event) => void heard.push(event));
+  const at = new Date("2026-12-20T10:00:00Z");
+  await t.db.insert(schema.cliReleases).values([
+    { cli: "codex", version: "9.1.0", channel: "stable", builds: {}, foundAt: at, stateAt: at, confirmedAt: at },
+    { cli: "cursor", version: "9.2.0", channel: "stable", builds: {}, foundAt: at, stateAt: at },
+  ]);
+});
+afterAll(async () => {
+  await t.close();
+});
+
+const put = (cli: string, version: string, state: string, token = TOKEN) =>
+  app.request(`/api/operator/v1/clis/releases/${cli}/${version}/state`, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ state }),
+  });
+
+test("the read token lists the releases with the server's settings and each canary's turns", async () => {
+  const res = await app.request("/api/operator/v1/clis/releases", { headers: { authorization: `Bearer ${READ}` } });
+  expect(res.status).toBe(200);
+  const body = (await res.json()) as { on: boolean; canaryOrgs: number; releases: Record<string, unknown>[] };
+  expect(body.on).toBe(true);
+  expect(body.canaryOrgs).toBe(0);
+  expect(body.releases.find((r) => r.cli === "codex")).toMatchObject({
+    version: "9.1.0",
+    state: "canary",
+    confirmedAt: "2026-12-20T10:00:00.000Z",
+    turns: { runs: 0, failed: 0, baseRuns: 0, baseFailed: 0 },
+  });
+  expect((await put("codex", "9.1.0", "held", READ)).status).toBe(403);
+});
+
+test("a hold and a promotion change the release and tell every hub; an unconfirmed release can't go to every computer", async () => {
+  heard.length = 0;
+  const held = await put("codex", "9.1.0", "held");
+  expect(held.status).toBe(200);
+  expect(await held.json()).toMatchObject({ state: "held", reason: "held by an operator" });
+  const fleet = await put("codex", "9.1.0", "fleet");
+  expect(await fleet.json()).toMatchObject({ state: "fleet", reason: null });
+  await Bun.sleep(0);
+  expect(heard).toEqual([{ type: CLI_RELEASES_EVENT }, { type: CLI_RELEASES_EVENT }]);
+
+  const unconfirmed = await put("cursor", "9.2.0", "fleet");
+  expect(unconfirmed.status).toBe(409);
+  expect(((await unconfirmed.json()) as { error: { code: string } }).error.code).toBe("unconfirmed");
+  expect((await put("cursor", "9.9.9", "held")).status).toBe(404);
+  expect((await put("cursor", "9.2.0", "canary")).status).toBe(400);
+});

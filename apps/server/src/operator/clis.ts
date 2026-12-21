@@ -1,0 +1,120 @@
+import { createMemoryPubSub } from "@agenteschat/adapters";
+import { desc, schema } from "@agenteschat/db";
+import { type CanaryTurns, type CliReleaseRow, canaryTurns, setCliReleaseState } from "@agenteschat/engine";
+import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
+import { errorResponse } from "../http/errors";
+import { body, json } from "../routes/app/context";
+import type { OperatorDeps } from "./app";
+import { Count, Instant } from "./runs";
+
+const tags = ["Operator"];
+/** The newest releases listed, by when they were found. */
+const RELEASES_LISTED = 100;
+
+const Turns = z.object({ runs: Count, failed: Count, baseRuns: Count, baseFailed: Count }).openapi({
+  description:
+    "A canary's turns that ended since it took its state, and the same CLI's other versions' over that time (`baseRuns`, `baseFailed`). Null for a release that isn't a canary.",
+});
+
+const Release = z
+  .object({
+    cli: z.string(),
+    version: z.string(),
+    channel: z.string(),
+    state: z.enum(["canary", "fleet", "held"]),
+    foundAt: Instant,
+    stateAt: Instant,
+    confirmedAt: Instant.nullable().openapi({ description: "When its hash held; null: sent to no computer yet." }),
+    reason: z.string().nullable().openapi({ description: "Why it was held or is waiting, in the server's words." }),
+    turns: Turns.nullable(),
+  })
+  .openapi("OperatorCliRelease");
+
+const releaseOut = (row: CliReleaseRow, turns: CanaryTurns | null) => ({
+  cli: row.cli,
+  version: row.version,
+  channel: row.channel,
+  state: row.state,
+  foundAt: row.foundAt.toISOString(),
+  stateAt: row.stateAt.toISOString(),
+  confirmedAt: row.confirmedAt?.toISOString() ?? null,
+  reason: row.reason,
+  turns,
+});
+
+export function registerOperatorClis(api: OpenAPIHono, deps: OperatorDeps) {
+  const { db, config } = deps;
+  api.openapi(
+    createRoute({
+      method: "get",
+      path: "/clis/releases",
+      tags,
+      summary: "The coding CLIs' vendor releases and where each went",
+      description: `How this server follows the coding CLIs' vendor releases (ADR 0323), and the ${RELEASES_LISTED} newest it found: \`canary\` goes to the canary workspaces' computers, \`fleet\` to every computer, \`held\` to no computer that doesn't have it.`,
+      responses: {
+        200: json(
+          z
+            .object({
+              on: z.boolean().openapi({ description: "`CLI_RELEASES`: off, computers get this server's own pins." }),
+              channel: z.enum(["stable", "latest"]).openapi({ description: "`CLI_CHANNEL`, for Claude Code." }),
+              canaryOrgs: Count.openapi({ description: "How many workspaces `CLI_CANARY_ORGS` names." }),
+              soakHours: z.number(),
+              releases: z.array(Release),
+            })
+            .openapi("OperatorCliReleases"),
+        ),
+        401: errorResponse("Missing or wrong token"),
+      },
+    }),
+    async (c) => {
+      const rows = await db
+        .select()
+        .from(schema.cliReleases)
+        .orderBy(desc(schema.cliReleases.foundAt))
+        .limit(RELEASES_LISTED);
+      const releases = await Promise.all(
+        rows.map(async (row) =>
+          releaseOut(row, row.state === "canary" ? await canaryTurns(db, row.cli, row.version, row.stateAt) : null),
+        ),
+      );
+      return c.json(
+        {
+          on: config.CLI_RELEASES,
+          channel: config.CLI_CHANNEL,
+          canaryOrgs: config.CLI_CANARY_ORGS.length,
+          soakHours: config.CLI_SOAK_HOURS,
+          releases,
+        },
+        200,
+      );
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "put",
+      path: "/clis/releases/{cli}/{version}/state",
+      tags,
+      summary: "Hold a coding CLI's release, or send it to every computer",
+      description:
+        "`held`: no computer that doesn't have it gets it, and the hourly job never moves it on. `fleet`: every computer gets it at once, without waiting out its soak. Computers already on it keep it either way: a pin never goes down. 404: no such release. 409 `unconfirmed`: `fleet` for a release whose hash never held.",
+      request: {
+        params: z.object({ cli: z.string().max(40), version: z.string().max(80) }),
+        body: body(z.object({ state: z.enum(["held", "fleet"]) })),
+      },
+      responses: {
+        200: json(Release),
+        400: errorResponse("Invalid request"),
+        401: errorResponse("Missing or wrong token"),
+        404: errorResponse("Not found"),
+        409: errorResponse("Its hash isn't confirmed"),
+      },
+    }),
+    async (c) => {
+      const { cli, version } = c.req.valid("param");
+      const pubsub = deps.pubsub ?? createMemoryPubSub();
+      const row = await setCliReleaseState({ db, pubsub }, cli, version, c.req.valid("json").state);
+      return c.json(releaseOut(row, null), 200);
+    },
+  );
+}

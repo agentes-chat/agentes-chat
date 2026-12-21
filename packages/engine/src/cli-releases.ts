@@ -8,6 +8,7 @@ import {
   isNewerVersion,
   readCliRelease,
 } from "@agenteschat/providers/cli-releases";
+import { ConflictError, NotFoundError } from "./errors";
 import { MACHINE_CONTROL_TOPIC } from "./machines";
 
 /**
@@ -120,7 +121,7 @@ export function failureRise(t: CanaryTurns): boolean {
 }
 
 /** The turns that ended since `since` with `cli` (`agent_runs.cli`, `<cli> <version>`), at `version` and at any other. */
-async function canaryTurns(db: Database, cli: string, version: string, since: Date): Promise<CanaryTurns> {
+export async function canaryTurns(db: Database, cli: string, version: string, since: Date): Promise<CanaryTurns> {
   const tag = `${cli} ${version}`;
   const [row] = rowsOf<CanaryTurns>(
     await db.execute(sql`select
@@ -266,4 +267,31 @@ export async function checkCliReleases(
 
   if (changed) await deps.pubsub.publish(MACHINE_CONTROL_TOPIC, { type: CLI_RELEASES_EVENT }).catch(() => undefined);
   return out;
+}
+
+/**
+ * A person's hold or promotion of one release, as the job's own: `held` sends it to no computer that doesn't have it,
+ * `fleet` to every computer at once. A release whose hash never held can't go to every computer.
+ */
+export async function setCliReleaseState(
+  deps: { db: Database; pubsub: PubSub; now?: () => number },
+  cli: string,
+  version: string,
+  state: "held" | "fleet",
+): Promise<CliReleaseRow> {
+  const where = and(eq(schema.cliReleases.cli, cli), eq(schema.cliReleases.version, version));
+  const [row] = await deps.db.select().from(schema.cliReleases).where(where);
+  if (!row) throw new NotFoundError(`No release ${version} of ${cli}`);
+  if (row.state === state) return row;
+  if (state === "fleet" && !row.confirmedAt) {
+    throw new ConflictError(`${cli} ${version}'s hash isn't confirmed`, "unconfirmed");
+  }
+  const at = new Date(deps.now?.() ?? Date.now());
+  const [updated] = await deps.db
+    .update(schema.cliReleases)
+    .set({ state, stateAt: at, reason: state === "held" ? "held by an operator" : null })
+    .where(where)
+    .returning();
+  await deps.pubsub.publish(MACHINE_CONTROL_TOPIC, { type: CLI_RELEASES_EVENT }).catch(() => undefined);
+  return updated ?? row;
 }
