@@ -72,6 +72,8 @@ async function world() {
       status: "active",
       createdBy: fx.owner.id,
       shared: true,
+      // "Usar em agentes: Só eu"; a test opens it to everyone.
+      useMode: "owner",
     },
     {
       id: BIAS,
@@ -365,6 +367,21 @@ describe("Usar em outros agentes", () => {
     expect(await w.stored()).toBeNull();
   });
 
+  test("a plan everyone may use goes to every agent picked at once, whoever owns it, as one agent at a time does", async () => {
+    const w = await world();
+    const { fx, deps, caio } = w;
+    await fx.db.update(schema.machineAccounts).set({ useMode: "everyone" }).where(eq(schema.machineAccounts.id, ANAS));
+    // Theo is nobody's; Zoe is Bia's and thinks with Bia's plan.
+    await fx.db.update(schema.agents).set({ ownerUserId: null }).where(eq(schema.agents.id, w.theo));
+    const setup = { ...ANA_CLAUDE(w.mac), model: null };
+    const ids = [w.dev, w.theo, w.zoe];
+    for (const preview of [true, false])
+      expect(await plain(deps, caio.id, fx.org.id, { setup, agentIds: ids, preview })).toEqual(
+        ids.map((agentId) => ({ agentId, status: "applied" as const })),
+      );
+    for (const id of ids) expect(await w.row(id)).toMatchObject({ brain: "claude_code", brainAccountId: ANAS });
+  });
+
   test("an agent on another computer, or a setup whose computer is gone, takes nothing", async () => {
     const w = await world();
     await w.fx.db.update(schema.agents).set({ brain: "claude_code" }).where(eq(schema.agents.id, w.lia));
@@ -408,7 +425,7 @@ describe("Usar em outros agentes", () => {
       autonomy: null,
     });
 
-    // Ana's plan thinks only for her agents: an admin gives it to hers (Theo), never to Bia's Zoe.
+    // Ana keeps her plan to her own agents: an admin gives it to hers (Theo), never to Bia's Zoe.
     const byAdmin = (setup: AgentSetupInput) =>
       applyAgentSetup(deps, caio.id, fx.org.id, { setup, agentIds: [w.theo, w.zoe], preview: true });
     expect(await byAdmin(ANA_CLAUDE(w.mac))).toEqual([

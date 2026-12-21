@@ -10,6 +10,7 @@ import {
   updateAgent,
   validateAgentFields,
 } from "./agents";
+import { accountServes } from "./ai-accounts/serves";
 import { answersOthers, audienceOf, managesAgent, ownsAgent } from "./audience";
 import {
   type AgentBrainInput,
@@ -22,6 +23,7 @@ import {
   isBrainEffortSetting,
   isBrainKind,
   normalizeBrainModel,
+  planPersonOf,
   setAgentBrain,
 } from "./brain-settings";
 import { planIsOwners } from "./brains/select";
@@ -81,7 +83,7 @@ export type SetupReason =
   | "not_allowed"
   /** Its API model or key: only admins change them. */
   | "admins_only"
-  /** The plan thinks only for its owner's agents, chosen by that owner (`params.owner`: whose, when not the caller's). */
+  /** The plan doesn't serve the agent's owner ("Usar em agentes", ADR 0059 §3; `params.owner`: whose plan, when not the caller's). */
   | "account_owner"
   /** That account's sign-in thinks for one agent, another one (`params.agent`). */
   | "account_single"
@@ -258,6 +260,13 @@ export async function applyAgentSetup(
   const machine = setup.machineId ? await getMachine(deps.db, orgId, setup.machineId) : null;
   const theirs = machine ? await listMachineAccounts(deps, orgId, machine.id, userId) : [];
   const account = setup.account ? theirs.find((a) => a.id === setup.account) : undefined;
+  // Whose agents the account serves, by "Usar em agentes" as on one agent (`setAgentBrain`): an owner once, however many.
+  const serves = new Map<string, boolean>();
+  if (account) {
+    for (const person of new Set(targets.map((t) => planPersonOf(t, userId)))) {
+      serves.set(person, await accountServes(deps.db, orgId, account.id, person));
+    }
+  }
   // The computer's own sign-in is its pairer's plan: who else may pick it says whose it is.
   const pairer = machine?.pairedByUserId && machine.pairedByUserId !== userId ? machine.pairedByUserId : null;
   const [paired] = pairer
@@ -287,6 +296,7 @@ export async function applyAgentSetup(
       userId,
       machine,
       account,
+      serves: serves.get(planPersonOf(t, userId)) === true,
       ownById,
       computerName,
       sourcePlan: account?.provider ?? null,
@@ -442,6 +452,8 @@ function planFor(
     userId: string;
     machine: Awaited<ReturnType<typeof getMachine>>;
     account: MachineAccountView | undefined;
+    /** The setup's account may think for the agent's owner (`accountServes`). */
+    serves: boolean;
     ownById: Map<string, AccountNameRow>;
     computerName: Map<string, string>;
     sourcePlan: string | null;
@@ -517,7 +529,7 @@ function planFor(
 /** Whether the setup's account (or its computer's own sign-in) can think for the agent, else why not. */
 function takesAccount(
   t: Agent,
-  c: Pick<Parameters<typeof planFor>[1], "setup" | "machine" | "account" | "computerName" | "pairerName">,
+  c: Pick<Parameters<typeof planFor>[1], "setup" | "machine" | "account" | "serves" | "computerName" | "pairerName">,
 ): true | Plan {
   const { setup, machine } = c;
   if (!machine || !brainOptions(machine).some((o) => o.kind === setup.brain && o.available)) return skip("failed");
@@ -528,8 +540,8 @@ function takesAccount(
   if (setup.account) {
     const a = c.account;
     if (!a || a.kind !== setup.brain) return skip("failed");
-    // A plan thinks only for its owner's agents (ADR 0059 §3).
-    if (!a.ownerId || a.ownerId !== t.ownerUserId)
+    // The same rule as one agent at a time (ADR 0059 §3): its owner's agents, and those of whom "Usar em agentes" names.
+    if (!c.serves)
       return skip("account_owner", a.ownerName ? { owner: a.ownerName } : undefined);
     const other = a.shared ? -1 : a.usedByIds.findIndex((id) => id !== t.id);
     if (other >= 0) return skip("account_single", { agent: a.usedBy[other] ?? "" });
