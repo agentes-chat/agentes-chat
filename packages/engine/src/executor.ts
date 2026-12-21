@@ -5040,7 +5040,9 @@ async function executeRunInner(
       !plan.missionId &&
       (await planKeyFallbackOn(db, run.orgId));
     // Just gone or waking from standby, the right hand waits without a word as any agent does: a standby the person
-    // never sees must not read as its computer away (ADR 0161).
+    // never sees must not read as its computer away (ADR 0161). The workspace's own computer away is our doing (its
+    // host's reboot, a restart, a wake its host holds up) and comes back by itself: the right hand waits for it as any
+    // agent does, however long it takes, and goes on when it is back (`resumeRunsWaitingForMachine`).
     // No internet waits like any agent's run (the message is kept): no plan could think there either.
     if (
       isRightHand(agent) &&
@@ -5048,7 +5050,12 @@ async function executeRunInner(
       !u.queued &&
       !rightHandKey &&
       !NO_INTERNET_CODES.has(u.code) &&
-      !(u.code === "machine_offline" && machineId && (await quietWait(machineId)).quietUntil !== null)
+      !(
+        u.code === "machine_offline" &&
+        machineId &&
+        ((await quietWait(machineId)).quietUntil !== null ||
+          (await deps.machines?.status(machineId).catch(() => null))?.kind === "managed")
+      )
     ) {
       const ownModel = u.scope ? ownLimitsModel(plan.account?.provider, plan.model) : null;
       const line = rightHandNoAiReason(u.code, ownModel ? u.scope : undefined);

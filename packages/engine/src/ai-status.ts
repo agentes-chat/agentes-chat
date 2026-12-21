@@ -217,12 +217,15 @@ export async function agentAiState(
       }
     );
   // The right hand never waits for its plan (ADR 0137 §7): its background work has no AI while that plan can't think,
-  // unless its run waits for the computer first (`computerBackSoon`): one in standby, which it wakes, or one still
-  // reconnecting (`reconnectEnds`: its runner dialing again). The codes left here are never `plan_hold` or
-  // `plan_unattended`.
+  // unless its run waits for the computer first (`computerBackSoon`): one in standby, which it wakes, one still
+  // reconnecting (`reconnectEnds`: its runner dialing again), or the workspace's own computer, which only our own work
+  // takes away (its host's reboot, a restart) and which comes back by itself. The codes left here are never
+  // `plan_hold` or `plan_unattended`.
   const backSoon =
     status?.standby ||
-    (unavailable.code === "machine_offline" && status !== null && Date.now() < reconnectEnds(status));
+    (unavailable.code === "machine_offline" &&
+      status !== null &&
+      (status.kind === "managed" || Date.now() < reconnectEnds(status)));
   if (isRightHand(agent) && !backSoon) {
     const stood = await standIn(unavailable.code);
     if (stood) return stood;

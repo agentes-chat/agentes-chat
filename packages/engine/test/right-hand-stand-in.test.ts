@@ -340,6 +340,52 @@ test("no key, its computer waking from standby past the run's wait: it waits wit
   expect(await lines(dm.id)).toEqual([]);
 });
 
+test("no key, the workspace's own computer down past every grace (its host rebooting): it waits, then answers", async () => {
+  const { fx, laptop, account, lodi, lines, cards } = await world();
+  await fx.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  await account(WALTERS, laptop, "Claude Max");
+  await setAgentBrain({ db: fx.db }, fx.owner.id, fx.org.id, (await lodi()).id, {
+    brain: "claude_code",
+    account: WALTERS,
+  });
+  const agent = await lodi();
+  let back = false;
+  const machines = {
+    status: async (id: string) =>
+      statusOf(
+        id,
+        back ? { kind: "managed" } : { online: false, kind: "managed", lastSeenAt: new Date(0).toISOString() },
+      ),
+  };
+  const brain: Brain = {
+    kind: "claude_code",
+    async *run() {
+      yield { type: "done", text: "from the plan" };
+    },
+  };
+  const handlers = createJobHandlers({
+    ...fx.jobDeps,
+    brains: { claude_code: () => brain },
+    machines,
+    computerBlipWaitMs: 10,
+    computerWakeWaitMs: 10,
+  });
+  const dm = await openPersonAgentDm(fx.db, fx.org.id, fx.owner.id, agent.id);
+  await postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, dm.id, { body: "Hi" });
+  await drainOutbox(fx.db, handlers);
+  let [run] = await fx.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.agentId, agent.id));
+  expect(run).toMatchObject({ status: "waiting_input", waitingMachineId: laptop });
+  expect(await cards(dm.id)).toEqual([]);
+
+  back = true;
+  await resumeRunsWaitingForMachine(fx.db, laptop);
+  await drainOutbox(fx.db, handlers);
+  [run] = await fx.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.agentId, agent.id));
+  expect(run).toMatchObject({ status: "done", brain: "claude_code" });
+  expect(await cards(dm.id)).toEqual([]);
+  expect(await lines(dm.id)).toEqual([]);
+});
+
 test("another plan online stands in before the key, and thinks on its own computer", async () => {
   const { fx, pair, laptop, account, lodi, lines } = await world();
   const office = await pair("Office");

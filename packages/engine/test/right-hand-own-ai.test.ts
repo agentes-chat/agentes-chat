@@ -372,6 +372,10 @@ test("the workspace's plan kept to its owner serves only them; the AI status say
     state: "no_ai",
     reason: "computer_away",
   });
+  // The workspace's own computer away however long (its host rebooting) comes back by itself: its run waits for it.
+  expect(await backgroundAiState(away({ kind: "managed", lastSeenAt: new Date(0).toISOString() }), agent)).toEqual({
+    state: "waiting",
+  });
 });
 
 test("a decision on its card wakes it for the person behind the card's run, on that person's own plan", async () => {
