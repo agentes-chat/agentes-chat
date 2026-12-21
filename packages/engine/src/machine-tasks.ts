@@ -524,7 +524,7 @@ export async function launchTask(
     // The bridge's token (ADR 0032): the runner sends it with each of the executor's calls. A mission task's tools are
     // the mission's; any other CLI task's are the agent's own (addendum 2026-12-21). A shell command has no MCP client.
     const mcpToken =
-      input.mission || input.executor !== "shell"
+      input.mission || input.executor === "claude" || input.executor === "codex"
         ? await issueRunToolToken(deps.db, {
             orgId: input.orgId,
             agentId: input.agent.id,

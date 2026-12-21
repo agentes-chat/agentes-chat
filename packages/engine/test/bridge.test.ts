@@ -328,7 +328,14 @@ describe("a background task outside a mission (ADR 0032 addendum 2026-12-21)", (
   test("its token reaches the agent's own tools with its scopes; asks nobody; dies with the task", async () => {
     const { gh, paired, runner } = await (async () => {
       const gh = fakeGithub();
-      f = await setup({ machines: true, toolSources: [gh.source], reply: () => ({ chunks: ["ok"] }) });
+      f = await setup({
+        machines: true,
+        askUser: true,
+        permissionTools: true,
+        scheduleTools: true,
+        toolSources: [gh.source],
+        reply: () => ({ chunks: ["ok"] }),
+      });
       const paired = await pairedMachine(f);
       await grantScopes(f.db, f.org.id, f.agent.id, [
         { connectionId: null, scope: "github:pr.read" },
@@ -391,6 +398,21 @@ describe("a background task outside a mission (ADR 0032 addendum 2026-12-21)", (
     expect(merge.ok ? "" : merge.error.message).toContain("nobody can be asked from inside a background task");
     expect(await f.db.select().from(schema.approvals)).toHaveLength(0);
     expect(gh.executed).toEqual([{ tool: "github_get_pr", input: { repo: "a/b", pr: 3 } }]);
+    // What needs a person, or the run and message a call comes from, isn't there: not listed, and unknown if called.
+    for (const name of ["ask_user", "start_task", "request_secret", "request_permission", "schedule_action"]) {
+      expect(listed).not.toContain(name);
+    }
+    const why = "The spec names a choice only a person in this conversation can make.";
+    for (const [name, args] of [
+      ["ask_user", { question: "Which database should the spec use?", why }],
+      ["start_task", { prompt: "Build the second half", why }],
+    ] as const) {
+      const out = await runner.call(token, name, args, task.id);
+      expect(out.ok).toBe(false);
+      expect(out.ok ? "" : out.error.message).toBe(`Unknown tool ${name}`);
+    }
+    expect(await f.db.select().from(schema.agentQuestions)).toHaveLength(0);
+    expect(await f.db.select().from(schema.machineTasks)).toHaveLength(2);
 
     await runner.done(task.id);
     for (let i = 0; i < 100; i++) {
