@@ -8,20 +8,25 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.Layout
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.style.AlignmentSpan
 import android.text.style.TypefaceSpan
 import android.util.Base64
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -70,6 +75,36 @@ internal fun countdownAt(card: JSONObject?): Long? {
   if (to.isEmpty()) return null
   val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
   return runCatching { format.parse(to)?.time }.getOrNull()
+}
+
+private class ScoreFit(val fontPx: Float, val gutterPx: Int)
+
+/** Fit all numbers at the same size. Large labels can use the space beside a square on a wide launcher. */
+private fun fitScores(context: Context, scores: JSONArray, sidePx: Int, slotPx: Int, family: String?): ScoreFit? {
+  val res = context.resources
+  val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    textSize = res.getDimensionPixelSize(R.dimen.home_widget_stat_text).toFloat()
+  }
+  val inset = res.getDimensionPixelSize(R.dimen.home_widget_stat_inset)
+  val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    typeface = Typeface.create(family ?: "sans-serif", Typeface.BOLD)
+    textSize = sidePx * 0.54f
+  }
+  var widest = 0f
+  var gutter = 0
+  for (i in 0 until scores.length()) {
+    val cell = scores.optJSONObject(i) ?: return null
+    // Leave an inset at both ends so the launcher's rounding and letter spacing never eat the last letter.
+    val width = ceil(label.measureText(cell.optString("label"))).toInt() + 2 * inset
+    if (width > slotPx) return null
+    gutter = max(gutter, (width - sidePx) / 2)
+    val value = cell.optString("value")
+    if (value.isBlank()) return null
+    widest = max(widest, number.measureText(value))
+  }
+  val minimum = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18f, res.displayMetrics)
+  val fontPx = number.textSize * minOf(1f, sidePx * 0.84f / max(1f, widest))
+  return if (fontPx < minimum) null else ScoreFit(fontPx, gutter)
 }
 
 /** One full RemoteViews update, including the empty state after sign-out or removal (ADR 0307). */
@@ -197,23 +232,23 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val free = (room - labelHeight - after - 10).toInt()
   // In a full-size slot leave a line and a little space for the speaker. In a small slot the scores take priority.
   val heightForScore = if (free >= 100 && !compact && said.isNotEmpty()) free - 34 else free
-  val side = minOf(112, (width - 32 + gap * 2) / max(1, countScores) - gap * 2, heightForScore)
-  val panels = layout == "score" && scores != null && countScores in 1..6 && side >= 36 && scale <= 1.3f &&
-    (0 until countScores).all {
-      val value = scores.optJSONObject(it)?.optString("value").orEmpty()
-      value.isNotEmpty() && value.length * 9 * scale <= side * 0.86
-    }
+  val slot = (width - 32 + gap * 2) / max(1, countScores) - gap * 2
+  val side = minOf(112, slot, heightForScore)
+  val platePx = px(side)
+  val fit = if (layout == "score" && scores != null && countScores in 1..6 && side >= 36)
+    fitScores(context, scores, platePx, px(slot), family) else null
+  val panels = fit != null
   visible(R.id.home_widget_scores, panels)
   views.removeAllViews(R.id.home_widget_scores)
   // Align both the header and the note with the first flap. Keep enough space for a long title on a wide host.
-  val strip = countScores * (side + 2 * gap) - 2 * gap
+  val gutter = ((fit?.gutterPx ?: 0) / context.resources.displayMetrics.density).roundToInt()
+  val strip = countScores * (side + 2 * (gap + gutter)) - 2 * gap
   val indent = if (panels) ((width - 32 - strip) / 2).coerceIn(0, max(0, (width - 252) / 2)) else 0
-  if (panels && scores != null) {
+  if (fit != null && scores != null) {
     // All positions share the same small mask, tinted for the current theme by the launcher.
-    val size = px(side)
-    val mask = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val mask = Bitmap.createBitmap(platePx, platePx, Bitmap.Config.ARGB_8888)
     context.getDrawable(R.drawable.home_widget_flap)?.apply {
-      setBounds(0, 0, size, size)
+      setBounds(0, 0, platePx, platePx)
       draw(Canvas(mask))
     }
     for (i in 0 until countScores) {
@@ -221,11 +256,16 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
       val column = RemoteViews(context.packageName, R.layout.home_widget_stat)
       val digits = stat.optString("value")
       column.setViewVisibility(R.id.home_widget_stat_label, if (labelledScores) View.VISIBLE else View.GONE)
-      column.setTextViewText(R.id.home_widget_stat_label, stat.optString("label"))
+      val label = stat.optString("label")
+      // The launcher accepts paragraph alignment as part of the text on every supported Android version.
+      column.setTextViewText(R.id.home_widget_stat_label, if (fit.gutterPx == 0) label else
+        SpannableString(label).apply {
+          setSpan(AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        })
       column.setTextViewText(R.id.home_widget_stat_value, voiced(digits))
-      val fontPx = minOf(size * 0.54f, size * 0.84f / max(1f, digits.length * 0.67f))
-      column.setTextViewTextSize(R.id.home_widget_stat_value, TypedValue.COMPLEX_UNIT_PX, fontPx)
+      column.setTextViewTextSize(R.id.home_widget_stat_value, TypedValue.COMPLEX_UNIT_PX, fit.fontPx)
       column.setImageViewBitmap(R.id.home_widget_stat_plate, mask)
+      column.setViewPadding(R.id.home_widget_stat_plate, fit.gutterPx, 0, fit.gutterPx, 0)
       paint(R.id.home_widget_stat_label, "setTextColor", column) { it.muted }
       paint(R.id.home_widget_stat_value, "setTextColor", column) { it.ground }
       paint(R.id.home_widget_stat_plate, "setColorFilter", column) { it.ink }

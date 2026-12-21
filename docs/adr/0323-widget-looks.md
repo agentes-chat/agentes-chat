@@ -76,9 +76,11 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    design (rounded, monospaced). A custom widget shows its first number, word or countdown. When space permits,
    the card includes its caption or the agent's note. For the agent layout the app draws a transparent PNG of
    the agent from its appearance. A background refresh can reuse the portrait without loading the directory.
-   A narrow placement keeps the smaller face beside the note. Scoreboards keep a text fallback for large
-   system type or small placements. The system clock runs while the hours fit in two digits, starting at
-   99:59:59. For longer intervals iOS shows the remaining time and Android shows the target date and time.
+   A narrow placement keeps the smaller face beside the note. Both sides of a scoreboard use one type size,
+   set by the longer formatted reading. Android measures the labels at the launcher's text size before
+   drawing the plates. Large system type or small placements can fall back to text. The system clock runs
+   while the hours fit in two digits, starting at 99:59:59. For longer intervals iOS shows the remaining
+   time and Android shows the target date and time.
    Its buttons open the widget in the app (an `open` button opens its address). The session stays out of the
    widget store (ADR 0307 §3).
 
