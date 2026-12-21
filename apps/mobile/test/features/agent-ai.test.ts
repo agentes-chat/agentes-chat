@@ -786,6 +786,14 @@ describe("the agent's AI", () => {
       defaultModel: "sonnet",
     };
     const view = (effectiveModel: string) => ({ brain: "claude_code" as const, effectiveModel, options: [claude] });
+    const imp = modelRows(t, view("openai/gpt-6.3-astra"), planOf("impossibl"));
+    expect(imp.map((r) => [r.value, r.label, r.checked])).toEqual([
+      ["auto", "Automático", false],
+      ["opus", "GPT-6.3 Astra", true],
+      ["sonnet", "Claude Sonnet 5.5", false],
+      ["haiku", "Claude Haiku 5.5", false],
+    ]);
+    expect(modelSections(imp).map((s) => s.maker ?? null)).toEqual([null, "openai", "anthropic"]);
     const go = modelRows(t, view("deepseek-v4.1-flash"), planOf("opencode"));
     // Automatic and the 32 models of Go's list.
     expect(go).toHaveLength(33);

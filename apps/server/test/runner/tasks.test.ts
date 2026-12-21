@@ -744,6 +744,26 @@ test.skipIf(!posix)(
       ANTHROPIC_SMALL_FAST_MODEL: "deepseek-v4.1-flash",
     });
 
+    const impKey = `imp-rt-${"aB_9".repeat(8)}`;
+    await tasks.start(
+      AGENT,
+      { taskId: id(61), executor: "claude", prompt: "ECHOKEY", account: ROOTS_ACCOUNT, model: "openai/gpt-6.3-astra" },
+      undefined,
+      { kind: "key", provider: "impossibl", key: impKey },
+    );
+    await waitFor(() => Boolean(done(id(61))), 8000);
+    const imp = cli.claudeRuns().at(-1);
+    expect(imp?.args).toEqual(expect.arrayContaining(["--model", "openai/gpt-6.3-astra"]));
+    expect(imp).toMatchObject({
+      authToken: impKey,
+      settingsEnv: {
+        ANTHROPIC_BASE_URL: "https://api.impossibl.com",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "anthropic/claude-sonnet-5-5",
+        ANTHROPIC_SMALL_FAST_MODEL: "anthropic/claude-haiku-5-5",
+      },
+    });
+    expect(JSON.stringify(frames)).not.toContain(impKey);
+
     // No account: the computer's own sign-in, and there is none here. The agent reads what it can do, never the
     // CLI's "Please run /login".
     await tasks.start(AGENT, { taskId: id(43), executor: "claude", prompt: "Ship it" });
@@ -768,7 +788,7 @@ test.skipIf(!posix)(
         .catch((err: Error) => err.message);
     expect(await refused(44, GONE_ACCOUNT)).toBe(ACCOUNT_MISSING_MESSAGE.claude_code);
     expect(await refused(45, ROOTS_ACCOUNT, { kind: "none" })).toBe(ACCOUNT_SIGNED_OUT);
-    expect(cli.claudeRuns()).toHaveLength(5);
+    expect(cli.claudeRuns()).toHaveLength(6);
   },
   30_000,
 );

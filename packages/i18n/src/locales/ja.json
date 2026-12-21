@@ -3916,6 +3916,11 @@
       },
       "opencode": {
         "tiers": "Go、Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus、Pro、Ultra",
+        "usage": "Impossiblは対象モデルに利用枠を自動適用します。現在、3つのプランすべてが全モデルを対象としています。追加利用でクレジットを消費するのは、Impossiblで有効にした場合のみです。この一覧には厳選したモデルを表示しています。",
+        "pricing": "Impossiblの料金を見る"
       }
     },
     "key": {

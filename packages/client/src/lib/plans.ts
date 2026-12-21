@@ -60,9 +60,14 @@ export function brainModelChoices(
 /**
  * Under OpenCode Go's models (web and phone): Go's key thinks through Claude Code, where OpenCode's free tier
  * (`glm-5.3-flash-free`…) never answers, so its free models show only on the OpenCode brain (ADR 0132 §7).
+ * Impossibl instead explains its allowance and opt-in extra usage beside the curated model choices.
  */
 export const planFreeHint = (t: TFunction, plan: CodingPlan | undefined) =>
-  plan?.name === CODING_PLANS.opencode.name ? t("brain.opencodeFreeHint") : undefined;
+  plan?.name === CODING_PLANS.impossibl.name
+    ? t("connectAi.plan.impossibl.usage")
+    : plan?.name === CODING_PLANS.opencode.name
+      ? t("brain.opencodeFreeHint")
+      : undefined;
 
 /**
  * Under the Gemini plan's models (web and phone): why the newest Gemini isn't there (`BrainOption.missing`), the

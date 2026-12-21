@@ -497,6 +497,12 @@ function AddAccountFlow({
           {provider === "zai" ? <StepText>{t("connectAi.zaiTeam")}</StepText> : null}
           {kind === "opencode" ? <StepText>{t("agentPage.work.brain.add.opencodeFree")}</StepText> : null}
         </Step>
+        {provider === "impossibl" ? (
+          <>
+            <Note icon="info">{t("connectAi.plan.impossibl.usage")}</Note>
+            <OpenPage href="https://impossibl.com/pricing" label={t("connectAi.plan.impossibl.pricing")} />
+          </>
+        ) : null}
         <Step n={2} divider title={t("aiAccounts.add.keyTitle")} side={read === "reconnecting" ? waiting : undefined}>
           {busy
             ? busyLine

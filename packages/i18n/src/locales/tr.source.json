@@ -65603,5 +65603,14 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "connectAi.plan.impossibl.tiers": {
+    "value": "Plus, Pro or Ultra"
+  },
+  "connectAi.plan.impossibl.usage": {
+    "value": "Impossibl applies your allowance automatically to covered models. All three plans currently cover all models. Extra usage uses credits only if enabled in Impossibl. This picker shows a curated selection."
+  },
+  "connectAi.plan.impossibl.pricing": {
+    "value": "See Impossibl pricing"
   }
 }

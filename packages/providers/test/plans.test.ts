@@ -19,6 +19,7 @@ import {
   type PlanId,
   type PlanModel,
   planForTurn,
+  planKeyFits,
   planModel,
   planModelById,
   planModelValue,
@@ -451,4 +452,34 @@ test("an Antigravity model takes an effort unless its slug names a level, or it 
   for (const m of ANTIGRAVITY_MODELS) expect(antigravityTakesEffort(m.id)).toBe(false);
   expect(antigravityTakesEffort("gemini-4-argon")).toBe(true);
   expect(antigravityTakesEffort(undefined)).toBe(true);
+});
+
+test("Impossibl keeps a curated full-ID list and validates current and legacy key formats", () => {
+  const plan = CODING_PLANS.impossibl;
+  expect(aliases("impossibl")).toEqual({
+    opus: "openai/gpt-6.3-astra",
+    sonnet: "anthropic/claude-sonnet-5-5",
+    haiku: "anthropic/claude-haiku-5-5",
+  });
+  expect(ids("impossibl")).toHaveLength(3);
+  expect(planOf("impossibl")?.modelsUrl).toBeUndefined();
+  for (const model of ids("impossibl")) {
+    expect(claudeCodeModel(plan, model)).toBe(model);
+    expect(planModelById(model)?.id).toBe(model);
+  }
+  expect(claudeCodeModel(plan, "openai/unlisted-model")).toBe("sonnet");
+  for (const key of [`imp-rt-${"aB_9-".repeat(6)}ab`, "imp-legacy_fake_key", "sk-gw-legacy_fake_key"])
+    expect(planKeyFits(plan, key)).toBe(true);
+  for (const key of [
+    "",
+    `imp-rt-${"a".repeat(31)}`,
+    `imp-rt-${"a".repeat(33)}`,
+    `imp-rt-${"a".repeat(31)}+`,
+    `imp-rt-${"a".repeat(31)}/`,
+    "sk-ant-fake-key",
+    "imp-",
+    "sk-gw-",
+    "imp-legacy key",
+  ])
+    expect(planKeyFits(plan, key)).toBe(false);
 });

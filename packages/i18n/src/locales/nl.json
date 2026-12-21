@@ -4095,6 +4095,11 @@
       },
       "opencode": {
         "tiers": "Go of Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro of Ultra",
+        "usage": "Impossibl past je tegoed automatisch toe op gedekte modellen. Alle drie de abonnementen dekken momenteel alle modellen. Extra gebruik kost alleen credits als je dit in Impossibl inschakelt. Deze lijst toont een selectie van modellen.",
+        "pricing": "Bekijk Impossibl-prijzen"
       }
     },
     "key": {

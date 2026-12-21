@@ -3931,6 +3931,11 @@
       },
       "opencode": {
         "tiers": "Go atau Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro, atau Ultra",
+        "usage": "Impossibl otomatis menerapkan kuota Anda pada model yang tercakup. Ketiga paket saat ini mencakup semua model. Penggunaan ekstra memakai kredit hanya jika diaktifkan di Impossibl. Daftar ini menampilkan model pilihan.",
+        "pricing": "Lihat harga Impossibl"
       }
     },
     "key": {

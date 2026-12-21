@@ -158,6 +158,32 @@ export const CODING_PLANS = {
       ],
     },
   },
+  impossibl: {
+    label: "Impossibl",
+    name: "Impossibl",
+    maker: "Impossibl",
+    site: "https://impossibl.com/dashboard",
+    keyPattern: "^(?:imp-rt-[A-Za-z0-9_-]{32}|imp-(?!rt-)[A-Za-z0-9_-]{8,256}|sk-gw-[A-Za-z0-9_-]{8,256})$",
+    placeholder: "imp-rt-…",
+    claudeCode: {
+      // docs.impossibl.com/integrations: Claude Code appends /v1/messages itself.
+      baseUrl: "https://api.impossibl.com",
+      tokenEnv: "ANTHROPIC_AUTH_TOKEN",
+      // Curated tool-capable models, full IDs verified at api.impossibl.com/v1/models on 2026-12-21.
+      // No modelsUrl: the entire catalog is not a tested Claude Code model selection or an entitlement list.
+      models: [
+        { id: "openai/gpt-6.3-astra", label: "GPT-6.3 Astra", alias: "opus", maker: "openai", tag: "smart" },
+        { id: "anthropic/claude-sonnet-5-5", label: "Claude Sonnet 5.5", alias: "sonnet", maker: "anthropic" },
+        {
+          id: "anthropic/claude-haiku-5-5",
+          label: "Claude Haiku 5.5",
+          alias: "haiku",
+          maker: "anthropic",
+          tag: "fast",
+        },
+      ],
+    },
+  },
   opencode: {
     label: "OpenCode Go",
     name: "OpenCode Go",

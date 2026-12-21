@@ -766,6 +766,7 @@ test("command line: stream-json both ways, opus falls back to sonnet, strict MCP
     promptTool: true,
     permissionMode: "acceptEdits" as const,
   };
+  expect(claudeBrainArgs({ ...base, model: "openai/unlisted" })).not.toContain("--model");
   const args = claudeBrainArgs({ ...base, model: "opus" });
   for (const a of [
     "-p",
@@ -2246,6 +2247,13 @@ test.if(posix)(
           mode: 0o600,
         },
       );
+      const impossibl = tempDir("impossibl-account-");
+      const IMP_KEY = `imp-rt-${"aB_9".repeat(8)}`;
+      const IMP_ACCOUNT = "0193ffff-0000-7000-8000-000000000005";
+      dirs.push(impossibl);
+      writeFileSync(path.join(impossibl, "provider.json"), JSON.stringify({ provider: "impossibl", key: IMP_KEY }), {
+        mode: 0o600,
+      });
       const KIMI_ACCOUNT = "0193ffff-0000-7000-8000-000000000002";
       const SIGNED_IN = "0193ffff-0000-7000-8000-000000000003";
       const GO_ACCOUNT = "0193ffff-0000-7000-8000-000000000004";
@@ -2254,6 +2262,7 @@ test.if(posix)(
         [KIMI_ACCOUNT]: kimi,
         [SIGNED_IN]: signedIn,
         [GO_ACCOUNT]: go,
+        [IMP_ACCOUNT]: impossibl,
       };
       const { m, spawns, turn } = setup({
         accounts: { accountDir: (kind, id) => (kind === "claude_code" ? (folders[id] ?? null) : null) },
@@ -2407,6 +2416,25 @@ test.if(posix)(
       });
       expect(forbidden.final).toMatchObject({ type: "error", code: "claude_failed", retryable: false });
       expect(JSON.stringify(forbidden.final)).toContain("Account.Disabled");
+      const imp = await turn(13, "ECHOTOKEN", {
+        account: IMP_ACCOUNT,
+        model: "openai/gpt-6.3-astra",
+        session: { id: SESSION(13), resume: false },
+      });
+      const launched = runs().at(-1);
+      expect(flag(launched, "--model")).toBe("openai/gpt-6.3-astra");
+      expect(launched?.authToken).toBe(IMP_KEY);
+      expect(launched?.apiKey).toBeNull();
+      expect(launched?.settingsEnv).toMatchObject({
+        ANTHROPIC_BASE_URL: "https://api.impossibl.com",
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "openai/gpt-6.3-astra",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "anthropic/claude-sonnet-5-5",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "anthropic/claude-haiku-5-5",
+        ANTHROPIC_SMALL_FAST_MODEL: "anthropic/claude-haiku-5-5",
+        CLAUDE_CODE_SUBAGENT_MODEL: "openai/gpt-6.3-astra",
+      });
+      expect(JSON.stringify(launched?.settingsEnv)).not.toContain(IMP_KEY);
+      expect(JSON.stringify([imp.final, ...imp.events])).not.toContain(IMP_KEY);
     } finally {
       for (const k of Object.keys(stray)) delete process.env[k];
     }

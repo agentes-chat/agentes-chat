@@ -47,6 +47,7 @@ import {
 } from "@agenteschat/adapters/machine-protocol";
 import { errorLineOf } from "@agenteschat/adapters/redact";
 import {
+  CODING_PLANS,
   claudeCodeModel,
   PLAN_FORBIDDEN_TEXT,
   PLAN_INACTIVE_TEXT,
@@ -250,9 +251,11 @@ const FAST_FAIL_MS = 30_000;
 const SESSION_ID = /^[a-fA-F0-9-]{36}$/;
 const RUN_ID = /^[a-zA-Z0-9-]{8,64}$/;
 const MODEL = /^[A-Za-z0-9._:[\]-]{1,100}$/;
+// Only the pinned Impossibl IDs need a slash. Don't accept arbitrary paths as model names.
+const validModel = (id: string) => MODEL.test(id) || CODING_PLANS.impossibl.claudeCode.models.some((m) => m.id === id);
 /** The `--model` a turn names, if any. */
 const turnModel = (req: BrainTurnRequest) =>
-  typeof req.model === "string" && MODEL.test(req.model) ? req.model : undefined;
+  typeof req.model === "string" && validModel(req.model) ? req.model : undefined;
 /** How long Claude Code may take to answer one of our control requests before the process counts as refusing it. */
 export const CONTROL_REPLY_MS = 5_000;
 const STDERR_KEEP = 4000;
@@ -1316,7 +1319,7 @@ export const fallbackModelFor = (model: string | undefined) =>
 
 /** The argv of a brain turn's Claude Code (on Windows `cliSpawn` quotes each for cmd.exe). */
 export function claudeBrainArgs(l: ClaudeLaunch): string[] {
-  const model = l.model && MODEL.test(l.model) ? l.model : undefined;
+  const model = l.model && validModel(l.model) ? l.model : undefined;
   const fallback = l.noFallback ? undefined : fallbackModelFor(model);
   return [
     "-p",

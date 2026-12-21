@@ -882,6 +882,12 @@ function AddAccountFlow({
             }
           />
         </Step>
+        {provider === "impossibl" && (
+          <>
+            <SettingNote icon="info">{t("connectAi.plan.impossibl.usage")}</SettingNote>
+            <OpenPage href="https://impossibl.com/pricing">{t("connectAi.plan.impossibl.pricing")}</OpenPage>
+          </>
+        )}
         <Step n={2} side={reads.includes("reconnecting") ? waiting : undefined}>
           <StepTitle title={t("aiAccounts.add.keyTitle")} htmlFor={codeId} />
           {busy

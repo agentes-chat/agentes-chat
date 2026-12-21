@@ -4708,6 +4708,12 @@ export const en = {
       zai: { tiers: "Lite, Pro or Max" },
       kimi: { tiers: "Plus, Pro, Max or Ultra" },
       minimax: { tiers: "Go, Explore or Build" },
+      impossibl: {
+        tiers: "Plus, Pro or Ultra",
+        usage:
+          "Impossibl applies your allowance automatically to covered models. All three plans currently cover all models. Extra usage uses credits only if enabled in Impossibl. This picker shows a curated selection.",
+        pricing: "See Impossibl pricing",
+      },
       opencode: { tiers: "Go or Go Plus" },
     },
     key: {

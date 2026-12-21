@@ -4098,6 +4098,11 @@
       },
       "opencode": {
         "tiers": "Go oder Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro oder Ultra",
+        "usage": "Impossibl rechnet abgedeckte Modelle automatisch auf dein Kontingent an. Derzeit decken alle drei Tarife alle Modelle ab. Zusätzliche Nutzung verbraucht nur dann Guthaben, wenn du sie in Impossibl aktivierst. Diese Liste zeigt eine Modellauswahl.",
+        "pricing": "Impossibl-Preise ansehen"
       }
     },
     "key": {

@@ -4411,6 +4411,11 @@
       },
       "opencode": {
         "tiers": "Go lub Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro lub Ultra",
+        "usage": "Impossibl automatycznie rozlicza objęte planem modele w ramach Twojego limitu. Obecnie wszystkie trzy plany obejmują wszystkie modele. Dodatkowe użycie zużywa kredyty tylko po włączeniu go w Impossibl. Ta lista pokazuje wybrane modele.",
+        "pricing": "Zobacz ceny Impossibl"
       }
     },
     "key": {

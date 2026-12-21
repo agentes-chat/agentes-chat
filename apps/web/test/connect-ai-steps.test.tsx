@@ -348,6 +348,7 @@ describe("Conectar uma IA: one picker, plans first", () => {
       "GLM Coding",
       "Kimi Code",
       "MiniMax",
+      "IImpossibl", // The neutral initial tile, not an invented logo.
       "OpenCode Go",
     ]);
     expect(options.map((o) => o.querySelector(".ac-brand")?.getAttribute("data-mark"))).toEqual([
@@ -361,6 +362,7 @@ describe("Conectar uma IA: one picker, plans first", () => {
       "zai",
       "kimi",
       "minimax",
+      null,
       "opencode",
     ]);
     await closeAiSelect();
@@ -497,6 +499,36 @@ describe("Conectar uma IA: one picker, plans first", () => {
     expect(dialog.textContent).toContain("Ada agora pensa com GLM Coding.");
     await click(within(dialog).getByRole("button", { name: "Pronto" }));
     expect(screen().queryByRole("dialog")).toBeNull();
+  });
+
+  test("Impossibl is a key account with allowance terms, pricing and a sealed key submission", async () => {
+    const { state, machines, dialog } = await connect();
+    machines?.endLogin("login_1", { state: "done", account: account({ provider: "impossibl", label: "Impossibl" }) });
+    await openAiSelect(dialog);
+    await click(screen().getByRole("option", { name: /^Impossibl/ }));
+    const panel = within(dialog).getByRole("region", { name: "Impossibl" });
+    expect(within(panel).getByRole("link", { name: "Abrir impossibl.com" }).getAttribute("href")).toBe(
+      "https://impossibl.com/dashboard",
+    );
+    expect(within(panel).getByRole("link", { name: "Ver preços da Impossibl" }).getAttribute("href")).toBe(
+      "https://impossibl.com/pricing",
+    );
+    expect(shownText(panel)).toContain("O uso extra consome créditos só se estiver ativado na Impossibl.");
+    const input = within(panel).getByLabelText("Chave do Impossibl");
+    expect(input.getAttribute("placeholder")).toBe("imp-rt-…");
+    const key = `imp-rt-${"aB_9".repeat(8)}`;
+    await type(input, key);
+    await click(within(panel).getByRole("button", { name: "Enviar ao MacBook" }));
+    await waitFor(() => expect(calls(state, "machines.sendAccountCode")).toHaveLength(1), { timeout: 10_000 });
+    expect(calls(state, "machines.beginAccountLogin")[0]?.args).toEqual([
+      ORG_ID,
+      "machine_1",
+      "claude_code",
+      { provider: "impossibl" },
+    ]);
+    expect(machines?.lastLogin()?.box).not.toBeNull();
+    expect(JSON.stringify(state.calls)).not.toContain(key);
+    expect(calls(state, "credentials.create")).toHaveLength(0);
   });
 
   test("the scene over the choice: the team asleep, their computer and the AIs' marks, the picked one alone lit", async () => {

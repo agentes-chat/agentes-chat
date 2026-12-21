@@ -193,3 +193,25 @@ Each account's usage comes from the CLIs themselves: the rate-limit events durin
 *Amended 2026-12-19:* a routine's run follows "Atender todos" the same way, for every target and trigger (schedule, event, webhook, mail, a widget's refresh, run by hand): the person behind it is the routine's creator (`runAsker` through `accountablePerson`), unless they are the agent's owner (`ownerUserId`). Someone who holds the agent's owner role without being its owner is asked for like anyone else, in a routine as in a chat: the apps warn nobody beforehand and the send check lets them through, so all three agree. Their own plan of the same kind on that computer thinks first, lent; else the plan's owner is asked on a card where the routine reports (`deliverTo`), whose title and origin name the routine, and that firing waits on it. "Answer once" covers that firing only; "Always for <person>" lets every later firing through. A routine that reports to a channel or a conversation no longer pauses (`audience`) for its plan when it fires: that check is the run's, as for a direct message (`audienceSql` with `plan: false`). A run that a routine's work or report wakes (an agent it asked, its work coming back, its report's run) answers the routine's creator too (`brief`), so the plan's rule holds along the whole chain; "Answer once" on a firing covers what it wakes on that plan (`replyRefusal` accepts the grant on the firing's run), and a woken run that must still ask names the routine on its card. While a firing waits on that card, the routine's later slots are skipped (`previous_waiting`) rather than replacing it, so its owner gets one card per routine until they answer or it expires.
 
 *Amended 2026-12-20:* "No" on a routine firing's card ends that firing only: its run is stopped in the name of whoever said No (`refusedFiring`, `canceled_by:`), its routine run ends `canceled` with code `declined`, so it counts as no failure (`failures_in_row` unchanged, no failure notice, no `failing` pause), and the routine keeps its schedule; its next firing asks again. One line under the card says so and when the routine runs next (`routine_declined`, or `routine_declinedNoNext` with no next slot), in the reader's language. An ask that expires unanswered still fails the firing as before.
+
+
+### Impossibl key accounts (2026-12-21)
+
+Impossibl joins the coding plans as a Claude Code key account, through the same sealed connection and runner-local
+account folder. No OAuth flow or server-side credential storage is added. The runner pins
+`ANTHROPIC_BASE_URL=https://api.impossibl.com` (without `/v1`) and supplies `ANTHROPIC_AUTH_TOKEN` only to the child
+process, clearing conflicting `ANTHROPIC_API_KEY`, as in the public [integration settings](https://docs.impossibl.com/integrations).
+The key comes from the [dashboard](https://impossibl.com/dashboard). Current keys use `imp-rt-` and 32 base64url
+characters. Older `imp-` and `sk-gw-` keys are also accepted.
+
+The picker is deliberately curated, not populated from the entire catalog: GPT-6.3 Astra
+(`openai/gpt-6.3-astra`, opus), Claude Sonnet 5.5 (`anthropic/claude-sonnet-5-5`, sonnet) and Claude Haiku 5.5
+(`anthropic/claude-haiku-5-5`, haiku). All three IDs and tool support were checked against the public
+[model list](https://api.impossibl.com/v1/models). Aliases remain portable as before, and the runner maps them to
+these full creator/model IDs. No logo is invented: the existing neutral initial tile is used.
+
+Impossibl applies allowance automatically to covered models. The public
+[billing plans](https://api.impossibl.com/v1/billing/plans) on this date show all models covered in Plus, Pro and Ultra.
+Extra usage spends credits only if enabled in Impossibl. The connection and model picker explain this and the
+connection links to [pricing](https://impossibl.com/pricing). This is neither an unlimited-use promise nor a claim
+that every catalog entry has been tested through Claude Code. Coverage and pricing remain Impossibl's decisions.
