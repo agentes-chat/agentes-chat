@@ -360,7 +360,7 @@ interface GroupedHeaderProps {
   aside?: ReactNode;
   /** An ⓘ after the header's words with what the whole group is for; its text shows under the header. */
   hint?: { name: string; text: string };
-  /** One line at any width: words that don't fit end in an ellipsis (a server's long address). */
+  /** One line at any width: words that don't fit give way in their middle (a server's long address, its end kept). */
   oneLine?: boolean;
 }
 
@@ -385,6 +385,7 @@ export function GroupedHeader({ children, aside, hint, oneLine = false }: Groupe
         tone={small.tone}
         accessibilityRole="header"
         numberOfLines={oneLine ? 1 : undefined}
+        ellipsizeMode={oneLine ? "middle" : undefined}
         style={[styles.header, ANDROID ? m3.header : null, plain ? styles.plainHeader : null, styles.shrink]}
       >
         {headerCase(children)}

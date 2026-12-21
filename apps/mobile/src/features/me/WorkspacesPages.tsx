@@ -165,7 +165,7 @@ export function WorkspaceGroups({
         return (
           <View key={g.place}>
             {/* Where they live: the Cloud by its name, one's own server by its host alone; and whose account, where
-                the phone has several on that server (ADR 0183). One line: a long address ends in an ellipsis. */}
+                the phone has several on that server (ADR 0183). One line: a long address gives way in its middle. */}
             <GroupedHeader oneLine>
               {[g.server === CLOUD_SERVER ? t("hosting.badge.cloud") : g.host, g.several ? g.email : null]
                 .filter(Boolean)
