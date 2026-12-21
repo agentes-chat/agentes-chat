@@ -232,7 +232,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--surface-raised);
+  background: var(--dialog-face);
   font-weight: 600;
 }
 .who-list__count {
