@@ -15,6 +15,7 @@ const HINTS = {
 };
 
 function hint(line: Pick<schema.RoutineRunScript, "mismatch" | "verdict" | "outcome" | "code">) {
+  if (line.mismatch === "agent_action") return null;
   if (line.outcome === "report" && line.verdict === "disagreed") {
     switch (line.mismatch) {
       case "widget_note":

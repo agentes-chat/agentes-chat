@@ -410,7 +410,8 @@ export async function recordFiring(
         ),
       )
       .returning({ failures: routineScripts.failuresInRow });
-    const failedRead = input.code === "script.tool" && input.readFailed;
+    // A failed answer throws a ToolError in the VM. A rejected host call throws a plain Error there.
+    const failedRead = input.readFailed && (input.code === "script.tool" || input.code === "script.threw");
     if (row && ((mode === "shadow" && !failedRead) || row.failures >= RETIRE_AFTER_FAILURES)) {
       await retireScript(
         tx,
@@ -516,10 +517,13 @@ export async function settleFiring(
         if (verdict === "disagreed") mismatch = "report";
       }
     }
-    if (mismatch) verdict = "disagreed";
+    if (mismatch) {
+      verdict = "disagreed";
+      kept.mismatch = mismatch;
+    }
     await tx
       .update(routineRuns)
-      .set({ script: { ...kept, settled: true, ...(verdict ? { verdict } : {}), ...(mismatch ? { mismatch } : {}) } })
+      .set({ script: { ...kept, settled: true, ...(verdict ? { verdict } : {}) } })
       .where(runWhere);
     if (!script) return none;
     const retire = async (reason: "disagreed" | "failing") => ({

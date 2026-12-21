@@ -19,6 +19,8 @@ import {
   listRoutineRuns,
   listRoutines,
   namedTools,
+  operatorRoutines,
+  operatorRunTrace,
   PROMOTE_AFTER,
   PROPOSE_SCRIPT_TOOL,
   queueRoutineRun,
@@ -112,6 +114,11 @@ const lastTools = () =>
   widgetCalls()
     .at(-1)
     ?.request.tools?.map((t) => t.name) ?? [];
+
+async function scriptCodes(runId: string | null) {
+  const trace = await operatorRunTrace(f.db, runId ?? "", { limit: 100, secret: "fake-operator-secret" });
+  return trace?.steps.map((s) => s.code).filter((code) => code?.startsWith("script."));
+}
 
 type Kind = "rank" | "kpi" | "text";
 
@@ -311,6 +318,7 @@ test("asked once its update is done, the agent's script must give that update's 
   expect(told).toContain("unidades");
   expect(told).toContain("(2 left in this run)");
   expect(told).toContain("Trial: It gave the same data as your update.");
+  expect(await scriptCodes(first.run.agentRunId)).toEqual(["script.trial.differs"]);
   expect(await s.script()).toMatchObject({
     status: "shadow",
     agentId: f.agent.id,
@@ -439,6 +447,7 @@ test("one failed read in shadow leaves the cursor and proof alone, and a recover
   const missed = await s.fire();
   expect(missed.run.script).toMatchObject({ mode: "shadow", outcome: "error", code: "script.tool" });
   expect(missed.run.script).not.toHaveProperty("verdict");
+  expect(await scriptCodes(missed.run.agentRunId)).toEqual(["script.shadow.tool"]);
   expect(missed.updates).toHaveLength(1);
   expect(missed.updates[0]?.agentRunId).toBe(missed.run.agentRunId);
   expect(lastRead()).not.toContain(ASKED);
@@ -499,6 +508,14 @@ test("one repair after a shadow mismatch uses a fresh trial and starts the proof
   plan = { note: "Líder do dia" };
   const failed = await s.fire();
   expect(failed.run.script).toMatchObject({ mode: "shadow", verdict: "disagreed", mismatch: "widget_note" });
+  expect(await scriptCodes(failed.run.agentRunId)).toEqual(["script.shadow.widget_note"]);
+  const listed = await operatorRoutines(f.db, f.org.id, { limit: 10 });
+  expect(listed?.routines.find((r) => r.id === s.routineId)?.script).toMatchObject({
+    status: "retired",
+    agreements: 1,
+    lastAttemptRunId: failed.run.agentRunId,
+    retiredReason: "disagreed",
+  });
   expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "disagreed" });
   expect((await s.fire()).turns).toBe(3);
   await aDayLater();
@@ -520,6 +537,7 @@ test("one repair after a shadow mismatch uses a fresh trial and starts the proof
   const active = await s.fire();
   expect(active.turns).toBe(0);
   expect(active.view.spec).toMatchObject({ note: plan.note });
+  expect(await scriptCodes(active.run.agentRunId)).toEqual(["script.active.report"]);
 }, 30_000);
 
 test("a pre-upgrade disagreement gets one offer even if the agent declines it", async () => {
@@ -565,6 +583,25 @@ test("a failed replacement cannot start a cycle of early repairs", async () => {
   expect(await f.db.select().from(routineScripts)).toHaveLength(2);
 }, 30_000);
 
+test("invalid widget data retire immediately, and turning habits off blocks the later repair", async () => {
+  const s = await widgetWith();
+  // A new data shape the script didn't expect, after the successful trial.
+  plan.answer = [SCRIPT.replace("value: v.total", 'value: v.total < 0 ? "n/a" : v.total')];
+  await s.fire();
+  plan = {};
+  s.shop.sales.push({ produto: "Novo", total: -1 });
+  const failed = await s.fire();
+  expect(failed.run.script).toMatchObject({ mode: "shadow", outcome: "error", code: "script.data" });
+  expect(failed.updates).toHaveLength(1);
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "failing", failuresInRow: 1 });
+  await aDayLater();
+  await updateRoutine(s.deps, f.owner.id, f.org.id, s.routineId, { scriptsAllowed: false });
+  await s.fire();
+  expect(lastTools()).not.toContain(PROPOSE_SCRIPT_TOOL);
+  expect(lastRead()).not.toContain(ASKED);
+  expect((await routineRunRow(f, failed.run.id)).script).not.toHaveProperty("repairRunId");
+}, 30_000);
+
 test("only one firing can reserve a repair, for the same widget, agent and organization", async () => {
   const s = await widgetWith();
   await s.write();
@@ -574,8 +611,8 @@ test("only one firing can reserve a repair, for the same widget, agent and organ
   const routine = await routineRow(f, s.routineId);
   const fingerprint = (await s.script())?.widgetFingerprint ?? "";
   const now = new Date();
-  const first = crypto.randomUUID(),
-    second = crypto.randomUUID();
+  const first = crypto.randomUUID();
+  const second = crypto.randomUUID();
   const offer = (id: string) => widgetRepair(f.db, routine, fingerprint, id, now, "offer");
   expect(await widgetRepair(f.db, routine, "changed", first, now, "offer")).toBeNull();
   expect(
@@ -585,6 +622,15 @@ test("only one firing can reserve a repair, for the same widget, agent and organ
     await widgetRepair(f.db, { ...routine, orgId: crypto.randomUUID() }, fingerprint, first, now, "offer"),
   ).toBeNull();
   expect(await widgetRepair(f.db, routine, fingerprint, first, now, "ask")).toBeNull();
+  if (!run.script) throw new Error("no proof");
+  const proof = run.script;
+  const setProof = (line: schema.RoutineRunScript) =>
+    f.db.update(schema.routineRuns).set({ script: line }).where(eq(schema.routineRuns.id, run.id));
+  await setProof({ ...proof, mismatch: "agent_action" });
+  expect(await offer(first)).toBeNull();
+  await setProof({ ...proof, mode: "recheck" });
+  expect(await offer(first)).toBeNull();
+  await setProof(proof);
   const results = await Promise.all([offer(first), offer(second)]);
   expect(results.filter(Boolean)).toHaveLength(1);
   const winner = results[0] ? first : second;

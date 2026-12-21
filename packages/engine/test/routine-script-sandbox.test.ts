@@ -108,6 +108,15 @@ test("a tool's error, an answer that isn't JSON and an unknown tool all fail the
   expect(tool.readFailed).toBe(true);
   expect(tool.message).toContain("list_issues failed: upstream timeout");
 
+  const unavailable = hostOf({
+    list_issues: () => {
+      throw new Error("upstream timeout");
+    },
+  });
+  const rejected = await failure(runScript(WATCH, { state: {}, times, host: unavailable.host }));
+  expect(rejected.code).toBe("script.threw");
+  expect(rejected.readFailed).toBe(true);
+
   const prose = hostOf({ list_issues: () => ({ text: "There are 3 issues.", isError: false }) });
   const notJson = await failure(runScript(WATCH, { state: {}, times, host: prose.host }));
   expect(notJson.code).toBe("script.threw");
