@@ -1,15 +1,15 @@
 import {
   type CodingDeps,
-  type CodingPairing,
   channelCodingTasks,
   codingProjects,
   codingSettings,
   controlCodingTask,
   getCodingTask,
+  type MachinePairing,
   maestriPairing,
   setCodingDestination,
 } from "@agenteschat/engine";
-import { codingAppIds, codingApps } from "@agenteschat/providers/coding";
+import { codingAppIds } from "@agenteschat/providers/coding";
 import { createRoute, z } from "@hono/zod-openapi";
 import { githubAccess } from "../github-app";
 import {
@@ -208,11 +208,11 @@ export function codingRoutes(deps: AppDeps) {
 function registerPairing<Input extends { machineId: string }>(
   app: ReturnType<typeof createAppRouter>,
   services: CodingDeps,
-  pairing: CodingPairing<Input>,
+  pairing: MachinePairing<Input>,
   input: z.ZodType<Input>,
 ) {
   const pairingPath = `/organizations/{orgId}/${pairing.provider}` as const;
-  const { label } = codingApps[pairing.provider];
+  const { label } = pairing;
   app.openapi(
     createRoute({
       method: "get",

@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-20
-- Extends [0320](0320-connected-coding.md) and [0210](0210-outbound-allow-lists.md)
+- Extends [0320](0320-connected-coding.md), [0099](0099-connector-accounts.md) and [0210](0210-outbound-allow-lists.md)
 
 ## Context
 
@@ -19,15 +19,25 @@ Orca uses the computer ID and reports its installation through the platform's to
 that pairs separately with a runner uses a connection ID. Agent preferences and tasks continue to store
 the app and its target ID. Clearing a preference leaves the connection available to authorized users.
 
-Migration 0489 converts the original Maestri pairings from 0488 into `coding_connections`. Each row
-identifies the organization, app, computer and owner. There is one pairing per app on a computer.
-Existing IDs survive the upgrade so conversations still refer to their original pairing. A new pairing
-always gets a fresh ID. Revocation removes only that connection and preferences pointing to it.
+Computer apps use `connector_connections` alongside the services in [ADR 0099](0099-connector-accounts.md).
+For a paired app, `machine_id` references a computer in the same organization, `connector` is
+`machine:<app>` and `auth_type` is `machine`. The row has an owner, an empty server URL and no server
+credential. Its reserved tool prefix never grants access to tools. Only the runner can open the session.
+The app uses the computer's sharing rules on each request, even for an agent created after pairing.
+
+A service keeps one active connection per owner. A computer can have one active pairing per app.
+A person can use the same app on several computers. Disconnecting revokes the connection and clears
+only preferences for that pairing. Leaving the workspace also revokes it. Pairing again creates a fresh
+ID so an earlier task cannot silently switch to another host.
+
+Migration 0492 copies the pairings from the draft migrations 0488 and 0489 into `connector_connections`
+and drops the intermediate table. IDs, owners and creation times survive the upgrade. Tasks, preferences
+and the runner's local credentials keep their original references.
 
 The [adapter registry](../../packages/engine/src/coding/registry.ts) associates each app with its
 session operations, project guidance and optional capabilities. A paired app supplies a minimum
 runner protocol and its own credential exchange and cleanup through
-[`codingPairing`](../../packages/engine/src/coding/connections.ts). The engine handles access checks,
+[`machinePairing`](../../packages/engine/src/connectors/machine.ts). The engine handles access checks,
 discovery, persistence and revocation. The server registers each setup form with a strict input schema.
 The form and runner protocol can differ between apps. An agent never receives a pairing operation.
 

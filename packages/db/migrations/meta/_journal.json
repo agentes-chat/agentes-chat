@@ -3263,6 +3263,13 @@
       "when": 1797838211013,
       "tag": "0489_coding_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 492,
+      "version": "7",
+      "when": 1797854509820,
+      "tag": "0492_machine_connector_pairings",
+      "breakpoints": true
     }
   ]
 }

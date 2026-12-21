@@ -1,4 +1,4 @@
-import { codingApps } from "@agenteschat/providers/coding";
+import { codingApps, isPairedCodingApp } from "@agenteschat/providers/coding";
 import { UUID } from "../authority";
 import { customScope } from "../connectors/custom";
 import { exposedToolName } from "../connectors/mcp";
@@ -118,7 +118,13 @@ export function createCodingToolSource(deps: CodingDeps): ToolSource {
                       : []),
                   ] as const,
                 }
-              : { scope: RUN_CODE_TOOL.scope, needs: RUN_CODE_TOOL }),
+              : {
+                  scope: RUN_CODE_TOOL.scope,
+                  needs: RUN_CODE_TOOL,
+                  ...(isPairedCodingApp(dest.provider) && {
+                    connector: { key: dest.provider, via: "native" as const, tool: name },
+                  }),
+                }),
             external: true,
             // Listing projects can run a local command and requires the computer's approval policy.
             sensitive: op === "projects" ? !mcp && access.asks("start") : op !== "read" && access.asks(op),

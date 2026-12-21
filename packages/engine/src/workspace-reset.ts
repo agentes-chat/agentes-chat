@@ -193,7 +193,6 @@ export const RESET_ERASES = [
   "code_sessions",
   "coding_destinations",
   "coding_tasks",
-  "coding_connections",
   "messages",
   "channels",
   "choice_answers",

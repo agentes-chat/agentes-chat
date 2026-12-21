@@ -95,8 +95,9 @@ worktree. Without Git, floors can share files. Keep concurrent changes to the sa
 questions in the chat thread and handle permission prompts in Maestri. Keep the task's conversation
 selected in its terminal. Stopping work ends that terminal's process and leaves its floor and files in place.
 
-Use **Settings → Apps → Maestri** to disconnect. The computer can have one pairing at a time. Disconnecting
-stops synchronization and leaves existing work on the host. To revoke the device at the source, open
+You can connect Maestri on several computers. Each computer can have one active Maestri pairing.
+To disconnect one computer, choose it in **Settings → Apps → Maestri**. This stops synchronization for
+that pairing and leaves the work on the host. Other computers stay connected. To revoke the device at the source, open
 **Settings → Wire → Devices** in Maestri. After revocation, pair again and start a fresh task. The
 [Maestri Wire reference](https://www.themaestri.app/en/docs/wire) lists the protocol's beta capabilities.
 

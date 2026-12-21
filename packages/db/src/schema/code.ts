@@ -1,4 +1,4 @@
-import type { CodingAppId, PairedCodingAppId } from "@agenteschat/providers/coding";
+import type { CodingAppId } from "@agenteschat/providers/coding";
 import {
   foreignKey,
   index,
@@ -186,28 +186,6 @@ export const agentCheckouts = pgTable(
   (t) => [
     primaryKey({ columns: [t.agentId, t.machineId] }),
     foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
-  ],
-);
-
-/** One pairing per coding app on a personal computer. Credentials and network addresses stay with its runner.
- * Re-pairing always gets a fresh id so old tasks cannot change hosts. */
-export const codingConnections = pgTable(
-  "coding_connections",
-  {
-    id: uuid().primaryKey(),
-    orgId: uuid()
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    provider: text().$type<PairedCodingAppId>().notNull(),
-    machineId: uuid().notNull(),
-    ownerUserId: text()
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    unique().on(t.orgId, t.provider, t.machineId),
-    foreignKey({ columns: [t.orgId, t.machineId], foreignColumns: [machines.orgId, machines.id] }).onDelete("cascade"),
   ],
 );
 

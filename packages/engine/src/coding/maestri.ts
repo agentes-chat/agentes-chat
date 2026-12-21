@@ -6,10 +6,11 @@ import {
   type MaestriReply,
   type MaestriSession,
 } from "@agenteschat/adapters";
+import { codingApps } from "@agenteschat/providers/coding";
 import { z } from "zod";
+import { machinePairing } from "../connectors/machine";
 import { ValidationError } from "../errors";
 import type { MachineCaller } from "../machine-hub";
-import { codingPairing } from "./connections";
 import { projectPath } from "./projects";
 import { type CodingProvider, codingBranch } from "./provider";
 
@@ -91,7 +92,8 @@ function refusal(reason: keyof typeof errors) {
 
 type Pair = Omit<Extract<MaestriAction, { kind: "pair" }>, "kind"> & { machineId: string };
 
-export const maestriPairing = codingPairing("maestri", {
+export const maestriPairing = machinePairing("maestri", {
+  label: codingApps.maestri.label,
   protocol: MAESTRI_PROTOCOL,
   refusal,
   forget: (hub, machineId, pairingId) =>

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION, type MaestriReply, type ServerFrame } from "@agenteschat/adapters";
-import { and, eq, schema, sql } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import { maestriSession } from "../runner/maestri-session";
 import { browser, createTestServer, joinByInvitation, pairComputer, seedOrg, signUp, type TestServer } from "./harness";
 import { info, uuid, wire, workspace } from "./runner/maestri-wire-fixture";
@@ -18,6 +18,27 @@ const device = {
 const code = "450210";
 const pairing = { port: 7434, code };
 type Call = Extract<ServerFrame, { type: "request"; op: "maestri" }>;
+
+async function openRunner(
+  token: string,
+  computer: typeof device & { protocol: number },
+  handle: (frame: Call) => Promise<MaestriReply>,
+) {
+  const hub = t.engine.machineHub;
+  const reply = (frame: unknown) => hub.message(conn, JSON.stringify(frame));
+  const conn = hub.open({
+    send(text: string) {
+      const frame = JSON.parse(text) as ServerFrame;
+      if (frame.type !== "request") return;
+      setTimeout(async () => {
+        const data = frame.op === "maestri" ? await handle(frame).catch(() => ({ ok: false, reason: "failed" })) : {};
+        await reply({ type: "result", id: frame.id, ok: true, data });
+      }, 1);
+    },
+    close() {},
+  });
+  await reply({ type: "hello", token, ...computer });
+}
 
 // Real server, device channel, approvals, chat, jobs and runner session logic.
 // Script the model, the one-time code exchange and Wire's HTTPS responses.
@@ -40,17 +61,18 @@ async function setup(protocol: number = MACHINE_PROTOCOL_VERSION) {
   });
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
-  const { orgId, channelId, agentId } = await seedOrg(owner);
+  const { orgId, channelId, agentId, credentialId } = await seedOrg(owner);
   const base = `/api/app/organizations/${orgId}`;
   const api = (path: string, init?: Parameters<typeof owner>[1]) => owner(base + path, init);
   const { machineId, token } = await pairComputer(t, api, computer, { name: "Studio" });
   expect((await api(`/agents/${agentId}/computer/target`, { method: "PUT", json: { machineId } })).status).toBe(200);
-  const hub = t.engine.machineHub;
   const w = wire();
   const calls: Call[] = [];
   let pairingId: string | undefined;
-  const remote = { online: true, revoked: false };
-  const reply = (frame: unknown) => hub.message(conn, JSON.stringify(frame));
+  const remote: { online: boolean; revoked: boolean; beforeProjects?: () => Promise<void> } = {
+    online: true,
+    revoked: false,
+  };
   const handle = async (frame: Call): Promise<MaestriReply> => {
     calls.push(frame);
     const a = frame.action;
@@ -67,20 +89,10 @@ async function setup(protocol: number = MACHINE_PROTOCOL_VERSION) {
     if (remote.revoked) return { ok: false, reason: "revoked" };
     if (!remote.online) return { ok: false, reason: "unavailable" };
     if (frame.agent?.id !== agentId) throw new Error("Missing agent scope");
+    if (a.kind === "projects") await remote.beforeProjects?.();
     return maestriSession(a, w.call, info);
   };
-  const conn = hub.open({
-    send(text: string) {
-      const frame = JSON.parse(text) as ServerFrame;
-      if (frame.type !== "request") return;
-      setTimeout(async () => {
-        const data = frame.op === "maestri" ? await handle(frame).catch(() => ({ ok: false, reason: "failed" })) : {};
-        await reply({ type: "result", id: frame.id, ok: true, data });
-      }, 1);
-    },
-    close() {},
-  });
-  await reply({ type: "hello", token, ...computer });
+  await openRunner(token, computer, handle);
   const chat = async (body: string, threadId?: string) => {
     expect((await api(`/channels/${channelId}/messages`, { json: { body, threadId } })).status).toBe(201);
     await t.drain();
@@ -110,6 +122,8 @@ async function setup(protocol: number = MACHINE_PROTOCOL_VERSION) {
     api,
     owner,
     orgId,
+    agentId,
+    credentialId,
     channelId,
     machineId,
     actions,
@@ -126,7 +140,8 @@ async function setup(protocol: number = MACHINE_PROTOCOL_VERSION) {
 }
 
 test("Maestri Wire from chat: pair on a computer, choose a workspace, answer, reconnect, receive a PR and stop a follow-up", async () => {
-  const { api, channelId, machineId, actions, connect, w, poll, chat, listed, settings, remote, calls } = await setup();
+  const { api, orgId, channelId, machineId, actions, connect, w, poll, chat, listed, settings, remote, calls } =
+    await setup();
   await chat("@dev use o Maestri para conferir as opções");
   expect(listed()).toBe(false);
   const id = await connect();
@@ -154,6 +169,12 @@ test("Maestri Wire from chat: pair on a computer, choose a workspace, answer, re
   await chat("@dev use o Maestri no projeto Shop para corrigir o carrinho.");
   expect(listed()).toBe(true);
   expect(w.prompts()).toHaveLength(1);
+  const usage = schema.connectorUsageDays;
+  const counted = await t.db
+    .select({ via: usage.via, tool: usage.tool })
+    .from(usage)
+    .where(and(eq(usage.orgId, orgId), eq(usage.connector, "maestri")));
+  expect(counted).toContainEqual({ via: "native", tool: "start_coding_task" });
   const [terminal] = w.terminals.values();
   if (!terminal) throw new Error("Missing Maestri terminal");
   const listing = (await (await api(`/channels/${channelId}/coding-tasks`)).json()) as {
@@ -218,10 +239,14 @@ test("Maestri Wire from chat: pair on a computer, choose a workspace, answer, re
 });
 
 test("a verified Tailscale destination stays on the runner and a revoked token stops further calls", async () => {
-  const { api, connect, calls, settings, remote } = await setup();
+  const { api, connect, calls, settings, remote, orgId } = await setup();
   const peer = { host: "100.67.8.90", securityKey: Array(32).fill("ab").join(":") };
   const id = await connect(peer);
   expect(calls[0]?.action).toMatchObject({ ...peer, kind: "pair" });
+  const stored = JSON.stringify(
+    await t.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.orgId, orgId)),
+  );
+  for (const value of [peer.host, peer.securityKey, code]) expect(stored).not.toContain(JSON.stringify(value));
   const target = { provider: "maestri", connectionId: id };
   expect((await api(settings, { method: "PUT", json: { ...target, projectId: workspace } })).status).toBe(200);
   expect(calls[1]?.action).toEqual({ kind: "projects" });
@@ -298,16 +323,26 @@ test("Maestri pairing is owner-only, single-use and scoped to the connected comp
     403,
   );
   expect(calls).toHaveLength(2);
-  const link = await t.db.select().from(schema.codingConnections).where(eq(schema.codingConnections.orgId, orgId));
-  expect(link).toMatchObject([{ id, machineId, orgId, provider: "maestri" }]);
-  expect(Object.keys(link[0] ?? {}).sort()).toEqual([
-    "createdAt",
-    "id",
-    "machineId",
-    "orgId",
-    "ownerUserId",
-    "provider",
+  const link = await t.db
+    .select()
+    .from(schema.connectorConnections)
+    .where(eq(schema.connectorConnections.orgId, orgId));
+  expect(link).toMatchObject([
+    {
+      id,
+      machineId,
+      orgId,
+      connector: "machine:maestri",
+      authType: "machine",
+      serverUrl: "",
+      secretCiphertext: null,
+      wrappedDataKey: null,
+      kekId: null,
+      revokedAt: null,
+    },
   ]);
+  expect((await other(`${base}/connectors/${id}`, { method: "DELETE" })).status).toBe(404);
+  expect(await (await other(`${base}/connectors?others=1`)).json()).toMatchObject({ connections: [] });
 });
 
 test("a pairing for another app on the same computer cannot be used, listed or removed through Maestri", async () => {
@@ -319,8 +354,17 @@ test("a pairing for another app on the same computer cannot be used, listed or r
   if (!computer?.pairedByUserId) throw new Error("Missing computer owner");
   const otherId = uuid();
   // Simulate a row for an app this build does not know. It must not become a candidate or block pairing.
-  await t.db.execute(sql`insert into coding_connections (id, provider, org_id, machine_id, owner_user_id)
-    values (${otherId}, 'another-app', ${orgId}, ${machineId}, ${computer.pairedByUserId})`);
+  await t.db.insert(schema.connectorConnections).values({
+    id: otherId,
+    connector: "machine:another-app",
+    label: "Another app",
+    orgId,
+    machineId,
+    ownerUserId: computer.pairedByUserId,
+    authType: "machine",
+    serverUrl: "",
+    toolPrefix: "another_app",
+  });
   const id = await connect();
   expect(await (await api(settings)).json()).toMatchObject({
     pairings: [{ provider: "maestri", id, label: "Studio" }],
@@ -338,8 +382,78 @@ test("a pairing for another app on the same computer cannot be used, listed or r
   expect((await api(`/maestri/${id}`, { method: "DELETE" })).status).toBe(204);
   expect(calls.at(-1)).toMatchObject({ pairingId: id, action: { kind: "forget" } });
   const remaining = await t.db
-    .select({ id: schema.codingConnections.id })
-    .from(schema.codingConnections)
-    .where(eq(schema.codingConnections.orgId, orgId));
+    .select({ id: schema.connectorConnections.id })
+    .from(schema.connectorConnections)
+    .where(and(eq(schema.connectorConnections.orgId, orgId), isNull(schema.connectorConnections.revokedAt)));
   expect(remaining).toEqual([{ id: otherId }]);
+});
+
+test("one owner can pair two computers, disconnect one and still use the other", async () => {
+  const { api, calls, connect, machineId, settings } = await setup();
+  const id = await connect();
+  const computer = { ...device, hostname: "laptop", protocol: MACHINE_PROTOCOL_VERSION };
+  const laptop = await pairComputer(t, api, computer, { name: "Laptop" });
+  const secondCalls: Call[] = [];
+  await openRunner(laptop.token, computer, async (call) => {
+    secondCalls.push(call);
+    return { ok: true };
+  });
+  expect((await api("/maestri", { json: { machineId: laptop.machineId, ...pairing } })).status).toBe(204);
+  const secondId = secondCalls[0]?.pairingId;
+  expect(secondId).toBeString();
+  expect(secondId).not.toBe(id);
+  expect(await (await api("/maestri")).json()).toMatchObject({
+    links: [
+      { id: secondId, machineId: laptop.machineId, label: "Laptop" },
+      { id, machineId, label: "Studio" },
+    ],
+  });
+  const target = { provider: "maestri", connectionId: id, projectId: workspace };
+  expect((await api(settings, { method: "PUT", json: target })).status).toBe(200);
+  expect((await api(`/maestri/${secondId}`, { method: "DELETE" })).status).toBe(204);
+  expect(secondCalls.map((c) => c.action.kind)).toEqual(["pair", "forget"]);
+  expect(await (await api(settings)).json()).toMatchObject({ ...target, pairings: [{ id, label: "Studio" }] });
+  expect((await api(`${settings}/projects`, { json: { provider: "maestri", connectionId: id } })).status).toBe(200);
+  expect(calls.map((c) => c.action.kind)).toEqual(["pair", "projects", "projects"]);
+});
+
+test("pairings never become service connections or grants on existing or new agents", async () => {
+  const { api, agentId, connect, credentialId, settings } = await setup();
+  const id = await connect();
+  expect(await (await api("/connectors")).json()).toMatchObject({ connections: [] });
+  expect((await api(`/connectors/${id}`, { method: "PATCH", json: { label: "Renamed" } })).status).toBe(404);
+  expect((await api(`/connectors/${id}`, { method: "DELETE" })).status).toBe(404);
+  expect(
+    (
+      await api(`/agents/${agentId}/scopes`, {
+        method: "PUT",
+        json: { scopes: [{ connectionId: id, scope: "connector:*" }] },
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await api("/agents", {
+        json: { name: "New", handle: "newdev", model: "claude-sonnet-5-5", credentialId },
+      })
+    ).status,
+  ).toBe(201);
+  expect(await t.db.select().from(schema.agentScopes).where(eq(schema.agentScopes.connectionId, id))).toEqual([]);
+  expect(await (await api(settings)).json()).toMatchObject({ pairings: [{ id, label: "Studio" }] });
+});
+
+test("a late projects response cannot restore a disconnected pairing as the agent's preference", async () => {
+  const { api, settings, connect, remote } = await setup();
+  const connectionId = await connect();
+  let disconnected = 0;
+  remote.beforeProjects = async () => {
+    disconnected = (await api(`/maestri/${connectionId}`, { method: "DELETE" })).status;
+  };
+  const save = await api(settings, {
+    method: "PUT",
+    json: { provider: "maestri", connectionId, projectId: workspace },
+  });
+  expect(disconnected).toBe(204);
+  expect(save.status).toBe(403);
+  expect(await (await api(settings)).json()).toMatchObject({ provider: null, connectionId: null });
 });

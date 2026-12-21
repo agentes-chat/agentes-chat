@@ -19,6 +19,7 @@ import {
 } from "../connectors/connections";
 import { customScope, isCustom, type ToolAccess } from "../connectors/custom";
 import { connectOverHttp, exposedToolName } from "../connectors/mcp";
+import { activeConnection, activeService } from "../connectors/transport";
 import { ForbiddenError, ValidationError } from "../errors";
 import type { GitHubAppAccess } from "../git/github-call";
 import type { MachineCaller } from "../machine-hub";
@@ -67,9 +68,8 @@ async function mcpConnections(db: Database, orgId: string) {
     .innerJoin(customTools, and(eq(customTools.connectionId, connectorConnections.id), eq(customTools.orgId, orgId)))
     .where(
       and(
-        eq(connectorConnections.orgId, orgId),
+        activeService(orgId),
         isNull(connectorConnections.ownerUserId),
-        isNull(connectorConnections.revokedAt),
         eq(connectorConnections.status, "active"),
         inArray(
           customTools.name,
@@ -134,10 +134,9 @@ export async function codingTargetLabel(db: Database, actorId: string, task: Cod
       .from(connectorConnections)
       .where(
         and(
-          eq(connectorConnections.orgId, orgId),
+          activeService(orgId),
           eq(connectorConnections.id, targetId),
           eq(connectorConnections.status, "active"),
-          isNull(connectorConnections.revokedAt),
           isNull(connectorConnections.ownerUserId),
         ),
       );
@@ -247,9 +246,8 @@ export async function resolveCoding(deps: CodingDeps, dest: Destination, userId:
     .from(connectorConnections)
     .where(
       and(
-        eq(connectorConnections.orgId, orgId),
+        activeService(orgId),
         eq(connectorConnections.id, targetId),
-        isNull(connectorConnections.revokedAt),
         isNull(connectorConnections.ownerUserId),
         eq(connectorConnections.status, "active"),
       ),
@@ -339,6 +337,15 @@ export async function setCodingDestination(
   }
   await deps.db.transaction(async (tx) => {
     if (choice) {
+      // Project discovery can finish after a disconnect. Serialize this save with revocation of the same pairing.
+      if (isPairedCodingApp(choice.dest.provider)) {
+        const [live] = await tx
+          .select({ id: connectorConnections.id })
+          .from(connectorConnections)
+          .where(and(activeConnection(orgId), eq(connectorConnections.id, choice.dest.targetId)))
+          .for("share");
+        if (!live) throw new ForbiddenError("Choose a connected computer");
+      }
       await tx
         .insert(codingDestinations)
         .values(choice.dest)

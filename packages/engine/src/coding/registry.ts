@@ -8,9 +8,9 @@ import {
   type PairedCodingAppId,
 } from "@agenteschat/providers/coding";
 import type { ToolAccess } from "../connectors/custom";
+import type { MachinePairing } from "../connectors/machine";
 import { ForbiddenError } from "../errors";
 import type { MachineCaller } from "../machine-hub";
-import type { CodingPairing } from "./connections";
 import { maestriPairing, maestriProvider } from "./maestri";
 import { orcaProvider } from "./orca";
 import type { CodingMcpCall, CodingProvider, McpCodingAdapter, ProjectImport, ProjectImportActions } from "./provider";
@@ -26,7 +26,7 @@ interface ComputerCodingAdapter {
 interface PairedCodingAdapter<Id extends PairedCodingAppId> {
   target: "computer";
   projectGuidance?: string;
-  pairing: Pick<CodingPairing<{ machineId: string }, Id>, "provider" | "targets" | "revoke">;
+  pairing: Pick<MachinePairing<{ machineId: string }, Id>, "provider" | "targets" | "revoke">;
   create: (
     hub: MachineCaller,
     machineId: string,
