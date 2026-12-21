@@ -9,6 +9,7 @@ import {
   receiptView,
   seedReceipt,
 } from "@agenteschat/client";
+import { PLAN_NO_ACCESS, planLinkOf, runErrorText, runFailureLine } from "@agenteschat/client/lib/errors";
 import { deciderOf } from "@agenteschat/client/lib/routing";
 import {
   keepsLine,
@@ -203,10 +204,26 @@ describe("the agents' receipt line under a person's message", () => {
   });
 
   test("a plan its provider refused: the line's short reason, its link a button, its full words in the sheet", async () => {
-    const src = readFileSync(join(import.meta.dir, "..", "..", "src", "features/chat/AgentReceipts.tsx"), "utf8");
-    expect(src).toContain("WebBrowser.openBrowserAsync(planLinkOf(failure) as string)");
-    expect(src).toContain("runErrorText(t, planRefusal.code, planRefusal.params)");
+    const link = "https://accounts.example.com/continue";
+    const failed = applyReceiptEvent(routed({}), {
+      type: "message.handled",
+      channelId: "c1",
+      messageId: "m1",
+      agentId: "ada",
+      runId: "r1",
+      status: "failed",
+      errorCode: PLAN_NO_ACCESS,
+      errorParams: { provider: "Gemini", detail: `Not eligible yet. Confirm it at ${link}`, link },
+    });
+    const failure = failed.m1?.failures?.ada;
+    expect(receiptLine(failed.m1)?.action).toBe("retry");
+    expect(planLinkOf(failure)).toBe(link);
+    expect(planLinkOf({ code: PLAN_NO_ACCESS, params: { provider: "Gemini", detail: "x" } })).toBeNull();
     const pt = await translator("pt-BR");
+    expect(failure && runFailureLine(pt, "Ada", failure, "pt-BR")).toBe(
+      "Ada não conseguiu responder: a conta do Gemini foi recusada por enquanto",
+    );
+    expect(failure && runErrorText(pt, failure.code, failure.params)).toContain(link);
     expect(pt("receipts.openProviderLink")).toBe("Abrir o link");
     expect(pt("receipts.why.provider_plan_no_access", { provider: "Gemini" })).toBe(
       "a conta do Gemini foi recusada por enquanto",
