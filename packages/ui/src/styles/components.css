@@ -8143,6 +8143,14 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
 .ac-menu__heading--plain > .ac-icon {
   margin-inline: 1px;
 }
+/* One line at any width: a long address gives way with an ellipsis, its whole text in the heading's title. */
+.ac-menu__heading--plain,
+.ac-menu__heading--plain > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ac-menu__separator {
   margin: 4px var(--menu-item-px);
 }
@@ -9524,14 +9532,10 @@ article.ac-msg[data-bare]:has(> .ac-msg__body > .ac-msg__bubble-head:only-child 
 }
 .ac-msg__in-time .ac-msg__time {
   font-size: inherit;
-  color: inherit;
 }
 .ac-msg__in-time > .ac-msg__aside {
   display: flex;
   gap: var(--space-1);
-}
-.ac-msg__in-time .ac-receipt {
-  color: inherit;
 }
 .ac-msg__in-time .ac-receipt__check,
 .ac-msg__in-time .ac-receipt__check:has(> .ac-icon:only-child) {
@@ -9539,6 +9543,11 @@ article.ac-msg[data-bare]:has(> .ac-msg__body > .ac-msg__bubble-head:only-child 
   height: var(--space-4);
   margin: 0;
   padding: 0;
+}
+.ac-msg__in-time .ac-msg__time,
+.ac-msg__in-time > .ac-msg__aside,
+.ac-msg__in-time .ac-receipt,
+.ac-msg__in-time .ac-receipt__check {
   color: inherit;
 }
 .ac-msg__in-time .ac-receipt__check:hover {
