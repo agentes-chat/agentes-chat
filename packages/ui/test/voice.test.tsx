@@ -145,7 +145,12 @@ describe("VoicePlayer", () => {
   });
 
   test("in its message's bubble the bubble is its card: no card of its own", () => {
-    const { container } = player({ bubble: true, words: "as palavras" });
+    // Inside a bubble's padding, as in a chat: the player reaches into it (`--voice-out`) to fill the bubble.
+    const { container } = render(
+      <div style={{ paddingInline: 14 }}>
+        <VoicePlayer src="/a" peaks={[0.2, 0.8]} durationMs={12_000} labels={labels} bubble words="as palavras" />
+      </div>,
+    );
     expect(container.querySelector(".ac-voice.ac-voice--bubble")).not.toBeNull();
     expect(container.querySelector(".ac-msgcard")).toBeNull();
     expect(container.querySelector(".ac-voice__words")?.textContent).toBe("as palavras");
