@@ -8460,9 +8460,9 @@ html:not([data-pointer]) .ac-hint:focus-visible {
 .ac-hint__para {
   display: block;
 }
-/* One of the bubble's 18px lines. */
+/* One of the bubble's own lines, whatever its line height. */
 .ac-hint__para + .ac-hint__para {
-  margin-top: 18px;
+  margin-block-start: 1lh;
 }
 
 /*
