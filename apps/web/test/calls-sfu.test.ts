@@ -483,6 +483,23 @@ describe("call media through the forwarding unit (web)", () => {
     media.disconnect();
   });
 
+  test("an owner's mute that lands while my raised hand is on its way still turns my microphone off", async () => {
+    const { server, seen, media, event } = await join([]);
+    server.stateMutes = true;
+    const mine = server.tracks.find((t) => t.identity === ME && t.name === "mic");
+    if (!mine) throw new Error("no mic in the room");
+    await media.setHand(true);
+    mine.muted = true;
+    server.version++;
+    event({ type: "call.media", list: server.list() });
+    await settle();
+    expect(seen.micOff).toBe(1);
+    expect(made.find((t) => t.id === "my-mic")?.enabled).toBe(false);
+    expect(server.requests.at(-1)).toMatchObject({ op: "state", mic: false });
+    expect(mine.muted).toBe(true);
+    media.disconnect();
+  });
+
   test("a screen the browser stops sharing is unpublished, and the call hears it stopped", async () => {
     const { server, seen, media } = await join([]);
     await media.setScreen(true);

@@ -66,12 +66,12 @@ function fakeEngine() {
   const calls: unknown[][] = [];
   const cbs = { track: [] as ((...a: never[]) => void)[], list: [] as Listener[], status: [] as Listener[] };
   let first: unknown;
-  let statePending = false;
+  let micPending = false;
   const session: SfuSession = {
     sessionId: "s1",
     list: { version: 0, members: [], tracks: [] },
-    get statePending() {
-      return statePending;
+    get micPending() {
+      return micPending;
     },
     publish: async (...a) => {
       calls.push(["publish", a[0], a[2]]);
@@ -103,7 +103,7 @@ function fakeEngine() {
     calls,
     first: () => first,
     pending: (p: boolean) => {
-      statePending = p;
+      micPending = p;
     },
     track: (identity: string, name: string, track: unknown) => {
       for (const cb of cbs.track) (cb as (a: string, b: string, c: unknown) => void)(identity, name, track);

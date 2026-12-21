@@ -70,10 +70,11 @@ export interface SfuSession<T extends SfuTrack> {
   /** The newest media list. */
   readonly list: CallMediaList;
   /**
-   * A state of this device is on its way: until its answer, a list may still show the one before (my microphone muted
-   * just after I turned it back on), so it says nothing of what someone else changed.
+   * A state that turns my microphone on or off is on its way: until its answer, a list may still show it as it was
+   * (muted just after I turned it back on), so a mute in it says nothing of what someone else changed. Heartbeats and
+   * states that change only the hand or video don't count: an owner's mute landing during one is still told.
    */
-  readonly statePending: boolean;
+  readonly micPending: boolean;
   publish(name: TrackName, track: T, layers?: LayerSpec[]): Promise<void>;
   unpublish(name: TrackName): Promise<void>;
   /** Sends `track` in a published one's place (a camera's background on or off), with no new offer. */
@@ -481,10 +482,10 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     attempt(0);
   }
 
-  let statesSent = 0;
-  const sendState = () => {
+  let micTurns = 0;
+  const sendState = (micTurned = false) => {
     if (closed) return;
-    statesSent++;
+    if (micTurned) micTurns++;
     run(async () => {
       if (rebuilding) return;
       const res = (await deps.media({ op: "state", sessionId, ...state })) as Extract<MediaResponse, { op: "state" }>;
@@ -496,10 +497,10 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
         if (ENDED.has(code) || code === GONE || code === REPLACED) failed(error);
       })
       .finally(() => {
-        statesSent--;
+        if (micTurned) micTurns--;
       });
   };
-  const heartbeat = setInterval(sendState, HEARTBEAT_MS);
+  const heartbeat = setInterval(() => sendState(), HEARTBEAT_MS);
   const stopTimers = () => {
     clearInterval(heartbeat);
     clearTimeout(dropTimer);
@@ -535,8 +536,8 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     get list() {
       return list;
     },
-    get statePending() {
-      return statesSent > 0;
+    get micPending() {
+      return micTurns > 0;
     },
     publish: (name, track, layers) =>
       negotiate(async () => {
@@ -581,8 +582,9 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
         });
       }),
     setState(next) {
+      const micTurned = next.mic !== state.mic;
       state = { ...next };
-      sendState();
+      sendState(micTurned);
     },
     want(identity, name, layer) {
       if (name === "mic") return;
