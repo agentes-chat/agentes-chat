@@ -1,5 +1,5 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import type { ModelMessage } from "@agenteschat/providers";
 import { type Agent, getAgentCached } from "./agents";
 import { answersOthers, audienceOf } from "./audience";
@@ -216,29 +216,30 @@ export async function noNewsOnReturn(
  * between. Its last message there when the chain has none.
  */
 async function chainReply(db: Database, run: AgentRun, setBy: string | null, threadId: string | null) {
-  const here = sql`m.org_id = ${run.orgId}::uuid and m.channel_id = ${run.channelId}::uuid
-    and m.author_agent_id = ${run.agentId}::uuid and m.deleted_at is null and m.meta->'notice' is null
-    and ${threadId ? sql`(m.thread_id = ${threadId}::uuid or m.id = ${threadId}::uuid)` : sql`m.thread_id is null`}`;
-  const [chained] = setBy
-    ? rowsOf<{ body: string }>(
-        await db.execute(sql`with recursive chain(run_id, depth) as (
-            select ${setBy}::uuid, 0
-            union
-            select (w.meta->'notice'->'refs'->>'runId')::uuid, c.depth + 1 from chain c
-            join ${schema.agentRuns} r on r.id = c.run_id and r.org_id = ${run.orgId}::uuid
-            join ${schema.messages} w on w.id = r.trigger_message_id and w.org_id = r.org_id
-            where c.depth < ${STRETCH.selfWakes} and ${selfWakeSql(sql`w`, sql`${run.agentId}::uuid`)}
-              and not exists (select 1 from ${schema.messages} m where m.agent_run_id = c.run_id and ${here})
-          )
-          select m.body from chain c join ${schema.messages} m on m.agent_run_id = c.run_id and ${here}
-          order by c.depth, m.created_at desc limit 1`),
-      )
-    : [];
-  if (chained) return chained.body;
-  const [last] = rowsOf<{ body: string }>(
-    await db.execute(sql`select m.body from ${schema.messages} m where ${here} order by m.created_at desc limit 1`),
+  const m = schema.messages;
+  const here = and(
+    eq(m.orgId, run.orgId),
+    eq(m.channelId, run.channelId),
+    eq(m.authorAgentId, run.agentId),
+    isNull(m.deletedAt),
+    sql`${m.meta}->'notice' is null`,
+    threadId ? or(eq(m.threadId, threadId), eq(m.id, threadId)) : isNull(m.threadId),
   );
-  return last?.body;
+  // Back from `setBy` while each run posted nothing here, through the follow-up that woke it: the last run reached.
+  const chained = sql`${m.agentRunId} = (with recursive chain(run_id, depth) as (
+      select ${setBy}::uuid, 0
+      union
+      select (w.meta->'notice'->'refs'->>'runId')::uuid, c.depth + 1 from chain c
+      join ${schema.agentRuns} r on r.id = c.run_id and r.org_id = ${run.orgId}::uuid
+      join ${m} w on w.id = r.trigger_message_id and w.org_id = r.org_id
+      where c.depth < ${STRETCH.selfWakes} and ${selfWakeSql(sql`w`, sql`${run.agentId}::uuid`)}
+        and not exists (select 1 from ${m} where ${m.agentRunId} = c.run_id and ${here})
+    ) select run_id from chain order by depth desc limit 1)`;
+  for (const where of setBy ? [and(here, chained), here] : [here]) {
+    const [last] = await db.select({ body: m.body }).from(m).where(where).orderBy(desc(m.createdAt)).limit(1);
+    if (last) return last.body;
+  }
+  return undefined;
 }
 
 /**
