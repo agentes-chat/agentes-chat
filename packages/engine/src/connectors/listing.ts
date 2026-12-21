@@ -130,6 +130,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   hex: { file: "hex", color: "#473982" },
   clickhouse: { file: "clickhouse", color: null },
   motherduck: { file: "motherduck", color: "#FF9538" },
+  executor: { file: "executor", color: null, own: true },
   "meta-ads": { file: "meta", color: "#0467DF" },
 };
 
@@ -156,7 +157,10 @@ export interface ConnectorListingEntry {
    * the apps say so instead of "Em breve" (on the Cloud it stays "Em breve" until the vendor approves the app).
    */
   needsApp?: boolean;
-  /** A git host at an address of one's own (ADR 0227): the connect form asks for it (`required`) or offers it. */
+  /**
+   * A git host at an address of one's own (ADR 0227): the connect form asks for it (`required`) or offers it. A
+   * one-click server that also runs at one's own address (`McpPreset.address`): offered under advanced settings.
+   */
   address?: "optional" | "required";
   /** Connects through Composio (its page, its OAuth app): available only with `COMPOSIO_API_KEY` (ADR 0107). */
   via?: "composio";
@@ -289,6 +293,7 @@ export function connectorListing(server: ServerCatalog): ConnectorListingEntry[]
       auth:
         way.via === "composio" || p.oauthOnly || (p.cloudOAuthOnly && server.cloud) ? ["oauth"] : ["oauth", "api_key"],
       oauthConfigured: true,
+      ...(p.address && way.via !== "composio" ? { address: p.address } : {}),
       ...way,
       ...brand(p.icon),
       scopes: [],

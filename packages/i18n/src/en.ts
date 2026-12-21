@@ -16867,6 +16867,7 @@ export const en = {
       firecrawl: { "1": "Scrape, crawl and search websites" },
       apify: { "1": "Run Actors and get their data" },
       context7: { "1": "Look up current library docs" },
+      executor: { "1": "Find and read the tools of your apps there", "2": "Call those tools and run code with them" },
       digitalocean: { "1": "See and change Droplets, apps and databases", ask: "Each action asks for your approval" },
       render: { "1": "See services, deploys and logs" },
       otter: { "1": "Search and read transcripts and summaries" },
@@ -17065,6 +17066,7 @@ export const en = {
       firecrawl: "Web scraping, crawling and search.",
       apify: "Scrapers and automations (Actors), and their data.",
       context7: "Current documentation and code examples of libraries.",
+      executor: "Your MCP servers and APIs, through one connection.",
       digitalocean: "Droplets, apps, databases and more.",
       render: "Services, deploys, logs and metrics.",
       otter: "Meeting transcripts and summaries.",
@@ -18388,6 +18390,11 @@ export const en = {
       notCreated: "Couldn't create the routine. You can create it in Routines.",
       /** Added to a mailbox routine's instructions: the mailbox it was made for. */
       mailboxOnly: "Only the mailbox {{address}}.",
+    },
+    /** A one-click server's address of one's own (`ownServerUrl`), under the connect form's advanced settings. */
+    ownAddress: {
+      label: "Your own address",
+      help: "Only for {{name}} on your own server, or your organization's address there. Left blank, it signs in at {{name}} itself.",
     },
     git: {
       token: "Access token",

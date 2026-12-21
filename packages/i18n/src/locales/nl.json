@@ -15798,6 +15798,10 @@
       "context7": {
         "1": "Actuele documentatie van bibliotheken opzoeken"
       },
+      "executor": {
+        "1": "De tools van je apps daar vinden en lezen",
+        "2": "Die tools aanroepen en er code mee uitvoeren"
+      },
       "digitalocean": {
         "1": "Droplets, apps en databases bekijken en wijzigen",
         "ask": "Elke actie vraagt om jouw goedkeuring"
@@ -16028,6 +16032,7 @@
       "firecrawl": "Websites scrapen, crawlen en doorzoeken.",
       "apify": "Scrapers en automatiseringen (Actors), en hun data.",
       "context7": "Actuele documentatie en codevoorbeelden van bibliotheken.",
+      "executor": "Je MCP-servers en API's, via één verbinding.",
       "digitalocean": "Droplets, apps, databases en meer.",
       "render": "Services, deploys, logs en metrics.",
       "otter": "Transcripties en samenvattingen van vergaderingen.",
@@ -17277,6 +17282,10 @@
       "undone": "Routine ongedaan gemaakt",
       "notCreated": "De routine kon niet worden gemaakt. Je kunt hem maken bij Routines.",
       "mailboxOnly": "Alleen de mailbox {{address}}."
+    },
+    "ownAddress": {
+      "label": "Je eigen adres",
+      "help": "Alleen voor {{name}} op je eigen server, of het adres van je organisatie daar. Leeg log je in bij {{name}} zelf."
     },
     "git": {
       "token": "Toegangstoken",

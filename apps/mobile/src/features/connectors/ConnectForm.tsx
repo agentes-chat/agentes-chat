@@ -15,6 +15,7 @@ import {
   KEY_GUIDES,
   type KeyGuideId,
   keyGuideOf,
+  ownServerUrl,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -212,7 +213,12 @@ function Form({
   const viaApp = appOffered && how === "app";
   // An account of a server by address: its own address, whatever the catalog says.
   const fixed = item?.server?.serverUrl ?? target.mcpUrl ?? null;
-  const serverUrl = fixed ?? def?.serverUrl ?? "";
+  const [address, setAddress] = useState("");
+  // A one-click server that also runs at an address of one's own (a self-hosted copy): typed under advanced settings.
+  const ownAddressOffered = fixed === null && def?.kind === "remote_mcp" && def.address !== undefined && !composio;
+  const ownAddress = ownAddressOffered ? address.trim() : "";
+  const ownUrl = ownAddress && def ? ownServerUrl(def.serverUrl, ownAddress) : null;
+  const serverUrl = fixed ?? ownUrl ?? def?.serverUrl ?? "";
   const listed =
     fixed === null ? def : (catalog.find((d) => d.kind === "remote_mcp" && sameServer(d.serverUrl, fixed)) ?? null);
   const name = def ? connectorName(t, def) : item ? itemName(t, item) : (serverUrl.split("/")[2] ?? serverUrl);
@@ -249,11 +255,10 @@ function Form({
   const headers = canHeaders ? headersToSend(headerRows, dropSaved) : undefined;
   const sendsHeaders = canHeaders && (headers ? headers.length > 0 : savedHeaders.length > 0);
   // What is assumed, under "Configurações avançadas": for whom, how to sign in, the request headers.
-  const hasAdvanced = !viaApp && (forWhom || ways.length > 1 || canHeaders);
+  const hasAdvanced = !viaApp && (forWhom || ways.length > 1 || canHeaders || ownAddressOffered);
   const [advanced, setAdvanced] = useState(opened || problem !== null);
   const wayInAdvanced = hasAdvanced && advanced && ways.length > 1;
   const [key, setKey] = useState("");
-  const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(problem);
   // A Telegram bot connects with the token @BotFather gives, a Clarity project with its Data Export token: not an API
   // key, and each says where to get its own.
@@ -261,7 +266,9 @@ function Form({
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
   const keyGuide = keyGuideOf(def?.kind === "remote_mcp" ? def.id : null);
-  const typedAddress = def?.address ? address.trim() : "";
+  // A git host's address goes with its key; a one-click server's own address is its `serverUrl`.
+  const gitAddress = def?.kind === "catalog" ? def.address : undefined;
+  const typedAddress = gitAddress ? address.trim() : "";
   const keyLabel = ownToken
     ? t(`connectFlow.${ownToken}.token`)
     : gitHost
@@ -337,6 +344,7 @@ function Form({
     setError(null);
     setRefused(null);
     if (viaApp) return ended(await actions.installApp());
+    if (ownAddress && !ownUrl) return oops(t("connectors.serverUrlInvalid"));
     if (byAddress) {
       return ended(
         await actions.byAddress({ serverUrl, name, label, connectionId, headers, own, initialAgentIds }, landing),
@@ -350,7 +358,8 @@ function Form({
     if (canHeaders && connectsWithoutKey(headers, savedHeaders) && key.trim() === "") return signIn();
     setError(null);
     setRefused(null);
-    if (def?.address && (typedAddress ? !isGitHostAddress(typedAddress) : def.address === "required")) {
+    if (ownAddress && !ownUrl) return oops(t("connectors.serverUrlInvalid"));
+    if (gitAddress && (typedAddress ? !isGitHostAddress(typedAddress) : gitAddress === "required")) {
       return oops(t("connectFlow.git.addressInvalid"));
     }
     if (key.trim().length < 8) return oops(t("mobile.connectors.keyShort"));
@@ -548,6 +557,29 @@ function Form({
                 }}
               />
             </>
+          ) : null}
+          {ownAddressOffered ? (
+            <GroupedList>
+              <GroupedField
+                label={t("connectFlow.ownAddress.label")}
+                hint={{
+                  name: t("common.about", { label: t("connectFlow.ownAddress.label") }),
+                  text: t("connectFlow.ownAddress.help", { name }),
+                }}
+              >
+                <TextInput
+                  value={address}
+                  onChangeText={setAddress}
+                  keyboardType="url"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={def?.serverUrl}
+                  placeholderTextColor={c.faint}
+                  accessibilityLabel={t("connectFlow.ownAddress.label")}
+                  style={field}
+                />
+              </GroupedField>
+            </GroupedList>
           ) : null}
           {wayInAdvanced ? wayFields : null}
           {canHeaders ? (
