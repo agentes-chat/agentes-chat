@@ -213,7 +213,7 @@ export async function pickAccount(d: HTMLElement, which: string | RegExp | ((o: 
 /** "Adicionar IA" at the foot of the Conta list: the one flow, in the agent's dialog's place. */
 export async function addAi(d: HTMLElement) {
   await openAccounts(d);
-  await clicked(screen().getByRole("button", { name: /^Adicionar IA/ }));
+  await clicked(screen().getByRole("button", { name: /^Adicionar IA.*Claude, ChatGPT/ }));
   return screen().getByRole("dialog", { name: "Adicionar IA" });
 }
 
