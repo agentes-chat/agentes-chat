@@ -2096,17 +2096,17 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-board-reading="countdown"] > .wc-acts {
   justify-content: center;
 }
-/* In a fixed tile the flaps fit the space left by the speaker and buttons, even in a wide, short row.
-   Leave one line for the label or change. A pair's labels stay below the values in both modes. */
-.wg[data-anchored][data-score] > .wg__body {
+/* A score with no fixed height grows with its contents. Only a capped card has a known height
+   to share between the flaps, the speaker and the labels. */
+.wg[data-anchored][data-score] {
+  --wg-flap-max: calc(var(--text-display) * 3.5);
+  --wg-flap: var(--wg-flap-max);
+}
+.wg[data-anchored][data-score][data-capped] > .wg__body {
   container-type: size;
 }
-.wg[data-anchored][data-score] :is(.wk-stats, .wk-num, .wc-clock) {
-  --wg-flap: clamp(
-    var(--control-h-md),
-    calc(100cqb - var(--wg-caption, var(--space-8))),
-    calc(var(--text-display) * 3.5)
-  );
+.wg[data-anchored][data-score][data-capped] :is(.wk-stats, .wk-num, .wc-clock) {
+  --wg-flap: clamp(var(--control-h-md), calc(100cqb - var(--wg-caption, var(--space-8))), var(--wg-flap-max));
 }
 .wg[data-anchored][data-score] .wk-stats:has(.wk-stat__d) {
   --wg-caption: calc(2 * var(--space-8));

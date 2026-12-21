@@ -214,6 +214,12 @@ export const ColorfulBoardPair: Story = {
   args: { ...PairedScore.args, ...onBoard, boardMode: "colorful" },
 };
 
+/** Without a fixed row height the numbers and their labels give the card its height. */
+export const AutoHeightBoardPair: Story = {
+  parameters: { width: 218 },
+  args: { ...PairedScore.args, inPanel: false, boardMode: "colorful" },
+};
+
 export const ColorfulBoardNumber: Story = {
   parameters: { width: 218 },
   args: {
