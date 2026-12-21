@@ -97,8 +97,13 @@
   display: grid;
   place-items: center;
   flex: none;
-  height: 1lh;
+  height: 20px;
   color: var(--ink2);
+}
+@supports (top: 1lh) {
+  .wd__mark {
+    height: 1lh;
+  }
 }
 .wd__grow {
   flex: 1;
