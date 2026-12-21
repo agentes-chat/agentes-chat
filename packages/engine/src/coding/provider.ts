@@ -19,7 +19,7 @@ export type CodingSession = schema.CodingTurn;
 
 /** Only a known refusal can be distinguished from a lost reply. Never relay an MCP error body. */
 export class CodingLaunchRejected extends Error {
-  constructor(readonly reason: "worktree" | "parameters") {
+  constructor(readonly reason: "worktree" | "missingModel" | "parameters") {
     super("The coding app rejected the launch");
   }
 }

@@ -12848,7 +12848,7 @@
     "storeCanCode": "Codeänderungen anfordern und Tests ausführen",
     "storeCanFollow": "Fortschritt verfolgen und Anweisungen senden",
     "t3Setup": "Öffne in T3 Code den Bereich Settings → Sharing & access und kopiere die Adresse unter „MCP URL“. Wenn dein Computer in einem privaten Netzwerk ist, aktiviere T3 Connect.",
-    "t3Access": "Verbinde die App für dein Team und genehmige den beaufsichtigten Zugriff in T3 Code. Prüfe, welche Agenten die Verbindung nutzen dürfen und welche Werkzeuge freigegeben sind.",
+    "t3Access": "Wähle in T3 Code ein Standardmodell und genehmige den beaufsichtigten Zugriff für dein Team. Prüfe, welche Agenten die Verbindung nutzen dürfen und welche Werkzeuge freigegeben sind.",
     "askExample": "Korrigiere mit {{app}} die Gesamtsumme im Warenkorb und teste die Änderung.",
     "askHint": "Beispiel für eine Bitte im Chat",
     "agentReply": "Du chattest mit {{agent}}. {{agent}} leitet deine Anfragen an {{app}} weiter und teilt Fragen und Ergebnisse im Thread.",
@@ -12864,6 +12864,7 @@
     "openForDecision": "Öffne {{app}}, um die Anfrage zu prüfen.",
     "launch": {
       "worktree": "{{app}} konnte den Worktree nicht erstellen. Die Basisreferenz fehlt oder ist ungültig.",
+      "missingModel": "{{app}} konnte die Sitzung ohne Standardmodell nicht starten. Wähle in den Projekteinstellungen ein Modell aus und versuche es erneut.",
       "parameters": "{{app}} hat die Sitzungsparameter abgelehnt. Prüfe die Integration vor einem neuen Versuch.",
       "unconfirmed": "{{app}} hat den Start der Sitzung nicht bestätigt. Sieh in der App nach, bevor du es erneut versuchst."
     },

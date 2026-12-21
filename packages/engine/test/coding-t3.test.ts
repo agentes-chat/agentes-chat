@@ -234,6 +234,47 @@ test("T3 launch validation failures disclose only a known reason across MCP erro
   }
 });
 
+test("an outside launch can use the environment default or receive a text-only MCP refusal", async () => {
+  const server = new McpServer({ name: "coding", version: "1" });
+  const launches: string[] = [];
+  server.registerTool(
+    "t3_thread_launch",
+    { inputSchema: { clientRequestId: z.string(), modelSelection: z.unknown().optional() } },
+    async ({ clientRequestId, modelSelection }) => {
+      expect(modelSelection).toBeUndefined();
+      launches.push(clientRequestId);
+      if (clientRequestId === "configured") return { content: [], structuredContent: turn };
+      const failure = {
+        _tag: "OrchestratorMcpFailure",
+        code: "invalid_request",
+        message:
+          "Pass modelSelection: the project has no default model. orchestrator_capabilities lists providers and models.",
+      };
+      return { isError: true, content: [{ type: "text", text: JSON.stringify(failure) }] };
+    },
+  );
+  const [client, transport] = InMemoryTransport.createLinkedPair();
+  await server.connect(transport);
+  const connection = await mcpSessionOver(client);
+  try {
+    const provider = t3Provider(connection.callTool);
+    await expect(provider.start(input)).rejects.toMatchObject({ reason: "missingModel" });
+    expect(launches).toEqual([input.requestId]);
+    expect(await provider.start({ ...input, requestId: "configured" })).toEqual(session);
+  } finally {
+    await connection.close();
+  }
+});
+
+test("an unknown failure mentioning the default model never confirms launch was refused", async () => {
+  const message = "Pass modelSelection: the project has no default model. /private/checkout";
+  for (const content of [message, JSON.stringify({ code: "orchestration_error", message }), "{invalid JSON"]) {
+    const { provider, calls } = fixture({ isError: true, content });
+    await expect(provider.start(input)).rejects.toThrow(/^T3 Code refused t3_thread_launch$/);
+    expect(calls).toHaveLength(1);
+  }
+});
+
 test("launch a supervised worktree, retry with the same key, and steer the same thread", async () => {
   const { provider, calls } = fixture(ok(turn), ok(turn), ok({ threadId, runId: "second", delivery: "started" }));
   const opened = await provider.start(input);

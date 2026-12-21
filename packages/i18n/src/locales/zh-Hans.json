@@ -12414,7 +12414,7 @@
     "storeCanCode": "请求修改代码并运行测试",
     "storeCanFollow": "跟踪进度并发送指令",
     "t3Setup": "在 T3 Code 中打开 Settings → Sharing & access，复制 MCP URL。如果电脑连接的是专用网络，请启用 T3 Connect。",
-    "t3Access": "为团队连接应用，并在 T3 Code 中授权受监督的访问。请确认哪些智能体可以使用该连接，以及允许使用哪些工具。",
+    "t3Access": "在 T3 Code 中选择默认模型，并为团队授权受监督的访问。请确认哪些智能体可以使用该连接，以及允许使用哪些工具。",
     "askExample": "请用 {{app}} 修正购物车的总金额，并测试修正后的计算结果。",
     "askHint": "聊天请求示例",
     "agentReply": "你正在与 {{agent}} 聊天。{{agent}} 会将你的请求发送给 {{app}}，再将问题和结果带回这个话题。",
@@ -12430,6 +12430,7 @@
     "openForDecision": "打开 {{app}} 查看请求。",
     "launch": {
       "worktree": "{{app}} 无法创建工作树。基准引用缺失或无效。",
+      "missingModel": "未设置默认模型，{{app}} 无法启动会话。请在项目设置中选择默认模型，然后重试。",
       "parameters": "{{app}} 拒绝了会话参数。请检查集成设置后再试。",
       "unconfirmed": "{{app}} 未确认会话是否已启动。请先在应用中查看，再决定是否重试。"
     },

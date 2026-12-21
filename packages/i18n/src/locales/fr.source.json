@@ -31224,7 +31224,7 @@
     "value": "In T3 Code, open Settings → Sharing & access and copy the MCP URL. If your computer is on a private network, turn on T3 Connect."
   },
   "coding.t3Access": {
-    "value": "Connect the app for your team and approve supervised access in T3 Code. Check which agents can use the connection and which tools they can use."
+    "value": "Choose a default model in T3 Code and approve supervised access for your team. Check which agents can use the connection and which tools they can use."
   },
   "coding.askExample": {
     "value": "Use {{app}} to fix the cart total and test the change."
@@ -31267,6 +31267,9 @@
   },
   "coding.launch.worktree": {
     "value": "{{app}} couldn't create the worktree. The base reference is missing or invalid."
+  },
+  "coding.launch.missingModel": {
+    "value": "{{app}} couldn't start the session without a default model. Choose one in the project settings and try again."
   },
   "coding.launch.parameters": {
     "value": "{{app}} rejected the session parameters. Check the integration before trying again."

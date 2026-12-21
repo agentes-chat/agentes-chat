@@ -13704,7 +13704,7 @@ export const ptBR = {
     t3Setup:
       "No T3 Code, abra Settings → Sharing & access e copie a MCP URL. Se o computador estiver em uma rede privada, ative o T3 Connect.",
     t3Access:
-      "Conecte para a equipe e autorize o acesso supervisionado no T3 Code. Confira quais agentes podem usar a conexão e as ferramentas permitidas.",
+      "Escolha um modelo padrão no T3 Code e autorize o acesso supervisionado para a equipe. Confira quais agentes podem usar a conexão e as ferramentas permitidas.",
     askExample: "Use o {{app}} para corrigir o total do carrinho e testar o ajuste.",
     askHint: "Exemplo de pedido no chat",
     agentReply:
@@ -13721,6 +13721,8 @@ export const ptBR = {
     openForDecision: "Abra o {{app}} para revisar o pedido.",
     launch: {
       worktree: "O {{app}} não conseguiu criar a worktree. A referência de base está ausente ou é inválida.",
+      missingModel:
+        "O {{app}} não iniciou a sessão porque falta um modelo padrão. Escolha um nas configurações do projeto e tente de novo.",
       parameters: "O {{app}} recusou os parâmetros da sessão. Confira a integração antes de tentar de novo.",
       unconfirmed: "O {{app}} não confirmou se a sessão começou. Confira no app antes de tentar de novo.",
     },

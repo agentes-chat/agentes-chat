@@ -26,7 +26,10 @@ opens a chat with the selected agent.
 3. Authorize supervised work in T3 Code. Check which agents can use the connection and the access each
    one has. The team connection can initially include every agent. Limit it to those who need it.
    Under **Review access**, verify the tools below. Start with approval for changes.
-4. Ask the agent in chat. To set a preference, open the agent's **Settings → Computer → Coding app**,
+4. Choose a default model in the T3 Code project or environment settings. A session started from chat
+   has no parent thread to inherit a model from. If the project has no default, T3 Code uses the
+   environment default. If neither is set, choose one before starting a new task.
+5. Ask the agent in chat. To set a preference, open the agent's **Settings → Computer → Coding app**,
    choose T3 Code, its connection and an optional default project, then save.
 
 | Tool | Access | Purpose |

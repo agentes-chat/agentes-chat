@@ -54,7 +54,7 @@ function services(enabled: string[]) {
     check: null as string | null,
     down: false,
     listingUnavailable: false,
-    failedLaunch: null as "lost" | "rejected" | null,
+    failedLaunch: null as "lost" | "rejected" | "missingModel" | null,
     githubDown: false,
     incompleteChecks: false,
     echoToken: false,
@@ -127,6 +127,20 @@ function services(enabled: string[]) {
     }
     if (name === T3_ACTIONS.start) {
       if (remote.failedLaunch === "lost") throw new Error("Uncertain launch");
+      if (remote.failedLaunch === "missingModel")
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                _tag: "OrchestratorMcpFailure",
+                code: "invalid_request",
+                message: "Pass modelSelection: the project has no default model. /private/checkout",
+              }),
+            },
+          ],
+        };
       if (remote.failedLaunch === "rejected")
         return {
           isError: true,
@@ -939,6 +953,21 @@ test("a rejected worktree launch explains the problem in chat and to the agent w
   expect(prompt()).toContain("worktree");
   expect(prompt() + transcript).not.toContain("/private/checkout");
   expect(calls.filter((c) => c.name === T3_ACTIONS.start)).toHaveLength(1);
+});
+
+test("a missing default model reaches the requester and agent without selecting a provider or retrying", async () => {
+  const { allow, remote, calls, tick, prompt } = await setup("dm");
+  remote.failedLaunch = "missingModel";
+  const { view, history } = await allow();
+  expect(await view()).toMatchObject({ state: "failed", canControl: false, url: null, text: null });
+  await tick();
+  const transcript = await history();
+  expect(transcript).toContain(serverText("pt-BR", "coding.launch.missingModel", { app: "T3 Code" }));
+  expect(prompt()).toContain("default model");
+  expect(prompt() + transcript).not.toContain("/private/checkout");
+  const launches = calls.filter((c) => c.name === T3_ACTIONS.start);
+  expect(launches).toHaveLength(1);
+  expect(launches[0]?.args).not.toHaveProperty("modelSelection");
 });
 
 test("revocation during a read blocks the result, later access and future jobs", async () => {

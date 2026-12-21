@@ -12778,7 +12778,7 @@
     "storeCanCode": "Kod değişikliği isteme ve testleri çalıştırma",
     "storeCanFollow": "İlerlemeyi takip etme ve talimat gönderme",
     "t3Setup": "T3 Code’da Settings → Sharing & access bölümünü açın ve MCP URL’sini kopyalayın. Bilgisayarınız özel bir ağa bağlıysa T3 Connect’i etkinleştirin.",
-    "t3Access": "Uygulamayı ekibiniz için bağlayın ve T3 Code’da gözetimli erişime izin verin. Hangi ajanların bağlantıyı kullanabileceğini ve hangi araçlara izin verildiğini kontrol edin.",
+    "t3Access": "T3 Code’da varsayılan bir model seçin ve ekibiniz için gözetimli erişime izin verin. Hangi ajanların bağlantıyı kullanabileceğini ve hangi araçlara izin verildiğini kontrol edin.",
     "askExample": "{{app}} ile sepet toplamını düzelt ve değişikliği test et.",
     "askHint": "Sohbette örnek istek",
     "agentReply": "{{agent}} ile sohbet ediyorsunuz. {{agent}}, isteklerinizi {{app}} uygulamasına gönderir ve sorularla sonuçları bu ileti dizisinde paylaşır.",
@@ -12794,6 +12794,7 @@
     "openForDecision": "İsteği incelemek için {{app}} uygulamasını açın.",
     "launch": {
       "worktree": "{{app}} çalışma ağacını oluşturamadı. Temel referans eksik veya geçersiz.",
+      "missingModel": "Varsayılan model seçilmediği için {{app}} oturumu başlatamadı. Proje ayarlarından varsayılan bir model seçip tekrar deneyin.",
       "parameters": "{{app}} oturum parametrelerini reddetti. Tekrar denemeden önce entegrasyonu kontrol edin.",
       "unconfirmed": "{{app}} oturumun başlayıp başlamadığını doğrulamadı. Tekrar denemeden önce uygulamadan kontrol edin."
     },
