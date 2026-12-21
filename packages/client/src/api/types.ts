@@ -466,6 +466,8 @@ export interface SurfaceLink {
   display: string | null;
   /** The sender's own name on the surface. Untrusted. */
   profileName: string | null;
+  /** The sender's picture on the surface (`https://`), loaded with no referrer. Null or absent: initials. */
+  avatarUrl?: string | null;
   /** The workspace it answers in; null when that workspace is gone. */
   orgId: string | null;
   orgName: string | null;
@@ -4694,6 +4696,8 @@ export interface CaptchaAttemptView {
   agentId: string;
   /** `solving` while it is open; then how it ended. */
   phase: "solving" | "passed" | "needs_person" | "cancelled" | "failed";
+  /** Still `solving`, but its form went: the site's answer is awaited. */
+  sent?: true;
 }
 
 export interface CaptchaCancellation {

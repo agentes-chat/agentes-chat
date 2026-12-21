@@ -5,6 +5,7 @@ import {
   BROWSER_FAST_PROTOCOL,
   BROWSER_VIEWPORT_PROTOCOL,
   BROWSER_WARM_PROTOCOL,
+  CAPTCHA_SHOWN_PROTOCOL,
   CHROME_FAILURES,
   channelTopic,
   createFakeErrorReporter,
@@ -193,8 +194,9 @@ test("browser_solve comes with browser:use alone: an agent with no CAPTCHA grant
     cardFields: false,
   };
   let withForm = false;
+  const detects: Record<string, unknown>[] = [];
   b.s.respond = (request) =>
-    request.op === "browser.captcha.detect"
+    request.op === "browser.captcha.detect" && detects.push(request as Record<string, unknown>)
       ? {
           status: "detected",
           descriptor: {
@@ -239,12 +241,65 @@ test("browser_solve comes with browser:use alone: an agent with no CAPTCHA grant
   ]);
   const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, CAPTCHA_ADVANCE_JOB));
   expect(jobs.map((j) => j.status)).toEqual(["pending"]);
+  // A runner on protocol 115 isn't asked to point the cursor at the widget; one that shows it is.
+  expect(detects.at(-1)).not.toHaveProperty("show");
+  b.s.status = { protocol: CAPTCHA_SHOWN_PROTOCOL };
+  await b.call("browser_solve", {});
+  expect(detects.at(-1)).toMatchObject({ op: "browser.captcha.detect", show: true });
 
   // Taking browser:use away takes browser_solve with it.
   await f.db
     .delete(schema.agentScopes)
     .where(and(eq(schema.agentScopes.agentId, f.agent.id), eq(schema.agentScopes.scope, "browser:use")));
   expect(await b.names()).not.toContain("browser_solve");
+});
+
+test("browser_solve on a form that pays with a card asks a person first, as the approvals level says", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  b.s.status = { protocol: BROWSER_CAPTCHA_SUBMIT_PROTOCOL };
+  b.s.respond = (request) =>
+    request.op === "browser.captcha.detect"
+      ? {
+          status: "detected",
+          descriptor: {
+            kind: "hcaptcha_standard",
+            origin: "https://shop.example.com",
+            pageUrl: "https://shop.example.com/checkout",
+            sitekey: "public-test-sitekey",
+            widget: { id: "widget-1", fingerprint: "fingerprint-card", expiresAt: Date.now() + 90_000 },
+          },
+          form: {
+            fingerprint: "b".repeat(64),
+            method: "post",
+            action: "https://shop.example.com/pay",
+            fields: [{ type: "text", label: "Card number" }],
+            submits: [{ label: "Pay now", enabled: true }],
+            cardFields: true,
+          },
+        }
+      : ok();
+  const tools = f.tools as NonNullable<Fixture["tools"]>;
+  const invoke = (input: Record<string, unknown>) =>
+    tools.invoke(b.ctx, { toolUseId: `tu_${Math.random()}`, name: "browser_solve", input });
+  const attempts = () =>
+    f.db.select().from(schema.captchaAttempts).where(eq(schema.captchaAttempts.agentId, f.agent.id));
+
+  // The default level asks for it: nothing starts, and the agent is told how to ask.
+  const held = await invoke({});
+  expect(held.type).toBe("result");
+  if (held.type === "result") expect(held.output.content).toContain("Retry the same call with your explanation");
+  expect(await attempts()).toEqual([]);
+  const asked = await invoke({ why: "The person asked me to buy the test plan, which pays with the saved card." });
+  expect(asked.type).toBe("approval");
+  expect(await attempts()).toEqual([]);
+
+  // An agent that never asks starts it at once.
+  await f.db.update(schema.agents).set({ approvalsLevel: "never" }).where(eq(schema.agents.id, f.agent.id));
+  const started = await invoke({});
+  expect(started.type).toBe("result");
+  if (started.type === "result") expect(started.output.content).toContain("Automatic verification started");
+  expect((await attempts()).map((a) => a.state)).toEqual(["policy_checked"]);
 });
 
 test("readPage: null without a browser the agent may use, an empty page when the page doesn't open", async () => {

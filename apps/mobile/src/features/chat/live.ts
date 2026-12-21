@@ -45,6 +45,7 @@ import {
   type Message,
   markStopping,
   noteCaptchaAttempt,
+  noteCaptchaRunFinished,
   type OpenConsult,
   openConversation,
   quietRunsByChannel,
@@ -444,6 +445,10 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     case "browser.captcha.updated":
       // An agent's automatic verification: its run's browser card stays while it solves, then says how it ended.
       noteCaptchaAttempt(event);
+      break;
+    case "run.finished":
+      // The run's closed trail takes over from its live verification card.
+      noteCaptchaRunFinished(event);
       break;
     case "machine.task":
       if (event.task.threadId) void qc.invalidateQueries({ queryKey: keys.threadTasks(orgId, event.task.threadId) });

@@ -1,5 +1,7 @@
 import {
   type AgentScope,
+  ASK_AGAIN,
+  approvalMessage,
   BROWSER_CAPTCHA_SUBMIT_PROTOCOL,
   BROWSER_DEVICE_SIZES,
   BROWSER_DEVICES,
@@ -16,6 +18,7 @@ import {
   browserSetupOf,
   browserTabsOf,
   browserViewportOf,
+  CAPTCHA_SHOWN_PROTOCOL,
   type CaptchaFormSummary,
   chromeFailureKind,
   type ErrorReporter,
@@ -32,7 +35,7 @@ import {
   vaultRuleLabel,
 } from "@agenteschat/adapters";
 import { PAGE_LAYOUT_LIMITS, type PageLayoutRequest } from "@agenteschat/adapters/page-layout";
-import { and, type Database, desc, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { ToolOffError, ValidationError } from "../errors";
 import type { Judge } from "../judge";
@@ -71,6 +74,7 @@ import { REQUEST_SECRET_TOOL, SITE_SECRET_TTL_TEXT, siteSecretGone } from "../se
 import { sessionFolder, sessionPathOn, shownPath } from "../session-paths";
 import { toolDetail } from "../tool-detail";
 import type { JsonSchema } from "../tools/json-schema";
+import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "../tools/run-policy";
 import {
   grantedScopeKeys,
   isAllowed,
@@ -153,7 +157,7 @@ import { outboundRefusal } from "../outbound";
 import { releaseProfileTurns, replyThreadOf } from "../runs";
 import { neutralizeUntrusted } from "../untrusted";
 
-const { agents, agentRuns, secretRequests, users } = schema;
+const { agents, agentRuns, machines, secretRequests, users } = schema;
 
 /**
  * The run's browser becomes this profile, or its own (`null`): the turn it held elsewhere is let go at once, and the
@@ -173,6 +177,21 @@ export function browsersPrompt(profiles: { id: string; name: string }[], default
   const named = profiles.map((p) => `"${p.name}"${p.id === defaultId ? " (default)" : ""}`);
   const own = defaultId && profiles.some((p) => p.id === defaultId) ? "your own" : "your own (default)";
   return `Browsers: ${[own, ...named].join(", ")}. Switch with \`browser_profile\`; the profiles are the workspace's shared logins, one agent at a time.`;
+}
+
+/**
+ * Where sites place the agent's browser, for "What you can do": the country its computer's last observed way out was
+ * in (`machines.egress`: a proxy's, a lent connection's or its own). Sites that go by address answer in that country's
+ * language, currency and results whatever the person's, so the agent sets the person's own place where it matters.
+ * Empty when no country was seen there.
+ */
+export async function browserPlacePrompt(db: Executor, machineId: string | null) {
+  if (!machineId) return "";
+  const [row] = await db.select({ egress: machines.egress }).from(machines).where(eq(machines.id, machineId));
+  const country = row?.egress?.ip ? row.egress.country : undefined;
+  if (!country || !/^[A-Z]{2}$/.test(country)) return "";
+  const place = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }).of(country) ?? country;
+  return `Sites see your browser in ${place}, where the internet address it goes out from is: sites that go by address answer in ${place}'s language, currency and results. When where the person is matters (prices, flights, shops, local results), set their own place and currency on the site, and never pass ${place}'s off as theirs.`;
 }
 
 /** Where the agent's browser runs now (`agents.browser_machine_id`): written only when it changes. */
@@ -1010,7 +1029,13 @@ export function createBrowserToolSource(
       return reply.success ? { ok: true, data: reply.data } : failed(reply.error, reply.code);
     };
     const link: BrowserLink = {
-      detectCaptcha: () => caller.call(status.machineId, { op: "browser.captcha.detect", ...common }),
+      // Only `browser_solve` detects: whoever watches sees the agent's cursor go to the widget it starts on.
+      detectCaptcha: () =>
+        caller.call(status.machineId, {
+          op: "browser.captcha.detect",
+          ...common,
+          ...(status.protocol >= CAPTCHA_SHOWN_PROTOCOL ? { show: true as const } : {}),
+        }),
       applyCaptcha: (request) => caller.call(status.machineId, { op: "browser.captcha.apply", ...request, ...common }),
       act,
       async batch(commands) {
@@ -1605,10 +1630,23 @@ export function createBrowserToolSource(
   const definitions: ToolDefinition[] = [
     {
       name: "browser_solve",
-      description: `${BROWSER_TOOL_INFO.browser_solve.description} Use this when a supported verification challenge blocks the current page. It takes no parameters: the browser supplies the live challenge. Nothing is solved unless your person's instruction (or a routine's brief) asks to submit the form: the decision comes first, and when it isn't asked, no provider is paid and the form is not sent. When it is asked, the solving step itself sends the form once, through the submit button that fits, and checks the site's answer: that send is this tool's, made for you, so never press submit again yourself. It makes one attempt: a site that turns the token down (a low score included) gets no second token and no second send. The result says which happened. If automatic recovery is unavailable or uncertain, ask a person with browser_ask_person instead.`,
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      description: `${BROWSER_TOOL_INFO.browser_solve.description} Use this when a supported verification challenge blocks the current page, once the form is filled in: you don't need to be told to submit it, finishing the task is yours. The browser supplies the live challenge. It solves the challenge and sends the form once, through the submit button that fits, unless your person (or a routine's brief) said not to send it yet (to wait for them, to let them review it, to only fill it in): then nothing is paid for and the form is left filled in for them. A form that asks for payment card details asks a person's approval first, as your approvals settings say. The send is this tool's, made for you, so never press submit again yourself, and check the site's answer. It makes one attempt: a site that turns the token down (a low score included) gets no second token and no second send. The result says which happened. If automatic recovery is unavailable or uncertain, ask a person with browser_ask_person instead.`,
+      inputSchema: {
+        type: "object",
+        properties: {
+          why: {
+            type: "string",
+            maxLength: WHY_MAX_CHARS,
+            description: `Required if held for approval (a form that pays with a card; min ${WHY_MIN_CHARS} chars). Never triggers approval. ${WHY_GUIDANCE}`,
+          },
+        },
+        additionalProperties: false,
+      },
       // `browser:use` alone (ADR 0040): the workspace's switch and policy gate the provider when it runs.
       scope: BROWSER_SCOPE,
+      // A form that pays with a card is held for a person like a command the computer holds (the gateway's card, or a
+      // run again as approved where the agent never asks or someone kept "Aprovar sempre").
+      whyAsks: true,
       execute: async (_input, ctx) => {
         if (!hub) return { content: "Automatic verification is not available on this server.", isError: true };
         const linked = await linkFor(ctx);
@@ -1646,6 +1684,16 @@ export function createBrowserToolSource(
             isError: true,
           };
         }
+        if (form.cardFields && !ctx.approved) {
+          return {
+            content: approvalMessage(
+              "Nothing was solved or paid for yet: this form asks for payment card details, and sending it pays with a card",
+              ASK_AGAIN,
+            ),
+            isError: true,
+            data: { code: "command.approval_needed" },
+          };
+        }
         const attempt = await requestCaptchaRecovery(ctx.db, {
           orgId: ctx.orgId,
           agentId: ctx.agentId,
@@ -1662,7 +1710,7 @@ export function createBrowserToolSource(
           captcha: { attemptId: attempt.id, runId: ctx.runId, agentId: ctx.agentId, phase: captchaPhaseOf(attempt) },
         });
         return {
-          content: `Automatic verification started on ${attempt.origin}. It solves the challenge only if the request behind this task asks to send the form, and then sends it once itself: don't press its submit button. It will continue after the target's response is checked.`,
+          content: `Automatic verification started on ${attempt.origin}. It solves the challenge and sends the form once itself, unless the request behind this task says not to send it yet: don't press its submit button. It will continue after the target's response is checked.`,
           data: { pause: { kind: "captcha", id: attempt.id }, captchaAttemptId: attempt.id },
         };
       },

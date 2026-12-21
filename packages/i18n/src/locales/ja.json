@@ -2581,7 +2581,12 @@
       "hint": "{{surface}}で私たちのアカウントをメンションした投稿は、ここで{{assistant}}が受け取ります。返答はagentes.chatに残ります。",
       "none": "{{assistant}}は{{surface}}のあなたの投稿から依頼を受け取れます",
       "pending": "アカウントがあなたの確認を待っています",
-      "unlinkText": "{{assistant}}は{{surface}}のあなたの投稿を受け取らなくなります。いつでも再び連携できます。"
+      "unlinkText": "{{assistant}}は{{surface}}のあなたの投稿を受け取らなくなります。いつでも再び連携できます。",
+      "result": {
+        "denied": "{{surface}}で許可されなかったため、何も連携されていません。準備ができたらもう一度開いてください。",
+        "expired": "このログインは完了する前に期限切れになりました。最初からやり直すには{{surface}}をもう一度開いてください。",
+        "failed": "{{surface}}がログインを完了しませんでした。もう一度開いて再試行してください。"
+      }
     },
     "workspace": {
       "title": "応答するワークスペース",
@@ -5708,6 +5713,7 @@
     },
     "titles": {
       "run_code": "コマンドを実行",
+      "clone_coding_project": "プロジェクトをクローンして追加",
       "upload_file": "{{path}}をDriveに送信",
       "run_skill_script": "スキル {{skill}} を使う",
       "post_message": "#{{channel}}に投稿",
@@ -16161,6 +16167,7 @@
       "search_files": "ファイルを検索",
       "run_code": "コードを実行",
       "coding_projects": "開発プロジェクトの一覧を表示",
+      "import_coding_project": "プロジェクトを追加",
       "start_coding_task": "開発タスクを開始",
       "coding_task_status": "開発タスクの状況を確認",
       "send_coding_message": "開発タスクの指示を送信",
@@ -17211,6 +17218,7 @@
     "call": {
       "ended": "この通話は終了しました。もう一度話すには新しい通話を始めてください。",
       "unavailable": "このワークスペースでは今、通話がオンになっていません。再読み込みして今の状態を確認してください。",
+      "updateApp": "通話に参加するには、このスマートフォンの agentes.chat アプリを更新してください。",
       "agentNotHere": "この会話の通話に参加できるのは、この会話のエージェントだけです。ほかのエージェントにはそれぞれの会話から通話してください。",
       "agentNotMember": "{{agentName}} はこのチャンネルにいません。追加できるのはその所有者か管理者だけです。どちらかに先に追加してもらってください。",
       "removeForbidden": "通話から誰かを外せるのはオーナーと管理者だけです。",
@@ -19484,6 +19492,7 @@
       "account": "アカウント",
       "appearance": "外観",
       "notifications": "通知",
+      "links": "連携アカウント",
       "download": "agentes.chatのアプリ",
       "general": "一般",
       "right_hand": "右腕",
@@ -19525,6 +19534,7 @@
       "account": "プロフィール、メール、タイムゾーン、言語。",
       "appearance": "アプリと会話の表示。",
       "notifications": "ここで通知として届くもの。受信トレイにはすべてが残ります。",
+      "links": "あなたのアシスタントに届く、ほかのアプリのアカウント。",
       "download": "パソコンでもスマートフォンでも、同じアカウントで同じワークスペース。",
       "general": "名前、タイムゾーン、そしてすべてのエージェントがワークスペースについて知っていること。",
       "right_hand": "一人ひとりのアシスタントです。",
@@ -20773,6 +20783,7 @@
         "checkingTask": "タスクをチェックしました",
         "cancelingTask": "タスクをキャンセルしました",
         "listingProjects": "プロジェクトの一覧を取得しました",
+        "addingProject": "プロジェクトを追加しました",
         "sendingInstructions": "指示を送信しました",
         "keepingRunning": "プログラムの実行を維持しました",
         "uploadingArtifact": "Driveにファイルを送りました",
@@ -20905,6 +20916,7 @@
       "checkingTask": "タスクをチェック中",
       "cancelingTask": "タスクをキャンセル中",
       "listingProjects": "プロジェクトの一覧を取得中",
+      "addingProject": "プロジェクトを追加中",
       "sendingInstructions": "指示を送信中",
       "keepingRunning": "プログラムの実行を維持中",
       "uploadingArtifact": "Driveにファイルを送信中",
@@ -22002,7 +22014,8 @@
       "scroll": "スクロール中",
       "drag": "ドラッグ中",
       "wait": "待機中",
-      "open": "サイトを開く"
+      "open": "サイトを開く",
+      "solve": "確認中"
     },
     "watch": {
       "title": "ブラウザ内",
@@ -22010,6 +22023,7 @@
       "takeover": "操作を代わる",
       "captcha": {
         "solving": "確認を解決中…",
+        "sent": "フォームを送信しました。サイトの応答を確認中…",
         "passed": "確認に合格し、フォームを送信しました。",
         "needsPerson": "確認を人が完了する必要があります。",
         "cancelled": "確認をキャンセルしました。",

@@ -42,6 +42,7 @@ import {
   type SystemBlock,
   type ToolImage,
   textOf,
+  toolLimitOf,
 } from "@agenteschat/providers";
 import {
   autoPlanModel,
@@ -134,7 +135,7 @@ import {
 } from "./brains/types";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
-import { browsersPrompt } from "./browser/tools";
+import { browserPlacePrompt, browsersPrompt } from "./browser/tools";
 import { BROWSER_SCOPE } from "./browser/types";
 import { tellBudgetPause } from "./budget-pause";
 import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
@@ -379,7 +380,7 @@ import {
   routedAsFollowUp,
   stripSentinel,
 } from "./reply-policy";
-import { routineCreatorOf, wikiPersonOf } from "./requester";
+import { lineLocale, routineCreatorOf, wikiPersonOf } from "./requester";
 import {
   isRightHand,
   locksTurn,
@@ -517,7 +518,9 @@ import {
   type ToolGroupChoice,
 } from "./tool-loading";
 import {
+  capTools,
   EVERY_TOOL,
+  groupsWithin,
   isCore,
   isStableTool,
   LIVE_FILE_TOOLS,
@@ -846,6 +849,8 @@ export interface Transcript {
   views?: SurfaceViewRef[];
   /** It sent a GIF or its sticker (`send_gif`, `send_sticker`, ADR 0091): an empty final answer posts nothing. */
   mediaSent?: boolean;
+  /** What `post_message` posted at its own conversation's top level: its reply, never posted twice. */
+  repliedHere?: string;
   /** A mission `report` card was posted this run: it is the answer, an empty final reply posts nothing. */
   reported?: boolean;
   /** Nobody called it by name and it called `pass`: the run ends without a message. */
@@ -2466,6 +2471,23 @@ async function executeRunInner(
     t.toolGroups = [];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
+  /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
+  let capped: readonly string[] | null = null;
+  /**
+   * The run's tools within `max`, a provider's cap on tools per request: the last groups behind `find_tools`
+   * (`groupsWithin`), for this turn and the next ones, and a hard cut when the core tools alone are over.
+   */
+  const fewerTools = (max: number) => {
+    const groups = groupsWithin(granted, isSensitive, ctx.loadedGroups, max);
+    if (groups !== ctx.loadedGroups) {
+      capped = groups ?? [];
+      ctx.loadedGroups = capped;
+      if (transcript) transcript.toolGroups = [...capped];
+      tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
+    }
+    tools = capTools(tools, max);
+    return tools;
+  };
   const trigger = triggerRows[0];
   // A welcome to a newcomer (`member_joined`): a light turn, words or a pass, no tools.
   const welcoming =
@@ -3113,7 +3135,8 @@ async function executeRunInner(
    * What it says now only repeats its last message word for word: a brain sent on with a nudge (or after an
    * answer) often opens its next turn with the same line ("Vou procurar…"), and posting it again shows it twice.
    */
-  const repeatsLastPost = (text: string) => text.trim() !== "" && text.trim() === transcript?.lastPosted;
+  const repeatsLastPost = (text: string) =>
+    text.trim() !== "" && (text.trim() === transcript?.lastPosted || text.trim() === transcript?.repliedHere);
   /**
    * What a message of the run says when it held a reply back (`held`): `words` alone when they stand on their own, the
    * held reply with them, or the held reply alone when they add nothing ("nothing to add", "see above", no words, the
@@ -3195,10 +3218,15 @@ async function executeRunInner(
               .then(repositoriesPrompt)
           : "",
         // Its shared browser profiles (ADR 0110), by name. Granted, not listed: on demand (ADR 0043) the tool is one
-        // `use_tool` away, and `promptKey` must not follow tool groups.
-        granted.some((t) => t.name === "browser_profile")
-          ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
-          : "",
+        // `use_tool` away, and `promptKey` must not follow tool groups. Then the country sites place its browser in.
+        Promise.all([
+          granted.some((t) => t.name === "browser_profile")
+            ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
+            : "",
+          granted.some((t) => t.name === "browser_open")
+            ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+            : "",
+        ]).then((parts) => parts.filter(Boolean).join(" ")),
         // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
         every ? workMayStart(ctx) : true,
         every ? someoneAnswers(ctx) : true,
@@ -3315,6 +3343,10 @@ async function executeRunInner(
       await judging;
       prof.part(toolChoice?.source === "timeout" ? "judging_timeout" : "judging");
     }
+    // A model whose API takes fewer tools per request than this run would list (`toolLimitOf`): the last groups wait
+    // behind `find_tools`, the same in every turn (`ctx.loadedGroups`) and when the run resumes (`toolGroups`).
+    const toolCap = every ? null : toolLimitOf(agent.model);
+    if (toolCap && tools.length > toolCap) fewerTools(toolCap);
     // Its thread turned confidential after the claim read the message that asked: it is a run of that thread now.
     if (context.confidential && !ctx.confidential) {
       ctx.confidential = true;
@@ -3444,6 +3476,7 @@ async function executeRunInner(
       model: agent.model,
       tools: tools.map((t) => t.name),
       ...(toolChoice ? { toolGroups: toolChoice } : {}),
+      ...(capped ? { toolsCapped: { max: toolCap, groups: capped } } : {}),
       memoryItems: memory.itemIds,
       // The memory holdout's arm (ADR 0167): its scorecard compares the two.
       memoryArm: memoryArmOf(run.id),
@@ -3481,7 +3514,13 @@ async function executeRunInner(
       system: stableFirst(system),
       messages: context.messages,
       notesAt: context.messages.length - 1,
-      ...(toolChoice ? { toolGroups: toolChoice.groups } : every ? { toolGroups: [EVERY_TOOL] } : {}),
+      ...(capped
+        ? { toolGroups: [...capped] }
+        : toolChoice
+          ? { toolGroups: toolChoice.groups }
+          : every
+            ? { toolGroups: [EVERY_TOOL] }
+            : {}),
       ...(tools.some((t) => t.name === PASS_TOOL) ? { passListed: true } : {}),
       sessionParts: sessionPartsKey(system),
       promptKey: sha256(JSON.stringify(keyParts.flatMap(([, value, spread]) => (spread ? value : [value])))),
@@ -3665,6 +3704,8 @@ async function executeRunInner(
     let mootCalls = 0;
     /** Its requests settled here: the agent's runs waiting behind them on their card go next (`wakeLine`). */
     const settled: Approval[] = [];
+    /** An approved call started a wait: the run waits on it before going on. */
+    let waitsAgain = false;
     for (const call of transcript.pending.calls) {
       let result = call.result;
       const mootText = moot[call.questionId ?? call.secretRequestId ?? call.waitId ?? call.approvalId ?? ""];
@@ -3725,10 +3766,17 @@ async function executeRunInner(
           // A coding thread opened after approval can already be the visible reply, just as in the live tool loop.
           if (!output.isError && output.data?.codingTaskId && output.data.mediaSent)
             absorbToolData(transcript, output.data);
-          result = { content: output.content, isError: output.isError === true };
           // The approvals screen shows it ran (and what came back).
           const [ran] = await db.select().from(approvals).where(eq(approvals.id, approval.id));
           if (ran) await publishApproval({ db, pubsub: deps.pubsub }, ran, "approval.decided").catch(() => {});
+          // An approved call that starts a wait (`browser_solve`'s attempt) is waited on as in the live tool loop.
+          const wait = !call.bridged && !output.isError ? waitOf(output.data) : null;
+          if (wait) {
+            call.waitId = wait.id;
+            waitsAgain = true;
+            continue;
+          }
+          result = { content: output.content, isError: output.isError === true };
         } else if (approval?.status === "canceled" && mootText) {
           // Replaced by its newer request (`supersedeApprovals`), or no longer asked (`releaseUnasked`): nothing was
           // decided here.
@@ -3741,6 +3789,8 @@ async function executeRunInner(
           }
         }
       }
+      // Kept on the call: when another call still waits, the run waits again and these aren't asked or run twice.
+      if (result) call.result = result;
       const line = `${call.name}${result?.isError ? " (not done)" : ""}: ${result?.content ?? ""}`;
       if (mootText && result?.content === mootText) mootCalls++;
       // Cut in the middle: a result in an outside envelope keeps its end and closing marker. A moot one decided nothing.
@@ -3758,8 +3808,17 @@ async function executeRunInner(
         ...(result?.isError ? { isError: true } : {}),
       });
     }
-    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
     await wakeLine(db, settled).catch(() => {});
+    if (waitsAgain) {
+      if (byPerson) transcript.answerOwed = true;
+      if (!(await transitionRun(db, run.id, "running", "waiting_input", { transcript: storedTranscript(transcript) })))
+        throw new PermanentJobError("run changed state while executing");
+      await publishChannelEvent(deps.pubsub, event("waiting_input"));
+      await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
+      await finished("waiting_input");
+      return;
+    }
+    if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
     if (bridgedLines.length > 0) {
       resumeText = `What a person decided on your waiting call${bridgedLines.length > 1 ? "s" : ""}:\n${bridgedLines.join("\n")}`;
     }
@@ -3890,7 +3949,7 @@ async function executeRunInner(
     // Cut mid-stream: what it was writing stays in the transcript too ("Continuar" picks up from there).
     if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
       t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
-    const note = stopNote(person?.name, stopper?.name);
+    const note = stopNote(await lineLocale(db, run.orgId, null, run.id), person?.name, stopper?.name);
     const message = await db.transaction(async (tx) => {
       // What rides on the reply (files, memory, its browser's trail).
       const carried = takeMemoryUpdates(t);
@@ -4388,7 +4447,7 @@ async function executeRunInner(
     }
     return true;
   };
-  let brain = createBrain(deps, thinker, run, plan.kind, turnToken, () => transcript as Transcript);
+  let brain = createBrain(deps, thinker, run, plan.kind, turnToken, () => transcript as Transcript, fewerTools);
   /**
    * What the key stands in for since this claim's stand-in for the right hand, until it answers a turn: the plan and
    * the tools it listed, taken back if the key is refused first (`backToOwnBrain`).
@@ -4578,7 +4637,7 @@ async function executeRunInner(
     t.postedUpTo = t.messages.length;
     // `silent`: it said nothing anywhere, so its receipt reads "didn't reply" (`receiptsFor`), not "replied". A reaction,
     // a GIF or a sticker it sent earlier was its answer, though none of them counts as a post.
-    const silent = t.postedCount === 0 && !t.reacted && !t.mediaSent;
+    const silent = t.postedCount === 0 && !t.reacted && !t.mediaSent && !t.repliedHere;
     await addRunStep(db, run, "context", {
       passed: { how, ...(reason ? { reason } : {}), ...(silent ? { silent } : {}) },
     });
@@ -5062,7 +5121,7 @@ async function executeRunInner(
         ...(plan.missionId ? { missionId: plan.missionId } : {}),
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
-      brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript);
+      brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, fewerTools);
       onDemandForOtherBrain(t);
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
@@ -7903,6 +7962,7 @@ async function executeRunInner(
         !transcript.answerOwed &&
         !transcript.reacted &&
         !transcript.mediaSent &&
+        !transcript.repliedHere &&
         (transcript.passed ||
           (transcript.takenOver !== undefined &&
             (transcript.executedCalls ?? 0) <= transcript.takenOver &&
@@ -7928,6 +7988,7 @@ async function executeRunInner(
       const silent =
         (!held && Boolean(transcript.reacted) && restatesReaction(said)) ||
         (!held && Boolean(transcript.mediaSent) && !said && noCards) ||
+        (!held && Boolean(transcript.repliedHere) && (!said || repeatsLastPost(said)) && noCards) ||
         (Boolean(transcript.reported) && noCards);
       // Its own words: this turn's, with the reply it held back, or that reply alone when this turn adds nothing. A
       // reply held for its wording is the answer when its rewrite writes nothing (a tool call alone, an empty turn, an
@@ -8502,6 +8563,8 @@ function createBrain(
   kind: BrainKind,
   token: { current: string },
   transcript: () => Transcript,
+  /** The run's tools within a cap a provider refused a request over (`ModelBrainOptions.fewerTools`). */
+  fewerTools?: (max: number) => ToolDefinition[],
 ): Brain {
   const factory = deps.brains?.[kind];
   if (factory) return factory(agent, run, { mcpToken: () => token.current });
@@ -8525,6 +8588,7 @@ function createBrain(
     },
     // Where it answers, as a computer brain's session counts it: its thread, or the channel it answers in.
     session: brainSessionId(agent.id, replyThreadOf(run) ?? run.channelId, "model"),
+    ...(fewerTools ? { fewerTools } : {}),
   });
 }
 

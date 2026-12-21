@@ -6528,6 +6528,15 @@
   "surface.app.unlinkText": {
     "value": "{{assistant}} stops taking your posts on {{surface}}. You can link it again any time."
   },
+  "surface.app.result.denied": {
+    "value": "You didn't allow it on {{surface}}, so nothing was linked. Open it again when you're ready."
+  },
+  "surface.app.result.expired": {
+    "value": "That sign-in ran out before it finished. Open {{surface}} again to start over."
+  },
+  "surface.app.result.failed": {
+    "value": "{{surface}} didn't finish the sign-in. Open it again to try once more."
+  },
   "surface.workspace.title": {
     "value": "Answering in"
   },
@@ -14551,6 +14560,9 @@
   },
   "approval.titles.run_code": {
     "value": "Run a command"
+  },
+  "approval.titles.clone_coding_project": {
+    "value": "Clone and add a project"
   },
   "approval.titles.upload_file": {
     "value": "Send {{path}} to the Drive"
@@ -40862,6 +40874,9 @@
   "toolNames.label.coding_projects": {
     "value": "List coding projects"
   },
+  "toolNames.label.import_coding_project": {
+    "value": "Add a project"
+  },
   "toolNames.label.start_coding_task": {
     "value": "Start a coding task"
   },
@@ -43471,6 +43486,9 @@
   },
   "errors.call.unavailable": {
     "value": "Calls aren't turned on in this workspace right now. Reload to see it as it is now."
+  },
+  "errors.call.updateApp": {
+    "value": "Update the agentes.chat app on this phone to join calls."
   },
   "errors.call.agentNotHere": {
     "value": "Only this conversation's own agent joins its call. Call other agents from their own conversations."
@@ -49222,6 +49240,9 @@
   "settings.section.notifications": {
     "value": "Notifications"
   },
+  "settings.section.links": {
+    "value": "Linked accounts"
+  },
   "settings.section.download": {
     "value": "agentes.chat apps"
   },
@@ -49314,6 +49335,9 @@
   },
   "settings.sectionText.notifications": {
     "value": "What reaches you as an alert here. The inbox keeps everything."
+  },
+  "settings.sectionText.links": {
+    "value": "Your accounts on other apps that reach your assistant."
   },
   "settings.sectionText.download": {
     "value": "The same workspace on your computer and your phone, with your account."
@@ -52470,6 +52494,9 @@
   "chat.work.step.listingProjects": {
     "value": "Listed projects"
   },
+  "chat.work.step.addingProject": {
+    "value": "Added a project"
+  },
   "chat.work.step.sendingInstructions": {
     "value": "Sent instructions"
   },
@@ -52856,6 +52883,9 @@
   },
   "chat.activity.listingProjects": {
     "value": "listing projects"
+  },
+  "chat.activity.addingProject": {
+    "value": "adding a project"
   },
   "chat.activity.sendingInstructions": {
     "value": "sending instructions"
@@ -55321,6 +55351,9 @@
   "browser.cursor.open": {
     "value": "Opening a site"
   },
+  "browser.cursor.solve": {
+    "value": "Verifying"
+  },
   "browser.watch.title": {
     "value": "In the browser"
   },
@@ -55329,6 +55362,9 @@
   },
   "browser.watch.takeover": {
     "value": "Take over"
+  },
+  "browser.watch.captcha.sent": {
+    "value": "Form sent. Checking the site's answer…"
   },
   "browser.watch.stop": {
     "value": "Stop"

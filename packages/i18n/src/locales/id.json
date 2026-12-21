@@ -2581,7 +2581,12 @@
       "hint": "{{assistant}} menerima di sini postingan yang menyebut akun kami di {{surface}}. Jawabannya tetap di agentes.chat.",
       "none": "{{assistant}} bisa menerima permintaan dari postinganmu di {{surface}}",
       "pending": "Sebuah akun menunggu konfirmasimu",
-      "unlinkText": "{{assistant}} berhenti menerima postinganmu di {{surface}}. Kamu bisa menautkannya lagi kapan saja."
+      "unlinkText": "{{assistant}} berhenti menerima postinganmu di {{surface}}. Kamu bisa menautkannya lagi kapan saja.",
+      "result": {
+        "denied": "Kamu tidak mengizinkannya di {{surface}}, jadi tidak ada yang ditautkan. Buka lagi kalau sudah siap.",
+        "expired": "Proses masuk itu kedaluwarsa sebelum selesai. Buka {{surface}} lagi untuk mulai dari awal.",
+        "failed": "{{surface}} tidak menyelesaikan proses masuk. Buka lagi untuk mencoba sekali lagi."
+      }
     },
     "workspace": {
       "title": "Menjawab di",
@@ -5726,6 +5731,7 @@
     },
     "titles": {
       "run_code": "Menjalankan perintah",
+      "clone_coding_project": "Klon dan tambahkan proyek",
       "upload_file": "Kirim {{path}} ke Drive",
       "run_skill_script": "Memakai skill {{skill}}",
       "post_message": "Posting di #{{channel}}",
@@ -16218,6 +16224,7 @@
       "search_files": "Cari di file",
       "run_code": "Jalankan kode",
       "coding_projects": "Tampilkan proyek pemrograman",
+      "import_coding_project": "Tambahkan proyek",
       "start_coding_task": "Mulai tugas pemrograman",
       "coding_task_status": "Periksa status tugas pemrograman",
       "send_coding_message": "Kirim petunjuk untuk tugas pemrograman",
@@ -17268,6 +17275,7 @@
     "call": {
       "ended": "Panggilan ini sudah berakhir. Mulai yang baru untuk bicara lagi.",
       "unavailable": "Panggilan belum diaktifkan di workspace ini sekarang. Muat ulang untuk melihat keadaannya sekarang.",
+      "updateApp": "Perbarui aplikasi agentes.chat di ponsel ini untuk bergabung ke panggilan.",
       "agentNotHere": "Hanya agen percakapan ini yang bergabung ke panggilannya. Panggil agen lain dari percakapan mereka sendiri.",
       "agentNotMember": "{{agentName}} tidak ada di channel ini, dan hanya pemiliknya atau admin yang bisa menambahkannya. Minta salah satu dari mereka menambahkannya dulu.",
       "removeForbidden": "Hanya pemilik dan admin yang bisa mengeluarkan orang dari panggilan.",
@@ -19541,6 +19549,7 @@
       "account": "Akunmu",
       "appearance": "Tampilan",
       "notifications": "Notifikasi",
+      "links": "Akun tertaut",
       "download": "Aplikasi agentes.chat",
       "general": "Umum",
       "right_hand": "Tangan kanan",
@@ -19582,6 +19591,7 @@
       "account": "Profilmu, email, zona waktu, dan bahasa.",
       "appearance": "Tampilan aplikasi dan percakapanmu untukmu.",
       "notifications": "Apa yang sampai padamu sebagai notifikasi di sini. Kotak masuk menyimpan semuanya.",
+      "links": "Akunmu di aplikasi lain yang bisa menghubungi asistenmu.",
       "download": "Workspace yang sama di komputer dan ponsel, dengan akunmu.",
       "general": "Nama, zona waktu, dan apa yang diketahui setiap agen tentang ruang kerja.",
       "right_hand": "Asisten milik setiap orang.",
@@ -20830,6 +20840,7 @@
         "checkingTask": "Memeriksa tugas",
         "cancelingTask": "Membatalkan tugas",
         "listingProjects": "Melihat daftar proyek",
+        "addingProject": "Menambahkan proyek",
         "sendingInstructions": "Mengirim instruksi",
         "keepingRunning": "Membuat program tetap berjalan",
         "uploadingArtifact": "Mengirim file ke Drive",
@@ -20962,6 +20973,7 @@
       "checkingTask": "memeriksa tugas",
       "cancelingTask": "membatalkan tugas",
       "listingProjects": "melihat daftar proyek",
+      "addingProject": "menambahkan proyek",
       "sendingInstructions": "mengirim instruksi",
       "keepingRunning": "membuat program tetap berjalan",
       "uploadingArtifact": "mengirim file ke Drive",
@@ -22059,7 +22071,8 @@
       "scroll": "Menggulir",
       "drag": "Menyeret",
       "wait": "Menunggu",
-      "open": "Membuka situs"
+      "open": "Membuka situs",
+      "solve": "Memverifikasi"
     },
     "watch": {
       "title": "Di browser",
@@ -22067,6 +22080,7 @@
       "takeover": "Ambil alih",
       "captcha": {
         "solving": "Menyelesaikan verifikasi…",
+        "sent": "Formulir terkirim. Memeriksa jawaban situs…",
         "passed": "Verifikasi lolos dan formulir sudah dikirim.",
         "needsPerson": "Seseorang perlu menyelesaikan verifikasi.",
         "cancelled": "Verifikasi dibatalkan.",

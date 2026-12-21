@@ -2846,7 +2846,12 @@
       "hint": "{{assistant}} odbiera tutaj wpisy, które wspominają nasze konto w {{surface}}. Odpowiedzi zostają w agentes.chat.",
       "none": "{{assistant}} może przyjmować prośby z twoich wpisów w {{surface}}",
       "pending": "Konto czeka na twoje potwierdzenie",
-      "unlinkText": "{{assistant}} przestanie odbierać twoje wpisy w {{surface}}. Możesz połączyć ponownie w każdej chwili."
+      "unlinkText": "{{assistant}} przestanie odbierać twoje wpisy w {{surface}}. Możesz połączyć ponownie w każdej chwili.",
+      "result": {
+        "denied": "Nie zezwolono na to w {{surface}}, więc nic nie zostało połączone. Otwórz ponownie, gdy będziesz gotowy.",
+        "expired": "To logowanie wygasło przed zakończeniem. Otwórz {{surface}} ponownie, aby zacząć od nowa.",
+        "failed": "{{surface}} nie dokończył logowania. Otwórz ponownie, aby spróbować jeszcze raz."
+      }
     },
     "workspace": {
       "title": "Odpowiada w",
@@ -6349,6 +6354,7 @@
     },
     "titles": {
       "run_code": "Uruchomić polecenie",
+      "clone_coding_project": "Sklonuj i dodaj projekt",
       "upload_file": "Wyślij {{path}} na Drive",
       "run_skill_script": "Użyć skilla {{skill}}",
       "post_message": "Opublikuj na #{{channel}}",
@@ -17908,6 +17914,7 @@
       "search_files": "Przeszukaj pliki",
       "run_code": "Uruchom kod",
       "coding_projects": "Wyświetl projekty programistyczne",
+      "import_coding_project": "Dodaj projekt",
       "start_coding_task": "Rozpocznij zadanie programistyczne",
       "coding_task_status": "Sprawdź stan zadania programistycznego",
       "send_coding_message": "Wyślij instrukcje do zadania programistycznego",
@@ -19078,6 +19085,7 @@
     "call": {
       "ended": "To połączenie się zakończyło. Rozpocznij nowe, aby znów porozmawiać.",
       "unavailable": "Połączenia nie są teraz włączone w tym workspace. Odśwież, aby zobaczyć, jak wygląda teraz.",
+      "updateApp": "Zaktualizuj aplikację agentes.chat na tym telefonie, aby dołączać do rozmów.",
       "agentNotHere": "Do połączenia tej rozmowy dołącza tylko jej własny agent. Dzwoń do innych agentów z ich własnych rozmów.",
       "agentNotMember": "{{agentName}} nie ma na tym kanale, a dodać go może tylko jego właściciel lub admin. Poproś jedno z nich, aby najpierw go dodało.",
       "removeForbidden": "Tylko właściciele i administratorzy mogą usunąć kogoś z rozmowy.",
@@ -21433,6 +21441,7 @@
       "account": "Twoje konto",
       "appearance": "Wygląd",
       "notifications": "Powiadomienia",
+      "links": "Połączone konta",
       "download": "Aplikacje agentes.chat",
       "general": "Ogólne",
       "right_hand": "Prawa ręka",
@@ -21474,6 +21483,7 @@
       "account": "Twój profil, e-mail, strefa czasowa i język.",
       "appearance": "Jak aplikacja i twoje rozmowy wyglądają dla ciebie.",
       "notifications": "Co dociera do ciebie tutaj jako powiadomienie. Skrzynka zachowuje wszystko.",
+      "links": "Twoje konta w innych aplikacjach, które docierają do twojego asystenta.",
       "download": "Ten sam workspace na komputerze i telefonie, z twoim kontem.",
       "general": "Nazwa, strefa czasowa i to, co każdy agent wie o przestrzeni roboczej.",
       "right_hand": "Własny asystent każdej osoby.",
@@ -22818,6 +22828,7 @@
         "checkingTask": "Sprawdzono zadanie",
         "cancelingTask": "Anulowano zadanie",
         "listingProjects": "Przejrzano projekty",
+        "addingProject": "Dodano projekt",
         "sendingInstructions": "Wysłano instrukcje",
         "keepingRunning": "Utrzymał program w działaniu",
         "uploadingArtifact": "Wysłano plik na Drive",
@@ -22950,6 +22961,7 @@
       "checkingTask": "sprawdzanie zadania",
       "cancelingTask": "anulowanie zadania",
       "listingProjects": "przeglądanie projektów",
+      "addingProject": "dodawanie projektu",
       "sendingInstructions": "wysyłanie instrukcji",
       "keepingRunning": "utrzymuje program w działaniu",
       "uploadingArtifact": "wysyłanie pliku na Drive",
@@ -24117,7 +24129,8 @@
       "scroll": "Przewija",
       "drag": "Przeciąga",
       "wait": "Czeka",
-      "open": "Otwiera stronę"
+      "open": "Otwiera stronę",
+      "solve": "Weryfikacja"
     },
     "watch": {
       "title": "W przeglądarce",
@@ -24125,6 +24138,7 @@
       "takeover": "Przejmij",
       "captcha": {
         "solving": "Rozwiązywanie weryfikacji…",
+        "sent": "Formularz wysłany. Sprawdzanie odpowiedzi strony…",
         "passed": "Weryfikacja zaliczona, formularz został wysłany.",
         "needsPerson": "Weryfikację musi dokończyć człowiek.",
         "cancelled": "Weryfikacja anulowana.",

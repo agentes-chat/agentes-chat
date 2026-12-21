@@ -2757,7 +2757,12 @@
       "hint": "{{assistant}} recibe aquí las publicaciones que mencionan nuestra cuenta en {{surface}}. Sus respuestas se quedan en agentes.chat.",
       "none": "{{assistant}} puede recibir pedidos de tus publicaciones en {{surface}}",
       "pending": "Una cuenta espera tu confirmación",
-      "unlinkText": "{{assistant}} deja de recibir tus publicaciones en {{surface}}. Puedes vincularlo de nuevo cuando quieras."
+      "unlinkText": "{{assistant}} deja de recibir tus publicaciones en {{surface}}. Puedes vincularlo de nuevo cuando quieras.",
+      "result": {
+        "denied": "No lo permitiste en {{surface}}, así que no se vinculó nada. Ábrelo de nuevo cuando quieras.",
+        "expired": "Ese inicio de sesión caducó antes de terminar. Abre {{surface}} de nuevo para empezar otra vez.",
+        "failed": "{{surface}} no terminó el inicio de sesión. Ábrelo de nuevo para intentarlo otra vez."
+      }
     },
     "workspace": {
       "title": "Responde en",
@@ -6116,6 +6121,7 @@
     },
     "titles": {
       "run_code": "Ejecutar un comando",
+      "clone_coding_project": "Clonar y añadir un proyecto",
       "upload_file": "Enviar {{path}} al Drive",
       "run_skill_script": "Usar el skill {{skill}}",
       "post_message": "Publicar en #{{channel}}",
@@ -17251,6 +17257,7 @@
       "search_files": "Buscar en archivos",
       "run_code": "Ejecutar código",
       "coding_projects": "Listar proyectos de programación",
+      "import_coding_project": "Añadir un proyecto",
       "start_coding_task": "Iniciar una tarea de programación",
       "coding_task_status": "Ver el estado de una tarea de programación",
       "send_coding_message": "Enviar instrucciones para una tarea de programación",
@@ -18379,6 +18386,7 @@
     "call": {
       "ended": "Esta llamada terminó. Empieza otra para volver a hablar.",
       "unavailable": "Las llamadas no están activadas en este workspace ahora. Recarga para verlo como está ahora.",
+      "updateApp": "Actualiza la app agentes.chat en este teléfono para unirte a llamadas.",
       "agentNotHere": "Solo el agente de esta conversación entra en su llamada. Llama a otros agentes desde sus propias conversaciones.",
       "agentNotMember": "{{agentName}} no está en este canal, y solo su dueño o un admin puede añadirlo. Pide a uno de ellos que lo añada primero.",
       "removeForbidden": "Solo los dueños y los admins pueden sacar a alguien de una llamada.",
@@ -20706,6 +20714,7 @@
       "account": "Tu cuenta",
       "appearance": "Apariencia",
       "notifications": "Notificaciones",
+      "links": "Cuentas vinculadas",
       "download": "Apps de agentes.chat",
       "general": "General",
       "right_hand": "Mano derecha",
@@ -20747,6 +20756,7 @@
       "account": "Tu perfil, correo, zona horaria e idioma.",
       "appearance": "Cómo se ven la app y tus conversaciones para ti.",
       "notifications": "Lo que te llega como aviso aquí. La bandeja de entrada guarda todo.",
+      "links": "Tus cuentas en otras apps que llegan a tu asistente.",
       "download": "El mismo workspace en la computadora y en el teléfono, con tu cuenta.",
       "general": "Nombre, zona horaria y lo que todos los agentes saben del espacio de trabajo.",
       "right_hand": "El asistente propio de cada persona.",
@@ -22051,6 +22061,7 @@
         "checkingTask": "Revisó una tarea",
         "cancelingTask": "Canceló una tarea",
         "listingProjects": "Consultó los proyectos",
+        "addingProject": "Añadió un proyecto",
         "sendingInstructions": "Envió instrucciones",
         "keepingRunning": "Mantuvo un programa en marcha",
         "uploadingArtifact": "Envió un archivo al Drive",
@@ -22183,6 +22194,7 @@
       "checkingTask": "revisando una tarea",
       "cancelingTask": "cancelando una tarea",
       "listingProjects": "consultando los proyectos",
+      "addingProject": "añadiendo un proyecto",
       "sendingInstructions": "enviando instrucciones",
       "keepingRunning": "manteniendo un programa en marcha",
       "uploadingArtifact": "enviando un archivo al Drive",
@@ -23296,7 +23308,8 @@
       "scroll": "Desplazando",
       "drag": "Arrastrando",
       "wait": "Esperando",
-      "open": "Abriendo sitio"
+      "open": "Abriendo sitio",
+      "solve": "Verificando"
     },
     "watch": {
       "title": "En el navegador",
@@ -23304,6 +23317,7 @@
       "takeover": "Tomar el control",
       "captcha": {
         "solving": "Resolviendo la verificación…",
+        "sent": "Formulario enviado. Comprobando la respuesta del sitio…",
         "passed": "Verificación superada y el formulario se envió.",
         "needsPerson": "Una persona tiene que terminar la verificación.",
         "cancelled": "Verificación cancelada.",

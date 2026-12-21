@@ -2668,7 +2668,12 @@
       "hint": "{{surface}} üzerinde hesabımızdan bahseden gönderileri {{assistant}} burada alır. Yanıtlar agentes.chat'te kalır.",
       "none": "{{assistant}}, {{surface}} gönderilerinizden gelen istekleri alabilir",
       "pending": "Bir hesap onayınızı bekliyor",
-      "unlinkText": "{{assistant}} artık {{surface}} gönderilerinizi almaz. İstediğiniz zaman yeniden bağlayabilirsiniz."
+      "unlinkText": "{{assistant}} artık {{surface}} gönderilerinizi almaz. İstediğiniz zaman yeniden bağlayabilirsiniz.",
+      "result": {
+        "denied": "{{surface}} üzerinde izin vermediğiniz için hiçbir şey bağlanmadı. Hazır olduğunuzda yeniden açın.",
+        "expired": "Bu giriş tamamlanmadan süresi doldu. Baştan başlamak için {{surface}} uygulamasını yeniden açın.",
+        "failed": "{{surface}} girişi tamamlamadı. Yeniden denemek için tekrar açın."
+      }
     },
     "workspace": {
       "title": "Yanıt veren çalışma alanı",
@@ -5913,6 +5918,7 @@
     },
     "titles": {
       "run_code": "Bir komut çalıştırmak",
+      "clone_coding_project": "Projeyi klonla ve ekle",
       "upload_file": "{{path}} dosyasını Drive'a gönder",
       "run_skill_script": "{{skill}} becerisini kullanmak",
       "post_message": "#{{channel}} kanalında paylaş",
@@ -16697,6 +16703,7 @@
       "search_files": "Dosyalarda ara",
       "run_code": "Kod çalıştır",
       "coding_projects": "Kodlama projelerini listele",
+      "import_coding_project": "Proje ekle",
       "start_coding_task": "Kodlama görevi başlat",
       "coding_task_status": "Kodlama görevinin durumunu kontrol et",
       "send_coding_message": "Kodlama görevi için talimat gönder",
@@ -17787,6 +17794,7 @@
     "call": {
       "ended": "Bu arama bitti. Yeniden konuşmak için yeni bir arama başlatın.",
       "unavailable": "Bu çalışma alanında aramalar şu anda açık değil. Şu anki hâlini görmek için yeniden yükleyin.",
+      "updateApp": "Aramalara katılmak için bu telefondaki agentes.chat uygulamasını güncelleyin.",
       "agentNotHere": "Bu konuşmanın aramasına yalnızca kendi ajanı katılır. Diğer ajanları kendi konuşmalarından arayın.",
       "agentNotMember": "{{agentName}} bu kanalda değil ve onu yalnızca sahibi veya bir yönetici ekleyebilir. Önce eklemesi için birinden rica edin.",
       "removeForbidden": "Birini aramadan yalnızca sahipler ve yöneticiler çıkarabilir.",
@@ -20087,6 +20095,7 @@
       "account": "Hesabınız",
       "appearance": "Görünüm",
       "notifications": "Bildirimler",
+      "links": "Bağlı hesaplar",
       "download": "agentes.chat uygulamaları",
       "general": "Genel",
       "right_hand": "Sağ kol",
@@ -20128,6 +20137,7 @@
       "account": "Profiliniz, e-postanız, saat diliminiz ve diliniz.",
       "appearance": "Uygulamanın ve sohbetlerinizin size nasıl göründüğü.",
       "notifications": "Burada size bildirim olarak ulaşanlar. Gelen kutusu her şeyi saklar.",
+      "links": "Asistanınıza ulaşan diğer uygulamalardaki hesaplarınız.",
       "download": "Bilgisayarda ve telefonda aynı workspace, hesabınızla.",
       "general": "Ad, saat dilimi ve her ajanın çalışma alanı hakkında bildikleri.",
       "right_hand": "Herkesin kendi asistanı.",
@@ -21399,6 +21409,7 @@
         "checkingTask": "Bir görevi kontrol etti",
         "cancelingTask": "Bir görevi iptal etti",
         "listingProjects": "Projeleri listeledi",
+        "addingProject": "Bir proje ekledi",
         "sendingInstructions": "Talimat gönderdi",
         "keepingRunning": "Bir programı çalışır tuttu",
         "uploadingArtifact": "Drive'a bir dosya gönderdi",
@@ -21531,6 +21542,7 @@
       "checkingTask": "görevi kontrol ediyor",
       "cancelingTask": "görevi iptal ediyor",
       "listingProjects": "projeleri listeliyor",
+      "addingProject": "proje ekliyor",
       "sendingInstructions": "talimat gönderiyor",
       "keepingRunning": "bir programı çalışır tutuyor",
       "uploadingArtifact": "Drive'a dosya gönderiyor",
@@ -22636,7 +22648,8 @@
       "scroll": "Kaydırıyor",
       "drag": "Sürüklüyor",
       "wait": "Bekliyor",
-      "open": "Site açıyor"
+      "open": "Site açıyor",
+      "solve": "Doğrulanıyor"
     },
     "watch": {
       "title": "Tarayıcıda",
@@ -22644,6 +22657,7 @@
       "takeover": "Kontrolü al",
       "captcha": {
         "solving": "Doğrulama çözülüyor…",
+        "sent": "Form gönderildi. Sitenin yanıtı kontrol ediliyor…",
         "passed": "Doğrulama geçti ve form gönderildi.",
         "needsPerson": "Doğrulamayı bir kişinin tamamlaması gerekiyor.",
         "cancelled": "Doğrulama iptal edildi.",
