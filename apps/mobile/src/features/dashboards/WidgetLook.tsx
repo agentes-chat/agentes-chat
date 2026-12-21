@@ -279,7 +279,17 @@ export function ScorePlate({ value, children }: { value?: string; children?: Rea
       )}
       <View pointerEvents="none" style={styles.hinge}>
         <View style={[styles.notch, { backgroundColor: c.bg }]} />
-        <View style={[styles.fold, { backgroundColor: c.bg, height: Math.max(1, Math.min(2, side * 0.022)) }]} />
+        <View
+          style={[
+            styles.fold,
+            {
+              backgroundColor: c.bg,
+              height: Math.max(1, Math.min(2, side * 0.022)),
+              // Doto's middle row stays readable across the fold.
+              opacity: voice === "dots" ? 0.28 : 1,
+            },
+          ]}
+        />
         <View style={[styles.notch, { backgroundColor: c.bg }]} />
       </View>
     </View>

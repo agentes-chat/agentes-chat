@@ -85,6 +85,25 @@ export const PairedScore: Story = {
     look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
   },
 };
+/** Keep the middle row of dots distinct from the hinge, even on a narrow card. */
+export const DottedScore: Story = {
+  parameters: { width: 242 },
+  args: {
+    ...PairedScore.args,
+    look: { ground: "lime", layout: "score", voice: "dots", texture: "plain" },
+  },
+};
+/** Currency and grouping marks share one flap with the reading. */
+export const Amount: Story = {
+  parameters: { width: 284 },
+  args: {
+    title: "Receita",
+    locale: "pt-BR",
+    inPanel: true,
+    spec: { kind: "kpi", value: 12686532, prefix: "R$", note: "Fechamos o trimestre." },
+    look: { ground: "sea", layout: "score", voice: "dots", texture: "plain" },
+  },
+};
 /** The two values and their labels in a small square slot. */
 export const Match: Story = {
   parameters: { width: 202 },
