@@ -61,13 +61,7 @@
   align-items: flex-start;
   gap: var(--space-1);
   justify-self: start;
-  padding: 0;
-  border: 0;
   border-radius: var(--radius-sm);
-  background: none;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
 /* The chevron on the first line's capitals' middle, as `.ac-iconline`'s lead, after the words. */
 .work-card__now--opens > svg {
@@ -84,10 +78,6 @@
 .work-card__now--opens:hover,
 .work-card__now--opens:hover > svg {
   color: var(--ink);
-}
-.work-card__now--opens:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 .work-card__steps {
   display: grid;

@@ -34,10 +34,22 @@ test("its line keeps the latest steps only, and goes when the run ends", () => {
   let s = play([moved, ...calls]);
   expect(workRunOf(s, "r1")?.work?.length).toBe(ASIDE_CALLS);
   expect(workNow(t, workRunOf(s, "r1"), "pt-BR")?.recent.length).toBeLessThanOrEqual(WORK_RECENT_STEPS);
-  // A pause between its turns keeps what it last did.
-  s = applyChannelEvent(s, { type: "agent.idle", ...base } as Ev);
+  // A pause between its turns keeps what it last did. The server flags a work run's events, its end too.
+  s = applyChannelEvent(s, moved);
   expect(workRunOf(s, "r1")).toBeDefined();
-  s = applyChannelEvent(s, { type: "run.finished", ...base, status: "done" } as Ev);
+  s = applyChannelEvent(s, { type: "run.finished", ...base, background: true, status: "done" } as Ev);
+  expect(workRunOf(s, "r1")).toBeUndefined();
+});
+
+test("a work run's flagged end drops it aside, after pauses between its turns; a canceled one too", () => {
+  const turns = [call("a", "web_search"), moved, ended("a"), call("b", "browser_open"), moved];
+  let s = play([...turns, { type: "run.finished", ...base, background: true, status: "done" } as Ev]);
+  expect(workRunOf(s, "r1")).toBeUndefined();
+  s = play([...turns, { type: "run.canceled", ...base, background: true } as Ev]);
+  expect(workRunOf(s, "r1")).toBeUndefined();
+  // Its end the first event that flags it: its row goes and nothing stays aside.
+  s = play([call("a", "web_search"), { type: "run.finished", ...base, background: true, status: "done" } as Ev]);
+  expect(runsInChannel(s, "c1")).toEqual([]);
   expect(workRunOf(s, "r1")).toBeUndefined();
 });
 

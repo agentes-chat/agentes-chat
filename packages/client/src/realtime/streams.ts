@@ -50,17 +50,6 @@ export interface RunReadEvent {
   messageIds: string[];
 }
 
-/** `run.continued`: "Continuar" under the stopped reply `messageId`; `newRunId` picks up where `runId` stopped. */
-export interface RunContinuedEvent {
-  type: "run.continued";
-  channelId: string;
-  threadId: string | null;
-  agentId?: string;
-  runId: string;
-  newRunId: string;
-  messageId: string;
-}
-
 /** `run.canceled` (expected from the backend with `POST …/runs/{id}/cancel`). */
 export interface RunCanceledEvent {
   type: "run.canceled";
@@ -389,7 +378,7 @@ export interface StreamsState {
    */
   background?: Record<string, true>;
   /**
-   * Those runs as they go, by run id: what each does now, for long work's line (`workNowOf`). No row is drawn from
+   * Those runs as they go, by run id: what each does now, for long work's line (`workRunOf`, `workNow`). No row is drawn from
    * them, and they keep their latest calls only (`ASIDE_CALLS`), without the calls' output.
    */
   aside?: Record<string, LiveRun>;
@@ -519,8 +508,7 @@ type StreamEvent =
   | AgentToolProgressEvent
   | RunCanceledEvent
   | RunSteeredEvent
-  | RunReadEvent
-  | RunContinuedEvent;
+  | RunReadEvent;
 
 /**
  * A routine's background run holds no conversation: the events that say so (`background: true`)
@@ -532,14 +520,17 @@ function backgroundRun(state: StreamsState, event: StreamEvent): StreamsState | 
     return runId && state.background?.[runId] ? aside(state, runId, event) : null;
   }
   // Announced at post time (no run yet): no "pensando…" for it either.
-  if (!runId || state.background?.[runId]) return state;
+  if (!runId) return state;
+  // The server flags a work run's end too (`run.finished`, `run.canceled`): that end still drops it aside.
+  const ends = event.type === "run.finished" || event.type === "run.canceled";
+  if (state.background?.[runId]) return ends ? aside(state, runId, event) : state;
   // Long work moving there: its row goes, and what it was doing stays aside for its line.
   const { [runId]: row, ...runs } = state.runs;
   return {
     ...state,
     runs,
     background: { ...state.background, [runId]: true },
-    ...(row ? { aside: { ...state.aside, [runId]: trimAside(row) } } : {}),
+    ...(row && !ends ? { aside: { ...state.aside, [runId]: trimAside(row) } } : {}),
   };
 }
 
