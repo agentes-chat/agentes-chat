@@ -1,6 +1,7 @@
 import type { ErrorReporter, KeyWrapper, PlatformCredentials, PubSub, SearchKind } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
 import {
+  awaitingLearnedPrice,
   costNanoUsd,
   customModelId,
   customModelOf,
@@ -51,6 +52,7 @@ import {
   PROVIDERS,
   ProviderError,
   parseCustomModel,
+  platformRunnable,
   promptChars,
   type SystemPrompt,
   type TokenPrices,
@@ -518,12 +520,24 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     resolveKey(agent.orgId, provider, pinnedKey(agent.model) ?? agent.credentialId);
   const orgKey = (orgId: string, provider: string, model: string) => resolveKey(orgId, provider, pinnedKey(model));
 
-  /** A model's provider; one only the workspace's keys list (estimated) is looked up in their lists first. */
+  /**
+   * A model's provider; one only the workspace's keys list (estimated) is looked up in their lists first. Before the
+   * price lists are read after a start, a new model goes by its id's shape (`awaitingLearnedPrice`).
+   */
   async function providerOf(orgId: string, model: string) {
     const known = modelProvider(model);
     if (known) return known;
     await loadListedModels(db, orgId);
-    return estimatedModelOf(orgId, model)?.provider;
+    return (
+      estimatedModelOf(orgId, model)?.provider ?? (awaitingLearnedPrice(model) ? listedProviderOf(model) : undefined)
+    );
+  }
+
+  /** No call can be priced yet: like an outage, the run tries again later. */
+  function outage(provider: string) {
+    const error = new ProviderError("could not reach provider", true);
+    error.provider = label(provider);
+    return error;
   }
 
   /**
@@ -555,6 +569,9 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     const info = modelInfo(model);
     if (info && !info.estimated) return info;
     if (!isOpenRouterModel(model)) {
+      // The restart window: the price lists a model was learned from aren't read yet in this process.
+      const shaped = key.credentialId === null && awaitingLearnedPrice(model) ? listedProviderOf(model) : undefined;
+      if (shaped) throw outage(shaped);
       await loadListedModels(db, orgId);
       const listed = estimatedModelOf(orgId, model);
       if (!listed) throw unknownModel(model);
@@ -564,12 +581,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         );
       return listed;
     }
-    // Without its list no call can be priced: like an outage, the run tries again later.
-    if (!openRouterListed()) {
-      const outage = new ProviderError("could not reach provider", true);
-      outage.provider = label("openrouter");
-      throw outage;
-    }
+    if (!openRouterListed()) throw outage("openrouter");
     throw new ValidationError(`OpenRouter doesn't list ${model} anymore. Pick another model in the agent's settings.`);
   }
 
@@ -1108,7 +1120,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         const defaultId = await orgDefaultCredentialId(agent.orgId, provider);
         if (defaultId && (await usable(defaultId))) return true;
         // An estimated model never runs on the platform's key (`infoFor`).
-        if (!isKnownModel(agent.model) && !isOpenRouterModel(agent.model)) return false;
+        if (!platformRunnable(agent.model) && !isOpenRouterModel(agent.model)) return false;
         const platform = deps.platformCredentials;
         return platform.available
           ? await platform.available(agent.orgId, provider)

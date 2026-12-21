@@ -1,7 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
 import { envPlatformCredentials, noPlatformCredentials } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { costNanoUsd, maxCostNanoUsd, ProviderError, promptChars } from "@agenteschat/providers";
+import {
+  clearLearnedModels,
+  costNanoUsd,
+  maxCostNanoUsd,
+  ProviderError,
+  promptChars,
+  setLearnedModels,
+  setLearnedModelsPending,
+} from "@agenteschat/providers";
 import {
   agentBudgetState,
   agentSpendThisMonth,
@@ -26,7 +34,10 @@ import { turnEffort } from "../src/brains/model";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
-afterEach(() => f?.close());
+afterEach(() => {
+  clearLearnedModels();
+  return f?.close();
+});
 
 const call = (fx: Fixture, deltas: string[] = [], maxTokens = 100) =>
   fx.gateway.stream({
@@ -683,4 +694,64 @@ test("workspace-scoped keys: the credential's workspace id (and the platform's) 
       workspaceId: "bad id!",
     }),
   ).rejects.toThrow("workspaceId");
+});
+
+// A made-up model the catalog lacks, at made-up prices the public lists agreed on (`model-feeds.ts`).
+const ZEPHYR = { input: 3000, output: 15000, cacheRead: 300, cacheWrite: 3750 };
+const learnZephyr = () =>
+  setLearnedModels({
+    "claude-zephyr-9": { provider: "anthropic", label: "Claude Zephyr 9", prices: ZEPHYR, serverSideFallback: false },
+  });
+
+/** A workspace with no key of its own, on the platform's, its agent on `model`. */
+async function onPlatformKey(model: string) {
+  f = await setup({
+    platform: { resolve: async () => ({ apiKey: "platform-key" }) },
+    reply: () => ({ chunks: ["ok"], usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 10 } }),
+  });
+  await revokeCredential(f.db, f.owner.id, f.org.id, f.credential.id);
+  await f.db.update(schema.agents).set({ credentialId: null, model }).where(eq(schema.agents.id, f.agent.id));
+  return { orgId: f.org.id, model, credentialId: null };
+}
+
+test("a learned model runs on the platform key and records its exact cost with org and agent", async () => {
+  learnZephyr();
+  const agent = await onPlatformKey("claude-zephyr-9");
+  expect(await f.gateway.hasModelCredential(agent)).toBe(true);
+  const result = await call(f);
+  expect(f.provider.calls[0]).toMatchObject({ apiKey: "platform-key", request: { model: "claude-zephyr-9" } });
+  const expected = 1000 * ZEPHYR.input + 100 * ZEPHYR.output + 10 * ZEPHYR.cacheRead;
+  expect(result.costNanoUsd).toBe(expected);
+  const [record] = await f.db.select().from(schema.usageRecords);
+  expect(record).toMatchObject({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    credentialId: null,
+    model: "claude-zephyr-9",
+    costNanoUsd: expected,
+    costEstimated: false,
+  });
+});
+
+test("a model the lists don't agree on is still refused on the platform key, and isn't retried", async () => {
+  const agent = await onPlatformKey("claude-zephyr-10");
+  expect(await f.gateway.hasModelCredential(agent)).toBe(false);
+  const error = await call(f).catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ProviderError);
+  expect((error as ProviderError).retryable).toBe(false);
+  expect(f.provider.calls).toHaveLength(0);
+  expect(await f.db.select().from(schema.usageRecords)).toHaveLength(0);
+});
+
+test("before the lists are first read, a new model on the platform key waits as for an outage, then runs", async () => {
+  const agent = await onPlatformKey("claude-zephyr-9");
+  setLearnedModelsPending(true);
+  expect(await f.gateway.hasModelCredential(agent)).toBe(true);
+  const error = await call(f).catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ProviderError);
+  expect((error as ProviderError).retryable).toBe(true);
+  expect(f.provider.calls).toHaveLength(0);
+  learnZephyr();
+  await call(f);
+  expect(f.provider.calls[0]?.apiKey).toBe("platform-key");
 });

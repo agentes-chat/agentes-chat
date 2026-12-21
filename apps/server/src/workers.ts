@@ -93,6 +93,7 @@ import {
   wakeSnoozedNotifications,
   workerLive,
 } from "@agenteschat/engine";
+import { refreshModelFeeds } from "@agenteschat/providers";
 import { isExpectedError } from "./http/errors";
 import type { Logger } from "./logger";
 
@@ -337,6 +338,8 @@ export const WORKER_INTERVALS_MS = {
   rightHand: 10 * 60_000,
   /** The coding plans' public lists of models, each replica for itself: also at boot. */
   planModels: 3600_000,
+  /** The public model price lists (`MODEL_FEEDS`), each replica for itself: also at boot. Nothing until it is on. */
+  modelFeeds: 3600_000,
   /**
    * Plans stuck at their limit, read again on their computers (each at most every 5 or 10 minutes); conversations parked
    * on one sign-in's limit while their agent has room on another go on there (`wakeParkedWithRoom`).
@@ -466,6 +469,7 @@ export function startWorkers(deps: WorkerDeps) {
     });
   }
   every("planModels", WORKER_INTERVALS_MS.planModels, () => refreshPlanModels());
+  every("modelFeeds", WORKER_INTERVALS_MS.modelFeeds, () => refreshModelFeeds());
   const machines = deps.machines;
   if (machines)
     every("planRechecks", WORKER_INTERVALS_MS.planRechecks, async () => {

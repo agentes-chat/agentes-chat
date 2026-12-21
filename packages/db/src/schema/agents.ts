@@ -54,6 +54,9 @@ export interface StoredModelList {
     maxOutputTokens?: number;
     efforts?: string[];
     reasoningContent?: true;
+    leastThinking?: "off";
+    structuredOutput?: false;
+    line?: string;
   }[];
 }
 

@@ -160,6 +160,12 @@ export interface ModelInfo {
    * never run on the platform key.
    */
   estimated?: true;
+  /**
+   * Not in the catalog, priced as two public price lists agree (`model-feeds.ts`): exact prices, so it runs on the
+   * platform key too. Never a tier, a recommendation, a pick for routing, the judge or summaries, nor a server-side
+   * fallback.
+   */
+  learned?: true;
   /** An estimated model's keys that list it (credential ids): a picker offers it where one of them is. */
   listedBy?: string[];
 }
@@ -791,6 +797,35 @@ export function setListedModels(models: Record<string, ModelInfo>) {
 }
 
 /**
+ * Models newer than the catalog whose prices the public lists agree on (`refreshModelFeeds`). Never forgotten in the
+ * process, so a call still running settles at the price it started with; a newer agreement replaces it.
+ */
+const learned = new Map<string, ModelInfo>();
+/** `MODEL_FEEDS` is on and no read has given its models yet: the restart window (`platformRunnable`). */
+let learnedPending = false;
+
+/** Adds what the lists agree on. A catalog id is never shadowed, and a learned row never picks itself for anything. */
+export function setLearnedModels(models: Record<string, ModelInfo>) {
+  for (const [id, info] of Object.entries(models)) {
+    if (Object.hasOwn(MODEL_CATALOG, id)) continue;
+    const { tier: _t, recommended: _r, router: _o, cheap: _c, estimated: _e, ...rest } = info;
+    learned.set(id, { ...rest, serverSideFallback: false, learned: true });
+  }
+  learnedPending = false;
+}
+
+/** On while the lists are expected but not read yet (the server, at boot); tests and `MODEL_FEEDS=off` leave it off. */
+export function setLearnedModelsPending(pending: boolean) {
+  learnedPending = pending;
+}
+
+/** Forgets every learned model (tests). */
+export function clearLearnedModels() {
+  learned.clear();
+  learnedPending = false;
+}
+
+/**
  * A workspace's own endpoint's models (ADR 0146), by organization, under ids `custom:<credentialId>:<model>`: the
  * credential in the id keeps two workspaces' models (and the catalog's ids) apart. Never in `listedModels`.
  */
@@ -860,7 +895,7 @@ const lastEstimated = new Map<string, ModelInfo>();
 
 /** Replaces an organization's estimated models; catalog ids are dropped, an empty record forgets them. */
 export function setEstimatedModels(orgId: string, models: Record<string, ModelInfo>) {
-  const entries = Object.entries(models).filter(([id]) => !Object.hasOwn(MODEL_CATALOG, id));
+  const entries = Object.entries(models).filter(([id]) => !Object.hasOwn(MODEL_CATALOG, id) && !learned.has(id));
   if (entries.length === 0) {
     estimated.delete(orgId);
     return;
@@ -903,16 +938,25 @@ export const isOlderModelLine = (provider: ProviderId, id: string) =>
 
 /**
  * A listed model without a catalog row, priced so budgets err high: each rate is the highest of its family's catalog
- * rows (`estimatedPriceRows`), so never below the family's newest, else of its tier's, else of all its provider's rows;
- * long-context prices kept from the dearest above the lowest threshold. Null when the provider has no catalog row:
- * nothing to price it by. No reasoning, effort or thinking flags: the adapters send it plain. Its window is what the
- * list said, else `DEFAULT_CONTEXT_WINDOW`.
+ * rows (`estimatedPriceRows`; the family its list's `line` names, else its id's words), so never below the family's
+ * newest, else of its tier's, else of all its provider's rows; long-context prices kept from the dearest above the
+ * lowest threshold. Null when the provider has no catalog row: nothing to price it by. Efforts and thinking that turns
+ * off only as its list says (Anthropic's `capabilities`), no reasoning flag: the adapters otherwise send it plain. Its
+ * window is what the list said, else `DEFAULT_CONTEXT_WINDOW`.
  */
 export function estimatedModelInfo(
   provider: ProviderId,
-  model: { id: string; label?: string; contextWindow?: number; maxOutputTokens?: number },
+  model: {
+    id: string;
+    label?: string;
+    contextWindow?: number;
+    maxOutputTokens?: number;
+    efforts?: readonly string[];
+    leastThinking?: "off";
+    line?: string;
+  },
 ): ModelInfo | null {
-  const rows = estimatedPriceRows(model.id, provider).rows.flatMap((id) => MODEL_CATALOG[id] ?? []);
+  const rows = estimatedPriceRows(model.line ?? model.id, provider).rows.flatMap((id) => MODEL_CATALOG[id] ?? []);
   if (rows.length === 0) return null;
   const top = (all: TokenPrices[]): TokenPrices => ({
     input: Math.max(...all.map((p) => p.input)),
@@ -936,6 +980,8 @@ export function estimatedModelInfo(
       : {}),
     contextWindow: model.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
     ...(model.maxOutputTokens ? { maxOutputTokens: model.maxOutputTokens } : {}),
+    ...(model.efforts?.length ? { efforts: model.efforts } : {}),
+    ...(model.leastThinking ? { leastThinking: model.leastThinking } : {}),
     serverSideFallback: false,
     structuredOutput: false,
     estimated: true,
@@ -948,11 +994,12 @@ export function estimatedModelInfo(
  */
 export function modelInfo(model: string): ModelInfo | undefined {
   if (Object.hasOwn(MODEL_CATALOG, model)) return MODEL_CATALOG[model];
-  return isCustomModel(model) ? lastKnown.get(model) : (listed.get(model) ?? lastEstimated.get(model));
+  if (isCustomModel(model)) return lastKnown.get(model);
+  return learned.get(model) ?? listed.get(model) ?? lastEstimated.get(model);
 }
 
-/** Every model: the catalog's, then the listed ones in their list's order. */
-export const listedModels = (): [string, ModelInfo][] => [...Object.entries(MODEL_CATALOG), ...listed];
+/** Every model: the catalog's, the learned ones, then the listed ones in their list's order. */
+export const listedModels = (): [string, ModelInfo][] => [...Object.entries(MODEL_CATALOG), ...learned, ...listed];
 
 /**
  * The model a provider's system tasks use (summaries, reflection): its cheap
@@ -1002,6 +1049,17 @@ export const isKnownModel = (model: string) => {
 };
 
 /**
+ * Whether the platform's key may run a model: one with exact prices (`isKnownModel`: the catalog's, a list's, a
+ * learned one), never one priced by estimate. In the restart window (`setLearnedModelsPending`), a known maker's model
+ * counts too: the call then waits as for an outage until the lists are read, rather than being refused.
+ */
+export const platformRunnable = (model: string) =>
+  isKnownModel(model) || (learnedPending && !isCustomModel(model) && MAKER_NAMES.some(([names]) => names.test(model)));
+
+/** Whether a model passes `platformRunnable` only because the lists aren't read yet. */
+export const awaitingLearnedPrice = (model: string) => !isKnownModel(model) && platformRunnable(model);
+
+/**
  * `name` without a closing `[…]` (`claude-opus-5-5[1m]` → `claude-opus-5-5`), as `/\[[^\]]*\]$/` would cut it: from
  * the first `[` after the last `]` before the final one. By index, since the name may come from a computer and that
  * pattern backtracks on a long run of `[`.
@@ -1048,14 +1106,15 @@ const FAMILIES: Record<string, readonly (readonly [string, ModelTier?])[]> = {
 const nameWords = (name: string) => name.toLowerCase().split(/[^a-z0-9]+/);
 /** A catalog id's version, by its numbers in order (`gpt-6.2-sol` → 6, 2; `claude-fable-5-2` → 5, 2). */
 const versionOf = (id: string) => (id.match(/\d+/g) ?? []).map(Number);
-function newer(a: string, b: string) {
+/** Whether model `a`'s version is above `b`'s, by their numbers in order. */
+export function isNewerModel(a: string, b: string) {
   const [x, y] = [versionOf(a), versionOf(b)];
   for (let i = 0; i < Math.max(x.length, y.length); i++)
     if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
   return false;
 }
 const newest = (ids: string[]) =>
-  ids.reduce<string | undefined>((best, id) => (!best || newer(id, best) ? id : best), undefined);
+  ids.reduce<string | undefined>((best, id) => (!best || isNewerModel(id, best) ? id : best), undefined);
 
 /**
  * The catalog rows a model the catalog lacks is priced by: its family's (a new `claude-haiku-6` by Haiku's), else that
@@ -1092,6 +1151,12 @@ export function estimatedPriceRow(model: string, maker: string | null = makerOfM
   if (kin) return newest(rows) ?? null;
   const output = (id: string) => MODEL_CATALOG[id]?.prices.output ?? 0;
   return rows.reduce((top, id) => (output(id) > output(top) ? id : top));
+}
+
+/** The newest catalog row of a model's family (or that family's tier); null when only its maker is known. */
+export function familyPriceRow(model: string, maker: string | null = makerOfModel(model)): string | null {
+  const { rows, kin } = estimatedPriceRows(model, maker);
+  return kin ? (newest(rows) ?? null) : null;
 }
 
 /**
