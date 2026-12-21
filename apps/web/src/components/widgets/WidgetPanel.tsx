@@ -373,12 +373,14 @@ function PanelRow({
   return (
     <li>
       <div className="wd__row">
-        <Icon name={icon} size={18} />
-        <span className="wd__grow">
-          {title}
-          {sub && <small>{sub}</small>}
+        <span className="wd__key">
+          <span className="wd__mark">
+            <Icon name={icon} size={16} />
+          </span>
+          <span className="wd__grow">{title}</span>
         </span>
         {action}
+        {sub && <small className="wd__hint">{sub}</small>}
       </div>
       {children}
     </li>
