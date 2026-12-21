@@ -1075,6 +1075,8 @@ export const CAPTCHA_SHOWN_PROTOCOL = 118;
 export const BROWSER_CAPTCHA_ERROR_PROTOCOL = 120;
 /** A local Maestri Wire pairing and its coding sessions. The bearer token stays with the paired computer. */
 export const MAESTRI_PROTOCOL = 121;
+/** Orca requests can send a task or reply on stdin without embedding it in the shell command. */
+export const ORCA_STDIN_PROTOCOL = 121;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4096,6 +4098,8 @@ export type MachineRequest = (
   | {
       op: "exec";
       command: string;
+      /** ORCA_STDIN_PROTOCOL. Only for a single Orca orchestration call that reads a message. */
+      orcaInput?: string;
       /** Relative to the workspace (default: the workspace). */
       cwd?: string;
       timeoutSeconds: number;

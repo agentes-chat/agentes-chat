@@ -572,6 +572,11 @@ const resolveToRead = (ctx: HandlerContext, input: string) =>
     ctx.ownHome ? { path: ctx.ownHome, reads: toolOn(ctx, "commands") } : undefined,
   );
 
+// Only a single local Orca invocation with literal arguments may receive message data.
+// Never pipe a request into an interpreter, a command chain or a different executable.
+const orcaMessage =
+  /^'orchestration' '(?:worker-start|reply|send)'(?: '[\w.:-]+')+ '--(?:spec|body)-file' '-' --environment local --json$/;
+
 async function doExec(
   ctx: HandlerContext,
   req: Extract<MachineRequest, { op: "exec" }>,
@@ -580,6 +585,18 @@ async function doExec(
 ) {
   requireTool(ctx, "commands");
   const command = requireString(req.command, "command");
+  if (req.orcaInput !== undefined) {
+    const exe = process.platform === "linux" ? "orca-ide " : process.platform === "darwin" ? "orca " : undefined;
+    if (
+      !exe ||
+      !command.startsWith(exe) ||
+      !orcaMessage.test(command.slice(exe.length)) ||
+      typeof req.orcaInput !== "string" ||
+      req.orcaInput.length > 16_000 ||
+      req.orcaInput.includes("\0")
+    )
+      throw new RunnerError("bad_request", "Invalid Orca message");
+  }
   let cwd = ctx.workspaceReal;
   if (typeof req.cwd === "string" && req.cwd.trim() !== "") {
     const resolved = await resolvePath(ctx, req.cwd);
@@ -617,6 +634,7 @@ async function doExec(
   }
   const result = await runCommand({
     command,
+    stdin: req.orcaInput === undefined ? undefined : `${req.orcaInput}\n`,
     cwd,
     timeoutSeconds: clampInt(req.timeoutSeconds, 1, 24 * 3600, 60),
     maxOutputBytes: clampInt(req.maxOutputBytes, 1024, MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES),
