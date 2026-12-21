@@ -503,7 +503,6 @@ const RIGHT_HAND_SETTINGS: ReadonlySet<SettingField> = new Set([
   "effort",
   "budget",
   "audience",
-  "name",
   "look",
   "skill",
 ]);

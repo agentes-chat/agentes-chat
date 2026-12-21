@@ -19,7 +19,8 @@ describe("the keyboard waits for a tap", () => {
     const edit = src("agents/AgentEditScreen.tsx");
     expect(edit).toMatch(/<SettingsPage[\s\S]*?\btoolbar\b[\s\S]*?>/);
     expect(edit).toMatch(/autoCorrect=\{false\}\s+\{\.\.\.NEXT_FIELD\}/);
-    expect(edit).toContain("next={!rightHand}");
+    // The right hand's name and @ read only, so the @ field always has the role after it.
+    expect(edit).toMatch(/<HandleInput[\s\S]*?\bnext\b[\s\S]*?\/>/);
     expect(edit).toMatch(/<RoleInput[\s\S]*?\bnext\b[\s\S]*?\/>/);
     expect(src("agents/HandleInput.tsx")).toContain('{...(next ? NEXT_FIELD : { returnKeyType: "done" as const })}');
     expect(src("agents/RoleInput.tsx")).toContain("{...(next ? NEXT_FIELD : {})}");
