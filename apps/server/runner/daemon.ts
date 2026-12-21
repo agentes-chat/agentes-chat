@@ -477,10 +477,12 @@ export interface DaemonOptions {
   caffeinate?: boolean;
   pairSleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   /**
-   * Tests (system mode): how agents' users are found and their workers started, and, when given, each listed agent's
-   * check at the runner's start (`prepareAgentsInBackground`; none otherwise).
+   * Tests (system mode): how agents' users are found and their workers started, and, when given, each agent's check:
+   * at the runner's start (`prepareAgentsInBackground`) and as its worker starts unless that one passed (none otherwise).
    */
-  workers?: Pick<SupervisorOptions, "user" | "start"> & { prepare?: (user: AgentUser) => Promise<void> };
+  workers?: Pick<SupervisorOptions, "user" | "start"> & {
+    check?: { background: (user: AgentUser, signal: AbortSignal) => Promise<void>; now: (user: AgentUser) => void };
+  };
   /**
    * Tests (system mode): where the account folders are (Grok Build's under `root` too unless `grokRoot`), how one is
    * handed to an agent's user, and what goes before root's Claude CLIs (none when left out).
@@ -1792,23 +1794,31 @@ export class RunnerDaemon implements RequestObserver {
         uidRange: config.managedBy === "host" ? DEFAULT_AGENT_UID_RANGE : range,
         refresh: () => void guard?.reconcile(),
       };
+      const check = this.opts.workers?.check;
       const prepared = (user: AgentUser, effective: NetworkConfig) => {
         const known = this.agents.find((agent) => agent.id === user.id);
-        prepareSystemStartPage(user, known ?? { name: user.user, handle: user.user }, this.startPageData(user.id));
+        if (!check)
+          prepareSystemStartPage(user, known ?? { name: user.user, handle: user.user }, this.startPageData(user.id));
         done.set(user.uid, networkKey(effective));
       };
       const prepare = (user: AgentUser, effective = resolveNetwork(user)) => {
-        if (this.opts.workers || done.get(user.uid) === networkKey(effective)) return;
-        denySchedulers(user.user);
-        ensureBrowserBindPolicy({ ...user, ...effective }, this.self.command, policy);
+        if ((this.opts.workers && !check) || done.get(user.uid) === networkKey(effective)) return;
+        if (check) check.now(user);
+        else {
+          denySchedulers(user.user);
+          ensureBrowserBindPolicy({ ...user, ...effective }, this.self.command, policy);
+        }
         prepared(user, effective);
       };
       // The runner's start: the same, the probes awaited, so the runner says hello and serves meanwhile.
-      const prepareInBackground = async (user: AgentUser) => {
+      const prepareInBackground = async (user: AgentUser, signal: AbortSignal) => {
         const effective = resolveNetwork(user);
         if (done.get(user.uid) === networkKey(effective)) return;
-        denySchedulers(user.user);
-        await ensureBrowserBindPolicyAsync({ ...user, ...effective }, this.self.command, policy);
+        if (check) await check.background(user, signal);
+        else {
+          denySchedulers(user.user);
+          await ensureBrowserBindPolicyAsync({ ...user, ...effective }, this.self.command, policy, signal);
+        }
         prepared(user, effective);
       };
       // All root children and the worker use one effective UID context, including while a desktop starts.
@@ -1853,11 +1863,11 @@ export class RunnerDaemon implements RequestObserver {
         },
         user: agentUser,
         start: launchWorker(this.self.command, policy, undefined, log, (id) => this.containersAllowed(id)),
-        ...(config.managedBy === "host" || (this.opts.workers && !this.opts.workers.prepare)
+        ...(config.managedBy === "host" || (this.opts.workers && !check)
           ? {}
           : {
-              prepareExisting: (existing: AgentUser[]) =>
-                prepareAgentsInBackground(existing, this.opts.workers?.prepare ?? prepareInBackground, policy, log),
+              prepareExisting: (existing: AgentUser[], signal: AbortSignal) =>
+                prepareAgentsInBackground(existing, prepareInBackground, policy, log, { signal }),
             }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
         ...(this.opts.workers || !rootlessContainers()

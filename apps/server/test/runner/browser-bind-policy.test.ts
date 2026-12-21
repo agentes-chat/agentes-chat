@@ -296,24 +296,73 @@ test("in the background: stale slices share one re-execution, and only those age
   const users = [20001, 20002, 20003].map((uid) => ({ id: `agent-${uid}`, user: `ag-0000${uid}`, uid }));
   const logs: string[] = [];
   const prepared: number[] = [];
+  // The first pass can't end, nor the re-execution start, before the test lets 20003's check go on.
+  const third = Promise.withResolvers<void>();
   const ready = prepareAgentsInBackground(
     users,
     async (u) => {
+      if (u.uid === 20003) await third.promise;
       await ensureBrowserBindPolicyAsync(u, runner, opts);
       prepared.push(u.uid);
     },
     opts,
     (line) => logs.push(line),
-    2,
+    { limit: 2 },
   );
   await ready("agent-20002");
-  expect(prepared).toContain(20002);
+  expect(prepared).toEqual([20002]);
+  expect(pc.order).not.toContain("systemctl daemon-reexec");
+  third.resolve();
   await ready("agent-20001");
   expect(prepared).toEqual([20002, 20003, 20001]);
   expect(pc.order.filter((step) => step === "systemctl daemon-reexec")).toHaveLength(1);
   expect(logs).toEqual(["systemd still enforces an earlier bind policy for ag-000020001: re-executing it"]);
   // An agent not listed at the start waits for nothing.
   await ready("agent-new");
+});
+
+test("in the background: a check past its deadline is stopped, its lane goes on, and its agent is left for the sync check", async () => {
+  const users = [20001, 20002].map((uid) => ({ id: `agent-${uid}`, user: `ag-0000${uid}`, uid }));
+  const logs: string[] = [];
+  const stopped: AbortSignal[] = [];
+  const ready = prepareAgentsInBackground(
+    users,
+    async (u, signal) => {
+      if (u.uid === 20002) return;
+      stopped.push(signal);
+      await new Promise(() => {});
+    },
+    { uidRange: [20000, 20999] },
+    (line) => logs.push(line),
+    { limit: 1, deadlineMs: 20 },
+  );
+  await ready("agent-20001");
+  expect(stopped[0]?.aborted).toBe(true);
+  expect(logs).toEqual(["couldn't prepare ag-000020001: no answer in 0.02 s"]);
+  await ready("agent-20002");
+});
+
+test("in the background: the session's end stops the running checks and starts no other", async () => {
+  const users = [20001, 20002, 20003].map((uid) => ({ id: `agent-${uid}`, user: `ag-0000${uid}`, uid }));
+  const started: AbortSignal[] = [];
+  const session = new AbortController();
+  const logs: string[] = [];
+  const ready = prepareAgentsInBackground(
+    users,
+    async (_u, signal) => {
+      started.push(signal);
+      await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+    },
+    { uidRange: [20000, 20999] },
+    (line) => logs.push(line),
+    { limit: 2, signal: session.signal },
+  );
+  expect(started).toHaveLength(2);
+  session.abort();
+  await Promise.all(users.map((u) => ready(u.id)));
+  expect(started.map((s) => s.aborted)).toEqual([true, true]);
+  expect(started).toHaveLength(2);
+  expect(logs).toEqual([]);
 });
 
 test("the probe's /tmp must be the agent's own folder", () => {

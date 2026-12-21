@@ -16,15 +16,23 @@ const runBounded: RunCommand = (file, args) => {
 };
 
 type RunResult = ReturnType<RunCommand>;
-type RunAsync = (file: string, args: string[]) => Promise<RunResult>;
+type RunAsync = (file: string, args: string[], signal?: AbortSignal) => Promise<RunResult>;
 
-const runBoundedAsync: RunAsync = (file, args) =>
+const runBoundedAsync: RunAsync = (file, args, signal) =>
   new Promise((resolve) =>
-    execFile(file, args, { encoding: "utf8", timeout: 30_000 }, (error, stdout, stderr) => {
-      const exited = typeof error?.code === "number";
-      const output = `${stdout ?? ""}${stderr ?? ""}`.trim();
-      resolve({ code: error ? (exited ? (error.code as number) : 127) : 0, output: output || (error?.message ?? "") });
-    }),
+    execFile(
+      file,
+      args,
+      { encoding: "utf8", timeout: 30_000, killSignal: "SIGKILL", signal },
+      (error, stdout, stderr) => {
+        const exited = typeof error?.code === "number";
+        const output = `${stdout ?? ""}${stderr ?? ""}`.trim();
+        resolve({
+          code: error ? (exited ? (error.code as number) : 127) : 0,
+          output: output || (error?.message ?? ""),
+        });
+      },
+    ),
   );
 
 /** A policy's commands, written once: `runSteps` runs them as root waits, `runStepsAsync` while root serves on. */
@@ -38,9 +46,12 @@ function runSteps<T>(steps: Steps<T>, run: RunCommand): T {
   }
 }
 
-async function runStepsAsync<T>(steps: Steps<T>, run: RunAsync): Promise<T> {
+async function runStepsAsync<T>(steps: Steps<T>, run: RunAsync, signal?: AbortSignal): Promise<T> {
   try {
-    for (let next = steps.next(); ; next = steps.next(await run(...next.value))) if (next.done) return next.value;
+    for (let next = steps.next(); ; next = steps.next(await run(...next.value, signal))) {
+      if (next.done) return next.value;
+      signal?.throwIfAborted();
+    }
   } finally {
     steps.return(undefined as T);
   }
@@ -175,8 +186,13 @@ export function ensureBrowserBindPolicy(user: AgentUser, runner: string[], opts:
 }
 
 /** `ensureBrowserBindPolicy` while root's event loop serves on (the runner's start, `prepareAgentsInBackground`). */
-export function ensureBrowserBindPolicyAsync(user: AgentUser, runner: string[], opts: BindPolicyOptions) {
-  return runStepsAsync(bindCheckSteps(user, runner, opts), asyncRun(opts));
+export function ensureBrowserBindPolicyAsync(
+  user: AgentUser,
+  runner: string[],
+  opts: BindPolicyOptions,
+  signal?: AbortSignal,
+) {
+  return runStepsAsync(bindCheckSteps(user, runner, opts), asyncRun(opts), signal);
 }
 
 const asyncRun = (opts: BindPolicyOptions): RunAsync => {
@@ -337,26 +353,39 @@ export function prepareAgents(
 
 /** How many agents `prepareAgentsInBackground` probes at once. */
 export const PREPARE_LANES = 8;
+/** An agent's check at the runner's start, all its steps: past it the agent's work checks it again synchronously. */
+export const PREPARE_DEADLINE_MS = 150_000;
 
 /**
  * `prepareAgents` while the runner already serves: the listed agents' checks run `limit` at a time, after the runner
  * said hello, and the answer is each agent's own wait. An agent asked for moves to the front of the queue and waits
  * only for its own check; one whose probe found an earlier policy waits for the one re-execution after the first pass.
- * The answer settles either way: an agent whose check failed is checked again, synchronously, as its worker starts.
+ * The answer settles either way: an agent whose check failed, or didn't end within `deadlineMs` (its commands are
+ * then stopped and its lane goes on), is checked again, synchronously, as its worker starts. `signal` (the session's
+ * end) stops the running checks and starts no other.
  */
 export function prepareAgentsInBackground(
   users: AgentUser[],
-  prepare: (user: AgentUser) => Promise<void>,
+  prepare: (user: AgentUser, signal: AbortSignal) => Promise<void>,
   opts: BindPolicyOptions,
   log: (line: string) => void,
-  limit = PREPARE_LANES,
+  {
+    limit = PREPARE_LANES,
+    deadlineMs = PREPARE_DEADLINE_MS,
+    signal = new AbortController().signal,
+  }: { limit?: number; deadlineMs?: number; signal?: AbortSignal } = {},
 ): (agentId: string) => Promise<void> {
   const failed = (user: AgentUser, err: unknown) =>
     log(`couldn't prepare ${user.user}: ${err instanceof Error ? err.message : String(err)}`);
   const attempt = async (user: AgentUser, retry: boolean) => {
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(deadlineMs)]);
+    const gaveUp = new Promise<boolean>((r) => deadline.addEventListener("abort", () => r(true), { once: true }));
     try {
-      await prepare(user);
+      if (await Promise.race([prepare(user, deadline).then(() => false), gaveUp])) {
+        if (!signal.aborted) failed(user, `no answer in ${deadlineMs / 1000} s`);
+      }
     } catch (err) {
+      if (signal.aborted) return false;
       if (!retry && err instanceof PolicyNotInForce) return true;
       failed(user, err);
     }
@@ -371,12 +400,21 @@ export function prepareAgentsInBackground(
   const queue = [...users];
   const firstPass = new Map(users.map((u) => [u.id, Promise.withResolvers<boolean>()]));
   const stale: AgentUser[] = [];
+  signal.addEventListener(
+    "abort",
+    () => {
+      queue.length = 0;
+      stale.length = 0;
+      for (const pass of firstPass.values()) pass.resolve(false);
+    },
+    { once: true },
+  );
   const retried = lanes(queue, async (user) => {
     const found = await attempt(user, false);
     if (found) stale.push(user);
     firstPass.get(user.id)?.resolve(found);
   }).then(async () => {
-    if (!stale.length) return;
+    if (!stale.length || signal.aborted) return;
     log(`systemd still enforces an earlier bind policy for ${stale.map((u) => u.user).join(", ")}: re-executing it`);
     const reexec = await asyncRun(opts)("systemctl", ["daemon-reexec"]);
     if (reexec.code !== 0) log(`systemctl daemon-reexec failed: ${reexec.output.slice(0, 200)}`);
