@@ -349,3 +349,14 @@ test("Ask me next time: the owner's own choice brings the card back", async () =
   await ask(f.owner.id);
   expect(await runStatus()).toBe("waiting_approval");
 });
+
+test("an agent with no owner, asked by a member who doesn't decide it: nobody would be asked, so the card opens", async () => {
+  const { bia } = await neverAsks();
+  await f.db
+    .update(schema.agents)
+    .set({ ownerUserId: null, ownerRoleId: null })
+    .where(eq(schema.agents.id, f.agent.id));
+  await ask(bia.id);
+  expect(await runStatus()).toBe("waiting_approval");
+  expect(await f.db.select().from(schema.agentActions)).toHaveLength(0);
+});

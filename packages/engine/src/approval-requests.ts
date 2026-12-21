@@ -6,7 +6,7 @@ import { agentOwnerIds } from "./audience";
 import { findMember, plainName } from "./chat-tools";
 import { cutText } from "./format";
 import { maySql } from "./permissions";
-import { personBehindCall } from "./requester";
+import { personBehindCall, routineCreatorOfCall } from "./requester";
 import { actionHash } from "./tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
 
@@ -147,7 +147,8 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
  * Who a `request_approval` of an agent that never asks (ADR 0173) would ask, when each of them decides that agent's
  * approvals: then it runs at once, with a receipt under the reply, instead of a card. Nobody named asks its owner and
  * the person behind the run when they decide it; named people must each decide it. Null, and the card opens: a role
- * is named, someone named doesn't decide its approvals or isn't found, or one of them chose to get these as cards
+ * is named, someone named doesn't decide its approvals or isn't found, nobody would be asked (an agent with no owner,
+ * or an owner role nobody holds, asked by someone who doesn't decide it), or one of them chose to get these as cards
  * ("Ask me next time", `chatPrefs.approvalCards`).
  */
 export async function selfApprovers(
@@ -174,7 +175,7 @@ export async function selfApprovers(
     for (const id of await agentOwnerIds(db, orgId, agent)) people.add(id);
     if (requestedBy && (await decides(requestedBy))) people.add(requestedBy);
   }
-  if (people.size === 0) return [];
+  if (people.size === 0) return null;
   const [wantsCards] = await db
     .select({ userId: organizationMembers.userId })
     .from(organizationMembers)
@@ -260,7 +261,9 @@ export function createApprovalRequestToolSource(): ToolSource {
     // (`ctx.approved` unset): its agent never asks and only those who decide its approvals were asked (`selfApprovers`).
     async execute(input, ctx) {
       if (!ctx.approved) {
-        const people = (await selfApprovers(ctx, input, await personBehindCall(ctx))) ?? [];
+        // The same requester the gateway passed (`authority.personId ?? routineCreatorOf`), so a routine's creator is on the receipt.
+        const requestedBy = (await personBehindCall(ctx)) ?? (await routineCreatorOfCall(ctx));
+        const people = (await selfApprovers(ctx, input, requestedBy)) ?? [];
         await recordAgentActions(ctx.db, ctx, [
           {
             kind: "approval.unasked",

@@ -15,7 +15,7 @@ import { managesRoutinesOf } from "@agenteschat/client/lib/audience";
 import { relativeTime, toYmd } from "@agenteschat/client/lib/format";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { receiptProposalId } from "@agenteschat/client/lib/shown-receipts";
-import { cx, HOVERLESS, Icon, type IconName, Popover, useMatchMedia } from "@agenteschat/ui";
+import { Button, cx, HOVERLESS, Icon, type IconName, Popover, useMatchMedia } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
@@ -285,27 +285,26 @@ function UnaskedActions({ action: a, message }: { action: AgentAction; message: 
       {undo.isSuccess ? (
         t("agentActions.approval.undoSent")
       ) : (
-        <button
-          type="button"
-          className="ag-fb__more"
+        <Button
+          variant="link"
+          className="ag-rc__act"
           disabled={undo.isPending}
           onClick={() =>
             undo.mutate({ message, body: t("agentActions.approval.undoMessage", { summary }) }, { onError: failed })
           }
         >
           {t("agentActions.approval.undo")}
-        </button>
-      )}
-      {" · "}
-      {cards && `${t("agentActions.approval.askNextOn")} `}
-      <button
-        type="button"
-        className="ag-fb__more"
+        </Button>
+      )}{" "}
+      <span aria-hidden="true">·</span> {cards && `${t("agentActions.approval.askNextOn")} `}
+      <Button
+        variant="link"
+        className="ag-rc__act"
         disabled={prefs.isPending}
         onClick={() => prefs.mutate({ approvalCards: !cards }, { onError: failed })}
       >
         {t(cards ? "agentActions.approval.dontAsk" : "agentActions.approval.askNext")}
-      </button>
+      </Button>
     </span>
   );
 }
