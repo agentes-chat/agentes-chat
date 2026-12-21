@@ -3260,22 +3260,8 @@
     {
       "idx": 492,
       "version": "7",
-      "when": 1797852644165,
-      "tag": "0492_maestri_links",
-      "breakpoints": true
-    },
-    {
-      "idx": 493,
-      "version": "7",
-      "when": 1797852644166,
-      "tag": "0493_coding_connections",
-      "breakpoints": true
-    },
-    {
-      "idx": 494,
-      "version": "7",
-      "when": 1797854509820,
-      "tag": "0494_machine_connector_pairings",
+      "when": 1797864458644,
+      "tag": "0492_machine_connector_pairings",
       "breakpoints": true
     }
   ]

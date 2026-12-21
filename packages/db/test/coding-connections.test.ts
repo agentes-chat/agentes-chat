@@ -5,12 +5,12 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrateInSteps, migrationsFolder } from "../src/client";
 import { PGLITE_EXTENSIONS } from "../src/pglite";
 
-test("an upgrade moves pairings into connector_connections without changing ids, destinations or service ownership", async () => {
+test("adding computer pairings preserves service accounts and coding destinations", async () => {
   const migrations = readMigrationFiles({ migrationsFolder });
-  const before = migrations.findIndex((m) => m.sql.some((s) => s.includes('RENAME TO "coding_connections"')));
-  const shared = migrations.findIndex((m) => m.sql.some((s) => s.includes('DROP TABLE "coding_connections"')));
+  const before = migrations.findIndex((m) =>
+    m.sql.some((s) => s.includes('ALTER TABLE "connector_connections" ADD COLUMN "machine_id"')),
+  );
   expect(before).toBeGreaterThan(0);
-  expect(shared).toBeGreaterThan(before);
   const pg = new PGlite({ extensions: PGLITE_EXTENSIONS });
   try {
     const db = drizzle(pg);
@@ -32,21 +32,6 @@ test("an upgrade moves pairings into connector_connections without changing ids,
       agent,
       machine,
     ]);
-    const id = crypto.randomUUID();
-    const created = new Date("2026-01-01T00:00:00Z");
-    await pg.query(
-      "insert into maestri_links(id,org_id,machine_id,owner_user_id,created_at) values ($1,$2,$3,'owner',$4)",
-      [id, org, machine, created],
-    );
-    await migrateInSteps(db, migrationsFolder, shared);
-    const channel = crypto.randomUUID();
-    const thread = crypto.randomUUID();
-    await pg.query("insert into channels(id,org_id,name) values ($1,$2,'shop')", [channel, org]);
-    await pg.query(
-      `insert into coding_tasks(id,org_id,agent_id,channel_id,thread_id,run_id,request_key,provider,target_id,project_id,project,title)
-       values (gen_random_uuid(),$1,$2,$3,$4,gen_random_uuid(),'request','maestri',$5,'shop','Shop','Cart')`,
-      [org, agent, channel, thread, id],
-    );
     const service = (owner: string | null) =>
       pg.query(
         `insert into connector_connections (org_id, connector, owner_user_id, label, auth_type, server_url)
@@ -55,47 +40,33 @@ test("an upgrade moves pairings into connector_connections without changing ids,
       );
     await service(null);
     await service("owner");
-    await migrateInSteps(db, migrationsFolder, shared + 1);
-    expect(
-      (await pg.query("select to_regclass('maestri_links') as original, to_regclass('coding_connections') as previous"))
-        .rows,
-    ).toEqual([{ original: null, previous: null }]);
-    expect(
+    const services = async () =>
       (
         await pg.query(
-          `select c.id, c.connector, c.machine_id, c.owner_user_id, c.auth_type, c.server_url, c.secret_ciphertext, c.created_at, t.thread_id
-           from connector_connections c join coding_tasks t on t.org_id=c.org_id and t.target_id=c.id
-           where c.org_id=$1 and c.revoked_at is null`,
+          `select id, connector, owner_user_id, tool_prefix, auth_type, server_url from connector_connections
+           where org_id=$1 and revoked_at is null order by id`,
           [org],
         )
-      ).rows,
-    ).toEqual([
-      {
-        id,
-        connector: "machine:maestri",
-        thread_id: thread,
-        created_at: created,
-        machine_id: machine,
-        owner_user_id: "owner",
-        auth_type: "machine",
-        server_url: "",
-        secret_ciphertext: null,
-      },
-    ]);
+      ).rows;
+    const existing = await services();
+    await migrateInSteps(db, migrationsFolder, before + 1);
+    expect(await services()).toEqual(existing);
     expect((await pg.query("select provider,target_id from coding_destinations where org_id=$1", [org])).rows).toEqual([
       { provider: "orca", target_id: machine },
     ]);
     await expect(service(null)).rejects.toMatchObject({ code: "23505" });
     await expect(service("owner")).rejects.toMatchObject({ code: "23505" });
     const pair = (app: string, machineId = machine, orgId = org) =>
-      pg.query(
+      pg.query<{ id: string }>(
         `insert into connector_connections (org_id,connector,machine_id,owner_user_id,label,auth_type,server_url)
-         values ($1,$2,$3,'owner','App','machine','')`,
+         values ($1,$2,$3,'owner','App','machine','') returning id`,
         [orgId, `machine:${app}`, machineId],
       );
     const pairings = async () =>
       (await pg.query("select machine_id from connector_connections where org_id=$1 and machine_id is not null", [org]))
         .rows;
+    const id = (await pair("maestri")).rows[0]?.id;
+    expect(id).toBeString();
     await pair("another-app");
     await pair("maestri", second);
     await expect(pair("maestri")).rejects.toMatchObject({ code: "23505" });

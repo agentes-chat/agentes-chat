@@ -30,10 +30,6 @@ A person can use the same app on several computers. Disconnecting revokes the co
 only preferences for that pairing. Leaving the workspace also revokes it. Pairing again creates a fresh
 ID so an earlier task cannot silently switch to another host.
 
-Migration 0494 copies the pairings from the draft migrations 0492 and 0493 into `connector_connections`
-and drops the intermediate table. IDs, owners and creation times survive the upgrade. Tasks, preferences
-and the runner's local credentials keep their original references.
-
 The [adapter registry](../../packages/engine/src/coding/registry.ts) associates each app with its
 session operations, project guidance and optional capabilities. A paired app supplies a minimum
 runner protocol and its own credential exchange and cleanup through

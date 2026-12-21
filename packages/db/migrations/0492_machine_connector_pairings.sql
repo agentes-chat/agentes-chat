@@ -8,14 +8,4 @@ ALTER TABLE "connector_connections" ADD CONSTRAINT "connector_connections_transp
           or ("connector_connections"."machine_id" is not null and "connector_connections"."auth_type" = 'machine' and "connector_connections"."owner_user_id" is not null
             and "connector_connections"."connector" like 'machine:%' and "connector_connections"."server_url" = ''
             and "connector_connections"."secret_ciphertext" is null and "connector_connections"."wrapped_data_key" is null and "connector_connections"."kek_id" is null
-            and "connector_connections"."oauth_client_id" is null and "connector_connections"."composio_account_id" is null));--> statement-breakpoint
--- Keep the exact pairing id referenced by tasks, agent preferences and the runner's local credential file.
-INSERT INTO "connector_connections" (
-  "id", "org_id", "connector", "machine_id", "owner_user_id", "created_by_user_id",
-  "label", "tool_prefix", "auth_type", "server_url", "created_at", "updated_at"
-)
-SELECT "id", "org_id", 'machine:' || "provider", "machine_id", "owner_user_id", "owner_user_id",
-       initcap("provider"), 'machine_' || replace("id"::text, '-', ''), 'machine', '', "created_at", "created_at"
-FROM "coding_connections";--> statement-breakpoint
--- deploy-safe: this table was introduced in the same release. All its rows are now in connector_connections.
-DROP TABLE "coding_connections";
+            and "connector_connections"."oauth_client_id" is null and "connector_connections"."composio_account_id" is null));
