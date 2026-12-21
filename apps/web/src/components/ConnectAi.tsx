@@ -161,6 +161,12 @@ type ConnectAiDialogProps = {
   onPairComputer: () => void;
 };
 
+/** Criar agente, on this plan account of the person's. */
+const makeAgentWith = (accountId: string) => {
+  const detail: NewAgentRequest = { accountId };
+  window.dispatchEvent(new CustomEvent(NEW_AGENT_EVENT, { detail }));
+};
+
 /** Connect an AI, or "Adicionar IA" and who uses it (`request.account`, `request.who`) in the same dialog's look. */
 export function ConnectAiDialog(props: ConnectAiDialogProps) {
   const { request } = props;
@@ -175,7 +181,7 @@ export function ConnectAiDialog(props: ConnectAiDialogProps) {
       poll={props.poll}
       onClose={props.onClose}
       {...(request.onBack ? { onBack: request.onBack } : {})}
-      {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer })}
+      {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer, onMakeAgent: makeAgentWith })}
     />
   );
 }
@@ -726,8 +732,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
           variant="primary"
           onClick={() => {
             onClose();
-            const detail: NewAgentRequest = { accountId: makeWith.id };
-            window.dispatchEvent(new CustomEvent(NEW_AGENT_EVENT, { detail }));
+            makeAgentWith(makeWith.id);
           }}
         >
           {t("connectAi.makeAgent")}
