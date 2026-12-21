@@ -12785,6 +12785,37 @@ export const ptBR = {
     },
   },
   /** "Contas de IA" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
+  /** One flow to add an AI, choose who uses it and change it. */
+  aiFlow: {
+    title: "Adicionar IA",
+    who: "Quem usa {{name}}?",
+    selectAll: "Selecionar todos",
+    of: "{{count}} de {{total}}",
+    uses: "Já usa",
+    none: "Sem IA",
+    onlyYou: "Só na sua conversa",
+    spare: "Deixar de reserva",
+    spareSaved: "{{name}} ficou de reserva.",
+    connected: "{{name}} está conectada.",
+    choose: "Escolher IA",
+    use: "Usar",
+    more: "Usar em mais agentes",
+    agents_one: "{{count}} agente",
+    agents_other: "{{count}} agentes",
+    tabs: {
+      accounts: "Contas",
+      agents: "Agentes",
+      usage: "Consumo",
+    },
+    limit: {
+      title: "Quando uma conta chega no limite",
+      next: "Passar para a próxima conta",
+    },
+    pass_one: "Passar {{count}} agente para {{name}}",
+    pass_other: "Passar {{count}} agentes para {{name}}",
+    noAgents: "Nenhum agente ainda.",
+    changeOf: "Mudar a IA de {{name}}, hoje {{ai}}",
+  },
   aiHub: {
     tab: "Contas de IA",
     usageTab: "Uso",

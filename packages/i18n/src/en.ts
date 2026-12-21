@@ -13084,6 +13084,43 @@ export const en = {
     },
   },
   /** "Contas de IA" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
+  /** One flow to add an AI, choose who uses it and change it (Settings › AI and usage, an agent, the team, a chat). */
+  aiFlow: {
+    title: "Add AI",
+    /** `name`: the account or the key just added, or the one opened. */
+    who: "Who uses {{name}}?",
+    selectAll: "Select all",
+    of: "{{count}} of {{total}}",
+    uses: "Already uses it",
+    none: "No AI",
+    /** The team's right hand on the person's own account: only their conversation with it. */
+    onlyYou: "Only in your conversation",
+    /** A new account nobody uses yet: it stays for when another one hits its limit. */
+    spare: "Keep as backup",
+    spareSaved: "{{name}} is ready as backup.",
+    connected: "{{name}} is connected.",
+    choose: "Choose AI",
+    use: "Use",
+    more: "Use on more agents",
+    agents_one: "{{count}} agent",
+    agents_other: "{{count}} agents",
+    /** Settings › AI and usage: its tabs, in order. */
+    tabs: {
+      accounts: "Accounts",
+      agents: "Agents",
+      usage: "Usage",
+    },
+    limit: {
+      title: "When an account hits its limit",
+      next: "Move on to the next account",
+    },
+    /** At an account's limit: its agents onto one with room. */
+    pass_one: "Move {{count}} agent to {{name}}",
+    pass_other: "Move {{count}} agents to {{name}}",
+    noAgents: "No agent yet.",
+    /** An agent's AI in the Agents tab, for a screen reader. */
+    changeOf: "Change {{name}}'s AI, now {{ai}}",
+  },
   aiHub: {
     tab: "AI accounts",
     usageTab: "Usage",

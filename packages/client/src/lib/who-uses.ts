@@ -1,0 +1,183 @@
+import type { TFunction } from "i18next";
+import type {
+  AccountReleaseResult,
+  Agent,
+  AgentSetup,
+  AgentSetupResult,
+  AiHub,
+  AiHubAccount,
+  AiHubKey,
+} from "../api/types";
+import { changes, setupResultLine } from "./agent-setup";
+import { accountShortName, aiChoiceSetup } from "./ai-choice";
+import { brainLine } from "./brain";
+import { planLabel, planMark, planOfAccount } from "./no-ai";
+import { AUTO, isAuto, providerLabel } from "./providers";
+
+/*
+ * "Quem usa esta IA?", the one list that puts agents on an AI account or an API key and takes them off it (web and
+ * phone): the last step of adding an AI, an account's Agentes and "Usar em mais agentes" are all this list.
+ */
+
+/** The AI the list is about: a plan's account (any of its logins) or one of the workspace's API keys. */
+export type AiSource = { account: string } | { key: string };
+
+/**
+ * Who starts checked besides the agents already on it: `idle`, the ones with no AI yet (an AI just added); ids, the
+ * agents the flow was opened for; none.
+ */
+export type WhoStart = "idle" | "none" | readonly string[];
+
+/** One agent of the list. */
+export interface WhoRow {
+  agent: Agent;
+  /** It thinks with it now. */
+  on: boolean;
+  checked: boolean;
+  /** Its check can't change: the line says why (or that it already uses it, on a key). */
+  fixed: boolean;
+  /** What putting it on would do (the server's preview). */
+  into?: AgentSetupResult;
+  /** Where it goes when taken off (the server's preview). */
+  out?: AccountReleaseResult;
+}
+
+export interface WhoInput {
+  agents: readonly Agent[];
+  on: ReadonlySet<string>;
+  into: ReadonlyMap<string, AgentSetupResult>;
+  out: ReadonlyMap<string, AccountReleaseResult>;
+  /** A key's agents have no way off it here: they move by picking another AI. */
+  releases: boolean;
+  start: WhoStart;
+  /** The agents with no AI at all. */
+  idle: ReadonlySet<string>;
+  /** What the person checked; null: still as it opened. */
+  picked: ReadonlySet<string> | null;
+}
+
+/** It takes the AI itself, not the rest of the setup on an account it keeps. */
+const takesIt = (r: AgentSetupResult | undefined) => !!r && changes(r) && !r.keeps;
+
+/** The rows: the agents on it first, then the ones that can take it, then the ones that can't, each in the order given. */
+export function whoRows(o: WhoInput): WhoRow[] {
+  const starts = (id: string) =>
+    o.start === "none" ? false : o.start === "idle" ? o.idle.has(id) : o.start.includes(id);
+  const rows = o.agents.map((agent): WhoRow => {
+    const { id } = agent;
+    const into = o.into.get(id);
+    const out = o.out.get(id);
+    const on = o.on.has(id);
+    const fixed = on ? !o.releases || out?.status !== "moved" : !takesIt(into);
+    const checked = fixed ? on : o.picked ? o.picked.has(id) : on || starts(id);
+    return { agent, on, checked, fixed, ...(into ? { into } : {}), ...(out ? { out } : {}) };
+  });
+  const rank = (r: WhoRow) => (r.on ? 0 : r.fixed ? 2 : 1);
+  return rows.sort((a, b) => rank(a) - rank(b));
+}
+
+/** "Selecionar todos" over the rows shown: its check, how many are checked and out of how many it can reach. */
+export function whoAll(rows: readonly WhoRow[]): {
+  checked: boolean | "indeterminate";
+  count: number;
+  total: number;
+  /** Some row's check can change. */
+  free: boolean;
+} {
+  const reach = rows.filter((r) => r.on || !r.fixed);
+  const count = reach.filter((r) => r.checked).length;
+  return {
+    checked: reach.length > 0 && count === reach.length ? true : count > 0 ? "indeterminate" : false,
+    count,
+    total: reach.length,
+    free: reach.some((r) => !r.fixed),
+  };
+}
+
+/** The checks after "Selecionar todos" on the rows shown, the others left as they are. */
+export function whoSetAll(rows: readonly WhoRow[], shown: readonly WhoRow[], on: boolean): Set<string> {
+  const next = new Set(rows.filter((r) => r.checked).map((r) => r.agent.id));
+  for (const r of shown) {
+    if (r.fixed) continue;
+    if (on) next.add(r.agent.id);
+    else next.delete(r.agent.id);
+  }
+  return next;
+}
+
+/** What Salvar does: the agents that go onto it and the ones that come off. */
+export const whoChanges = (rows: readonly WhoRow[]) => ({
+  added: rows.filter((r) => !r.on && r.checked).map((r) => r.agent.id),
+  removed: rows.filter((r) => r.on && !r.checked).map((r) => r.agent.id),
+});
+
+/** The setup that puts an agent on it: the account, or the key on Automático. */
+export const whoSetup = (ai: { account: AiHubAccount } | { key: AiHubKey }): AgentSetup =>
+  "account" in ai
+    ? aiChoiceSetup({ brain: ai.account.kind, account: ai.account.id, machineId: ai.account.machineId, model: null })
+    : aiChoiceSetup({ brain: "model", key: ai.key.isDefault ? null : ai.key.id, model: AUTO });
+
+/** What an agent thinks with, as every "IA e uso" list says it. */
+export interface AgentAi {
+  /** `ProviderLogo`'s id; null with no AI, or a maker not known. */
+  mark: string | null;
+  /** "Trabalho", "ChatGPT", "Chave da Ana", "Sem IA". */
+  name: string;
+  /** With its maker before it where the name doesn't say it: "Claude · Trabalho". */
+  text: string;
+  none?: true;
+  account?: AiHubAccount;
+  key?: AiHubKey;
+}
+
+/** The hub's account an agent thinks with, by its logins. */
+export const accountOfAgent = (hub: AiHub | null | undefined, agentId: string) =>
+  hub?.accounts.find((a) => a.usedByIds?.includes(agentId));
+
+/** An agent's AI by name: its account, its computer's own sign-in, its API key, or none. */
+export function agentAi(
+  t: TFunction,
+  hub: AiHub | null | undefined,
+  agent: Pick<Agent, "id" | "brain" | "model">,
+  o: { idle: boolean; modelLabel?: string | undefined; maker?: string | undefined },
+): AgentAi {
+  const withMaker = (maker: string, name: string) =>
+    name.toLowerCase().includes(maker.toLowerCase()) ? name : `${maker} · ${name}`;
+  const { brain } = agent;
+  if (brain && brain.kind !== "model") {
+    const plan = planOfAccount({ kind: brain.kind, provider: brain.provider ?? null });
+    const account = accountOfAgent(hub, agent.id);
+    const name = account ? accountShortName(t, account) : (brain.account ?? planLabel(t, plan));
+    return { mark: planMark(plan), name, text: withMaker(planLabel(t, plan), name), ...(account ? { account } : {}) };
+  }
+  if (o.idle) return { mark: null, name: t("aiFlow.none"), text: t("aiFlow.none"), none: true };
+  const key = hub?.keys.find((k) => k.usedBy?.some((u) => u.id === agent.id));
+  if (key) return { mark: key.provider, name: key.label, text: withMaker(providerLabel(key.provider), key.label), key };
+  const name = brainLine(
+    t,
+    brain,
+    isAuto(agent.model) ? (o.maker ? providerLabel(o.maker) : t("brain.auto.label")) : (o.modelLabel ?? agent.model),
+  ).text;
+  return { mark: brain?.maker ?? o.maker ?? null, name, text: name };
+}
+
+/** The line under an agent: what it thinks with now, that it already uses this AI, where it goes, or why it can't. */
+export function whoLine(
+  t: TFunction,
+  row: WhoRow,
+  o: { now: string; owner?: string | undefined; uses?: string | undefined },
+): string {
+  if (row.on) {
+    if (row.fixed && row.out) return t("aiHub.detail.cantMove");
+    if (row.checked) return o.uses ?? t("aiFlow.uses");
+    const to = row.out?.to;
+    return to?.kind === "account"
+      ? t("aiHub.detail.movesTo", { name: to.name })
+      : to?.kind === "own"
+        ? t("aiHub.detail.movesOwn")
+        : to?.kind === "api"
+          ? t("aiHub.detail.movesApi")
+          : t("aiHub.detail.leaves");
+  }
+  return row.fixed && row.into ? setupResultLine(t, row.into, { now: o.now, owner: o.owner }) : o.now;
+}

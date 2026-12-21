@@ -38,6 +38,7 @@ export function useAiHub(orgId: string, enabled = true) {
   return {
     hub: query.data?.hub ?? null,
     loading: query.isLoading,
+    fetching: query.isFetching,
     error: query.error,
     refetch: query.refetch,
   };
