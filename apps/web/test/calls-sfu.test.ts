@@ -165,6 +165,10 @@ afterEach(() => {
 });
 
 const settle = () => new Promise((r) => setTimeout(r, 30));
+/** Up to 3 s for `done`: a microphone that won't start is tried again after a growing wait. */
+const until = async (done: () => boolean) => {
+  for (let waited = 0; !done() && waited < 3000; waited += 50) await new Promise((r) => setTimeout(r, 50));
+};
 const ME = "u:me";
 const mic = (identity: string, gen = 1): CallTrack => ({ identity, name: "mic", gen, muted: false, layers: [] });
 
@@ -280,7 +284,7 @@ describe("call media through the forwarding unit (web)", () => {
     devices = [{ kind: "audioinput", deviceId: "other", groupId: "other" }];
     brokenMics = ["headset", "system"];
     for (const cb of deviceListeners) cb();
-    await settle();
+    await until(() => seen.micOff > 0);
     expect(seen.micOff).toBe(1);
     expect(peers[0]?.transceivers[0]?.sent).toBe(now);
     media.disconnect();
@@ -293,7 +297,7 @@ describe("call media through the forwarding unit (web)", () => {
     // Nothing else to move to: off.
     brokenMics = ["headset", "system"];
     sent()?.end();
-    await settle();
+    await until(() => seen.micOff > 0);
     expect(seen.micOff).toBe(1);
     // Back with the same id: turned on, a new track goes out, not the dead one.
     brokenMics = [];
@@ -304,7 +308,7 @@ describe("call media through the forwarding unit (web)", () => {
     // Lost again, then plugged back while off: it opens by itself, still muted, and turns on when asked.
     brokenMics = ["headset", "system"];
     sent()?.end();
-    await settle();
+    await until(() => seen.micOff > 1);
     expect(seen.micOff).toBe(2);
     brokenMics = [];
     devices = [{ kind: "audioinput", deviceId: "headset", groupId: "headset" }];
@@ -314,6 +318,24 @@ describe("call media through the forwarding unit (web)", () => {
     expect(sent()?.enabled).toBe(false);
     await media.setMic(true);
     expect(sent()?.enabled).toBe(true);
+    media.disconnect();
+  });
+
+  test("on the system's microphone, a device unplugged opens it again, tried again while the system still switches", async () => {
+    const { seen, media } = await join([]);
+    const sent = () => peers[0]?.transceivers[0]?.sent;
+    const first = sent();
+    // The browser still names the same default device, and the first try to open it fails mid-switch.
+    devices = [{ kind: "audioinput", deviceId: "default", groupId: "system" }];
+    brokenMics = ["system"];
+    for (const cb of deviceListeners) cb();
+    await settle();
+    expect(sent()).toBe(first);
+    brokenMics = [];
+    await until(() => sent() !== first);
+    expect(sent()?.readyState).toBe("live");
+    expect(first?.stopped).toBe(true);
+    expect(seen.micOff).toBe(0);
     media.disconnect();
   });
 

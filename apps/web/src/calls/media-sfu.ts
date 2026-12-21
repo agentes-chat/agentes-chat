@@ -11,6 +11,7 @@ import {
   type SfuState,
   type TrackName,
 } from "@agenteschat/client";
+import { reconnectStep } from "@agenteschat/client/lib/backoff";
 import {
   followFloor,
   LINK_EVERY_MS,
@@ -49,6 +50,12 @@ import type { NoiseFilter } from "./noise";
 const LEVEL_EVERY_MS = 20;
 /** Someone stays "speaking" this long after their level (0..1, see `rmsOfBytes`) was over their speaking line. */
 const SPEAKING_HOLD_MS = 300;
+/**
+ * A microphone just plugged in or out can refuse to start for a moment while the system switches: moving to another
+ * is tried this many times, waits doubling from `MIC_RETRY_MS`, before the call gives up on it.
+ */
+const MIC_TRIES = 3;
+const MIC_RETRY_MS = 400;
 /** Quarter, half and full size: each viewer gets the layer its tile needs. */
 const CAMERA_LAYERS: LayerSpec[] = [
   { rid: "q", scaleResolutionDownBy: 4, maxBitrate: 150_000 },
@@ -293,7 +300,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     meter(identity, micCopy);
     // Unplugged (or taken by the system): the call moves to another microphone by itself.
     m.raw.addEventListener("ended", () => {
-      if (local.mic === m.raw) void moveMic().catch(micLost);
+      if (local.mic === m.raw) recoverMic(m.raw, micLost);
     });
   };
   const dropMic = (raw: MediaStreamTrack | undefined, f: NoiseFilter | null, copy: MediaStreamTrack | null) => {
@@ -407,9 +414,21 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     sendState({ mic: false });
     on.micOff();
   };
+  /** Moves the microphone, tried again shortly while the system is still switching; `lost` once every try failed. */
+  let micRetry: ReturnType<typeof setTimeout> | undefined;
+  const recoverMic = (mic: MediaStreamTrack, lost: () => void, attempt = 0) => {
+    clearTimeout(micRetry);
+    void moveMic().catch(() => {
+      if (leaving || local.mic !== mic) return;
+      if (attempt + 1 >= MIC_TRIES) return lost();
+      micRetry = setTimeout(() => recoverMic(mic, lost, attempt + 1), reconnectStep(attempt, MIC_RETRY_MS));
+    });
+  };
+  stops.push(() => clearTimeout(micRetry));
   /**
    * A device plugged in or out: a microphone that is gone moves to the system's, and on the system's default the call
-   * follows it to the new default (a headset plugged in), as call apps do.
+   * opens it again, as call apps do. The browser's word on which device the default is can't be trusted (it may name
+   * the new one while the call still records the unplugged one, in silence), so it isn't asked.
    */
   const onDevices = () => {
     const mic = local.mic;
@@ -420,14 +439,12 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         const mine = mic.getSettings?.() ?? {};
         const inputs = all.filter((d) => d.kind === "audioinput");
         const gone = !!mine.deviceId && !inputs.some((d) => d.deviceId === mine.deviceId);
-        const fallback = inputs.find((d) => d.deviceId === "default");
-        const moved = !input && !!fallback?.groupId && !!mine.groupId && fallback.groupId !== mine.groupId;
         if (local.mic !== mic) return;
         // Lost before (unplugged, nothing to move to): the same device plugged back keeps its id, so only this tells.
-        if (mic.readyState === "ended") return moveMic().catch(() => {});
-        if (gone) return moveMic().catch(micLost);
+        if (mic.readyState === "ended") return recoverMic(mic, () => {});
+        if (gone) return recoverMic(mic, micLost);
         // Still working where it is: a move that fails keeps it.
-        if (moved) return moveMic().catch(() => {});
+        if (!input) return recoverMic(mic, () => {});
       })
       .catch(() => {});
   };

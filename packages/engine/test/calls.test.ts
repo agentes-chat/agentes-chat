@@ -241,24 +241,40 @@ test("the last person to leave ends the call at once when the media server has n
   expect([(await callRow(call.id))?.state, (await callRow(call.id))?.endReason]).toEqual(["ended", "empty"]);
 });
 
-test("a second device takes the person's seat: the first is let go from the room, and the new one arrives", async () => {
+test("a second device takes the person's seat through the media server: nobody is let go, and the person stays in", async () => {
   const room = await channel("two-devices");
   const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
-  await arrive(call.id, f.owner.id);
-  expect(voice.removed).toEqual([]);
+  const seat = async () => (await participants(call.id)).find((p) => p.userId === f.owner.id)?.state;
+  const step = (request: Parameters<typeof callMediaStep>[4]) =>
+    callMediaStep(calls, f.owner.id, f.org.id, call.id, request);
+  // The laptop's open seats the person by itself, before the media server's event comes.
+  const laptop = await step({ op: "open" });
+  if (laptop.op !== "open") throw new Error("expected open");
+  expect(await seat()).toBe("in");
   later(60_400);
-  // The phone joins the call the laptop is in.
+  // The phone joins the call the laptop is in: no session is let go behind the media server's back.
   await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
-  expect(voice.removed).toEqual([{ callId: call.id, identity: `u:${f.owner.id}` }]);
+  expect(voice.removed).toEqual([]);
+  expect(await seat()).toBe("in");
   // The laptop's session leaving, stamped within the phone's join second: not the person leaving.
   await arrive(call.id, f.owner.id, false);
-  expect((await callRow(call.id))?.state).toBe("live");
-  await arrive(call.id, f.owner.id);
-  expect((await participants(call.id)).find((p) => p.userId === f.owner.id)?.state).toBe("in");
-  // The token route is the same seat.
-  later(60_000);
+  expect(await seat()).toBe("in");
+  // The phone takes the seat (the media server says nothing of a person already there), the laptop is told it moved.
+  const phone = await step({ op: "open" });
+  if (phone.op !== "open") throw new Error("expected open");
+  const heartbeat = { mic: true, camera: false, screen: false };
+  await expect(step({ op: "state", sessionId: laptop.sessionId, ...heartbeat })).rejects.toMatchObject({
+    code: "call.media_replaced",
+  });
+  // Past the join grace the sweep still finds the person in, and the phone's steps go on.
+  later(JOIN_GRACE_MS + 1_000);
+  await sweepCalls(calls);
+  expect(await seat()).toBe("in");
+  expect((await step({ op: "state", sessionId: phone.sessionId, ...heartbeat })).op).toBe("state");
+  // The token route (a device's rebuild) is the same seat: nobody let go.
   await callToken(calls, f.owner.id, f.org.id, call.id);
-  expect(voice.removed).toHaveLength(2);
+  expect(voice.removed).toEqual([]);
+  expect(await seat()).toBe("in");
 });
 
 test("no calls where the voice service doesn't serve the workspace, or the workspace is held", async () => {

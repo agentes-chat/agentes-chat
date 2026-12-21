@@ -376,13 +376,16 @@ export function CallTile({
         muted={muted}
         camera={member.cameraOn && !joining ? t("call.roster.camera") : undefined}
         dropped={
-          status === "reconnecting"
-            ? { words: t("call.reconnecting"), trying: true }
-            : status === "connecting"
-              ? { words: t("call.connecting"), trying: true }
-              : status === "lost"
-                ? { words: t("call.drop.lost"), trying: false }
-                : undefined
+          status === "connecting"
+            ? { words: t("call.connecting"), trying: true }
+            : // A drop is this device's: my own tile says so, and the call's line says Reconnecting for the rest.
+              !me
+              ? undefined
+              : status === "reconnecting"
+                ? { words: t("call.reconnecting"), trying: true }
+                : status === "lost"
+                  ? { words: t("call.drop.lost"), trying: false }
+                  : undefined
         }
         silenced={silenced ? t("call.tile.mutedForYou") : undefined}
         hand={hand}

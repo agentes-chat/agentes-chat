@@ -1056,6 +1056,15 @@ describe("calls in a conversation", () => {
     expect(screen().getByRole("alert").textContent).toContain("Abrir no navegador");
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
   });
+
+  test("my other device is in the call: this one failing to connect leaves the call with it, never takes it away", async () => {
+    const seeded = seedState();
+    const state = withCall(seeded, { fail: "connect" }, [ADA_ID], [seeded.me?.user.id ?? ""]);
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    expect(state.calls.some((c) => c.method === "calls.start")).toBe(true);
+    expect(state.calls.some((c) => c.method === "calls.leave")).toBe(false);
+  });
 });
 
 const recap = (patch: Partial<CallRecapCard> = {}): CallRecapCard => ({
@@ -1313,8 +1322,13 @@ describe("a dropped call", () => {
     await settle(10);
   };
   const tiles = () => [...stage().querySelectorAll<HTMLElement>(".ac-call-tile")];
+  /** Whose tiles show the drop's mark. */
+  const droppedTiles = () =>
+    [...stage().querySelectorAll<HTMLElement>("[data-call-identity]")]
+      .filter((slot) => slot.querySelector("[data-dropped]"))
+      .map((slot) => slot.dataset.callIdentity);
 
-  test("Reconnecting with its time on the stage and every tile, then back in the same call: mic and captions as they were", async () => {
+  test("Reconnecting with its time on the stage and my tile, then back in the same call: mic and captions as they were", async () => {
     const played: SoundName[] = [];
     setSoundPlayer((name) => played.push(name));
     try {
@@ -1332,8 +1346,9 @@ describe("a dropped call", () => {
       expect(within(stage()).getByRole("status").textContent).toContain("Reconectando…");
       expect(within(stage()).getByRole("status").textContent).toMatch(/0:0\d/);
       expect(tiles().length).toBeGreaterThan(1);
-      for (const tile of tiles()) expect(tile.hasAttribute("data-dropped")).toBe(true);
-      expect(within(stage()).getAllByRole("img", { name: "Reconectando" }).length).toBe(tiles().length);
+      // One mark, on my own tile: the others' faces stay as they are.
+      expect(droppedTiles()).toEqual([`u:${state.me?.user.id}`]);
+      expect(within(stage()).getAllByRole("img", { name: "Reconectando" }).length).toBe(1);
       await act(async () => new Promise((r) => setTimeout(r, 1_100)));
       expect(played).toContain("callDown");
       expect(played).not.toContain("callEnd");
@@ -1413,8 +1428,8 @@ describe("a dropped call", () => {
     const alert = within(stage()).getByRole("alert");
     expect(alert.textContent).toContain("Não foi possível reconectar");
     expect(within(alert).getByRole("button", { name: "Sair" })).toBeTruthy();
-    for (const tile of tiles()) expect(tile.hasAttribute("data-dropped")).toBe(true);
-    expect(within(stage()).getAllByRole("img", { name: "Não foi possível reconectar" }).length).toBe(tiles().length);
+    expect(droppedTiles()).toEqual([`u:${state.me?.user.id}`]);
+    expect(within(stage()).getAllByRole("img", { name: "Não foi possível reconectar" }).length).toBe(1);
 
     if (state.voiceCalls?.room) state.voiceCalls.room.down = false;
     await click(within(alert).getByRole("button", { name: "Tentar de novo" }));

@@ -155,6 +155,8 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
   let syncFails = 0;
   /** A subscription's offer is applied here but the media server hasn't taken my answer yet. */
   let halfDone = false;
+  /** My last heartbeat didn't arrive: the media server may have let me go for it, which is a drop, not a removal. */
+  let beatMissed = false;
   /** Keys to unsubscribe and subscribe again (`resubscribe`). */
   const stale = new Set<string>();
   /** While a rebuild opens the new session, the old connection and what it received, still playing. */
@@ -359,11 +361,12 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
 
   /**
    * Ends the session when `error` says the call is over for this device; false when it doesn't. Out of the call while
-   * my connection was down is the media server's presence window passing: a new join (`refresh`) brings me back.
+   * my connection was down, or after heartbeats that never arrived (a flaky link whose media held), is the media
+   * server's presence window passing: a new join (`refresh`) brings me back.
    */
   const over = (error: unknown) => {
     const code = String(codeOf(error));
-    if (code === NOT_IN && (rebuilding || status === "reconnecting") && deps.refresh) return false;
+    if (code === NOT_IN && (rebuilding || status === "reconnecting" || beatMissed) && deps.refresh) return false;
     if (code === REPLACED) end("moved");
     else if (ENDED.has(code)) end();
     else return false;
@@ -461,6 +464,7 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
         () => {
           rebuilding = false;
           syncFails = 0;
+          beatMissed = false;
           if (closed) return;
           setStatus("connected");
           scheduleSync();
@@ -481,11 +485,13 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     run(async () => {
       if (rebuilding) return;
       const res = (await deps.media({ op: "state", sessionId, ...state })) as Extract<MediaResponse, { op: "state" }>;
+      beatMissed = false;
       takeList(res);
     }).catch((error) => {
       // A heartbeat that didn't arrive is sent again in 10 s; only a lost or taken session, or an ended call, matter.
       const code = String(codeOf(error));
       if (ENDED.has(code) || code === GONE || code === REPLACED) failed(error);
+      else beatMissed = true;
     });
   };
   const heartbeat = setInterval(sendState, HEARTBEAT_MS);
