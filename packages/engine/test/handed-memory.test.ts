@@ -58,7 +58,8 @@ async function handOff(tool: "tell_agent" | "ask_agent") {
       if (system.includes(AGENTS_DM)) return { chunks: ["Pronto: está no Drive em Vendas/Outubro, subiu 12%."] };
       if (last.includes("procura"))
         return { chunks: [], toolUses: [{ name: "search_context", input: { query: "pronto drive" } }] };
-      if (last.includes("relatório de vendas")) {
+      // The person's request, not Ada's answer coming back (it quotes what Dev handed her).
+      if (last.includes("pede pra Ada o relatório de vendas")) {
         return {
           chunks: [],
           toolUses: [

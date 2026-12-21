@@ -55,7 +55,8 @@ async function twoTopLevel(options: { redo?: boolean } = {}) {
     reply: (req, call) => {
       if (call === 1) return { chunks: ["Primeiro orçamento pronto."], toolUses: [quote("Ana Lima")] };
       if (call === 2) return { chunks: ["Segundo orçamento pronto."], toolUses: [quote("Bia Souza")] };
-      if (options.redo && JSON.stringify(req).includes("nobody needs to approve it any more"))
+      // Once, on reading why: the note stays in the run's history after it.
+      if (options.redo && JSON.stringify(req.messages.at(-1)?.content).includes("nobody needs to approve it any more"))
         return { chunks: ["De novo."], toolUses: [quote("Ana Lima")] };
       return { chunks: ["Feito."] };
     },
