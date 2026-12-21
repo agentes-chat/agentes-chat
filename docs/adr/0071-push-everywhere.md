@@ -125,4 +125,5 @@ when expanded. Only a waiting reminder can shrink beside the camera.
 
 Someone in a live call (`call_participants.state` `in`) isn't interrupted by what isn't about that call: its
 `notification.upserted` carries `alert: false` (no island, no desktop banner) and it queues no push. It still lands in
-Activity and the counts; what is about the call's own channel reaches them as before (`notify`, `liveCallChannels`).
+Activity and the counts. What is about the call's own channel, and what waits on them (an approval or a question),
+reaches them as before (`notify`, `liveCallChannels`).

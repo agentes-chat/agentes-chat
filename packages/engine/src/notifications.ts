@@ -697,10 +697,11 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
   );
   for (const member of members) {
     const { userId } = member;
-    // Someone in a live call isn't interrupted by what isn't about that call: no banner, no push. It waits in Activity.
-    const callQuiet = inCall.has(userId) && inCall.get(userId) !== input.source.channelId;
     const row = await upsertOne(deps, input, userId);
     if (!row) continue;
+    // Someone in a live call isn't interrupted by what isn't about that call: no banner, no push. It waits in Activity.
+    // What waits on them (an approval, a question) still reaches them, or an agent sits blocked until the call ends.
+    const callQuiet = !row.waiting && inCall.has(userId) && inCall.get(userId) !== input.source.channelId;
     const view = notificationView(row);
     out.push(view);
     // Whether it reaches their devices as a notification (ADR 0071 §8): the desktop app's banner reads `alert`.

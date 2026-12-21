@@ -132,8 +132,9 @@ ${EXAMPLES.map((e) =>
 export const WHO_KIND = "call_who";
 
 /**
- * How long core waits for either decider: the voice service stops waiting a little after (3 s). A live call's judge
- * took 0.9 s at the median and up to 2.5 s end to end, so a shorter wait left one turn in five unanswered.
+ * How long core waits for either decider. The voice service waits 3.5 s, which also covers the call lookup before this
+ * timer starts and the usage recorded after it. A live call's judge took 0.9 s at the median and up to 2.5 s end to
+ * end, so a shorter wait left one turn in five unanswered.
  */
 export const WHO_TIMEOUT_MS = 2800;
 

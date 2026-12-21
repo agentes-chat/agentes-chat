@@ -181,10 +181,28 @@ test("someone in a live call gets what isn't about it quietly: in Activity, with
   // About the call's own conversation, it still reaches her.
   await notice("the call", f.general.id);
   expect(events.filter((e) => e.type === "notification.upserted").map((e) => e.alert)).toEqual([false, true]);
+  expect(await pushes()).toBe(1);
+  // What waits on her reaches her anywhere: an agent would sit blocked until the call ends.
+  await notify(deps(), {
+    orgId: f.org.id,
+    userIds: [bia.id],
+    kind: "approval",
+    groupKey: "quiet:approval",
+    waiting: true,
+    actor: { type: "agent", id: f.agent.id },
+    source: {},
+  });
+  expect(events.filter((e) => e.type === "notification.upserted").map((e) => e.alert)).toEqual([false, true, true]);
+  expect(await pushes()).toBe(2);
   // Out of the call, the next one rings and pushes again.
   await f.db.update(schema.callParticipants).set({ state: "left" }).where(eq(schema.callParticipants.callId, call.id));
   await notice("after");
-  expect(events.filter((e) => e.type === "notification.upserted").map((e) => e.alert)).toEqual([false, true, true]);
+  expect(events.filter((e) => e.type === "notification.upserted").map((e) => e.alert)).toEqual([
+    false,
+    true,
+    true,
+    true,
+  ]);
   expect(await pushes()).toBeGreaterThan(0);
 });
 
