@@ -3225,6 +3225,7 @@
     "linkCopied": "Skopiowano link.",
     "reply": "Odpowiedz",
     "quoteOf": "Odpowiedź do {{name}}: {{excerpt}}. Zobacz wiadomość",
+    "openProfile": "Otwórz profil: {{name}}",
     "quoteGone": "Pierwotna wiadomość została usunięta",
     "quoteNoWords": "Wiadomość bez tekstu",
     "replyingTo": "Odpowiadasz: {{name}}",
@@ -13227,7 +13228,6 @@
       "stale": "stare dane, zaktualizowano {{ago}}",
       "lastRead": "{{windows}}: ostatni odczyt {{ago}}",
       "notShared": "{{maker}} nie udostępnia tutaj danych o użyciu.",
-      "geminiNotShared": "Google nie udostępnia tutaj danych o użyciu. Sprawdź je w aplikacji Antigravity.",
       "offer": {
         "use": "Użyj {{label}} ({{pct}}%)",
         "useUnknown": "Użyj {{label}}"

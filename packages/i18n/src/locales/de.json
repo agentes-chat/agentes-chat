@@ -2997,6 +2997,7 @@
     "linkCopied": "Link kopiert.",
     "reply": "Antworten",
     "quoteOf": "Antwort an {{name}}: {{excerpt}}. Nachricht ansehen",
+    "openProfile": "Profil von {{name}} öffnen",
     "quoteGone": "Ursprüngliche Nachricht gelöscht",
     "quoteNoWords": "Nachricht ohne Text",
     "replyingTo": "Antwort an {{name}}",
@@ -12326,7 +12327,6 @@
       "stale": "alte Zahlen, aktualisiert {{ago}}",
       "lastRead": "{{windows}}: zuletzt gelesen {{ago}}",
       "notShared": "{{maker}} teilt die Nutzung hier nicht.",
-      "geminiNotShared": "Google teilt die Nutzung hier nicht. Du siehst sie in der Antigravity-App.",
       "offer": {
         "use": "{{label}} verwenden ({{pct}} %)",
         "useUnknown": "{{label}} verwenden"

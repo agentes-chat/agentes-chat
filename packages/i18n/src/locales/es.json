@@ -3108,6 +3108,7 @@
     "linkCopied": "Enlace copiado.",
     "reply": "Responder",
     "quoteOf": "Respuesta a {{name}}: {{excerpt}}. Ver el mensaje",
+    "openProfile": "Abrir el perfil de {{name}}",
     "quoteGone": "Mensaje original eliminado",
     "quoteNoWords": "Mensaje sin texto",
     "replyingTo": "Respondiendo a {{name}}",
@@ -12719,7 +12720,6 @@
       "stale": "datos antiguos, actualizados {{ago}}",
       "lastRead": "{{windows}}: última lectura {{ago}}",
       "notShared": "{{maker}} no comparte el uso aquí.",
-      "geminiNotShared": "Google no comparte el uso aquí. Míralo en la app de Antigravity.",
       "offer": {
         "use": "Usar {{label}} ({{pct}}%)",
         "useUnknown": "Usar {{label}}"

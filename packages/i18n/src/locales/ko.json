@@ -2880,6 +2880,7 @@
     "linkCopied": "링크를 복사했어요.",
     "reply": "답장",
     "quoteOf": "{{name}}에게 답장: {{excerpt}}. 메시지 보기",
+    "openProfile": "{{name}} 프로필 열기",
     "quoteGone": "원본 메시지가 삭제되었습니다",
     "quoteNoWords": "텍스트 없는 메시지",
     "replyingTo": "{{name}}님에게 답장 중",
@@ -11821,7 +11822,6 @@
       "stale": "오래된 수치, {{ago}} 업데이트됨",
       "lastRead": "{{windows}}: 마지막 확인 {{ago}}",
       "notShared": "{{maker}}은(는) 여기에 사용량을 공유하지 않아요.",
-      "geminiNotShared": "Google은 여기에 사용량을 공유하지 않아요. Antigravity 앱에서 확인하세요.",
       "offer": {
         "use": "{{label}} 사용({{pct}}%)",
         "useUnknown": "{{label}} 사용"
