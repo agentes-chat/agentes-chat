@@ -122,6 +122,7 @@ export const APP_PAGES = {
   delete_workspace: "Deleting this workspace (owners): its email code, typed name and grace period",
   delete_account: "Deleting their whole account, not one workspace: it goes at once and for good after its email code",
   account: "Their profile, password and sign-in methods",
+  appearance: "How the app looks to them: theme, sounds, how conversations read, the sidebar's list of agents",
   ai_accounts: "AI accounts and API keys, typed only in our dialogs",
   workspace: "Workspace settings: name, logo, time zone and the context every agent reads",
   members: "People: members, invitations, requests to join",

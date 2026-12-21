@@ -774,3 +774,26 @@ It holds for the whole conversation, not only one message, since the chip sits o
 was made and the line under the run's last message here (`linedTasksOf` and `chippedTasksOf`,
 `packages/client/src/lib/issues.ts`; `HandedTaskChips` on the web, `useChatRows` and `MessageRow` on the phone). A task
 with no line here keeps its chip. Its `issue.created` receipt stays left out either way.
+
+## Addendum 2026-12-21: `product_help` holds every setting, from the code
+
+The help pages describe features. A setting with no page of its own (the sidebar's place for agents, a sound, a
+chat look) was a string in the app and nothing more, so an agent asked where it is could not say, and the right hand
+could not open its screen.
+
+- **The settings map** (`packages/i18n/src/settings-map.json`, typed in `settings-map.ts`): every settings section and
+  every tab of an agent's page, each card or dialog on it and each `SettingRow` in it, with the path a person clicks
+  (team and personal words), the row's help line, its controls' words (a picker's choices), the permissions the
+  section needs, the edition that has it and the `offer_open_page` page that opens it. It holds i18n keys only, so it
+  answers in all 14 languages.
+- **Made from the web app's source**, never written by hand: `bun run settings:map` (`scripts/settings-map.ts`) follows
+  the components the settings page and an agent's page render and reads their headings and rows. The paths come from
+  `settingsNavModel`, the permissions from each section's `allowed`.
+- **Kept current by a test** (`apps/web/test/settings-map.test.ts`): the committed map must be what the script makes,
+  and a settings row whose title is not `t("…")` (a variable it can't follow) fails until it gets a key or is listed as
+  a row of data (one per device, person, provider). Every release carries the map of its own screens.
+- **`product_help` searches it beside the pages** (at most three of each) and `page: "settings"` searches it alone. An
+  answer is the path ("Settings › Appearance › Sidebar › Agents in the list"), the choices, the help line, who may change
+  it and the page to open. The guidance line says it knows every setting with its exact path.
+- **Appearance is a page `offer_open_page` opens** (the phone's Você › Aparência), and its address opens the phone's
+  screen.

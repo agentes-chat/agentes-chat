@@ -83,6 +83,29 @@ describe("product_help: the help pages for agents", () => {
     );
   });
 
+  test("a setting's exact path, its choices and the page that opens it, from the settings map", () => {
+    const pt = productHelp("como coloco os agentes em seções separadas na barra lateral?", "pt-BR", "cloud");
+    expect(pt).toContain("## Configurações › Aparência › Barra lateral › Agentes na lista");
+    expect(pt).toContain("Choices: Com as pessoas · Separados");
+    expect(pt).toContain('`offer_open_page` page "appearance"');
+    const theme = productHelp("dark theme", "en", "selfhost", "settings");
+    expect(theme).toContain("## Settings › Appearance › On this device › Theme\nChoices: System · Light · Dark");
+    expect(links(theme)).toEqual([]);
+    // Who may, and a personal workspace's own words for its sections.
+    const gifs = productHelp("agents send GIFs and stickers on their own", "en", "cloud", "settings");
+    expect(gifs).toContain("Needs the permission: configure.");
+    expect(gifs).toContain("In a personal workspace: Settings › About you ›");
+  });
+
+  test("a setting of the other edition is never answered", () => {
+    expect(productHelp("voice messages speech to text key", "en", "cloud", "settings")).not.toContain(
+      "Settings › Workspace › Voice",
+    );
+    expect(productHelp("voice messages speech to text key", "en", "selfhost", "settings")).toContain(
+      "Settings › Workspace › Voice",
+    );
+  });
+
   test("nothing found: it lists the pages and says not to guess", () => {
     const answer = productHelp("zzzz qqqq", "en", "cloud");
     expect(links(answer)).toEqual([]);
