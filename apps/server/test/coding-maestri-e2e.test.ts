@@ -7,12 +7,11 @@ import { info, uuid, wire, workspace } from "./runner/maestri-wire-fixture";
 
 let t: TestServer;
 afterEach(() => t.close());
-const computer = {
+const device = {
   hostname: "studio",
   os: "darwin",
   arch: "arm64",
   version: "0.9.0",
-  protocol: MACHINE_PROTOCOL_VERSION,
   workspace: "/work",
   exec: true,
 };
@@ -22,7 +21,8 @@ type Call = Extract<ServerFrame, { type: "request"; op: "maestri" }>;
 
 // Real server, device channel, approvals, chat, jobs and runner session logic.
 // Script the model, the one-time code exchange and Wire's HTTPS responses.
-async function setup() {
+async function setup(protocol: number = MACHINE_PROTOCOL_VERSION) {
+  const computer = { ...device, protocol };
   const actions: { name: string; input: Record<string, string> }[] = [];
   let listed = false;
   let lastPrompt = "";
@@ -263,6 +263,15 @@ test("a missing coding preset gives setup guidance before opening a thread or cr
   expect(lastPrompt()).toContain("default Quick Start preset");
   expect(w.calls.every((c) => c.method === "GET")).toBe(true);
   expect(await (await api(`/channels/${channelId}/coding-tasks`)).json()).toMatchObject({ tasks: [] });
+});
+
+test("a protocol 120 computer can connect but never receives a Maestri pairing code", async () => {
+  const { api, calls, machineId } = await setup(120);
+  const response = await api("/maestri", { json: { machineId, ...pairing } });
+  expect(response.status).toBe(400);
+  expect(await response.text()).toContain("maestri.unsupported");
+  expect(calls).toHaveLength(0);
+  expect(await (await api("/maestri")).json()).toMatchObject({ links: [] });
 });
 
 test("Maestri pairing is owner-only, single-use and scoped to the connected computer", async () => {

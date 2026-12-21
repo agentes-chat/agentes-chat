@@ -94,7 +94,7 @@ test("invalid Wire paths are rejected before certificate discovery", async () =>
 
 test("machine protocol carries narrow actions, logs no pairing details, and guards paused or shared computers", async () => {
   const { ctx, run } = computer();
-  expect(MAESTRI_PROTOCOL).toBe(119);
+  expect(MAESTRI_PROTOCOL).toBe(121);
   expect(MACHINE_PROTOCOL_VERSION).toBeGreaterThanOrEqual(MAESTRI_PROTOCOL);
   const frame = { type: "request" as const, id: "pair", ...pair(7434) };
   expect(parseServerFrame(JSON.stringify(frame))).toEqual(frame);

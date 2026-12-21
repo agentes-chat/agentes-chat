@@ -1,5 +1,5 @@
 {
-  "id": "cdc829c0-1546-47ff-bc36-b6a1d6c7e004",
+  "id": "fdc8fc56-a336-405a-9a80-5dc132c632eb",
   "prevId": "ab6d64e9-7018-466a-a4f6-f16bd31df063",
   "version": "7",
   "dialect": "postgresql",
@@ -5168,6 +5168,113 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.captcha_outcome_days": {
+      "name": "captcha_outcome_days",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "captcha_outcome_days_day": {
+          "name": "captcha_outcome_days_day",
+          "columns": [
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "captcha_outcome_days_org_id_organizations_id_fk": {
+          "name": "captcha_outcome_days_org_id_organizations_id_fk",
+          "tableFrom": "captcha_outcome_days",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "captcha_outcome_days_org_id_agent_id_agents_org_id_id_fk": {
+          "name": "captcha_outcome_days_org_id_agent_id_agents_org_id_id_fk",
+          "tableFrom": "captcha_outcome_days",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "org_id",
+            "agent_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "captcha_outcome_days_org_id_agent_id_day_reason_kind_pk": {
+          "name": "captcha_outcome_days_org_id_agent_id_day_reason_kind_pk",
+          "columns": [
+            "org_id",
+            "agent_id",
+            "day",
+            "reason",
+            "kind"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.captcha_policies": {
       "name": "captcha_policies",
       "schema": "",
@@ -7767,101 +7874,6 @@
             "org_id",
             "run_id",
             "request_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.maestri_links": {
-      "name": "maestri_links",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "machine_id": {
-          "name": "machine_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_user_id": {
-          "name": "owner_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "maestri_links_org_id_organizations_id_fk": {
-          "name": "maestri_links_org_id_organizations_id_fk",
-          "tableFrom": "maestri_links",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "maestri_links_owner_user_id_users_id_fk": {
-          "name": "maestri_links_owner_user_id_users_id_fk",
-          "tableFrom": "maestri_links",
-          "tableTo": "users",
-          "columnsFrom": [
-            "owner_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "maestri_links_org_id_machine_id_machines_org_id_id_fk": {
-          "name": "maestri_links_org_id_machine_id_machines_org_id_id_fk",
-          "tableFrom": "maestri_links",
-          "tableTo": "machines",
-          "columnsFrom": [
-            "org_id",
-            "machine_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "maestri_links_orgId_machineId_unique": {
-          "name": "maestri_links_orgId_machineId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "org_id",
-            "machine_id"
           ]
         }
       },

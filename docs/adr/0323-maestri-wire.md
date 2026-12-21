@@ -19,7 +19,7 @@ Orca uses the computer ID and reports its installation through the platform's to
 that pairs separately with a runner uses a connection ID. Agent preferences and tasks continue to store
 the app and its target ID. Clearing a preference leaves the connection available to authorized users.
 
-Migration 0488 converts the original Maestri pairings from 0485 into `coding_connections`. Each row
+Migration 0489 converts the original Maestri pairings from 0488 into `coding_connections`. Each row
 identifies the organization, app, computer and owner. There is one pairing per app on a computer.
 Existing IDs survive the upgrade so conversations still refer to their original pairing. A new pairing
 always gets a fresh ID. Revocation removes only that connection and preferences pointing to it.
@@ -33,7 +33,7 @@ The form and runner protocol can differ between apps. An agent never receives a 
 
 ### Maestri Wire
 
-Use the existing computer transport with a typed Maestri operation (runner protocol 119). Pairing and
+Use the existing computer transport with a typed Maestri operation (runner protocol 121). Pairing and
 removal are personal actions. Only the computer's owner with permission to pair computers can set up
 Wire. Agent operations have a separate agent scope and follow the computer's durable sharing rule,
 command access, workspace execution policy and agent grants. They cannot choose an address, an HTTP
