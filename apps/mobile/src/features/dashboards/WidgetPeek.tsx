@@ -67,6 +67,7 @@ export const WidgetPeek = memo(function WidgetPeek({
       wait: w.wait,
       step: w.step ?? null,
       look: w.look ?? null,
+      lastRun: w.lastRun ?? null,
     }),
     [w, compact],
   );

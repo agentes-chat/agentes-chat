@@ -19,7 +19,7 @@ import {
   tickOf,
   weeksThatFit,
 } from "../../src/features/dashboards/kinds";
-import { cellPixels, WIDGET_CELL, widgetAgentLayout } from "../../src/features/dashboards/logic";
+import { cellPixels, WIDGET_CELL, widgetAgentLayout, widgetHasNotice } from "../../src/features/dashboards/logic";
 import { featureKeysEn } from "../../src/features/i18n/keys.en";
 import { featureKeysPtBR } from "../../src/features/i18n/keys.pt-BR";
 
@@ -216,7 +216,17 @@ describe("the card's new parts", () => {
     expect(edge).toContain("{reduced ? null : (");
   });
 
-  test("a board keeps one agent by the title, leaving the foot free except while a refresh waits", () => {
+  test("a queued or skipped update gets the agent's line until a new run or failure replaces it", () => {
+    const lastRun = { status: "skipped", code: "previous_running", at: "2026-10-02T09:00:00Z" } as const;
+    expect(widgetHasNotice({ status: "ok", lastRun }, false)).toBe(true);
+    expect(widgetHasNotice({ status: "ok", lastRun: { ...lastRun, status: "queued" } }, false)).toBe(true);
+    expect(widgetHasNotice({ status: "ok" }, false)).toBe(false);
+    expect(widgetHasNotice({ status: "failed", lastRun }, false)).toBe(false);
+    expect(widgetHasNotice({ status: "updating", lastRun }, false)).toBe(false);
+    expect(widgetHasNotice({ status: "updating" }, true)).toBe(true);
+  });
+
+  test("a board keeps one agent by the title, leaving the foot free except for refresh notices", () => {
     const board = { showAgent: true, byTitle: true, waiting: false, speaking: false };
     for (const hasLook of [true, false]) {
       for (const speaking of [true, false]) {
@@ -264,7 +274,6 @@ describe("the card's new parts", () => {
     // couldn't update (or needs an AI), never the reason's paragraph: its screen's history says why. Nothing while it
     // waits.
     expect(view).toContain('const couldnt = t(w.needsAi ? "widgets.failure.saidNoAi" : "widgets.failure.said");');
-    expect(view).toContain('!agentFoot || waits\n      ? ""\n      : status === "failed"\n        ? couldnt\n');
     expect(view).not.toContain("words.failure(");
     expect(view).toContain(": noteOf(w.spec);");
     // The balloon: the framed 16 face inside (its aura while it works) on the words' first line, the words with no

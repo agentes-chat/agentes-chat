@@ -645,7 +645,12 @@ export function mixHex(a: string, b: string, share: number): string {
     .join("")}`;
 }
 
-/** Keep the agent by the board title. A pending refresh still needs room below the trend for its reason. */
+/** A refresh notice takes the agent's line. A new run or failure supersedes an older missed run. */
+export function widgetHasNotice(widget: Pick<Widget, "status" | "lastRun">, waits: boolean): boolean {
+  return waits || (widget.status === "ok" && Boolean(widget.lastRun));
+}
+
+/** Keep the agent by the board title. A refresh notice still needs room below the trend for its reason. */
 export function widgetAgentLayout({
   showAgent,
   byTitle,

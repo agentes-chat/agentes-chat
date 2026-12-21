@@ -73,6 +73,7 @@ function ReplyWidgetCard({ widget: w }: { widget: WidgetDetail }) {
       needsAi: widgetNeedsAi(w),
       wait: w.wait,
       step: w.step ?? null,
+      lastRun: w.lastRun ?? null,
       look: w.look ?? null,
     }),
     [w],

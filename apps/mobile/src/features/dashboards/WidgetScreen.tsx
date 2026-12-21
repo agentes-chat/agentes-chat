@@ -246,6 +246,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
                 wait: w.wait,
                 step: w.step ?? null,
                 look: w.look ?? null,
+                lastRun: w.lastRun ?? null,
               }}
               custom={custom}
             />

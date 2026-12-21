@@ -7,6 +7,7 @@ import type {
   TextWidgetSpec,
   WidgetHeight,
   WidgetKind,
+  WidgetLastRun,
   WidgetSchedule,
   WidgetSpec,
   WidgetStatus,
@@ -14,7 +15,7 @@ import type {
   WidgetWait,
   WidgetWidth,
 } from "@agenteschat/client";
-import { widgetCardStatus, widgetStepActivity } from "@agenteschat/client";
+import { widgetCardStatus, widgetLastRunText, widgetStepActivity } from "@agenteschat/client";
 import type { ChartSpec } from "@agenteschat/client/lib/chart";
 import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import {
@@ -76,6 +77,7 @@ import {
   topRoundedPath,
   type WidgetTone,
   widgetAgentLayout,
+  widgetHasNotice,
   widgetTones,
 } from "./logic";
 import { Days, Delta, Funnel, Rank, Share, Stats, Status } from "./WidgetKinds";
@@ -1172,6 +1174,8 @@ export interface WidgetCardData {
   step?: WidgetStep | null;
   /** Its look (ADR 0323): a ground, a voice and a texture. Null or absent, the standard card. */
   look?: WidgetLook | null;
+  /** Its latest slot when it didn't redo it (in line, or passed and why): said in the foot, as a wait is. */
+  lastRun?: WidgetLastRun | null;
 }
 
 /** The card's soft surface (no border, no shadow): its background, by theme. */
@@ -1258,7 +1262,9 @@ export function WidgetCard({
   const title = shownWidgetTitle(w.title, w.kind, (key) => t(key));
   // A refresh that waits stands still and says what for: its data as it was, or (with none yet) under a still sweep.
   const status = widgetCardStatus({ status: w.status, wait: w.wait ?? null }, words.now);
-  const layout = lit && !compact && status === "ok" ? layoutForReading(w.spec, cardLook) : null;
+  const waits = status !== w.status;
+  const notice = widgetHasNotice(w, waits);
+  const layout = lit && !compact && !notice && status === "ok" ? layoutForReading(w.spec, cardLook) : null;
   const cardLookValue = useMemo<CardLook | null>(
     () =>
       cardLook
@@ -1271,7 +1277,6 @@ export function WidgetCard({
         : null,
     [cardLook, lit, shade, layout],
   );
-  const waits = status !== w.status;
   // The agent's word: on every card but the ones that bring their own (`footer`), and those that want none (`null`).
   const agentFoot = footer === undefined;
   const working = agentFoot && !waits && (status === "building" || status === "updating");
@@ -1281,7 +1286,7 @@ export function WidgetCard({
   // What it says, in its balloon: the call it is in while it builds or updates (the step worded as the web's balloon
   // says it), that it couldn't update after a failure, else its note; nothing while a refresh waits (the foot at rest says it).
   const said =
-    !agentFoot || waits
+    !agentFoot || notice
       ? ""
       : status === "failed"
         ? couldnt
@@ -1293,7 +1298,7 @@ export function WidgetCard({
     showAgent: agentFoot,
     byTitle: calm && head === undefined,
     hasLook: looked,
-    waiting: waits,
+    waiting: notice,
     speaking: Boolean(said),
   });
   const shownBody =
@@ -1325,7 +1330,7 @@ export function WidgetCard({
   // A number's word comments on it, right under it; any other's closes the card.
   const number = drawn && (kind === "kpi" || kind === "goal");
   // The phone's home strip has its own height. Only use the board's larger reading on the mosaic itself.
-  const featured = anchored && !compact && !waits && drawn && (kind === "goal" || Boolean(standaloneReading(w.spec)));
+  const featured = anchored && !compact && !notice && drawn && (kind === "goal" || Boolean(standaloneReading(w.spec)));
   // The data keeps its own height when something follows it closely (a number's word, a trend that takes the free
   // height); else it takes the card's free height and the word closes the card. On the strip the data gives way first.
   const kept = agentFoot && (grows || number);
@@ -1707,10 +1712,27 @@ function RestFoot({
   time: string;
 }) {
   const { colors: c } = useTheme();
+  const { t } = useTranslation();
   const look = useAgentLook(w.agentId);
   const words = useWidgetWords();
   const box = [styles.rest, { paddingHorizontal: padX }];
   const lines = whole ? undefined : 1;
+  // Its latest slot didn't redo it: the foot says so (and when), so a widget that stops updating never only looks old.
+  if (!waits && w.lastRun && w.status === "ok") {
+    return (
+      <View style={box}>
+        <LineIcon
+          variant="caption"
+          name={w.lastRun.status === "queued" ? "clock" : "pause"}
+          size={13}
+          color={c.muted}
+        />
+        <Text variant="caption" tone="muted" numberOfLines={lines} style={styles.grow}>
+          {widgetLastRunText(t, w.lastRun)} · {words.ago(w.lastRun.at)}
+        </Text>
+      </View>
+    );
+  }
   if (waits) {
     return (
       <View style={box}>

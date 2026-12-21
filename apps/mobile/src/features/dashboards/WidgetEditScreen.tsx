@@ -143,6 +143,7 @@ function WidgetForm({ widget: w, title }: { widget: WidgetDetail; title: string 
             ...layout,
             wait: w.wait,
             step: w.step ?? null,
+            lastRun: w.lastRun ?? null,
             look: draft.look,
           }}
         />
