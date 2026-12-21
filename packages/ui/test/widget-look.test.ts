@@ -8,6 +8,7 @@ import {
   groundTones,
   isDarkGround,
   layoutForReading,
+  pairWidths,
   readingLayoutOf,
   readingLayoutsFor,
   restTone,
@@ -19,6 +20,21 @@ import {
   withGround,
   withReadingLayout,
 } from "../src/widgets/look";
+
+describe("paired readings on a board", () => {
+  test("short values line up, while a grouped value can borrow space from either side", () => {
+    const short = pairWidths("28", "4");
+    expect(short[0]).toBe(short[1]);
+    const [left, right] = pairWidths("1.280", "12");
+    expect(left).toBeGreaterThan(right);
+    expect(pairWidths("12", "1,280")).toEqual([right, left]);
+    expect(pairWidths("1\u202f280", "12")).toEqual([left, right]);
+    expect(left).toBeGreaterThan(pairWidths("1280", "12")[0]);
+    expect(left).toBeLessThan(pairWidths("12800", "12")[0]);
+    const [small, large] = pairWidths("4", "R$ 123.456,78");
+    expect(small / (small + large)).toBeCloseTo(0.4);
+  });
+});
 
 describe("validateWidgetLook", () => {
   test("null, absent or standard is the standard look", () => {

@@ -26,6 +26,7 @@ import {
   isDarkGround,
   layoutForReading,
   restTone,
+  standaloneReading,
   type WidgetLook,
   wideWidgetNote,
 } from "./look";
@@ -122,7 +123,7 @@ export interface CardBoardLabels {
 const FLASH_MS = 1200;
 
 /**
- * A widget on a board (ADR 0135, ADR 0323). Its agent stays by the title with a one-line balloon underneath.
+ * A widget on a board (ADR 0135, ADR 0323). Its agent stays by the title with a short balloon underneath.
  * The reading follows, then a custom widget's actions or a number's trend. During updates the last data stays
  * readable while the balloon says what the agent is doing. On failure the balloon says why, with a way out.
  * A standalone card shows the full ground and voice, with the agent speaking beside the reading.
@@ -244,6 +245,7 @@ export function WidgetCard({
       data-texture={lit ? look?.texture : undefined}
       data-calm={resting || undefined}
       data-anchored={anchored || undefined}
+      data-board-reading={anchored && !footer && status !== "building" ? standaloneReading(spec) : undefined}
       data-panel={inPanel || undefined}
       data-openable={openable ? "" : undefined}
       data-lit={lit || undefined}

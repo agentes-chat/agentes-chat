@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { resources } from "@agenteschat/i18n";
 import {
+  boardPairLayout,
   daysGrid,
   funnelSteps,
   MOSAIC_STEP,
@@ -136,6 +137,15 @@ describe("the newer widget kinds on the phone (ADR 0135)", () => {
     expect(statColumns(3, false)).toBe(2);
     expect(statColumns(2, false)).toBe(2);
     expect([2, 3, 4].map(statSize)).toEqual([28, 24, 20]);
+  });
+
+  test("the board fits both numbers together and keeps the smaller side legible on half a row", () => {
+    const wide = boardPairLayout("1.280", "12", 300);
+    const narrow = boardPairLayout("1.280", "12", 116);
+    expect(narrow.size).toBeLessThan(wide.size);
+    expect(narrow.size).toBe(boardPairLayout("12", "1.280", 116).size);
+    expect(narrow.widths[0]).toBeGreaterThan(narrow.widths[1]);
+    expect(boardPairLayout("28", "4", 116).size).toBeGreaterThan(narrow.size);
   });
 
   test("both flaps fit the longest formatted score regardless of which side it is on", () => {

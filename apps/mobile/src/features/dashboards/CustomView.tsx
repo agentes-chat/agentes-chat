@@ -76,12 +76,14 @@ export function CustomView({
   spec,
   color,
   big = false,
+  featured = false,
   compact = false,
   handlers,
 }: {
   spec: CustomWidgetSpec;
   color: WidgetTone;
   big?: boolean;
+  featured?: boolean;
   /** The home's strip: its parts only, the card cuts what doesn't fit. */
   compact?: boolean;
   handlers?: CustomHandlers | undefined;
@@ -100,6 +102,7 @@ export function CustomView({
             data={spec.data}
             color={color}
             big={big}
+            featured={featured}
             locale={locale}
             words={words}
             handlers={handlers}
@@ -115,6 +118,7 @@ function Part({
   data,
   color,
   big,
+  featured,
   locale,
   words,
   handlers,
@@ -123,6 +127,7 @@ function Part({
   data: Record<string, CustomValue> | undefined;
   color: WidgetTone;
   big: boolean;
+  featured: boolean;
   locale: string;
   words: CustomWords;
   handlers: CustomHandlers | undefined;
@@ -131,7 +136,9 @@ function Part({
   switch (part.type) {
     case "number": {
       const n = numberOf(part, data);
-      return n === null ? null : <CustomNumber text={format(n)} prefix={part.prefix} unit={part.unit} big={big} />;
+      return n === null ? null : (
+        <CustomNumber text={format(n)} prefix={part.prefix} unit={part.unit} big={big} featured={featured} />
+      );
     }
     case "word": {
       const text = textOf(part, data);
@@ -139,13 +146,15 @@ function Part({
     }
     case "caption":
       return (
-        <Text variant="footnote" tone="muted">
+        <Text variant="footnote" tone="muted" style={featured && styles.centered}>
           {fillText(part.text, data, format)}
         </Text>
       );
     case "countdown": {
       const to = textOf(part, data);
-      return to ? <Countdown to={to} done={part.done} words={words} color={color} big={big} /> : null;
+      return to ? (
+        <Countdown to={to} done={part.done} words={words} color={color} big={big} featured={featured} />
+      ) : null;
     }
     case "progress": {
       const n = numberOf(part, data) ?? 0;
@@ -180,11 +189,13 @@ function CustomNumber({
   prefix,
   unit,
   big,
+  featured,
 }: {
   text: string;
   prefix?: string | undefined;
   unit?: string | undefined;
   big: boolean;
+  featured: boolean;
 }) {
   const { colors: c } = useTheme();
   const look = useCardLook();
@@ -207,7 +218,11 @@ function CustomNumber({
     </Text>
   );
   const figure = (
-    <View style={styles.figure} accessible accessibilityLabel={[prefix, text, unit].filter(Boolean).join(" ")}>
+    <View
+      style={[styles.figure, featured && styles.centerRow]}
+      accessible
+      accessibilityLabel={[prefix, text, unit].filter(Boolean).join(" ")}
+    >
       {prefix ? <Text style={affix}>{prefix}</Text> : null}
       {number}
       {unit ? <Text style={affix}>{unit}</Text> : null}
@@ -241,12 +256,14 @@ function Countdown({
   words,
   color,
   big,
+  featured,
 }: {
   to: string;
   done?: string | undefined;
   words: CustomWords;
   color: WidgetTone;
   big: boolean;
+  featured: boolean;
 }) {
   const { scheme, colors: c } = useTheme();
   const look = useCardLook();
@@ -267,7 +284,9 @@ function Countdown({
   const score = look?.score;
   const available = score ? width - 3 * 12 : width;
   const size = clock && available > 0 ? Math.min(most, Math.floor(available / (clock.chars * 0.68))) : most;
-  const tone = look && !look.lit ? c.ink : widgetTones(color, scheme === "dark").stroke;
+  const tone = featured || (look && !look.lit) ? c.ink : widgetTones(color, scheme === "dark").stroke;
+  // On the board divide spare width between the three groups, keeping each separator on the digits' midline.
+  const slop = featured && clock ? Math.max(0, width - size * clock.chars * 0.66) / clock.groups.length : 0;
   const digits = [
     styles.count,
     look?.lit ? voiceStyle(look.voice) : null,
@@ -277,7 +296,10 @@ function Countdown({
   return (
     <View onLayout={onLayout} accessible accessibilityRole="timer" accessibilityLabel={text}>
       {clock ? (
-        <View style={[styles.clock, score && styles.scoreGroups]} importantForAccessibility="no-hide-descendants">
+        <View
+          style={[styles.clock, score && styles.scoreGroups, featured && styles.centerRow]}
+          importantForAccessibility="no-hide-descendants"
+        >
           {clock.groups.map(({ key, digits: value, unit }, i) => (
             <View key={key} style={[styles.clock, score && { flex: value.length }]}>
               {!score && i > 0 ? (
@@ -285,7 +307,7 @@ function Countdown({
                   :
                 </Text>
               ) : null}
-              <View style={[styles.group, { width: score ? "100%" : Math.floor(size * 0.66 * value.length) }]}>
+              <View style={[styles.group, { width: score ? "100%" : Math.floor(size * 0.66 * value.length + slop) }]}>
                 {score ? (
                   <ScorePlate value={value} />
                 ) : (
@@ -301,7 +323,7 @@ function Countdown({
           ))}
         </View>
       ) : (
-        <Text style={styles.word} importantForAccessibility="no-hide-descendants">
+        <Text style={[styles.word, featured && styles.centered]} importantForAccessibility="no-hide-descendants">
           {text}
         </Text>
       )}
@@ -689,6 +711,8 @@ export function CustomButtons({
 
 const styles = StyleSheet.create({
   parts: { gap: 8, minWidth: 0 },
+  centered: { textAlign: "center" },
+  centerRow: { justifyContent: "center" },
   partsCompact: { gap: 4 },
   figure: { flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 },
   num: { fontWeight: "700", letterSpacing: -0.9, fontVariant: ["tabular-nums"] },

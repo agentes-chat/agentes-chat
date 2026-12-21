@@ -869,6 +869,20 @@ describe("a widget's look (ADR 0323 §1)", () => {
     expect(tile.querySelector(".wg__portrait")).toBeNull();
     const board = card(spec, { look, calm: true });
     expect(board.container.querySelector("[data-reading]")).toBeNull();
+    expect(board.container.querySelector("[data-board-reading=pair]")).not.toBeNull();
+    expect(tile.hasAttribute("data-board-reading")).toBe(false);
+  });
+
+  test("the board gives a standard widget the same space without changing its data or giving it a look", () => {
+    const spec = { kind: "kpi", value: 128, delta: { text: "+12%", up: true } } as const;
+    const { container } = card(spec, { look: null, calm: true });
+    expect(container.querySelector("[data-board-reading=number] .wk-num")?.textContent).toBe("128");
+    expect(container.querySelector(".wk-delta")?.textContent).toBe("+12%");
+    expect(container.querySelector("[data-look], [data-reading]")).toBeNull();
+    const trend = card({ ...spec, spark: [89, 128] }, { calm: true });
+    expect(trend.container.querySelector("[data-board-reading]")).toBeNull();
+    const loading = card(spec, { calm: true, status: "building" });
+    expect(loading.container.querySelector("[data-board-reading]")).toBeNull();
   });
 
   test("the reading opens the panel, local controls act without also opening it", () => {

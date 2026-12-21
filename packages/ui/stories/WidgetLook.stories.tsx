@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { WIDGET_GROUNDS, WIDGET_VOICES, type WidgetLook } from "../src/widgets/look";
-import type { KpiWidgetSpec } from "../src/widgets/spec";
+import { BOARD_GAP, BOARD_ROW, type KpiWidgetSpec } from "../src/widgets/spec";
 import { WidgetCard } from "../src/widgets/WidgetCard";
 import { agent, DAYS, LAUNCH, LOOK_WORDS, WORDS } from "./widget-samples";
 
@@ -194,6 +194,53 @@ export const LaunchReply: Story = {
 
 /** On a board it rests in the standard card, with the button plated. */
 export const AtRest: Story = { name: "At rest on a board", args: { calm: true, onOpen: fn() } };
+
+/** The actual height of two board rows, including the gap between them. */
+const onBoard = {
+  calm: true,
+  inPanel: false,
+  board: { seeMore: "See more", hidden: (count: number) => `${count} more` },
+  style: { height: BOARD_ROW * 2 + BOARD_GAP },
+  onOpen: fn(),
+};
+
+export const BoardPair: Story = {
+  parameters: { width: 218 },
+  args: { ...PairedScore.args, ...onBoard },
+};
+
+export const BoardPairStandard: Story = {
+  name: "Grouped values without a saved look",
+  parameters: { width: 218 },
+  args: { ...GroupedScore.args, ...onBoard, look: null },
+};
+
+export const BoardPairLongLabels: Story = {
+  parameters: { width: 198 },
+  args: { ...LongLabels.args, ...onBoard },
+};
+
+export const BoardClock: Story = {
+  parameters: { width: 448 },
+  args: { ...Launch.args, ...onBoard, size: { w: 4, h: 2 } },
+};
+
+export const BoardCounter: Story = {
+  parameters: { width: 218 },
+  args: {
+    ...onBoard,
+    title: "Coffees today",
+    spec: {
+      kind: "custom",
+      parts: [
+        { type: "number", key: "cups" },
+        { type: "caption", text: "The whole team" },
+      ],
+      buttons: [{ label: "+1 coffee", action: { add: { cups: 1 } } }],
+      data: { cups: 14 },
+    },
+  },
+};
 
 /** On a board while its panel is open, the same quiet corner as on hover. */
 export const OpenOnABoard: Story = { name: "Open on a board", args: { calm: true, on: true, onOpen: fn() } };

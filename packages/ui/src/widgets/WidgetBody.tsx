@@ -8,6 +8,7 @@ import { CustomBody, type CustomHandlers } from "./CustomBody";
 import type { CustomWords } from "./custom";
 import { Figure, ScoreDigits } from "./Figure";
 import { formatWidgetNumber, formatWithUnit, isMarkUnit, seriesTip, useCountUp, widgetDigits } from "./format";
+import { pairWidths } from "./look";
 import type {
   BarsWidgetSpec,
   DaysWidgetSpec,
@@ -432,17 +433,19 @@ function useDensityTiles(color: WidgetColor): (i: number) => string {
 /** Two to four numbers side by side, each with its name, how it moved and a short trend. */
 function StatsBody({ spec, color, locale }: { spec: StatsWidgetSpec; color: WidgetColor; locale: string }) {
   const values = spec.items.map((it) => formatWidgetNumber(it.value, locale));
+  const readings = spec.items.map((it, i) => [it.prefix, values[i], it.suffix].filter(Boolean).join(""));
   // Both halves of a scoreboard take the type size that fits the longer of the two readings.
-  const longest = Math.max(
-    1,
-    ...spec.items.map((it, i) => (values[i]?.length ?? 0) + (it.prefix?.length ?? 0) + (it.suffix?.length ?? 0)),
-  );
+  const longest = Math.max(1, ...readings.map((value) => value.length));
   const word = Math.max(1, ...spec.items.flatMap((it) => it.label.split(/\s+/).map((part) => part.length)));
+  const widths = readings.length === 2 ? pairWidths(readings[0] ?? "", readings[1] ?? "") : null;
+  const style = {
+    "--n": spec.items.length,
+    "--stat-chars": longest,
+    "--label-ems": word * 0.55,
+    ...(widths && { "--pair-columns": `${widths[0]}fr ${widths[1]}fr`, "--pair-places": widths[0] + widths[1] }),
+  } as CSSProperties;
   return (
-    <div
-      className="wk-stats"
-      style={{ "--n": spec.items.length, "--stat-chars": longest, "--label-ems": word * 0.55 } as CSSProperties}
-    >
+    <div className="wk-stats" style={style}>
       {spec.items.map((it, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the numbers, in order
         <div key={i} className="wk-stat">

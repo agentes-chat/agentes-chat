@@ -1,5 +1,5 @@
 import type { WidgetSpec } from "@agenteschat/client";
-import type { WidgetVoice } from "@agenteschat/ui/widgets/look";
+import { pairWidths, type WidgetVoice } from "@agenteschat/ui/widgets/look";
 import { phoneSpan } from "@agenteschat/ui/widgets/spec";
 
 /**
@@ -195,6 +195,14 @@ export const tickOf = (check: number): "ok" | "slow" | "down" => (check >= 1 ? "
 
 /** The numbers' size by how many stand in a row: two big, four smaller, so each stays whole in its column. */
 export const statSize = (columns: number): number => (columns <= 2 ? 28 : columns === 3 ? 24 : 20);
+
+/** Start at the board's large number size, then fit both sides to the space outside the middle gap. */
+export function boardPairLayout(left: string, right: string, space: number) {
+  const widths = pairWidths(left, right);
+  const places = widths[0] + widths[1];
+  const size = space > 0 ? Math.max(16, Math.min(40, Math.floor(space / (places * 0.6)))) : 40;
+  return { widths, size };
+}
 
 /** Both plates use the longer reading, including grouping and units. Leave room for the hinges on either side. */
 export function scoreFontRatio(values: readonly string[], voice: WidgetVoice): number {

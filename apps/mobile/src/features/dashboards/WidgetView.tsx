@@ -27,7 +27,7 @@ import {
   nearestPoint,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
-import { layoutForReading, type WidgetLook, wideWidgetNote } from "@agenteschat/ui/widgets/look";
+import { layoutForReading, standaloneReading, type WidgetLook, wideWidgetNote } from "@agenteschat/ui/widgets/look";
 import { phoneSpan } from "@agenteschat/ui/widgets/spec";
 import { Canvas, DashPathEffect, Group, Path, Rect, Skia, Line as SkiaLine } from "@shopify/react-native-skia";
 import { type ComponentRef, memo, type ReactNode, useMemo, useRef, useState } from "react";
@@ -189,6 +189,7 @@ export const WidgetBody = memo(function WidgetBody({
   agentId,
   needsAi = false,
   big = false,
+  featured = false,
   bleed = false,
   compact = false,
   wide = false,
@@ -206,6 +207,8 @@ export const WidgetBody = memo(function WidgetBody({
   needsAi?: boolean;
   /** The widget's own screen and the previews: bigger numbers and charts. */
   big?: boolean;
+  /** On a board, center a standalone reading between the speaker and the controls. */
+  featured?: boolean;
   /** The card draws the trend (or the bare line) along its bottom (`bleedSeries`): not here. */
   bleed?: boolean;
   /** The home's strip: the card's height, whole sentences only, the first rows only. */
@@ -275,7 +278,8 @@ export const WidgetBody = memo(function WidgetBody({
       <SpecBody
         spec={spec}
         color={tone ?? look.color}
-        big={big}
+        big={big || featured}
+        featured={featured}
         bleed={bleed}
         compact={compact}
         wide={wide}
@@ -292,6 +296,7 @@ function SpecBody({
   spec,
   color,
   big,
+  featured,
   bleed,
   compact,
   wide,
@@ -303,6 +308,7 @@ function SpecBody({
   spec: WidgetSpec;
   color: WidgetTone;
   big: boolean;
+  featured: boolean;
   bleed: boolean;
   compact: boolean;
   wide: boolean;
@@ -314,10 +320,29 @@ function SpecBody({
   switch (spec.kind) {
     case "kpi":
       return (
-        <Kpi spec={spec} color={color} big={big} bleed={bleed} compact={compact} mark={mark} showNote={showNote} />
+        <Kpi
+          spec={spec}
+          color={color}
+          big={big}
+          featured={featured}
+          bleed={bleed}
+          compact={compact}
+          mark={mark}
+          showNote={showNote}
+        />
       );
     case "goal":
-      return <Goal spec={spec} color={color} big={big} compact={compact} mark={mark} showNote={showNote} />;
+      return (
+        <Goal
+          spec={spec}
+          color={color}
+          big={big}
+          featured={featured}
+          compact={compact}
+          mark={mark}
+          showNote={showNote}
+        />
+      );
     case "bars":
       return compact ? (
         <CompactBars spec={spec} color={color} />
@@ -337,7 +362,7 @@ function SpecBody({
     case "stats":
       return (
         <View>
-          <Stats spec={spec} color={color} wide={wide || big} />
+          <Stats spec={spec} color={color} wide={wide || big} featured={featured} />
           {showNote ? <Note text={spec.note} /> : null}
         </View>
       );
@@ -379,7 +404,7 @@ function SpecBody({
     case "custom":
       return (
         <View>
-          <CustomView spec={spec} color={color} big={big} compact={compact} handlers={custom} />
+          <CustomView spec={spec} color={color} big={big} featured={featured} compact={compact} handlers={custom} />
           {showNote ? <Note text={spec.note} /> : null}
         </View>
       );
@@ -392,7 +417,8 @@ function SpecBody({
  */
 const numberLook = (look: CardLook | null, big: boolean): StyleProp<TextStyle> =>
   look?.lit ? [big ? styles.numLookBig : styles.numLook, voiceStyle(look.voice)] : null;
-const lookFit = (look: CardLook | null) => (look ? { adjustsFontSizeToFit: true, minimumFontScale: 0.4 } : {});
+const lookFit = (look: CardLook | null, featured = false) =>
+  look || featured ? { adjustsFontSizeToFit: true, minimumFontScale: 0.4 } : {};
 const affixStyle = (look: CardLook | null): StyleProp<TextStyle> =>
   look?.lit ? [styles.affix, voiceStyle(look.voice), styles.affixLook] : styles.affix;
 const voicedFigure = (text: string, look: CardLook | null) => (look?.voice === "dots" ? dotsFigure(text) : text);
@@ -402,6 +428,7 @@ function Kpi({
   spec,
   color,
   big,
+  featured,
   bleed,
   compact = false,
   mark,
@@ -410,6 +437,7 @@ function Kpi({
   spec: KpiWidgetSpec;
   color: WidgetTone;
   big: boolean;
+  featured: boolean;
   bleed: boolean;
   compact?: boolean;
   mark?: ReactNode;
@@ -434,7 +462,7 @@ function Kpi({
     <Text
       variant="display"
       numberOfLines={1}
-      {...lookFit(look)}
+      {...lookFit(look, featured)}
       style={[
         styles.num,
         big ? styles.numBig : null,
@@ -450,7 +478,7 @@ function Kpi({
     </Text>
   );
   const figure = (
-    <View style={styles.figure}>
+    <View style={[styles.figure, featured && styles.centerRow]}>
       {spec.prefix ? (
         <Text style={[affixStyle(look), { color: look?.score ? c.bg : c.muted }]}>{spec.prefix}</Text>
       ) : null}
@@ -477,7 +505,11 @@ function Kpi({
         <Text
           variant="label"
           numberOfLines={1}
-          style={[styles.delta, { color: compact ? c.ink2 : spec.delta.up ? c.ok : c.danger }]}
+          style={[
+            styles.delta,
+            featured && styles.center,
+            { color: compact ? c.ink2 : spec.delta.up ? c.ok : c.danger },
+          ]}
         >
           {spec.delta.text}
         </Text>
@@ -504,6 +536,7 @@ function Goal({
   spec,
   color,
   big,
+  featured,
   compact = false,
   mark,
   showNote = true,
@@ -511,6 +544,7 @@ function Goal({
   spec: GoalWidgetSpec;
   color: WidgetTone;
   big: boolean;
+  featured: boolean;
   compact?: boolean;
   mark?: ReactNode;
   showNote?: boolean;
@@ -526,7 +560,7 @@ function Goal({
   const fill = Math.round(Math.max(0, width - 3) * goalShare(spec.pct));
   return (
     <View>
-      <View style={styles.numRow}>
+      <View style={[styles.numRow, featured && styles.centerRow]}>
         <Text
           variant="display"
           numberOfLines={1}
@@ -558,7 +592,7 @@ function Goal({
           ) : null}
         </View>
       )}
-      <Text variant="footnote" tone="ink2" numberOfLines={big ? 3 : 2}>
+      <Text variant="footnote" tone="ink2" numberOfLines={big ? 3 : 2} style={featured && styles.center}>
         {spec.line}
         {spec.note && !compact && showNote ? (
           <Text variant="footnote" tone="faint">
@@ -1290,6 +1324,8 @@ export function WidgetCard({
             : 48;
   // A number's word comments on it, right under it; any other's closes the card.
   const number = drawn && (kind === "kpi" || kind === "goal");
+  // The phone's home strip has its own height. Only use the board's larger reading on the mosaic itself.
+  const featured = anchored && !compact && !waits && drawn && (kind === "goal" || Boolean(standaloneReading(w.spec)));
   // The data keeps its own height when something follows it closely (a number's word, a trend that takes the free
   // height); else it takes the card's free height and the word closes the card. On the strip the data gives way first.
   const kept = agentFoot && (grows || number);
@@ -1379,7 +1415,10 @@ export function WidgetCard({
   const reading = (
     <>
       <View
-        style={[compact ? (kept ? styles.bodyCompactKept : styles.bodyCompact) : kept ? styles.bodyKept : styles.body]}
+        style={[
+          compact ? (kept ? styles.bodyCompactKept : styles.bodyCompact) : kept ? styles.bodyKept : styles.body,
+          featured && styles.featured,
+        ]}
         onLayout={horizon ? (e) => setBodyTop(e.nativeEvent.layout.y) : undefined}
       >
         {shownBody === undefined ? (
@@ -1389,6 +1428,7 @@ export function WidgetCard({
             agentId={w.agentId}
             needsAi={w.needsAi}
             big={large}
+            featured={featured}
             bleed={Boolean(bleed)}
             compact={compact}
             wide={wide}
@@ -1537,7 +1577,7 @@ export function WidgetCard({
               style={[styles.boardBubble, { backgroundColor: mixHex(c.raised, c.ink, 0.05) }]}
               accessibilityRole={working ? "progressbar" : undefined}
             >
-              <Text variant={compact ? "caption" : "footnote"} tone="muted" numberOfLines={1}>
+              <Text variant={compact ? "caption" : "footnote"} tone="muted" numberOfLines={featured ? 2 : 1}>
                 {said}
               </Text>
             </View>
@@ -1739,6 +1779,8 @@ const styles = StyleSheet.create({
   },
   tailAcross: { left: "100%", bottom: "46%", transform: [{ translateX: -3 }, { rotate: "-90deg" }] },
   center: { textAlign: "center" },
+  centerRow: { justifyContent: "center" },
+  featured: { flexGrow: 1, justifyContent: "center" },
   speaking: { alignItems: "flex-end", gap: 8 },
   speech: { flexShrink: 1, borderRadius: 16, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8 },
   cardIn: { gap: GAP, flexGrow: 1 },

@@ -3,9 +3,11 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, type TextStyle, View } from "react-native";
 import { CHROME_MAX_SCALE, Icon, Text, useTheme } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
 import { Line } from "../chat/ChartCard";
 import { DitherShape } from "./Dither";
 import {
+  boardPairLayout,
   DAY_DENSITY,
   type DaysSpec,
   daysGrid,
@@ -99,7 +101,17 @@ export function Delta({
 // ── Numbers side by side ─────────────────────────────────────────────────────
 
 /** Two to four numbers of one story, each with its name, how it moved and a short line; a hairline between them. */
-export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTone; wide: boolean }) {
+export function Stats({
+  spec,
+  color,
+  wide,
+  featured,
+}: {
+  spec: StatsSpec;
+  color: WidgetTone;
+  wide: boolean;
+  featured: boolean;
+}) {
   const { i18n } = useTranslation();
   const { colors: c } = useTheme();
   // On a card with a look its numbers speak in its voice (ADR 0323 §1).
@@ -107,6 +119,9 @@ export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTon
   const voice = look ? voiceStyle(look.voice) : null;
   const figure = (text: string) => (look?.voice === "dots" ? dotsFigure(text) : text);
   const items = spec.items.slice(0, 4);
+  if (featured) {
+    return <BoardPair items={items} locale={i18n.language} />;
+  }
   if (look?.score) {
     const values = items.map((it) =>
       [it.prefix, figure(formatWidgetNumber(it.value, i18n.language)), it.suffix].filter(Boolean).join(" "),
@@ -184,6 +199,40 @@ export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTon
             ? // biome-ignore lint/suspicious/noArrayIndexKey: empty places at a row's end, in order
               Array.from({ length: columns - row.length }, (_, k) => <View key={`pad${k}`} style={styles.stat} />)
             : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Keep both values at one size. Let a grouped reading borrow room from its neighbour before shrinking them. */
+function BoardPair({ items, locale }: { items: StatsSpec["items"]; locale: string }) {
+  const { colors: c } = useTheme();
+  const [width, setWidth] = useState(0);
+  const values = items.map((item) =>
+    [item.prefix, formatWidgetNumber(item.value, locale), item.suffix].filter(Boolean).join(" "),
+  );
+  const { widths, size } = boardPairLayout(values[0] ?? "", values[1] ?? "", width - SPACE[4]);
+  return (
+    <View style={styles.pair} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+      {items.map((item, index) => (
+        <View
+          // biome-ignore lint/suspicious/noArrayIndexKey: the two readings keep their positions
+          key={index}
+          accessible
+          style={[
+            styles.pairItem,
+            { flex: widths[index] },
+            index === 0 ? styles.pairFirst : [styles.pairSecond, { borderLeftColor: c.line2 }],
+          ]}
+        >
+          <Text variant="display" numberOfLines={1} adjustsFontSizeToFit style={[styles.pairValue, { fontSize: size }]}>
+            {values[index]}
+          </Text>
+          <Text variant="footnote" tone="muted" style={styles.centered}>
+            {item.label}
+          </Text>
+          <Delta delta={item.delta} style={styles.centered} />
         </View>
       ))}
     </View>
@@ -648,6 +697,18 @@ const styles = StyleSheet.create({
   unitRight: { textAlign: "right", marginBottom: 4 },
   // Numbers side by side.
   statRows: { gap: 14 },
+  pair: { flexDirection: "row", paddingVertical: SPACE[2] },
+  pairItem: { minWidth: 0, gap: SPACE[1] },
+  pairFirst: { paddingRight: SPACE[2] },
+  pairSecond: { paddingLeft: SPACE[2], borderLeftWidth: StyleSheet.hairlineWidth },
+  pairValue: {
+    textAlign: "center",
+    lineHeight: 44,
+    fontVariant: ["tabular-nums"],
+    fontWeight: "700",
+    letterSpacing: -0.9,
+  },
+  centered: { textAlign: "center" },
   scoreRow: { flexDirection: "row", width: "100%", maxWidth: SCORE_PAIR_WIDTH, alignSelf: "center", gap: 16 },
   score: { gap: 4 },
   scoreLabel: { marginLeft: 4 },

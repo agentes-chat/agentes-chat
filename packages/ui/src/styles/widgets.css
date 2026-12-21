@@ -226,6 +226,7 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   padding-bottom: 0;
 }
 .wg__saybub {
+  --wg-line-height: 18px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -233,7 +234,7 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   max-width: 100%;
   margin: 6px 0 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: var(--wg-line-height);
   color: var(--ink-muted);
 }
 .wg__sayface {
@@ -1600,7 +1601,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   position: absolute;
   opacity: 0;
 }
-/* The speaker on a board always has the same place. Its one-line balloon opens from that corner. */
+/* The speaker on a board always has the same place. Its balloon opens from that corner. */
 .wg[data-anchored] > .wg__head + .wg__say {
   flex: none;
   padding: var(--space-2) calc(var(--space-4) + var(--space-1)) 0;
@@ -1612,6 +1613,22 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-xs) var(--radius-section) var(--radius-section);
   background: color-mix(in srgb, var(--ink) 5%, var(--wg-bg));
+}
+/* A number without controls can give its agent a second line. Reserve that line for all neighbours
+   with a note and balance it at the foot so their figures stay level when a sentence wraps. */
+.wg[data-anchored]:is([data-board-reading], [data-kind="goal"]) > .wg__say:has(+ .wg__body:last-child) .wg__saybub {
+  min-height: calc(2 * var(--wg-line-height) + var(--space-2));
+}
+.wg[data-anchored]:is([data-board-reading], [data-kind="goal"]) > .wg__say:has(+ .wg__body:last-child) .wg__line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-xs) var(--radius-lg) var(--radius-lg);
+}
+.wg[data-anchored]:is([data-board-reading], [data-kind="goal"]) > .wg__say + .wg__body:last-child {
+  padding-bottom: var(--space-8);
 }
 /* An expanded card with its own title and no line keeps the face in the far corner. */
 .wg__by {
@@ -1959,22 +1976,103 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   align-items: center;
   gap: var(--space-2);
 }
-/* Give a solitary figure the space its owner chose for it. Trends keep the room under their reading. */
-.wg[data-anchored]:is([data-kind="kpi"], [data-kind="goal"]) > .wg__body:last-child:has(> .wk-num) {
+/* A board gives the reading the room between the speaker and the controls, including on a standard card.
+   Leave overflowing content at the top where the card can measure it and offer the full view. */
+.wg[data-anchored] {
+  --wg-figure-size: calc(var(--text-display) * 2);
+}
+.wg[data-anchored]:is([data-h="3"], [data-h="4"]) {
+  --wg-figure-size: calc(var(--text-display) * 2.5);
+}
+.wg[data-anchored]:is([data-kind="kpi"], [data-kind="goal"]) > .wg__body:last-child:has(> .wk-num),
+.wg[data-anchored][data-kind="stats"] > .wg__body {
   display: flex;
   flex-direction: column;
   justify-content: safe center;
 }
-.wg[data-anchored]:is([data-kind="kpi"], [data-kind="goal"]) > .wg__body:last-child > * {
+.wg[data-anchored]:is([data-kind="kpi"], [data-kind="goal"], [data-kind="stats"]) > .wg__body:last-child > * {
   flex-shrink: 0;
 }
-.wg[data-anchored][data-kind="kpi"] > .wg__body:last-child .wk-num {
-  font-size: calc(var(--text-display) * 2);
+.wg[data-board-reading] .wc,
+.wg[data-anchored] .wc:has(> .wc-checks:only-child) {
+  justify-content: safe center;
+}
+.wg[data-board-reading] .wc {
+  gap: var(--space-1);
+  text-align: center;
+}
+.wg[data-board-reading="number"] .wk-num,
+.wg[data-anchored][data-kind="goal"] .wk-num {
+  justify-content: center;
+  font-size: var(--wg-figure-size);
+  font-weight: 640;
   line-height: 1;
 }
-.wg[data-anchored]:is([data-h="3"], [data-h="4"]) > .wg__body:last-child .wk-num {
-  font-size: calc(var(--text-display) * 2.5);
+.wg[data-board-reading="number"] .wk-delta,
+.wg[data-anchored][data-kind="goal"] .wk-sub {
+  text-align: center;
+}
+/* The same line as a single figure, even if one side needs more room for its grouping marks or unit. */
+.wg[data-board-reading="pair"] .wk-stats {
+  container-type: inline-size;
+  grid-template-columns: var(--pair-columns);
+  gap: 0;
+  margin: 0;
+  text-align: center;
+}
+.wg[data-board-reading="pair"] .wk-stat {
+  gap: var(--space-1);
+}
+.wg[data-board-reading="pair"] .wk-stat:first-child {
+  padding-inline-end: var(--space-2);
+}
+.wg[data-board-reading="pair"] .wk-stat + .wk-stat {
+  padding-inline-start: var(--space-2);
+}
+.wg[data-board-reading="pair"] .wk-stat__v {
+  order: -1;
+  min-height: var(--wg-figure-size);
+  align-content: center;
+  font-size: clamp(
+    var(--text-md),
+    calc((100cqi - var(--space-4)) / (var(--pair-places) * 0.54)),
+    var(--wg-figure-size)
+  );
+  font-weight: 640;
   line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wg[data-board-reading="pair"] .wk-stat__v small {
+  font-size: min(var(--text-sm), 0.7em);
+}
+.wg[data-board-reading="pair"] .wk-stat__l {
+  font-size: clamp(var(--text-sm), calc((50cqi - var(--space-2)) / var(--label-ems)), var(--text-md));
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* The three units share the width, up to a comfortable distance between the digits and the separators. */
+.wg[data-board-reading="countdown"] .wc-clock {
+  --wc-max: calc(var(--wg-figure-size) * 0.875);
+  width: 100%;
+  max-width: 7.5em;
+  margin-inline: auto;
+}
+.wg[data-board-reading="countdown"] .wc-group {
+  flex: 1 1 auto;
+}
+.wg[data-board-reading="countdown"] .wc-count + .wc-cap {
+  padding-top: var(--space-1);
+}
+.wg[data-board-reading="countdown"] > .wc-acts {
+  justify-content: center;
+}
+@media (max-width: 640px) {
+  .wg[data-board-reading] > .wc-acts > .wc-btn:only-child {
+    flex: 1;
+  }
 }
 /* A goal on a look: ten cells 3 apart, the reached ones in its tone, as its other parts are drawn in pixels. */
 .wg[data-look] .wk-goal__track {

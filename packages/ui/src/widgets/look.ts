@@ -28,19 +28,25 @@ export type WidgetReadingLayout = (typeof WIDGET_READING_LAYOUTS)[number];
 
 const PAIR_LAYOUTS = ["score", "simple"] as const;
 
-/** A pair uses both columns for its readings. Charts and longer compositions always keep their full width. */
-export function readingLayoutsFor(spec: WidgetSpec | null | undefined): readonly WidgetReadingLayout[] {
+/** The reading that can fill a card by itself, even on an older widget with no saved look. */
+export function standaloneReading(spec: WidgetSpec | null | undefined) {
   if (spec?.kind === "stats" && spec.items.length === 2 && spec.items.every((it) => !it.spark?.length)) {
-    return PAIR_LAYOUTS;
+    return "pair";
   }
-  if (spec?.kind === "kpi" && !spec.spark?.length) return WIDGET_READING_LAYOUTS;
+  if (spec?.kind === "kpi" && !spec.spark?.length) return "number";
   if (spec?.kind === "custom") {
     const [first, ...rest] = spec.parts;
     if ((first?.type === "countdown" || first?.type === "number") && rest.every((p) => p.type === "caption")) {
-      return WIDGET_READING_LAYOUTS;
+      return first.type;
     }
   }
-  return [];
+  return null;
+}
+
+/** A pair uses both columns for its readings. Charts and longer compositions always keep their full width. */
+export function readingLayoutsFor(spec: WidgetSpec | null | undefined): readonly WidgetReadingLayout[] {
+  const reading = standaloneReading(spec);
+  return reading === "pair" ? PAIR_LAYOUTS : reading ? WIDGET_READING_LAYOUTS : [];
 }
 
 /** Long notes are easier to scan beside the portrait, with the whole row above for the reading. */
@@ -582,6 +588,18 @@ export function groundCells(step: number): boolean[] {
 
 /** A figure's separators: thousands and decimals, as a locale writes them. */
 const SEPARATOR = /([.,'\u2019\u00a0\u202f ])/;
+
+/**
+ * Relative widths in tabular digits for a board's two columns. A grouping mark takes half a digit.
+ * Keep at least two places and 40% of the row for either side, so a short value still has room for its label.
+ */
+export function pairWidths(left: string, right: string): [number, number] {
+  const places = (value: string) => Array.from(value).reduce((n, c) => n + (SEPARATOR.test(c) ? 0.5 : 1), 0);
+  const a = places(left);
+  const b = places(right);
+  const least = Math.max(2, (Math.max(a, b) * 2) / 3);
+  return [Math.max(least, a), Math.max(least, b)];
+}
 
 /**
  * A large number's text in pieces, its separators apart (`sep`): in the dots voice Doto's own marks read as crosses at
