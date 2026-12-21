@@ -880,7 +880,12 @@ export async function applyTaskDone(
 ) {
   const now = new Date();
   const pr = findPullRequestUrl(frame.result) ?? findPullRequestUrl(frame.lastLine);
-  const lastLine = frame.lastLine !== undefined ? taskSummaryLine(frame.lastLine, frame.result) : undefined;
+  // Only a clean exit has a report to stand for it: a failed task's result may be the output tail,
+  // where the CLI's own error line is the cause and must stay the summary.
+  const lastLine =
+    frame.lastLine !== undefined && frame.exitCode === 0
+      ? taskSummaryLine(frame.lastLine, frame.result)
+      : frame.lastLine;
   const row = await deps.db.transaction(async (tx) => {
     const [ended] = await tx
       .update(machineTasks)
@@ -966,12 +971,7 @@ export async function settleInterruptedTask(
     .update(machineTasks)
     .set({
       status: "interrupted",
-      ...(frame
-        ? {
-            seconds: frame.seconds,
-            ...(frame.lastLine ? { lastLine: taskSummaryLine(frame.lastLine, frame.result) } : {}),
-          }
-        : {}),
+      ...(frame ? { seconds: frame.seconds, ...(frame.lastLine ? { lastLine: frame.lastLine } : {}) } : {}),
       ...(frame?.files ? { files: frame.files } : {}),
       ...(frame?.result ? { result: frame.result.slice(0, TASK_LIMITS.result) } : {}),
       ...(frame?.session ? { sessionId: frame.session } : {}),
