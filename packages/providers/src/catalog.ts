@@ -1046,6 +1046,27 @@ export function catalogModelOf(model: string | null | undefined): string | null 
   return base && isKnownModel(base) ? base : null;
 }
 
+/**
+ * A model's name without the maker ("Opus 5.6"): its row's label (catalog, a list, a key's list), else for a Claude id
+ * one read off the id (`claude-opus-5-6` → "Opus 5.6", a variant or a date cut), else `said` (what a CLI called it),
+ * else the id. Read off the id before `said`, since Claude Code names a model by its family alone ("Opus").
+ */
+export function modelLabelOf(id: string, said?: string): string {
+  const base = withoutBracketSuffix(id).replace(/-\d{8}$/, "");
+  const row = modelInfo(base)?.label;
+  if (row && row !== base) return row.replace(/^Claude /, "");
+  if (/^claude-[a-z0-9-]+$/.test(base)) {
+    const words = base.slice("claude-".length).split("-");
+    const out: string[] = [];
+    for (const w of words) {
+      if (/^\d+$/.test(w) && /\d$/.test(out.at(-1) ?? "")) out[out.length - 1] += `.${w}`;
+      else out.push(w.charAt(0).toUpperCase() + w.slice(1));
+    }
+    return out.join(" ");
+  }
+  return said || id;
+}
+
 const MAKER_NAMES: readonly (readonly [RegExp, string])[] = [
   [/^(claude-|(fable|opus|sonnet|haiku)$)/i, "anthropic"],
   [/^(gpt-|o\d)/i, "openai"],
@@ -1080,7 +1101,8 @@ function newer(a: string, b: string) {
     if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
   return false;
 }
-const newest = (ids: string[]) =>
+/** The newest of some model ids by their version numbers (`claude-opus-5-6` over `claude-opus-5-5`). */
+export const newestModel = (ids: string[]) =>
   ids.reduce<string | undefined>((best, id) => (!best || newer(id, best) ? id : best), undefined);
 
 /**
@@ -1115,7 +1137,7 @@ function estimatedPriceRows(model: string, maker: string | null): { rows: string
 export function estimatedPriceRow(model: string, maker: string | null = makerOfModel(model)): string | null {
   const { rows, kin } = estimatedPriceRows(model, maker);
   if (rows.length === 0) return null;
-  if (kin) return newest(rows) ?? null;
+  if (kin) return newestModel(rows) ?? null;
   const output = (id: string) => MODEL_CATALOG[id]?.prices.output ?? 0;
   return rows.reduce((top, id) => (output(id) > output(top) ? id : top));
 }
