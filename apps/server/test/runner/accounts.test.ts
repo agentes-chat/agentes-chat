@@ -679,6 +679,26 @@ test.if(posix)(
   },
 );
 
+test.if(posix)("Impossibl connects as a sealed key account without running a sign-in CLI", async () => {
+  const lines: string[] = [];
+  const { m, root, runs } = setup({ log: (line) => lines.push(line) });
+  const id = LOGIN(46);
+  const key = `imp-rt-${"aB_9".repeat(8)}`;
+  const begun = await m.begin("claude_code", id, false, undefined, "impossibl");
+  const bad = await sealed(begun.publicKey as string, id, "imp-rt-too-short");
+  await expect(m.code(id, bad.aad, bad.box)).rejects.toMatchObject({ code: "bad_request" });
+  expect(m.status(id).state).toBe("waiting");
+  const payload = await sealed(begun.publicKey as string, id, `  ${key}\n`);
+  await m.code(id, payload.aad, payload.box);
+  const file = path.join(root, "claude_code", id, "provider.json");
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ provider: "impossibl", key });
+  expect(statSync(file).mode & 0o777).toBe(0o600);
+  expect(m.status(id)).toMatchObject({ state: "done", account: { provider: "impossibl", authMethod: "api_key" } });
+  expect(JSON.stringify([m.status(id), await m.list(), lines])).not.toContain(key);
+  expect(runs()).toHaveLength(0);
+  await m.remove("claude_code", id);
+});
+
 test.if(posix)("a key sign-in nobody finishes expires and leaves no folder", async () => {
   const { m, root } = setup({ ttlMs: 300 });
   const id = LOGIN(45);

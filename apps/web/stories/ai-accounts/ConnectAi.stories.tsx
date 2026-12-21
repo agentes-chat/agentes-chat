@@ -97,3 +97,12 @@ export const KeyRefused: StoryObj = connect(
     keyRefusalParams: { provider: "Claude", said: "Your credit balance is too low." },
   }),
 );
+
+/** Impossibl's curated subscription connection, allowance terms and dashboard key. */
+export const Impossibl: StoryObj = connect(async () => {
+  const page = within(document.body);
+  const select = await page.findByRole("combobox", { name: "Plan" }, { timeout: 5000 });
+  await userEvent.click(select);
+  await userEvent.click(await page.findByRole("option", { name: /^Impossibl/ }));
+  await page.findByLabelText("Impossibl key");
+});

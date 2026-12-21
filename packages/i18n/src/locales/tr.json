@@ -4075,6 +4075,11 @@
       },
       "opencode": {
         "tiers": "Go veya Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro veya Ultra",
+        "usage": "Impossibl, kullanım hakkınızı kapsanan modellere otomatik olarak uygular. Şu anda üç plan da tüm modelleri kapsar. Ek kullanım, yalnızca Impossibl üzerinde etkinleştirilirse kredi harcar. Bu liste seçilmiş modelleri gösterir.",
+        "pricing": "Impossibl fiyatlarını gör"
       }
     },
     "key": {

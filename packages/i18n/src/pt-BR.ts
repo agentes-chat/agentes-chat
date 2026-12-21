@@ -4457,6 +4457,12 @@ export const ptBR = {
       zai: { tiers: "Lite, Pro ou Max" },
       kimi: { tiers: "Plus, Pro, Max ou Ultra" },
       minimax: { tiers: "Go, Explore ou Build" },
+      impossibl: {
+        tiers: "Plus, Pro ou Ultra",
+        usage:
+          "A Impossibl aplica sua franquia automaticamente aos modelos cobertos. Hoje os três planos cobrem todos os modelos. O uso extra consome créditos só se estiver ativado na Impossibl. Esta lista mostra uma seleção de modelos.",
+        pricing: "Ver preços da Impossibl",
+      },
       opencode: { tiers: "Go ou Go Plus" },
     },
     key: {

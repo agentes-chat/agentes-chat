@@ -3914,6 +3914,11 @@
       },
       "opencode": {
         "tiers": "Go 또는 Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro 또는 Ultra",
+        "usage": "Impossibl은 적용 대상 모델에 이용 한도를 자동으로 적용합니다. 현재 세 요금제 모두 모든 모델을 지원합니다. Impossibl에서 추가 사용을 활성화한 경우에만 크레딧이 사용됩니다. 이 목록에는 엄선된 모델이 표시됩니다.",
+        "pricing": "Impossibl 요금 보기"
       }
     },
     "key": {

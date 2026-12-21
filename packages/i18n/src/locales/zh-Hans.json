@@ -3916,6 +3916,11 @@
       },
       "opencode": {
         "tiers": "Go 或 Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus、Pro 或 Ultra",
+        "usage": "Impossibl 会自动将套餐额度用于覆盖的模型。目前三个套餐均覆盖所有模型。只有在 Impossibl 中启用额外用量后，额外使用才会消耗余额。此列表仅展示精选模型。",
+        "pricing": "查看 Impossibl 价格"
       }
     },
     "key": {

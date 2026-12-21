@@ -4247,6 +4247,11 @@
       },
       "opencode": {
         "tiers": "Go ou Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro ou Ultra",
+        "usage": "Impossibl applique automatiquement votre quota aux modèles couverts. Les trois forfaits couvrent actuellement tous les modèles. L’utilisation supplémentaire consomme des crédits uniquement si vous l’activez dans Impossibl. Cette liste présente une sélection de modèles.",
+        "pricing": "Voir les tarifs Impossibl"
       }
     },
     "key": {

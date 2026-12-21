@@ -94,7 +94,7 @@ describe("Quem pensa as one list (the new agent's step)", () => {
     // Claude's plan on the Mac mini, ChatGPT's unavailable there (said, unpickable), every coding plan.
     expect(groups.some((g) => g?.startsWith("brain.line.claudeAuto"))).toBe(true);
     expect(groups.some((g) => g?.startsWith("brain.line.chatgptAuto"))).toBe(true);
-    for (const id of ["zai", "kimi", "minimax", "opencode"] as const)
+    for (const id of ["zai", "kimi", "minimax", "impossibl", "opencode"] as const)
       expect(groups).toContain(`brain.line.codingAuto${JSON.stringify({ model: "", plan: CODING_PLANS[id].label })}`);
     expect(options.find((o) => o.value === "none:chatgpt")?.disabled).toBe(true);
     // Cursor and OpenCode show only where a computer runs them.
@@ -618,4 +618,13 @@ describe("pickGroups", () => {
       ["Claude", "Claude", 2],
     ]);
   });
+});
+
+test("Impossibl's picker offers only the curated models with their creators and allowance note", () => {
+  expect(brainModelChoices(CODING_PLANS.impossibl, [])).toEqual([
+    { value: "opus", label: "GPT-6.3 Astra", maker: "openai", tag: "smart" },
+    { value: "sonnet", label: "Claude Sonnet 5.5", maker: "anthropic" },
+    { value: "haiku", label: "Claude Haiku 5.5", maker: "anthropic", tag: "fast" },
+  ]);
+  expect(planFreeHint(t, CODING_PLANS.impossibl)).toBe("connectAi.plan.impossibl.usage");
 });

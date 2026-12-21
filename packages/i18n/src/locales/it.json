@@ -4256,6 +4256,11 @@
       },
       "opencode": {
         "tiers": "Go o Go Plus"
+      },
+      "impossibl": {
+        "tiers": "Plus, Pro o Ultra",
+        "usage": "Impossibl applica automaticamente la tua quota ai modelli coperti. Attualmente tutti e tre i piani coprono tutti i modelli. L’uso extra consuma crediti solo se lo attivi in Impossibl. Questo elenco mostra una selezione di modelli.",
+        "pricing": "Vedi i prezzi di Impossibl"
       }
     },
     "key": {
