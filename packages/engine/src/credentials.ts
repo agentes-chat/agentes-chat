@@ -18,6 +18,7 @@ import {
   customModelOf,
   customModelsOf,
   type EndpointStyle,
+  endpointReadsImages,
   ensureOpenRouterModels,
   estimatedModelInfo,
   estimatedModelOf,
@@ -108,14 +109,20 @@ export interface CredentialSummary {
 /** What a test call could say of a key that was kept. */
 export type KeyCheckState = "ok" | "unchecked";
 
-/** An endpoint as its form shows it: each model's "Reads images" as the admin set it, else as its list says. */
+/**
+ * An endpoint as its form shows it: each model's "Reads images" as the admin set it, else as its list says, else on
+ * where the runtime would send it pictures anyway (`endpointReadsImages`), so a save never turns that off unasked.
+ */
 function endpointShown(options: CredentialRow["options"]): StoredEndpoint {
   const endpoint = options.endpoint as StoredEndpoint;
   const listed = options.listed?.models ?? [];
   return {
     ...endpoint,
     models: endpoint.models.map((m) => {
-      const images = m.images ?? listed.find((l) => l.id === m.id)?.images;
+      const images =
+        m.images ??
+        listed.find((l) => l.id === m.id)?.images ??
+        (endpointReadsImages(endpoint.style, m.id) ? true : undefined);
       return images === undefined ? m : { ...m, images };
     }),
   };
@@ -268,7 +275,8 @@ async function learnPlatformModels(deps: NonNullable<typeof platform>) {
   try {
     const entries = Object.entries(deps.keys) as [ListedProvider, ListKey][];
     const [body, ...lists] = await Promise.all([
-      readModelList(`${OPENROUTER_API}/models`, { accept: "application/json" }, deps.fetch),
+      // Every maker's models, about 1 MB in December 2026 and growing: room past the 2 MB an endpoint's list gets.
+      readModelList(`${OPENROUTER_API}/models`, { accept: "application/json" }, deps.fetch, 8_000_000),
       ...entries.map(([provider, key]) =>
         listProviderModels(provider, key, deps.fetch).catch(() => platformLists[provider] ?? []),
       ),

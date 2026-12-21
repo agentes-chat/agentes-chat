@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { createAnthropicProvider } from "./anthropic";
-import { modelInfo, parseCustomModel } from "./catalog";
+import { endpointReadsImages, modelInfo, parseCustomModel } from "./catalog";
 import { type ModelLimits, readModelLimits } from "./model-limits";
 import { openAIImages } from "./openai";
 import { createOpenRouterProvider } from "./openrouter";
@@ -107,13 +107,14 @@ async function endpointModelList(endpoint: Endpoint, apiKey: string, http: typeo
 }
 
 /**
- * A model list's JSON body, ten seconds and 2 MB at most. A refusal or an unreadable answer throws a `ProviderError`
- * whose message an admin may read.
+ * A model list's JSON body, ten seconds and 2 MB at most (`maxBytes` for a list known to be longer). A refusal or an
+ * unreadable answer throws a `ProviderError` whose message an admin may read.
  */
 export async function readModelList(
   url: string,
   headers: Record<string, string>,
   http: typeof fetch,
+  maxBytes = LIST_MAX_BYTES,
 ): Promise<unknown> {
   let res: Response;
   try {
@@ -126,7 +127,7 @@ export async function readModelList(
     throw new ProviderError(`the provider answered ${res.status}`, false, res.status);
   }
   try {
-    return await cappedJson(res, LIST_MAX_BYTES);
+    return await cappedJson(res, maxBytes);
   } catch (error) {
     if (error instanceof ProviderError) throw error;
     throw new ProviderError("could not read the model list", false);
@@ -187,13 +188,6 @@ export function endpointHeaders(baseURL: string, session: string, version = "dev
 }
 
 /**
- * Claude reads images wherever it is served (Amazon Bedrock's runtime and Mantle, a gateway): its ids all name it
- * (`global.anthropic.claude-sonnet-5-5`). Another company's model on an Anthropic-compatible endpoint isn't trusted to,
- * unless its list or the admin says it does (`ModelInfo.images`).
- */
-const readsImages = (model: string) => /claude/i.test(model);
-
-/**
  * The adapter for every workspace endpoint, registered once as `custom`: each call names its endpoint
  * (`StreamOptions.endpoint`) and goes through the catalog's own adapters with that address, Anthropic's in its
  * compatible mode or the Chat Completions one OpenRouter uses. The endpoint's model id is sent, the full
@@ -221,7 +215,7 @@ export function createCustomProvider(
               baseURL: endpoint.baseURL,
               compat: {
                 toolChoiceAny: false,
-                images: info?.images ?? readsImages(parsed.model),
+                images: info?.images ?? endpointReadsImages(endpoint.style, parsed.model),
                 efforts: info?.efforts,
               },
               fetch: http,

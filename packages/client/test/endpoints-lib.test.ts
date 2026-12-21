@@ -82,6 +82,36 @@ describe("the endpoint form", () => {
     expect(d.models.find((m) => m.id === "eyes")?.images).toBe(false);
   });
 
+  test("on an Anthropic-compatible endpoint a Claude model the list says nothing of starts reading images, and stays so when saved", () => {
+    const anthropic = { ...emptyEndpointDraft(), style: "anthropic" as const };
+    const typed = withTypedModel(anthropic, "global.anthropic.claude-opus-5-5");
+    const d =
+      typed &&
+      withListedModels(typed, [
+        { id: "claude-haiku-5-5" },
+        { id: "claude-sonnet-5-5", images: false },
+        { id: "kimi-k2.5" },
+      ]);
+    expect(d?.models.map((m) => [m.id, m.images])).toEqual([
+      ["global.anthropic.claude-opus-5-5", true],
+      ["claude-haiku-5-5", true],
+      ["claude-sonnet-5-5", false],
+      ["kimi-k2.5", false],
+    ]);
+    // An OpenAI-compatible one is never assumed to.
+    expect(withTypedModel(emptyEndpointDraft(), "claude-opus-5-5")?.models[0]?.images).toBe(false);
+    // A row saved before the switch existed, edited for its price: still on. The admin's off stays off.
+    const saved = draftOfEndpoint("Bedrock", {
+      style: "anthropic",
+      baseURL: "https://gw.example/anthropic",
+      models: [{ id: "global.anthropic.claude-sonnet-5-5" }, { id: "claude-haiku-5-5", images: false }],
+    });
+    expect(endpointModelsOf(saved)?.map((m) => [m.id, m.images])).toEqual([
+      ["global.anthropic.claude-sonnet-5-5", true],
+      ["claude-haiku-5-5", false],
+    ]);
+  });
+
   test("prices: both or neither, a comma reads as a point, junk is refused", () => {
     expect(parsePrice("")).toBeUndefined();
     expect(parsePrice("0,5")).toBe(0.5);

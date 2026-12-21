@@ -349,6 +349,7 @@ import {
   unreachedAgents,
   unreachedNote,
   unreachedPeople,
+  workRequest,
 } from "./messages";
 import { missionAsksPerson, missionReportSince, scheduleKeepGoing } from "./missions-engine";
 import { type NoAiCardReason, postNoAiCard, postStandInLine } from "./no-ai";
@@ -450,6 +451,7 @@ import {
   addRunStep,
   brainFailureText,
   COMPUTER_RECOVERING,
+  COMPUTER_TOOLS,
   cliFailureOf,
   cliFailureText,
   cliRefusedStart,
@@ -457,6 +459,7 @@ import {
   DISK_FULL,
   isTerminal,
   keyRefused,
+  lostAgentesTools,
   NO_AI,
   noAiDetail,
   OUR_ERROR,
@@ -536,7 +539,7 @@ import {
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
 import { toolKind } from "./tools/run-policy";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
-import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
 import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import {
@@ -579,14 +582,18 @@ import {
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
 import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
+import { lockWorkPlace } from "./work-thread";
 import { autoMovedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
 import {
   dropWorkNotices,
+  endedWorkThread,
   endWork,
+  lastExchange,
   liveWorksHere,
   moveToBackground,
   pauseWorkTimer,
   resumeWorkTimer,
+  returnedToWork,
   takeLocalMove,
   WORK_AUTO_AFTER_CALLS,
   WORK_AUTO_AFTER_MS,
@@ -717,6 +724,8 @@ export interface EngineDeps {
   computerWakeWaitMs?: number;
   /** How long a computer turn is still read after its plan's `limit` event (default `PLAN_LIMIT_GRACE_MS`). */
   planLimitGraceMs?: number;
+  /** How long a run whose turn found its sign-in refused waits for the runner's look at it (`SIGN_IN_LOOK_WAIT_MS`). */
+  signInLookWaitMs?: number;
   /** Runs one Claude plan sign-in thinks for at once (`CLAUDE_PLAN_CONCURRENCY`); unset or 0: no limit. */
   signInConcurrency?: number;
   /**
@@ -789,6 +798,11 @@ export interface Transcript {
    */
   held?: string;
   /**
+   * `held` carries a reply held beside a return of its own (`meanwhile`), whose nudge says it goes out with what the run
+   * adds (`RETURN_MEANWHILE_NUDGE`): the next words go out below it, or it goes alone, never in its place (`heldWords`).
+   */
+  heldMeanwhile?: true;
+  /**
    * Its last message was a reply judged `untried`, or a promise (`"promise"`), posted at once (`shownNudge`): the next
    * words go out below it, unless they only restate it or say there is nothing to add (`heldWords`). Words a promise's
    * next turn drops that way are still judged: a promise only repeated is still unkept.
@@ -801,6 +815,8 @@ export interface Transcript {
    * pause card drops it.
    */
   heldWording?: string;
+  /** A background report reopened for more work. Only a normal, silent finish can publish this draft. */
+  workDraft?: string;
   /**
    * How many of its replies people overtook (`overtakenNote`): written while only talking, and the person wrote again
    * before they went out, so each was rewritten with the rest instead of sent. At most `OVERTAKEN_MAX`.
@@ -1097,6 +1113,8 @@ export interface Transcript {
    * on in a fresh session in the agent's own folder, whose first turn is told so (`sessionLostNote`).
    */
   sessionLost?: string;
+  /** Its computer's AI program started once without the tools of agentes.chat: the turn was sent again (`lostAgentesTools`). */
+  toolsRetried?: true;
   /**
    * This run continues one a person stopped ("Continuar"): the line a computer brain reads first
    * (the model brain reads it at the end of `messages`). Taken by the first turn.
@@ -1207,6 +1225,12 @@ export const COMPUTER_DROP_GRACE_MS = 2 * 60_000;
  * is posted then (the plan is marked limited for the next turns); an error or this long without an end is a cut.
  */
 export const PLAN_LIMIT_GRACE_MS = 2 * 60_000;
+/**
+ * A turn refused its sign-in: the runner checks that sign-in at once and marks the account signed out only if it really
+ * ended (a passing refusal leaves it active). The run waits this long for that look before it fails.
+ */
+export const SIGN_IN_LOOK_WAIT_MS = 15_000;
+const SIGN_IN_LOOK_POLL_MS = 500;
 /** A run resumes on its computer after this many drops at most; then it ends like any failed turn. */
 export const MAX_COMPUTER_DROPS = 3;
 /**
@@ -1802,8 +1826,8 @@ async function executeRunInner(
   const sealedAtClaim =
     isConfidential(topTrigger?.meta) && (await threadIsConfidential(db, run.orgId, run.threadRootId));
   if (sealedAtClaim) noteConfidentialRun(run.id);
-  // Where it answers. Long work (ADR 0121) moves it to its anchor's thread mid-run, a move a person asked for to
-  // another place (`adoptWork`). In a confidential thread that is under the thread's root, whatever asked.
+  // A move a person asked for can change this mid-run (`adoptWork`). Backgrounding alone keeps it in place.
+  // A confidential answer stays under its root, whatever asked.
   let replyThreadId = replyThreadOf({ ...run, confidential: sealedAtClaim });
   const where = { channelId: run.channelId, threadId: replyThreadId, agentId: run.agentId, runId: run.id };
   const tellPhase = phaseTeller(
@@ -1927,7 +1951,8 @@ async function executeRunInner(
         await pauseWorkTimer(workDeps, run).catch(() => {});
       } else {
         const [ended] = await db.select().from(agentRuns).where(eq(agentRuns.id, run.id));
-        if (ended) await endWork(workDeps, ended, status).catch(() => {});
+        if (ended)
+          await endWork({ ...workDeps, stoppedWhileRunning: status === "canceled" }, ended, status).catch(() => {});
       }
     }
     // Its line ends with the run (checked on read); the apps refresh now (ADR 0084 §11).
@@ -2165,9 +2190,10 @@ async function executeRunInner(
     model?: string,
     said?: string,
     notYours?: Pick<AgentAi, "owner" | "plan">,
+    routineHears = why === "not_signed_in",
   ) => {
     // A routine's signed-out account is said where the routine reports too: nobody else waits on its run.
-    if (!run.background || why === "not_signed_in") {
+    if (!run.background || routineHears) {
       const cardDeps = { db, pubsub: deps.pubsub, gateway: deps.gateway, machines: deps.machines };
       await postNoAiCard({ ...cardDeps, judge: deps.context?.judge }, run, why, own, model, said, notYours)
         .catch((error) => addRunStep(db, run, "error", { reason: "no_ai_card", message: String(error) }))
@@ -2278,7 +2304,7 @@ async function executeRunInner(
     const [w] = await db
       .select({ id: schema.agentWorks.id, homeThreadId: schema.agentWorks.homeThreadId })
       .from(schema.agentWorks)
-      .where(eq(schema.agentWorks.id, run.workId));
+      .where(and(eq(schema.agentWorks.orgId, run.orgId), eq(schema.agentWorks.id, run.workId)));
     workHome = w ?? null;
   };
   await loadWorkHome();
@@ -2317,8 +2343,18 @@ async function executeRunInner(
     if (row.workId) bg = { background: true };
     await loadWorkHome();
   };
-  /** Where a closing message goes: a work's report home (where it was asked), else where the run answers. */
-  const workThread = () => (workHome ? workHome.homeThreadId : replyThreadId);
+  /** Woken by news for it (`meta.notice`: a timer it set, an answer it waited on), not by someone writing to it. */
+  const wokenByNotice = Boolean(claimedTrigger?.meta.notice);
+  /**
+   * Where a closing message goes: a work's report home (where it was asked), else where the run answers. News that
+   * woke it in the own thread of its agent's work that already reported goes on with that work: its closing message
+   * goes home too, where people read the report.
+   */
+  const workThread = async (tx: Executor) => {
+    if (workHome) return workHome.homeThreadId;
+    if (replyThreadId && wokenByNotice && (await endedWorkThread(tx, run, replyThreadId))) return null;
+    return replyThreadId;
+  };
   /** A work's report marks how the work ended: done, or not finished and why (`errorCode`). */
   const workEnd = (unfinished?: string) =>
     workHome
@@ -2437,6 +2473,8 @@ async function executeRunInner(
     prof.slowSources.push({ source, ms });
     deps.onTiming?.("tool_source_ms", ms, { source, runId: run.id, orgId: run.orgId });
   };
+  const unlisted = new Map<string, UnlistedWhy>();
+  ctx.unlistedConnection = (connectionId, why) => unlisted.set(connectionId, why);
   // Independent reads together: the trigger, the tools it may use, and whether a new run's agent can think.
   const [triggerRows, granted, ai] = await Promise.all([
     !needsContext
@@ -2966,6 +3004,8 @@ async function executeRunInner(
     // The caller read where the run answers before its last tool call may have moved it.
     followThread();
     if (ctx.confidential && threadId === null) threadId = replyThreadId;
+    const place = run.workId && !ctx.confidential ? await lockWorkPlace(tx, run) : null;
+    if (place) threadId = place.threadId;
     const tagged = report && !note ? { routine: report } : {};
     const said = note ? body : await publishable(tx, threadId, body);
     // Team actions (ADR 0064): what the run didn't repeat because the team already did it rides on its reply.
@@ -3074,6 +3114,10 @@ async function executeRunInner(
         : null;
     // Its files' cards carry their facts: the apps draw a picture or a video without asking for its details first.
     const files = listed ? await withFileFacts(tx, run.orgId, listed) : null;
+    const request =
+      run.workId && shown.workEnd && !threadId && !ctx.confidential && !shown.replyTo
+        ? await workRequest(tx, run.orgId, run.channelId, run.workId)
+        : null;
     const m = await postAgentMessage(
       tx,
       run,
@@ -3081,6 +3125,10 @@ async function executeRunInner(
       said,
       {
         ...shown,
+        ...(request ? { replyTo: request } : {}),
+        // Replying to a preview sent before a question stays beside the work. The server
+        // resolves its job from the stored run, never from a client-supplied work id.
+        ...(place?.threadId === null && !note && !shown.workEnd ? { workReply: true } : {}),
         ...(files ? { artifacts: files } : {}),
         ...runMeta,
         ...tagged,
@@ -3119,7 +3167,9 @@ async function executeRunInner(
       transcript.lastPosted = body.trim();
       // Its words went out, the held reply with them or in their place (`heldWords`), or before them (`closeWith`).
       delete transcript.held;
+      delete transcript.heldMeanwhile;
       delete transcript.heldWording;
+      delete transcript.workDraft;
       delete transcript.addsTo;
     }
     return m;
@@ -3133,7 +3183,8 @@ async function executeRunInner(
   /**
    * What a message of the run says when it held a reply back (`held`): `words` alone when they stand on their own, the
    * held reply with them, or the held reply alone when they add nothing ("nothing to add", "see above", no words, the
-   * same words again). A judge error keeps both: nothing it wrote is lost.
+   * same words again). A judge error keeps both: nothing it wrote is lost. A reply held beside its own return
+   * (`heldMeanwhile`) is never replaced: what the run went on with is a part it adds, whatever it is about.
    */
   const heldWords = async (words: string): Promise<string> => {
     const read = async (held: string) =>
@@ -3157,7 +3208,7 @@ async function executeRunInner(
     if (!held) return words;
     if (!words || words.trim() === held.trim()) return held;
     const r = await read(held);
-    return r === "reply" ? words : r === "held" ? held : `${held}\n\n${words}`;
+    return r === "held" ? held : r === "reply" && !transcript?.heldMeanwhile ? words : `${held}\n\n${words}`;
   };
 
   const saveTranscript = (tx: Executor, t: Transcript) =>
@@ -3200,7 +3251,11 @@ async function executeRunInner(
     const [pending, skillList, repositories, browsers, workApplies, choicesApply, sayNowHere, voiceNow] =
       await Promise.all([
         deps.tools
-          ? pendingConnectors(db, run.orgId, new Set(granted.map((t) => t.name))).catch(() => [])
+          ? pendingConnectors(db, run.orgId, new Set(granted.map((t) => t.name)), {
+              agentId: run.agentId,
+              heldBack,
+              unlisted,
+            }).catch(() => [])
           : ([] as { label: string; reason: string }[]),
         // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
         tools.some((t) => t.name === "load_skill") ? enabledSkills(db, run.orgId, agent.id, run.id) : [],
@@ -3864,7 +3919,14 @@ async function executeRunInner(
   const stopCanceled = async (partial: string, said = partial) => {
     await deferred;
     const t = transcript as Transcript;
-    const [row] = await db.select({ error: agentRuns.error }).from(agentRuns).where(eq(agentRuns.id, run.id));
+    const [row] = await db
+      .select({ error: agentRuns.error, workId: agentRuns.workId, how: schema.agentWorks.how })
+      .from(agentRuns)
+      .leftJoin(
+        schema.agentWorks,
+        and(eq(schema.agentWorks.orgId, run.orgId), eq(schema.agentWorks.id, agentRuns.workId)),
+      )
+      .where(and(eq(agentRuns.orgId, run.orgId), eq(agentRuns.id, run.id)));
     // Who stopped it (`stopError`): a person, the right hand at their word, or the system's reason.
     const stop = personStopOf(row?.error);
     const by = stop?.userId ?? null;
@@ -3896,6 +3958,20 @@ async function executeRunInner(
     // Stopped to read a message the person sent ("Parar e mandar"): they stopped nothing, so nothing here says
     // "stopped". What it wrote stays as its own message, and a run that wrote nothing posts nothing.
     const sent = by ? await stoppedToSend(db, run) : null;
+    // The cancel endpoint and this worker can finish in either order. endWork owns the one public stop
+    // message. Keep the interrupted turn for Continue without publishing unfinished words beside it.
+    if (!sent && row?.workId && row.how !== "handed") {
+      if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
+        t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
+      t.postedUpTo = t.messages.length;
+      delete t.workDraft;
+      await addRunStep(db, run, "error", stopStep);
+      await saveTranscript(db, t);
+      await publishChannelEvent(deps.pubsub, event("canceled"));
+      await finished("canceled");
+      if (!standingErrorDetail(row.error ?? "")) await redispatchPending("canceled");
+      return;
+    }
     const [person] = by ? await db.select({ name: users.name }).from(users).where(eq(users.id, by)) : [];
     const [stopper] = stop?.agentId
       ? await db.select({ name: schema.agents.name }).from(schema.agents).where(eq(schema.agents.id, stop.agentId))
@@ -4508,14 +4584,15 @@ async function executeRunInner(
     const unfinished = code === "step_limit" ? "run.too_many_tool_calls" : code === "stuck" ? "run.stuck" : undefined;
     const held = t.held || t.heldWording;
     const posted = await db.transaction(async (tx) => {
-      const lead = held ? await post(tx, workThread(), held, withFallback(t, takeMemoryUpdates(t))) : null;
+      const thread = await workThread(tx);
+      const lead = held ? await post(tx, thread, held, withFallback(t, takeMemoryUpdates(t))) : null;
       if (lead) {
         t.postedCount++;
         await addRunStep(tx, run, "message", { messageId: lead.id, held: true });
       }
       const m = await post(
         tx,
-        workThread(),
+        thread,
         text,
         withFallback(
           t,
@@ -4558,7 +4635,7 @@ async function executeRunInner(
     delete t.cutReply;
     if (!words) return;
     const m = await db.transaction(async (tx) => {
-      const m = await post(tx, workThread(), words, withFallback(t, takeMemoryUpdates(t)));
+      const m = await post(tx, await workThread(tx), words, withFallback(t, takeMemoryUpdates(t)));
       t.postedUpTo = t.messages.length;
       t.postedCount++;
       await addRunStep(tx, run, "message", { messageId: m.id, cut: true });
@@ -4637,6 +4714,7 @@ async function executeRunInner(
     t.pending = { calls: [{ toolUseId, name: ASK_USER_TOOL, questionId, bridged: true }] };
     // Its question carries the reply it held back (`heldWords`), and is its next words.
     delete t.held;
+    delete t.heldMeanwhile;
     delete t.heldWording;
     const pause = await db.transaction(async (tx) => {
       const posted = await postPauseCards(tx, run, {
@@ -4721,10 +4799,13 @@ async function executeRunInner(
     return true;
   };
 
+  /** What a turn the plan cut in this claim ran with its CLI's own tools, which no step of the run names. */
+  let cutTurnRan: string[] = [];
   /** What this run already ran, as a dropped turn's resume names it: a fresh session must not repeat it. */
   const doneInRun = async () => [
     ...(await executedSince(db, run.id, 0, [])).map((c) => c.label),
     ...((transcript as Transcript).harnessTried ?? []),
+    ...cutTurnRan,
   ];
   /** The session last told what the run already did (`movedSessionNote`). */
   let notedFor: string | null = null;
@@ -4794,9 +4875,9 @@ async function executeRunInner(
    * At its plan's limit the run goes on with the next account of the workspace's order (ADR 0041 §6), in a fresh
    * session there with the conversation so far, quietly: the reply goes on, so no line in the chat, which would also
    * end the run's working row in the apps (a message of the run reads as its reply). The run's details and Atividade
-   * show it (`Transcript.accountSwitch`). Never a turn the plan cut after it worked (`turnStaysOnItsComputer`: a fresh
-   * session can't see what it did there), nor a spilled run. `room`: long work also needs the next account under the
-   * pause line. `cause`: what moved it (the plan's limit, the pause line or the paid extra usage it would go into).
+   * show it (`Transcript.accountSwitch`). Never a turn parked as cut (`turnStaysOnItsComputer`: its session finishes
+   * it), nor a spilled run; a turn the plan cuts in this claim asks here before it parks, its calls kept in
+   * `cutTurnRan`. `room`: long work also needs the next account under the pause line. `cause`: what moved it (the plan's limit, the pause line or the paid extra usage it would go into).
    * What `nextAccountPlan` found; null where no move is looked for.
    */
   const moveToNextAccount = async (
@@ -4973,9 +5054,53 @@ async function executeRunInner(
     const status = await deps.machines?.status(machineId).catch(() => null);
     return reachUnavailable({ db, machines: deps.machines }, run.orgId, machineId, failure, status?.kind);
   };
+  /**
+   * The turn found its account's sign-in refused (`not_logged_in`): true once the account reads signed out, as the
+   * runner's look right after the refusal marks it when the sign-in really ended. Waited for only where another active
+   * sign-in of its kind on that computer could take the run.
+   */
+  const signInLookedOut = async () => {
+    const account = plan.account;
+    const machineId = plan.session?.machineId;
+    if (!account || !machineId) return false;
+    if (account.status === "signed_out") return true;
+    if (plan.kind === "model" || transcript.spill || (await planAgent()).brainAccountPinned) return false;
+    const [other] = await db
+      .select({ id: machineAccounts.id })
+      .from(machineAccounts)
+      .where(
+        and(
+          eq(machineAccounts.orgId, run.orgId),
+          eq(machineAccounts.machineId, machineId),
+          eq(machineAccounts.kind, plan.kind),
+          eq(machineAccounts.status, "active"),
+          ne(machineAccounts.id, account.id),
+        ),
+      )
+      .limit(1);
+    if (!other) return false;
+    const until = Date.now() + (deps.signInLookWaitMs ?? SIGN_IN_LOOK_WAIT_MS);
+    for (;;) {
+      const [row] = await db
+        .select({ status: machineAccounts.status })
+        .from(machineAccounts)
+        .where(and(eq(machineAccounts.id, account.id), eq(machineAccounts.orgId, run.orgId)));
+      if (row?.status === "signed_out") {
+        plan = { ...plan, account: { ...account, status: "signed_out" } };
+        return true;
+      }
+      if (!row || Date.now() >= until || (await isCanceled())) return false;
+      await Bun.sleep(SIGN_IN_LOOK_POLL_MS);
+    }
+  };
+  /**
+   * `goOnOnly`: a turn the plan cut after it worked asks only for something else to go on with (the next account, the
+   * workspace's key): "no" when nothing does, and its caller parks it for the same session to finish.
+   */
   const brainUnavailable = async (
     u: BrainUnavailability & { queued?: boolean; retryAt?: number; room?: RoomWaitCause },
     look?: "first" | "again",
+    goOnOnly = false,
   ): Promise<"fallback" | "waited" | "failed" | "no" | "back" | "canceled" | "moved"> => {
     const from = plan.kind;
     if (from === "model") return "no";
@@ -4988,7 +5113,7 @@ async function executeRunInner(
     // gone): its own computer takes the fresh turn back, and that computer isn't tried again for this run. Only its own
     // computer's state decides whether it has an AI. Waiting for room there stays a wait in that line, and once a turn
     // thought or ran a tool there, the run stays with that computer's session.
-    if (spillHome && t.spill && u.code !== "busy" && computerTurns === 0 && !t.interruptedTurn) {
+    if (!goOnOnly && spillHome && t.spill && u.code !== "busy" && computerTurns === 0 && !t.interruptedTurn) {
       const refused = t.spill.to;
       t.spillRefused = [...new Set([...(t.spillRefused ?? []), refused])];
       plan = spillHome;
@@ -5001,11 +5126,11 @@ async function executeRunInner(
     }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
-    // doesn't move it: the runner's next look says whether the account is signed out.
+    // moves it once the runner's look after that refusal signs the account out (`signInLookedOut`).
     const next =
       u.code === "plan_limit" && !u.scope
         ? await moveToNextAccount("limit", (await longNow()) ? underTheLine : undefined)
-        : (u.code === "not_logged_in" && plan.account?.status === "signed_out") || u.code === "account_on_hold"
+        : (u.code === "not_logged_in" && (await signInLookedOut())) || u.code === "account_on_hold"
           ? await moveToNextAccount("signed_out", (await longNow()) ? underTheLine : undefined)
           : null;
     if (next?.plan) return "moved";
@@ -5054,6 +5179,7 @@ async function executeRunInner(
     // never sees must not read as its computer away (ADR 0161).
     // No internet waits like any agent's run (the message is kept): no plan could think there either.
     if (
+      !goOnOnly &&
       isRightHand(agent) &&
       u.code !== "busy" &&
       !u.queued &&
@@ -5103,6 +5229,7 @@ async function executeRunInner(
       standInUsed = rightHandKey;
       return "fallback";
     }
+    if (goOnOnly) return "no";
     // "Atender todos" keeps the person who asked out of the plan (ADR 0059, amended 2026-12-16). The order's accounts
     // that answer them take it first, their own plan there among them (lent, so never into its paid usage); back from
     // its plan's limit with all of those at their limit, it waits for the first to reset again. With none, the plan's
@@ -5129,6 +5256,13 @@ async function executeRunInner(
     // computer coming back online would), so a wait would never end.
     if (!onlyThisComputer && NO_AI_CODES.has(u.code)) {
       await failNoAi(noAiReasonOf(u.code), ownNotSignedIn(u.code, from, plan.account).own);
+      return "failed";
+    }
+    // A routine's run with no plan there that may think for it (`planIsOwners`): a person's run waits for its owner to
+    // pick one (`setAgentBrain` resumes it), but a routine's would wait unseen as "waiting for the computer" until the
+    // next firing replaced it. Its card says so where it reports, with Connect as the way out.
+    if (!onlyThisComputer && u.code === "plan_not_owner" && run.background) {
+      await failNoAi("no_key", undefined, undefined, undefined, undefined, true);
       return "failed";
     }
     // The plan's limit: nothing about the computer, the run waits for the plan in its own session. Every account of
@@ -5526,6 +5660,7 @@ async function executeRunInner(
     text = await heldWords(text);
     // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
     delete t.heldWording;
+    delete t.workDraft;
     // The bridge posted its cards when it asked: what it says goes with them.
     const message = text ? await post(db, replyThreadId, text, withFallback(t, takeMemoryUpdates(t)), at) : null;
     if (message) t.postedCount++;
@@ -5593,7 +5728,7 @@ async function executeRunInner(
     const ended = handed ? "failed" : "done";
     const error = handed ? `brain_interrupted: ${why}` : null;
     const reply = await db.transaction(async (tx) => {
-      const m = await post(tx, workThread(), said ? `${said}\n\n${note}` : note, {
+      const m = await post(tx, await workThread(tx), said ? `${said}\n\n${note}` : note, {
         ...(takeMemoryUpdates(t) ?? {}),
         brainInterrupted: { brain: from, code: failure.code, message: why, text: said, tools: executed },
         ...workEnd("run.brain_interrupted"),
@@ -5899,6 +6034,10 @@ async function executeRunInner(
             return null;
           }
           const ownModel = scope ? ownLimitsModel(plan.account?.provider, plan.model) : null;
+          // Only a plan whose usage is read can be seen freed before its reset. Gemini's is read only in an account's
+          // folder, never on a computer's own sign-in (`refreshAiAccounts`).
+          const readsFreed =
+            USAGE_PROBE_KINDS.some((k) => k === plan.kind) && (plan.kind !== "antigravity" || Boolean(plan.account));
           const modelWords: Record<string, string> = ownModel ? { model: ownModel.label, agent: agent.name } : {};
           const [code, text] = budget
             ? [
@@ -5940,8 +6079,7 @@ async function executeRunInner(
                               "plan_limit_wait_unknown",
                               `The ${name} plan hit its limit. I'll answer as soon as it resets.`,
                             ]
-                          : // Only a plan whose usage is read can be seen freed before its reset.
-                            USAGE_PROBE_KINDS.some((k) => k === plan.kind)
+                          : readsFreed
                             ? [
                                 "plan_limit_wait",
                                 `The ${name} plan hit its limit. I'll answer when it resets. If it's freed sooner on ${name}, I'll notice and answer right away.`,
@@ -6261,11 +6399,21 @@ async function executeRunInner(
   let autoMoving = false;
   /** Writing its final answer: nothing left to move. */
   let closing = false;
+  /** Until then the net doesn't look again: the run and its person spoke too recently (`lastExchange`). */
+  let talkingUntil = 0;
   const autoMove = async () => {
-    if (autoMoving || closing || run.workId) return;
+    if (autoMoving || closing || run.workId || Date.now() < talkingUntil) return;
     const active = activeMs();
     if (active < autoAfterMs && (run.turns < autoAfterCalls || active < autoMinMs)) return;
     autoMoving = true;
+    // A conversation in progress stays where it is (ADR 0121, addendum of 2026-12-20): a run that spoke with its person
+    // within the same span (a line, a question, an answer) moves only once that span passes without a word.
+    const spoke = await lastExchange(db, run, new Date(Date.now() - autoAfterMs)).catch(() => null);
+    if (spoke) {
+      talkingUntil = spoke.getTime() + autoAfterMs;
+      autoMoving = false;
+      return;
+    }
     if (autoTick) clearInterval(autoTick);
     const [current] = await db.select().from(agentRuns).where(eq(agentRuns.id, run.id));
     if (current?.status !== "running" || !(await workEligible(db, current))) return;
@@ -7135,6 +7283,15 @@ async function executeRunInner(
             later(() => addRunStep(db, run, "context", { sessionLost: gone }));
             continue;
           }
+          // Its CLI started without the tools of agentes.chat (their MCP server never came up there) before doing
+          // anything: once more, with a fresh tool token and a fresh process; a second time, the run says so.
+          if (error instanceof BrainFailure && executed.length === 0 && lostAgentesTools(error.message)) {
+            if (transcript.toolsRetried) return fail(COMPUTER_TOOLS);
+            transcript.toolsRetried = true;
+            await saveTranscript(db, transcript);
+            later(() => addRunStep(db, run, "context", { toolsRetried: true }));
+            continue;
+          }
           // A code session's worktree gone from its computer: the session says so and its retry makes it again.
           if (gone && plan.session?.codeSession)
             await loseCodeWorktree(
@@ -7143,15 +7300,33 @@ async function executeRunInner(
               run.channelId,
             ).catch(() => {});
           // The plan refused the rest of a turn that worked (the runner says so; an older one is taken as having
-          // worked): never ended there nor handed to the API, which can't see what it did. It waits for the plan and
-          // the same session finishes the turn.
+          // worked): never ended there. At the account's limit the next account of the order goes on with it in a
+          // fresh session, or the workspace's key ("Continuar com a chave de API"), each told what the run already ran
+          // (`noteMoved`). With neither, it waits for the plan and the same session finishes the turn.
           if (
             machineId &&
             error instanceof BrainFailure &&
             error.code === "plan_limit" &&
             (error.worked !== false || executed.length > 0)
           ) {
+            const refusal = await refusalOf(machineId, error);
             const prev = transcript.interruptedTurn;
+            if (!refusal.scope) {
+              cutTurnRan = [...new Set([...cutTurnRan, ...(prev?.executed ?? []), ...executed.map((c) => c.label)])];
+              delete transcript.interruptedTurn;
+              const handled = await brainUnavailable(
+                { code: "plan_limit", message: error.message, ...refusal },
+                undefined,
+                true,
+              );
+              if (handled === "moved") continue;
+              if (handled === "fallback") {
+                const done = await doneInRun();
+                if (done.length > 0) appendUserText(transcript, movedSessionNote(done));
+                continue;
+              }
+              if (handled === "failed") return;
+            }
             transcript.interruptedTurn = {
               prompt: prev?.prompt ?? prompt,
               executed: [...new Set([...(prev?.executed ?? []), ...executed.map((c) => c.label)])],
@@ -7159,7 +7334,7 @@ async function executeRunInner(
               ...(prev?.early ? { early: prev.early } : {}),
               cause: "plan_limit",
             };
-            return waitForUsage({ code: "plan_limit", message: error.message, ...(await refusalOf(machineId, error)) });
+            return waitForUsage({ code: "plan_limit", message: error.message, ...refusal });
           }
           // The right hand's CLI killed at a tool of its own (ADR 0137 §4): nothing of that turn is posted, only its
           // DM's line (`brainUnavailable`), whatever it did through the bridge before.
@@ -7692,6 +7867,7 @@ async function executeRunInner(
         const said = await heldWords(repeatsLastPost(spoken) ? "" : spoken);
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
         delete t.heldWording;
+        delete t.workDraft;
         const posted = await db.transaction(async (tx) => {
           const lead = said ? await post(tx, replyThreadId, said, withFallback(t, takeMemoryUpdates(t))) : null;
           // The cards, the same way a computer brain's bridged call posts them (`postPauseCards`).
@@ -7874,6 +8050,30 @@ async function executeRunInner(
         }
         return finishBackground(kept);
       }
+      // A correction on a work's card withdrew its request and went to its inbox. The work owes the
+      // report. Don't also confirm here when that was this turn's only action. Keep any new ask or output.
+      if (
+        !run.workId &&
+        typeof triggerMessage?.meta.replyToWorkId === "string" &&
+        transcript.executedCalls &&
+        transcript.executedCalls <= 2 &&
+        !anythingPosted &&
+        !transcript.answerOwed &&
+        !transcript.reacted &&
+        !transcript.mediaSent &&
+        !transcript.artifacts?.length &&
+        !transcript.memoryUpdates?.length &&
+        !transcript.missionLink &&
+        !transcript.codeSuggestion &&
+        !transcript.held &&
+        !transcript.heldWording &&
+        !saved &&
+        updates.length === 0 &&
+        (await returnedToWork(db, run, triggerMessage.meta.replyToWorkId, transcript.executedCalls))
+      ) {
+        if (await endQuietly("pass", "The work received this correction and will answer it.")) return;
+        continue;
+      }
       // Nobody called it by name: it passed, or ended with nothing to say. Nothing is posted. (A reaction, a GIF or
       // a sticker it sent is an answer: below.) Nor when, back on its own follow-up, it only set another and says
       // nothing changed (`noNewsOnReturn`).
@@ -7920,7 +8120,7 @@ async function executeRunInner(
       const pendingOffer = Boolean(transcript.contactOffer || transcript.feedbackOffer);
       const noCards = !saved && updates.length === 0 && !pendingOffer;
       // A reply it held back (`held`, `heldWording`) is no reaction's or GIF's to replace.
-      const held = transcript.held || transcript.heldWording || "";
+      const held = transcript.held || transcript.heldWording || transcript.workDraft || "";
       const silent =
         (!held && Boolean(transcript.reacted) && restatesReaction(said)) ||
         (!held && Boolean(transcript.mediaSent) && !said && noCards) ||
@@ -7932,7 +8132,7 @@ async function executeRunInner(
       const words = silent
         ? said
         : (await heldWords(transcript.heldWording && transcript.reacted && restatesReaction(said) ? "" : said)) ||
-          (transcript.heldWording ?? "");
+          (transcript.heldWording ?? transcript.workDraft ?? "");
       // The message is the final answer only: the model's own words, this call's or its last narration since its last post.
       const written = silent ? "" : words || closingSummary(transcript);
       // It changed something (receipts, memory, files) and wrote no words: never a stand-in reply. It is asked for
@@ -7996,11 +8196,7 @@ async function executeRunInner(
         !state.requestNudged &&
         !betweenAgents &&
         granted.some((g) => g.name === WITHDRAW_REQUEST_TOOL)
-          ? openRequestNudge(
-              (await openRequestsOf(db, run.orgId, run.agentId, run.channelId).catch(() => [])).filter((r) =>
-                detachedIds.includes(r.id),
-              ),
-            )
+          ? openRequestNudge((await openRequestsOf(db, run).catch(() => [])).filter((r) => detachedIds.includes(r.id)))
           : "";
       const request = t.request ?? triggerMessage?.body ?? triggerText;
       // Only this turn's words, when they are posted: a reply it held back (`held`) was read already. A person who chose
@@ -8186,15 +8382,16 @@ async function executeRunInner(
       let keep: string | null = null;
       let addsTo: Transcript["addsTo"];
       if (decision.outcome === "continue" && decision.nudge) {
-        // A give-up judged untried in a person's conversation goes out now: they read it while the run tries again, and
-        // only what that adds goes out below it. In an agents' DM, where nobody waits on it, it is held back (`held`):
-        // it reads as unseen, and goes out if nothing better comes.
-        // Nor in a call: the call hears one answer, its last, and a first try said before it is only noise there.
-        // So does a promise it is sent to keep: a next turn that only sets a follow-up and restates it, or says nothing
-        // changed, adds nothing below it (`heldWords`).
-        const shown = (decision.rule === "untried" || decision.rule === "promise") && !betweenAgents && !callAsk;
-        // A reply beside a return of its own waits for the work it goes on with now (`RETURN_MEANWHILE_NUDGE`).
-        if ((decision.rule === "untried" && !shown) || decision.rule === "meanwhile") t.held = text;
+        // A foreground reply can already be visible while the agent tries again or keeps a promise.
+        // Calls and agents' DMs hold an untried reply. A background job keeps its draft and files
+        // together below, so its next turn must never be told the person has already read that draft.
+        const holdUntried = decision.rule === "untried" && (betweenAgents || Boolean(callAsk));
+        const shown =
+          (decision.rule === "untried" || decision.rule === "promise") && !betweenAgents && !callAsk && !run.workId;
+        // A reply beside a return of its own waits for the work it goes on with now (`RETURN_MEANWHILE_NUDGE`); held
+        // again later with what that work added, it keeps its mark (`heldMeanwhile`).
+        if (holdUntried || decision.rule === "meanwhile") t.held = text;
+        if (decision.rule === "meanwhile") t.heldMeanwhile = true;
         // A check that couldn't run says so in its own nudge (`uncheckedNudge`).
         const nudge = shown
           ? shownNudge(decision.nudge)
@@ -8213,7 +8410,7 @@ async function executeRunInner(
         if (
           decision.rule === "decision" ||
           decision.rule === "answer" ||
-          (decision.rule === "untried" && !shown) ||
+          holdUntried ||
           decision.rule === "meanwhile" ||
           decision.rule === "secret" ||
           decision.rule === "unbacked" ||
@@ -8234,6 +8431,7 @@ async function executeRunInner(
           if (decision.rule === "tool_names" || decision.rule === "local_paths") {
             t.heldWording = await publishable(db, replyThreadId, text);
             delete t.held;
+            delete t.heldMeanwhile;
           }
           await saveTranscript(db, t);
           continue;
@@ -8259,6 +8457,21 @@ async function executeRunInner(
       const still = { pending: await unreadNow(db, run.id, { awaitTriage }) };
       // At the cap this answer ends the run instead: what came in gets a run of its own.
       if ((still.pending.length > 0 && run.turns < maxTurns) || keep) {
+        // A work promises one report. A turn-end check or a message passed on while the model was writing
+        // reopens the draft. Keep its files, receipts and words together until the work actually reports. As
+        // for a wording rewrite, a complete replacement wins and silence preserves the draft. Never hold
+        // rejected text (secrets, unsupported claims, etc. have already continued above).
+        if (run.workId && !betweenAgents && text) {
+          t.workDraft = await publishable(db, replyThreadId, text);
+          delete t.heldWording;
+          t.postedUpTo = t.messages.length;
+          const note =
+            "Your draft has not been sent. Finish the work and write one complete report. If nothing changes, end without text to send the draft.";
+          appendUserText(t, note);
+          if (plan.kind !== "model") nextPrompt = [nextPrompt, note].filter(Boolean).join("\n");
+          await saveTranscript(db, t);
+          continue;
+        }
         // Overtaken (ADR 0112 addendum of 2026-11-19): a short reply of a run that only talked (no tool called yet),
         // and the person wrote again before it went out. Sent as it is it would answer a conversation that has moved
         // on. It is rewritten instead: the next turn reads what came and answers all of it in one message, as a person
@@ -8350,7 +8563,7 @@ async function executeRunInner(
           text && !unsaid
             ? await post(
                 tx,
-                workThread(),
+                await workThread(tx),
                 text,
                 withFallback(t, withCode({ ...takeMemoryUpdates(t), ...ended, ...home }, code)),
               )

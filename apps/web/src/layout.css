@@ -6750,6 +6750,20 @@ html:not([data-pointer]) .msg-quote:focus-visible {
   color: var(--muted);
   cursor: default;
 }
+/* Its post and its author's profile on the surface: the quote's own colors, the house underline on hover alone. */
+.msg-quote--outside > a {
+  text-decoration: none;
+  cursor: pointer;
+}
+.msg-quote--outside > a:hover {
+  color: var(--ink2);
+  text-decoration: underline;
+}
+html:not([data-pointer]) .msg-quote--outside > a:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}
 .msg-quote--gone {
   width: fit-content;
   font-style: italic;
@@ -6851,41 +6865,13 @@ html:not([data-pointer]) .stop-run:focus-visible {
   margin: 0 2px 0 4px;
   background: var(--line);
 }
-/* Continue alone under an answer whose text already says why it stopped; a stopped answer's pill is `StopPill`. */
+/* Recovery under the report, including any model or key fix. A stopped answer's pill is `StopPill`. */
 p.run-canceled {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   color: var(--muted);
-}
-/* A compact button of the ruler (32px, its 30% corner), the cut corner its own. */
-.run-continue {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: var(--control-h-sm);
-  padding: 0 12px 0 10px;
-  border: 0;
-  border-radius: var(--control-r-sm) var(--control-r-sm) var(--control-r-sm) 3px;
-  background: var(--raised);
-  box-shadow: var(--card-shadow);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  line-height: normal;
-  color: var(--ink);
-  cursor: pointer;
-}
-.run-continue:hover:not(:disabled) {
-  box-shadow: var(--card-shadow-hover);
-}
-html:not([data-pointer]) .run-continue:focus-visible {
-  outline: none;
-  box-shadow: var(--card-shadow), var(--focus-ring);
-}
-.run-continue:disabled {
-  cursor: progress;
-  opacity: 0.6;
 }
 .ac-typing__said {
   margin: 0 0 4px;
@@ -8256,7 +8242,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   gap: var(--space-2);
   min-width: 0;
 }
-a.machine-row__name:hover {
+:is(a, button).machine-row__name:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -11665,12 +11651,29 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
 .agp-spent__stats .ac-icon {
   color: var(--faint);
 }
-/* The desktop app's "Your workspaces" by server (ADR 0154): what follows the server's name in its heading (whose account,
-   Your server) in the line's lighter weight, and its state as words (ADR 0158), stopped or offline in the waiting color. */
+/* The desktop app's "Your workspaces" by server (ADR 0154): what follows the server's address in its heading (whose
+   account) in the line's lighter weight, and its state as words (ADR 0158), stopped or offline in the waiting color,
+   set apart by space. One line: the address and the account give way in their middle (`Address`), the state never. */
+.sidebar__menu-place {
+  display: flex;
+}
+.sidebar__menu-cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+/* The account gives way before the address, down to its first letters. */
+.sidebar__menu-cut + .sidebar__menu-cut {
+  flex-shrink: 100;
+  min-width: 4em;
+}
 .sidebar__menu-note {
   font-weight: 500;
 }
 .sidebar__menu-state {
+  flex: none;
+  margin-inline-start: var(--space-2);
   color: var(--warn);
 }
 .sidebar__menu-dim {
