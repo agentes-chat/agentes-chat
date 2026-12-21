@@ -418,6 +418,8 @@ export function useConnectActions() {
       own: boolean;
       /** The catalog entry it is, for the link that opens it on a computer. */
       service?: string | undefined;
+      /** A one-click server typed at an address of one's own: its catalog id, kept on the connection. */
+      preset?: string | undefined;
     },
     landing: Landing = {},
   ): Promise<ConnectEnd> => {
@@ -431,6 +433,7 @@ export function useConnectActions() {
         ...(input.headers ? { headers: input.headers } : {}),
         ...(input.initialAgentIds ? { initialAgentIds: input.initialAgentIds } : {}),
         ...(input.own ? { personal: true } : {}),
+        ...(input.preset ? { preset: input.preset } : {}),
       });
       if (res.status === "oauth") {
         const to = input.initialAgentIds

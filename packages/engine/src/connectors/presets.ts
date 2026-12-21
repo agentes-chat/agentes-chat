@@ -1869,6 +1869,15 @@ export function presetForServer(serverUrl: string | null | undefined) {
   return MCP_PRESETS.find((p) => canonicalResource(p.serverUrl) === url) ?? null;
 }
 
+/**
+ * The preset a connection came from: the one it keeps when connected at an address of one's own (`McpPreset.address`),
+ * else the one at its address.
+ */
+export function presetOf(c: { serverUrl: string | null | undefined; preset?: string | null }) {
+  const kept = c.preset ? mcpPreset(c.preset) : null;
+  return kept?.address ? kept : presetForServer(c.serverUrl);
+}
+
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname.replace(/\.$/, "") : null);
 
 /**

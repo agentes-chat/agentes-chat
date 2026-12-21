@@ -18414,7 +18414,7 @@ export const en = {
     /** A one-click server's address of one's own (`ownServerUrl`), under the connect form's advanced settings. */
     ownAddress: {
       label: "Your own address",
-      help: "Only for {{name}} on your own server, or your organization's address there. Left blank, it signs in at {{name}} itself.",
+      help: "Only for {{name}} you host yourself, or your organization's address there. Left blank, it signs in at {{name}} itself.",
     },
     git: {
       token: "Access token",

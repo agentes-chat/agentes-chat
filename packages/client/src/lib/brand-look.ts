@@ -48,7 +48,7 @@ function shade(color: string, toward: number[], k: number) {
 export function brandLook(iconUrl: string | null | undefined, brandColor: string | null | undefined): BrandLook {
   const own = !!iconUrl && OWN_MARK.test(iconUrl);
   const mark = iconUrl && (own || CONNECTOR_MARK.test(iconUrl)) ? iconUrl : null;
-  const file = mark?.replace(/^.*\/([a-z0-9-]+)\.svg$/, "$1");
+  const file = mark?.replace(/^.*\/([a-z0-9-]+)\.(svg|png)$/, "$1");
   const known = file ? BRAND_COLORS[file] : undefined;
   if (known) return { mark, own, colors: known };
   if (brandColor && /^#[0-9a-fA-F]{6}$/.test(brandColor)) {

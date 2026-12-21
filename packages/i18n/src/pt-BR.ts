@@ -18032,7 +18032,7 @@ export const ptBR = {
     },
     ownAddress: {
       label: "Seu próprio endereço",
-      help: "Só para {{name}} no seu próprio servidor, ou o endereço da sua organização nele. Em branco, você entra no próprio {{name}}.",
+      help: "Só para um {{name}} que você mesmo hospeda, ou o endereço da sua organização nele. Em branco, você entra no próprio {{name}}.",
     },
     git: {
       token: "Token de acesso",

@@ -269,7 +269,7 @@ describe("one-click MCP connectors", () => {
         available: true,
         auth: ["oauth", "api_key"],
         address: "optional",
-        iconUrl: "/brands/executor.svg",
+        iconUrl: "/brands/executor.png",
       });
     }
     // No other one-click server offers an address of one's own.
@@ -287,7 +287,7 @@ describe("one-click MCP connectors", () => {
   test("every connector in the catalog has a logo the web app serves", () => {
     const web = resolve(import.meta.dir, "../../../apps/web/public");
     for (const b of Object.values(CONNECTOR_BRANDS)) {
-      expect(existsSync(`${web}/${b.own ? "brands" : "connectors"}/${b.file}.svg`)).toBe(true);
+      expect(existsSync(`${web}/${b.own ? "brands" : "connectors"}/${b.file}.${b.png ? "png" : "svg"}`)).toBe(true);
     }
     const missing = connectorListing({ oauthApps: {} })
       .filter((e) => !e.iconUrl)

@@ -42036,7 +42036,7 @@
     "value": "Your own address"
   },
   "connectFlow.ownAddress.help": {
-    "value": "Only for {{name}} on your own server, or your organization's address there. Left blank, it signs in at {{name}} itself."
+    "value": "Only for {{name}} you host yourself, or your organization's address there. Left blank, it signs in at {{name}} itself."
   },
   "connectFlow.git.token": {
     "value": "Access token"

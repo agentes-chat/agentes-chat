@@ -456,6 +456,8 @@ function ConnectStep({
   const ownAddress = ownAddressOffered ? address.trim() : "";
   const ownUrl = ownAddress && def ? ownServerUrl(def.serverUrl, ownAddress) : null;
   const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? (ownUrl ?? def.serverUrl) : url.trim());
+  // The connection keeps the one-click server it is, so its tools are classed as that server's there too.
+  const ownPreset = ownUrl && def ? { preset: def.id } : {};
   const teamOnly = !!teamServer || !personalAllowed(def?.id ?? item?.def?.id);
   const personal =
     !!initialAgentIds || (mode ? Boolean(item?.ownerUserId) : !teamOnly && (scope === "personal" || !admin));
@@ -610,7 +612,7 @@ function ConnectStep({
     if (byAddress) {
       setRefused(null);
       connect.mutate(
-        { serverUrl, label: name, returnTo: back, connectionId, headers, ...mine, ...via },
+        { serverUrl, label: name, returnTo: back, connectionId, headers, ...mine, ...via, ...ownPreset },
         { onSuccess: byAddressResult, onError: failed },
       );
     } else if (def) {
@@ -655,7 +657,7 @@ function ConnectStep({
     if (byAddress) {
       setRefused(null);
       connect.mutate(
-        { serverUrl, label: name, apiKey: apiKey.trim(), returnTo: back, connectionId, headers, ...mine },
+        { serverUrl, label: name, apiKey: apiKey.trim(), returnTo: back, connectionId, headers, ...mine, ...ownPreset },
         { onSuccess: byAddressResult, onError: failed },
       );
     } else if (def) {

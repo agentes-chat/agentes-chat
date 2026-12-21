@@ -219,6 +219,8 @@ function Form({
   const ownAddress = ownAddressOffered ? address.trim() : "";
   const ownUrl = ownAddress && def ? ownServerUrl(def.serverUrl, ownAddress) : null;
   const serverUrl = fixed ?? ownUrl ?? def?.serverUrl ?? "";
+  // The connection keeps the one-click server it is, so its tools are classed as that server's there too.
+  const preset = ownUrl && def ? def.id : undefined;
   const listed =
     fixed === null ? def : (catalog.find((d) => d.kind === "remote_mcp" && sameServer(d.serverUrl, fixed)) ?? null);
   const name = def ? connectorName(t, def) : item ? itemName(t, item) : (serverUrl.split("/")[2] ?? serverUrl);
@@ -347,7 +349,10 @@ function Form({
     if (ownAddress && !ownUrl) return oops(t("connectors.serverUrlInvalid"));
     if (byAddress) {
       return ended(
-        await actions.byAddress({ serverUrl, name, label, connectionId, headers, own, initialAgentIds }, landing),
+        await actions.byAddress(
+          { serverUrl, name, label, connectionId, headers, own, initialAgentIds, preset },
+          landing,
+        ),
       );
     }
     if (def) ended(await actions.signIn(def, own, landing));
@@ -366,7 +371,7 @@ function Form({
     if (byAddress) {
       return ended(
         await actions.byAddress(
-          { serverUrl, name, label, apiKey: key.trim(), connectionId, headers, own, initialAgentIds },
+          { serverUrl, name, label, apiKey: key.trim(), connectionId, headers, own, initialAgentIds, preset },
           landing,
         ),
       );

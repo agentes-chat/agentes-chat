@@ -302,6 +302,10 @@ export function customConnectorRoutes(deps: AppDeps) {
                 "Limit first access to these agents of your own on a new personal MCP account. Signing in to an existing account preserves its access.",
             }),
             viaComputer: ViaComputer,
+            preset: z.string().max(80).optional().openapi({
+              description:
+                "A one-click server typed at an address of one's own (`address` in the catalog): its id. The connection keeps it, so its tools are classed as that server's.",
+            }),
             headers: z
               .array(z.object({ name: z.string(), value: z.string() }))
               .optional()

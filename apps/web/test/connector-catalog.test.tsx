@@ -444,7 +444,7 @@ describe("the app store: a dialog", () => {
       category: "dev",
       description: "Your MCP servers and APIs in Executor, through one connection.",
       serverUrl: "https://mcp.executor.sh/mcp",
-      iconUrl: "/brands/executor.svg",
+      iconUrl: "/brands/executor.png",
       brandColor: null,
       auth: ["oauth", "api_key"],
       address: "optional",
