@@ -24,14 +24,13 @@ import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { formatShortDate, formatUsd, relativeTime } from "@agenteschat/client/lib/format";
+import { formatShortDate, formatUsd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import {
   keyCopiesLine,
   keyLooksValid,
   keyName,
-  keyNamedAfterProvider,
   type ProviderId,
   providerGuess,
   providerLabel,
@@ -48,21 +47,17 @@ import {
   Button,
   Card,
   CardHeader,
-  Chip,
   Dialog,
   DialogBody,
   DialogFooter,
   Field,
-  GroupHeading,
   Icon,
   Input,
-  List,
   Locked,
   MenuItem,
   MoreMenu,
   overLimit,
   PageHeader,
-  ProviderLogo,
   SettingNote,
   SettingRow,
   SettingRows,
@@ -86,7 +81,7 @@ import { WorkspaceApprovalsRow } from "@/components/ApprovalsLevelDialog";
 import { AppsDownloadSection } from "@/components/AppsDownload";
 import { AuditSection } from "@/components/Audit";
 import { AutoModelsRow } from "@/components/AutoModels";
-import { AiAccountsActions, AiAccountsTab } from "@/components/ai/AiHub";
+import { AiAccountsActions, AiAccountsTab, AiRow, UsesButton } from "@/components/ai/AiHub";
 import { EndpointForm } from "@/components/ai/EndpointForm";
 import { WhoPicksSection } from "@/components/ai/Jev";
 import { usePlanHold } from "@/components/ai/plan-hold";
@@ -136,6 +131,7 @@ import {
   settingsNavEntry,
   settingsNavModel,
   settingsShort,
+  type UsageTab,
 } from "./settings-sections";
 
 /**
@@ -181,8 +177,8 @@ function Settings({
   agent?: string;
   /** Orçamento e uso › Pessoas: the person whose month opens (a limit's notice). */
   person?: string;
-  /** IA e uso: Contas de IA opens in place of Uso (a link about the accounts, ADR 0296). */
-  usageTab?: "accounts";
+  /** IA e uso: the tab a link opens (Contas by default). */
+  usageTab?: UsageTab;
   /** Cargos › one cargo (its id, `everyone` or `owner`) and its tab (`/settings/roles/{role}?tab=`). */
   role?: string;
   tab?: RoleTab;
@@ -763,12 +759,11 @@ function ProblemReportCard() {
 }
 
 /**
- * The workspace's API keys, as the last group of "Contas de IA" (the account picker's "Chaves de API"): each key with
- * its default, its models (an endpoint's) and ⋯ (rotate, remove its copies, remove); "Adicionar chave" on the group's
- * line. With no key yet the group isn't there: the first one comes with "Adicionar conta", like a plan.
+ * The workspace's API keys in the list of "Contas" (`AiAccountsTab`), one row each: who uses it, its models (an
+ * endpoint's) and ⋯ (make it the default, rotate, remove its copies, remove). A new one comes with "Adicionar IA".
  */
-function KeysGroup() {
-  const { t, i18n } = useTranslation();
+function KeyRows() {
+  const { t } = useTranslation();
   const { org } = useOrg();
   const allowed = can(org, "manage_credentials");
   const credentials = useCredentials(org.id, allowed);
@@ -780,7 +775,6 @@ function KeysGroup() {
   const toast = useToast();
   const [dialog, setDialog] = useState<
     | null
-    | { type: "add" }
     | { type: "rotate"; cred: Credential }
     | { type: "remove"; cred: Credential }
     | { type: "copies"; cred: Credential }
@@ -791,92 +785,60 @@ function KeysGroup() {
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
   if (live.length === 0) return null;
-  const label = t("aiHub.choice.groups.keys");
   return (
-    <section aria-label={label}>
-      <GroupHeading
-        level={3}
-        title={label}
-        aside={
-          !hold && (
-            <Button variant="link" onClick={() => setDialog({ type: "add" })}>
-              {t("settings.addKey")}
-            </Button>
-          )
-        }
-      />
-      {platform.data && <p className="small muted">{t("settings.platformAvailable")}</p>}
-      {hold && <SettingNote icon="alert">{t("connectAi.key.closed")}</SettingNote>}
-      {live.length > 0 && (
-        <List className="key-list">
-          {live.map((c) => {
-            const isDefault = settings.data?.defaultCredentialId === c.id;
-            return (
-              <div key={c.id} className="ac-list__row key-row ac-mediarow ac-mediarow--row">
-                <span className="ac-mediarow__face">
-                  <ProviderLogo id={c.provider} size="sm" />
-                </span>
-                <span className="ac-mediarow__head">
-                  <b>{c.label}</b>
-                </span>
-                <span className="ac-mediarow__body small muted">
-                  <span>
-                    {c.endpoint
-                      ? `${c.endpoint.baseURL} · `
-                      : `${keyNamedAfterProvider(c) ? "" : `${providerLabel(c.provider)} · `}${t("settings.keyEndsIn", { hint: c.keyHint })} · `}
-                    <span style={{ whiteSpace: "nowrap" }}>
-                      {t("settings.keyAdded", { when: relativeTime(t, i18n.language, c.createdAt) })}
-                    </span>
-                    {c.copies ? (
-                      <>
-                        {" · "}
-                        <span style={{ whiteSpace: "nowrap" }}>{keyCopiesLine(t, c)}</span>
-                      </>
-                    ) : null}
-                  </span>
-                </span>
-                <span className="key-row__tail ac-mediarow__end ac-mediarow__end--wrap">
-                  {c.endpoint ? (
-                    <Button variant="link" onClick={() => setDialog({ type: "models", cred: c })}>
-                      {t("endpoint.models")}
-                    </Button>
-                  ) : isDefault ? (
-                    <Chip icon="check">{t("settings.default")}</Chip>
-                  ) : (
-                    <Button
-                      variant="link"
-                      disabled={updateSettings.isPending}
-                      loading={updateSettings.isPending}
-                      onClick={() => updateSettings.mutate({ defaultCredentialId: c.id })}
-                    >
-                      {t("settings.makeDefault")}
-                    </Button>
-                  )}
-                  <MoreMenu label={t("settings.keyMore", { label: c.label })}>
-                    {!hold && (
-                      <MenuItem icon="key" onSelect={() => setDialog({ type: "rotate", cred: c })}>
-                        {t("settings.rotate")}
-                      </MenuItem>
-                    )}
-                    {c.copies ? (
-                      <MenuItem icon="repeat" onSelect={() => setDialog({ type: "copies", cred: c })}>
-                        {t("settings.removeCopies")}
-                      </MenuItem>
-                    ) : null}
-                    <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
-                      {t("settings.remove")}
-                    </MenuItem>
-                  </MoreMenu>
-                </span>
-              </div>
-            );
-          })}
-        </List>
-      )}
-      {live.some((c) => c.provider === "openrouter") && <AutoModelsRow />}
+    <>
+      {live.map((c) => {
+        const isDefault = settings.data?.defaultCredentialId === c.id;
+        return (
+          <AiRow
+            key={c.id}
+            mark={c.provider}
+            title={c.label}
+            sub={[
+              t("aiHub.apiKey"),
+              isDefault ? t("settings.default") : null,
+              c.endpoint?.baseURL ?? t("settings.keyEndsIn", { hint: c.keyHint }),
+              c.copies ? keyCopiesLine(t, c) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            <UsesButton source={{ key: c.id }} name={c.label} agentIds={(c.usedBy ?? []).map((u) => u.id)} />
+            <MoreMenu label={t("settings.keyMore", { label: c.label })}>
+              {c.endpoint && (
+                <MenuItem icon="layers" onSelect={() => setDialog({ type: "models", cred: c })}>
+                  {t("endpoint.models")}
+                </MenuItem>
+              )}
+              {!c.endpoint && !isDefault && (
+                <MenuItem
+                  icon="check"
+                  disabled={updateSettings.isPending}
+                  onSelect={() => updateSettings.mutate({ defaultCredentialId: c.id })}
+                >
+                  {t("settings.makeDefault")}
+                </MenuItem>
+              )}
+              {!hold && (
+                <MenuItem icon="key" onSelect={() => setDialog({ type: "rotate", cred: c })}>
+                  {t("settings.rotate")}
+                </MenuItem>
+              )}
+              {c.copies ? (
+                <MenuItem icon="repeat" onSelect={() => setDialog({ type: "copies", cred: c })}>
+                  {t("settings.removeCopies")}
+                </MenuItem>
+              ) : null}
+              <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
+                {t("settings.remove")}
+              </MenuItem>
+            </MoreMenu>
+          </AiRow>
+        );
+      })}
       <KeyDialog
-        mode={dialog?.type === "add" ? "add" : dialog?.type === "rotate" ? "rotate" : null}
-        cred={dialog && dialog.type !== "add" ? dialog.cred : undefined}
+        mode={dialog?.type === "rotate" ? "rotate" : null}
+        cred={dialog?.cred}
         onClose={() => setDialog(null)}
       />
       <Dialog
@@ -947,7 +909,28 @@ function KeysGroup() {
           </Button>
         </DialogFooter>
       </Dialog>
-    </section>
+    </>
+  );
+}
+
+/** Under the list of AIs: that this server has a key of its own, the billing hold on keys and OpenRouter's models. */
+function KeyNotes() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const allowed = can(org, "manage_credentials");
+  const credentials = useCredentials(org.id, allowed);
+  const platform = usePlatformKey(org.id);
+  const hold = usePlanHold();
+  const live = shownKeys(credentials.data ?? []);
+  if (!allowed || live.length === 0) return null;
+  const router = live.some((c) => c.provider === "openrouter");
+  if (!platform.data && !hold && !router) return null;
+  return (
+    <div>
+      {platform.data && <p className="small muted">{t("settings.platformAvailable")}</p>}
+      {hold && <SettingNote icon="alert">{t("connectAi.key.closed")}</SettingNote>}
+      {router && <AutoModelsRow />}
+    </div>
   );
 }
 
@@ -1151,10 +1134,10 @@ export function KeyDialog({
 }
 
 /**
- * IA e uso: Uso first (ADR 0296: whether the AI lasts until it renews, how much was used), with what bills per use and
- * Composio's calls under it where there are any; then the AI accounts (each one's limits and who used it in its detail).
+ * IA e uso: Contas first (every AI and who uses it), Agentes (each agent's AI), then Consumo (ADR 0296: whether the AI
+ * lasts until it renews, how much was used), with what bills per use and Composio's calls under it where there are any.
  */
-function UsageTabsSection({ person, opens }: { person?: string; opens?: "accounts" }) {
+function UsageTabsSection({ person, opens }: { person?: string; opens?: UsageTab }) {
   const { org } = useOrg();
   const usesApi = useWorkspaceUsesApi(org.id);
   const composio = useComposioUsage(org.id);
@@ -1167,7 +1150,7 @@ function UsageTabsSection({ person, opens }: { person?: string; opens?: "account
         {...(opens ? { opens } : {})}
         accounts={
           <>
-            <AiAccountsTab keys={<KeysGroup />} />
+            <AiAccountsTab keys={<KeyRows />} notes={<KeyNotes />} />
             <WhoPicksSection />
           </>
         }

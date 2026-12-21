@@ -13162,34 +13162,6 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     flex: 1;
   }
 }
-/* A key's row is a MediaRow: the maker's logo and its name on one line, the facts and notes under them; its actions
-   end the name's line, or go under the words in a list under 480px. */
-.key-list {
-  container-type: inline-size;
-}
-.key-row {
-  padding: var(--row-py) var(--space-4);
-}
-/* The logo as far from the name as an account's in the list above, so both lists' names start on one edge. */
-.key-list .key-row {
-  column-gap: var(--space-3);
-}
-/* Their actions are small ghost buttons, 32px boxes: the name's line takes their axis, as the kit's MediaRow gives a
-   plated one's, so they keep the row's padding above as the words under them keep it below. */
-.key-row:has(> .ac-mediarow__end .ac-btn--sm) {
-  --mediarow-axis: max(var(--mediarow-face), var(--control-h-sm));
-}
-.key-row__tail {
-  gap: var(--space-3);
-}
-/* Under the words in a narrow list, the key's state starts the line and its ⋯ ends it, on the row's right edge as on a
-   wide row. */
-@container (max-width: 479px) {
-  .key-row > .key-row__tail {
-    justify-self: stretch;
-    justify-content: space-between;
-  }
-}
 .ai-accounts__name {
   font-weight: 600;
 }

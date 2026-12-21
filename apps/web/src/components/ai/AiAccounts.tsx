@@ -39,16 +39,14 @@ import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import { AddAccount } from "./AddAccountFlow";
 import { CliFetchLine } from "./CliFetchLine";
-import { UseOnAgentsDialog } from "./UseOnAgents";
 
 /*
- * What can be done with an AI account in "Contas de IA" (ADR 0059), as its detail's ⋯ menu: renaming it and
- * disconnecting it (whoever manages it), signing in again and dropping copies (its owner), giving a coding plan's key
- * to every agent. Its logins (one per agent) act as one.
+ * What can be done with an AI account in "Contas" (ADR 0059), as its detail's ⋯ menu: renaming it and disconnecting it
+ * (whoever manages it), signing in again and dropping copies (its owner). Its logins (one per agent) act as one.
  */
 
 type Row = AiAccountsView["accounts"][number];
-type Open = "rename" | "again" | "remove" | "all";
+type Open = "rename" | "again" | "remove";
 
 /** The ⋯ of an account's detail; nothing when the viewer can do nothing with it. */
 export function AccountMenu({
@@ -98,8 +96,7 @@ export function AccountMenu({
   const next = nextAccountOf(account.logins, ai.data?.hub?.accounts ?? ai.data?.accounts ?? []);
   const plan = planOf(a.provider);
   const again = a.mine && (account.logins.some(offersSignInAgain) || Boolean(plan));
-  const all = Boolean(plan) && a.status === "active" && a.rights.canUse;
-  if (!canManage && !again && !all && copies.length === 0) return null;
+  if (!canManage && !again && copies.length === 0) return null;
   return (
     <>
       <MoreMenu label={label} disabled={busy}>
@@ -111,11 +108,6 @@ export function AccountMenu({
         {again && (
           <MenuItem icon="key" onSelect={() => setOpen("again")}>
             {plan ? t("aiAccounts.page.newKey") : t("aiAccounts.page.signInAgain")}
-          </MenuItem>
-        )}
-        {all && (
-          <MenuItem icon="members" onSelect={() => setOpen("all")}>
-            {t("aiAccounts.page.useAll")}
           </MenuItem>
         )}
         {copies.length > 0 && (
@@ -132,13 +124,6 @@ export function AccountMenu({
           </MenuItem>
         )}
       </MoreMenu>
-      {open === "all" && (
-        <UseOnAgentsDialog
-          initial={{ brain: a.kind, account: a.id, machineId: a.machineId, model: null }}
-          allPicked
-          onClose={() => setOpen(null)}
-        />
-      )}
       {open === "rename" && (
         <RenameDialog
           account={a}
