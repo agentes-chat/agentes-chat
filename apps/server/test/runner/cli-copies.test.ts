@@ -11,6 +11,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -230,7 +231,8 @@ test("system mode: a new pin replaces the runner's older copy the agents reach",
   await cli.check();
   expect(fetched).toEqual(["https://downloads.example/antigravity.tar.gz"]);
   expect(readlinkSync(path.join(bin, "agy"))).toBe(cli.file("antigravity") as string);
-  expect(existsSync(older)).toBe(false);
+  // Kept as the previous copy: a turn started on it may run it again by its path.
+  expect(existsSync(older)).toBe(true);
   // At this pin now: nothing fetched again.
   await cli.check();
   expect(fetched).toHaveLength(1);
@@ -310,13 +312,21 @@ test("Try again: a fetch starts at once even right after a failure", async () =>
   expect(fetched).toHaveLength(2);
 });
 
-test("an older copy goes once the new one runs; the new one moves in whole, never half unpacked", async () => {
+test("once the new copy runs the previous one stays and older ones go; the new one moves in whole", async () => {
   const { cli, home } = copies();
-  const old = path.join(home, "clis", "antigravity-1.0.0");
-  mkdirSync(old, { recursive: true });
-  writeFileSync(path.join(old, "antigravity"), "old", { mode: 0o755 });
+  const copy = (version: string, at: number) => {
+    const dir = path.join(home, "clis", `antigravity-${version}`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "antigravity"), version, { mode: 0o755 });
+    utimesSync(dir, at, at);
+    return dir;
+  };
+  // The previous copy is the one fetched last, whatever its version reads.
+  const old = copy("1.0.10", 1_000);
+  const previous = copy("1.0.9", 2_000);
   await cli.check();
   expect(existsSync(old)).toBe(false);
+  expect(existsSync(previous)).toBe(true);
   expect(existsSync(cli.file("antigravity") as string)).toBe(true);
   expect(existsSync(`${path.dirname(cli.file("antigravity") as string)}.${process.pid}.tmp`)).toBe(false);
 });

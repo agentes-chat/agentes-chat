@@ -380,15 +380,24 @@ export class CliCopies {
     }
   }
 
-  /** Other versions of `cli` the runner fetched before: a turn that started one keeps its open files. */
+  /**
+   * Versions of `cli` the runner fetched before, but the latest of them: a turn running it may start it again by its
+   * path (Claude Code re-executes itself), which open files alone don't survive.
+   */
   private async prune(cli: PinCli, keep: string) {
     const root = path.dirname(keep);
+    const older: { dir: string; at: number }[] = [];
     for (const name of await readdir(root).catch(() => [] as string[])) {
       const dir = path.join(root, name);
-      if (name.startsWith(`${cli}-`) && !name.includes(".tmp") && dir !== keep) {
-        await rm(dir, { recursive: true, force: true }).catch(() => undefined);
-      }
+      if (!name.startsWith(`${cli}-`) || name.includes(".tmp") || dir === keep) continue;
+      const at = await lstat(dir).then(
+        (s) => s.mtimeMs,
+        () => 0,
+      );
+      older.push({ dir, at });
     }
+    older.sort((a, b) => b.at - a.at);
+    for (const { dir } of older.slice(1)) await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
 
   /** The pinned build for this system, refused unless its hash is the pinned one; unpacked aside, then moved in. */
