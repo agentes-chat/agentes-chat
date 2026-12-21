@@ -125,5 +125,5 @@ function Writer({ issue: i }: { issue: Issue }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  source: { flex: 1, paddingHorizontal: SCREEN_X, paddingTop: 14, fontSize: 17, lineHeight: 24 },
+  source: { flex: 1, paddingHorizontal: SCREEN_X, paddingTop: 12, fontSize: 17, lineHeight: 24 },
 });

@@ -1,5 +1,16 @@
 import type { WikiPageSummary } from "@agenteschat/client";
-import { Button, Icon, type IconName, Kbd, Menu, MenuItem, modKey, placeList, useLocked } from "@agenteschat/ui";
+import {
+  Button,
+  Icon,
+  type IconName,
+  Kbd,
+  Menu,
+  MenuItem,
+  modKey,
+  pastedFiles,
+  placeList,
+  useLocked,
+} from "@agenteschat/ui";
 import {
   type ClipboardEvent,
   type FormEvent,
@@ -527,15 +538,18 @@ export const WikiRichEditor = forwardRef<
       }
     }
     const li = root ? currentLi() : null;
-    // Tab and Shift-Tab nest an item under the one above it and bring it back out.
+    // Tab and Shift-Tab nest an item under the one above it and bring it back out. Where neither can, Tab leaves the
+    // editor as it does anywhere else.
     if (e.key === "Tab" && !mod && li && root?.contains(li)) {
-      e.preventDefault();
       const outer = li.parentElement?.parentElement;
-      if (!e.shiftKey && li.previousElementSibling) exec("indent");
-      else if (e.shiftKey && outer && outer !== root && root.contains(outer) && outer.closest("li,ul,ol"))
-        exec("outdent");
-      emit();
-      return;
+      const nests = !e.shiftKey && !!li.previousElementSibling;
+      const unnests = e.shiftKey && !!outer && outer !== root && root.contains(outer) && !!outer.closest("li,ul,ol");
+      if (nests || unnests) {
+        e.preventDefault();
+        exec(nests ? "indent" : "outdent");
+        emit();
+        return;
+      }
     }
     // Enter in a checklist adds an open box under it; on an empty one it leaves the checklist, as a list's Enter does.
     if (e.key === "Enter" && !e.shiftKey && !mod && !composing && li?.classList.contains("md__task")) {
@@ -590,6 +604,8 @@ export const WikiRichEditor = forwardRef<
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     const html = e.clipboardData.getData("text/html");
     const text = e.clipboardData.getData("text/plain");
+    // A file with no rich text (a screenshot) is left to whoever takes files around the editor (a task's Anexos).
+    if (!html && pastedFiles(e.clipboardData).length > 0) return;
     e.preventDefault();
     const sel = getSelection();
     // A web address over selected words makes them a link.

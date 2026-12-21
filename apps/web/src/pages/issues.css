@@ -1228,32 +1228,32 @@ html:not([data-pointer]) .issues-dest:focus-visible {
 .issue-description--editing {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 /* The description reads as a short page, in the wiki's prose (its editor too) a step under a page's sizes. A single line
    break the text has stays one. */
 .issue-description.wiki-prose .md,
 .issue-description .wiki-prose .md {
   gap: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.6;
 }
 .issue-description.wiki-prose .md > *,
 .issue-description .wiki-prose .md > * {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
 }
 .issue-description.wiki-prose .md > :last-child {
   margin-bottom: 0;
 }
 .issue-description.wiki-prose .md h2,
 .issue-description .wiki-prose .md h2 {
-  margin: 20px 0 6px;
-  font-size: 20px;
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-h2);
 }
 .issue-description.wiki-prose .md :is(h3, h4),
 .issue-description .wiki-prose .md :is(h3, h4) {
-  margin: 16px 0 4px;
-  font-size: 16px;
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-lg);
 }
 .issue-description.wiki-prose .md > :is(h2, h3, h4):first-child,
 .issue-description .wiki-prose .md > :is(h2, h3, h4):first-child {
@@ -1269,7 +1269,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
 }
 .issue-description__editor .wiki-bar {
   justify-content: flex-start;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
 .issue-description__editor .wiki-rich {
   min-height: 96px;
