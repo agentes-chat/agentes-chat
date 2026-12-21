@@ -41,7 +41,8 @@ import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import { pickOne, showActionSheet, usePickerShown } from "../shared/PickerSheet";
+import { pickOne, showActionSheet } from "../shared/PickerSheet";
+import { usePickerShown } from "../shared/sheet-up";
 import { CallWorkView, useStageWork } from "./CallWork";
 import { useCallPlace, useJoinCall } from "./entry";
 import {

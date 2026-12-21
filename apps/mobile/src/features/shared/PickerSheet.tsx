@@ -1,6 +1,6 @@
 import { markTerms } from "@agenteschat/client/lib/search-filters";
 import { matchesWords } from "@agenteschat/ui/search";
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import {
@@ -21,6 +21,7 @@ import { useColors } from "./hooks";
 import { SheetTitle } from "./PromptForm";
 import { ActionList } from "./parts";
 import { sectionsOf } from "./picker-sections";
+import { setSheetUp } from "./sheet-up";
 
 /**
  * What leads an option: a person's photo (or initial), an agent's living face, an icon's tile, a mark of the caller's
@@ -97,15 +98,6 @@ const pickTick = () => {
 type Pending = PickAsk & { mode: "pick" | "actions"; done: (key: string | null) => void };
 
 let present: ((ask: Pending) => void) | null = null;
-
-/** A picker or an action menu is up: what moves under it (a call's faces and skies) can hold still meanwhile. */
-let sheetUp = false;
-const sheetListeners = new Set<() => void>();
-const onSheet = (cb: () => void) => {
-  sheetListeners.add(cb);
-  return () => void sheetListeners.delete(cb);
-};
-export const usePickerShown = () => useSyncExternalStore(onSheet, () => sheetUp);
 
 /**
  * One choice in the app's own sheet (never the system's alert list): the title in the sheet's bar (the task sheets'
@@ -203,11 +195,7 @@ export function PickerHost() {
     };
   }, []);
 
-  useEffect(() => {
-    if (sheetUp === open) return;
-    sheetUp = open;
-    for (const cb of sheetListeners) cb();
-  }, [open]);
+  useEffect(() => setSheetUp(open), [open]);
 
   const finish = (key: string | null) => {
     const pending = current.current;
