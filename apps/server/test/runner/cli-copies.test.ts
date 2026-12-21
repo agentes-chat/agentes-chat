@@ -22,10 +22,16 @@ import {
   CLI_COMMAND,
   CliCopies,
   type CliCopiesOptions,
+  COPY_STAMP,
+  copiesRunning,
+  copiesToRemove,
   holdCliSelfUpdates,
+  KEEP_COPIES,
+  KEEP_COPY_MS,
   PROGRESS_STEP,
   progressGate,
   RETRY_MS,
+  stampOf,
   unpackCommand,
 } from "../../runner/cli-copies";
 import { cliSpawn, pickedCli, pickedLaunch, resolveCommand, setCliPick } from "../../runner/executors";
@@ -312,23 +318,95 @@ test("Try again: a fetch starts at once even right after a failure", async () =>
   expect(fetched).toHaveLength(2);
 });
 
-test("once the new copy runs the previous one stays and older ones go; the new one moves in whole", async () => {
-  const { cli, home } = copies();
+test("once the new copy runs, earlier ones a turn may still start stay and the rest go; the new one moves in whole", async () => {
+  const now = 10 * KEEP_COPY_MS;
+  const { cli, home } = copies({ now: () => now });
   const copy = (version: string, at: number) => {
     const dir = path.join(home, "clis", `antigravity-${version}`);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, "antigravity"), version, { mode: 0o755 });
-    utimesSync(dir, at, at);
+    writeFileSync(path.join(dir, "antigravity"), `#!/bin/sh\necho "antigravity ${version}"\n`, { mode: 0o755 });
+    writeFileSync(path.join(dir, COPY_STAMP), String(at));
+    // Its folder's time says nothing: the stamp does.
+    utimesSync(dir, 1, 1);
     return dir;
   };
-  // The previous copy is the one fetched last, whatever its version reads.
-  const old = copy("1.0.10", 1_000);
-  const previous = copy("1.0.9", 2_000);
+  const old = copy("1.0.10", now - KEEP_COPY_MS - 1);
+  const recent = copy("1.0.9", now - 60_000);
   await cli.check();
   expect(existsSync(old)).toBe(false);
-  expect(existsSync(previous)).toBe(true);
-  expect(existsSync(cli.file("antigravity") as string)).toBe(true);
-  expect(existsSync(`${path.dirname(cli.file("antigravity") as string)}.${process.pid}.tmp`)).toBe(false);
+  expect(existsSync(recent)).toBe(true);
+  // A turn started on the kept copy starts it again by its path.
+  expect(execFileSync(path.join(recent, "antigravity"), { encoding: "utf8" }).trim()).toBe("antigravity 1.0.9");
+  const file = cli.file("antigravity") as string;
+  expect(existsSync(file)).toBe(true);
+  expect(readFileSync(path.join(path.dirname(file), COPY_STAMP), "utf8")).toBe(String(now));
+  expect(existsSync(`${path.dirname(file)}.${process.pid}.tmp`)).toBe(false);
+});
+
+test("a copy's age counts from when it stopped running as the pinned one, not from its fetch", async () => {
+  let now = 1_000;
+  const made = tarball("antigravity", "9.9.9");
+  const { cli } = copies({ ...made, now: () => now });
+  await cli.check();
+  const first = path.dirname(cli.file("antigravity") as string);
+  expect(readFileSync(path.join(first, COPY_STAMP), "utf8")).toBe("1000");
+  now = 5 * KEEP_COPY_MS;
+  await cli.setPins(pinsFor(made, "10.0.0"));
+  await cli.check();
+  expect(path.dirname(cli.file("antigravity") as string)).not.toBe(first);
+  expect(readFileSync(path.join(first, COPY_STAMP), "utf8")).toBe(String(now));
+});
+
+test("which earlier copies go: running ones stay, then the latest few younger than a day, unknown ages last", () => {
+  const now = 10 * KEEP_COPY_MS;
+  const c = (dir: string, ago: number | null) => ({ dir, at: ago === null ? null : now - ago });
+  expect(copiesToRemove([c("a", 1), c("b", 2), c("old", KEEP_COPY_MS)], new Set(), now)).toEqual(["old"]);
+  // Running, it stays whatever its age, and counts toward no cap.
+  expect(copiesToRemove([c("old", 9 * KEEP_COPY_MS)], new Set(["old"]), now)).toEqual([]);
+  // Past the cap the ones that ran longest ago go; an unknown age stays, the first past the cap.
+  const many = [c("unknown", null), c("a", 1), c("b", 2), c("c", 3), c("d", 4)];
+  expect(KEEP_COPIES).toBe(3);
+  expect(copiesToRemove(many, new Set(), now)).toEqual(["d", "unknown"]);
+  expect(copiesToRemove([c("unknown", null)], new Set(), now)).toEqual([]);
+  // Equal times: all kept under the cap, and past it the same one goes every time.
+  const tied = ["x", "w", "z", "y"].map((d) => c(d, 5));
+  expect(copiesToRemove(tied, new Set(), now)).toEqual(["z"]);
+  expect(copiesToRemove(tied.slice(0, 3), new Set(), now)).toEqual([]);
+});
+
+test("a copy's time: its stamp, else its folder's, else unknown where the folder can't be read", async () => {
+  const dir = tempDir("cli-copy-");
+  dirs.push(dir);
+  utimesSync(dir, 50, 50);
+  expect(await stampOf(dir)).toBe(50_000);
+  writeFileSync(path.join(dir, COPY_STAMP), "1234");
+  expect(await stampOf(dir)).toBe(1234);
+  writeFileSync(path.join(dir, COPY_STAMP), "garbage");
+  utimesSync(dir, 50, 50);
+  expect(await stampOf(dir)).toBe(50_000);
+  expect(await stampOf(path.join(dir, "gone"))).toBeNull();
+});
+
+test("a copy some process runs, by its program, command line or a mapped file, is found", async () => {
+  const proc = tempDir("proc-");
+  dirs.push(proc);
+  const [a, b, c, idle] = ["/r/clis/claude-1", "/r/clis/claude-2", "/r/clis/claude-3", "/r/clis/claude-4"];
+  const pid = (n: string, files: Record<string, string>) => {
+    mkdirSync(path.join(proc, n));
+    for (const [name, text] of Object.entries(files)) {
+      if (name === "exe") symlinkSync(text, path.join(proc, n, name));
+      else writeFileSync(path.join(proc, n, name), text);
+    }
+  };
+  pid("10", { exe: `${a}/claude` });
+  pid("11", { exe: "/usr/bin/node", cmdline: `node\0${b}/index.js\0` });
+  pid("12", { exe: "/usr/bin/node", cmdline: "node\0", maps: `7f00 r-xp 00000000 08:01 42 ${c}/lib.so\n` });
+  // Only numbered entries are processes.
+  pid("self", { exe: `${idle}/claude` });
+  // A folder whose name only starts the same is another copy.
+  pid("13", { exe: `${idle}0/claude` });
+  expect(await copiesRunning([a, b, c, idle], proc)).toEqual(new Set([a, b, c]));
+  expect(await copiesRunning([a], path.join(proc, "none"))).toEqual(new Set());
 });
 
 test("the server's pins replace the built-in ones and are kept for the next start; a bad one is ignored", async () => {
