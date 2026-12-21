@@ -8456,6 +8456,14 @@ html:not([data-pointer]) .ac-hint:focus-visible {
   font-weight: 400;
   text-align: start;
 }
+/* A hint of several paragraphs (what happens, then about when): a blank line apart. */
+.ac-hint__para {
+  display: block;
+}
+/* One of the bubble's 18px lines. */
+.ac-hint__para + .ac-hint__para {
+  margin-top: 18px;
+}
 
 /*
  * A select option's ⓘ, at the row's end; its note is drawn over the page (the list clips), above the ⓘ. Portaled
