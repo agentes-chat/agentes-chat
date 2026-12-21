@@ -7457,6 +7457,8 @@ export const ptBR = {
           same: "Já pensa assim",
           keeps: "Fica com {{account}}",
           keepsOwn: "Fica com a conta do computador",
+          /** After what it thinks with now, for an agent with no computer: a plan thinks on the account's. */
+          computer: "vai trabalhar no {{computer}}",
           autonomy: "Autonomia: {{from}} → {{to}}",
           /** A switch over the agents: off, the setup leaves each agent's Autonomia as it is. */
           withAutonomy: "Levar a autonomia",
@@ -12794,6 +12796,7 @@ export const ptBR = {
     uses: "Já usa",
     none: "Sem IA",
     onlyYou: "Só na sua conversa",
+    yours: "Sua IA",
     spare: "Deixar de reserva",
     spareSaved: "{{name}} ficou de reserva.",
     connected: "{{name}} está conectada.",

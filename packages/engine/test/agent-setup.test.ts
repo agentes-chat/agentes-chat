@@ -139,6 +139,42 @@ const ANA_CLAUDE = (mac: string) => ({
 });
 
 describe("Usar em outros agentes", () => {
+  test("an agent with no computer takes the account's, and an undo leaves it with none again", async () => {
+    const w = await world();
+    const { fx, deps, bia } = w;
+    await fx.db
+      .update(schema.agents)
+      .set({ machineId: null })
+      .where(inArray(schema.agents.id, [w.theo, w.zoe]));
+    const theo = [w.theo];
+    const computer = { id: w.mac, name: "MacBook" };
+    const setup = ANA_CLAUDE(w.mac);
+    expect(await plain(deps, fx.owner.id, fx.org.id, { setup, agentIds: theo, preview: true })).toEqual([
+      { agentId: w.theo, status: "applied", computer },
+    ]);
+    expect(await w.row(w.theo)).toMatchObject({ machineId: null, brain: "model" });
+
+    const [done] = await applyAgentSetup(deps, fx.owner.id, fx.org.id, { setup, agentIds: theo });
+    expect(done).toMatchObject({ status: "applied", computer, before: { brain: "model", noComputer: true } });
+    expect(await w.row(w.theo)).toMatchObject({ machineId: w.mac, brain: "claude_code", brainAccountId: ANAS });
+    const moves = () =>
+      fx.db
+        .select({ details: schema.auditLog.details })
+        .from(schema.auditLog)
+        .where(and(eq(schema.auditLog.action, "agent.computer_target"), eq(schema.auditLog.targetId, w.theo)));
+    expect(await moves()).toEqual([{ details: { from: null, to: w.mac, name: "MacBook", via: "setup" } }]);
+
+    const back = { setup: done?.before ?? {}, agentIds: theo, remember: false };
+    expect(await plain(deps, fx.owner.id, fx.org.id, back)).toEqual([{ agentId: w.theo, status: "applied" }]);
+    expect(await w.row(w.theo)).toMatchObject({ machineId: null, brain: "model", brainAccountId: null });
+
+    // Bia owns Zoe but not the MacBook: only who manages the agent gives it someone else's computer.
+    const glm = { brain: "claude_code", machineId: w.mac, account: BIAS, model: null };
+    expect(await plain(deps, bia.id, fx.org.id, { setup: glm, agentIds: [w.zoe] })).toEqual([
+      { agentId: w.zoe, status: "skipped", reason: "other_computer" },
+    ]);
+  });
+
   test("Ana's Claude on her agents; another computer and another person's plan say why; a preview keeps nothing", async () => {
     const w = await world();
     const { fx, deps } = w;

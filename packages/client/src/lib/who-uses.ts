@@ -8,7 +8,7 @@ import type {
   AiHubAccount,
   AiHubKey,
 } from "../api/types";
-import { changes, setupResultLine } from "./agent-setup";
+import { changes, setupResultLine, withComputer } from "./agent-setup";
 import { accountShortName, aiChoiceSetup } from "./ai-choice";
 import { brainLine } from "./brain";
 import { planLabel, planMark, planOfAccount } from "./no-ai";
@@ -179,5 +179,6 @@ export function whoLine(
           ? t("aiHub.detail.movesApi")
           : t("aiHub.detail.leaves");
   }
-  return row.fixed && row.into ? setupResultLine(t, row.into, { now: o.now, owner: o.owner }) : o.now;
+  if (row.fixed && row.into) return setupResultLine(t, row.into, { now: o.now, owner: o.owner });
+  return withComputer(t, row.into, o.now);
 }

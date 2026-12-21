@@ -7779,6 +7779,8 @@ export const en = {
           same: "Already thinks this way",
           keeps: "Keeps {{account}}",
           keepsOwn: "Keeps its computer's account",
+          /** After what it thinks with now, for an agent with no computer: a plan thinks on the account's. */
+          computer: "will work on {{computer}}",
           autonomy: "Autonomy: {{from}} → {{to}}",
           withAutonomy: "Include the autonomy",
           withAutonomyLine: "{{value}}, as on this agent. Off: each keeps its own.",
@@ -13095,6 +13097,8 @@ export const en = {
     none: "No AI",
     /** The team's right hand on the person's own account: only their conversation with it. */
     onlyYou: "Only in your conversation",
+    /** On its button: the AI of the person's own conversation with it. */
+    yours: "Your AI",
     /** A new account nobody uses yet: it stays for when another one hits its limit. */
     spare: "Keep as backup",
     spareSaved: "{{name}} is ready as backup.",
