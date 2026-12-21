@@ -81,9 +81,8 @@ export function AgentEditScreen({ id }: { id: string }) {
   // Its owner, or one who holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
   const owns = useOwnsAgent();
   const owner = owns(agent);
-  const fields = editableFields({ admin, editor: editsAgent(agent), owner });
-  // The right hand's name and @ are fixed (ADR 0137, addendum of 2026-12-21): read where their fields would be.
-  if (rightHand) fields.delete("name");
+  // The right hand's name and @ are read where their fields would be.
+  const fields = editableFields({ admin, editor: editsAgent(agent), owner, rightHand });
   const onPlan = engineOfBrain(agent?.brain?.kind) !== "agent";
   const { personal, others } = usePersonalView();
   const saved = useMemo<AgentDraft | null>(

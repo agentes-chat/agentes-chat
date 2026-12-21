@@ -112,6 +112,7 @@ import {
   CHAT_TEXT_MAX_SCALE,
   chatQuietOf,
   chatTitleOf,
+  foldsToReceipt,
   lineStops,
   markedParts,
   parseInline,
@@ -683,8 +684,8 @@ export function AskCard({
     else setOpen((o) => !o);
   };
   const ended = over || Boolean(answer);
-  // Answered in a conversation, a card with a receipt shows only it until opened (this reader, this mount).
-  const receipted = Boolean(receipt && answer && inRow);
+  // Until this reader opens it, in this mount.
+  const receipted = foldsToReceipt(receipt, answer, inRow);
   const [unfolded, setUnfolded] = useState(false);
   const dockedHere = useDockedHere(store, dockIds ?? [id], !inDock && !ended && store !== null);
   const dock = useDockState(inDock ? store : null);

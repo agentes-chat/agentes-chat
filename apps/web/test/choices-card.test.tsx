@@ -296,7 +296,7 @@ test("answered in a conversation it folds to one line, how many and when; a clic
       content: { kind: "choices", questions: QUESTIONS },
     }) as unknown as ArtifactDetail;
   await renderPage(
-    <MessageLookContext.Provider value={{ style: "lines", tone: "ink", mine: "#0a7", names: true }}>
+    <MessageLookContext.Provider value={{ style: "comfortable", tone: "ink", mine: "#0a7", names: true }}>
       <ChoicesCard id="card-1" />
     </MessageLookContext.Provider>,
     { api, org: true },
