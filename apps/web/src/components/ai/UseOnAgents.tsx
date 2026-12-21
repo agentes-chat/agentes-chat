@@ -35,14 +35,15 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useUndoToast } from "../team/bulk-toast";
 import { AiChoiceFields, rowName, rowOfChoice } from "./AiChoice";
+import { SelectAllRow } from "./WhoUses";
 
 /**
- * "Usar em outros agentes" (ADR 0094), the one way to give several agents one AI: from an agent's "Mais opções" (its
- * own setup), from a coding plan's key ("Usar em todos os agentes") or a reply's stand-in model. The AI on top is the
- * one picker, starting on `initial`; under it every agent with what the setup would do to it (the server's preview),
- * those that can take it first, "Todos" over them. `exclude`: the agent it comes from, whose own is already saved.
- * `agentIds`: only these agents (Equipe's "Mudar IA" on the ones picked there). Desfazer in the toast after puts each
- * agent back on what it had.
+ * "Usar em outros agentes" (ADR 0094): a whole setup, with its model and effort, for several agents: an agent's own from
+ * its "Mais opções", or a reply's stand-in model. Only an account or a key goes to many in "Quem usa?" (`WhoUses.tsx`).
+ * The AI on top is the one picker, starting on `initial`; under it every agent with what the setup would do to it (the
+ * server's preview), those that can take it first, "Selecionar todos" over them. `exclude`: the agent it comes from,
+ * whose own is already saved. `agentIds`: only these agents ("Mudar IA" on the ones picked in a list). Desfazer in the
+ * toast after puts each agent back on what it had.
  */
 export function UseOnAgentsDialog({
   initial,
@@ -53,6 +54,8 @@ export function UseOnAgentsDialog({
   agentIds,
   title,
   description,
+  onAdd,
+  onDone,
   onClose,
 }: {
   initial: AiChoice;
@@ -67,6 +70,10 @@ export function UseOnAgentsDialog({
   agentIds?: readonly string[];
   title?: string;
   description?: string;
+  /** "Adicionar IA", at the account list's foot. */
+  onAdd?: () => void;
+  /** Applied, before it closes. */
+  onDone?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -146,6 +153,7 @@ export function UseOnAgentsDialog({
         [...keys.missions(org.id), "eligible"],
       ])
         void qc.invalidateQueries({ queryKey: key });
+      onDone?.();
       onClose();
     } catch {
       toast.show(t("agentPage.work.failed"), "error");
@@ -166,6 +174,7 @@ export function UseOnAgentsDialog({
     <AiChoiceFields
       state={state}
       value={choice}
+      {...(onAdd ? { onAdd } : {})}
       onChange={(next) => {
         setChoice(next);
         setPicked(null);
@@ -232,19 +241,15 @@ export function UseOnAgentsDialog({
       </Dialog>
     );
   }
-  // "Todos" is a row of the list like the agents', over them; one agent is its own choice.
-  const allRow = can.length > 1 && !query && (
-    <label htmlFor="setup-all" className="scope-row">
-      <Checkbox
-        id="setup-all"
-        checked={chosen.length === can.length ? true : chosen.length > 0 ? "indeterminate" : false}
-        onCheckedChange={(on) => setPicked(new Set(on ? can : []))}
-      />
-      <span className="scope-row__text">
-        <span>{t("agentPage.work.brain.copy.all")}</span>
-        <span className="small muted">{t("agentPage.work.brain.copy.allLine", { count: can.length })}</span>
-      </span>
-    </label>
+  // Over the agents shown: a search narrows what it reaches. One agent is its own choice.
+  const reach = shown.filter(changes).map((r) => r.agentId);
+  const allRow = reach.length > 1 && (
+    <SelectAllRow
+      id="setup-all"
+      count={reach.filter((id) => chosenSet.has(id)).length}
+      total={reach.length}
+      onChange={(on) => setPicked(new Set([...chosenSet].filter((id) => !reach.includes(id)).concat(on ? reach : [])))}
+    />
   );
   return (
     <Dialog

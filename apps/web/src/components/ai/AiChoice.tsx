@@ -46,7 +46,7 @@ import "./ai-choice.css";
  * this only draws them. Conta is a searchable select: closed, one line (the name, its plan muted, its room); open, each
  * account on two lines (the name over its plan and whose it is), its room at the end and a check on the chosen one. An
  * account that can't think here stays in the list, dimmed, with why; one of the viewer's that signed out offers to sign
- * in again where the caller can. "Adicionar conta" and "Gerenciar contas" stay at the list's foot, whatever is typed.
+ * in again where the caller can. "Adicionar IA" and "Gerenciar contas" stay at the list's foot, whatever is typed.
  */
 
 export type AiChoicePart = "account" | "model" | "effort";
@@ -333,7 +333,7 @@ export function useAiChoicePick(
  * The selects of a choice, drawn from its state. `value`/`onChange`: the caller keeps the choice (a new agent, several
  * agents) and nothing saves here; else each change saves at once. `onAccount`: an account picked, for a caller with its
  * own way to switch (an agent's "Quem pensa": who else moves with it, signing in, undoing). `onAdd`, `onManage`: the
- * list's foot ("Adicionar conta", "Gerenciar contas"). `onAgain`: one of the viewer's signed-out accounts picked, to
+ * list's foot ("Adicionar IA", "Gerenciar contas"). `onAgain`: one of the viewer's signed-out accounts picked, to
  * sign in again (without it such a row stays dimmed).
  */
 export function AiChoiceFields({
@@ -361,7 +361,7 @@ export function AiChoiceFields({
   onSaved?: (choice: AiChoice) => void;
   /** What the Modelo field's ⓘ says (a mission's: when it can change). */
   modelHint?: string;
-  /** "Adicionar conta" at the foot of the Conta list. */
+  /** "Adicionar IA" at the foot of the Conta list. */
   onAdd?: () => void;
   /** "Gerenciar contas" at the foot of the Conta list. */
   onManage?: () => void;
@@ -492,7 +492,7 @@ export function AiChoiceFields({
                         >
                           <Icon name="plus" />
                           <span className="ac-menu__label">
-                            <span>{t("aiHub.choice.add")}</span>
+                            <span>{t("aiFlow.title")}</span>
                             <span className="ac-menu__desc">{t("aiHub.choice.addLine")}</span>
                           </span>
                         </button>

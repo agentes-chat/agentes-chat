@@ -324,6 +324,22 @@ export const accountShortName = (
   a: Pick<AiHubAccount, "label" | "plan" | "email" | "mine" | "named" | "keyHint" | "provider">,
 ) => (!a.mine || a.keyHint != null || isPlanId(a.provider) ? shownLabel(a) : accountTitle(t, a));
 
+/**
+ * What several agents' "Mudar IA" starts on: the first account they may use that isn't at its limit (the picker's own
+ * order), else the workspace's key on Automático.
+ */
+export function aiChoiceStart(hub: AiHub | null | undefined, viewerId: string): AiChoice {
+  const usable = aiChoiceRows(hub, { target: { kind: "agents", agentIds: [] }, viewerId, current: null }).filter(
+    (r) => r.usable,
+  );
+  const plans = usable.filter((r) => r.type === "plan");
+  const full = (r: AiChoiceRow) => (r.account?.usage?.windows ?? []).some((w) => w.usedPercent >= 100);
+  const row = plans.find((r) => !full(r)) ?? plans[0] ?? usable[0];
+  return row
+    ? { ...aiChoiceOf(row, null), ...(row.type === "key" ? { model: AUTO } : {}) }
+    : { brain: "model", model: AUTO };
+}
+
 /** Why a row is dimmed, in words: its owner by name. */
 export const reasonText = (t: TFunction, row: Pick<AiChoiceRow, "reason" | "account">) =>
   row.reason ? t(`aiAccounts.useReason.${row.reason}`, { owner: firstName(row.account?.ownerName ?? "") }) : "";

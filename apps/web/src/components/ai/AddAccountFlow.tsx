@@ -30,7 +30,7 @@ import { openSignInTab, openWaitingTab, sendSignInTab } from "@/lib/sign-in-tab"
 import { useSignInCalls } from "./sign-in-host";
 
 /*
- * "Add account" (ADR 0041 §2, ADR 0059): the computer starts the
+ * An account's sign-in (ADR 0041 §2, ADR 0059): the computer starts the
  * provider's own sign-in and its link opens here, in a window of its own: the
  * account chosen there is the one connected. Claude: the code Claude shows
  * goes to the computer by itself as soon as it lands in the field ("Paste",
