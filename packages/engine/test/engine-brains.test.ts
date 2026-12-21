@@ -6208,13 +6208,18 @@ test("long work on a brain that reads at its turn's end (Cursor, codex exec): th
   // The nudge it never read is stale once the turn ends: its text is the report, home, in one turn.
   expect(seen).toHaveLength(1);
   const all = await fx.db.select().from(schema.messages);
-  expect(all.filter((m) => (m.meta.workUpdate as { auto?: boolean } | undefined)?.auto)).toHaveLength(1);
+  expect(all.filter((m) => m.meta.workUpdate)).toHaveLength(0);
   const report = all.filter((m) => m.body === "Migração pronta: 3 tabelas conferidas.");
   expect(report).toHaveLength(1);
   expect(report[0]?.meta.workEnd).toEqual({ id: work.id, status: "done" });
   expect(report[0]?.threadId).toBeNull();
   const [done] = await fx.db.select().from(schema.agentWorks);
-  expect(done).toMatchObject({ status: "done", resultMessageId: report[0]?.id });
+  expect(done).toMatchObject({
+    status: "done",
+    resultMessageId: report[0]?.id,
+    updateSeq: 1,
+    lastUpdateText: expect.any(String),
+  });
 });
 
 test("a computer brain's work that waits in line parks at its turn's end instead of ending, and goes on when its turn comes", async () => {
@@ -6495,4 +6500,42 @@ test("Automático: the run warms on a guess, then again with the model and effor
   ]);
   expect(seen[0]).toMatchObject({ model: brainModelForTier("claude_code", "large"), effort: "high" });
   expect(warmed[1]?.session).toEqual(seen[0]?.session);
+});
+
+test("a computer turn whose CLI never got the tools of agentes.chat goes once more with a fresh token, then says why", async () => {
+  const lost =
+    "Claude Code ended without an answer (exit 1): Error: MCP tool mcp__agentes__permission_prompt (passed via --permission-prompt-tool) not found. Available MCP tools: none";
+  const ask = async (replies: (n: number) => BrainEvent[]) => {
+    f = await setup();
+    await computerAgent(f);
+    const { brain, seen } = scriptedComputerBrain(replies);
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { claude_code: () => brain },
+      machines: { status: async (id) => statusOf(id) },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev oi",
+    });
+    await drainOutbox(f.db, handlers);
+    const [run] = await f.db.select().from(schema.agentRuns);
+    return { run, seen };
+  };
+  const once = await ask((n) =>
+    n === 0
+      ? [{ type: "error", code: "claude_failed", message: lost, retryable: false }]
+      : [{ type: "done", text: "Oi!" }],
+  );
+  expect(once.seen).toHaveLength(2);
+  // Each try had its own tool token.
+  const tokens = await f.db
+    .select()
+    .from(schema.runToolTokens)
+    .where(eq(schema.runToolTokens.runId, once.run?.id ?? ""));
+  expect(tokens).toHaveLength(2);
+  expect(once.run?.status).toBe("done");
+  await f.close();
+  const twice = await ask(() => [{ type: "error", code: "claude_failed", message: lost, retryable: false }]);
+  expect(twice.seen).toHaveLength(2);
+  expect(twice.run).toMatchObject({ status: "failed", error: "computer_tools" });
 });
