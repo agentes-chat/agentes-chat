@@ -381,3 +381,28 @@ html:not([data-pointer]) .side-row--press:focus-visible {
     display: none;
   }
 }
+
+.side-thread {
+  position: relative;
+}
+.side-thread__action {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  top: 50%;
+  translate: 0 -50%;
+}
+@media (hover: hover) {
+  .side-thread:not(:hover, :focus-within) .side-thread__action {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.side-thread:has(.side-thread__action):is(:hover, :focus-within) .side-row {
+  padding-inline-end: calc(var(--control-h-sm) + var(--space-3));
+  background: var(--side-hover);
+}
+@media (hover: none) {
+  .side-thread:has(.side-thread__action) .side-row {
+    padding-inline-end: calc(var(--control-h-sm) + var(--space-3));
+  }
+}
