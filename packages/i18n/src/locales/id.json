@@ -6003,6 +6003,7 @@
       "planServes": "{{plan}} kamu sekarang melayani seluruh workspace",
       "planModelDropped": "{{model}} keluar dari {{plan}}. <b>{{name}}</b> memakai {{runs}} sampai kamu memilih model lain.",
       "routineWaitingPlan": "<b>{{name}}</b> menunggu paketnya direset untuk menjalankan rutinitas",
+      "routineWaitingPlanAt_other": "{{count}} rutinitas menunggu {{plan}} kembali {{when}}",
       "planResetUnknown": "{{plan}} tidak memberi tahu kapan batasnya direset. Pekerjaan <b>{{name}}</b> masih menunggu.",
       "catchUpClosed_other": "<b>{{name}}</b> kembali dan melewati {{count}} percakapan yang tidak perlu dijawab",
       "catchUpClosedAsker": "<b>{{name}}</b> tidak menjawab di {{label}}: {{who}} sudah menanganinya",

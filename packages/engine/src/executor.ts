@@ -359,6 +359,7 @@ import {
   notifyCatchUpClosedAsker,
   notifyPlanModelDropped,
   notifyPlanResetUnknown,
+  resolveRoutinePlanWait,
   resolveRunFailed,
 } from "./notification-producers";
 import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-requests";
@@ -6180,7 +6181,8 @@ async function executeRunInner(
       );
     // A routine's run says nothing in the conversation: its people hear it once per outage instead, and a widget's
     // refresh says on its widget what it waits for.
-    if (firstPark && !budget) await routineRunWaitingForPlan({ db, pubsub: deps.pubsub }, run).catch(() => {});
+    if (firstPark && !budget)
+      await routineRunWaitingForPlan({ db, pubsub: deps.pubsub }, run, { key, plan: name, resetsAt }).catch(() => {});
     await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
     if (tellOwner) {
       await notifyPlanResetUnknown(
@@ -7123,7 +7125,11 @@ async function executeRunInner(
               kind: turnPlan.kind,
               accountId: account?.id,
             });
-            later(() => wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null));
+            later(async () => {
+              await wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null);
+              // A routine's turn got through: the routines' row for this plan is done (their runs go on now).
+              if (run.background) await resolveRoutinePlanWait({ db, pubsub: deps.pubsub }, run.orgId, key);
+            });
           }
           turnLimited = false;
           // Later turns of this run continue the same session.

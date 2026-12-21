@@ -1038,13 +1038,18 @@ export async function notifyRoutineStalled(
   });
 }
 
+/** The inbox row of the routines waiting on one plan sign-in (`usageWaitKey`). */
+export const routinePlanWaitGroup = (waitKey: string) => `routine_waiting_plan:${waitKey}`;
+
 /**
- * A routine's run waits for its agent's plan to reset: its creator and the agent's owner hear it once per
- * outage (`outageKey`, as `notifyRoutineStalled`). Resolved by the next good run.
+ * A routine's run waits for its agent's plan to reset: its creator and the agent's owner hear it in one row per plan
+ * sign-in, whatever routine parks on it, its count going up (no row per routine: a plan at its limit parks every
+ * routine that fires). A known reset pushes nothing until it is overdue (`ROUTINE_PLAN_LATE_MS`). Done when the plan
+ * answers again (`resolveRoutinePlanWait`).
  */
 export async function notifyRoutineWaitingPlan(
   deps: NotificationDeps,
-  input: { orgId: string; routineId: string; outageKey: string },
+  input: { orgId: string; routineId: string; waitKey: string; plan: string; resetsAt?: string },
 ) {
   const r = await routineAudience(deps, input.orgId, input.routineId);
   if (!r || r.draft) return;
@@ -1052,11 +1057,16 @@ export async function notifyRoutineWaitingPlan(
     orgId: input.orgId,
     userIds: [r.creator, ...r.owners],
     kind: "routine_waiting_plan",
-    groupKey: `routine_waiting_plan:${input.routineId}:${input.outageKey}`,
+    groupKey: routinePlanWaitGroup(input.waitKey),
     actor: agent(r.agentId),
     source: { routineId: input.routineId, label: r.name },
-    latest: { title: r.name },
+    latest: { title: r.name, plan: input.plan, resetsAt: input.resetsAt },
   });
+}
+
+/** A plan answered a turn again: the routines that waited on it go on, and their row is done. */
+export async function resolveRoutinePlanWait(deps: NotificationDeps, orgId: string, waitKey: string) {
+  await resolveNotifications(deps, orgId, { groupKey: routinePlanWaitGroup(waitKey), kind: "routine_waiting_plan" });
 }
 
 /**
@@ -1315,6 +1325,7 @@ export async function resolveRunFailed(
 export async function resolveRoutineTrouble(deps: NotificationDeps, orgId: string, routineId: string) {
   await resolveNotifications(deps, orgId, { groupKeyPrefix: `routine_failed:${routineId}:` });
   await resolveNotifications(deps, orgId, { groupKeyPrefix: `routine_stalled:${routineId}:` });
+  // Rows from before they were kept per plan sign-in.
   await resolveNotifications(deps, orgId, { groupKeyPrefix: `routine_waiting_plan:${routineId}:` });
 }
 

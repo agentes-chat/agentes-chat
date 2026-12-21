@@ -145,8 +145,15 @@ async function outageKey(deps: FiringDeps, routineId: string) {
   return ran?.id ?? "none";
 }
 
-/** A background run started waiting for its agent's plan to reset: the routine's people hear it once per outage. */
-export async function routineRunWaitingForPlan(deps: FiringDeps, run: Pick<AgentRun, "id" | "orgId" | "background">) {
+/**
+ * A background run started waiting for its agent's plan to reset: the routine's people hear it in the plan's one row
+ * (`wait.key`: the plan's `usageWaitKey`; `resetsAt` when the plan said).
+ */
+export async function routineRunWaitingForPlan(
+  deps: FiringDeps,
+  run: Pick<AgentRun, "id" | "orgId" | "background">,
+  wait: { key: string; plan: string; resetsAt?: string },
+) {
   if (!run.background) return;
   const [rr] = await deps.db
     .select({ routineId: routineRuns.routineId })
@@ -156,7 +163,9 @@ export async function routineRunWaitingForPlan(deps: FiringDeps, run: Pick<Agent
   await notifyRoutineWaitingPlan(deps, {
     orgId: run.orgId,
     routineId: rr.routineId,
-    outageKey: await outageKey(deps, rr.routineId),
+    waitKey: wait.key,
+    plan: wait.plan,
+    resetsAt: wait.resetsAt,
   }).catch(() => {});
 }
 

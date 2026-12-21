@@ -425,6 +425,14 @@ export async function afterRoutineRunEnded(
         }).catch(() => {});
       }
       if (r?.active && r.failures >= ROUTINE_FATIGUE_LIMIT) await pauseRoutine(deps, r, "failing");
+    } else if (status === "missed" && ended.code === "waiting_plan_late" && !widget) {
+      // Its plan reset too late for its slot: told once, where its wait on the plan stayed in the inbox.
+      await notifyRoutineFailed(deps, {
+        orgId: ended.orgId,
+        routineId: ended.routineId,
+        streakKey: ended.routineRunId,
+        reason: ended.code,
+      }).catch(() => {});
     }
     if (
       ["failed", "canceled", "superseded", "missed"].includes(ended.status) &&

@@ -80,6 +80,20 @@ export const PUSH_ACTIVE_DELAY_MS = 45_000;
  */
 export const ROUTINE_STALLED_GATHER_MS = 60_000;
 
+/**
+ * Routines waiting on a plan whose reset is known stay in the inbox: the push waits for the reset and this margin, and
+ * goes only when the wait outlived it (a plan that answers again closes the row first).
+ */
+export const ROUTINE_PLAN_LATE_MS = 30 * 60_000;
+
+/** When a row's push may go: a stalled computer's after its gather window, a known plan reset's once it is overdue. */
+function pushRunAt(row: NotificationRow, now: Date): Date | undefined {
+  if (row.kind === "routine_stalled") return new Date(now.getTime() + ROUTINE_STALLED_GATHER_MS);
+  const reset =
+    row.kind === "routine_waiting_plan" ? Date.parse((row.latest as NotificationLatest).resetsAt ?? "") : NaN;
+  return reset > now.getTime() ? new Date(reset + ROUTINE_PLAN_LATE_MS) : undefined;
+}
+
 /** How long a browser's push service keeps a push while the browser is away. */
 export const WEB_PUSH_TTL_SECONDS = 86_400;
 
@@ -169,7 +183,7 @@ export async function enqueuePush(
     kind: "push.send",
     payload: { notificationId: row.id },
     dedupeKey,
-    ...(row.kind === "routine_stalled" ? { runAt: new Date(now.getTime() + ROUTINE_STALLED_GATHER_MS) } : {}),
+    runAt: pushRunAt(row, now),
     maxAttempts: 4,
   });
   return true;

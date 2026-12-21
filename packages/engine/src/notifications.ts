@@ -83,7 +83,10 @@ export const NOTIFICATION_KINDS = [
    * and agent, `source.agentId` the agent, opening the message.
    */
   "agent_unreached",
-  /** A routine's run waits for its agent's plan to reset (once per outage, like `routine_stalled`). */
+  /**
+   * Routines' runs wait for their agents' plan to reset: one row per plan sign-in (`routinePlanWaitGroup`), its count the
+   * runs that parked, `latest.plan` and `latest.resetsAt` when known. Done when the plan answers a turn again.
+   */
   "routine_waiting_plan",
   /**
    * An agent's work waited a day on its plan's limit and the plan never said when it resets (the agent's owner,
@@ -500,8 +503,13 @@ export interface NotificationLatest {
   reminder?: boolean;
   /** `run_failed`: every run it stands for (`joinRunFailure`), one per agent and conversation. */
   failures?: RunFailure[];
-  /** `run_failed` on a computer brain: the plan's name its cause may name ("the Claude account was disconnected"). */
+  /**
+   * `run_failed` on a computer brain: the plan's name its cause may name ("the Claude account was disconnected");
+   * `routine_waiting_plan`: the plan its routines wait for.
+   */
   plan?: string;
+  /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
+  resetsAt?: string;
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
   /** `usage_limit`: the share of the person's limit used. */
@@ -582,6 +590,8 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   "proposal_applied",
   // One per person, read or not, until nothing waits on them.
   "proposal_waiting",
+  // One per plan sign-in, read or not, counting the routine runs that wait on it.
+  "routine_waiting_plan",
 ]);
 /**
  * Group key prefix of what the right hand wrote in a DM by itself (`notifyMessage`): reading the conversation
@@ -783,7 +793,7 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
         and(
           sameGroup,
           isNull(notifications.doneAt),
-          input.kind === "approval" || input.kind === "proposal_waiting"
+          input.kind === "approval" || input.kind === "proposal_waiting" || input.kind === "routine_waiting_plan"
             ? undefined
             : reaction
               ? or(

@@ -40,7 +40,9 @@ import {
   RESUME_AFTER_MS,
   RESUME_GAP_MS,
   RIGHT_HAND,
+  ROUTINE_PLAN_LATE_MS,
   recoverStaleRuns,
+  registerPushDevice,
   storeOwnUsage as reportOwnUsage,
   resumeBudgetWaits,
   runRoutineNow,
@@ -638,6 +640,51 @@ test("a routine waiting on the plan says so in Rotinas, not running, and its peo
   expect(await heard()).toHaveLength(1);
 });
 
+test("routines waiting on one plan with a known reset: one row counting them, pushed only once overdue, done when the plan answers", async () => {
+  f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
+  await computerAgent(f);
+  let limited = true;
+  const resetsAt = later(3600_000).toISOString();
+  const { brain } = scripted(() =>
+    limited
+      ? [
+          { type: "limit", resetsAt },
+          { type: "error", code: "plan_limit", message: "You've hit your session limit", worked: false },
+        ]
+      : [{ type: "done", text: "ok" }],
+  );
+  const handlers = handlersWith(f, brain);
+  await registerPushDevice(f.db, f.owner.id, { token: "ExponentPushToken[test-0001]", platform: "ios", locale: "en" });
+  const deps = { db: f.db, pubsub: f.pubsub, context: f.context };
+  for (const name of ["Deploys", "Invoices"]) {
+    const routine = await createRoutine(deps, f.owner.id, f.org.id, {
+      name,
+      agentId: f.agent.id,
+      prompt: `Check the ${name.toLowerCase()}.`,
+      target: { type: "channel", channelId: f.general.id },
+      trigger: { type: "schedule", phrase: "todo dia às 8h" },
+    });
+    await runRoutineNow(deps, f.owner.id, f.org.id, routine.id);
+    await drainOutbox(f.db, handlers);
+  }
+  expect((await runs(f)).map((r) => r.status)).toEqual(["waiting_input", "waiting_input"]);
+  const heard = () =>
+    f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "routine_waiting_plan"));
+  const [row, ...more] = await heard();
+  expect(more).toEqual([]);
+  expect(row?.count).toBe(2);
+  expect(row?.latest).toMatchObject({ plan: "Claude", resetsAt });
+  // Its one push waits for the reset and the margin: a plan back by then closes the row first.
+  const pushes = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "push.send"));
+  expect(pushes.map((j) => j.nextAttemptAt.getTime())).toEqual([Date.parse(resetsAt) + ROUTINE_PLAN_LATE_MS]);
+
+  limited = false;
+  const back = new Date(Date.parse(resetsAt) + RESUME_AFTER_MS + 2 * RESUME_GAP_MS + 1000);
+  setSystemTime(back);
+  await drainOutbox(f.db, handlers, { now: back });
+  expect((await heard())[0]?.doneAt).toBeInstanceOf(Date);
+});
+
 test("a parked run its routine's next firing replaces still says what it waited on, and what stopped it", async () => {
   f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
   const machineId = await computerAgent(f);
@@ -721,6 +768,11 @@ test("a routine slot that waited on the plan past 12 hours is missed for the pla
   await drainOutbox(f.db, handlers, { now: later(2 * 3600_000 + RESUME_AFTER_MS + 1000) });
   const [missed] = await f.db.select().from(schema.routineRuns);
   expect([missed?.status, missed?.code]).toEqual(["missed", "waiting_plan_late"]);
+  // Missed for its plan: said once, as a routine that didn't run, where its wait stayed in the inbox.
+  const told = await f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "routine_failed"));
+  expect(told.map((n) => [n.userId, (n.latest as { reason?: string }).reason])).toEqual([
+    [f.owner.id, "waiting_plan_late"],
+  ]);
 });
 
 test("a refusal known only from its words holds until the first window resets, never the next window's", () => {
