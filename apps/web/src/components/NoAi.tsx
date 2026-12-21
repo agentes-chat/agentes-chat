@@ -73,8 +73,7 @@ const VaultNewDialog = lazyDialog(() => import("@/components/vault/VaultNewDialo
  * Above the composer: this DM's agent has no AI, or (anywhere with agents) the organization has none, its ⓘ saying
  * it can also be asked for in the chat. Everyone sees it; the dialog says what each person may connect. The DM's agent,
  * for who owns or manages it: its own "Who thinks", in the panel beside the conversation, on its account list
- * ("Add account" at its foot), the one place an account is added for it. The right hand, or someone else's agent:
- * Connect, which says who connects it.
+ * ("Add AI" at its foot). The right hand, or someone else's agent: Connect, which says who connects it.
  */
 export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgentId?: string }) {
   const { t } = useTranslation();
@@ -140,10 +139,10 @@ export function NoAiBanner({ agentIds, dmAgentId }: { agentIds: string[]; dmAgen
 
 /**
  * The agent's pill in the conversation (`meta.noAi`): it won't answer, waiting for the viewer with "Connect" at the
- * step the message asked for, or for whoever may connect (a quiet mark and who that is, under it). "Connect" opens the
- * agent's own "Who thinks" for who owns or manages it (Add account, its API key, or its own account to sign in again),
- * else Connect. Once its agent has an AI, a decided request's pill with "Answer now" (it answers by itself when
- * connected from here).
+ * step the message asked for, or for whoever may connect (a quiet mark and who that is, under it). "Connect" opens, for
+ * who owns or manages the agent, "Add AI" on the plan or key asked for, or its own "Who thinks" (its own account to sign
+ * in again), else Connect. Once its agent has an AI, a decided request's pill with "Answer now" (it answers by itself
+ * when connected from here).
  */
 export function NoAiCard({ message }: { message: Message }) {
   const { t } = useTranslation();
