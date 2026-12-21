@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { mixHex } from "../src/agent/engine";
 import {
   contrast,
   figurePieces,
@@ -16,10 +17,41 @@ import {
   scoreDigits,
   validateWidgetLook,
   WIDGET_GROUNDS,
+  widgetCardLook,
   widgetLookOf,
   withGround,
   withReadingLayout,
 } from "../src/widgets/look";
+
+describe("a reader's display choice per widget", () => {
+  const spec = { kind: "kpi", value: 128 } as const;
+
+  test("a standard card borrows a color by kind only when this widget is colorful on the board", () => {
+    const legacy = widgetCardLook(spec, undefined, "colorful");
+    expect(legacy.lit).toBe(true);
+    expect(legacy.look?.ground).toBe("sea");
+    expect(legacy.reading).toBeNull();
+    expect(widgetCardLook({ ...spec, value: 129 }, null, "colorful")).toEqual(legacy);
+    expect(widgetCardLook(spec, null, "clean").look).toBeNull();
+    expect(widgetCardLook(spec, undefined).look).toBeNull();
+    expect(widgetCardLook(null, null, "colorful").look).toBeNull();
+  });
+
+  test("the palette, voice and compatible score survive switching. Portraits stay in the open widget", () => {
+    const saved = { ground: "lime", voice: "mono", texture: "dots", layout: "score" } as const;
+    expect(widgetCardLook(spec, saved, "clean")).toEqual({ look: saved, lit: false, resting: true, reading: null });
+    expect(widgetCardLook(spec, saved, "colorful")).toEqual({
+      look: saved,
+      lit: true,
+      resting: false,
+      reading: "score",
+    });
+    expect(widgetCardLook({ ...spec, spark: [1, 5] }, saved, "colorful").reading).toBeNull();
+    const portrait = { ...saved, layout: "agent" } as const;
+    expect(widgetCardLook(spec, portrait, "colorful").reading).toBeNull();
+    expect(widgetCardLook(spec, portrait).reading).toBe("agent");
+  });
+});
 
 describe("paired readings on a board", () => {
   test("short values line up, while a grouped value can borrow space from either side", () => {
@@ -91,8 +123,10 @@ describe("every ground stays legible", () => {
         expect(contrast(t.goInk, t.go)).toBeGreaterThanOrEqual(4.5);
         // The main button stands out from the card.
         expect(contrast(t.go, t.ground)).toBeGreaterThanOrEqual(3);
-        expect(contrast(t.good, t.ground)).toBeGreaterThanOrEqual(3);
-        expect(contrast(t.bad, t.ground)).toBeGreaterThanOrEqual(3);
+        // Deltas and the agent's bubble are small text on the board.
+        expect(contrast(t.good, t.ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t.bad, t.ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t.muted, mixHex(t.ground, t.ink, 0.05))).toBeGreaterThanOrEqual(4.5);
       });
       test(`${ground}, ${theme}: at rest its charts' tone reads on the standard card`, () => {
         const card = dark ? "#1c1c1b" : "#ffffff";

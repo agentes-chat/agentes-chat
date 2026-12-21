@@ -193,11 +193,11 @@ export const LaunchReply: Story = {
 };
 
 /** On a board it rests in the standard card, with the button plated. */
-export const AtRest: Story = { name: "At rest on a board", args: { calm: true, onOpen: fn() } };
+export const AtRest: Story = { name: "At rest on a board", args: { boardMode: "clean", onOpen: fn() } };
 
 /** The actual height of two board rows, including the gap between them. */
 const onBoard = {
-  calm: true,
+  boardMode: "clean" as const,
   inPanel: false,
   board: { seeMore: "See more", hidden: (count: number) => `${count} more` },
   style: { height: BOARD_ROW * 2 + BOARD_GAP },
@@ -207,6 +207,22 @@ const onBoard = {
 export const BoardPair: Story = {
   parameters: { width: 218 },
   args: { ...PairedScore.args, ...onBoard },
+};
+
+export const ColorfulBoardPair: Story = {
+  parameters: { width: 218 },
+  args: { ...PairedScore.args, ...onBoard, boardMode: "colorful" },
+};
+
+export const ColorfulBoardNumber: Story = {
+  parameters: { width: 218 },
+  args: {
+    ...onBoard,
+    title: "Signups",
+    spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "Our best day this month." },
+    look: { ground: "lime", voice: "mono", texture: "plain", layout: "score" },
+    boardMode: "colorful",
+  },
 };
 
 export const BoardPairStandard: Story = {
@@ -262,7 +278,7 @@ export const BoardCounter: Story = {
 };
 
 /** On a board while its panel is open, the same quiet corner as on hover. */
-export const OpenOnABoard: Story = { name: "Open on a board", args: { calm: true, on: true, onOpen: fn() } };
+export const OpenOnABoard: Story = { name: "Open on a board", args: { boardMode: "clean", on: true, onOpen: fn() } };
 
 /** A kind of the twelve in a look: its line and its number take the ground's accent. */
 export const NumberInALook: Story = {
@@ -273,7 +289,7 @@ export const NumberInALook: Story = {
 /** The same at rest: the standard card, its line in the ground's resting tone. */
 export const NumberAtRest: Story = {
   name: "Number at rest",
-  args: { ...NumberInALook.args, calm: true, onOpen: fn() },
+  args: { ...NumberInALook.args, boardMode: "clean", onOpen: fn() },
 };
 
 export const Dithered: Story = {

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { resources } from "@agenteschat/i18n";
+import { widgetCardLook } from "@agenteschat/ui/widgets/look";
 import {
   boardPairLayout,
   daysGrid,
@@ -287,8 +288,10 @@ describe("the card's new parts", () => {
     expect(balloon).toContain('<Text variant={variant} tone="muted" numberOfLines={whole ? undefined : 1}');
     expect(balloon).not.toContain("look.name");
     // The agent speaks in a bubble in the open widget and replies.
-    expect(view).toContain("const lit = looked && !calm;");
-    expect(view).toContain("bubble={lit || (big && !calm)}");
+    const appearance = { ground: "night", voice: "mono", texture: "dots" } as const;
+    expect(widgetCardLook(null, appearance).lit).toBe(true);
+    expect(widgetCardLook(null, appearance, "clean").lit).toBe(false);
+    expect(widgetCardLook(null, appearance, "colorful").lit).toBe(true);
     const quiet = balloon.indexOf("<View style={styles.balloon}");
     expect(quiet).toBeGreaterThan(balloon.indexOf("if (bubble)"));
     const speaking = balloon.slice(0, quiet);

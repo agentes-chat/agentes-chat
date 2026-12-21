@@ -24558,7 +24558,7 @@
     "look": {
       "label": "Aspetto",
       "standard": "Standard",
-      "hint": "Nella dashboard i colori sono tenui. Apri il widget o aggiungilo alla schermata Home del telefono per vedere il design completo.",
+      "hint": "Questo sfondo appare quando apri il widget o lo aggiungi alla schermata iniziale del telefono. Scegli Colorato per vederlo anche nel pannello su questo dispositivo.",
       "ground": "Sfondo",
       "voice": "Carattere",
       "texture": "Trama",
@@ -24706,6 +24706,11 @@
       "editShort": "Modifica",
       "preview": "Anteprima",
       "expanded": "Aperto",
+      "boardStyle": "Nel mio pannello",
+      "clean": "Sobrio",
+      "colorful": "Colorato",
+      "showColor": "Mostra a colori",
+      "showClean": "Torna allo stile sobrio",
       "onBoard": "Nella dashboard",
       "titleLabel": "Titolo del widget"
     },

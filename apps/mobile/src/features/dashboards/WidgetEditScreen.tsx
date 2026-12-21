@@ -5,6 +5,7 @@ import {
   widgetSettings,
   widgetSettingsPatch,
 } from "@agenteschat/client";
+import { useWidgetModeDraft } from "@agenteschat/client/lib/widget-mode";
 import { readingLayoutsFor } from "@agenteschat/ui/widgets/look";
 import { phoneSpan, sizeToLayout, WIDGET_LIMITS, WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
 import { type ReactNode, useState } from "react";
@@ -17,10 +18,11 @@ import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
-import { useAgentLook } from "./hooks";
+import { useAgentLook, useWidgetMode } from "./hooks";
 import { LookPicker } from "./LookPicker";
 import { usePickMenu } from "./menu";
 import { MissingScreen, SizeRow } from "./parts";
+import { WidgetModePicker } from "./WidgetModePicker";
 import { WidgetCard } from "./WidgetView";
 
 /** The longest alert condition the server takes (ADR 0135). */
@@ -90,25 +92,24 @@ function WidgetForm({ widget: w, title }: { widget: WidgetDetail; title: string 
   const [initial] = useState(() => widgetSettings(w));
   const [draft, setDraft] = useState(initial);
   const [onBoard, setOnBoard] = useState(false);
+  const display = useWidgetModeDraft(useWidgetMode(w.id));
   const layout = sizeToLayout(draft.size);
   const patch = widgetSettingsPatch(initial, draft);
-  const dirty = Object.keys(patch).length > 0;
+  const changed = Object.keys(patch).length > 0;
+  const dirty = changed || display.dirty;
   const leave = useUnsavedGuard(dirty);
   const ready = dirty && patch.title !== "" && !update.isPending;
   const save = () => {
     if (!ready) return;
-    update.mutate(
-      { widgetId: w.id, ...patch },
-      {
-        onSuccess: () => {
-          successHaptic();
-          toast({ title: t("common.saved") });
-          leave();
-          goBack();
-        },
-        onError: failed,
-      },
-    );
+    const onSuccess = () => {
+      display.save();
+      successHaptic();
+      toast({ title: t("common.saved") });
+      leave();
+      goBack();
+    };
+    if (!changed) return onSuccess();
+    update.mutate({ widgetId: w.id, ...patch }, { onSuccess, onError: failed });
   };
   return (
     <FormPage title={title} ready={ready} busy={update.isPending} onSave={save}>
@@ -131,7 +132,7 @@ function WidgetForm({ widget: w, title }: { widget: WidgetDetail; title: string 
       >
         <WidgetCard
           big={!onBoard}
-          calm={onBoard}
+          boardMode={onBoard ? display.mode : undefined}
           widget={{
             title: draft.title.trim() || w.title,
             kind: w.kind,
@@ -148,6 +149,13 @@ function WidgetForm({ widget: w, title }: { widget: WidgetDetail; title: string 
           }}
         />
       </View>
+      <WidgetModePicker
+        mode={display.mode}
+        setMode={(mode) => {
+          display.setMode(mode);
+          setOnBoard(true);
+        }}
+      />
       <GroupedHeader>{t("widgets.panel.titleLabel")}</GroupedHeader>
       <TextArea
         value={draft.title}
@@ -189,7 +197,7 @@ function WidgetForm({ widget: w, title }: { widget: WidgetDetail; title: string 
         look={draft.look}
         onChange={(look) => {
           setDraft({ ...draft, look });
-          setOnBoard(false);
+          if (display.mode === "clean") setOnBoard(false);
         }}
       />
     </FormPage>

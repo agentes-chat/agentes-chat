@@ -30,7 +30,7 @@ import { DitherShape } from "./Dither";
 import { lookColors, tapeStripes, type WidgetTone, widgetTones } from "./logic";
 
 /**
- * Only a corner responds to a press on a board. A standalone widget shows its whole ground (ADR 0323).
+ * A clean widget tints a corner when pressed. Colorful and standalone widgets show the whole ground (ADR 0323).
  */
 
 /** Hard cell edges, as the web's `image-rendering: pixelated`. */

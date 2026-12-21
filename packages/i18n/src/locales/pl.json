@@ -25221,7 +25221,7 @@
     "look": {
       "label": "Wygląd",
       "standard": "Standardowy",
-      "hint": "Na pulpicie kolory są stonowane. Otwórz widżet lub dodaj go do ekranu głównego telefonu, aby zobaczyć pełny wygląd.",
+      "hint": "To tło widać po otwarciu widżetu lub przypięciu go do ekranu głównego telefonu. Wybierz opcję Kolorowy, aby zobaczyć je też na swoim pulpicie na tym urządzeniu.",
       "ground": "Tło",
       "voice": "Czcionka",
       "texture": "Faktura",
@@ -25369,6 +25369,11 @@
       "editShort": "Edytuj",
       "preview": "Podgląd",
       "expanded": "Po otwarciu",
+      "boardStyle": "Na moim pulpicie",
+      "clean": "Prosty",
+      "colorful": "Kolorowy",
+      "showColor": "Pokaż w kolorze",
+      "showClean": "Wróć do prostego stylu",
       "onBoard": "Na pulpicie",
       "titleLabel": "Tytuł widżetu"
     },

@@ -24388,7 +24388,7 @@
     "look": {
       "label": "Aspecto",
       "standard": "Estándar",
-      "hint": "En el panel, los colores son discretos. Abre el widget o añádelo a la pantalla de inicio del teléfono para ver el diseño completo.",
+      "hint": "Este fondo aparece al abrir el widget o fijarlo en la pantalla de inicio del móvil. Elige Colorido para verlo también en tu panel en este dispositivo.",
       "ground": "Fondo",
       "voice": "Letra",
       "texture": "Textura",
@@ -24536,6 +24536,11 @@
       "editShort": "Editar",
       "preview": "Vista previa",
       "expanded": "Abierto",
+      "boardStyle": "En mi panel",
+      "clean": "Sencillo",
+      "colorful": "Colorido",
+      "showColor": "Mostrar en color",
+      "showClean": "Volver al estilo sencillo",
       "onBoard": "En el panel",
       "titleLabel": "Título del widget"
     },

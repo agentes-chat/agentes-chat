@@ -1487,8 +1487,8 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 
 /*
  * ── A widget's look (ADR 0323) ─────────────────────────────────────────
- * On a board only a corner takes the chart's tone, in a Bayer order. The full ground, voice and texture belong to
- * standalone cards. Their contents inherit the ground's ink and plates.
+ * A clean widget tints a corner with the chart’s tone in a Bayer order. On colorful widgets and standalone
+ * cards the full ground, voice and texture apply. Their contents inherit the ground's ink and plates.
  */
 .wg[data-look] {
   isolation: isolate;
@@ -1552,6 +1552,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   --action: var(--wl-go);
   --on-action: var(--wl-go-ink);
   --wg-bg: var(--wl-ground);
+  background-color: var(--wg-bg);
   color: var(--wl-ink);
 }
 /* Its voice: its large numbers and words in the app's own face (as every card's), a display face, a monospace or
@@ -1663,11 +1664,11 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-look] .wg__saybub {
   margin-top: 0;
 }
-.wg:is([data-lit], [data-panel]) .wg__saybub {
+.wg:is([data-lit]:not([data-anchored]), [data-panel]) .wg__saybub {
   align-items: flex-end;
   gap: var(--space-2);
 }
-.wg:is([data-lit], [data-panel]) .wg__line {
+.wg:is([data-lit]:not([data-anchored]), [data-panel]) .wg__line {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
   background: color-mix(in srgb, var(--ink) 11%, var(--wg-bg));
@@ -1675,7 +1676,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.wg[data-lit][data-capped] .wg__line {
+.wg[data-lit][data-capped]:not([data-anchored]) .wg__line {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1803,20 +1804,20 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   border-radius: calc(var(--radius-section) + var(--space-2));
 }
 /* JetBrains Mono's caps sit above the centre of the line box. Centre the visible digit on its hinge. */
-.wg[data-reading="score"][data-voice="mono"] {
+.wg[data-score][data-voice="mono"] {
   --wk-flap-weight: 660;
   --wk-flap-size: 0.565;
   --wk-char-width: 0.6;
 }
-.wg[data-reading="score"][data-voice="mono"] :is(.wk-stat__v, .wk-wheel > span, .wc-digits) {
+.wg[data-score][data-voice="mono"] :is(.wk-stat__v, .wk-wheel > span, .wc-digits) {
   padding-block-start: 0.09em;
 }
 /* Doto's middle row sits right on the fold. Keep the dots distinct from the rule between the notches. */
-.wg[data-reading="score"][data-voice="dots"] {
+.wg[data-score][data-voice="dots"] {
   --wk-flap-weight: 900;
   --wk-fold-opacity: 0.28;
 }
-.wg[data-reading="score"] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits) {
+.wg[data-score] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits) {
   position: relative;
   display: flex;
   justify-content: center;
@@ -1830,8 +1831,8 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   letter-spacing: 0;
   line-height: 1;
 }
-.wg[data-reading="score"] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::before,
-.wg[data-reading="score"] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::after {
+.wg[data-score] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::before,
+.wg[data-score] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -1839,25 +1840,25 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   transform: translateY(-50%);
   pointer-events: none;
 }
-.wg[data-reading="score"] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::before {
+.wg[data-score] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::before {
   height: 11%;
   background: linear-gradient(to right, currentColor 5.5%, transparent 5.5% 94.5%, currentColor 94.5%);
 }
-.wg[data-reading="score"] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::after {
+.wg[data-score] :is(.wk-num:not(:has(.wk-wheels)), .wk-wheel, .wk-stat__v, .wc-digits)::after {
   height: clamp(1px, 2.2%, 2px);
   background: currentColor;
   opacity: var(--wk-fold-opacity, 1);
 }
-.wg[data-reading="score"] :is(.wk-num, .wk-stat__v) small {
+.wg[data-score] :is(.wk-num, .wk-stat__v) small {
   color: inherit;
 }
-.wg[data-reading="score"] .wk-num:not(:has(.wk-wheels)) {
+.wg[data-score] .wk-num:not(:has(.wk-wheels)) {
   aspect-ratio: auto;
   padding: var(--space-4) var(--space-6);
   border-radius: var(--radius-lg);
   align-items: baseline;
 }
-.wg[data-reading="score"] .wk-num > .wk-wheels {
+.wg[data-score] .wk-num > .wk-wheels {
   display: flex;
   justify-content: center;
   gap: min(var(--space-3), 4cqi);
@@ -1910,7 +1911,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.wg[data-reading="score"] .wk-stat__v {
+.wg[data-score] .wk-stat__v {
   grid-row: 2;
   font-size: min(
     calc(var(--wk-square) * var(--wk-flap-size, 0.54)),
@@ -1918,30 +1919,30 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   );
 }
 /* A line sized for two figures would cut through a smaller, grouped reading. */
-.wg[data-reading="score"] .wk-stat__v::after {
+.wg[data-score] .wk-stat__v::after {
   max-height: max(1px, 0.04em);
 }
-.wg[data-reading="score"] .wk-stat__v small {
+.wg[data-score] .wk-stat__v small {
   font-size: min(var(--text-md), 0.72em);
 }
-.wg[data-reading="score"] .wk-stat__d {
+.wg[data-score] .wk-stat__d {
   grid-row: 3;
   text-align: center;
 }
-.wg[data-reading="score"] .wc-clock {
+.wg[data-score] .wc-clock {
   gap: var(--space-2);
   width: 100%;
 }
-.wg[data-reading="score"] .wc-group {
+.wg[data-score] .wc-group {
   container-type: inline-size;
   flex: 1;
   min-width: 0;
 }
-.wg[data-reading="score"] .wc-digits {
+.wg[data-score] .wc-digits {
   width: 100%;
   font-size: min(calc(100cqi * var(--wk-flap-size, 0.54)), calc(100cqi / max(1, var(--wc-chars) - 5)));
 }
-.wg[data-reading="score"] .wc-group + .wc-group::before {
+.wg[data-score] .wc-group + .wc-group::before {
   content: none;
 }
 .wg[data-reading="score"] > .wg__say {
@@ -2023,13 +2024,13 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-board-reading="pair"] .wk-stat {
   gap: var(--space-1);
 }
-.wg[data-board-reading="pair"] .wk-stat:first-child {
+.wg[data-board-reading="pair"]:not([data-score]) .wk-stat:first-child {
   padding-inline-end: var(--space-2);
 }
-.wg[data-board-reading="pair"] .wk-stat + .wk-stat {
+.wg[data-board-reading="pair"]:not([data-score]) .wk-stat + .wk-stat {
   padding-inline-start: var(--space-2);
 }
-.wg[data-board-reading="pair"] .wk-stat__v {
+.wg[data-board-reading="pair"]:not([data-score]) .wk-stat__v {
   order: -1;
   min-height: min(var(--wg-figure-size), 1.6em);
   align-content: center;
@@ -2044,7 +2045,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.wg[data-board-reading="pair"] .wk-stat__v small {
+.wg[data-board-reading="pair"]:not([data-score]) .wk-stat__v small {
   font-size: min(var(--text-sm), 0.7em);
 }
 .wg[data-board-reading="pair"] .wk-stat__l {
@@ -2094,6 +2095,47 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 .wg[data-board-reading="countdown"] > .wc-acts {
   justify-content: center;
+}
+/* In a fixed tile the flaps fit the space left by the speaker and buttons, even in a wide, short row.
+   Leave one line for the label or change. A pair's labels stay below the values in both modes. */
+.wg[data-anchored][data-score] > .wg__body {
+  container-type: size;
+}
+.wg[data-anchored][data-score] :is(.wk-stats, .wk-num, .wc-clock) {
+  --wg-flap: clamp(
+    var(--control-h-md),
+    calc(100cqb - var(--wg-caption, var(--space-8))),
+    calc(var(--text-display) * 3.5)
+  );
+}
+.wg[data-anchored][data-score] .wk-stats:has(.wk-stat__d) {
+  --wg-caption: calc(2 * var(--space-8));
+}
+.wg[data-anchored][data-score] .wk-stats {
+  --wg-caption: var(--control-h-lg);
+  --wk-square: calc((100cqi - var(--space-3)) / 2);
+  width: 100%;
+  max-width: calc(2 * var(--wg-flap) + var(--space-3));
+  margin-inline: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.wg[data-anchored][data-score] .wk-stat {
+  padding-inline: 0;
+  box-shadow: none;
+}
+.wg[data-anchored][data-score] .wk-stat__v {
+  order: -1;
+}
+.wg[data-anchored][data-score] .wk-wheel {
+  max-width: var(--wg-flap);
+}
+.wg[data-anchored][data-score] .wk-num:not(:has(.wk-wheels)) {
+  padding: var(--space-2) var(--space-3);
+  font-size: min(var(--wg-figure-size), calc(var(--wg-flap) * 0.7));
+}
+.wg[data-anchored][data-score] .wc-clock {
+  max-width: calc(3 * var(--wg-flap) + var(--space-4));
 }
 @media (max-width: 640px) {
   .wg[data-anchored] .wk-stats[data-many] .wk-stat {

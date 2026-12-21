@@ -24,11 +24,12 @@ import {
   type GroundTones,
   groundTones,
   isDarkGround,
-  layoutForReading,
   restTone,
   standaloneReading,
+  type WidgetBoardMode,
   type WidgetLook,
   wideWidgetNote,
+  widgetCardLook,
 } from "./look";
 import { type KpiWidgetSpec, kpiText, noteOfSpec, type WidgetSpec, type WidgetStatus } from "./spec";
 import { type WidgetColor, widgetTileVars } from "./tiles";
@@ -103,8 +104,8 @@ export type WidgetCardProps = {
   board?: CardBoardLabels;
   /** Its look (ADR 0323 §1): a ground, a voice and a texture. Null or absent, the standard card. */
   look?: WidgetLook | null | undefined;
-  /** On a board the surface and typography stay neutral. Hover, focus and selection tint a corner (ADR 0323 §3). */
-  calm?: boolean;
+  /** Both board modes keep the agent beside the title. Replies and open cards omit this (ADR 0323 §3). */
+  boardMode?: WidgetBoardMode | undefined;
   /** A detail panel already supplies the heading and the refresh action. */
   inPanel?: boolean;
   /** The widget is also open in its side panel. */
@@ -146,8 +147,8 @@ export function WidgetCard({
   onOpen,
   organize,
   board,
-  look,
-  calm = false,
+  look: savedLook,
+  boardMode,
   inPanel = false,
   on = false,
   custom,
@@ -166,12 +167,13 @@ export function WidgetCard({
   // A board keeps its colors even when its side panel opens.
   const [near, setNear] = useState(false);
   const [keyed, setKeyed] = useState(false);
+  const { look, resting, lit, reading: layout } = widgetCardLook(spec, savedLook, boardMode);
   const looked = Boolean(look);
-  const resting = looked && calm;
-  const lit = looked && !calm;
-  const openable = (calm || board) && !organize && onOpen;
+  const openable = (boardMode || board) && !organize && onOpen;
   // The fixed height of a reply keeps the compact speaker and all actions within reach.
-  const reading = lit && !board && !footer && status === "ok" ? layoutForReading(spec, look) : null;
+  const reading = !board && !boardMode && !footer && status === "ok" ? layout : null;
+  const score =
+    reading === "score" || (!!boardMode && layout === "score" && !footer && status !== "building" && !organize);
   const portrait = reading === "agent" && agent.portrait;
   useGroundDither(ground, resting, resting && (near || keyed || on));
   const shade = look ? lookShade(look, lit, dark) : null;
@@ -203,7 +205,7 @@ export function WidgetCard({
       ? (step ?? (status === "building" ? working?.building : working?.updating))
       : noteOfSpec(spec);
   // On the board the speaker stays beside the title, even when a refresh replaces the note or clears it.
-  const anchored = calm && !organize && !inPanel;
+  const anchored = !!boardMode && !organize && !inPanel;
   const change = reading === "score" && spec?.kind === "kpi" && line ? spec.delta : null;
   const balloon =
     !footer && line ? (
@@ -250,6 +252,7 @@ export function WidgetCard({
       data-openable={openable ? "" : undefined}
       data-lit={lit || undefined}
       data-reading={reading ?? undefined}
+      data-score={score || undefined}
       data-portrait={Boolean(portrait) || undefined}
       data-wide-note={(portrait && wideWidgetNote(line)) || undefined}
       aria-label={title}
@@ -270,7 +273,7 @@ export function WidgetCard({
         openable();
       }}
       onPointerEnter={(e) => {
-        if (peek === "none" && !organize && !inPanel && !calm && !looked && e.pointerType === "mouse")
+        if (peek === "none" && !organize && !inPanel && !boardMode && !looked && e.pointerType === "mouse")
           setPeek("mounted");
         if (resting) setNear(true);
         onPointerEnter?.(e);
@@ -381,7 +384,7 @@ export function WidgetCard({
             size={size}
             locale={locale}
             sparkApart
-            score={reading === "score"}
+            score={score}
             deltaApart={Boolean(change)}
             label={title}
             withNote={false}

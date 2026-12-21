@@ -1,4 +1,4 @@
-# 0323. Widget looks, the custom kind and calm boards
+# 0323. Widget looks, the custom kind and per-widget display preferences
 
 - Status: Proposed
 - Date: 2026-12-15
@@ -11,8 +11,8 @@ feel like theirs, and for things none of the twelve shows: the minutes left befo
 team presses, the days without an incident in large type with a button that resets them, who picks lunch today.
 Some fit a kind but want another face; some fit none.
 
-A board where every widget wears its own colour is loud. Colour helps a widget stand out when it is alone (in a
-conversation, open on its own, on the phone's Home Screen) and gets in the way when twenty of them sit together.
+Some readers use colours to find a widget quickly. Others find twenty different colours on a shared dashboard
+hard to scan. People who share a dashboard can have different preferences.
 
 ## Decision
 
@@ -34,11 +34,24 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    The agent can supply `look` on `create_widget` and on `edit_widget` when asked (`look: null` brings the standard look back), and on `update_widget` only on a first
    build or a change request, as with the title (ADR 0135 §17). The twelve kinds keep the standard look until
    someone asks for another. A custom widget (point 4) is made by its agent, look included.
-3. **Calm boards.** A dashboard, the home mural and the strip on Chats keep their usual surface, type and ink.
-   Charts carry a touch of the chosen colour. Hovering, focusing with the keyboard, pressing and selecting tint
+3. **Per-widget display.** Each widget starts in Neutral on the dashboard. Anyone who can see a widget can
+   switch that one card to Colorful, leaving its neighbors alone. The card menu and the open widget change
+   the personal setting immediately. The editor previews a draft. Save applies it after any shared changes
+   have succeeded, and Cancel discards it. A local change alone sends no shared update.
+   Each browser or app remembers the colored widget IDs per account, workspace and server. Home and the
+   dashboard use the same widget ID. This never changes the widget's saved look or what other people see.
+
+   In Neutral, widgets keep their usual surface, type and ink. The fixed Home tiles and the
+   strip on Chats always use this style. Charts carry a touch of the chosen colour. In Neutral, hovering,
+   focusing with the keyboard, pressing and selecting tint
    a corner in 2 px cells on a 4 × 4 Bayer order. Eight steps take 240 ms and reverse on leaving. Reduced motion
    applies the change at once. The title is the keyboard target. Clicking a reading opens it too, leaving text
    selection, charts and each control to handle their own gestures.
+
+   Colorful applies the saved ground, voice and texture. Standard widgets borrow a palette by kind just for
+   this view. The palette stays with the kind through reordering. Compact scoreboards use the space below
+   the speaker. Pairs with long values or units use plain figures so one column can borrow space from the other.
+   A large agent portrait stays in the standalone view.
 
    A widget opened on its own, in a reply or on a phone's Home Screen shows the full palette. The agent appears
    beside its note, which becomes a speech bubble where there is room. A single number or countdown without a

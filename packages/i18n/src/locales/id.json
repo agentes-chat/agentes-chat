@@ -23087,7 +23087,7 @@
     "look": {
       "label": "Tampilan",
       "standard": "Standar",
-      "hint": "Warna di dasbor tetap lembut. Buka widget atau tambahkan ke layar utama ponsel untuk melihat desain lengkapnya.",
+      "hint": "Latar ini muncul saat widget dibuka atau disematkan ke layar utama ponsel. Pilih Berwarna untuk melihatnya juga di dasbor pada perangkat ini.",
       "ground": "Latar",
       "voice": "Huruf",
       "texture": "Tekstur",
@@ -23235,6 +23235,11 @@
       "editShort": "Ubah",
       "preview": "Pratinjau",
       "expanded": "Terbuka",
+      "boardStyle": "Di dasbor saya",
+      "clean": "Simpel",
+      "colorful": "Berwarna",
+      "showColor": "Tampilkan berwarna",
+      "showClean": "Kembali ke gaya simpel",
       "onBoard": "Di dasbor",
       "titleLabel": "Judul widget"
     },

@@ -774,7 +774,7 @@ describe("a widget's look (ADR 0323 §1)", () => {
       { kind: "kpi", value: 24, note: "Best day this week." },
       {
         look: SUN,
-        calm: true,
+        boardMode: "clean",
         on: true,
         onOpen: () => {},
       },
@@ -853,7 +853,7 @@ describe("a widget's look (ADR 0323 §1)", () => {
     expect(container.querySelector(".wg__say .wk-up")?.textContent).toBe("+12%");
   });
 
-  test("a paired scoreboard keeps its labels, units and values, and stays neutral on a board", () => {
+  test("a paired scoreboard keeps its labels, units and values, and uses plain numbers when the widget is clean", () => {
     const spec = {
       kind: "stats" as const,
       items: [
@@ -867,21 +867,50 @@ describe("a widget's look (ADR 0323 §1)", () => {
     expect(tile.getAttribute("data-reading")).toBe("score");
     expect([...tile.querySelectorAll(".wk-stat")].map((it) => it.textContent)).toEqual(["Resolved28", "Open4left"]);
     expect(tile.querySelector(".wg__portrait")).toBeNull();
-    const board = card(spec, { look, calm: true });
+    const board = card(spec, { look, boardMode: "clean" });
     expect(board.container.querySelector("[data-reading]")).toBeNull();
     expect(board.container.querySelector("[data-board-reading=pair]")).not.toBeNull();
+    expect(board.container.querySelector("[data-score]")).toBeNull();
+    const colored = card(spec, { look, boardMode: "colorful" });
+    expect(colored.container.querySelector("[data-board-reading=pair][data-lit]")).not.toBeNull();
+    expect(colored.container.querySelector("[data-score]")).toBeNull();
+    expect([...colored.container.querySelectorAll(".wk-stat")].map((it) => it.textContent)).toEqual([
+      "Resolved28",
+      "Open4left",
+    ]);
     expect(tile.hasAttribute("data-board-reading")).toBe(false);
+    const pair = card(
+      {
+        kind: "stats",
+        items: [
+          { label: "Resolved", value: 1280 },
+          { label: "Open", value: 12 },
+        ],
+      },
+      { look, boardMode: "colorful" },
+    );
+    expect(pair.container.querySelector("[data-board-reading=pair][data-score][data-lit]")).not.toBeNull();
+  });
+
+  test("a colorful score keeps its change in the body and the speaker by the title", () => {
+    const spec = { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "Record" } as const;
+    const { container } = card(spec, { look: { ...SUN, layout: "score" }, boardMode: "colorful" });
+    expect(container.querySelector(".wg__head .wg__face")).not.toBeNull();
+    expect(container.querySelector(".wg__say .wg__line")?.textContent).toBe("Record");
+    expect(container.querySelectorAll(".wk-wheel")).toHaveLength(3);
+    expect(container.querySelector(".wg__body .wk-delta")?.textContent).toBe("+12%");
+    expect(container.querySelector(".wg__sayface, .wg__portrait")).toBeNull();
   });
 
   test("the board gives a standard widget the same space without changing its data or giving it a look", () => {
     const spec = { kind: "kpi", value: 128, delta: { text: "+12%", up: true } } as const;
-    const { container } = card(spec, { look: null, calm: true });
+    const { container } = card(spec, { look: null, boardMode: "clean" });
     expect(container.querySelector("[data-board-reading=number] .wk-num")?.textContent).toBe("128");
     expect(container.querySelector(".wk-delta")?.textContent).toBe("+12%");
     expect(container.querySelector("[data-look], [data-reading]")).toBeNull();
-    const trend = card({ ...spec, spark: [89, 128] }, { calm: true });
+    const trend = card({ ...spec, spark: [89, 128] }, { boardMode: "clean" });
     expect(trend.container.querySelector("[data-board-reading]")).toBeNull();
-    const loading = card(spec, { calm: true, status: "building" });
+    const loading = card(spec, { boardMode: "clean", status: "building" });
     expect(loading.container.querySelector("[data-board-reading]")).toBeNull();
   });
 
@@ -889,7 +918,7 @@ describe("a widget's look (ADR 0323 §1)", () => {
     let opens = 0;
     let presses = 0;
     const { container } = card(DAYS, {
-      calm: true,
+      boardMode: "clean",
       look: SUN,
       onOpen: () => {
         opens++;

@@ -28,6 +28,7 @@ import {
   Switch,
   WidgetCard,
 } from "@agenteschat/ui";
+import { widgetBoardGround } from "@agenteschat/ui/widgets/look";
 import { WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
 import type { TFunction } from "i18next";
 import { type ReactNode, useId, useState } from "react";
@@ -40,6 +41,7 @@ import { useToast } from "@/lib/toast";
 import { EditWidgetDialog } from "./EditWidgetDialog";
 import { failureText, OPEN_WIDGET_SIZE, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
 import { RemoveWidgetDialog } from "./RemoveWidgetDialog";
+import { useWidgetMode, WidgetModePicker } from "./WidgetMode";
 import "./widgets.css";
 
 /**
@@ -231,6 +233,7 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const now = useNow(60_000);
+  const mode = useWidgetMode(widget.id);
   const refresh = useRefreshWidget(orgId);
   useBuildOnceAi(orgId, widget, widget.canEdit);
   const say = (e: unknown) => toast.show(errorText(t, e, i18n.language), "error");
@@ -252,6 +255,7 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
         locale={i18n.language}
         {...parts}
       />
+      <WidgetModePicker {...mode} ground={widgetBoardGround(widget.spec, widget.look)} />
       <HowItUpdates orgId={orgId} widget={widget} name={name} now={now} />
       {widget.canEdit && <AskChange orgId={orgId} widget={widget} name={name} />}
       <section className="wd__sec" aria-label={t("widgets.panel.history")}>

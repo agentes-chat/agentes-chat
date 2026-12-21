@@ -34,6 +34,7 @@ import { useToast } from "@/lib/toast";
 import { EditWidgetDialog } from "./EditWidgetDialog";
 import { useBoardLabels, useWidgetCardParts, widgetTitle } from "./parts";
 import { RemoveWidgetDialog } from "./RemoveWidgetDialog";
+import { useWidgetMode } from "./WidgetMode";
 import "./widgets.css";
 
 /** The grip of a card in Organize: the board's drag on it (Space or Enter picks the card up, the arrows move it). */
@@ -292,6 +293,7 @@ function BoardWidget({
     onResolve: editable ? update : undefined,
   });
   const busy = status === "building" || status === "updating" || refresh.isPending;
+  const { mode, setMode } = useWidgetMode(widget.id);
   const size = layoutToSize(widget.layout);
   const board = useBoardLabels();
   const removeLabel = t(boardKind === "home" ? "widgets.menu.removeHome" : "widgets.menu.removeBoard");
@@ -306,7 +308,7 @@ function BoardWidget({
       size={{ w: widget.layout.w, h: widget.layout.h }}
       locale={i18n.language}
       {...parts}
-      calm
+      boardMode={mode}
       on={open}
       onOpen={onOpen}
       board={board}
@@ -327,6 +329,9 @@ function BoardWidget({
           <MoreMenu label={t("widgets.menu.label")}>
             <MenuItem icon="expand" onSelect={onOpen}>
               {t("widgets.menu.open")}
+            </MenuItem>
+            <MenuItem icon="fillColor" onSelect={() => setMode(mode === "clean" ? "colorful" : "clean")}>
+              {t(mode === "clean" ? "widgets.panel.showColor" : "widgets.panel.showClean")}
             </MenuItem>
             {editable && !widget.draft && (
               <MenuItem icon="edit" onSelect={onEdit}>

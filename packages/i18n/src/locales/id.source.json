@@ -57657,7 +57657,7 @@
     "value": "Standard"
   },
   "widgets.look.hint": {
-    "value": "Colors stay subtle on the dashboard. Open the widget or add it to your phone’s Home Screen to see its full design."
+    "value": "The widget shows this background when opened or pinned to your phone. Choose Colorful to see it on your dashboard on this device, too."
   },
   "widgets.look.ground": {
     "value": "Background"
@@ -58015,6 +58015,21 @@
   },
   "widgets.panel.expanded": {
     "value": "Open widget"
+  },
+  "widgets.panel.boardStyle": {
+    "value": "On my dashboard"
+  },
+  "widgets.panel.clean": {
+    "value": "Neutral"
+  },
+  "widgets.panel.colorful": {
+    "value": "Colorful"
+  },
+  "widgets.panel.showColor": {
+    "value": "Show in color"
+  },
+  "widgets.panel.showClean": {
+    "value": "Use neutral style"
   },
   "widgets.panel.onBoard": {
     "value": "On dashboard"

@@ -28,7 +28,13 @@ import {
   nearestPoint,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
-import { layoutForReading, standaloneReading, type WidgetLook, wideWidgetNote } from "@agenteschat/ui/widgets/look";
+import {
+  standaloneReading,
+  type WidgetBoardMode,
+  type WidgetLook,
+  wideWidgetNote,
+  widgetCardLook,
+} from "@agenteschat/ui/widgets/look";
 import { phoneSpan } from "@agenteschat/ui/widgets/spec";
 import { Canvas, DashPathEffect, Group, Path, Rect, Skia, Line as SkiaLine } from "@shopify/react-native-skia";
 import { type ComponentRef, memo, type ReactNode, useMemo, useRef, useState } from "react";
@@ -503,7 +509,7 @@ function Kpi({
       </View>
       {/* How it moved, on a line of its own (the quiet ink on the strip, one accent per screen: the waiting strip's;
           its color on a board), then the agent's note: neither cuts the other. */}
-      {spec.delta && !(look?.score && !showNote && noteOf(spec)) ? (
+      {spec.delta && !(look?.score && !featured && !showNote && noteOf(spec)) ? (
         <Text
           variant="label"
           numberOfLines={1}
@@ -1210,7 +1216,7 @@ export function WidgetCard({
   onPress,
   label,
   compact = false,
-  calm = false,
+  boardMode,
   custom,
 }: {
   widget: WidgetCardData;
@@ -1228,11 +1234,8 @@ export function WidgetCard({
    * agent's foot shorter, its face and what it says.
    */
   compact?: boolean;
-  /**
-   * On a board or the home's strip (ADR 0323 §3): with a look, it rests in the standard card, its ground's tone only in
-   * its charts, and a corner takes that tone while pressed. Alone (its screen, a preview) it shows its look.
-   */
-  calm?: boolean;
+  /** The viewer's preference for this widget on the board. The compact strip always uses Clean. Standalone previews omit it. */
+  boardMode?: WidgetBoardMode | undefined;
   /** What a custom widget's buttons and ticks do here (ADR 0323 §5). */
   custom?: CustomHandlers | undefined;
 }) {
@@ -1246,12 +1249,14 @@ export function WidgetCard({
   const padX = compact ? COMPACT_PAD : PAD_X;
   const look = useAgentLook(w.agentId);
   const words = useWidgetWords();
-  // A press on the board only tints the corner. Opening the card shows its full look (ADR 0323 §3).
-  const cardLook = w.look ?? null;
+  const {
+    look: cardLook,
+    lit,
+    resting,
+    reading: readingLayout,
+  } = useMemo(() => widgetCardLook(w.spec, w.look, boardMode), [w.spec, w.look, boardMode]);
   const looked = Boolean(cardLook);
-  const resting = looked && calm;
   const [pressed, setPressed] = useState(false);
-  const lit = looked && !calm;
   const dark = scheme === "dark";
   const shade = useMemo(() => (cardLook ? lookShade(cardLook, lit, dark) : null), [cardLook, lit, dark]);
   const tone: WidgetTone = shade ? shade.chart : look.color;
@@ -1264,7 +1269,8 @@ export function WidgetCard({
   const status = widgetCardStatus({ status: w.status, wait: w.wait ?? null }, words.now);
   const waits = status !== w.status;
   const notice = widgetHasNotice(w, waits);
-  const layout = lit && !compact && !notice && status === "ok" ? layoutForReading(w.spec, cardLook) : null;
+  const showReading = boardMode ? status !== "building" : status === "ok";
+  const layout = !compact && !notice && showReading ? readingLayout : null;
   const cardLookValue = useMemo<CardLook | null>(
     () =>
       cardLook
@@ -1296,7 +1302,7 @@ export function WidgetCard({
           : noteOf(w.spec);
   const { anchored, rests, trendLast } = widgetAgentLayout({
     showAgent: agentFoot,
-    byTitle: calm && head === undefined,
+    byTitle: !!boardMode && head === undefined,
     hasLook: looked,
     waiting: notice,
     speaking: Boolean(said),
@@ -1470,7 +1476,7 @@ export function WidgetCard({
                     working={working}
                     compact={compact}
                     whole={!onPress}
-                    bubble={lit || (big && !calm)}
+                    bubble={lit || (big && !boardMode)}
                   />
                 )}
               </View>
@@ -1498,12 +1504,13 @@ export function WidgetCard({
     <>
       {cardLook && shade ? (
         <GroundLayer
+          key={resting ? "corner" : "ground"}
           tones={shade.tones}
           texture={cardLook.texture}
           want={lit || pressed}
           corner={resting ? widgetTones(tone, dark).stroke : null}
           round={CARD_ROUND}
-          cut={layout ? CARD_ROUND : CARD_CUT}
+          cut={layout && !boardMode ? CARD_ROUND : CARD_CUT}
           style={edges}
         />
       ) : null}
@@ -1579,7 +1586,13 @@ export function WidgetCard({
           )}
           {anchored && said ? (
             <View
-              style={[styles.boardBubble, { backgroundColor: mixHex(c.raised, c.ink, 0.05) }]}
+              style={[
+                styles.boardBubble,
+                {
+                  backgroundColor:
+                    lit && shade ? mixHex(shade.tones.ground, shade.tones.ink, 0.05) : mixHex(c.raised, c.ink, 0.05),
+                },
+              ]}
               accessibilityRole={working ? "progressbar" : undefined}
             >
               <Text variant={compact ? "caption" : "footnote"} tone="muted" numberOfLines={featured ? 2 : 1}>
@@ -1626,7 +1639,7 @@ export function WidgetCard({
       </CardLookProvider>
     </>
   );
-  const cardStyle = [styles.card, surface, layout && styles.openReading];
+  const cardStyle = [styles.card, surface, layout && !boardMode && styles.openReading];
   if (!onPress) return <View style={cardStyle}>{content}</View>;
   return (
     <PressScale

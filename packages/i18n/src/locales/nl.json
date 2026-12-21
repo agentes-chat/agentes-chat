@@ -23912,7 +23912,7 @@
     "look": {
       "label": "Uiterlijk",
       "standard": "Standaard",
-      "hint": "Op het dashboard blijven de kleuren subtiel. Open de widget of voeg deze toe aan het startscherm van je telefoon om het volledige ontwerp te zien.",
+      "hint": "Je ziet deze achtergrond als je de widget opent of op het startscherm van je telefoon zet. Kies Kleurrijk om hem op dit apparaat ook op je dashboard te zien.",
       "ground": "Achtergrond",
       "voice": "Letter",
       "texture": "Textuur",
@@ -24060,6 +24060,11 @@
       "editShort": "Bewerken",
       "preview": "Voorbeeld",
       "expanded": "Geopend",
+      "boardStyle": "Op mijn dashboard",
+      "clean": "Rustig",
+      "colorful": "Kleurrijk",
+      "showColor": "In kleur tonen",
+      "showClean": "Rustige stijl gebruiken",
       "onBoard": "Op dashboard",
       "titleLabel": "Titel van de widget"
     },

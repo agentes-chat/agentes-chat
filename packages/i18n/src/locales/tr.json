@@ -23651,7 +23651,7 @@
     "look": {
       "label": "Görünüm",
       "standard": "Standart",
-      "hint": "Panoda renkler sadedir. Tasarımın tamamını görmek için widget’ı açın veya telefonunuzun ana ekranına ekleyin.",
+      "hint": "Bu arka plan, widget’ı açtığınızda veya telefonunuzun ana ekranına sabitlediğinizde görünür. Bu cihazdaki panonuzda da görmek için Renkli’yi seçin.",
       "ground": "Arka plan",
       "voice": "Yazı tipi",
       "texture": "Doku",
@@ -23799,6 +23799,11 @@
       "editShort": "Düzenle",
       "preview": "Önizleme",
       "expanded": "Açık",
+      "boardStyle": "Panomda",
+      "clean": "Sade",
+      "colorful": "Renkli",
+      "showColor": "Renkli göster",
+      "showClean": "Sade görünüme dön",
       "onBoard": "Panelde",
       "titleLabel": "Widget başlığı"
     },

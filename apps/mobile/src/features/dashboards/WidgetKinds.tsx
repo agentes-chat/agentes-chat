@@ -119,7 +119,7 @@ export function Stats({
   const voice = look ? voiceStyle(look.voice) : null;
   const figure = (text: string) => (look?.voice === "dots" ? dotsFigure(text) : text);
   const items = spec.items.slice(0, 4);
-  if (featured) {
+  if (featured && !look?.score) {
     return <BoardPair items={items} locale={i18n.language} />;
   }
   if (look?.score) {
@@ -128,14 +128,21 @@ export function Stats({
     );
     const fontRatio = scoreFontRatio(values, look.voice);
     return (
-      <View style={styles.scoreRow}>
+      <View style={[styles.scoreRow, featured && styles.boardScore]}>
         {items.map((it, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the two metrics keep their positions
           <View key={index} style={[styles.stat, styles.score]} accessible>
-            <Text variant="body" tone="muted" numberOfLines={1} adjustsFontSizeToFit style={styles.scoreLabel}>
+            {featured && <ScorePlate value={values[index]} fontRatio={fontRatio} />}
+            <Text
+              variant={featured ? "footnote" : "body"}
+              tone="muted"
+              numberOfLines={featured ? 2 : 1}
+              adjustsFontSizeToFit
+              style={featured ? styles.centered : styles.scoreLabel}
+            >
               {it.label}
             </Text>
-            <ScorePlate value={values[index]} fontRatio={fontRatio} />
+            {!featured && <ScorePlate value={values[index]} fontRatio={fontRatio} />}
             <Delta delta={it.delta} />
           </View>
         ))}
@@ -715,6 +722,7 @@ const styles = StyleSheet.create({
   },
   centered: { textAlign: "center" },
   scoreRow: { flexDirection: "row", width: "100%", maxWidth: SCORE_PAIR_WIDTH, alignSelf: "center", gap: 16 },
+  boardScore: { gap: 8, maxWidth: 216 },
   score: { gap: 4 },
   scoreLabel: { marginLeft: 4 },
   statRow: { flexDirection: "row", gap: 12 },

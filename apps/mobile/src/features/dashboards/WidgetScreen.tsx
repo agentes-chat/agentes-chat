@@ -55,11 +55,12 @@ import { useFailed } from "../routines/hooks";
 import { useDirectory, useOrgId, useOwnsAgent, usePullRefresh } from "../shared/hooks";
 import { FocusLive, goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { useCustomHandlers } from "./custom-actions";
-import { useAgentLook, useWidgetAiWay, useWidgetWords } from "./hooks";
+import { useAgentLook, useWidgetAiWay, useWidgetMode, useWidgetWords } from "./hooks";
 import { HOME, shownWidgetTitle } from "./logic";
 import { usePickMenu } from "./menu";
 import { MissingScreen } from "./parts";
 import { widgetEditHref } from "./WidgetEditScreen";
+import { WidgetModePicker } from "./WidgetModePicker";
 import { WidgetCard } from "./WidgetView";
 
 const ANDROID = Platform.OS === "android";
@@ -101,6 +102,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
   const failed = useFailed();
   const words = useWidgetWords();
   const look = useAgentLook(w.agentId);
+  const display = useWidgetMode(w.id);
   const pull = usePullRefresh(refetch);
   const refresh = useRefreshWidget(orgId);
   const update = useUpdateWidget(orgId);
@@ -302,6 +304,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               ) : null
             ) : null}
 
+            <WidgetModePicker {...display} />
             {screen || w.canEdit ? (
               <>
                 <View style={styles.gap} />

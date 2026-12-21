@@ -25724,7 +25724,7 @@ export const en = {
       /** The first ground: the standard card, with no look of its own. */
       standard: "Standard",
       /** Behind the ⓘ beside `label`. */
-      hint: "Colors stay subtle on the dashboard. Open the widget or add it to your phone’s Home Screen to see its full design.",
+      hint: "The widget shows this background when opened or pinned to your phone. Choose Colorful to see it on your dashboard on this device, too.",
       ground: "Background",
       voice: "Type",
       texture: "Texture",
@@ -25875,6 +25875,11 @@ export const en = {
       editShort: "Edit",
       preview: "Preview",
       expanded: "Open widget",
+      boardStyle: "On my dashboard",
+      clean: "Neutral",
+      colorful: "Colorful",
+      showColor: "Show in color",
+      showClean: "Use neutral style",
       onBoard: "On dashboard",
       titleLabel: "Widget title",
     },

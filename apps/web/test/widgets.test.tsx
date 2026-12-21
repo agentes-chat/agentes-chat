@@ -952,6 +952,132 @@ describe("a widget's side panel", () => {
   });
 });
 
+describe("each reader can highlight individual widgets", () => {
+  async function choose(card: HTMLElement, name: string) {
+    await act(async () =>
+      fireEvent.pointerDown(within(card).getByRole("button", { name: "Mais" }), { button: 0, ctrlKey: false }),
+    );
+    await settle(2);
+    await click(screen().getByRole("menuitem", { name }));
+    await settle(3);
+  }
+
+  test("a viewer can highlight just one of two similar widgets and restore it on Home", async () => {
+    const s = setup();
+    const board = s.fake.addBoard({ id: "studio", title: "Studio", canEdit: false, canManage: false });
+    s.fake.homeDashboardId = board.id;
+    for (const title of ["Cadastros", "Pedidos"]) {
+      s.fake.addWidget(board.id, {
+        agentId: ADA_ID,
+        title,
+        spec: { kind: "kpi", value: 128, note: "Novo recorde" },
+        look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
+      });
+    }
+    const { router, state } = await open(`/org/${ORG_ID}/dashboards/${board.id}`, s);
+    const card = (name: string) => screen().getByRole("article", { name });
+    expect(screen().queryByRole("radiogroup", { name: "No meu painel" })).toBeNull();
+    expect(screen().queryByRole("button", { name: "Organizar" })).toBeNull();
+    expect(document.querySelector("[data-widget][data-lit]")).toBeNull();
+    await choose(card("Cadastros"), "Deixar colorido");
+    expect(card("Cadastros").getAttribute("data-look")).toBe("lime");
+    expect(card("Cadastros").querySelector(".wk-wheels")?.getAttribute("aria-label")).toBe("128");
+    expect(card("Pedidos").hasAttribute("data-lit")).toBe(false);
+    await act(async () => router.navigate({ to: "/org/$orgId/home", params: { orgId: ORG_ID } }));
+    await settle(8);
+    expect(card("Cadastros").hasAttribute("data-lit")).toBe(true);
+    expect(card("Pedidos").hasAttribute("data-lit")).toBe(false);
+    expect(document.querySelector(".wg--fixed[data-lit]")).toBeNull();
+    await choose(card("Pedidos"), "Deixar colorido");
+    await choose(card("Cadastros"), "Voltar ao modo clean");
+    expect(card("Cadastros").hasAttribute("data-lit")).toBe(false);
+    expect(card("Cadastros").querySelector(".wk-wheels")).toBeNull();
+    expect(card("Pedidos").hasAttribute("data-lit")).toBe(true);
+    expect(calls(state, "dashboards.updateWidget")).toHaveLength(0);
+    expect(calls(state, "dashboards.saveLayout")).toHaveLength(0);
+  });
+
+  test("a legacy widget borrows a color on its board by keyboard. Opening the widget keeps Standard", async () => {
+    const { state, sales, orders } = await open(`/org/${ORG_ID}/home`);
+    const original = widget(sales.title);
+    const neighbor = widget(orders.title);
+    expect(original.hasAttribute("data-look")).toBe(false);
+    await click(within(original).getByRole("button", { name: sales.title }));
+    await settle(4);
+    const panel = within(screen().getByRole("dialog", { name: sales.title }));
+    const group = within(panel.getByRole("radiogroup", { name: "No meu painel" }));
+    await press("ArrowRight", group.getByRole("radio", { name: "Clean", checked: true }));
+    expect(group.getByRole("radio", { name: "Colorido", checked: true })).toBeTruthy();
+    expect(original.getAttribute("data-look")).toBe("sea");
+    expect(original.querySelector(".wg__head .ac-avatar")).toBeTruthy();
+    expect(neighbor.hasAttribute("data-lit")).toBe(false);
+    expect(panel.getByRole("article").hasAttribute("data-lit")).toBe(false);
+    await click(panel.getByRole("button", { name: "Editar widget" }));
+    const editor = within(screen().getByRole("dialog", { name: "Editar widget" }));
+    const preview = () => editor.getByRole("article", { hidden: true });
+    expect(preview().hasAttribute("data-look")).toBe(false);
+    await click(editor.getByRole("radio", { name: "No painel" }));
+    expect(preview().getAttribute("data-look")).toBe("sea");
+    expect(preview().hasAttribute("data-lit")).toBe(true);
+    expect((editor.getByRole("button", { name: "Salvar" }) as HTMLButtonElement).disabled).toBe(true);
+    await click(editor.getByRole("radio", { name: "Clean" }));
+    expect(preview().hasAttribute("data-lit")).toBe(false);
+    await click(editor.getByRole("button", { name: "Cancelar" }));
+    expect(original.hasAttribute("data-lit")).toBe(true);
+    expect(calls(state, "dashboards.updateWidget")).toHaveLength(0);
+    expect(sales.look ?? null).toBeNull();
+  });
+
+  test("a failed shared edit keeps the personal choice in the draft until a successful retry", async () => {
+    const s = setup();
+    const saveWidget = s.api.dashboards.updateWidget;
+    s.api.dashboards.updateWidget = async () => {
+      throw new Error("Offline");
+    };
+    const { state, sales } = await open(`/org/${ORG_ID}/home`, s);
+    const card = widget(sales.title);
+    await choose(card, "Editar widget");
+    const editor = within(screen().getByRole("dialog", { name: "Editar widget" }));
+    await click(editor.getByRole("radio", { name: "Colorido" }));
+    await click(editor.getByRole("radio", { name: "Noite" }));
+    const save = editor.getByRole("button", { name: "Salvar" });
+    await click(save);
+    await settle(6);
+    expect(card.hasAttribute("data-lit")).toBe(false);
+    expect(editor.getByRole("radio", { name: "Colorido", checked: true })).toBeTruthy();
+    s.api.dashboards.updateWidget = saveWidget;
+    await click(save);
+    await settle(6);
+    expect(last(state, "dashboards.updateWidget")).toEqual([
+      ORG_ID,
+      sales.id,
+      { look: { ground: "night", voice: "sans", texture: "plain" } },
+    ]);
+    expect(card.hasAttribute("data-lit")).toBe(true);
+    expect(card.getAttribute("data-look")).toBe("night");
+  });
+
+  test("Save applies a personal change alone without a shared edit, and Cancel discards the preview", async () => {
+    const { state, sales, orders } = await open(`/org/${ORG_ID}/home`);
+    const card = widget(sales.title);
+    const next = widget(orders.title);
+    for (const action of ["Cancelar", "Salvar"]) {
+      await choose(card, "Editar widget");
+      const editor = within(screen().getByRole("dialog", { name: "Editar widget" }));
+      await click(editor.getByRole("radio", { name: "Colorido" }));
+      expect(editor.getByRole("radio", { name: "No painel", checked: true })).toBeTruthy();
+      expect(editor.getByRole("article", { hidden: true }).hasAttribute("data-lit")).toBe(true);
+      expect(card.hasAttribute("data-lit")).toBe(false);
+      await click(editor.getByRole("button", { name: action }));
+      await settle(3);
+      expect(card.hasAttribute("data-lit")).toBe(action === "Salvar");
+      expect(next.hasAttribute("data-lit")).toBe(false);
+    }
+    expect(calls(state, "dashboards.updateWidget")).toHaveLength(0);
+    expect(calls(state, "dashboards.saveLayout")).toHaveLength(0);
+  });
+});
+
 describe("a board's notices in Waiting on you", () => {
   /** Ada built "Black Friday" for me and asks to publish it; the sales widget alerted; the build one stopped. */
   function noticed() {

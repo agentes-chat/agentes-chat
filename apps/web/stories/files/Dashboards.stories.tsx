@@ -28,6 +28,7 @@ const meta = {
         "components/dashboards/NewWidgetDialog.tsx",
         "components/dashboards/ShareDialog.tsx",
         "components/widgets/WidgetBoard.tsx",
+        "components/widgets/WidgetMode.tsx",
         "components/widgets/EditWidgetDialog.tsx",
         "components/widgets/RemoveWidgetDialog.tsx",
         "components/widgets/WidgetPanel.tsx",
@@ -388,6 +389,19 @@ const prepareLooks = (api: ApiClient) => {
 /** A board at rest: each widget in the standard card, its look only in its charts (ADR 0323 §3). */
 export const BoardLooks: StoryObj = {
   ...withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}`, { prepare: prepareLooks }),
+  parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/dashboards/$dashboardId" } },
+};
+
+/** One widget in color alongside its neutral neighbors. */
+export const ColorfulWidget: StoryObj = {
+  ...withBoards(`/org/${ORG_ID}/dashboards/${LOOKS}`, {
+    prepare: prepareLooks,
+    play: async () => {
+      const menu = await widgetMenu();
+      await userEvent.click(await menu.findByRole("menuitem", { name: "Show in color" }));
+      await waitFor(() => expect(document.querySelectorAll("[data-widget][data-lit]")).toHaveLength(1));
+    },
+  }),
   parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/dashboards/$dashboardId" } },
 };
 

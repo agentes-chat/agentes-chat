@@ -8,6 +8,7 @@ import {
   widgetSizeHint,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { useWidgetModeDraft } from "@agenteschat/client/lib/widget-mode";
 import {
   Button,
   Dialog,
@@ -23,7 +24,7 @@ import {
   WidgetLookPicker,
   WidgetSizeGlyph,
 } from "@agenteschat/ui";
-import { readingLayoutsFor } from "@agenteschat/ui/widgets/look";
+import { readingLayoutsFor, type WidgetBoardMode, widgetBoardGround } from "@agenteschat/ui/widgets/look";
 import {
   BOARD_GAP,
   BOARD_ROW,
@@ -40,6 +41,7 @@ import { useTranslation } from "react-i18next";
 import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/lib/toast";
 import { OPEN_WIDGET_SIZE, useBoardLabels, useWidgetAgent, useWidgetCardParts, widgetTitle } from "./parts";
+import { useWidgetMode, WidgetModePicker } from "./WidgetMode";
 import "./widgets.css";
 
 /** Columns change the width, rows change the height. The little grid shows the footprint on an eight-column board. */
@@ -54,18 +56,23 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
   const [draft, setDraft] = useState(initial);
   const [onBoard, setOnBoard] = useState(false);
   const patch = widgetSettingsPatch(initial, draft);
-  const dirty = Object.keys(patch).length > 0;
+  const display = useWidgetModeDraft(useWidgetMode(widget.id));
+  const changed = Object.keys(patch).length > 0;
+  const dirty = changed || display.dirty;
   const ready = dirty && patch.title !== "" && !update.isPending;
   const { color } = useWidgetAgent(widget.agentId);
   const save = () => {
     if (!ready) return;
+    const onSuccess = () => {
+      display.save();
+      onClose();
+      toast.show(t("common.saved"));
+    };
+    if (!changed) return onSuccess();
     update.mutate(
       { widgetId: widget.id, ...patch },
       {
-        onSuccess: () => {
-          onClose();
-          toast.show(t("common.saved"));
-        },
+        onSuccess,
         onError: (e) => toast.show(errorText(t, e, i18n.language), "error"),
       },
     );
@@ -94,7 +101,15 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
                   { value: "board", label: t("widgets.panel.onBoard") },
                 ]}
               />
-              <WidgetPreview widget={widget} draft={draft} onBoard={onBoard} />
+              <WidgetPreview widget={widget} draft={draft} boardMode={onBoard ? display.mode : undefined} />
+              <WidgetModePicker
+                ground={widgetBoardGround(widget.spec, draft.look)}
+                mode={display.mode}
+                setMode={(mode) => {
+                  display.setMode(mode);
+                  setOnBoard(true);
+                }}
+              />
               <Field
                 group
                 label={t("widgets.sizes.label")}
@@ -144,7 +159,7 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
                 hint={{ name: t("common.about", { label: t("widgets.look.label") }), text: t("widgets.look.hint") }}
                 onChange={(look) => {
                   setDraft({ ...draft, look });
-                  setOnBoard(false);
+                  if (display.mode === "clean") setOnBoard(false);
                 }}
               />
             </div>
@@ -167,11 +182,11 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
 function WidgetPreview({
   widget,
   draft,
-  onBoard,
+  boardMode,
 }: {
   widget: Widget;
   draft: ReturnType<typeof widgetSettings>;
-  onBoard: boolean;
+  boardMode: WidgetBoardMode | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const { color, agent, status, step, working, words, when, footer, failure, custom } = useWidgetCardParts(widget, {
@@ -179,6 +194,7 @@ function WidgetPreview({
   });
   const [frame, width, height] = useElementSize<HTMLDivElement>();
   const board = useBoardLabels();
+  const onBoard = !!boardMode;
   const layout = sizeToLayout(draft.size);
   // A square cell stands in for a desktop column. Scale the entire card, including its text and charts, to fit.
   const span = (cells: number) => cells * (BOARD_ROW + BOARD_GAP) - BOARD_GAP;
@@ -189,7 +205,7 @@ function WidgetPreview({
     <div ref={frame} className="wd-edit__preview" data-board={onBoard || undefined}>
       <WidgetCard
         inert
-        calm={onBoard}
+        boardMode={boardMode}
         {...(onBoard && {
           board,
           style: { width: cardWidth, height: cardHeight, transform: `translate(-50%, -50%) scale(${scale})` },

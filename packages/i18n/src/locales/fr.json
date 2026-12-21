@@ -24538,7 +24538,7 @@
     "look": {
       "label": "Apparence",
       "standard": "Standard",
-      "hint": "Les couleurs restent discrètes sur le tableau de bord. Ouvrez le widget ou ajoutez-le à l’écran d’accueil de votre téléphone pour voir son apparence complète.",
+      "hint": "Ce fond apparaît quand vous ouvrez le widget ou l’épinglez à l’écran d’accueil du téléphone. Choisissez Coloré pour le voir aussi sur votre tableau de bord sur cet appareil.",
       "ground": "Fond",
       "voice": "Police",
       "texture": "Texture",
@@ -24686,6 +24686,11 @@
       "editShort": "Modifier",
       "preview": "Aperçu",
       "expanded": "Ouvert",
+      "boardStyle": "Sur mon tableau de bord",
+      "clean": "Sobre",
+      "colorful": "Coloré",
+      "showColor": "Afficher en couleur",
+      "showClean": "Revenir au style sobre",
       "onBoard": "Sur le tableau de bord",
       "titleLabel": "Titre du widget"
     },

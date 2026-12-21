@@ -5,7 +5,7 @@
  */
 
 import { bayerAt } from "../sky/bayer";
-import type { WidgetSpec } from "./spec";
+import type { WidgetKind, WidgetSpec } from "./spec";
 
 /** The card's colour: each one with a light and a dark version. */
 export const WIDGET_GROUNDS = [
@@ -71,6 +71,54 @@ export interface WidgetLook {
   layout?: WidgetReadingLayout;
   voice: WidgetVoice;
   texture: WidgetTexture;
+}
+
+/** The reader's choice for one widget on a board, independent of the look its editors saved (ADR 0323 §3). */
+export type WidgetBoardMode = "clean" | "colorful";
+
+// Give a standard widget a stable palette in Colorful, including after reordering or adding a neighbor.
+const BOARD_GROUNDS: Record<WidgetKind, WidgetGround> = {
+  kpi: "sea",
+  goal: "leaf",
+  bars: "night",
+  line: "sea",
+  list: "sand",
+  text: "sand",
+  stats: "plum",
+  rank: "sun",
+  days: "leaf",
+  status: "night",
+  funnel: "plum",
+  share: "clay",
+  custom: "night",
+};
+
+/** The swatch and the board agree even for widgets made before looks. */
+export function widgetBoardGround(spec: WidgetSpec | null | undefined, look: WidgetLook | null | undefined) {
+  return look?.ground ?? (spec ? BOARD_GROUNDS[spec.kind] : "paper");
+}
+
+/** A board always keeps the speaker by the title. Only a standalone reading gets the large portrait. */
+export function widgetCardLook(
+  spec: WidgetSpec | null | undefined,
+  saved: WidgetLook | null | undefined,
+  mode?: WidgetBoardMode,
+) {
+  const look = saved ?? (mode === "colorful" && spec ? withGround(null, widgetBoardGround(spec, saved)) : null);
+  const resting = !!look && mode === "clean";
+  const lit = !!look && !resting;
+  const layout = lit ? layoutForReading(spec, look) : null;
+  const reading = mode ? (layout === "score" && boardScoreFits(spec) ? layout : null) : layout;
+  return { look, resting, lit, reading };
+}
+
+/** Small square flaps fit five digits with a grouping mark. Longer readings can borrow column space in plain type. */
+function boardScoreFits(spec: WidgetSpec | null | undefined) {
+  if (spec?.kind === "stats") {
+    return spec.items.every(({ value, prefix, suffix }) => !prefix && !suffix && Math.abs(value) < 100_000);
+  }
+  // A currency and a trailing unit can wrap onto opposite sides of a single hinge.
+  return !(spec?.kind === "kpi" && spec.prefix && spec.suffix);
 }
 
 /** A look's names as a picker says them, from the app (`KitWords`): Standard, the three choices and each option. */
@@ -209,8 +257,10 @@ interface GroundPalette {
   rest: readonly [string, string];
 }
 
-const GOOD = { light: "#1f7a45", dark: "#5fc48a" } as const;
+const GOOD = { light: "#176939", dark: "#5fc48a" } as const;
 const BAD = { light: "#b42a20", dark: "#f08a80" } as const;
+/** Deltas are small text. The mid-tone greens need a lighter pair to clear 4.5:1. */
+const ON_GREEN = { good: "#95eeb5", bad: "#ffb8b1" } as const;
 
 /**
  * A ground's tones, the status pair picked by how dark the ground is (`onDark`), or its own where neither reads
@@ -336,6 +386,7 @@ const GROUNDS: Record<WidgetGround, GroundPalette> = {
         line: "rgba(255,255,255,0.16)",
       },
       true,
+      ON_GREEN,
     ),
     dark: tones(
       {
@@ -367,6 +418,7 @@ const GROUNDS: Record<WidgetGround, GroundPalette> = {
         line: "rgba(255,255,255,0.16)",
       },
       true,
+      ON_GREEN,
     ),
     dark: tones(
       {
@@ -574,7 +626,7 @@ export function contrast(a: string, b: string): number {
 
 // ── Drawing a look, on every surface ─────────────────────────────────────────
 
-/** Steps of the corner tint on a calm board (ADR 0323 §3): each lights two of the sixteen cells. */
+/** Steps of a clean widget’s corner tint (ADR 0323 §3): each lights two of the sixteen cells. */
 export const GROUND_STEPS = 8;
 /** One step's time: eight make 240 ms. */
 export const GROUND_STEP_MS = 30;
