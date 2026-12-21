@@ -6,6 +6,7 @@ import {
   useApprovals,
   useApprovalsDeciding,
   useApprovalTrigger,
+  useDecideApproval,
   useRoles,
   useRoutineZone,
 } from "@agenteschat/client";
@@ -18,7 +19,7 @@ import {
   decidedRuns,
   type LinePlace,
 } from "@agenteschat/client/lib/approval-card";
-import { aheadPhase, approvalEndedAt } from "@agenteschat/client/lib/approval-kind";
+import { aheadPhase, approvalEndedAt, type PlanAsk, planAskOf } from "@agenteschat/client/lib/approval-kind";
 import { approvalOriginShort, approvalWhy, approvalWords } from "@agenteschat/client/lib/approval-origin";
 import {
   type ApprovalWarning,
@@ -42,7 +43,8 @@ import {
   decisionOutcome,
   requesterDecidesLine,
 } from "@agenteschat/client/lib/approval-words";
-import { daysBetween, formatTime, nextLabel, whenAt } from "@agenteschat/client/lib/format";
+import { errorText } from "@agenteschat/client/lib/errors";
+import { daysBetween, firstName, formatTime, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, cx, Icon, type IconName } from "@agenteschat/ui";
@@ -56,6 +58,7 @@ import { DetailsLink } from "@/components/details-link";
 import { useOrg } from "@/components/org-context";
 import { inlineWords, Markdown } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
+import { useToast } from "@/lib/toast";
 import {
   ApproveAll,
   ApproveButton,
@@ -88,7 +91,10 @@ export function useApprovalGlance(approval: Approval) {
   const { org } = useOrg();
   const via = useApprovalVia(approval);
   const title = approvalTitle(t, approval);
-  if (approval.tool === "request_public_link") {
+  if (
+    approval.tool === "request_public_link" ||
+    (approval.tool === "request_permission" && approval.status === "pending")
+  ) {
     const where = approvalDetail(approval, { t, title });
     return { title, where, card: { card: where, marked: false }, warning: undefined, risk: undefined, change: null };
   }
@@ -210,7 +216,8 @@ export function ApprovalAsk({
   if (!pending && origin) return null;
   if (!pending) return <ApprovalDecided approval={approval} agent={agent} members={members} summary={summary} />;
   const item = { kind: "approval" as const, id: approval.id };
-  const details = <ApprovalDetails approval={approval} glance={glance} why={why} members={members} face={!summary} />;
+  const details = <ApprovalDetails approval={approval} glance={glance} why={why} members={members} face />;
+  const ask = planAskOf(approval);
   return (
     <RequestCard
       id={approval.id}
@@ -232,8 +239,8 @@ export function ApprovalAsk({
         where: glance.card.card ?? undefined,
         mark: glance.card.marked ? <ConnectorMark approval={approval} /> : undefined,
       }}
-      // The reason expands in place; its one warning is in the details and on the approve button's tip.
-      lead={summary ? undefined : (why ?? undefined)}
+      // Keep the reason with the decision, including when the summary supplies the header.
+      lead={why ?? undefined}
       headless={summary}
       elsewhere={
         origin
@@ -253,7 +260,9 @@ export function ApprovalAsk({
       details={origin ? undefined : details}
       body={<AheadLine approval={approval} className="ap-ask__ahead" />}
       actions={
-        !approval.canDecide ? undefined : refusing ? (
+        !approval.canDecide ? undefined : ask ? (
+          <PlanAskActions approval={approval} ask={ask} />
+        ) : refusing ? (
           <RefuseBox approval={approval} agent={agent} onCancel={() => setRefusing(false)} />
         ) : (
           <>
@@ -270,6 +279,41 @@ export function ApprovalAsk({
       what={glance.title}
       locked={deciding}
     />
+  );
+}
+
+/**
+ * A plan ask's answers (`planAskOf`), in the plan owner's words: answer this person once, always (where the plan's
+ * audience can take one more person: `approveAlways`), everyone, or no.
+ */
+function PlanAskActions({ approval, ask }: { approval: Approval; ask: PlanAsk }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const decide = useDecideApproval(org.id);
+  const person = firstName(ask.personName);
+  const go = (decision: "approve" | "refuse", always?: true | "everyone") =>
+    decide.mutate(
+      { id: approval.id, decision, ...(always ? { always } : {}) },
+      { onError: (error) => toast.show(errorText(t, error), "error") },
+    );
+  return (
+    <>
+      <Button size="sm" variant="primary" disabled={decide.isPending} onClick={() => go("approve")}>
+        {t("approval.planAsk.once", { person })}
+      </Button>
+      {approval.approveAlways && (
+        <Button size="sm" disabled={decide.isPending} onClick={() => go("approve", true)}>
+          {t("approval.planAsk.always", { person })}
+        </Button>
+      )}
+      <Button size="sm" disabled={decide.isPending} onClick={() => go("approve", "everyone")}>
+        {t("approval.planAsk.everyone")}
+      </Button>
+      <Button size="sm" variant="ghost" disabled={decide.isPending} onClick={() => go("refuse")}>
+        {t("approval.planAsk.no")}
+      </Button>
+    </>
   );
 }
 
@@ -765,6 +809,7 @@ function GroupItem({
               <span>{inlineWords(detail, "it-d")}</span>
             </small>
           )}
+          {why && <span className="rq__why rq__why--whole">{inlineWords(why, "it-w")}</span>}
         </span>
       </div>
       <RequestMore open={open} onClick={() => setOpen(!open)}>
@@ -772,7 +817,7 @@ function GroupItem({
       </RequestMore>
       {open && (
         <div className="rq__details">
-          <ApprovalDetails approval={approval} glance={glance} why={why} members={members} />
+          <ApprovalDetails approval={approval} glance={glance} why={why} members={members} face />
           <AheadLine approval={approval} className="ap-ask__ahead" />
           {approval.canDecide &&
             (refusing ? (
