@@ -867,10 +867,24 @@ export function containersCommand(
  * when what it would run changed (its network hook above all: a namespace's containers live where the agent's other
  * processes do), which stops its containers. Its description carries that command's hash, its first step as
  * `hashedRamStep` names it. One its start limit stopped
- * stays down for that same command, which would fail the same way: started again once the command changes, the
- * computer restarts, or someone runs `systemctl reset-failed` on it. Returns why it doesn't run, or null.
+ * stays down for that same command, which would fail the same way: started again once the command changes, its
+ * subordinate ids are put back, the computer restarts, or someone runs `systemctl reset-failed` on it. Returns why it
+ * doesn't run, or null.
  */
-export function ensureContainers(u: AgentUser, run: RunCommand = runSync): string | null {
+export function ensureContainers(u: AgentUser, run: RunCommand = runSync, etc = "/etc"): string | null {
+  // Its ids can go after its user was made (another tool rewrote the files): put back first, only read when they're
+  // there, and a service that failed without them is started again.
+  let usermod = false;
+  let healed = false;
+  try {
+    healed =
+      ensureSubids(u, etc, (file, args) => {
+        usermod = true;
+        return run(file, args);
+      }) === null && usermod;
+  } catch {
+    // Without them only its containers don't start, which their service then says.
+  }
   const tmpOnDisk = agentTmpOnDisk();
   const [file = "", ...args] = containersCommand(u, undefined, tmpOnDisk);
   const named = containersCommand(u, undefined, tmpOnDisk, undefined, hashedRamStep);
@@ -887,7 +901,7 @@ export function ensureContainers(u: AgentUser, run: RunCommand = runSync): strin
     // With Restart=always it fails only when systemd stops restarting it (its start limit, the last failure's result
     // kept) or when a stop timed out, which says nothing about its next start.
     const result = property("Result") ?? "";
-    if (same && result !== "timeout") return containersFailure(u.uid, result, run);
+    if (same && result !== "timeout" && !healed) return containersFailure(u.uid, result, run);
     // A failed unit stays loaded, and a new one can't take its name.
     run("systemctl", ["reset-failed", unit]);
   } else if (["active", "activating", "reloading"].includes(state)) {
@@ -926,8 +940,8 @@ export const stopContainers = (uid: number, run: RunCommand = runSync) =>
  * stopped for an agent whose brain's shell runs in a sandbox of its CLI's own, which the service, outside it, would be
  * a way out of (ADR 0169).
  */
-export function keepContainers(u: AgentUser, allowed: boolean, run: RunCommand = runSync): string | null {
-  if (allowed) return ensureContainers(u, run);
+export function keepContainers(u: AgentUser, allowed: boolean, run: RunCommand = runSync, etc = "/etc"): string | null {
+  if (allowed) return ensureContainers(u, run, etc);
   stopContainers(u.uid, run);
   return null;
 }

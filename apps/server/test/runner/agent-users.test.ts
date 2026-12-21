@@ -967,6 +967,15 @@ test.if(process.platform !== "win32")(
   },
 );
 
+/** An /etc whose subuid and subgid already give the agent's user its block. */
+function etcWithSubids(user: { user: string; uid: number }) {
+  const etc = tempDir("etc-");
+  dirs.push(etc);
+  for (const f of ["subuid", "subgid"])
+    writeFileSync(path.join(etc, f), `${user.user}:${agentSubids(user.uid)[0]}:${SUBIDS}\n`);
+  return etc;
+}
+
 test("ensureContainers: started when it isn't, left when it runs as it would start, started anew when that changed", () => {
   const calls: string[][] = [];
   let shown = "ActiveState=inactive\nDescription=\n";
@@ -975,8 +984,9 @@ test("ensureContainers: started when it isn't, left when it runs as it would sta
     return { code: 0, output: file === "systemctl" && args[0] === "show" ? shown : "" };
   };
   const user = { id: ANA.id, user: "ag-a1b2c3d4", uid: 21003 };
+  const etc = etcWithSubids(user);
   const show = ["systemctl", "show", "--property=ActiveState,Description,Result", "agentes-containers-21003.service"];
-  expect(ensureContainers(user, run)).toBeNull();
+  expect(ensureContainers(user, run, etc)).toBeNull();
   expect(calls[0]).toEqual(show);
   const [file, description = "", ...rest] = calls[1] ?? [];
   expect(file).toBe("/usr/bin/systemd-run");
@@ -984,17 +994,17 @@ test("ensureContainers: started when it isn't, left when it runs as it would sta
   expect(rest).toEqual(containersCommand(user).slice(1));
   shown = `ActiveState=active\nDescription=${description.slice("--description=".length)}\n`;
   calls.length = 0;
-  expect(ensureContainers(user, run)).toBeNull();
+  expect(ensureContainers(user, run, etc)).toBeNull();
   expect(calls).toEqual([show]);
   // In a namespace now: what runs there stops, and it starts again through the network hook.
   calls.length = 0;
-  expect(ensureContainers({ ...user, networkLauncher: ROOT_TOOL }, run)).toBeNull();
+  expect(ensureContainers({ ...user, networkLauncher: ROOT_TOOL }, run, etc)).toBeNull();
   expect(calls[1]).toEqual(["systemctl", "stop", "agentes-containers-21003.service"]);
   expect(calls[2]?.[1]).not.toBe(description);
   expect(calls[2]).toContain(ROOT_TOOL);
   const refused: RunCommand = (f) =>
     f === "systemctl" ? { code: 0, output: "ActiveState=inactive\n" } : { code: 1, output: "Unit was already loaded" };
-  expect(ensureContainers(user, refused)).toBe("/usr/bin/systemd-run failed (1): Unit was already loaded");
+  expect(ensureContainers(user, refused, etc)).toBe("/usr/bin/systemd-run failed (1): Unit was already loaded");
   calls.length = 0;
   stopContainers(21003, run);
   expect(calls).toEqual([["systemctl", "stop", "--no-block", "agentes-containers-21003.service"]]);
@@ -1007,12 +1017,13 @@ test("ensureContainers: an upgrade that changes only the step making the agent's
   process.env.AGENTES_RUNNER_HOME = home;
   try {
     const user = { id: ANA.id, user: "ag-a1b2c3d4", uid: 21003 };
+    const etc = etcWithSubids(user);
     const calls: string[][] = [];
     const run: RunCommand = (file, args) => {
       calls.push([file, ...args]);
       return { code: 0, output: file === "systemctl" ? "ActiveState=inactive\n" : "" };
     };
-    expect(ensureContainers(user, run)).toBeNull();
+    expect(ensureContainers(user, run, etc)).toBeNull();
     // Its hash names the step as it was before the pool (ADR 0185), which acts only at a first launch after a boot.
     const before0185 = [
       "set -e",
@@ -1084,6 +1095,7 @@ test("agents with nothing running: their /tmp and /dev/shm, what nobody touched 
 
 test("ensureContainers: one its start limit stopped stays down for the same command, with the reason its journal has", () => {
   const user = { id: ANA.id, user: "ag-a1b2c3d4", uid: 21003 };
+  const etc = etcWithSubids(user);
   const calls: string[][] = [];
   let shown = "";
   let journal = "network hook: no namespace for agent 21003\n";
@@ -1093,12 +1105,12 @@ test("ensureContainers: one its start limit stopped stays down for the same comm
     return { code: 0, output: file === "journalctl" ? journal : "" };
   };
   // Its description as the runner starts it.
-  expect(ensureContainers(user, run)).toBeNull();
+  expect(ensureContainers(user, run, etc)).toBeNull();
   const description = (calls[1]?.[1] ?? "").slice("--description=".length);
   // Systemd stopped restarting it: the last failure's result stays, not start-limit-hit.
   shown = `ActiveState=failed\nDescription=${description}\nResult=exit-code\n`;
   calls.length = 0;
-  expect(ensureContainers(user, run)).toBe("network hook: no namespace for agent 21003");
+  expect(ensureContainers(user, run, etc)).toBe("network hook: no namespace for agent 21003");
   expect(calls.slice(1)).toEqual([
     [
       "journalctl",
@@ -1113,7 +1125,7 @@ test("ensureContainers: one its start limit stopped stays down for the same comm
     ],
   ]);
   journal = "";
-  expect(ensureContainers(user, run)).toBe("its service failed at every start (exit-code)");
+  expect(ensureContainers(user, run, etc)).toBe("its service failed at every start (exit-code)");
   // A stop that timed out says nothing about its next start; a changed command gets its own tries.
   for (const failed of [
     `ActiveState=failed\nDescription=${description}\nResult=timeout\n`,
@@ -1121,12 +1133,50 @@ test("ensureContainers: one its start limit stopped stays down for the same comm
   ]) {
     shown = failed;
     calls.length = 0;
-    expect(ensureContainers(user, run)).toBeNull();
+    expect(ensureContainers(user, run, etc)).toBeNull();
     expect(calls.slice(1).map((c) => c.slice(0, 2))).toEqual([
       ["systemctl", "reset-failed"],
       ["/usr/bin/systemd-run", `--description=${description}`],
     ]);
   }
+});
+
+test("ensureContainers: ids another tool took away are put back first, and a service that failed without them starts again", () => {
+  const user = { id: ANA.id, user: "ag-a1b2c3d4", uid: 21003 };
+  const etc = etcWithSubids(user);
+  const calls: string[][] = [];
+  let shown = "";
+  const run: RunCommand = (file, args) => {
+    calls.push([file, ...args]);
+    if (file === "systemctl" && args[0] === "show") return { code: 0, output: shown };
+    return { code: 0, output: file === "journalctl" ? "newuidmap: no subordinate ids\n" : "" };
+  };
+  expect(ensureContainers(user, run, etc)).toBeNull();
+  const description = (calls[1]?.[1] ?? "").slice("--description=".length);
+  shown = `ActiveState=failed\nDescription=${description}\nResult=exit-code\n`;
+  // Both files rewritten empty: the block comes back, and the failed service is started anew.
+  for (const f of ["subuid", "subgid"]) writeFileSync(path.join(etc, f), "");
+  calls.length = 0;
+  expect(ensureContainers(user, run, etc)).toBeNull();
+  expect(calls.map((c) => c.slice(0, 2))).toEqual([
+    ["usermod", "--add-subuids"],
+    ["systemctl", "show"],
+    ["systemctl", "reset-failed"],
+    ["/usr/bin/systemd-run", `--description=${description}`],
+  ]);
+  expect(calls[0]).toEqual([
+    "usermod",
+    "--add-subuids",
+    "1376452608-1376518143",
+    "--add-subgids",
+    "1376452608-1376518143",
+    "ag-a1b2c3d4",
+  ]);
+  // Ids in place, as usermod left them: only read, and a service failed for another reason stays down.
+  for (const f of ["subuid", "subgid"]) writeFileSync(path.join(etc, f), "ag-a1b2c3d4:1376452608:65536\n");
+  calls.length = 0;
+  expect(ensureContainers(user, run, etc)).toBe("newuidmap: no subordinate ids");
+  expect(calls.some(([file]) => file === "usermod")).toBe(false);
 });
 
 test("keepContainers: none for an agent whose brain's shell has a sandbox of its own, its service stopped (ADR 0169)", () => {
@@ -1136,10 +1186,11 @@ test("keepContainers: none for an agent whose brain's shell has a sandbox of its
     return { code: 0, output: file === "systemctl" && args[0] === "show" ? "ActiveState=active\nDescription=\n" : "" };
   };
   const user = { id: ANA.id, user: "ag-a1b2c3d4", uid: 21003 };
+  const etc = etcWithSubids(user);
   expect(keepContainers(user, false, run)).toBeNull();
   expect(calls).toEqual([["systemctl", "stop", "--no-block", "agentes-containers-21003.service"]]);
   calls.length = 0;
-  expect(keepContainers(user, true, run)).toBeNull();
+  expect(keepContainers(user, true, run, etc)).toBeNull();
   expect(calls.map((c) => c.slice(0, 2))).toEqual([
     ["systemctl", "show"],
     ["systemctl", "stop"],
