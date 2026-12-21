@@ -141,10 +141,11 @@ export interface ModelInfo {
   /** It can't follow an `outputSchema`: never a pick for routing, the judge or summaries. */
   structuredOutput?: false;
   /**
-   * Reads tool results' pictures (no PDFs) through its provider's Anthropic-compatible endpoint (`ProviderInfo.compat`),
-   * which otherwise gets them left out.
+   * Reads tool results' pictures (no PDFs) through an API that otherwise gets them left out: its provider's
+   * Anthropic-compatible endpoint (`ProviderInfo.compat`), OpenRouter's Chat Completions, a workspace endpoint (where
+   * `false` is its admin saying it doesn't).
    */
-  images?: true;
+  images?: boolean;
   /**
    * `false`: the pickers offer it only to a workspace with its provider's key (OpenRouter's long list, Command Code's).
    * `true`: a long list's good pick, shown first, greyed without a key. Absent: a catalog model.
@@ -768,6 +769,17 @@ export const MODEL_CATALOG: Record<string, ModelInfo> = {
 
 /** Models a provider lists at run time (OpenRouter's, `openrouter.ts`), beside the fixed catalog. */
 let listed = new Map<string, ModelInfo>();
+/**
+ * Models newer than the catalog that the platform's own keys list, priced from OpenRouter's public list (`new-models.ts`):
+ * they run on the platform's key like catalog rows, but with no tier, so never as Automático's, routing's or the judge's
+ * pick, until a catalog row of their own replaces them.
+ */
+let learned = new Map<string, ModelInfo>();
+
+/** Replaces the models learned at run time. A catalog id is never shadowed. */
+export function setLearnedModels(models: Record<string, ModelInfo>) {
+  learned = new Map(Object.entries(models).filter(([id]) => !Object.hasOwn(MODEL_CATALOG, id)));
+}
 
 /** Replaces the models listed at run time. A catalog id is never shadowed. */
 export function setListedModels(models: Record<string, ModelInfo>) {
@@ -931,11 +943,12 @@ export function estimatedModelInfo(
  */
 export function modelInfo(model: string): ModelInfo | undefined {
   if (Object.hasOwn(MODEL_CATALOG, model)) return MODEL_CATALOG[model];
-  return isCustomModel(model) ? lastKnown.get(model) : (listed.get(model) ?? lastEstimated.get(model));
+  if (isCustomModel(model)) return lastKnown.get(model);
+  return learned.get(model) ?? listed.get(model) ?? lastEstimated.get(model);
 }
 
-/** Every model: the catalog's, then the listed ones in their list's order. */
-export const listedModels = (): [string, ModelInfo][] => [...Object.entries(MODEL_CATALOG), ...listed];
+/** Every model: the catalog's, the learned ones, then the listed ones in their list's order. */
+export const listedModels = (): [string, ModelInfo][] => [...Object.entries(MODEL_CATALOG), ...learned, ...listed];
 
 /**
  * The model a provider's system tasks use (summaries, reflection): its cheap

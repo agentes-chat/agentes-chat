@@ -815,7 +815,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           ...viewSession(session),
         }),
       endpointModels: (session, input) =>
-        request<{ baseURL: string; models: { id: string; label?: string }[]; error?: string }>(
+        request<{ baseURL: string; models: { id: string; label?: string; images?: boolean }[]; error?: string }>(
           "/api/app/view/connect-ai/endpoint-models",
           { json: input, ...viewSession(session) },
         ),
@@ -1171,7 +1171,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       addCredential: (orgId, input) =>
         request<Credential & { checks?: EndpointCheck[] }>(`${org(orgId)}/credentials`, { json: input }),
       endpointModels: (orgId, input) =>
-        request<{ baseURL: string; models: { id: string; label?: string }[]; error?: string }>(
+        request<{ baseURL: string; models: { id: string; label?: string; images?: boolean }[]; error?: string }>(
           `${org(orgId)}/credentials/endpoint-models`,
           { json: input },
         ),

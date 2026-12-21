@@ -188,7 +188,8 @@ export function endpointHeaders(baseURL: string, session: string, version = "dev
 
 /**
  * Claude reads images wherever it is served (Amazon Bedrock's runtime and Mantle, a gateway): its ids all name it
- * (`global.anthropic.claude-sonnet-5-5`). Another company's model on an Anthropic-compatible endpoint isn't trusted to.
+ * (`global.anthropic.claude-sonnet-5-5`). Another company's model on an Anthropic-compatible endpoint isn't trusted to,
+ * unless its list or the admin says it does (`ModelInfo.images`).
  */
 const readsImages = (model: string) => /claude/i.test(model);
 
@@ -218,7 +219,11 @@ export function createCustomProvider(
           ? createAnthropicProvider({
               id: "custom",
               baseURL: endpoint.baseURL,
-              compat: { toolChoiceAny: false, images: readsImages(parsed.model), efforts: info?.efforts },
+              compat: {
+                toolChoiceAny: false,
+                images: info?.images ?? readsImages(parsed.model),
+                efforts: info?.efforts,
+              },
               fetch: http,
               maxRetries: options.maxRetries,
             })

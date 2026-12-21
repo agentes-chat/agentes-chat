@@ -34,6 +34,7 @@ import {
   useReducedMotion,
   useToast,
 } from "@/ui";
+import { openAgentView } from "../agents/AgentProfileScreen";
 import { openAgentAi, openAgentModel } from "../ai/AgentAiScreen";
 import { brainStepOf, opensAgentBrain } from "../ai/brain-flow";
 import { openAgentBrain, openConnectAi } from "../ai/NoAiCard";
@@ -248,7 +249,9 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
                 : openConnectAi({ agentId: failedAgent, intent: "api_key" })
               : fix === "changeModel"
                 ? openAgentModel(failedAgent)
-                : openAgentAi(failedAgent)
+                : fix === "chooseTools"
+                  ? openAgentView(failedAgent, "access")
+                  : openAgentAi(failedAgent)
           }
         />
       ) : null}

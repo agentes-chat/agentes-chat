@@ -78,8 +78,10 @@ import {
   enableCaches,
   enableModelListing,
   enableOperatorEvents,
+  enablePlatformModels,
   enableProductEvents,
   enableSvgRasterizer,
+  ensurePlatformModels,
   ensureRightHands,
   friendlyMachineNames,
   type GifKey,
@@ -497,6 +499,26 @@ async function boot(
   enableOpenRouterModels(fetch);
   // Each workspace key's own model list (openai, anthropic, gemini, deepseek, moonshot), read at most hourly per key.
   enableModelListing({ keyWrappers: () => [adapters.keyWrapper], fetch, endpointFetch });
+  // The platform's own keys' lists: a model newer than the catalog runs on them the day it ships, priced from
+  // OpenRouter's public list, with no catalog pull request (`ensurePlatformModels`).
+  enablePlatformModels({
+    keys: {
+      ...(config.PLATFORM_ANTHROPIC_API_KEY
+        ? {
+            anthropic: {
+              apiKey: config.PLATFORM_ANTHROPIC_API_KEY,
+              ...(config.PLATFORM_ANTHROPIC_WORKSPACE_ID
+                ? { workspaceId: config.PLATFORM_ANTHROPIC_WORKSPACE_ID }
+                : {}),
+            },
+          }
+        : {}),
+      ...(config.PLATFORM_OPENAI_API_KEY ? { openai: { apiKey: config.PLATFORM_OPENAI_API_KEY } } : {}),
+      ...(config.PLATFORM_GEMINI_API_KEY ? { gemini: { apiKey: config.PLATFORM_GEMINI_API_KEY } } : {}),
+    },
+    fetch,
+  });
+  void ensurePlatformModels();
   applyBootSwitches(config);
   enableAccountContacts(config.PUBLIC_URL, adapters.email);
   // Product analytics: queued only with a collector to send it to.

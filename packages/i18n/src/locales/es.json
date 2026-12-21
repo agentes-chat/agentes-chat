@@ -4453,6 +4453,7 @@
     "line": "Retoma {{when}}, cuando el plan se renueva. Las respuestas rápidas siguen.",
     "changeModel": "Cambiar modelo",
     "changeAccount": "Elegir otra cuenta",
+    "chooseTools": "Elegir herramientas",
     "addAccount": "Agregar otra cuenta",
     "chooseBrain": "Elegir quién piensa",
     "raiseBudget": "Aumentar el presupuesto",
@@ -7621,6 +7622,7 @@
         "provider_timeout": "Sin respuesta de {{provider}} a tiempo. Pide de nuevo en un rato.",
         "provider_unreachable": "Falló la conexión de nuestro servidor con {{provider}}. Pide de nuevo en un rato.",
         "provider_said": "La respuesta de {{provider}}: {{detail}}",
+        "provider_too_many_tools": "{{provider}} rechazó la solicitud por demasiadas herramientas, incluso con las demás dejadas para la búsqueda. Desactiva las herramientas que este agente no necesita.",
         "canceled": "Alguien detuvo la tarea.",
         "interrupted": "Interrumpida por un reinicio del servidor.",
         "captcha_budget_mismatch": "La franquicia de CAPTCHA cambió inesperadamente. No se hizo ningún otro cargo. La tentativa necesita revisión.",
@@ -11696,6 +11698,9 @@
     "priceUnit": "US$ por millón de tokens",
     "priceBoth": "Completa entrada y salida, o ninguno.",
     "priceInvalid": "Usa un número, como 0.50",
+    "images": "Lee imágenes",
+    "imagesFor": "{{model}} lee imágenes",
+    "imagesHelp": "Las imágenes que abre el agente, como capturas de pantalla y fotos, van a este modelo. Actívalo solo para un modelo que lea imágenes: uno que no las lea puede rechazar la solicitud.",
     "unpriced": "Un modelo sin precios no cuesta nada en los presupuestos: solo se cuentan sus tokens.",
     "save": "Guardar y probar",
     "saveModels": "Guardar y probar de nuevo",
@@ -22001,6 +22006,11 @@
           "creator": "Dale un rol con Crear rutinas.",
           "vault": "Comprueba en Ajustes, Vault que la clave esté compartida con este agente."
         }
+      },
+      "toolsCapped": {
+        "line": "Esta IA acepta como máximo {{max}} herramientas por solicitud: vio {{max}} de las {{total}} de este agente y busca las demás cuando necesita una.",
+        "lineNoTotal": "Esta IA acepta como máximo {{max}} herramientas por solicitud: las demás herramientas del agente las busca cuando necesita una.",
+        "choose": "Elegir herramientas"
       },
       "error": "error",
       "seconds": "{{n}} s",

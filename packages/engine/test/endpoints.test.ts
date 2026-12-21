@@ -248,6 +248,25 @@ describe("saved endpoint lists", () => {
     expect(saved?.contextTokens).toBe(120_000);
   });
 
+  test("Reads images: as the admin set it, else as the endpoint's list says, and the form shows which", async () => {
+    f = await setup();
+    const key = await addEndpoint(f, [{ id: "eyes" }, { id: "blind", images: false }, { id: "quiet" }]);
+    const vision = { model_spec: { capabilities: { supportsVision: true } } };
+    listing(async () =>
+      Response.json({ data: [{ id: "eyes", ...vision }, { id: "blind", ...vision }, { id: "quiet" }] }),
+    );
+    const images = async (id: string) => (await modelInfoFor(f.db, customModelId(key.id, id), f.org.id))?.images;
+    expect(await images("eyes")).toBe(true);
+    expect(await images("blind")).toBe(false);
+    expect(await images("quiet")).toBeUndefined();
+    const [shown] = (await listCredentials(f.db, f.owner.id, f.org.id, [f.keyWrapper])).filter((c) => c.id === key.id);
+    expect(shown?.endpoint?.models.map((m) => [m.id, m.images])).toEqual([
+      ["eyes", true],
+      ["blind", false],
+      ["quiet", undefined],
+    ]);
+  });
+
   test("a failed read is throttled, a changed selection refreshes, and checking the key preserves the list", async () => {
     f = await setup({ reply: () => ({ chunks: [], toolUses: [{ name: "report_status", input: { ok: true } }] }) });
     const key = await addEndpoint(f, [{ id: flash }]);

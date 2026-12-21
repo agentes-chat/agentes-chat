@@ -24,20 +24,26 @@ import {
   estimatedModelsOf,
   isAutoModel,
   isCustomModel,
+  isKnownModel,
   isKnownProvider,
   isOpenRouterModel,
   LISTED_PROVIDERS,
   type ListedProvider,
+  type ListKey,
+  learnedModels,
   listEndpointModels,
   listedModels,
   listProviderModels,
   type ModelInfo,
   modelInfo,
   modelProvider,
+  OPENROUTER_API,
   PROVIDERS,
   type ProviderId,
   parseCustomModel,
+  readModelList,
   setEstimatedModels,
+  setLearnedModels,
 } from "@agenteschat/providers";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
@@ -102,13 +108,26 @@ export interface CredentialSummary {
 /** What a test call could say of a key that was kept. */
 export type KeyCheckState = "ok" | "unchecked";
 
+/** An endpoint as its form shows it: each model's "Reads images" as the admin set it, else as its list says. */
+function endpointShown(options: CredentialRow["options"]): StoredEndpoint {
+  const endpoint = options.endpoint as StoredEndpoint;
+  const listed = options.listed?.models ?? [];
+  return {
+    ...endpoint,
+    models: endpoint.models.map((m) => {
+      const images = m.images ?? listed.find((l) => l.id === m.id)?.images;
+      return images === undefined ? m : { ...m, images };
+    }),
+  };
+}
+
 const summary = (row: typeof providerCredentials.$inferSelect): CredentialSummary => ({
   id: row.id,
   provider: row.provider as ProviderId,
   label: row.label,
   keyHint: row.keyHint,
   workspaceIdHint: row.workspaceId ? row.workspaceId.slice(-6) : null,
-  ...(row.options?.endpoint ? { endpoint: row.options.endpoint } : {}),
+  ...(row.options?.endpoint ? { endpoint: endpointShown(row.options) } : {}),
   createdAt: row.createdAt,
   revokedAt: row.revokedAt,
 });
@@ -166,6 +185,7 @@ export async function modelInfoFor(db: Executor, model: string, orgId?: string):
     return customModelOf(orgId, model);
   }
   if (isOpenRouterModel(model) && (await openRouterInUse(db))) await ensureOpenRouterModels(model);
+  if (!modelInfo(model)) await ensurePlatformModels();
   const info = modelInfo(model);
   if (info && !info.estimated) return info;
   if (!orgId) return undefined;
@@ -179,10 +199,13 @@ export async function modelInfoFor(db: Executor, model: string, orgId?: string):
  */
 export async function pickerModels(db: Executor, orgIds: readonly string[] = []): Promise<[string, ModelInfo][]> {
   if (await openRouterInUse(db)) await ensureOpenRouterModels();
+  await ensurePlatformModels();
   for (const orgId of orgIds) await refreshListedModels(db, orgId);
-  // One id listed by several workspaces keeps every workspace's keys, so each picker still offers it.
+  // One id listed by several workspaces keeps every workspace's keys, so each picker still offers it. A model the
+  // platform learned is a priced row already: no estimate of it too.
   const estimated = new Map<string, ModelInfo>();
   for (const [id, info] of orgIds.flatMap((orgId) => estimatedModelsOf(orgId))) {
+    if (isKnownModel(id)) continue;
     const seen = estimated.get(id);
     estimated.set(id, seen ? { ...info, listedBy: [...(seen.listedBy ?? []), ...(info.listedBy ?? [])] } : info);
   }
@@ -204,6 +227,58 @@ const listingNow = new Map<string, Promise<void>>();
 /** Turns on reading workspaces' keys' model lists, with the wrappers that open the keys (tests pass a fake fetch). */
 export function enableModelListing(deps: typeof listing) {
   listing = deps;
+}
+
+/** The platform's own keys whose providers list models (`PLATFORM_*_API_KEY`), and how they are read. */
+let platform: { keys: Partial<Record<ListedProvider, ListKey>>; fetch: typeof fetch } | null = null;
+let learnedAt = 0;
+let learning: Promise<void> | null = null;
+/** Each platform key's last good list: a provider's bad hour doesn't take away a model an agent runs. */
+let platformLists: Partial<Record<ListedProvider, readonly { id: string; label?: string }[]>> = {};
+/** A failed read is tried again after this, not the hour. */
+const LEARN_RETRY_MS = 60_000;
+
+/**
+ * Turns on learning new models from the platform's own keys (`ensurePlatformModels`): off until the server turns it
+ * on, so tests make no call; a server with no platform key learns nothing.
+ */
+export function enablePlatformModels(deps: typeof platform) {
+  platform = deps && Object.keys(deps.keys).length > 0 ? deps : null;
+  learnedAt = 0;
+  platformLists = {};
+}
+
+/**
+ * The models newer than the catalog that the platform's keys list, learned at most hourly with no code change or
+ * catalog pull request (`learnedModels`): each provider's own list says the model exists and its id, OpenRouter's
+ * public list gives its prices, window and reasoning levels. Waited for only before the first read; then the last
+ * models answer while a new read runs. A failed read keeps the last models.
+ */
+export async function ensurePlatformModels(): Promise<void> {
+  const deps = platform;
+  if (!deps || Date.now() - learnedAt < MODEL_LIST_EVERY_MS) return;
+  const first = learnedAt === 0;
+  learning ??= learnPlatformModels(deps).finally(() => {
+    learning = null;
+  });
+  if (first) await learning;
+}
+
+async function learnPlatformModels(deps: NonNullable<typeof platform>) {
+  try {
+    const entries = Object.entries(deps.keys) as [ListedProvider, ListKey][];
+    const [body, ...lists] = await Promise.all([
+      readModelList(`${OPENROUTER_API}/models`, { accept: "application/json" }, deps.fetch),
+      ...entries.map(([provider, key]) =>
+        listProviderModels(provider, key, deps.fetch).catch(() => platformLists[provider] ?? []),
+      ),
+    ]);
+    platformLists = Object.fromEntries(entries.map(([provider], i) => [provider, lists[i]]));
+    setLearnedModels(learnedModels(body, platformLists));
+    learnedAt = Date.now();
+  } catch {
+    learnedAt = Date.now() - MODEL_LIST_EVERY_MS + LEARN_RETRY_MS;
+  }
 }
 
 type ListedRow = {

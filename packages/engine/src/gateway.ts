@@ -67,7 +67,13 @@ import {
 import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
 import { caches } from "./cache";
-import { decryptCredential, loadListedModels, modelInfoFor, usableCredentialRow } from "./credentials";
+import {
+  decryptCredential,
+  ensurePlatformModels,
+  loadListedModels,
+  modelInfoFor,
+  usableCredentialRow,
+} from "./credentials";
 import { loadEndpointModels } from "./endpoints";
 import { BudgetExceededError, MissingCredentialError, NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
@@ -518,10 +524,16 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     resolveKey(agent.orgId, provider, pinnedKey(agent.model) ?? agent.credentialId);
   const orgKey = (orgId: string, provider: string, model: string) => resolveKey(orgId, provider, pinnedKey(model));
 
-  /** A model's provider; one only the workspace's keys list (estimated) is looked up in their lists first. */
+  /**
+   * A model's provider; one the platform learned since this process started (`ensurePlatformModels`), or one only the
+   * workspace's keys list (estimated), is looked up in those lists first.
+   */
   async function providerOf(orgId: string, model: string) {
     const known = modelProvider(model);
     if (known) return known;
+    await ensurePlatformModels();
+    const learned = modelProvider(model);
+    if (learned) return learned;
     await loadListedModels(db, orgId);
     return estimatedModelOf(orgId, model)?.provider;
   }
