@@ -49,6 +49,14 @@ export interface ClientVitalsReport {
   /** Reads (GETs) in the 10 s after the app came back to the front. */
   getsPerReturn?: number;
   reconnects?: number;
+  /** Each conversation opened since the last report: from the click or tap to its messages drawn. */
+  chatOpenMs?: number[];
+  /** The same, for the opens that waited for the server. */
+  chatOpenFetchMs?: number[];
+  /** Each older page of a conversation read since the last report: asked to landed. */
+  historyPageMs?: number[];
+  /** Each picture or video in a conversation shown since the last report: its request to its first frame. */
+  mediaFirstPaintMs?: number[];
 }
 
 /**
@@ -4424,6 +4432,8 @@ export interface WorkspaceActionCard {
     refused?: boolean;
     /** It changes whoever applies it (their own status…): only the person it was for may. */
     self?: boolean;
+    /** Dismissed because what it changes already was that way when someone applied it: nothing was done. */
+    stale?: boolean;
   };
   state: "pending" | "applied" | "dismissed";
   decidedByUserId: string | null;
