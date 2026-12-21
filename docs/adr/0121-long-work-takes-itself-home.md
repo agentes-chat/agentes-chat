@@ -190,3 +190,7 @@ another agent handed it) was never heard by it, and the agent went on with the o
 - **News about a work's own item** (ADR 0156's events): a merge or a comment on the pull request a live work opened
   reaches that work's run at its next step (`deliverNoticeToRun`), not a second run beside it. A work held on a decision
   (its own merge's approval) still gets one: that run reads nothing new until the decision comes.
+
+## Addendum (2026-12-20): Continuar after a step limit is gone
+
+By ADR 0015 (addendum "no step limit"): `continuableEnd` is true only for a person's stop and for a work its AI provider cut off. A reply that carries `meta.stepLimit` from before is a plain past line and cannot be continued (`run.not_continuable`).
