@@ -2,7 +2,7 @@ import { createMemoryPubSub } from "@agenteschat/adapters";
 import { and, eq, inArray, isNull, schema } from "@agenteschat/db";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { releaseAccountAgents } from "../ai-accounts/agents";
-import { planKeyFallbackOn, setPlanKeyFallback } from "../ai-accounts/fallback";
+import { cycleProvidersOn, planKeyFallbackOn, setCycleProviders, setPlanKeyFallback } from "../ai-accounts/fallback";
 import { endCover, getMyCovers, setMyCover } from "../approval-covers";
 import { cancelAheadApproval, runApprovalNow } from "../approvals";
 import { setOrgAccent } from "../avatars";
@@ -125,11 +125,11 @@ const servesOf = async (deps: Pick<ActionDeps, "db">, orgId: string, id: string)
 
 const planSettingsAction: WorkspaceAction = {
   id: "plan_settings",
-  does: "An AI plan's settings. serves: whether the person's own plan thinks for everyone's agents or only theirs. take_back: take their plan back from the agents someone else gave it to. release: take agents off their plan. key_fallback: whether agents on a plan that hits its limit go on with the workspace's API key (admins).",
+  does: "An AI plan's settings. serves: whether the person's own plan thinks for everyone's agents or only theirs. take_back: take their plan back from the agents someone else gave it to. release: take agents off their plan. key_fallback: whether agents on a plan that hits its limit go on with the workspace's API key (admins). cycle_providers: whether a run at its plan's limit goes on with the next account of its computer's order whatever its maker, not only the same maker's (admins).",
   input: {
     type: "object",
     properties: {
-      op: { enum: ["serves", "take_back", "release", "key_fallback"] },
+      op: { enum: ["serves", "take_back", "release", "key_fallback", "cycle_providers"] },
       plan: { type: "string", maxLength: 200, description: "Its email or name, as AI shows it (leave out with one)." },
       serves: { enum: ["everyone", "owner"] },
       agents: {
@@ -138,7 +138,7 @@ const planSettingsAction: WorkspaceAction = {
         maxItems: 50,
         description: "@handles (release).",
       },
-      on: { type: "boolean", description: "key_fallback." },
+      on: { type: "boolean", description: "key_fallback, cycle_providers." },
     },
     required: ["op"],
     additionalProperties: false,
@@ -151,6 +151,10 @@ const planSettingsAction: WorkspaceAction = {
     if (op === "key_fallback") {
       if (typeof input.on !== "boolean") return "Say on or off.";
       return { input: { op, on: input.on }, words: words({ variant: `fallback_${input.on ? "on" : "off"}` }) };
+    }
+    if (op === "cycle_providers") {
+      if (typeof input.on !== "boolean") return "Say on or off.";
+      return { input: { op, on: input.on }, words: words({ variant: `cycle_${input.on ? "on" : "off"}` }) };
     }
     const plan = await myPlan(ctx, person, str(input.plan));
     if (typeof plan === "string") return plan;
@@ -197,6 +201,17 @@ const planSettingsAction: WorkspaceAction = {
         after: { on: input.on },
       };
     }
+    if (op === "cycle_providers") {
+      const before = await cycleProvidersOn(deps.db, orgId);
+      if (before === input.on) throw new AlreadySoError("It already is like that");
+      await setCycleProviders(deps.db, actorId, orgId, input.on);
+      return {
+        target: { type: "workspace", id: orgId, title: await orgName(deps, orgId) },
+        words: words({ variant: `cycle_${input.on ? "on" : "off"}` }),
+        before: { cycle: before },
+        after: { cycle: input.on },
+      };
+    }
     const id = str(input.accountId);
     const [row] = await deps.db
       .select({ label: machineAccounts.label, email: machineAccounts.email })
@@ -228,6 +243,11 @@ const planSettingsAction: WorkspaceAction = {
     if ("on" in from) {
       if ((await planKeyFallbackOn(deps.db, a.orgId)) !== from.on) throw changedSince();
       await setPlanKeyFallback(deps.db, actorId, a.orgId, to.on);
+      return undefined;
+    }
+    if ("cycle" in from) {
+      if ((await cycleProvidersOn(deps.db, a.orgId)) !== from.cycle) throw changedSince();
+      await setCycleProviders(deps.db, actorId, a.orgId, to.cycle);
       return undefined;
     }
     if ((await servesOf(deps, a.orgId, a.targetId)) !== from.serves) throw changedSince();

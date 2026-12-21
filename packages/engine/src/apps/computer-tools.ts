@@ -2,7 +2,7 @@ import { ACCOUNT_KINDS, FETCH_NAMES, INSTALLABLE_CLIS } from "@agenteschat/adapt
 import { z } from "zod";
 import { removeAgentProxy, setAgentProxy, testAgentProxy } from "../agent-proxies";
 import { releaseAccountAgents } from "../ai-accounts/agents";
-import { setPlanKeyFallback } from "../ai-accounts/fallback";
+import { setCycleProviders, setPlanKeyFallback } from "../ai-accounts/fallback";
 import { setAccountPermissions } from "../ai-accounts/permissions";
 import { setAccountServes, takeBackPlan } from "../brain-settings";
 import { retryCliFetch } from "../cli-fetch";
@@ -98,6 +98,7 @@ const ACTIONS = [
   "plan_take_back",
   "plan_serves",
   "plan_key_fallback",
+  "plan_cycle_providers",
   "plan_credits",
   "plan_permissions",
   "plan_release",
@@ -505,6 +506,8 @@ export function registerComputerTools(deps: AppsToolDeps, p: AppPrincipal, tool:
             }
             case "plan_key_fallback":
               return { on: await setPlanKeyFallback(deps.db, p.userId, p.orgId, needArgs(args, a, "on").on) };
+            case "plan_cycle_providers":
+              return { on: await setCycleProviders(deps.db, p.userId, p.orgId, needArgs(args, a, "on").on) };
             case "plan_credits": {
               // An AI account by account_id, or a computer's own ChatGPT sign-in by machine_id.
               const on = needArgs(args, a, "on").on;

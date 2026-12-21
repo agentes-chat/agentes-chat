@@ -8913,6 +8913,12 @@
   "rightHand.action.plan_settings_fallback_off": {
     "value": "Stop agents at their plan's limit, without the workspace's key"
   },
+  "rightHand.action.plan_settings_cycle_on": {
+    "value": "Let agents go on with other providers' accounts when their plan hits its limit"
+  },
+  "rightHand.action.plan_settings_cycle_off": {
+    "value": "Keep agents on their own provider's accounts when their plan hits its limit"
+  },
   "rightHand.action.approval_cancel": {
     "value": "Withdraw the approval of <b>{{tool}}</b>"
   },
@@ -11390,6 +11396,12 @@
   },
   "agentActions.workspace.changed_plan_settings_fallback_off": {
     "value": "Agents now stop at their plan's limit"
+  },
+  "agentActions.workspace.changed_plan_settings_cycle_on": {
+    "value": "Agents now go on with other providers' accounts when their plan hits its limit"
+  },
+  "agentActions.workspace.changed_plan_settings_cycle_off": {
+    "value": "Agents now stay on their own provider's accounts at their plan's limit"
   },
   "agentActions.workspace.changed_approval_cancel": {
     "value": "Withdrew the approval of <b>{{tool}}</b>"

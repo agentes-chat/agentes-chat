@@ -659,6 +659,7 @@ const LODI: Record<string, string> = {
   "POST /credentials/:credentialId/make-default": `${ACTION}ai_key`,
   "PUT /ai-accounts/:accountId/serves": `${ACTION}plan_settings`,
   "PUT /ai-accounts/key-fallback": `${ACTION}plan_settings`,
+  "PUT /ai-accounts/cycle-providers": `${ACTION}plan_settings`,
   "POST /ai-accounts/:accountId/release": `${ACTION}plan_settings`,
   "POST /ai-accounts/:accountId/take-back": `${ACTION}plan_settings`,
   // Approvals

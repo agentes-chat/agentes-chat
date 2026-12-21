@@ -3884,6 +3884,9 @@ export const ptBR = {
       plan_settings_release: "Tirar os agentes do seu plano <b>{{name}}</b>",
       plan_settings_fallback_on: "Deixar os agentes seguirem com a chave do workspace quando o plano chegar ao limite",
       plan_settings_fallback_off: "Parar os agentes no limite do plano, sem a chave do workspace",
+      plan_settings_cycle_on:
+        "Deixar os agentes seguirem com contas de outros provedores quando o plano chegar ao limite",
+      plan_settings_cycle_off: "Manter os agentes nas contas do próprio provedor quando o plano chegar ao limite",
       approval_cancel: "Retirar a aprovação de <b>{{tool}}</b>",
       approval_run_now: "Rodar <b>{{tool}}</b> agora, antes da vez",
       my_cover: "Deixar <b>{{name}}</b> aprovar por você",
@@ -5082,6 +5085,9 @@ export const ptBR = {
       changed_plan_settings_fallback_on:
         "Os agentes agora seguem com a chave do workspace quando o plano chega ao limite",
       changed_plan_settings_fallback_off: "Os agentes agora param no limite do plano",
+      changed_plan_settings_cycle_on:
+        "Os agentes agora seguem com contas de outros provedores quando o plano chega ao limite",
+      changed_plan_settings_cycle_off: "Os agentes agora ficam nas contas do próprio provedor no limite do plano",
       changed_approval_cancel: "Retirei a aprovação de <b>{{tool}}</b>",
       changed_approval_run_now: "Rodei <b>{{tool}}</b> antes da vez",
       changed_my_cover: "<b>{{name}}</b> agora aprova por você",

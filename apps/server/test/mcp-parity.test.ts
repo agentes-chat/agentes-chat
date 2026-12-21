@@ -142,6 +142,7 @@ const COVERED: Record<string, string> = {
   "PUT /ai-accounts/:accountId/credits": "computers.plan_credits",
   "PUT /machines/:machineId/own-credits": "computers.plan_credits",
   "PUT /ai-accounts/key-fallback": "computers.plan_key_fallback",
+  "PUT /ai-accounts/cycle-providers": "computers.plan_cycle_providers",
   "PUT /ai-accounts/:accountId/order": "computers.plan_order",
   "PUT /ai-accounts/:accountId/permissions": "computers.plan_permissions",
   "POST /ai-accounts/:accountId/release": "computers.plan_release",

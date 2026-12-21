@@ -26,6 +26,7 @@ import {
   WORKSPACE_ACTION_TOOL,
   type WorkspaceActionCard,
 } from "../src";
+import { cycleProvidersOn } from "../src/ai-accounts/fallback";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -365,6 +366,16 @@ describe("the workspace", () => {
     });
     expect(hers.content).toContain("They can't make this change");
     expect((await org())?.accent).toBeNull();
+  });
+
+  test("going on with other providers' accounts turned off at once, Undo turns it back on", async () => {
+    f = await setup({ rightHand: true });
+    const ctx = await lodiRun(f, f.owner.id, "no limite, não passa para contas de outros provedores");
+    const out = await act(f, ctx, { action: "plan_settings", input: { op: "cycle_providers", on: false } });
+    expect(out.content).toContain("Done at once");
+    expect(await cycleProvidersOn(f.db, f.org.id)).toBe(false);
+    await undoAll(f, ctx);
+    expect(await cycleProvidersOn(f.db, f.org.id)).toBe(true);
   });
 
   test("their own cover and handle at once; a card of theirs is applied by them alone", async () => {

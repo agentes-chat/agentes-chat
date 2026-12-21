@@ -1241,7 +1241,7 @@ function OrderGroup({ group, computer, makers }: { group: AccountOrderGroup; com
               place(a.id, title)
             )}
             <div className="plan-row__head">
-              {makers && <ProviderLogo id={accountMark(a)} size="sm" off={a.status !== "active"} />}
+              {makers && <ProviderLogo id={accountMark(a)} size="sm" off={a.status !== "active"} className="aa-mark" />}
               <span className="plan-acct__name">
                 <span className="plan-row__title" title={title}>
                   {title}
