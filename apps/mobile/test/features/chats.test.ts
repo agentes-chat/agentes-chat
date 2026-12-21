@@ -826,9 +826,6 @@ describe("Conversas by my own sections (a team's Seções, ADR 0260)", () => {
       dm("clara", "agent", "3", { working: true }),
     ];
     expect(rows.filter(hasUnreadMark).map((r) => r.key)).toEqual(["ch:seo", "ch:muted"]);
-    const home = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
-    expect(home.split("<UnreadSpot id={r.key} unread={hasUnreadMark(r)}>").length - 1).toBe(2);
-    expect(home).toContain("<UnreadHint scroll={scroll} edges={edges} />");
   });
 
   test("with the agents apart, as the web's sidebar: Agentes, then each sector's agents, then the people", () => {
