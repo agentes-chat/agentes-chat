@@ -19750,7 +19750,7 @@
           "copying": "Komputer jest właśnie kopiowany na nowy serwer, agenci w tym czasie pracują dalej",
           "other": "Trwają prace przy komputerze, agenci w tym czasie pracują dalej"
         },
-        "eta": "Jeszcze około {{time}}",
+        "eta": "Pozostały czas: {{time}}",
         "late": "Trwa to trochę dłużej niż przewidywano"
       },
       "about": "Co się dzieje"

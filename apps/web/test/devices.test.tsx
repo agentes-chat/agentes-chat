@@ -1545,7 +1545,7 @@ describe("A device's page", () => {
     expect(tip).toContain(
       "The computer stopped answering and is restarting, agents wait and go on by themselves when it's back",
     );
-    expect(tip).toContain("ETA 2 min");
+    expect(tip).toContain("ETA: 2 min");
     expect(line?.textContent).not.toMatch(/offline/i);
     (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
   });

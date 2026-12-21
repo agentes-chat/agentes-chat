@@ -50,7 +50,7 @@ export function maintenanceWhen(t: TFunction, m: ComputerMaintenance, now = new 
 
 /**
  * The tip's paragraphs, a blank line apart: what is happening and that the agents wait for it (or keep working), then
- * about when it is done ("ETA 2 min"), when that is known.
+ * about when it is done ("ETA: 2 min"), when that is known.
  */
 export function maintenanceDetails(t: TFunction, m: ComputerMaintenance, now = new Date()) {
   const what = m.away

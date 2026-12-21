@@ -18597,7 +18597,7 @@
           "copying": "De computer wordt nu naar een nieuwe server gekopieerd, agents blijven intussen werken",
           "other": "Er wordt nu aan de computer gewerkt, agents blijven intussen werken"
         },
-        "eta": "Nog ongeveer {{time}}",
+        "eta": "Resterende tijd: {{time}}",
         "late": "Het duurt iets langer dan verwacht"
       },
       "about": "Wat er gebeurt"

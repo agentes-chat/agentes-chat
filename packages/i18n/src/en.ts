@@ -19810,7 +19810,7 @@ export const en = {
           other: "The computer is currently being worked on, agents keep working meanwhile",
         },
         /** `time`: "2 min", "1 h". */
-        eta: "ETA {{time}}",
+        eta: "ETA: {{time}}",
         late: "Taking a little longer than expected",
       },
       /** The ⓘ's name beside the chip. */

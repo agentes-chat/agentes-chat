@@ -19149,7 +19149,7 @@
           "copying": "Il computer viene copiato su un nuovo server, gli agenti continuano a lavorare nel frattempo",
           "other": "Il computer è in manutenzione, gli agenti continuano a lavorare nel frattempo"
         },
-        "eta": "Ancora circa {{time}}",
+        "eta": "Tempo rimanente: {{time}}",
         "late": "Ci sta mettendo un po' più del previsto"
       },
       "about": "Cosa sta succedendo"

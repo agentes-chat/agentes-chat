@@ -19050,7 +19050,7 @@
           "copying": "La computadora se está copiando a un nuevo servidor, los agentes siguen trabajando mientras tanto",
           "other": "La computadora está en mantenimiento, los agentes siguen trabajando mientras tanto"
         },
-        "eta": "Quedan unos {{time}}",
+        "eta": "Tiempo restante: {{time}}",
         "late": "Está tardando un poco más de lo previsto"
       },
       "about": "Qué está pasando"

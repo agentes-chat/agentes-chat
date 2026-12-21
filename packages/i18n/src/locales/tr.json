@@ -18457,7 +18457,7 @@
           "copying": "Bilgisayar şu anda yeni bir sunucuya kopyalanıyor, ajanlar bu sırada çalışmaya devam eder",
           "other": "Bilgisayar şu anda bakımda, ajanlar bu sırada çalışmaya devam eder"
         },
-        "eta": "Yaklaşık {{time}} kaldı",
+        "eta": "Kalan süre: {{time}}",
         "late": "Beklenenden biraz uzun sürüyor"
       },
       "about": "Neler oluyor"

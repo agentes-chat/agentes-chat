@@ -118,11 +118,11 @@ test("a restart says so with about when it is back, everywhere it would say offl
   expect(maintenanceNamed(t, restart, "Acme's computer", NOW)).toBe("Acme's computer: Restarting… back in about 2 min");
   expect(maintenanceDetails(t, restart, NOW)).toEqual([
     "The computer stopped answering and is restarting, agents wait and go on by themselves when it's back",
-    "ETA 2 min",
+    "ETA: 2 min",
   ]);
   expect(maintenanceDetails(t, { ...restart, kind: "updating", detail: null }, NOW)).toEqual([
     "The computer is currently updating, agents wait and go on by themselves when it's back",
-    "ETA 2 min",
+    "ETA: 2 min",
   ]);
   // No estimate: no ETA line.
   expect(maintenanceDetails(t, { ...restart, eta: null }, NOW)).toHaveLength(1);
@@ -156,7 +156,7 @@ test("a move's copy while it works: it may be slower, never away; other kinds an
   );
   expect(maintenanceDetails(t, copying, NOW)).toEqual([
     "The computer is currently being copied to a new server, agents keep working meanwhile",
-    "ETA 40 min",
+    "ETA: 40 min",
   ]);
   // Gone mid-copy: its tip says a move, never "while it works".
   expect(maintenanceDetails(t, { ...copying, away: true }, NOW)[0]).toBe(
@@ -189,7 +189,7 @@ test("any computer just gone reads reconnecting, back by itself, never offline",
   expect(statusSentence(t, "en", s, { now })).toBe("Reconnecting… back in about 1 min");
   expect(maintenanceDetails(t, m, now)).toEqual([
     "The computer is currently reconnecting, agents wait and go on by themselves when it's back",
-    "ETA 1 min",
+    "ETA: 1 min",
   ]);
   expect(maintenanceNamed(t, m, "Sam's MacBook", now)).toBe("Sam's MacBook: Reconnecting… back in about 1 min");
   expect(entryState({ ...facts(false), machine: { ...away, maintenance: m } })).toMatchObject({ kind: "moving" });

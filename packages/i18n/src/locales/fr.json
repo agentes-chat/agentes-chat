@@ -19125,7 +19125,7 @@
           "copying": "L'ordinateur est en cours de copie vers un nouveau serveur, les agents continuent de travailler pendant ce temps",
           "other": "L'ordinateur est en maintenance, les agents continuent de travailler pendant ce temps"
         },
-        "eta": "Encore environ {{time}}",
+        "eta": "Temps restant : {{time}}",
         "late": "Cela prend un peu plus de temps que prévu"
       },
       "about": "Ce qui se passe"

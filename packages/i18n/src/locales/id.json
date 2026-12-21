@@ -17937,7 +17937,7 @@
           "copying": "Komputer sedang disalin ke server baru, agen tetap bekerja sementara itu",
           "other": "Komputer sedang dalam pemeliharaan, agen tetap bekerja sementara itu"
         },
-        "eta": "Sekitar {{time}} lagi",
+        "eta": "Perkiraan: {{time}}",
         "late": "Butuh sedikit lebih lama dari perkiraan"
       },
       "about": "Apa yang terjadi"

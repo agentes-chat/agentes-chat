@@ -18533,7 +18533,7 @@
           "copying": "Der Computer wird gerade auf einen neuen Server kopiert, Agenten arbeiten währenddessen weiter",
           "other": "Am Computer wird gerade gearbeitet, Agenten arbeiten währenddessen weiter"
         },
-        "eta": "Noch etwa {{time}}",
+        "eta": "Restzeit: {{time}}",
         "late": "Dauert etwas länger als erwartet"
       },
       "about": "Was gerade passiert"
