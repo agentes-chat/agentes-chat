@@ -2235,7 +2235,6 @@
     "otherServerAny": "agentes.chat またはチームのサーバー",
     "otherServerTeam": "アドレスでチームのサーバーへ",
     "addAccount": "別のアカウントを追加",
-    "yourServer": "自分のサーバー",
     "serverHere": "この{{device}}の agentes.chat",
     "serverStopped": "停止中",
     "serverOffline": "{{time}} からオフライン",
@@ -2880,6 +2879,7 @@
     "linkCopied": "リンクをコピーしました。",
     "reply": "返信",
     "quoteOf": "{{name}}への返信: {{excerpt}}。メッセージを見る",
+    "openProfile": "{{name}} のプロフィールを開く",
     "quoteGone": "元のメッセージは削除されました",
     "quoteNoWords": "テキストなしのメッセージ",
     "replyingTo": "{{name}} に返信中",
@@ -3266,6 +3266,7 @@
       "appliedByYou": "あなたが適用",
       "declinedBy": "{{name}}が却下",
       "declinedByYou": "あなたが却下",
+      "alreadySo": "すでにその状態です。変更はありません",
       "undo": "元に戻す",
       "undone": "元に戻しました",
       "stale": "古くなっています",
@@ -5315,6 +5316,10 @@
       "removed": "{{name}}を切断しました",
       "listOf": "{{name}}への接続",
       "note": "エージェントは必要なときにそこにあるものを読み取ります。agentes.chatにコピーされるのは名前とアドレスだけです。",
+      "leftOut": {
+        "organization_other": "ここにある{{count}}件のログインは、まだこのアカウントを承認していない{{name}}の組織のものなので、エージェントには見えません。組織の管理者にアカウントの承認を頼んでから同期してください。",
+        "unreadable_other": "ここにある{{count}}件のログインは、この接続では読めない暗号化を使っているので、エージェントには見えません。{{name}}でそれぞれのコピーを保存してから同期してください。"
+      },
       "error": {
         "auth_failed": "ログインが拒否されました",
         "locked": "パスワードが違います",
@@ -7109,6 +7114,7 @@
         "computer_failed": "コンピューターで問題が起きて停止しました。",
         "computer_timeout": "コンピューターの応答に時間がかかりすぎました。",
         "computer_recovering": "コンピューターに問題が発生したため、再起動しています。数分後、復帰してからもう一度メッセージを送ってください。",
+        "computer_tools": "コンピューターのAIプログラムが、agentes.chatのツールなしで2回起動しました。そのコンピューターでagentes.chatのプログラムを再起動（または更新）してから、もう一度メッセージを送ってください。",
         "disk_full": "このコンピューターのディスクがいっぱいです。不要になったファイルを削除するか（少し空きができればエージェントも削除できます）、管理者に空き容量を作ってもらってください。",
         "cli_failed": "エラーで{{brain}}が停止しました: {{detail}}",
         "cli_stopped": "エラーで{{brain}}が停止しました。",
@@ -9738,7 +9744,8 @@
         "pr_closed": "GitHubでPRがマージまたはクローズされたとき"
       },
       "issue": {
-        "created": "agentesでタスクが作成されたとき"
+        "created": "agentesでタスクが作成されたとき",
+        "updated": "agentesでタスクが変更されたとき"
       },
       "deploy": {
         "succeeded": "デプロイが完了したとき"
@@ -11827,7 +11834,6 @@
       "stale": "古い数値・{{ago}}に更新",
       "lastRead": "{{windows}}：最終読み取り {{ago}}",
       "notShared": "{{maker}}はここで使用量を共有していません。",
-      "geminiNotShared": "Googleはここで使用量を共有していません。Antigravityアプリで確認してください。",
       "offer": {
         "use": "{{label}}を使う（{{pct}}%）",
         "useUnknown": "{{label}}を使う"
@@ -12350,6 +12356,11 @@
     "orcaSetup": "Orca CLI を導入したコンピュータにエージェントを接続し、コードの実行を許可してください。",
     "disconnected": "アプリとの接続が切れました",
     "openForDecision": "{{app}} を開いてリクエストを確認してください。",
+    "launch": {
+      "worktree": "{{app}} はワークツリーを作成できませんでした。ベースの参照が未指定または無効です。",
+      "parameters": "{{app}} がセッションのパラメーターを拒否しました。再試行する前に連携設定を確認してください。",
+      "unconfirmed": "{{app}} からセッション開始の確認が届きませんでした。再試行する前にアプリで確認してください。"
+    },
     "pr": {
       "open": "PR はオープンです",
       "merged": "PR はマージ済みです",
@@ -17297,7 +17308,15 @@
       "nameTaken": "その名前はすでに使われています。別の名前を選んでください。",
       "deleteName": "削除するにはチャンネル名を入力してください。",
       "generalKept": "#generalは削除できません。",
+      "generalRename": "#generalの名前は変更できません。",
       "generalStays": "全員が#generalに残ります。",
+      "dmFixed": "ダイレクトメッセージはチャンネルのようには変更できません。",
+      "rolesPrivate": "ロールに限定できるのはプライベートチャンネルだけです。先にプライベートにしてください。",
+      "rolesUnknown": "そのロールのひとつはもうワークスペースにありません。",
+      "rolesMax": "チャンネルを限定できるロールは最大{{max}}個です。",
+      "personUnknown": "その人はもうワークスペースにいません。",
+      "permissionBoth": "権限は許可か拒否のどちらかで、両方にはできません。",
+      "overridesMax": "チャンネルの例外は最大{{max}}個です。先にひとつ削除してください。",
       "leadChannelOnly": "責任者のエージェントを置けるのはチャンネルだけです。",
       "leadNotMember": "責任者のエージェントはチャンネルに参加している必要があります。",
       "groupNameInvalid": "80文字以内、1行で名前を付けてください。",
@@ -20352,6 +20371,19 @@
     "stop": "停止",
     "result": "結果を見る",
     "whatHappened": "何が起きたかを見る",
+    "resumed": "作業を再開しました。",
+    "failure": {
+      "provider_rate_limit": "現在{{provider}}へのリクエストが多すぎます。",
+      "provider_down": "{{provider}}のAIが停止中か、過負荷です。",
+      "provider_timeout": "{{provider}}から時間内に応答がありませんでした。",
+      "provider_unreachable": "こちらのサーバーから{{provider}}への接続に失敗しました。"
+    },
+    "continueInThread": "スレッドで続ける",
+    "continueInThisThread": "このスレッドで続ける",
+    "backToMain": "メインチャットで続ける",
+    "moveFailed": "現在、このタスクは移動できません。",
+    "viewQuestion": "質問を見る",
+    "viewApproval": "リクエストを見る",
     "openThread": "スレッドを開く",
     "plan": "エージェントの計画",
     "planProgress": "{{total}}件中{{done}}件",
@@ -25892,6 +25924,8 @@
       "check_failed": "アカウントから応答がありませんでした。キーとアクセス権を確認して、もう一度お試しください。",
       "signin_failed": "ログインが完了しませんでした。",
       "signin_refused": "サービスのページでログインが拒否されました。",
+      "whatsapp_unreachable": "{{computer}} から WhatsApp に接続できませんでした。web.whatsapp.com を開けるか確認してから、もう一度お試しください。",
+      "whatsapp_proxy": "{{computer}} のエージェントが使うインターネット（別のコンピューターの接続、またはプロキシ）経由で WhatsApp から応答がありませんでした。そこから web.whatsapp.com を開けるか確認してから、もう一度お試しください。",
       "signed_out": "アカウントがログアウトしました。もう一度ログインしてください。",
       "failed": "インストール中に問題が発生しました。"
     }
