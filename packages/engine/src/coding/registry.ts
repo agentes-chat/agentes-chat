@@ -7,6 +7,7 @@ import { orcaProvider } from "./orca";
 import { importActions, type ProjectImport } from "./project-import";
 import type { CodingMcpCall, CodingProvider, McpCodingAdapter } from "./provider";
 import { t3Adapter } from "./t3";
+import { T3_MODELS, t3Models } from "./t3-models";
 
 interface ComputerCodingAdapter {
   target: "computer";
@@ -41,6 +42,7 @@ export function bindCodingMcp(
       throw new ForbiddenError(`Check the agent's access to ${name} in the ${label} connector`);
   }
   const pending = question && allowed(question.name);
+  const models = adapter === t3Adapter && allowed(T3_MODELS);
   // An optional import is never needed to list projects or work on one. A clone without permission to
   // register would leave a checkout behind, so only offer it together with registration.
   const writable = (name: string) => {
@@ -61,6 +63,11 @@ export function bindCodingMcp(
     : undefined;
   return {
     projectImport,
+    ...(models &&
+      models.access === "read" &&
+      !models.asks && {
+        listModels: (search?: string) => t3Models(call, search),
+      }),
     asks: (op: "start" | "send" | "stop") => !!allowed(actions[op])?.asks || (op === "send" && !!pending?.asks),
     provider: adapter.create(async (name, args) => {
       if (question && name === question.name) {

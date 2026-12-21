@@ -12915,7 +12915,7 @@
     "storeCanCode": "Codewijzigingen aanvragen en tests uitvoeren",
     "storeCanFollow": "Voortgang volgen en instructies sturen",
     "t3Setup": "Open in T3 Code Settings → Sharing & access en kopieer het adres onder ‘MCP URL’. Schakel T3 Connect in als je computer op een privénetwerk zit.",
-    "t3Access": "Kies een standaardmodel in T3 Code en geef je team toestemming voor toegang onder toezicht. Controleer welke agenten de verbinding mogen gebruiken en welke hulpmiddelen zijn toegestaan.",
+    "t3Access": "Koppel de app voor je team en geef in T3 Code toestemming voor toegang onder toezicht. Controleer welke agenten de verbinding mogen gebruiken en welke hulpmiddelen zijn toegestaan.",
     "askExample": "Gebruik {{app}} om het totaalbedrag in het winkelwagentje te corrigeren en de wijziging te testen.",
     "askHint": "Voorbeeld van een verzoek in de chat",
     "agentReply": "Je chat met {{agent}}. {{agent}} stuurt je verzoeken naar {{app}} en deelt de vragen en resultaten in de thread.",
@@ -12931,6 +12931,7 @@
     "openForDecision": "Open {{app}} om het verzoek te beoordelen.",
     "launch": {
       "worktree": "{{app}} kon de worktree niet maken. De basisreferentie ontbreekt of is ongeldig.",
+      "chooseModel": "In T3 Code is geen standaardmodel ingesteld voor {{project}}. Welk model wil je voor deze sessie gebruiken? Je kunt aanbieder/model invoeren.",
       "missingModel": "{{app}} kon de sessie niet starten zonder standaardmodel. Kies er een in de projectinstellingen en probeer het opnieuw.",
       "parameters": "{{app}} heeft de sessieparameters geweigerd. Controleer de integratie voordat je het opnieuw probeert.",
       "unconfirmed": "{{app}} heeft niet bevestigd of de sessie is gestart. Controleer dit in de app voordat je het opnieuw probeert."

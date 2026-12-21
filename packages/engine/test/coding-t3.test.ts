@@ -5,6 +5,7 @@ import { z } from "zod";
 import { publicProject } from "../src/coding/projects";
 import { CodingLaunchRejected, type CodingSession } from "../src/coding/provider";
 import { t3Provider } from "../src/coding/t3";
+import { chosenT3Model, parseT3Model, t3Models } from "../src/coding/t3-models";
 import { type McpCallResult, mcpSessionOver } from "../src/connectors/mcp";
 
 const threadId = "mcp:launch:abc";
@@ -17,6 +18,62 @@ const ok = (structuredContent: unknown): McpCallResult => ({ structuredContent, 
 const read = (status: string, extra = {}, items: unknown[] = []) =>
   ok({ thread: { threadId, status, latestRunId: "first", ...extra }, items });
 const refused = { isError: true, content: "sensitive server details" };
+
+test("the model picker shows available supervised choices, favorites first, without private labels or options", async () => {
+  const provider = { providerInstanceId: "codex", canRunChildTask: true, models: [{ id: "alpha" }] };
+  const providers = [
+    {
+      ...provider,
+      displayName: "Private account",
+      models: [
+        { id: "alpha" },
+        { id: "beta" },
+        { id: "gamma", label: "private", options: [{}], favorite: true },
+        { id: "alpha" },
+        { id: "bad\nname" },
+        { id: "bad@name" },
+      ],
+    },
+    { ...provider, providerInstanceId: "other", runtimeModes: ["approval-required"] },
+    { ...provider, providerInstanceId: "unsupervised", runtimeModes: ["full-access"] },
+    { ...provider, providerInstanceId: "offline", canRunChildTask: false },
+    { ...provider, providerInstanceId: "wrong/provider" },
+    { ...provider, providerInstanceId: "user@example.com" },
+  ];
+  expect(
+    await t3Models(async (name, args) => {
+      expect([name, args]).toEqual(["orchestrator_capabilities", {}]);
+      return { isError: false, content: JSON.stringify({ providers }) };
+    }),
+  ).toEqual(["codex/gamma", "codex/alpha", "other/alpha", "codex/beta"]);
+  await expect(t3Models(async () => refused)).rejects.toThrow("T3 Code could not list models");
+});
+
+test("only a specific model can resume a launch, with no options, prompts or permission overrides", async () => {
+  for (const invalid of [
+    "",
+    "beta",
+    "/beta",
+    "codex/",
+    "codex/../x",
+    "codex/a\n",
+    "codex/x --auto",
+    'codex/x","runtimeMode":"full-access',
+    `codex/${"x".repeat(200)}`,
+  ])
+    expect(parseT3Model(invalid)).toBeUndefined();
+  const choices = ["codex/alpha", "other/alpha", "codex/beta"];
+  const catalog = async (query?: string) => (query === "vendor/gamma:1" ? ["other/vendor/gamma:1"] : choices);
+  expect(await chosenT3Model("alpha", choices, catalog)).toBeUndefined();
+  expect(await chosenT3Model("beta", choices, catalog)).toEqual({ instanceId: "codex", model: "beta" });
+  expect(await chosenT3Model("other/vendor/gamma:1", choices, catalog)).toEqual({
+    instanceId: "other",
+    model: "vendor/gamma:1",
+  });
+  expect(await chosenT3Model("codex/alpha", choices, async () => ["other/alpha"])).toBeUndefined();
+  expect(await chosenT3Model("codex/alpha", choices)).toBeUndefined();
+  expect(await chosenT3Model("codex/alpha", null)).toEqual({ instanceId: "codex", model: "alpha" });
+});
 
 function fixture(...replies: McpCallResult[]) {
   const calls: [string, Record<string, unknown>][] = [];

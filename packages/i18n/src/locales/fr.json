@@ -13318,7 +13318,7 @@
     "storeCanCode": "Demander des modifications du code et lancer des tests",
     "storeCanFollow": "Suivre l’avancement et envoyer des instructions",
     "t3Setup": "Dans T3 Code, ouvrez Settings → Sharing & access et copiez l’URL MCP. Si votre ordinateur est sur un réseau privé, activez T3 Connect.",
-    "t3Access": "Choisissez un modèle par défaut dans T3 Code et autorisez l’accès supervisé pour votre équipe. Vérifiez quels agents peuvent utiliser la connexion et quels outils sont autorisés.",
+    "t3Access": "Connectez l’application pour votre équipe et autorisez l’accès supervisé dans T3 Code. Vérifiez quels agents peuvent utiliser la connexion et quels outils sont autorisés.",
     "askExample": "Utilise {{app}} pour corriger le total du panier et tester la correction.",
     "askHint": "Exemple de demande dans le chat",
     "agentReply": "Vous discutez avec {{agent}}, qui transmet vos demandes à {{app}} et partage les questions et les résultats dans le fil.",
@@ -13334,6 +13334,7 @@
     "openForDecision": "Ouvrez {{app}} pour examiner la demande.",
     "launch": {
       "worktree": "{{app}} n’a pas pu créer l’arbre de travail. La référence de base est absente ou non valide.",
+      "chooseModel": "Aucun modèle par défaut n’est défini dans T3 Code pour {{project}}. Quel modèle voulez-vous utiliser pour cette session ? Vous pouvez saisir fournisseur/modèle.",
       "missingModel": "{{app}} n’a pas pu démarrer la session sans modèle par défaut. Choisissez-en un dans les paramètres du projet et réessayez.",
       "parameters": "{{app}} a refusé les paramètres de la session. Vérifiez l’intégration avant de réessayer.",
       "unconfirmed": "{{app}} n’a pas confirmé le démarrage de la session. Vérifiez dans l’application avant de réessayer."

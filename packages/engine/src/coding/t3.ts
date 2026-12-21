@@ -314,7 +314,7 @@ export function t3Provider(callTool: CodingMcpCall): CodingProvider {
       }
       throw new Error("Incomplete T3 Code project list");
     },
-    async start({ projectId, project, title, prompt, requestId }) {
+    async start({ projectId, project, title, prompt, requestId, modelSelection }) {
       const remote = project?.remoteName;
       const opened = await call(
         t3Adapter.actions.start,
@@ -324,6 +324,7 @@ export function t3Provider(callTool: CodingMcpCall): CodingProvider {
           message: prompt,
           clientRequestId: requestId,
           runtimeMode: "approval-required",
+          ...(modelSelection && { modelSelection }),
           // T3 requires baseRef but project_list doesn't name a default branch. Git's remote
           // HEAD follows that default even when the project checkout is on a feature branch.
           workspaceStrategy: {
