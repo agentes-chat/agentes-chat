@@ -5,6 +5,7 @@ import { stepPermissions } from "@agenteschat/client/lib/home";
 import { type AiChoice, mayConnectAi, type PlanChoice } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
+import type { AiSource } from "@agenteschat/client/lib/who-uses";
 import { createContext, type ReactNode, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
@@ -70,13 +71,17 @@ export interface ConnectAiRequest {
    * onboarding's AI step names it, which may not be the card it opened on, since Back leads to every other choice.
    */
   onConnected?: (choice: AiChoice) => void;
-  /** Opened from another dialog that closed for it ("Conectar outra IA"): its first screen's Back opens that one again. */
+  /** Opened from another dialog that closed for it ("Quem pensa"): its first screen's Back opens that one again. */
   onBack?: () => void;
   /**
-   * "Add account" (Settings › AI accounts, "Add another" after a sign-in): one more account, whatever the agents think
-   * with (`AddAccountDialog`). With `start`, on that maker's sign-in, or on the API key (with `provider` picked).
+   * "Adicionar IA" (`AddAccountDialog`): which AI, its sign-in or key, then who uses it. With `start`, on that maker's
+   * sign-in, or on the API key (with `provider` picked); with `agentIds`, those agents start checked.
    */
   account?: boolean;
+  /** With `account`: one more for when another reaches its limit, so nobody starts checked ("Deixar de reserva"). */
+  spare?: boolean;
+  /** Only "Quem usa?", for an AI already there ("Usar em mais agentes"). */
+  who?: AiSource;
 }
 
 /** How "Responder agora" went for a message, in this tab. */

@@ -210,3 +210,35 @@
   opacity: 0.6;
   transition: opacity 0.15s;
 }
+
+/* "Quem usa esta IA?" (WhoUses.tsx): a check per agent under "Selecionar todos", which stays in sight while they
+   scroll. Rows on one edge, grouped by space alone. */
+.who-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.who-list .scope-row {
+  align-items: center;
+  border-top: 0;
+}
+.who-list .scope-row[data-off] {
+  cursor: default;
+}
+.who-list .scope-row[data-off] > :not(.ac-checkbox) {
+  opacity: 0.6;
+}
+.who-list__all {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-raised);
+  font-weight: 600;
+}
+.who-list__count {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}

@@ -28,6 +28,7 @@ const DEPTH: Record<string, number> = {
   steps: 2,
   used: 3,
   done: 3,
+  who: 3,
   failed: 3,
 };
 

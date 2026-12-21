@@ -826,9 +826,10 @@ function SayStage({ stage, onStage }: { stage: PlanStage; onStage: ((stage: Plan
 
 /**
  * `usePlanGates` for a person who owns no agent yet: each plan's gate on the computer it would sign in on. `poll` as
- * `usePlanGates`'s, so a computer that connects lights its plans up without an event.
+ * `usePlanGates`'s, so a computer that connects lights its plans up without an event. `machineId`: that computer only
+ * (the agent the sign-in is for works there).
  */
-export function useGatesWithoutAgent(orgId: string, on: boolean, poll: number | false = false) {
+export function useGatesWithoutAgent(orgId: string, on: boolean, poll: number | false = false, machineId?: string) {
   const { org } = useOrg();
   const ai = useAiAccounts(orgId, on, poll);
   const machines = useMachines(orgId, on, poll);
@@ -842,6 +843,7 @@ export function useGatesWithoutAgent(orgId: string, on: boolean, poll: number | 
       setup,
       computers: ai.data?.computers,
       machines: machines.data,
+      ...(machineId ? { machineId } : {}),
       standing: org.standing,
     });
   const reading = on && (ai.isPending || machines.isPending || setupQ.isPending);
@@ -873,7 +875,7 @@ export function PlanWithoutAgent({
   onComputer?: () => void;
   onDone: (account: MachineAccount) => void;
   /**
-   * "Add account" (`AddAccountDialog`): the dialog names the plan, and this is always one more account, a new sign-in
+   * "Add AI" (`AddAccountDialog`): the dialog names the plan, and this is always one more account, a new sign-in
    * even where the person already has one of this plan there.
    */
   plain?: boolean;

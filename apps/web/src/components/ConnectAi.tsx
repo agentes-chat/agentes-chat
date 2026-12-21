@@ -32,6 +32,7 @@ import {
   freePlanAccount,
   gateDims,
   kindOf,
+  maySetAgentAi,
   noAiLockedLine,
   type PlanChoice,
   type PlanGate,
@@ -54,6 +55,7 @@ import {
   sceneTeam,
   settleSavedKey,
 } from "@agenteschat/client/lib/right-hand";
+import type { AiSource } from "@agenteschat/client/lib/who-uses";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   AvatarStack,
@@ -159,16 +161,20 @@ type ConnectAiDialogProps = {
   onPairComputer: () => void;
 };
 
-/** Connect an AI, or "Add account" (`request.account`): one more account in the same dialog's look. */
+/** Connect an AI, or "Adicionar IA" and who uses it (`request.account`, `request.who`) in the same dialog's look. */
 export function ConnectAiDialog(props: ConnectAiDialogProps) {
   const { request } = props;
-  if (!request.account) return <ConnectAiFlow {...props} />;
+  if (!request.account && !request.who) return <ConnectAiFlow {...props} />;
   return (
     <AddAccountDialog
       {...(request.start ? { start: request.start } : {})}
       {...(request.provider ? { provider: request.provider } : {})}
+      {...(request.who ? { who: request.who } : {})}
+      {...(request.agentIds ? { agentIds: request.agentIds } : {})}
+      spare={request.spare === true}
       poll={props.poll}
       onClose={props.onClose}
+      {...(request.onBack ? { onBack: request.onBack } : {})}
       {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer })}
     />
   );
@@ -684,15 +690,34 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   const freeDone = bare && choice !== "key" && freePlanAccount(bareGates.accounts, choice);
   // That plan's next step is an agent that thinks with it, for whoever may make one (never over one being made).
   const makeWith = freeDone && !request.forNewAgent && !settingUp && makesAgents(org) ? freeDone : undefined;
-  // After a plan's sign-in, more accounts of the same maker: straight to its next sign-in (`AddAccountDialog`).
-  const addAnother = choice !== "key" && connect && (
-    <Button onClick={() => connect.open({ account: true, start: choice })}>
-      {t("aiAccounts.addFlow.another", { brand: planLabel(t, choice) })}
-    </Button>
-  );
+  // What was connected or picked here, for who else uses it: "Quem usa?" (`AddAccountDialog`), over the agents this
+  // dialog wasn't for. Without them, more accounts of the same maker: straight to its next sign-in.
+  const now: AiSource | null = thought
+    ? { key: thought.key.id }
+    : thinksWith
+      ? { account: thinksWith.id }
+      : used?.account
+        ? { account: used.account.id }
+        : null;
+  const more =
+    now !== null &&
+    !settingUp &&
+    !request.forNewAgent &&
+    dir.agents.some((a) => !linked[a.id] && !isRightHand(a) && maySetAgentAi(a, me.user.id, org));
+  const goOn =
+    connect &&
+    (more ? (
+      <Button onClick={() => connect.open({ who: now })}>{t("aiFlow.more")}</Button>
+    ) : (
+      choice !== "key" && (
+        <Button onClick={() => connect.open({ account: true, start: choice })}>
+          {t("aiAccounts.addFlow.another", { brand: planLabel(t, choice) })}
+        </Button>
+      )
+    ));
   const doneFooter = (
     <DialogFooter>
-      {!makeWith && addAnother}
+      {!makeWith && goOn}
       <Button variant={makeWith ? "default" : "primary"} onClick={onClose}>
         {t("connectAi.done")}
       </Button>
@@ -894,7 +919,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
             </DialogFooter>
           ) : finished ? (
             <DialogFooter>
-              {left.length === 0 && !handLeft && addAnother}
+              {left.length === 0 && !handLeft && goOn}
               {(left.length > 0 || handLeft) && (
                 <Button onClick={again}>
                   {left.length === 0 || left.length === 1
