@@ -3,9 +3,10 @@ import { useState } from "react";
 import { type AgentsBulkResult, setupsBefore } from "../lib/agents-bulk";
 import { hubAccountsInOrder } from "../lib/ai-choice";
 import { aiStateOf } from "../lib/no-ai";
-import { isRightHand } from "../lib/right-hand";
+import { isRightHand, rightHandOnKey } from "../lib/right-hand";
 import {
   type AiSource,
+  type WhoAi,
   type WhoRow,
   type WhoStart,
   whoAll,
@@ -17,7 +18,15 @@ import {
 import { useAiHub } from "./ai-hub";
 import { useApi } from "./context";
 import { keys } from "./keys";
-import { useAgentBrain, useAgents, useAgentsBulk, useAiStatus, useSetupPreview } from "./queries";
+import {
+  useAgentBrain,
+  useAgents,
+  useAgentsBulk,
+  useAiStatus,
+  useModels,
+  usePlanUsage,
+  useSetupPreview,
+} from "./queries";
 import type { AgentBrain, AgentBrainInput, AiHubAccount, AiHubKey } from "./types";
 
 /** How Salvar went: the agents that changed, the ones that didn't, and what puts everything back. */
@@ -34,9 +43,10 @@ const mineBefore = (b: AgentBrain | undefined): AgentBrainInput =>
     : { scope: "mine", brain: "model" };
 
 /**
- * "Quem usa esta IA?" for an account or a key: every agent with a check, what each would do (the server's previews),
- * and Salvar. The team's right hand thinks with each person's own AI (ADR 0137 §11), so on an account its row is the
- * person's own choice for it. `source` null: nothing asked yet.
+ * "Quem usa esta IA?" for an account, a key or a computer's own sign-in: every agent with a check, what each would do
+ * (the server's previews), and Salvar. The team's right hand thinks with each person's own AI (ADR 0137 §11), so on an
+ * account its row is the person's own choice for it; on a key, the workspace's AI for it, which only who manages it
+ * changes; a computer's own sign-in leaves it out. `source` null: nothing asked yet.
  */
 export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: WhoStart } = {}) {
   const api = useApi();
@@ -46,6 +56,8 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
   const { hub, loading: hubLoading, fetching } = useAiHub(orgId, on);
   const agents = useAgents(orgId, on);
   const status = useAiStatus(orgId, on);
+  const asksOwn = source && "own" in source ? source.own : null;
+  const used = usePlanUsage(orgId, asksOwn !== null);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -57,17 +69,35 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
   const asked = source && "account" in source ? source.account : null;
   const account = logins.find((l) => l.shared === true) ?? logins.find((l) => l.id === asked) ?? null;
   const key: AiHubKey | null = (source && "key" in source && hub?.keys.find((k) => k.id === source.key)) || null;
-  const ai: { account: AiHubAccount } | { key: AiHubKey } | null = account ? { account } : key ? { key } : null;
+  const own =
+    asksOwn &&
+    used.data?.accounts.find(
+      (a) => a.accountId === null && a.machineId === asksOwn.machineId && a.kind === asksOwn.kind,
+    );
+  const ai: WhoAi | null = account ? { account } : key ? { key } : own ? { own } : null;
 
   const listed = (agents.data ?? []).filter((a) => a.listed !== false);
   const hand = listed.find((a) => isRightHand(a));
-  const theirs = new Set(account ? logins.flatMap((l) => l.usedByIds ?? []) : (key?.usedBy ?? []).map((u) => u.id));
+  const theirs = new Set(
+    account
+      ? logins.flatMap((l) => l.usedByIds ?? [])
+      : own
+        ? own.agents.filter((a) => a.now).map((a) => a.agentId)
+        : (key?.usedBy ?? []).map((u) => u.id),
+  );
   // Its workspace AI on this account shows as any agent's; else the row is the person's own choice for it.
   const handMine = !!hand && !!account && !theirs.has(hand.id);
-  const mine = useAgentBrain(orgId, hand?.id ?? "", handMine);
+  const handKey = hand?.canManage === true && key !== null;
+  const mine = useAgentBrain(orgId, hand?.id ?? "", handMine || handKey);
+  const shared = useAgentBrain(orgId, hand?.id ?? "", handKey, false, "workspace");
+  const models = useModels();
   const handOn = handMine && !!mine.data?.account && logins.some((l) => l.id === mine.data?.account);
-  const onIt = new Set([...theirs, ...(hand && handOn ? [hand.id] : [])]);
-  const shown = listed.filter((a) => a !== hand || theirs.has(a.id) || (handMine && account?.rights.canUse === true));
+  const handOnKey = handKey && shared.data?.brain === "model" && shared.data.keyId === key.id;
+  const onIt = new Set([...theirs, ...(hand && (handOn || handOnKey) ? [hand.id] : [])]);
+  const shown = listed.filter(
+    (a) =>
+      a !== hand || theirs.has(a.id) || (handMine && account?.rights.canUse === true) || (handKey && !!shared.data),
+  );
 
   const setup = ai ? whoSetup(ai) : null;
   const off = shown.filter((a) => !onIt.has(a.id) && a !== hand).map((a) => a.id);
@@ -86,19 +116,25 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     if (handOn) out.set(hand.id, { agentId: hand.id, status: "moved", to: { kind: "api" } });
     else into.set(hand.id, { agentId: hand.id, status: "applied" });
   }
+  if (hand && handKey && !onIt.has(hand.id)) into.set(hand.id, { agentId: hand.id, status: "applied" });
+  const finding = hubLoading || (asksOwn !== null && used.isPending);
   const loading =
     on &&
-    (hubLoading ||
+    (finding ||
       // Just added: the list that has it is on its way.
       (!ai && fetching) ||
       agents.isPending ||
       status.isPending ||
-      (handMine && mine.isLoading) ||
+      ((handMine || handKey) && mine.isLoading) ||
+      (handKey && shared.isLoading) ||
       (off.length > 0 && preview.isPending) ||
       (onIds.length > 0 && release.isPending));
   const rows = whoRows({
     agents: shown,
-    on: key ? new Set([...onIt, ...[...into.values()].filter((r) => r.status === "same").map((r) => r.agentId)]) : onIt,
+    // Nothing takes an agent off a key or an own sign-in here: one that would change nothing is on it already.
+    on: account
+      ? onIt
+      : new Set([...onIt, ...[...into.values()].filter((r) => r.status === "same").map((r) => r.agentId)]),
     into,
     out,
     releases: account !== null,
@@ -124,7 +160,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     if (!setup) return { changed: 0, missed: 0, undo: null };
     setSaving(true);
     try {
-      const isMine = (id: string) => handMine && id === hand?.id;
+      const isMine = (id: string) => (handMine || handKey) && id === hand?.id;
       const adds = added.filter((id) => !isMine(id));
       const outs = removed.filter((id) => !isMine(id));
       const handTurns = [...added, ...removed].some(isMine);
@@ -132,21 +168,27 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       const gone =
         account && outs.length ? (await api.machines.releaseAccountAgents(orgId, account.id, outs)).results : [];
       const handWas = mineBefore(mine.data);
+      const sharedWas = shared.data;
       let handDone = false;
-      if (handTurns && hand && account)
-        handDone = await api.agents
-          .setBrain(
-            orgId,
-            hand.id,
-            handOn ? { scope: "mine", brain: "model" } : { scope: "mine", brain: account.kind, account: account.id },
-          )
-          .then(
-            () => true,
-            () => false,
-          );
-      const moved = gone.filter((r) => r.status === "moved").map((r) => r.agentId);
+      if (handTurns && hand) {
+        const turn = key
+          ? rightHandOnKey(api, orgId, hand, key, models.data?.models ?? [])
+          : account &&
+            api.agents.setBrain(
+              orgId,
+              hand.id,
+              handOn ? { scope: "mine", brain: "model" } : { scope: "mine", brain: account.kind, account: account.id },
+            );
+        handDone = await Promise.resolve(turn).then(
+          () => true,
+          () => false,
+        );
+      }
+      const moved = gone.filter((r) => r.status === "moved");
       const changed = done.filter((r) => r.status !== "skipped" && !r.keeps).length + moved.length + (handDone ? 1 : 0);
-      const back = setupsBefore(done);
+      const back = setupsBefore([...done, ...moved]);
+      // An older server says no `before` for those it took off: they go back onto the account.
+      const older = moved.filter((r) => !r.before).map((r) => r.agentId);
       const undo = async (): Promise<AgentsBulkResult> => {
         const r: AgentsBulkResult =
           back.length > 0 ? await bulk.mutateAsync({ type: "setups", changes: back }) : { done: [], failed: [] };
@@ -160,13 +202,25 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
             r.error ??= e;
           }
         };
-        await also(moved, async () =>
-          (await api.agents.applySetup(orgId, { setup, agentIds: moved }))
+        await also(older, async () =>
+          (await api.agents.applySetup(orgId, { setup, agentIds: older }))
             .filter((x) => x.status === "skipped")
             .map((x) => x.agentId),
         );
         if (handDone && hand)
           await also([hand.id], async () => {
+            if (key && sharedWas) {
+              const { brain, account: was, keyId } = sharedWas;
+              const own = keyId && keyId !== hub?.keys.find((k) => k.isDefault)?.id ? keyId : null;
+              await api.agents.update(orgId, hand.id, { credentialId: own, model: hand.model });
+              if (brain !== "model")
+                await api.agents.setBrain(orgId, hand.id, {
+                  scope: "workspace",
+                  brain,
+                  account: was,
+                  model: sharedWas.model,
+                });
+            }
             await api.agents.setBrain(orgId, hand.id, handWas);
             return [];
           });
@@ -177,7 +231,7 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
       return {
         changed,
         missed: added.length + removed.length - changed,
-        undo: back.length > 0 || moved.length > 0 || handDone ? undo : null,
+        undo: back.length > 0 || older.length > 0 || handDone ? undo : null,
       };
     } finally {
       setSaving(false);
@@ -188,8 +242,8 @@ export function useWhoUses(orgId: string, source: AiSource | null, o: { start?: 
     ai,
     rows,
     loading,
-    /** The account or key isn't there (removed meanwhile, or an older server lists none). */
-    missing: on && !hubLoading && !fetching && !ai,
+    /** It isn't there (removed meanwhile, or an older server lists none). */
+    missing: on && !finding && !fetching && !ai,
     error: preview.error ?? release.error ?? agents.error ?? null,
     added,
     removed,

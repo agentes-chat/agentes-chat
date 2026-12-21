@@ -5080,9 +5080,9 @@ export function useAuditRow(orgId: string, id: string): AuditRow | null {
 }
 
 /** Configurações › Uso: every plan account by computer and the API per agent (ADR 0063). */
-export const usePlanUsage = (orgId: string) => {
+export const usePlanUsage = (orgId: string, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId) });
+  return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId), enabled });
 };
 
 /**

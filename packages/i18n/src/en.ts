@@ -13099,6 +13099,8 @@ export const en = {
     onlyYou: "Only in your conversation",
     /** On its button: the AI of the person's own conversation with it. */
     yours: "Your AI",
+    /** The right hand on an API key: the workspace's AI for it. */
+    onKey: "For whoever has no AI of their own",
     /** A new account nobody uses yet: it stays for when another one hits its limit. */
     spare: "Keep as backup",
     spareSaved: "{{name}} is ready as backup.",

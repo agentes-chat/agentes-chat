@@ -86,12 +86,13 @@ describe("Select all", () => {
   });
 });
 
-test("the setup of an account keeps its computer, a default key is the workspace's", () => {
+test("the setup of an account keeps its computer, a default key is the workspace's, and only the AI changes", () => {
+  const only = { accountOnly: true as const };
   const account = { id: "acct", kind: "codex", machineId: "m1" } as AiHubAccount;
-  expect(whoSetup({ account })).toEqual({ brain: "codex", model: null, machineId: "m1", account: "acct" });
+  expect(whoSetup({ account })).toEqual({ brain: "codex", model: null, machineId: "m1", account: "acct", ...only });
   const key = { id: "k1", provider: "anthropic", isDefault: true } as AiHubKey;
-  expect(whoSetup({ key })).toEqual({ brain: "model", model: "auto", key: null });
-  expect(whoSetup({ key: { ...key, isDefault: false } })).toMatchObject({ key: "k1" });
+  expect(whoSetup({ key })).toEqual({ brain: "model", model: "auto", key: null, ...only });
+  expect(whoSetup({ key: { ...key, isDefault: false } })).toMatchObject({ key: "k1", ...only });
 });
 
 test("an agent's line: uses it, where it goes, why it can't, or what it thinks with now", () => {

@@ -7,11 +7,15 @@ import type {
   AiHub,
   AiHubAccount,
   AiHubKey,
+  MachineAccountKind,
+  PlanAccountInfo,
 } from "../api/types";
 import { changes, setupResultLine, withComputer } from "./agent-setup";
+import { ownSignInLower } from "./ai-accounts";
 import { accountShortName, aiChoiceSetup } from "./ai-choice";
 import { brainLine } from "./brain";
 import { planLabel, planMark, planOfAccount } from "./no-ai";
+import { accountName } from "./plan-usage";
 import { AUTO, isAuto, providerLabel } from "./providers";
 
 /*
@@ -19,8 +23,11 @@ import { AUTO, isAuto, providerLabel } from "./providers";
  * phone): the last step of adding an AI, an account's Agentes and "Usar em mais agentes" are all this list.
  */
 
-/** The AI the list is about: a plan's account (any of its logins) or one of the workspace's API keys. */
-export type AiSource = { account: string } | { key: string };
+/** The AI the list is about: a plan's account (any of its logins), an API key, or a computer's own sign-in. */
+export type AiSource = { account: string } | { key: string } | { own: { machineId: string; kind: MachineAccountKind } };
+
+/** The same AI once found: what the list names and puts agents on. */
+export type WhoAi = { account: AiHubAccount } | { key: AiHubKey } | { own: PlanAccountInfo };
 
 /**
  * Who starts checked besides the agents already on it: `idle`, the ones with no AI yet (an AI just added); ids, the
@@ -34,7 +41,7 @@ export interface WhoRow {
   /** It thinks with it now. */
   on: boolean;
   checked: boolean;
-  /** Its check can't change: the line says why (or that it already uses it, on a key). */
+  /** Its check can't change: the line says why (or that it already uses it, where nothing takes it off). */
   fixed: boolean;
   /** What putting it on would do (the server's preview). */
   into?: AgentSetupResult;
@@ -47,7 +54,7 @@ export interface WhoInput {
   on: ReadonlySet<string>;
   into: ReadonlyMap<string, AgentSetupResult>;
   out: ReadonlyMap<string, AccountReleaseResult>;
-  /** A key's agents have no way off it here: they move by picking another AI. */
+  /** An account's agents can come off it; a key's and an own sign-in's move by picking another AI. */
   releases: boolean;
   start: WhoStart;
   /** The agents with no AI at all. */
@@ -111,11 +118,22 @@ export const whoChanges = (rows: readonly WhoRow[]) => ({
   removed: rows.filter((r) => r.on && !r.checked).map((r) => r.agent.id),
 });
 
-/** The setup that puts an agent on it: the account, or the key on Automático. */
-export const whoSetup = (ai: { account: AiHubAccount } | { key: AiHubKey }): AgentSetup =>
-  "account" in ai
-    ? aiChoiceSetup({ brain: ai.account.kind, account: ai.account.id, machineId: ai.account.machineId, model: null })
-    : aiChoiceSetup({ brain: "model", key: ai.key.isDefault ? null : ai.key.id, model: AUTO });
+/** The setup that puts an agent on it, each keeping how it thinks (`accountOnly`): the account, the sign-in or the key. */
+export function whoSetup(ai: WhoAi): AgentSetup {
+  if ("key" in ai) {
+    const { id, isDefault } = ai.key;
+    return { ...aiChoiceSetup({ brain: "model", key: isDefault ? null : id, model: AUTO }), accountOnly: true };
+  }
+  const at = "own" in ai ? { ...ai.own, id: null } : ai.account;
+  const { kind: brain, id: account, machineId } = at;
+  return { ...aiChoiceSetup({ brain, account, machineId, model: null }), accountOnly: true };
+}
+
+/** Its name, and the same name inside a sentence ("Quem usa a conta que os seus agentes dividem?"). */
+export function whoName(t: TFunction, ai: WhoAi): { title: string; inline: string } {
+  const title = "key" in ai ? ai.key.label : "own" in ai ? accountName(t, ai.own) : accountShortName(t, ai.account);
+  return { title, inline: "own" in ai && ai.own.mine ? ownSignInLower(t, ai.own.kind) : title };
+}
 
 /** What an agent thinks with, as every "IA e uso" list says it. */
 export interface AgentAi {
