@@ -32345,6 +32345,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "limit_mcp_calls_per10_min": {
+          "name": "limit_mcp_calls_per10_min",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "limits_updated_at": {
           "name": "limits_updated_at",
           "type": "timestamp with time zone",

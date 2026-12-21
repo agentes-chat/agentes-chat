@@ -10157,7 +10157,8 @@
         "pr_closed": "PR samengevoegd of gesloten op GitHub"
       },
       "issue": {
-        "created": "Taak gemaakt in agentes"
+        "created": "Taak gemaakt in agentes",
+        "updated": "Taak gewijzigd in agentes"
       },
       "deploy": {
         "succeeded": "Deploy voltooid"
@@ -21149,6 +21150,19 @@
     "stop": "Stoppen",
     "result": "Het resultaat bekijken",
     "whatHappened": "Bekijken wat er gebeurde",
+    "resumed": "Het werk is hervat.",
+    "failure": {
+      "provider_rate_limit": "Te veel verzoeken aan {{provider}} op dit moment.",
+      "provider_down": "De AI van {{provider}} is uitgevallen of overbelast.",
+      "provider_timeout": "Geen tijdig antwoord van {{provider}}.",
+      "provider_unreachable": "De verbinding van onze server met {{provider}} is mislukt."
+    },
+    "continueInThread": "Doorgaan in een thread",
+    "continueInThisThread": "Doorgaan in deze thread",
+    "backToMain": "Doorgaan in de hoofdchat",
+    "moveFailed": "Deze taak kan nu niet worden verplaatst.",
+    "viewQuestion": "Vraag bekijken",
+    "viewApproval": "Verzoek bekijken",
     "openThread": "Thread openen",
     "plan": "Het plan van de agent",
     "planProgress": "{{done}} van {{total}}",

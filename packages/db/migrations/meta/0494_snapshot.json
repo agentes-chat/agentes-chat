@@ -1,6 +1,6 @@
 {
-  "id": "95eef9d5-75bc-430c-b6ae-0d2d59f8e0a5",
-  "prevId": "fdc8fc56-a336-405a-9a80-5dc132c632eb",
+  "id": "37ea6e37-bcf6-4076-a9dc-96d81aab121e",
+  "prevId": "1997c6d7-552b-4848-8bbb-d0a36a5f26a8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7881,101 +7881,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.maestri_links": {
-      "name": "maestri_links",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "machine_id": {
-          "name": "machine_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_user_id": {
-          "name": "owner_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "maestri_links_org_id_organizations_id_fk": {
-          "name": "maestri_links_org_id_organizations_id_fk",
-          "tableFrom": "maestri_links",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "maestri_links_owner_user_id_users_id_fk": {
-          "name": "maestri_links_owner_user_id_users_id_fk",
-          "tableFrom": "maestri_links",
-          "tableTo": "users",
-          "columnsFrom": [
-            "owner_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "maestri_links_org_id_machine_id_machines_org_id_id_fk": {
-          "name": "maestri_links_org_id_machine_id_machines_org_id_id_fk",
-          "tableFrom": "maestri_links",
-          "tableTo": "machines",
-          "columnsFrom": [
-            "org_id",
-            "machine_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "maestri_links_orgId_machineId_unique": {
-          "name": "maestri_links_orgId_machineId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "org_id",
-            "machine_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.composio_usage": {
       "name": "composio_usage",
       "schema": "",
@@ -8191,6 +8096,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "machine_id": {
+          "name": "machine_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "server_url": {
           "name": "server_url",
           "type": "text",
@@ -8353,8 +8264,8 @@
         }
       },
       "indexes": {
-        "connector_connections_one_active": {
-          "name": "connector_connections_one_active",
+        "connector_connections_active_service": {
+          "name": "connector_connections_active_service",
           "columns": [
             {
               "expression": "org_id",
@@ -8376,7 +8287,35 @@
             }
           ],
           "isUnique": true,
-          "where": "\"connector_connections\".\"revoked_at\" is null",
+          "where": "\"connector_connections\".\"revoked_at\" is null and \"connector_connections\".\"machine_id\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "connector_connections_active_machine": {
+          "name": "connector_connections_active_machine",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "connector",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "machine_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"connector_connections\".\"revoked_at\" is null and \"connector_connections\".\"machine_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8473,12 +8412,32 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "connector_connections_org_id_machine_id_machines_org_id_id_fk": {
+          "name": "connector_connections_org_id_machine_id_machines_org_id_id_fk",
+          "tableFrom": "connector_connections",
+          "tableTo": "machines",
+          "columnsFrom": [
+            "org_id",
+            "machine_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "connector_connections_transport": {
+          "name": "connector_connections_transport",
+          "value": "(\"connector_connections\".\"machine_id\" is null and \"connector_connections\".\"auth_type\" <> 'machine' and \"connector_connections\".\"connector\" not like 'machine:%')\n          or (\"connector_connections\".\"machine_id\" is not null and \"connector_connections\".\"auth_type\" = 'machine' and \"connector_connections\".\"owner_user_id\" is not null\n            and \"connector_connections\".\"connector\" like 'machine:%' and \"connector_connections\".\"server_url\" = ''\n            and \"connector_connections\".\"secret_ciphertext\" is null and \"connector_connections\".\"wrapped_data_key\" is null and \"connector_connections\".\"kek_id\" is null\n            and \"connector_connections\".\"oauth_client_id\" is null and \"connector_connections\".\"composio_account_id\" is null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.connector_tool_pins": {
@@ -32335,6 +32294,12 @@
         "limit_bigger_disk": {
           "name": "limit_bigger_disk",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "limit_mcp_calls_per10_min": {
+          "name": "limit_mcp_calls_per10_min",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
