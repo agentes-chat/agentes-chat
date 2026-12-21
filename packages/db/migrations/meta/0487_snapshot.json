@@ -1,6 +1,6 @@
 {
   "id": "8d8bc127-18ca-4de8-913d-a20847443619",
-  "prevId": "ab6d64e9-7018-466a-a4f6-f16bd31df063",
+  "prevId": "f09027e1-4a0c-4fd8-8270-1a5274b81bb8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5160,6 +5160,113 @@
           "columns": [
             "org_id",
             "period_start"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.captcha_outcome_days": {
+      "name": "captcha_outcome_days",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "captcha_outcome_days_day": {
+          "name": "captcha_outcome_days_day",
+          "columns": [
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "captcha_outcome_days_org_id_organizations_id_fk": {
+          "name": "captcha_outcome_days_org_id_organizations_id_fk",
+          "tableFrom": "captcha_outcome_days",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "captcha_outcome_days_org_id_agent_id_agents_org_id_id_fk": {
+          "name": "captcha_outcome_days_org_id_agent_id_agents_org_id_id_fk",
+          "tableFrom": "captcha_outcome_days",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "org_id",
+            "agent_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "captcha_outcome_days_org_id_agent_id_day_reason_kind_pk": {
+          "name": "captcha_outcome_days_org_id_agent_id_day_reason_kind_pk",
+          "columns": [
+            "org_id",
+            "agent_id",
+            "day",
+            "reason",
+            "kind"
           ]
         }
       },
@@ -32145,6 +32252,12 @@
         "limit_bigger_disk": {
           "name": "limit_bigger_disk",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "limit_mcp_calls_per10_min": {
+          "name": "limit_mcp_calls_per10_min",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
