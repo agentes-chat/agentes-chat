@@ -128,7 +128,7 @@ export function AgentsAiDialog({
         onClose={onClose}
         agent={one}
         target={{ kind: "agent", agentId: one.id }}
-        title={t("brain.picker.open", { agent: one.name })}
+        title={t("agentPage.work.brain.v2.title", agentGrammar(one.name))}
         note={t("brain.picker.applies")}
         {...(add ? { onAdd: add } : {})}
         links={

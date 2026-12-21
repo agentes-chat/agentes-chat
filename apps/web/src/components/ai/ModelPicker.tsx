@@ -2,6 +2,7 @@ import type { Agent, Message } from "@agenteschat/client";
 import { useAiAccounts, useAiStatus } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { mayPickModel } from "@agenteschat/client/lib/brain-picker";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 
 import { modelStandInKey } from "@agenteschat/client/lib/plan-usage";
@@ -172,7 +173,7 @@ function ModelPickerPopover({
         onClose={() => setOpen(false)}
         agent={agent}
         target={{ kind: "agent", agentId: agent.id }}
-        title={t("brain.picker.open", { agent: agent.name })}
+        title={t("agentPage.work.brain.v2.title", agentGrammar(agent.name))}
         note={t("brain.picker.applies")}
         {...(connect
           ? { onAdd: () => connect.open({ account: true, agentIds: [agent.id], onBack: () => setOpen(true) }) }
