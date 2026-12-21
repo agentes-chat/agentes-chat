@@ -7,7 +7,15 @@ import type {
   MachineAccount,
 } from "@agenteschat/client";
 import { expect, userEvent, within } from "storybook/test";
-import { type FakeState, fakeMachinesOf, LODI_ID, NOW, withRightHand } from "../../test/fake-api";
+import {
+  type FakeState,
+  fakeAgentBrain,
+  fakeMachinesOf,
+  LODI_ID,
+  NOW,
+  ORG_ID,
+  withRightHand,
+} from "../../test/fake-api";
 
 export const MAC: AiComputer = {
   machineId: "machine_1",
@@ -216,11 +224,12 @@ export function aiTeam(state: FakeState): FakeState {
     key.usedBy = state.agents.filter((a) => named("key").includes(a.name)).map(({ id, name }) => ({ id, name }));
   // What each is on already, and what the plan's one that nobody lent can't take, as the server's preview says.
   state.setupResults = { [LODI_ID]: { status: "skipped", reason: "failed" } };
+  state.brainMachines = fakeAgentBrain("").machines;
   return state;
 }
 
 /** Its accounts: Work at its limit, a second Claude with room, ChatGPT halfway. */
-export const withTeamAccounts = withAccounts([
+const teamAccounts = withAccounts([
   account("work", {
     label: "Work",
     email: "walter@example.com",
@@ -245,3 +254,12 @@ export const withTeamAccounts = withAccounts([
     usage: read(window("five_hour", 46, 2), window("seven_day", 38, 70)),
   }),
 ]);
+
+/** The team's accounts, each agent's own dialog open on the one its row names. */
+export async function withTeamAccounts(api: ApiClient) {
+  teamAccounts(api);
+  const { hub } = await api.machines.aiAccounts(ORG_ID);
+  for (const a of hub?.accounts ?? [])
+    for (const id of a.usedByIds ?? [])
+      await api.agents.setBrain(ORG_ID, id, { brain: a.kind, account: a.id, onlyOwner: false });
+}

@@ -49,8 +49,8 @@ export const Accounts: StoryObj = list();
 const team = (over: Parameters<typeof screen>[1] = {}, path = PATH): StoryObj =>
   screen(path, {
     state: aiTeam,
-    prepare: (api) => {
-      withTeamAccounts(api);
+    prepare: async (api) => {
+      await withTeamAccounts(api);
       noOwnSignIn(api);
     },
     ...over,
@@ -139,12 +139,20 @@ export const SomeoneElses: StoryObj = list({
   ]),
 });
 
-/** An account whose sign-in ended. */
-export const SignedOut: StoryObj = list({
-  prepare: withAccounts([
-    { ...WORK, status: "signed_out", signedOut: { at: "2026-10-14T09:12:00.000Z", httpStatus: 401, said: null } },
-    CHATGPT,
-  ]),
+const signedOut = withAccounts([
+  { ...WORK, status: "signed_out", signedOut: { at: "2026-10-14T09:12:00.000Z", httpStatus: 401, said: null } },
+  CHATGPT,
+]);
+
+/** An account whose sign-in ended, with agents on it: the way back in on top. */
+export const SignedOut: StoryObj = list({ prepare: signedOut });
+
+/** Sign in again, from that note. */
+export const SignInAgain: StoryObj = list({
+  prepare: signedOut,
+  play: async () => {
+    await openDialog("Sign in again");
+  },
 });
 
 /** Names and emails that do not fit a line, and a limit that is almost reached. */
@@ -195,7 +203,7 @@ export const AccountDialog: StoryObj = list({
   },
 });
 
-/** The account dialog's menu: rename, sign in again, use on every agent, disconnect. */
+/** The account dialog's menu: rename, sign in again, disconnect. */
 export const AccountMenu: StoryObj = list({
   play: async () => {
     const dialog = await openAccount();
