@@ -1538,11 +1538,17 @@ export async function setAgentBrain(
   if (access.scope === "mine") return setPersonalBrain(deps, userId, orgId, access.agent, input);
   const rightHand = isRightHand(access.agent);
   const asked = isBrainKind(input.brain) ? input.brain : brainOf(access.agent.brain);
-  const homed =
+  // Moved there only once the save's checks pass (`homeOnAccount` below); until then it is read as if it were there.
+  const home =
     !rightHand && !access.agent.machineId && typeof input.account === "string" && input.account
-      ? await homeOnAccount(deps, userId, orgId, access.agent, input.account, asked)
-      : access.agent;
-  const agent = await settingsAgent(deps.db, homed, userId, input.account);
+      ? await accountHome(deps.db, orgId, input.account, asked)
+      : null;
+  const agent = await settingsAgent(
+    deps.db,
+    home ? { ...access.agent, machineId: home.id } : access.agent,
+    userId,
+    input.account,
+  );
   const from = brainOf(agent.brain);
   if (input.brain !== undefined && !isBrainKind(input.brain)) {
     throw new ValidationError("Choose model, claude_code, codex or cursor", "brain.invalid");
@@ -1640,6 +1646,7 @@ export async function setAgentBrain(
       : (changed && isComputerBrain(brain)) || newPlan
         ? false
         : agent.planForOthers;
+  if (home) await homeOnAccount(deps, userId, orgId, agentId, home);
   // Choosing a model its plan refused for this key (switched off there) asks the plan again: the next turn tries it.
   const picked = typeof input.model === "string" ? planModelById(input.model) : undefined;
   if (account && picked) {
@@ -1835,27 +1842,33 @@ export async function setAgentBrain(
   return view(shown, shownMachine, machines, fresh, userId, roleIds, admin);
 }
 
+/** The computer a plan's account of the brain asked lives on; null for an account of another brain, or none. */
+async function accountHome(db: Database, orgId: string, accountId: string, brain: BrainKind) {
+  const { machineAccounts, machines } = schema;
+  const [home] = await db
+    .select({ id: machines.id, kind: machines.kind, accountKind: machineAccounts.kind })
+    .from(machineAccounts)
+    .innerJoin(machines, eq(machines.id, machineAccounts.machineId))
+    .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, accountId)));
+  return home && home.accountKind === brain ? { id: home.id, kind: home.kind } : null;
+}
+
 /**
  * An agent with no computer given a plan's account: a plan's panel signs it in on a computer the person may give the
- * agent (`withHomeComputer` in the apps). The agent moves to the account's computer first, and so do the workspace's
- * other agents with none that the person may move there, as when the server's own computer joins (`joined` in
- * host-computer.ts). Whether the account may think for it is decided after, as on any computer.
+ * agent (`withHomeComputer` in the apps), and the agent moves there. On one of the workspace's own computers (host,
+ * managed) the workspace's other agents with none that the person may move there go too, as when the server's own
+ * computer joins (`joined` in host-computer.ts); a person's own connected computer homes only the agent they chose.
  */
 async function homeOnAccount(
   deps: BrainDeps,
   userId: string,
   orgId: string,
-  agent: Agent,
-  accountId: string,
-  brain: BrainKind,
-): Promise<Agent> {
-  const { machineAccounts, agents } = schema;
-  const [account] = await deps.db
-    .select({ machineId: machineAccounts.machineId, kind: machineAccounts.kind })
-    .from(machineAccounts)
-    .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, accountId)));
-  if (!account || account.kind !== brain) return agent;
-  await setAgentComputerTarget(deps, userId, orgId, agent.id, account.machineId, { wakeWaits: false });
+  agentId: string,
+  home: { id: string; kind: string },
+) {
+  await setAgentComputerTarget(deps, userId, orgId, agentId, home.id, { wakeWaits: false });
+  if (home.kind !== "host" && home.kind !== "managed") return;
+  const { agents } = schema;
   const others = await deps.db
     .select({ id: agents.id })
     .from(agents)
@@ -1865,15 +1878,14 @@ async function homeOnAccount(
         isNull(agents.machineId),
         isNull(agents.archivedAt),
         isNull(agents.builtin),
-        ne(agents.id, agent.id),
+        ne(agents.id, agentId),
       ),
     );
   for (const other of others) {
-    await setAgentComputerTarget(deps, userId, orgId, other.id, account.machineId).catch((error: unknown) => {
+    await setAgentComputerTarget(deps, userId, orgId, other.id, home.id).catch((error: unknown) => {
       if (!(error instanceof ForbiddenError)) throw error;
     });
   }
-  return { ...agent, machineId: account.machineId };
 }
 
 /**

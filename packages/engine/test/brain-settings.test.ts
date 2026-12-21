@@ -1480,8 +1480,9 @@ describe("the key an agent on the API thinks with (the picker's Conta)", () => {
 });
 
 describe("an agent with no computer given a plan's account", () => {
-  test("moves to the account's computer, with the workspace's other agents that have none", async () => {
+  test("moves to the account's computer, with the workspace's other agents that have none when it is the workspace's", async () => {
     const { fx, deps, machineId, account, row, audits } = await world();
+    await fx.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
     await account(ANAS, fx.owner.id);
     await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
     const [theo] = await fx.db
@@ -1500,6 +1501,35 @@ describe("an agent with no computer given a plan's account", () => {
     expect((await audits("agent.computer_target")).map((a) => a.targetId).sort()).toEqual(
       [fx.agent.id, theo.id].sort(),
     );
+  });
+
+  test("on a person's own connected computer, only the agent being saved moves there", async () => {
+    const { fx, deps, machineId, account, row, audits } = await world();
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const [theo] = await fx.db
+      .insert(schema.agents)
+      .values({ orgId: fx.org.id, name: "Theo", handle: "theo", model: "claude-sonnet-5-5", ownerUserId: fx.owner.id })
+      .returning();
+    if (!theo) throw new Error("no agent");
+    await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, { brain: "claude_code", account: ANAS });
+    expect(await row()).toMatchObject({ machineId, brain: "claude_code", brainAccountId: ANAS });
+    expect(await row(theo.id)).toMatchObject({ machineId: null });
+    expect((await audits("agent.computer_target")).map((a) => a.targetId)).toEqual([fx.agent.id]);
+  });
+
+  test("a save refused by its checks moves nothing", async () => {
+    const { fx, deps, machineId, account, row } = await world();
+    await fx.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const refused = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, {
+      brain: "claude_code",
+      account: ANAS,
+      effort: "huge",
+    }).catch((e) => e);
+    expect(refused).toBeInstanceOf(ValidationError);
+    expect(await row()).toMatchObject({ machineId: null });
   });
 
   test("an account of another brain, or on a computer the person may not give it, moves nothing", async () => {
