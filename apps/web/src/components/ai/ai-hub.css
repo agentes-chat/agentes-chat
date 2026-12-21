@@ -117,6 +117,15 @@
   }
 }
 
+/* What needs a press before the list: a signed-out account, one at its limit. */
+.ai-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ai-notes > * {
+  margin: 0;
+}
 /* IA e uso › Agentes: its search, then its list. */
 .ai-agents {
   display: flex;
@@ -163,10 +172,16 @@ html:not([data-pointer]) button.ai-row__main:focus-visible {
 .ai-row__text > b {
   font-weight: 600;
 }
+/* Every bar one width, and every state on one edge whatever the button after it says. */
 .ai-row__state {
+  min-width: 112px;
   text-align: end;
 }
+.ai-row__state > .plan-row__meter {
+  width: 100%;
+}
 .ai-row__end {
+  min-width: 140px;
   display: flex;
   flex: none;
   align-items: center;
@@ -199,5 +214,8 @@ html:not([data-pointer]) button.ai-row__main:focus-visible {
     grid-column: 2;
     justify-self: start;
     text-align: start;
+  }
+  .ai-row__end {
+    min-width: 0;
   }
 }

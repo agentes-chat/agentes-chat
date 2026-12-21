@@ -314,44 +314,91 @@ function IdleRow({ hub }: { hub: AiHub }) {
   );
 }
 
-/** An account its agents use at its limit, and the one of the viewer's with the most room to put them on instead. */
-function LimitNote({ blocks }: { blocks: AiHubAccount[][] }) {
+/** "Entrar de novo" (a coding plan: its new key) on one of the viewer's accounts; what it brings back is read again. */
+function SignInAgain({ logins, onClose }: { logins: readonly AiHubAccount[]; onClose: () => void }) {
+  const { org } = useOrg();
+  const qc = useQueryClient();
+  const account = groupPlans(logins)[0];
+  if (!account) return null;
+  return (
+    <AgainDialog
+      account={account}
+      onClose={onClose}
+      onDone={() => {
+        onClose();
+        for (const key of [queryKeys.aiAccounts(org.id), queryKeys.planUsage(org.id), queryKeys.agents(org.id)])
+          void qc.invalidateQueries({ queryKey: key });
+      }}
+    />
+  );
+}
+
+/**
+ * What needs a press on an account its agents use: signed out, the way back in (the viewer's own); at its limit, its
+ * agents moved to the one of the viewer's with the most room.
+ */
+function HubNotes({ blocks }: { blocks: AiHubAccount[][] }) {
   const { t, i18n } = useTranslation();
   const connectAi = useConnectAi();
+  const [again, setAgain] = useState(false);
   const text = planMeterText(t, i18n.language);
   const views = blocks.map((logins) => {
     const usage = newestUsage(logins);
     const agentIds = [...new Set(logins.flatMap((l) => l.usedByIds ?? []))];
-    return { a: lead(logins), agentIds, line: usage ? planLine(usage, text) : null };
+    return { logins, a: lead(logins), agentIds, line: usage ? planLine(usage, text) : null };
   });
-  const full = views.find((v) => v.a.status === "active" && v.line?.state === "limited" && v.agentIds.length > 0);
-  if (!full) return null;
-  const free = views
-    .filter(
-      (v) =>
-        v !== full &&
-        v.a.mine &&
-        v.a.machineId === full.a.machineId &&
-        v.a.status === "active" &&
-        !v.a.hold &&
-        v.a.rights.canUse &&
-        v.line?.state !== "limited",
-    )
-    .sort((x, y) => (x.line?.top?.used ?? 0) - (y.line?.top?.used ?? 0))[0];
+  const used = views.filter((v) => v.agentIds.length > 0);
+  const out = used.find((v) => v.a.mine && v.a.status !== "active" && v.logins.some(offersSignInAgain));
+  const full = used.find((v) => v.a.status === "active" && v.line?.state === "limited");
+  if (!out && !full) return null;
+  const free =
+    full &&
+    views
+      .filter(
+        (v) =>
+          v !== full &&
+          v.a.mine &&
+          v.a.machineId === full.a.machineId &&
+          v.a.status === "active" &&
+          !v.a.hold &&
+          v.a.rights.canUse &&
+          v.line?.state !== "limited",
+      )
+      .sort((x, y) => (x.line?.top?.used ?? 0) - (y.line?.top?.used ?? 0))[0];
   return (
-    <SettingNote
-      icon="alert"
-      action={
-        free &&
-        connectAi && (
-          <Button size="sm" onClick={() => connectAi.open({ who: { account: free.a.id }, agentIds: full.agentIds })}>
-            {t("aiFlow.pass", { count: full.agentIds.length, name: accountShortName(t, free.a) })}
-          </Button>
-        )
-      }
-    >
-      <b>{accountShortName(t, full.a)}</b> {full.line?.alert}
-    </SettingNote>
+    <div className="ai-notes">
+      {out && (
+        <SettingNote
+          icon="alert"
+          action={
+            <Button size="sm" onClick={() => setAgain(true)}>
+              {t(planOf(out.a.provider) ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
+            </Button>
+          }
+        >
+          <b>{accountShortName(t, out.a)}</b> {t("aiAccounts.useReason.signed_out")}
+        </SettingNote>
+      )}
+      {full && (
+        <SettingNote
+          icon="alert"
+          action={
+            free &&
+            connectAi && (
+              <Button
+                size="sm"
+                onClick={() => connectAi.open({ who: { account: free.a.id }, agentIds: full.agentIds })}
+              >
+                {t("aiFlow.pass", { count: full.agentIds.length, name: accountShortName(t, free.a) })}
+              </Button>
+            )
+          }
+        >
+          <b>{accountShortName(t, full.a)}</b> {full.line?.alert}
+        </SettingNote>
+      )}
+      {again && out && <SignInAgain logins={out.logins} onClose={() => setAgain(false)} />}
+    </div>
   );
 }
 
@@ -402,7 +449,7 @@ export function AiRow({
 /**
  * IA e uso › Contas: every AI the agents think with in one list, the viewer's accounts first, then the team's, the
  * computers' own sign-ins and the API keys (`keys`, drawn by Settings), each with who uses it; the agents with none;
- * then what happens at a limit. An account at its limit says so on top, with one press to move its agents.
+ * then what happens at a limit. An account signed out or at its limit says so on top, with the one press that fixes it.
  */
 export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: ReactNode }) {
   const { t } = useTranslation();
@@ -487,7 +534,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
   return (
     <section className="ac-groups" aria-label={t("aiHub.accounts")}>
       {hold && <PlanHold hold={hold} />}
-      <LimitNote blocks={blocks} />
+      <HubNotes blocks={blocks} />
       {nothing && !hold && (
         <EmptyState
           size="panel"
@@ -674,9 +721,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
   };
   const title = accountShortName(t, a);
   const more = t("aiHub.detail.more", { name: title });
-  const qc = useQueryClient();
   const [again, setAgain] = useState(false);
-  const account = groupPlans(logins)[0];
   // Signed out, the account thinks for nobody: what it needs is the way back in, never its last limits.
   const signedOut = a.status !== "active";
   const mayAgain = a.mine && logins.some(offersSignInAgain);
@@ -827,17 +872,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
           </div>
         </Locked>
       )}
-      {again && account && (
-        <AgainDialog
-          account={account}
-          onClose={() => setAgain(false)}
-          onDone={() => {
-            setAgain(false);
-            for (const key of [queryKeys.aiAccounts(org.id), queryKeys.planUsage(org.id), queryKeys.agents(org.id)])
-              void qc.invalidateQueries({ queryKey: key });
-          }}
-        />
-      )}
+      {again && <SignInAgain logins={logins} onClose={() => setAgain(false)} />}
       {picking && (
         <PickDialog
           mode={picking.mode}
