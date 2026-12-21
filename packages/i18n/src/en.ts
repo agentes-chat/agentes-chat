@@ -7967,8 +7967,6 @@ export const en = {
           /** The agents the server didn't move when switching everyone on the account: `names` lists them. */
           missed_one: "{{names}} kept the account it had.",
           missed_other: "{{names}} kept the accounts they had.",
-          /** Under the account, after one a sign-in here just brought became the one in use. */
-          added: "Account added. {{name}} now thinks with {{account}}.",
           /** After a switch: the others of the person's agents still on the account it left (`names` lists them). */
           alsoUses_one: "{{names}} also thinks with {{account}}.",
           alsoUses_other: "{{names}} also think with {{account}}.",
@@ -13085,7 +13083,6 @@ export const en = {
       text: "Agents keep working without it.",
     },
   },
-  /** "Contas de IA" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   /** One flow to add an AI, choose who uses it and change it (Settings › AI and usage, an agent, the team, a chat). */
   aiFlow: {
     title: "Add AI",
@@ -13127,8 +13124,8 @@ export const en = {
     /** An agent's AI in the Agents tab, for a screen reader. */
     changeOf: "Change {{name}}'s AI, now {{ai}}",
   },
+  /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
-    tab: "AI accounts",
     usageTab: "Usage",
     accounts: "Accounts",
     apiKey: "API key",
@@ -13145,8 +13142,7 @@ export const en = {
       noMatch: "No account matches.",
       noModel: "No model matches.",
       empty: "No account yet.",
-      /** The account list's foot, under every row. */
-      add: "Add account",
+      /** The account list's foot, under every row: "Add AI" and what that is. */
       addLine: "Claude, ChatGPT, Gemini and more, or an API key",
       manage: "Manage accounts",
       groups: {

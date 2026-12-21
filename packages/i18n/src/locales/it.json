@@ -7287,7 +7287,6 @@
           "missed_one": "{{names}} tiene l'account di prima.",
           "missed_many": "{{names}} tengono gli account di prima.",
           "missed_other": "{{names}} tengono gli account di prima.",
-          "added": "Account aggiunto. {{name}} ora pensa con {{account}}.",
           "alsoUses_one": "Anche {{names}} pensa con {{account}}.",
           "alsoUses_many": "Anche {{names}} pensano con {{account}}.",
           "alsoUses_other": "Anche {{names}} pensano con {{account}}.",
@@ -12519,7 +12518,6 @@
     }
   },
   "aiHub": {
-    "tab": "Account IA",
     "usageTab": "Utilizzo",
     "accounts": "Account",
     "apiKey": "Chiave API",
@@ -12536,7 +12534,6 @@
       "noMatch": "Nessun account corrisponde.",
       "noModel": "Nessun modello corrisponde.",
       "empty": "Ancora nessun account.",
-      "add": "Aggiungi account",
       "addLine": "Claude, ChatGPT, Gemini e altri, o una chiave API",
       "manage": "Gestisci account",
       "groups": {

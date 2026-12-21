@@ -7534,7 +7534,6 @@
           "missed_few": "{{names}} остаются с прежними аккаунтами.",
           "missed_many": "{{names}} остаются с прежними аккаунтами.",
           "missed_other": "{{names}} остаются с прежними аккаунтами.",
-          "added": "Аккаунт добавлен. {{name}} теперь думает с {{account}}.",
           "alsoUses_one": "{{names}} тоже думает с {{account}}.",
           "alsoUses_few": "{{names}} тоже думают с {{account}}.",
           "alsoUses_many": "{{names}} тоже думают с {{account}}.",
@@ -12901,7 +12900,6 @@
     }
   },
   "aiHub": {
-    "tab": "Аккаунты ИИ",
     "usageTab": "Использование",
     "accounts": "Аккаунты",
     "apiKey": "API-ключ",
@@ -12918,7 +12916,6 @@
       "noMatch": "Аккаунтов не найдено.",
       "noModel": "Моделей не найдено.",
       "empty": "Пока нет ни одного аккаунта.",
-      "add": "Добавить аккаунт",
       "addLine": "Claude, ChatGPT, Gemini и другие или API-ключ",
       "manage": "Управлять аккаунтами",
       "groups": {

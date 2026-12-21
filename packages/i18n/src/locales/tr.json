@@ -6999,7 +6999,6 @@
           "undone": "Eski haline döndü.",
           "missed_one": "{{names}} önceki hesabıyla kaldı.",
           "missed_other": "{{names}} önceki hesaplarıyla kaldı.",
-          "added": "Hesap eklendi. {{name}} artık {{account}} ile düşünüyor.",
           "alsoUses_one": "{{names}} da {{account}} ile düşünüyor.",
           "alsoUses_other": "{{names}} da {{account}} ile düşünüyor.",
           "alsoSwitch": "Onları da değiştir",
@@ -11990,7 +11989,6 @@
     }
   },
   "aiHub": {
-    "tab": "Yapay zekâ hesapları",
     "usageTab": "Kullanım",
     "accounts": "Hesaplar",
     "apiKey": "API anahtarı",
@@ -12007,7 +12005,6 @@
       "noMatch": "Eşleşen hesap yok.",
       "noModel": "Eşleşen model yok.",
       "empty": "Henüz hesap yok.",
-      "add": "Hesap ekle",
       "addLine": "Claude, ChatGPT, Gemini ve diğerleri ya da bir API anahtarı",
       "manage": "Hesapları yönet",
       "groups": {

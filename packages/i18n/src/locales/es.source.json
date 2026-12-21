@@ -17330,9 +17330,6 @@
       "other": "{{names}} kept the accounts they had."
     }
   },
-  "agentPage.work.brain.v2.added": {
-    "value": "Account added. {{name}} now thinks with {{account}}."
-  },
   "agentPage.work.brain.v2.alsoUses": {
     "value": {
       "one": "{{names}} also thinks with {{account}}.",
@@ -29288,9 +29285,6 @@
   "jev.remove.text": {
     "value": "Agents keep working without it."
   },
-  "aiHub.tab": {
-    "value": "AI accounts"
-  },
   "aiHub.usageTab": {
     "value": "Usage"
   },
@@ -29329,9 +29323,6 @@
   },
   "aiHub.choice.empty": {
     "value": "No account yet."
-  },
-  "aiHub.choice.add": {
-    "value": "Add account"
   },
   "aiHub.choice.addLine": {
     "value": "Claude, ChatGPT, Gemini and more, or an API key"

@@ -6741,7 +6741,6 @@
           "undo": "되돌리기",
           "undone": "원래대로 돌아갔어요.",
           "missed_other": "{{names}}은(는) 이전 계정을 그대로 써요.",
-          "added": "계정을 추가했어요. 이제 {{name}}이(가) {{account}}(으)로 생각해요.",
           "alsoUses_other": "{{names}}도 {{account}}(으)로 생각해요.",
           "alsoSwitch": "함께 바꾸기",
           "idleToo_other": "{{names}}도 AI가 없어요.",
@@ -11559,7 +11558,6 @@
     }
   },
   "aiHub": {
-    "tab": "AI 계정",
     "usageTab": "사용량",
     "accounts": "계정",
     "apiKey": "API 키",
@@ -11576,7 +11574,6 @@
       "noMatch": "일치하는 계정이 없습니다.",
       "noModel": "일치하는 모델이 없습니다.",
       "empty": "아직 계정이 없어요.",
-      "add": "계정 추가",
       "addLine": "Claude, ChatGPT, Gemini 등 또는 API 키",
       "manage": "계정 관리",
       "groups": {

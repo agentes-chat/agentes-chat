@@ -7029,7 +7029,6 @@
           "undone": "Wieder wie vorher.",
           "missed_one": "{{names}} behält das bisherige Konto.",
           "missed_other": "{{names}} behalten ihre bisherigen Konten.",
-          "added": "Konto hinzugefügt. {{name}} denkt jetzt mit {{account}}.",
           "alsoUses_one": "{{names}} denkt auch mit {{account}}.",
           "alsoUses_other": "{{names}} denken auch mit {{account}}.",
           "alsoSwitch": "Auch wechseln",
@@ -12057,7 +12056,6 @@
     }
   },
   "aiHub": {
-    "tab": "KI-Konten",
     "usageTab": "Nutzung",
     "accounts": "Konten",
     "apiKey": "API-Schlüssel",
@@ -12074,7 +12072,6 @@
       "noMatch": "Kein Konto gefunden.",
       "noModel": "Kein Modell gefunden.",
       "empty": "Noch kein Konto.",
-      "add": "Konto hinzufügen",
       "addLine": "Claude, ChatGPT, Gemini und weitere, oder ein API-Schlüssel",
       "manage": "Konten verwalten",
       "groups": {

@@ -7047,7 +7047,6 @@
           "undone": "Weer zoals het was.",
           "missed_one": "{{names}} houdt het vorige account.",
           "missed_other": "{{names}} houden hun vorige accounts.",
-          "added": "Account toegevoegd. {{name}} denkt nu met {{account}}.",
           "alsoUses_one": "{{names}} denkt ook met {{account}}.",
           "alsoUses_other": "{{names}} denken ook met {{account}}.",
           "alsoSwitch": "Ook wisselen",
@@ -12097,7 +12096,6 @@
     }
   },
   "aiHub": {
-    "tab": "AI-accounts",
     "usageTab": "Gebruik",
     "accounts": "Accounts",
     "apiKey": "API-sleutel",
@@ -12114,7 +12112,6 @@
       "noMatch": "Geen account gevonden.",
       "noModel": "Geen model gevonden.",
       "empty": "Nog geen account.",
-      "add": "Account toevoegen",
       "addLine": "Claude, ChatGPT, Gemini en meer, of een API-sleutel",
       "manage": "Accounts beheren",
       "groups": {

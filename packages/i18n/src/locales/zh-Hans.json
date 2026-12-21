@@ -6764,7 +6764,6 @@
           "undo": "撤销",
           "undone": "已恢复原样。",
           "missed_other": "{{names}} 仍使用原来的账号。",
-          "added": "已添加账号。{{name}} 现在用 {{account}} 思考。",
           "alsoUses_other": "{{names}} 也在用 {{account}} 思考。",
           "alsoSwitch": "也切换",
           "idleToo_other": "{{names}} 也没有 AI。",
@@ -11608,7 +11607,6 @@
     }
   },
   "aiHub": {
-    "tab": "AI 账号",
     "usageTab": "用量",
     "accounts": "账号",
     "apiKey": "API 密钥",
@@ -11625,7 +11623,6 @@
       "noMatch": "没有匹配的账号。",
       "noModel": "没有匹配的模型。",
       "empty": "还没有账号。",
-      "add": "添加账号",
       "addLine": "Claude、ChatGPT、Gemini 等，或 API 密钥",
       "manage": "管理账号",
       "groups": {

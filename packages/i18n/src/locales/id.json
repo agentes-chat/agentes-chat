@@ -6765,7 +6765,6 @@
           "undo": "Batalkan",
           "undone": "Kembali seperti semula.",
           "missed_other": "{{names}} tetap memakai akun sebelumnya.",
-          "added": "Akun ditambahkan. {{name}} sekarang berpikir dengan {{account}}.",
           "alsoUses_other": "{{names}} juga berpikir dengan {{account}}.",
           "alsoSwitch": "Ganti juga",
           "idleToo_other": "{{names}} juga belum punya AI.",
@@ -11618,7 +11617,6 @@
     }
   },
   "aiHub": {
-    "tab": "Akun AI",
     "usageTab": "Penggunaan",
     "accounts": "Akun",
     "apiKey": "Kunci API",
@@ -11635,7 +11633,6 @@
       "noMatch": "Tidak ada akun yang cocok.",
       "noModel": "Tidak ada model yang cocok.",
       "empty": "Belum ada akun.",
-      "add": "Tambah akun",
       "addLine": "Claude, ChatGPT, Gemini, dan lainnya, atau kunci API",
       "manage": "Kelola akun",
       "groups": {

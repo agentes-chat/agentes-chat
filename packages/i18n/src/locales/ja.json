@@ -6743,7 +6743,6 @@
           "undo": "元に戻す",
           "undone": "元の状態に戻しました。",
           "missed_other": "{{names}}は前のアカウントのままです。",
-          "added": "アカウントを追加しました。{{name}}は今、{{account}}で考えています。",
           "alsoUses_other": "{{names}}も{{account}}で考えています。",
           "alsoSwitch": "こちらも切り替える",
           "idleToo_other": "{{names}}もAIがありません。",
@@ -11565,7 +11564,6 @@
     }
   },
   "aiHub": {
-    "tab": "AIアカウント",
     "usageTab": "使用量",
     "accounts": "アカウント",
     "apiKey": "APIキー",
@@ -11582,7 +11580,6 @@
       "noMatch": "一致するアカウントはありません。",
       "noModel": "一致するモデルはありません。",
       "empty": "まだアカウントはありません。",
-      "add": "アカウントを追加",
       "addLine": "Claude、ChatGPT、Geminiなど、またはAPIキー",
       "manage": "アカウントを管理",
       "groups": {

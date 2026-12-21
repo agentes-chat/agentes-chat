@@ -7278,7 +7278,6 @@
           "missed_one": "{{names}} garde son compte d'avant.",
           "missed_many": "{{names}} gardent leurs comptes d'avant.",
           "missed_other": "{{names}} gardent leurs comptes d'avant.",
-          "added": "Compte ajouté. {{name}} réfléchit désormais avec {{account}}.",
           "alsoUses_one": "{{names}} réfléchit aussi avec {{account}}.",
           "alsoUses_many": "{{names}} réfléchissent aussi avec {{account}}.",
           "alsoUses_other": "{{names}} réfléchissent aussi avec {{account}}.",
@@ -12491,7 +12490,6 @@
     }
   },
   "aiHub": {
-    "tab": "Comptes IA",
     "usageTab": "Utilisation",
     "accounts": "Comptes",
     "apiKey": "Clé d'API",
@@ -12508,7 +12506,6 @@
       "noMatch": "Aucun compte ne correspond.",
       "noModel": "Aucun modèle ne correspond.",
       "empty": "Aucun compte pour l'instant.",
-      "add": "Ajouter un compte",
       "addLine": "Claude, ChatGPT, Gemini et d'autres, ou une clé d'API",
       "manage": "Gérer les comptes",
       "groups": {
