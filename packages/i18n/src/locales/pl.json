@@ -2452,7 +2452,6 @@
     "otherServerAny": "agentes.chat lub serwer twojego zespołu",
     "otherServerTeam": "Serwer twojego zespołu, po adresie",
     "addAccount": "Dodaj kolejne konto",
-    "yourServer": "Twój serwer",
     "serverHere": "agentes.chat na tym urządzeniu ({{device}})",
     "serverStopped": "zatrzymany",
     "serverOffline": "offline od {{time}}",
@@ -2834,6 +2833,25 @@
       "unlinkTextShared": "{{assistant}} przestanie ci tam odpowiadać dla tego konta. Drugie konto połączone z tym samym nadawcą pozostaje połączone.",
       "unlinked": "{{surface}} rozłączony"
     },
+    "app": {
+      "consent": "Gdy wspomnisz nasze konto we wpisie w {{surface}}, {{assistant}} z agentes.chat odbierze go tutaj i zadziała w twojej przestrzeni roboczej. Odpowiedzi zostają w agentes.chat. W {{surface}} nasze konto odpowiada na twój wpis tylko krótką linijką, że go odebrało, nigdy niczym z twojej przestrzeni roboczej.",
+      "title": "Napisz do {{assistant}} z {{surface}}",
+      "stepOpen": "Otwórz stronę i zaloguj się przez {{surface}}",
+      "stepSignIn": "Pozwól jej odczytać twoją nazwę w {{surface}}",
+      "stepSignInText": "To przejdzie dalej samo, gdy się zalogujesz.",
+      "stepConfirm": "Sprawdź konto i potwierdź tutaj",
+      "sentBy": "To konto zalogowało się twoim kodem",
+      "doneText": "Wspomnij nasze konto we wpisie w {{surface}}, a {{assistant}} zajmie się resztą.",
+      "hint": "{{assistant}} odbiera tutaj wpisy, które wspominają nasze konto w {{surface}}. Odpowiedzi zostają w agentes.chat.",
+      "none": "{{assistant}} może przyjmować prośby z twoich wpisów w {{surface}}",
+      "pending": "Konto czeka na twoje potwierdzenie",
+      "unlinkText": "{{assistant}} przestanie odbierać twoje wpisy w {{surface}}. Możesz połączyć ponownie w każdej chwili.",
+      "result": {
+        "denied": "Nie zezwolono na to w {{surface}}, więc nic nie zostało połączone. Otwórz ponownie, gdy będziesz gotowy.",
+        "expired": "To logowanie wygasło przed zakończeniem. Otwórz {{surface}} ponownie, aby zacząć od nowa.",
+        "failed": "{{surface}} nie dokończył logowania. Otwórz ponownie, aby spróbować jeszcze raz."
+      }
+    },
     "workspace": {
       "title": "Odpowiada w",
       "hint": "W {{surface}} rozmawiasz z jedną przestrzenią roboczą naraz.",
@@ -3206,6 +3224,7 @@
     "linkCopied": "Skopiowano link.",
     "reply": "Odpowiedz",
     "quoteOf": "Odpowiedź do {{name}}: {{excerpt}}. Zobacz wiadomość",
+    "openProfile": "Otwórz profil: {{name}}",
     "quoteGone": "Pierwotna wiadomość została usunięta",
     "quoteNoWords": "Wiadomość bez tekstu",
     "replyingTo": "Odpowiadasz: {{name}}",
@@ -3657,6 +3676,7 @@
       "appliedByYou": "Zastosowane przez ciebie",
       "declinedBy": "Odrzucił(a) {{name}}",
       "declinedByYou": "Odrzucone przez ciebie",
+      "alreadySo": "Już tak jest, nie ma czego zmieniać",
       "undo": "Cofnij",
       "undone": "Cofnięto",
       "stale": "Nieaktualne",
@@ -5907,6 +5927,16 @@
       "removed": "Rozłączono {{name}}",
       "listOf": "Połączenia z {{name}}",
       "note": "Twoi agenci czytają to, co tam jest, gdy tego potrzebują. Do agentes.chat nic nie jest kopiowane poza nazwami i adresami.",
+      "leftOut": {
+        "organization_one": "{{count}} login tutaj należy do organizacji {{name}}, która nie potwierdziła jeszcze tego konta, więc agenci go nie widzą. Poproś administratora organizacji o potwierdzenie konta, a potem zsynchronizuj.",
+        "organization_few": "{{count}} loginy tutaj należą do organizacji {{name}}, która nie potwierdziła jeszcze tego konta, więc agenci ich nie widzą. Poproś administratora organizacji o potwierdzenie konta, a potem zsynchronizuj.",
+        "organization_many": "{{count}} loginów tutaj należy do organizacji {{name}}, która nie potwierdziła jeszcze tego konta, więc agenci ich nie widzą. Poproś administratora organizacji o potwierdzenie konta, a potem zsynchronizuj.",
+        "organization_other": "{{count}} loginu tutaj należy do organizacji {{name}}, która nie potwierdziła jeszcze tego konta, więc agenci ich nie widzą. Poproś administratora organizacji o potwierdzenie konta, a potem zsynchronizuj.",
+        "unreadable_one": "{{count}} login tutaj używa szyfrowania, którego to połączenie nie odczyta, więc agenci go nie widzą. Zapisz jego kopię w {{name}}, a potem zsynchronizuj.",
+        "unreadable_few": "{{count}} loginy tutaj używają szyfrowania, którego to połączenie nie odczyta, więc agenci ich nie widzą. Zapisz kopię każdego w {{name}}, a potem zsynchronizuj.",
+        "unreadable_many": "{{count}} loginów tutaj używa szyfrowania, którego to połączenie nie odczyta, więc agenci ich nie widzą. Zapisz kopię każdego w {{name}}, a potem zsynchronizuj.",
+        "unreadable_other": "{{count}} loginu tutaj używa szyfrowania, którego to połączenie nie odczyta, więc agenci ich nie widzą. Zapisz kopię każdego w {{name}}, a potem zsynchronizuj."
+      },
       "error": {
         "auth_failed": "Odmowa logowania",
         "locked": "Złe hasło",
@@ -6335,6 +6365,7 @@
     },
     "titles": {
       "run_code": "Uruchomić polecenie",
+      "clone_coding_project": "Sklonuj i dodaj projekt",
       "upload_file": "Wyślij {{path}} na Drive",
       "run_skill_script": "Użyć skilla {{skill}}",
       "post_message": "Opublikuj na #{{channel}}",
@@ -7957,6 +7988,7 @@
         "computer_failed": "Komputer napotkał problem i się zatrzymał.",
         "computer_timeout": "Komputer zbyt długo nie odpowiadał.",
         "computer_recovering": "Komputer napotkał problem i uruchamiamy go ponownie. Wyślij wiadomość jeszcze raz za kilka minut, gdy wróci.",
+        "computer_tools": "Program AI na komputerze dwa razy uruchomił się bez narzędzi agentes.chat. Uruchom ponownie program agentes.chat na tym komputerze (albo go zaktualizuj), a potem wyślij wiadomość jeszcze raz.",
         "disk_full": "Dysk tego komputera jest pełny. Usuń z niego pliki, których już nie potrzebujesz (agent może to zrobić, gdy zwolni się trochę miejsca), albo poproś administratora o zwolnienie miejsca.",
         "cli_failed": "Program {{brain}} zatrzymał się z błędem: {{detail}}",
         "cli_stopped": "Program {{brain}} zatrzymał się z błędem.",
@@ -10764,7 +10796,8 @@
         "pr_closed": "PR scalony lub zamknięty na GitHubie"
       },
       "issue": {
-        "created": "Zadanie utworzone w agentes"
+        "created": "Zadanie utworzone w agentes",
+        "updated": "Zadanie zmienione w agentes"
       },
       "deploy": {
         "succeeded": "Wdrożenie zakończone"
@@ -10960,6 +10993,8 @@
       "waiting_budget_late": "Przegapiona pora: budżet odnowił się za późno",
       "stopped": "Zatrzymane przez kogoś",
       "stoppedBy": "Zatrzymane przez: {{name}}",
+      "declined": "Tym razem nie uruchomiono: właściciel planu odmówił",
+      "declinedBy": "Tym razem nie uruchomiono: {{name}} odmówił(a)",
       "stalled": "Zwolnione: przez 20 minut nic się nie ruszyło",
       "no_report": "Zakończone bez przekazania wyniku",
       "handoff_blocked": "Nie udało się przekazać: rutyna została wstrzymana albo jej twórca nie może już tam pisać",
@@ -13205,7 +13240,6 @@
       "stale": "stare dane, zaktualizowano {{ago}}",
       "lastRead": "{{windows}}: ostatni odczyt {{ago}}",
       "notShared": "{{maker}} nie udostępnia tutaj danych o użyciu.",
-      "geminiNotShared": "Google nie udostępnia tutaj danych o użyciu. Sprawdź je w aplikacji Antigravity.",
       "offer": {
         "use": "Użyj {{label}} ({{pct}}%)",
         "useUnknown": "Użyj {{label}}"
@@ -13695,6 +13729,87 @@
       "titled": "Ostatnio: „{{name}}”"
     },
     "open": "Otwórz"
+  },
+  "coding": {
+    "app": "Aplikacja do programowania",
+    "details": "Szczegóły programowania",
+    "branch": "Gałąź",
+    "changes": "Zmiany",
+    "computer": "Komputer",
+    "projectName": "Projekt",
+    "section": "Programowanie",
+    "copyBranch": "Kopiuj nazwę gałęzi",
+    "openThread": "Otwórz wątek",
+    "followThread": "Zobacz postępy",
+    "viewResult": "Zobacz wynik",
+    "openThreads": "Otwarte wątki",
+    "noOpenThreads": "Brak otwartych wątków.",
+    "acknowledge": "Sprawdzę to i dam znać w wątku.",
+    "sessions": "Sesje kodowania",
+    "sessionIn": "Sesja w aplikacji {{app}}",
+    "workingIn": "{{agent}} pracuje w {{app}}",
+    "waiting": "Oczekiwanie na odpowiedź",
+    "needsApp": "Wymagane działanie w {{app}}",
+    "inApp": "Czeka na decyzję w aplikacji",
+    "reviewInApp": "Sprawdź w aplikacji",
+    "connectionLost": "Utracono połączenie. Praca w {{app}} może nadal trwać.",
+    "checkConnection": "Sprawdź połączenie",
+    "retiring": "Tryb Kod zostanie wycofany.",
+    "chat": "Skorzystaj z T3 Code lub Orca na czacie.",
+    "project": "Projekt domyślny",
+    "automatic": "Pozwól agentowi wybrać",
+    "autoApp": "Automatycznie",
+    "autoHint": "{{agent}} wybiera spośród dozwolonych aplikacji. Jeśli chcesz użyć konkretnej aplikacji, poproś o to na czacie.",
+    "preference": "Preferowana aplikacja",
+    "storeT3": "Poproś agenta na czacie o pracę nad projektami w T3 Code.",
+    "storeOrca": "Pracuj nad lokalnymi repozytoriami w Orca z poziomu czatu.",
+    "storeOrcaSetup": "Otwórz repozytorium w aplikacji Orca na Macu lub komputerze z systemem Linux. Podłącz tutaj ten komputer i zezwól na wykonywanie poleceń. Interfejs CLI aplikacji Orca musi obsługiwać funkcję Orchestration.",
+    "storeAfter": "Poproś o zmianę na czacie. Agent otworzy wątek na pytania i wyniki.",
+    "storeManage": "Zarządzaj połączeniem",
+    "storeDevices": "Zarządzaj komputerami",
+    "storeViaMcp": "Adres MCP",
+    "storeViaComputer": "Sparowany komputer",
+    "storeWho": "Uprawnieni agenci",
+    "storeCanT3": "Wyświetlać listę projektów T3 Code",
+    "storeCanOrca": "Wyświetlać listę repozytoriów otwartych w aplikacji Orca",
+    "storeCanCode": "Prosić o zmiany w kodzie i uruchamiać testy",
+    "storeCanFollow": "Śledzić postępy i wysyłać instrukcje",
+    "t3Setup": "W T3 Code otwórz Settings → Sharing & access i skopiuj adres URL serwera MCP. Jeśli komputer jest w sieci prywatnej, włącz T3 Connect.",
+    "t3Access": "Połącz aplikację dla zespołu i zezwól na nadzorowany dostęp w T3 Code. Sprawdź, którzy agenci mogą korzystać z połączenia i jakie narzędzia są dozwolone.",
+    "askExample": "Użyj {{app}}, aby poprawić sumę w koszyku i przetestować zmianę.",
+    "askHint": "Przykładowa prośba na czacie",
+    "agentReply": "Rozmawiasz z {{agent}}. {{agent}} przekazuje Twoje prośby do {{app}} i udostępnia pytania oraz wyniki w tym wątku.",
+    "relayed": "Przekazano z {{app}}",
+    "via": "{{agent}} przez {{app}}",
+    "update": "Wiadomość z aplikacji",
+    "setupAdmin": "Poproś osobę zarządzającą aplikacjami o dodanie połączenia dla zespołu.",
+    "reviewAccess": "Sprawdź dostęp",
+    "startChat": "Otwórz czat",
+    "setupNoProjects": "Brak dostępnych projektów. Otwórz projekt w aplikacji i spróbuj ponownie.",
+    "orcaSetup": "Połącz agenta z komputerem z zainstalowanym Orca CLI i zezwól na uruchamianie kodu.",
+    "disconnected": "Rozłączono aplikację",
+    "openForDecision": "Otwórz {{app}}, aby sprawdzić prośbę.",
+    "launch": {
+      "worktree": "Nie udało się utworzyć drzewa roboczego w {{app}}. Brakuje odwołania do podstawy lub jest ono nieprawidłowe.",
+      "parameters": "Odrzucono parametry sesji w {{app}}. Sprawdź integrację przed ponowną próbą.",
+      "unconfirmed": "Brak potwierdzenia rozpoczęcia sesji w {{app}}. Sprawdź to w aplikacji przed ponowną próbą."
+    },
+    "pr": {
+      "open": "PR otwarty",
+      "merged": "PR scalony",
+      "closed": "PR zamknięty"
+    },
+    "ci": {
+      "pending": "Kontrole oczekują",
+      "passed": "Kontrole zakończone pomyślnie",
+      "failed": "Kontrole nie powiodły się"
+    },
+    "audit": {
+      "destination_changed": "Zmieniono aplikację do programowania lub projekt agenta",
+      "started": "Rozpoczęto zadanie programistyczne",
+      "sent": "Wysłano instrukcje do zadania programistycznego",
+      "stopped": "Zatrzymano zadanie programistyczne"
+    }
   },
   "codeSessions": {
     "beta": {
@@ -17815,6 +17930,12 @@
       "list_files": "Wyświetl pliki",
       "search_files": "Przeszukaj pliki",
       "run_code": "Uruchom kod",
+      "coding_projects": "Wyświetl projekty programistyczne",
+      "import_coding_project": "Dodaj projekt",
+      "start_coding_task": "Rozpocznij zadanie programistyczne",
+      "coding_task_status": "Sprawdź stan zadania programistycznego",
+      "send_coding_message": "Wyślij instrukcje do zadania programistycznego",
+      "stop_coding_task": "Zatrzymaj zadanie programistyczne",
       "run_skill_script": "Uruchom skrypt umiejętności",
       "start_task": "Rozpocznij zadanie na komputerze",
       "keep_running": "Utrzymaj działanie na komputerze",
@@ -18981,6 +19102,7 @@
     "call": {
       "ended": "To połączenie się zakończyło. Rozpocznij nowe, aby znów porozmawiać.",
       "unavailable": "Połączenia nie są teraz włączone w tym workspace. Odśwież, aby zobaczyć, jak wygląda teraz.",
+      "updateApp": "Zaktualizuj aplikację agentes.chat na tym telefonie, aby dołączać do rozmów.",
       "agentNotHere": "Do połączenia tej rozmowy dołącza tylko jej własny agent. Dzwoń do innych agentów z ich własnych rozmów.",
       "agentNotMember": "{{agentName}} nie ma na tym kanale, a dodać go może tylko jego właściciel lub admin. Poproś jedno z nich, aby najpierw go dodało.",
       "removeForbidden": "Tylko właściciele i administratorzy mogą usunąć kogoś z rozmowy.",
@@ -19059,7 +19181,15 @@
       "nameTaken": "Ta nazwa jest już zajęta. Wybierz inną.",
       "deleteName": "Wpisz nazwę kanału, żeby go usunąć.",
       "generalKept": "Nie można usunąć #general.",
+      "generalRename": "Nie można zmienić nazwy #general.",
       "generalStays": "Wszyscy zostają w #general.",
+      "dmFixed": "Rozmowy bezpośredniej nie zmienia się jak kanału.",
+      "rolesPrivate": "Tylko kanał prywatny można ograniczyć do ról. Najpierw ustaw go jako prywatny.",
+      "rolesUnknown": "Jednej z tych ról nie ma już w workspace.",
+      "rolesMax": "Kanał można ograniczyć najwyżej do {{max}} ról.",
+      "personUnknown": "Tej osoby nie ma już w workspace.",
+      "permissionBoth": "Uprawnienie może być dozwolone albo zabronione, nie jedno i drugie.",
+      "overridesMax": "Kanał może mieć najwyżej {{max}} wyjątków. Najpierw usuń jeden.",
       "leadChannelOnly": "Tylko kanały mają odpowiedzialnego agenta.",
       "leadNotMember": "Odpowiedzialny agent musi być na kanale.",
       "groupNameInvalid": "Nadaj jej nazwę do 80 znaków, w jednym wierszu.",
@@ -21336,6 +21466,7 @@
       "account": "Twoje konto",
       "appearance": "Wygląd",
       "notifications": "Powiadomienia",
+      "links": "Połączone konta",
       "download": "Aplikacje agentes.chat",
       "general": "Ogólne",
       "right_hand": "Prawa ręka",
@@ -21377,6 +21508,7 @@
       "account": "Twój profil, e-mail, strefa czasowa i język.",
       "appearance": "Jak aplikacja i twoje rozmowy wyglądają dla ciebie.",
       "notifications": "Co dociera do ciebie tutaj jako powiadomienie. Skrzynka zachowuje wszystko.",
+      "links": "Twoje konta w innych aplikacjach, które docierają do twojego asystenta.",
       "download": "Ten sam workspace na komputerze i telefonie, z twoim kontem.",
       "general": "Nazwa, strefa czasowa i to, co każdy agent wie o przestrzeni roboczej.",
       "right_hand": "Własny asystent każdej osoby.",
@@ -22260,6 +22392,19 @@
     "stop": "Zatrzymaj",
     "result": "Zobacz wynik",
     "whatHappened": "Zobacz, co się stało",
+    "resumed": "Wznowiono pracę.",
+    "failure": {
+      "provider_rate_limit": "Teraz za dużo żądań do {{provider}}.",
+      "provider_down": "AI w {{provider}} nie działa lub jest przeciążona.",
+      "provider_timeout": "Brak odpowiedzi od {{provider}} na czas.",
+      "provider_unreachable": "Połączenie naszego serwera z {{provider}} się nie powiodło."
+    },
+    "continueInThread": "Kontynuuj w wątku",
+    "continueInThisThread": "Kontynuuj w tym wątku",
+    "backToMain": "Kontynuuj na czacie głównym",
+    "moveFailed": "Nie można teraz przenieść tego zadania.",
+    "viewQuestion": "Zobacz pytanie",
+    "viewApproval": "Zobacz prośbę",
     "openThread": "Otwórz wątek",
     "plan": "Plan agenta",
     "planProgress": "{{done}} z {{total}}",
@@ -22707,6 +22852,9 @@
         "listingTasks": "Przejrzano zadania",
         "checkingTask": "Sprawdzono zadanie",
         "cancelingTask": "Anulowano zadanie",
+        "listingProjects": "Przejrzano projekty",
+        "addingProject": "Dodano projekt",
+        "sendingInstructions": "Wysłano instrukcje",
         "keepingRunning": "Utrzymał program w działaniu",
         "uploadingArtifact": "Wysłano plik na Drive",
         "gettingContext": "Sprawdzono kontekst",
@@ -22837,6 +22985,9 @@
       "listingTasks": "przeglądanie zadań",
       "checkingTask": "sprawdzanie zadania",
       "cancelingTask": "anulowanie zadania",
+      "listingProjects": "przeglądanie projektów",
+      "addingProject": "dodawanie projektu",
+      "sendingInstructions": "wysyłanie instrukcji",
       "keepingRunning": "utrzymuje program w działaniu",
       "uploadingArtifact": "wysyłanie pliku na Drive",
       "gettingContext": "sprawdzanie kontekstu",
@@ -22974,6 +23125,8 @@
       "call_recap": "Podsumowanie rozmowy: {{name}}",
       "call_recording": "Nagranie rozmowy: {{name}}",
       "call_voice_capped": "Czas głosu na ten miesiąc się skończył. Agenci w tej rozmowie nadal słuchają, robią notatki i odpowiadają tutaj na czacie. Głos wróci {{date}}.",
+      "routine_declined": "Dobrze, tym razem jej nie uruchomię. Uruchomi się znowu {{when}}.",
+      "routine_declinedNoNext": "Dobrze, tym razem jej nie uruchomię.",
       "lodi_slowed": "Zauważyłem, że codzienne podsumowania ci nie pomagają, więc będę pisać rzadziej. Gdy coś będzie wymagać twojej uwagi, dam ci znać tego samego dnia.",
       "weekly_check_stopped": "Zatrzymałem twoją rutynę cotygodniowego przeglądu. Karta tygodniowa, którą wysyłam w piątki, już to obejmuje, z liczbami wziętymi prosto z danych. Poproś mnie, jeśli chcesz ją przywrócić.",
       "weekly_check_stoppedDaily": "Zatrzymałem twoją rutynę cotygodniowego przeglądu. Twoje codzienne podsumowanie już mówi ci, kiedy coś wymaga twojej uwagi. Poproś mnie, jeśli chcesz ją przywrócić.",
@@ -24001,13 +24154,21 @@
       "scroll": "Przewija",
       "drag": "Przeciąga",
       "wait": "Czeka",
-      "open": "Otwiera stronę"
+      "open": "Otwiera stronę",
+      "solve": "Weryfikacja"
     },
     "watch": {
       "title": "W przeglądarce",
       "live": "Na żywo",
       "takeover": "Przejmij",
-      "captchaPending": "Automatyczna weryfikacja w toku",
+      "captcha": {
+        "solving": "Rozwiązywanie weryfikacji…",
+        "sent": "Formularz wysłany. Sprawdzanie odpowiedzi strony…",
+        "passed": "Weryfikacja zaliczona, formularz został wysłany.",
+        "needsPerson": "Weryfikację musi dokończyć człowiek.",
+        "cancelled": "Weryfikacja anulowana.",
+        "failed": "Weryfikacja nie przeszła."
+      },
       "captchaCancelFailed": "Nie udało się anulować automatycznej weryfikacji.",
       "captchaCancelRefused": "Dostawca nie anulował tej próby. Możesz przejąć przeglądarkę.",
       "stop": "Zatrzymaj",
@@ -28129,6 +28290,8 @@
       "check_failed": "Konto nie odpowiedziało. Sprawdź klucz i jego dostęp i spróbuj ponownie.",
       "signin_failed": "Logowanie się nie zakończyło.",
       "signin_refused": "Logowanie zostało odrzucone na stronie usługi.",
+      "whatsapp_unreachable": "{{computer}} nie może połączyć się z WhatsApp. Sprawdź, czy otwiera web.whatsapp.com, i spróbuj ponownie.",
+      "whatsapp_proxy": "WhatsApp nie odpowiedział przez internet, z którego korzystają agenci na {{computer}}: innego komputera albo proxy. Sprawdź, czy to połączenie otwiera web.whatsapp.com, i spróbuj ponownie.",
       "signed_out": "Konto zostało wylogowane: zaloguj się ponownie.",
       "failed": "Coś poszło nie tak podczas instalacji."
     }
@@ -28406,6 +28569,8 @@
     "csvSpeaker": "Kto mówi",
     "csvText": "Wypowiedź",
     "recorded": "Nagrano",
-    "watch": "Obejrzyj"
+    "watch": "Obejrzyj",
+    "handUp": "(ręka w górę)",
+    "handDown": "(ręka w dół)"
   }
 }

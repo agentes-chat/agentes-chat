@@ -1,8 +1,10 @@
+import type { CodingTask } from "@agenteschat/client";
 import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { waitFor } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import { type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
 import { ADA_ID, NOW, ORG_ID, screen } from "../app";
+import { codingConversation } from "./coding-task";
 import { said } from "./said";
 
 const meta = {
@@ -15,6 +17,11 @@ const meta = {
         "components/ApprovalAsk.tsx",
         "components/ChatCards.tsx",
         "components/code/CodeSuggestionCard.tsx",
+        "components/code/CodingTaskCard.tsx",
+        "components/code/CodingThread.tsx",
+        "components/code/CodingIndicator.tsx",
+        "components/ChannelSideSections.tsx",
+        "components/code/CodingSideSection.tsx",
       ],
     },
   },
@@ -413,3 +420,132 @@ export const DecidedInComfortable: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${
   state: decided("comfortable"),
   play: settled,
 });
+
+function codingTask(over: Partial<CodingTask>) {
+  return screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}?thread=coding`, codingConversation(over));
+}
+
+export const CodingQuestion: StoryObj = { ...codingTask({}), tags: ["long-text", "narrow"] };
+export const CodingReview: StoryObj = codingTask({
+  state: "completed",
+  provider: "orca",
+  targetLabel: "devbox-02",
+  changes: { additions: 86, deletions: 24 },
+  url: null,
+  text: "The change covers guest carts and signed-in users.",
+  prUrl: "https://example.com/shop/pull/17",
+  prState: "open",
+  ci: "passed",
+});
+export const CodingLaunchFailed: StoryObj = {
+  ...codingTask({
+    state: "failed",
+    title: "Keep the checkout total visible when the order contains multiple discounts",
+    branch: null,
+    text: null,
+    url: null,
+    canControl: false,
+  }),
+  tags: ["mid-width", "narrow", "long-text"],
+};
+export const CodingOffline: StoryObj = codingTask({ state: "disconnected", text: null });
+export const CodingWorking: StoryObj = codingTask({
+  state: "working",
+  text: "Testing the fix in the browser.",
+  changes: { additions: 42, deletions: 11 },
+  prUrl: "https://example.com/shop/pull/17",
+  prState: "open",
+  ci: "pending",
+});
+export const CodingReader: StoryObj = codingTask({
+  state: "working",
+  text: "Testing the fix in the browser.",
+  targetLabel: null,
+  canControl: false,
+});
+
+export const CodingParallel: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  ...codingConversation({}, true),
+  play: async () => {
+    for (const app of ["t3", "orca"]) {
+      const { link, bubble } = await waitFor(() => {
+        const mark = document.querySelector(`.coding-thread-line [data-mark="${app}"]`);
+        const link = mark?.closest(".coding-thread-line");
+        const bubble = link?.closest(".ac-msg__body")?.querySelector(".ac-msg__text");
+        if (!bubble || !link) throw new Error(`Missing coding thread link for ${app}`);
+        return { link, bubble };
+      });
+      // The button's whole hit area lights up when the thread opens.
+      await expect(link.getBoundingClientRect().left).toBeCloseTo(bubble.getBoundingClientRect().left, 0);
+    }
+  },
+});
+export const CodingApproval: StoryObj = screen(
+  `/org/${ORG_ID}/dm/agent/${ADA_ID}`,
+  codingConversation({ provider: "orca", waitingFor: "approval", text: null, url: null, targetLabel: "devbox" }),
+);
+export const CodingChecksFailed: StoryObj = screen(
+  `/org/${ORG_ID}/dm/agent/${ADA_ID}`,
+  codingConversation(
+    {
+      state: "completed",
+      text: "The change is in the pull request.",
+      prUrl: "https://example.com/shop/pull/17",
+      prState: "open",
+      ci: "failed",
+    },
+    true,
+  ),
+);
+export const CodingNoBranch: StoryObj = codingTask({
+  state: "working",
+  branch: null,
+  text: "I reproduced it. The coupon clears, but the shipping fee stays the same.",
+});
+export const CodingPermission: StoryObj = codingTask({ state: "waiting", branch: null, text: null });
+export const CodingDetails: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}?thread=coding`, {
+  ...codingConversation({
+    state: "completed",
+    text: "The change covers guest carts and signed-in users.",
+    changes: { additions: 42, deletions: 11 },
+    prUrl: "https://example.com/shop/pull/17",
+    prState: "open",
+    ci: "passed",
+  }),
+  play: async () => {
+    const details = await waitFor(() => {
+      const button = document.querySelector<HTMLButtonElement>(".thread-head .coding-details-toggle");
+      if (!button) throw new Error("Waiting for session details");
+      return button;
+    });
+    details.click();
+    await waitFor(() => {
+      if (!document.querySelector(".coding-side__diff")) throw new Error("Waiting for Git changes");
+    });
+  },
+});
+export const CodingThread: StoryObj = screen(
+  `/org/${ORG_ID}/dm/agent/${ADA_ID}?thread=coding`,
+  codingConversation(
+    {
+      state: "working",
+      text: "Both cases pass. I am checking the layout on mobile now.",
+      changes: { additions: 42, deletions: 11 },
+      prUrl: "https://example.com/shop/pull/17",
+      prState: "open",
+      ci: "pending",
+    },
+    true,
+  ),
+);
+
+export const CodingOrcaSession: StoryObj = screen(
+  `/org/${ORG_ID}/dm/agent/${ADA_ID}?thread=coding`,
+  codingConversation({
+    provider: "orca",
+    targetLabel: "devbox",
+    url: null,
+    state: "working",
+    text: "Both cases pass. I am checking the layout on mobile now.",
+  }),
+);

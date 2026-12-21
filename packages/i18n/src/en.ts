@@ -2362,7 +2362,7 @@ export const en = {
       privacy: "This server has no privacy page",
     },
   },
-  /** Configurações › Você › Aprovações: who approves for me, and whom I approve for (ADR 0139). */
+  /** Configurações › Avançado › Aprovações: who approves for me, and whom I approve for (ADR 0139). */
   approvalCover: {
     title: "Who approves for me",
     subtitle: "Decides in your name what is asked of you, and never what that person asked for.",
@@ -2562,8 +2562,6 @@ export const en = {
      * place, never another workspace.
      */
     addAccount: "Add another account",
-    /** Beside a server's name above its workspaces, when it isn't agentes.chat. */
-    yourServer: "Your server",
     /** A server's line in "Your workspaces" in the desktop app: the one on this computer, and its state (ADR 0158). */
     serverHere: "The agentes.chat on this {{device}}",
     serverStopped: "stopped",
@@ -3005,7 +3003,7 @@ export const en = {
       newCode: "Make a new code",
       done: "Done",
     },
-    /** Settings › Notifications › Where they arrive: the chat app's row. */
+    /** Settings › Your account › Linked accounts: the chat app's row. */
     row: {
       hint: "Talk with {{assistant}} and get its replies on {{surface}}.",
       link: "Link",
@@ -3023,7 +3021,47 @@ export const en = {
         "{{assistant}} stops answering you there for this account. The other account linked to the same sender stays linked.",
       unlinked: "{{surface}} unlinked",
     },
-    /** Settings › Notifications: the workspace that answers on the linked chat app, for someone in several. */
+    /**
+     * A surface whose answers stay in the app (ADR 0322): a public place, such as a social network, where the person
+     * mentions the server's account in a post. Its row and link dialog, in place of `row` and `link`. {{surface}} is
+     * its name, as the server sets it.
+     */
+    app: {
+      /**
+       * The words are a recorded consent: a change of meaning needs a new key, never an edit. {{assistant}} is the
+       * workspace's built-in assistant by name.
+       */
+      consent:
+        "When you mention our account in a post on {{surface}}, {{assistant}} by agentes.chat gets it here and acts in your workspace. Its answers stay in agentes.chat. On {{surface}} our account only replies to your post with a short line that it got it, never with anything from your workspace.",
+      /** The link dialog's title. */
+      title: "Reach {{assistant}} from {{surface}}",
+      stepOpen: "Open the page and sign in with {{surface}}",
+      stepSignIn: "Allow it to read your {{surface}} name",
+      stepSignInText: "This moves on by itself once you're signed in.",
+      stepConfirm: "Check the account and confirm here",
+      /** Over the account that signed in with the person's code. */
+      sentBy: "This account signed in with your code",
+      doneText: "Mention our account in a post on {{surface}} and {{assistant}} takes it from there.",
+      /** The row's ⓘ while linked. */
+      hint: "Posts that mention our account on {{surface}} reach {{assistant}} here. Its answers stay in agentes.chat.",
+      /** The row's ⓘ while nothing is linked. */
+      none: "{{assistant}} can take requests from your posts on {{surface}}",
+      pending: "An account is waiting for you to confirm",
+      unlinkText: "{{assistant}} stops taking your posts on {{surface}}. You can link it again any time.",
+      /**
+       * Over the dialog's first step when the person comes back from {{surface}}'s own sign-in page without a link:
+       * what happened there, above the button that opens it again.
+       */
+      result: {
+        /** They refused or canceled on the surface's page. */
+        denied: "You didn't allow it on {{surface}}, so nothing was linked. Open it again when you're ready.",
+        /** The sign-in took longer than its 10 minutes, or was already used. */
+        expired: "That sign-in ran out before it finished. Open {{surface}} again to start over.",
+        /** The surface or the service failed. */
+        failed: "{{surface}} didn't finish the sign-in. Open it again to try once more.",
+      },
+    },
+    /** Settings › Linked accounts: the workspace that answers on the linked chat app, for someone in several. */
     workspace: {
       /**
        * The row's name: the workspace's own name follows at the row's end, in a select. A language that can't end on
@@ -3034,7 +3072,7 @@ export const en = {
       /** In the select while the workspace that answered is gone. */
       choose: "Choose a workspace",
     },
-    /** Settings › Notifications: the unread nudge under the linked chat app's row (ADR 0234). */
+    /** Settings › Linked accounts: the unread nudge under the linked chat app's row (ADR 0234). */
     nudge: {
       title: "Unread reminder",
       hint: "When something waits unread in the app, {{assistant}} reminds you on {{surface}}, at most once a day. Not when your phone gets push notifications.",
@@ -3375,6 +3413,8 @@ export const en = {
     linkCopied: "Link copied.",
     reply: "Reply",
     quoteOf: "Reply to {{name}}: {{excerpt}}. See the message",
+    /** A screen reader's action on a quoted outside post: opens its author's profile on that network. */
+    openProfile: "Open {{name}}'s profile",
     quoteGone: "Original message deleted",
     quoteNoWords: "Message with no text",
     replyingTo: "Replying to {{name}}",
@@ -3866,6 +3906,8 @@ export const en = {
       appliedByYou: "Applied by you",
       declinedBy: "Declined by {{name}}",
       declinedByYou: "Declined by you",
+      /** Applied when what it changes already was that way (done by hand, or by another card): nothing was done. */
+      alreadySo: "Already like that, nothing to change",
       undo: "Undo",
       undone: "Undone",
       stale: "Out of date",
@@ -6259,6 +6301,17 @@ export const en = {
       removed: "{{name}} disconnected",
       listOf: "Connections to {{name}}",
       note: "Your agents read what is there when they need it. Nothing is copied into agentes.chat but names and addresses.",
+      /** Under a connection whose last sync had to leave items out ({{name}}: the password manager's brand). */
+      leftOut: {
+        organization_one:
+          "{{count}} login here belongs to a {{name}} organization that hasn't confirmed this account yet, so agents don't see it. Ask the organization's admin to confirm the account, then sync.",
+        organization_other:
+          "{{count}} logins here belong to a {{name}} organization that hasn't confirmed this account yet, so agents don't see them. Ask the organization's admin to confirm the account, then sync.",
+        unreadable_one:
+          "{{count}} login here uses encryption this connection can't read, so agents don't see it. Save a copy of it in {{name}}, then sync.",
+        unreadable_other:
+          "{{count}} logins here use encryption this connection can't read, so agents don't see them. Save a copy of each in {{name}}, then sync.",
+      },
       error: {
         auth_failed: "Sign-in refused",
         locked: "Wrong password",
@@ -6731,6 +6784,7 @@ export const en = {
     },
     titles: {
       run_code: "Run a command",
+      clone_coding_project: "Clone and add a project",
       upload_file: "Send {{path}} to the Drive",
       run_skill_script: "Use the {{skill}} skill",
       post_message: "Post in #{{channel}}",
@@ -8357,6 +8411,9 @@ export const en = {
         /** The computer kept failing while we restarted or recovered it (its server's trouble, a restart). */
         computer_recovering:
           "The computer ran into a problem and we're restarting it. Send the message again in a few minutes, once it's back.",
+        /** The AI program on the agent's computer started twice, each time without the tools of agentes.chat. */
+        computer_tools:
+          "The AI program on the computer started without agentes.chat's tools, twice. Restart the agentes.chat program on that computer (or update it), then send the message again.",
         /** The agent's computer has no disk space left (ENOSPC/EDQUOT): nothing runs there until someone frees some. */
         disk_full:
           "This computer's disk is full. Delete files you no longer need on it (an agent can do it once there's a little room), or ask an admin to free space.",
@@ -11136,6 +11193,7 @@ export const en = {
       "github.pr_comment": "Comment on a PR on GitHub",
       "github.pr_closed": "PR merged or closed on GitHub",
       "issue.created": "Task created in agentes",
+      "issue.updated": "Task changed in agentes",
       "deploy.succeeded": "Deploy finished",
       "telegram.message": "Message to the Telegram bot",
     },
@@ -11311,6 +11369,9 @@ export const en = {
       waiting_budget_late: "Missed its time: the budget renewed too late",
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",
+      /** The plan's owner said No to the card asking to run this one firing on their plan; the routine keeps its schedule. */
+      declined: "Not run this time: the plan's owner said no",
+      declinedBy: "Not run this time: {{name}} said no",
       stalled: "Let go: nothing moved in it for 20 minutes",
       no_report: "Finished without telling the result",
       handoff_blocked: "Couldn't tell: the routine was paused or its creator can no longer post there",
@@ -13350,8 +13411,6 @@ export const en = {
       /** Windows read too long ago, in place of their number: "week: last read 22 h ago". */
       lastRead: "{{windows}}: last read {{ago}}",
       notShared: "{{maker}} doesn't share usage here.",
-      /** A Gemini account: its usage isn't read here, and Google's own Antigravity app shows it. */
-      geminiNotShared: "Google doesn't share usage here. See it in the Antigravity app.",
       offer: {
         use: "Use {{label}} ({{pct}}%)",
         useUnknown: "Use {{label}}",
@@ -13880,6 +13939,91 @@ export const en = {
       titled: "You were in “{{name}}”",
     },
     open: "Open",
+  },
+  coding: {
+    app: "Coding app",
+    details: "Coding details",
+    branch: "Branch",
+    changes: "Changes",
+    computer: "Computer",
+    projectName: "Project",
+    section: "Coding",
+    copyBranch: "Copy branch name",
+    openThread: "Open thread",
+    followThread: "Follow progress",
+    viewResult: "View result",
+    openThreads: "Open threads",
+    noOpenThreads: "No open threads.",
+    acknowledge: "I’ll take a look and follow up in the thread.",
+    sessions: "Coding sessions",
+    sessionIn: "Session in {{app}}",
+    workingIn: "{{agent}} is working in {{app}}",
+    waiting: "Waiting for a reply",
+    needsApp: "Action needed in {{app}}",
+    inApp: "Pending in app",
+    reviewInApp: "Review in app",
+    connectionLost: "Connection lost. Work may still be running in {{app}}.",
+    checkConnection: "Check connection",
+    retiring: "Code mode is being retired.",
+    chat: "Use T3 Code or Orca in chat.",
+    project: "Default project",
+    automatic: "Let the agent choose",
+    autoApp: "Automatic",
+    autoHint: "{{agent}} chooses from authorized apps. To use a specific one, ask in chat.",
+    preference: "Preferred app",
+    storeT3: "Ask an agent to work on your T3 Code projects from chat.",
+    storeOrca: "Work on local repositories in Orca from chat.",
+    storeOrcaSetup:
+      "Open the repository in Orca on a Mac or Linux computer. Connect that computer here and allow commands. The Orca CLI must support Orchestration.",
+    storeAfter: "Ask for a change in chat. Your agent will open a thread for questions and results.",
+    storeManage: "Manage connection",
+    storeDevices: "Manage computers",
+    storeViaMcp: "MCP address",
+    storeViaComputer: "Paired computer",
+    storeWho: "Authorized agents",
+    storeCanT3: "List T3 Code projects",
+    storeCanOrca: "List repositories open in Orca",
+    storeCanCode: "Request code changes and run tests",
+    storeCanFollow: "Track progress and send instructions",
+    t3Setup:
+      "In T3 Code, open Settings → Sharing & access and copy the MCP URL. If your computer is on a private network, turn on T3 Connect.",
+    t3Access:
+      "Connect the app for your team and approve supervised access in T3 Code. Check which agents can use the connection and which tools they can use.",
+    askExample: "Use {{app}} to fix the cart total and test the change.",
+    askHint: "Example request in chat",
+    agentReply:
+      "You're chatting with {{agent}}, who sends your requests to {{app}} and brings questions and results back to this thread.",
+    relayed: "Forwarded from {{app}}",
+    via: "{{agent}} via {{app}}",
+    update: "App update",
+    setupAdmin: "Ask whoever manages apps to add a connection for your team.",
+    reviewAccess: "Review access",
+    startChat: "Open chat",
+    setupNoProjects: "No projects available. Open a project in the app and try again.",
+    orcaSetup: "Connect the agent to a computer with the Orca CLI and allow it to run code.",
+    disconnected: "App disconnected",
+    openForDecision: "Open {{app}} to review the request.",
+    launch: {
+      worktree: "{{app}} couldn't create the worktree. The base reference is missing or invalid.",
+      parameters: "{{app}} rejected the session parameters. Check the integration before trying again.",
+      unconfirmed: "{{app}} didn't confirm whether the session started. Check the app before trying again.",
+    },
+    pr: {
+      open: "PR open",
+      merged: "PR merged",
+      closed: "PR closed",
+    },
+    ci: {
+      pending: "Checks pending",
+      passed: "Checks passed",
+      failed: "Checks failed",
+    },
+    audit: {
+      destination_changed: "Changed the agent's coding app or project",
+      started: "Started a coding task",
+      sent: "Sent instructions to a coding task",
+      stopped: "Stopped a coding task",
+    },
   },
   /** Code (ADR 0215): sessions where a request is worked on in its own git worktree on an agent's computer. */
   codeSessions: {
@@ -17786,6 +17930,12 @@ export const en = {
       list_files: "List files",
       search_files: "Search files",
       run_code: "Run code",
+      coding_projects: "List coding projects",
+      import_coding_project: "Add a project",
+      start_coding_task: "Start a coding task",
+      coding_task_status: "Check coding task status",
+      send_coding_message: "Send instructions for a coding task",
+      stop_coding_task: "Stop a coding task",
       run_skill_script: "Run skill script",
       start_task: "Start task on the computer",
       keep_running: "Keep running on the computer",
@@ -18866,6 +19016,8 @@ export const en = {
     call: {
       ended: "This call ended. Start a new one to talk again.",
       unavailable: "Calls aren't turned on in this workspace right now. Reload to see it as it is now.",
+      /** A phone app too old to join calls. */
+      updateApp: "Update the agentes.chat app on this phone to join calls.",
       agentNotHere:
         "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
       agentNotMember:
@@ -18962,7 +19114,18 @@ export const en = {
       nameTaken: "That name is already in use. Pick another one.",
       deleteName: "Type the channel's name to delete it.",
       generalKept: "#general can't be deleted.",
+      generalRename: "#general can't be renamed.",
       generalStays: "Everyone stays in #general.",
+      /** A direct conversation's settings: its name, its people and who sees it come from who is in it. */
+      dmFixed: "A direct conversation can't be changed like a channel.",
+      /** Limiting a public channel to roles: only a private one is. */
+      rolesPrivate: "Only a private channel can be limited to roles. Make it private first.",
+      rolesUnknown: "One of those roles isn't in the workspace anymore.",
+      rolesMax: "A channel can be limited to at most {{max}} roles.",
+      personUnknown: "That person isn't in the workspace anymore.",
+      /** A channel exception that both allows and denies the same thing. */
+      permissionBoth: "A permission can be allowed or denied, not both.",
+      overridesMax: "A channel can have at most {{max}} exceptions. Remove one first.",
       leadChannelOnly: "Only channels have a responsible agent.",
       leadNotMember: "The responsible agent has to be in the channel.",
       groupNameInvalid: "Give it a name of up to 80 characters, on one line.",
@@ -21497,6 +21660,8 @@ export const en = {
       account: "Your account",
       appearance: "Appearance",
       notifications: "Notifications",
+      /** Your account's tab with the outside apps linked to the account (a chat app, a social network). */
+      links: "Linked accounts",
       download: "agentes.chat apps",
       general: "General",
       right_hand: "Right hand",
@@ -21543,6 +21708,7 @@ export const en = {
       account: "Your profile, e-mail, time zone and language.",
       appearance: "How the app and your conversations look to you.",
       notifications: "What reaches you as an alert here. The inbox keeps everything.",
+      links: "Your accounts on other apps that reach your assistant.",
       download: "The same workspace on your computer and your phone, with your account.",
       general: "Name, time zone and what every agent knows about the workspace.",
       right_hand: "Each person's own assistant.",
@@ -22416,6 +22582,19 @@ export const en = {
     stop: "Stop",
     result: "See the result",
     whatHappened: "See what happened",
+    resumed: "Work resumed.",
+    failure: {
+      provider_rate_limit: "Too many requests to {{provider}} right now.",
+      provider_down: "The AI at {{provider}} is down or overloaded.",
+      provider_timeout: "No answer from {{provider}} in time.",
+      provider_unreachable: "The connection from our server to {{provider}} failed.",
+    },
+    continueInThread: "Continue in a thread",
+    continueInThisThread: "Continue in this thread",
+    backToMain: "Continue in the main chat",
+    moveFailed: "This task can't be moved right now.",
+    viewQuestion: "View question",
+    viewApproval: "View request",
     openThread: "Open thread",
     plan: "The agent's plan",
     planProgress: "{{done}} of {{total}}",
@@ -22975,6 +23154,9 @@ export const en = {
         listingTasks: "Looked at the tasks",
         checkingTask: "Checked a task",
         cancelingTask: "Canceled a task",
+        listingProjects: "Listed projects",
+        addingProject: "Added a project",
+        sendingInstructions: "Sent instructions",
         keepingRunning: "Kept a program running",
         uploadingArtifact: "Sent a file to the Drive",
         gettingContext: "Looked up the context",
@@ -23106,6 +23288,9 @@ export const en = {
       listingTasks: "looking at the tasks",
       checkingTask: "checking a task",
       cancelingTask: "canceling a task",
+      listingProjects: "listing projects",
+      addingProject: "adding a project",
+      sendingInstructions: "sending instructions",
       keepingRunning: "keeping a program running",
       uploadingArtifact: "sending a file to the Drive",
       gettingContext: "looking up the context",
@@ -23259,6 +23444,13 @@ export const en = {
       /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
       call_voice_capped:
         "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
+      /**
+       * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
+       * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
+       */
+      routine_declined: "Ok, I won't run it this time. It runs again {{when}}.",
+      /** routine_declined for a routine with no next time set (it runs on an event, or by hand). */
+      routine_declinedNoNext: "Ok, I won't run it this time.",
       /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */
       lodi_slowed:
         "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day.",
@@ -24358,12 +24550,23 @@ export const en = {
       wait: "Waiting",
       /** Going to a web address, back or forward, or reloading. */
       open: "Opening a site",
+      /** On a page's verification challenge (a CAPTCHA) while it is solved automatically. */
+      solve: "Verifying",
     },
     watch: {
       title: "In the browser",
       live: "Live",
       takeover: "Take over",
-      captchaPending: "Automatic verification in progress",
+      /** Automatic verification on the browser card: open, then how it ended. */
+      captcha: {
+        solving: "Solving the verification…",
+        /** Solved, and the form went with it: the site's answer is still awaited. */
+        sent: "Form sent. Checking the site's answer…",
+        passed: "Verification passed and the form was sent.",
+        needsPerson: "A person needs to finish the verification.",
+        cancelled: "Verification cancelled.",
+        failed: "The verification didn't pass.",
+      },
       captchaCancelFailed: "Couldn't cancel automatic verification.",
       captchaCancelRefused: "The provider didn't cancel this attempt. You can take over the browser.",
       stop: "Stop",
@@ -28691,6 +28894,15 @@ export const en = {
       check_failed: "The account didn't answer. Check the key and its access and try again.",
       signin_failed: "The sign-in didn't finish.",
       signin_refused: "The sign-in was refused on the service's page.",
+      /** WhatsApp Web never answered the computer's sign-in (`wacli`'s dial failed on its own connection). */
+      whatsapp_unreachable:
+        "{{computer}} couldn't reach WhatsApp. Check that it can open web.whatsapp.com, then try again.",
+      /**
+       * WhatsApp Web never answered through the connection the computer's agents go out by: another computer's internet
+       * it borrows, or a proxy set for agents.
+       */
+      whatsapp_proxy:
+        "WhatsApp didn't answer through the internet {{computer}}'s agents use: another computer's, or a proxy. Check that it can open web.whatsapp.com, then try again.",
       signed_out: "The account signed out: sign in again.",
       failed: "Something went wrong with the install.",
     },
@@ -29038,6 +29250,9 @@ export const en = {
     /** A recording of the call, one row each, with Watch. */
     recorded: "Recorded",
     watch: "Watch",
+    /** A transcript row: the speaker raised a hand to speak, or lowered it (no words of theirs). */
+    handUp: "(raised a hand)",
+    handDown: "(lowered their hand)",
   },
 };
 

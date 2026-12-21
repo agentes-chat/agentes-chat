@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 115;
+export const MACHINE_PROTOCOL_VERSION = 120;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1061,6 +1061,18 @@ export const BROWSER_CAPTCHA_PROTOCOL = 114;
  * so no runner sends a form nobody chose a control for. The server starts no automatic verification on an older runner.
  */
 export const BROWSER_CAPTCHA_SUBMIT_PROTOCOL = 115;
+/**
+ * From this protocol on, the runner shows an automatic verification to whoever watches: `browser.captcha.detect` with
+ * `show` points the agent's cursor at the widget (`solve`, with the widget's `box`), and `browser.captcha.apply` says
+ * `browser.captcha.sent` the moment its form goes, before it waits for the site's answer. An older server drops both.
+ */
+export const CAPTCHA_SHOWN_PROTOCOL = 118;
+/**
+ * From this protocol on: a `browser.captcha.detect` that failed to read the page (its private DevTools connection broke
+ * or timed out) says so in `error` (`timeout` or `browser`) instead of answering a plain `unsupported`, so the server
+ * tells a technical failure from a challenge it doesn't support.
+ */
+export const BROWSER_CAPTCHA_ERROR_PROTOCOL = 120;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -1517,6 +1529,9 @@ export interface RunnerToolchains {
   node?: string;
   /** Podman's version: with the runner in system mode, the agents' containers (ADR 0169). */
   podman?: string;
+  /** Orca CLI on macOS and Linux respectively. Discovery never runs the binary. */
+  orca?: "present";
+  "orca-ide"?: "present";
 }
 
 /** The phone a `phone.*` op is for. */
@@ -1686,10 +1701,10 @@ export const ACCOUNT_KINDS: readonly AccountKind[] = [
 ];
 export const isAccountKind = (v: unknown): v is AccountKind => ACCOUNT_KINDS.some((k) => k === v);
 /**
- * The kinds whose plan usage a computer looks up (`list.fresh`). Cursor, OpenCode, Grok Build and Devin have none their
- * CLIs report; Gemini's (Antigravity's `/usage`) is never read, following Google's guidance for third-party apps.
+ * The kinds whose plan usage a computer looks up (`list.fresh`); Gemini's is Antigravity's `/usage`. Cursor, OpenCode,
+ * Grok Build and Devin have none their CLIs report.
  */
-export const USAGE_PROBE_KINDS: readonly AccountKind[] = ["claude_code", "codex"];
+export const USAGE_PROBE_KINDS: readonly AccountKind[] = ["claude_code", "codex", "antigravity"];
 /** Account and sign-in ids: UUIDs (the server makes them; the desktop app's runner too). */
 export const isAccountId = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
@@ -2552,6 +2567,7 @@ export const AGENT_POINTER_ACTS = [
   "drag",
   "wait",
   "open",
+  "solve",
 ] as const;
 export type AgentPointerAct = (typeof AGENT_POINTER_ACTS)[number];
 
@@ -2562,6 +2578,8 @@ export interface AgentPointer {
   width: number;
   height: number;
   act: AgentPointerAct;
+  /** `solve`: the verification widget it points at, in the same pixels. */
+  box?: { x: number; y: number; width: number; height: number };
 }
 
 /** An `AgentPointer` out of a frame: a point inside a surface of a sane size, or null. */
@@ -2573,7 +2591,22 @@ export function parseAgentPointer(f: Record<string, unknown>): AgentPointer | nu
   if (x === undefined || y === undefined || width === undefined || height === undefined || !act) return null;
   if (width < 1 || height < 1 || width > 16_384 || height > 16_384) return null;
   const within = (n: number, max: number) => Math.round(Math.min(Math.max(n, 0), max));
-  return { x: within(x, width), y: within(y, height), width: Math.round(width), height: Math.round(height), act };
+  const box = act === "solve" && isObject(f.box) ? f.box : null;
+  const [bx, by, bw, bh] = box
+    ? [box.x, box.y, box.width, box.height].map((n) => (typeof n === "number" && Number.isFinite(n) ? n : undefined))
+    : [];
+  const left = bx === undefined ? 0 : within(bx, width);
+  const top = by === undefined ? 0 : within(by, height);
+  return {
+    x: within(x, width),
+    y: within(y, height),
+    width: Math.round(width),
+    height: Math.round(height),
+    act,
+    ...(bx !== undefined && by !== undefined && bw !== undefined && bh !== undefined && bw >= 1 && bh >= 1
+      ? { box: { x: left, y: top, width: within(bw, width - left), height: within(bh, height - top) } }
+      : {}),
+  };
 }
 
 /** Where a desktop start's time went (ms), as its runner's log line says it: the look runs beside its screen. */
@@ -4178,7 +4211,8 @@ export type MachineRequest = (
   /** Protocol 107 (ADR 0040 §22): a small picture of the agent's page, or null; never starts its browser. */
   | { op: "browser.picture"; allowedDomains?: string[] }
   /** Protocol 114: reads the current tab's supported CAPTCHA widget without starting or disturbing its browser. */
-  | { op: "browser.captcha.detect"; allowedDomains?: string[] }
+  /** `show` (`CAPTCHA_SHOWN_PROTOCOL`): the agent's cursor points at the widget found. */
+  | { op: "browser.captcha.detect"; allowedDomains?: string[]; show?: true }
   /** Protocol 114: applies one expiring artifact to the still-current widget. `token` never appears in the reply. */
   | ({ op: "browser.captcha.apply" } & BrowserCaptchaApplyRequest)
   /** Protocol 34: stops a browser profile's Chrome and removes its folder (the profile was deleted). */
@@ -4532,7 +4566,12 @@ export interface MachineReplies {
   /** Protocol 114: `unsupported` names only the kind when the page exposes one but its shape isn't supported. */
   "browser.captcha.detect":
     | { status: "detected"; descriptor: BrowserCaptchaDescriptor; form?: CaptchaFormSummary }
-    | { status: "none" | "cleared" | "unsupported" | "ambiguous"; kind?: BrowserCaptchaKind | "unknown" };
+    | {
+        status: "none" | "cleared" | "unsupported" | "ambiguous";
+        kind?: BrowserCaptchaKind | "unknown";
+        /** `BROWSER_CAPTCHA_ERROR_PROTOCOL`: the page couldn't be read (with `unsupported`), never its words. */
+        error?: "timeout" | "browser";
+      };
   /**
    * Protocol 114: an application reports no token or user-agent text. `applied`: the widget's one form was sent once,
    * and `submission` says what the target did within the runner's wait (absent from runners that sent nothing).
@@ -4888,6 +4927,8 @@ export type RunnerFrame =
   | ({ type: "browser.pointer"; agentId: string } & AgentPointer)
   /** The same on the agent's desktop (ADR 0062), in the screen's pixels: desktop use, and its browser's window there. */
   | ({ type: "desktop.pointer"; agentId: string } & AgentPointer)
+  /** `CAPTCHA_SHOWN_PROTOCOL`: the form of the attempt `attemptId` just went; the site's answer is awaited. */
+  | { type: "browser.captcha.sent"; attemptId: string }
   /** `KEEP_RUNNING_PROTOCOL`: a hold ended on the computer by itself (the next `hello` says so again). */
   | { type: "keep.ended"; holdId: string; reason: HoldEnd }
   /** `ROOM_FREED_PROTOCOL`: room again after a `no_slot`. */
@@ -5022,13 +5063,15 @@ export function parseHolds(v: Record<string, unknown>): RunnerHolds {
   return { live, ended };
 }
 
-/** `hello.toolchains`: known tools only, each a short version string. */
+/** `hello.toolchains`: known tools only, with bounded versions and explicit presence flags. */
 export function parseToolchains(v: Record<string, unknown>): RunnerToolchains {
   const out: RunnerToolchains = {};
   for (const key of TOOLCHAINS) {
     const value = cut(v[key], 100);
     if (value) (out as Record<string, string>)[key] = value;
   }
+  if (v.orca === "present") out.orca = "present";
+  if (v["orca-ide"] === "present") out["orca-ide"] = "present";
   if (out.appleAccount && !["team", "no_team", "none"].includes(out.appleAccount)) delete out.appleAccount;
   if (out.xcodeBlocked && !(XCODE_BLOCKED as readonly string[]).includes(out.xcodeBlocked)) delete out.xcodeBlocked;
   return out;
@@ -5634,6 +5677,10 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       const pointer = parseAgentPointer(f);
       return isString(f.agentId) && pointer ? { type: f.type, agentId: f.agentId.slice(0, 64), ...pointer } : null;
     }
+    case "browser.captcha.sent":
+      return isString(f.attemptId) && f.attemptId.length <= 128
+        ? { type: "browser.captcha.sent", attemptId: f.attemptId }
+        : null;
     case "runner.state": {
       const paused = parsePause(f.paused);
       if (!paused) return null;

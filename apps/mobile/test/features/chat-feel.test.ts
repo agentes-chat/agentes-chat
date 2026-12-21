@@ -66,7 +66,17 @@ describe("swiping a message to answer it", () => {
     // once a message is held (ADR 0310).
     const hold = src("features/chat/hold/useMessageHold.ts");
     expect(hold).toContain("activateAfterLongPress: HOLD_DELAY,");
-    expect(hold).toMatch(/const config = useMemo\(\s*\(\): PanGestureConfig => \(\{\s*enabled: on,/);
+    expect(hold).toMatch(
+      /const config = useMemo\(\s*\(\): PanGestureConfig => \(\{[^}]*?enabled: on \? holdFree : false,/,
+    );
+    // A finger on an approval's hold inside the row turns the row's hold off until it lifts, so the 700 ms hold
+    // finishes instead of the menu opening at 380 ms; a card that leaves under the finger turns it back on.
+    const button = src("ui/HoldButton.tsx");
+    expect(button).toMatch(/const start = \(\) => \{\s*held\.current = true;\s*holdFree\.value = false;/);
+    expect(button).toMatch(/const stop = useCallback\(\(\) => \{\s*if \(held\.current\) holdFree\.value = true;/);
+    expect(button).toContain(
+      "if (held.current) holdFree.value = true;\n      if (timer.current) clearTimeout(timer.current);",
+    );
     expect(hold).toContain("[on, lift],");
     const host = src("features/chat/hold/HoldMenu.tsx");
     expect(host).toContain('const { HoldView } = require("./HoldView") as typeof import("./HoldView");');
@@ -147,11 +157,13 @@ describe("the conversation's rows", () => {
     const messages = between(chat, "const messageRows = useMemo<Row[]>(() => {", "const liveRows");
     expect(messages).not.toContain("browsing");
     expect(messages).not.toContain("waits");
-    // Nor the DM and channel lists, read again with each message: only the thread head's words and count, and the
-    // consulted agents' words folded into their askers' quotes, kept until a fold changes (`relaysKey`).
-    expect(messages).toContain("}, [isThread, threadId, list, replyCount, superseded, style, relays, t]);");
+    // Only the thread head's words and count, the session's own request and the consulted agents' quotes.
+    // The parent chat's messages and threads change independently.
+    expect(messages).toContain(
+      "}, [isThread, threadId, list, replyCount, superseded, style, relays, t, coding, request]);",
+    );
     expect(chat).toContain("const relays = useMemo(() => relaysNow, [relaysKey]);");
-    expect(chat).toContain("[browsing, held, making, waits],");
+    expect(chat).toContain("[browsing, held, captchas, making, waits, progress, task?.provider],");
     expect(chat).toContain('() => messageRows.flatMap((r) => (r.kind === "message" ? [r.message] : [])),');
     expect(chat).toContain("shownRef.current = keepSameRows(shownRef.current, next);");
   });

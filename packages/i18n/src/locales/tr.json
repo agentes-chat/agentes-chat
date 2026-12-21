@@ -2306,7 +2306,6 @@
     "otherServerAny": "agentes.chat ya da ekibinizin sunucusu",
     "otherServerTeam": "Adresiyle ekibinizin sunucusu",
     "addAccount": "Başka bir hesap ekle",
-    "yourServer": "Sunucunuz",
     "serverHere": "Bu {{device}} üzerindeki agentes.chat",
     "serverStopped": "durduruldu",
     "serverOffline": "{{time}} saatinden beri çevrim dışı",
@@ -2656,6 +2655,25 @@
       "unlinkTextShared": "{{assistant}} bu hesap için size orada artık yanıt vermez. Aynı gönderene bağlı diğer hesap bağlı kalır.",
       "unlinked": "{{surface}} bağlantısı kaldırıldı"
     },
+    "app": {
+      "consent": "{{surface}} üzerindeki bir gönderide hesabımızdan bahsettiğinizde agentes.chat'teki {{assistant}} bunu burada alır ve çalışma alanınızda harekete geçer. Yanıtlar agentes.chat'te kalır. {{surface}} üzerinde hesabımız gönderinize yalnızca aldığını söyleyen kısa bir satırla yanıt verir, çalışma alanınızdan hiçbir şey paylaşmaz.",
+      "title": "{{surface}} üzerinden {{assistant}} ile iletişim kurun",
+      "stepOpen": "Sayfayı açın ve {{surface}} ile giriş yapın",
+      "stepSignIn": "{{surface}} adınızı okumasına izin verin",
+      "stepSignInText": "Giriş yaptığınızda bu adım kendiliğinden ilerler.",
+      "stepConfirm": "Hesabı kontrol edin ve burada onaylayın",
+      "sentBy": "Bu hesap kodunuzla giriş yaptı",
+      "doneText": "{{surface}} üzerindeki bir gönderide hesabımızdan bahsedin, gerisini {{assistant}} halleder.",
+      "hint": "{{surface}} üzerinde hesabımızdan bahseden gönderileri {{assistant}} burada alır. Yanıtlar agentes.chat'te kalır.",
+      "none": "{{assistant}}, {{surface}} gönderilerinizden gelen istekleri alabilir",
+      "pending": "Bir hesap onayınızı bekliyor",
+      "unlinkText": "{{assistant}} artık {{surface}} gönderilerinizi almaz. İstediğiniz zaman yeniden bağlayabilirsiniz.",
+      "result": {
+        "denied": "{{surface}} üzerinde izin vermediğiniz için hiçbir şey bağlanmadı. Hazır olduğunuzda yeniden açın.",
+        "expired": "Bu giriş tamamlanmadan süresi doldu. Baştan başlamak için {{surface}} uygulamasını yeniden açın.",
+        "failed": "{{surface}} girişi tamamlamadı. Yeniden denemek için tekrar açın."
+      }
+    },
     "workspace": {
       "title": "Yanıt veren çalışma alanı",
       "hint": "{{surface}} üzerinde aynı anda tek bir çalışma alanıyla konuşursun.",
@@ -2974,6 +2992,7 @@
     "linkCopied": "Bağlantı kopyalandı.",
     "reply": "Yanıtla",
     "quoteOf": "{{name}} kişisine yanıt: {{excerpt}}. Mesajı gör",
+    "openProfile": "Profili aç: {{name}}",
     "quoteGone": "Orijinal mesaj silindi",
     "quoteNoWords": "Metinsiz mesaj",
     "replyingTo": "{{name}} yanıtlanıyor",
@@ -3378,6 +3397,7 @@
       "appliedByYou": "Sen uyguladın",
       "declinedBy": "{{name}} reddetti",
       "declinedByYou": "Sen reddettin",
+      "alreadySo": "Zaten öyle, değiştirilecek bir şey yok",
       "undo": "Geri al",
       "undone": "Geri alındı",
       "stale": "Güncel değil",
@@ -5492,6 +5512,12 @@
       "removed": "{{name}} bağlantısı kesildi",
       "listOf": "{{name}} bağlantıları",
       "note": "Ajanlarınız ihtiyaç duyduklarında oradakileri okur. agentes.chat'e adlar ve adresler dışında hiçbir şey kopyalanmaz.",
+      "leftOut": {
+        "organization_one": "Buradaki {{count}} giriş, bu hesabı henüz onaylamamış bir {{name}} kuruluşuna ait, bu yüzden ajanlar onu görmüyor. Kuruluşun yöneticisinden hesabı onaylamasını isteyin, sonra eşitleyin.",
+        "organization_other": "Buradaki {{count}} giriş, bu hesabı henüz onaylamamış bir {{name}} kuruluşuna ait, bu yüzden ajanlar onları görmüyor. Kuruluşun yöneticisinden hesabı onaylamasını isteyin, sonra eşitleyin.",
+        "unreadable_one": "Buradaki {{count}} giriş, bu bağlantının okuyamadığı bir şifreleme kullanıyor, bu yüzden ajanlar onu görmüyor. {{name}} içinde bir kopyasını kaydedin, sonra eşitleyin.",
+        "unreadable_other": "Buradaki {{count}} giriş, bu bağlantının okuyamadığı bir şifreleme kullanıyor, bu yüzden ajanlar onları görmüyor. {{name}} içinde her birinin kopyasını kaydedin, sonra eşitleyin."
+      },
       "error": {
         "auth_failed": "Giriş reddedildi",
         "locked": "Yanlış şifre",
@@ -5899,6 +5925,7 @@
     },
     "titles": {
       "run_code": "Bir komut çalıştırmak",
+      "clone_coding_project": "Projeyi klonla ve ekle",
       "upload_file": "{{path}} dosyasını Drive'a gönder",
       "run_skill_script": "{{skill}} becerisini kullanmak",
       "post_message": "#{{channel}} kanalında paylaş",
@@ -7358,6 +7385,7 @@
         "computer_failed": "Bilgisayar bir sorunla karşılaştı ve durdu.",
         "computer_timeout": "Bilgisayarın yanıt vermesi çok uzun sürdü.",
         "computer_recovering": "Bilgisayarda bir sorun oluştu ve yeniden başlatıyoruz. Birkaç dakika sonra, geri geldiğinde mesajı tekrar gönder.",
+        "computer_tools": "Bilgisayardaki yapay zekâ programı iki kez agentes.chat araçları olmadan açıldı. O bilgisayarda agentes.chat programını yeniden başlat (ya da güncelle), sonra mesajı tekrar gönder.",
         "disk_full": "Bu bilgisayarın diski dolu. Orada artık ihtiyacınız olmayan dosyaları silin (biraz yer açılınca bunu bir ajan da yapabilir) ya da bir yöneticiden yer açmasını isteyin.",
         "cli_failed": "Bir hata {{brain}} programını durdurdu: {{detail}}",
         "cli_stopped": "Bir hata {{brain}} programını durdurdu.",
@@ -10034,7 +10062,8 @@
         "pr_closed": "GitHub'da PR birleştirildi veya kapatıldı"
       },
       "issue": {
-        "created": "agentes'te görev oluşturuldu"
+        "created": "agentes'te görev oluşturuldu",
+        "updated": "agentes'te görev değiştirildi"
       },
       "deploy": {
         "succeeded": "Dağıtım tamamlandı"
@@ -10218,6 +10247,8 @@
       "waiting_budget_late": "Zamanını kaçırdı: bütçe çok geç yenilendi",
       "stopped": "Biri tarafından durduruldu",
       "stoppedBy": "{{name}} durdurdu",
+      "declined": "Bu sefer çalışmadı: planın sahibi hayır dedi",
+      "declinedBy": "Bu sefer çalışmadı: {{name}} hayır dedi",
       "stalled": "Bırakıldı: 20 dakika boyunca hiçbir şey ilerlemedi",
       "no_report": "Sonucu bildirmeden bitti",
       "handoff_blocked": "Bildirilemedi: rutin duraklatıldı ya da oluşturan kişi artık oraya yazamıyor",
@@ -12236,7 +12267,6 @@
       "stale": "eski veriler, güncellendi: {{ago}}",
       "lastRead": "{{windows}}: son okuma {{ago}}",
       "notShared": "{{maker}} kullanımı burada paylaşmıyor.",
-      "geminiNotShared": "Google kullanımı burada paylaşmıyor. Antigravity uygulamasında görebilirsiniz.",
       "offer": {
         "use": "{{label}} kullan (%{{pct}})",
         "useUnknown": "{{label}} kullan"
@@ -12702,6 +12732,87 @@
       "titled": "Son olarak “{{name}}” içindeydiniz"
     },
     "open": "Aç"
+  },
+  "coding": {
+    "app": "Kodlama uygulaması",
+    "details": "Kodlama ayrıntıları",
+    "branch": "Dal",
+    "changes": "Değişiklikler",
+    "computer": "Bilgisayar",
+    "projectName": "Proje",
+    "section": "Kodlama",
+    "copyBranch": "Dal adını kopyala",
+    "openThread": "İleti dizisini aç",
+    "followThread": "İlerlemeyi gör",
+    "viewResult": "Sonucu gör",
+    "openThreads": "Açık ileti dizileri",
+    "noOpenThreads": "Açık ileti dizisi yok.",
+    "acknowledge": "Kontrol edip ileti dizisinde haber vereceğim.",
+    "sessions": "Kodlama oturumları",
+    "sessionIn": "{{app}} oturumu",
+    "workingIn": "{{agent}}, {{app}} uygulamasında çalışıyor",
+    "waiting": "Yanıt bekleniyor",
+    "needsApp": "{{app}} uygulamasında işlem gerekiyor",
+    "inApp": "Uygulamada bekliyor",
+    "reviewInApp": "Uygulamada incele",
+    "connectionLost": "Bağlantı kesildi. Çalışma {{app}} uygulamasında devam ediyor olabilir.",
+    "checkConnection": "Bağlantıyı kontrol et",
+    "retiring": "Kod modu kullanımdan kaldırılacak.",
+    "chat": "Sohbette T3 Code veya Orca kullanın.",
+    "project": "Varsayılan proje",
+    "automatic": "Ajan seçsin",
+    "autoApp": "Otomatik",
+    "autoHint": "{{agent}} izin verilen uygulamalar arasından seçim yapar. Belirli bir uygulama istiyorsanız sohbette belirtmeniz yeterli.",
+    "preference": "Tercih edilen uygulama",
+    "storeT3": "Sohbette bir ajandan T3 Code projelerinizde çalışmasını isteyin.",
+    "storeOrca": "Sohbetten Orca’daki yerel depolarınızda çalışın.",
+    "storeOrcaSetup": "Mac veya Linux bilgisayarınızda depoyu Orca’da açın. Bu bilgisayarı buradan bağlayın ve komut çalıştırmaya izin verin. Orca CLI, Orchestration özelliğini desteklemelidir.",
+    "storeAfter": "Sohbette bir değişiklik isteyin. Ajanınız sorular ve sonuçlar için bir ileti dizisi açar.",
+    "storeManage": "Bağlantıyı yönet",
+    "storeDevices": "Bilgisayarları yönet",
+    "storeViaMcp": "MCP adresi",
+    "storeViaComputer": "Eşleştirilmiş bilgisayar",
+    "storeWho": "Yetkili ajanlar",
+    "storeCanT3": "T3 Code projelerini listeleme",
+    "storeCanOrca": "Orca’da açık olan depoları listeleme",
+    "storeCanCode": "Kod değişikliği isteme ve testleri çalıştırma",
+    "storeCanFollow": "İlerlemeyi takip etme ve talimat gönderme",
+    "t3Setup": "T3 Code’da Settings → Sharing & access bölümünü açın ve MCP URL’sini kopyalayın. Bilgisayarınız özel bir ağa bağlıysa T3 Connect’i etkinleştirin.",
+    "t3Access": "Uygulamayı ekibiniz için bağlayın ve T3 Code’da gözetimli erişime izin verin. Hangi ajanların bağlantıyı kullanabileceğini ve hangi araçlara izin verildiğini kontrol edin.",
+    "askExample": "{{app}} ile sepet toplamını düzelt ve değişikliği test et.",
+    "askHint": "Sohbette örnek istek",
+    "agentReply": "{{agent}} ile sohbet ediyorsunuz. {{agent}}, isteklerinizi {{app}} uygulamasına gönderir ve sorularla sonuçları bu ileti dizisinde paylaşır.",
+    "relayed": "{{app}} üzerinden iletildi",
+    "via": "{{app}} aracılığıyla {{agent}}",
+    "update": "Uygulamadan haberler",
+    "setupAdmin": "Uygulamaları yöneten kişiden ekibiniz için bir bağlantı eklemesini isteyin.",
+    "reviewAccess": "Erişimi gözden geçir",
+    "startChat": "Sohbeti aç",
+    "setupNoProjects": "Kullanılabilir proje yok. Uygulamada bir proje açıp tekrar deneyin.",
+    "orcaSetup": "Ajanı Orca CLI yüklü bir bilgisayara bağlayın ve kod çalıştırmasına izin verin.",
+    "disconnected": "Uygulama bağlantısı kesildi",
+    "openForDecision": "İsteği incelemek için {{app}} uygulamasını açın.",
+    "launch": {
+      "worktree": "{{app}} çalışma ağacını oluşturamadı. Temel referans eksik veya geçersiz.",
+      "parameters": "{{app}} oturum parametrelerini reddetti. Tekrar denemeden önce entegrasyonu kontrol edin.",
+      "unconfirmed": "{{app}} oturumun başlayıp başlamadığını doğrulamadı. Tekrar denemeden önce uygulamadan kontrol edin."
+    },
+    "pr": {
+      "open": "PR açık",
+      "merged": "PR birleştirildi",
+      "closed": "PR kapatıldı"
+    },
+    "ci": {
+      "pending": "Kontroller bekliyor",
+      "passed": "Kontroller başarılı",
+      "failed": "Kontroller başarısız"
+    },
+    "audit": {
+      "destination_changed": "Ajanın kodlama uygulamasını veya projesini değiştirdi",
+      "started": "Kodlama görevi başlattı",
+      "sent": "Kodlama görevine talimat gönderdi",
+      "stopped": "Kodlama görevini durdurdu"
+    }
   },
   "codeSessions": {
     "beta": {
@@ -16604,6 +16715,12 @@
       "list_files": "Dosyaları listele",
       "search_files": "Dosyalarda ara",
       "run_code": "Kod çalıştır",
+      "coding_projects": "Kodlama projelerini listele",
+      "import_coding_project": "Proje ekle",
+      "start_coding_task": "Kodlama görevi başlat",
+      "coding_task_status": "Kodlama görevinin durumunu kontrol et",
+      "send_coding_message": "Kodlama görevi için talimat gönder",
+      "stop_coding_task": "Kodlama görevini durdur",
       "run_skill_script": "Beceri betiğini çalıştır",
       "start_task": "Bilgisayarda görev başlat",
       "keep_running": "Bilgisayarda çalışmaya devam et",
@@ -17690,6 +17807,7 @@
     "call": {
       "ended": "Bu arama bitti. Yeniden konuşmak için yeni bir arama başlatın.",
       "unavailable": "Bu çalışma alanında aramalar şu anda açık değil. Şu anki hâlini görmek için yeniden yükleyin.",
+      "updateApp": "Aramalara katılmak için bu telefondaki agentes.chat uygulamasını güncelleyin.",
       "agentNotHere": "Bu konuşmanın aramasına yalnızca kendi ajanı katılır. Diğer ajanları kendi konuşmalarından arayın.",
       "agentNotMember": "{{agentName}} bu kanalda değil ve onu yalnızca sahibi veya bir yönetici ekleyebilir. Önce eklemesi için birinden rica edin.",
       "removeForbidden": "Birini aramadan yalnızca sahipler ve yöneticiler çıkarabilir.",
@@ -17768,7 +17886,15 @@
       "nameTaken": "Bu ad zaten kullanılıyor. Başka bir ad seçin.",
       "deleteName": "Silmek için kanalın adını yazın.",
       "generalKept": "#general silinemez.",
+      "generalRename": "#general yeniden adlandırılamaz.",
       "generalStays": "Herkes #general kanalında kalır.",
+      "dmFixed": "Doğrudan bir konuşma kanal gibi değiştirilemez.",
+      "rolesPrivate": "Yalnızca özel bir kanal rollerle sınırlandırılabilir. Önce kanalı özel yap.",
+      "rolesUnknown": "Bu rollerden biri artık workspace'te değil.",
+      "rolesMax": "Bir kanal en fazla {{max}} rolle sınırlandırılabilir.",
+      "personUnknown": "O kişi artık workspace'te değil.",
+      "permissionBoth": "Bir izin ya verilir ya da reddedilir, ikisi birden olmaz.",
+      "overridesMax": "Bir kanalın en fazla {{max}} istisnası olabilir. Önce birini kaldır.",
       "leadChannelOnly": "Yalnızca kanalların sorumlu ajanı olur.",
       "leadNotMember": "Sorumlu ajan kanalda olmalı.",
       "groupNameInvalid": "Tek satırda, en fazla 80 karakterlik bir ad verin.",
@@ -19990,6 +20116,7 @@
       "account": "Hesabınız",
       "appearance": "Görünüm",
       "notifications": "Bildirimler",
+      "links": "Bağlı hesaplar",
       "download": "agentes.chat uygulamaları",
       "general": "Genel",
       "right_hand": "Sağ kol",
@@ -20031,6 +20158,7 @@
       "account": "Profiliniz, e-postanız, saat diliminiz ve diliniz.",
       "appearance": "Uygulamanın ve sohbetlerinizin size nasıl göründüğü.",
       "notifications": "Burada size bildirim olarak ulaşanlar. Gelen kutusu her şeyi saklar.",
+      "links": "Asistanınıza ulaşan diğer uygulamalardaki hesaplarınız.",
       "download": "Bilgisayarda ve telefonda aynı workspace, hesabınızla.",
       "general": "Ad, saat dilimi ve her ajanın çalışma alanı hakkında bildikleri.",
       "right_hand": "Herkesin kendi asistanı.",
@@ -20866,6 +20994,19 @@
     "stop": "Durdur",
     "result": "Sonucu gör",
     "whatHappened": "Ne olduğunu gör",
+    "resumed": "İşe devam edildi.",
+    "failure": {
+      "provider_rate_limit": "Şu anda {{provider}} için çok fazla istek var.",
+      "provider_down": "{{provider}} yapay zekası çalışmıyor veya aşırı yüklü.",
+      "provider_timeout": "{{provider}} zamanında yanıt vermedi.",
+      "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu."
+    },
+    "continueInThread": "Bir ileti dizisinde devam et",
+    "continueInThisThread": "Bu ileti dizisinde devam et",
+    "backToMain": "Ana sohbette devam et",
+    "moveFailed": "Bu görev şu anda taşınamıyor.",
+    "viewQuestion": "Soruyu gör",
+    "viewApproval": "İsteği gör",
     "openThread": "İleti dizisini aç",
     "plan": "Ajanın planı",
     "planProgress": "{{total}} adımdan {{done}} tanesi",
@@ -21288,6 +21429,9 @@
         "listingTasks": "Görevlere baktı",
         "checkingTask": "Bir görevi kontrol etti",
         "cancelingTask": "Bir görevi iptal etti",
+        "listingProjects": "Projeleri listeledi",
+        "addingProject": "Bir proje ekledi",
+        "sendingInstructions": "Talimat gönderdi",
         "keepingRunning": "Bir programı çalışır tuttu",
         "uploadingArtifact": "Drive'a bir dosya gönderdi",
         "gettingContext": "Bağlama baktı",
@@ -21418,6 +21562,9 @@
       "listingTasks": "görevlere bakıyor",
       "checkingTask": "görevi kontrol ediyor",
       "cancelingTask": "görevi iptal ediyor",
+      "listingProjects": "projeleri listeliyor",
+      "addingProject": "proje ekliyor",
+      "sendingInstructions": "talimat gönderiyor",
       "keepingRunning": "bir programı çalışır tutuyor",
       "uploadingArtifact": "Drive'a dosya gönderiyor",
       "gettingContext": "bağlama bakıyor",
@@ -21552,6 +21699,8 @@
       "call_recap": "Arama özeti: {{name}}",
       "call_recording": "Arama kaydı: {{name}}",
       "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye, not almaya ve burada sohbette yanıt vermeye devam ediyor. Ses {{date}} tarihinde geri gelir.",
+      "routine_declined": "Tamam, bu sefer çalıştırmıyorum. Bir sonraki çalışma {{when}}.",
+      "routine_declinedNoNext": "Tamam, bu sefer çalıştırmıyorum.",
       "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
       "weekly_check_stopped": "Haftalık kontrol rutinini durdurdum. Cuma günleri gönderdiğim haftalık kart bunu zaten karşılıyor, rakamlar doğrudan kayıtlardan geliyor. Rutini geri istersen bana söyle.",
       "weekly_check_stoppedDaily": "Haftalık kontrol rutinini durdurdum. Günlük özetin sana ihtiyaç duyan bir şey olduğunda bunu zaten söylüyor. Rutini geri istersen bana söyle.",
@@ -22520,13 +22669,21 @@
       "scroll": "Kaydırıyor",
       "drag": "Sürüklüyor",
       "wait": "Bekliyor",
-      "open": "Site açıyor"
+      "open": "Site açıyor",
+      "solve": "Doğrulanıyor"
     },
     "watch": {
       "title": "Tarayıcıda",
       "live": "Canlı",
       "takeover": "Kontrolü al",
-      "captchaPending": "Otomatik doğrulama sürüyor",
+      "captcha": {
+        "solving": "Doğrulama çözülüyor…",
+        "sent": "Form gönderildi. Sitenin yanıtı kontrol ediliyor…",
+        "passed": "Doğrulama geçti ve form gönderildi.",
+        "needsPerson": "Doğrulamayı bir kişinin tamamlaması gerekiyor.",
+        "cancelled": "Doğrulama iptal edildi.",
+        "failed": "Doğrulama geçmedi."
+      },
       "captchaCancelFailed": "Otomatik doğrulama iptal edilemedi.",
       "captchaCancelRefused": "Sağlayıcı bu denemeyi iptal etmedi. Tarayıcıyı devralabilirsiniz.",
       "stop": "Durdur",
@@ -26474,6 +26631,8 @@
       "check_failed": "Hesap yanıt vermedi. Anahtarı ve erişimini kontrol edip tekrar deneyin.",
       "signin_failed": "Giriş tamamlanmadı.",
       "signin_refused": "Giriş, hizmetin sayfasında reddedildi.",
+      "whatsapp_unreachable": "{{computer}} WhatsApp'a ulaşamadı. web.whatsapp.com adresini açabildiğini kontrol edip tekrar deneyin.",
+      "whatsapp_proxy": "WhatsApp, {{computer}} üzerindeki ajanların kullandığı internet üzerinden yanıt vermedi: başka bir bilgisayarın interneti ya da bir proxy. Bu bağlantının web.whatsapp.com adresini açabildiğini kontrol edip tekrar deneyin.",
       "signed_out": "Hesabın oturumu kapandı: tekrar giriş yapın.",
       "failed": "Kurulumda bir şeyler ters gitti."
     }
@@ -26741,6 +26900,8 @@
     "csvSpeaker": "Konuşan",
     "csvText": "Söylenen",
     "recorded": "Kaydedildi",
-    "watch": "İzle"
+    "watch": "İzle",
+    "handUp": "(el kaldırdı)",
+    "handDown": "(elini indirdi)"
   }
 }

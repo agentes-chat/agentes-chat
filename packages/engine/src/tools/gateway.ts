@@ -65,6 +65,7 @@ import { cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } fro
 import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { ownTyped } from "../message-origin";
+import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
 import { recordRead } from "../outbound";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
 import { localizePlaces, namesPlace, place } from "../places";
@@ -673,7 +674,29 @@ const policyFor = (
   tool: ToolDefinition,
   level = DEFAULT_APPROVALS_LEVEL,
   creatorDecides = false,
-) => (authority ? toolPolicy(authority, tool, level, creatorDecides) : ALLOWED);
+  granted = false,
+) => (authority ? toolPolicy(authority, tool, level, creatorDecides, granted) : ALLOWED);
+
+/**
+ * A widget's refresh may use a connected app's tool people let its agent run without asking (`toolPolicy`'s
+ * `granted`): an agent that never asks, or an "Aprovar sempre" rule for the whole tool where rules apply ("Só o que é
+ * arriscado"). `rules`: the agent's whole-tool rules, when already read.
+ */
+async function widgetGranted(
+  ctx: Pick<ToolContext, "db" | "orgId" | "agentId">,
+  authority: RunAuthority | null,
+  tool: ToolDefinition,
+  level: ApprovalsLevel,
+  rules?: Set<string>,
+): Promise<boolean> {
+  if (!refreshesWidget(authority) || !tool.connectionId) return false;
+  if (level === "never") return true;
+  const key = wholeToolKey(tool);
+  if (level !== "risky" || key === null) return false;
+  return (rules ?? (await levelAndWholeToolRules(ctx, true))[1]).has(key);
+}
+
+const refreshesWidget = (authority: RunAuthority | null) => authority?.kind === "routine" && !!authority.brief?.widget;
 
 /**
  * A tool as a run sees it: one the policy says asks a person becomes sensitive (its card, and the
@@ -828,7 +851,15 @@ export function createToolGateway(deps: {
         const current = byName.get(tool.name);
         // A connected MCP server must not shadow one of our own tools just
         // because its source appears earlier in the list.
-        if (!current || (current.connectionId && ownTool(tool))) byName.set(tool.name, tool);
+        if (!current || (current.connectionId && (ownTool(tool) || tool.wraps))) byName.set(tool.name, tool);
+      }
+    }
+    // A managed action owns its raw counterpart for this run. Other connections stay independent.
+    for (const tool of byName.values()) {
+      if (!tool.wraps || !tool.connectionId) continue;
+      for (const name of tool.wraps) {
+        const raw = byName.get(name);
+        if (raw?.connectionId === tool.connectionId && raw.connector?.via === "mcp") byName.delete(name);
       }
     }
     return byName;
@@ -861,10 +892,13 @@ export function createToolGateway(deps: {
       const key = level === "risky" && !outsideWrite(authority, t) ? wholeToolKey(t) : null;
       return key !== null && rules.has(key);
     };
+    const widgetGrants = new Set<string>();
+    if (refreshesWidget(authority))
+      for (const t of all.values()) if (await widgetGranted(ctx, authority, t, level, rules)) widgetGrants.add(t.name);
     return [...all.values()]
       .filter((t) => isAllowed(accessWithNeeds(keys, t).state))
       .flatMap((t) => {
-        const decision = policyFor(authority, t, level, decides);
+        const decision = policyFor(authority, t, level, decides, widgetGrants.has(t.name));
         if (decision.action !== "refuse") {
           return [asListed(t, decision, unaskedAtNever(level, t, authority), ruled(t))];
         }
@@ -1832,6 +1866,10 @@ export function createToolGateway(deps: {
       };
 
       const unknown = { code: "tool.unknown" };
+      // A sealed turn trying an old request id gets the same refusal whether a local request
+      // still makes the tool available or not. Reveal nothing about cards in other conversations.
+      if (!tool && sealed?.connectionIds && call.name === WITHDRAW_REQUEST_TOOL)
+        return finish(confidentialRefusal(), "refused");
       // A person's own connection serves only them (ADR 0099 addendum): a call of its tool from any other run is a tool
       // this run doesn't have, whatever listed it. A run someone else wrote into lost it: the model hears why.
       if (unknownInDirectory || !tool || (tool.ownerUserId && tool.ownerUserId !== (await ownerOnlyPerson(ctx)))) {
@@ -1874,6 +1912,7 @@ export function createToolGateway(deps: {
         tool,
         tool.looksOnly?.(call.input) ? DEFAULT_APPROVALS_LEVEL : level,
         decides,
+        await widgetGranted(ctx, authority, tool, level),
       );
       if (decision.action === "refuse") {
         return finish(

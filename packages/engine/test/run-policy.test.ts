@@ -22,7 +22,16 @@ import {
 import { exposedToolName } from "../src/connectors/mcp";
 import { carriesCredential, maskCredentials } from "../src/tool-detail";
 import { CREDENTIAL_REFUSAL } from "../src/tools/gateway";
-import { REFUSALS, takeWhy, toolKind, toolPolicy, WHY_MIN_CHARS, WHY_REFUSAL, withWhy } from "../src/tools/run-policy";
+import {
+  outsideWrite,
+  REFUSALS,
+  takeWhy,
+  toolKind,
+  toolPolicy,
+  WHY_MIN_CHARS,
+  WHY_REFUSAL,
+  withWhy,
+} from "../src/tools/run-policy";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -63,6 +72,19 @@ const app = (name: string, scope: string, sensitive = false) => ({ name, scope, 
 const decide = (authority: RunAuthority, tool: Parameters<typeof toolPolicy>[1]) => toolPolicy(authority, tool).action;
 
 describe("run policy table", () => {
+  test("a coding destination's suffix does not change which operations execute code or require approval", () => {
+    const suffix = "__orca_0123456789abcdef";
+    for (const read of ["coding_projects", "coding_task_status"])
+      expect(toolKind(builtIn(read + suffix, "sandbox:run"))).toEqual({ kind: "read" });
+    const outside: RunAuthority = { kind: "unattended", personId: null, reason: "app", appId: "app_1" };
+    for (const write of ["start_coding_task", "send_coding_message", "stop_coding_task"]) {
+      const tool = builtIn(write + suffix, "sandbox:run");
+      expect(toolPolicy(outside, tool, "risky").action).toBe("approve");
+      // The gateway refuses outside writes at "never" before lifting any approval.
+      expect(outsideWrite(outside, tool)).toBe(true);
+    }
+  });
+
   test("classifies tools by name, scope and whether they are a connected app's", () => {
     expect(toolKind(builtIn("list_issues", "issues:read")).kind).toBe("read");
     expect(toolKind(builtIn("create_issue", "issues:write"))).toEqual({ kind: "internal", area: "issues" });
@@ -89,6 +111,9 @@ describe("run policy table", () => {
     // Rewriting a skill is a change, whatever its scope is called.
     expect(toolKind(builtIn("update_skill", "skills:read"))).toEqual({ kind: "internal", area: "skills" });
     expect(toolKind(builtIn("load_skill", "skills:read")).kind).toBe("read");
+    // Look-only git tools with no scope (#1590): reads, so a routine may call them.
+    expect(toolKind(builtIn("wait_for_code")).kind).toBe("read");
+    expect(toolKind(builtIn("list_repositories")).kind).toBe("read");
     // The help pages need no scope and only read: a routine may look something up too.
     expect(toolKind(builtIn("product_help")).kind).toBe("read");
     // The computer's own background task is code work; the mission's (no scope) is the mission's.
@@ -119,7 +144,15 @@ describe("run policy table", () => {
       expect(toolPolicy(r, builtIn("react"))).toEqual({ action: "refuse", reason: REFUSALS.routineReact });
       // Nobody is in its room to tell what it will do (ADR 0207).
       expect(toolPolicy(r, builtIn("say_now"))).toEqual({ action: "refuse", reason: REFUSALS.routineSayNow });
+      // The turn may wait for its checkouts' update; the tool is not refused as unknown.
+      expect(decide(r, builtIn("wait_for_code"))).toBe("allow");
+      expect(decide(r, builtIn("list_repositories"))).toBe("allow");
     }
+  });
+
+  test("a run a routine's report woke may also wait for its checkouts' update", () => {
+    expect(decide(reportWoke, builtIn("wait_for_code"))).toBe("allow");
+    expect(decide(reportWoke, builtIn("list_repositories"))).toBe("allow");
   });
 
   test("routine, act: internal changes run, connected apps ask a person, other agents and posts are reached, routines never", () => {

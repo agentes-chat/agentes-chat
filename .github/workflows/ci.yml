@@ -141,7 +141,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The conversation E2E shares this job's web build and has a ten-minute browser watchdog.
+    timeout-minutes: 40
     env:
       # What the stories show or the picture scripts read changed (catalog.yml and phone.yml picture a pull request
       # only when it has the label "pictures"): the catalog's own checks run below.
@@ -277,6 +278,16 @@ jobs:
         if: (success() || failure()) && steps.build.outcome == 'success'
         timeout-minutes: 12
         run: bun run check:shifts --report shifts-report.md --shots shifts-shots
+      # Exercise the built app with the actual chat API, WebSocket and workers. The four-minute
+      # wall-clock check is opt-in locally. CI also covers its shorter clock cases in the engine tests.
+      - name: Background conversations (DM, channel, threads and interactive replies)
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        timeout-minutes: 12
+        run: bun run check:work-conversation --shots work-conversation-shots
+      - name: Move background work into a thread and back (DM and channel)
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        timeout-minutes: 5
+        run: bun run check:work-conversation --transfer --shots work-conversation-shots
       # A schema change without its migration fails here (drizzle-kit only diffs, no database). The
       # timeout covers drizzle-kit asking whether a column was renamed, which it can't in CI.
       - name: Migrations are up to date with the schema
@@ -346,6 +357,7 @@ jobs:
             typecheck-times.log
             shifts-report.md
             shifts-shots
+            work-conversation-shots
           if-no-files-found: ignore
           retention-days: 7
 
@@ -778,8 +790,9 @@ jobs:
       # Continuous backups as SELF_HOSTING.md turns them on, encrypted to a key made here: pitr refused while
       # archiving is off; then archiving on (a restart of Postgres), the service's first base backup read from
       # its read-only mount of the data directory, a row, a restore point, another row, Postgres killed mid-way,
-      # and two restores into the data directory the restore empties: the newest WAL (both rows: no gap across
-      # the kill) and the restore point (the first row alone). The private key comes in on stdin.
+      # and three restores into the data directory the restore empties: the newest WAL (both rows: no gap across
+      # the kill), a moment between the rows and the restore point (the first row alone each time). The private
+      # key comes in on stdin.
       - name: Continuous backup and restore to a point
         run: |
           sql() { docker compose exec -T postgres psql -U agentes -d agentes -tAc "$1"; }
@@ -805,6 +818,10 @@ jobs:
           sql 'create table pitr_check (n int)'
           sql 'insert into pitr_check values (1)'
           sql "select pg_create_restore_point('ci-point')"
+          # A moment between the two rows, to the second as --time takes it.
+          sleep 1.1
+          moment=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          sleep 1.1
           sql 'insert into pitr_check values (2)'
           docker compose kill -s SIGKILL postgres
           docker compose up -d --wait postgres
@@ -821,6 +838,14 @@ jobs:
           docker compose up -d --wait postgres
           test "$(rows)" = 1,2
           # The new timeline's history goes up before the next restore, which then branches past it.
+          docker compose up -d backup
+          for _ in $(seq 60); do test "$(spooled)" = 0 && break; sleep 5; done
+          test "$(spooled)" = 0
+          # To the moment, from the first base backup along the newest timeline, which still holds the second row.
+          docker compose stop backup postgres
+          BACKUP_PGDATA_MODE=rw docker compose run --rm --no-deps -T backup restore --time "$moment" < backup-private.asc
+          docker compose up -d --wait postgres
+          test "$(rows)" = 1
           docker compose up -d backup
           for _ in $(seq 60); do test "$(spooled)" = 0 && break; sleep 5; done
           test "$(spooled)" = 0

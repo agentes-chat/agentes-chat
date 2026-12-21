@@ -2235,7 +2235,6 @@
     "otherServerAny": "agentes.chat またはチームのサーバー",
     "otherServerTeam": "アドレスでチームのサーバーへ",
     "addAccount": "別のアカウントを追加",
-    "yourServer": "自分のサーバー",
     "serverHere": "この{{device}}の agentes.chat",
     "serverStopped": "停止中",
     "serverOffline": "{{time}} からオフライン",
@@ -2569,6 +2568,25 @@
       "unlinkTextShared": "{{assistant}}はこのアカウントではそちらで返信しなくなります。同じ送信者に連携されている別のアカウントは連携されたままです。",
       "unlinked": "{{surface}}の連携を解除しました"
     },
+    "app": {
+      "consent": "{{surface}}の投稿で私たちのアカウントをメンションすると、agentes.chatの{{assistant}}がここで受け取り、あなたのワークスペースで対応します。返答はagentes.chatに残ります。{{surface}}では、私たちのアカウントは受け取ったことを伝える短い一行であなたの投稿に返信するだけで、ワークスペースの内容は一切含めません。",
+      "title": "{{surface}}から{{assistant}}に頼む",
+      "stepOpen": "ページを開いて{{surface}}でログインします",
+      "stepSignIn": "{{surface}}の名前の読み取りを許可します",
+      "stepSignInText": "ログインすると自動で次に進みます。",
+      "stepConfirm": "アカウントを確認して、ここで確定します",
+      "sentBy": "このアカウントがあなたのコードでログインしました",
+      "doneText": "{{surface}}の投稿で私たちのアカウントをメンションすれば、あとは{{assistant}}が対応します。",
+      "hint": "{{surface}}で私たちのアカウントをメンションした投稿は、ここで{{assistant}}が受け取ります。返答はagentes.chatに残ります。",
+      "none": "{{assistant}}は{{surface}}のあなたの投稿から依頼を受け取れます",
+      "pending": "アカウントがあなたの確認を待っています",
+      "unlinkText": "{{assistant}}は{{surface}}のあなたの投稿を受け取らなくなります。いつでも再び連携できます。",
+      "result": {
+        "denied": "{{surface}}で許可されなかったため、何も連携されていません。準備ができたらもう一度開いてください。",
+        "expired": "このログインは完了する前に期限切れになりました。最初からやり直すには{{surface}}をもう一度開いてください。",
+        "failed": "{{surface}}がログインを完了しませんでした。もう一度開いて再試行してください。"
+      }
+    },
     "workspace": {
       "title": "応答するワークスペース",
       "hint": "{{surface}} では、一度に 1 つのワークスペースとやり取りします。",
@@ -2861,6 +2879,7 @@
     "linkCopied": "リンクをコピーしました。",
     "reply": "返信",
     "quoteOf": "{{name}}への返信: {{excerpt}}。メッセージを見る",
+    "openProfile": "{{name}} のプロフィールを開く",
     "quoteGone": "元のメッセージは削除されました",
     "quoteNoWords": "テキストなしのメッセージ",
     "replyingTo": "{{name}} に返信中",
@@ -3247,6 +3266,7 @@
       "appliedByYou": "あなたが適用",
       "declinedBy": "{{name}}が却下",
       "declinedByYou": "あなたが却下",
+      "alreadySo": "すでにその状態です。変更はありません",
       "undo": "元に戻す",
       "undone": "元に戻しました",
       "stale": "古くなっています",
@@ -5296,6 +5316,10 @@
       "removed": "{{name}}を切断しました",
       "listOf": "{{name}}への接続",
       "note": "エージェントは必要なときにそこにあるものを読み取ります。agentes.chatにコピーされるのは名前とアドレスだけです。",
+      "leftOut": {
+        "organization_other": "ここにある{{count}}件のログインは、まだこのアカウントを承認していない{{name}}の組織のものなので、エージェントには見えません。組織の管理者にアカウントの承認を頼んでから同期してください。",
+        "unreadable_other": "ここにある{{count}}件のログインは、この接続では読めない暗号化を使っているので、エージェントには見えません。{{name}}でそれぞれのコピーを保存してから同期してください。"
+      },
       "error": {
         "auth_failed": "ログインが拒否されました",
         "locked": "パスワードが違います",
@@ -5694,6 +5718,7 @@
     },
     "titles": {
       "run_code": "コマンドを実行",
+      "clone_coding_project": "プロジェクトをクローンして追加",
       "upload_file": "{{path}}をDriveに送信",
       "run_skill_script": "スキル {{skill}} を使う",
       "post_message": "#{{channel}}に投稿",
@@ -7089,6 +7114,7 @@
         "computer_failed": "コンピューターで問題が起きて停止しました。",
         "computer_timeout": "コンピューターの応答に時間がかかりすぎました。",
         "computer_recovering": "コンピューターに問題が発生したため、再起動しています。数分後、復帰してからもう一度メッセージを送ってください。",
+        "computer_tools": "コンピューターのAIプログラムが、agentes.chatのツールなしで2回起動しました。そのコンピューターでagentes.chatのプログラムを再起動（または更新）してから、もう一度メッセージを送ってください。",
         "disk_full": "このコンピューターのディスクがいっぱいです。不要になったファイルを削除するか（少し空きができればエージェントも削除できます）、管理者に空き容量を作ってもらってください。",
         "cli_failed": "エラーで{{brain}}が停止しました: {{detail}}",
         "cli_stopped": "エラーで{{brain}}が停止しました。",
@@ -9718,7 +9744,8 @@
         "pr_closed": "GitHubでPRがマージまたはクローズされたとき"
       },
       "issue": {
-        "created": "agentesでタスクが作成されたとき"
+        "created": "agentesでタスクが作成されたとき",
+        "updated": "agentesでタスクが変更されたとき"
       },
       "deploy": {
         "succeeded": "デプロイが完了したとき"
@@ -9896,6 +9923,8 @@
       "waiting_budget_late": "予定時刻を過ぎました: 予算の更新が遅すぎました",
       "stopped": "誰かが停止しました",
       "stoppedBy": "{{name}}が停止しました",
+      "declined": "今回は実行しませんでした：プランの持ち主が「いいえ」と答えました",
+      "declinedBy": "今回は実行しませんでした：{{name}}が「いいえ」と答えました",
       "stalled": "解放しました: 20分間何も進みませんでした",
       "no_report": "結果を伝えずに終了しました",
       "handoff_blocked": "報告できませんでした: ルーティンが一時停止されたか、作成した人がそこに投稿できなくなりました",
@@ -11805,7 +11834,6 @@
       "stale": "古い数値・{{ago}}に更新",
       "lastRead": "{{windows}}：最終読み取り {{ago}}",
       "notShared": "{{maker}}はここで使用量を共有していません。",
-      "geminiNotShared": "Googleはここで使用量を共有していません。Antigravityアプリで確認してください。",
       "offer": {
         "use": "{{label}}を使う（{{pct}}%）",
         "useUnknown": "{{label}}を使う"
@@ -12268,6 +12296,87 @@
       "titled": "「{{name}}」にいました"
     },
     "open": "開く"
+  },
+  "coding": {
+    "app": "コーディングアプリ",
+    "details": "コーディングの詳細",
+    "branch": "ブランチ",
+    "changes": "変更内容",
+    "computer": "コンピューター",
+    "projectName": "プロジェクト",
+    "section": "コーディング",
+    "copyBranch": "ブランチ名をコピー",
+    "openThread": "スレッドを開く",
+    "followThread": "進捗を確認",
+    "viewResult": "結果を見る",
+    "openThreads": "オープンなスレッド",
+    "noOpenThreads": "オープンなスレッドはありません。",
+    "acknowledge": "確認して、スレッドでお知らせします。",
+    "sessions": "コードセッション",
+    "sessionIn": "{{app}}のセッション",
+    "workingIn": "{{agent}} が {{app}} で作業中です",
+    "waiting": "返信待ち",
+    "needsApp": "{{app}} での操作が必要です",
+    "inApp": "アプリでの確認待ち",
+    "reviewInApp": "アプリで確認",
+    "connectionLost": "接続が切れました。{{app}} では作業が続いている可能性があります。",
+    "checkConnection": "接続を確認",
+    "retiring": "コードモードは廃止予定です。",
+    "chat": "チャットで T3 Code または Orca を使ってください。",
+    "project": "標準のプロジェクト",
+    "automatic": "エージェントに任せる",
+    "autoApp": "自動",
+    "autoHint": "{{agent}} が許可されたアプリの中から選びます。使いたいアプリがある場合は、チャットで指定してください。",
+    "preference": "優先するアプリ",
+    "storeT3": "チャットでエージェントに T3 Code のプロジェクトの作業を依頼できます。",
+    "storeOrca": "チャットから Orca のローカルリポジトリで作業できます。",
+    "storeOrcaSetup": "Mac または Linux コンピューターで Orca を開き、リポジトリを選択します。そのコンピューターをここで接続し、コマンドの実行を許可してください。Orchestration に対応した Orca CLI が必要です。",
+    "storeAfter": "チャットで変更を依頼すると、エージェントが質問や結果を共有するスレッドを作成します。",
+    "storeManage": "接続を管理",
+    "storeDevices": "コンピューターを管理",
+    "storeViaMcp": "MCP アドレス",
+    "storeViaComputer": "ペアリング済みのコンピューター",
+    "storeWho": "アクセスを許可されたエージェント",
+    "storeCanT3": "T3 Code のプロジェクトを一覧表示",
+    "storeCanOrca": "Orca で開いているリポジトリを一覧表示",
+    "storeCanCode": "コードの変更を依頼してテストを実行",
+    "storeCanFollow": "進捗を確認して指示を送信",
+    "t3Setup": "T3 Code で Settings → Sharing & access を開き、MCP URL をコピーします。コンピュータがプライベートネットワークに接続されている場合は、T3 Connect を有効にします。",
+    "t3Access": "チーム用にアプリを接続し、T3 Code で監督付きアクセスを許可します。接続を利用できるエージェントと使用が許可されているツールを確認してください。",
+    "askExample": "{{app}} を使ってカートの合計金額を修正し、正しく計算されるかテストしてください。",
+    "askHint": "チャットでの依頼例",
+    "agentReply": "チャットの相手は {{agent}} です。{{agent}} が依頼を {{app}} に送り、質問や結果をこのスレッドに届けます。",
+    "relayed": "{{app}} から転送",
+    "via": "{{agent}}（{{app}} 経由）",
+    "update": "アプリからの報告",
+    "setupAdmin": "アプリの管理者にチーム用の接続の追加を依頼してください。",
+    "reviewAccess": "アクセス権を確認",
+    "startChat": "チャットを開く",
+    "setupNoProjects": "利用できるプロジェクトがありません。アプリでプロジェクトを開いてからもう一度お試しください。",
+    "orcaSetup": "Orca CLI を導入したコンピュータにエージェントを接続し、コードの実行を許可してください。",
+    "disconnected": "アプリとの接続が切れました",
+    "openForDecision": "{{app}} を開いてリクエストを確認してください。",
+    "launch": {
+      "worktree": "{{app}} はワークツリーを作成できませんでした。ベースの参照が未指定または無効です。",
+      "parameters": "{{app}} がセッションのパラメーターを拒否しました。再試行する前に連携設定を確認してください。",
+      "unconfirmed": "{{app}} からセッション開始の確認が届きませんでした。再試行する前にアプリで確認してください。"
+    },
+    "pr": {
+      "open": "PR はオープンです",
+      "merged": "PR はマージ済みです",
+      "closed": "PR はクローズ済みです"
+    },
+    "ci": {
+      "pending": "チェック待ち",
+      "passed": "チェック成功",
+      "failed": "チェック失敗"
+    },
+    "audit": {
+      "destination_changed": "エージェントのコーディングアプリまたはプロジェクトを変更しました",
+      "started": "コーディングタスクを開始しました",
+      "sent": "コーディングタスクに指示を送りました",
+      "stopped": "コーディングタスクを停止しました"
+    }
   },
   "codeSessions": {
     "beta": {
@@ -16068,6 +16177,12 @@
       "list_files": "ファイルを一覧表示",
       "search_files": "ファイルを検索",
       "run_code": "コードを実行",
+      "coding_projects": "開発プロジェクトの一覧を表示",
+      "import_coding_project": "プロジェクトを追加",
+      "start_coding_task": "開発タスクを開始",
+      "coding_task_status": "開発タスクの状況を確認",
+      "send_coding_message": "開発タスクの指示を送信",
+      "stop_coding_task": "開発タスクを停止",
       "run_skill_script": "スキルのスクリプトを実行",
       "start_task": "コンピューターでタスクを開始",
       "keep_running": "コンピューターで実行を継続",
@@ -17114,6 +17229,7 @@
     "call": {
       "ended": "この通話は終了しました。もう一度話すには新しい通話を始めてください。",
       "unavailable": "このワークスペースでは今、通話がオンになっていません。再読み込みして今の状態を確認してください。",
+      "updateApp": "通話に参加するには、このスマートフォンの agentes.chat アプリを更新してください。",
       "agentNotHere": "この会話の通話に参加できるのは、この会話のエージェントだけです。ほかのエージェントにはそれぞれの会話から通話してください。",
       "agentNotMember": "{{agentName}} はこのチャンネルにいません。追加できるのはその所有者か管理者だけです。どちらかに先に追加してもらってください。",
       "removeForbidden": "通話から誰かを外せるのはオーナーと管理者だけです。",
@@ -17192,7 +17308,15 @@
       "nameTaken": "その名前はすでに使われています。別の名前を選んでください。",
       "deleteName": "削除するにはチャンネル名を入力してください。",
       "generalKept": "#generalは削除できません。",
+      "generalRename": "#generalの名前は変更できません。",
       "generalStays": "全員が#generalに残ります。",
+      "dmFixed": "ダイレクトメッセージはチャンネルのようには変更できません。",
+      "rolesPrivate": "ロールに限定できるのはプライベートチャンネルだけです。先にプライベートにしてください。",
+      "rolesUnknown": "そのロールのひとつはもうワークスペースにありません。",
+      "rolesMax": "チャンネルを限定できるロールは最大{{max}}個です。",
+      "personUnknown": "その人はもうワークスペースにいません。",
+      "permissionBoth": "権限は許可か拒否のどちらかで、両方にはできません。",
+      "overridesMax": "チャンネルの例外は最大{{max}}個です。先にひとつ削除してください。",
       "leadChannelOnly": "責任者のエージェントを置けるのはチャンネルだけです。",
       "leadNotMember": "責任者のエージェントはチャンネルに参加している必要があります。",
       "groupNameInvalid": "80文字以内、1行で名前を付けてください。",
@@ -19387,6 +19511,7 @@
       "account": "アカウント",
       "appearance": "外観",
       "notifications": "通知",
+      "links": "連携アカウント",
       "download": "agentes.chatのアプリ",
       "general": "一般",
       "right_hand": "右腕",
@@ -19428,6 +19553,7 @@
       "account": "プロフィール、メール、タイムゾーン、言語。",
       "appearance": "アプリと会話の表示。",
       "notifications": "ここで通知として届くもの。受信トレイにはすべてが残ります。",
+      "links": "あなたのアシスタントに届く、ほかのアプリのアカウント。",
       "download": "パソコンでもスマートフォンでも、同じアカウントで同じワークスペース。",
       "general": "名前、タイムゾーン、そしてすべてのエージェントがワークスペースについて知っていること。",
       "right_hand": "一人ひとりのアシスタントです。",
@@ -20245,6 +20371,19 @@
     "stop": "停止",
     "result": "結果を見る",
     "whatHappened": "何が起きたかを見る",
+    "resumed": "作業を再開しました。",
+    "failure": {
+      "provider_rate_limit": "現在{{provider}}へのリクエストが多すぎます。",
+      "provider_down": "{{provider}}のAIが停止中か、過負荷です。",
+      "provider_timeout": "{{provider}}から時間内に応答がありませんでした。",
+      "provider_unreachable": "こちらのサーバーから{{provider}}への接続に失敗しました。"
+    },
+    "continueInThread": "スレッドで続ける",
+    "continueInThisThread": "このスレッドで続ける",
+    "backToMain": "メインチャットで続ける",
+    "moveFailed": "現在、このタスクは移動できません。",
+    "viewQuestion": "質問を見る",
+    "viewApproval": "リクエストを見る",
     "openThread": "スレッドを開く",
     "plan": "エージェントの計画",
     "planProgress": "{{total}}件中{{done}}件",
@@ -20662,6 +20801,9 @@
         "listingTasks": "タスクを確認しました",
         "checkingTask": "タスクをチェックしました",
         "cancelingTask": "タスクをキャンセルしました",
+        "listingProjects": "プロジェクトの一覧を取得しました",
+        "addingProject": "プロジェクトを追加しました",
+        "sendingInstructions": "指示を送信しました",
         "keepingRunning": "プログラムの実行を維持しました",
         "uploadingArtifact": "Driveにファイルを送りました",
         "gettingContext": "コンテキストを調べました",
@@ -20792,6 +20934,9 @@
       "listingTasks": "タスクを確認中",
       "checkingTask": "タスクをチェック中",
       "cancelingTask": "タスクをキャンセル中",
+      "listingProjects": "プロジェクトの一覧を取得中",
+      "addingProject": "プロジェクトを追加中",
+      "sendingInstructions": "指示を送信中",
       "keepingRunning": "プログラムの実行を維持中",
       "uploadingArtifact": "Driveにファイルを送信中",
       "gettingContext": "コンテキストを調べています",
@@ -20925,6 +21070,8 @@
       "call_recap": "通話のまとめ: {{name}}",
       "call_recording": "通話の録画: {{name}}",
       "call_voice_capped": "今月の音声時間を使い切りました。この通話のエージェントは引き続き聞き取り、メモを取り、このチャットで返信します。音声は{{date}}に戻ります。",
+      "routine_declined": "わかりました、今回は実行しません。次回は{{when}}に実行されます。",
+      "routine_declinedNoNext": "わかりました、今回は実行しません。",
       "lodi_slowed": "毎日のまとめがあまり役に立っていないようなので、送る回数を減らします。あなたの対応が必要なことがあれば、その日のうちにお知らせします。",
       "weekly_check_stopped": "週次チェックのルーティンを停止しました。毎週金曜日にお送りしている週次カードが、記録から直接取った数字で同じ内容をカバーしています。ルーティンを戻したいときは私に頼んでください。",
       "weekly_check_stoppedDaily": "週次チェックのルーティンを停止しました。あなたの対応が必要なことは、毎日のまとめですでにお知らせしています。ルーティンを戻したいときは私に頼んでください。",
@@ -21886,13 +22033,21 @@
       "scroll": "スクロール中",
       "drag": "ドラッグ中",
       "wait": "待機中",
-      "open": "サイトを開く"
+      "open": "サイトを開く",
+      "solve": "確認中"
     },
     "watch": {
       "title": "ブラウザ内",
       "live": "ライブ",
       "takeover": "操作を代わる",
-      "captchaPending": "自動確認を実行中",
+      "captcha": {
+        "solving": "確認を解決中…",
+        "sent": "フォームを送信しました。サイトの応答を確認中…",
+        "passed": "確認に合格し、フォームを送信しました。",
+        "needsPerson": "確認を人が完了する必要があります。",
+        "cancelled": "確認をキャンセルしました。",
+        "failed": "確認に合格しませんでした。"
+      },
       "captchaCancelFailed": "自動確認をキャンセルできませんでした。",
       "captchaCancelRefused": "プロバイダーはこの試行をキャンセルしませんでした。ブラウザを引き継げます。",
       "stop": "停止",
@@ -25769,6 +25924,8 @@
       "check_failed": "アカウントから応答がありませんでした。キーとアクセス権を確認して、もう一度お試しください。",
       "signin_failed": "ログインが完了しませんでした。",
       "signin_refused": "サービスのページでログインが拒否されました。",
+      "whatsapp_unreachable": "{{computer}} から WhatsApp に接続できませんでした。web.whatsapp.com を開けるか確認してから、もう一度お試しください。",
+      "whatsapp_proxy": "{{computer}} のエージェントが使うインターネット（別のコンピューターの接続、またはプロキシ）経由で WhatsApp から応答がありませんでした。そこから web.whatsapp.com を開けるか確認してから、もう一度お試しください。",
       "signed_out": "アカウントがログアウトしました。もう一度ログインしてください。",
       "failed": "インストール中に問題が発生しました。"
     }
@@ -26031,6 +26188,8 @@
     "csvSpeaker": "話した人",
     "csvText": "発言",
     "recorded": "録画済み",
-    "watch": "見る"
+    "watch": "見る",
+    "handUp": "（手を挙げました）",
+    "handDown": "（手を下ろしました）"
   }
 }

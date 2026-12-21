@@ -237,6 +237,7 @@ const EVENT_WORDS: Record<RoutineEvent, string> = {
   "github.pr_comment": "someone comments on a pull request on GitHub",
   "github.pr_closed": "a pull request is merged or closed on GitHub",
   "issue.created": "a task is created here",
+  "issue.updated": "a task here is changed (its description, status, assignees…) by a person or another routine",
   "deploy.succeeded": "a deploy succeeds",
   "email.received": "new mail arrives",
   "webhook.received": "its webhook address is called",
@@ -588,7 +589,7 @@ const OWN_ACTIONS_SCHEMA = {
   maxItems: 20,
   items: { type: "string", minLength: 1, maxLength: 128 },
   description:
-    "Connected-app actions the routine's job needs, which every run then does without asking a person: the exact tool names you call (for Composio's multi-execute tool, each action's slug, like SLACK_SEND_MESSAGE). Only what the person asked the routine to do (the Slack post, the email they want sent): its other ordinary writes (update a row, a deal, an issue) already run without asking, and its other sends, deletes, payments and invites ask. Merge, deploy, rollback and the like can't be listed. List browser_solve only when the routine's job is to get past a verification and send that site's form (its runs then send it once when `prompt` asks to). Only the agent's owner or someone who approves its actions can set this. On update it replaces the list; [] makes every action ask again.",
+    "Connected-app actions the routine's job needs, which every run then does without asking a person: the exact tool names you call (for Composio's multi-execute tool, each action's slug, like SLACK_SEND_MESSAGE). Only what the person asked the routine to do (the Slack post, the email they want sent): its other ordinary writes (update a row, a deal, an issue) already run without asking, and its other sends, deletes, payments and invites ask. Merge, deploy, rollback and the like can't be listed. Only the agent's owner or someone who approves its actions can set this. On update it replaces the list; [] makes every action ask again.",
 };
 
 /** `keys` of `create_routine` and `update_routine`: Vault keys its runs' commands may use (`vault:NAME` own actions). */
