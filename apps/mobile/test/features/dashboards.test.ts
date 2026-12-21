@@ -257,10 +257,9 @@ describe("dashboards on the phone (ADR 0135)", () => {
     const view = readFileSync(join(import.meta.dir, "../../src/features/dashboards/WidgetView.tsx"), "utf8");
     // As the first, smaller part of the number's own text, the line took its height and cut the digits' tops.
     expect(view).not.toMatch(/\$\{spec\.prefix\}/);
-    expect(view).toContain(
-      // Its style is the look's when the widget has one (ADR 0323), the card's own affix otherwise.
-      "{spec.prefix ? <Text style={[affixStyle(look), { color: c.muted }]}>{spec.prefix}</Text> : null}",
-    );
+    // The prefix and number stay siblings even when the scoreboard reverses their colors.
+    const figure = view.slice(view.indexOf("<View style={styles.figure}>"), view.indexOf("{number}"));
+    expect(figure).toMatch(/<Text [^>]+>\{spec\.prefix\}<\/Text>/);
     expect(view).toContain('figure: { flexDirection: "row", alignItems: "baseline", gap: 4 },');
   });
 

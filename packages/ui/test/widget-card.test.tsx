@@ -811,6 +811,16 @@ describe("a widget's look (ADR 0323 §1)", () => {
     expect(tile.querySelector(".wg__speaker .wg__line")?.textContent).toBe("Best day this week.");
   });
 
+  test("a longer reply has its own row and leaves the full reading intact", () => {
+    const note = "Já conferi os pedidos de ontem. Faltam só os de hoje.";
+    const { container } = card(
+      { kind: "kpi", value: 128430, prefix: "R$", note },
+      { look: SUN, agent: { name: "Ada", face: null, portrait: () => <span /> }, inPanel: true },
+    );
+    expect(container.querySelector("[data-wide-note] .wg__line")?.textContent).toBe(note);
+    expect(container.querySelector(".wk-num")?.textContent).toBe("R$128.430");
+  });
+
   test("a scoreboard leaves the agent's note in the compact balloon and the reading accessible", () => {
     const { container } = card(
       { kind: "kpi", value: 128, note: "Done" },
@@ -824,6 +834,41 @@ describe("a widget's look (ADR 0323 §1)", () => {
     expect(tile.querySelector(".wg__portrait")).toBeNull();
     expect(tile.querySelector(".wg__say .wg__line")?.textContent).toBe("Done");
     expect(tile.querySelector(".wk-num")?.textContent).toBe("128");
+    expect(tile.querySelectorAll(".wk-wheel")).toHaveLength(3);
+    expect(tile.querySelector(".wk-wheels")?.getAttribute("aria-label")).toBe("128");
+  });
+
+  test("the scoreboard keeps a change next to a note and never splits a unit off its reading", () => {
+    const spec = {
+      kind: "kpi" as const,
+      value: 128,
+      note: "Desde ontem",
+      delta: { text: "+12%", up: true },
+      prefix: "R$",
+    };
+    const { container } = card(spec, { look: { ...SUN, layout: "score" }, inPanel: true });
+    expect(container.querySelector(".wk-wheels")).toBeNull();
+    expect(container.querySelector(".wk-num")?.textContent).toBe("R$128");
+    expect(container.querySelectorAll(".wk-up")).toHaveLength(1);
+    expect(container.querySelector(".wg__say .wk-up")?.textContent).toBe("+12%");
+  });
+
+  test("a paired scoreboard keeps its labels, units and values, and stays neutral on a board", () => {
+    const spec = {
+      kind: "stats" as const,
+      items: [
+        { label: "Resolved", value: 28 },
+        { label: "Open", value: 4, suffix: "left" },
+      ],
+    };
+    const look = { ...SUN, layout: "score" } as const;
+    const { container } = card(spec, { look, inPanel: true });
+    const tile = container.querySelector("article") as HTMLElement;
+    expect(tile.getAttribute("data-reading")).toBe("score");
+    expect([...tile.querySelectorAll(".wk-stat")].map((it) => it.textContent)).toEqual(["Resolved28", "Open4left"]);
+    expect(tile.querySelector(".wg__portrait")).toBeNull();
+    const board = card(spec, { look, calm: true });
+    expect(board.container.querySelector("[data-reading]")).toBeNull();
   });
 
   test("the reading opens the panel, local controls act without also opening it", () => {

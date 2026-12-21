@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { figurePieces } from "./look";
+import { figurePieces, scoreDigits } from "./look";
 
 /**
  * A large number's text with its separators apart (`.wk-sep`, `figurePieces`): in the dots voice the card draws a
@@ -20,5 +20,26 @@ export function Figure({ text }: { text: string }) {
         ),
       )}
     </>
+  );
+}
+
+/** Each wheel sits on its own pin. Keep the complete number as a single accessible reading. */
+export function ScoreDigits({ text }: { text: string }) {
+  const digits = scoreDigits(text);
+  if (!digits)
+    return (
+      <span>
+        <Figure text={text} />
+      </span>
+    );
+  return (
+    <span className="wk-wheels" role="img" aria-label={text}>
+      {digits.map((digit, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: one position per wheel
+        <span className="wk-wheel" aria-hidden="true" key={i}>
+          <span>{digit}</span>
+        </span>
+      ))}
+    </span>
   );
 }

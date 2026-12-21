@@ -267,7 +267,7 @@ const SCHEDULE_WORDS: Record<WidgetSchedule, string> = {
 /** A widget's `look` as the tools take it (ADR 0323 §1): words of the palette, never colours. */
 const lookSchema = (description: string) => ({
   type: ["object", "null"],
-  description: `${description} A ground (${WIDGET_GROUNDS.join(", ")}), a voice for its big numbers and words (sans, the app's own; display, large and round; mono; dots, a dot-matrix face) and a texture (plain; dots, a fine dither from a corner). For a single number or countdown, choose an optional layout (${WIDGET_READING_LAYOUTS.join(", ")}). Use agent for a large portrait and note, score for a scoreboard or simple for plain type. null is the standard look.`,
+  description: `${description} A ground (${WIDGET_GROUNDS.join(", ")}), a voice for its big numbers and words (sans, the app's own; display, large and round; mono; dots, a dot-matrix face) and a texture (plain; dots, a fine dither from a corner). For a single number or countdown, choose an optional layout (${WIDGET_READING_LAYOUTS.join(", ")}). Use agent for a large portrait and note, score for a scoreboard or simple for plain type. Two stats without trend lines also support score and simple. null is the standard look.`,
   properties: {
     ground: { type: "string", enum: [...WIDGET_GROUNDS] },
     layout: { type: "string", enum: [...WIDGET_READING_LAYOUTS] },

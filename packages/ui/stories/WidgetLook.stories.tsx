@@ -37,8 +37,8 @@ const meta = {
     custom: press,
   },
   decorators: [
-    (Story) => (
-      <div style={{ width: 280 }}>
+    (Story, { parameters }) => (
+      <div style={{ width: parameters.width ?? 280 }}>
         <Story />
       </div>
     ),
@@ -68,6 +68,78 @@ export const Scoreboard: Story = {
     inPanel: true,
     spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "The queue is clear." },
     look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
+  },
+};
+export const PairedScore: Story = {
+  args: {
+    title: "Inbox today",
+    inPanel: true,
+    spec: {
+      kind: "stats",
+      items: [
+        { label: "Resolved", value: 28 },
+        { label: "Open", value: 4 },
+      ],
+      note: "I took the last four.",
+    },
+    look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
+  },
+};
+/** The two values and their labels in a small square slot. */
+export const Match: Story = {
+  parameters: { width: 202 },
+  args: {
+    title: "Matches",
+    inPanel: true,
+    spec: {
+      kind: "stats",
+      items: [
+        { label: "Wins", value: 4 },
+        { label: "Losses", value: 2 },
+      ],
+      note: "67% won",
+    },
+    look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
+  },
+};
+export const LongLabels: Story = {
+  parameters: { width: 260 },
+  args: {
+    title: "Atendimento",
+    inPanel: true,
+    locale: "pt-BR",
+    spec: {
+      kind: "stats",
+      items: [
+        { label: "Resolvidos hoje", value: 28 },
+        { label: "Em atendimento", value: 4 },
+      ],
+      note: "Eu cuido dos últimos quatro.",
+    },
+    look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
+  },
+};
+export const NewSignups: Story = {
+  args: {
+    title: "New signups",
+    inPanel: true,
+    spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "Best day this month!" },
+    look: { ground: "sun", layout: "agent", voice: "display", texture: "plain" },
+  },
+};
+export const LongReading: Story = {
+  parameters: { width: 308 },
+  args: {
+    title: "Pedidos confirmados esta semana",
+    spec: {
+      kind: "kpi",
+      value: 128430,
+      prefix: "R$",
+      delta: { text: "+12%", up: true },
+      note: "Já conferi os pedidos de ontem. Faltam só os de hoje.",
+    },
+    locale: "pt-BR",
+    look: { ground: "sea", layout: "agent", voice: "sans", texture: "plain" },
   },
 };
 export const Simple: Story = { args: { ...Launch.args, look: { ...SUN, layout: "simple" } } };

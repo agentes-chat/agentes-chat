@@ -26,12 +26,30 @@ export type WidgetGround = (typeof WIDGET_GROUNDS)[number];
 export const WIDGET_READING_LAYOUTS = ["agent", "score", "simple"] as const;
 export type WidgetReadingLayout = (typeof WIDGET_READING_LAYOUTS)[number];
 
-/** Charts and longer compositions use their full width, as do all cards on the board. */
-export function hasReadingLayout(spec: WidgetSpec | null | undefined): boolean {
-  if (spec?.kind === "kpi") return !spec.spark?.length;
-  if (spec?.kind !== "custom") return false;
-  const [first, ...rest] = spec.parts;
-  return (first?.type === "countdown" || first?.type === "number") && rest.every((p) => p.type === "caption");
+const PAIR_LAYOUTS = ["score", "simple"] as const;
+
+/** A pair uses both columns for its readings. Charts and longer compositions always keep their full width. */
+export function readingLayoutsFor(spec: WidgetSpec | null | undefined): readonly WidgetReadingLayout[] {
+  if (spec?.kind === "stats" && spec.items.length === 2 && spec.items.every((it) => !it.spark?.length)) {
+    return PAIR_LAYOUTS;
+  }
+  if (spec?.kind === "kpi" && !spec.spark?.length) return WIDGET_READING_LAYOUTS;
+  if (spec?.kind === "custom") {
+    const [first, ...rest] = spec.parts;
+    if ((first?.type === "countdown" || first?.type === "number") && rest.every((p) => p.type === "caption")) {
+      return WIDGET_READING_LAYOUTS;
+    }
+  }
+  return [];
+}
+
+/** Long notes are easier to scan beside the portrait, with the whole row above for the reading. */
+export const wideWidgetNote = (note: string | undefined): boolean =>
+  Boolean(note && (note.length > 32 || note.includes("\n")));
+
+/** One plate per digit for short, whole readings. Never split a sign, unit or localized separator from its number. */
+export function scoreDigits(value: string): string[] | null {
+  return /^\p{Nd}{1,6}$/u.test(value) ? Array.from(value) : null;
 }
 
 /** The type of its large numbers and words: the app's own font, a display face, a monospace, or dots. */
@@ -125,8 +143,19 @@ export const sameLook = (a: WidgetLook | null | undefined, b: WidgetLook | null 
     a.texture === b.texture &&
     readingLayoutOf(a) === readingLayoutOf(b));
 
-export const readingLayoutOf = (look: WidgetLook | null | undefined): WidgetReadingLayout =>
-  look ? (look.layout ?? "agent") : "simple";
+export function readingLayoutOf(
+  look: WidgetLook | null | undefined,
+  choices: readonly WidgetReadingLayout[] = WIDGET_READING_LAYOUTS,
+): WidgetReadingLayout {
+  const pick = look?.layout ?? "agent";
+  return look && choices.includes(pick) ? pick : "simple";
+}
+
+/** Never discard a saved preference when a refresh changes the kind of widget. */
+export function layoutForReading(spec: WidgetSpec | null | undefined, look: WidgetLook | null | undefined) {
+  const choices = readingLayoutsFor(spec);
+  return look && choices.length ? readingLayoutOf(look, choices) : null;
+}
 
 /** Changing just the colour keeps the chosen layout, type and texture. */
 export function withGround(look: WidgetLook | null, ground: WidgetGround | "standard"): WidgetLook | null {
@@ -352,15 +381,15 @@ const GROUNDS: Record<WidgetGround, GroundPalette> = {
   lime: {
     light: tones(
       {
-        ground: "#d8f25c",
-        ink: "#1c2500",
-        muted: "#4b5a12",
-        accent: "#1c2500",
+        ground: "#e5f268",
+        ink: "#1c1e0b",
+        muted: "#50531f",
+        accent: "#1c1e0b",
         ring: "rgba(0,0,0,0.06)",
-        plate: "rgba(28,37,0,0.1)",
-        go: "#1c2500",
-        goInk: "#d8f25c",
-        line: "rgba(28,37,0,0.16)",
+        plate: "rgba(28,30,11,0.1)",
+        go: "#1c1e0b",
+        goInk: "#e5f268",
+        line: "rgba(28,30,11,0.16)",
       },
       false,
     ),
@@ -369,11 +398,11 @@ const GROUNDS: Record<WidgetGround, GroundPalette> = {
         ground: "#252f06",
         ink: "#e0f48d",
         muted: "#b3c46a",
-        accent: "#d8f25c",
+        accent: "#e5f268",
         ring: "rgba(255,255,255,0.08)",
         plate: "rgba(224,244,141,0.12)",
-        go: "#d8f25c",
-        goInk: "#1c2500",
+        go: "#e5f268",
+        goInk: "#1c1e0b",
         line: "rgba(224,244,141,0.16)",
       },
       true,

@@ -29,6 +29,7 @@ import {
   LOOKS_BOARD_ID,
   MACHINE_ID,
   NOT_FOUND_PATH,
+  NUMBER_WIDGET_ID,
   OFFER_THREADS,
   PHONE_ID,
   PLUGIN_INSTALL_ID,
@@ -884,6 +885,7 @@ const LK = inWorld("looks");
 const LOOKS: Shot[] = [
   LK("Files", "Board", "Looks at rest", main("board/[id].tsx"), `/board/${LOOKS_BOARD_ID}`),
   LK("Files", "Widget", "A countdown over a day", main("widget/[id].tsx"), `/widget/${TIMER_WIDGET_ID}`),
+  LK("Files", "Widget", "Score digits", main("widget/[id].tsx"), `/widget/${NUMBER_WIDGET_ID}`),
   LK("Files", "Widget", "Scoreboard", main("widget/[id].tsx"), `/widget/${SCORE_WIDGET_ID}`),
   LK("Files", "Edit widget", "Reading layouts", main("widget-edit/[id].tsx"), `/widget-edit/${TIMER_WIDGET_ID}`),
   LK("Files", "Widget", "Night look", main("widget/[id].tsx"), `/widget/${LOOK_WIDGET_ID}`),

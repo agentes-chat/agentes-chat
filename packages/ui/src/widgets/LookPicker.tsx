@@ -7,7 +7,6 @@ import {
   groundTones,
   readingLayoutOf,
   WIDGET_GROUNDS,
-  WIDGET_READING_LAYOUTS,
   WIDGET_TEXTURES,
   WIDGET_VOICES,
   type WidgetGround,
@@ -35,11 +34,11 @@ export function WidgetLookPicker({
   onChange,
   words,
   hint,
-  singleReading = false,
+  layouts = [],
   disabled = false,
 }: {
   look: WidgetLook | null;
-  singleReading?: boolean;
+  layouts?: readonly WidgetReadingLayout[];
   /** The widget's agent's tone, Standard's accent. */
   color: WidgetColor;
   onChange: (look: WidgetLook | null) => void;
@@ -53,16 +52,16 @@ export function WidgetLookPicker({
       <Field label={words.ground} group {...(hint ? { hint } : {})}>
         <Grounds current={look?.ground ?? "standard"} color={color} words={words} disabled={disabled} onPick={pick} />
       </Field>
-      {singleReading && (
+      {layouts.length > 0 && (
         <Field label={words.layout} group>
           <Segmented<WidgetReadingLayout>
             label={words.layout}
             size="sm"
             block
             disabled={disabled}
-            value={readingLayoutOf(look)}
+            value={readingLayoutOf(look, layouts)}
             onValueChange={(layout) => onChange(withReadingLayout(look, layout))}
-            options={WIDGET_READING_LAYOUTS.map((value) => ({ value, label: words.layouts[value] }))}
+            options={layouts.map((value) => ({ value, label: words.layouts[value] }))}
           />
         </Field>
       )}

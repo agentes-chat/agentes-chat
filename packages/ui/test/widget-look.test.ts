@@ -6,11 +6,13 @@ import {
   goalCells,
   groundCells,
   groundTones,
-  hasReadingLayout,
   isDarkGround,
+  layoutForReading,
   readingLayoutOf,
+  readingLayoutsFor,
   restTone,
   sameLook,
+  scoreDigits,
   validateWidgetLook,
   WIDGET_GROUNDS,
   widgetLookOf,
@@ -118,15 +120,43 @@ describe("drawing a look, the same on every surface", () => {
 });
 
 describe("layouts for standalone readings", () => {
-  test("only a single reading with optional captions offers layouts", () => {
+  test("one wheel per digit, and no discarded sign, unit or locale-specific grouping", () => {
+    expect(scoreDigits("128")).toEqual(["1", "2", "8"]);
+    expect(scoreDigits("٠٧")).toEqual(["٠", "٧"]);
+    for (const value of ["", "1,23", "1.234", "12 kg", "23%", "-8", "1234567", "12 300", "R$ 7"]) {
+      expect(scoreDigits(value)).toBeNull();
+    }
+  });
+  test("single readings with optional captions offer all three layouts", () => {
     const number = { type: "number", value: 3 } as const;
-    expect(hasReadingLayout({ kind: "custom", parts: [number, { type: "caption", text: "Today" }] })).toBe(true);
-    expect(hasReadingLayout({ kind: "custom", parts: [{ type: "countdown", to: "2026-12-25T12:00:00Z" }] })).toBe(true);
-    expect(hasReadingLayout({ kind: "custom", parts: [number, { type: "progress", value: 0.3 }] })).toBe(false);
-    expect(hasReadingLayout({ kind: "kpi", value: 43, spark: [1, 2, 3] })).toBe(false);
-    expect(hasReadingLayout(null)).toBe(false);
+    expect(readingLayoutsFor({ kind: "custom", parts: [number, { type: "caption", text: "Today" }] })).toEqual([
+      "agent",
+      "score",
+      "simple",
+    ]);
+    expect(readingLayoutsFor({ kind: "custom", parts: [{ type: "countdown", to: "2026-12-25T12:00:00Z" }] })).toEqual([
+      "agent",
+      "score",
+      "simple",
+    ]);
+    expect(readingLayoutsFor({ kind: "custom", parts: [number, { type: "progress", value: 0.3 }] })).toEqual([]);
+    expect(readingLayoutsFor({ kind: "kpi", value: 43, spark: [1, 2, 3] })).toEqual([]);
+    expect(readingLayoutsFor(null)).toEqual([]);
   });
 
+  test("a pair keeps each label with its value and leaves charts alone", () => {
+    const items = [
+      { label: "Open", value: 2 },
+      { label: "Done", value: 8 },
+    ];
+    const pair = { kind: "stats", items } as const;
+    const score = { ground: "lime", layout: "score", voice: "display", texture: "plain" } as const;
+    expect(readingLayoutsFor(pair)).toEqual(["score", "simple"]);
+    expect(layoutForReading(pair, score)).toBe("score");
+    expect(layoutForReading(pair, { ...score, layout: "agent" })).toBe("simple");
+    expect(layoutForReading({ ...pair, items: [...items, { label: "Waiting", value: 1 }] }, score)).toBeNull();
+    expect(layoutForReading({ ...pair, items: items.map((it) => ({ ...it, spark: [0, 1] })) }, score)).toBeNull();
+  });
   test("an existing look keeps the agent by default, a colour change preserves the chosen layout", () => {
     const first = widgetLookOf({ ground: "night", voice: "dots", texture: "dots" });
     expect(readingLayoutOf(first)).toBe("agent");

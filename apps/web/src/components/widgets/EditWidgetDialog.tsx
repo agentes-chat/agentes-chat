@@ -23,7 +23,7 @@ import {
   WidgetLookPicker,
   WidgetSizeGlyph,
 } from "@agenteschat/ui";
-import { hasReadingLayout } from "@agenteschat/ui/widgets/look";
+import { readingLayoutsFor } from "@agenteschat/ui/widgets/look";
 import {
   BOARD_GAP,
   BOARD_ROW,
@@ -137,7 +137,7 @@ export function EditWidgetDialog({ orgId, widget, onClose }: { orgId: string; wi
                 />
               </Field>
               <WidgetLookPicker
-                singleReading={hasReadingLayout(widget.spec)}
+                layouts={readingLayoutsFor(widget.spec)}
                 look={draft.look}
                 color={color}
                 words={widgetLookWords(t)}

@@ -43,11 +43,16 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    A widget opened on its own, in a reply or on a phone's Home Screen shows the full palette. The agent appears
    beside its note, which becomes a speech bubble where there is room. A single number or countdown without a
    chart offers three layouts, saved as `look.layout`. Agent (`agent`, the default for a look) pairs a large
-   portrait with the agent's actual note. Scoreboard (`score`) frames the reading as a split-flap display.
-   Simple (`simple`) keeps the reading in plain type. Choosing a layout on the standard card starts with Paper.
-   Charts and longer compositions keep the width for the data. On the board the face stays beside the title,
-   with a one-line speech bubble below it when the
-   agent has something to say. This spot stays the same during refreshes, failures, hover and keyboard focus.
+   portrait with the agent's actual note. A longer note moves beside the portrait to leave the full row above
+   it for the reading. Scoreboard (`score`) uses split-flap plates. A short whole number gets one square per
+   digit. A formatted amount keeps its sign, grouping and unit together. Simple (`simple`) keeps plain type.
+   A `stats` pair without trends offers Scoreboard and Simple. Each label stays with its value. Charts and longer
+   compositions keep the width for the data. Changing colour preserves the layout, type and texture. Choosing
+   a layout on the standard card starts with Paper. If the data changes shape, the saved preference stays
+   available for the next compatible reading.
+
+   On the board the face stays beside the title, with a one-line speech bubble below it when the agent has
+   something to say. This spot stays the same during refreshes, failures, hover and keyboard focus.
 4. **The custom kind.** A thirteenth kind, `custom`, for what the twelve don't show. Its spec is parts drawn top to
    bottom, at most two buttons at its foot, and `data`: named values the parts read and the buttons change. The
    parts are a number (with a prefix and a unit), a word, a caption (whose `{key}` reads a value), a countdown to a
@@ -70,11 +75,12 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    Android draw the ground's colours for the system's theme, the texture, and the voice in the system's nearest
    design (rounded, monospaced). A custom widget shows its first number, word or countdown. When space permits,
    the card includes its caption or the agent's note. For the agent layout the app draws a transparent PNG of
-   the agent from its appearance. A narrow placement keeps the smaller face beside the note. The system clock
-   runs while the hours fit in two digits, starting at
+   the agent from its appearance. A background refresh can reuse the portrait without loading the directory.
+   A narrow placement keeps the smaller face beside the note. Scoreboards keep a text fallback for large
+   system type or small placements. The system clock runs while the hours fit in two digits, starting at
    99:59:59. For longer intervals iOS shows the remaining time and Android shows the target date and time.
-   Its buttons open the widget in the app (an
-   `open` button opens its address). The session stays out of the widget store (ADR 0307 §3).
+   Its buttons open the widget in the app (an `open` button opens its address). The session stays out of the
+   widget store (ADR 0307 §3).
 
 ## Consequences
 

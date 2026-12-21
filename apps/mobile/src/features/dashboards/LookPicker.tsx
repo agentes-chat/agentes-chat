@@ -2,7 +2,6 @@ import { widgetLookWords } from "@agenteschat/client";
 import {
   groundTones,
   readingLayoutOf,
-  WIDGET_READING_LAYOUTS,
   WIDGET_TEXTURES,
   WIDGET_VOICES,
   type WidgetLook,
@@ -40,12 +39,12 @@ const SWATCH_CUT = 4;
 export function LookPicker({
   look,
   color,
-  singleReading = false,
+  layouts = [],
   disabled = false,
   onChange,
 }: {
   look: WidgetLook | null;
-  singleReading?: boolean;
+  layouts?: readonly WidgetReadingLayout[];
   /** The widget's agent's tone: Standard's accent. */
   color: WidgetTone;
   disabled?: boolean;
@@ -66,13 +65,13 @@ export function LookPicker({
       >
         <Grounds current={current} color={color} words={words} disabled={disabled} onPick={pick} />
       </GroupedField>
-      {singleReading ? (
+      {layouts.length > 0 ? (
         <GroupedField label={words.layout} stacked>
           <Segmented
             wide
-            value={readingLayoutOf(look)}
+            value={readingLayoutOf(look, layouts)}
             onChange={(layout) => onChange(withReadingLayout(look, layout as WidgetReadingLayout))}
-            items={WIDGET_READING_LAYOUTS.map((key) => ({ key, label: words.layouts[key], disabled }))}
+            items={layouts.map((key) => ({ key, label: words.layouts[key], disabled }))}
           />
         </GroupedField>
       ) : null}

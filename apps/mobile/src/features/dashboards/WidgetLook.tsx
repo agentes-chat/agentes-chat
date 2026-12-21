@@ -4,6 +4,7 @@ import {
   type GroundTones,
   goalCells,
   groundCells,
+  scoreDigits,
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
@@ -22,7 +23,7 @@ import {
 } from "@shopify/react-native-skia";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
-import { fonts, useReducedMotion, useTheme } from "@/ui";
+import { fonts, Text, useReducedMotion, useTheme } from "@/ui";
 import { ThemeColorsOverride, ThemeSchemeOverride } from "@/ui/theme";
 import { cellImage } from "./cell-image";
 import { DitherShape } from "./Dither";
@@ -220,13 +221,64 @@ export const CardLookProvider = LookContext.Provider;
 /** The look of the card this is drawn in, or null on the standard card. */
 export const useCardLook = () => useContext(LookContext);
 
-/** The split-flap face stays still. The reading inside it remains ordinary, accessible text. */
-export function ScorePlate({ children, clock = false }: { children: ReactNode; clock?: boolean }) {
-  const { colors: c } = useTheme();
+/** A short whole number gets one wheel per digit. A decimal or a measurement keeps the original number and units. */
+export function ScoreNumber({ value, children }: { value: string | undefined; children: ReactNode }) {
+  const digits = value && scoreDigits(value);
+  if (!digits) return <ScorePlate>{children}</ScorePlate>;
   return (
-    <View style={[styles.plate, clock ? styles.clock : null, { backgroundColor: c.ink }]}>
-      {children}
-      <View pointerEvents="none" style={[styles.fold, { backgroundColor: c.bg }]} />
+    <View style={styles.wheels} accessible accessibilityLabel={value}>
+      {digits.map((digit, i) => (
+        <View
+          // biome-ignore lint/suspicious/noArrayIndexKey: each digit keeps its place
+          key={i}
+          style={styles.wheel}
+        >
+          <ScorePlate value={digit} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The type, hinge and two notches all follow the width of one square, even in the narrow editor preview. */
+export function ScorePlate({ value, children }: { value?: string; children?: ReactNode }) {
+  const { colors: c } = useTheme();
+  const look = useCardLook();
+  const [side, setSide] = useState(80);
+  const size = Math.round(side * 0.54);
+  const voice = look?.voice;
+  const onLayout = (e: LayoutChangeEvent) => setSide(Math.round(e.nativeEvent.layout.width));
+  return (
+    <View
+      onLayout={onLayout}
+      style={[
+        styles.plate,
+        value ? styles.square : styles.long,
+        { backgroundColor: c.ink, borderRadius: value ? side * 0.13 : 12 },
+      ]}
+    >
+      {value ? (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.22}
+          maxFontSizeMultiplier={1}
+          style={[
+            voice ? voiceStyle(voice) : null,
+            styles.digits,
+            { color: c.bg, fontSize: size, lineHeight: Math.ceil(size * 1.18) },
+          ]}
+        >
+          {value}
+        </Text>
+      ) : (
+        children
+      )}
+      <View pointerEvents="none" style={styles.hinge}>
+        <View style={[styles.notch, { backgroundColor: c.bg }]} />
+        <View style={[styles.fold, { backgroundColor: c.bg, height: Math.max(1, Math.min(2, side * 0.022)) }]} />
+        <View style={[styles.notch, { backgroundColor: c.bg }]} />
+      </View>
     </View>
   );
 }
@@ -336,7 +388,20 @@ export function PixelProgress({ pct, color, height = 12 }: { pct: number; color:
 
 const styles = StyleSheet.create({
   tape: { height: TAPE_H },
-  plate: { flexShrink: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: "center" },
-  clock: { width: "100%", paddingHorizontal: 4, marginBottom: 4 },
-  fold: { position: "absolute", top: "50%", left: 0, right: 0, height: 1, opacity: 0.44 },
+  wheels: { flexDirection: "row", justifyContent: "center", gap: 12 },
+  wheel: { flex: 1, maxWidth: 112 },
+  plate: { width: "100%", flexShrink: 1, alignItems: "center", justifyContent: "center" },
+  long: { paddingHorizontal: 24, paddingVertical: 12 },
+  square: { aspectRatio: 1 },
+  digits: {
+    maxWidth: "86%",
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+    letterSpacing: 0,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  hinge: { position: "absolute", width: "100%", height: "11%", alignItems: "center", flexDirection: "row" },
+  notch: { width: "5.5%", height: "100%" },
+  fold: { flex: 1 },
 });

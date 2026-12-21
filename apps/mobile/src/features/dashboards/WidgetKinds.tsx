@@ -24,7 +24,7 @@ import {
   weeksThatFit,
 } from "./kinds";
 import { dotsFigure, formatWidgetNumber, roundRectPath, type WidgetTone, widgetTones } from "./logic";
-import { useCardLook, voiceStyle } from "./WidgetLook";
+import { ScorePlate, useCardLook, voiceStyle } from "./WidgetLook";
 
 /**
  * The newer widget kinds on the phone (ADR 0135), as the web draws them: numbers side by side, a ranking, a calendar of
@@ -100,6 +100,26 @@ export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTon
   const voice = look ? voiceStyle(look.voice) : null;
   const figure = (text: string) => (look?.voice === "dots" ? dotsFigure(text) : text);
   const items = spec.items.slice(0, 4);
+  if (look?.score) {
+    return (
+      <View style={styles.scoreRow}>
+        {items.map((it, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the two metrics keep their positions
+          <View key={index} style={[styles.stat, styles.score]} accessible>
+            <Text variant="body" tone="muted" numberOfLines={1} adjustsFontSizeToFit style={styles.scoreLabel}>
+              {it.label}
+            </Text>
+            <ScorePlate
+              value={[it.prefix, figure(formatWidgetNumber(it.value, i18n.language)), it.suffix]
+                .filter(Boolean)
+                .join(" ")}
+            />
+            <Delta delta={it.delta} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   const columns = statColumns(items.length, wide);
   const size = statSize(columns);
   const rows: (typeof items)[] = [];
@@ -621,6 +641,9 @@ const styles = StyleSheet.create({
   unitRight: { textAlign: "right", marginBottom: 4 },
   // Numbers side by side.
   statRows: { gap: 14 },
+  scoreRow: { flexDirection: "row", width: "100%", maxWidth: 256, alignSelf: "center", gap: 16 },
+  score: { gap: 4 },
+  scoreLabel: { marginLeft: 4 },
   statRow: { flexDirection: "row", gap: 12 },
   stat: { flex: 1, minWidth: 0, gap: 2 },
   statFigure: { flexDirection: "row", alignItems: "baseline", gap: 3, minWidth: 0 },

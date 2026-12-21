@@ -22,7 +22,7 @@ import {
   primaryIndex,
   textOf,
 } from "./custom";
-import { Figure } from "./Figure";
+import { Figure, ScoreDigits } from "./Figure";
 import { formatWidgetNumber, isMarkUnit, useCountUp, widgetDigits } from "./format";
 import type { WidgetSpec } from "./spec";
 import { ditherTile, goalFill, type WidgetColor, widgetTones } from "./tiles";
@@ -63,6 +63,7 @@ export function CustomBody({
   words,
   handlers,
   apart = false,
+  score = false,
 }: {
   spec: CustomWidgetSpec;
   color: WidgetColor;
@@ -70,13 +71,23 @@ export function CustomBody({
   words?: CustomWords | undefined;
   handlers?: CustomHandlers | undefined;
   apart?: boolean;
+  score?: boolean;
 }) {
   return (
     <div className="wc">
       {spec.parts.map((part, i) =>
         apart && part.type === "tape" ? null : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the parts, in order
-          <Part key={i} part={part} data={spec.data} color={color} locale={locale} words={words} handlers={handlers} />
+          <Part
+            // biome-ignore lint/suspicious/noArrayIndexKey: the parts, in order
+            key={i}
+            score={score}
+            part={part}
+            data={spec.data}
+            color={color}
+            locale={locale}
+            words={words}
+            handlers={handlers}
+          />
         ),
       )}
       {!apart && <CustomButtons spec={spec} locale={locale} handlers={handlers} />}
@@ -153,6 +164,7 @@ function filledAction(
 }
 
 function Part({
+  score,
   part,
   data,
   color,
@@ -160,6 +172,7 @@ function Part({
   words,
   handlers,
 }: {
+  score: boolean;
   part: CustomPart;
   data: Record<string, CustomValue> | undefined;
   color: WidgetColor;
@@ -171,7 +184,9 @@ function Part({
   switch (part.type) {
     case "number": {
       const n = numberOf(part, data);
-      return n === null ? null : <CustomNumber value={n} prefix={part.prefix} unit={part.unit} locale={locale} />;
+      return n === null ? null : (
+        <CustomNumber score={score} value={n} prefix={part.prefix} unit={part.unit} locale={locale} />
+      );
     }
     case "word": {
       const text = textOf(part, data);
@@ -267,11 +282,13 @@ function Part({
 
 /** A number part: its prefix and unit beside it, as a number widget writes them, counting up when it changes. */
 function CustomNumber({
+  score,
   value,
   prefix,
   unit,
   locale,
 }: {
+  score: boolean;
   value: number;
   prefix?: string | undefined;
   unit?: string | undefined;
@@ -285,9 +302,13 @@ function CustomNumber({
   return (
     <div className="wk-num wc-num" data-value={value} style={fit}>
       {prefix && <small className={isMarkUnit(prefix) ? "wk-num__pre wk-num__mark" : "wk-num__pre"}>{prefix}</small>}
-      <span>
-        <Figure text={formatWidgetNumber(shown, locale, digits)} />
-      </span>
+      {score && !prefix && !unit ? (
+        <ScoreDigits text={formatWidgetNumber(value, locale, digits)} />
+      ) : (
+        <span>
+          <Figure text={formatWidgetNumber(shown, locale, digits)} />
+        </span>
+      )}
       {unit && <small className={isMarkUnit(unit) ? "wk-num__suf wk-num__mark" : "wk-num__suf"}>{unit}</small>}
     </div>
   );

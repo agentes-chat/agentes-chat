@@ -11,6 +11,11 @@ private struct Card: Decodable {
   let delta: Delta?
   let agent, face, note: String?
   let layout, portrait: String?
+  let scores: [Score]?
+
+  struct Score: Decodable {
+    let label, value: String
+  }
   /// Its look (ADR 0323 §7): its ground's colours in each theme, the voice of its reading and its texture.
   let look: Look?
   /// A custom widget's countdown: the time it counts to (`toISOString()`) and its words once there.
@@ -280,6 +285,10 @@ private struct CardView: View {
           } else {
             Spacer().frame(height: 8)
           }
+        } else if card.layout == "score", let scores = card.scores, let tones, !scores.isEmpty,
+                  !textSize.isAccessibilitySize, scores.count <= (small ? 3 : 6),
+                  scores.allSatisfy({ $0.value.count <= (small ? 5 : 10) }) {
+          scoreboard(card, scores, tones)
         } else if card.layout == "agent", let tones, !small, textSize <= .large,
                   let png = card.portrait, let bytes = Data(base64Encoded: png), let face = UIImage(data: bytes) {
           HStack(alignment: .bottom, spacing: 0) {
@@ -287,16 +296,25 @@ private struct CardView: View {
               reading(card, ink, withPortrait: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 4) {
+            VStack(spacing: 16) {
               if let note = card.note, !note.isEmpty {
-                Text(verbatim: note).font(.caption).lineLimit(3).minimumScaleFactor(0.85)
-                  .multilineTextAlignment(.center).foregroundStyle(hexColor(tones.ink))
+                Text(verbatim: note).font(.caption.weight(.medium)).lineLimit(3).minimumScaleFactor(0.85)
+                  .multilineTextAlignment(.center).foregroundStyle(hexColor(tones.ground))
                   .padding(.horizontal, 10).padding(.vertical, 7)
-                  .background(hexColor(tones.line), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                  .background(hexColor(tones.ink), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                  .overlay(alignment: .bottom) {
+                    Path { p in
+                      p.move(to: .zero)
+                      p.addLine(to: CGPoint(x: 12, y: 0))
+                      p.addLine(to: CGPoint(x: 9, y: 8))
+                      p.closeSubpath()
+                    }
+                    .fill(hexColor(tones.ink)).frame(width: 12, height: 8).offset(x: 6, y: 7)
+                  }
                   .layoutPriority(1)
               }
               Image(uiImage: face).resizable().interpolation(.none).scaledToFit()
-                .frame(maxWidth: 96, maxHeight: 96).padding(.bottom, -14)
+                .frame(maxWidth: 102, maxHeight: 102).rotationEffect(.degrees(-11)).padding(.bottom, -21)
                 .accessibilityLabel(Text(verbatim: card.agent ?? ""))
             }
             .frame(width: 112).padding(.trailing, 12)
@@ -357,6 +375,60 @@ private struct CardView: View {
     return readings.allSatisfy { $0.count * count <= (small ? 16 : 38) }
   }
 
+  /// One label per metric, but one VoiceOver reading for all the digits of a single number.
+  @ViewBuilder private func scoreboard(_ card: Card, _ scores: [Card.Score], _ tones: Card.Tones) -> some View {
+    let paired = scores.contains { !$0.label.isEmpty }
+    HStack(spacing: paired ? (small ? 10 : 16) : (small ? 5 : 9)) {
+      ForEach(scores.indices, id: \.self) { index in
+        let score = scores[index]
+        VStack(alignment: .leading, spacing: 4) {
+          if paired {
+            Text(verbatim: score.label).font(small ? .caption : .subheadline).foregroundStyle(quiet)
+              .lineLimit(1).minimumScaleFactor(0.75).padding(.leading, 4)
+          }
+          Color.clear.aspectRatio(1, contentMode: .fit).overlay {
+            GeometryReader { rect in
+              let side = min(rect.size.width, rect.size.height)
+              let ground = hexColor(tones.ground)
+              ZStack {
+                RoundedRectangle(cornerRadius: side * 0.13).fill(hexColor(tones.ink))
+                Text(verbatim: score.value)
+                  .font(.system(size: side * 0.54, weight: .semibold, design: design)).monospacedDigit()
+                  .minimumScaleFactor(0.24).lineLimit(1).foregroundStyle(ground).frame(width: side * 0.86)
+                Rectangle().fill(ground).frame(height: max(1, side * 0.022))
+                HStack(spacing: 0) {
+                  Rectangle().fill(ground).frame(width: side * 0.055)
+                  Spacer(minLength: 0)
+                  Rectangle().fill(ground).frame(width: side * 0.055)
+                }
+                .frame(height: side * 0.11)
+              }
+              .frame(width: side, height: side)
+            }
+          }
+        }
+        .frame(maxWidth: 104)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.horizontal, inset).layoutPriority(2)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: paired ? card.lines.joined(separator: ", ") : card.value))
+    HStack(spacing: 8) {
+      if let note = card.note, !note.isEmpty, !small, card.button == nil {
+        caption(card, note).foregroundStyle(quiet)
+      } else if !paired, let line = card.lines.first, line != card.note {
+        Text(verbatim: line).lineLimit(1).font(.caption).foregroundStyle(quiet)
+      }
+      if let delta = card.delta {
+        Text(verbatim: delta.text).lineLimit(1).font(.caption.weight(.medium))
+          .foregroundStyle(hexColor(delta.up ? tones.good : tones.bad))
+      }
+    }
+    .padding(.horizontal, inset).padding(.bottom, card.button == nil ? 8 : 0)
+    if card.button != nil { press(card) }
+  }
+
   @ViewBuilder private func reading(_ card: Card, _ ink: Color, withPortrait: Bool = false) -> some View {
     let score = card.layout == "score" && !small && !textSize.isAccessibilitySize
     if card.countdownDate != nil || !card.value.isEmpty {
@@ -399,7 +471,7 @@ private struct CardView: View {
         .lineLimit(1).padding(.horizontal, inset).layoutPriority(1)
     }
     let shown = !card.value.isEmpty || card.countdownDate != nil
-    if !withPortrait, let note = card.note, !note.isEmpty, !small, textSize <= .large {
+    if !withPortrait, card.scores == nil, let note = card.note, !note.isEmpty, !small, textSize <= .large {
       caption(card, note, bubble: true).padding(.horizontal, inset)
     } else if withPortrait {
       if let line = card.lines.first, line != card.note {

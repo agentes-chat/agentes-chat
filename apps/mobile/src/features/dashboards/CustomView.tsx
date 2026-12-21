@@ -35,7 +35,7 @@ import {
   type WidgetTone,
   widgetTones,
 } from "./logic";
-import { PixelProgress, ScorePlate, useCardLook, voiceStyle } from "./WidgetLook";
+import { PixelProgress, ScoreNumber, ScorePlate, useCardLook, voiceStyle } from "./WidgetLook";
 
 /**
  * The custom kind on the phone (ADR 0323 §4, §5), as the web draws it from the same spec: its parts top to bottom,
@@ -190,7 +190,7 @@ function CustomNumber({
   const look = useCardLook();
   const size = look?.lit ? (big ? NUMBER.lookBig : NUMBER.look) : big ? NUMBER.standardBig : NUMBER.standard;
   const voice = look?.lit ? voiceStyle(look.voice) : null;
-  const affix = [styles.affix, voice, { color: c.muted }, look?.lit ? styles.affixLook : null];
+  const affix = [styles.affix, voice, { color: look?.score ? c.bg : c.muted }, look?.lit ? styles.affixLook : null];
   const number = (
     <Text
       numberOfLines={1}
@@ -206,13 +206,14 @@ function CustomNumber({
       {look?.voice === "dots" ? dotsFigure(text) : text}
     </Text>
   );
-  return (
+  const figure = (
     <View style={styles.figure} accessible accessibilityLabel={[prefix, text, unit].filter(Boolean).join(" ")}>
       {prefix ? <Text style={affix}>{prefix}</Text> : null}
-      {look?.score ? <ScorePlate>{number}</ScorePlate> : number}
+      {number}
       {unit ? <Text style={affix}>{unit}</Text> : null}
     </View>
   );
+  return look?.score ? <ScoreNumber value={prefix || unit ? undefined : text}>{figure}</ScoreNumber> : figure;
 }
 
 /** A word part: large, wrapping, in the card's voice on a look. */
@@ -276,29 +277,17 @@ function Countdown({
   return (
     <View onLayout={onLayout} accessible accessibilityRole="timer" accessibilityLabel={text}>
       {clock ? (
-        <View style={styles.clock} importantForAccessibility="no-hide-descendants">
+        <View style={[styles.clock, score && styles.scoreGroups]} importantForAccessibility="no-hide-descendants">
           {clock.groups.map(({ key, digits: value, unit }, i) => (
-            <View key={key} style={styles.clock}>
-              {i > 0 ? (
-                <Text
-                  style={[digits, styles.colon, { width: Math.floor(size * 0.34), marginTop: score ? 8 : 0 }]}
-                  maxFontSizeMultiplier={1}
-                >
+            <View key={key} style={[styles.clock, score && { flex: value.length }]}>
+              {!score && i > 0 ? (
+                <Text style={[digits, styles.colon, { width: Math.floor(size * 0.34) }]} maxFontSizeMultiplier={1}>
                   :
                 </Text>
               ) : null}
-              <View style={[styles.group, { width: Math.floor(size * 0.66 * value.length) + (score ? 12 : 0) }]}>
+              <View style={[styles.group, { width: score ? "100%" : Math.floor(size * 0.66 * value.length) }]}>
                 {score ? (
-                  <ScorePlate clock>
-                    <Text
-                      style={[digits, { color: c.bg }]}
-                      maxFontSizeMultiplier={1}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                    >
-                      {value}
-                    </Text>
-                  </ScorePlate>
+                  <ScorePlate value={value} />
                 ) : (
                   <Text style={digits} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit>
                     {value}
@@ -709,6 +698,7 @@ const styles = StyleSheet.create({
   word: { fontWeight: "700", letterSpacing: -0.5 },
   count: { fontWeight: "700", fontVariant: ["tabular-nums"] },
   clock: { flexDirection: "row", alignItems: "flex-start" },
+  scoreGroups: { width: "100%", maxWidth: 352, alignSelf: "center", gap: 12 },
   group: { alignItems: "center" },
   colon: { opacity: 0.55, textAlign: "center" },
   track: { borderRadius: 4, borderWidth: 1.5, overflow: "hidden", justifyContent: "center" },

@@ -27,7 +27,7 @@ import {
   nearestPoint,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
-import { hasReadingLayout, readingLayoutOf, type WidgetLook } from "@agenteschat/ui/widgets/look";
+import { layoutForReading, type WidgetLook, wideWidgetNote } from "@agenteschat/ui/widgets/look";
 import { phoneSpan } from "@agenteschat/ui/widgets/spec";
 import { Canvas, DashPathEffect, Group, Path, Rect, Skia, Line as SkiaLine } from "@shopify/react-native-skia";
 import { type ComponentRef, memo, type ReactNode, useMemo, useRef, useState } from "react";
@@ -85,7 +85,7 @@ import {
   GroundLayer,
   LookTheme,
   PixelProgress,
-  ScorePlate,
+  ScoreNumber,
   Tape,
   useCardLook,
   voiceStyle,
@@ -428,6 +428,7 @@ function Kpi({
         : null,
     [spark, bleed],
   );
+  const formatted = formatWidgetNumber(spec.value, i18n.language);
   const number = (
     <Text
       variant="display"
@@ -441,20 +442,31 @@ function Kpi({
         { color: look?.score ? c.bg : c.ink },
       ]}
     >
-      {voicedFigure(formatWidgetNumber(spec.value, i18n.language), look)}
+      {voicedFigure(formatted, look)}
       {spec.suffix ? (
         <Text style={[affixStyle(look), { color: look?.score ? c.bg : c.muted }]}>{` ${spec.suffix}`}</Text>
       ) : null}
     </Text>
+  );
+  const figure = (
+    <View style={styles.figure}>
+      {spec.prefix ? (
+        <Text style={[affixStyle(look), { color: look?.score ? c.bg : c.muted }]}>{spec.prefix}</Text>
+      ) : null}
+      {number}
+    </View>
   );
   return (
     <View>
       {/* What comes before the number ("US$") is a text of its own on the number's baseline: as the first, smaller
           part of the number's text, Android set the line's height by it and cut the top off the digits. */}
       <View style={styles.numRow}>
-        <View style={[styles.figure, styles.grow]}>
-          {spec.prefix ? <Text style={[affixStyle(look), { color: c.muted }]}>{spec.prefix}</Text> : null}
-          {look?.score ? <ScorePlate>{number}</ScorePlate> : number}
+        <View style={styles.grow}>
+          {look?.score ? (
+            <ScoreNumber value={spec.prefix || spec.suffix ? undefined : formatted}>{figure}</ScoreNumber>
+          ) : (
+            figure
+          )}
         </View>
         {mark}
       </View>
@@ -1211,7 +1223,7 @@ export function WidgetCard({
   const title = shownWidgetTitle(w.title, w.kind, (key) => t(key));
   // A refresh that waits stands still and says what for: its data as it was, or (with none yet) under a still sweep.
   const status = widgetCardStatus({ status: w.status, wait: w.wait ?? null }, words.now);
-  const layout = lit && !compact && status === "ok" && hasReadingLayout(w.spec) ? readingLayoutOf(cardLook) : null;
+  const layout = lit && !compact && status === "ok" ? layoutForReading(w.spec, cardLook) : null;
   const cardLookValue = useMemo<CardLook | null>(
     () =>
       cardLook
@@ -1350,6 +1362,16 @@ export function WidgetCard({
     customSpec && !compact && agentFoot && shownButtons(customSpec, custom?.can).length > 0 ? customSpec : null;
   const taped = hasTape(customSpec);
   const portrait = layout === "agent" && agentFoot && !above && !body && shade;
+  const wideNote = Boolean(portrait && wideWidgetNote(said));
+  const quote =
+    portrait && said ? (
+      <View style={[styles.quote, { backgroundColor: portrait.tones.ink }]}>
+        <Text variant="footnote" style={[!wideNote && styles.center, { color: portrait.tones.ground }]}>
+          {said}
+        </Text>
+        <View style={[styles.tail, wideNote && styles.tailAcross, { borderTopColor: portrait.tones.ink }]} />
+      </View>
+    ) : null;
   const footShown = Boolean((!anchored && !portrait && said) || trend || rests || buttons);
   // Over the whole card, out to its edges: a pressable card's content sits inside its padding.
   const edges = onPress ? [styles.edgeOut, { left: -padX, right: -padX }] : StyleSheet.absoluteFill;
@@ -1393,7 +1415,7 @@ export function WidgetCard({
                   working={working}
                   compact={compact}
                   whole={!onPress}
-                  bubble={lit || (big && !calm)}
+                  bubble={layout !== "score" && (lit || (big && !calm))}
                 />
               </View>
             ) : null}
@@ -1511,30 +1533,31 @@ export function WidgetCard({
           ) : null}
           {above}
           {portrait ? (
-            <View style={styles.withAgent}>
-              <View style={[styles.grow, styles.cardIn]}>{reading}</View>
-              <View style={styles.portrait}>
-                {said ? (
-                  <View style={[styles.quote, { backgroundColor: mixHex(shade.tones.ground, shade.tones.ink, 0.12) }]}>
-                    <Text variant="footnote" style={styles.center}>
-                      {said}
-                    </Text>
+            <>
+              {wideNote && reading}
+              <View style={[styles.withAgent, wideNote && styles.nextToNote]}>
+                <View style={[styles.grow, styles.cardIn, wideNote && styles.quoteColumn]}>
+                  {wideNote ? quote : reading}
+                </View>
+                <View style={styles.portrait}>
+                  {!wideNote && quote}
+                  <View style={styles.lean} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                    <AgentFace
+                      agentId={w.agentId}
+                      size={112}
+                      live={false}
+                      framed={false}
+                      ground={shade.dark ? "dark" : "light"}
+                    />
                   </View>
-                ) : null}
-                <AgentFace
-                  agentId={w.agentId}
-                  size={104}
-                  live={false}
-                  framed={false}
-                  ground={shade.dark ? "dark" : "light"}
-                />
+                </View>
               </View>
-            </View>
+            </>
           ) : (
             reading
           )}
-          {/* Its tape's room under what closes the card, so the stripes never touch it (kept at rest: no jump). */}
-          {taped && !compact ? <View style={styles.tapeRoom} /> : null}
+          {/* A resting card hides the stripes and aligns its actions with the other cards. */}
+          {taped && !resting && !compact ? <View style={styles.tapeRoom} /> : null}
           {taped && !resting ? (
             <Tape style={[styles.tape, onPress ? { left: -padX, right: -padX, bottom: -PAD_Y } : null]} />
           ) : null}
@@ -1683,9 +1706,22 @@ const styles = StyleSheet.create({
     // Two widgets side by side stand as tall as each other.
     flexGrow: 1,
   },
+  nextToNote: { minHeight: 92, gap: 24 },
+  quoteColumn: { justifyContent: "center", alignItems: "flex-start" },
   withAgent: { flexDirection: "row", gap: 12, alignItems: "stretch", minHeight: 148 },
-  portrait: { width: "40%", alignItems: "center", justifyContent: "flex-end", gap: 8, marginBottom: -PAD_Y - 16 },
-  quote: { borderRadius: 16, borderBottomRightRadius: 4, paddingHorizontal: 12, paddingVertical: 8 },
+  portrait: { width: "40%", alignItems: "center", justifyContent: "flex-end", gap: 32, marginBottom: -PAD_Y - 24 },
+  lean: { transform: [{ rotate: "-11deg" }] },
+  quote: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
+  tail: {
+    position: "absolute",
+    left: "56%",
+    bottom: -7,
+    borderLeftWidth: 9,
+    borderRightWidth: 3,
+    borderTopWidth: 8,
+    borderColor: "transparent",
+  },
+  tailAcross: { left: "100%", bottom: "46%", transform: [{ translateX: -3 }, { rotate: "-90deg" }] },
   center: { textAlign: "center" },
   speaking: { alignItems: "flex-end", gap: 8 },
   speech: { flexShrink: 1, borderRadius: 16, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8 },

@@ -403,6 +403,7 @@ export const LOOK_WIDGET_ID = "widget-signups";
 export const CUSTOM_WIDGET_ID = "widget-launch";
 export const TIMER_WIDGET_ID = "widget-countdown";
 export const SCORE_WIDGET_ID = "widget-resolved";
+export const NUMBER_WIDGET_ID = "widget-number";
 export const MACHINE_ID = "00000000-0000-4000-8000-000000000951";
 export const OFFICE_PC_ID = "00000000-0000-4000-8000-000000000952";
 export const AUDIT_ID = "audit-merge";
@@ -1384,10 +1385,25 @@ function looksApi(api: ApiClient) {
   boards?.addWidget(LOOKS_BOARD_ID, {
     id: SCORE_WIDGET_ID,
     agentId: ATLAS_ID,
-    title: "Tickets resolved",
+    title: "Inbox today",
     layout: { position: 4, w: 4, h: 2 },
-    spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "The queue is clear." },
+    spec: {
+      kind: "stats",
+      items: [
+        { label: "Resolved", value: 28 },
+        { label: "Open", value: 4 },
+      ],
+      note: "I took the last four.",
+    },
     look: { ground: "lime", voice: "mono", texture: "plain", layout: "score" },
+  });
+  boards?.addWidget(LOOKS_BOARD_ID, {
+    id: NUMBER_WIDGET_ID,
+    agentId: ADA_ID,
+    title: "New signups",
+    layout: { position: 5, w: 4, h: 2 },
+    spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "Best day this month!" },
+    look: { ground: "sun", voice: "mono", texture: "plain", layout: "score" },
   });
 }
 

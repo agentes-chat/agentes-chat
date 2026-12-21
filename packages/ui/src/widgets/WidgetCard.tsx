@@ -23,15 +23,15 @@ import { useGroundDither } from "./ground";
 import {
   type GroundTones,
   groundTones,
-  hasReadingLayout,
   isDarkGround,
-  readingLayoutOf,
+  layoutForReading,
   restTone,
   type WidgetLook,
+  wideWidgetNote,
 } from "./look";
 import { type KpiWidgetSpec, kpiText, noteOfSpec, type WidgetSpec, type WidgetStatus } from "./spec";
 import { type WidgetColor, widgetTileVars } from "./tiles";
-import { WidgetBody, type WidgetWords } from "./WidgetBody";
+import { Delta, WidgetBody, type WidgetWords } from "./WidgetBody";
 import { WidgetSizeGlyph } from "./WidgetGlyph";
 
 /** "Organize" on a board: the size menu, remove, and the grip to drag (or move with the arrow keys). */
@@ -170,7 +170,7 @@ export function WidgetCard({
   const lit = looked && !calm;
   const openable = (calm || board) && !organize && onOpen;
   // The fixed height of a reply keeps the compact speaker and all actions within reach.
-  const reading = lit && !board && !footer && status === "ok" && hasReadingLayout(spec) ? readingLayoutOf(look) : null;
+  const reading = lit && !board && !footer && status === "ok" ? layoutForReading(spec, look) : null;
   const portrait = reading === "agent" && agent.portrait;
   useGroundDither(ground, resting, resting && (near || keyed || on));
   const shade = look ? lookShade(look, lit, dark) : null;
@@ -203,6 +203,7 @@ export function WidgetCard({
       : noteOfSpec(spec);
   // On the board the speaker stays beside the title, even when a refresh replaces the note or clears it.
   const anchored = calm && !organize && !inPanel;
+  const change = reading === "score" && spec?.kind === "kpi" && line ? spec.delta : null;
   const balloon =
     !footer && line ? (
       <div className="wg__say" role={busy || failed ? "status" : undefined} data-busy={busy || undefined}>
@@ -215,6 +216,7 @@ export function WidgetCard({
           <span className="ac-visually-hidden">{`${agent.name}: `}</span>
           <span className="wg__line">{line}</span>
         </p>
+        {change && <Delta delta={change} />}
         {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}
       </div>
     ) : null;
@@ -247,6 +249,7 @@ export function WidgetCard({
       data-lit={lit || undefined}
       data-reading={reading ?? undefined}
       data-portrait={Boolean(portrait) || undefined}
+      data-wide-note={(portrait && wideWidgetNote(line)) || undefined}
       aria-label={title}
       aria-busy={busy || undefined}
       style={{ ...widgetTileVars(tone, shade?.dark ?? dark), ...(shade ? lookVars(shade.tones) : null), ...style }}
@@ -376,6 +379,8 @@ export function WidgetCard({
             size={size}
             locale={locale}
             sparkApart
+            score={reading === "score"}
+            deltaApart={Boolean(change)}
             label={title}
             withNote={false}
             words={words}

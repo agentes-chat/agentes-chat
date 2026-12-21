@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 import { WidgetLookPicker } from "../src/widgets/LookPicker";
-import type { WidgetLook } from "../src/widgets/look";
+import { WIDGET_READING_LAYOUTS, type WidgetLook } from "../src/widgets/look";
 import { LOOK_WORDS } from "./widget-samples";
 
 const meta = {
@@ -44,9 +44,12 @@ export const Ground: Story = { args: { look: { ground: "sun", voice: "display", 
 
 /** A single reading offers layouts even before the person picks a ground. */
 export const ReadingLayouts: Story = {
-  args: { singleReading: true, look: { ground: "night", layout: "score", voice: "display", texture: "plain" } },
+  args: {
+    layouts: WIDGET_READING_LAYOUTS,
+    look: { ground: "night", layout: "score", voice: "display", texture: "plain" },
+  },
 };
-export const StandardReading: Story = { args: { singleReading: true } };
+export const StandardReading: Story = { args: { layouts: WIDGET_READING_LAYOUTS } };
 
 /** Shown, not changed: a change on its way. */
 export const Disabled: Story = { args: { look: { ground: "night", voice: "mono", texture: "plain" }, disabled: true } };

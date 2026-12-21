@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
@@ -108,10 +109,10 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val look = Look.of(card)
   val nightNow = config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
   val perTheme = Build.VERSION.SDK_INT >= 31
-  fun paint(id: Int, method: String, pick: (Tones) -> Int) {
+  fun paint(id: Int, method: String, target: RemoteViews = views, pick: (Tones) -> Int) {
     val shown = look ?: return
-    if (perTheme) views.setColorInt(id, method, pick(shown.light), pick(shown.dark))
-    else views.setInt(id, method, pick(shown.tones(nightNow)))
+    if (perTheme) target.setColorInt(id, method, pick(shown.light), pick(shown.dark))
+    else target.setInt(id, method, pick(shown.tones(nightNow)))
   }
   if (look != null) {
     if (perTheme) {
@@ -155,8 +156,12 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   visible(R.id.home_widget_quote, portrait != null && said.isNotEmpty())
   text(R.id.home_widget_quote_text, if (portrait != null) said else "")
   if (portrait != null) {
-    paint(R.id.home_widget_quote_plate, "setColorFilter") { it.line }
-    paint(R.id.home_widget_quote_text, "setTextColor") { it.ink }
+    // The title spans both columns. Keep the quote below it even in a shallow launcher slot.
+    val quoteLines = ((height - 16 - 17 * scale - 88 - 20 - 16) / (16 * scale)).toInt().coerceIn(1, 3)
+    views.setInt(R.id.home_widget_quote_text, "setMaxLines", quoteLines)
+    paint(R.id.home_widget_quote_plate, "setColorFilter") { it.ink }
+    paint(R.id.home_widget_quote_tail, "setColorFilter") { it.ink }
+    paint(R.id.home_widget_quote_text, "setTextColor") { it.ground }
   }
   for (id in intArrayOf(R.id.home_widget_reading, R.id.home_widget_increase, R.id.home_widget_decrease,
       R.id.home_widget_detail, R.id.home_widget_button)) {
@@ -182,11 +187,53 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   if (compact && stamp.isNotEmpty()) room -= 4 + 14 * scale
   if (status.isNotEmpty()) room -= 4 + 15 * scale
   val labeled = chart != null && room >= 64 * scale + 24 && canLabelBars(chart, width - 32, scale)
+  // A pair of labelled scores or a wheel for each digit. Keep a localised amount together when space runs out.
+  val scores = card?.optJSONArray("scores")
+  val countScores = scores?.length() ?: 0
+  val labelledScores = !scores?.optJSONObject(0)?.optString("label").isNullOrEmpty()
+  val labelHeight = if (labelledScores) 5 + 18 * scale else 0f
+  val gap = if (labelledScores) 8 else 5
+  val after = (if (delta != null) 4 + 17 * scale else 0f) + (if (card?.has("button") == true) 72 else 12)
+  val side = minOf(96, (width - 24) / max(1, countScores) - gap * 2, (room - labelHeight - after - 10).toInt())
+  val panels = layout == "score" && scores != null && countScores in 1..6 && side >= 36 && scale <= 1.3f &&
+    (0 until countScores).all {
+      val value = scores.optJSONObject(it)?.optString("value").orEmpty()
+      value.isNotEmpty() && value.length * 9 * scale <= side * 0.86
+    }
+  visible(R.id.home_widget_scores, panels)
+  views.removeAllViews(R.id.home_widget_scores)
+  if (panels && scores != null) {
+    // All positions share the same small mask, tinted for the current theme by the launcher.
+    val size = px(side)
+    val mask = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    context.getDrawable(R.drawable.home_widget_flap)?.apply {
+      setBounds(0, 0, size, size)
+      draw(Canvas(mask))
+    }
+    for (i in 0 until countScores) {
+      val stat = scores.getJSONObject(i)
+      val column = RemoteViews(context.packageName, R.layout.home_widget_stat)
+      val digits = stat.optString("value")
+      column.setViewVisibility(R.id.home_widget_stat_label, if (labelledScores) View.VISIBLE else View.GONE)
+      column.setTextViewText(R.id.home_widget_stat_label, stat.optString("label"))
+      column.setTextViewText(R.id.home_widget_stat_value, voiced(digits))
+      val fontPx = minOf(size * 0.54f, size * 0.84f / max(1f, digits.length * 0.67f))
+      column.setTextViewTextSize(R.id.home_widget_stat_value, TypedValue.COMPLEX_UNIT_PX, fontPx)
+      column.setImageViewBitmap(R.id.home_widget_stat_plate, mask)
+      paint(R.id.home_widget_stat_label, "setTextColor", column) { it.muted }
+      paint(R.id.home_widget_stat_value, "setTextColor", column) { it.ground }
+      paint(R.id.home_widget_stat_plate, "setColorFilter", column) { it.ink }
+      column.setViewPadding(R.id.home_widget_stat, px(gap), 0, px(gap), 0)
+      views.addView(R.id.home_widget_scores, column)
+    }
+    room -= 10 + labelHeight + side
+  }
+  views.setContentDescription(R.id.home_widget_scores, if (panels && !labelledScores) card?.optString("value") else null)
   // The system keeps time with the app asleep. At the target replace the clock with the completion message.
   val left = countdownAt(card)?.let { it - System.currentTimeMillis() }
   val clock = !labeled && left != null && left in 1..CLOCK_WINDOW_MS && Build.VERSION.SDK_INT >= 24
   val value = when {
-    labeled || clock -> ""
+    labeled || panels || clock -> ""
     left != null && left <= 0 -> card?.optJSONObject("countdown")?.optString("done").orEmpty()
     else -> card?.optString("value").orEmpty()
   }
@@ -238,22 +285,27 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   text(R.id.home_widget_decrease, if (up) "" else change)
   if (change.isNotEmpty()) room -= 4 + 17 * scale
 
-  val speechHeight = 8 + 12 + 17 * scale
-  val showSpeech = portrait == null && look != null && !compact && !labeled && said.isNotEmpty() && status.isEmpty() &&
+  val flatNote = layout == "score"
+  val speechHeight = if (flatNote) 8 + max(22f, 17 * scale) else 8 + 12 + 17 * scale
+  val showSpeech = portrait == null && look != null && !compact && !labeled && (scores == null || panels) && said.isNotEmpty() && status.isEmpty() &&
     room >= speechHeight + (if (chart != null) 48 else 8)
   visible(R.id.home_widget_speech, showSpeech)
+  visible(R.id.home_widget_bubble, showSpeech && !flatNote)
+  val noteX = if (flatNote) 0 else px(10)
+  val noteY = if (flatNote) px(2) else px(6)
+  views.setViewPadding(R.id.home_widget_note, noteX, noteY, noteX, noteY)
   visible(R.id.home_widget_speaker, showSpeech && face != null)
   views.setImageViewBitmap(R.id.home_widget_speaker, if (showSpeech) face else null)
   text(R.id.home_widget_note, if (showSpeech) said else "")
   if (showSpeech) {
     paint(R.id.home_widget_bubble, "setColorFilter") { it.line }
-    paint(R.id.home_widget_note, "setTextColor") { it.ink }
+    paint(R.id.home_widget_note, "setTextColor") { if (flatNote) it.muted else it.ink }
     room -= speechHeight
   }
 
   val lines = card?.optJSONArray("lines")
   val detail = when {
-    labeled || ((showSpeech || portrait != null) && lines?.optString(0) == said) -> ""
+    labeled || (panels && labelledScores) || ((showSpeech || portrait != null) && lines?.optString(0) == said) -> ""
     lines == null -> context.getString(R.string.home_widget_empty)
     else -> (0 until lines.length()).joinToString("\n") { lines.optString(it) }
   }
@@ -278,7 +330,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val byline = when {
     labeled -> listOf(chart?.optString("unit").orEmpty(), chart?.optString("note").orEmpty().ifEmpty { agent })
       .filter { it.isNotEmpty() }.joinToString(" · ")
-    portrait == null && chart == null && room > 24 + 17 * scale && !withFace && !showSpeech && !withButton -> agent
+    !panels && portrait == null && chart == null && room > 24 + 17 * scale && !withFace && !showSpeech && !withButton -> agent
     else -> ""
   }
   val footer = byline.isNotEmpty() && room >= 40 + 76 * scale

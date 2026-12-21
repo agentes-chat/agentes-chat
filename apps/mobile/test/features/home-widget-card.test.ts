@@ -212,6 +212,8 @@ describe("a widget's look and a custom widget on the Home Screen (ADR 0323 §7)"
     expect(card.lines).toEqual(["Doors open at 3 PM"]);
     expect(card.layout).toBe("agent");
     expect(card.portrait).toBe("portrait");
+    // A background wake has only the last pinned card, without a directory or drawing context.
+    expect(homeCard("pick", w, card, "en", name, NOW)).toEqual(card);
     expect(JSON.stringify(card)).not.toContain("PRIVATE");
     expect(custom(spec).layout).toBeUndefined();
     const failed = homeCard("pick", { ...w, status: "failed" }, colors, "en", name, NOW);
@@ -234,6 +236,48 @@ describe("a widget's look and a custom widget on the Home Screen (ADR 0323 §7)"
       expect(alternate.button).toEqual(card.button);
     }
     expect(draws).toBe(1);
+  });
+
+  test("a single score sends separate wheels for plain digits and keeps the native fallback", () => {
+    const look = { ground: "lime", layout: "score", voice: "mono", texture: "plain" } as const;
+    const spec = { kind: "kpi", value: 128 } as const;
+    const w = { ...source, spec, kind: spec.kind, look };
+    const card = homeCard("pick", w, "sky", "pt-BR", name);
+    expect(card.scores?.map((it) => it.value)).toEqual(["1", "2", "8"]);
+    expect(card.value).toBe("128");
+    for (const other of [
+      { ...spec, prefix: "R$" },
+      { ...spec, value: -128 },
+      { ...spec, value: 1280 },
+    ]) {
+      expect(homeCard("pick", { ...w, spec: other }, card, "pt-BR", name).scores).toBeUndefined();
+    }
+  });
+
+  test("a paired score includes both labels, formatted values and the plain rows for a narrow host", () => {
+    const spec: WidgetSpec = {
+      kind: "stats",
+      items: [
+        { label: "Resolved", value: 1280 },
+        { label: "Open", value: 12 },
+      ],
+      note: "I took the rest.",
+    };
+    const look = { ground: "lime", layout: "score", voice: "display", texture: "plain" } as const;
+    const w = { ...source, spec, kind: spec.kind, look };
+    const card = homeCard("pick", w, "sky", "pt-BR", name);
+    expect(card).toMatchObject({
+      layout: "score",
+      scores: [
+        { label: "Resolved", value: "1.280" },
+        { label: "Open", value: "12" },
+      ],
+      lines: ["Resolved · 1.280", "Open · 12"],
+      note: spec.note,
+    });
+    expect(card.portrait).toBeUndefined();
+    expect(homeCard("pick", { ...w, status: "failed" }, card, "pt-BR", name).scores).toBeUndefined();
+    expect(homeCard("pick", { ...w, look: null }, card, "pt-BR", name).scores).toBeUndefined();
   });
 
   test("the update stamp and countdown use the phone's hour format", () => {

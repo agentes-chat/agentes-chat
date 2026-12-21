@@ -6,7 +6,7 @@ import { bayerAt, parseColor } from "../sky/math";
 import { ChartTip, type ChartTipAt, DitherLine, useChartCursor, useElementWidth } from "./ChartPieces";
 import { CustomBody, type CustomHandlers } from "./CustomBody";
 import type { CustomWords } from "./custom";
-import { Figure } from "./Figure";
+import { Figure, ScoreDigits } from "./Figure";
 import { formatWidgetNumber, formatWithUnit, isMarkUnit, seriesTip, useCountUp, widgetDigits } from "./format";
 import type {
   BarsWidgetSpec,
@@ -52,6 +52,10 @@ export interface WidgetBodyProps {
   buildingText?: string;
   /** A number's trend line is drawn by the card, edge to edge at its bottom (`WidgetBleed`), not in the body. */
   sparkApart?: boolean;
+  /** The standalone scoreboard uses one plate per digit of a short number. */
+  score?: boolean;
+  /** A scoreboard can put a KPI change next to its note in the footer. */
+  deltaApart?: boolean;
   /** The widget's title: its chart's name for a screen reader. */
   label?: string;
   /**
@@ -81,6 +85,8 @@ export function WidgetBody({
   locale,
   buildingText,
   sparkApart = false,
+  score = false,
+  deltaApart = false,
   label,
   withNote = true,
   words,
@@ -100,7 +106,15 @@ export function WidgetBody({
     case "kpi":
       return (
         <>
-          <KpiBody spec={spec} color={color} locale={locale} spark={!sparkApart} label={label} />
+          <KpiBody
+            spec={spec}
+            color={color}
+            locale={locale}
+            spark={!sparkApart}
+            label={label}
+            score={score}
+            deltaApart={deltaApart}
+          />
           {note}
         </>
       );
@@ -181,6 +195,7 @@ export function WidgetBody({
             words={words?.custom}
             handlers={custom}
             apart={customApart}
+            score={score}
           />
           {note}
         </>
@@ -188,7 +203,9 @@ export function WidgetBody({
   }
 }
 
-const Delta = ({ delta }: { delta: WidgetDelta }) => <b className={delta.up ? "wk-up" : "wk-down"}>{delta.text}</b>;
+export const Delta = ({ delta }: { delta: WidgetDelta }) => (
+  <b className={delta.up ? "wk-up" : "wk-down"}>{delta.text}</b>
+);
 
 function KpiBody({
   spec,
@@ -196,8 +213,12 @@ function KpiBody({
   locale,
   spark,
   label,
+  score,
+  deltaApart,
 }: {
   spec: KpiWidgetSpec;
+  deltaApart: boolean;
+  score: boolean;
   color: WidgetColor;
   locale: string;
   spark: boolean;
@@ -215,14 +236,18 @@ function KpiBody({
         {spec.prefix && (
           <small className={isMarkUnit(spec.prefix) ? "wk-num__pre wk-num__mark" : "wk-num__pre"}>{spec.prefix}</small>
         )}
-        <span>
-          <Figure text={formatWidgetNumber(shown, locale, widgetDigits(spec.value))} />
-        </span>
+        {score && !spec.prefix && !spec.suffix ? (
+          <ScoreDigits text={formatWidgetNumber(spec.value, locale, widgetDigits(spec.value))} />
+        ) : (
+          <span>
+            <Figure text={formatWidgetNumber(shown, locale, widgetDigits(spec.value))} />
+          </span>
+        )}
         {spec.suffix && (
           <small className={isMarkUnit(spec.suffix) ? "wk-num__suf wk-num__mark" : "wk-num__suf"}>{spec.suffix}</small>
         )}
       </div>
-      {spec.delta && (
+      {!deltaApart && spec.delta && (
         <div className="wk-delta">
           <Delta delta={spec.delta} />
         </div>
@@ -406,15 +431,25 @@ function useDensityTiles(color: WidgetColor): (i: number) => string {
 
 /** Two to four numbers side by side, each with its name, how it moved and a short trend. */
 function StatsBody({ spec, color, locale }: { spec: StatsWidgetSpec; color: WidgetColor; locale: string }) {
+  const values = spec.items.map((it) => formatWidgetNumber(it.value, locale));
+  // Both halves of a scoreboard take the type size that fits the longer of the two readings.
+  const longest = Math.max(
+    1,
+    ...spec.items.map((it, i) => (values[i]?.length ?? 0) + (it.prefix?.length ?? 0) + (it.suffix?.length ?? 0)),
+  );
+  const word = Math.max(1, ...spec.items.flatMap((it) => it.label.split(/\s+/).map((part) => part.length)));
   return (
-    <div className="wk-stats" style={{ "--n": spec.items.length } as CSSProperties}>
+    <div
+      className="wk-stats"
+      style={{ "--n": spec.items.length, "--stat-ems": longest * 0.72, "--label-ems": word * 0.55 } as CSSProperties}
+    >
       {spec.items.map((it, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the numbers, in order
         <div key={i} className="wk-stat">
           <span className="wk-stat__l">{it.label}</span>
           <span className="wk-stat__v">
             {it.prefix && <small className="wk-stat__pre">{it.prefix}</small>}
-            <Figure text={formatWidgetNumber(it.value, locale)} />
+            <Figure text={values[i] ?? ""} />
             {it.suffix && <small className="wk-stat__suf">{it.suffix}</small>}
           </span>
           {it.delta && (

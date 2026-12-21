@@ -14,8 +14,8 @@ import {
 import {
   type GroundTones,
   groundTones,
-  hasReadingLayout,
-  readingLayoutOf,
+  layoutForReading,
+  scoreDigits,
   type WidgetLook,
   type WidgetReadingLayout,
   type WidgetTexture,
@@ -43,9 +43,10 @@ export interface HomeCard {
   face?: string;
   /** A real agent note, distinct from a value's caption. Never a prompt or the cause of a failure. */
   note?: string;
-  /** Only a healthy, single reading gets a special layout. The portrait uses the agent's actual appearance. */
+  /** Only healthy readings get a special layout. A small host can always fall back to the text in lines. */
   layout?: WidgetReadingLayout;
   portrait?: string;
+  scores?: { label: string; value: string }[];
   delta?: { text: string; up: boolean };
   chart?: Chart;
   /**
@@ -75,7 +76,7 @@ export type HomeTones = Pick<
   "ground" | "ink" | "muted" | "accent" | "go" | "goInk" | "line" | "good" | "bad"
 >;
 
-export type CardLook = Pick<HomeCard, "agent" | "face" | "light" | "dark"> & {
+export type CardLook = Pick<HomeCard, "agent" | "face" | "portrait" | "light" | "dark"> & {
   makePortrait?: () => string | undefined;
 };
 
@@ -301,10 +302,19 @@ export function homeCard(
         : say(w.status === "updating" ? "widgets.doing.updating" : "widgets.doing.building");
   const clock = { now, done: say("widgets.kindWords.leftDone") };
   const data: Content = w.spec ? content(w.spec, locale, clock) : { value: "", lines: [] };
-  const decorated = !status && data.value ? w.look : null;
-  const note = decorated && noteOfSpec(w.spec);
-  const layout = decorated && hasReadingLayout(w.spec) ? readingLayoutOf(decorated) : null;
-  const portrait = layout === "agent" && typeof color !== "string" ? color.makePortrait?.() : undefined;
+  const layout = !status ? layoutForReading(w.spec, w.look) : null;
+  const scores =
+    layout === "score" && w.spec?.kind === "stats"
+      ? w.spec.items.map((item) => ({
+          label: line(item.label),
+          value: line(kpiText({ ...item, kind: "kpi" }, formatWidgetNumber(item.value, locale))),
+        }))
+      : layout === "score" && !data.countdown
+        ? scoreDigits(data.value)?.map((value) => ({ label: "", value }))
+        : undefined;
+  const note = !status && w.look && (data.value || scores) && noteOfSpec(w.spec);
+  const portrait =
+    layout === "agent" && typeof color !== "string" ? (color.portrait ?? color.makePortrait?.()) : undefined;
   // An absolute date and time stay accurate while the phone is offline or the app is asleep.
   const at = w.refreshedAt && new Date(w.refreshedAt);
   return {
@@ -321,6 +331,7 @@ export function homeCard(
     ...(note ? { note: line(note) } : {}),
     ...(layout ? { layout } : {}),
     ...(portrait ? { portrait } : {}),
+    ...(scores ? { scores } : {}),
     ...(data.delta ? { delta: data.delta } : {}),
     ...(data.chart ? { chart: data.chart } : {}),
     ...(w.look ? { look: lookOf(w.look) } : {}),
