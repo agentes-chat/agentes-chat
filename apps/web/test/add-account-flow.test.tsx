@@ -129,7 +129,9 @@ describe("Add account: one more account, then another", () => {
     expect(tab.closed).toBe(true);
     expect(calls(state, "agents.setBrain")).toHaveLength(0);
     expect(within(dialog).getByRole("heading", { name: "walt2@example.com está conectada" })).toBeTruthy();
-    expect(shownText(dialog)).toContain("Quando uma conta chega ao limite, os agentes seguem com a próxima desta ordem.");
+    expect(shownText(dialog)).toContain(
+      "Quando uma conta chega ao limite, os agentes seguem com a próxima desta ordem.",
+    );
     // Add another: straight to the next sign-in, one click.
     await click(within(dialog).getByRole("button", { name: "Adicionar outra conta Claude" }));
     machines?.endLogin("login_2", { state: "done", account: claude(3) });
