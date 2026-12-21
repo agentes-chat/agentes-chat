@@ -2562,8 +2562,6 @@ export const en = {
      * place, never another workspace.
      */
     addAccount: "Add another account",
-    /** Beside a server's name above its workspaces, when it isn't agentes.chat. */
-    yourServer: "Your server",
     /** A server's line in "Your workspaces" in the desktop app: the one on this computer, and its state (ADR 0158). */
     serverHere: "The agentes.chat on this {{device}}",
     serverStopped: "stopped",
@@ -6301,6 +6299,17 @@ export const en = {
       removed: "{{name}} disconnected",
       listOf: "Connections to {{name}}",
       note: "Your agents read what is there when they need it. Nothing is copied into agentes.chat but names and addresses.",
+      /** Under a connection whose last sync had to leave items out ({{name}}: the password manager's brand). */
+      leftOut: {
+        organization_one:
+          "{{count}} login here belongs to a {{name}} organization that hasn't confirmed this account yet, so agents don't see it. Ask the organization's admin to confirm the account, then sync.",
+        organization_other:
+          "{{count}} logins here belong to a {{name}} organization that hasn't confirmed this account yet, so agents don't see them. Ask the organization's admin to confirm the account, then sync.",
+        unreadable_one:
+          "{{count}} login here uses encryption this connection can't read, so agents don't see it. Save a copy of it in {{name}}, then sync.",
+        unreadable_other:
+          "{{count}} logins here use encryption this connection can't read, so agents don't see them. Save a copy of each in {{name}}, then sync.",
+      },
       error: {
         auth_failed: "Sign-in refused",
         locked: "Wrong password",

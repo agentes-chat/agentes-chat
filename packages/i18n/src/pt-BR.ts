@@ -2451,7 +2451,6 @@ export const ptBR = {
     otherServerTeam: "O da sua equipe, pelo endereço",
     /** Another account on this server, signed in beside the one open (ADR 0183). */
     addAccount: "Adicionar outra conta",
-    yourServer: "Seu servidor",
     /** A server's line in "Your workspaces" in the desktop app: the one on this computer, and its state (ADR 0158). */
     serverHere: "O agentes.chat neste {{device}}",
     serverStopped: "parado",
@@ -5997,6 +5996,16 @@ export const ptBR = {
       removed: "{{name}} desconectado",
       listOf: "Conexões com {{name}}",
       note: "Seus agentes leem o que está lá quando precisam. Nada é copiado para o agentes.chat além de nomes e endereços.",
+      leftOut: {
+        organization_one:
+          "{{count}} login daqui pertence a uma organização do {{name}} que ainda não confirmou esta conta, então os agentes não o veem. Peça ao admin da organização para confirmar a conta e sincronize.",
+        organization_other:
+          "{{count}} logins daqui pertencem a uma organização do {{name}} que ainda não confirmou esta conta, então os agentes não os veem. Peça ao admin da organização para confirmar a conta e sincronize.",
+        unreadable_one:
+          "{{count}} login daqui usa uma criptografia que esta conexão não lê, então os agentes não o veem. Salve uma cópia dele no {{name}} e sincronize.",
+        unreadable_other:
+          "{{count}} logins daqui usam uma criptografia que esta conexão não lê, então os agentes não os veem. Salve uma cópia de cada um no {{name}} e sincronize.",
+      },
       error: {
         auth_failed: "Acesso recusado",
         locked: "Senha errada",
