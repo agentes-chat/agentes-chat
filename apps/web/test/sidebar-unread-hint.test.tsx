@@ -183,4 +183,14 @@ describe("the unread hint at the sidebar list's edges", () => {
     await settle(8);
     expect(row("c04").getAttribute("aria-current")).toBe("page");
   });
+
+  test("Alt+↓ opens nothing behind an open dialog", async () => {
+    await go(acme(["c04", "c10"]));
+    const layer = document.body.appendChild(document.createElement("div"));
+    layer.setAttribute("role", "dialog");
+    await act(async () => fireEvent.keyDown(document.body, { key: "ArrowDown", altKey: true }));
+    await settle(8);
+    layer.remove();
+    expect(row("c04").getAttribute("aria-current")).toBeNull();
+  });
 });

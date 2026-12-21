@@ -1,5 +1,5 @@
 import { unreadOutOfView } from "@agenteschat/client/lib/unread";
-import { Icon, OPEN_LAYER } from "@agenteschat/ui";
+import { Button, Icon, OPEN_LAYER } from "@agenteschat/ui";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { holdsText, unreadStep } from "@/lib/keys";
@@ -102,9 +102,9 @@ export function SidebarUnreadHint({ listRef }: { listRef: RefObject<HTMLElement 
   const hint = (edge: Edge) => {
     const label = t(edge === "below" ? "shell.unreadHintNext" : "shell.unreadHintPrevious");
     return (
-      <button
+      <Button
         ref={edge === "below" ? bottomRef : topRef}
-        type="button"
+        variant="bare"
         className="sidebar__hint"
         data-edge={edge}
         // Off, it is hidden (CSS): out of the tab order and unread by screen readers, faded out rather than cut.
@@ -114,9 +114,9 @@ export function SidebarUnreadHint({ listRef }: { listRef: RefObject<HTMLElement 
         title={label}
         onClick={() => go(edge)}
       >
-        <Icon name={edge === "below" ? "arrowDown" : "arrowUp"} />
+        <Icon name={edge === "below" ? "arrowDown" : "arrowUp"} size={14} />
         <span>{t("shell.unreadHint")}</span>
-      </button>
+      </Button>
     );
   };
   return (

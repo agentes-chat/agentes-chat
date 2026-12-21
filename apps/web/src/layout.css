@@ -560,10 +560,6 @@ p {
 .sidebar .sidebar__hint[data-edge="below"] {
   margin-top: calc(var(--space-1) - var(--space-6));
 }
-.sidebar .sidebar__hint .ac-icon {
-  width: var(--space-3);
-  height: var(--space-3);
-}
 .sidebar .sidebar__hint::after {
   content: "";
   position: absolute;
