@@ -1478,3 +1478,47 @@ describe("the key an agent on the API thinks with (the picker's Conta)", () => {
     expect(onPlan.apiModel).toBeNull();
   });
 });
+
+describe("an agent with no computer given a plan's account", () => {
+  test("moves to the account's computer, with the workspace's other agents that have none", async () => {
+    const { fx, deps, machineId, account, row, audits } = await world();
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const [theo] = await fx.db
+      .insert(schema.agents)
+      .values({ orgId: fx.org.id, name: "Theo", handle: "theo", model: "claude-sonnet-5-5", ownerUserId: fx.owner.id })
+      .returning();
+    if (!theo) throw new Error("no agent");
+    const saved = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, {
+      brain: "claude_code",
+      account: ANAS,
+    });
+    expect(saved).toMatchObject({ brain: "claude_code", account: ANAS, computer: { machineId } });
+    expect(await row()).toMatchObject({ machineId, brain: "claude_code", brainAccountId: ANAS });
+    // Theo is on that computer now with no AI yet: the same account is one pick away there.
+    expect(await row(theo.id)).toMatchObject({ machineId, brain: "model", brainAccountId: null });
+    expect((await audits("agent.computer_target")).map((a) => a.targetId).sort()).toEqual(
+      [fx.agent.id, theo.id].sort(),
+    );
+  });
+
+  test("an account of another brain, or on a computer the person may not give it, moves nothing", async () => {
+    const { fx, deps, bia, account, row } = await world();
+    await account(ANAS, fx.owner.id);
+    await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
+    const wrong = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, {
+      brain: "codex",
+      account: ANAS,
+    }).catch((e) => e);
+    expect(wrong).toBeInstanceOf(ConflictError);
+    expect(await row()).toMatchObject({ machineId: null });
+    // Ana connected the mac: Bia's own agent can't be given it by her.
+    await fx.db.update(schema.agents).set({ ownerUserId: bia.id }).where(eq(schema.agents.id, fx.agent.id));
+    const theirs = await setAgentBrain(deps, bia.id, fx.org.id, fx.agent.id, {
+      brain: "claude_code",
+      account: ANAS,
+    }).catch((e) => e);
+    expect(theirs).toBeInstanceOf(ForbiddenError);
+    expect(await row()).toMatchObject({ machineId: null });
+  });
+});

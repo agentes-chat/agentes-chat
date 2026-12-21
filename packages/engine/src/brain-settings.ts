@@ -114,6 +114,7 @@ import {
   type machineOnline,
   mayBeHome,
   publishMachineAgentsChanged,
+  setAgentComputerTarget,
   shownOnline,
   shownReachable,
 } from "./machines";
@@ -902,6 +903,7 @@ async function brainAccounts(
 
 interface BrainDeps {
   db: Database;
+  pubsub?: PubSub;
 }
 
 /**
@@ -1535,7 +1537,12 @@ export async function setAgentBrain(
   const { roleIds } = membership;
   if (access.scope === "mine") return setPersonalBrain(deps, userId, orgId, access.agent, input);
   const rightHand = isRightHand(access.agent);
-  const agent = await settingsAgent(deps.db, access.agent, userId, input.account);
+  const asked = isBrainKind(input.brain) ? input.brain : brainOf(access.agent.brain);
+  const homed =
+    !rightHand && !access.agent.machineId && typeof input.account === "string" && input.account
+      ? await homeOnAccount(deps, userId, orgId, access.agent, input.account, asked)
+      : access.agent;
+  const agent = await settingsAgent(deps.db, homed, userId, input.account);
   const from = brainOf(agent.brain);
   if (input.brain !== undefined && !isBrainKind(input.brain)) {
     throw new ValidationError("Choose model, claude_code, codex or cursor", "brain.invalid");
@@ -1826,6 +1833,47 @@ export async function setAgentBrain(
       ? await brainAccounts(deps.db, userId, orgId, shown, shownMachine, admin, roleIds)
       : accounts;
   return view(shown, shownMachine, machines, fresh, userId, roleIds, admin);
+}
+
+/**
+ * An agent with no computer given a plan's account: a plan's panel signs it in on a computer the person may give the
+ * agent (`withHomeComputer` in the apps). The agent moves to the account's computer first, and so do the workspace's
+ * other agents with none that the person may move there, as when the server's own computer joins (`joined` in
+ * host-computer.ts). Whether the account may think for it is decided after, as on any computer.
+ */
+async function homeOnAccount(
+  deps: BrainDeps,
+  userId: string,
+  orgId: string,
+  agent: Agent,
+  accountId: string,
+  brain: BrainKind,
+): Promise<Agent> {
+  const { machineAccounts, agents } = schema;
+  const [account] = await deps.db
+    .select({ machineId: machineAccounts.machineId, kind: machineAccounts.kind })
+    .from(machineAccounts)
+    .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, accountId)));
+  if (!account || account.kind !== brain) return agent;
+  await setAgentComputerTarget(deps, userId, orgId, agent.id, account.machineId, { wakeWaits: false });
+  const others = await deps.db
+    .select({ id: agents.id })
+    .from(agents)
+    .where(
+      and(
+        eq(agents.orgId, orgId),
+        isNull(agents.machineId),
+        isNull(agents.archivedAt),
+        isNull(agents.builtin),
+        ne(agents.id, agent.id),
+      ),
+    );
+  for (const other of others) {
+    await setAgentComputerTarget(deps, userId, orgId, other.id, account.machineId).catch((error: unknown) => {
+      if (!(error instanceof ForbiddenError)) throw error;
+    });
+  }
+  return { ...agent, machineId: account.machineId };
 }
 
 /**
