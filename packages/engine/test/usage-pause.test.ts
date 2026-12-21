@@ -916,7 +916,7 @@ test("back from a wait on the plan, the agent's status moves at once: the apps d
   expect(atResume).toBeGreaterThan(parked);
 });
 
-test("a Gemini turn refused at its limit waits for the reset alone: its usage is never read, so nothing promises to notice it freed sooner", async () => {
+test("a Gemini turn refused at its limit waits for the reset, and says it notices the plan freed sooner: its usage is read", async () => {
   f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
   await computerAgent(f, { brain: "antigravity" });
   const brain: Brain = {
@@ -940,9 +940,11 @@ test("a Gemini turn refused at its limit waits for the reset alone: its usage is
   });
   await post(f, "@dev oi");
   await drainOutbox(f.db, handlers);
-  expect(await notes(f, "plan_limit_wait")).toHaveLength(0);
-  const [note] = await notes(f, "plan_limit_wait_reset");
-  expect(note?.body).toBe("The Gemini plan hit its limit. I'll answer when it resets.");
+  expect(await notes(f, "plan_limit_wait_reset")).toHaveLength(0);
+  const [note] = await notes(f, "plan_limit_wait");
+  expect(note?.body).toBe(
+    "The Gemini plan hit its limit. I'll answer when it resets. If it's freed sooner on Gemini, I'll notice and answer right away.",
+  );
   expect(note?.meta.usageWait).toMatchObject({ code: "plan_limit" });
 });
 
