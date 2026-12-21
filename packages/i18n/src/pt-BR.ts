@@ -7573,6 +7573,7 @@ export const ptBR = {
           grokCode: "Código para o Grok",
           deviceCodeText: "Digite este código na página que abrir.",
           starting: "Pedindo ao {{computer}}…",
+          startingBack: "Atualizando o computador… um instante",
           waiting: "Esperando",
           reconnecting: "Reconectando…",
           failed: "Não deu para entrar nessa conta. Tente de novo.",

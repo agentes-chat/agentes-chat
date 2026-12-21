@@ -150,19 +150,77 @@ test("a need only a person can fill, asked in the text instead of the card: one 
   expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toEqual([asked]);
 });
 
-test("a reply too long for a question card is posted whole, never cut into one", async () => {
-  const long = `Corrijo o que falta no Android. ${"Preencher a classificação de conteúdo, o título, o ícone 512x512 e o AAB assinado. ".repeat(14)}Posso fazer isso agora?`;
+test("a reply too long for a question card is posted whole above it, and its last question is the card", async () => {
+  const lead = `Corrijo o que falta no Android. ${"Preencher a classificação de conteúdo, o título, o ícone 512x512 e o AAB assinado. ".repeat(14).trim()}`;
+  const long = `${lead} **Posso fazer isso agora?**`;
   f = await setup({
     judge: (kind) => (kind === "follow_through" ? "ask" : undefined),
     reply: () => ({ chunks: [long] }),
   });
   await ask(f, "@dev o que falta para o review do android?");
   await drainOutbox(f.db, f.handlers);
-  expect(await f.db.select().from(schema.agentQuestions)).toEqual([]);
-  expect((await agentMessages(f)).map((m) => m.body)).toEqual([long, long]);
-  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
+  expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toEqual(["Posso fazer isso agora?"]);
+  expect((await agentMessages(f)).map((m) => m.body)).toEqual([long, lead, "Posso fazer isso agora?"]);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
   const steps = await f.db.select().from(schema.agentRunSteps);
-  expect(steps.some((s) => (s.data.continuation as { rule?: string } | undefined)?.rule === "ask_long")).toBe(true);
+  expect(steps.some((s) => (s.data.continuation as { rule?: string } | undefined)?.rule === "ask_lifted")).toBe(true);
+});
+
+test("a reply judged done that ends asking the person for a go waits on them with a card, not as bare text", async () => {
+  // Past the ask check's 1,000 characters: it is shown the question itself, with the rest as the reply before it.
+  const lead = `Conferi os dados do pedido 4512: ${"cliente, endereço, itens e valores batem com a planilha. ".repeat(20).trim()}`;
+  const reply = `${lead}\n\nPosso enviar o pedido assim?`;
+  f = await setup({
+    judge: (kind, _id, state) =>
+      kind === "follow_through"
+        ? "done"
+        : kind === "ask_check"
+          ? state.question === "Posso enviar o pedido assim?" && state.reply === lead
+            ? "person"
+            : "none"
+          : undefined,
+    reply: () => ({ chunks: [reply] }),
+  });
+  await ask(f, "@dev prepara o pedido 4512 e envia");
+  await drainOutbox(f.db, f.handlers);
+  expect(f.provider.calls.length).toBe(1);
+  expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toEqual([
+    "Posso enviar o pedido assim?",
+  ]);
+  expect((await agentMessages(f)).map((m) => m.body)).toEqual([lead, "Posso enviar o pedido assim?"]);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
+  // The person hears it where they look: an open item in their inbox.
+  const inbox = await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, f.owner.id));
+  expect(inbox.length).toBeGreaterThan(0);
+});
+
+test("a long reply ending in a question stays done when the ask check fails: no card on a guess", async () => {
+  const reply = `Conferi os dados do pedido 4512: ${"cliente, endereço, itens e valores batem com a planilha. ".repeat(8).trim()}\n\nPosso enviar o pedido assim?`;
+  f = await setup({
+    judge: (kind) => {
+      if (kind === "ask_check") throw new Error("judge down");
+      return kind === "follow_through" ? "done" : undefined;
+    },
+    reply: () => ({ chunks: [reply] }),
+  });
+  await ask(f, "@dev prepara o pedido 4512 e envia");
+  await drainOutbox(f.db, f.handlers);
+  expect(await f.db.select().from(schema.agentQuestions)).toEqual([]);
+  expect((await agentMessages(f)).map((m) => m.body)).toEqual([reply]);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
+});
+
+test("a reply that ends with an optional offer stays the answer: no card waits on it", async () => {
+  const reply = `O alerta do Sentry está configurado para erros novos. ${"Cada erro novo abre um aviso com o link do evento. ".repeat(7).trim()} Quer que eu também avise no #ops?`;
+  f = await setup({
+    judge: (kind) => (kind === "follow_through" ? "done" : kind === "ask_check" ? "none" : undefined),
+    reply: () => ({ chunks: [reply] }),
+  });
+  await ask(f, "@dev configura o alerta do Sentry");
+  await drainOutbox(f.db, f.handlers);
+  expect(await f.db.select().from(schema.agentQuestions)).toEqual([]);
+  expect((await agentMessages(f)).map((m) => m.body)).toEqual([reply]);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
 });
 
 test("every run's end is read once by the judge, in any language: a promise in Japanese is caught, a plain answer isn't", async () => {
@@ -337,6 +395,43 @@ for (const instructions of ["Always write your messages in Portuguese.", ""]) {
     expect(system).toContain("- If your instructions say which language to write in, follow them.");
     if (instructions) expect(system).toContain(`# Your instructions\n${instructions}`);
     else expect(system).not.toContain("# Your instructions");
+  });
+}
+
+for (const read of ["held", "both"] as const) {
+  test(`woken by its follow-up, a run that posted its result with post_message here ${read === "held" ? "says it again in another language: posted once" : "adds to it: the addition goes out too"}`, async () => {
+    const result = "Terminou: testes 9 min, lint 2 min.";
+    const closing = "CI finished: tests 9 min, lint 2 min.";
+    f = await setup({
+      followUps: true,
+      chatTools: true,
+      judge: (kind) => (kind === "held_reply" ? read : undefined),
+      reply: (_request, call) =>
+        call === 1
+          ? {
+              chunks: ["O CI ainda está rodando."],
+              toolUses: [{ name: FOLLOW_UP_TOOL, input: { minutes: 30, note: "Check CI run 42.", about: "ver o CI" } }],
+            }
+          : call === 2
+            ? { chunks: ["Volto em 30 minutos."] }
+            : call === 3
+              ? { chunks: [], toolUses: [{ name: "post_message", input: { channel: "#general", text: result } }] }
+              : { chunks: [closing] },
+    });
+    await ask(f, "@dev o CI terminou?");
+    await drainOutbox(f.db, f.handlers);
+    await f.db.update(schema.outbox).set({ nextAttemptAt: new Date() }).where(eq(schema.outbox.kind, FOLLOW_UP_JOB));
+    await drainOutbox(f.db, f.handlers);
+
+    const runs = await f.db.select().from(schema.agentRuns).orderBy(schema.agentRuns.createdAt);
+    expect(runs.length).toBe(2);
+    expect(runs[1]?.status).toBe("done");
+    const [judged] = (f.context.judge as unknown as { calls: { kind: string; state: unknown }[] }).calls.filter(
+      (c) => c.kind === "held_reply",
+    );
+    expect(judged?.state).toMatchObject({ held: result, reply: closing });
+    const woken = (await agentMessages(f)).filter((m) => m.agentRunId === runs[1]?.id).map((m) => m.body);
+    expect(woken).toEqual(read === "held" ? [result] : [result, closing]);
   });
 }
 
