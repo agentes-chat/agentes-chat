@@ -441,7 +441,7 @@ function StatsBody({ spec, color, locale }: { spec: StatsWidgetSpec; color: Widg
   return (
     <div
       className="wk-stats"
-      style={{ "--n": spec.items.length, "--stat-ems": longest * 0.72, "--label-ems": word * 0.55 } as CSSProperties}
+      style={{ "--n": spec.items.length, "--stat-chars": longest, "--label-ems": word * 0.55 } as CSSProperties}
     >
       {spec.items.map((it, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the numbers, in order

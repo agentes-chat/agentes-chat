@@ -378,6 +378,9 @@ private struct CardView: View {
   /// One label per metric, but one VoiceOver reading for all the digits of a single number.
   @ViewBuilder private func scoreboard(_ card: Card, _ scores: [Card.Score], _ tones: Card.Tones) -> some View {
     let paired = scores.contains { !$0.label.isEmpty }
+    let places = max(1, scores.map { $0.value.count }.max() ?? 1)
+    let advance: CGFloat = design == .monospaced ? 0.6 : 0.72
+    let fontRatio = min(0.54, 0.8 / (CGFloat(places) * advance))
     HStack(spacing: paired ? (small ? 10 : 16) : (small ? 5 : 9)) {
       ForEach(scores.indices, id: \.self) { index in
         let score = scores[index]
@@ -393,9 +396,9 @@ private struct CardView: View {
               ZStack {
                 RoundedRectangle(cornerRadius: side * 0.13).fill(hexColor(tones.ink))
                 Text(verbatim: score.value)
-                  .font(.system(size: side * 0.54, weight: .semibold, design: design)).monospacedDigit()
+                  .font(.system(size: side * fontRatio, weight: .semibold, design: design)).monospacedDigit()
                   .minimumScaleFactor(0.24).lineLimit(1).foregroundStyle(ground).frame(width: side * 0.86)
-                Rectangle().fill(ground).frame(height: max(1, side * 0.022))
+                Rectangle().fill(ground).frame(height: max(1, side * fontRatio * 0.04))
                 HStack(spacing: 0) {
                   Rectangle().fill(ground).frame(width: side * 0.055)
                   Spacer(minLength: 0)

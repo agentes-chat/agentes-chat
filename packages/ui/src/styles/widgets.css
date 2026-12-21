@@ -1789,6 +1789,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-reading="score"][data-voice="mono"] {
   --wk-flap-weight: 660;
   --wk-flap-size: 0.565;
+  --wk-char-width: 0.6;
 }
 .wg[data-reading="score"][data-voice="mono"] :is(.wk-stat__v, .wk-wheel > span, .wc-digits) {
   padding-block-start: 0.09em;
@@ -1894,7 +1895,14 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 .wg[data-reading="score"] .wk-stat__v {
   grid-row: 2;
-  font-size: min(calc(var(--wk-square) * var(--wk-flap-size, 0.54)), calc(var(--wk-square) * 0.8 / var(--stat-ems)));
+  font-size: min(
+    calc(var(--wk-square) * var(--wk-flap-size, 0.54)),
+    calc(var(--wk-square) * 0.8 / var(--stat-chars) / var(--wk-char-width, 0.72))
+  );
+}
+/* A line sized for two figures would cut through a smaller, grouped reading. */
+.wg[data-reading="score"] .wk-stat__v::after {
+  max-height: max(1px, 0.04em);
 }
 .wg[data-reading="score"] .wk-stat__v small {
   font-size: min(var(--text-md), 0.72em);

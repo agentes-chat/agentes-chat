@@ -85,6 +85,22 @@ export const PairedScore: Story = {
     look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
   },
 };
+/** The separator stays with its number. Both readings share a type size and a thin fold. */
+export const GroupedScore: Story = {
+  args: {
+    ...PairedScore.args,
+    title: "Atendimento",
+    locale: "pt-BR",
+    spec: {
+      kind: "stats",
+      items: [
+        { label: "Resolvidos", value: 1280 },
+        { label: "Abertos", value: 12 },
+      ],
+      note: "Cuidei dos últimos quatro.",
+    },
+  },
+};
 /** Keep the middle row of dots distinct from the hinge, even on a narrow card. */
 export const DottedScore: Story = {
   parameters: { width: 242 },

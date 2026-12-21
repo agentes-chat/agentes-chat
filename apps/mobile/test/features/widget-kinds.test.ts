@@ -10,6 +10,7 @@ import {
   noteOf,
   parseDay,
   rankShares,
+  scoreFontRatio,
   shareParts,
   snapHeight,
   statColumns,
@@ -135,6 +136,17 @@ describe("the newer widget kinds on the phone (ADR 0135)", () => {
     expect(statColumns(3, false)).toBe(2);
     expect(statColumns(2, false)).toBe(2);
     expect([2, 3, 4].map(statSize)).toEqual([28, 24, 20]);
+  });
+
+  test("both flaps fit the longest formatted score regardless of which side it is on", () => {
+    const short = scoreFontRatio(["4", "2"], "mono");
+    expect(scoreFontRatio(["28", "4"], "mono")).toBe(short);
+    const grouped = scoreFontRatio(["1.280", "12"], "mono");
+    expect(grouped).toBe(scoreFontRatio(["12", "1.280"], "mono"));
+    expect(grouped).toBeLessThan(scoreFontRatio(["1280", "12"], "mono"));
+    expect(scoreFontRatio(["28 kg", "4 kg"], "mono")).toBe(grouped);
+    expect(grouped * 5 * 0.6).toBeCloseTo(0.8);
+    expect(scoreFontRatio(["1.280", "12"], "display")).toBeLessThan(grouped);
   });
 
   test("the mosaic: heights in steps of 24 with the gap counted in, so near neighbors end on one line", () => {

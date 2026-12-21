@@ -17,6 +17,7 @@ import {
   type ShareSpec,
   type StatsSpec,
   type StatusSpec,
+  scoreFontRatio,
   shareParts,
   statColumns,
   statSize,
@@ -107,6 +108,10 @@ export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTon
   const figure = (text: string) => (look?.voice === "dots" ? dotsFigure(text) : text);
   const items = spec.items.slice(0, 4);
   if (look?.score) {
+    const values = items.map((it) =>
+      [it.prefix, figure(formatWidgetNumber(it.value, i18n.language)), it.suffix].filter(Boolean).join(" "),
+    );
+    const fontRatio = scoreFontRatio(values, look.voice);
     return (
       <View style={styles.scoreRow}>
         {items.map((it, index) => (
@@ -115,11 +120,7 @@ export function Stats({ spec, color, wide }: { spec: StatsSpec; color: WidgetTon
             <Text variant="body" tone="muted" numberOfLines={1} adjustsFontSizeToFit style={styles.scoreLabel}>
               {it.label}
             </Text>
-            <ScorePlate
-              value={[it.prefix, figure(formatWidgetNumber(it.value, i18n.language)), it.suffix]
-                .filter(Boolean)
-                .join(" ")}
-            />
+            <ScorePlate value={values[index]} fontRatio={fontRatio} />
             <Delta delta={it.delta} />
           </View>
         ))}

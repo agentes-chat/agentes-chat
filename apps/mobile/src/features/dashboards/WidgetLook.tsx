@@ -244,11 +244,19 @@ export function ScoreNumber({ value, children }: { value: string | undefined; ch
 }
 
 /** The type, hinge and two notches all follow the width of one square, even in the narrow editor preview. */
-export function ScorePlate({ value, children }: { value?: string; children?: ReactNode }) {
+export function ScorePlate({
+  value,
+  fontRatio = 0.54,
+  children,
+}: {
+  value?: string | undefined;
+  fontRatio?: number;
+  children?: ReactNode;
+}) {
   const { colors: c } = useTheme();
   const look = useCardLook();
   const [side, setSide] = useState(80);
-  const size = Math.round(side * 0.54);
+  const size = Math.round(side * fontRatio);
   const voice = look?.voice;
   const onLayout = (e: LayoutChangeEvent) => setSide(Math.round(e.nativeEvent.layout.width));
   return (
@@ -284,7 +292,7 @@ export function ScorePlate({ value, children }: { value?: string; children?: Rea
             styles.fold,
             {
               backgroundColor: c.bg,
-              height: Math.max(1, Math.min(2, side * 0.022)),
+              height: Math.max(1, Math.min(2, side * 0.022, size * 0.04)),
               // Doto's middle row stays readable across the fold.
               opacity: voice === "dots" ? 0.28 : 1,
             },

@@ -84,7 +84,8 @@ const WIDGET: WidgetDetail = {
 /** The chart, two score layouts and a speaking agent. The timing run keeps its original fixture. */
 function example(sample?: string): WidgetDetail {
   if (sample === "sales") return { ...WIDGET, look: { ground: "plum", voice: "display", texture: "plain" } };
-  if (sample === "score") {
+  if (sample === "score" || sample === "totals") {
+    const totals = sample === "totals";
     return {
       ...WIDGET,
       title: "Atendimento",
@@ -95,8 +96,8 @@ function example(sample?: string): WidgetDetail {
       spec: {
         kind: "stats",
         items: [
-          { label: "Resolvidos", value: 28 },
-          { label: "Abertos", value: 4 },
+          { label: "Resolvidos", value: totals ? 1280 : 28 },
+          { label: "Abertos", value: totals ? 12 : 4 },
         ],
         note: "Cuidei dos últimos quatro.",
       },
