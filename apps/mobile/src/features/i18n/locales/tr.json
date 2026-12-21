@@ -210,6 +210,7 @@
     "view": {
       "title": "Sohbetleri göster",
       "sections": "Bölümler",
+      "sectors": "Departmanlar",
       "dms": "Doğrudan mesajlar",
       "channels": "Kanallar"
     },
@@ -937,6 +938,8 @@
       "admin_ask_connector": "{{names}}, {{service}} bağlamanı istiyor",
       "routine_paused_one": "Rutin duraklatıldı",
       "routine_paused_other": "Rutin duraklatıldı",
+      "routine_script_one": "Rutin alışkanlığa dönüştü",
+      "routine_script_other": "Rutinler alışkanlığa dönüştü",
       "routine_stalled_one": "Rutin bilgisayarı bekliyor",
       "routine_stalled_other": "Rutin bilgisayarı bekliyor",
       "agent_unreached_one": "Bir rutin bir ajana ulaşamadı",
@@ -1101,8 +1104,11 @@
       "apps": "yapay zekâ uygulamaları, MCP",
       "computers": "cihazlar, makineler, bilgisayar, telefon",
       "storage": "dosyalar, S3, depolama",
+      "captcha": "captcha, doğrulama, tarayıcı, HTTPS, kota",
       "import": "dışa aktar, içe aktar, taşı",
-      "audit": "kayıt, geçmiş"
+      "audit": "kayıt, geçmiş",
+      "contact": "yardım, destek, iletişim, soru, sohbet",
+      "feedback": "hata, sorun, fikir, öneri, bildir"
     }
   },
   "homeLayout": {
@@ -1171,6 +1177,9 @@
     "edit": "Düzenle",
     "status": "Durum",
     "workspace": "Çalışma alanı",
+    "help": "Yardım",
+    "helpCenter": "Yardım merkezi",
+    "whatsNew": "Yenilikler",
     "workspaceMore_one": "{{count}} tane daha",
     "workspaceMore_other": "{{count}} tane daha",
     "workspaceMoreElsewhere_one": "{{count}} tane daha, başka bir sunucuda",
@@ -3285,7 +3294,9 @@
     "on": "Açık",
     "codeText": "Orada açılan mesajı gönderin, sonra buraya dönün.",
     "openFailed": "{{surface}} bu telefonda açılamadı. Bunun yerine aşağıdaki kodu oraya gönderin.",
-    "orType": "Ya da bu kodu oraya gönderin"
+    "orType": "Ya da bu kodu oraya gönderin",
+    "appCodeText": "Açılan sayfada {{surface}} ile giriş yapın, sonra buraya dönün.",
+    "appOpenFailed": "Sayfa bu telefonda açılamadı. Yeniden deneyin ya da bir bilgisayardan bağlayın."
   },
   "arrival": {
     "ai": {
@@ -3405,6 +3416,8 @@
       "meta_other": "{{count}} dakika · aramada {{people}} kişi",
       "minutes_one": "{{count}} dakika",
       "minutes_other": "{{count}} dakika",
+      "seconds_one": "{{count}} saniye",
+      "seconds_other": "{{count}} saniye",
       "actionItems": "Sonraki adımlar",
       "decisions": "Kararlar",
       "summary": "Özet",

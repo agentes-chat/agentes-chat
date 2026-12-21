@@ -7,7 +7,14 @@ import {
   type SpeechFetch,
   STREAM_CLOSE,
 } from "@agenteschat/adapters";
-import { type Config, connectorOAuthApps, githubAppConfig, mcpCallerIdentity } from "@agenteschat/config";
+import {
+  type Config,
+  connectorOAuthApps,
+  emailHelpOf,
+  githubAppConfig,
+  mcpCallerIdentity,
+  supportChatOf,
+} from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
   type ActionServices,
@@ -24,7 +31,10 @@ import {
   CodexBrain,
   type ContextDeps,
   CursorBrain,
+  callScreenInUse,
   callStageChanged,
+  captchaJobHandlers,
+  captchaReporter,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -46,6 +56,7 @@ import {
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
+  createCodingToolSource,
   createCommentToolSource,
   createConnectorToolSource,
   createContextToolSource,
@@ -90,6 +101,7 @@ import {
   createProductHelpToolSource,
   createReactToolSource,
   createReleaseAsksToolSource,
+  createRoutineScriptToolSource,
   createSandboxToolSource,
   createSayNowToolSource,
   createScheduleToolSource,
@@ -333,6 +345,8 @@ export function buildEngine(o: EngineOptions) {
         createJevJudge({
           key: jevKey,
           gateway,
+          model: config.JEV_MODEL,
+          memoryModel: config.JEV_MEMORY_MODEL,
           timeoutMs: config.JEV_TIMEOUT_MS,
           visionModel: config.JEV_VISION_MODEL,
           fetch: o.jevFetch,
@@ -500,6 +514,11 @@ export function buildEngine(o: EngineOptions) {
     publicUrl: config.PUBLIC_URL,
     errors: o.errors,
     vault,
+    captcha:
+      adapters.captchaRegistry ??
+      (adapters.captcha
+        ? { solvers: { [adapters.captcha.id]: adapters.captcha }, providerOrder: () => [adapters.captcha?.id ?? ""] }
+        : undefined),
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
@@ -513,7 +532,16 @@ export function buildEngine(o: EngineOptions) {
     artifacts,
     hub: machineHub,
   };
+  const callVoice = adapters.voice;
   const tools = createToolGateway({
+    // An agent's tile in a call shows its computer while its work there uses its browser or desktop.
+    ...(callVoice
+      ? {
+          afterTool: (tool, ctx) => {
+            if (/^(browser|desktop)_/.test(tool.name)) void callScreenInUse(callVoice, ctx, tool.name).catch(() => {});
+          },
+        }
+      : {}),
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
       createAskUserToolSource({ judge: context.judge, tools: () => tools }),
@@ -551,6 +579,7 @@ export function buildEngine(o: EngineOptions) {
         to: feedbackDestination(config),
         version,
         rateLimiter: adapters.rateLimiter,
+        contact: supportChatOf(config) !== null,
       }),
       createReactToolSource({ pubsub: adapters.pubsub }),
       createSayNowToolSource({ pubsub: adapters.pubsub }),
@@ -569,6 +598,8 @@ export function buildEngine(o: EngineOptions) {
         tools: () => tools,
         gif: createAgentGifPoster(adapters.gifs),
       }),
+      // A routine's agent writes its work as a script, proved against its own firings (ADR 0317).
+      createRoutineScriptToolSource({ tools: () => tools, judge: context.judge }),
       // A webhook routine's run reads one of its calls whole: its text shortens long calls to fit.
       createWebhookCallToolSource(),
       // Runs nobody called by name may stay quiet (reply-policy.ts): listed only for them.
@@ -633,6 +664,13 @@ export function buildEngine(o: EngineOptions) {
       createContextToolSource(context),
       createNotebookToolSource(),
       createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost"),
+      createCodingToolSource({
+        db,
+        pubsub: adapters.pubsub,
+        connectors: connectorDeps,
+        hub: machineHub,
+        github: githubAppAccess,
+      }),
       createConnectorToolSource({
         ...connectorDeps,
         artifacts,
@@ -825,9 +863,11 @@ export function buildEngine(o: EngineOptions) {
    * session's worktree only reads (plan) while another turn or task of the session changes its files (ADR 0215 §15,
    * one writer at a time); every other run works, whoever woke it (ADR 0109: one permission model, the agent's own).
    * Its own branches are agentes/<handle>/… (what the git proxy accepts). It carries how much the agent asks when that
-   * isn't the default (ADR 0173); a mission's turn follows the mission's own setting.
+   * isn't the default (ADR 0173); a mission's turn follows the mission's own setting. A routine's answer about its
+   * script, its firing's work done, has our tools alone (ADR 0317 §1), which the gateway keeps to reads and the script.
    */
   const turnPermissions = async (turn: BrainTurn): Promise<BrainTurnRequest["permissions"]> => {
+    if (turn.scriptAnswer) return RIGHT_HAND_TURN;
     const agent = await getAgentCached(db, turn.orgId, turn.agentId);
     const lock = await turnLock(db, agent, { ...turn, machineId: turn.session?.machineId, computer: true });
     const asks = () => approvalsLevelOf(db, turn.orgId, turn.agentId).then(asksOf);
@@ -1041,7 +1081,7 @@ export function buildEngine(o: EngineOptions) {
     context,
     search: adapters.search,
     email: adapters.email,
-    emailArt: o.emailArt ?? emailArtAt(config.PUBLIC_URL),
+    emailArt: { ...(o.emailArt ?? emailArtAt(config.PUBLIC_URL)), help: emailHelpOf(config) },
     push: adapters.push,
     // Product analytics' collector (ADR 0274), only with `ANALYTICS_API_URL`.
     productAnalytics: adapters.productAnalytics,
@@ -1119,11 +1159,51 @@ export function buildEngine(o: EngineOptions) {
       quietMs: o.routerQuietMs ?? ROUTER_QUIET_MS,
       // Jev first whenever the installation has its key, unless ROUTER_STRATEGY=llm.
       ...((config.ROUTER_STRATEGY ?? "jev") === "jev"
-        ? { jev: { key: jevKey, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
+        ? { jev: { key: jevKey, model: config.JEV_ROUTER_MODEL, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
         : {}),
     },
   };
   const handlers = createJobHandlers(jobDeps);
+  Object.assign(
+    handlers,
+    captchaJobHandlers({
+      db,
+      pubsub: adapters.pubsub,
+      hub: machineHub,
+      judge: context.judge,
+      solvers:
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      providerOrder: adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),
+      freshRead: async (row, scope) => {
+        if (!row.machineId) return { url: null };
+        const reply = await machineHub.call(row.machineId, {
+          op: "browser.act",
+          agent: scope,
+          command: "snapshot",
+          args: [],
+          timeoutSeconds: 30,
+        });
+        if (!reply.success || !reply.data || typeof reply.data !== "object") return { url: null };
+        const data = reply.data as Record<string, unknown>;
+        const url = typeof data.url === "string" ? data.url : typeof data.origin === "string" ? data.origin : null;
+        if (row.kind === "recaptcha_v3") {
+          const assessment = data.assessment;
+          // No assessment on the page: the score is unknown, never read as too low.
+          if (!assessment || typeof assessment !== "object") return { url };
+          const verdict = assessment as Record<string, unknown>;
+          return {
+            url,
+            ...(typeof verdict.action === "string" ? { actionMatches: verdict.action === row.action } : {}),
+            ...(typeof verdict.score === "number" ? { score: verdict.score } : {}),
+          };
+        }
+        return { url };
+      },
+      report: captchaReporter(
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      ),
+    }),
+  );
   // An agent's reply where an integration app reads, to the app's webhook (ADR 0251), through the address-checking fetch.
   const integrationDelivery = { db, keyWrappers, fetch: o.integrationFetch ?? outboundFetch() };
   handlers[INTEGRATION_DELIVERY_JOB] = async (job) => {

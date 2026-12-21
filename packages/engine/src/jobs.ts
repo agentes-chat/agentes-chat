@@ -30,6 +30,7 @@ import {
   CALL_RECAP_JOB,
   CALL_RING_TIMEOUT_JOB,
   CALL_SAY_JOB,
+  CALL_SCREEN_OFF_JOB,
   CALL_SWEEP_JOB,
   endChannelCalls,
   ringTimedOut,
@@ -42,14 +43,16 @@ import {
   recordingLimitReached,
   recordingStartTimedOut,
 } from "./calls/recordings";
+import { callScreenIdle } from "./calls/tools";
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
+import { CODING_POLL, pollCodingTask } from "./coding/tasks";
 import { COMPUTER_DOWN_JOB, noticeComputerDown } from "./computer-down";
 import { crowdedAgents, publishQueueChanged } from "./computer-queue";
 import { forgetComposioAccount } from "./connectors/composio";
 import { CONNECTOR_FORGET_JOB, type ConnectorDeps } from "./connectors/connections";
-import { startNoteRun } from "./consultations";
+import { startNoteRun, traceMention } from "./consultations";
 import { getChannelCached } from "./context";
 import { ASKED_JOB, settleAskedLater } from "./context/asked";
 import { consolidateOrg } from "./context/consolidate";
@@ -299,7 +302,7 @@ export interface JobDeps extends RunExecutorDeps {
     /** Replaces the core small-model step (e.g. an optional external classifier). */
     strategy?: RouterStrategy;
     /** TypeSafe Jev as the chain's first step (the installation's key, never per org). */
-    jev?: { key: JevKeySource; timeoutMs?: number; fetch?: typeof fetch; baseURL?: string };
+    jev?: { key: JevKeySource; model?: string; timeoutMs?: number; fetch?: typeof fetch; baseURL?: string };
     /**
      * The author's own plan as a step (ADR 0074 §3): the computers it picks on, and this server's address. Off
      * on the Cloud (`isAgentesCloud`), where Jev is ours. Absent: no plan step.
@@ -335,6 +338,7 @@ export function messageRouter(deps: JobDeps): RouterDeps | null {
             deps.db,
             createJevRouterStrategy({
               key: jev.key,
+              model: jev.model,
               timeoutMs: jev.timeoutMs,
               fetch: jev.fetch,
               baseURL: jev.baseURL,
@@ -771,6 +775,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         // A run's line that it moved on (`moveRun`) is no news for anyone either.
         if (
           message.meta.notice ||
+          message.meta.codingTask ||
+          message.meta.codingUpdate ||
           message.meta.noAi ||
           message.meta.actionCard ||
           message.meta.autonomyNote ||
@@ -816,15 +822,28 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           }
           const reportLater = await deferMentionReport(deps.db, message, allowed);
           if (reportLater) allowed = allowed.filter((id) => id !== reportLater);
-          // Only the agents its settings let it call (ADR 0131 §8), then the brakes on work nobody asked for.
+          // Only the agents its settings let it call (ADR 0131 §8), then the brakes on work nobody asked for. A routine
+          // names only the agents that must act (`wakeAll`): never noise for them, though repeats and caps still hold.
           allowed = await onlyCallable(message, allowed);
           if (allowed.length > 0)
-            allowed = (await brakeWakes({ db: deps.db, pubsub: deps.pubsub, judge: brakeJudge() }, message, allowed))
-              .wake;
+            allowed = (
+              await brakeWakes({ db: deps.db, pubsub: deps.pubsub, judge: brakeJudge() }, message, allowed, {
+                triage: !actingRoutine,
+              })
+            ).wake;
           const res = allowed.length
             ? await dispatchMentions(deps.db, input, { maxHops: deps.maxHops, onlyAgentIds: allowed })
             : { runs: [] };
           const dropped = "dropped" in res ? (res.dropped ?? []) : [];
+          // Woken in a channel for a person: the person's DM with each agent it woke shows the two agents' line. Best
+          // effort: the runs already started, and the reach notes and receipts below must not wait on a side line.
+          if (askerRun && where?.kind === "channel" && res.runs.length > 0)
+            await traceMention(
+              deps,
+              message,
+              askerRun,
+              res.runs.map((r) => r.agentId),
+            ).catch(() => {});
           // A member its mention didn't reach hears it as a note, or the people here read why not.
           const reach = await settleReach(deps, message, {
             blocked: [...dropped.filter((d) => d.reason === "audience").map((d) => d.agentId), ...refused],
@@ -1113,7 +1132,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [CALL_SAY_JOB]: async (job) => {
       if (!deps.calls) return;
-      const { callId, agentId, runId, status, personId } = job.payload;
+      const { callId, agentId, runId, status, personId, text } = job.payload;
       await sayRunAnswer(deps.calls, {
         callId: String(callId),
         agentId: String(agentId),
@@ -1122,6 +1141,17 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           ? { status }
           : {}),
         ...(typeof personId === "string" ? { personId } : {}),
+        ...(typeof text === "string" ? { text } : {}),
+      });
+    },
+    [CALL_SCREEN_OFF_JOB]: async (job) => {
+      if (!deps.calls || !job.orgId) return;
+      const { callId, agentId, runId } = job.payload;
+      await callScreenIdle(deps.calls, {
+        orgId: job.orgId,
+        callId: String(callId),
+        agentId: String(agentId),
+        runId: String(runId),
       });
     },
     [CALL_RING_TIMEOUT_JOB]: async (job) => {
@@ -1366,6 +1396,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // A computer in standby wanted awake a grace ago: still asleep, people see it down (ADR 0161).
     [WAKE_OVERDUE_JOB]: async (job) => {
       await wakeOverdue({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.machineId));
+    },
+    [CODING_POLL]: async (job) => {
+      if (!deps.connectors) throw new Error("Missing coding connector services");
+      await pollCodingTask(
+        { db: deps.db, pubsub: deps.pubsub, connectors: deps.connectors, hub: missions.hub, github: deps.githubApp },
+        orgOf(job),
+        String(job.payload.id),
+        Number(job.payload.revision),
+      );
     },
     // A task start cut by a drop (or taken from the queue before a restart), once it can't still be underway: the
     // agent's journal on its computer settles it.

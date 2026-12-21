@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
   clampMini,
+  MINI_CHROME,
+  MINI_GAP,
   MINI_MARGIN,
   MINI_MIN,
+  miniFit,
   miniGrip,
   miniStart,
   miniTileCount,
@@ -13,15 +16,12 @@ import {
   activityOf,
   HAND_SPEECH_MS,
   handComesDown,
-  handOf,
-  handValue,
   isAtWork,
   MY_CAPTION_WAIT_MS,
   MY_SPEECH_IDLE,
   myCaptionPending,
   mySpeechAfter,
   mySpeechCaptioned,
-  quietOf,
   speakerOrder,
   stageAgentPeer,
   stampSpeakers,
@@ -65,21 +65,32 @@ describe("the call's small window", () => {
     expect(clampMini({ x: 0, y: 0, w: 10_000, h: 10_000 }, view).w).toBeLessThan(view.width);
   });
 
+  test("its height follows its faces: whole 16:9 faces, as many rows as asked, no band left empty under them", () => {
+    // Five in the call at 720 wide, dragged tall: four side by side, the fifth on a second row, the bar under them.
+    const tile = ((720 - MINI_CHROME.w - 3 * MINI_GAP) / 4) * (9 / 16);
+    expect(miniFit(720, 370, 5, 700)).toEqual({ h: Math.round(MINI_CHROME.h + 2 * tile + MINI_GAP), shown: 5 });
+    // Dragged short: one row, its four faces.
+    expect(miniFit(720, 180, 5, 700)).toMatchObject({ h: Math.round(MINI_CHROME.h + tile), shown: 4 });
+    // At its default size, one face filling the width at 16:9.
+    expect(miniFit(300, 220, 3, 700)).toEqual({
+      h: Math.round(MINI_CHROME.h + (300 - MINI_CHROME.w) * (9 / 16)),
+      shown: 1,
+    });
+    // Never past the page.
+    expect(miniFit(300, 900, 3, 300)).toMatchObject({ shown: 1 });
+  });
+
   test("a bigger window shows more faces", () => {
     expect(miniTileCount({ w: 300, h: 220 }).count).toBe(1);
     expect(miniTileCount({ w: 520, h: 300 })).toEqual({ columns: 3, count: 6 });
   });
 });
 
-describe("the room's attributes", () => {
-  test("an agent's state, hand and quiet; working counts as at work", () => {
+describe("an agent's activity", () => {
+  test("an agent's state; working counts as at work", () => {
     expect(activityOf("working")).toBe("working");
     expect(activityOf("dancing")).toBe("listening");
     expect(isAtWork("working") && isAtWork("thinking") && !isAtWork("speaking")).toBe(true);
-    expect(handOf(handValue(true, 1234))).toBe(1234);
-    expect(handOf(handValue(false, 1234))).toBeNull();
-    expect(handOf("nope")).toBeNull();
-    expect(quietOf("1") && !quietOf("") && !quietOf(undefined)).toBe(true);
   });
 
   test("a hand comes down once its person has spoken a moment after raising it, never on a cough", () => {

@@ -8,10 +8,12 @@ import {
   RECAP_WRITING_MAX_MS,
   recapCanMakeTasks,
   recapStateOf,
+  transcriptShown,
   transcriptTurns,
 } from "../src/lib/call-card";
 import { applyFaceEvent, FACE_IDLE, gazeToward, parseCaption, parseFaceEvent, rmsOfBytes } from "../src/lib/call-faces";
 import {
+  agentKeepsCallAwake,
   CALL_IDLE_LEAVE_MS,
   CALL_IDLE_PROMPT_MS,
   callIdleActivity,
@@ -44,6 +46,14 @@ describe("call idle", () => {
     const company = callIdlePeople(callIdleStart(0), 2, 0);
     expect(callIdleStage(company, 60 * 60_000)).toBe("active");
     expect(callIdleNextCheck(company, 0)).toBeNull();
+  });
+
+  test("an agent speaking, thinking or at work for the call keeps it awake; one listening doesn't", () => {
+    expect(agentKeepsCallAwake({ activity: "working", speaking: false })).toBe(true);
+    expect(agentKeepsCallAwake({ activity: "thinking", speaking: false })).toBe(true);
+    expect(agentKeepsCallAwake({ activity: "listening", speaking: true })).toBe(true);
+    expect(agentKeepsCallAwake({ activity: "listening", speaking: false })).toBe(false);
+    expect(agentKeepsCallAwake({ activity: null, speaking: false })).toBe(false);
   });
 
   test("being left alone counts from then, not from my last word", () => {
@@ -161,6 +171,22 @@ describe("call recap card", () => {
     ]);
     expect(turns.map((t) => t.text)).toEqual(["Right now", "On it"]);
   });
+
+  test("a hand is a row of its own in the reader's words, and a line cut short ends where it was cut", () => {
+    const shown = transcriptShown(
+      [
+        { speaker: "a:1", startMs: 0, endMs: 0, text: "", lang: null, mark: "hand" },
+        { speaker: "a:1", startMs: 500, endMs: 2000, text: "The deploy failed because", lang: "en", mark: "cut" },
+        { speaker: "a:1", startMs: 2100, endMs: 2100, text: "", lang: null, mark: "hand_down" },
+      ],
+      { handUp: "(raised a hand)", handDown: "(lowered their hand)" },
+    );
+    expect(transcriptTurns(shown).map((t) => t.text)).toEqual([
+      "(raised a hand)",
+      "The deploy failed because—",
+      "(lowered their hand)",
+    ]);
+  });
 });
 
 describe("call store and events", () => {
@@ -184,7 +210,8 @@ describe("call store and events", () => {
     off();
     store.set({ micOn: true });
     expect(heard).toBe(2);
-    expect(store.get().captionsOn).toBe(false);
+    // Off until the person turns them on, as on the phone.
+    expect(store.get().captionsOn).toBe(true);
     expect(peopleIn({ members: [] })).toBe(0);
   });
 
@@ -240,6 +267,21 @@ test("the voice-capped line names the day voice comes back, in the reader's word
   expect(line).toContain("January 1");
   expect(serverBody(t, "FALLBACK", { bodyCode: "call_recap", bodyParams: { name: "Standup" } }, "en")).toBe(
     "Call recap: Standup",
+  );
+});
+
+test("a routine's declined firing says when it runs next, in the reader's words", async () => {
+  const { resources } = await import("@agenteschat/i18n");
+  const i18next = (await import("i18next")).default;
+  const { serverBody } = await import("../src/lib/message-body");
+  const instance = i18next.createInstance();
+  void instance.init({ lng: "en", fallbackLng: "en", resources, initAsync: false });
+  const t = instance.t.bind(instance) as unknown as import("i18next").TFunction;
+  const at = new Date(Date.now() + 30 * 86_400_000).toISOString();
+  const line = serverBody(t, "FALLBACK", { bodyCode: "routine_declined", bodyParams: { at } }, "en");
+  expect(line).toStartWith("Ok, I won't run it this time. It runs again on ");
+  expect(serverBody(t, "FALLBACK", { bodyCode: "routine_declinedNoNext", bodyParams: {} }, "en")).toBe(
+    "Ok, I won't run it this time.",
   );
 });
 

@@ -43,6 +43,7 @@ import {
   studioVideo,
 } from "../../web/stories/chat/agent-package";
 import { views as landscapes, report } from "../../web/stories/chat/album";
+import { codingConversation } from "../../web/stories/chat/coding-task";
 import { dailySummary } from "../../web/stories/chat/daily-summary";
 import { channelEvents } from "../../web/stories/chat/events";
 import { groupFaces } from "../../web/stories/chat/group-faces";
@@ -50,7 +51,9 @@ import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
 import { stoppedReplies } from "../../web/stories/chat/stopped";
+import { nameApprovalThread, threadApproval, threadApprovalsInChannel } from "../../web/stories/chat/thread-approval";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
+import { SCRIPT_RUNS, SCRIPTED, scripted } from "../../web/stories/work/routine-script";
 import { codeSession, codeTerminals } from "../../web/test/code-session-fixture";
 import {
   ADA_ID,
@@ -68,6 +71,7 @@ import {
   NOW,
   ORG_ID,
   seedDm,
+  withChatPrefs,
   withRightHand,
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
@@ -380,6 +384,7 @@ export const FIXED = {
   skill: "skill-review",
   skillChange: "skill-review-change",
   routine: "routine-weekly",
+  scriptRoutine: "routine-script",
   event: "event-standup",
   mission: "mission-app",
   wikiPage: "wiki-onboarding",
@@ -1233,6 +1238,7 @@ async function workMade(api: ApiClient): Promise<Record<string, string | undefin
     [FIXED.skill]: review?.id,
     [FIXED.skillChange]: review?.changes?.[0]?.id,
     [FIXED.routine]: routines.find((r) => r.trigger.type === "schedule" && r.active)?.id,
+    [FIXED.scriptRoutine]: routines.find((r) => r.name === SCRIPTED)?.id,
     [FIXED.event]: range.events.find((e) => e.recurrence === "none" && e.participants.length > 2)?.id,
     [FIXED.mission]: mission.id,
     [FIXED.wikiPage]: pages.find((p) => p.slug === WIKI_SLUG)?.id,
@@ -1242,7 +1248,16 @@ async function workMade(api: ApiClient): Promise<Record<string, string | undefin
   };
 }
 
-const workWorld: World = { signedIn: true, state: work, prepare: workApi, made: workMade };
+const workWorld: World = {
+  signedIn: true,
+  state: work,
+  prepare: (api) => {
+    workApi(api);
+    // Today's Sentry errors runs as a script (ADR 0317): its screen says so, and its runs what the script did on each.
+    scripted({}, SCRIPT_RUNS)(api);
+  },
+  made: workMade,
+};
 
 /** A live file of each kind in the team's Drive (the fake's live server answers their sockets), as Ada wrote them. */
 async function liveMade(api: ApiClient): Promise<Record<string, string | undefined>> {
@@ -1554,6 +1569,7 @@ const callStageWorld = (tweaks: StageTweaks = {}): World => ({
       ],
       mic: true,
       camera: false,
+      facing: "user",
       speaker: true,
       captions: false,
       captionLines: [],
@@ -1561,7 +1577,10 @@ const callStageWorld = (tweaks: StageTweaks = {}): World => ({
       lastActiveAt: now,
       idle: "awake",
       micBlocked: false,
+      poorLink: false,
+      cameraStuck: false,
       silenced: [],
+      deafened: false,
       mySpeech: MY_SPEECH_IDLE,
     });
   },
@@ -1892,7 +1911,99 @@ const dayGreetingWorld: World = {
   },
 };
 
+const approvalThread: World = {
+  signedIn: true,
+  state: threadApproval,
+  made: async (api) => {
+    await nameApprovalThread(api);
+    return {};
+  },
+};
+
+/** Ada is working in #eng and has a separate question in a thread. Opening the thread shows its choices. */
+const questionThread: World = {
+  signedIn: true,
+  locale: "pt-BR",
+  state(state) {
+    const ada = { type: "agent", id: ADA_ID } as const;
+    const me = { type: "person", id: "u-walter" } as const;
+    const source = { channelId: ENG_ID, threadId: "m-1", messageId: "ask-build", questionId: "build" };
+    const text = "Você conseguiu abrir os projetos no celular depois de atualizar o app?";
+    state.approvals = [];
+    state.messages = [
+      lineOf(source.threadId, ENG_ID, me, "Acesso aos projetos depois da atualização do app", 12),
+      lineOf("build", ENG_ID, ada, "Corrigi o problema de acesso e enviei uma versão para teste.", 6),
+      lineOf(source.messageId, ENG_ID, ada, text, 4, {
+        threadId: source.threadId,
+        meta: {
+          question: {
+            id: source.questionId,
+            agentId: ADA_ID,
+            text,
+            status: "open",
+            choices: [
+              "Sim, pode publicar",
+              "Não, tente a outra correção",
+              "Quero testar em outro celular antes de publicar",
+            ],
+          },
+          why: "Os testes passaram, mas só cobrem sessões novas. Antes de liberar a atualização, quero confirmar se quem já estava conectado continua com acesso aos projetos.",
+        },
+      }),
+      lineOf("check-logs", ENG_ID, me, "@ada Confere os últimos registros também?", 1, { mentionedAgentIds: [ADA_ID] }),
+    ];
+    state.notifications = [
+      notification({ id: QUESTION_ID, kind: "agent_question", actors: [ada], source, waiting: true, latest: { text } }),
+    ];
+    state.activeRuns = {
+      [ENG_ID]: [
+        {
+          runId: "logs",
+          agentId: ADA_ID,
+          channelId: ENG_ID,
+          threadId: null,
+          triggerMessageId: "check-logs",
+          status: "running",
+        },
+      ],
+    };
+    return withChatPrefs(state, { dockRequests: true });
+  },
+};
+
+function codingWorld(...args: Parameters<typeof codingConversation>): World {
+  const { state, prepare } = codingConversation(...args);
+  return {
+    signedIn: true,
+    state,
+    made: async (api) => {
+      await prepare(api);
+      return {};
+    },
+  };
+}
+
 export const WORLDS: Record<string, World> = {
+  "coding-question": codingWorld(),
+  "coding-threads": codingWorld(
+    { state: "working", branch: null, text: "I found where the cart keeps the old shipping price." },
+    true,
+  ),
+  "coding-review": codingWorld({
+    provider: "orca",
+    targetLabel: "Dev workstation",
+    state: "completed",
+    branch: "fix/recalculate-cart-after-removing-coupon",
+    changes: { additions: 1129, deletions: 36 },
+    text: "The change covers guest carts and signed-in users.",
+    url: null,
+    prUrl: "https://example.com/shop/pull/17",
+    prState: "open",
+    ci: "passed",
+  }),
+  "thread-question": questionThread,
+  "thread-approval": approvalThread,
+  "thread-approvals-in-channel": { ...approvalThread, state: threadApprovalsInChannel },
   "bubble-requests": bubbleRequests,
   "bubble-work": bubbleWork,
   "bubble-files": bubbleFiles,
@@ -2009,6 +2120,21 @@ export const WORLDS: Record<string, World> = {
   },
   stopped: { signedIn: true, state: stoppedReplies },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
+  /** The team on a server with a support chat and the feedback form: Você's Help has all four rows. */
+  help: {
+    signedIn: true,
+    state: (state) => {
+      team(state);
+      state.authConfig = {
+        ...state.authConfig,
+        feedback: true,
+        supportChat: { url: "https://support.example.com", websiteToken: "made-up-token" },
+      };
+      return state;
+    },
+    prepare: teamApi,
+    made: firstFile,
+  },
   "daily-summary": { signedIn: true, state: dailySummary },
   "package-review": { signedIn: true, ...packageStory(bundle) },
   "package-large": { signedIn: true, ...packageStory(largerStudio) },
@@ -2062,6 +2188,60 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   work: workWorld,
+  "wiki-git-setup": {
+    ...workWorld,
+    locale: "pt-BR",
+    state: (state) => {
+      const s = work(state);
+      s.githubRepos = {
+        connected: true,
+        truncated: false,
+        accounts: [
+          {
+            host: "github",
+            hostLabel: "GitHub",
+            login: "acme",
+            prefix: "acme",
+            type: "Organization",
+            repositories: ["handbook", "engineering", "design-system", "product-notes"].map((name) => ({
+              name,
+              owner: "acme",
+              fullName: `acme/${name}`,
+              private: true,
+              updatedAt: ago(25),
+            })),
+          },
+        ],
+        elsewhere: [],
+      };
+      return s;
+    },
+  },
+  "wiki-git": {
+    ...workWorld,
+    locale: "pt-BR",
+    state: (state) => {
+      const s = work(state);
+      s.gitSync = {
+        id: "f1320e55-d166-4d1e-ae01-7e0ea0bf0862",
+        connectionId: "conn-gh",
+        host: "github",
+        repoPath: "acme/handbook",
+        branch: "main",
+        directory: "docs/wiki",
+        enabled: true,
+        intervalMinutes: 5,
+        lastSyncedAt: ago(2),
+        lastCommit: "c20df235a01f34645",
+        lastError: null,
+        running: false,
+        pendingCount: 0,
+        pending: [],
+        conflicts: [],
+      };
+      return s;
+    },
+  },
   /**
    * #eng with three requests waiting for Walter (Ada's merge, Atlas's deploy, Ada's email): the dock above the composer
    * stacks them, each message keeping a stub that brings its request forward.

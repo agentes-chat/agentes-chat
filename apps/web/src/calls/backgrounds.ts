@@ -2,7 +2,13 @@ import type { CallBackground } from "@agenteschat/client/lib/call-backgrounds";
 import { CALL_ART_PIXEL } from "@agenteschat/ui/sky/call-art";
 import { BackgroundProcessor, type BackgroundProcessorWrapper } from "#segmenter";
 import { CALL_ART_H, CALL_ART_W, paintCallArtOn } from "../lib/call-art-paint";
-import { BackgroundError } from "./camera";
+
+/** A background's cut-out couldn't start on this device (its runtime or model didn't load, or no WebGL). */
+export class BackgroundError extends Error {
+  constructor(cause: unknown) {
+    super("background", { cause });
+  }
+}
 
 /**
  * The camera's background, cut out on this device (loaded only when someone picks one): the segmentation runtime
@@ -15,8 +21,8 @@ export const SEGMENTER_FILES = typeof __SEGMENTER_DIR__ === "string" ? __SEGMENT
 const MODEL_URL = "/segmenter.tflite";
 
 /**
- * The cut-out's runtime and model fetched ahead (about 10 MB, once a page), when the picker opens: a first pick then
- * starts from the browser's cache instead of holding the camera while they download.
+ * The cut-out's runtime and model fetched ahead (about 10 MB, once a page), when the camera's panel opens: a first
+ * pick then starts from the browser's cache instead of holding the camera while they download.
  */
 let warmed = false;
 export function warmBackgrounds() {
@@ -56,7 +62,7 @@ export function artUrl(background: Extract<CallBackground, { kind: "art" }>): Pr
   return url;
 }
 
-/** The camera's own track, as the media room gives it. */
+/** A camera track that holds its own cut-out (livekit-client's local video track). */
 export interface CameraTrack {
   getProcessor(): unknown;
   setProcessor(processor: BackgroundProcessorWrapper): Promise<void>;
@@ -98,7 +104,7 @@ export async function applyBackground(track: CameraTrack, background: CallBackgr
 /** How long a new cut-out gets to draw its first picture before the camera stays plain. */
 const FIRST_FRAME_MS = 8_000;
 
-/** A cut-out on a camera track of our own (the forwarding unit's path, where no media room holds the processor). */
+/** A cut-out on a camera track of our own. */
 export interface Cutout {
   /** The camera with `background` behind the person, already drawing. */
   track: MediaStreamTrack;
@@ -118,7 +124,7 @@ export async function startCutout(
   const processor = await processorFor(background).catch((error) => {
     throw error instanceof BackgroundError ? error : new BackgroundError(error);
   });
-  // The processor reads the camera through this element, as a media room's track would give it one.
+  // The processor reads the camera through this element.
   const source = document.createElement("video");
   const stop = async () => {
     source.srcObject = null;

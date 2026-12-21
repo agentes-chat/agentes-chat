@@ -494,6 +494,9 @@
   "chats.view.sections": {
     "value": "Sections"
   },
+  "chats.view.sectors": {
+    "value": "Sectors"
+  },
   "chats.view.dms": {
     "value": "Direct messages"
   },
@@ -2226,6 +2229,12 @@
       "other": "Routine paused"
     }
   },
+  "activity.kind.routine_script": {
+    "value": {
+      "one": "Routine became a habit",
+      "other": "Routines became habits"
+    }
+  },
   "activity.kind.routine_stalled": {
     "value": {
       "one": "Routine waiting for the computer",
@@ -2672,6 +2681,12 @@
   "settingsSearch.words.audit": {
     "value": "log, history"
   },
+  "settingsSearch.words.contact": {
+    "value": "help, support, contact, question, chat"
+  },
+  "settingsSearch.words.feedback": {
+    "value": "bug, problem, idea, suggestion, report"
+  },
   "homeLayout.title": {
     "value": "Customize Chats"
   },
@@ -2854,6 +2869,15 @@
   },
   "me.workspace": {
     "value": "Workspace"
+  },
+  "me.help": {
+    "value": "Help"
+  },
+  "me.helpCenter": {
+    "value": "Help center"
+  },
+  "me.whatsNew": {
+    "value": "What's new"
   },
   "me.workspaceMore": {
     "value": {
@@ -7952,6 +7976,12 @@
   "surface.orType": {
     "value": "Or send this code there"
   },
+  "surface.appCodeText": {
+    "value": "Sign in with {{surface}} on the page that opens, then come back here."
+  },
+  "surface.appOpenFailed": {
+    "value": "Couldn't open the page on this phone. Try again, or link from a computer."
+  },
   "arrival.ai.more": {
     "value": "More options"
   },
@@ -8238,6 +8268,12 @@
     "value": {
       "one": "{{count}} minute",
       "other": "{{count}} minutes"
+    }
+  },
+  "phoneCall.recap.seconds": {
+    "value": {
+      "one": "{{count}} second",
+      "other": "{{count}} seconds"
     }
   },
   "phoneCall.recap.actionItems": {
