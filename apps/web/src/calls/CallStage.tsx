@@ -42,7 +42,7 @@ import { RecordingMark as VoiceBars } from "@/components/WorkingLine";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { useCallState, useCalls } from "./CallProvider";
-import { CallTile, useCallName } from "./CallTile";
+import { CallTile, StagePin, useCallName } from "./CallTile";
 import { CameraPanel } from "./CameraPanel";
 import { useOpenConversation } from "./conversation";
 import { cameraSupported, screenShareSupported } from "./media";
@@ -350,7 +350,7 @@ function InviteDialog({
   );
 }
 
-/** The kit's call bar on this tab's call: mic, camera, screen, captions (with an agent in it), invite, leave. */
+/** The kit's call bar on this tab's call: mic, what I hear, camera, screen, captions (with an agent in it), invite, leave. */
 export function CallControls({
   compact = false,
   start,
@@ -379,6 +379,7 @@ export function CallControls({
         end={end}
         words={{
           mute: t("call.mute"),
+          deafen: t("call.voice.deafen"),
           cameraOff: t("call.cameraOff"),
           share: hasAgent ? t("call.shareWithAgents") : t("call.shareOn"),
           captions: t("call.captions"),
@@ -391,6 +392,8 @@ export function CallControls({
         muted={!s.micOn}
         onMute={calls.toggleMic}
         afterMic={compact ? undefined : <MicPanel />}
+        deafened={s.audio.deafened}
+        onDeafen={compact ? undefined : calls.toggleDeafen}
         cameraOff={!s.cameraOn}
         onCamera={calls.toggleCamera}
         afterCamera={compact || !cameraSupported() ? undefined : <CameraPanel />}
@@ -563,17 +566,16 @@ function WorkStrip({ channelId, plain, except }: { channelId: string; plain: boo
   );
 }
 
-/** The newest screen someone else shares in the call, held across renders so an earlier one keeps its place. */
+/** The newest screen shared in the call (mine too), held across renders so an earlier one keeps its place. */
 function useSharedScreen(channelId: string): CallMember | null {
   const { members } = useStageMembers(channelId);
-  const me = `u:${useOrg().me.user.id}`;
   const order = useRef<string[]>([]);
-  order.current = screenOrder(order.current, members, me);
+  order.current = screenOrder(order.current, members);
   const newest = order.current.at(-1);
   return members.find((m) => m.identity === newest) ?? null;
 }
 
-/** A shared screen as the stage's main tile, as big as the room holds, the people in a strip under it. */
+/** A shared screen or a pinned tile as the stage's main tile, as big as the room holds, the people in a strip under it. */
 function ScreenStage({ channelId, member, plain }: { channelId: string; member: CallMember; plain: boolean }) {
   const back = useVoiceBackOn();
   return (
@@ -587,9 +589,9 @@ function ScreenStage({ channelId, member, plain }: { channelId: string; member: 
 }
 
 /**
- * The call on its page: every tile as big as the room allows, captions under them, the controls at the foot. An agent's
- * live file takes the stage while it works on it, the people a strip under it; so does a screen someone shares, the
- * newest when several do.
+ * The call on its page: every tile as big as the room allows, captions under them, the controls at the foot. A tile the
+ * person pinned (a click on it) takes the main place, the rest a strip under it. Else an agent's live file takes the
+ * stage while it works on it; so does a screen shared in the call, the newest when several are.
  */
 export function CallStage({
   channelId,
@@ -605,11 +607,21 @@ export function CallStage({
   const { org } = useOrg();
   const work = useStageWork(useStageLinger(useChannelCall(org.id, channelId)));
   const screen = useSharedScreen(channelId);
-  return (
-    <section className="call-stage" aria-label={t("call.stage")} data-work={work ? "" : undefined}>
+  const { members } = useStageMembers(channelId);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const pin = useMemo(
+    () => ({ pinned, toggle: (identity: string) => setPinned((now) => (now === identity ? null : identity)) }),
+    [pinned],
+  );
+  // Pinned and still in the call (one who left lets the stage go back to itself).
+  const main = (pinned && members.find((m) => m.identity === pinned)) || null;
+  const stage = (
+    <section className="call-stage" aria-label={t("call.stage")} data-work={work && !main ? "" : undefined}>
       <CallDrop />
       <div className="call-stage__room">
-        {work ? (
+        {main ? (
+          <ScreenStage channelId={channelId} member={main} plain={!controls} />
+        ) : work ? (
           <>
             <StageWork channelId={channelId} work={work} />
             <WorkStrip channelId={channelId} plain={!controls} />
@@ -624,4 +636,6 @@ export function CallStage({
       {controls && <CallControls />}
     </section>
   );
+  // The recording view films the call as it goes: nothing there is pinned.
+  return controls ? <StagePin.Provider value={pin}>{stage}</StagePin.Provider> : stage;
 }

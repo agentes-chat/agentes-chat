@@ -479,7 +479,17 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   const sampler = setInterval(() => void sample(), LINK_EVERY_MS);
   stops.push(() => clearInterval(sampler));
   s.onList((next) => {
+    const myMic = (l: CallMediaList) => l.tracks.find((t) => t.identity === identity && t.name === "mic");
+    // My microphone went from on to muted in the room though I didn't turn it: an owner or admin did, for everyone. It
+    // stops sending here too, or the people's devices would still play it and my next state would turn it back on.
+    const hostMuted = state.mic && myMic(list)?.muted === false && myMic(next)?.muted === true;
     list = next;
+    if (hostMuted) {
+      if (local.mic) local.mic.enabled = false;
+      sendState({ mic: false });
+      on.micOff();
+      return;
+    }
     members();
   });
   s.onTrack((who, name, track) => {
@@ -537,7 +547,9 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     showAll();
     // The browser's own Stop sharing (or a camera unplugged) ends the track: unpublish it the same way.
     track.addEventListener("ended", () => {
-      if (local[name] === track) void stopVideo(name);
+      if (local[name] !== track) return;
+      void stopVideo(name);
+      on.videoEnded(name);
     });
   };
   const startCamera = () => {

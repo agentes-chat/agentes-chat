@@ -30,6 +30,8 @@ export interface CallMediaHandlers {
   speaking(): void;
   /** My microphone went off: I turned it off, or an owner or admin did for everyone. */
   micOff(): void;
+  /** My camera or my shared screen stopped by itself (the browser's own Stop sharing, a camera unplugged). */
+  videoEnded(source: "camera" | "screen"): void;
   /** My camera turned on plain: the background picked for it couldn't start on this device. */
   backgroundFailed(): void;
   /** I have been talking with my microphone off. */

@@ -29052,6 +29052,8 @@ export const en = {
       /** The column beside the call's tiles (its Chat or People). */
       beside: "Beside the call",
       fullScreen: "Full screen",
+      /** The call alone in the app's window, the sidebar out of the way (not the screen's full screen). */
+      focus: "Focus view",
       /** The sidebar's call panel, and the group of everyone in the call. */
       inCall: "In the call",
       hands: "Raised hands",
@@ -29082,6 +29084,9 @@ export const en = {
       letSpeak: "Let speak again",
       muteForMe: "Mute for me",
       unmuteForMe: "Unmute for me",
+      /** A tile to the stage's main place, for this person only (a click on the tile does the same). */
+      pin: "Pin for me",
+      unpin: "Unpin",
       /** An owner's or admin's: turns that person's microphone off for everyone; they turn it back on themselves. */
       muteForAll: "Mute for everyone",
       mutedForYou: "Muted for you",

@@ -65205,6 +65205,9 @@
   "call.page.fullScreen": {
     "value": "Full screen"
   },
+  "call.page.focus": {
+    "value": "Focus view"
+  },
   "call.page.inCall": {
     "value": "In the call"
   },
@@ -65258,6 +65261,12 @@
   },
   "call.tile.unmuteForMe": {
     "value": "Unmute for me"
+  },
+  "call.tile.pin": {
+    "value": "Pin for me"
+  },
+  "call.tile.unpin": {
+    "value": "Unpin"
   },
   "call.tile.muteForAll": {
     "value": "Mute for everyone"

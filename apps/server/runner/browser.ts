@@ -3451,8 +3451,13 @@ export class BrowserManager {
       session.broughtUp = false;
       return;
     }
-    // Brought to the front the last time, and still hidden: it can't show now.
-    if (session.broughtUp) return later();
+    // Brought to the front the last time, and still hidden: it can't show now, and is brought up again at the next look.
+    // Chrome may put the page it was started on in front once more as it comes up, after that first switch: without a
+    // second one the agent's work went on out of sight, its desktop showing only that page.
+    if (session.broughtUp) {
+      session.broughtUp = false;
+      return later();
+    }
     const tabs = await this.run(session, ["tab"], opts);
     const list = isRecord(tabs.data) && Array.isArray(tabs.data.tabs) ? tabs.data.tabs : [];
     const held = list.find((t) => isRecord(t) && t.active === true);

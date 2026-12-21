@@ -88,7 +88,8 @@ function MiniBar() {
             ) : (
               <span className="call-clock">{t("call.connecting")}</span>
             )}
-            <RecordingBadge channelId={s.channelId} size="sm" />
+            {/* Its dot alone: the word and its time would wrap to a third line the bar has no room for. */}
+            <RecordingBadge channelId={s.channelId} size="dot" />
           </span>
         </span>
       }

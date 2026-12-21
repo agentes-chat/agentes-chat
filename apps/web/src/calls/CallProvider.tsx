@@ -315,6 +315,10 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           micOff: () => {
             if (current()) store.set({ micOn: false });
           },
+          // The call's own buttons follow: a share stopped from the browser's bar no longer reads as sharing.
+          videoEnded: (source) => {
+            if (current()) store.set(source === "camera" ? { cameraOn: false } : { screenOn: false });
+          },
           backgroundFailed: () => toast.show(t("call.background.failed"), "error"),
           mutedSpeech: () => {
             if (!current() || store.get().micOn) return;

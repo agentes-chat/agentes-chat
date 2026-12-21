@@ -296,6 +296,11 @@
   width: calc(var(--space-8) * 6);
 }
 
+/* A click pins a tile to the stage's main place, or lets it go. */
+.call-tile-slot[data-pickable] {
+  cursor: pointer;
+}
+
 .call-tile-slot {
   position: relative;
   display: grid;
@@ -558,7 +563,7 @@
 
 .call-mini__time {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-2);
 }

@@ -178,6 +178,7 @@ async function join(tracks: CallTrack[]) {
     backgroundFailed: 0,
     micOff: 0,
     noiseFellBack: 0,
+    videoEnded: [] as string[],
     link: [] as { poor: boolean; cameraStuck: boolean }[],
   };
   let push: (event: { type: string }) => void = () => {};
@@ -199,6 +200,7 @@ async function join(tracks: CallTrack[]) {
     noiseFellBack: () => {
       seen.noiseFellBack++;
     },
+    videoEnded: (source) => void seen.videoEnded.push(source),
     link: (l) => void seen.link.push(l),
   };
   const media: CallMedia = await connectSfu(
@@ -440,13 +442,47 @@ describe("call media through the forwarding unit (web)", () => {
     media.disconnect();
   });
 
-  test("a screen the browser stops sharing is unpublished", async () => {
-    const { server, media } = await join([]);
+  test("an owner or admin muting me for everyone turns my microphone off here, once", async () => {
+    const { server, seen, media, event } = await join([]);
+    expect(byId(seen.members)[ME]?.micOn).toBe(true);
+    const mine = server.tracks.find((t) => t.identity === ME && t.name === "mic");
+    if (!mine) throw new Error("no mic in the room");
+    mine.muted = true;
+    server.version++;
+    event({ type: "call.media", list: server.list() });
+    await settle();
+    expect(seen.micOff).toBe(1);
+    expect(made.find((t) => t.id === "my-mic")?.enabled).toBe(false);
+    expect(byId(seen.members)[ME]?.micOn).toBe(false);
+    expect(server.requests.at(-1)).toMatchObject({ op: "state", mic: false });
+    // Still muted in the next list: nothing more. Turned back on by me, it stays on.
+    server.version++;
+    event({ type: "call.media", list: server.list() });
+    await settle();
+    expect(seen.micOff).toBe(1);
+    mine.muted = false;
+    await media.setMic(true);
+    server.version++;
+    event({ type: "call.media", list: server.list() });
+    await settle();
+    expect(made.find((t) => t.id === "my-mic")?.enabled).toBe(true);
+    expect(seen.micOff).toBe(1);
+    media.disconnect();
+  });
+
+  test("a screen the browser stops sharing is unpublished, and the call hears it stopped", async () => {
+    const { server, seen, media } = await join([]);
     await media.setScreen(true);
     expect(made.find((t) => t.id === "my-screen")?.contentHint).toBe("detail");
     made.find((t) => t.id === "my-screen")?.end();
     await settle();
     expect(server.requests.at(-1)).toMatchObject({ op: "unpublish" });
+    expect(seen.videoEnded).toEqual(["screen"]);
+    expect(byId(seen.members)[ME]?.screenOn).toBe(false);
+    // Stopped from the call's own button: no "stopped by itself".
+    await media.setScreen(true);
+    await media.setScreen(false);
+    expect(seen.videoEnded).toEqual(["screen"]);
     media.disconnect();
   });
 
@@ -474,6 +510,7 @@ describe("call media through the forwarding unit (web)", () => {
       backgroundFailed() {},
       mutedSpeech() {},
       noiseFellBack() {},
+      videoEnded() {},
       link() {},
     };
     await expect(
