@@ -11,6 +11,7 @@ import {
   TASK_LIMITS,
   TASKS_PROTOCOL,
   type TaskExecutor,
+  taskSummaryLine,
 } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
@@ -871,6 +872,7 @@ export async function applyTaskDone(
 ) {
   const now = new Date();
   const pr = findPullRequestUrl(frame.result) ?? findPullRequestUrl(frame.lastLine);
+  const lastLine = frame.lastLine !== undefined ? taskSummaryLine(frame.lastLine, frame.result) : undefined;
   const row = await deps.db.transaction(async (tx) => {
     const [ended] = await tx
       .update(machineTasks)
@@ -879,8 +881,8 @@ export async function applyTaskDone(
         exitCode: frame.exitCode,
         signal: frame.signal ?? null,
         seconds: frame.seconds,
-        ...(frame.lastLine !== undefined ? { lastLine: frame.lastLine } : {}),
-        ...(frame.lastLine ? { recentLines: pushRecentLine(frame.lastLine) } : {}),
+        ...(lastLine !== undefined ? { lastLine } : {}),
+        ...(lastLine ? { recentLines: pushRecentLine(lastLine) } : {}),
         ...(pr ? { prUrl: keepPrUrl(pr) } : {}),
         ...(frame.files ? { files: frame.files.slice(0, TASK_LIMITS.files) } : {}),
         result: frame.result ? frame.result.slice(0, TASK_LIMITS.result) : null,
@@ -956,7 +958,12 @@ export async function settleInterruptedTask(
     .update(machineTasks)
     .set({
       status: "interrupted",
-      ...(frame ? { seconds: frame.seconds, ...(frame.lastLine ? { lastLine: frame.lastLine } : {}) } : {}),
+      ...(frame
+        ? {
+            seconds: frame.seconds,
+            ...(frame.lastLine ? { lastLine: taskSummaryLine(frame.lastLine, frame.result) } : {}),
+          }
+        : {}),
       ...(frame?.files ? { files: frame.files } : {}),
       ...(frame?.result ? { result: frame.result.slice(0, TASK_LIMITS.result) } : {}),
       ...(frame?.session ? { sessionId: frame.session } : {}),
