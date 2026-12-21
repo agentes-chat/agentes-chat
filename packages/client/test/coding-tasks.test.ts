@@ -12,6 +12,8 @@ import {
   codingTaskView,
   codingThreadLink,
   codingUpdateLabel,
+  defaultCodingConnection,
+  readyCodingApps,
 } from "../src/code/coding";
 
 test("only a confirmed root from the agent replaces the old task card with an ordinary message", () => {
@@ -226,8 +228,24 @@ test("the editor offers only matching connections, keeps older T3 settings and s
   expect(codingTargets(saved, "t3").map((target) => target.id)).toEqual(["t3", "old"]);
   expect(codingTargets(saved, "orca")).toEqual(saved.computers);
   expect(codingTargets(saved, "maestri")).toEqual([]);
-  const paired = { ...saved, maestriComputers: [{ id: "link", label: "Laptop" }] };
-  expect(codingTargets(paired, "maestri")).toEqual(paired.maestriComputers);
+  expect(defaultCodingConnection(saved, "t3")).toBeNull();
+  expect(defaultCodingConnection(saved, "orca")).toBe("laptop");
+  expect(defaultCodingConnection(saved, "maestri")).toBeNull();
+  expect(readyCodingApps(saved)).toEqual(["t3"]);
+  const link = { provider: "maestri", id: "link", label: "Laptop" } as const;
+  const paired: AgentCoding = {
+    ...saved,
+    pairings: [link, { provider: "orca", id: "other", label: "Another app" }],
+  };
+  expect(codingTargets(paired, "maestri")).toEqual([link]);
+  expect(defaultCodingConnection(paired, "maestri")).toBe("link");
+  expect(readyCodingApps(paired)).toEqual(["t3", "maestri"]);
   expect(codingTargets(paired, "orca")).toEqual(saved.computers);
+  expect(defaultCodingConnection({ ...paired, pairings: [link, { ...link, id: "second" }] }, "maestri")).toBeNull();
+  expect(defaultCodingConnection({ ...paired, computers: [] }, "orca")).toBeNull();
   expect(codingTargets(saved, null)).toEqual([]);
+  // A newer server can return a provider that this version of the app does not know yet.
+  const unknown = "new-editor" as AgentCoding["provider"];
+  expect(codingTargets(paired, unknown)).toEqual([]);
+  expect(defaultCodingConnection(paired, unknown)).toBeNull();
 });

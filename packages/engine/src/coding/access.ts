@@ -1,6 +1,12 @@
 import { type PubSub, redactCommon } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, schema } from "@agenteschat/db";
-import { type CodingAppId, codingApps, isCodingApp } from "@agenteschat/providers/coding";
+import {
+  type CodingAppId,
+  codingApps,
+  isCodingApp,
+  isDirectCodingApp,
+  isPairedCodingApp,
+} from "@agenteschat/providers/coding";
 import { getAgent, requireAgentManager } from "../agents";
 import { recordAudit } from "../audit";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
@@ -22,13 +28,11 @@ import { codeRunning } from "../sandbox";
 import { assertCanWork } from "../standing";
 import { freshGrantedKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { ToolContext } from "../tools/types";
-import { codingComputers, orcaComputers, requireCodingComputer } from "./computers";
-import { maestriTargets, removeMaestriLink } from "./maestri-links";
-import type { ProjectImport } from "./project-import";
+import { codingComputers, installedCodingComputers, requireCodingComputer } from "./computers";
 import { requestedApp } from "./project-request";
 import { projectOptions } from "./projects";
-import type { CodingProvider, McpCodingAdapter } from "./provider";
-import { bindCodingMcp, codingAdapters, codingLaunchTools } from "./registry";
+import type { CodingProvider, McpCodingAdapter, ProjectImport } from "./provider";
+import { bindCodingMcp, codingAdapters, codingLaunchTools, directCodingApps, pairedCodingApps } from "./registry";
 
 const { codingDestinations, connectorConnections, customTools } = schema;
 
@@ -56,7 +60,7 @@ export async function destination(db: Database, orgId: string, agentId: string) 
   return row && isCodingApp(row.provider) ? row : undefined;
 }
 
-async function codingConnections(db: Database, orgId: string) {
+async function mcpConnections(db: Database, orgId: string) {
   const advertised = await db
     .select({ id: connectorConnections.id, label: connectorConnections.label, tool: customTools.name })
     .from(connectorConnections)
@@ -85,14 +89,20 @@ async function codingConnections(db: Database, orgId: string) {
   return [...byConnection.values()];
 }
 
+/** Only expose the connection ID to the editor. The underlying computer can have several different apps. */
+async function codingPairings(db: Database, orgId: string, userId: string) {
+  const groups = await Promise.all(pairedCodingApps.map((id) => codingAdapters[id].pairing.targets(db, orgId, userId)));
+  return groups.flat().map(({ provider, id, label }) => ({ provider, id, label }));
+}
+
 export async function codingSettings(db: Database, actorId: string, orgId: string, agentId: string) {
   await requireAgentManager(db, actorId, orgId, agentId);
-  const [agent, saved, computers, connections, maestri] = await Promise.all([
+  const [agent, saved, computers, connections, pairings] = await Promise.all([
     getAgent(db, orgId, agentId),
     destination(db, orgId, agentId),
     codingComputers(db, orgId, actorId, agentId),
-    codingConnections(db, orgId),
-    maestriTargets(db, orgId, actorId),
+    mcpConnections(db, orgId),
+    codingPairings(db, orgId, actorId),
   ]);
   const defaultComputerId = computers.find((computer) => computer.id === agent?.machineId)?.id ?? null;
   return {
@@ -101,7 +111,7 @@ export async function codingSettings(db: Database, actorId: string, orgId: strin
     projectId: saved?.projectId ?? null,
     connections,
     computers,
-    ...(maestri.length && { maestriComputers: maestri.map(({ id, label }) => ({ id, label })) }),
+    ...(pairings.length && { pairings }),
     defaultComputerId,
     hasComputer: !!defaultComputerId,
   };
@@ -113,9 +123,9 @@ export async function codingTargetLabel(db: Database, actorId: string, task: Cod
   const { orgId, agentId, targetId } = task;
   let label: string | undefined;
   if (!isCodingApp(task.provider)) return null;
-  if (task.provider === "maestri") {
-    label = (await maestriTargets(db, orgId, actorId, targetId))[0]?.label;
-  } else if (codingApps[task.provider].target === "computer") {
+  if (isPairedCodingApp(task.provider)) {
+    label = (await codingAdapters[task.provider].pairing.targets(db, orgId, actorId, targetId))[0]?.label;
+  } else if (isDirectCodingApp(task.provider)) {
     const computers = await codingComputers(db, orgId, actorId, agentId);
     label = computers.find((computer) => computer.id === targetId)?.label;
   } else {
@@ -147,41 +157,41 @@ function targetLabel(label: string | undefined) {
 export async function codingOptions(deps: CodingDeps, ctx: ToolContext, userId: string) {
   const { db } = deps;
   const { orgId, agentId } = ctx;
-  const [saved, connections, request, maestri] = await Promise.all([
+  const [saved, connections, request, pairings] = await Promise.all([
     destination(db, orgId, agentId),
-    codingConnections(db, orgId),
+    mcpConnections(db, orgId),
     deps.hub && ctx.triggerMessageId ? getMessage(db, orgId, ctx.triggerMessageId) : null,
-    deps.hub ? maestriTargets(db, orgId, userId) : [],
+    deps.hub ? codingPairings(db, orgId, userId) : [],
   ]);
-  const asksOrca =
-    !!request &&
+  const explicit =
+    request &&
     request.channelId === ctx.channelId &&
     request.authorUserId === userId &&
     !request.deletedAt &&
-    ownTyped(request) &&
-    requestedApp([request.body]) === "orca";
-  const computers = deps.hub
-    ? await orcaComputers(
+    ownTyped(request)
+      ? requestedApp([request.body])
+      : undefined;
+  const candidates = connections.flatMap(({ id, label, providers }) =>
+    providers.map((provider) => ({ provider, targetId: id, label })),
+  );
+  if (deps.hub) {
+    for (const provider of directCodingApps) {
+      const computers = await installedCodingComputers(
         db,
         orgId,
         userId,
         agentId,
-        asksOrca,
-        saved?.provider === "orca" ? saved.targetId : undefined,
+        provider,
+        explicit === provider,
+        saved?.provider === provider ? saved.targetId : undefined,
       ).catch((error) => {
         if (error instanceof ForbiddenError) return [];
         throw error;
-      })
-    : [];
-  const candidates = connections.flatMap(({ id, label, providers }) =>
-    providers.map((provider) => ({ provider, targetId: id, label })),
-  );
-  for (const { id, label } of computers) {
-    candidates.push({ provider: "orca", targetId: id, label });
+      });
+      for (const { id, label } of computers) candidates.push({ provider, targetId: id, label });
+    }
   }
-  for (const { id, label } of maestri) {
-    candidates.push({ provider: "maestri", targetId: id, label });
-  }
+  for (const { provider, id, label } of pairings) candidates.push({ provider, targetId: id, label });
   const options = await Promise.all(
     candidates.map(async ({ provider, targetId, label }) => {
       const preferred = saved?.targetId === targetId && saved.provider === provider;
@@ -214,28 +224,22 @@ export async function resolveCoding(deps: CodingDeps, dest: Destination, userId:
   if (adapter.target === "computer") {
     const grant = await codeRunning(db, orgId, agentId, keys);
     if (grant.refused || !deps.hub) throw new ForbiddenError(`${label} needs code access on the agent's computer`);
-    let machineId = targetId;
-    if (dest.provider === "maestri") {
-      const [link] = await maestriTargets(db, orgId, userId, targetId);
-      if (!link) throw new ForbiddenError("Choose a connected Maestri computer");
-      machineId = link.machineId;
-    } else {
-      await requireCodingComputer(db, orgId, userId, agentId, targetId);
+    const scope = { id: agent.id, handle: agent.handle, name: agent.name };
+    const asks = () => grant.approvals;
+    if ("pairing" in adapter) {
+      const { pairing } = adapter;
+      const [link] = await pairing.targets(db, orgId, userId, targetId);
+      if (!link) throw new ForbiddenError(`Choose a connected ${label} computer`);
+      return {
+        provider: adapter.create(deps.hub, link.machineId, scope, {
+          id: link.id,
+          revoked: () => pairing.revoke(deps, orgId, link.id, link.machineId),
+        }),
+        asks,
+      };
     }
-    return {
-      provider: adapter.create(
-        deps.hub,
-        machineId,
-        { id: agent.id, handle: agent.handle, name: agent.name },
-        {
-          id: targetId,
-          revoked: async () => {
-            if (dest.provider === "maestri") await removeMaestriLink(deps, orgId, targetId, { revokedOn: machineId });
-          },
-        },
-      ),
-      asks: () => grant.approvals,
-    };
+    await requireCodingComputer(db, orgId, userId, agentId, targetId);
+    return { provider: adapter.create(deps.hub, targetId, scope), asks };
   }
 
   const [connection] = await db
@@ -293,9 +297,10 @@ export async function resolveCoding(deps: CodingDeps, dest: Destination, userId:
 
 async function selected(deps: CodingDeps, actorId: string, orgId: string, agentId: string, input: DestinationInput) {
   await requireAgentManager(deps.db, actorId, orgId, agentId);
-  const agent = await getAgent(deps.db, orgId, agentId);
   if (!isCodingApp(input.provider)) throw new ValidationError("Choose a connected coding app");
-  const targetId = input.connectionId ?? (input.provider === "orca" ? agent?.machineId : null);
+  const targetId =
+    input.connectionId ??
+    (isDirectCodingApp(input.provider) ? (await getAgent(deps.db, orgId, agentId))?.machineId : null);
   if (!targetId) throw new ValidationError("Choose a connected coding app");
   const dest = { orgId, agentId, provider: input.provider, targetId, projectId: input.projectId ?? null };
   const access = await resolveCoding(deps, dest, actorId);

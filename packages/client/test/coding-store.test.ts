@@ -6,6 +6,7 @@ import {
   codingStoreApp,
   codingStoreApps,
   codingStoreSearch,
+  computerAppOpeners,
   isT3Server,
   orcaDevices,
   t3Servers,
@@ -35,6 +36,17 @@ test("coding apps have their own store keys and open the right setup", () => {
   });
   expect(codingStoreApp("t3")).toBeUndefined();
   expect(codingStoreApp("plugin:orca")).toBeUndefined();
+});
+
+test("computer settings receive only device ids and each pairing opens its own editor", () => {
+  const opened: string[] = [];
+  const open = computerAppOpeners((id) => opened.push(`computer ${id}`), {
+    maestri: (id) => opened.push(`pairing ${id}`),
+  });
+  open("t3", "server");
+  open("maestri", "link");
+  open("orca", "desktop");
+  expect(opened).toEqual(["pairing link", "computer desktop"]);
 });
 
 test("store search finds coding apps by name, CLI, localized category and description", () => {

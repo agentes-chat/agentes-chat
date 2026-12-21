@@ -13,6 +13,26 @@ or giving an agent free access to a computer's network.
 
 ## Decision
 
+The [coding app catalog](../../packages/providers/src/coding.ts) distinguishes three ways to identify a
+destination. A workspace MCP app such as T3 Code uses its existing connector ID. A direct app such as
+Orca uses the computer ID and reports its installation through the platform's toolchain name. An app
+that pairs separately with a runner uses a connection ID. Agent preferences and tasks continue to store
+the app and its target ID. Clearing a preference leaves the connection available to authorized users.
+
+Migration 0488 converts the original Maestri pairings from 0485 into `coding_connections`. Each row
+identifies the organization, app, computer and owner. There is one pairing per app on a computer.
+Existing IDs survive the upgrade so conversations still refer to their original pairing. A new pairing
+always gets a fresh ID. Revocation removes only that connection and preferences pointing to it.
+
+The [adapter registry](../../packages/engine/src/coding/registry.ts) associates each app with its
+session operations, project guidance and optional capabilities. A paired app supplies a minimum
+runner protocol and its own credential exchange and cleanup through
+[`codingPairing`](../../packages/engine/src/coding/connections.ts). The engine handles access checks,
+discovery, persistence and revocation. The server registers each setup form with a strict input schema.
+The form and runner protocol can differ between apps. An agent never receives a pairing operation.
+
+### Maestri Wire
+
 Use the existing computer transport with a typed Maestri operation (runner protocol 119). Pairing and
 removal are personal actions. Only the computer's owner with permission to pair computers can set up
 Wire. Agent operations have a separate agent scope and follow the computer's durable sharing rule,
@@ -25,9 +45,7 @@ The runner verifies the signature, validity period and pinned public key. Only a
 loopback may learn the key. Each HTTP connection validates TLS using that certificate as its trust
 anchor and requires an exact leaf match before sending any headers. A one-time code
 is sealed when a different server replica holds the device socket. The Wire token stays in the runner's
-private home, outside agent folders. One opaque pairing id binds the workspace, computer and owner.
-A replacement pairing cannot inherit a prior task. A confirmed revocation removes the link and saved
-preferences. A network failure allows a later read without replaying a write.
+private home, outside agent folders. A network failure allows a later read without replaying a write.
 
 Use the selected unlocked workspace and a supported coding preset to create a dedicated floor and
 terminal for each new request. The runner asks for Git isolation. A plain floor may share the working

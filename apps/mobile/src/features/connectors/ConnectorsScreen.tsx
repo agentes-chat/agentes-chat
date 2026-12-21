@@ -15,6 +15,7 @@ import {
   usePlugins,
   useTakeConnectionOffAgent,
 } from "@agenteschat/client";
+import { computerAppOpeners } from "@agenteschat/client/lib/coding-store";
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
 import {
   type ConnectedItem,
@@ -220,7 +221,7 @@ export function useGallery(picked: ConnectionTab | null) {
         pair,
         servers: servers.data ?? [],
         devices: devices.data?.devices ?? [],
-        maestri: maestri.data?.links ?? [],
+        pairings: { maestri: maestri.data?.links ?? [] },
       }),
     [manages, personal, pair, servers.data, devices.data, maestri.data],
   );
@@ -244,6 +245,9 @@ export function useGallery(picked: ConnectionTab | null) {
     plugins,
     coding,
     computerApps: personal ? [] : coding.filter((app) => app.target === "computer"),
+    openComputerApp: computerAppOpeners(openComputer, {
+      maestri: (id) => sheet.open(<MaestriSheet linkId={id} />),
+    }),
     pair,
     devices,
     maestri,
@@ -273,6 +277,7 @@ function Apps() {
     plugins,
     coding,
     computerApps,
+    openComputerApp,
     devices,
     maestri,
     pair,
@@ -444,11 +449,7 @@ function Apps() {
                       label={computerApp.label}
                       sub={device.name}
                       chevron
-                      onPress={() =>
-                        computerApp.provider === "maestri"
-                          ? sheet.open(<MaestriSheet linkId={device.id} />)
-                          : openComputer(device.id)
-                      }
+                      onPress={() => openComputerApp(computerApp.provider, device.id)}
                     />
                   )),
                 )}

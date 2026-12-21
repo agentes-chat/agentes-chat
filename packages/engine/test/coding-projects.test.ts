@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { requestedApp } from "../src/coding/project-request";
+import { codingAppIds, codingApps } from "@agenteschat/providers/coding";
+import { allowsRequestedApp, requestedApp } from "../src/coding/project-request";
 import {
   projectName,
   projectOptions,
@@ -155,6 +156,17 @@ test("two different GitHub links need a choice even when only one is local", () 
   expect(resolveLaunch(projects, input, [repeated])).toEqual({ status: "matched", project: shop });
 });
 
+test("the catalog's names and aliases work in chat and remain distinct from longer words", () => {
+  for (const id of codingAppIds) {
+    const app = codingApps[id];
+    for (const name of [app.label, id, ...("aliases" in app ? app.aliases : [])]) {
+      expect(requestedApp([`@dev use ${name.toUpperCase()} for the checkout`])).toBe(id);
+      expect(requestedApp([`Não use ${name}`])).toBeUndefined();
+    }
+    expect(requestedApp([`use ${id}extra`])).toBeUndefined();
+  }
+});
+
 test("an app change needs a clear choice, not the existence of a second connection", () => {
   expect(requestedApp(["@dev usa o Maestri no projeto Shop"])).toBe("maestri");
   expect(requestedApp(["use T3 Code or Maestri"])).toBeUndefined();
@@ -165,4 +177,17 @@ test("an app change needs a clear choice, not the existence of a second connecti
   expect(requestedApp(["Use o T3 Code", "Sim"])).toBe("t3");
   expect(requestedApp(["Não use o Orca"])).toBeUndefined();
   expect(requestedApp(["use Orca or T3 Code"])).toBeUndefined();
+});
+
+test("an answer can withdraw an earlier choice and name a different app", () => {
+  const correction = ["Use o T3 Code", "Não use o T3 Code. Use o Maestri"];
+  expect(requestedApp(correction)).toBe("maestri");
+  expect(allowsRequestedApp(correction, "t3")).toBe(false);
+  expect(allowsRequestedApp(correction, "maestri")).toBe(true);
+  expect(requestedApp(["Don't use Orca, use T3 Code"])).toBe("t3");
+  expect(requestedApp(["Confira o fluxo sem login no T3 Code"])).toBe("t3");
+  const withdrawn = ["Use o T3 Code", "Não quero usar o T3 Code", "Sim"];
+  expect(requestedApp(withdrawn)).toBeUndefined();
+  expect(allowsRequestedApp(withdrawn, "t3")).toBe(false);
+  expect(allowsRequestedApp([...withdrawn, "Use o T3 Code"], "t3")).toBe(true);
 });

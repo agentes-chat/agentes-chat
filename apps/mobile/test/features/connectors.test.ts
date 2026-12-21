@@ -222,7 +222,11 @@ describe("coding apps in the store", () => {
   });
 
   test("a Wire pairing is separate from Orca, and a pairing ID never opens the computer's settings", () => {
-    const data = { ...base, devices: [computer({ orca: "1" })], maestri: [{ id: "link", label: "My laptop" }] };
+    const data = {
+      ...base,
+      devices: [computer({ orca: "1" })],
+      pairings: { maestri: [{ id: "link", label: "My laptop" }] },
+    };
     const listed = codingTiles(data).filter(tileConnected);
     expect(listed.map((app) => [app.provider, app.targets[0]?.id])).toEqual([
       ["orca", "mac-1"],

@@ -1,7 +1,15 @@
-import { type AgentScope, findPullRequestUrl, type MaestriAction, type MaestriSession } from "@agenteschat/adapters";
+import {
+  type AgentScope,
+  findPullRequestUrl,
+  MAESTRI_PROTOCOL,
+  type MaestriAction,
+  type MaestriReply,
+  type MaestriSession,
+} from "@agenteschat/adapters";
 import { z } from "zod";
 import { ValidationError } from "../errors";
 import type { MachineCaller } from "../machine-hub";
+import { codingPairing } from "./connections";
 import { projectPath } from "./projects";
 import { type CodingProvider, codingBranch } from "./provider";
 
@@ -68,3 +76,52 @@ export function maestriProvider(
     stop: (session) => run({ kind: "stop", session: handle(session) }),
   };
 }
+
+const errors = {
+  unavailable: "Check that the computer is online and Maestri Wire is on.",
+  invalid_code: "Get a new pairing code from Maestri Wire.",
+  read_only: "Maestri needs Full control without screen access.",
+  untrusted: "Verify the Tailscale address and Maestri security key.",
+  unsupported: "Update Maestri and the connected computer.",
+  failed: "Maestri did not confirm pairing.",
+} as const;
+function refusal(reason: keyof typeof errors) {
+  return new ValidationError(errors[reason], `maestri.${reason}`);
+}
+
+type Pair = Omit<Extract<MaestriAction, { kind: "pair" }>, "kind"> & { machineId: string };
+
+export const maestriPairing = codingPairing("maestri", {
+  protocol: MAESTRI_PROTOCOL,
+  refusal,
+  forget: (hub, machineId, pairingId) =>
+    hub.call<"maestri">(machineId, { op: "maestri", pairingId, action: { kind: "forget" } }),
+  async pair(hub, machineId, pairingId, { host, port, code, securityKey }: Pair) {
+    // Explicit remote targets must be a single Tailscale address with the Wire security key.
+    if (host && host !== "127.0.0.1") {
+      const octets = host.split(".").map(Number);
+      if (
+        octets.length !== 4 ||
+        octets.join(".") !== host ||
+        octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255) ||
+        octets[0] !== 100 ||
+        !(Number(octets[1]) >= 64 && Number(octets[1]) <= 127) ||
+        host === "100.100.100.200" ||
+        !securityKey ||
+        !/^(?:[a-f0-9]{64}|(?:[a-f0-9]{2}:){31}[a-f0-9]{2})$/i.test(securityKey)
+      )
+        throw refusal("untrusted");
+    }
+    const reply: MaestriReply | null = await hub
+      .call<"maestri">(machineId, {
+        op: "maestri",
+        pairingId,
+        action: { kind: "pair", host, port, code, securityKey },
+      })
+      .catch(() => null);
+    if (typeof reply?.ok !== "boolean") throw refusal("unavailable");
+    if (!reply.ok) {
+      throw refusal(reply.reason === "revoked" || !Object.hasOwn(errors, reply.reason) ? "failed" : reply.reason);
+    }
+  },
+});

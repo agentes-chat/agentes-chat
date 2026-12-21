@@ -11,7 +11,7 @@ import {
   usePluginCatalog,
   usePlugins,
 } from "@agenteschat/client";
-import { isT3Server, orcaDevices } from "@agenteschat/client/lib/coding-store";
+import { codingTiles } from "@agenteschat/client/lib/coding-store";
 import { connectedIds, connectedItems, personalAllowed } from "@agenteschat/client/lib/connected";
 import { connectChoices } from "@agenteschat/client/lib/connector-use";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
@@ -159,65 +159,60 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
     personal ? ownerScopeOf(i, me.user.id) === "mine" : !i.ownerUserId,
   );
   const boxes = (mailAccounts.data ?? []).filter((a) => ownerScopeOf(a, me.user.id) === "mine");
-  const accounts = items.filter((item) => item.server && isT3Server(item.server));
-  const computers = orcaDevices(devices.data?.devices ?? []);
-  const links = maestri.data?.links ?? [];
+  const coding = codingTiles({
+    team: admin,
+    pair: canPair,
+    servers: servers.data ?? [],
+    devices: devices.data?.devices ?? [],
+    pairings: { maestri: maestri.data?.links ?? [] },
+  });
   const connectMaestri = () => {
     if (availableMaestriComputers(maestri.data).length) setWire({ kind: "pair" });
     else setPairing({ step: "choose", computerSetup: t("coding.maestriSetup") });
   };
   const connectT3 = () => setFlow(codingConnectFlow(t, "t3"));
   const pair = () => setPairing({ step: "choose", computerSetup: t("coding.storeOrcaSetup") });
-  const manageT3 = () => {
-    const only = accounts.length === 1 && accounts[0];
+  const manageServer = (id?: string) => {
+    const only = id && items.find((item) => item.server?.id === id);
     if (only) return setFlow({ step: "open", item: only });
     setShown(false);
     void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "connectors" } });
   };
-  const manageOrca = () => {
+  const manageComputer = (deviceId?: string) => {
     setShown(false);
-    const only = computers.length === 1 && computers[0];
-    if (only)
-      void navigate({ to: "/org/$orgId/settings/devices/$deviceId", params: { orgId: org.id, deviceId: only.id } });
+    if (deviceId) void navigate({ to: "/org/$orgId/settings/devices/$deviceId", params: { orgId: org.id, deviceId } });
     else void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "devices" } });
+  };
+  const codingSetup = {
+    t3: { query: servers, manage: manageServer, connect: connectT3 },
+    orca: { query: devices, manage: manageComputer, connect: canPair ? pair : undefined },
+    maestri: { query: maestri, manage: () => setWire({ kind: "manage" }), connect: connectMaestri },
   };
   const { entries, categories, composioOff } = useCatalogEntries({
     // GitHub connects for the team only.
     connectors: personal ? defs.filter((d) => personalAllowed(d.id)) : defs,
     connected: connectedIds(items),
-    coding: {
-      t3: admin
-        ? {
-            connected: accounts.some((account) => !account.needsReconnect),
-            names: accounts.map((a) => a.label),
-            loading: servers.isLoading,
-            retry: servers.isError && !servers.data ? () => void servers.refetch() : undefined,
-            manage: accounts.length ? manageT3 : undefined,
-            connect: connectT3,
-          }
-        : undefined,
-      orca:
-        canPair || computers.length
-          ? {
-              connected: computers.length > 0,
-              names: computers.map((c) => c.name),
-              loading: devices.isLoading,
-              retry: devices.isError && !devices.data ? () => void devices.refetch() : undefined,
-              manage: devices.data?.devices.length ? manageOrca : undefined,
-              connect: canPair ? pair : undefined,
-            }
-          : undefined,
-      maestri: canPair
-        ? {
-            connected: links.length > 0,
-            names: links.map((link) => link.label),
-            loading: maestri.isLoading,
-            retry: maestri.isError && !maestri.data ? () => void maestri.refetch() : undefined,
-            manage: links.length ? () => setWire({ kind: "manage" }) : undefined,
-            connect: connectMaestri,
-          }
-        : undefined,
-    },
+    coding: Object.fromEntries(
+      coding.map((tile) => {
+        const { query, manage, connect } = codingSetup[tile.provider];
+        const { targets } = tile;
+        const hasDevices = tile.target === "computer" && !tile.paired && devices.data?.devices.length;
+        return [
+          tile.provider,
+          {
+            connected: tile.connected,
+            names: targets.map((target) => target.name),
+            loading: query.isLoading,
+            retry: query.isError && !query.data ? () => void query.refetch() : undefined,
+            manage:
+              targets.length || hasDevices
+                ? () => manage(targets.length === 1 ? targets[0]?.id : undefined)
+                : undefined,
+            connect,
+          },
+        ];
+      }),
+    ),
     onPick: (def) => {
       // Connected already: a server by address takes another account, a catalog connector a new sign-in. GitHub
       // through the agentes.chat app alone has no sign-in: it offers the app on another account, or an account.

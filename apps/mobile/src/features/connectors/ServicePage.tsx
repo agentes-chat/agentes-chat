@@ -23,7 +23,6 @@ import {
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
 import { router } from "@/ui/navigation";
-import { openComputer } from "../devices/DevicesScreen";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory } from "../shared/hooks";
@@ -276,25 +275,26 @@ function CatalogActions({ def, g, existing }: { def: ConnectorDef; g: Gallery; e
 }
 
 function manageCoding(app: CodingTile, g: Gallery, id: string) {
-  if (app.provider === "maestri") return g.sheet.open(<MaestriSheet linkId={id} />);
-  if (app.target === "computer") return openComputer(id);
+  if (app.target === "computer") return g.openComputerApp(app.provider, id);
   return openConnection(id);
 }
 
 function CodingActions({ app, g }: { app: CodingTile; g: Gallery }) {
   const { t } = useTranslation();
   const computer = app.target === "computer";
-  const query = app.provider === "maestri" ? g.maestri : computer ? g.devices : g.servers;
+  const pair = () =>
+    router.push({ pathname: "/settings/devices/connect", params: { kind: "app", codingApp: app.provider } });
+  const { query, add } = {
+    t3: { query: g.servers, add: () => openAddress({ codingApp: app.provider }) },
+    orca: { query: g.devices, add: pair },
+    maestri: {
+      query: g.maestri,
+      add: () => (availableMaestriComputers(g.maestri.data).length ? g.sheet.open(<MaestriSheet />) : pair()),
+    },
+  }[app.provider];
   if (query.isLoading) return <SkeletonList rows={1} />;
   if (query.isError && !query.data) return <LoadFailed onRetry={() => void query.refetch()} size="panel" />;
   const canAdd = !g.frozen && (computer ? g.pair : g.manages && !g.personal);
-  const add = () => {
-    if (app.provider === "maestri" && availableMaestriComputers(g.maestri.data).length)
-      return g.sheet.open(<MaestriSheet />);
-    if (computer)
-      return router.push({ pathname: "/settings/devices/connect", params: { kind: "app", codingApp: app.provider } });
-    return openAddress({ codingApp: app.provider });
-  };
   if (!app.targets.length) {
     return (
       <>

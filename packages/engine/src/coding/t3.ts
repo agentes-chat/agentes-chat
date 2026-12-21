@@ -9,6 +9,7 @@ import {
   codingBranch,
   type McpCodingAdapter,
 } from "./provider";
+import { t3ProjectImport } from "./t3-project-import";
 
 export const t3Adapter = {
   target: "mcp",
@@ -20,6 +21,7 @@ export const t3Adapter = {
     stop: "t3_thread_interrupt",
   },
   question: { name: "t3_pending_request", isReply: (args) => args.action === "respond" },
+  projectImport: t3ProjectImport,
   create: t3Provider,
 } satisfies McpCodingAdapter;
 

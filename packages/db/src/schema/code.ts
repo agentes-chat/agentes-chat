@@ -1,4 +1,4 @@
-import type { CodingAppId } from "@agenteschat/providers/coding";
+import type { CodingAppId, PairedCodingAppId } from "@agenteschat/providers/coding";
 import {
   foreignKey,
   index,
@@ -189,15 +189,16 @@ export const agentCheckouts = pgTable(
   ],
 );
 
-/** One Wire pairing on a personal computer. Credentials and network addresses stay with its runner.
+/** One pairing per coding app on a personal computer. Credentials and network addresses stay with its runner.
  * Re-pairing always gets a fresh id so old tasks cannot change hosts. */
-export const maestriLinks = pgTable(
-  "maestri_links",
+export const codingConnections = pgTable(
+  "coding_connections",
   {
     id: uuid().primaryKey(),
     orgId: uuid()
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
+    provider: text().$type<PairedCodingAppId>().notNull(),
     machineId: uuid().notNull(),
     ownerUserId: text()
       .notNull()
@@ -205,7 +206,7 @@ export const maestriLinks = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique().on(t.orgId, t.machineId),
+    unique().on(t.orgId, t.provider, t.machineId),
     foreignKey({ columns: [t.orgId, t.machineId], foreignColumns: [machines.orgId, machines.id] }).onDelete("cascade"),
   ],
 );
@@ -219,7 +220,7 @@ export const codingDestinations = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     agentId: uuid().notNull(),
     provider: text().$type<CodingAppId>().notNull(),
-    /** An authorized workspace MCP connection, computer or Maestri pairing. */
+    /** An authorized workspace MCP connection, computer or coding app pairing. */
     targetId: uuid().notNull(),
     projectId: text(),
   },

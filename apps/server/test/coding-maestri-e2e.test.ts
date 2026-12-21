@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION, type MaestriReply, type ServerFrame } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import { maestriSession } from "../runner/maestri-session";
 import { browser, createTestServer, joinByInvitation, pairComputer, seedOrg, signUp, type TestServer } from "./harness";
 import { info, uuid, wire, workspace } from "./runner/maestri-wire-fixture";
@@ -133,7 +133,7 @@ test("Maestri Wire from chat: pair on a computer, choose a workspace, answer, re
   expect(id).not.toBe(machineId);
   expect(await (await api(settings)).json()).toMatchObject({
     provider: null,
-    maestriComputers: [{ id, label: "Studio" }],
+    pairings: [{ provider: "maestri", id, label: "Studio" }],
   });
   const target = { provider: "maestri", connectionId: id };
   const projects = await api(`${settings}/projects`, { json: target });
@@ -235,6 +235,22 @@ test("a verified Tailscale destination stays on the runner and a revoked token s
   expect(calls).toHaveLength(count);
 });
 
+test("a saved pairing cannot launch a task when the person explicitly rules out that app", async () => {
+  const { api, settings, channelId, actions, connect, calls, chat, lastPrompt } = await setup();
+  const connectionId = await connect();
+  const target = { provider: "maestri", connectionId, projectId: workspace };
+  expect((await api(settings, { method: "PUT", json: target })).status).toBe(200);
+  const count = calls.length;
+  actions.push({
+    name: "start_coding_task",
+    input: { title: "Cart", prompt: "Fix cart totals.", project: "Shop", project_id: workspace },
+  });
+  await chat("@dev não use o Maestri para corrigir o carrinho.");
+  expect(lastPrompt()).toContain("No task started");
+  expect(calls).toHaveLength(count);
+  expect(await (await api(`/channels/${channelId}/coding-tasks`)).json()).toMatchObject({ tasks: [] });
+});
+
 test("a missing coding preset gives setup guidance before opening a thread or creating a floor", async () => {
   const { api, channelId, actions, connect, w, chat, lastPrompt } = await setup();
   await connect();
@@ -273,7 +289,48 @@ test("Maestri pairing is owner-only, single-use and scoped to the connected comp
     403,
   );
   expect(calls).toHaveLength(2);
-  const link = await t.db.select().from(schema.maestriLinks).where(eq(schema.maestriLinks.orgId, orgId));
-  expect(link).toMatchObject([{ id, machineId, orgId }]);
-  expect(Object.keys(link[0] ?? {}).sort()).toEqual(["createdAt", "id", "machineId", "orgId", "ownerUserId"]);
+  const link = await t.db.select().from(schema.codingConnections).where(eq(schema.codingConnections.orgId, orgId));
+  expect(link).toMatchObject([{ id, machineId, orgId, provider: "maestri" }]);
+  expect(Object.keys(link[0] ?? {}).sort()).toEqual([
+    "createdAt",
+    "id",
+    "machineId",
+    "orgId",
+    "ownerUserId",
+    "provider",
+  ]);
+});
+
+test("a pairing for another app on the same computer cannot be used, listed or removed through Maestri", async () => {
+  const { api, calls, connect, settings, machineId, orgId } = await setup();
+  const [computer] = await t.db
+    .select()
+    .from(schema.machines)
+    .where(and(eq(schema.machines.orgId, orgId), eq(schema.machines.id, machineId)));
+  if (!computer?.pairedByUserId) throw new Error("Missing computer owner");
+  const otherId = uuid();
+  // Simulate a row for an app this build does not know. It must not become a candidate or block pairing.
+  await t.db.execute(sql`insert into coding_connections (id, provider, org_id, machine_id, owner_user_id)
+    values (${otherId}, 'another-app', ${orgId}, ${machineId}, ${computer.pairedByUserId})`);
+  const id = await connect();
+  expect(await (await api(settings)).json()).toMatchObject({
+    pairings: [{ provider: "maestri", id, label: "Studio" }],
+  });
+  for (const target of [
+    { provider: "maestri" },
+    { provider: "maestri", connectionId: machineId },
+    { provider: "maestri", connectionId: otherId },
+    { provider: "orca", connectionId: id },
+  ]) {
+    expect((await api(`${settings}/projects`, { json: target })).status).toBe(target.connectionId ? 403 : 400);
+  }
+  expect((await api(`/maestri/${otherId}`, { method: "DELETE" })).status).toBe(404);
+  expect(calls).toHaveLength(1);
+  expect((await api(`/maestri/${id}`, { method: "DELETE" })).status).toBe(204);
+  expect(calls.at(-1)).toMatchObject({ pairingId: id, action: { kind: "forget" } });
+  const remaining = await t.db
+    .select({ id: schema.codingConnections.id })
+    .from(schema.codingConnections)
+    .where(eq(schema.codingConnections.orgId, orgId));
+  expect(remaining).toEqual([{ id: otherId }]);
 });
