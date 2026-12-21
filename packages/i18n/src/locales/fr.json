@@ -10462,7 +10462,8 @@
         "pr_closed": "PR fusionnée ou fermée sur GitHub"
       },
       "issue": {
-        "created": "Tâche créée dans agentes"
+        "created": "Tâche créée dans agentes",
+        "updated": "Tâche modifiée dans agentes"
       },
       "deploy": {
         "succeeded": "Déploiement terminé"
@@ -21724,6 +21725,19 @@
     "stop": "Arrêter",
     "result": "Voir le résultat",
     "whatHappened": "Voir ce qui s'est passé",
+    "resumed": "Le travail a repris.",
+    "failure": {
+      "provider_rate_limit": "Trop de requêtes vers {{provider}} pour le moment.",
+      "provider_down": "L'IA de {{provider}} est en panne ou surchargée.",
+      "provider_timeout": "Pas de réponse de {{provider}} à temps.",
+      "provider_unreachable": "La connexion de notre serveur à {{provider}} a échoué."
+    },
+    "continueInThread": "Continuer dans un fil",
+    "continueInThisThread": "Continuer dans ce fil",
+    "backToMain": "Continuer dans la discussion principale",
+    "moveFailed": "Impossible de déplacer cette tâche pour le moment.",
+    "viewQuestion": "Voir la question",
+    "viewApproval": "Voir la demande",
     "openThread": "Ouvrir le fil",
     "plan": "Le plan de l'agent",
     "planProgress": "{{done}} sur {{total}}",
@@ -27548,6 +27562,8 @@
       "check_failed": "Le compte n'a pas répondu. Vérifiez la clé et ses accès, puis réessayez.",
       "signin_failed": "La connexion n'a pas abouti.",
       "signin_refused": "La connexion a été refusée sur la page du service.",
+      "whatsapp_unreachable": "{{computer}} n'a pas pu joindre WhatsApp. Vérifiez qu'il peut ouvrir web.whatsapp.com, puis réessayez.",
+      "whatsapp_proxy": "WhatsApp n'a pas répondu via la connexion qu'utilisent les agents de {{computer}} : celle d'un autre ordinateur ou un proxy. Vérifiez qu'elle peut ouvrir web.whatsapp.com, puis réessayez.",
       "signed_out": "Le compte s'est déconnecté : reconnectez-vous.",
       "failed": "Un problème est survenu pendant l'installation."
     }

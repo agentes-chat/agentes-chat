@@ -355,7 +355,7 @@ export function SpilledLine({ text }: { text: string }) {
  */
 export function WentOnLine({ account }: { account: RunAccount }) {
   return (
-    <EventPill className="cn-pill cn-pill--part" mark={<Icon name="layers" size={14} />}>
+    <EventPill className="cn-pill cn-pill--part cn-pill--account" mark={<Icon name="layers" size={14} />}>
       <Trans i18nKey="chat.wentOn" components={{ to: <AccountRef account={account} /> }} />
     </EventPill>
   );

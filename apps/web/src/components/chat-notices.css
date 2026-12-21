@@ -18,10 +18,11 @@
 .cn-system > .call-recap {
   margin-top: 0;
 }
-/* An AI account a run went on with, on a phone: on a line of its own. A button never wraps inside the words around it,
-   so beside them it would leave the pill as wide as the row and its words ending far from its edge. */
+/* An AI account a run went on with, on a phone: on a line of its own, whether it is in the order or not. A button never
+   wraps inside the words around it, so beside them it would leave the pill as wide as the row and its words ending far
+   from its edge. */
 @media (max-width: 640px) {
-  .cn-pill .account-ref {
+  .cn-pill--account .channel-ref {
     display: block;
   }
 }

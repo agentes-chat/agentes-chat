@@ -9790,7 +9790,8 @@
         "pr_closed": "PR digabung atau ditutup di GitHub"
       },
       "issue": {
-        "created": "Tugas dibuat di agentes"
+        "created": "Tugas dibuat di agentes",
+        "updated": "Tugas diubah di agentes"
       },
       "deploy": {
         "succeeded": "Deploy selesai"
@@ -20436,6 +20437,19 @@
     "stop": "Hentikan",
     "result": "Lihat hasilnya",
     "whatHappened": "Lihat apa yang terjadi",
+    "resumed": "Pekerjaan dilanjutkan.",
+    "failure": {
+      "provider_rate_limit": "Terlalu banyak permintaan ke {{provider}} saat ini.",
+      "provider_down": "AI di {{provider}} sedang mati atau kelebihan beban.",
+      "provider_timeout": "Tidak ada jawaban dari {{provider}} tepat waktu.",
+      "provider_unreachable": "Koneksi dari server kami ke {{provider}} gagal."
+    },
+    "continueInThread": "Lanjutkan di utas",
+    "continueInThisThread": "Lanjutkan di utas ini",
+    "backToMain": "Lanjutkan di obrolan utama",
+    "moveFailed": "Tugas ini belum bisa dipindahkan.",
+    "viewQuestion": "Lihat pertanyaan",
+    "viewApproval": "Lihat permintaan",
     "openThread": "Buka utas",
     "plan": "Rencana agen",
     "planProgress": "{{done}} dari {{total}}",
@@ -26024,6 +26038,8 @@
       "check_failed": "Akun tidak merespons. Periksa kunci dan aksesnya lalu coba lagi.",
       "signin_failed": "Proses masuk tidak selesai.",
       "signin_refused": "Proses masuk ditolak di halaman layanan.",
+      "whatsapp_unreachable": "{{computer}} tidak dapat menjangkau WhatsApp. Pastikan komputer itu bisa membuka web.whatsapp.com, lalu coba lagi.",
+      "whatsapp_proxy": "WhatsApp tidak merespons melalui internet yang dipakai agen di {{computer}}: internet komputer lain, atau proxy. Pastikan koneksi itu bisa membuka web.whatsapp.com, lalu coba lagi.",
       "signed_out": "Akun sudah keluar: masuk lagi.",
       "failed": "Terjadi kesalahan saat pemasangan."
     }

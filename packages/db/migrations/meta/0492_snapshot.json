@@ -1,6 +1,6 @@
 {
-  "id": "8d56133f-8433-49c9-b6e7-7c7c4e2a2351",
-  "prevId": "fdc8fc56-a336-405a-9a80-5dc132c632eb",
+  "id": "7ed379f3-5e89-4846-810d-6e6597f79728",
+  "prevId": "f09027e1-4a0c-4fd8-8270-1a5274b81bb8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -32247,6 +32247,12 @@
         "limit_bigger_disk": {
           "name": "limit_bigger_disk",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "limit_mcp_calls_per10_min": {
+          "name": "limit_mcp_calls_per10_min",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },

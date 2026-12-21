@@ -3251,10 +3251,17 @@
       "breakpoints": true
     },
     {
-      "idx": 490,
+      "idx": 491,
       "version": "7",
-      "when": 1797852617303,
-      "tag": "0490_cycle_providers",
+      "when": 1797852644164,
+      "tag": "0491_mcp_calls_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 492,
+      "version": "7",
+      "when": 1797862562474,
+      "tag": "0492_cycle_providers",
       "breakpoints": true
     }
   ]
