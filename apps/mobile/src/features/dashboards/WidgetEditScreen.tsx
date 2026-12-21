@@ -5,6 +5,7 @@ import {
   widgetSettings,
   widgetSettingsPatch,
 } from "@agenteschat/client";
+import { hasReadingLayout } from "@agenteschat/ui/widgets/look";
 import { phoneSpan, sizeToLayout, WIDGET_LIMITS, WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -182,6 +183,7 @@ function WidgetForm({ widget: w, title }: { widget: WidgetDetail; title: string 
       </GroupedList>
       <GroupedHeader>{t("widgets.look.label")}</GroupedHeader>
       <LookPicker
+        singleReading={hasReadingLayout(w.spec)}
         color={color}
         look={draft.look}
         onChange={(look) => {

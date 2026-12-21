@@ -5,11 +5,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -72,22 +69,6 @@ internal fun countdownAt(card: JSONObject?): Long? {
   if (to.isEmpty()) return null
   val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
   return runCatching { format.parse(to)?.time }.getOrNull()
-}
-
-/** Match fitEnd in the launcher's available dp. Some hosts ignore RemoteViews' outline when drawing a bitmap. */
-private fun sceneBitmap(context: Context, source: Bitmap, width: Int, height: Int): Bitmap {
-  // Enlarge the original cells by whole pixels before the launcher scales the scene to the tile.
-  val bitmap = Bitmap.createBitmap(360, 300, Bitmap.Config.ARGB_8888)
-  val fit = minOf(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height)
-  val radius = context.resources.getDimension(R.dimen.home_widget_radius) /
-    (context.resources.displayMetrics.density * fit)
-  val canvas = Canvas(bitmap)
-  canvas.clipPath(Path().apply {
-    // Only the bottom right touches a corner. The other edges fade into the ground.
-    addRoundRect(-radius, -radius, bitmap.width.toFloat(), bitmap.height.toFloat(), radius, radius, Path.Direction.CW)
-  })
-  canvas.drawBitmap(source, null, Rect(0, 0, bitmap.width, bitmap.height), Paint().apply { isFilterBitmap = false })
-  return bitmap
 }
 
 /** One full RemoteViews update, including the empty state after sign-out or removal (ADR 0307). */
@@ -161,23 +142,24 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
     paint(R.id.home_widget_increase, "setTextColor") { it.good }
     paint(R.id.home_widget_decrease, "setTextColor") { it.bad }
   }
-  // Keep the stamp above the sky and the reading to its left. A narrow tile has room below the reading instead.
-  val art = card?.optJSONObject("art")?.takeIf {
-    look != null && status.isEmpty() && chart == null && height >= (if (compact) 168 else 112) * scale
+  // A narrow or short widget keeps the small speaker beside the note. Reserve the right-hand column only
+  // when the actual portrait, text and primary action fit. A re-applied RemoteViews must clear every old image.
+  val layout = card?.optString("layout").orEmpty().takeIf { look != null && status.isEmpty() && chart == null }
+  val said = card?.optString("note").orEmpty()
+  val portrait = if (layout == "agent" && width >= 136 + 160 * scale && height >= 128 + 56 * scale)
+    image(card?.optString("portrait")) else null
+  val reserve = if (portrait == null) 0 else 124
+  visible(R.id.home_widget_portrait_column, portrait != null)
+  views.setImageViewBitmap(R.id.home_widget_portrait, portrait)
+  views.setContentDescription(R.id.home_widget_portrait, if (portrait != null) agent else null)
+  visible(R.id.home_widget_quote, portrait != null && said.isNotEmpty())
+  text(R.id.home_widget_quote_text, if (portrait != null) said else "")
+  if (portrait != null) {
+    paint(R.id.home_widget_quote_plate, "setColorFilter") { it.line }
+    paint(R.id.home_widget_quote_text, "setTextColor") { it.ink }
   }
-  val reserve = if (art != null && !compact) (width * 0.31f).roundToInt() else 0
-  val leftInset = (width * 0.43f).roundToInt()
-  val topInset = ((if (compact) 100 else 36) * scale).roundToInt()
-  fun scene(key: String) = image(art?.optString(key))?.let {
-    sceneBitmap(context, it, width - leftInset, height - topInset)
-  }
-  val current = if (perTheme) null else scene(if (nightNow) "dark" else "light")
-  for ((id, key) in listOf(R.id.home_widget_day_scene to "light", R.id.home_widget_night_scene to "dark")) {
-    views.setImageViewBitmap(id, if (perTheme) scene(key) else current)
-    views.setViewPadding(id, px(leftInset), px(topInset), 0, 0)
-  }
-  for (id in intArrayOf(R.id.home_widget_value, R.id.home_widget_clock, R.id.home_widget_mono_clock,
-      R.id.home_widget_increase, R.id.home_widget_decrease, R.id.home_widget_detail)) {
+  for (id in intArrayOf(R.id.home_widget_reading, R.id.home_widget_increase, R.id.home_widget_decrease,
+      R.id.home_widget_detail, R.id.home_widget_button)) {
     views.setViewPadding(id, 0, 0, px(reserve), 0)
   }
 
@@ -212,15 +194,30 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   // A launcher can reapply this update to the same views, including when changing voice or withdrawing the card.
   visible(R.id.home_widget_clock, clock && family != "monospace")
   visible(R.id.home_widget_mono_clock, clock && family == "monospace")
+  val reading = value.isNotEmpty() || clock
+  val score = reading && layout == "score" && room >= 80 * scale && width >= 168 * scale
+  visible(R.id.home_widget_reading, reading)
+  visible(R.id.home_widget_score, score)
+  visible(R.id.home_widget_fold, score)
+  val dx = if (score) px(14) else 0
+  val dy = if (score) px(8) else 0
+  views.setViewPadding(R.id.home_widget_digits, dx, dy, dx, dy)
+  if (score) {
+    paint(R.id.home_widget_score, "setColorFilter") { it.ink }
+    paint(R.id.home_widget_fold, "setColorFilter") { it.ground }
+    for (id in intArrayOf(R.id.home_widget_value, R.id.home_widget_clock, R.id.home_widget_mono_clock)) {
+      paint(id, "setTextColor") { it.ground }
+    }
+    room -= 16
+  }
   if (clock) {
     val id = if (family == "monospace") R.id.home_widget_mono_clock else R.id.home_widget_clock
     // Reserve space for the widest time so the digits never move as a second ticks.
-    val size = minOf(30f, (width - 32 - reserve) / (5f * scale))
+    val size = minOf(30f, (width - 32 - reserve - (if (score) 28 else 0)) / (5f * scale))
     views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, max(12f, size))
     views.setChronometer(id, SystemClock.elapsedRealtime() + left, null, true)
     views.setChronometerCountDown(id, true)
   }
-  val reading = value.isNotEmpty() || clock
   if (reading) room -= 8 + 36 * scale
   // A custom widget's main button, at its foot, when a line of its words still fits above it.
   val label = card?.optJSONObject("button")?.optString("label").orEmpty()
@@ -241,9 +238,8 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   text(R.id.home_widget_decrease, if (up) "" else change)
   if (change.isNotEmpty()) room -= 4 + 17 * scale
 
-  val said = card?.optString("note").orEmpty()
   val speechHeight = 8 + 12 + 17 * scale
-  val showSpeech = look != null && !compact && !labeled && said.isNotEmpty() && status.isEmpty() &&
+  val showSpeech = portrait == null && look != null && !compact && !labeled && said.isNotEmpty() && status.isEmpty() &&
     room >= speechHeight + (if (chart != null) 48 else 8)
   visible(R.id.home_widget_speech, showSpeech)
   visible(R.id.home_widget_speaker, showSpeech && face != null)
@@ -252,13 +248,12 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   if (showSpeech) {
     paint(R.id.home_widget_bubble, "setColorFilter") { it.line }
     paint(R.id.home_widget_note, "setTextColor") { it.ink }
-    views.setViewPadding(R.id.home_widget_speech, 0, 0, px(reserve / 2), 0)
     room -= speechHeight
   }
 
   val lines = card?.optJSONArray("lines")
   val detail = when {
-    labeled || (showSpeech && lines?.optString(0) == said) -> ""
+    labeled || ((showSpeech || portrait != null) && lines?.optString(0) == said) -> ""
     lines == null -> context.getString(R.string.home_widget_empty)
     else -> (0 until lines.length()).joinToString("\n") { lines.optString(it) }
   }
@@ -269,7 +264,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val size = if (note && width < 160 * scale) 12f else 13f
   val textWidth = if (note) Paint().apply { textSize = size * scale }.measureText(detail) else 0f
   val available = width - reserve
-  val withFace = !showSpeech && note && face != null && (textWidth <= available - 56 || textWidth > available - 32)
+  val withFace = portrait == null && !showSpeech && note && face != null && (textWidth <= available - 56 || textWidth > available - 32)
   val noteLines = if (textWidth > available - 32) 2 else 1
   val maxLines = if (note) minOf(noteLines, count) else max(1, count)
   visible(R.id.home_widget_detail, showDetail)
@@ -283,7 +278,7 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val byline = when {
     labeled -> listOf(chart?.optString("unit").orEmpty(), chart?.optString("note").orEmpty().ifEmpty { agent })
       .filter { it.isNotEmpty() }.joinToString(" · ")
-    chart == null && room > 24 + 17 * scale && !withFace && !showSpeech && !withButton -> agent
+    portrait == null && chart == null && room > 24 + 17 * scale && !withFace && !showSpeech && !withButton -> agent
     else -> ""
   }
   val footer = byline.isNotEmpty() && room >= 40 + 76 * scale

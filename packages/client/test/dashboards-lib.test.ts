@@ -103,6 +103,12 @@ describe("widget settings", () => {
   const look = { ground: "sea", voice: "sans", texture: "plain" } as const;
   const original = widgetSettings({ ...widget("Today", 7, 4), look });
 
+  test("a layout can change independently of size, colour and schedule", () => {
+    const score = { ...look, layout: "score" } as const;
+    expect(widgetSettingsPatch(original, { ...original, look: score })).toEqual({ look: score });
+    expect(widgetSettingsPatch(original, { ...original, look: { ...look, layout: "agent" } })).toEqual({});
+  });
+
   test("an unchanged or restored look and title stay in the agent's hands", () => {
     expect(widgetSettingsPatch(original, { ...original, title: " Today ", look: { ...look } })).toEqual({});
     expect(widgetSettingsPatch(original, { ...original, schedule: "day" })).toEqual({ schedule: "day" });

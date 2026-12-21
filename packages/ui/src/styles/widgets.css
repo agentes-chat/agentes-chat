@@ -1512,30 +1512,8 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-panel]:not([data-look]) > .wg__body {
   padding: var(--space-4) var(--space-4) var(--space-2);
 }
-.wg[data-landscape] > .wg__ground {
-  overflow: hidden;
-}
-.wg__landscape {
-  position: absolute;
-  inset: auto 0 0 auto;
-  width: min(57%, 280px);
-  max-height: 100%;
-  object-fit: contain;
-  object-position: bottom right;
-  image-rendering: pixelated;
-}
-/* Leave the bright end of the sky clear. The note has its own plate, so it can use more of the width. */
-.wg[data-landscape] > .wg__say {
-  padding-inline-end: 25%;
-}
-.wg[data-landscape]:not([data-capped]) {
-  min-height: 208px;
-}
 .wg[data-lit]:not([data-capped]) > .wg__body {
   padding: var(--space-6) calc(var(--space-4) + var(--space-1)) var(--space-4);
-}
-.wg[data-lit][data-landscape] > .wg__body {
-  padding-inline-end: 34%;
 }
 .wg[data-calm] > .wg__ground {
   background: radial-gradient(ellipse at top right, color-mix(in srgb, var(--wg-s) 14%, transparent), transparent 68%);
@@ -1711,6 +1689,80 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-lit] .wc-clock {
   --wc-max: calc(var(--text-display) * 1.75);
   color: var(--wg-s);
+}
+/* The speaker and its words occupy their own column, so even a long note leaves the actions usable. */
+.wg[data-portrait] {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "title title" "value speaker" "buttons speaker";
+  min-height: 200px;
+  overflow: hidden;
+}
+.wg[data-portrait] > .wg__head {
+  grid-area: title;
+}
+.wg[data-portrait] > .wg__body {
+  grid-area: value;
+  align-self: center;
+  padding-inline-end: var(--space-2);
+}
+.wg[data-portrait] > .wc-acts {
+  grid-area: buttons;
+  padding-inline-end: var(--space-2);
+}
+.wg__speaker {
+  grid-area: speaker;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) 0 0;
+}
+.wg[data-portrait] .wg__line {
+  flex: none;
+  align-self: center;
+  max-width: 100%;
+  position: relative;
+  z-index: 1;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  text-align: center;
+  border-radius: var(--radius-section) var(--radius-section) var(--radius-xs) var(--radius-section);
+}
+.wg__portrait {
+  display: block;
+  width: min(76%, 112px);
+  aspect-ratio: 1;
+  margin-bottom: calc(-1 * var(--space-4));
+}
+/* Static split-flap panels. Keep the units outside the plate and a single text alternative for the clock. */
+.wg[data-reading="score"] :is(.wk-num > span, .wc-digits) {
+  position: relative;
+  border-radius: var(--radius-md);
+  color: var(--wl-ground);
+  background: var(--ink);
+  padding: var(--space-2) var(--space-3);
+}
+.wg[data-reading="score"] :is(.wk-num > span, .wc-digits)::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.48;
+}
+.wg[data-reading="score"] .wk-num {
+  padding-inline-end: var(--space-6);
+  overflow: visible;
+}
+.wg[data-reading="score"] .wc-clock {
+  font-size: min(var(--wc-max), calc((100cqi - 6 * var(--space-3)) / (var(--wc-chars) * 0.68)));
+}
+.wg[data-reading="score"] .wc-group + .wc-group::before {
+  top: calc(0.33em + var(--space-2));
 }
 /* Give a solitary figure the space its owner chose for it. Trends keep the room under their reading. */
 .wg[data-anchored]:is([data-kind="kpi"], [data-kind="goal"]) > .wg__body:last-child:has(> .wk-num) {
@@ -2063,13 +2115,6 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 .wc-btn:not([data-primary]):hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 10%, var(--plate));
-}
-/* A second action can cross the water in a narrow scene. Give it the same solid surface as the speech bubble. */
-.wg[data-landscape] .wc-btn:not([data-primary]) {
-  background: color-mix(in srgb, var(--ink) 11%, var(--wg-bg));
-}
-.wg[data-landscape] .wc-btn:not([data-primary]):hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 18%, var(--wg-bg));
 }
 .wc-btn[data-primary]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--action) 88%, var(--on-action));

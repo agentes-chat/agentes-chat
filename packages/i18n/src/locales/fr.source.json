@@ -57584,6 +57584,18 @@
   "widgets.look.texture": {
     "value": "Texture"
   },
+  "widgets.look.layout": {
+    "value": "Layout"
+  },
+  "widgets.look.layouts.agent": {
+    "value": "Agent"
+  },
+  "widgets.look.layouts.score": {
+    "value": "Scoreboard"
+  },
+  "widgets.look.layouts.simple": {
+    "value": "Simple"
+  },
   "widgets.look.grounds.paper": {
     "value": "Paper"
   },

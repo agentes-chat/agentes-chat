@@ -23882,6 +23882,12 @@
       "ground": "Achtergrond",
       "voice": "Letter",
       "texture": "Textuur",
+      "layout": "Indeling",
+      "layouts": {
+        "agent": "Agent",
+        "score": "Scorebord",
+        "simple": "Eenvoudig"
+      },
       "grounds": {
         "paper": "Papier",
         "graphite": "Grafiet",

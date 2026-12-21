@@ -23059,6 +23059,12 @@
       "ground": "Latar",
       "voice": "Huruf",
       "texture": "Tekstur",
+      "layout": "Tata letak",
+      "layouts": {
+        "agent": "Agen",
+        "score": "Skor",
+        "simple": "Sederhana"
+      },
       "grounds": {
         "paper": "Kertas",
         "graphite": "Grafit",

@@ -24358,6 +24358,12 @@
       "ground": "Fondo",
       "voice": "Letra",
       "texture": "Textura",
+      "layout": "Diseño",
+      "layouts": {
+        "agent": "Agente",
+        "score": "Marcador",
+        "simple": "Simple"
+      },
       "grounds": {
         "paper": "Papel",
         "graphite": "Grafito",

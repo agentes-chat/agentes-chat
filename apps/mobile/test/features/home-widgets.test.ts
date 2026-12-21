@@ -138,21 +138,16 @@ describe("a background Home Screen refresh", () => {
   });
 });
 
-test("a landscape is drawn on a new reading, survives another card's update, and is cleared on sign-out", () => {
-  const drawn: string[] = [];
-  const { store, cards } = phone((ground) => {
-    drawn.push(ground);
-    return { light: "day", dark: "night" };
-  });
-  const picked = store.choose(here, one, (key) => ({ ...make(key), scene: "sea" }));
+test("the portrait survives another card’s update and is cleared on sign-out", () => {
+  const { store, cards } = phone();
+  const picked = store.choose(here, one, (key) => ({ ...make(key), layout: "agent", portrait: "face" }));
   store.choose(here, two, make);
-  expect(drawn).toEqual(["sea"]);
-  expect(cards().find((card) => card.key === picked)?.art).toEqual({ light: "day", dark: "night" });
+  expect(cards().find((card) => card.key === picked)?.portrait).toBe("face");
   store.signOut(here.place);
   expect(cards()).toEqual([]);
 });
 
-function phone(draw = (_ground: string): HomeCard["art"] => undefined) {
+function phone() {
   let picks = "";
   let json = "[]";
   let count = 0;
@@ -161,7 +156,6 @@ function phone(draw = (_ground: string): HomeCard["art"] => undefined) {
   const pins: string[] = [];
   const start = () =>
     createHomeStore({
-      draw,
       read: () => picks,
       save: (next) => {
         picks = next;

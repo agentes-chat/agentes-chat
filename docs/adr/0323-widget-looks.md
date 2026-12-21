@@ -17,7 +17,7 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
 ## Decision
 
 1. **Two looks.** A widget is drawn in the standard look, today's card, unless it has a look (`look`): a ground, a
-   voice and a texture. Ten grounds (`paper`, `graphite`, `night`, `sea`, `leaf`, `lime`, `sun`, `clay`, `plum`,
+   voice, a texture and an optional reading layout. Ten grounds (`paper`, `graphite`, `night`, `sea`, `leaf`, `lime`, `sun`, `clay`, `plum`,
    `sand`), each with a light and a dark version for the reader's theme; four voices for its large numbers and words
    (`sans`, the app's own font; `display`; `mono`; `dots`); two textures (`plain` and `dots`, the kit's 2 px dither
    thinning from a corner). Data names only these words. The palettes are the apps', in one table every surface
@@ -42,8 +42,11 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
 
    A widget opened on its own, in a reply or on a phone's Home Screen shows the full palette. The agent appears
    beside its note, which becomes a speech bubble where there is room. A single number or countdown without a
-   chart can carry a still pixel landscape. The kit draws it from the chosen ground. Data and controls keep
-   their own space. On the board the face stays beside the title, with a one-line speech bubble below it when the
+   chart offers three layouts, saved as `look.layout`. Agent (`agent`, the default for a look) pairs a large
+   portrait with the agent's actual note. Scoreboard (`score`) frames the reading as a split-flap display.
+   Simple (`simple`) keeps the reading in plain type. Choosing a layout on the standard card starts with Paper.
+   Charts and longer compositions keep the width for the data. On the board the face stays beside the title,
+   with a one-line speech bubble below it when the
    agent has something to say. This spot stays the same during refreshes, failures, hover and keyboard focus.
 4. **The custom kind.** A thirteenth kind, `custom`, for what the twelve don't show. Its spec is parts drawn top to
    bottom, at most two buttons at its foot, and `data`: named values the parts read and the buttons change. The
@@ -66,8 +69,9 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
 7. **The phone's Home Screen.** The compact view of ADR 0307 §3 carries the look's ground, voice and texture. iOS and
    Android draw the ground's colours for the system's theme, the texture, and the voice in the system's nearest
    design (rounded, monospaced). A custom widget shows its first number, word or countdown. When space permits,
-   the card includes its caption or the agent's note. For a simple reading the app renders two small PNGs from the
-   kit's landscape, one per theme. The system clock runs while the hours fit in two digits, starting at
+   the card includes its caption or the agent's note. For the agent layout the app draws a transparent PNG of
+   the agent from its appearance. A narrow placement keeps the smaller face beside the note. The system clock
+   runs while the hours fit in two digits, starting at
    99:59:59. For longer intervals iOS shows the remaining time and Android shows the target date and time.
    Its buttons open the widget in the app (an
    `open` button opens its address). The session stays out of the widget store (ADR 0307 §3).
@@ -79,8 +83,8 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
   history's headline, the Home Screen's summary.
 - A press is a write by anyone who sees a board: it is bounded to the widget's own data and its spec's rules, never
   a tool, a run or a message.
-- The board keeps the same layout during hover and while the panel is open. The landscape needs no network,
-  animation timer or interaction with an agent.
+- The board keeps the same layout during hover and while the panel is open. The portrait and scoreboard need
+  no network, animation timer or interaction with an agent.
 
 ## Alternatives considered
 

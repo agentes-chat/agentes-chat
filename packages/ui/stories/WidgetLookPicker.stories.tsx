@@ -42,5 +42,11 @@ export const Standard: Story = {};
 /** A ground picked, with its type and its texture. */
 export const Ground: Story = { args: { look: { ground: "sun", voice: "display", texture: "dots" } } };
 
+/** A single reading offers layouts even before the person picks a ground. */
+export const ReadingLayouts: Story = {
+  args: { singleReading: true, look: { ground: "night", layout: "score", voice: "display", texture: "plain" } },
+};
+export const StandardReading: Story = { args: { singleReading: true } };
+
 /** Shown, not changed: a change on its way. */
 export const Disabled: Story = { args: { look: { ground: "night", voice: "mono", texture: "plain" }, disabled: true } };

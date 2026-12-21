@@ -2,10 +2,12 @@ import type { CustomWords } from "@agenteschat/ui/widgets/custom";
 import {
   sameLook,
   WIDGET_GROUNDS,
+  WIDGET_READING_LAYOUTS,
   WIDGET_TEXTURES,
   WIDGET_VOICES,
   type WidgetGround,
   type WidgetLookWords,
+  type WidgetReadingLayout,
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
@@ -392,6 +394,8 @@ export function widgetLookWords(t: TFunction): WidgetLookWords {
   return {
     standard: t("widgets.look.standard"),
     ground: t("widgets.look.ground"),
+    layout: t("widgets.look.layout"),
+    layouts: each<WidgetReadingLayout>(WIDGET_READING_LAYOUTS, (s) => t(`widgets.look.layouts.${s}`)),
     voice: t("widgets.look.voice"),
     texture: t("widgets.look.texture"),
     grounds: each<WidgetGround>(WIDGET_GROUNDS, (g) => t(`widgets.look.grounds.${g}`)),

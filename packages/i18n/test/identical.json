@@ -384,6 +384,7 @@
       "routines.script.title",
       "agentPackage.skillsOf",
       "widgets.kindWords.leftMinutes",
+      "widgets.look.layout",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono"
@@ -713,6 +714,7 @@
       "usageOverview.bar.daysHours",
       "routines.script.title",
       "widgets.kindWords.leftMinutes",
+      "widgets.look.layouts.simple",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono"
@@ -1303,6 +1305,8 @@
       "widgets.look.standard",
       "widgets.look.texture",
       "widgets.look.grounds.graphite",
+      "widgets.look.layouts.agent",
+      "widgets.look.layouts.simple",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono"
@@ -1877,6 +1881,8 @@
       "agentPackage.skillsOf",
       "widgets.look.standard",
       "widgets.look.grounds.sand",
+      "widgets.look.layout",
+      "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono"
@@ -3094,6 +3100,7 @@
       "agentPackage.skillsOf",
       "widgets.kindWords.leftMinutes",
       "widgets.kindWords.leftSeconds",
+      "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono"
@@ -4637,6 +4644,7 @@
       "agentPage.camera.scenes.studio",
       "usageOverview.bar.minutes",
       "widgets.kindWords.leftMinutes",
+      "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono"

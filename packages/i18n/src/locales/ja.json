@@ -22956,6 +22956,12 @@
       "ground": "背景",
       "voice": "書体",
       "texture": "質感",
+      "layout": "レイアウト",
+      "layouts": {
+        "agent": "エージェント",
+        "score": "スコアボード",
+        "simple": "シンプル"
+      },
       "grounds": {
         "paper": "紙",
         "graphite": "グラファイト",

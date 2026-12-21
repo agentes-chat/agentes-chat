@@ -25684,6 +25684,8 @@ export const en = {
       ground: "Background",
       voice: "Type",
       texture: "Texture",
+      layout: "Layout",
+      layouts: { agent: "Agent", score: "Scoreboard", simple: "Simple" },
       grounds: {
         paper: "Paper",
         graphite: "Graphite",

@@ -51,7 +51,7 @@ type Story = StoryObj<typeof meta>;
 /** Alone (its panel, a reply), a widget always shows its look. */
 export const InItsLook: Story = { name: "In its look" };
 
-/** The clock at a narrow width in its panel, with the message below the reading. */
+/** The clock at a narrow width with its agent beside it. */
 export const Launch: Story = {
   name: "Countdown in the panel",
   args: {
@@ -61,6 +61,17 @@ export const Launch: Story = {
     look: { ground: "night", voice: "display", texture: "dots" },
   },
 };
+
+export const Scoreboard: Story = {
+  args: {
+    title: "Tickets resolved",
+    inPanel: true,
+    spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "The queue is clear." },
+    look: { ground: "lime", layout: "score", voice: "mono", texture: "plain" },
+  },
+};
+export const Simple: Story = { args: { ...Launch.args, look: { ...SUN, layout: "simple" } } };
+export const SplitClock: Story = { args: { ...Launch.args, look: { ...SUN, layout: "score" } } };
 
 /** The same reading in a fixed-height reply, including the agent's words and both actions. */
 export const LaunchReply: Story = {

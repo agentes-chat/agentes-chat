@@ -243,7 +243,7 @@ export interface WidgetView {
   format: WidgetFormat;
   kind: WidgetKind | null;
   spec: WidgetSpec | null;
-  /** How it is drawn (ADR 0323): a ground, a voice and a texture; null for the standard look. */
+  /** How it is drawn (ADR 0323): a ground, an optional layout, a voice and a texture; null for the standard look. */
   look: WidgetLook | null;
   sources: string[];
   layout: { position: number; w: WidgetWidth; h: WidgetHeight };

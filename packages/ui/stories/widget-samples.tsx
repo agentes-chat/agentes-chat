@@ -8,7 +8,20 @@ import type { WidgetLookWords } from "../src/widgets/look";
 import type { WidgetWords } from "../src/widgets/WidgetBody";
 
 export const face = <Avatar kind="agent" name="Ada" size="xs" appearance={{ color: "sky" }} />;
-export const agent = { face, name: "Ada" };
+export const agent = {
+  face,
+  name: "Ada",
+  portrait: (dark: boolean) => (
+    <Avatar
+      kind="agent"
+      name="Ada"
+      size="fill"
+      framed={false}
+      ground={dark ? "dark" : "light"}
+      appearance={{ color: "sky", accessory: "headphones" }}
+    />
+  ),
+};
 
 export const CUSTOM_WORDS: CustomWords = {
   units: { d: "days", h: "hours", m: "min", s: "sec" },
@@ -29,6 +42,8 @@ export const LOOK_WORDS: WidgetLookWords = {
   ground: "Background",
   voice: "Type",
   texture: "Texture",
+  layout: "Layout",
+  layouts: { agent: "Agent", score: "Scoreboard", simple: "Simple" },
   grounds: {
     paper: "Paper",
     graphite: "Graphite",

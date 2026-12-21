@@ -22948,6 +22948,12 @@
       "ground": "배경",
       "voice": "글꼴",
       "texture": "질감",
+      "layout": "레이아웃",
+      "layouts": {
+        "agent": "에이전트",
+        "score": "점수판",
+        "simple": "심플"
+      },
       "grounds": {
         "paper": "종이",
         "graphite": "흑연",

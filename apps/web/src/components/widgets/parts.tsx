@@ -104,6 +104,16 @@ export function useWidgetCardParts(
           running={status === "building" || status === "updating"}
         />
       ),
+      portrait: (dark: boolean) => (
+        <AgentAvatar
+          agentId={widget.agentId}
+          name={name}
+          size="fill"
+          framed={false}
+          state="idle"
+          ground={dark ? "dark" : "light"}
+        />
+      ),
       peek: <AgentAvatar agentId={widget.agentId} name={name} size="sm" framed={false} />,
       name,
     },

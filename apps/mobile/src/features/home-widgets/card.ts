@@ -11,12 +11,13 @@ import {
   safeOpenUrl,
   textOf,
 } from "@agenteschat/ui/widgets/custom";
-import { hasLandscape } from "@agenteschat/ui/widgets/landscape";
 import {
   type GroundTones,
   groundTones,
-  type WidgetGround,
+  hasReadingLayout,
+  readingLayoutOf,
   type WidgetLook,
+  type WidgetReadingLayout,
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
@@ -42,9 +43,9 @@ export interface HomeCard {
   face?: string;
   /** A real agent note, distinct from a value's caption. Never a prompt or the cause of a failure. */
   note?: string;
-  /** A static illustration for a single reading. The store renders it once per ground, before the native write. */
-  scene?: WidgetGround;
-  art?: { light: string; dark: string };
+  /** Only a healthy, single reading gets a special layout. The portrait uses the agent's actual appearance. */
+  layout?: WidgetReadingLayout;
+  portrait?: string;
   delta?: { text: string; up: boolean };
   chart?: Chart;
   /**
@@ -74,7 +75,9 @@ export type HomeTones = Pick<
   "ground" | "ink" | "muted" | "accent" | "go" | "goInk" | "line" | "good" | "bad"
 >;
 
-export type CardLook = Pick<HomeCard, "agent" | "face" | "light" | "dark">;
+export type CardLook = Pick<HomeCard, "agent" | "face" | "light" | "dark"> & {
+  makePortrait?: () => string | undefined;
+};
 
 /** Fractions in drawing order. Both native views can draw at their own size, in the agent's own ink. */
 interface Chart {
@@ -300,6 +303,8 @@ export function homeCard(
   const data: Content = w.spec ? content(w.spec, locale, clock) : { value: "", lines: [] };
   const decorated = !status && data.value ? w.look : null;
   const note = decorated && noteOfSpec(w.spec);
+  const layout = decorated && hasReadingLayout(w.spec) ? readingLayoutOf(decorated) : null;
+  const portrait = layout === "agent" && typeof color !== "string" ? color.makePortrait?.() : undefined;
   // An absolute date and time stay accurate while the phone is offline or the app is asleep.
   const at = w.refreshedAt && new Date(w.refreshedAt);
   return {
@@ -314,7 +319,8 @@ export function homeCard(
     ...(typeof color !== "string" && color.agent ? { agent: line(color.agent) } : {}),
     ...(typeof color !== "string" && color.face ? { face: color.face } : {}),
     ...(note ? { note: line(note) } : {}),
-    ...(decorated && hasLandscape(w.spec) ? { scene: decorated.ground } : {}),
+    ...(layout ? { layout } : {}),
+    ...(portrait ? { portrait } : {}),
     ...(data.delta ? { delta: data.delta } : {}),
     ...(data.chart ? { chart: data.chart } : {}),
     ...(w.look ? { look: lookOf(w.look) } : {}),

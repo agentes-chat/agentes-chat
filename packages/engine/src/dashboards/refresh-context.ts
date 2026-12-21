@@ -1,6 +1,6 @@
 import { and, type Database, desc, eq, schema, sql } from "@agenteschat/db";
 import { CUSTOM_LIMITS } from "@agenteschat/ui/widgets/custom";
-import { WIDGET_GROUNDS } from "@agenteschat/ui/widgets/look";
+import { WIDGET_GROUNDS, WIDGET_READING_LAYOUTS } from "@agenteschat/ui/widgets/look";
 import { isWidgetKind, noteLimitFor, WIDGET_KINDS, WIDGET_LIMITS, type WidgetKind } from "@agenteschat/ui/widgets/spec";
 import { placeName } from "../places";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
@@ -44,7 +44,7 @@ const SHAPES: Record<WidgetKind, string> = {
 };
 const KEPT =
   "In a custom widget, the values people change with its buttons and ticks are theirs: leave them out of `data` and they keep what people made of them (they show in its current data below). Send one only to change it on purpose; a checklist you send again keeps each item's `done` as it is now.";
-const LOOK = `A \`look\` is how it is drawn: { "ground": one of ${WIDGET_GROUNDS.join(", ")}, "voice": "sans" (the app's own), "display" (large and round), "mono" or "dots" (a dot-matrix face), "texture": "plain" or "dots" (a fine dither from a corner) }; null is the standard look. On a board its colours are subtle. The full look appears when opened, in a reply and on the phone's Home Screen. A short note reads as the agent's own words.`;
+const LOOK = `A \`look\` is how it is drawn: { "ground": one of ${WIDGET_GROUNDS.join(", ")}, "voice": "sans" (the app's own), "display" (large and round), "mono" or "dots" (a dot-matrix face), "texture": "plain" or "dots" (a fine dither from a corner), optional "layout": one of ${WIDGET_READING_LAYOUTS.join(", ")} }. For a single number or countdown, agent pairs it with the agent’s portrait and note, score is a scoreboard and simple is plain type. null is the standard look. On a board its colours are subtle. The full look appears when opened, in a reply and on the phone's Home Screen. A short note reads as the agent's own words.`;
 const CHART_UNIT = `A bars or line \`unit\` (at most ${WIDGET_LIMITS.unit} characters) is what every value counts, written once: it shows as a tag above the chart, so \`values\` are plain numbers and \`labels\` never repeat it ("Ada", not "Ada: 48 runs").`;
 const NOTE = `A \`note\` is what you say about the data, shown beside your name on one line of the widget's foot: one short sentence of at most ${WIDGET_LIMITS.noteSmall} characters on a widget a quarter of the board wide and ${WIDGET_LIMITS.note} on one half the board wide or more (a longer one is refused: shorten it, never cut it). Don't repeat the number or the delta in it.`;
 export const WIDGET_KIND_MANUAL = [...Object.values(SHAPES), CHART_UNIT, NOTE].join("\n");

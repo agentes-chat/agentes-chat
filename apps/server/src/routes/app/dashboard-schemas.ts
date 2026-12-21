@@ -1,5 +1,5 @@
 import { CUSTOM_LIMITS } from "@agenteschat/ui/widgets/custom";
-import { WIDGET_GROUNDS, WIDGET_TEXTURES, WIDGET_VOICES } from "@agenteschat/ui/widgets/look";
+import { WIDGET_GROUNDS, WIDGET_READING_LAYOUTS, WIDGET_TEXTURES, WIDGET_VOICES } from "@agenteschat/ui/widgets/look";
 import {
   WIDGET_FORMATS,
   WIDGET_KINDS,
@@ -231,10 +231,15 @@ export const WidgetSpec = z
   .openapi("WidgetSpec", { description: "What a widget draws (`@agenteschat/ui/widgets/spec`)." });
 
 export const WidgetLook = z
-  .object({ ground: z.enum(WIDGET_GROUNDS), voice: z.enum(WIDGET_VOICES), texture: z.enum(WIDGET_TEXTURES) })
+  .object({
+    ground: z.enum(WIDGET_GROUNDS),
+    layout: z.enum(WIDGET_READING_LAYOUTS).optional(),
+    voice: z.enum(WIDGET_VOICES),
+    texture: z.enum(WIDGET_TEXTURES),
+  })
   .openapi("WidgetLook", {
     description:
-      "How a widget is drawn (ADR 0323): a ground of the palette (each with its light and dark tones), a voice for its large numbers and words, a texture. On a board it rests in the standard colours and shows its look under the pointer.",
+      "How a widget is drawn (ADR 0323): a ground of the palette (each with its light and dark tones), a voice for its large numbers and words, a texture and an optional layout. Only standalone readings use this layout.",
   });
 
 /** The tool call a widget's run is in while it builds or updates (the card's foot says it in words). */
@@ -548,6 +553,7 @@ export const UpdateWidgetBody = z
     look: z
       .object({
         ground: z.enum(WIDGET_GROUNDS),
+        layout: z.enum(WIDGET_READING_LAYOUTS).optional(),
         voice: z.enum(WIDGET_VOICES).optional(),
         texture: z.enum(WIDGET_TEXTURES).optional(),
       })

@@ -401,7 +401,8 @@ export const WIDGET_ID = "widget-revenue";
 export const LOOKS_BOARD_ID = "board-studio";
 export const LOOK_WIDGET_ID = "widget-signups";
 export const CUSTOM_WIDGET_ID = "widget-launch";
-export const SKY_WIDGET_ID = "widget-countdown";
+export const TIMER_WIDGET_ID = "widget-countdown";
+export const SCORE_WIDGET_ID = "widget-resolved";
 export const MACHINE_ID = "00000000-0000-4000-8000-000000000951";
 export const OFFICE_PC_ID = "00000000-0000-4000-8000-000000000952";
 export const AUDIT_ID = "audit-merge";
@@ -1361,7 +1362,7 @@ function looksApi(api: ApiClient) {
     look: { ground: "sun", voice: "dots", texture: "plain" },
   });
   boards?.addWidget(LOOKS_BOARD_ID, {
-    id: SKY_WIDGET_ID,
+    id: TIMER_WIDGET_ID,
     agentId: ADA_ID,
     title: "Acme 2.0",
     layout: { position: 3, w: 8, h: 2 },
@@ -1379,6 +1380,14 @@ function looksApi(api: ApiClient) {
       buttons: [{ label: "Open the plan", primary: true, action: { open: "https://example.com/launch" } }],
     },
     look: { ground: "night", voice: "display", texture: "dots" },
+  });
+  boards?.addWidget(LOOKS_BOARD_ID, {
+    id: SCORE_WIDGET_ID,
+    agentId: ATLAS_ID,
+    title: "Tickets resolved",
+    layout: { position: 4, w: 4, h: 2 },
+    spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "The queue is clear." },
+    look: { ground: "lime", voice: "mono", texture: "plain", layout: "score" },
   });
 }
 

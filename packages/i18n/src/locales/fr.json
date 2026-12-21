@@ -24508,6 +24508,12 @@
       "ground": "Fond",
       "voice": "Police",
       "texture": "Texture",
+      "layout": "Disposition",
+      "layouts": {
+        "agent": "Agent",
+        "score": "Score",
+        "simple": "Simple"
+      },
       "grounds": {
         "paper": "Papier",
         "graphite": "Graphite",

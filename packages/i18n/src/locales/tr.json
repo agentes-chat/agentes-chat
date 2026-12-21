@@ -23621,6 +23621,12 @@
       "ground": "Arka plan",
       "voice": "Yazı tipi",
       "texture": "Doku",
+      "layout": "Düzen",
+      "layouts": {
+        "agent": "Ajan",
+        "score": "Skor",
+        "simple": "Sade"
+      },
       "grounds": {
         "paper": "Kâğıt",
         "graphite": "Grafit",

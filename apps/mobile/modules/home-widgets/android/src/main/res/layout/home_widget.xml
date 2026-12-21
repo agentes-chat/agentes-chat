@@ -30,21 +30,51 @@
     android:scaleType="fitXY"
     android:src="@drawable/home_widget_fade"
     android:visibility="gone" />
-  <!-- The launcher selects the palette even if it changes theme without waking the app. -->
-  <ImageView
-    android:id="@+id/home_widget_day_scene"
-    style="@style/HomeWidgetLightChart"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:importantForAccessibility="no"
-    android:scaleType="fitEnd" />
-  <ImageView
-    android:id="@+id/home_widget_night_scene"
-    style="@style/HomeWidgetDarkChart"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:importantForAccessibility="no"
-    android:scaleType="fitEnd" />
+  <!-- The note and its author share a column. A clock keeps ticking next to them with the app asleep. -->
+  <LinearLayout
+    android:id="@+id/home_widget_portrait_column"
+    android:layout_width="116dp"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|end"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="-16dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:visibility="gone">
+    <RelativeLayout
+      android:id="@+id/home_widget_quote"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginBottom="4dp">
+      <ImageView
+        android:id="@+id/home_widget_quote_plate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignStart="@+id/home_widget_quote_text"
+        android:layout_alignEnd="@+id/home_widget_quote_text"
+        android:layout_alignTop="@+id/home_widget_quote_text"
+        android:layout_alignBottom="@+id/home_widget_quote_text"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/home_widget_quote" />
+      <TextView
+        android:id="@+id/home_widget_quote_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp"
+        android:textSize="13sp"
+        android:includeFontPadding="false"
+        android:maxLines="3"
+        android:ellipsize="end" />
+    </RelativeLayout>
+    <ImageView
+      android:id="@+id/home_widget_portrait"
+      android:layout_width="108dp"
+      android:layout_height="108dp"
+      android:scaleType="fitCenter" />
+  </LinearLayout>
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -92,33 +122,67 @@
     android:maxLines="1"
     android:ellipsize="end"
     android:visibility="gone" />
-  <TextView
-    android:id="@+id/home_widget_value"
-    android:layout_width="match_parent"
+  <RelativeLayout
+    android:id="@+id/home_widget_reading"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginStart="16dp"
     android:layout_marginEnd="16dp"
-    android:layout_marginTop="8dp"
-    android:textColor="@color/home_widget_ink"
-    android:includeFontPadding="false"
-    android:textStyle="bold"
-    android:textSize="30sp"
-    android:autoSizeTextType="uniform"
-    android:autoSizeMinTextSize="14sp"
-    android:autoSizeMaxTextSize="30sp"
-    android:autoSizeStepGranularity="1sp"
-    android:maxLines="1"
-    android:ellipsize="end"
-    android:visibility="gone" />
-  <!-- The system clock, one in each voice the Home Screen has. -->
-  <Chronometer
-    android:id="@+id/home_widget_clock"
-    style="@style/HomeWidgetClock"
-    android:fontFamily="sans-serif" />
-  <Chronometer
-    android:id="@+id/home_widget_mono_clock"
-    style="@style/HomeWidgetClock"
-    android:fontFamily="monospace" />
+    android:layout_marginTop="8dp">
+    <ImageView
+      android:id="@+id/home_widget_score"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_alignStart="@+id/home_widget_digits"
+      android:layout_alignEnd="@+id/home_widget_digits"
+      android:layout_alignTop="@+id/home_widget_digits"
+      android:layout_alignBottom="@+id/home_widget_digits"
+      android:scaleType="fitXY"
+      android:src="@drawable/home_widget_button"
+      android:importantForAccessibility="no"
+      android:visibility="gone" />
+    <FrameLayout
+      android:id="@+id/home_widget_digits"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content">
+      <TextView
+        android:id="@+id/home_widget_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/home_widget_ink"
+        android:includeFontPadding="false"
+        android:textStyle="bold"
+        android:textSize="30sp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeMaxTextSize="30sp"
+        android:autoSizeStepGranularity="1sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:visibility="gone" />
+      <!-- The system clock, one in each voice the Home Screen has. -->
+      <Chronometer
+        android:id="@+id/home_widget_clock"
+        style="@style/HomeWidgetClock"
+        android:fontFamily="sans-serif" />
+      <Chronometer
+        android:id="@+id/home_widget_mono_clock"
+        style="@style/HomeWidgetClock"
+        android:fontFamily="monospace" />
+    </FrameLayout>
+    <ImageView
+      android:id="@+id/home_widget_fold"
+      android:layout_width="wrap_content"
+      android:layout_height="1dp"
+      android:layout_centerVertical="true"
+      android:layout_alignStart="@id/home_widget_digits"
+      android:layout_alignEnd="@id/home_widget_digits"
+      android:scaleType="fitXY"
+      android:src="@color/home_widget_surface"
+      android:alpha="0.4"
+      android:importantForAccessibility="no"
+      android:visibility="gone" />
+  </RelativeLayout>
   <TextView
     android:id="@+id/home_widget_increase"
     style="@style/HomeWidgetChange"

@@ -6,7 +6,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,12 +16,19 @@ import { Menu, MenuRadioGroup } from "../components/Menu";
 import { cx } from "../cx";
 import { DarkSurface, useDarkTheme } from "../hooks/useDarkTheme";
 import { Icon } from "../icons/Icon";
-import { DitherLine, paintCells } from "./ChartPieces";
+import { DitherLine } from "./ChartPieces";
 import { CustomButtons, type CustomHandlers, hasTape } from "./CustomBody";
 import { formatWidgetNumber, seriesTip } from "./format";
 import { useGroundDither } from "./ground";
-import { hasLandscape, LANDSCAPE_H, LANDSCAPE_W, landscape } from "./landscape";
-import { type GroundTones, groundTones, isDarkGround, restTone, type WidgetGround, type WidgetLook } from "./look";
+import {
+  type GroundTones,
+  groundTones,
+  hasReadingLayout,
+  isDarkGround,
+  readingLayoutOf,
+  restTone,
+  type WidgetLook,
+} from "./look";
 import { type KpiWidgetSpec, kpiText, noteOfSpec, type WidgetSpec, type WidgetStatus } from "./spec";
 import { type WidgetColor, widgetTileVars } from "./tiles";
 import { WidgetBody, type WidgetWords } from "./WidgetBody";
@@ -63,7 +69,7 @@ export type WidgetCardProps = {
    * works on the widget). On a board it stays by the title. A standalone card can use `peek`, the agent without
    * its tile, beside a speech bubble or peeking over the card's top edge.
    */
-  agent: { face: ReactNode; peek?: ReactNode; name: string };
+  agent: { face: ReactNode; peek?: ReactNode; portrait?: (dark: boolean) => ReactNode; name: string };
   /**
    * When its data was read ("54 min ago"), in the head's corner; the head's buttons take its place under the pointer.
    * Not with a look: its agent's face has the corner (the panel says when).
@@ -163,7 +169,9 @@ export function WidgetCard({
   const resting = looked && calm;
   const lit = looked && !calm;
   const openable = (calm || board) && !organize && onOpen;
-  const scenic = lit && status === "ok" && hasLandscape(spec);
+  // The fixed height of a reply keeps the compact speaker and all actions within reach.
+  const reading = lit && !board && !footer && status === "ok" && hasReadingLayout(spec) ? readingLayoutOf(look) : null;
+  const portrait = reading === "agent" && agent.portrait;
   useGroundDither(ground, resting, resting && (near || keyed || on));
   const shade = look ? lookShade(look, lit, dark) : null;
   const chart = shade?.chart;
@@ -237,7 +245,8 @@ export function WidgetCard({
       data-panel={inPanel || undefined}
       data-openable={openable ? "" : undefined}
       data-lit={lit || undefined}
-      data-landscape={scenic || undefined}
+      data-reading={reading ?? undefined}
+      data-portrait={Boolean(portrait) || undefined}
       aria-label={title}
       aria-busy={busy || undefined}
       style={{ ...widgetTileVars(tone, shade?.dark ?? dark), ...(shade ? lookVars(shade.tones) : null), ...style }}
@@ -275,11 +284,7 @@ export function WidgetCard({
       }}
       {...rest}
     >
-      {look && (
-        <span ref={ground} className="wg__ground" aria-hidden="true">
-          {scenic && <Landscape ground={look.ground} dark={dark} />}
-        </span>
-      )}
+      {look && <span ref={ground} className="wg__ground" aria-hidden="true" />}
       {/* A custom widget's warning tape, along the card's own foot (under the content, over its ground). */}
       {status !== "building" && hasTape(spec) && <span className="wc-tape" aria-hidden="true" />}
       <DarkSurface.Provider value={shade?.dark ?? null}>
@@ -305,7 +310,7 @@ export function WidgetCard({
               <span className="wg__title">{title}</span>
             )}
             {when && status === "ok" && !organize && !looked && <span className="wg__time">{when}</span>}
-            {looked && !anchored && !organize && (footer || !line) && (
+            {looked && !portrait && !anchored && !organize && (footer || !line) && (
               <span className="wg__by">
                 <span aria-hidden="true">{agent.face}</span>
                 <span className="ac-visually-hidden">{agent.name}</span>
@@ -386,7 +391,17 @@ export function WidgetCard({
             />
           )}
         </div>
-        {!anchored && balloon}
+        {portrait ? (
+          <div className="wg__speaker">
+            <span className="ac-visually-hidden">{agent.name}</span>
+            {line && <span className="wg__line">{line}</span>}
+            <span className="wg__portrait" aria-hidden="true">
+              {portrait(shade?.dark ?? dark)}
+            </span>
+          </div>
+        ) : (
+          !anchored && balloon
+        )}
         {/* A custom widget's buttons close it: a cut card fades its parts, never its buttons. */}
         {spec?.kind === "custom" && status !== "building" && (
           <CustomButtons spec={spec} locale={locale} handlers={custom} />
@@ -409,16 +424,6 @@ export function WidgetCard({
       </DarkSurface.Provider>
     </article>
   );
-}
-
-/** A static image. A ticking clock never repaints the landscape behind it. */
-function Landscape({ ground, dark }: { ground: WidgetGround; dark: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const { cells, tones } = landscape(ground, dark);
-    paintCells(ref.current, LANDSCAPE_W, LANDSCAPE_H, cells, (i) => tones[i] ?? null);
-  }, [ground, dark]);
-  return <canvas ref={ref} className="wg__landscape" />;
 }
 
 /**

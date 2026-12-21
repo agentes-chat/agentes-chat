@@ -321,7 +321,7 @@ function Countdown({ to, done, words }: { to: string; done?: string | undefined;
             >
               {clock.groups.map(({ key, digits, unit }) => (
                 <span className="wc-group" key={key}>
-                  {digits}
+                  <span className="wc-digits">{digits}</span>
                   {unit && <small>{unit}</small>}
                 </span>
               ))}

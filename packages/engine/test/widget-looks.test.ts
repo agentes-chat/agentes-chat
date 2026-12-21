@@ -129,6 +129,14 @@ describe("a person's look", () => {
       updateWidget(dash(), f.owner.id, f.org.id, w.id, { look: { ground: "#ff00aa" } as never }),
     ).rejects.toMatchObject({ code: "widget.invalid_look" });
 
+    const score = { ground: "lime", voice: "display", texture: "plain", layout: "score" } as const;
+    await updateWidget(dash(), f.owner.id, f.org.id, w.id, { look: score });
+    expect((await getWidget(dash(), f.owner.id, f.org.id, w.id)).look).toEqual(score);
+    await expect(
+      updateWidget(dash(), f.owner.id, f.org.id, w.id, { look: { ...score, layout: "invalid" } as never }),
+    ).rejects.toMatchObject({ code: "widget.invalid_look" });
+    expect((await getWidget(dash(), f.owner.id, f.org.id, w.id)).look).toEqual(score);
+
     // The standard look is a choice too: its agent never puts one back.
     const plain = await updateWidget(dash(), f.owner.id, f.org.id, w.id, { look: null });
     expect(plain.look).toBeNull();

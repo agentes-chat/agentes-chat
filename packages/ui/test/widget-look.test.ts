@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { hasLandscape, LANDSCAPE_H, LANDSCAPE_W, landscape } from "../src/widgets/landscape";
 import {
   contrast,
   figurePieces,
@@ -7,12 +6,16 @@ import {
   goalCells,
   groundCells,
   groundTones,
+  hasReadingLayout,
   isDarkGround,
+  readingLayoutOf,
   restTone,
   sameLook,
   validateWidgetLook,
   WIDGET_GROUNDS,
   widgetLookOf,
+  withGround,
+  withReadingLayout,
 } from "../src/widgets/look";
 
 describe("validateWidgetLook", () => {
@@ -114,25 +117,31 @@ describe("drawing a look, the same on every surface", () => {
   });
 });
 
-describe("the landscape of a standalone reading", () => {
-  test("only a single reading with optional captions leaves room for the picture", () => {
+describe("layouts for standalone readings", () => {
+  test("only a single reading with optional captions offers layouts", () => {
     const number = { type: "number", value: 3 } as const;
-    expect(hasLandscape({ kind: "custom", parts: [number, { type: "caption", text: "Today" }] })).toBe(true);
-    expect(hasLandscape({ kind: "custom", parts: [{ type: "countdown", to: "2026-12-25T12:00:00Z" }] })).toBe(true);
-    expect(hasLandscape({ kind: "custom", parts: [number, { type: "progress", value: 0.3 }] })).toBe(false);
-    expect(hasLandscape({ kind: "kpi", value: 43, spark: [1, 2, 3] })).toBe(false);
-    expect(hasLandscape(null)).toBe(false);
+    expect(hasReadingLayout({ kind: "custom", parts: [number, { type: "caption", text: "Today" }] })).toBe(true);
+    expect(hasReadingLayout({ kind: "custom", parts: [{ type: "countdown", to: "2026-12-25T12:00:00Z" }] })).toBe(true);
+    expect(hasReadingLayout({ kind: "custom", parts: [number, { type: "progress", value: 0.3 }] })).toBe(false);
+    expect(hasReadingLayout({ kind: "kpi", value: 43, spark: [1, 2, 3] })).toBe(false);
+    expect(hasReadingLayout(null)).toBe(false);
   });
 
-  test("every cell has an ink in both themes, with transparent space for the reading", () => {
-    for (const ground of WIDGET_GROUNDS) {
-      for (const dark of [true, false]) {
-        const { cells, tones } = landscape(ground, dark);
-        expect(cells.length).toBe(LANDSCAPE_W * LANDSCAPE_H);
-        expect(cells.every((n) => tones[n] !== undefined)).toBe(true);
-        expect(cells.every((n, i) => i % LANDSCAPE_W !== 0 || tones[n] === null)).toBe(true);
-        expect(tones[cells[33 * LANDSCAPE_W + 82] ?? 0]).toMatch(/^#[0-9a-f]{6}$/i);
-      }
-    }
+  test("an existing look keeps the agent by default, a colour change preserves the chosen layout", () => {
+    const first = widgetLookOf({ ground: "night", voice: "dots", texture: "dots" });
+    expect(readingLayoutOf(first)).toBe("agent");
+    expect(sameLook(first, widgetLookOf({ ...first, layout: "agent" }))).toBe(true);
+    const score = withReadingLayout(first, "score");
+    expect(sameLook(first, score)).toBe(false);
+    expect(withGround(score, "lime")).toEqual({ ground: "lime", voice: "dots", texture: "dots", layout: "score" });
+    expect(withGround(score, "standard")).toBeNull();
+    expect(withReadingLayout(null, "simple")).toBeNull();
+    expect(withReadingLayout(null, "score")).toEqual({
+      ground: "paper",
+      voice: "sans",
+      texture: "plain",
+      layout: "score",
+    });
+    expect(validateWidgetLook({ ground: "night", layout: "invalid" }).ok).toBe(false);
   });
 });

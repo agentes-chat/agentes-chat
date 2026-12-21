@@ -24528,6 +24528,12 @@
       "ground": "Sfondo",
       "voice": "Carattere",
       "texture": "Trama",
+      "layout": "Disposizione",
+      "layouts": {
+        "agent": "Agente",
+        "score": "Tabellone",
+        "simple": "Semplice"
+      },
       "grounds": {
         "paper": "Carta",
         "graphite": "Grafite",

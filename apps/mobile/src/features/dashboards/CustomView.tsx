@@ -35,7 +35,7 @@ import {
   type WidgetTone,
   widgetTones,
 } from "./logic";
-import { PixelProgress, useCardLook, voiceStyle } from "./WidgetLook";
+import { PixelProgress, ScorePlate, useCardLook, voiceStyle } from "./WidgetLook";
 
 /**
  * The custom kind on the phone (ADR 0323 §4, §5), as the web draws it from the same spec: its parts top to bottom,
@@ -191,22 +191,25 @@ function CustomNumber({
   const size = look?.lit ? (big ? NUMBER.lookBig : NUMBER.look) : big ? NUMBER.standardBig : NUMBER.standard;
   const voice = look?.lit ? voiceStyle(look.voice) : null;
   const affix = [styles.affix, voice, { color: c.muted }, look?.lit ? styles.affixLook : null];
+  const number = (
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.35}
+      style={[
+        styles.num,
+        voice,
+        { fontSize: size, lineHeight: Math.round(size * (look?.lit ? 1 : 1.13)), color: look?.score ? c.bg : c.ink },
+        styles.shrink,
+      ]}
+    >
+      {look?.voice === "dots" ? dotsFigure(text) : text}
+    </Text>
+  );
   return (
     <View style={styles.figure} accessible accessibilityLabel={[prefix, text, unit].filter(Boolean).join(" ")}>
       {prefix ? <Text style={affix}>{prefix}</Text> : null}
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.35}
-        style={[
-          styles.num,
-          voice,
-          { fontSize: size, lineHeight: Math.round(size * (look?.lit ? 1 : 1.13)), color: c.ink },
-          styles.shrink,
-        ]}
-      >
-        {look?.voice === "dots" ? dotsFigure(text) : text}
-      </Text>
+      {look?.score ? <ScorePlate>{number}</ScorePlate> : number}
       {unit ? <Text style={affix}>{unit}</Text> : null}
     </View>
   );
@@ -260,7 +263,9 @@ function Countdown({
   const text = clock?.label ?? done ?? words.leftDone;
   if (!text) return null;
   const most = big ? COUNT_MAX.big : COUNT_MAX.card;
-  const size = clock && width > 0 ? Math.min(most, Math.floor(width / (clock.chars * 0.68))) : most;
+  const score = look?.score;
+  const available = score ? width - 3 * 12 : width;
+  const size = clock && available > 0 ? Math.min(most, Math.floor(available / (clock.chars * 0.68))) : most;
   const tone = look && !look.lit ? c.ink : widgetTones(color, scheme === "dark").stroke;
   const digits = [
     styles.count,
@@ -275,14 +280,30 @@ function Countdown({
           {clock.groups.map(({ key, digits: value, unit }, i) => (
             <View key={key} style={styles.clock}>
               {i > 0 ? (
-                <Text style={[digits, styles.colon, { width: Math.floor(size * 0.34) }]} maxFontSizeMultiplier={1}>
+                <Text
+                  style={[digits, styles.colon, { width: Math.floor(size * 0.34), marginTop: score ? 8 : 0 }]}
+                  maxFontSizeMultiplier={1}
+                >
                   :
                 </Text>
               ) : null}
-              <View style={[styles.group, { width: Math.floor(size * 0.66 * value.length) }]}>
-                <Text style={digits} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit>
-                  {value}
-                </Text>
+              <View style={[styles.group, { width: Math.floor(size * 0.66 * value.length) + (score ? 12 : 0) }]}>
+                {score ? (
+                  <ScorePlate clock>
+                    <Text
+                      style={[digits, { color: c.bg }]}
+                      maxFontSizeMultiplier={1}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {value}
+                    </Text>
+                  </ScorePlate>
+                ) : (
+                  <Text style={digits} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit>
+                    {value}
+                  </Text>
+                )}
                 <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
                   {unit}
                 </Text>

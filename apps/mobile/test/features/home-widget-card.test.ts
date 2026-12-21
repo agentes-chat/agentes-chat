@@ -194,28 +194,46 @@ describe("a widget's look and a custom widget on the Home Screen (ADR 0323 §7)"
     expect(homeCard("pick", { ...w, look: null }, "teal", "en", name).look).toBeUndefined();
   });
 
-  test("shares only a plain note and a kit scene for a healthy standalone reading", () => {
+  test("only a healthy standalone reading asks for the agent portrait and the note", () => {
     const look = { ground: "night", voice: "display", texture: "dots" } as const;
     const spec = { ...launch, note: "Invitations sent.", data: { ...launch.data, private: "PRIVATE" } };
     const w = { ...source, spec, kind: spec.kind, look };
-    const card = homeCard("pick", w, "teal", "en", name, NOW);
+    let draws = 0;
+    const colors = {
+      light: "#1144cc",
+      dark: "#4488ff",
+      makePortrait: () => {
+        draws++;
+        return "portrait";
+      },
+    };
+    const card = homeCard("pick", w, colors, "en", name, NOW);
     expect(card.note).toBe("Invitations sent.");
     expect(card.lines).toEqual(["Doors open at 3 PM"]);
-    expect(card.scene).toBe("night");
+    expect(card.layout).toBe("agent");
+    expect(card.portrait).toBe("portrait");
     expect(JSON.stringify(card)).not.toContain("PRIVATE");
-    expect(custom(spec).scene).toBeUndefined();
-    const failed = homeCard("pick", { ...w, status: "failed" }, card, "en", name, NOW);
+    expect(custom(spec).layout).toBeUndefined();
+    const failed = homeCard("pick", { ...w, status: "failed" }, colors, "en", name, NOW);
     expect(failed.note).toBeUndefined();
-    expect(failed.scene).toBeUndefined();
+    expect(failed.layout).toBeUndefined();
     const chart = homeCard(
       "pick",
       { ...w, kind: "kpi", spec: { kind: "kpi", value: 12, spark: [1, 2, 3] } },
-      card,
+      colors,
       "en",
       name,
       NOW,
     );
-    expect(chart.scene).toBeUndefined();
+    expect(chart.layout).toBeUndefined();
+    for (const layout of ["score", "simple"] as const) {
+      const alternate = homeCard("pick", { ...w, look: { ...look, layout } }, colors, "en", name, NOW);
+      expect(alternate.layout).toBe(layout);
+      expect(alternate.portrait).toBeUndefined();
+      expect(alternate.countdown).toEqual(card.countdown);
+      expect(alternate.button).toEqual(card.button);
+    }
+    expect(draws).toBe(1);
   });
 
   test("the update stamp and countdown use the phone's hour format", () => {

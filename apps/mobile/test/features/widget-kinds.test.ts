@@ -278,7 +278,7 @@ describe("the card's new parts", () => {
     const trendAt = view.indexOf("{trend}", balloonAt);
     expect(balloonAt).toBeGreaterThan(0);
     expect(trendAt).toBeGreaterThan(balloonAt);
-    expect(view.indexOf("{rests ? (\n                  <RestFoot", trendAt)).toBeGreaterThan(trendAt);
+    expect(view.slice(trendAt)).toMatch(/^\{trend\}\s+\{rests \? \(\s+<RestFoot\b/);
     expect(view).toContain("{ marginHorizontal: -padX, marginTop: -gap }");
     expect(view).toContain("trendGrows: { flexGrow: 1, marginTop: TREND_TOP },");
     expect(view).toContain("trendOverRest: { marginBottom: TREND_BOTTOM },");

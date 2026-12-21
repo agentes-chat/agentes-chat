@@ -784,7 +784,7 @@ describe("a widget's look (ADR 0323 §1)", () => {
     fireEvent.focus(tile.querySelector("button") as HTMLElement);
     expect(tile.hasAttribute("data-lit")).toBe(false);
     expect(tile.hasAttribute("data-voice")).toBe(false);
-    expect(tile.querySelector("canvas.wg__landscape")).toBeNull();
+    expect(tile.hasAttribute("data-reading")).toBe(false);
     expect(tile.querySelector(".wg__peek")).toBeNull();
     expect(tile.querySelectorAll(".face")).toHaveLength(1);
     expect(tile.querySelector(".wg__head .wg__face .face")).toBeTruthy();
@@ -792,22 +792,38 @@ describe("a widget's look (ADR 0323 §1)", () => {
     expect(tile.querySelector(".wg__line")?.textContent).toBe("Best day this week.");
   });
 
-  test("in its panel a simple reading has the full scene, with one note and no duplicate title", () => {
+  test("in its panel a simple reading pairs a single note and portrait with no duplicate title", () => {
     const { container } = card(
       { kind: "kpi", value: 24, note: "Best day this week." },
       {
         look: SUN,
         inPanel: true,
-        agent: { name: "Theo", face: "tile", peek: <span className="speaker">T</span> },
+        agent: { name: "Theo", face: "tile", portrait: () => <span className="speaker">T</span> },
       },
     );
     const tile = container.querySelector("article") as HTMLElement;
     expect(tile.getAttribute("data-voice")).toBe("display");
     expect(tile.getAttribute("aria-label")).toBe("Vendas hoje");
     expect(tile.querySelector(".wg__head")).toBeNull();
-    expect(tile.querySelector("canvas.wg__landscape")).toBeTruthy();
-    expect(tile.querySelector(".wg__sayface .speaker")).toBeTruthy();
-    expect(tile.querySelector(".wg__saybub")?.getAttribute("title")).toBeNull();
+    expect(tile.getAttribute("data-reading")).toBe("agent");
+    expect(tile.querySelector(".wg__portrait .speaker")).toBeTruthy();
+    expect(tile.querySelectorAll(".wg__line")).toHaveLength(1);
+    expect(tile.querySelector(".wg__speaker .wg__line")?.textContent).toBe("Best day this week.");
+  });
+
+  test("a scoreboard leaves the agent's note in the compact balloon and the reading accessible", () => {
+    const { container } = card(
+      { kind: "kpi", value: 128, note: "Done" },
+      {
+        look: { ...SUN, layout: "score" },
+        inPanel: true,
+      },
+    );
+    const tile = container.querySelector("article") as HTMLElement;
+    expect(tile.getAttribute("data-reading")).toBe("score");
+    expect(tile.querySelector(".wg__portrait")).toBeNull();
+    expect(tile.querySelector(".wg__say .wg__line")?.textContent).toBe("Done");
+    expect(tile.querySelector(".wk-num")?.textContent).toBe("128");
   });
 
   test("the reading opens the panel, local controls act without also opening it", () => {

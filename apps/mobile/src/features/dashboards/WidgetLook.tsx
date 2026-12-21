@@ -1,11 +1,9 @@
-import { LANDSCAPE_H, LANDSCAPE_W, landscape } from "@agenteschat/ui/widgets/landscape";
 import {
   GROUND_STEP_MS,
   GROUND_STEPS,
   type GroundTones,
   goalCells,
   groundCells,
-  type WidgetGround,
   type WidgetTexture,
   type WidgetVoice,
 } from "@agenteschat/ui/widgets/look";
@@ -26,7 +24,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
 import { fonts, useReducedMotion, useTheme } from "@/ui";
 import { ThemeColorsOverride, ThemeSchemeOverride } from "@/ui/theme";
-import { CellImage, cellImage } from "./cell-image";
+import { cellImage } from "./cell-image";
 import { DitherShape } from "./Dither";
 import { lookColors, tapeStripes, type WidgetTone, widgetTones } from "./logic";
 
@@ -75,7 +73,6 @@ export function GroundLayer({
   texture,
   want,
   corner,
-  scene,
   round,
   cut,
   style,
@@ -85,7 +82,6 @@ export function GroundLayer({
   want: boolean;
   /** Chart ink when this is a quiet card on a board. */
   corner: string | null;
-  scene: WidgetGround | null;
   round: number;
   cut: number;
   style: StyleProp<ViewStyle>;
@@ -94,8 +90,6 @@ export function GroundLayer({
   const [step, setStep] = useState(want ? GROUND_STEPS : 0);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const target = want ? GROUND_STEPS : 0;
-  const { scheme } = useTheme();
-  const art = useMemo(() => (scene ? landscape(scene, scheme === "dark") : null), [scene, scheme]);
   useEffect(() => {
     if (step === target) return;
     if (reduced) {
@@ -111,7 +105,6 @@ export function GroundLayer({
     setBox((b) => (b.width === width && b.height === height ? b : { width, height }));
   };
   const { width, height } = box;
-  const cell = Math.min((width * 0.6) / LANDSCAPE_W, height / LANDSCAPE_H, 2);
   const fade = useMemo(() => textureFade(width, height), [width, height]);
   // Its edge, a point wide inside the card's: transparent on a ground dark enough to need none.
   const edge = useMemo(() => {
@@ -140,17 +133,6 @@ export function GroundLayer({
                   positions={[0, 0.68]}
                 />
               </Rect>
-            ) : null}
-            {art ? (
-              <CellImage
-                cells={art.cells}
-                tones={art.tones}
-                cols={LANDSCAPE_W}
-                rows={LANDSCAPE_H}
-                cell={cell}
-                x={width - LANDSCAPE_W * cell}
-                y={height - LANDSCAPE_H * cell}
-              />
             ) : null}
             {!corner && texture === "dots" ? (
               <Group layer>
@@ -227,6 +209,7 @@ function GroundColors({ tones, children }: { tones: GroundTones | null; children
 export interface CardLook {
   voice: WidgetVoice;
   lit: boolean;
+  score: boolean;
   /** Its main button's fill and words once lit (`go`, `goInk`). */
   go: { fill: string; ink: string } | null;
 }
@@ -236,6 +219,17 @@ export const CardLookProvider = LookContext.Provider;
 
 /** The look of the card this is drawn in, or null on the standard card. */
 export const useCardLook = () => useContext(LookContext);
+
+/** The split-flap face stays still. The reading inside it remains ordinary, accessible text. */
+export function ScorePlate({ children, clock = false }: { children: ReactNode; clock?: boolean }) {
+  const { colors: c } = useTheme();
+  return (
+    <View style={[styles.plate, clock ? styles.clock : null, { backgroundColor: c.ink }]}>
+      {children}
+      <View pointerEvents="none" style={[styles.fold, { backgroundColor: c.bg }]} />
+    </View>
+  );
+}
 
 /**
  * A voice's type on the phone (ADR 0323 §1): the system's own font, the app's display face (Funnel Display, as its
@@ -342,4 +336,7 @@ export function PixelProgress({ pct, color, height = 12 }: { pct: number; color:
 
 const styles = StyleSheet.create({
   tape: { height: TAPE_H },
+  plate: { flexShrink: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: "center" },
+  clock: { width: "100%", paddingHorizontal: 4, marginBottom: 4 },
+  fold: { position: "absolute", top: "50%", left: 0, right: 0, height: 1, opacity: 0.44 },
 });

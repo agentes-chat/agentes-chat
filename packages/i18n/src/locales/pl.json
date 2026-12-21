@@ -25187,6 +25187,12 @@
       "ground": "Tło",
       "voice": "Czcionka",
       "texture": "Faktura",
+      "layout": "Układ",
+      "layouts": {
+        "agent": "Agent",
+        "score": "Wynik",
+        "simple": "Prosty"
+      },
       "grounds": {
         "paper": "Papier",
         "graphite": "Grafit",

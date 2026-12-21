@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import {
   validateWidgetLook,
   WIDGET_GROUNDS,
+  WIDGET_READING_LAYOUTS,
   WIDGET_TEXTURES,
   WIDGET_VOICES,
   type WidgetLook,
@@ -76,7 +77,7 @@ const { dashboards, dashboardWidgets, messages, orgRoles, users, agents, agentRu
  *   the run (else the accountable person), private; a wider `audience` becomes a proposal to them.
  * - `create_widget` `{ dashboard_id?, title, prompt, kind?, schedule, alert?, size?, look?, data?, sources? }`: on a
  *   board that person edits (default: their home); `data` (a `WidgetSpec`) shows at once, else the first build is
- *   queued. `look` draws it in a ground, a voice and a texture of the palette (ADR 0323).
+ *   queued. `look` draws it in a ground, a layout, a voice and a texture of the palette (ADR 0323).
  * - `share_dashboard` `{ dashboard_id, audience?, roles?, why?, edit?, edit_roles? }`: narrower applies (on a board
  *   the agent made or the person manages), wider is a proposal; a routine's or unattended run only ever proposes.
  *   Who edits (`edit`, `edit_roles`) applies at once: editing isn't seeing (ADR 0135 §8).
@@ -266,9 +267,10 @@ const SCHEDULE_WORDS: Record<WidgetSchedule, string> = {
 /** A widget's `look` as the tools take it (ADR 0323 §1): words of the palette, never colours. */
 const lookSchema = (description: string) => ({
   type: ["object", "null"],
-  description: `${description} A ground (${WIDGET_GROUNDS.join(", ")}), a voice for its big numbers and words (sans, the app's own; display, large and round; mono; dots, a dot-matrix face) and a texture (plain; dots, a fine dither from a corner). null is the standard look.`,
+  description: `${description} A ground (${WIDGET_GROUNDS.join(", ")}), a voice for its big numbers and words (sans, the app's own; display, large and round; mono; dots, a dot-matrix face) and a texture (plain; dots, a fine dither from a corner). For a single number or countdown, choose an optional layout (${WIDGET_READING_LAYOUTS.join(", ")}). Use agent for a large portrait and note, score for a scoreboard or simple for plain type. null is the standard look.`,
   properties: {
     ground: { type: "string", enum: [...WIDGET_GROUNDS] },
+    layout: { type: "string", enum: [...WIDGET_READING_LAYOUTS] },
     voice: { type: "string", enum: [...WIDGET_VOICES] },
     texture: { type: "string", enum: [...WIDGET_TEXTURES] },
   },
@@ -278,7 +280,9 @@ const lookSchema = (description: string) => ({
 
 /** A look in words for the agent. */
 const lookWords = (look: WidgetLook | null) =>
-  look ? `${look.ground} ground, ${look.voice} voice, ${look.texture} texture` : "standard";
+  look
+    ? `${look.ground} ground, ${look.voice} voice, ${look.texture} texture${look.layout ? `, ${look.layout} layout` : ""}`
+    : "standard";
 
 /** Why the agent can't build its widget (the hold's reason, `holdWidgetForAi`) and who fixes it, in its own words. */
 const noAiForBuild = (reason: string | null, person: string) =>

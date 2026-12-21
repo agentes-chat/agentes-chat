@@ -25087,6 +25087,12 @@
       "ground": "Фон",
       "voice": "Шрифт",
       "texture": "Текстура",
+      "layout": "Макет",
+      "layouts": {
+        "agent": "Агент",
+        "score": "Табло",
+        "simple": "Простой"
+      },
       "grounds": {
         "paper": "Бумага",
         "graphite": "Графит",

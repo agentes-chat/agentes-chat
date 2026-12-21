@@ -1,10 +1,11 @@
 /**
- * A widget's look (ADR 0323 §1), without React: a ground, a voice and a texture, and the colours each ground takes in
+ * A widget's look (ADR 0323 §1), without React: its ground, layout, voice, texture and the colours each ground takes in
  * the reader's theme. Data names only the words; every surface (the web, the phone, the Home Screen's summary) reads
  * the colours from this one table, so a ground stays legible in both themes and no agent picks colours of its own.
  */
 
 import { bayerAt } from "../sky/bayer";
+import type { WidgetSpec } from "./spec";
 
 /** The card's colour: each one with a light and a dark version. */
 export const WIDGET_GROUNDS = [
@@ -21,6 +22,18 @@ export const WIDGET_GROUNDS = [
 ] as const;
 export type WidgetGround = (typeof WIDGET_GROUNDS)[number];
 
+/** How a single reading fills the space beside its data, in a detail view or on the Home Screen. */
+export const WIDGET_READING_LAYOUTS = ["agent", "score", "simple"] as const;
+export type WidgetReadingLayout = (typeof WIDGET_READING_LAYOUTS)[number];
+
+/** Charts and longer compositions use their full width, as do all cards on the board. */
+export function hasReadingLayout(spec: WidgetSpec | null | undefined): boolean {
+  if (spec?.kind === "kpi") return !spec.spark?.length;
+  if (spec?.kind !== "custom") return false;
+  const [first, ...rest] = spec.parts;
+  return (first?.type === "countdown" || first?.type === "number") && rest.every((p) => p.type === "caption");
+}
+
 /** The type of its large numbers and words: the app's own font, a display face, a monospace, or dots. */
 export const WIDGET_VOICES = ["sans", "display", "mono", "dots"] as const;
 export type WidgetVoice = (typeof WIDGET_VOICES)[number];
@@ -31,6 +44,7 @@ export type WidgetTexture = (typeof WIDGET_TEXTURES)[number];
 
 export interface WidgetLook {
   ground: WidgetGround;
+  layout?: WidgetReadingLayout;
   voice: WidgetVoice;
   texture: WidgetTexture;
 }
@@ -39,18 +53,22 @@ export interface WidgetLook {
 export interface WidgetLookWords {
   standard: string;
   ground: string;
+  layout: string;
   voice: string;
   texture: string;
   grounds: Record<WidgetGround, string>;
+  layouts: Record<WidgetReadingLayout, string>;
   voices: Record<WidgetVoice, string>;
   textures: Record<WidgetTexture, string>;
 }
 
-/** A look as a person or an agent gives it: the voice and the texture may be left to their defaults. */
-export type WidgetLookInput = Pick<WidgetLook, "ground"> & Partial<Pick<WidgetLook, "voice" | "texture">>;
+/** Only the ground is required. */
+export type WidgetLookInput = Pick<WidgetLook, "ground"> & Partial<Omit<WidgetLook, "ground">>;
 
 export const isWidgetGround = (v: unknown): v is WidgetGround =>
   typeof v === "string" && (WIDGET_GROUNDS as readonly string[]).includes(v);
+export const isWidgetReadingLayout = (v: unknown): v is WidgetReadingLayout =>
+  typeof v === "string" && (WIDGET_READING_LAYOUTS as readonly string[]).includes(v);
 export const isWidgetVoice = (v: unknown): v is WidgetVoice =>
   typeof v === "string" && (WIDGET_VOICES as readonly string[]).includes(v);
 export const isWidgetTexture = (v: unknown): v is WidgetTexture =>
@@ -65,10 +83,16 @@ export type LookCheck = { ok: true; look: WidgetLook | null } | { ok: false; err
 export function validateWidgetLook(raw: unknown): LookCheck {
   if (raw === null || raw === undefined || raw === "standard") return { ok: true, look: null };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { ok: false, error: 'A `look` is `{ ground, voice?, texture? }`, or null (or "standard") for none.' };
+    return {
+      ok: false,
+      error: 'A `look` is `{ ground, layout?, voice?, texture? }`, or null (or "standard") for none.',
+    };
   }
   const r = raw as Record<string, unknown>;
   if (!isWidgetGround(r.ground)) return { ok: false, error: `\`ground\` is one of ${WIDGET_GROUNDS.join(", ")}.` };
+  if (r.layout !== undefined && !isWidgetReadingLayout(r.layout)) {
+    return { ok: false, error: `\`layout\` is one of ${WIDGET_READING_LAYOUTS.join(", ")}.` };
+  }
   if (r.voice !== undefined && r.voice !== null && !isWidgetVoice(r.voice)) {
     return { ok: false, error: `\`voice\` is one of ${WIDGET_VOICES.join(", ")}.` };
   }
@@ -79,6 +103,7 @@ export function validateWidgetLook(raw: unknown): LookCheck {
     ok: true,
     look: {
       ground: r.ground,
+      ...(isWidgetReadingLayout(r.layout) ? { layout: r.layout } : {}),
       voice: isWidgetVoice(r.voice) ? r.voice : "sans",
       texture: isWidgetTexture(r.texture) ? r.texture : "plain",
     },
@@ -92,7 +117,28 @@ export function widgetLookOf(raw: unknown): WidgetLook | null {
 }
 
 export const sameLook = (a: WidgetLook | null | undefined, b: WidgetLook | null | undefined): boolean =>
-  (!a && !b) || (!!a && !!b && a.ground === b.ground && a.voice === b.voice && a.texture === b.texture);
+  (!a && !b) ||
+  (!!a &&
+    !!b &&
+    a.ground === b.ground &&
+    a.voice === b.voice &&
+    a.texture === b.texture &&
+    readingLayoutOf(a) === readingLayoutOf(b));
+
+export const readingLayoutOf = (look: WidgetLook | null | undefined): WidgetReadingLayout =>
+  look ? (look.layout ?? "agent") : "simple";
+
+/** Changing just the colour keeps the chosen layout, type and texture. */
+export function withGround(look: WidgetLook | null, ground: WidgetGround | "standard"): WidgetLook | null {
+  if (ground === "standard") return null;
+  return { voice: "sans", texture: "plain", ...look, ground };
+}
+
+/** The standard surface has no stored look. Choosing a layout first uses the theme-aware paper. */
+export function withReadingLayout(look: WidgetLook | null, layout: WidgetReadingLayout): WidgetLook | null {
+  if (layout === readingLayoutOf(look)) return look;
+  return { ground: "paper", voice: "sans", texture: "plain", ...look, layout };
+}
 
 /** The colours of a ground in one theme. */
 export interface GroundTones {

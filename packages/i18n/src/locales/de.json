@@ -23703,6 +23703,12 @@
       "ground": "Hintergrund",
       "voice": "Schrift",
       "texture": "Textur",
+      "layout": "Layout",
+      "layouts": {
+        "agent": "Agent",
+        "score": "Anzeige",
+        "simple": "Schlicht"
+      },
       "grounds": {
         "paper": "Papier",
         "graphite": "Graphit",

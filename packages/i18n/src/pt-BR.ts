@@ -25078,6 +25078,8 @@ export const ptBR = {
       ground: "Fundo",
       voice: "Letra",
       texture: "Textura",
+      layout: "Layout",
+      layouts: { agent: "Agente", score: "Placar", simple: "Simples" },
       grounds: {
         paper: "Papel",
         graphite: "Grafite",

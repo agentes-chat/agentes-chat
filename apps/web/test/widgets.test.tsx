@@ -775,6 +775,8 @@ describe("a widget's side panel", () => {
     expect(boardPreview.hasAttribute("data-anchored")).toBe(true);
     expect(boardPreview.getAttribute("data-w")).toBe("4");
     expect(boardPreview.getAttribute("data-h")).toBe("3");
+    await click(editor.getByRole("radio", { name: "Placar" }));
+    expect(editor.getByRole("radio", { name: "Placar", checked: true })).toBeTruthy();
     await click(editor.getByRole("radio", { name: "Noite" }));
     expect(editor.getByRole("radio", { name: "Aberto", checked: true })).toBeTruthy();
     const title = editor.getByRole("textbox", { name: "Título do widget" });
@@ -784,6 +786,7 @@ describe("a widget's side panel", () => {
     await pick(editor.getByRole("combobox", { name: "Frequência" }), "Todo dia às 8h");
     const preview = editor.getByRole("article", { name: "Vendas", hidden: true });
     expect(preview.getAttribute("data-look")).toBe("night");
+    expect(preview.getAttribute("data-reading")).toBe("score");
     expect(preview.getAttribute("data-w")).toBe(expanded.getAttribute("data-w"));
     expect(preview.getAttribute("data-h")).toBe(expanded.getAttribute("data-h"));
     expect(preview.querySelector(".wk-num")?.textContent).toBe("R$18.420");
@@ -798,12 +801,13 @@ describe("a widget's side panel", () => {
         title: "Vendas",
         schedule: "day",
         size: "4x3",
-        look: { ground: "night", voice: "sans", texture: "plain" },
+        look: { ground: "night", voice: "sans", texture: "plain", layout: "score" },
       },
     ]);
     expect(screen().queryByRole("dialog", { name: "Editar widget" })).toBeNull();
     const updated = screen().getByRole("dialog", { name: "Vendas" });
     expect(within(updated).getByRole("article").getAttribute("data-look")).toBe("night");
+    expect(within(updated).getByRole("article").getAttribute("data-reading")).toBe("score");
     const menu = await panelMenu(updated);
     await click(menu.getByRole("menuitem", { name: "Organizar" }));
     await settle(4);
@@ -858,6 +862,8 @@ describe("a widget's side panel", () => {
     const editor = within(screen().getByRole("dialog", { name: "Editar widget" }));
     await click(editor.getByRole("button", { name: "8 × 4" }));
     await click(editor.getByRole("radio", { name: "Mar" }));
+    expect(editor.getByRole("radio", { name: "Agente", checked: true })).toBeTruthy();
+    await click(editor.getByRole("radio", { name: "Simples" }));
     await click(editor.getByRole("button", { name: "Cancelar" }));
     await settle(2);
     expect(screen().queryByRole("dialog")).toBeNull();

@@ -5,14 +5,19 @@ import { Tip } from "../components/Tip";
 import { useDarkTheme } from "../hooks/useDarkTheme";
 import {
   groundTones,
+  readingLayoutOf,
   WIDGET_GROUNDS,
+  WIDGET_READING_LAYOUTS,
   WIDGET_TEXTURES,
   WIDGET_VOICES,
   type WidgetGround,
   type WidgetLook,
   type WidgetLookWords,
+  type WidgetReadingLayout,
   type WidgetTexture,
   type WidgetVoice,
+  withGround,
+  withReadingLayout,
 } from "./look";
 import { type WidgetColor, widgetTones } from "./tiles";
 
@@ -30,9 +35,11 @@ export function WidgetLookPicker({
   onChange,
   words,
   hint,
+  singleReading = false,
   disabled = false,
 }: {
   look: WidgetLook | null;
+  singleReading?: boolean;
   /** The widget's agent's tone, Standard's accent. */
   color: WidgetColor;
   onChange: (look: WidgetLook | null) => void;
@@ -40,17 +47,25 @@ export function WidgetLookPicker({
   hint?: { name: string; text: string };
   disabled?: boolean;
 }) {
-  const pick = (choice: Choice) =>
-    onChange(
-      choice === "standard"
-        ? null
-        : { ground: choice, voice: look?.voice ?? "sans", texture: look?.texture ?? "plain" },
-    );
+  const pick = (choice: Choice) => onChange(withGround(look, choice));
   return (
     <div className="wlp">
       <Field label={words.ground} group {...(hint ? { hint } : {})}>
         <Grounds current={look?.ground ?? "standard"} color={color} words={words} disabled={disabled} onPick={pick} />
       </Field>
+      {singleReading && (
+        <Field label={words.layout} group>
+          <Segmented<WidgetReadingLayout>
+            label={words.layout}
+            size="sm"
+            block
+            disabled={disabled}
+            value={readingLayoutOf(look)}
+            onValueChange={(layout) => onChange(withReadingLayout(look, layout))}
+            options={WIDGET_READING_LAYOUTS.map((value) => ({ value, label: words.layouts[value] }))}
+          />
+        </Field>
+      )}
       {look && (
         <Field label={words.voice} group>
           <Segmented<WidgetVoice>
