@@ -72,7 +72,6 @@ describe("a done reply's work says itself on its name's line, its lines before t
     const last = row.slice(toolsAt, footAt);
     for (const card of [
       "<NoAiCard",
-      "<StretchCard",
       "<ProposalCard",
       "<InstructionProposals",
       "<ApprovalInline",
@@ -322,22 +321,6 @@ describe("a shared approval card with actions approved ahead", () => {
     );
     expect(answer).toContain('t("approval.ahead.scheduled"');
     expect(answer).toContain("cancelAhead.cancel(a.id)");
-  });
-});
-
-describe("a stretch's pause on the phone (ADR 0089)", () => {
-  test("waiting, a waiting pill with Continue tinted; once someone let them go on, a decided pill: who and when", () => {
-    const card = source("../ai/StretchCard.tsx");
-    const [doneAt, waitAt] = at(card, ["if (continued) {", "<AskWaiting"]);
-    const done = card.slice(doneAt, waitAt);
-    expect(done).toContain("<AskDone");
-    expect(done).toContain('t("stretchCard.continuedByYou", { time })');
-    expect(done).not.toContain("EventPillAction");
-    const waiting = card.slice(waitAt);
-    expect(waiting).not.toContain("continued");
-    expect(waiting).toContain("forMe={may}");
-    expect(waiting).toMatch(/<EventPillAction\s+key="continue"\s+primary/);
-    expect(card).not.toContain("<Button");
   });
 });
 

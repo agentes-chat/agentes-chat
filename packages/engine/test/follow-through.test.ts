@@ -14,7 +14,6 @@ import {
   createAgentRuns,
   createFollowUpToolSource,
   createIssue,
-  createJobHandlers,
   createPassToolSource,
   createRole,
   drainOutbox,
@@ -41,8 +40,6 @@ import {
   removeChannelMember,
   runAuthority,
   runReturns,
-  STRETCH,
-  STRETCH_JOB,
   saveAgentStyle,
   setMemberRoles,
   type ToolSource,
@@ -431,26 +428,6 @@ test("follow_up bounds: a day ahead at most, two per run, three per conversation
   expect((await call(other.id, { minutes: 5 })).result.isError).toBeUndefined();
   expect((await call(other.id, { minutes: 6 })).result.content).toContain("3 follow-ups already wait");
 
-  // Agents waking each other filled the stretch (ADR 0089): its own check here wakes no other agent, so that limit
-  // doesn't hold it, but its own bound still does, and the refusal says plainly that nothing is set.
-  await f.db.insert(schema.agentRuns).values(
-    Array.from({ length: STRETCH.runs }, () => ({
-      orgId: f.org.id,
-      agentId: f.agent.id,
-      channelId: f.general.id,
-      threadRootId: later.id,
-      triggerMessageId: Bun.randomUUIDv7(),
-      trigger: "mention" as const,
-      hop: 2,
-      stretchId: later.id,
-      status: "done" as const,
-    })),
-  );
-  const full = await call(other.id, { minutes: 5 });
-  expect(full.result).toMatchObject({ isError: true });
-  expect(full.result.content).toStartWith("Follow-up NOT set: 3 follow-ups already wait");
-  expect((await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, STRETCH_JOB))).length).toBe(0);
-
   // A routine's background work may set its own resume, for work it is blocked on (`routine-room.test.ts`).
   const tool = { name: FOLLOW_UP_TOOL, scope: "" };
   expect(toolPolicy({ kind: "routine", personId: null, brief: null }, tool).action).toBe("allow");
@@ -492,7 +469,6 @@ test("canceled by the agent or by a person, a follow-up wakes nobody; a second c
         about: "ver o deploy",
         state: "canceled",
         personId: f.owner.id,
-        own: "1",
         canceledBy: `agent:${f.agent.id}`,
         canceledAt: expect.any(String),
       },
@@ -502,7 +478,6 @@ test("canceled by the agent or by a person, a follow-up wakes nobody; a second c
         about: "ver o deploy",
         state: "canceled",
         personId: f.owner.id,
-        own: "1",
         canceledBy: f.owner.id,
         canceledAt: expect.any(String),
       },
@@ -1350,17 +1325,18 @@ describe("a reply that names its own tools to a person", () => {
     expect(await bodiesOf(f)).toEqual([NAMED]);
   });
 
-  test("held for its wording, it goes out before the step limit's line when the rewrite runs out of steps", async () => {
+  test("held for its wording, it goes out before the stuck line when the rewrite goes in circles", async () => {
     f = await setup({
       toolSources: [secrets],
+      judge: (kind) => (kind === "stuck_run" ? 0.9 : undefined),
       reply: (_request, call): FakeReply =>
         call === 1 ? { chunks: [NAMED] } : { chunks: [], toolUses: [{ name: "request_secret", input: {} }] },
     });
     await ask(f, "@dev entra no painel da Northwind");
-    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 3 }));
+    await drainOutbox(f.db, f.handlers);
     const messages = await agentMessages(f);
-    expect(messages.map((m) => m.body)).toEqual([NAMED, "I ran out of steps before finishing."]);
-    expect(messages[1]?.meta.stepLimit).toBeDefined();
+    expect(messages.map((m) => m.body)).toEqual([NAMED, "I got stuck and stopped before finishing."]);
+    expect(messages[1]?.meta.bodyCode).toBe("stuck");
   });
 
   test("held for its wording, it is part of what a run stopped during its rewrite wrote", async () => {
@@ -1628,17 +1604,6 @@ describe("a reply that names its own tools to a person", () => {
     await drainOutbox(f.db, f.handlers);
     expect(f.provider.calls.length).toBeGreaterThanOrEqual(2);
     expect((await agentMessages(f)).map((m) => m.body)).toEqual([answer]);
-  });
-
-  test("at the turn cap it has no turn left: the reply is posted as written", async () => {
-    const answer = "Me envie a senha do painel por `request_secret`.";
-    f = await setup({ toolSources: [secrets], reply: () => ({ chunks: [answer] }) });
-    await ask(f, "@dev entra no painel da Northwind");
-    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 1 }));
-    expect(f.provider.calls.length).toBe(1);
-    expect((await agentMessages(f)).map((m) => m.body)).toEqual([answer]);
-    const steps = await f.db.select().from(schema.agentRunSteps);
-    expect(steps.filter((s) => s.data.nudged === "tool_names")).toEqual([]);
   });
 
   test("between agents it is posted as it is: another agent can use the name", async () => {

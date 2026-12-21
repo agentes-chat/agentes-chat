@@ -235,7 +235,6 @@ describe("a request still waiting, as a pill", () => {
   test("the cards that waited in a box with a button are waiting pills now, the main action tinted", () => {
     for (const file of [
       "features/ai/NoAiCard.tsx",
-      "features/ai/StretchCard.tsx",
       "features/ai/OfferCard.tsx",
       "features/ai/CostlyProposalCard.tsx",
       "features/ai/UsagePauseCard.tsx",
@@ -255,7 +254,6 @@ describe("a request still waiting, as a pill", () => {
     expect(outage).toContain("forMe={false}");
     expect(outage).not.toContain("primary");
     // No box with a button left in them.
-    for (const file of ["features/ai/StretchCard.tsx", "features/ai/CostlyProposalCard.tsx"])
-      expect([file, src(file).includes("<Button")]).toEqual([file, false]);
+    expect(src("features/ai/CostlyProposalCard.tsx").includes("<Button")).toBe(false);
   });
 });

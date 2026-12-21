@@ -41,7 +41,7 @@ import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
 /**
  * Extra turns one run may be given, every kind counted together (the decision nudge, the answer nudge and the
  * continue nudges), plus one ask nudge. A promise is nudged on past them while the run still works between nudges
- * (`progressed`): only one that stopped working is told to ask, bounded by the run's turn cap.
+ * (`progressed`): only one that stopped working is told to ask; one that goes in circles ends stuck (`stuck.ts`).
  */
 export const CONTINUE = { maxPerRun: 2, routineMaxPerRun: 1 } as const;
 
@@ -239,10 +239,10 @@ const isSafetyCode = (code: unknown) => typeof code === "string" && SAFETY_CODES
 export const RULE_TAG = "[refused by a rule]";
 
 /**
- * Refusal codes of our own rules, not errors: a skill made in a turn that read outside content, the agents' limit
- * since a person last wrote. Final like a safety refusal: no other way is left to try.
+ * Refusal codes of our own rules, not errors: a skill made in a turn that read outside content. Final like a safety
+ * refusal: no other way is left to try.
  */
-const RULE_CODES = new Set(["skill.outside_content", "stretch.limit"]);
+const RULE_CODES = new Set(["skill.outside_content"]);
 
 /**
  * What a tried line starts with when the run's policy refused its tool (`tool.not_allowed`: what a routine's or an
@@ -832,7 +832,7 @@ export interface TurnEnd {
   kind: TurnKind;
   /** Tool calls executed so far in the run. */
   executed: number;
-  /** A bound already ended it: stuck, the step backstop, the turn cap. */
+  /** A bound already ended it: stuck, or a routine run at its stuck end (`turn_cap`). */
   bound: string | null;
   /** It passed, used the silence word, or a reaction, a GIF or a report card is its answer. */
   quiet: boolean;
@@ -916,7 +916,6 @@ export async function decideTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
 const UNPOSTED = new Set([
   "pause",
   "stuck",
-  "step_limit",
   "widget",
   "quiet",
   "decision",

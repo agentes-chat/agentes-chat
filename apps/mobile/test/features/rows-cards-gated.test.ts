@@ -12,7 +12,6 @@ describe("an agent's row mounts only the cards its message carries", () => {
   test("each card with queries, the directory or a clock of its own is drawn only on a message that has it", () => {
     for (const gate of [
       "{isAgent && noAiCardOf(meta) ? <NoAiCard message={m} /> : null}",
-      "{isAgent && stretchCardOf(meta) ? <StretchCard message={m} /> : null}",
       "{isAgent && costlyProposalOf(meta) ? <CostlyProposalCard message={m} /> : null}",
       "{isAgent && usagePauseCardOf(meta) ? <UsagePauseCard message={m} /> : null}",
       "{isAgent && usageWaitOf(meta) ? <UsageWaitCancel message={m} /> : null}",
@@ -43,7 +42,6 @@ describe("an agent's row mounts only the cards its message carries", () => {
   test("each gate is the card's own first check: a card never misses a message that carries it", () => {
     const card = (file: string) => src(`features/${file}`);
     expect(card("ai/NoAiCard.tsx")).toMatch(/const card = noAiCardOf\(m\.meta\);\s*if \(!card \|\| /);
-    expect(card("ai/StretchCard.tsx")).toMatch(/const card = stretchCardOf\(m\.meta\);\s*if \(!card \|\| /);
     expect(card("ai/CostlyProposalCard.tsx")).toMatch(/const card = costlyProposalOf\(m\.meta\);\s*if \(!card \|\| /);
     expect(card("ai/UsagePauseCard.tsx")).toContain("const card = usagePauseCardOf(m.meta);");
     expect(card("ai/UsagePauseCard.tsx")).toContain(

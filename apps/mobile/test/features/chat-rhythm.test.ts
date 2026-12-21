@@ -88,7 +88,7 @@ describe("one rhythm, the web's numbers (chat-rhythm-css.test.ts holds them to t
     // Decided and waiting alike; a pill alone (a mission's screen) keeps the part's 8.
     expect(asks.match(/const ownTop = useOwnTop\(8\);/g)).toHaveLength(2);
     expect(asks.match(/style=\{\[styles\.done, ownTop\]\}/g)).toHaveLength(2);
-    for (const file of ["ai/NoAiCard.tsx", "ai/OfferCard.tsx", "ai/StretchCard.tsx", "ai/CostlyProposalCard.tsx"]) {
+    for (const file of ["ai/NoAiCard.tsx", "ai/OfferCard.tsx", "ai/CostlyProposalCard.tsx"]) {
       const sheet = await read(file);
       expect(sheet).toMatch(/<Ask(Waiting|Done)/);
       expect(sheet).not.toMatch(/margin(Top|Bottom|Vertical)/);

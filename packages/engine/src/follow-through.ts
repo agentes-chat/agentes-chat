@@ -40,7 +40,7 @@ import { personCanPost } from "./routine-state";
 import { deliverNoticeToRun, lateNoticeSent } from "./run-resume";
 import { runColumns } from "./run-state";
 import { type AgentRun, replyThreadOf } from "./runs";
-import { refusedAtLimit, runStretchOf } from "./stretch";
+import { runStretchOf } from "./stretch";
 import { channelReaderSql } from "./task-access";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { handedHome, STEER_WORK_TOOL } from "./works";
@@ -458,12 +458,11 @@ async function conversationRun(ctx: ToolContext) {
  * agent handed work to, in an agents' DM no person reads, comes back where the person behind the hand-off asked
  * (`handedHome`), its agent taking part there; with no such place (nobody behind it, or its agent isn't there) it
  * comes back in the agents' DM itself, so its answer goes to the agent that asked instead of that agent polling.
- * `own`: it wakes this agent only, where its run answers (a routine's: where it reports), not to answer an agent.
  */
 async function returnPlaceOf(
   db: Database,
   run: NonNullable<Awaited<ReturnType<typeof conversationRun>>>,
-): Promise<ReturnPlace & { personId: string | null; own: boolean }> {
+): Promise<ReturnPlace & { personId: string | null }> {
   const channel = await getChannelCached(db, run.orgId, run.channelId);
   // A routine's room is no agents' DM: its resume wakes it where it reports.
   if (!channel || !isAgentOnlyDm(channel) || run.background)
@@ -471,15 +470,13 @@ async function returnPlaceOf(
       channelId: run.channelId,
       threadId: replyThreadOf(run),
       personId: (await runAuthority(db, run)).personId,
-      own: true,
     };
   const home = await handedHome(db, run);
   const there = home
     ? await eligibleChannelAgents(db, run.orgId, home.channelId, [run.agentId], { requesterUserId: home.personId })
     : [];
-  if (home && there.length > 0)
-    return { channelId: home.channelId, threadId: home.threadId, personId: home.personId, own: false };
-  return { channelId: run.channelId, threadId: replyThreadOf(run), personId: null, own: false };
+  if (home && there.length > 0) return { channelId: home.channelId, threadId: home.threadId, personId: home.personId };
+  return { channelId: run.channelId, threadId: replyThreadOf(run), personId: null };
 }
 
 /**
@@ -511,10 +508,6 @@ export function createFollowUpToolSource(deps: { pubsub?: PubSub }): ToolSource 
         const run = await conversationRun(ctx);
         if (!run) return notSet("Only a conversation's run can come back to it.");
         const place = await returnPlaceOf(ctx.db, run);
-        // Its wake is one more run this agent starts on its own (ADR 0089): past the stretch's limits it would be held.
-        // One that answers no agent (`own`) isn't held by agents waking each other; its own bounds still hold it.
-        const atLimit = await refusedAtLimit(ctx.db, run, run.agentId, place.own);
-        if (atLimit) return { ...atLimit, content: notSet(atLimit.content).content };
         const now = Date.now();
         const given = str(input.at).trim();
         // A time without its offset would be read in the server's zone, not the person's.
@@ -566,7 +559,6 @@ export function createFollowUpToolSource(deps: { pubsub?: PubSub }): ToolSource 
                   about,
                   state: "pending",
                   ...(personId ? { personId } : {}),
-                  ...(place.own ? { own: "1" } : {}),
                 },
               },
             },
@@ -714,11 +706,6 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
           about: refs.about ?? "",
           wake: "1",
           ...(asker ? { askerRunId: asker.runId } : {}),
-          // Its own check (`selfWakeOf`): agents waking each other don't hold it. Not once another agent posted where it
-          // answers since: two agents each on its own timer could talk on past the run limit.
-          ...(refs.own && !home && !asker && !(await otherAgentSpokeSince(tx, run, line.createdAt))
-            ? { own: "1" }
-            : {}),
         },
       },
       home ? { home } : {},
@@ -730,28 +717,6 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
   if (woke.line.authorAgentId) await announceAgentStatus(deps.pubsub, orgId, woke.line.authorAgentId);
   if (woke.delivered) await publishDelivery(deps.pubsub, woke.delivered).catch(() => {});
   return woke.delivered?.message ?? null;
-}
-
-/** Another agent posted (a notice doesn't count) where `run` answers since `since`. */
-async function otherAgentSpokeSince(tx: Executor, run: AgentRun, since: Date) {
-  const thread = replyThreadOf(run);
-  const [spoke] = await tx
-    .select({ id: messages.id })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, run.orgId),
-        eq(messages.channelId, run.channelId),
-        thread ? eq(messages.threadId, thread) : isNull(messages.threadId),
-        gt(messages.createdAt, since),
-        isNotNull(messages.authorAgentId),
-        sql`${messages.authorAgentId} <> ${run.agentId}`,
-        isNull(messages.deletedAt),
-        sql`${messages.meta}->'notice' is null`,
-      ),
-    )
-    .limit(1);
-  return Boolean(spoke);
 }
 
 /**
