@@ -4,7 +4,7 @@ import type { Judge } from "../judge";
 import { ruleOccurrences, type ScheduleRule } from "../rrule";
 import { firingReportVerdict, type ReportVerdict } from "./compare";
 import { lockScriptDelivery, lockScriptWork } from "./guards";
-import { ownUpdate, widgetDataDiff, widgetFingerprint } from "./widget";
+import { ownUpdate, widgetFingerprint, widgetMismatch } from "./widget";
 
 /**
  * A routine's script on record (ADR 0317 §3, §4): saving a proposal, the mode each scheduled firing runs it in, what a
@@ -497,23 +497,29 @@ export async function settleFiring(
     const current = !!script && (!pending || (script.lastRunAt?.toISOString() ?? null) === pending.previous);
     const target = run.target as { type?: unknown; widgetId?: unknown };
     let verdict: Settled["verdict"] = null;
-    if (incompatible && !active) verdict = "disagreed";
+    let mismatch: RoutineRunScript["mismatch"];
+    if (incompatible && !active) mismatch = "agent_action";
     else if (!active && completed && current && (line.outcome === "report" || line.outcome === "silent")) {
       if (target.type === "widget") {
         const theirs =
           data && typeof target.widgetId === "string"
             ? await ownUpdate(tx, ended.orgId, target.widgetId, ended.routineRunId)
             : null;
-        if (theirs && data) verdict = widgetDataDiff(data, theirs, 1).length === 0 ? "agreed" : "disagreed";
+        if (theirs && data) {
+          mismatch = widgetMismatch(data, theirs);
+          if (!mismatch) verdict = "agreed";
+        }
       } else {
         const reported = line.outcome === "report";
-        if (reported !== (ended.status === "reported")) verdict = "disagreed";
+        if (reported !== (ended.status === "reported")) mismatch = "delivery";
         else verdict = reported ? (message === held ? said : null) : "agreed";
+        if (verdict === "disagreed") mismatch = "report";
       }
     }
+    if (mismatch) verdict = "disagreed";
     await tx
       .update(routineRuns)
-      .set({ script: { ...kept, settled: true, ...(verdict ? { verdict } : {}) } })
+      .set({ script: { ...kept, settled: true, ...(verdict ? { verdict } : {}), ...(mismatch ? { mismatch } : {}) } })
       .where(runWhere);
     if (!script) return none;
     const retire = async (reason: "disagreed" | "failing") => ({
