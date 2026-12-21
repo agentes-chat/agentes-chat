@@ -1,6 +1,6 @@
 import { markTerms } from "@agenteschat/client/lib/search-filters";
 import { matchesWords } from "@agenteschat/ui/search";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import {
@@ -98,6 +98,15 @@ type Pending = PickAsk & { mode: "pick" | "actions"; done: (key: string | null) 
 
 let present: ((ask: Pending) => void) | null = null;
 
+/** A picker or an action menu is up: what moves under it (a call's faces and skies) can hold still meanwhile. */
+let sheetUp = false;
+const sheetListeners = new Set<() => void>();
+const onSheet = (cb: () => void) => {
+  sheetListeners.add(cb);
+  return () => void sheetListeners.delete(cb);
+};
+export const usePickerShown = () => useSyncExternalStore(onSheet, () => sheetUp);
+
 /**
  * One choice in the app's own sheet (never the system's alert list): the title in the sheet's bar (the task sheets'
  * `SheetBar`, no ×: the sheet goes with a pull down or a tap outside), an optional line under it, then a grouped list
@@ -193,6 +202,12 @@ export function PickerHost() {
       present = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (sheetUp === open) return;
+    sheetUp = open;
+    for (const cb of sheetListeners) cb();
+  }, [open]);
 
   const finish = (key: string | null) => {
     const pending = current.current;
