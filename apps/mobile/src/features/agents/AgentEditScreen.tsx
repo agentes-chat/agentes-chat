@@ -34,7 +34,6 @@ import {
 import { router } from "@/ui/navigation";
 import { MessageText } from "../chat/MessageText";
 import { useWidenAsk } from "../chat/ReachLines";
-import { OwnMcpSection } from "../computer/OwnMcpSection";
 import { useFailed } from "../routines/hooks";
 import { usePersonalView } from "../settings/hooks";
 import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -199,10 +198,8 @@ export function AgentEditScreen({ id }: { id: string }) {
       {/* The agent alive as it is edited; still while a screen opened from here is over it. */}
       <FocusLive>
         <View style={styles.hero}>
+          {/* Its handle is in its field below: said once. */}
           <AgentAvatar agent={{ ...draft.look, id }} size={96} name={draft.name} />
-          <Text variant="footnote" tone="muted">
-            @{draft.handle}
-          </Text>
         </View>
       </FocusLive>
 
@@ -332,8 +329,6 @@ export function AgentEditScreen({ id }: { id: string }) {
               <ReportsToSection agentId={id} />
             </>
           )}
-          <OwnMcpSection agent={agent} />
-
           {instructions}
         </>
       )}

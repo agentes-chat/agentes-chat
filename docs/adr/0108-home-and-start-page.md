@@ -30,7 +30,9 @@ Everything such a page needs is already loaded somewhere: the inbox (approvals, 
    - **Live.** Reading a conversation or a thread, or writing in one, sends `place.visited` (ids only) on the person's own topic: an app already open on another device reads its recents again.
    - `channel`: that channel while the person is in it and it isn't archived, else the home.
    - **When it applies.** On the web, when a workspace opens: the app's address, the workspace's bare address (`/org/{orgId}`, from the switcher, an email, a reload) or another workspace chosen. Never on a move inside the workspace: leaving a channel goes to Início, and so does a bare address that carries a request (`?connect=ai`). On the phone, when the app starts on Conversas: the chosen conversation is pushed over it (back is Conversas), never over a screen a notification or a link opened.
-   - **Where it is chosen.** On Início's header ("Ao abrir o app"), on the phone in Você › Ao abrir o app. A phone on an older self-hosted server, which sends no choice and can't keep one, shows no such row and opens Conversas.
+   - **Where it is chosen.** On the web in Settings › Account, a row among the person's own choices ("Ao abrir o app";
+     until 2026-12-03 it sat on Início's header, which now holds only Início's own actions), on the phone in Você › Ao
+     abrir o app. A phone on an older self-hosted server, which sends no choice and can't keep one, shows no such row and opens Conversas.
 5. **An empty conversation's suggestions stay inside their card at every width.** An empty state's actions wrap, and a button in them wraps its text and is never wider than the card. At a phone's width the channel's suggestions stack, each as wide as the card. The phone's empty channel says the same, "Diga oi em #canal", with the same three suggestions as rows in a card (a tap sends, as the first conversation with an agent does), in place of a quiet line.
 
 ## Consequences
@@ -46,3 +48,14 @@ Everything such a page needs is already loaded somewhere: the inbox (approvals, 
 - **Keep the choice on each device.** Simpler, but the person would choose twice, and "per person" would not hold on a new phone.
 - **One new endpoint for the whole page.** Fewer requests on the first visit, but a second copy of what the inbox, missions and routines already answer, with its own events to keep live.
 - **A dashboard of counts and charts.** It says how much, not what to do next. Rows that each open the exact thing are what a person acts on.
+
+## Addendum (2026-12-10): "Você estava em…" only on the start's own landing
+
+The toast spoke on any full load into the workspace that wasn't Início: a connected app's or a sign-in's return, a
+link from an email or a notification, a reload, the desktop app reopening a page. The person had been sent there on
+purpose, often by the very place it named.
+
+- **It speaks only when the workspace's start opened the page** (§4 `last` or `channel`, through the bare address):
+  the index route marks the landing (`landStart` in `apps/web/src/lib/start.ts`) and `WereAt` reads it once
+  (`landedByStart`). A page reached any other way says nothing, and a later mount on the same page (a workspace switched
+  back to) is no opening. The phone already worked this way (`useOpenStart`, never over a notification or a link).

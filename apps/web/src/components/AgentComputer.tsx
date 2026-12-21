@@ -1,22 +1,9 @@
-import type { Agent, AgentOwnMcp, ComputerTarget, Machine } from "@agenteschat/client";
-import {
-  useAgents,
-  useComputer,
-  useComputerSetup,
-  useMachines,
-  useSetAgentOwnMcp,
-  useSetComputerTarget,
-} from "@agenteschat/client";
+import type { Agent, ComputerTarget, Machine } from "@agenteschat/client";
+import { useAgents, useComputer, useComputerSetup, useMachines, useSetComputerTarget } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import {
   type NoComputer,
   noComputerChoice,
-  ownMcpKeyChoices,
-  ownMcpLocked,
-  ownMcpPicks,
-  ownMcpServerLine,
-  ownMcpServerLocked,
-  ownMcpStatus,
   type SetupView,
   setupPending,
   setupPortrait,
@@ -29,6 +16,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   computerKind,
   computerState,
+  computerStateText,
   folderName,
   foldersOfAgent,
   machineTitle,
@@ -37,19 +25,18 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
-  Button,
   Card,
   CardHeader,
   ComputerIcon,
   ComputerPortrait,
   Icon,
   InfoHint,
-  List,
   Select,
   type SelectOption,
   SettingRow,
-  Switch,
+  SettingRows,
 } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -73,18 +60,16 @@ function MachineTargetView({ target }: { target: Extract<ComputerTarget, { kind:
   // The workspace's own computer: nobody connected it, nobody turns it on or off.
   const row = useMachines(org.id).data?.find((m) => m.id === target.machineId);
   const managed = row?.kind === "managed";
+  const away = maintenanceOf(row);
   return (
     <span className="stack-4" style={{ gap: 4 }}>
-      <span className="row" style={{ gap: 8, alignItems: "center" }}>
-        <span className="ac-hintline">
-          <span className="computer-machine__name">{target.name}</span>
-          <InfoHint name={t("common.about", { label: target.name })}>
-            {managed ? t("computerSetup.managedHint") : t("computer.machineHint")}
-          </InfoHint>
-        </span>
-        <MachineChip online={target.online} maintenance={maintenanceOf(row)} />
+      <span className="ac-hintline ac-captop">
+        <span className="computer-machine__name">{target.name}</span>
+        <InfoHint name={t("common.about", { label: target.name })}>
+          {managed ? t("computerSetup.managedHint") : t("computer.machineHint")}
+        </InfoHint>
       </span>
-      {!managed && !target.online && (
+      {!managed && !target.online && !away?.away && (
         <span className="small muted">{here ? t("machines.thisMac.offline") : t("computer.machineOffline")}</span>
       )}
       {!target.online && here && (
@@ -124,6 +109,13 @@ export function NoComputerIcon({ choice }: { choice: NoComputer }) {
   return <ComputerIcon kind={WORKSPACE_COMPUTER_KIND} size={16} />;
 }
 
+/** Whether that computer is on, or away for our work on it. */
+function TargetChip({ target }: { target: Extract<ComputerTarget, { kind: "machine" }> }) {
+  const { org } = useOrg();
+  const row = useMachines(org.id).data?.find((m) => m.id === target.machineId);
+  return <MachineChip online={target.online} maintenance={maintenanceOf(row)} />;
+}
+
 /** The connected computer the agent uses, as its portrait: its kind and pause from the computers list. */
 function TargetPortrait({ target }: { target: Extract<ComputerTarget, { kind: "machine" }> }) {
   const { org } = useOrg();
@@ -142,7 +134,7 @@ function TargetPortrait({ target }: { target: Extract<ComputerTarget, { kind: "m
 function WaitingForComputer({ view, title }: { view: SetupView; title: string }) {
   return (
     <span className="stack-4" style={{ gap: 6 }}>
-      <span className="computer-machine__name">{title}</span>
+      <span className="computer-machine__name ac-captop">{title}</span>
       <SetupProgress view={view} />
     </span>
   );
@@ -165,7 +157,7 @@ export function AgentComputerPanel({ agent, machineNote }: { agent: Agent; machi
   const waiting = choice === "workspace" ? noComputer.setup : null;
   return (
     <div className="agp-pc">
-      <div className="agp-pc__now">
+      <div className="agp-pc__now ac-faceline">
         {waiting ? (
           <ComputerPortrait
             className="agp-pc__logo"
@@ -187,165 +179,20 @@ export function AgentComputerPanel({ agent, machineNote }: { agent: Agent; machi
             </span>
           )}
         </span>
+        {/* At the row's end, on its first line. */}
+        {!waiting && target.kind === "machine" && (
+          <span className="ac-captail ac-captop">
+            <TargetChip target={target} />
+          </span>
+        )}
       </div>
       {machineNote && (
         <div className="stack-4" style={{ gap: 6 }}>
           {machineNote}
         </div>
       )}
-      {target.kind === "machine" &&
-        pc.data.ownMcp &&
-        (pc.data.ownMcp.servers ? (
-          <OwnMcpServers agent={agent} machine={target.name} value={pc.data.ownMcp} />
-        ) : (
-          <OwnMcpSwitch agent={agent} machine={target.name} value={pc.data.ownMcp} />
-        ))}
       {target.kind === "machine" && <AgentMachineFolders agent={agent} machineId={target.machineId} />}
     </div>
-  );
-}
-
-/** "Usar seus servidores MCP": only whoever connected the agent's computer has it (the server says). */
-function OwnMcpSwitch({ agent, machine, value }: { agent: Agent; machine: string; value: AgentOwnMcp }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const toast = useToast();
-  const set = useSetAgentOwnMcp(org.id, agent.id);
-  const title = t("agentPage.computer.ownMcp.title");
-  const id = `own-mcp-${agent.id}`;
-  return (
-    <SettingRow
-      title={title}
-      htmlFor={id}
-      hint={{
-        name: t("common.about", { label: title }),
-        text: t("agentPage.computer.ownMcp.hint", { machine, name: agent.name }),
-      }}
-      status={value.blocked ? t(`agentPage.computer.ownMcp.blocked.${value.blocked}`, { machine }) : undefined}
-    >
-      <Switch
-        id={id}
-        checked={value.on}
-        disabled={set.isPending || ownMcpLocked(value)}
-        onCheckedChange={(on) => set.mutate(on, { onError: (e) => toast.show(errorText(t, e), "error") })}
-      />
-    </SettingRow>
-  );
-}
-
-/**
- * "Usar seus servidores MCP", one row per server the computer reports (runner protocol 100): whoever connected it turns
- * one on and gives it Vault keys; anyone who manages the agent turns them off. Saved at once.
- */
-function OwnMcpServers({ agent, machine, value }: { agent: Agent; machine: string; value: AgentOwnMcp }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const toast = useToast();
-  const set = useSetAgentOwnMcp(org.id, agent.id);
-  const servers = value.servers ?? [];
-  const title = t("agentPage.computer.ownMcp.title");
-  const save = (name: string, change: { on?: boolean; keys?: string[] }) =>
-    set.mutate(
-      { servers: ownMcpPicks(servers, name, change) },
-      { onError: (e) => toast.show(errorText(t, e), "error") },
-    );
-  return (
-    <div className="stack-4" style={{ gap: 8 }} data-own-mcp>
-      <SettingRow
-        title={title}
-        hint={{
-          name: t("common.about", { label: title }),
-          text: t("agentPage.computer.ownMcp.hintPick", { machine, name: agent.name }),
-        }}
-        status={ownMcpStatus(t, value, machine) || undefined}
-      />
-      {servers.map((server) => {
-        const id = `own-mcp-${agent.id}-${server.name}`;
-        const choices = ownMcpKeyChoices(value, server);
-        return (
-          <div key={server.name} className="stack-4" style={{ gap: 4 }} data-own-mcp-server={server.name}>
-            <SettingRow title={<code>{server.name}</code>} htmlFor={id} status={ownMcpServerLine(t, server)}>
-              <Switch
-                id={id}
-                checked={server.on}
-                disabled={set.isPending || ownMcpServerLocked(value, server)}
-                onCheckedChange={(on) => save(server.name, { on })}
-              />
-            </SettingRow>
-            {server.on && server.type === "stdio" && (
-              <OwnMcpKeys
-                agent={agent}
-                keys={server.keys}
-                choices={choices}
-                vaultOff={value.vaultKeys === null && value.canAdd === true}
-                noneShared={value.canAdd === true && value.vaultKeys?.length === 0}
-                pending={set.isPending}
-                onChange={(keys) => save(server.name, { keys })}
-              />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** A server's Vault keys: each one with a way to take it off, and a select of the ones the viewer may add. */
-function OwnMcpKeys({
-  agent,
-  keys,
-  choices,
-  vaultOff,
-  noneShared,
-  pending,
-  onChange,
-}: {
-  agent: Agent;
-  keys: string[];
-  choices: string[];
-  vaultOff: boolean;
-  /** The viewer adds keys, and none is shared with the agent. */
-  noneShared: boolean;
-  pending: boolean;
-  onChange: (keys: string[]) => void;
-}) {
-  const { t } = useTranslation();
-  const title = t("agentPage.computer.ownMcp.keys.title");
-  const options: SelectOption[] = choices.map((k) => ({ value: k, label: k }));
-  if (keys.length === 0 && options.length === 0 && !vaultOff && !noneShared) return null;
-  return (
-    <SettingRow
-      title={title}
-      hint={{ name: t("common.about", { label: title }), text: t("agentPage.computer.ownMcp.keys.hint") }}
-      status={vaultOff ? t("agentPage.computer.ownMcp.keys.vaultOff") : undefined}
-    >
-      {keys.map((k) => (
-        <Button
-          key={k}
-          size="sm"
-          variant="ghost"
-          aria-label={t("agentPage.computer.ownMcp.keys.remove", { name: k })}
-          disabled={pending}
-          onClick={() => onChange(keys.filter((x) => x !== k))}
-        >
-          <code>{k}</code> <Icon name="close" size={14} />
-        </Button>
-      ))}
-      {options.length > 0 && (
-        <Select
-          size="sm"
-          aria-label={t("agentPage.computer.ownMcp.keys.add")}
-          placeholder={t("agentPage.computer.ownMcp.keys.add")}
-          value={undefined}
-          options={options}
-          disabled={pending}
-          onValueChange={(k) => onChange([...keys, k])}
-        />
-      )}
-      {keys.length === 0 && noneShared && (
-        <span className="small muted">{t("agentPage.computer.ownMcp.keys.none", { name: agent.name })}</span>
-      )}
-    </SettingRow>
   );
 }
 
@@ -412,15 +259,18 @@ export function AgentComputersCard() {
   const machines = useMachines(org.id);
   const noComputer = useNoComputer();
   const list = agents.data ?? [];
+  // With no computer at all there is nothing to choose: every agent would read "No computer" under the page's own
+  // "No devices yet".
+  if (machines.isSuccess && machines.data.length === 0) return null;
   return (
     <Card aria-labelledby="sec-agent-computers">
-      <CardHeader id="sec-agent-computers" icon="agent" title={t("computers.agents.title")} />
+      <CardHeader id="sec-agent-computers" title={t("computers.agents.title")} />
       {agents.isLoading || machines.isLoading ? (
         <LoadingLine width={240} />
       ) : list.length === 0 ? (
         <p className="small muted">{t("computers.agents.empty")}</p>
       ) : (
-        <List aria-label={t("computers.agents.title")}>
+        <SettingRows>
           {list.map((a) => (
             <AgentComputerRow
               key={a.id}
@@ -430,7 +280,7 @@ export function AgentComputersCard() {
               noComputer={noComputer}
             />
           ))}
-        </List>
+        </SettingRows>
       )}
     </Card>
   );
@@ -457,8 +307,9 @@ function AgentComputerRow({
   const value = current?.id ?? NO_COMPUTER;
   const none = noComputer.choice(value === NO_COMPUTER);
   const choices = machines.filter((m) => admin || m.pairedBy?.id === me.user.id || m.id === value);
-  // Each person picks where their own right hand works on its page (ADR 0175): its row here only says which.
-  const canPick = !isRightHand(agent) && (admin || ownsAgentAs(agent, me.user.id, myRoleIds)) && choices.length > 0;
+  // Each person picks where their own right hand works on its page (ADR 0175): its row here says which, and links there.
+  const rightHand = isRightHand(agent);
+  const canPick = !rightHand && (admin || ownsAgentAs(agent, me.user.id, myRoleIds)) && choices.length > 0;
   const iconOf = (id: string) =>
     id === NO_COMPUTER && none ? (
       <NoComputerIcon choice={none} />
@@ -484,15 +335,29 @@ function AgentComputerRow({
     ...choices.map((m) => ({
       value: m.id,
       label: machineTitle(m, host),
-      description: t(`computers.agents.state.${computerState(m)}`),
+      description: computerStateText(t, m),
     })),
   ].map((o) => ({ ...o, leading: iconOf(o.value) }));
   return (
-    <div className="ac-list__row computers-agent">
-      <AgentAvatar agentId={agent.id} size="sm" name={agent.name} />
-      <span className="list-col computers-agent__main">
-        <span style={{ fontWeight: 600 }}>{agent.name}</span>
-      </span>
+    <SettingRow
+      lead={<AgentAvatar agentId={agent.id} size="sm" name={agent.name} />}
+      title={agent.name}
+      status={
+        rightHand ? (
+          <>
+            {t("computers.agents.rightHandHint")}{" "}
+            <Link
+              className="ac-link"
+              to="/org/$orgId/agents/$agentId"
+              params={{ orgId: org.id, agentId: agent.id }}
+              search={{ tab: "settings", sec: "computer" }}
+            >
+              {t("computers.agents.rightHandPick")}
+            </Link>
+          </>
+        ) : undefined
+      }
+    >
       {canPick ? (
         <Select
           size="sm"
@@ -524,6 +389,6 @@ function AgentComputerRow({
           {nameOf(value)}
         </span>
       )}
-    </div>
+    </SettingRow>
   );
 }

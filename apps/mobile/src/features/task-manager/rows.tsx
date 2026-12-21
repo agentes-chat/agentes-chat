@@ -203,15 +203,16 @@ export function TaskSections({
           ))}
         </Animated.View>
       ) : null}
-      {/* The same folding header as the other lists' sections (title, count, the chevron at the right). */}
-      <Animated.View layout={layout}>
-        <CollapsibleSection
-          title={t("taskManager.ended.title")}
-          collapsed={!endedOpen}
-          onToggle={() => toggle("ended")}
-        >
-          {endedRows.length > 0 ? (
-            endedRows.map((e, i) => (
+      {/* The same folding header as the other lists' sections (title, count, the chevron at the right); only for what
+          ended, an empty fold would open on nothing. */}
+      {endedRows.length > 0 ? (
+        <Animated.View {...fade} layout={layout}>
+          <CollapsibleSection
+            title={t("taskManager.ended.title")}
+            collapsed={!endedOpen}
+            onToggle={() => toggle("ended")}
+          >
+            {endedRows.map((e, i) => (
               <Animated.View key={e.key} {...fade} layout={layout}>
                 {e.task ? (
                   <EndedRow task={e.task} face={faces} divider={i > 0} meId={meId} />
@@ -219,16 +220,10 @@ export function TaskSections({
                   <CanceledReturnRow item={e.canceled} face={faces} divider={i > 0} meId={meId} />
                 ) : null}
               </Animated.View>
-            ))
-          ) : (
-            <Animated.View {...fade}>
-              <Text variant="footnote" tone="faint" style={styles.none}>
-                {t("taskManager.ended.none")}
-              </Text>
-            </Animated.View>
-          )}
-        </CollapsibleSection>
-      </Animated.View>
+            ))}
+          </CollapsibleSection>
+        </Animated.View>
+      ) : null}
     </>
   );
 }
@@ -265,8 +260,8 @@ const TONE: Record<LineTone | "ok" | "danger" | "muted", TextTone | "amber"> = {
 };
 
 /**
- * A row, two lines (the lists' rows' look): its agent's face (with `face`; its rings while it works), the title and its
- * time (faint, tabular) and a chevron; under them how it stands, its mark first, in its color. Hairlines from the
+ * A row, two lines (the lists' rows' look): its agent's face (with `face`; in its aura while it works), the title and
+ * its time (faint, tabular) and a chevron; under them how it stands, its mark first, in its color. Hairlines from the
  * words' column.
  */
 function TwoLineRow({
@@ -329,7 +324,7 @@ function TwoLineRow({
         {face ? (
           <View style={[styles.face, band]}>
             <OpensAgent agentId={agentId}>
-              <AgentFace agentId={agentId} size={FACE} mode={working ? "run" : "idle"} live={live} orbit={working} />
+              <AgentFace agentId={agentId} size={FACE} mode={working ? "run" : "idle"} live={live} />
             </OpensAgent>
           </View>
         ) : null}
@@ -362,15 +357,18 @@ function TwoLineRow({
   );
 }
 
-/** A task's mark on its second line: the agent's orbit while it works, the stop's square while it stops. */
-function LineMark({ tone, color }: { tone: LineTone; color: AgentColorName }) {
-  if (tone === "working") return <PixelOrbit color={color} size={MARK} />;
+/**
+ * A task's mark on its second line: the agent's orbit while it works where no face leads the row (an agent's own
+ * tasks; with its face, the face's aura says it: ADR 0084 §26), the stop's square while it stops.
+ */
+function LineMark({ tone, color, face }: { tone: LineTone; color: AgentColorName; face: boolean }) {
+  if (tone === "working") return face ? null : <PixelOrbit color={color} size={MARK} />;
   if (tone === "stopping") return <PixelStopped size={MARK - 2} />;
   return null;
 }
 
 /**
- * A task: its face (its rings while it works), its title and time, how it stands ("Quer seu ok", "Theo pediu ·
+ * A task: its face (in its aura while it works), its title and time, how it stands ("Quer seu ok", "Theo pediu ·
  * desenhando a capa", "Na fila"). It opens its own screen, where it is said whole and where it is stopped.
  */
 const TaskRow = memo(function TaskRow({
@@ -412,7 +410,7 @@ const TaskRow = memo(function TaskRow({
       live={live}
       title={title}
       time={time}
-      mark={<LineMark tone={line.tone} color={color} />}
+      mark={<LineMark tone={line.tone} color={color} face={face} />}
       words={line.text}
       tone={line.tone}
       divider={divider}
@@ -668,5 +666,4 @@ const styles = StyleSheet.create({
   faceDivider: { left: 16 + FACE + 12 },
   // Said once over "Mais tarde"'s rows, on the 16 margin.
   why: { paddingHorizontal: 16, paddingBottom: 6 },
-  none: { paddingHorizontal: 16, paddingBottom: 12 },
 });

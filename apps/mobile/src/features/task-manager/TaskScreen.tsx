@@ -19,7 +19,6 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  HoldButton,
   Icon,
   PixelDone,
   PixelFail,
@@ -38,6 +37,7 @@ import { router } from "@/ui/navigation";
 import { os } from "@/ui/Text";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
+import { ApprovalDecision, useApprovalEntries } from "../approvals/ApprovalDecision";
 import { approvalAction, approvalRisk } from "../approvals/logic";
 import { ApprovalMark, approvalHeadline, useApprovalWhere, useApproveNow, useRefuseApproval } from "../approvals/parts";
 import { WHERE_MARK, WhereLine } from "../chat/asks";
@@ -50,14 +50,14 @@ import { PushedHeader } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { askToStop, useStopper, useTasksToday } from "./hooks";
-import { requestWords, rowState, taskHref, taskNowWords, taskSection, taskStepLines } from "./logic";
+import { heldRow, requestWords, rowState, taskHref, taskNowWords, taskSection, taskStepLines } from "./logic";
 import { StateLine, useAgentColor } from "./parts";
 
 const ANDROID = Platform.OS === "android";
 
 /**
  * A task's screen (ADR 0128), pushed from the task manager or an agent's tasks: its title whole at the top; a group
- * with its agent (its face with its rings while it works, how it stands, a chevron to its profile), what it does now
+ * with its agent (its face in its aura while it works, how it stands, a chevron to its profile), what it does now
  * and how far its plan got; what it asks of you, with Aprovar and Recusar, while it waits on you; "Pedido", who asked
  * and where, opening the conversation; its steps; its place in its computer's line, when it waits for room; and
  * "Parar tarefa", a red row alone in its group, confirmed by a system alert that says what happens. Once it ended,
@@ -90,7 +90,12 @@ function Task({ runId }: { runId: string }) {
             <LoadFailed onRetry={() => void tasks.refetch()} />
           ) : (
             // Ended before today, or out of reach: said in the page's middle, as an empty place is.
-            <EmptyState size="page" icon="clock" title={t("mobile.taskManager.gone")} />
+            <EmptyState
+              size="page"
+              icon="clock"
+              title={t("mobile.taskManager.gone")}
+              subtitle={t("mobile.taskManager.goneWhy")}
+            />
           )}
         </ScrollView>
       </View>
@@ -132,7 +137,8 @@ function Live({ task }: { task: ManagedTask }) {
       title={title}
       state={<StateLine task={task} state={state} now={now} said={said} />}
       working={working}
-      now={working ? taskNowWords(t, i18n.language, task) : null}
+      // Once it has steps, the live one says what it does now.
+      now={working && task.steps === 0 ? taskNowWords(t, i18n.language, task) : null}
       plan={task.plan && task.plan.total > 0 ? t("taskManager.plan", task.plan) : null}
       ask={
         !waitsOnYou ? null : approval ? (
@@ -144,11 +150,11 @@ function Live({ task }: { task: ManagedTask }) {
       request={requestWords(t, task, meId, nameOf)}
       steps={{ calls: task.steps, live: working, waiting: waitsOnYou }}
       line={inLine?.machineId ?? null}
+      held={heldRow(t, task, state)}
       stop={task.canStop && state !== "stopping" ? ask : null}
+      // What stopping does is the confirmation's to say; only that the asking agent hears of it is said here.
       stopNote={
-        task.delegation
-          ? t("taskManager.delegated.stopNote", { name: nameOf(task.delegation.agentId) ?? "" })
-          : t("mobile.taskManager.stopBody", agentGrammar(name))
+        task.delegation ? t("taskManager.delegated.stopNote", { name: nameOf(task.delegation.agentId) ?? "" }) : null
       }
     />
   );
@@ -211,6 +217,7 @@ function Page({
   request,
   steps,
   line = null,
+  held = null,
   stop,
   stopNote,
 }: {
@@ -233,6 +240,8 @@ function Page({
   steps: { calls: number; live: boolean; waiting: boolean };
   /** It waits for room on this computer: its row opens its line (`QueueSheet`). */
   line?: string | null;
+  /** What holds it when no person does (its plan, its budget, its computer away): its row opens that. */
+  held?: ReturnType<typeof heldRow>;
   /** Asks and stops it; null when this person can't, or it is already stopping. */
   stop: (() => void) | null;
   /** Under the red row: what stopping does (a delegated task's tells the agent that asked). */
@@ -293,6 +302,13 @@ function Page({
             </GroupedList>
           </View>
         ) : null}
+        {held ? (
+          <View style={styles.apart}>
+            <GroupedList>
+              <GroupedRow icon={held.icon} label={held.label} chevron onPress={() => router.push(held.href)} />
+            </GroupedList>
+          </View>
+        ) : null}
         <TaskSteps runId={task.runId} agentId={task.agentId} {...steps} />
         {stop ? (
           <View style={styles.apart}>
@@ -308,8 +324,8 @@ function Page({
 }
 
 /**
- * The agent's row: its face (its rings while it works), its name, how the task stands; it opens the agent. Exported for
- * the preview's rows (`app/preview/kit/rows`).
+ * The agent's row: its face (in its aura while it works), its name, how the task stands; it opens the agent.
+ * Exported for the preview's rows (`app/preview/kit/rows`).
  *
  * Its words take two lines or more (the name over how the task stands, which wraps whole, with what comes next under
  * it), so nothing stands on their middle: the face's top is with the name's line, as a list's rows have it
@@ -337,7 +353,7 @@ export function WhoRow({ agentId, working, state }: { agentId: string; working: 
       style={styles.who}
     >
       <View style={[styles.whoFace, band]}>
-        <AgentFace agentId={agentId} size={WHO_FACE} mode={working ? "run" : "idle"} orbit={working} />
+        <AgentFace agentId={agentId} size={WHO_FACE} mode={working ? "run" : "idle"} />
       </View>
       <View
         style={styles.grow}
@@ -373,9 +389,10 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
   const { t, i18n } = useTranslation();
   const { approve, pending } = useApproveNow(a);
   const { refuse, pending: refusing } = useRefuseApproval(a);
+  const more = useApprovalEntries(a, name, () => approve(true));
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
-  const detail = a.connector ? null : approvalDetail(a);
+  const detail = a.connector ? null : approvalDetail(a, { t });
   return (
     <>
       <GroupedHeader>{t("mobile.taskManager.asks", agentGrammar(name))}</GroupedHeader>
@@ -392,24 +409,22 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
               {detail}
             </Text>
           ) : null}
-          <View style={styles.acts}>
-            {approvalRisk(a) === "high" ? (
-              <HoldButton size="card" label={t("mobile.approval.hold")} onConfirm={() => approve()} />
-            ) : (
-              <Button
-                variant="primary"
-                size="card"
-                label={approvalAction(a) === "draft" ? t("approval.approve.draft") : t("mobile.approval.approve")}
-                disabled={pending || refusing}
-                onPress={() => approve()}
-              />
-            )}
-            <Button
-              variant="secondary"
-              size="card"
-              label={t("mobile.approval.refuse")}
+          <View style={styles.decide}>
+            <ApprovalDecision
+              high={approvalRisk(a) === "high"}
+              label={
+                approvalRisk(a) === "high"
+                  ? t("mobile.approval.hold")
+                  : approvalAction(a) === "draft"
+                    ? t("approval.approve.draft")
+                    : t("mobile.approval.approve")
+              }
+              refuseLabel={t("mobile.approval.refuse")}
+              onApprove={() => approve()}
+              onRefuse={refuse}
               disabled={pending || refusing}
-              onPress={refuse}
+              more={more}
+              moreTitle={title}
             />
           </View>
         </View>
@@ -597,8 +612,9 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: 2 },
   screen: { flex: 1 },
   scroll: { paddingTop: 4, paddingHorizontal: SCREEN_X },
-  // The title over the page's groups, on their words' side.
-  title: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 16 },
+  // The title over the page's groups, on their left edge, where every large title starts (4 in, it lined up with
+  // nothing).
+  title: { paddingTop: 4, paddingBottom: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
   num: { fontVariant: ["tabular-nums"] },
   // A group with no header of its own: 20 under the one before.
@@ -616,6 +632,8 @@ const styles = StyleSheet.create({
   // On the words' first line, not their middle.
   firstLine: { alignSelf: "flex-start" },
   ask: { gap: 4, paddingHorizontal: GROUPED_ROW.padX, paddingTop: 14, paddingBottom: 16 },
+  // Its decision 12 under its words, as a card's foot.
+  decide: { marginTop: 8 },
   acts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 8 },
   step: {
     flexDirection: "row",

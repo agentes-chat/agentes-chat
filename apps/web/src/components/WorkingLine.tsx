@@ -1,7 +1,6 @@
 import { elapsedClock } from "@agenteschat/client";
 import {
   type ActivityEntry,
-  activitySentence,
   barAsking,
   barFaces,
   barWords,
@@ -9,12 +8,11 @@ import {
   markFaced,
   markInk,
 } from "@agenteschat/client/lib/activity";
-import { Avatar, Icon } from "@agenteschat/ui";
-import { Fragment, type ReactNode, useState } from "react";
+import { Avatar } from "@agenteschat/ui";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
-import { WaitMark } from "@/components/RequestCard";
 import { useDirectory } from "@/hooks/useDirectory";
 
 /**
@@ -44,12 +42,6 @@ export function boldNames(text: string): ReactNode[] {
       p.text
     ),
   );
-}
-
-/** The sentence with names in bold (its text content equals `activityText`). */
-export function WorkingWords({ entries }: { entries: ActivityEntry[] }) {
-  const { t } = useTranslation();
-  return <>{boldNames(activitySentence(t, entries, markInk, markFaced))}</>;
 }
 
 /**
@@ -118,9 +110,9 @@ export function RecordingMark() {
 }
 
 /**
- * One agent whose row is out of view: its name and its row's step ("Nina consultando o Email · …"). The step keeps
- * one width (cut with "…"), so its time and the controls after it never move under the pointer as it turns; the
- * whole step stays for screen readers and as the tip.
+ * One agent at work: its name and its step ("Nina consultando o Email · 2 min"). The step is as wide as its words, its
+ * time right after them; short of room it gives way first, cut with "…" (the whole step stays for screen readers and
+ * as the tip). Its controls (the globe, "Ver código") stand at the line's end, so a turning step never moves them.
  */
 export function BarStep({ name, step }: { name: string; step: string }) {
   return (
@@ -159,24 +151,25 @@ export function TurnText({ text }: { text: string }) {
 }
 
 /**
- * The stacked mini bodies, a few at most (`barFaces`, or the `faces` given): each on a plate so overlaps stay
- * readable. An agent on its own asking another, or handing it work, shows both, with an arrow (the one asked is
- * thinking). When the one asked waits on the person reading, the pulsing wait mark takes the arrow's place and it
- * looks up; when it waits on someone else, a quiet clock does and it rests. Nothing when there is no face to stack.
+ * The faces of who is on it, a few at most (`barFaces`, or the `faces` given). Agents stand in their tile, as the one
+ * in the row's face column, side by side so each one's aura (an agent at work) shows whole; people stack on a plate so
+ * overlaps stay readable. `small`: agents at the size of a look's small face too (Compacta's line). Nothing when there
+ * is no face.
  */
 export function WorkingStack({
   entries,
   faces = barFaces(entries),
+  small = false,
 }: {
   entries: ActivityEntry[];
   faces?: ActivityEntry[];
+  small?: boolean;
 }) {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const asking = barAsking(entries);
   if (faces.length === 0) return null;
-  const tok = (key: string, node: ReactNode) => (
-    <span key={key} className="ac-typing__tok">
+  const tok = (key: string, node: ReactNode, agent = true) => (
+    <span key={key} className="ac-typing__tok" data-agent={agent || undefined}>
       {node}
     </span>
   );
@@ -184,40 +177,20 @@ export function WorkingStack({
     <span className="ac-typing__avatars" aria-hidden="true">
       {faces.map((e) => {
         if (e.type === "person")
-          return tok(`p:${e.id}`, <Avatar size="xs" name={e.name} imageUrl={dir.memberById.get(e.id)?.image} />);
-        if (asking && e.consult === asking)
-          return (
-            <Fragment key={`c:${e.id}`}>
-              {tok(`a:${e.id}`, <AgentAvatar agentId={e.id} size="xs" name={e.name} state="idle" />)}
-              <span className="ac-typing__to">
-                {asking.yours ? (
-                  <WaitMark />
-                ) : asking.wait ? (
-                  <Icon name="clock" size={14} />
-                ) : (
-                  <Icon name="arrowRight" size={14} />
-                )}
-              </span>
-              {tok(
-                `t:${asking.to}`,
-                <AgentAvatar
-                  agentId={asking.to}
-                  size="xs"
-                  name={asking.toName}
-                  state={asking.yours ? "waiting" : asking.wait ? "idle" : "thinking"}
-                />,
-              )}
-            </Fragment>
-          );
-        return tok(`a:${e.id}`, <AgentAvatar agentId={e.id} size="xs" name={e.name} state="writing" />);
+          return tok(`p:${e.id}`, <Avatar size="xs" name={e.name} imageUrl={dir.memberById.get(e.id)?.image} />, false);
+        return tok(
+          `a:${e.id}`,
+          <AgentAvatar agentId={e.id} size={small ? "xs" : "sm"} name={e.name} state="writing" />,
+        );
       })}
     </span>
   );
 }
 
 /**
- * "0:41" next to the question the line tells while its colleague is at it (tabular figures); null when it tells none
- * (`barAsking`), or tells work handed off or a wait (they carry their own time, `barConsultTime`).
+ * "0:41" right after the question the line tells while its colleague is at it, in the look of a hand-off's time
+ * (`ac-typing__elapsed`); null when it tells none (`barAsking`), or tells work handed off or a wait (they carry their
+ * own time, `barConsultTime`).
  */
 export function ConsultClock({ entries, now }: { entries: ActivityEntry[]; now: number }) {
   const { t } = useTranslation();
@@ -225,7 +198,11 @@ export function ConsultClock({ entries, now }: { entries: ActivityEntry[]; now: 
   if (!asking || asking.kind === "note" || asking.wait || asking.yours) return null;
   const time = elapsedClock(now - asking.since);
   return (
-    <span className="ac-typing__clock ac-num" role="timer" aria-label={t("chat.consult.clock", { time })}>
+    <span
+      className="ac-typing__elapsed ac-typing__clock ac-num"
+      role="timer"
+      aria-label={t("chat.consult.clock", { time })}
+    >
       {time}
     </span>
   );

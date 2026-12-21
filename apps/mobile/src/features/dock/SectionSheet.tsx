@@ -16,6 +16,7 @@ import { goBack, router, useLargeTitleOptions, usePushedOptions, useSideInsets }
 import { useTheme } from "@/ui/theme";
 import {
   type DockPlace,
+  isGroupedSection,
   isMenuSection,
   isSheetSection,
   SECTION_TITLE,
@@ -65,11 +66,12 @@ export function useDockedRoot(section: DockPlace, base: string) {
 
 /**
  * The first frame of a section's first screen (`SECTION_ROUTE`): its tab root's bar (`TabStack`: the large title, the
- * title the screen sets too, the same background), Connectors' on the grouped gray its screen draws on. Under them, the
- * pushed screens' back and slide (`usePushedOptions`): a section pushed inside another section's sheet (View in Drive
- * from a file in the Agents sheet, a link to Inbox while a sheet is up) goes back as every pushed screen does, the
- * chevron alone (VoiceOver still reads "Back"), where it showed the title of the screen under it, and comes in with a
- * fade under Reduce Motion. On the sheet's first screen they do nothing: it has the sheet's close, and the sheet slides.
+ * title the screen sets too, the same background), Apps' and the app store's on the grouped gray their screens draw
+ * on. Under them, the pushed screens' back and slide (`usePushedOptions`): a section pushed inside another section's
+ * sheet (View in Drive from a file in the Agents sheet, a link to Inbox while a sheet is up) goes back as every pushed
+ * screen does, the chevron alone (VoiceOver still reads "Back"), where it showed the title of the screen under it, and
+ * comes in with a fade under Reduce Motion. On the sheet's first screen they do nothing: it has the sheet's close, and
+ * the sheet slides.
  */
 export function useSectionOptions(): (params: object | undefined) => NativeStackNavigationOptions {
   const { t } = useTranslation();
@@ -87,7 +89,7 @@ export function useSectionOptions(): (params: object | undefined) => NativeStack
         animation,
         ...largeTitle,
         title: section ? t(SECTION_TITLE[section]) : "",
-        contentStyle: { backgroundColor: section === "connectors" ? colors.grouped : colors.bg, ...side },
+        contentStyle: { backgroundColor: isGroupedSection(section) ? colors.grouped : colors.bg, ...side },
       };
     },
     [t, colors, side, largeTitle, headerBackButtonDisplayMode, headerBackTitle, animation],

@@ -1,6 +1,7 @@
 # 0265. The desktop app in one window
 
 - Status: Proposed (in progress: built in steps on one branch; this record says what is built as each part lands)
+- Superseded by [0311](0311-local-install-access.md) for the local setup screens and access confirmation in §§3–4
 - Date: 2026-11-26
 - Amends: ADR 0036 (desktop app: its windows and Preferences), ADR 0066 §1 (the first run) and §7 (agentes.chat on
   this computer: reach through Tailscale)
@@ -64,6 +65,26 @@ cover, General, Servers and Updates, and some of it can be skipped once and neve
   phone's QR code and its three steps.
 - Waiting on the person elsewhere (installing Tailscale and signing in to it, its HTTPS approval) has no time limit:
   the screen says what is left in plain words ("one click left") and goes on by itself.
+
+#### Optional programs for agents (2026-12-18)
+
+The three questions decide where the server runs and who can reach it. On a fresh install, before starting the
+server, the desktop app also looks for the agents' programs. It offers only what's missing, with a choice of browser,
+Claude Code, Codex, developer tools (Git, ripgrep, Python 3, Node.js) and the Linux virtual desktop (TigerVNC and
+XFCE). Each choice is optional. Folders and tools offers the same installation before and after pairing, with the other
+coding programs there too. Permissions stay separate from downloads. Workspace controls appear after pairing.
+
+Only the app's local layer can ask the bundled runner for a named program (`app-programs`). The runner chooses the
+packages and executables. It uses Homebrew, WinGet or the system's graphical authorization for APT. It checks the
+result on disk and offers a retry for the remaining programs. Continuing during a download leaves that one running
+and skips the queue. An incomplete computer sync, including a refused host token, fails the computer step. A newly
+created owner with no workspaces yet is a valid sync.
+
+The app's copies of the coding programs and Chrome for Testing live under `~/.agentes-runner/programs`, outside
+workspace folders. Only executable files are reused. Accounts and browser profiles stay with their workspaces.
+In app mode the runner uses the pinned builds and checksums shipped with the app, including for a later sign-in or
+turn. A server the person connects can't supply a different download. Standalone services continue to accept their
+server's pin list (ADR 0228 §6).
 
 ### 4. How the phone and the team reach it: the person's choice
 
@@ -136,3 +157,38 @@ cover, General, Servers and Updates, and some of it can be skipped once and neve
 - A phone and a team reach a server on someone's computer through the Tailscale they already trust, or a tunnel of
   their own; the app guides the first and checks the second, and carries neither.
 - Tests and help pages about the welcome window and Preferences move to the layer and This Mac's settings.
+
+## Addendum 2026-12-03: the address people saved keeps working
+
+A server shared through Tailscale on 8443 (443 was taken then) came back after a restart on 443 once 443 was free,
+while Tailscale's old share on 8443 still led to it. Every device that saved the 8443 address got the guard's 421 (§5),
+and the desktop window loaded it again and again with no explanation.
+
+- The port is sticky: sharing again after a start keeps the HTTPS port of the current `PUBLIC_URL` while nothing else
+  is shared there (`tailscale.rs` `https_port`), and moves only when that port is taken.
+- The guard answers `PUBLIC_URL`'s own host name on another port (only an https `PUBLIC_URL`, never another name, so
+  DNS rebinding is still refused): a page (an HTML GET) gets a 308 to `PUBLIC_URL` with its path and query, anything
+  else a 421 `{ "code": "server.moved", "url": "<PUBLIC_URL>" }` that pages of the apps may read.
+- The apps follow it: `checkServer` (`@agenteschat/client`) asks the new address once when the saved one says it moved
+  there, only another https port of the same name. The desktop cover, over a page that hasn't painted, asks the server
+  once a showing: moved, the app's list keeps the new address in the old one's place and the window opens it
+  (`cover_moved`; the redirect itself, while the cover is up, is never sent to the browser); something other than
+  agentes.chat at the address is said with a way out (another server, Try again), never loaded again and again. The
+  phone moves every place, session and account on the old address to the new one when its server check finds the move.
+
+## Addendum 2026-12-18: another computer's code, and the site's language
+
+Someone opening the server here from a second computer met the sign-in page's "Type the code" with nowhere to find
+it: the code lived three pages deep in the site's account settings, and the server's page on the computer that runs it
+showed only the phone's QR code.
+
+- The server's page says how to use it elsewhere in three tabs: the phone (the QR code and the app's stores), another
+  computer (the code its sign-in page asks for under "Have a code?", with the sign-in link to copy) and someone from the
+  team (an invitation, and this computer shared in Tailscale). Each tab makes its own one-time sign-in when it first
+  shows and keeps it while another tab shows; `local_server.rs` passes the server's code along with its link.
+- The site's account menu opens "Open on another device" in one click, and the sign-in page's words say where it is:
+  click your name, then Open on another device › Computer (or Phone, on the phone).
+- The app's own windows speak the language the site shows. The site says it with `this_mac` `locale`, only to an app
+  that says `locale` and only as one of the app's languages (`APP_LOCALES` in `main_window.rs`); the popover keeps it
+  for every window (`agentes.desktop.siteLocale`), and each window follows it while no language is picked in the app's
+  settings (`systemLocale`: the pick, else the site's, else the system's).

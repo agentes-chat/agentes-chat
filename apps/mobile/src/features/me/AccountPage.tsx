@@ -1,9 +1,25 @@
-import { ApiError, keys, useApi, useMe, useSettings } from "@agenteschat/client";
-import { emailChangeRefusal, errorCode, errorText, REAUTH_SIGN_IN } from "@agenteschat/client/lib/errors";
+import {
+  ApiError,
+  keys,
+  useAnalyticsSwitch,
+  useApi,
+  useMe,
+  useSettings,
+  useSignIns,
+  useUnlinkSignIn,
+} from "@agenteschat/client";
+import {
+  emailChangeRefusal,
+  errorCode,
+  errorText,
+  knownErrorText,
+  REAUTH_SIGN_IN,
+} from "@agenteschat/client/lib/errors";
 import { CODE_LENGTH, typedCode } from "@agenteschat/client/lib/join-requests";
 import { browserTimezone, zoneDisplayName } from "@agenteschat/client/lib/routines";
+import { SIGN_IN_NAMES, signInStatus } from "@agenteschat/client/lib/sign-ins";
 import { isEmail } from "@agenteschat/client/lib/text";
-import { filterZones, type ZoneOption, zoneOptions } from "@agenteschat/ui/timezones";
+import { filterZones, type ZoneOption, zoneId, zoneOptions } from "@agenteschat/ui/timezones";
 import { type SheetDetent, TrueSheet } from "@lodev09/react-native-true-sheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,14 +48,15 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { SocialMark } from "@/ui/auth/SocialMarks";
 import { router } from "@/ui/navigation";
 import { sheetColors } from "@/ui/palette";
 import { SHEET_TOP } from "@/ui/Sheet";
 import { ThemeColorsOverride } from "@/ui/theme";
 import { openOwnPage } from "../ai/parts";
+import { useLinkGitHubHere } from "../connectors/GitHubApp";
 import { SheetHeader } from "../new/parts";
-import { ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
-import { confirmDeleteWorkspace } from "../settings/WorkspaceScreen";
+import { confirmAction, ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
 import { useColors, useDirectory, useMeId } from "../shared/hooks";
 import { goBack, PushedHeader } from "../shared/parts";
 import { usePersonPhoto } from "../shared/photo";
@@ -183,9 +200,7 @@ export function AccountPage() {
           />
         </GroupedField>
         <GroupedField label={t("mobile.me.account.email")} onPress={() => router.push("/me/email")}>
-          <Text variant="callout" numberOfLines={1}>
-            {me.data?.user.email ?? ""}
-          </Text>
+          <Text variant="callout">{me.data?.user.email ?? ""}</Text>
         </GroupedField>
       </GroupedList>
       <GroupedHeader>{t("mobile.me.account.inWorkspace", { org: org.org?.name ?? "" })}</GroupedHeader>
@@ -217,9 +232,7 @@ export function AccountPage() {
           }}
           onPress={() => router.push("/me/zone")}
         >
-          <Text variant="callout" numberOfLines={1}>
-            {zoneLabel}
-          </Text>
+          <Text variant="callout">{zoneLabel}</Text>
         </GroupedField>
       </GroupedList>
       {shownProblem || error ? (
@@ -227,6 +240,8 @@ export function AccountPage() {
           {shownProblem ?? error}
         </Text>
       ) : null}
+      <SignInRows />
+      <UsageRow />
       <View style={styles.gapBig} />
       <GroupedList>
         <GroupedRow
@@ -238,30 +253,94 @@ export function AccountPage() {
       </GroupedList>
       <View style={styles.gapBig} />
       <GroupedList>
+        {/* Plain red words at the page's foot, as every destructive row of the settings; its page says what goes. */}
         <GroupedRow
-          icon="x"
           label={t("mobile.me.deleteAccount")}
           danger
-          chevron
+          centered
           onPress={() => router.push("/account-delete")}
         />
       </GroupedList>
-      <GroupedFooter>{t("deleteAccount.card.text")}</GroupedFooter>
-      {org.org?.role === "owner" ? (
-        <>
-          <View style={styles.gapBig} />
-          <GroupedList>
-            {/* Red words alone, as on the workspace's settings, and the same confirmation before the proof. */}
-            <GroupedRow
-              label={t("deleteOrg.card.title")}
-              danger
-              onPress={() => confirmDeleteWorkspace(t, org.org?.name ?? "")}
-            />
-          </GroupedList>
-          <GroupedFooter>{t("deleteOrg.card.text", { name: org.org.name })}</GroupedFooter>
-        </>
-      ) : null}
     </Page>
+  );
+}
+
+/**
+ * Ways to sign in, as on the web's Sua conta: each linked provider with Unlink (never the last way in, `sign_in.last`),
+ * and GitHub to link through the server's GitHub App (so the person's comments on GitHub wake agents). Linking Google or
+ * Apple goes through their own sign-in in a browser session, which the phone doesn't have: on the web.
+ */
+/**
+ * Product analytics, about the person on every device (ADR 0274): a switch, only where the server sends it, as the web's
+ * Settings › Account.
+ */
+function UsageRow() {
+  const { t } = useTranslation();
+  const usage = useAnalyticsSwitch();
+  if (!usage.shown) return null;
+  return (
+    <>
+      <View style={styles.gapBig} />
+      <GroupedList>
+        <GroupedRow
+          icon="chart"
+          label={t("settings.account.usage")}
+          hint={{
+            name: t("common.about", { label: t("settings.account.usage") }),
+            text: t("settings.account.usageHelp"),
+          }}
+          toggle={usage.on}
+          disabled={usage.saving}
+          onPress={() => usage.set(!usage.on)}
+        />
+      </GroupedList>
+    </>
+  );
+}
+
+function SignInRows() {
+  const { t } = useTranslation();
+  const c = useColors();
+  const toast = useToast();
+  const list = useSignIns();
+  const unlink = useUnlinkSignIn();
+  const link = useLinkGitHubHere("account");
+  const providers = (list.data?.providers ?? []).filter((p) => p.linked || p.link === "app");
+  if (providers.length === 0) return null;
+  return (
+    <>
+      <GroupedHeader>{t("signIns.title")}</GroupedHeader>
+      <GroupedList>
+        {providers.map((p) => {
+          const provider = SIGN_IN_NAMES[p.id];
+          const drop = () =>
+            unlink.mutate(p.id, {
+              onSuccess: () => toast({ title: t("signIns.unlinked", { provider }) }),
+              onError: (error) => toast({ title: knownErrorText(t, error) ?? t("mobile.app.failed"), icon: "x" }),
+            });
+          return (
+            <GroupedRow
+              key={p.id}
+              leading={<SocialMark provider={p.id} color={c.ink} />}
+              label={provider}
+              sub={signInStatus(t, p)}
+              value={t(p.linked ? "signIns.unlink" : "signIns.link")}
+              disabled={unlink.isPending || link.busy}
+              onPress={() =>
+                p.linked
+                  ? confirmAction({
+                      title: t("signIns.unlinkName", { provider }),
+                      action: t("signIns.unlink"),
+                      cancel: t("common.cancel"),
+                      onConfirm: drop,
+                    })
+                  : link.run()
+              }
+            />
+          );
+        })}
+      </GroupedList>
+    </>
   );
 }
 
@@ -324,8 +403,9 @@ export function EmailPage() {
       {...(done
         ? {}
         : {
+            // The title says what the page changes: its word moves the change on (a code first, then the change).
             action: {
-              label: t("shell.email.change"),
+              label: t("common.continue"),
               disabled: sending || !ready,
               onPress: () => void ask(sent !== null),
             },
@@ -610,7 +690,7 @@ function ZoneSheetRows({
         ) : (
           <ZoneRow
             option={item}
-            checked={item.zone === value}
+            checked={item.zone === zoneId(value ?? "")}
             first={edge(index - 1)}
             last={edge(index + 1)}
             onPick={pick}
@@ -689,7 +769,7 @@ function ZonePicker({
           ) : (
             <ZoneRow
               option={item}
-              checked={item.zone === value}
+              checked={item.zone === zoneId(value ?? "")}
               first={edge(index - 1)}
               last={edge(index + 1)}
               onPick={onPick}
@@ -733,7 +813,8 @@ const ZoneRow = memo(function ZoneRow({
         {first ? null : <View style={[styles.zoneDivider, { backgroundColor: c.line2 }]} />}
         <GroupedRow
           label={option.name}
-          value={option.offsetLabel}
+          // UTC's offset is its name: said once.
+          {...(option.offsetLabel === option.name ? {} : { value: option.offsetLabel })}
           checked={checked}
           onPress={() => onPick(option.zone)}
         />

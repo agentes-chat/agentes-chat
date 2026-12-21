@@ -52,8 +52,21 @@ export interface AuthClient {
     earlyAccess?: string,
     errorCallbackURL?: string,
   ): Promise<AuthResult>;
+  /**
+   * Links a provider to the signed-in account (Sua conta): redirects to it, back to `callbackURL`, or to
+   * `errorCallbackURL` with Better Auth's `?error=` (another email: `email_does_not_match`).
+   */
+  linkSocial(
+    provider: "google" | "github" | "apple",
+    callbackURL: string,
+    errorCallbackURL: string,
+  ): Promise<AuthResult>;
   /** E-mails a link to `redirectTo?token=…` (only when the server can send e-mail: `passwordReset`). */
   requestPasswordReset(input: { email: string; redirectTo: string }, humanCheck?: string): Promise<AuthResult>;
+  /** Emails an account with no password a code to sign in with (only when the server can send e-mail: `passwordReset`). */
+  sendEmailCode(email: string, humanCheck?: string): Promise<AuthResult>;
+  /** Signs in with the code `sendEmailCode` emailed. */
+  signInEmailCode(input: { email: string; code: string }): Promise<AuthResult>;
   /** The new password for the link's token; signs out every other session. */
   resetPassword(input: { token: string; newPassword: string }): Promise<AuthResult>;
   signOut(): Promise<void>;

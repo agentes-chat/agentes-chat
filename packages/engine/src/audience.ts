@@ -428,13 +428,15 @@ export const hidesAgentPage = (a: AgentAccessFields, userId: string, membership:
  * owner, an administrator or who its "Quem pode editar" names, so a teammate's agent doesn't discover it either.
  */
 export const findsAgent = (a: AgentAccessFields, person: string | null, speaker: Speaker) =>
-  canTalkTo(a, person, speaker) &&
-  (!isPrivateAgent(a) ||
-    (!!person &&
-      (ownsAgent(a, person, speaker.roleIds) ||
-        speaker.admin === true ||
-        a.editorUserIds.includes(person) ||
-        a.editorRoleIds.some((id) => speaker.roleIds.includes(id)))));
+  canTalkTo(a, person, speaker) && (!isPrivateAgent(a) || knowsPrivateAgent(a, person, speaker));
+
+/** Who may know a private agent (`isPrivateAgent`) exists: its owner, an administrator, who "Quem pode editar" names. */
+export const knowsPrivateAgent = (a: AgentAccessFields, person: string | null, speaker: Speaker) =>
+  !!person &&
+  (ownsAgent(a, person, speaker.roleIds) ||
+    speaker.admin === true ||
+    a.editorUserIds.includes(person) ||
+    a.editorRoleIds.some((id) => speaker.roleIds.includes(id)));
 
 /** The agent, for someone who sees how it works (`seesAgentDetails`); 403 `agent.details_hidden` for anyone else. */
 export async function requireAgentDetails(db: Database, userId: string, orgId: string, agentId: string) {
@@ -486,11 +488,14 @@ export async function agentIdsSeen(db: Database, userId: string, orgId: string) 
  * with no owner compares to null: `coalesce` makes that a no, so `not allowed` holds for it too (the blocked person's
  * notice).
  * In a channel (`channelId`), `talk_to_agents` is the person's in that channel, with its exceptions (ADR 0134).
+ * `plan: false`: its plan's "Atender todos" left to the run's start, where the person's own plan thinks instead or the
+ * plan's owner is asked (`insertPlanAsk`): for an agent the person addresses.
  */
-export function audienceSql(alias: string, userId: SQL, options: { channelId?: SQL } = {}): SQL {
+export function audienceSql(alias: string, userId: SQL, options: { channelId?: SQL; plan?: boolean } = {}): SQL {
+  const plan = options.plan === false ? sql`true` : replyAllowsSql(alias, userId);
   return sql`coalesce((${userId} is not null and ${ownsAgentSql(alias, userId)})
     or (${audienceTakesSql(alias, userId)}
-      and (${userId} is null or (${talksSql(alias, userId, options.channelId)} and ${replyAllowsSql(alias, userId)}))), false)`;
+      and (${userId} is null or (${talksSql(alias, userId, options.channelId)} and ${plan}))), false)`;
 }
 
 /** `audienceSql`'s audience alone: everyone, or the person by name or by one of their roles. */
@@ -534,21 +539,30 @@ async function refusalOf(
 
 /**
  * What would still turn this person down once the agent's audience took them: their `talk_to_agents` here (`talk`,
- * the channel's exceptions included) or its plan (`plan`). Null: its audience alone.
+ * the channel's exceptions included). Null: its audience alone. Its plan never does: the run its message starts asks
+ * the plan's owner (`insertPlanAsk`).
  */
 export async function refusalBesidesAudience(
   db: Executor,
   a: Pick<Agent, "orgId" | "id">,
   ask: { userId: string; channelId: string },
-): Promise<"talk" | "plan" | null> {
-  const why = await refusalOf(db, a, ask, true);
-  return why === "audience" ? null : why;
+): Promise<"talk" | null> {
+  return (await refusalOf(db, a, ask, true)) === "talk" ? "talk" : null;
 }
 
-/** `audienceSql` for one agent and person: who may start its runs, its plan's "Atender todos" included. */
-export async function reachesAgent(db: Executor, orgId: string, agentId: string, userId: string): Promise<boolean> {
+/**
+ * `audienceSql` for one agent and person: who may start its runs, its plan's "Atender todos" included unless `plan`
+ * is false (an agent the person addresses, as `insertMessageWithRuns` reads it).
+ */
+export async function reachesAgent(
+  db: Executor,
+  orgId: string,
+  agentId: string,
+  userId: string,
+  options: { plan?: boolean } = {},
+): Promise<boolean> {
   const [row] = await db
-    .select({ ok: audienceSql("agents", sql`${userId}::text`) })
+    .select({ ok: audienceSql("agents", sql`${userId}::text`, options) })
     .from(agents)
     .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
   return row?.ok === true;
@@ -687,12 +701,18 @@ export async function audienceDetail(db: Database, a: Agent, ask?: { userId: str
       params: { agentId: a.id, agentName: a.name },
       english: "Your roles don't include “Talk to agents”. An admin can add it to one of them.",
     };
-  if (why === "plan")
+  if (why === "plan") {
+    // Named only when the plan is its owner's own: the one it answers is the one whose plan it is.
+    const planOwner = await replyPlanOwner(db, a);
+    const owner = planOwner?.id === a.ownerUserId ? planOwner : null;
     return {
       code: "audience.plan_owner_only",
-      params: { agentId: a.id, agentName: a.name },
-      english: `${a.name} thinks with a plan that answers only its owner. Whoever looks after ${a.name} can turn on “Answers other people” on its page.`,
+      params: { agentId: a.id, agentName: a.name, ...(owner ? { ownerUserId: owner.id, ownerName: owner.name } : {}) },
+      english: owner
+        ? `${a.name} answers only ${owner.name}: it uses ${owner.name}'s plan.`
+        : `${a.name} thinks with a plan that answers only its owner. Whoever looks after ${a.name} can turn on “Answers other people” on its page.`,
     };
+  }
   const { roles, people } = await answered(db, a);
   const names = [...roles, ...people].map((r) => r.name);
   const code = names.length === 0 ? "audience.nobody" : "audience.only";
@@ -704,6 +724,17 @@ export async function audienceDetail(db: Database, a: Agent, ask?: { userId: str
     names,
   };
   return { code, params, english: englishNotice(a.name, names) };
+}
+
+/** Who signed in the plan account the agent thinks with (`audience.plan_owner_only`): null when nobody did. */
+async function replyPlanOwner(db: Executor, a: Pick<Agent, "orgId" | "brainAccountId">) {
+  if (!a.brainAccountId) return null;
+  const [row] = await db
+    .select({ id: users.id, name: users.name })
+    .from(schema.machineAccounts)
+    .innerJoin(users, eq(users.id, schema.machineAccounts.createdBy))
+    .where(and(eq(schema.machineAccounts.orgId, a.orgId), eq(schema.machineAccounts.id, a.brainAccountId)));
+  return row ?? null;
 }
 
 const englishNotice = (agentName: string, names: string[]) => {
