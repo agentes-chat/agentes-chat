@@ -29,6 +29,8 @@ import { ACTIVE_RUN_STATUSES, queueOnRun } from "./run-inbox";
 import {
   type Arrival,
   joinsRun,
+  mainArrival,
+  parkedLong,
   placeAfter,
   repliesInThreadSql,
   waitsOnUsage,
@@ -158,8 +160,8 @@ export async function startOrJoinRun(
     threadRootId !== message.id || place?.replyInThread
       ? null
       : place
-        ? { main: "handed" }
-        : { main: { userId: message.authorUserId, several: Boolean(options.several) } };
+        ? { main: "inline" }
+        : mainArrival(message.authorUserId, Boolean(options.several), message.meta);
   // One active run per agent and conversation (background runs hold no slot): the message goes to it, read at its next step, instead of a second run.
   if (!options.background) {
     // Several runs may be active (in the agents' DM one per person behind them; elsewhere a person's run
@@ -168,6 +170,7 @@ export async function startOrJoinRun(
     // (`holdsMessages`): the agent answers this in a run of its own meanwhile.
     // Its run in the channel waiting for its computer, its plan or its budget takes the message: one turn per agent
     // there, not one per mention, each waiting for the same thing. Not a person's restart: that starts a fresh stretch.
+    // Nor one that goes on only past `PARKED_JOIN_MS` (`parkedLong`): its own run may reach a sign-in with room.
     const waitingForComputer =
       !main || options.granted
         ? sql<boolean>`false`
@@ -190,9 +193,14 @@ export async function startOrJoinRun(
           eq(agentRuns.channelId, message.channelId),
           inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
           eq(agentRuns.background, false),
+          sql`not ${parkedLong(sql`${agentRuns}`)}`,
           // A person's message never goes to background work at work: a reply turn answers it (agents' still join).
           message.authorUserId
-            ? workTakesPersonMessage(sql`${agentRuns}`, message.authorUserId)
+            ? workTakesPersonMessage(
+                sql`${agentRuns}`,
+                message.authorUserId,
+                sql`${message.meta?.replyToWorkId ?? null}::text`,
+              )
             : workKeepsThread(sql`${agentRuns}`),
           // In a DM the main timeline is one conversation; each thread (a mission's) is its own.
           sql`(${joinsRun(sql`${agentRuns}`, { thread: threadRootId })} or ${

@@ -141,12 +141,24 @@ export const isSelfWake = (
   message.authorAgentId === agentId &&
   SELF_WAKE_NOTICES.includes((message.meta?.notice as { kind?: unknown } | undefined)?.kind as NoticeKind);
 
+/** `isSelfWake` in SQL, on a message row `m` for the agent `agentId` (`sql\`r.agent_id\``). */
+export const selfWakeSql = (m: SQL, agentId: SQL): SQL =>
+  sql`(${m}.author_agent_id = ${agentId} and coalesce(${m}.meta->'notice'->>'kind', '') in (${sql.join(
+    SELF_WAKE_NOTICES.map((k) => sql`${k}`),
+    sql`, `,
+  )}))`;
+
 /** Agent-only or quiet, in SQL, on a message's `meta`: left out of previews, unread counts and thread activity. */
 export const quietNoticeSql = (meta: SQL): SQL =>
   sql`(${agentOnlyNoticeSql(meta)} or coalesce(${meta}->'notice'->>'kind', '') in (${sql.join(
     QUIET_NOTICES.map((k) => sql`${k}`),
     sql`, `,
   )}))`;
+
+/** A reply that keeps a thread in the list. Quiet notices are invisible and a trailing GIF or
+ * sticker is part of its agent's previous reply (ADR 0091). */
+export const threadActivitySql = (meta: SQL): SQL =>
+  sql`(not ${quietNoticeSql(meta)} and ${meta}->>'mediaAfter' is null)`;
 
 /** What a helper posts for the person: its own row in the apps (mirrors `FOR_PEOPLE` in the client's consult-group.ts). */
 const FOR_PEOPLE = ["approvalId", "question", "secretRequest", "files", "artifacts", "media", "actionCard"];
@@ -338,7 +350,7 @@ export function noticeText(
         n.refs?.stopped || away
           ? `do what still makes sense of what they asked${n.refs?.stopped ? ", now that it was stopped" : ""}`
           : "do what it asks";
-      return `${head}\n${end} Each of these messages needs your answer now, in this conversation: ${act} and say what came of it, start the work it needs, or say you won't and why. One the report already answered gets a line that says so. pass is refused until each has your answer.`;
+      return `${head}\n${end} For each quoted request, ${act} and say what came of it, start the work it needs, or say you won't and why. Combine the outstanding answers in one reply here. Do not restate the report. pass is refused until each has your answer.`;
     }
     // Work another agent ended in a channel this agent is responsible for (`tellChannelLead`): its report, as data.
     case "channel_work": {
