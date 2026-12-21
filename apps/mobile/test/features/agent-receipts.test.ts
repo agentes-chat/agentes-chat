@@ -202,6 +202,17 @@ describe("the agents' receipt line under a person's message", () => {
     expect((await translator("en"))("receipts.retrying")).toBe("Trying again…");
   });
 
+  test("a plan its provider refused: the line's short reason, its link a button, its full words in the sheet", async () => {
+    const src = readFileSync(join(import.meta.dir, "..", "..", "src", "features/chat/AgentReceipts.tsx"), "utf8");
+    expect(src).toContain("WebBrowser.openBrowserAsync(planLinkOf(failure) as string)");
+    expect(src).toContain("runErrorText(t, planRefusal.code, planRefusal.params)");
+    const pt = await translator("pt-BR");
+    expect(pt("receipts.openProviderLink")).toBe("Abrir o link");
+    expect(pt("receipts.why.provider_plan_no_access", { provider: "Gemini" })).toBe(
+      "a conta do Gemini foi recusada por enquanto",
+    );
+  });
+
   test("routed to nobody: two ticks, no line; 'No agent will answer' is its label (the sheet says it)", () => {
     const line = receiptLine(routed({}, { pickedBy: [] }).m1);
     expect(line?.faces).toEqual([]);
