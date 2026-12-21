@@ -6,13 +6,14 @@ setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
+import type { FakeMachines } from "./fakes/machines";
 import { shownText } from "./hint";
 import { renderApp, screen, settle } from "./render";
 
 /*
- * Add account (Settings › AI accounts) once every agent thinks: one more account in three screens (the maker, its
- * sign-in, done), and "Add another" straight back to the sign-in. Five Claude accounts are one Add account, one Claude,
- * then per account one sign-in and one paste (the paste is the sign-in's own field), with no tab left open.
+ * "Adicionar IA" (ADR 0061, addendum of 2026-12-21): the one flow, in one dialog. Which AI, its sign-in or its key,
+ * then "Quem usa?" with every agent and "Selecionar todos". A sign-in is one click and one paste (the paste is the
+ * sign-in's own field), with no tab left open.
  */
 
 afterEach(() => cleanup());
@@ -88,11 +89,21 @@ async function withTab(run: () => Promise<void>) {
   return tab;
 }
 
-/** Walter, whose agents all think with his first Claude account, opens Add account. */
-async function addAccount() {
+/** Walter opens Adicionar IA: his agents all think with his first Claude account, but the `idle` ones, with none. */
+async function addAccount(idle: readonly string[] = []) {
   const state = seedState();
-  for (const a of state.agents) a.ownerUserId = "u-walter";
-  state.aiStatus = { any: true, agents: state.agents.map((a) => ({ agentId: a.id, state: "ready" as const })) };
+  for (const a of state.agents) {
+    a.ownerUserId = "u-walter";
+    if (!idle.includes(a.id)) a.brain = { kind: "claude_code", model: "Sonnet 5.5", account: "Claude 1" };
+  }
+  state.aiStatus = {
+    any: true,
+    agents: state.agents.map((a) =>
+      idle.includes(a.id)
+        ? { agentId: a.id, state: "no_ai" as const, reason: "no_key" as const }
+        : { agentId: a.id, state: "ready" as const },
+    ),
+  };
   const api = createFakeApi(state);
   const machines = fakeMachinesOf.get(api);
   const row = (id: string) => {
@@ -103,46 +114,100 @@ async function addAccount() {
   machines?.setAiAccounts({ accounts: [FIRST], computers: [MAC] });
   await renderApp(`/org/${ORG_ID}/settings/keys`, { api });
   await settle(6);
-  await click(screen().getByRole("button", { name: "Adicionar conta" }));
+  await click(screen().getByRole("button", { name: "Adicionar IA" }));
   const dialog = screen().getAllByRole("dialog").at(-1) as HTMLElement;
   return { state, machines, dialog };
 }
 
+/** Claude picked and signed in there, as `account`. */
+async function signIn(dialog: HTMLElement, machines: FakeMachines | undefined, account: MachineAccount) {
+  await click(within(dialog).getByRole("button", { name: "Claude" }));
+  machines?.endLogin("login_1", { state: "done", account });
+  const tab = await withTab(() => click(within(dialog).getByRole("button", { name: "Entrar com Claude" })));
+  await settle(10);
+  return tab;
+}
+
+/** "Quem usa?" as drawn: each agent, its line and whether it is checked. */
+const who = (dialog: HTMLElement) =>
+  [...dialog.querySelectorAll(".who-list .scope-row:not(.who-list__all)")].map((row) => [
+    row.querySelector(".scope-row__text > :first-child")?.textContent,
+    row.querySelector(".scope-row__text > .small")?.textContent,
+    within(row as HTMLElement)
+      .getByRole("checkbox")
+      .getAttribute("aria-checked") === "true",
+  ]);
+
 const calls = (state: ReturnType<typeof seedState>, method: string) => state.calls.filter((c) => c.method === method);
 
-describe("Add account: one more account, then another", () => {
-  test("the makers one line each, a new sign-in (never the one already there), the tab closed, then Add another", async () => {
+describe("Adicionar IA: which AI, its sign-in or its key, then who uses it", () => {
+  test("the makers one line each, a new sign-in (never the one already there), the tab closed, then who uses it", async () => {
     const { state, machines, dialog } = await addAccount();
-    expect(within(dialog).getByRole("heading", { name: "Adicionar uma conta de IA" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: "Adicionar IA" })).toBeTruthy();
     expect(dialog.querySelector(".arrival-opts .ac-optrow__desc, .arrival-opts .ac-optrow__side")).toBeNull();
     await click(within(dialog).getByRole("button", { name: "Claude" }));
     // Never "Sign in again" to the one already there: this is one more. Claude takes the browser's account, said once.
     expect(within(dialog).queryByRole("button", { name: "Entrar de novo" })).toBeNull();
     expect(shownText(dialog)).toContain("Você já tem walt1@example.com aqui.");
-    machines?.endLogin("login_1", { state: "done", account: claude(2) });
-    const tab = await withTab(() => click(within(dialog).getByRole("button", { name: "Entrar com Claude" })));
-    await settle(8);
+    await click(within(dialog).getByRole("button", { name: "Voltar" }));
+    const tab = await signIn(dialog, machines, claude(2));
     expect(calls(state, "machines.beginAccountLogin").map((c) => c.args)).toEqual([
       [ORG_ID, "machine_1", "claude_code"],
     ]);
-    // Signed in: its tab is closed, and nobody moved onto it.
+    // Signed in: its tab is closed, and the same dialog asks who uses it, with nobody moved yet.
     expect(tab.closed).toBe(true);
-    expect(calls(state, "agents.setBrain")).toHaveLength(0);
-    expect(within(dialog).getByRole("heading", { name: "walt2@example.com está conectada" })).toBeTruthy();
-    expect(shownText(dialog)).toContain("No limite, os agentes passam para a próxima conta.");
-    // Add another: straight to the next sign-in, one click.
-    await click(within(dialog).getByRole("button", { name: "Adicionar outra conta Claude" }));
-    machines?.endLogin("login_2", { state: "done", account: claude(3) });
-    await withTab(() => click(within(dialog).getByRole("button", { name: "Entrar com Claude" })));
-    await settle(8);
-    expect(calls(state, "machines.beginAccountLogin")).toHaveLength(2);
-    expect(within(dialog).getByRole("heading", { name: "walt3@example.com está conectada" })).toBeTruthy();
+    expect(screen().getAllByRole("dialog")).toHaveLength(1);
+    expect(within(dialog).getByRole("heading", { name: "Quem usa walt2@example.com?" })).toBeTruthy();
+    // Every agent already thinks: nobody starts checked, so it may stay for when another hits its limit.
+    expect(who(dialog)).toEqual([
+      ["Ada", "Hoje: Claude · walt1@example.com", false],
+      ["Atlas", "Hoje: Claude · walt1@example.com", false],
+    ]);
+    expect(within(dialog).queryByRole("button", { name: "Voltar" })).toBeNull();
+    await click(within(dialog).getByRole("button", { name: "Deixar de reserva" }));
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
+    expect(document.body.textContent).toContain("walt2@example.com ficou de reserva.");
+    expect(calls(state, "agents.applySetup").filter((c) => !(c.args[1] as { preview?: boolean }).preview)).toEqual([]);
   });
 
-  test("an API key: its own steps in this same dialog, saved there for the agents, Back to the choices", async () => {
+  test("Selecionar todos puts every agent on it at once, with one Desfazer", async () => {
+    const { state, machines, dialog } = await addAccount();
+    await signIn(dialog, machines, claude(2));
+    await click(within(dialog).getByRole("checkbox", { name: /^Selecionar todos/ }));
+    expect(who(dialog).map((r) => r[2])).toEqual([true, true]);
+    await click(within(dialog).getByRole("button", { name: "Usar em 2 agentes" }));
+    await settle(6);
+    const applied = calls(state, "agents.applySetup")
+      .map((c) => c.args[1] as { preview?: boolean; agentIds: string[]; setup: unknown })
+      .filter((x) => !x.preview);
+    expect(applied).toHaveLength(1);
+    expect(applied[0]?.agentIds).toEqual([ADA_ID, ATLAS_ID]);
+    // Only the account changes: each keeps its model and its effort.
+    expect(applied[0]?.setup).toMatchObject({ brain: "claude_code", account: "acct_2", accountOnly: true });
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
+    expect(document.body.textContent).toContain("2 agentes");
+    expect(screen().getByRole("button", { name: "Desfazer" })).toBeTruthy();
+  });
+
+  test("the agents with no AI start checked: signing in, then one press, wakes them", async () => {
+    const { state, machines, dialog } = await addAccount([ATLAS_ID]);
+    await signIn(dialog, machines, claude(2));
+    expect(who(dialog).map((r) => [r[0], r[2]])).toEqual([
+      ["Ada", false],
+      ["Atlas", true],
+    ]);
+    await click(within(dialog).getByRole("button", { name: "Usar em 1 agente" }));
+    await settle(6);
+    const applied = calls(state, "agents.applySetup")
+      .map((c) => c.args[1] as { preview?: boolean; agentIds: string[] })
+      .filter((x) => !x.preview);
+    expect(applied.map((x) => x.agentIds)).toEqual([[ATLAS_ID]]);
+  });
+
+  test("an API key: its own steps in this same dialog, Back to the choices, then who uses it", async () => {
     const { state, dialog } = await addAccount();
     await click(within(dialog).getByRole("button", { name: "Chave de API" }));
-    // Never Connect's dialog over it: the same one, on the key's steps.
+    // The same dialog, on the key's steps.
     expect(screen().getAllByRole("dialog")).toHaveLength(1);
     expect(within(dialog).getByRole("heading", { name: "Adicionar uma chave de API" })).toBeTruthy();
     expect(within(dialog).getByRole("combobox", { name: "Provedor" })).toBeTruthy();
@@ -153,17 +218,13 @@ describe("Add account: one more account, then another", () => {
     const field = within(dialog).getByPlaceholderText(/^sk-ant-/);
     await act(async () => fireEvent.change(field, { target: { value: `sk-ant-api03-${"x".repeat(40)}` } }));
     await click(within(dialog).getByRole("button", { name: "Salvar chave" }));
-    await settle(6);
+    await settle(10);
     expect(calls(state, "agents.addCredential")).toHaveLength(1);
-    // Saved: its own screen says whom it thinks for (the workspace's key is another one, with the way to switch), and
-    // Done closes; nobody's AI moved without being asked.
-    expect(within(dialog).getByRole("heading", { name: "Chave Claude salva" })).toBeTruthy();
-    expect(within(dialog).getByRole("status").textContent).toContain("Seus agentes ainda pensam com Claude da Acme.");
-    expect(within(dialog).getByRole("button", { name: "Usar esta chave para todos" })).toBeTruthy();
+    // Saved: the same last step as an account's, and nobody's AI moved without being asked.
+    expect(within(dialog).getByRole("heading", { name: /^Quem usa / })).toBeTruthy();
+    expect(who(dialog).map((r) => r[0])).toEqual(["Ada", "Atlas"]);
     expect(within(dialog).queryByRole("button", { name: "Voltar" })).toBeNull();
     expect(calls(state, "agents.setBrain")).toHaveLength(0);
-    await click(within(dialog).getByRole("button", { name: "Pronto" }));
-    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
   });
 
   test("a key its provider refuses: a screen that says why and where to fix it, then Try again on an empty field", async () => {
@@ -196,7 +257,7 @@ describe("Add account: one more account, then another", () => {
     expect(within(dialog).getByRole("combobox", { name: "Provedor" }).textContent).toBe("Claude");
   });
 
-  test("from Connect an AI: once the team woke, its end offers another account of that maker, straight to its sign-in", async () => {
+  test("with no AI at all, the same flow: every agent checked, and its button wakes the team", async () => {
     const state = seedState();
     for (const a of state.agents) a.ownerUserId = "u-walter";
     state.aiStatus = {
@@ -213,17 +274,12 @@ describe("Add account: one more account, then another", () => {
     machines?.setAiAccounts({ accounts: [], computers: [MAC] });
     await renderApp(`/org/${ORG_ID}/settings/keys`, { api });
     await settle(6);
-    await click(screen().getByRole("button", { name: "Adicionar conta" }));
-    const team = screen().getAllByRole("dialog").at(-1) as HTMLElement;
-    expect(shownText(team)).toContain("Conectar uma IA para o time");
-    await click(within(team).getByRole("button", { name: "Claude" }));
-    machines?.endLogin("login_1", { state: "done", account: claude(1) });
-    await withTab(() => click(within(team).getByRole("button", { name: "Entrar com Claude" })));
-    await settle(8);
-    expect(shownText(team)).toContain("O time acordou");
-    await click(within(team).getByRole("button", { name: "Adicionar outra conta Claude" }));
-    const next = screen().getAllByRole("dialog").at(-1) as HTMLElement;
-    expect(within(next).getByRole("button", { name: "Entrar com Claude" })).toBeTruthy();
-    expect(within(next).queryByRole("button", { name: "Entrar de novo" })).toBeNull();
+    await click(screen().getByRole("button", { name: "Adicionar IA" }));
+    const dialog = screen().getAllByRole("dialog").at(-1) as HTMLElement;
+    expect(within(dialog).getByRole("heading", { name: "Adicionar IA" })).toBeTruthy();
+    await signIn(dialog, machines, claude(1));
+    expect(within(dialog).getByRole("heading", { name: "Quem usa walt1@example.com?" })).toBeTruthy();
+    expect(who(dialog).map((r) => r[2])).toEqual([true, true]);
+    expect(within(dialog).getByRole("button", { name: "Usar em 2 agentes" })).toBeTruthy();
   });
 });

@@ -398,12 +398,18 @@ export function createFakeMachines(ctx: MockContext, log: (method: string, ...ar
         login(loginId).box = box;
       },
       // Asked every 2 s while the block is open: not logged.
-      accountLogin: async (_orgId, _machineId, loginId) => {
+      accountLogin: async (_orgId, machineId, loginId) => {
         login(loginId);
         const waiting: AccountLoginStatus = { state: "waiting" };
         const st = clone(loginStatus.get(loginId) ?? waiting);
-        // The account it signed in as the server sends it: whether its name is the automatic one.
-        return st.account ? { ...st, account: withNamed(st.account) } : st;
+        if (!st.account) return st;
+        // The account it signed in as the server sends it: whether its name is the automatic one, and on the list.
+        const account = withNamed(st.account);
+        if (st.state === "done" && !ai.accounts.some((a) => a.id === account.id)) {
+          const computer = machines.find((m) => m.id === machineId)?.name ?? "";
+          ai.accounts.push({ ...account, machineId, computer });
+        }
+        return { ...st, account };
       },
       cancelAccountLogin: async (orgId, machineId, loginId) => {
         log("machines.cancelAccountLogin", orgId, machineId, loginId);
