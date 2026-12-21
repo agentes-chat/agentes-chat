@@ -36,7 +36,7 @@ function hint(line: Pick<schema.RoutineRunScript, "mismatch" | "verdict" | "outc
 }
 
 /**
- * One early chance to correct an invited widget script that never reached active. The offer reserves the
+ * One early chance to correct an invited widget script that never reached active (ADR 0323). The offer reserves the
  * failed comparison, so even a declined proposal, an interrupted question or concurrent firings cannot repeat it.
  * The question reads that reservation only after the agent's own successful update.
  */
