@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createMemoryPubSub } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
 import { CLI_RELEASES_EVENT, MACHINE_CONTROL_TOPIC } from "@agenteschat/engine";
+import { CLI_PINS } from "@agenteschat/providers/cli-pins";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
 import { createTestServer, type TestServer } from "./harness";
@@ -11,6 +12,14 @@ import { createTestServer, type TestServer } from "./harness";
 const TOKEN = "operator-test-token-".padEnd(48, "x");
 const READ = "operator-read-token-".padEnd(48, "x");
 const pubsub = createMemoryPubSub();
+const CODEX_BUILDS = {
+  "linux-x64": {
+    url: "https://github.com/openai/codex/releases/download/rust-v9.1.0/codex-package-x86_64-unknown-linux-musl.tar.gz",
+    hash: { algorithm: "sha256", value: "c".repeat(64) },
+    archive: "tar.gz",
+    executable: "bin/codex",
+  },
+};
 const heard: unknown[] = [];
 
 let t: TestServer;
@@ -26,7 +35,15 @@ beforeAll(async () => {
   pubsub.subscribe(MACHINE_CONTROL_TOPIC, (event) => void heard.push(event));
   const at = new Date("2026-12-20T10:00:00Z");
   await t.db.insert(schema.cliReleases).values([
-    { cli: "codex", version: "9.1.0", channel: "stable", builds: {}, foundAt: at, stateAt: at, confirmedAt: at },
+    {
+      cli: "codex",
+      version: "9.1.0",
+      channel: "stable",
+      builds: CODEX_BUILDS,
+      foundAt: at,
+      stateAt: at,
+      confirmedAt: at,
+    },
     { cli: "cursor", version: "9.2.0", channel: "stable", builds: {}, foundAt: at, stateAt: at },
   ]);
 });
@@ -71,4 +88,24 @@ test("a hold and a promotion change the release and tell every hub; an unconfirm
   expect(((await unconfirmed.json()) as { error: { code: string } }).error.code).toBe("unconfirmed");
   expect((await put("cursor", "9.9.9", "held")).status).toBe(404);
   expect((await put("cursor", "9.2.0", "canary")).status).toBe(400);
+});
+
+test("the public pins: the code's own, or a newer release that went to every computer; never a canary's", async () => {
+  const pins = async () => {
+    const res = await t.app.request("/api/machines/cli-pins");
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { pins: Record<string, { version: string }> }).pins;
+  };
+  await t.db.insert(schema.cliReleases).values({
+    cli: "grok",
+    version: "99.0.0",
+    channel: "stable",
+    builds: {},
+    confirmedAt: new Date(),
+  });
+  const listed = await pins();
+  expect(listed.grok?.version).toBe(CLI_PINS.grok.version);
+  expect(listed.claude?.version).toBe(CLI_PINS.claude.version);
+  // codex 9.1.0 went to every computer above.
+  expect(listed.codex).toEqual({ version: "9.1.0", builds: CODEX_BUILDS });
 });

@@ -82,4 +82,6 @@ sends the code's pins alone.
 - An operator reads the releases at `GET /api/operator/v1/clis/releases` (each canary with its turns) and holds one or
   sends it to every computer at `PUT /api/operator/v1/clis/releases/{cli}/{version}/state` (`held`, `fleet`). Every hub
   hears it at once. A release whose hash never held can't go to every computer (409 `unconfirmed`).
+- `GET /api/machines/cli-pins`, public and rate limited, gives the pins every computer is sent (no canary's): what a
+  machine image installs before its runner connects, so a new computer starts on them.
 - Not built: a gradual ramp across the fleet, and rolling a canary back.
