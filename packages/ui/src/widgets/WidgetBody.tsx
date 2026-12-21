@@ -8,7 +8,7 @@ import { CustomBody, type CustomHandlers } from "./CustomBody";
 import type { CustomWords } from "./custom";
 import { Figure, ScoreDigits } from "./Figure";
 import { formatWidgetNumber, formatWithUnit, isMarkUnit, seriesTip, useCountUp, widgetDigits } from "./format";
-import { pairWidths } from "./look";
+import { longestLabelWord, pairWidths } from "./look";
 import type {
   BarsWidgetSpec,
   DaysWidgetSpec,
@@ -436,8 +436,9 @@ function StatsBody({ spec, color, locale }: { spec: StatsWidgetSpec; color: Widg
   const readings = spec.items.map((it, i) => [it.prefix, values[i], it.suffix].filter(Boolean).join(""));
   // Both halves of a scoreboard take the type size that fits the longer of the two readings.
   const longest = Math.max(1, ...readings.map((value) => value.length));
-  const word = Math.max(1, ...spec.items.flatMap((it) => it.label.split(/\s+/).map((part) => part.length)));
-  const widths = readings.length === 2 ? pairWidths(readings[0] ?? "", readings[1] ?? "") : null;
+  const labels = spec.items.map((it) => it.label);
+  const word = Math.max(1, ...labels.map(longestLabelWord));
+  const widths = readings.length === 2 ? pairWidths(readings[0] ?? "", readings[1] ?? "", labels) : null;
   const style = {
     "--n": spec.items.length,
     "--stat-chars": longest,
@@ -445,7 +446,7 @@ function StatsBody({ spec, color, locale }: { spec: StatsWidgetSpec; color: Widg
     ...(widths && { "--pair-columns": `${widths[0]}fr ${widths[1]}fr`, "--pair-places": widths[0] + widths[1] }),
   } as CSSProperties;
   return (
-    <div className="wk-stats" style={style}>
+    <div className="wk-stats" style={style} data-many={spec.items.length > 2 || undefined}>
       {spec.items.map((it, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the numbers, in order
         <div key={i} className="wk-stat">

@@ -220,6 +220,25 @@ export const BoardPairLongLabels: Story = {
   args: { ...LongLabels.args, ...onBoard },
 };
 
+export const BoardFourReadings: Story = {
+  parameters: { width: 198 },
+  args: {
+    ...onBoard,
+    title: "Inbox today",
+    look: null,
+    spec: {
+      kind: "stats",
+      items: [
+        { label: "Resolved", value: 1280 },
+        { label: "Open", value: 4 },
+        { label: "Pending", value: 13 },
+        { label: "Closed", value: 22 },
+      ],
+      note: "I took the last four.",
+    },
+  },
+};
+
 export const BoardClock: Story = {
   parameters: { width: 448 },
   args: { ...Launch.args, ...onBoard, size: { w: 4, h: 2 } },

@@ -34,6 +34,13 @@ describe("paired readings on a board", () => {
     const [small, large] = pairWidths("4", "R$ 123.456,78");
     expect(small / (small + large)).toBeCloseTo(0.4);
   });
+
+  test("a short value keeps its half if its label needs the space", () => {
+    const [a, b] = pairWidths("1.280", "12", ["Resolvidos hoje", "Em atendimento"]);
+    expect(a).toEqual(b);
+    expect(pairWidths("12", "1.280", ["Em atendimento", "Resolvidos hoje"])).toEqual([b, a]);
+    expect(pairWidths("1.280", "12", ["Resolvidos", "Abertos"])).toEqual(pairWidths("1.280", "12"));
+  });
 });
 
 describe("validateWidgetLook", () => {

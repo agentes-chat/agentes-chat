@@ -51,8 +51,12 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    a layout on the standard card starts with Paper. If the data changes shape, the saved preference stays
    available for the next compatible reading.
 
-   On the board the face stays beside the title, with a one-line speech bubble below it when the agent has
-   something to say. This spot stays the same during refreshes, failures, hover and keyboard focus.
+   On the board the face stays beside the title, with a speech bubble below it when the agent has something to
+   say. This spot stays the same during refreshes, failures, hover and keyboard focus. A standalone reading
+   sits between the note and any controls. Where space permits, the note can take two lines. A pair of numbers
+   shares one type size, with the labels below. A narrow tile puts at most two numbers in each row.
+   Existing widgets get this arrangement in place. Their new optional `look` starts empty (Standard), keeping
+   the same identity, data, history, board position, size, schedule and alerts.
 4. **The custom kind.** A thirteenth kind, `custom`, for what the twelve don't show. Its spec is parts drawn top to
    bottom, at most two buttons at its foot, and `data`: named values the parts read and the buttons change. The
    parts are a number (with a prefix and a unit), a word, a caption (whose `{key}` reads a value), a countdown to a

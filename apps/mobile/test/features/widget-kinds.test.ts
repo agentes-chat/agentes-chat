@@ -146,6 +146,9 @@ describe("the newer widget kinds on the phone (ADR 0135)", () => {
     expect(narrow.size).toBe(boardPairLayout("12", "1.280", 116).size);
     expect(narrow.widths[0]).toBeGreaterThan(narrow.widths[1]);
     expect(boardPairLayout("28", "4", 116).size).toBeGreaterThan(narrow.size);
+    const withLabels = boardPairLayout("1.280", "12", 116, ["Resolvidos hoje", "Em atendimento"]);
+    expect(withLabels.widths[0]).toEqual(withLabels.widths[1]);
+    expect(withLabels.size).toBeLessThan(narrow.size);
   });
 
   test("both flaps fit the longest formatted score regardless of which side it is on", () => {

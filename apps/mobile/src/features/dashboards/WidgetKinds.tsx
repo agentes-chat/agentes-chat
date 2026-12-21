@@ -212,7 +212,12 @@ function BoardPair({ items, locale }: { items: StatsSpec["items"]; locale: strin
   const values = items.map((item) =>
     [item.prefix, formatWidgetNumber(item.value, locale), item.suffix].filter(Boolean).join(" "),
   );
-  const { widths, size } = boardPairLayout(values[0] ?? "", values[1] ?? "", width - SPACE[4]);
+  const { widths, size } = boardPairLayout(
+    values[0] ?? "",
+    values[1] ?? "",
+    width - SPACE[4],
+    items.map((it) => it.label),
+  );
   return (
     <View style={styles.pair} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       {items.map((item, index) => (

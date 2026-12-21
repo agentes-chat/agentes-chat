@@ -197,8 +197,8 @@ export const tickOf = (check: number): "ok" | "slow" | "down" => (check >= 1 ? "
 export const statSize = (columns: number): number => (columns <= 2 ? 28 : columns === 3 ? 24 : 20);
 
 /** Start at the board's large number size, then fit both sides to the space outside the middle gap. */
-export function boardPairLayout(left: string, right: string, space: number) {
-  const widths = pairWidths(left, right);
+export function boardPairLayout(left: string, right: string, space: number, labels?: readonly string[]) {
+  const widths = pairWidths(left, right, labels);
   const places = widths[0] + widths[1];
   const size = space > 0 ? Math.max(16, Math.min(40, Math.floor(space / (places * 0.6)))) : 40;
   return { widths, size };

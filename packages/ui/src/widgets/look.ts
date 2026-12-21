@@ -589,15 +589,22 @@ export function groundCells(step: number): boolean[] {
 /** A figure's separators: thousands and decimals, as a locale writes them. */
 const SEPARATOR = /([.,'\u2019\u00a0\u202f ])/;
 
+/** A label wraps at spaces, so its longest word sets the useful width of its column. */
+export const longestLabelWord = (label: string) =>
+  Math.max(...label.split(/\s+/).map((part) => Array.from(part).length));
+
 /**
  * Relative widths in tabular digits for a board's two columns. A grouping mark takes half a digit.
- * Keep at least two places and 40% of the row for either side, so a short value still has room for its label.
+ * Keep at least two places and 40% of the row for either side. If the shorter value has the longer
+ * word beneath it, keep both halves equal so the word can stay whole.
  */
-export function pairWidths(left: string, right: string): [number, number] {
+export function pairWidths(left: string, right: string, labels: readonly string[] = []): [number, number] {
   const places = (value: string) => Array.from(value).reduce((n, c) => n + (SEPARATOR.test(c) ? 0.5 : 1), 0);
   const a = places(left);
   const b = places(right);
-  const least = Math.max(2, (Math.max(a, b) * 2) / 3);
+  const [first = 0, second = 0] = labels.map(longestLabelWord);
+  const keepEqual = (a < b && first > second) || (b < a && second > first);
+  const least = Math.max(2, Math.max(a, b) * (keepEqual ? 1 : 2 / 3));
   return [Math.max(least, a), Math.max(least, b)];
 }
 

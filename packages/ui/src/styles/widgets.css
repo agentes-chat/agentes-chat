@@ -1628,7 +1628,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   border-radius: var(--radius-xs) var(--radius-lg) var(--radius-lg);
 }
 .wg[data-anchored]:is([data-board-reading], [data-kind="goal"]) > .wg__say + .wg__body:last-child {
-  padding-bottom: var(--space-8);
+  padding-block: var(--space-1) var(--space-6);
 }
 /* An expanded card with its own title and no line keeps the face in the far corner. */
 .wg__by {
@@ -2031,7 +2031,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 }
 .wg[data-board-reading="pair"] .wk-stat__v {
   order: -1;
-  min-height: var(--wg-figure-size);
+  min-height: min(var(--wg-figure-size), 1.6em);
   align-content: center;
   font-size: clamp(
     var(--text-md),
@@ -2048,9 +2048,35 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   font-size: min(var(--text-sm), 0.7em);
 }
 .wg[data-board-reading="pair"] .wk-stat__l {
-  font-size: clamp(var(--text-sm), calc((50cqi - var(--space-2)) / var(--label-ems)), var(--text-md));
+  margin-inline: calc(-1 * var(--space-1));
+  font-size: clamp(var(--text-xs), calc((50cqi - var(--space-1)) / var(--label-ems)), var(--text-md));
   white-space: normal;
   text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* As on the phone, a narrow tile takes two readings per row. A third sits below the pair. */
+.wg[data-anchored] .wk-stats[data-many] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  text-align: center;
+}
+.wg[data-anchored] .wk-stats[data-many] .wk-stat {
+  container-type: inline-size;
+  flex: 1 1 0;
+  padding-inline: 0;
+  box-shadow: none;
+}
+.wg[data-anchored][data-w="2"] .wk-stats[data-many] .wk-stat {
+  flex-basis: calc((100% - var(--space-3)) / 2);
+}
+.wg[data-anchored] .wk-stats[data-many] .wk-stat__v {
+  order: -1;
+  font-size: clamp(var(--text-md), calc(100cqi / (var(--stat-chars) * 0.54)), var(--text-display));
+  line-height: 1;
+}
+.wg[data-anchored] .wk-stats[data-many] :is(.wk-stat__v, .wk-stat__l) {
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 /* The three units share the width, up to a comfortable distance between the digits and the separators. */
@@ -2070,6 +2096,9 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   justify-content: center;
 }
 @media (max-width: 640px) {
+  .wg[data-anchored] .wk-stats[data-many] .wk-stat {
+    flex-basis: calc((100% - var(--space-3)) / 2);
+  }
   .wg[data-board-reading] > .wc-acts > .wc-btn:only-child {
     flex: 1;
   }
