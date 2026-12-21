@@ -42,8 +42,9 @@ import { envValue, isExecutable, ownCommand, setCliPick, windowsShellLine } from
  * `resolveCommand` run it (`setCliPick`). One fetch per CLI at a time, a failed one waits `RETRY_MS` unless someone
  * asks again, and nothing here throws but `ensure`. Each fetch is told as it goes (`onFetch`, throttled by
  * `progressGate`). In system mode (`shared`) only where no agent's user reaches a copy of the CLI at all (the
- * computer's setup installs them, and they update themselves): root's, nobody else may change it, each linked from
- * `/usr/local/bin`, which is on every agent's PATH.
+ * computer's setup installs them, root's, so no agent updates them), or past an older one for a vendor
+ * release the server moved to (`systemCopy`, ADR 0323): root's, nobody else may change it, each linked from
+ * `/usr/local/bin`, which is on every agent's PATH, where nothing else is there.
  */
 
 /**
@@ -79,6 +80,15 @@ export const CLI_OF_BRAIN: Readonly<Record<string, PinCli>> = {
 const FETCH_MS = 20 * 60_000;
 /** After a failed fetch, the next one that nobody asked for waits this long. */
 export const RETRY_MS = 30 * 60_000;
+/** A new pin's background fetches wait up to this long, a moment per computer, so a host's computers don't fetch at once. */
+export const PIN_JITTER_MS = 30 * 60_000;
+
+/** This computer's moment within `PIN_JITTER_MS`: the same on every reconnect, spread across computers. */
+export function pinJitterMs(machineId: string | null | undefined): number {
+  if (!machineId) return 0;
+  return createHash("sha256").update(machineId).digest().readUInt32BE(0) % PIN_JITTER_MS;
+}
+
 /** A fetch's progress is told at most this often, or when it moved this much (percent). */
 export const PROGRESS_MS = 1000;
 export const PROGRESS_STEP = 5;
@@ -143,13 +153,18 @@ export interface CliCopiesOptions {
   pins?: CliPins;
   platform?: PinPlatform | null;
   fetch?: typeof fetch;
-  /** The person's own copy of `cli` and its `--version` line; null: none. In system mode: the copy the agents reach. */
-  own?: (cli: PinCli, pinned: string) => Promise<{ file: string; version: string } | null>;
+  /**
+   * The person's own copy of `cli` and its `--version` line; null: none. In system mode: the copy the agents reach,
+   * and `released`: its pin is a vendor release the server moved to (`clis.pins`), not the code's (ADR 0323).
+   */
+  own?: (cli: PinCli, pinned: string, released: boolean) => Promise<{ file: string; version: string } | null>;
   /**
    * System mode: every agent's user runs the copies, so they are root's and closed to everyone else's writes, and each
    * is linked from `bin` (`/usr/local/bin`) unless something else is there.
    */
   shared?: { bin: string };
+  /** How long a new pin's background fetches wait here (`pinJitterMs`); a turn or a sign-in asking never waits. */
+  jitterMs?: () => number;
   now?: () => number;
 }
 
@@ -161,6 +176,9 @@ export class CliCopies {
   private readonly failedAt = new Map<PinCli, number>();
   private readonly picked = new Map<PinCli, string | undefined>();
   private readonly states = new Map<PinCli, CliFetchState>();
+  private released = new Set<PinCli>();
+  /** Background fetches start no earlier than this (`jitterMs` after a new pin). */
+  private fetchFrom = 0;
 
   /** System mode: the copies are the agents' (`shared`). */
   readonly forAgents: boolean;
@@ -177,19 +195,31 @@ export class CliCopies {
     return { fetchable, fetch: Object.fromEntries(this.states) };
   }
 
-  /** The server's pin list (`clis.pins`): each CLI it names replaces the built-in one, kept for the next start. */
-  async setPins(raw: unknown) {
+  /**
+   * The server's pin list (`clis.pins`): each CLI it names replaces the built-in one, kept for the next start.
+   * `released`: the CLIs whose pin is a vendor release the server moved to (ADR 0323).
+   */
+  async setPins(raw: unknown, released: unknown = []) {
     // A workspace the person connects to their desktop must not choose what it downloads and runs.
     if (this.opts.preparedHome) return;
     const given = parseCliPins(raw);
     if (!given) return;
     const next = { ...CLI_PINS, ...given };
-    if (JSON.stringify(next) === JSON.stringify(this.pins)) return;
-    this.pins = next;
-    await writeFile(path.join(this.opts.home, "cli-pins.json"), JSON.stringify(given), { mode: 0o600 }).catch(
-      () => undefined,
-    );
+    const follow = new Set(Array.isArray(released) ? released.filter(isPinCli) : []);
+    const samePins = JSON.stringify(next) === JSON.stringify(this.pins);
+    if (samePins && [...follow].sort().join() === [...this.released].sort().join()) return;
+    this.released = follow;
+    if (!samePins) {
+      this.pins = next;
+      await writeFile(path.join(this.opts.home, "cli-pins.json"), JSON.stringify(given), { mode: 0o600 }).catch(
+        () => undefined,
+      );
+    }
+    // A copy already here is used at once; only a download waits for this computer's moment.
+    const wait = this.opts.jitterMs?.() ?? 0;
+    this.fetchFrom = this.now() + wait;
     void this.check();
+    if (wait > 0) setTimeout(() => void this.check(), wait).unref?.();
   }
 
   /** A copy the app installed for the whole computer is usable only for that exact build. Other servers'
@@ -249,6 +279,7 @@ export class CliCopies {
     if ((!own || this.opts.preparedHome) && !this.opts.inUse(cli)) return;
     const failed = this.failedAt.get(cli);
     if (failed && this.now() - failed < RETRY_MS) return;
+    if (this.now() < this.fetchFrom) return;
     await this.use(cli, await this.fetchOnce(cli));
   }
 
@@ -295,7 +326,7 @@ export class CliCopies {
   }
 
   private async ownOf(cli: PinCli) {
-    const own = await (this.opts.own ?? ownCopy)(cli, this.pins[cli].version);
+    const own = await (this.opts.own ?? ownCopy)(cli, this.pins[cli].version, this.released.has(cli));
     // The agents reaching the runner's own link to another pin's copy: kept to fall back on, never at this pin.
     return own && (await this.linkedElsewhere(cli)) ? { ...own, version: "" } : own;
   }
@@ -566,6 +597,15 @@ async function ownCopy(cli: PinCli, pinned: string): Promise<{ file: string; ver
   const file = ownCommand(CLI_COMMAND[cli]);
   const version = file ? await versionOf(file) : null;
   return file && version ? { file, version } : null;
+}
+
+/**
+ * System mode's copy as the agents reach it (`line`: its `--version` line, null: none). Read as the pin unless the
+ * server moved the CLI to a vendor release (`released`, ADR 0323): then by its own version, so an image's older copy
+ * gives way to the runner's and a newer one stays.
+ */
+export function systemCopy(line: string | null, command: string, pinned: string, released: boolean) {
+  return line === null ? null : { file: command, version: released ? line : pinned };
 }
 
 /** Every process the runner starts keeps its CLIs from updating themselves (`CLI_NO_SELF_UPDATE`). */

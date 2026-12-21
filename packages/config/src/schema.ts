@@ -1132,6 +1132,34 @@ export const envVars = {
       "Most one custom solver attempt may charge, in nano-USD. Reserved before submission; the monthly workspace allowance is separate and never raised by this setting.",
     section: "Agents",
   },
+  CLI_RELEASES: {
+    schema: z.stringbool().default(true),
+    description:
+      "Whether connected computers follow each coding CLI's vendor releases (ADR 0323): an hourly job reads them, sends a new one to the canary workspaces' computers (`CLI_CANARY_ORGS`), then to every computer after `CLI_SOAK_HOURS` with no rise in failed turns, and holds it on a rise. A computer is never sent a version older than this server's own pins, and never one older than it already runs. Off: the pins this server was built with, only.",
+    section: "Agents",
+  },
+  CLI_CHANNEL: {
+    schema: z.enum(["stable", "latest"]).default("stable"),
+    description:
+      "Which of Claude Code's release channels `CLI_RELEASES` follows: `stable`, what its installer gives by default, or `latest`, its newest build, usually a day or so ahead. The other CLIs have one channel.",
+    section: "Agents",
+  },
+  CLI_CANARY_ORGS: {
+    schema: commaList(
+      (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id),
+      "must be workspace ids, comma-separated",
+      (id) => id.toLowerCase(),
+    ),
+    description:
+      "Comma-separated workspace ids whose computers get a coding CLI's new release first (`CLI_RELEASES`); it reaches every computer once they ran at least 20 turns with it over `CLI_SOAK_HOURS` and failed no more often than with the version before. Unset: a release reaches every computer once it is `CLI_SOAK_HOURS` old, held as above when 20 turns with it already show a rise.",
+    section: "Agents",
+  },
+  CLI_SOAK_HOURS: {
+    schema: z.coerce.number().min(1).max(720).default(6),
+    description:
+      "Hours a coding CLI's new release stays on the canary workspaces' computers before every computer gets it (`CLI_RELEASES`).",
+    section: "Agents",
+  },
   COMPOSIO_API_KEY: {
     schema: z.string().optional(),
     description:

@@ -22,9 +22,12 @@ import {
   CliCopies,
   type CliCopiesOptions,
   holdCliSelfUpdates,
+  PIN_JITTER_MS,
   PROGRESS_STEP,
+  pinJitterMs,
   progressGate,
   RETRY_MS,
+  systemCopy,
   unpackCommand,
 } from "../../runner/cli-copies";
 import { cliSpawn, pickedCli, pickedLaunch, resolveCommand, setCliPick } from "../../runner/executors";
@@ -438,4 +441,72 @@ test("Git for Windows is fetched on Windows only, and only while Claude Code is 
   expect(mac.info().fetchable).not.toContain("git");
   expect(mac.file("git")).toBeNull();
   expect(CLI_COMMAND.git).not.toBe("git");
+});
+
+test("a new pin's background fetch waits for this computer's moment, the same on every reconnect", async () => {
+  const ids = ["0193aaaa-0000-4000-8000-000000000001", "0193aaaa-0000-4000-8000-000000000002", "x"];
+  for (const id of ids) {
+    expect(pinJitterMs(id)).toBe(pinJitterMs(id));
+    expect(pinJitterMs(id)).toBeGreaterThanOrEqual(0);
+    expect(pinJitterMs(id)).toBeLessThan(PIN_JITTER_MS);
+  }
+  expect(new Set(ids.map(pinJitterMs)).size).toBe(ids.length);
+  expect(pinJitterMs(undefined)).toBe(0);
+
+  let now = 1_000_000;
+  const { cli, fetched } = copies({ jitterMs: () => 60_000, now: () => now });
+  await cli.setPins(pinsFor(tarball("antigravity", "10.0.0"), "10.0.0"));
+  await cli.check();
+  expect(fetched).toEqual([]);
+  now += 60_000;
+  await cli.check();
+  expect(fetched).toHaveLength(1);
+});
+
+test("a turn's CLI never waits for the moment: it is fetched at once", async () => {
+  const made = tarball("antigravity", "10.0.0");
+  const { cli, fetched } = copies({ jitterMs: () => PIN_JITTER_MS - 1, bytes: made.bytes, sha256: made.sha256 });
+  await cli.setPins(pinsFor(made, "10.0.0"));
+  await cli.ensure("antigravity");
+  expect(fetched).toHaveLength(1);
+});
+
+test("system mode: the image's copy is read by its version only for a release the server moved to", async () => {
+  expect(systemCopy(null, "claude", "2.1.325", true)).toBeNull();
+  expect(systemCopy("2.1.308 (Claude Code)", "claude", "2.1.325", false)).toEqual({
+    file: "claude",
+    version: "2.1.325",
+  });
+  expect(systemCopy("2.1.308 (Claude Code)", "claude", "2.1.325", true)).toEqual({
+    file: "claude",
+    version: "2.1.308 (Claude Code)",
+  });
+
+  const bin = tempDir("bin-");
+  dirs.push(bin);
+  // The image's copy, as the agents reach it.
+  const image = (line: string) => async (c: PinCli, pinned: string, released: boolean) =>
+    systemCopy(c === "antigravity" ? line : null, CLI_COMMAND[c], pinned, released);
+  const made = tarball("antigravity", "9.9.9");
+
+  // Older than the pin, not released: nothing fetched (the code's pins leave the image alone).
+  const held = copies({ shared: { bin }, own: image("agy 1.0.0"), bytes: made.bytes, sha256: made.sha256 });
+  await held.cli.check();
+  expect(held.fetched).toEqual([]);
+
+  // Older than a released pin: fetched, and the turns run the runner's copy.
+  setCliPick("agy", undefined);
+  const older = copies({ shared: { bin }, own: image("agy 1.0.0"), bytes: made.bytes, sha256: made.sha256 });
+  await older.cli.setPins(pinsFor(made), ["antigravity"]);
+  await older.cli.check();
+  expect(older.fetched).toEqual(["https://downloads.example/antigravity.tar.gz"]);
+  expect(pickedCli("agy")).toBe(older.cli.file("antigravity") as string);
+
+  // Newer than a released pin: kept, never a downgrade.
+  setCliPick("agy", undefined);
+  const newer = copies({ shared: { bin }, own: image("agy 10.0.0"), bytes: made.bytes, sha256: made.sha256 });
+  await newer.cli.setPins(pinsFor(made), ["antigravity"]);
+  await newer.cli.check();
+  expect(newer.fetched).toEqual([]);
+  expect(pickedCli("agy")).toBeUndefined();
 });

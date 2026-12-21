@@ -699,6 +699,41 @@ export const claudeAuthSettings = pgTable(
 );
 
 /**
+ * A coding CLI's vendor release newer than the code's pins (ADR 0323), as the `clis.releases` job found it: `canary`
+ * goes to the canary workspaces' computers, `fleet` to every computer, `held` to nobody new (the canary computers keep
+ * it: never a downgrade). The installation's own, so no `org_id`.
+ */
+export const cliReleases = pgTable(
+  "cli_releases",
+  {
+    cli: text().notNull(),
+    version: text().notNull(),
+    channel: text().notNull(),
+    /** The pin as a runner takes it (`CliPin["builds"]`), each build at its vendor's address with its hash. */
+    builds: jsonb().$type<Record<string, unknown>>().notNull(),
+    foundAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    state: text({ enum: ["canary", "fleet", "held"] })
+      .notNull()
+      .default("canary"),
+    /** When it took its state: a canary's soak counts from here. */
+    stateAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * When its hashes held: at once for a vendor's own hash, after a second download for one taken here (Cursor's,
+     * Grok Build's). Null: sent to no computer yet.
+     */
+    confirmedAt: timestamp({ withTimezone: true }),
+    /** Why it was held or is waiting, in the server's words. */
+    reason: text(),
+    /** Its one alert (held, or still unproven after two days) went out. */
+    alertedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.cli, t.version] }),
+    check("cli_releases_state", sql`${t.state} in ('canary', 'fleet', 'held')`),
+  ],
+);
+
+/**
  * Connecting a computer (ADR 0036 §5, a device-code flow): the computer asks
  * for a code (`POST /api/machines/device`), a signed-in person confirms it on
  * the site for one of their organizations, and the computer polls until it
