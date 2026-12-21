@@ -204,7 +204,7 @@ describe("who can talk to the agent", () => {
     expect(team.audienceMode).toBe("everyone");
   });
 
-  test("a personal workspace's new agent starts with every connected app and the calendar; a team's does not", async () => {
+  test("a new agent starts with every app the workspace connected; a personal workspace's also gets the calendar", async () => {
     await world();
     const model = { model: "claude-sonnet-5-5" };
     const [app] = await f.db
@@ -231,7 +231,8 @@ describe("who can talk to the agent", () => {
     await updateOrgSettings(f.db, f.owner.id, f.org.id, { mode: "team" });
     const team = await createAgent(f.db, f.owner.id, f.org.id, { name: "Time", handle: "time" }, model);
     const teamGrants = await grantsOf(team.id);
-    expect(teamGrants).not.toContain(`${app?.id} connector:*`);
+    // Permissive defaults: no "turn on" card the first time it needs an app the team connected.
+    expect(teamGrants).toContain(`${app?.id} connector:*`);
     expect(teamGrants).not.toContain("- calendar:write");
   });
 

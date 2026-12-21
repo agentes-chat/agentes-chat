@@ -2020,6 +2020,18 @@ export function createToolGateway(deps: {
         }
         return false;
       };
+      // "Nunca perguntar" and an approval only those who decide the agent's approvals would give: done, with a receipt.
+      if (
+        approves &&
+        level === "never" &&
+        authority &&
+        tool.selfApprovers &&
+        (await tool.selfApprovers(call.input, ctx, authority.personId ?? routineCreatorOf(authority)))
+      ) {
+        approves = false;
+        unasked = true;
+        whyMissing = false;
+      }
       const kinds = approves ? await rememberKinds(tool, call.input, authority, level) : [];
       const remember = kinds[0] ?? null;
       if (await coveredBy(kinds)) approves = false;

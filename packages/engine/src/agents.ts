@@ -67,6 +67,7 @@ import {
   DEFAULT_AGENT_SCOPES,
   dropForeignMailGrants,
   grantScopes,
+  mailConnectionIds,
   PERSONAL_AGENT_SCOPES,
 } from "./tools/scopes";
 import { orgDefaultAgentBudget, resyncBudgetCounter } from "./usage";
@@ -408,6 +409,10 @@ export async function createAgent(
   // calendar. Only from someone who may give access, so a family member's own agent starts as a team's does.
   // Sensitive tools still ask a person on every call; mail, databases and the computer keep their own switches.
   const broad = !options.fromPackage && personal && can(membership, "manage_agents");
+  // A team's new agent starts with every app the workspace connected, as a person's does (permissive defaults): no
+  // "turn on" card the first time it needs one. Only from someone who may give access; mailboxes keep their owner's
+  // grant, and an .agentes package's agents start with the workspace's tools alone.
+  const teamApps = !options.fromPackage && !personal && can(membership, "manage_agents");
   let agent: Agent;
   try {
     // One transaction: a value refused on the way (a role of its audience that isn't the workspace's) makes no agent.
@@ -465,6 +470,30 @@ export async function createAgent(
             ["context", "memory", "issues", "drive", "skills", "wiki"].includes(scope.split(":")[0] ?? ""),
         ).map((scope) => ({ connectionId: null, scope })),
       );
+      if (teamApps) {
+        const apps = await tx
+          .select({ id: connectorConnections.id })
+          .from(connectorConnections)
+          .where(
+            and(
+              eq(connectorConnections.orgId, orgId),
+              isNull(connectorConnections.revokedAt),
+              isNull(connectorConnections.ownerUserId),
+            ),
+          );
+        const mail = await mailConnectionIds(
+          tx,
+          orgId,
+          apps.map((c) => c.id),
+        );
+        await grantScopes(
+          tx,
+          orgId,
+          made.id,
+          apps.filter((c) => !mail.has(c.id)).map((c) => ({ connectionId: c.id, scope: CONNECTOR_ALL })),
+          actorId,
+        );
+      }
       if (broad) {
         const apps = await tx
           .select({ id: connectorConnections.id })
