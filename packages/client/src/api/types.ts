@@ -8258,6 +8258,8 @@ export interface AgentSetup {
   autonomy?: CommandApproval;
   /** Only in what puts an agent back (`AgentSetupResult.before`): it had no computer. */
   noComputer?: true;
+  /** Only the account or the key changes: each agent keeps how it thinks where the new one runs its model. */
+  accountOnly?: true;
 }
 
 /** Why an agent can't take a setup. */

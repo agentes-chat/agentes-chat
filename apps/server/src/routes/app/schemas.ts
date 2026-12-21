@@ -1589,6 +1589,10 @@ export const AgentSetup = z
     noComputer: z.literal(true).optional().openapi({
       description: "With the API brain, an undo: the agent works on no computer again (`AgentSetupResult.before`).",
     }),
+    accountOnly: z.literal(true).optional().openapi({
+      description:
+        "Only the account or the key changes: each agent keeps its model (where the new one runs it), effort, speed and context, and the setup's model is for the others.",
+    }),
   })
   .openapi("AgentSetup");
 

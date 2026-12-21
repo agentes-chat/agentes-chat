@@ -1,6 +1,6 @@
 import { type BrainSpeed, isBrainSpeed, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
-import { AUTO_MODEL, type ContextLimit, isAutoModel, isContextLimit } from "@agenteschat/providers";
+import { AUTO_MODEL, type ContextLimit, isAutoModel, isContextLimit, parseCustomModel } from "@agenteschat/providers";
 import { type CodingPlan, isClaudeListedName, planOf } from "@agenteschat/providers/plans";
 import {
   type Agent,
@@ -30,6 +30,7 @@ import {
 import { planIsOwners } from "./brains/select";
 import { type BrainKind, isComputerBrain } from "./brains/types";
 import { caches } from "./cache";
+import { defaultCredentialId, modelInfoFor, usableCredentialRow } from "./credentials";
 import { ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
 import {
@@ -76,6 +77,11 @@ export interface AgentSetupInput {
   autonomy?: unknown;
   /** An undo: the agent goes back to having no computer (`SetupBefore`). */
   noComputer?: unknown;
+  /**
+   * "Quem usa esta IA?": only the account or the key changes. Each agent keeps its model, effort, speed and context,
+   * its model only where the new one runs it (as one agent's own switch does); the setup's are for the others.
+   */
+  accountOnly?: unknown;
 }
 
 /** `speed` goes to the agents picked, never into what new agents start with: Fast is off until someone turns it on. */
@@ -84,6 +90,7 @@ type Setup = schema.AgentSetup & {
   autonomy?: CommandApproval;
   speed?: BrainSpeed;
   noComputer?: true;
+  accountOnly?: true;
 };
 
 /** Why an agent can't take the setup. */
@@ -156,6 +163,9 @@ function readSetup(input: AgentSetupInput): Setup {
   const autonomy = isCommandApproval(input.autonomy) ? { autonomy: input.autonomy } : {};
   if (input.noComputer !== undefined && (input.noComputer !== true || input.brain !== "model"))
     throw new ValidationError("Only an agent on the API works on no computer", "setup.invalid");
+  if (input.accountOnly !== undefined && input.accountOnly !== true)
+    throw new ValidationError("Only the account changes, or the whole setup", "setup.invalid");
+  const accountOnly = input.accountOnly === true ? { accountOnly: true as const } : {};
   if (input.brain === "model") {
     if (typeof input.model !== "string" || !input.model) {
       throw new ValidationError("The API brain needs a model", "brain.invalid_model");
@@ -166,6 +176,7 @@ function readSetup(input: AgentSetupInput): Setup {
       ...(input.key !== undefined ? { key: nullableId(input.key, "key") } : {}),
       contextTokens,
       ...(input.noComputer === true ? { noComputer: true as const } : {}),
+      ...accountOnly,
       ...autonomy,
     };
   }
@@ -189,8 +200,26 @@ function readSetup(input: AgentSetupInput): Setup {
     ...(input.speed !== undefined ? { speed: input.speed } : {}),
     contextTokens,
     ...(input.onlyOwner !== undefined ? { onlyOwner: input.onlyOwner as boolean } : {}),
+    ...accountOnly,
     ...autonomy,
   };
+}
+
+/** Of these agents' models, the ones the key runs too (null: the workspace's default key): they stay on it. */
+async function modelsOnKey(db: Database, orgId: string, key: string | null, models: readonly string[]) {
+  const id = key ?? (await defaultCredentialId(db, orgId));
+  const cred = id ? await usableCredentialRow(db, orgId, id) : null;
+  const runs = new Set<string>();
+  if (!cred) return runs;
+  for (const model of new Set(models)) {
+    if (isAutoModel(model)) continue;
+    const endpoint = parseCustomModel(model);
+    if (
+      endpoint ? endpoint.credentialId === cred.id : (await modelInfoFor(db, model, orgId))?.provider === cred.provider
+    )
+      runs.add(model);
+  }
+  return runs;
 }
 
 /**
@@ -312,6 +341,15 @@ export async function applyAgentSetup(
   ]);
   const ownById = new Map(owns.map((o) => [o.id, o]));
   const computerName = new Map(computers.map((c) => [c.id, c.name]));
+  const onKey =
+    setup.brain === "model" && setup.accountOnly
+      ? await modelsOnKey(
+          deps.db,
+          orgId,
+          setup.key ?? null,
+          targets.map((t) => t.model),
+        )
+      : new Set<string>();
   const plan = (t: Agent) =>
     planFor(t, {
       setup,
@@ -327,6 +365,7 @@ export async function applyAgentSetup(
       pairerName: paired?.name ?? null,
       // One with no computer takes the account's, from who may give it one.
       gives: !t.machineId && machine !== null && computerTargetRefusal(t, machine, userId, membership) === null,
+      onKey,
     });
 
   const results = new Map<string, SetupResult>();
@@ -478,7 +517,7 @@ async function pointAt(db: Executor, userId: string, t: Agent, to: { id: string;
  * others, only its owner's to do; a move onto one keeps whom it answers), and its Autonomia only when the change moved
  * it (`autonomy`: what it was). Null when it could not be applied again (a computer brain with no computer).
  */
-function setupBefore(t: Agent, autonomy: CommandApproval | null): SetupBefore | null {
+export function setupBefore(t: Agent, autonomy: CommandApproval | null): SetupBefore | null {
   const { autonomy: _, ...setup } = setupOfAgent(t);
   if (setup.brain !== "model" && !setup.machineId) return null;
   const computer = setup.brain !== "model";
@@ -528,25 +567,29 @@ function planFor(
     pairerName: string | null;
     /** The agent has no computer, and the caller may give it the setup's. */
     gives: boolean;
+    /** Only the key changes (`accountOnly`): the agents' models that it runs too. */
+    onKey: ReadonlySet<string>;
   },
 ): Plan {
   const { setup, admin } = c;
   if (!admin && !c.owns) return skip("not_allowed");
   if (setup.brain === "model") {
+    const model = c.onKey.has(t.model) ? t.model : setup.model;
+    const contextTokens = setup.accountOnly ? t.contextTokens : (setup.contextTokens ?? null);
     const patch: Partial<AgentInput> = {
-      ...(t.model !== setup.model && setup.model ? { model: setup.model } : {}),
+      ...(t.model !== model && model ? { model } : {}),
       ...("key" in setup && (t.credentialId ?? null) !== (setup.key ?? null)
         ? { credentialId: setup.key ?? null }
         : {}),
     };
     const changes = Object.keys(patch).length > 0;
     const leaves = setup.noComputer === true && t.machineId !== null;
-    if (brainOf(t.brain) === "model" && !changes && !leaves && t.contextTokens === setup.contextTokens)
+    if (brainOf(t.brain) === "model" && !changes && !leaves && t.contextTokens === contextTokens)
       return { status: "same" };
     if (changes && !admin) return skip("admins_only");
     return {
       status: "applied",
-      brain: { brain: "model", contextTokens: setup.contextTokens ?? null },
+      brain: { brain: "model", contextTokens },
       ...(changes ? { patch } : {}),
       ...(leaves ? { computer: null } : {}),
     };
@@ -567,6 +610,20 @@ function planFor(
     t.contextTokens === how.contextTokens &&
     (onlyOwner === undefined || !answersOthers(audienceOf(t), t.ownerUserId) === onlyOwner);
   const takes = takesAccount(t, c);
+  if (setup.accountOnly) {
+    if (takes !== true) return takes;
+    const account = setup.account ?? null;
+    const sameKind = brainOf(t.brain) === kind;
+    if (sameKind && t.brainAccountId === account && t.machineId === c.machine?.id) return { status: "same" };
+    // Another plan on the same program (Claude's, then a coding plan's) has models of its own: it starts on its default.
+    const from = t.brainAccountId ? (c.ownById.get(t.brainAccountId)?.provider ?? null) : null;
+    const otherPlan = sameKind && from !== c.sourcePlan && !isAutoModel(t.brainModel);
+    return {
+      status: "applied",
+      brain: { brain: kind, account, ...(otherPlan ? { model: null } : {}) },
+      ...(c.gives && c.machine ? { computer: { id: c.machine.id, name: c.machine.name } } : {}),
+    };
+  }
   if (takes === true) {
     if (thinksSo(setup.account ?? null, setup.onlyOwner)) return { status: "same" };
     return {
