@@ -22733,7 +22733,8 @@
       "scroll": "Scrollt",
       "drag": "Zieht",
       "wait": "Wartet",
-      "open": "Öffnet Seite"
+      "open": "Öffnet Seite",
+      "solve": "Prüfe"
     },
     "watch": {
       "title": "Im Browser",
@@ -22741,6 +22742,7 @@
       "takeover": "Übernehmen",
       "captcha": {
         "solving": "Bestätigung wird gelöst…",
+        "sent": "Formular gesendet. Die Antwort der Website wird geprüft…",
         "passed": "Bestätigung bestanden und das Formular wurde gesendet.",
         "needsPerson": "Eine Person muss die Bestätigung abschließen.",
         "cancelled": "Bestätigung abgebrochen.",

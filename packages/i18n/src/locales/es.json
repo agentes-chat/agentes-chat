@@ -23311,7 +23311,8 @@
       "scroll": "Desplazando",
       "drag": "Arrastrando",
       "wait": "Esperando",
-      "open": "Abriendo sitio"
+      "open": "Abriendo sitio",
+      "solve": "Verificando"
     },
     "watch": {
       "title": "En el navegador",
@@ -23319,6 +23320,7 @@
       "takeover": "Tomar el control",
       "captcha": {
         "solving": "Resolviendo la verificación…",
+        "sent": "Formulario enviado. Comprobando la respuesta del sitio…",
         "passed": "Verificación superada y el formulario se envió.",
         "needsPerson": "Una persona tiene que terminar la verificación.",
         "cancelled": "Verificación cancelada.",

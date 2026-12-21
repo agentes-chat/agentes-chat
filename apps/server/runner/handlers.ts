@@ -1435,7 +1435,7 @@ async function handleBrowser(
       return { picture: await browser.picture(req.agent, req.allowedDomains, scope.signal) };
     case "browser.captcha.detect":
       requireTool(ctx, "browser");
-      return browser.captchaDetect(req.agent, req.allowedDomains, scope.signal);
+      return browser.captchaDetect(req.agent, req.allowedDomains, scope.signal, req.show === true);
     case "browser.captcha.apply":
       requireTool(ctx, "browser");
       return browser.captchaApply(req.agent, req, scope.signal);
@@ -1555,7 +1555,7 @@ async function handleProfileBrowser(ctx: HandlerContext, req: MachineRequest, sc
       );
     case "browser.captcha.detect":
       requireTool(ctx, "browser");
-      return browser.captchaDetect(agent, req.allowedDomains, scope.signal);
+      return browser.captchaDetect(agent, req.allowedDomains, scope.signal, req.show === true);
     case "browser.captcha.apply":
       requireTool(ctx, "browser");
       return browser.captchaApply(agent, req, scope.signal);

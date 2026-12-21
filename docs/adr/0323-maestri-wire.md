@@ -13,7 +13,7 @@ or giving an agent free access to a computer's network.
 
 ## Decision
 
-Use the existing computer transport with a typed Maestri operation (runner protocol 117). Pairing and
+Use the existing computer transport with a typed Maestri operation (runner protocol 119). Pairing and
 removal are personal actions. Only the computer's owner with permission to pair computers can set up
 Wire. Agent operations have a separate agent scope and follow the computer's durable sharing rule,
 command access, workspace execution policy and agent grants. They cannot choose an address, an HTTP
