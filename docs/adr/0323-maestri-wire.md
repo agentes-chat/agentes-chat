@@ -55,15 +55,19 @@ private home, outside agent folders. A network failure allows a later read witho
 
 Use the selected unlocked workspace and a supported coding preset to create a dedicated floor and
 terminal for each new request. The runner asks for Git isolation. A plain floor may share the working
-directory. The task pins its workspace, floor, terminal, conversation and prompt. Only the canonical
-answer to that prompt can update the thread. Raw terminal output, previews of other sessions and
+directory. Wire can report an idle chat before the agent starts. Require `terminalProcesses` and
+wait for the selected CLI to appear with the same process ID in two consecutive snapshots of the
+new terminal. Check that ID again before sending a follow-up or stopping the process. The task also
+pins its workspace, floor, terminal, conversation and prompt. Only the canonical answer to that
+prompt can update the thread. Raw terminal output, previews of other sessions and
 account details stay on the computer. Permission prompts stay in Maestri. The connector never asks
 for screen control or sends raw keystrokes.
 
 ## Consequences
 
 Wire targets the terminal's selected conversation. Check its identity before a follow-up and after
-delivery. A simultaneous local conversation switch cannot be made atomic with an HTTP send. A lost
+delivery. The checks and the HTTP send are separate operations. A local conversation switch or
+process exit can still happen between them. A lost
 acknowledgement requires verification. Never retry a prompt automatically. Stopping an active task ends
 its dedicated terminal process. Disconnecting the computer leaves remote work and files alone. When
 the computer is offline, remove the device in Maestri to revoke its token immediately.

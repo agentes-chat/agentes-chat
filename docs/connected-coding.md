@@ -78,6 +78,7 @@ or on another machine the computer reaches over Tailscale. The cloud server need
    computer's sharing settings. People who can use this computer and agents with permission to run code
    can use the connected Maestri workspaces. Workspace code execution must be enabled.
 2. On the machine running Maestri, open **Settings → Wire** and turn it on. Leave **Pairing** open.
+   On [Maestri Box](https://www.themaestri.app/en/docs/maestri-box), run `maestri-box pair` instead.
    The six-digit code works once and expires in five minutes. Use **Full control** without screen access.
    Read-only access cannot start coding tasks.
 3. For Maestri on the paired computer, keep the default port (7434) unless you changed it in Wire. For a
@@ -86,14 +87,16 @@ or on another machine the computer reaches over Tailscale. The cloud server need
    Manual**. If necessary, enable Manual in Maestri to see the key. The password stays in Maestri.
 4. Enter the six digits in the connection dialog and choose **Connect**. Keep the code out of messages.
 5. Open the workspace in Maestri and set a default Quick Start preset for Claude Code, Codex, OpenCode
-   or Gemini CLI. Use the plain command for that agent and sign in on the host. Try “@dev use Maestri
-   to fix the cart total in the project Shop.” A workspace name or exact folder works even without a
+   or Gemini CLI. Sign in on the host. Use the plain command or the built-in Codex preset
+   (`codex --no-daemon`). Try “@dev use Maestri to fix the cart total in the project Shop.”
+   A workspace name or exact folder works even without a
    Git remote. Wire's workspace list does not supply the repository URL.
 
 Each task has its own floor, terminal and conversation. With Git, Maestri can isolate the checkout in a
 worktree. Without Git, floors can share files. Keep concurrent changes to the same files separate. Answer
-questions in the chat thread and handle permission prompts in Maestri. Keep the task's conversation
-selected in its terminal. Stopping work ends that terminal's process and leaves its floor and files in place.
+questions in the chat thread and handle permission prompts in Maestri. Codex may ask for permission to
+report its answer with `maestri say`. Keep the task's conversation and agent running in that terminal.
+Stopping work ends that terminal's process and leaves its floor and files in place.
 
 You can connect Maestri on several computers. Each computer can have one active Maestri pairing.
 To disconnect one computer, choose it in **Settings → Apps → Maestri**. This stops synchronization for

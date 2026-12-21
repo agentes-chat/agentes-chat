@@ -64,46 +64,58 @@ function response(data: Buffer): unknown {
   return body.length ? JSON.parse(body.toString("utf8")) : null;
 }
 
-/** Wire uses a self-signed certificate. Bun exposes the leaf during the handshake even when it
- * has no public CA. This probe never writes application data or accepts an HTTP response. */
+/** Read the self-signed leaf during the handshake, before the runtime rejects the unknown CA.
+ * This probe never writes application data or accepts an HTTP response. */
 async function wireCertificate(peer: WireHost, signal: AbortSignal) {
   const known = certificates.get(peer);
   if (known) return known;
   const result = Promise.withResolvers<X509Certificate>();
-  let probe: Bun.Socket | undefined;
+  let close: (() => void) | undefined;
   const unavailable = () => result.reject(new WireFailure(503));
+  function capture(socket: { getPeerX509Certificate(): X509Certificate | undefined }) {
+    try {
+      const cert = socket.getPeerX509Certificate();
+      if (cert) return result.resolve(cert);
+    } catch {
+      // The peer disconnected before sending a leaf.
+    }
+    result.reject(new WireFailure(495));
+  }
   signal.throwIfAborted();
   signal.addEventListener("abort", unavailable, { once: true });
   try {
-    Bun.connect({
-      hostname: peer.host,
-      port: peer.port,
-      tls: { rejectUnauthorized: true },
-      socket: {
-        open(socket) {
-          if (signal.aborted) socket.terminate();
-          else probe = socket;
+    if (typeof Bun === "undefined") {
+      const probe = connect({ host: peer.host, port: peer.port, minVersion: "TLSv1.2", rejectUnauthorized: true });
+      close = () => probe.destroy();
+      // Node discards the leaf before 'error' and never emits 'secureConnect' for an unknown CA.
+      probe.prependOnceListener("secure", () => capture(probe));
+      probe.once("error", unavailable);
+      probe.once("close", unavailable);
+    } else {
+      Bun.connect({
+        hostname: peer.host,
+        port: peer.port,
+        tls: { rejectUnauthorized: true },
+        socket: {
+          open(socket) {
+            if (signal.aborted) socket.terminate();
+            else close = () => socket.terminate();
+          },
+          handshake: capture,
+          data() {},
+          close: unavailable,
+          error: unavailable,
+          connectError: unavailable,
         },
-        handshake(socket) {
-          try {
-            result.resolve(socket.getPeerX509Certificate());
-          } catch {
-            result.reject(new WireFailure(495));
-          }
-        },
-        data() {},
-        close: unavailable,
-        error: unavailable,
-        connectError: unavailable,
-      },
-    }).catch(unavailable);
+      }).catch(unavailable);
+    }
     const cert = await result.promise;
     const now = Date.now();
     if (
       !cert ||
       cert.subject !== cert.issuer ||
       !cert.verify(cert.publicKey) ||
-      !(cert.validFromDate.getTime() <= now && now < cert.validToDate.getTime())
+      !(Date.parse(cert.validFrom) <= now && now < Date.parse(cert.validTo))
     )
       throw new WireFailure(495);
     const key = cert.publicKey.export({ type: "spki", format: "der" });
@@ -114,7 +126,7 @@ async function wireCertificate(peer: WireHost, signal: AbortSignal) {
     return cert;
   } finally {
     signal.removeEventListener("abort", unavailable);
-    probe?.terminate();
+    close?.();
   }
 }
 

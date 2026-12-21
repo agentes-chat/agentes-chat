@@ -64,7 +64,7 @@ export function maestriProvider(
       const reply = await invoke({ kind: "projects", ...options });
       if (options?.forLaunch && reply.needsPreset === true)
         throw new ValidationError(
-          "No task started. Ask the person to set a default Quick Start preset in Maestri using the plain claude, codex, opencode or gemini command.",
+          "No task started. Ask the person to set a default Quick Start preset in Maestri using the built-in Codex preset or a plain claude, codex, opencode or gemini command.",
         );
       const result = inventory.safeParse(reply.projects);
       if (!result.success || new Set(result.data.map((p) => p.id.toLowerCase())).size !== result.data.length)

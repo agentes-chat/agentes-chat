@@ -18,7 +18,14 @@ export type WireCall = (
 type Action = Exclude<MaestriAction, { kind: "pair" | "forget" }>;
 type Start = Extract<Action, { kind: "start" }>;
 
-const capabilities = ["feedSnapshots", "canvasWrites", "floorManagement", "terminalChat", "terminalDrafts"];
+const capabilities = [
+  "feedSnapshots",
+  "canvasWrites",
+  "floorManagement",
+  "terminalChat",
+  "terminalDrafts",
+  "terminalProcesses",
+];
 
 export function supportsMaestri(info: unknown): boolean {
   if (!isObject(info) || info.protocolVersion !== 1) return false;
@@ -99,8 +106,11 @@ async function preset(call: WireCall) {
   const presets = list(object(await call("GET", "/api/agent-presets")).presets);
   const supported = presets.flatMap((p) => {
     const cli = command(p.agentType);
-    if (!cli || p.isManager !== false || (p.command != null && p.command !== cli)) return [];
-    return [{ id: opaque(p.id), cli, preferred: p.isDefault === true }];
+    if (!cli || p.isManager !== false) return [];
+    // Maestri Box ships this exact Codex preset. Never pass through arbitrary preset arguments.
+    const launch = cli === "codex" && p.command === "codex --no-daemon" ? "codex --no-daemon" : cli;
+    if (p.command != null && p.command !== launch) return [];
+    return [{ id: opaque(p.id), cli, launch, preferred: p.isDefault === true }];
   });
   if (supported.length === 1) return supported[0];
   const defaults = supported.filter((p) => p.preferred);
@@ -112,6 +122,7 @@ interface Cursor {
   floor: string;
   conversation: string;
   cli: string;
+  pid: number;
   client: string;
   entry?: string;
   question?: string;
@@ -121,11 +132,13 @@ function cursorOf(session: MaestriSession): Cursor {
   check(session.cursor && session.cursor.length <= 1500);
   const c = object(JSON.parse(session.cursor));
   check(typeof c.cli === "string" && command(c.cli) === c.cli);
+  check(typeof c.pid === "number" && Number.isSafeInteger(c.pid) && c.pid > 0);
   return {
     workspace: uuid(c.workspace),
     floor: uuid(c.floor),
     conversation: opaque(c.conversation),
     cli: c.cli,
+    pid: c.pid,
     client: uuid(c.client),
     entry: c.entry == null ? undefined : opaque(c.entry),
     question: c.question == null ? undefined : opaque(c.question),
@@ -138,6 +151,17 @@ function workspacePath(id: string) {
 
 function terminalPath(id: string) {
   return `/api/terminals/${uuid(id)}`;
+}
+
+// Wire can report an idle chat and a running terminal while only its shell exists.
+// Check the actual process on this terminal, never the command line or the preview.
+async function agentPid(call: WireCall, id: string, cli: string) {
+  const { processes } = object(await call("GET", `${terminalPath(id)}/processes`));
+  const agent = list(processes).find(
+    (p) => typeof p.name === "string" && p.name.toLowerCase().replace(/\.exe$/, "") === cli,
+  );
+  const pid = agent?.pid;
+  return typeof pid === "number" && Number.isSafeInteger(pid) && pid > 0 ? pid : undefined;
 }
 
 async function feed(call: WireCall, workspace: string, floor: string) {
@@ -219,6 +243,7 @@ function chat(value: unknown, id: string) {
     enabled: snapshot.enabled,
     status: snapshot.status,
     interrupted: snapshot.turnInterrupted === true,
+    hasOlder: snapshot.hasOlderOnRecord === true,
     entries: list(snapshot.entries),
   };
 }
@@ -283,7 +308,7 @@ async function launch(call: WireCall, action: Start): Promise<MaestriReply> {
     await call("POST", `${workspacePath(workspace)}/terminals`, {
       floorId: floor,
       presetId: selected.id,
-      command: selected.cli,
+      command: selected.launch,
       maestroMode: false,
       monitorActivity: true,
       name:
@@ -295,8 +320,9 @@ async function launch(call: WireCall, action: Start): Promise<MaestriReply> {
   );
   check(created.ok === true);
   const id = uuid(created.terminalId);
-  const until = Date.now() + 10_000;
+  const until = Date.now() + 20_000;
   let conversation: string | undefined;
+  let previousPid: number | undefined;
   for (;;) {
     const terminal = await inspect(call, id, target);
     check(!terminal?.approval);
@@ -308,16 +334,21 @@ async function launch(call: WireCall, action: Start): Promise<MaestriReply> {
         conversation ? await call("GET", chatPath) : await call("PUT", chatPath, { enabled: true }),
         id,
       );
-      check(initial.enabled && !initial.entries.length && !initial.interrupted);
+      // Box can acknowledge the switch before chat is enabled and insert an empty opening divider.
+      check(!initial.interrupted && !initial.hasOlder);
+      check(initial.entries.every((e) => e.role === "agent" && e.kind === "divider" && e.text === ""));
       conversation ??= initial.conversation;
       check(conversation === initial.conversation);
-      if (initial.status === "idle") {
-        const cursor = { ...target, conversation, client: action.requestId };
+      check(initial.status === "notRunning" || initial.status === "working" || initial.status === "idle");
+      // The launcher can run a short version probe first. Wait for the same agent across two reads.
+      const pid = await agentPid(call, id, target.cli);
+      if (pid && pid === previousPid && initial.enabled && initial.status === "idle") {
+        const cursor = { ...target, pid, conversation, client: action.requestId };
         const session = await send(call, { id, state: "working", branch: terminal.branch }, cursor, text);
         return { ok: true, session };
       }
-      check(initial.status === "notRunning" || initial.status === "working");
-    }
+      previousPid = pid;
+    } else previousPid = undefined;
     check(Date.now() < until);
     await delay(300);
   }
@@ -349,6 +380,7 @@ async function update(call: WireCall, action: Extract<Action, { session: Maestri
     current.interrupted || !terminal.running || current.status === "unloaded" || current.status === "notRunning";
   if (action.kind === "stop" && (terminal.approval || current.status === "working" || !answer || answer.question)) {
     if (!stopped) {
+      check((await agentPid(call, id, cursor.cli)) === cursor.pid);
       acknowledged(await call("POST", `${base}/kill`));
     }
     session.state = "stopped";
@@ -357,6 +389,7 @@ async function update(call: WireCall, action: Extract<Action, { session: Maestri
     if (cursor.question)
       check(current.status !== "working" && answer?.id === cursor.question && isObject(answer.question));
     else check(!answer?.question && !(current.status === "needsAttention" && !answer));
+    check((await agentPid(call, id, cursor.cli)) === cursor.pid);
     const next = { ...cursor, client: uuid(action.requestId), question: undefined };
     return { ok: true, session: await send(call, session, next, promptText(action.prompt)) };
   } else if (stopped) session.state = "stopped";

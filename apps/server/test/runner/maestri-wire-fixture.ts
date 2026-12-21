@@ -5,7 +5,14 @@ import { maestriSession, type WireCall } from "../../runner/maestri-session";
 export const uuid = () => Bun.randomUUIDv7();
 export const workspace = uuid();
 export const locked = uuid();
-export const capabilities = ["terminalChat", "terminalDrafts", "feedSnapshots", "canvasWrites", "floorManagement"];
+export const capabilities = [
+  "terminalChat",
+  "terminalDrafts",
+  "feedSnapshots",
+  "canvasWrites",
+  "floorManagement",
+  "terminalProcesses",
+];
 export const info = { role: "owner", protocolVersion: 1, capabilities };
 export const makeStart = (prompt = "Fix checkout.") => ({
   kind: "start" as const,
@@ -98,7 +105,7 @@ export function wire() {
         terminal: {
           id,
           floorId,
-          agentType: String(body?.command),
+          agentType: String(body?.command).split(" ")[0] ?? "",
           isManager: false,
           isRunning: true,
           preview: ["never share a terminal preview"],
@@ -111,6 +118,8 @@ export function wire() {
     const [, , , id, action] = path.split("/");
     const t = terminals.get(id ?? "");
     if (!t) throw new Error("Unrecognized Wire path");
+    if (action === "processes" && method === "GET")
+      return { processes: t.terminal.isRunning ? [{ name: t.terminal.agentType, pid: 101 }] : [] };
     if (action === "chat" && method === "PUT") {
       expect(body).toEqual({ enabled: true });
       t.chat.enabled = true;

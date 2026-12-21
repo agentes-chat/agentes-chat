@@ -158,12 +158,25 @@ test("a different slot, terminal, CLI, folder, or person's own turn cannot leak 
   }
 });
 
+test("Maestri Box's built-in Codex preset keeps --no-daemon and reports codex as its agent type", async () => {
+  const w = wire();
+  w.state.presets = [{ ...codex, command: "codex --no-daemon" }, claude, { ...claude, agentType: "open_code" }];
+  const session = await w.start();
+  expect(w.calls.find((c) => c.path.endsWith("/terminals"))?.body).toMatchObject({
+    command: "codex --no-daemon",
+    presetId: codex.id,
+  });
+  expect(await w.read(session)).toMatchObject({ state: "working" });
+});
+
 test("the terminal never receives shell, custom or ambiguous commands and a stale permission blocks launch", async () => {
   for (const presets of [
     [],
     [{ ...codex, agentType: "shell" }],
     [{ ...codex, isManager: true }],
     [{ ...codex, command: "codex; echo other" }],
+    [{ ...codex, command: "codex --no-daemon; echo other" }],
+    [{ ...codex, command: "codex --no-daemon", agentType: "claude_code" }],
     [claude, { ...codex, isDefault: false }],
   ]) {
     const w = wire();
@@ -189,11 +202,19 @@ test("a lost prompt response is not replayed; CLI shortcuts are sent as text and
   expect(w.prompts()).toHaveLength(2);
 });
 
-test("a delayed chat coordinator enables once and rechecks readiness without repeating any write", async () => {
+test("Box enables chat once and waits through a shell and a transient CLI before delivering the prompt", async () => {
   const w = wire();
+  const divider = { role: "agent", kind: "divider", text: "" };
+  const pids = [undefined, 100, 101, 101];
   const call: WireCall = async (method, path, body) => {
+    if (path.endsWith("/prompt")) expect(pids).toHaveLength(0);
     const reply = await w.call(method, path, body);
-    if (method === "PUT") return { ...(reply as object), status: "notRunning" };
+    if (method === "PUT") return { ...(reply as object), enabled: false, status: "notRunning", entries: [divider] };
+    if (path.endsWith("/chat") && pids.length) return { ...(reply as object), entries: [divider] };
+    if (path.endsWith("/processes") && pids.length) {
+      const pid = pids.shift();
+      return { processes: pid ? [{ name: "codex", pid }] : [] };
+    }
     if (path.endsWith("/prompt") || path.endsWith("/kill")) return null;
     return reply;
   };
@@ -201,6 +222,38 @@ test("a delayed chat coordinator enables once and rechecks readiness without rep
   expect(w.calls.filter((c) => c.method === "PUT")).toHaveLength(1);
   expect(w.prompts()).toHaveLength(1);
   expect(sessionOf(await maestriSession({ kind: "stop", session: started }, call, info)).state).toBe("stopped");
+});
+
+test("a pre-existing chat or an interrupted turn cannot receive the initial prompt", async () => {
+  for (const prior of [
+    { hasOlderOnRecord: true },
+    { turnInterrupted: true },
+    { entries: [{ role: "agent", kind: "divider", text: "Existing history" }] },
+    { entries: [{ role: "user", kind: "message", text: "Other work" }] },
+  ]) {
+    const w = wire();
+    const call: WireCall = async (method, path, body) => {
+      const reply = await w.call(method, path, body);
+      return method === "PUT" ? { ...(reply as object), ...prior } : reply;
+    };
+    await expect(maestriSession(makeStart(), call, info)).rejects.toThrow("Unexpected");
+    expect(w.prompts()).toHaveLength(0);
+  }
+});
+
+test("a shell or replacement process cannot receive a follow-up or be killed", async () => {
+  const w = wire();
+  const session = await w.start();
+  for (const processes of [[], [{ name: "bash", pid: 101 }], [{ name: "codex", pid: 102 }]]) {
+    const call: WireCall = (method, path, body) =>
+      path.endsWith("/processes") ? Promise.resolve({ processes }) : w.call(method, path, body);
+    await expect(
+      maestriSession({ kind: "send", session, requestId: uuid(), prompt: "Continue" }, call, info),
+    ).rejects.toThrow("Unexpected");
+    await expect(maestriSession({ kind: "stop", session }, call, info)).rejects.toThrow("Unexpected");
+  }
+  expect(w.prompts()).toHaveLength(1);
+  expect(w.calls.some((c) => c.path.endsWith("/kill"))).toBe(false);
 });
 
 test("a failed pending clone cannot launch against Ground or an unrelated terminal", async () => {

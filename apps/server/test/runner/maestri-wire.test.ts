@@ -13,6 +13,7 @@ import { describeRequest, type HandlerContext, handleRequest } from "../../runne
 import { removeMaestriPairings } from "../../runner/maestri";
 import { wireHost, wireRequest } from "../../runner/maestri-wire";
 import { errorCode, removeDirs, tempDir } from "./helpers";
+import { capabilities } from "./maestri-wire-fixture";
 
 const agent = { id: Bun.randomUUIDv7(), handle: "dev" };
 const machineId = Bun.randomUUIDv7();
@@ -20,7 +21,6 @@ const pairingId = Bun.randomUUIDv7();
 const projectId = Bun.randomUUIDv7();
 const code = "048219";
 const token = "9b".repeat(32);
-const capabilities = ["terminalDrafts", "floorManagement", "canvasWrites", "feedSnapshots", "terminalChat"];
 type Request = Extract<MachineRequest, { op: "maestri" }>;
 const scope = { signal: new AbortController().signal, output: () => {} };
 const lookup: Request = { op: "maestri", pairingId, agent, action: { kind: "projects" } };
@@ -178,6 +178,34 @@ function fixture() {
 }
 
 const withTLS = test.skipIf(!Bun.which("openssl"));
+test.skipIf(!Bun.which("openssl") || !Bun.which("node"))(
+  "the Node runner checks the pin before sending any HTTP data",
+  async () => {
+    const { ctx, port, pin, calls } = fixture();
+    const build = await Bun.build({
+      entrypoints: [path.resolve(import.meta.dir, "../../runner/maestri-wire.ts")],
+      target: "node",
+      outdir: ctx.workspaceReal,
+      naming: "[name].mjs",
+    });
+    expect(build.success).toBe(true);
+    const script = `
+    import assert from "node:assert/strict";
+    import { wireRequest } from "./maestri-wire.mjs";
+    const peer = { host: "127.0.0.1", port: ${port}, pin: "${pin}" };
+    const get = host => wireRequest(host, AbortSignal.timeout(5000), "GET", "/api/info");
+    await assert.rejects(get({ ...peer, pin: "00".repeat(32) }), { status: 495 });
+    assert.equal((await get(peer)).protocolVersion, 1);
+  `;
+    const node = Bun.spawn(["node", "--input-type=module", "-e", script], {
+      cwd: ctx.workspaceReal,
+      stderr: "inherit",
+    });
+    expect(await node.exited).toBe(0);
+    expect(calls).toHaveLength(1);
+  },
+);
+
 withTLS("Wire preserves the feed's ground and UUID floor selectors", async () => {
   const { port, pin } = fixture();
   const peer = { host: "127.0.0.1", port, pin };
