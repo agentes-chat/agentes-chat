@@ -1,5 +1,5 @@
 import { heardVolume } from "@agenteschat/client/lib/call-audio";
-import { applyFaceEvent, FACE_IDLE } from "@agenteschat/client/lib/call-faces";
+import { applyFaceEvent, type CaptionLine, FACE_IDLE, withoutWaitsBefore } from "@agenteschat/client/lib/call-faces";
 import {
   dropShown,
   type Rejoiner,
@@ -23,6 +23,7 @@ import {
   RING_GIVE_UP_MS,
   ringsBack,
 } from "@agenteschat/client/lib/call-sounds";
+import { receiveCaption } from "@agenteschat/client/lib/call-store";
 import { mediaViews } from "@agenteschat/client/lib/call-views";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { requestRecordingPermissionsAsync } from "expo-audio";
@@ -40,9 +41,7 @@ import {
   activityDue,
   agentsBusy,
   type CallEnd,
-  type CaptionLine,
   captionOf,
-  captionsAfter,
   endTellsServer,
   faceEventOf,
   type IdlePhase,
@@ -209,7 +208,7 @@ function onData(topic: string, from: string, text: string) {
   if (!current) return;
   if (topic === "captions") {
     const c = captionOf(text);
-    if (c) set({ captionLines: captionsAfter(current.captionLines, c, Date.now()) });
+    if (c) receiveCaption(c, (next) => current && set({ captionLines: next(current.captionLines) }));
     return;
   }
   if (topic !== "face") return;
@@ -452,7 +451,8 @@ function rejoin(since: number) {
   room = null;
   watched.set(null);
   void old?.disconnect().catch(() => undefined);
-  set({ status: "reconnecting", droppedAt: since });
+  // A line's final may be lost with the old room: its bars go now, not after their wait.
+  set({ status: "reconnecting", droppedAt: since, captionLines: withoutWaitsBefore(was.captionLines, Date.now()) });
   const same = () => current?.callId === was.callId && current.status !== "ended";
   rejoiner = startRejoin({
     since,

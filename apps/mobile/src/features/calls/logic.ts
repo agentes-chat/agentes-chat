@@ -36,8 +36,6 @@ export const IDLE_PROMPT_MS = 4 * 60_000;
 export const IDLE_LEAVE_MS = 5 * 60_000;
 /** The server hears this device's activity at most this often. */
 export const ACTIVITY_EVERY_MS = 30_000;
-/** Caption lines kept: the call's recent lines, scrolled back in their box; older ones are in the recap. */
-export const CAPTION_LINES = 50;
 
 export const personIdentity = (userId: string) => `u:${userId}`;
 export const agentIdentity = (agentId: string) => `a:${agentId}`;
@@ -374,22 +372,6 @@ export function captionOf(text: string): Caption | null {
     final: c.final === true,
     lang: typeof c.lang === "string" ? c.lang : null,
   };
-}
-
-export interface CaptionLine extends Caption {
-  at: number;
-}
-
-/**
- * The captions after `caption` arrives: a line replaced in its place by its own id (it grows while its speaker talks),
- * the newest `CAPTION_LINES` kept. A final line with no words (a sound the hearing found none in) takes its line away.
- */
-export function captionsAfter(lines: readonly CaptionLine[], caption: Caption, now: number): CaptionLine[] {
-  if (caption.final && !caption.text.trim()) return lines.filter((l) => l.id !== caption.id);
-  const i = lines.findIndex((l) => l.id === caption.id);
-  const line = { ...caption, at: i >= 0 ? (lines[i] as CaptionLine).at : now };
-  const next = i >= 0 ? lines.map((l, j) => (j === i ? line : l)) : [...lines, line];
-  return next.slice(-CAPTION_LINES);
 }
 
 /** A call's running time as a clock: "4:07", "1:02:09". */

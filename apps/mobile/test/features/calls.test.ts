@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { MARK_SCENARIOS } from "@agenteschat/client/calls/testing";
-import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { type CallMarks, NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { workAuraColors } from "@agenteschat/ui/agent/aura";
 import { gradientOf } from "@agenteschat/ui/agent/engine";
@@ -10,7 +9,6 @@ import {
   activityDue,
   agentsBusy,
   answerHref,
-  CAPTION_LINES,
   callClock,
   callDropOf,
   callDropWords,
@@ -20,7 +18,6 @@ import {
   callMediaListOf,
   callRecapOf,
   captionOf,
-  captionsAfter,
   endTellsServer,
   faceEventOf,
   faceGaze,
@@ -409,28 +406,6 @@ describe("faces and captions", () => {
     expect(faceEventOf("not json")).toBeNull();
     expect(captionOf('{"id":"1","speaker":"a:ada","text":"Hi","final":true,"lang":"en"}')?.final).toBe(true);
     expect(captionOf('{"id":1}')).toBeNull();
-  });
-
-  test("captions: a line replaces its own id, the newest lines stay for the box to scroll back", () => {
-    let lines = captionsAfter([], { id: "1", speaker: "a:ada", text: "Hel", final: false, lang: null }, 0);
-    lines = captionsAfter(lines, { id: "1", speaker: "a:ada", text: "Hello", final: true, lang: null }, 100);
-    expect(lines).toHaveLength(1);
-    expect(lines[0]?.text).toBe("Hello");
-    for (let i = 2; i <= CAPTION_LINES + 1; i++)
-      lines = captionsAfter(lines, { id: String(i), speaker: "u:me", text: "x", final: true, lang: null }, 200 * i);
-    expect(lines).toHaveLength(CAPTION_LINES);
-    expect(lines[0]?.id).toBe("2");
-    expect(lines.at(-1)?.id).toBe(String(CAPTION_LINES + 1));
-  });
-
-  test("a speaker's line keeps its place while it grows, shows bars first, and goes when no words came", () => {
-    let lines = captionsAfter([], { id: "u:1:0", speaker: "u:1", text: "", final: false, lang: null }, 0);
-    lines = captionsAfter(lines, { id: "u:2:0", speaker: "u:2", text: "", final: false, lang: null }, 10);
-    expect(lines.map(captionWaiting)).toEqual([true, true]); // two people talking at once: bars on each line
-    lines = captionsAfter(lines, { id: "u:1:0", speaker: "u:1", text: "Bom dia", final: false, lang: null }, 20);
-    expect(lines.map((l) => l.id)).toEqual(["u:1:0", "u:2:0"]);
-    lines = captionsAfter(lines, { id: "u:2:0", speaker: "u:2", text: "", final: true, lang: null }, 30);
-    expect(lines.map((l) => l.text)).toEqual(["Bom dia"]);
   });
 });
 

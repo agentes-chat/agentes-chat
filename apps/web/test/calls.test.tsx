@@ -361,7 +361,7 @@ describe("calls in a conversation", () => {
     }
     expect(lines[0]?.textContent).toContain("Você");
     expect(lines[0]?.textContent).toContain("Anotando o que você diz");
-    expect(lines[1]?.textContent).toContain("Ada");
+    expect(lines[1]?.textContent).toContain("Anotando o que Ada diz");
   });
 
   test("my speaking alone, with no line from the hearing, writes nothing in the captions", async () => {

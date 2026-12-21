@@ -694,7 +694,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
                   <View
                     key={c.id}
                     style={styles.captionLine}
-                    accessibilityLabel={mine ? t("call.captionPending") : name}
+                    accessibilityLabel={mine ? t("call.captionPending") : t("call.captionPendingOf", { name })}
                   >
                     {face}
                     <View style={styles.captionPending}>

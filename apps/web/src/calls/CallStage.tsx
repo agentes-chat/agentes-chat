@@ -245,7 +245,9 @@ export function CallCaptions() {
               {waiting ? (
                 <>
                   <VoiceBars />
-                  {mine && <span className="ac-visually-hidden">{t("call.captionPending")}</span>}
+                  <span className="ac-visually-hidden">
+                    {mine ? t("call.captionPending") : t("call.captionPendingOf", { name: whoName })}
+                  </span>
                 </>
               ) : (
                 ` ${c.text}`
