@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   badActorCode,
   badActorReason,
@@ -49,6 +49,9 @@ const expectLinear = (n: number, read: (n: number) => unknown) => {
   }
   if (large >= 50) expect(large / small).toBeLessThan(24);
 };
+// Each `expectLinear` reads its input six times at two sizes; a test with several of them can outlast Bun's 5 s default
+// on a busy runner, and the preload's longer default holds only for the first file of a run.
+setDefaultTimeout(30_000);
 /** PowerShell's `-EncodedCommand`: base64 of the script's UTF-16LE text. */
 const encoded = (script: string) => Buffer.from(script, "utf16le").toString("base64");
 /** The current user's Run key, under `HKCU\` (reg) or `HKCU:\` (PowerShell). */
