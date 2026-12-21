@@ -376,9 +376,10 @@ export interface SupervisorOptions {
   guard?: { start(): void; stop(): void };
   /**
    * System mode: apply socket bind policy to every persisted UID before restoring or serving workers
-   * (`prepareAgents`: an agent whose check fails is left out, never the whole boot).
+   * (`prepareAgents`: an agent whose check fails is left out, never the whole boot). One that answers each agent's
+   * wait (`prepareAgentsInBackground`) leaves the boot at once: only that agent's work waits for its own.
    */
-  prepareExisting?: (users: AgentUser[]) => void;
+  prepareExisting?: (users: AgentUser[]) => ((agentId: string) => Promise<void>) | undefined;
   /** A brain turn's account folder becomes its agent's user's before the turn reaches the worker (`AccountManager.lendTo`). */
   lend?: (kind: AccountKind, accountId: string, uid: number) => Promise<unknown>;
   /**
@@ -521,6 +522,8 @@ export class Supervisor {
   private seq = 0;
   private readonly secretRoot: string;
   private pinger: ReturnType<typeof setInterval> | null = null;
+  /** Each listed agent's wait for its check at the runner's start (`prepareExisting`), when it runs in the background. */
+  private prepared: ((agentId: string) => Promise<void>) | undefined;
   /** What the workers said their agents' Chromes sent and received, not taken yet (protocol 23). */
   private traffic = { up: 0, down: 0 };
 
@@ -554,12 +557,15 @@ export class Supervisor {
     // Browser ports are guarded for the entire UID range before any worker can bind.
     this.opts.guard?.start();
     const users = readAgentUsers(this.opts.home);
-    this.opts.prepareExisting?.(users);
+    this.prepared = this.opts.prepareExisting?.(users);
     for (const agentId of new Set([...this.owners.values()].map((o) => o.agentId))) {
       const user = users.find((u) => u.id === agentId);
+      if (!user) continue;
       // A restored owner must not keep the machine offline while its old network drains. launch() owns
       // resolution failures and retry/backoff; normal new requests still resolve eagerly in entry().
-      if (user) this.launch(this.entry(user, false));
+      const restore = () => this.launch(this.entry(user, false));
+      if (this.prepared) void this.prepared(agentId).then(restore);
+      else restore();
     }
     this.pinger = setInterval(() => {
       for (const w of this.workers.values()) this.send(w, { type: "ping", at: Date.now() });
@@ -580,6 +586,11 @@ export class Supervisor {
     const now = this.opts.now ?? Date.now;
     const since = now();
     const cold = BROWSER_SETUP_OPS.has(req.op) && this.workers.get(String(req.agent.id))?.ready !== true;
+    // Only with a wait: without one, the worker starts within this call.
+    if (this.prepared) {
+      await this.prepared(String(req.agent.id));
+      if (this.closed) throw new RunnerError("dropped", STOPPING);
+    }
     let w = this.entryNow(req.agent);
     if (!w) {
       const started = Date.now();
@@ -638,7 +649,7 @@ export class Supervisor {
   /** Its OS user with the network it has now, its worker up (`AgentWorkers`). */
   async agentReady(agent: AgentScope, signal: AbortSignal): Promise<AgentUser> {
     if (this.closed) throw new RunnerError("dropped", STOPPING);
-    const w = this.entryNow(agent) ?? (await this.entryAfterNetworkSwitch(agent, "dropped", signal));
+    const w = await this.workerFor(agent, "dropped", signal);
     await this.ready(w, signal);
     if (!w.ready) throw new RunnerError("internal", "The agent's worker isn't connected right now. Try again.");
     return w.user;
@@ -721,7 +732,7 @@ export class Supervisor {
   async secret(req: Extract<MachineRequest, { op: "secret" }>, scope: RequestScope): Promise<MachineReplies["secret"]> {
     if (!req.agent) throw new RunnerError("bad_request", "Secrets belong to an agent");
     if (this.closed) throw new RunnerError("internal", STOPPING);
-    const w = this.entryNow(req.agent) ?? (await this.entryAfterNetworkSwitch(req.agent, "internal", scope.signal));
+    const w = await this.workerFor(req.agent, "internal", scope.signal);
     if (req.action === "discard" || req.action === "keypair")
       return handleSecret(this.secretRoot, req.agent, this.opts.home, req, { storageOnly: true });
     if (req.action === "remove") {
@@ -1016,7 +1027,7 @@ export class Supervisor {
    */
   async showBrowser(agent: AgentScope, installing: () => void): Promise<void> {
     if (this.closed) throw new RunnerError("internal", STOPPING);
-    const w = this.entryNow(agent) ?? (await this.entryAfterNetworkSwitch(agent, "internal"));
+    const w = await this.workerFor(agent, "internal");
     await this.ready(w, new AbortController().signal);
     if (!w.ready) throw new RunnerError("internal", "The agent's worker isn't connected right now. Try again.");
     const showId = String(++this.seq);
@@ -1074,6 +1085,20 @@ export class Supervisor {
   }
 
   // ── Workers ────────────────────────────────────────────────────────────────
+
+  /** Resolves once the agent's check at the runner's start is done, for what root itself starts as the agent. */
+  async agentPrepared(agentId: string): Promise<void> {
+    await this.prepared?.(agentId);
+  }
+
+  /** The agent's worker once its check at the runner's start is done (`prepareExisting`) and its network settled. */
+  private async workerFor(agent: AgentScope, closedCode: "dropped" | "internal", signal?: AbortSignal) {
+    if (this.prepared) {
+      await this.prepared(String(agent.id));
+      if (this.closed) throw new RunnerError(closedCode, STOPPING);
+    }
+    return this.entryNow(agent) ?? (await this.entryAfterNetworkSwitch(agent, closedCode, signal));
+  }
 
   /** The agent's worker, or null while its network is switching (`entryAfterNetworkSwitch`). */
   private entryNow(agent: AgentScope): Worker | null {

@@ -2769,6 +2769,121 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "a system-mode runner with 60 agents says hello before their checks, runs 8 at a time, and an agent's work waits only for its own",
+  async () => {
+    const agents = Array.from({ length: 60 }, (_, i) => {
+      const n = String(i).padStart(2, "0");
+      return { id: `c0ffee${n}-0000-4000-8000-0000000000${n}`, handle: `agent${n}`, name: `Agent ${n}` };
+    });
+    const users: AgentUser[] = agents.map((a, i) => ({ id: a.id, user: `ag-${a.id.slice(0, 8)}`, uid: 21000 + i }));
+    const home = newHome();
+    writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify(users));
+    const ws = tempDir("root-ws-");
+    dirs.push(ws);
+    writeConfig(
+      {
+        server: "https://agentes.test",
+        machineId: "m1",
+        name: "box",
+        token: "agm_machine_token_never_shown_123456",
+        workspace: ws,
+        exec: true,
+        mode: "system",
+        agentUidRange: [21000, 21099],
+        access: { folders: [], tools: { claude: false, codex: false, commands: true } },
+      },
+      home,
+    );
+    // Each agent's check (its slice, its network's transport, its probe) is slow: here it ends when the test says.
+    const checks = new Map<string, { promise: Promise<void>; resolve: () => void }>();
+    const checked = new Set<string>();
+    let running = 0;
+    let most = 0;
+    const workers: FakeWorker[] = [];
+    const sockets: FakeSocket[] = [];
+    const daemon = new RunnerDaemon({
+      probeEgress: async () => null,
+      home,
+      mode: "start",
+      log: () => {},
+      watch: false,
+      executors: () => ({}),
+      self: { command: ["/opt/agentes-runner/agentes-runner"], compiled: true },
+      caffeinate: false,
+      dial: (_url, handlers) => {
+        const s = new FakeSocket(handlers);
+        sockets.push(s);
+        return s;
+      },
+      workers: {
+        user: (agent) => {
+          const u = users.find((x) => x.id === agent.id);
+          if (!u) throw new RunnerError("bad_request", "No such agent");
+          return u;
+        },
+        start: (user) => {
+          const w = new FakeWorker(user);
+          workers.push(w);
+          return w;
+        },
+        prepare: async (user) => {
+          const check = Promise.withResolvers<void>();
+          checks.set(user.id, check);
+          most = Math.max(most, ++running);
+          await check.promise;
+          running--;
+          checked.add(user.id);
+        },
+      },
+    });
+    const finish = (agent: { id: string }) => checks.get(agent.id)?.resolve();
+    daemon.start();
+    try {
+      await waitFor(() => sockets.length === 1);
+      const s = sockets[0] as FakeSocket;
+      s.handlers.onOpen();
+      await waitFor(() => s.of("hello").length === 1);
+      // Hello went out with no agent checked yet, and only the first 8 checks started.
+      expect(checked.size).toBe(0);
+      expect(checks.size).toBe(8);
+      s.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+
+      // Work for the last agent in the list: its check goes to the front of the queue, not behind the other 51.
+      const [first, last] = [agents[0], agents[59]] as [(typeof agents)[0], (typeof agents)[0]];
+      s.frame({ type: "request", id: "r1", ...exec(last) });
+      await sleep(50);
+      expect(checks.has(last.id)).toBe(false);
+      finish(first);
+      await waitFor(() => checks.has(last.id));
+      expect(checks.size).toBe(9);
+      // Its worker waits for its own check alone.
+      await sleep(50);
+      expect(workers).toHaveLength(0);
+      finish(last);
+      await waitFor(() => workers.length === 1);
+      const w = workers[0] as FakeWorker;
+      expect(w.user.id).toBe(last.id);
+      expect(checked).toEqual(new Set([first.id, last.id]));
+      w.hello();
+      const q = await requestOn(w);
+      w.send({ type: "result", id: q.id, ok: true, data: execDone });
+      await waitFor(() => s.sent.some((f) => f.id === "r1"));
+      expect(s.sent.find((f) => f.id === "r1")).toMatchObject({ ok: true });
+
+      // The rest finish in the background, never more than 8 at once.
+      await waitFor(() => {
+        for (const check of checks.values()) check.resolve();
+        return checked.size === 60;
+      });
+      expect(most).toBe(8);
+    } finally {
+      for (const check of checks.values()) check.resolve();
+      await daemon.stop();
+    }
+  },
+);
+
+test.if(posix)(
   "a system-mode runner: Browser clicked on an agent's desktop goes to that agent's worker, unless the computer is paused",
   async () => {
     const home = newHome();
