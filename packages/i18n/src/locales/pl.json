@@ -28430,6 +28430,8 @@
       "unmuteForMe": "Włącz dźwięk dla mnie",
       "pin": "Przypnij dla mnie",
       "unpin": "Odepnij",
+      "pinName": "Przypnij {{name}} dla mnie",
+      "unpinName": "Odepnij {{name}}",
       "muteForAll": "Wycisz dla wszystkich",
       "mutedForYou": "Wyciszone dla ciebie",
       "poorLink": "Słabe połączenie",

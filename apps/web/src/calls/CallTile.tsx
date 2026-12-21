@@ -377,25 +377,14 @@ export function CallTile({
   const pin = useContext(StagePin);
   const pickable = pin && !joining && !plain;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the right click's menu and a click's pin; the tile's ⋯ is the keyboard way to both
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the ⋯ menu's Pin is the keyboard's way
+    // biome-ignore lint/a11y/noStaticElementInteractions: the right click's menu; the tile's ⋯ is the keyboard way
     <div
       ref={setBox}
       className="call-tile-slot"
       data-call-identity={member.identity}
       data-own-menu={joining || plain ? undefined : ""}
-      data-pickable={pickable ? "" : undefined}
       data-pinned={pin?.pinned === member.identity ? "" : undefined}
       onContextMenu={onMenu}
-      // A click on the tile itself (not on its ⋯ or a button in it) pins it to the stage, or lets it go.
-      onClick={
-        pickable
-          ? (e) => {
-              if (e.target instanceof Element && e.target.closest("button, a, input, [role='menu']")) return;
-              pin.toggle(member.identity);
-            }
-          : undefined
-      }
       // An agent's screen is noVNC's canvas, which stops every right click on it: the tile's menu is taken before it.
       onContextMenuCapture={
         onMenu && agentScreen
@@ -434,6 +423,18 @@ export function CallTile({
         hand={hand}
         handPlace={handPlace || undefined}
         handColor={member.kind === "agent" ? color : undefined}
+        pick={
+          pickable
+            ? {
+                label:
+                  pin.pinned === member.identity
+                    ? t("call.tile.unpinName", { name: shown })
+                    : t("call.tile.pinName", { name: shown }),
+                pressed: pin.pinned === member.identity,
+                onPick: () => pin.toggle(member.identity),
+              }
+            : undefined
+        }
         actions={
           joining || plain ? undefined : (
             <MoreMenu label={t("call.tile.actions", { name })} align="end">

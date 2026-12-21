@@ -29087,6 +29087,9 @@ export const en = {
       /** A tile to the stage's main place, for this person only (a click on the tile does the same). */
       pin: "Pin for me",
       unpin: "Unpin",
+      /** The whole tile as a button, by whose tile it is. */
+      pinName: "Pin {{name}} for me",
+      unpinName: "Unpin {{name}}",
       /** An owner's or admin's: turns that person's microphone off for everyone; they turn it back on themselves. */
       muteForAll: "Mute for everyone",
       mutedForYou: "Muted for you",

@@ -27030,6 +27030,8 @@
       "unmuteForMe": "Geluid aan voor mij",
       "pin": "Vastzetten voor mij",
       "unpin": "Losmaken",
+      "pinName": "{{name}} vastzetten voor mij",
+      "unpinName": "{{name}} losmaken",
       "muteForAll": "Dempen voor iedereen",
       "mutedForYou": "Gedempt voor jou",
       "poorLink": "Zwakke verbinding",

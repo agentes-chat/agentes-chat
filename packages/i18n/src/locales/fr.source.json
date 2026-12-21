@@ -65268,6 +65268,12 @@
   "call.tile.unpin": {
     "value": "Unpin"
   },
+  "call.tile.pinName": {
+    "value": "Pin {{name}} for me"
+  },
+  "call.tile.unpinName": {
+    "value": "Unpin {{name}}"
+  },
   "call.tile.muteForAll": {
     "value": "Mute for everyone"
   },

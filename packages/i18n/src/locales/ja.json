@@ -26058,6 +26058,8 @@
       "unmuteForMe": "自分だけミュート解除",
       "pin": "自分の画面で固定",
       "unpin": "固定を解除",
+      "pinName": "{{name}}を自分の画面で固定",
+      "unpinName": "{{name}}の固定を解除",
       "muteForAll": "全員に対してミュート",
       "mutedForYou": "あなたにはミュート中",
       "poorLink": "接続が不安定です",

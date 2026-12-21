@@ -28267,6 +28267,8 @@ export const ptBR = {
       unmuteForMe: "Ativar som para mim",
       pin: "Fixar para mim",
       unpin: "Desafixar",
+      pinName: "Fixar {{name}} para mim",
+      unpinName: "Desafixar {{name}}",
       muteForAll: "Silenciar para todos",
       mutedForYou: "Silenciado para você",
       poorLink: "Conexão instável",

@@ -26162,6 +26162,8 @@
       "unmuteForMe": "Bunyikan lagi untuk saya",
       "pin": "Sematkan untuk saya",
       "unpin": "Lepas sematan",
+      "pinName": "Sematkan {{name}} untuk saya",
+      "unpinName": "Lepas sematan {{name}}",
       "muteForAll": "Bisukan untuk semua",
       "mutedForYou": "Dibisukan untukmu",
       "poorLink": "Koneksi lemah",

@@ -27690,6 +27690,8 @@
       "unmuteForMe": "Rétablir le son pour moi",
       "pin": "Épingler pour moi",
       "unpin": "Désépingler",
+      "pinName": "Épingler {{name}} pour moi",
+      "unpinName": "Désépingler {{name}}",
       "muteForAll": "Couper le micro pour tous",
       "mutedForYou": "Son coupé pour vous",
       "poorLink": "Connexion instable",

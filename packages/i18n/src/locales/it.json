@@ -27710,6 +27710,8 @@
       "unmuteForMe": "Riattiva l'audio per me",
       "pin": "Fissa per me",
       "unpin": "Sblocca",
+      "pinName": "Fissa {{name}} per me",
+      "unpinName": "Sblocca {{name}}",
       "muteForAll": "Silenzia per tutti",
       "mutedForYou": "Silenziato per te",
       "poorLink": "Connessione debole",

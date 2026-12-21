@@ -26851,6 +26851,8 @@
       "unmuteForMe": "Für mich wieder einschalten",
       "pin": "Für mich anheften",
       "unpin": "Lösen",
+      "pinName": "{{name}} für mich anheften",
+      "unpinName": "{{name}} lösen",
       "muteForAll": "Für alle stummschalten",
       "mutedForYou": "Für dich stummgeschaltet",
       "poorLink": "Schwache Verbindung",

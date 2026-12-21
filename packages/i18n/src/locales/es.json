@@ -27539,6 +27539,8 @@
       "unmuteForMe": "Activar sonido para mí",
       "pin": "Fijar para mí",
       "unpin": "Dejar de fijar",
+      "pinName": "Fijar a {{name}} para mí",
+      "unpinName": "Dejar de fijar a {{name}}",
       "muteForAll": "Silenciar para todos",
       "mutedForYou": "Silenciado para ti",
       "poorLink": "Conexión inestable",

@@ -26050,6 +26050,8 @@
       "unmuteForMe": "나에게만 음소거 해제",
       "pin": "나에게 고정",
       "unpin": "고정 해제",
+      "pinName": "{{name}}님을 나에게 고정",
+      "unpinName": "{{name}}님 고정 해제",
       "muteForAll": "모두에게 음소거",
       "mutedForYou": "나에게 음소거됨",
       "poorLink": "연결 불안정",

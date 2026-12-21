@@ -401,17 +401,17 @@ describe("calls in a conversation", () => {
   test("a click on a tile pins it to the main place, for me; again, or its menu's Desafixar, lets it go", async () => {
     await open(withCall(seedState(), {}, [ADA_ID], ["u-joao"]));
     await click(screen().getByRole("button", { name: "Entrar" }));
-    const tileOf = (identity: string) =>
-      stage().querySelector<HTMLElement>(`[data-call-identity="${identity}"] .ac-call-tile`) as HTMLElement;
     const main = () => stage().querySelector<HTMLElement>(".call-stage__main [data-call-identity]");
     expect(main()).toBeNull();
-    await click(tileOf("u:u-joao"));
+    await click(within(stage()).getByRole("button", { name: "Fixar João para mim" }));
     expect(main()?.getAttribute("data-call-identity")).toBe("u:u-joao");
     expect(main()?.hasAttribute("data-pinned")).toBe(true);
     const strip = stage().querySelector<HTMLElement>(".call-stage__strip");
     expect(strip?.querySelector('[data-call-identity="u:u-joao"]')).toBeNull();
+    const unpin = within(stage()).getByRole("button", { name: "Desafixar João" });
+    expect(unpin.getAttribute("aria-pressed")).toBe("true");
     // Another tile from the strip takes its place.
-    await click(tileOf(`a:${ADA_ID}`));
+    await click(within(stage()).getByRole("button", { name: "Fixar Ada para mim" }));
     expect(main()?.getAttribute("data-call-identity")).toBe(`a:${ADA_ID}`);
     const menu = await openMenu("Ações para Ada");
     await click(within(menu).getByRole("menuitem", { name: "Desafixar" }));
