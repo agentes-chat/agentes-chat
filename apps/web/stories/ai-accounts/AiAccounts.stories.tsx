@@ -2,8 +2,20 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { ORG_ID, screen } from "../app";
-import { openMenuInView, press } from "../plays";
-import { account, CHATGPT, KEY, noPlans, openDialog, thinking, WORK, withAccounts } from "./shared";
+import { onPage, openMenuInView, press } from "../plays";
+import {
+  account,
+  aiTeam,
+  CHATGPT,
+  KEY,
+  noOwnSignIn,
+  noPlans,
+  openDialog,
+  thinking,
+  WORK,
+  withAccounts,
+  withTeamAccounts,
+} from "./shared";
 
 const meta = {
   title: "Web/AI accounts/AI accounts",
@@ -16,6 +28,8 @@ const meta = {
         "components/ai/AccountOrder.tsx",
         "components/ai/AddAccountFlow.tsx",
         "components/ai/AddAccountDialog.tsx",
+        "components/ai/AgentsAiTab.tsx",
+        "components/ai/WhoUses.tsx",
         "components/PeopleUsage.tsx",
       ],
     },
@@ -31,6 +45,59 @@ const list = (over: Parameters<typeof screen>[1] = {}): StoryObj =>
 
 /** The workspace's AI accounts as an owner sees them: plans with their usage meters, and an API key. */
 export const Accounts: StoryObj = list();
+
+const team = (over: Parameters<typeof screen>[1] = {}, path = PATH): StoryObj =>
+  screen(path, {
+    state: aiTeam,
+    prepare: (api) => {
+      withTeamAccounts(api);
+      noOwnSignIn(api);
+    },
+    ...over,
+  });
+
+/** A team of twelve: the plan six agents use at its limit, with one press to move them to one that has room. */
+export const Team: StoryObj = team();
+
+const whoUses = async () => {
+  // The free account's "Use", at its row's end.
+  const row = (await onPage(".ai-rows")).querySelectorAll<HTMLElement>("button.ai-uses")[1];
+  await userEvent.click(row as HTMLElement);
+  await onPage("#who-all");
+};
+
+/** "Who uses?" on an account nobody uses yet: every agent with a check, and what it thinks with now. */
+export const WhoUses: StoryObj = team({ play: whoUses });
+
+/** Select all: every agent goes to the same account at once, the button says how many. */
+export const WhoUsesAll: StoryObj = team({
+  play: async () => {
+    await whoUses();
+    await userEvent.click(await onPage("#who-all"));
+  },
+});
+
+const onAgents = (over: Parameters<typeof screen>[1] = {}): StoryObj =>
+  team(over, `/org/${ORG_ID}/settings/usage?tab=agents`);
+
+/** The Agents tab: each agent's AI on a button that changes it. */
+export const Agents: StoryObj = onAgents();
+
+/** Select all on the Agents tab: the bar that changes every one's AI. */
+export const AgentsPicked: StoryObj = onAgents({
+  play: async () => {
+    await userEvent.click(await onPage("#aa-all"));
+    await onPage(".ac-bulkbar");
+  },
+});
+
+/** One agent's AI changed from its row. */
+export const AgentsChange: StoryObj = onAgents({
+  play: async () => {
+    await userEvent.click(await onPage(".ai-rows button.ai-uses"));
+    await within(document.body).findByRole("dialog", {}, { timeout: 5000 });
+  },
+});
 
 const noKeys = (s: FakeState) => {
   s.credentials = [];
@@ -115,8 +182,7 @@ export const ManyAccounts: StoryObj = list({
 
 const openAccount = async () => {
   const page = within(document.body);
-  const [row] = await page.findAllByText("Work", {}, { timeout: 5000 });
-  await userEvent.click(row?.closest(".plan-row__head") ?? (row as HTMLElement));
+  await userEvent.click(await onPage(".ai-rows button.ai-row__main"));
   const dialogs = await page.findAllByRole("dialog", {}, { timeout: 5000 });
   return dialogs.at(-1) as HTMLElement;
 };
@@ -155,30 +221,21 @@ export const Rename: StoryObj = list({ play: fromMenu("Rename") });
 /** Disconnecting an account asks first and says which agents stop thinking with it. */
 export const Disconnect: StoryObj = list({ play: fromMenu("Disconnect") });
 
-/** Which account agents use first, and the switch to go on with the API key at a limit. */
+/** Which account agents use first, from the row about what happens at a limit. */
 export const OrderOfUse: StoryObj = list({
   play: async () => {
-    const page = within(document.body);
-    await userEvent.click(
-      (await page.findAllByRole("button", { name: "More options" }, { timeout: 5000 }))[0] as HTMLElement,
-    );
-    const menu = await page.findByRole("menu", {}, { timeout: 5000 });
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Order of use" }));
-    await page.findByRole("dialog", {}, { timeout: 5000 });
+    await openDialog(/Move on to the next account/);
   },
 });
 
-/** The first step of Add account: one line per maker, and an API key. */
+/** The first step of Add AI: one line per maker, and an API key. */
 export const AddAccount: StoryObj = list({
   play: async () => {
-    await openDialog("Add account");
+    await openDialog("Add AI");
   },
 });
 
-/**
- * Add account on a workspace with nothing connected, by an owner with no agent of their own (Ada and Atlas are
- * João's): it opens on the API key, which every agent without a plan thinks with, as `defaultChoice` decides.
- */
+/** Add AI on a workspace with nothing connected, by an owner with no agent of their own (Ada and Atlas are João's). */
 export const AddFirstAccount: StoryObj = screen(PATH, {
   state: noKeys,
   prepare: (api) => {
@@ -186,23 +243,23 @@ export const AddFirstAccount: StoryObj = screen(PATH, {
     noPlans(api);
   },
   play: async () => {
-    await openDialog("Add account");
+    await openDialog("Add AI");
   },
 });
 
-/** Add account, then Claude: its sign-in step. */
+/** Add AI, then Claude: its sign-in step. */
 export const AddClaude: StoryObj = list({
   play: async () => {
-    const dialog = await openDialog("Add account");
+    const dialog = await openDialog("Add AI");
     await userEvent.click(await within(dialog).findByRole("button", { name: /^Claude/ }, { timeout: 5000 }));
     await within(document.body).findAllByText(/^Sign in with Claude/, {}, { timeout: 5000 });
   },
 });
 
-/** Add account, then an API key. */
+/** Add AI, then an API key. */
 export const AddApiKey: StoryObj = list({
   play: async () => {
-    const dialog = await openDialog("Add account");
+    const dialog = await openDialog("Add AI");
     await userEvent.click(await within(dialog).findByRole("button", { name: /^API key/ }, { timeout: 5000 }));
     await within(document.body).findAllByText(/^Paste it here$/, {}, { timeout: 5000 });
   },

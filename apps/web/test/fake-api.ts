@@ -6214,6 +6214,8 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           return {
             ...a,
             ...(a.sameAs ? {} : { sameAs: same?.id ?? a.id }),
+            // As the server's, who uses it by id too (a test names them).
+            usedByIds: a.usedByIds ?? a.usedBy.flatMap((name) => state.agents.find((x) => x.name === name)?.id ?? []),
             permissions: permissionsSaved.get(a.sameAs ?? a.id) ??
               permissionsSaved.get(a.id) ?? {
                 manage: { mode: "admins", ...nobody },
@@ -6237,6 +6239,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
             label: c.label,
             keyHint: c.keyHint,
             isDefault: c.id === (state.defaultCredentialId ?? null),
+            ...(c.usedBy ? { usedBy: c.usedBy } : {}),
             ...(c.endpoint ? { endpoint: c.endpoint } : {}),
           })),
         order: groups,
