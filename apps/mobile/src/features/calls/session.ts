@@ -13,7 +13,6 @@ import {
   MY_SPEECH_IDLE,
   type MySpeech,
   mySpeechAfter,
-  mySpeechCaptioned,
   takenOut,
 } from "@agenteschat/client/lib/call-room";
 import { callMediaReporter } from "@agenteschat/client/lib/call-roster";
@@ -111,7 +110,7 @@ export interface CallSession {
   silenced: string[];
   /** Every voice in the call silenced on this phone, the microphone off with them. */
   deafened: boolean;
-  /** My own speech, for my caption line that waits for its words. */
+  /** My own speech, for my raised hand coming down. */
   mySpeech: MySpeech;
 }
 
@@ -210,11 +209,7 @@ function onData(topic: string, from: string, text: string) {
   if (!current) return;
   if (topic === "captions") {
     const c = captionOf(text);
-    if (c)
-      set({
-        captionLines: captionsAfter(current.captionLines, c, Date.now()),
-        mySpeech: c.speaker === current.me ? mySpeechCaptioned(current.mySpeech, Date.now()) : current.mySpeech,
-      });
+    if (c) set({ captionLines: captionsAfter(current.captionLines, c, Date.now()) });
     return;
   }
   if (topic !== "face") return;

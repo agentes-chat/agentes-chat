@@ -380,10 +380,15 @@ export interface CaptionLine extends Caption {
   at: number;
 }
 
-/** The captions after `caption` arrives: a line replaced by its own id, the newest `CAPTION_LINES` kept. */
+/**
+ * The captions after `caption` arrives: a line replaced in its place by its own id (it grows while its speaker talks),
+ * the newest `CAPTION_LINES` kept. A final line with no words (a sound the hearing found none in) takes its line away.
+ */
 export function captionsAfter(lines: readonly CaptionLine[], caption: Caption, now: number): CaptionLine[] {
-  const next = lines.filter((l) => l.id !== caption.id);
-  if (caption.text.trim()) next.push({ ...caption, at: now });
+  if (caption.final && !caption.text.trim()) return lines.filter((l) => l.id !== caption.id);
+  const i = lines.findIndex((l) => l.id === caption.id);
+  const line = { ...caption, at: i >= 0 ? (lines[i] as CaptionLine).at : now };
+  const next = i >= 0 ? lines.map((l, j) => (j === i ? line : l)) : [...lines, line];
   return next.slice(-CAPTION_LINES);
 }
 

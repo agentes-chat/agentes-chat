@@ -11,7 +11,15 @@ import {
   transcriptShown,
   transcriptTurns,
 } from "../src/lib/call-card";
-import { applyFaceEvent, FACE_IDLE, gazeToward, parseCaption, parseFaceEvent, rmsOfBytes } from "../src/lib/call-faces";
+import {
+  applyFaceEvent,
+  captionWaiting,
+  FACE_IDLE,
+  gazeToward,
+  parseCaption,
+  parseFaceEvent,
+  rmsOfBytes,
+} from "../src/lib/call-faces";
 import {
   agentKeepsCallAwake,
   CALL_IDLE_LEAVE_MS,
@@ -199,6 +207,18 @@ describe("call store and events", () => {
       list = withCaption(list, { id: String(i), speaker: "u:1", text: "x", final: true, lang: null });
     expect(list).toHaveLength(CAPTIONS_KEPT);
     expect(list[list.length - 1]?.id).toBe(String(last));
+  });
+
+  test("a speaker's line shows bars until its words, and goes when the hearing found none", () => {
+    const waiting = { id: "u:1:0", speaker: "u:1", text: "", final: false, lang: null };
+    let list = withCaption([], waiting);
+    expect(list.map(captionWaiting)).toEqual([true]);
+    list = withCaption(list, { ...waiting, text: "Bom" });
+    expect(list.map(captionWaiting)).toEqual([false]);
+    list = withCaption(list, { id: "u:2:0", speaker: "u:2", text: "", final: false, lang: null });
+    expect(list.map((c) => c.speaker)).toEqual(["u:1", "u:2"]); // two people talking at once: a line each
+    list = withCaption(list, { id: "u:2:0", speaker: "u:2", text: "", final: true, lang: null });
+    expect(list.map((c) => c.id)).toEqual(["u:1:0"]);
   });
 
   test("the store tells its listeners", () => {

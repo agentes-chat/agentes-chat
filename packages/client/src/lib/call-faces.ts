@@ -27,6 +27,9 @@ export interface Caption {
   lang: string | null;
 }
 
+/** A line whose speaker is talking and whose words are not written yet: their face and the voice's bars. */
+export const captionWaiting = (c: Pick<Caption, "text" | "final">) => !c.final && !c.text.trim();
+
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 

@@ -133,8 +133,12 @@ export function createCallStore(initial: CallSnapshot = CALL_IDLE_SNAPSHOT): Cal
   };
 }
 
-/** A caption added or replaced (same id: a partial line growing), keeping the newest `CAPTIONS_KEPT`. */
+/**
+ * A caption added or replaced (same id: a line growing while its speaker talks), keeping the newest `CAPTIONS_KEPT`. A
+ * final line with no words (a sound the hearing found none in) takes its line away.
+ */
 export function withCaption(list: readonly Caption[], caption: Caption): Caption[] {
+  if (caption.final && !caption.text.trim()) return list.filter((c) => c.id !== caption.id);
   const i = list.findIndex((c) => c.id === caption.id);
   const next = i >= 0 ? list.map((c, j) => (j === i ? caption : c)) : [...list, caption];
   return next.slice(-CAPTIONS_KEPT);

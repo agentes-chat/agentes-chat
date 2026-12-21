@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MARK_SCENARIOS } from "@agenteschat/client/calls/testing";
+import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { type CallMarks, NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { workAuraColors } from "@agenteschat/ui/agent/aura";
 import { gradientOf } from "@agenteschat/ui/agent/engine";
@@ -420,6 +421,16 @@ describe("faces and captions", () => {
     expect(lines).toHaveLength(CAPTION_LINES);
     expect(lines[0]?.id).toBe("2");
     expect(lines.at(-1)?.id).toBe(String(CAPTION_LINES + 1));
+  });
+
+  test("a speaker's line keeps its place while it grows, shows bars first, and goes when no words came", () => {
+    let lines = captionsAfter([], { id: "u:1:0", speaker: "u:1", text: "", final: false, lang: null }, 0);
+    lines = captionsAfter(lines, { id: "u:2:0", speaker: "u:2", text: "", final: false, lang: null }, 10);
+    expect(lines.map(captionWaiting)).toEqual([true, true]); // two people talking at once: bars on each line
+    lines = captionsAfter(lines, { id: "u:1:0", speaker: "u:1", text: "Bom dia", final: false, lang: null }, 20);
+    expect(lines.map((l) => l.id)).toEqual(["u:1:0", "u:2:0"]);
+    lines = captionsAfter(lines, { id: "u:2:0", speaker: "u:2", text: "", final: true, lang: null }, 30);
+    expect(lines.map((l) => l.text)).toEqual(["Bom dia"]);
   });
 });
 

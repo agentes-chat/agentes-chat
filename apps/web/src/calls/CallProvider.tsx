@@ -37,7 +37,7 @@ import {
   startReconnectSounds,
   startRejoin,
 } from "@agenteschat/client/lib/call-reconnect";
-import { HAND_SPEECH_MS, handComesDown, mySpeechCaptioned, takenOut } from "@agenteschat/client/lib/call-room";
+import { HAND_SPEECH_MS, handComesDown, takenOut } from "@agenteschat/client/lib/call-room";
 import { callMediaReporter } from "@agenteschat/client/lib/call-roster";
 import {
   callSoundsBetween,
@@ -296,10 +296,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           },
           caption: (caption) => {
             if (!current()) return;
-            store.set((s) => ({
-              captions: withCaption(s.captions, caption),
-              mySpeech: caption.speaker === me ? mySpeechCaptioned(s.mySpeech, Date.now()) : s.mySpeech,
-            }));
+            store.set((s) => ({ captions: withCaption(s.captions, caption) }));
           },
           // While a rejoin runs, a room that failed to connect is that try's failure, not a new drop. Being let go
           // (taken out, or for my newer device) is never one.
