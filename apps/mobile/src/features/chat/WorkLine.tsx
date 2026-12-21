@@ -2,11 +2,13 @@ import {
   type Channel,
   channelsQuery,
   type Issue,
+  type LiveRun,
   type Message,
   useApi,
   useRoutineAction,
   useRoutineRun,
   type WorkView,
+  workRunOf,
 } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConsultPairItem, workPairItem } from "@agenteschat/client/lib/consult-group";
@@ -25,6 +27,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { type RoutineRunRef, routineRunLine } from "@agenteschat/client/lib/routine-run-line";
 import { isRunAtWork } from "@agenteschat/client/lib/routine-view";
 import { plainWords, talkCardFailedFoot, talkCardWorkFoot, talkStateOfWork } from "@agenteschat/client/lib/talk-line";
+import { workNow } from "@agenteschat/client/lib/work";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { createContext, type ReactNode, useCallback, useContext, useState } from "react";
@@ -47,6 +50,9 @@ import { useRowDirectory, useRowMeId } from "./row-data";
 
 /** The conversation's list scrolls to one of its messages (false: it doesn't show it). */
 export const JumpToMessageContext = createContext<((messageId: string) => boolean) | null>(null);
+
+/** Long work's runs as this conversation hears them (`ChatLive.working`): what each work's line says it does now. */
+export const WorkingRunsContext = createContext<Readonly<Record<string, LiveRun>> | null>(null);
 
 /** A live work's minutes move every half minute; a finished one's line barely needs the clock (`useNow`). */
 const LIVE_TICK_MS = 30_000;
@@ -83,7 +89,13 @@ function useLine(work: WorkView, inUpdatesThread = false) {
     inUpdatesThread,
   };
   const view = workLine(t, work, context);
-  return { view, handed: () => handedLine(t, work, context), agentName: agent?.name ?? "", stop, t };
+  // At work: what it does now, from its run as this app hears it, in place of its last update (ADR 0121).
+  const runs = useContext(WorkingRunsContext);
+  const steps =
+    work.status === "live" && work.state === "working"
+      ? workNow(t, runs ? workRunOf({ runs: {}, finished: {}, aside: runs }, work.runId) : undefined, context.locale)
+      : null;
+  return { view, steps, handed: () => handedLine(t, work, context), agentName: agent?.name ?? "", stop, t };
 }
 
 /** The work's thread, where its updates are, on the question it waits on. */
@@ -223,8 +235,11 @@ function Line({
       ? (h.why ?? h.facts.at(-1) ?? "")
       : [state.why, ...state.facts, go?.label].filter(Boolean).join(" · ");
     const title = h ? t("mobile.chat.handedTo", { name: g.name, context: g.context }) : t("mobile.chat.inBackground");
-    // The agent's own work: what it last said (or asks).
-    const detail = h ? null : (view.question?.text ?? view.update);
+    // The agent's own work: what it asks, else what it does now, else what it last said.
+    const now = line.steps?.now ?? line.steps?.recent.at(-1) ?? view.update;
+    const detail = h ? null : (view.question?.text ?? now);
+    const recent =
+      h || view.question || !line.steps ? [] : line.steps.now ? line.steps.recent : line.steps.recent.slice(0, -1);
     return (
       <WorkBubble
         title={title}
@@ -232,7 +247,7 @@ function Line({
         after={after}
         go={go}
         halt={halt}
-        detail={detail ? { text: detail, asks: Boolean(view.question) } : null}
+        detail={detail ? { text: detail, asks: Boolean(view.question), recent } : null}
       />
     );
   }
@@ -250,9 +265,9 @@ function Line({
               {view.question.text}
             </Text>
           ) : null}
-          {view.update ? (
+          {(line.steps?.now ?? view.update) ? (
             <Text variant="small" tone="muted">
-              {view.update}
+              {line.steps?.now ?? view.update}
             </Text>
           ) : null}
           {actions.length > 0 ? (
@@ -292,10 +307,13 @@ function WorkBubble({
   after: string;
   go?: WorkAction;
   halt?: WorkAction;
-  detail?: { text: string; asks: boolean } | null;
+  /** `recent`: the steps before what it does now, oldest first; the line opens them, newest first. */
+  detail?: { text: string; asks: boolean; recent?: string[] } | null;
 }) {
   const c = useColors();
   const { i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const recent = detail?.recent ?? [];
   const cardTop = useCardTop();
   const card = useMessageCardFrame();
   const text = useRowLook().text;
@@ -344,7 +362,32 @@ function WorkBubble({
           >
             {summary}
           </Text>
-          {detail ? (
+          {detail && recent.length > 0 ? (
+            <Pressable
+              onPress={() => {
+                tapHaptic();
+                setOpen((o) => !o);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              hitSlop={SPACE[1]}
+              style={styles.stepsNow}
+            >
+              <Text
+                variant="small"
+                tone="ink2"
+                style={[styles.grow, text && chatQuietOf(text)]}
+                maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
+              >
+                {detail.text}
+              </Text>
+              <LineIcon variant="small" text={text ? chatQuietOf(text) : undefined} size={14}>
+                <View style={open ? styles.turnUp : styles.turnDown}>
+                  <Icon name="right" size={14} color={c.faint} />
+                </View>
+              </LineIcon>
+            </Pressable>
+          ) : detail ? (
             <Text
               variant="small"
               tone={detail.asks ? "ink" : "ink2"}
@@ -354,6 +397,21 @@ function WorkBubble({
               {detail.text}
             </Text>
           ) : null}
+          {open
+            ? [...recent].reverse().map((step, i) => (
+                <Text
+                  // Steps repeat ("Consultou o GitHub"): their place is their key, the list rebuilt whole.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: never reordered
+                  key={i}
+                  variant="small"
+                  tone="muted"
+                  style={text && chatQuietOf(text)}
+                  maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
+                >
+                  {step}
+                </Text>
+              ))
+            : null}
         </Pressable>
         {halt ? (
           <View style={[styles.workStop, { marginTop: top.stop }]}>
@@ -695,6 +753,10 @@ const styles = StyleSheet.create({
   plan: { gap: 6, marginTop: 8 },
   step: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   grow: { flex: 1, minWidth: 0 },
+  // A long work's live line that opens its last steps: its chevron after the words, on their first line.
+  stepsNow: { flexDirection: "row", gap: SPACE[1], alignItems: "flex-start" },
+  turnDown: { transform: [{ rotate: "90deg" }] },
+  turnUp: { transform: [{ rotate: "-90deg" }] },
   bold: { fontWeight: "600" },
   done: { gap: 4, padding: 14, borderRadius: 20 },
   ask: { gap: 10, marginTop: 10 },

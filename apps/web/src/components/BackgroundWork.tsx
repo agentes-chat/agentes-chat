@@ -6,6 +6,7 @@ import {
   useRoutineAction,
   useRoutineRun,
   type WorkView,
+  workRunOf,
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -24,7 +25,8 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { type RoutineRunRef, routineRunLine, routineRunsOf } from "@agenteschat/client/lib/routine-run-line";
 import { isRunAtWork } from "@agenteschat/client/lib/routine-view";
 import { talkStateOfWork } from "@agenteschat/client/lib/talk-line";
-import { WorkLine, WorkLineAction, WorkPlan } from "@agenteschat/ui";
+import { workNow } from "@agenteschat/client/lib/work";
+import { Icon, WorkLine, WorkLineAction, WorkPlan } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useContext, useState } from "react";
@@ -38,6 +40,7 @@ import { useOrg } from "@/components/org-context";
 import { StopTaskButton } from "@/components/tasks/TaskBits";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { useStreams } from "@/realtime/context";
 
 /** The line of a long work (ADR 0121) and its actions, the same under the anchor and on the card. */
 function useWorkLine(work: WorkView, inUpdatesThread = false) {
@@ -204,6 +207,10 @@ function AnchorLine({ work, threaded, inThread }: { work: WorkView; threaded: bo
   const { view, handed, stop, t } = useWorkLine(work, inThread);
   const state = handed();
   const question = view.question?.text ?? null;
+  // At work: what it does now, from its run as this app hears it, in place of its last update (ADR 0121).
+  const working = work.status === "live" && work.state === "working";
+  const run = useStreams((s) => (working ? workRunOf(s, work.runId) : undefined));
+  const steps = working ? workNow(t, run, i18n.language) : null;
   const ways = [
     view.threadId && (!threaded || workWaitsOnPerson(work)) && actions?.openThread && (
       <WorkLineAction
@@ -255,11 +262,44 @@ function AnchorLine({ work, threaded, inThread }: { work: WorkView; threaded: bo
           <p className="work-card__question" title={question}>
             {question}
           </p>
+        ) : steps ? (
+          <WorkSteps now={steps.now ?? view.update} recent={steps.recent} />
         ) : view.update ? (
           <p className="work-card__update">{view.update}</p>
         ) : null
       }
     />
+  );
+}
+
+/**
+ * A long work's live line: what it does now, changed in place as it goes, never a new message. With steps behind it,
+ * the line opens them under it, newest first.
+ */
+function WorkSteps({ now, recent }: { now: string | null; recent: string[] }) {
+  const [open, setOpen] = useState(false);
+  if (!recent.length) return now ? <p className="work-card__update work-card__now">{now}</p> : null;
+  return (
+    <>
+      <button
+        type="button"
+        className="work-card__update work-card__now work-card__now--opens"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>{now ?? recent.at(-1)}</span>
+        <Icon name={open ? "chevronUp" : "chevronDown"} size={14} />
+      </button>
+      {open && (
+        <ol className="work-card__steps">
+          {[...(now ? recent : recent.slice(0, -1))].reverse().map((step, i) => (
+            // Steps repeat ("Consultou o GitHub"), so their place is their key.
+            // biome-ignore lint/suspicious/noArrayIndexKey: a list rebuilt whole, never reordered
+            <li key={i}>{step}</li>
+          ))}
+        </ol>
+      )}
+    </>
   );
 }
 
