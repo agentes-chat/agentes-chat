@@ -2823,13 +2823,19 @@ const placeName = (t: TFunction, g: WorkspaceGroup) => (g.thisComputer ? t("shel
 const serverIcon = (g: WorkspaceGroup): IconName => (g.cloud ? "cloud" : g.thisComputer ? "computer" : "globe");
 
 /**
- * A group's name over its workspaces in "Your workspaces": in the desktop app its server (ADR 0154), with whose account
- * it is where the server has several (ADR 0183) and its state as words in the line, never a pill (ADR 0158): stopped,
- * offline since. Outside the app there is one server, so each group is one of the browser's accounts.
+ * A group's name over its workspaces in "Your workspaces": in the desktop app its server (ADR 0154), by its address
+ * alone, with whose account it is where the server has several (ADR 0183) and its state as words in the line, never a
+ * pill (ADR 0158): stopped, offline since. One line: the address gives way first, the state never. Outside the app
+ * there is one server, so each group is one of the browser's accounts.
  */
 function GroupHeading({ group: g }: { group: WorkspaceGroup }) {
   const { t, i18n } = useTranslation();
-  if (!g.desktop) return <MenuHeading plain>{g.account?.email ?? g.name}</MenuHeading>;
+  if (!g.desktop)
+    return (
+      <MenuHeading plain title={g.account?.email ?? g.name}>
+        {g.account?.email ?? g.name}
+      </MenuHeading>
+    );
   const offline =
     g.state === "offline" &&
     (g.thisComputer
@@ -2837,16 +2843,13 @@ function GroupHeading({ group: g }: { group: WorkspaceGroup }) {
       : t("shell.serverOffline", {
           time: formatTime(i18n.language, new Date(g.offlineSince ?? Date.now()).toISOString()),
         }));
+  const email = g.several && g.account ? g.account.email : null;
   return (
-    <MenuHeading plain icon={serverIcon(g)}>
-      <span>
-        {placeName(t, g)}
-        {g.several && g.account && <span className="sidebar__menu-note"> · {g.account.email}</span>}
-        {offline ? (
-          <span className="sidebar__menu-note sidebar__menu-state"> · {offline}</span>
-        ) : (
-          !g.cloud && !g.thisComputer && <span className="sidebar__menu-note"> · {t("shell.yourServer")}</span>
-        )}
+    <MenuHeading plain icon={serverIcon(g)} title={[placeName(t, g), email, offline].filter(Boolean).join(" · ")}>
+      <span className="sidebar__menu-place">
+        <span>{placeName(t, g)}</span>
+        {email && <span className="sidebar__menu-note"> · {email}</span>}
+        {offline && <span className="sidebar__menu-note sidebar__menu-state"> · {offline}</span>}
       </span>
     </MenuHeading>
   );

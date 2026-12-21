@@ -360,13 +360,15 @@ interface GroupedHeaderProps {
   aside?: ReactNode;
   /** An ⓘ after the header's words with what the whole group is for; its text shows under the header. */
   hint?: { name: string; text: string };
+  /** One line at any width: words that don't fit end in an ellipsis (a server's long address). */
+  oneLine?: boolean;
 }
 
 /**
  * The small header of a group, semibold in its own case, with `aside` at the end of its line: a small text action. On
  * Android Material's title small (14/20 medium) in the secondary ink, 24 over the group.
  */
-export function GroupedHeader({ children, aside, hint }: GroupedHeaderProps) {
+export function GroupedHeader({ children, aside, hint, oneLine = false }: GroupedHeaderProps) {
   const bleed = useSheetBleed();
   const small = useSmallText();
   const plain = useContext(PlainSheet);
@@ -382,6 +384,7 @@ export function GroupedHeader({ children, aside, hint }: GroupedHeaderProps) {
         variant={small.variant}
         tone={small.tone}
         accessibilityRole="header"
+        numberOfLines={oneLine ? 1 : undefined}
         style={[styles.header, ANDROID ? m3.header : null, plain ? styles.plainHeader : null, styles.shrink]}
       >
         {headerCase(children)}
