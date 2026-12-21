@@ -46,6 +46,7 @@ import {
   AccountKind,
   AccountPermissions,
   AccountRights,
+  AgentSetupBefore,
   BrainUnavailable,
   Credential,
   MachineAccount,
@@ -729,6 +730,9 @@ export function machineAccountRoutes(deps: AppDeps) {
                     z.object({ kind: z.literal("api") }),
                   ])
                   .optional(),
+                before: AgentSetupBefore.optional().openapi({
+                  description: "Moved: what it thought with before, a setup that puts it back (`remember: false`).",
+                }),
               }),
             ),
           }),

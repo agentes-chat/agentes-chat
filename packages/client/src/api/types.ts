@@ -8082,6 +8082,8 @@ export interface AccountReleaseResult {
   status: "moved" | "skipped";
   reason?: "not_allowed" | "not_on_account";
   to?: AccountReleaseTo;
+  /** Moved: what it thought with before, a setup that puts it back (Desfazer). */
+  before?: AgentSetup;
 }
 
 /**

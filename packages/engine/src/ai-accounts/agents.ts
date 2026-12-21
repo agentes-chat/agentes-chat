@@ -1,5 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { type SetupBefore, setupBefore } from "../agent-setup";
 import { ownsOrManagesAgent } from "../audience";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
@@ -33,6 +34,8 @@ export interface AccountReleaseResult {
   /** `not_allowed`: the caller neither manages the account nor owns or manages the agent. */
   reason?: "not_allowed" | "not_on_account";
   to?: AccountReleaseTo;
+  /** Moved (not a preview): what it thought with before, as a setup that puts it back (`applyAgentSetup`). */
+  before?: SetupBefore;
 }
 
 class PreviewOnly extends Error {}
@@ -105,9 +108,10 @@ export async function releaseAccountAgents(
           : a.brain === "model"
             ? { kind: "api" }
             : { kind: "own" };
-        results.set(a.id, { agentId: a.id, status: "moved", to });
-        if (input.preview) continue;
         const was = byId.get(a.id);
+        const before = was && !input.preview ? setupBefore(was, null) : null;
+        results.set(a.id, { agentId: a.id, status: "moved", to, ...(before ? { before } : {}) });
+        if (input.preview) continue;
         await recordAudit(tx, {
           orgId,
           actor: { type: "person", id: userId },

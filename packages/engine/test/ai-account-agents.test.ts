@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { ACCOUNTS_PROTOCOL } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
-import { releaseAccountAgents } from "../src";
+import { applyAgentSetup, releaseAccountAgents } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -100,6 +100,25 @@ describe("an account's Agentes: taking agents off it", () => {
     expect(done.map((r) => r.to)).toEqual([{ kind: "api" }, { kind: "own" }]);
     expect(await now(atlas)).toEqual({ brain: "model", account: null });
     expect(await now(lia)).toEqual({ brain: "claude_code", account: null });
+  });
+
+  test("what an agent thought with before comes back whole, its model and effort too", async () => {
+    const { fx, walter, agent, now, deps } = await world();
+    const bia = await agent("bia", walter.id);
+    const pinned = { brainModel: "sonnet", brainEffort: "high" };
+    await fx.db.update(schema.agents).set(pinned).where(eq(schema.agents.id, bia));
+    const [preview] = await releaseAccountAgents(deps, walter.id, fx.org.id, WALTERS, {
+      agentIds: [bia],
+      preview: true,
+    });
+    expect(preview).toEqual({ agentId: bia, status: "moved", to: { kind: "api" } });
+    const [done] = await releaseAccountAgents(deps, walter.id, fx.org.id, WALTERS, { agentIds: [bia] });
+    expect(await now(bia)).toEqual({ brain: "model", account: null });
+    if (!done?.before) throw new Error("no before");
+    const back = { setup: done.before, agentIds: [bia], remember: false };
+    expect((await applyAgentSetup(deps, walter.id, fx.org.id, back)).map((r) => r.status)).toEqual(["applied"]);
+    const [row] = await fx.db.select().from(schema.agents).where(eq(schema.agents.id, bia));
+    expect(row).toMatchObject({ brain: "claude_code", brainAccountId: WALTERS, ...pinned });
   });
 
   test("only who manages the account, or owns or manages the agent, takes it off; others stay", async () => {
