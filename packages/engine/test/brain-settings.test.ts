@@ -357,6 +357,14 @@ describe("brain settings", () => {
       value: "claude-opus-9-1",
       label: "Opus 9.1",
     });
+    // An alias already on a model newer than the family's newest row: no older full id listed above it.
+    const ahead = shown(on("2.1.354", [{ id: "opus", label: "Opus", resolved: "claude-opus-9" }]));
+    expect(ahead.slice(0, 3)).toEqual([
+      ["fable", "Fable 5.2", "claude-fable-5-2"],
+      ["opus", "Opus 9", null],
+      ["claude-opus-5-5", "Opus 5.5", "claude-opus-5-5"],
+    ]);
+    expect(ahead.some(([value]) => value === "claude-opus-5-6")).toBe(false);
   });
 
   test("options: on Windows, Codex needs a runner that runs its turns there", () => {

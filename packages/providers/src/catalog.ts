@@ -1095,7 +1095,8 @@ const FAMILIES: Record<string, readonly (readonly [string, ModelTier?])[]> = {
 const nameWords = (name: string) => name.toLowerCase().split(/[^a-z0-9]+/);
 /** A catalog id's version, by its numbers in order (`gpt-6.2-sol` → 6, 2; `claude-fable-5-2` → 5, 2). */
 const versionOf = (id: string) => (id.match(/\d+/g) ?? []).map(Number);
-function newer(a: string, b: string) {
+/** `a`'s version is above `b`'s, by their numbers in order (`claude-opus-5-6` over `claude-opus-5-5`). */
+export function isNewerModel(a: string, b: string) {
   const [x, y] = [versionOf(a), versionOf(b)];
   for (let i = 0; i < Math.max(x.length, y.length); i++)
     if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
@@ -1103,7 +1104,28 @@ function newer(a: string, b: string) {
 }
 /** The newest of some model ids by their version numbers (`claude-opus-5-6` over `claude-opus-5-5`). */
 export const newestModel = (ids: string[]) =>
-  ids.reduce<string | undefined>((best, id) => (!best || newer(id, best) ? id : best), undefined);
+  ids.reduce<string | undefined>((best, id) => (!best || isNewerModel(id, best) ? id : best), undefined);
+
+/** A Claude id's family (`claude-opus-5-6` → "opus"); undefined for any other id. */
+export const claudeFamilyOf = (id: string) => id.match(/^claude-([a-z]+)-\d/)?.[1];
+
+let newestClaude: { of: Map<string, ModelInfo>; families: Map<string, string> } | undefined;
+/**
+ * Each Claude family's newest model a person may pick, the catalog's or a listed one ("opus" → `claude-opus-5-6`).
+ * Kept until the listed models change: the catalog is fixed at run time.
+ */
+export function newestClaudeModels(): ReadonlyMap<string, string> {
+  if (newestClaude?.of === listed) return newestClaude.families;
+  const families = new Map<string, string>();
+  for (const [id, m] of listedModels()) {
+    const family = claudeFamilyOf(id);
+    if (!family || m.provider !== "anthropic" || m.pick === false) continue;
+    const best = families.get(family);
+    if (!best || isNewerModel(id, best)) families.set(family, id);
+  }
+  newestClaude = { of: listed, families };
+  return families;
+}
 
 /**
  * The catalog rows a model the catalog lacks is priced by: its family's (a new `claude-haiku-6` by Haiku's), else that

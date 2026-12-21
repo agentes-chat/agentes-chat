@@ -40,17 +40,18 @@ import {
 import {
   AUTO_MODEL,
   catalogModelOf,
+  claudeFamilyOf,
   contextWindowOf,
   isAutoModel,
   isContextLimit,
   isImageModel,
-  listedModels,
+  isNewerModel,
   looksLikeImageModel,
   MODEL_CATALOG,
   makerOfModel,
   modelLabelOf,
   modelProvider,
-  newestModel,
+  newestClaudeModels,
   parseCustomModel,
 } from "@agenteschat/providers";
 import { CLI_UPDATE_COMMAND, cliVersionProblem, type FloorCli } from "@agenteschat/providers/cli-floors";
@@ -424,19 +425,14 @@ export function withListed(
 /**
  * Claude Code's choices with each family's newest Claude model no choice runs yet, by its full id, before that
  * family's alias: Claude Code runs a full id it doesn't know of yet, so a new model is chosen the day a row names it,
- * not when the computer's CLI moves its alias.
+ * not when the computer's CLI moves its alias. Never one older than what an alias runs (one moved to a model with no
+ * row yet).
  */
-function withNewestClaude(choices: BrainModelOption[]): BrainModelOption[] {
-  const families = new Map<string, string[]>();
-  for (const [id, m] of listedModels()) {
-    const family = id.match(/^claude-([a-z]+)-\d/)?.[1];
-    if (m.provider === "anthropic" && m.pick !== false && family)
-      families.set(family, [...(families.get(family) ?? []), id]);
-  }
+function withNewestClaude(choices: BrainModelOption[], listed: readonly { resolved?: string }[]): BrainModelOption[] {
+  const runs = [...choices.flatMap((o) => [o.value, o.modelId ?? o.value]), ...listed.flatMap((m) => m.resolved ?? [])];
   const out = [...choices];
-  for (const [family, ids] of families) {
-    const id = newestModel(ids);
-    if (!id || out.some((o) => o.value === id || o.modelId === id)) continue;
+  for (const [family, id] of newestClaudeModels()) {
+    if (runs.some((r) => claudeFamilyOf(r) === family && !isNewerModel(id, r))) continue;
     const at = out.findIndex((o) => o.value === family);
     out.splice(at < 0 ? out.length : at, 0, { value: id, label: modelLabelOf(id), modelId: id });
   }
@@ -467,8 +463,10 @@ function modelChoices(
   machine?: { executors?: schema.MachineExecutors | null } | null,
   current?: string | null,
 ) {
-  if (kind === "claude_code")
-    return withNewestClaude(withListed(CLAUDE_CODE_MODELS, claudeListed(machine?.executors?.claude), current));
+  if (kind === "claude_code") {
+    const listed = claudeListed(machine?.executors?.claude);
+    return withNewestClaude(withListed(CLAUDE_CODE_MODELS, listed, current), listed);
+  }
   if (kind === "codex") return withListed(codexModels(), machine?.executors?.codex?.models, current);
   if (kind === "cursor") return cursorModels(machine?.executors?.cursor?.models);
   if (kind === "opencode") return opencodeModels(machine?.executors?.opencode?.models);

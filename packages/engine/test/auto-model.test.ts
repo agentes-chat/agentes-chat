@@ -324,13 +324,16 @@ describe("one decision, mapped per brain", () => {
     MODEL_CATALOG["claude-opus-5-5"] = untiered;
     MODEL_CATALOG["claude-opus-9"] = { ...opus, label: "Claude Opus 9" };
     try {
+      expect(tier).toBe("large");
       expect(brainModelForTier("claude_code", "large")).toBe("claude-opus-9");
       expect(brainModelForTier("claude_code", "medium")).toBe("sonnet");
+      // On a coding plan that full id is no model of the plan's: it runs the plan's sonnet, as before.
+      for (const plan of Object.values(CODING_PLANS))
+        expect(planModel(plan, brainModelForTier("claude_code", "large"))).toEqual(planModel(plan, "sonnet"));
     } finally {
       MODEL_CATALOG["claude-opus-5-5"] = opus;
       delete MODEL_CATALOG["claude-opus-9"];
     }
-    expect(tier).toBe("large");
   });
 
   test("on a coding plan the tier's alias runs the plan's model for it, whatever else the plan has", () => {
