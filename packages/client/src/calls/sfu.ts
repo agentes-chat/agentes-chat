@@ -69,6 +69,11 @@ export interface SfuSession<T extends SfuTrack> {
   readonly sessionId: string;
   /** The newest media list. */
   readonly list: CallMediaList;
+  /**
+   * A state of this device is on its way: until its answer, a list may still show the one before (my microphone muted
+   * just after I turned it back on), so it says nothing of what someone else changed.
+   */
+  readonly statePending: boolean;
   publish(name: TrackName, track: T, layers?: LayerSpec[]): Promise<void>;
   unpublish(name: TrackName): Promise<void>;
   /** Sends `track` in a published one's place (a camera's background on or off), with no new offer. */
@@ -476,17 +481,23 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     attempt(0);
   }
 
+  let statesSent = 0;
   const sendState = () => {
     if (closed) return;
+    statesSent++;
     run(async () => {
       if (rebuilding) return;
       const res = (await deps.media({ op: "state", sessionId, ...state })) as Extract<MediaResponse, { op: "state" }>;
       takeList(res);
-    }).catch((error) => {
-      // A heartbeat that didn't arrive is sent again in 10 s; only a lost or taken session, or an ended call, matter.
-      const code = String(codeOf(error));
-      if (ENDED.has(code) || code === GONE || code === REPLACED) failed(error);
-    });
+    })
+      .catch((error) => {
+        // A heartbeat that didn't arrive is sent again in 10 s; only a lost or taken session, or an ended call, matter.
+        const code = String(codeOf(error));
+        if (ENDED.has(code) || code === GONE || code === REPLACED) failed(error);
+      })
+      .finally(() => {
+        statesSent--;
+      });
   };
   const heartbeat = setInterval(sendState, HEARTBEAT_MS);
   const stopTimers = () => {
@@ -523,6 +534,9 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     },
     get list() {
       return list;
+    },
+    get statePending() {
+      return statesSent > 0;
     },
     publish: (name, track, layers) =>
       negotiate(async () => {

@@ -459,6 +459,15 @@ describe("calls in a conversation", () => {
     expect(sidebar()).not.toBeNull();
   });
 
+  test("a call's focus view opened while not in the call steps aside, so the sidebar is there", async () => {
+    const r = await renderApp(`/org/${ORG_ID}/call/${ENG_ID}?focus=true`, {
+      api: createFakeApi(withCall(seedState())),
+    });
+    await settle(6);
+    expect(r.router.state.location.search).not.toMatchObject({ focus: true });
+    expect(document.querySelector("nav.sidebar")).not.toBeNull();
+  });
+
   test("Abrir em janela on the call's page pops the call out, where this browser can", async () => {
     let asked = 0;
     const pip = {

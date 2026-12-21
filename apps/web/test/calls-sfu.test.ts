@@ -470,6 +470,19 @@ describe("call media through the forwarding unit (web)", () => {
     media.disconnect();
   });
 
+  test("my own mute and unmute a moment apart leave my microphone on: the mute's answer is no owner's mute", async () => {
+    const { server, seen, media } = await join([]);
+    server.stateMutes = true;
+    await media.setMic(false);
+    await media.setMic(true);
+    await settle();
+    expect(seen.micOff).toBe(0);
+    expect(made.find((t) => t.id === "my-mic")?.enabled).toBe(true);
+    expect(server.requests.at(-1)).toMatchObject({ op: "state", mic: true });
+    expect(byId(seen.members)[ME]?.micOn).toBe(true);
+    media.disconnect();
+  });
+
   test("a screen the browser stops sharing is unpublished, and the call hears it stopped", async () => {
     const { server, seen, media } = await join([]);
     await media.setScreen(true);

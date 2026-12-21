@@ -249,6 +249,11 @@ export function CallPage({
   const toggle = (to: Side) => setSide((now) => (now === to ? null : to));
   const leaveFocus = useCallback(() => onFocus?.(false), [onFocus]);
   useEscLeaves(focus && inCall, leaveFocus);
+  // Its focus view opened while not in the call (a reload, a restored or shared address) would have no way out: the
+  // sidebar, the menu button and the focus button are all gone until Join.
+  useEffect(() => {
+    if (focus && !inCall && !left) leaveFocus();
+  }, [focus, inCall, left, leaveFocus]);
   const pops = inCall && popOutKind() !== null;
   return (
     <main ref={page} className="shell__main shell__main--chat call-page" aria-label={title}>

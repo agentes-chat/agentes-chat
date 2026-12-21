@@ -482,7 +482,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     const myMic = (l: CallMediaList) => l.tracks.find((t) => t.identity === identity && t.name === "mic");
     // My microphone went from on to muted in the room though I didn't turn it: an owner or admin did, for everyone. It
     // stops sending here too, or the people's devices would still play it and my next state would turn it back on.
-    const hostMuted = state.mic && myMic(list)?.muted === false && myMic(next)?.muted === true;
+    // Not while a state of mine is on its way: the list may be the answer to my own mute, a click before my unmute.
+    const hostMuted = !s.statePending && state.mic && myMic(list)?.muted === false && myMic(next)?.muted === true;
     list = next;
     if (hostMuted) {
       if (local.mic) local.mic.enabled = false;
