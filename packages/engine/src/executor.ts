@@ -6107,17 +6107,16 @@ async function executeRunInner(
   let intoExtra = false;
   /**
    * Long work at the pause line, unless it may use the plan's extra usage or Continuar agora let it go on: then up
-   * to the plan's own allowance, past it only into extra usage (`continuesPastPlan`). `long`: read as long work
-   * whatever its size in this claim.
+   * to the plan's own allowance, past it only into extra usage (`continuesPastPlan`).
    */
-  const longWorkPause = async (long = false) => {
+  const longWorkPause = async () => {
     const t = transcript as Transcript;
     intoExtra = false;
     if (overrideHolds(t.usagePause?.override)) {
       const now = await usageReading();
       return now && continuesPastPlan(now) ? now : null;
     }
-    if (!long && !(await longNow())) {
+    if (!(await longNow())) {
       // A reply or a widget's refresh looks once, as its claim starts.
       const reading =
         computerTurns === 0 && plan.kind !== "model" ? await usageReading(plan.usage ?? null, false) : null;
