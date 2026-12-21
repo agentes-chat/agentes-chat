@@ -23,6 +23,8 @@ test("a listening camera keeps the full rate while a reaction plays, a nod runs 
   expect(cameraGap(cam(), at, true)).toBe(CAMERA_FRAME_MS);
   expect(cameraGap(cam({ nod: { t0: at / 1000 - 0.3, amp: 0.15 } }), at, false)).toBe(CAMERA_FRAME_MS);
   expect(cameraGap(cam({ nod: { t0: at / 1000 - 5, amp: 0.15 } }), at, false)).toBe(CAMERA_REST_MS);
+  expect(cameraGap(cam({ react: { id: "agree", t0: at / 1000 - 0.05 } }), at, false)).toBe(CAMERA_FRAME_MS);
+  expect(cameraGap(cam({ react: { id: "agree", t0: at / 1000 - 5 } }), at, false)).toBe(CAMERA_REST_MS);
   expect(cameraGap(cam({ hand: { up: true, at: at - HAND_UP_MS / 2 } }), at, false)).toBe(CAMERA_FRAME_MS);
   expect(cameraGap(cam({ hand: { up: true, at: at - HAND_UP_MS * 4 } }), at, false)).toBe(CAMERA_REST_MS);
 });

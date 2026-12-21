@@ -95,12 +95,13 @@ export function VoiceToggle({
   );
 }
 
-/**
- * A microphone's level as a thin bar, so a person sees their voice reach it before anyone says they can't hear them.
- * Read from `level` every frame and drawn straight to the bar: never React state.
- */
 /** How often the meter shows the level (ms): the call measures it as often. */
 export const VOICE_LEVEL_MS = 50;
+
+/**
+ * A microphone's level as a thin bar, so a person sees their voice reach it before anyone says they can't hear them.
+ * Read from `level` every `VOICE_LEVEL_MS` and drawn straight to the bar: never React state.
+ */
 
 export function VoiceLevel({ level, label }: { level: { current: number }; label: string }) {
   const bar = useRef<HTMLSpanElement>(null);

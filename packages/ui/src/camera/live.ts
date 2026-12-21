@@ -26,7 +26,10 @@ interface Cam {
 export const CAMERA_FRAME_MS = 66;
 /** A camera only listening: its slow parallax and its blinks read the same at a few frames a second. */
 export const CAMERA_REST_MS = 250;
-/** How long after its nod's start a camera keeps the full rate (the nod takes 0.8 s). */
+/**
+ * How long after a nod's or a reaction's start a camera keeps the full rate (the nod takes 0.8 s). A reaction is only
+ * known to play after a draw, so without this its start would wait a rest's gap.
+ */
 const NOD_S = 1;
 
 /**
@@ -37,6 +40,7 @@ const NOD_S = 1;
 export function cameraGap(st: CameraFrame, nowMs: number, playing: boolean): number {
   if (playing || st.mode !== "listening" || st.office) return CAMERA_FRAME_MS;
   if (st.nod && nowMs / 1000 - st.nod.t0 < NOD_S) return CAMERA_FRAME_MS;
+  if (st.react && nowMs / 1000 - st.react.t0 < NOD_S) return CAMERA_FRAME_MS;
   if (st.hand && nowMs - st.hand.at < HAND_UP_MS) return CAMERA_FRAME_MS;
   return CAMERA_REST_MS;
 }
