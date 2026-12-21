@@ -884,11 +884,12 @@ describe("the agents' computer", () => {
       });
     });
 
-    test("a small machine's yes installs no screens or browsers: --system without --desktop", () => {
+    test("a small machine's yes installs no screens or browsers: --system --no-browser, without --desktop", () => {
       const small = plan(decide({ ...server, memory: 2 * GB }, { answers: { on: true } }));
       expect(small).toMatchObject({ state: "on", lite: true });
       expect(small?.state === "on" && small.install.args).toEqual([
         "--system",
+        "--no-browser",
         "--server",
         "http://127.0.0.1:3000",
         "--host-token-file",

@@ -1976,8 +1976,8 @@ agent's home. Mac and Windows computers have no desktop use.
 the organizations the installation's first account made and is an owner or an admin of. The setup
 does it by default, after asking: on Linux each agent gets a user of its own with a screen (as root,
 with systemd built with `BPF_FRAMEWORK`: yes by default with apt-get, no by default without it, saying
-why. Under 4 GB of memory it is still yes, with no screens or browsers: agents work in the terminal, which is all
-an AI plan's sign-in needs; where systemd lacks `BPF_FRAMEWORK`, as on Ubuntu, it offers **simple
+why. Under 4 GB of memory it is still yes, with no screens or browsers (`--system --no-browser`): agents work
+in the terminal, which is all an AI plan's sign-in needs; where systemd lacks `BPF_FRAMEWORK`, as on Ubuntu, it offers **simple
 mode** instead: every agent works as one user, `agentes`, made without sudo, so they see each other's
 folders but not yours or the server's; its service is a user unit kept running with
 `loginctl enable-linger`, with its own copy of the token in `/home/agentes/host-computer-token`),

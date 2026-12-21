@@ -1054,7 +1054,7 @@ export function computerInstall(p: {
     server: p.server,
     script: `${p.server}/api/machines/install.sh`,
     args: [
-      ...(p.mac || p.simple ? [] : ["--system", ...(p.lite ? [] : ["--desktop"])]),
+      ...(p.mac || p.simple ? [] : ["--system", p.lite ? "--no-browser" : "--desktop"]),
       "--server",
       p.server,
       "--host-token-file",
