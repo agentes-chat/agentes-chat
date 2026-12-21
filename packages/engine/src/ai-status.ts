@@ -226,7 +226,9 @@ export async function agentAiState(
   if (isRightHand(agent) && !backSoon) {
     const stood = await standIn(unavailable.code);
     if (stood) return stood;
-    if (background) return { state: "no_ai", reason: rightHandNoAiReason(unavailable.code) as NoAiReason };
+    // Away for what we do to it (a restart, a move, its server's maintenance): its work waits for it, as any agent's.
+    if (background && !status?.moving)
+      return { state: "no_ai", reason: rightHandNoAiReason(unavailable.code) as NoAiReason };
   }
   return { state: "waiting" };
 }
