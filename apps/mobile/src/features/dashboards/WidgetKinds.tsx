@@ -24,7 +24,7 @@ import {
   weeksThatFit,
 } from "./kinds";
 import { dotsFigure, formatWidgetNumber, roundRectPath, type WidgetTone, widgetTones } from "./logic";
-import { ScorePlate, useCardLook, voiceStyle } from "./WidgetLook";
+import { SCORE_PAIR_WIDTH, ScorePlate, useCardLook, voiceStyle } from "./WidgetLook";
 
 /**
  * The newer widget kinds on the phone (ADR 0135), as the web draws them: numbers side by side, a ranking, a calendar of
@@ -79,7 +79,13 @@ function SlotCanvas({ children, show }: { children: ReactNode; show: boolean }) 
 }
 
 /** How a value moved: in the good color or the attention one, as the number's own line says it. */
-function Delta({ delta, style }: { delta?: { text: string; up: boolean } | undefined; style?: StyleProp<TextStyle> }) {
+export function Delta({
+  delta,
+  style,
+}: {
+  delta?: { text: string; up: boolean } | undefined;
+  style?: StyleProp<TextStyle>;
+}) {
   const { colors: c } = useTheme();
   if (!delta) return null;
   return (
@@ -641,7 +647,7 @@ const styles = StyleSheet.create({
   unitRight: { textAlign: "right", marginBottom: 4 },
   // Numbers side by side.
   statRows: { gap: 14 },
-  scoreRow: { flexDirection: "row", width: "100%", maxWidth: 256, alignSelf: "center", gap: 16 },
+  scoreRow: { flexDirection: "row", width: "100%", maxWidth: SCORE_PAIR_WIDTH, alignSelf: "center", gap: 16 },
   score: { gap: 4 },
   scoreLabel: { marginLeft: 4 },
   statRow: { flexDirection: "row", gap: 12 },

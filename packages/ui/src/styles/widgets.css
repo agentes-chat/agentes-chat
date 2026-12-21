@@ -1840,10 +1840,20 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wk-wheel > span {
   font-size: 54cqi;
 }
+/* Keep the heading, the first flap and its speaker aligned when the panel is wider than the score. */
+.wg[data-reading="score"][data-kind="stats"] {
+  --wg-score-width: calc(var(--text-display) * 9.5);
+}
+.wg[data-reading="score"][data-kind="kpi"]:has(.wk-wheel:nth-child(3):last-child) {
+  --wg-score-width: calc(var(--text-display) * 10.5 + 2 * var(--space-3));
+}
+.wg[data-reading="score"] > :is(.wg__head, .wg__body, .wg__say) {
+  width: 100%;
+  max-width: calc(var(--wg-score-width, 100%) + 2 * (var(--space-4) + var(--space-1)));
+  margin-inline: auto;
+}
 .wg[data-reading="score"] .wk-stats {
   container-type: inline-size;
-  max-width: calc(var(--text-display) * 8);
-  margin-inline: auto;
   /* A card's two equal squares share the available width outside the hinge gap. */
   --wk-square: calc((100cqi - var(--space-4)) / 2);
   gap: var(--space-1) var(--space-4);

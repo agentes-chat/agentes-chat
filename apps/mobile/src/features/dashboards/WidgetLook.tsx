@@ -221,6 +221,9 @@ export const CardLookProvider = LookContext.Provider;
 /** The look of the card this is drawn in, or null on the standard card. */
 export const useCardLook = () => useContext(LookContext);
 
+/** The two squares and the note below them keep the same edges on a wide screen. */
+export const SCORE_PAIR_WIDTH = 304;
+
 /** A short whole number gets one wheel per digit. A decimal or a measurement keeps the original number and units. */
 export function ScoreNumber({ value, children }: { value: string | undefined; children: ReactNode }) {
   const digits = value && scoreDigits(value);
@@ -395,7 +398,6 @@ const styles = StyleSheet.create({
   square: { aspectRatio: 1 },
   digits: {
     maxWidth: "86%",
-    fontWeight: "600",
     fontVariant: ["tabular-nums"],
     letterSpacing: 0,
     textAlign: "center",

@@ -254,7 +254,7 @@ describe("the card's new parts", () => {
     expect(balloon).not.toContain("look.name");
     // The agent speaks in a bubble in the open widget and replies.
     expect(view).toContain("const lit = looked && !calm;");
-    expect(view).toContain('bubble={layout !== "score" && (lit || (big && !calm))}');
+    expect(view).toContain("bubble={lit || (big && !calm)}");
     const quiet = balloon.indexOf("<View style={styles.balloon}");
     expect(quiet).toBeGreaterThan(balloon.indexOf("if (bubble)"));
     const speaking = balloon.slice(0, quiet);

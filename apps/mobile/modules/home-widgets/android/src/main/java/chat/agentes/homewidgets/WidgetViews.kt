@@ -193,8 +193,11 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val labelledScores = !scores?.optJSONObject(0)?.optString("label").isNullOrEmpty()
   val labelHeight = if (labelledScores) 5 + 18 * scale else 0f
   val gap = if (labelledScores) 8 else 5
-  val after = (if (delta != null) 4 + 17 * scale else 0f) + (if (card?.has("button") == true) 72 else 12)
-  val side = minOf(96, (width - 24) / max(1, countScores) - gap * 2, (room - labelHeight - after - 10).toInt())
+  val after = (if (delta != null) 4 + 17 * scale else 0f) + (if (card?.has("button") == true) 72 else 16)
+  val free = (room - labelHeight - after - 10).toInt()
+  // In a full-size slot leave a line and a little space for the speaker. In a small slot the scores take priority.
+  val heightForScore = if (free >= 100 && !compact && said.isNotEmpty()) free - 34 else free
+  val side = minOf(112, (width - 32 + gap * 2) / max(1, countScores) - gap * 2, heightForScore)
   val panels = layout == "score" && scores != null && countScores in 1..6 && side >= 36 && scale <= 1.3f &&
     (0 until countScores).all {
       val value = scores.optJSONObject(it)?.optString("value").orEmpty()
@@ -202,6 +205,9 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
     }
   visible(R.id.home_widget_scores, panels)
   views.removeAllViews(R.id.home_widget_scores)
+  // Align both the header and the note with the first flap. Keep enough space for a long title on a wide host.
+  val strip = countScores * (side + 2 * gap) - 2 * gap
+  val indent = if (panels) ((width - 32 - strip) / 2).coerceIn(0, max(0, (width - 252) / 2)) else 0
   if (panels && scores != null) {
     // All positions share the same small mask, tinted for the current theme by the launcher.
     val size = px(side)
@@ -278,17 +284,26 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
     paint(R.id.home_widget_button_label, "setTextColor") { it.goInk }
     room -= 24 + press
   }
-  val change = if (room >= 4 + 17 * scale) delta?.optString("text").orEmpty() else ""
-  // Resolve both text colors in the launcher's theme, including after a switch with the app closed.
-  val up = delta?.optBoolean("up") == true
-  text(R.id.home_widget_increase, if (up) change else "")
-  text(R.id.home_widget_decrease, if (up) "" else change)
-  if (change.isNotEmpty()) room -= 4 + 17 * scale
-
   val flatNote = layout == "score"
-  val speechHeight = if (flatNote) 8 + max(22f, 17 * scale) else 8 + 12 + 17 * scale
-  val showSpeech = portrait == null && look != null && !compact && !labeled && (scores == null || panels) && said.isNotEmpty() && status.isEmpty() &&
-    room >= speechHeight + (if (chart != null) 48 else 8)
+  val speechHeight = if (flatNote) 12 + max(22f, 17 * scale) else 8 + 12 + 17 * scale
+  val canSpeak = portrait == null && look != null && !compact && !labeled && (scores == null || panels) &&
+    said.isNotEmpty() && status.isEmpty()
+  val change = if (room >= 4 + 17 * scale) delta?.optString("text").orEmpty() else ""
+  val up = delta?.optBoolean("up") == true
+  // A short percentage sits across from the agent. Keep the full line for longer notes and large type.
+  val beside = panels && canSpeak && room >= speechHeight + 8 && change.isNotEmpty() &&
+    Paint().apply { textSize = 15 * scale }.measureText(said + change) <= width - 2 * indent - 68
+  text(R.id.home_widget_note_change, if (beside) change else "")
+  if (beside) paint(R.id.home_widget_note_change, "setTextColor") { if (up) it.good else it.bad }
+  text(R.id.home_widget_increase, if (!beside && up) change else "")
+  text(R.id.home_widget_decrease, if (!beside && !up) change else "")
+  if (!beside && change.isNotEmpty()) room -= 4 + 17 * scale
+  val showSpeech = canSpeak && room >= speechHeight + (if (chart != null) 48 else 8)
+  // Spread any spare height in a tall slot instead of leaving a hole under the last line.
+  val extra = if (panels && showSpeech && !withButton) ((room - speechHeight - 16) / 3).toInt().coerceIn(0, 24) else 0
+  views.setViewPadding(R.id.home_widget_heading, px(indent), px(extra), px(indent), 0)
+  views.setViewPadding(R.id.home_widget_speech, px(indent), if (panels) px(extra + 4) else 0, px(indent), 0)
+  room -= extra * 2
   visible(R.id.home_widget_speech, showSpeech)
   visible(R.id.home_widget_bubble, showSpeech && !flatNote)
   val noteX = if (flatNote) 0 else px(10)

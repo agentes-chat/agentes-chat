@@ -81,9 +81,39 @@ const WIDGET: WidgetDetail = {
   history: HISTORY,
 };
 
-/** `?sample=launch` shows the landscape, `?sample=sales` the chart. The timing run keeps its original fixture. */
+/** The chart, two score layouts and a speaking agent. The timing run keeps its original fixture. */
 function example(sample?: string): WidgetDetail {
   if (sample === "sales") return { ...WIDGET, look: { ground: "plum", voice: "display", texture: "plain" } };
+  if (sample === "score") {
+    return {
+      ...WIDGET,
+      title: "Atendimento",
+      prompt: "Mostre quantos chamados estão abertos e quantos já foram resolvidos.",
+      dashboard: { ...WIDGET.dashboard, title: "Suporte" },
+      format: "stats",
+      kind: "stats",
+      spec: {
+        kind: "stats",
+        items: [
+          { label: "Resolvidos", value: 28 },
+          { label: "Abertos", value: 4 },
+        ],
+        note: "Cuidei dos últimos quatro.",
+      },
+      look: { ground: "lime", voice: "mono", texture: "plain", layout: "score" },
+      history: [],
+    };
+  }
+  if (sample === "digits") {
+    return {
+      ...WIDGET,
+      title: "Cadastros hoje",
+      prompt: "Compare os cadastros de hoje com os de ontem.",
+      spec: { kind: "kpi", value: 128, delta: { text: "+12%", up: true }, note: "Melhor dia do mês!" },
+      look: { ground: "sun", voice: "mono", texture: "plain", layout: "score" },
+      history: [],
+    };
+  }
   if (sample !== "launch") return WIDGET;
   return {
     ...WIDGET,

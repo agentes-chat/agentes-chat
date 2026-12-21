@@ -78,13 +78,14 @@ import {
   widgetAgentLayout,
   widgetTones,
 } from "./logic";
-import { Days, Funnel, Rank, Share, Stats, Status } from "./WidgetKinds";
+import { Days, Delta, Funnel, Rank, Share, Stats, Status } from "./WidgetKinds";
 import {
   type CardLook,
   CardLookProvider,
   GroundLayer,
   LookTheme,
   PixelProgress,
+  SCORE_PAIR_WIDTH,
   ScoreNumber,
   Tape,
   useCardLook,
@@ -472,7 +473,7 @@ function Kpi({
       </View>
       {/* How it moved, on a line of its own (the quiet ink on the strip, one accent per screen: the waiting strip's;
           its color on a board), then the agent's note: neither cuts the other. */}
-      {spec.delta ? (
+      {spec.delta && !(look?.score && !showNote && noteOf(spec)) ? (
         <Text
           variant="label"
           numberOfLines={1}
@@ -1409,14 +1410,24 @@ export function WidgetCard({
           <View style={[styles.bottom, kept ? styles.bottomGrows : null, { marginHorizontal: -padX, marginTop: -gap }]}>
             {!anchored && !portrait && said ? (
               <View style={[{ paddingHorizontal: padX }, trend || buttons ? null : styles.balloonLast]}>
-                <SayBalloon
-                  agentId={w.agentId}
-                  text={said}
-                  working={working}
-                  compact={compact}
-                  whole={!onPress}
-                  bubble={layout !== "score" && (lit || (big && !calm))}
-                />
+                {layout === "score" ? (
+                  <View style={[styles.scoreFoot, w.spec?.kind === "stats" && styles.pairFoot]}>
+                    <AgentFace agentId={w.agentId} size={20} live={false} framed={false} />
+                    <Text variant="subhead" tone="muted" style={styles.grow}>
+                      {said}
+                    </Text>
+                    {w.spec?.kind === "kpi" && <Delta delta={w.spec.delta} style={styles.scoreChange} />}
+                  </View>
+                ) : (
+                  <SayBalloon
+                    agentId={w.agentId}
+                    text={said}
+                    working={working}
+                    compact={compact}
+                    whole={!onPress}
+                    bubble={lit || (big && !calm)}
+                  />
+                )}
               </View>
             ) : null}
             {buttons ? (
@@ -1447,7 +1458,7 @@ export function WidgetCard({
           want={lit || pressed}
           corner={resting ? widgetTones(tone, dark).stroke : null}
           round={CARD_ROUND}
-          cut={CARD_CUT}
+          cut={layout ? CARD_ROUND : CARD_CUT}
           style={edges}
         />
       ) : null}
@@ -1570,7 +1581,8 @@ export function WidgetCard({
       </CardLookProvider>
     </>
   );
-  if (!onPress) return <View style={[styles.card, surface]}>{content}</View>;
+  const cardStyle = [styles.card, surface, layout && styles.openReading];
+  if (!onPress) return <View style={cardStyle}>{content}</View>;
   return (
     <PressScale
       to={0.98}
@@ -1578,7 +1590,7 @@ export function WidgetCard({
       {...(resting ? { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) } : {})}
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
-      style={[styles.card, surface]}
+      style={cardStyle}
       contentStyle={compact ? [styles.cardIn, styles.cardInCompact] : styles.cardIn}
       fill={false}
     >
@@ -1706,6 +1718,10 @@ const styles = StyleSheet.create({
     // Two widgets side by side stand as tall as each other.
     flexGrow: 1,
   },
+  openReading: { borderBottomLeftRadius: CARD_ROUND },
+  scoreFoot: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16, marginBottom: 4 },
+  pairFoot: { alignSelf: "center", width: "100%", maxWidth: SCORE_PAIR_WIDTH },
+  scoreChange: { maxWidth: "40%" },
   nextToNote: { minHeight: 92, gap: 24 },
   quoteColumn: { justifyContent: "center", alignItems: "flex-start" },
   withAgent: { flexDirection: "row", gap: 12, alignItems: "stretch", minHeight: 148 },
