@@ -17551,7 +17551,7 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 }
 html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   outline: none;
-  box-shadow: inset var(--focus-ring);
+  box-shadow: var(--focus-ring-inset);
 }
 /* The top row: a raised hand at the start, the tile's ⋯ at the end. */
 .ac-call-tile__top {

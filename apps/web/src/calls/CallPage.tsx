@@ -257,10 +257,13 @@ export function CallPage({
         <div className="ac-actline channel__line">
           <div className="channel__head-text">
             <h1 className="channel__title">
-              <span className="call-page__title">
-                <Icon name={icon} className="channel__title-hash" />
-                <span>{title}</span>
-              </span>
+              {/* Its mark with its name: before the name loads, a mark alone would stand beside the call's facts. */}
+              {title && (
+                <span className="call-page__title">
+                  <Icon name={icon} className="channel__title-hash" />
+                  <span>{title}</span>
+                </span>
+              )}
             </h1>
             {inCall && (
               <span className="call-page__facts">
