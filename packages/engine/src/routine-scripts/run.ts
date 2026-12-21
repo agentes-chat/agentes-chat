@@ -338,7 +338,7 @@ export async function runRoutineScript(
         routineRunId: brief.routineRunId,
         mode,
         outcome,
-        ...(failure && outcome === "error" ? { code: failure.code } : {}),
+        ...(failure && outcome === "error" ? { code: failure.code, readFailed: failure.readFailed } : {}),
         calls,
         choices: choices(),
         ms,

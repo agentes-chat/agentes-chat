@@ -423,6 +423,51 @@ test("an active widget script hands its agent the update it can't make, the read
   expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "failing" });
 });
 
+test("one failed read in shadow leaves the cursor and proof alone, and a recovered source can still promote", async () => {
+  const s = await widgetWith();
+  await s.write();
+  expect((await s.fire()).run.script).toMatchObject({ mode: "shadow", verdict: "agreed" });
+  const before = await s.script();
+  s.shop.fail = true;
+  const missed = await s.fire();
+  expect(missed.run.script).toMatchObject({ mode: "shadow", outcome: "error", code: "script.tool" });
+  expect(missed.run.script).not.toHaveProperty("verdict");
+  expect(missed.updates).toHaveLength(1);
+  expect(missed.updates[0]?.agentRunId).toBe(missed.run.agentRunId);
+  expect(lastRead()).not.toContain(ASKED);
+  expect(await s.script()).toMatchObject({
+    status: "shadow",
+    agreements: 1,
+    failuresInRow: 1,
+    state: before?.state,
+    lastRunAt: before?.lastRunAt,
+  });
+  s.shop.fail = false;
+  for (let i = 1; i < PROMOTE_AFTER; i++) {
+    expect((await s.script())?.status).toBe("shadow");
+    expect((await s.fire()).run.script).toMatchObject({ mode: "shadow", verdict: "agreed" });
+  }
+  expect(await s.script()).toMatchObject({ status: "active", agreements: PROMOTE_AFTER, failuresInRow: 0 });
+  const active = await s.fire();
+  expect(active.turns).toBe(0);
+  expect(active.updates).toHaveLength(1);
+}, 30_000);
+
+test("failed reads in shadow stop at the consecutive failure limit, with only the agent updating", async () => {
+  const s = await widgetWith();
+  await s.write();
+  s.shop.fail = true;
+  for (let i = 0; i < RETIRE_AFTER_FAILURES; i++) {
+    const failed = await s.fire();
+    expect(failed.run.script).toMatchObject({ mode: "shadow", outcome: "error", code: "script.tool" });
+    expect(failed.updates).toHaveLength(1);
+    expect(failed.updates[0]?.agentRunId).toBe(failed.run.agentRunId);
+    expect(lastRead()).not.toContain(ASKED);
+  }
+  expect(await s.script()).toMatchObject({ status: "retired", retiredReason: "failing", agreements: 0 });
+  expect((await s.fire()).run.script).toBeNull();
+}, 30_000);
+
 test("in shadow an update whose data differ from the agent's retires the script, and the question waits", async () => {
   const s = await widgetWith();
   await s.write();

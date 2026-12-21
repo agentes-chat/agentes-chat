@@ -395,7 +395,7 @@ export const routineScripts = pgTable(
     status: text().notNull().default("shadow"),
     /** Confirmed agreements with the agent while in shadow. */
     agreements: integer().notNull().default(0),
-    /** Consecutive failures or inconclusive comparisons. An execution error in shadow retires it at once. */
+    /** Consecutive failures or inconclusive comparisons, including failed reads in shadow. */
     failuresInRow: integer().notNull().default(0),
     /** While active: firings it finished alone, and firings it handed to the agent. */
     finished: integer().notNull().default(0),

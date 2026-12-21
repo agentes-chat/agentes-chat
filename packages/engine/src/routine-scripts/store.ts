@@ -26,7 +26,7 @@ export const RETIRE_AFTER_FAILURES = 3;
 
 /** Why a script was retired, a code the app translates. */
 export const RETIRE_REASONS = [
-  /** It failed: once in shadow, `RETIRE_AFTER_FAILURES` times in a row while active. */
+  /** It broke in shadow, or reached the consecutive failure limit. */
   "failing",
   /** Its ending didn't match the agent's in shadow or at a recheck. */
   "disagreed",
@@ -325,7 +325,7 @@ export async function widgetChanged(
 
 /**
  * Record the attempt. Active reports already committed their cursor with delivery. Other successful endings
- * only propose a cursor until the routine closes. Failures retire immediately so the agent can repair them.
+ * only propose a cursor until the routine closes. A failed read may recover on the next scheduled firing.
  * A stale silence must hand the firing to the agent.
  */
 export async function recordFiring(
@@ -337,6 +337,8 @@ export async function recordFiring(
     mode: ScriptMode;
     outcome: ScriptOutcome;
     code?: string;
+    /** A read failed in the host, as distinct from a script ignoring the source or throwing its own error. */
+    readFailed?: boolean;
     calls: number;
     choices: number;
     ms: number;
@@ -408,7 +410,8 @@ export async function recordFiring(
         ),
       )
       .returning({ failures: routineScripts.failuresInRow });
-    if (row && (mode === "shadow" || row.failures >= RETIRE_AFTER_FAILURES)) {
+    const failedRead = input.code === "script.tool" && input.readFailed;
+    if (row && ((mode === "shadow" && !failedRead) || row.failures >= RETIRE_AFTER_FAILURES)) {
       await retireScript(
         tx,
         { orgId: script.orgId, routineId: script.routineId, reason: "failing", scriptId: script.id },
