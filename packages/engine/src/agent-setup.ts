@@ -541,8 +541,7 @@ function takesAccount(
     const a = c.account;
     if (!a || a.kind !== setup.brain) return skip("failed");
     // The same rule as one agent at a time (ADR 0059 §3): its owner's agents, and those of whom "Usar em agentes" names.
-    if (!c.serves)
-      return skip("account_owner", a.ownerName ? { owner: a.ownerName } : undefined);
+    if (!c.serves) return skip("account_owner", a.ownerName ? { owner: a.ownerName } : undefined);
     const other = a.shared ? -1 : a.usedByIds.findIndex((id) => id !== t.id);
     if (other >= 0) return skip("account_single", { agent: a.usedBy[other] ?? "" });
     return true;
