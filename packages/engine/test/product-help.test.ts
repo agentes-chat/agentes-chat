@@ -95,6 +95,10 @@ describe("product_help: the help pages for agents", () => {
     const gifs = productHelp("agents send GIFs and stickers on their own", "en", "cloud", "settings");
     expect(gifs).toContain("Needs the permission: configure.");
     expect(gifs).toContain("In a personal workspace: Settings › About you ›");
+    // An agent's page: under its card, and who may change it.
+    const costly = productHelp("ask before costly work", "en", "cloud", "settings");
+    expect(costly).toContain("## An agent's page › Settings › Work nobody asked for › Ask before costly work");
+    expect(costly).toContain("Needs: the agent's owner, one of its editors, or the permission manage_agents.");
   });
 
   test("a setting of the other edition is never answered", () => {

@@ -52,7 +52,11 @@ function settingText(at: AppLocale, e: SettingsMapEntry) {
     ...(e.personalPath ? [`In a personal workspace: ${settingPath(at, e, e.personalPath)}`] : []),
     ...(e.choices ? [`Choices: ${e.choices.map((k) => words(at, k)).join(" · ")}`] : []),
     ...(e.hint ? [words(at, e.hint)] : []),
-    ...(e.may ? [`Needs the permission: ${e.may.join(", ")}.`] : []),
+    ...(e.may
+      ? [`Needs the permission: ${e.may.join(", ")}.`]
+      : e.screen.startsWith("agent:")
+        ? ["Needs: the agent's owner, one of its editors, or the permission manage_agents."]
+        : []),
     ...(e.page
       ? [`Opens with \`offer_open_page\` page "${e.page}"${e.page === "agent" ? " (with the agent)" : ""}.`]
       : []),

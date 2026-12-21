@@ -32,4 +32,22 @@ describe("the settings map agents answer from (product_help)", () => {
     expect(entries.find((e) => e.screen === "general")?.may).toEqual(["configure"]);
     expect(entries.find((e) => e.screen === "voice")?.edition).toBe("selfhost");
   });
+
+  test("a row's card is the heading it sits under: a card's own head, never a section closed before it", () => {
+    const costly = entries.find((e) => e.screen === "agent:settings" && e.title === "brakes.costly");
+    expect(costly?.card).toBe("brakes.title");
+  });
+
+  test("a templated title is one row per value its variable takes, never every key under its prefix", () => {
+    const usage = entries.filter((e) => e.screen === "usage" && e.title?.startsWith("aiHub.detail."));
+    expect(usage.map((e) => e.title)).toEqual([
+      "aiHub.detail.agents",
+      "aiHub.detail.usage",
+      "aiHub.detail.manage",
+      "aiHub.detail.use",
+      "aiHub.detail.reply",
+    ]);
+    // A list only the server knows reads its own family of keys: one with words after the variable.
+    expect(entries.some((e) => e.title?.startsWith("noticePrefs.category.") && e.title.endsWith(".title"))).toBe(true);
+  });
 });

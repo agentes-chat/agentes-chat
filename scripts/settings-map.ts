@@ -61,6 +61,63 @@ const keysLike = (template: string) => {
   return [...KEYS].filter((k) => re.test(k)).sort();
 };
 
+/** A web source's file from an import's specifier: the app's own (`@/`, relative) or the client package's. */
+function importedFile(from: string, spec: string): string | null {
+  const base = spec.startsWith("@/")
+    ? join(WEB, spec.slice(2))
+    : spec.startsWith(".")
+      ? join(dirname(from), spec)
+      : spec.startsWith("@agenteschat/client/")
+        ? join(ROOT, "packages/client/src", spec.slice("@agenteschat/client/".length))
+        : null;
+  if (!base) return null;
+  for (const f of [`${base}.tsx`, `${base}.ts`]) {
+    try {
+      return readFileSync(f, "utf8");
+    } catch {}
+  }
+  return null;
+}
+
+/** The string literals of a `const name = [ … ]` in `src`, or in the file it imports `name` from. */
+function constArray(name: string, src: string, file: string): string[] | null {
+  const own = src.match(new RegExp(`const ${name}\\b[^=]*=\\s*\\[([^\\]]*)\\]`))?.[1];
+  if (own) return [...own.matchAll(/"([\w.-]+)"/g)].map((m) => m[1] as string);
+  const spec = src.match(new RegExp(`^import (?:type )?\\{[^}]*\\b${name}\\b[^}]*\\} from "([^"]+)"`, "m"))?.[1];
+  const other = spec && importedFile(file, spec);
+  return other ? constArray(name, other, "") : null;
+}
+
+/**
+ * The keys a template title can be, from where its one variable comes: `LIST.map((v) =>` over a const array of literals
+ * (in the file or imported), or a parameter typed as a union of literals. `before`: the component's source up to the
+ * row. Values only known at run time (a server's list): the keys of a family made for it, one with words after the
+ * variable (`noticePrefs.category.${c.id}.title`). Else none, so the row is unread: never every key under a prefix,
+ * where a card's other words (its toasts, its buttons) would be mapped as settings.
+ */
+function templateKeys(template: string, before: string, file: string): string[] {
+  const holes = [...template.matchAll(/\$\{([^}]*)\}/g)].map((m) => (m[1] as string).trim());
+  const hole = holes.length === 1 ? holes[0] : undefined;
+  if (!hole) return [];
+  const list = /^\w+$/.test(hole)
+    ? [...before.matchAll(new RegExp(`(\\w+)\\.map\\(\\(${hole}\\)\\s*=>`, "g"))].at(-1)?.[1]
+    : undefined;
+  const typed = /^\w+$/.test(hole)
+    ? before.match(new RegExp(`\\b${hole}:\\s*("[\\w.-]+"(?:\\s*\\|\\s*"[\\w.-]+")*)`))?.[1]
+    : undefined;
+  const values = list
+    ? constArray(list, files.get(file)?.src ?? before, file)
+    : typed
+      ? [...typed.matchAll(/"([\w.-]+)"/g)].map((m) => m[1] as string)
+      : null;
+  const keys = values
+    ? values.map((value) => template.replace(/\$\{[^}]*\}/, value))
+    : /\}\.\w/.test(template)
+      ? keysLike(template)
+      : [];
+  return keys.filter((k) => keyOf(k) && !NOT_WORDS.test(k));
+}
+
 /** Keys that are no words of a setting: an ⓘ's name, a save's failure. */
 const NOT_WORDS = /^common\.about$|(?:Failed|Error)$/;
 
@@ -171,13 +228,30 @@ const refOf = (file: string, name: string) => {
   return f?.imports.get(name) ?? null;
 };
 
-const HEADINGS = /^<(CardHeader|Dialog|Section)\b/;
+const HEADINGS = /^<(CardHeader|CardHead|Dialog|Section)\b/;
 
-/** The heading (card or dialog title) in force at `pos` of a body, else the one inherited from where it's rendered. */
+/** Where the element whose opening tag `<name …>` ends at `end` closes (after its `</name>`), the same tags nested in it counted. */
+function closeOf(body: string, name: string, end: number): number {
+  const re = new RegExp(`<${name}\\b|</${name}>`, "g");
+  re.lastIndex = end;
+  let depth = 1;
+  for (let m = re.exec(body); m; m = re.exec(body)) {
+    if (!m[0].startsWith("</")) {
+      if (!tagEnd(body, m.index).selfClosing) depth++;
+    } else if (--depth === 0) return m.index + m[0].length;
+  }
+  return body.length;
+}
+
+/**
+ * The heading (card or dialog title) in force at `pos` of a body, else the one inherited from where it's rendered. A
+ * `Section` or `Dialog` closed before `pos` heads nothing after it.
+ */
 function headingAt(body: string, pos: number, inherited: Heading | undefined): Heading | undefined {
   let found: Heading | undefined;
-  for (const m of body.slice(0, pos).matchAll(/<(CardHeader|Dialog|Section)\b/g)) {
-    const { end } = tagEnd(body, m.index);
+  for (const m of body.slice(0, pos).matchAll(/<(CardHeader|CardHead|Dialog|Section)\b/g)) {
+    const { end, selfClosing } = tagEnd(body, m.index);
+    if (!selfClosing && closeOf(body, m[1] as string, end) <= pos) continue;
     const tag = body.slice(m.index, end);
     const title = attr(tag, "title");
     const key = title ? keysIn(title, body)[0] : undefined;
@@ -347,9 +421,14 @@ export function settingsMap(): { entries: SettingsMapEntry[]; unread: string[] }
             continue;
           }
           const title = attr(tag, "title");
-          const titles = title ? keysIn(title, decl.body) : [];
-          // `t(cond ? "a" : "b")` names one row; a template names one row per key it can be.
-          const rows = title?.includes("${") ? titles : titles.slice(0, 1);
+          // `t(cond ? "a" : "b")` names one row; a template names one row per value its variable takes.
+          const template = title?.match(/`([^`]*\$\{[^`]*)`/)?.[1];
+          const titles = template
+            ? templateKeys(template, decl.body.slice(0, m.index), decl.file)
+            : title
+              ? keysIn(title, decl.body)
+              : [];
+          const rows = template ? titles : titles.slice(0, 1);
           if (!rows.length) {
             const id = `${rel} ${(title ?? "")
               .replace(/\/\/[^\n]*/g, "")
