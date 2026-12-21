@@ -47,7 +47,7 @@ import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView,
 import type { SurfaceViewRef } from "./surfaces/views";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
-import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
+import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { withWikiLinks } from "./wiki-links";
@@ -903,7 +903,8 @@ export async function invokeToolForRun(
     };
   }
   if (!run) {
-    return { result: { content: "This call can't wait for a person here.", isError: true }, code: "tool.not_allowed" };
+    const content = id.taskId ? TASK_CANT_ASK : "This call can't wait for a person here.";
+    return { result: { content, isError: true }, code: "tool.not_allowed" };
   }
   return suspend(outcome, run);
 }
