@@ -2,6 +2,7 @@ import type { AiAccounts as AiAccountsView, AiHubAccount } from "@agenteschat/cl
 import { keys, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
 import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import {
+  accountInLine,
   accountTitle,
   againLogin,
   endsOnClaude,
@@ -325,7 +326,13 @@ export function AgainDialog({
   const key = isPlanId(a.provider);
   const fanOut = key ? account.logins.map((l) => ({ id: l.id, again: l.id })) : undefined;
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={accountTitle(t, a)} closeLabel={t("common.close")}>
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t(key ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
+      description={accountInLine(t, a)}
+      closeLabel={t("common.close")}
+    >
       <DialogBody>
         {hold ? (
           <PlanHold hold={hold} />
@@ -338,7 +345,6 @@ export function AgainDialog({
             email={a.email}
             {...(signInProviderOf(a.provider) ? { provider: signInProviderOf(a.provider) } : {})}
             {...(fanOut ? { fanOut } : {})}
-            onBack={onClose}
             onAdded={(_, login) => {
               added.current.add(login ?? a.id);
               if (added.current.size >= (fanOut?.length ?? 1)) onDone();
