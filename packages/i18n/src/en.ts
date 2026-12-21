@@ -22221,7 +22221,7 @@ export const en = {
     },
     day: { today: "today", tomorrow: "tomorrow", weekday: "on {{day}}", date: "on {{date}}" },
     daysHours: "{{days}} and {{hours}}",
-    connect: "Connect another account",
+    connect: "Add another account",
     chart: {
       label: "{{name}} so far and at today's pace",
       apiLabel: "The month's spend on the API so far and at today's pace",
