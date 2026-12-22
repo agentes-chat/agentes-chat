@@ -1494,7 +1494,7 @@ export async function endWork(
       run.id,
       status === "canceled"
         ? "stopped"
-        : status === "failed" && continuableEnd({ ...run, status: runStatus }, reply)
+        : status === "failed" && continuableEnd({ ...run, status: runStatus })
           ? "continued"
           : "ended",
     );

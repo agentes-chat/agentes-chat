@@ -4140,6 +4140,7 @@
     "line": "Lanjut {{when}}, saat paket diatur ulang. Balasan singkat tetap jalan.",
     "changeModel": "Ganti model",
     "changeAccount": "Pilih akun lain",
+    "chooseTools": "Pilih alat",
     "addAccount": "Tambah akun lain",
     "chooseBrain": "Pilih siapa yang berpikir",
     "raiseBudget": "Naikkan anggaran",
@@ -7111,6 +7112,7 @@
         "provider_timeout": "Tidak ada jawaban dari {{provider}} tepat waktu. Minta lagi sebentar lagi.",
         "provider_unreachable": "Koneksi dari server kami ke {{provider}} gagal. Minta lagi sebentar lagi.",
         "provider_said": "Jawaban dari {{provider}}: {{detail}}",
+        "provider_too_many_tools": "{{provider}} menolak permintaan karena terlalu banyak alat, bahkan setelah sisanya diserahkan ke pencarian. Matikan alat yang tidak dibutuhkan agen ini.",
         "canceled": "Seseorang menghentikan tugas.",
         "interrupted": "Terputus karena server dimulai ulang.",
         "captcha_budget_mismatch": "Anggaran CAPTCHA berubah secara tak terduga. Tidak ada biaya lebih lanjut. Percobaan ini perlu ditinjau.",
@@ -10933,6 +10935,9 @@
     "priceUnit": "US$ per juta token",
     "priceBoth": "Isi input dan output, atau tidak keduanya.",
     "priceInvalid": "Gunakan angka, seperti 0.50",
+    "images": "Membaca gambar",
+    "imagesFor": "{{model}} membaca gambar",
+    "imagesHelp": "Gambar yang dibuka agen, seperti tangkapan layar dan foto, dikirim ke model ini. Nyalakan hanya untuk model yang membaca gambar: model yang tidak bisa mungkin menolak permintaan.",
     "unpriced": "Model tanpa harga tidak menghabiskan anggaran: hanya tokennya yang dihitung.",
     "save": "Simpan dan uji",
     "saveModels": "Simpan dan uji lagi",
@@ -13565,8 +13570,6 @@
     "stopAgent_female": "Hentikan {{name}}",
     "stopped": "Berhenti di sini",
     "continueRun": "Lanjutkan",
-    "stepLimit": "Mencapai batas langkah",
-    "stuck": "Dihentikan karena macet",
     "steer": {
       "waiting": "{{name}} membacanya di jeda berikutnya",
       "computer": "{{name}} membacanya saat mendapat komputer",
@@ -20869,6 +20872,11 @@
           "vault": "Periksa di Pengaturan, Vault bahwa kunci dibagikan dengan agen ini."
         }
       },
+      "toolsCapped": {
+        "line": "AI ini menerima paling banyak {{max}} alat per permintaan: ia melihat {{max}} dari {{total}} alat agen ini dan mencari yang lain saat membutuhkannya.",
+        "lineNoTotal": "AI ini menerima paling banyak {{max}} alat per permintaan: alat agen yang lain ia cari saat membutuhkannya.",
+        "choose": "Pilih alat"
+      },
       "error": "gagal",
       "seconds": "{{n}} dtk",
       "step": {
@@ -21344,7 +21352,6 @@
       "no_reply_limit": "AI mencapai batas keluarannya sebelum menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
       "stretch_paused_runs_other": "{{agents}} berhenti sebentar untuk memastikan denganmu sebelum lanjut",
       "stretch_paused_spend_other": "{{agents}} berhenti untuk memastikan denganmu · memakai {{percent}}% anggaran bulan ini",
-      "stretch_paused_spend_cost_other": "{{agents}} berhenti untuk memastikan denganmu · memakai {{amount}} ({{percent}}% anggaran bulan ini)",
       "memory": {
         "proposed": "Usulan dibuat: {{text}}",
         "forgot": "Memori diperbarui: melupakan \"{{text}}\".",

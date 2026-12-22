@@ -392,7 +392,7 @@ const PLAN_BRAINS: ReadonlySet<ComputerBrainKind> = new Set(["claude_code", "cod
 
 /** `cause@Provider: detail`, after a stored `provider_error:` or `gave_up:`. Older rows hold only the detail. */
 const PROVIDER_FAILURE =
-  /^(no_credit|invalid_key|no_access|plan_no_access|model_unavailable|rate_limit|down|timeout|unreachable|said|ours)@(.*?): ([\s\S]*)$/;
+  /^(no_credit|invalid_key|no_access|plan_no_access|model_unavailable|rate_limit|down|timeout|unreachable|too_many_tools|said|ours)@(.*?): ([\s\S]*)$/;
 
 /** A provider failure as a run stores it (`runErrorDetail` reads it back). */
 export function providerFailureText(kind: "provider_error" | "gave_up", error: ProviderError) {
@@ -639,18 +639,13 @@ export const canceledBySql = (error: SQL) =>
     then split_part(substring(${error} from ${sql.raw(String(CANCELED_BY.length + 1))}), '|', 1) end)`;
 
 /**
- * Whether Continuar can go on from how a run ended (`continueRun`): a person stopped it, its reply says it reached its
- * step limit or was stuck (`meta.stepLimit`), or its AI provider cut its background work off. A work that ended any
- * other way is followed up instead (`endWork`).
+ * Whether Continuar can go on from how a run ended (`continueRun`): a person stopped it, or its AI provider cut its
+ * background work off. A work that ended any other way is followed up instead (`endWork`).
  */
-export function continuableEnd(
-  run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">,
-  reply: { meta: Record<string, unknown> } | null | undefined,
-) {
+export function continuableEnd(run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">) {
   if (!run.transcript) return false;
   if (run.status === "canceled") return canceledBy(run.error) !== null;
-  if (run.status === "failed") return Boolean(run.workId) && providerFailure(run.error) !== null;
-  return run.status === "done" && Boolean(reply?.meta.stepLimit);
+  return run.status === "failed" && Boolean(run.workId) && providerFailure(run.error) !== null;
 }
 
 export const isTerminal = (status: RunStatus) => RUN_TRANSITIONS[status].length === 0;
