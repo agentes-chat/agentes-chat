@@ -1,0 +1,265 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import type { AiAccounts, AiComputer, PlanUsage } from "@agenteschat/client";
+import { setupDom } from "@agenteschat/ui/testing/dom";
+
+setupDom();
+
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { aiRows, rowTitle, rowUses } from "./ai-rows";
+import { ADA_ID, ATLAS_ID, createFakeApi, fakeMachinesOf, LODI_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
+import { renderApp, screen, settle } from "./render";
+
+/*
+ * IA e uso (ADR 0061, addendum of 2026-12-21): Contas lists every AI with who uses it on its button, which opens
+ * "Quem usa?"; what needs a press is a note on top; Agentes is the same from the agents' side, several at once.
+ */
+
+afterEach(() => cleanup());
+
+const click = async (el: Element | null | undefined) => {
+  await act(async () => fireEvent.click(el as Element));
+  await settle(6);
+};
+const button = (inside: HTMLElement, name: string | RegExp) => within(inside).getByRole("button", { name });
+const calls = (state: ReturnType<typeof seedState>, method: string) => state.calls.filter((c) => c.method === method);
+/** The setups sent to stay, never a preview. */
+const applied = (state: ReturnType<typeof seedState>) =>
+  calls(state, "agents.applySetup")
+    .map((c) => c.args[1] as { preview?: boolean; agentIds: string[]; setup: Record<string, unknown> })
+    .filter((x) => !x.preview);
+
+const MAC: AiComputer = {
+  machineId: "machine_1",
+  name: "MacBook",
+  online: true,
+  mine: true,
+  canAdd: true,
+  keys: true,
+  brains: { claude_code: true, codex: true },
+  shares: { claude_code: true, codex: true, key: true },
+};
+const usage = (usedPercent: number): PlanUsage => ({
+  windows: [{ kind: "five_hour", usedPercent, resetsAt: "2099-01-01T15:40:00.000Z" }],
+  source: "probe",
+  at: new Date().toISOString(),
+});
+type Account = AiAccounts["accounts"][number];
+const WORK: Account = {
+  id: "acct_work",
+  kind: "claude_code",
+  label: "Trabalho",
+  email: "walt@example.com",
+  plan: "max",
+  status: "active",
+  ownerId: "u-walter",
+  ownerName: "Walter",
+  mine: true,
+  usage: usage(40),
+  provider: null,
+  keyHint: null,
+  machineId: "machine_1",
+  computer: "MacBook",
+  shared: true,
+  usedBy: ["Ada", "Atlas"],
+};
+const HOME: Account = {
+  ...WORK,
+  id: "acct_home",
+  label: "Pessoal",
+  email: "w@example.com",
+  usage: usage(10),
+  usedBy: [],
+};
+
+/** Walter's Ada and Atlas think with "Trabalho" but the `idle` ones, with no AI; "Pessoal" is there too. */
+async function hub({
+  accounts = [WORK, HOME],
+  idle = [],
+  hand = false,
+  tab,
+}: {
+  accounts?: Account[];
+  idle?: string[];
+  hand?: boolean;
+  tab?: "agents";
+} = {}) {
+  const state = hand ? withRightHand(seedState()) : seedState();
+  const waits = new Set(idle);
+  for (const a of state.agents) {
+    if (a.id === LODI_ID) continue;
+    a.ownerUserId = "u-walter";
+    if (!waits.has(a.id)) a.brain = { kind: "claude_code", model: "Sonnet 5.5", account: "Trabalho" };
+  }
+  state.aiStatus = {
+    any: true,
+    agents: state.agents.map((a) =>
+      waits.has(a.id)
+        ? { agentId: a.id, state: "no_ai" as const, reason: "no_key" as const }
+        : { agentId: a.id, state: "ready" as const },
+    ),
+  };
+  const api = createFakeApi(state);
+  const machines = fakeMachinesOf.get(api);
+  machines?.pair({
+    id: "machine_1",
+    name: "MacBook",
+    agents: state.agents.filter((a) => a.id !== LODI_ID).map((a) => ({ id: a.id, name: a.name, handle: a.handle })),
+  });
+  machines?.setAiAccounts({ accounts, computers: [MAC] });
+  // What each thinks with, as its own view says it: what Desfazer puts back.
+  for (const a of accounts)
+    for (const name of a.usedBy) {
+      const id = state.agents.find((x) => x.name === name)?.id ?? "";
+      await api.agents.setBrain(ORG_ID, id, { brain: "claude_code", account: a.id });
+    }
+  state.calls.length = 0;
+  await renderApp(`/org/${ORG_ID}/settings/usage${tab ? `?tab=${tab}` : ""}`, { api });
+  await settle(8);
+  return { state, api };
+}
+
+const row = (name: string) => aiRows().find((r) => rowTitle(r) === name);
+const dialog = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
+/** "Quem usa?" as drawn: each agent, its line and whether it is checked. */
+const who = (box: HTMLElement) =>
+  [...box.querySelectorAll<HTMLElement>(".who-list .scope-row:not(.who-list__all)")].map((r) => [
+    r.querySelector(".scope-row__text > :first-child")?.textContent,
+    r.querySelector(".scope-row__text > .small")?.textContent,
+    within(r).getByRole("checkbox").getAttribute("aria-checked") === "true",
+  ]);
+const check = (box: HTMLElement, name: RegExp) => click(within(box).getByRole("checkbox", { name }));
+
+describe("Contas: who uses each AI is its row's button", () => {
+  test("an account nobody uses says Usar; Selecionar todos moves everyone to it, each keeping how it thinks", async () => {
+    const { state } = await hub();
+    expect(rowUses(row("Trabalho")).textContent).toContain("2 agentes");
+    expect(rowUses(row("Pessoal")).textContent).toBe("Usar");
+    await click(rowUses(row("Pessoal")));
+    const box = dialog();
+    expect(within(box).getByRole("heading", { name: "Quem usa Pessoal?" })).toBeTruthy();
+    expect(who(box)).toEqual([
+      ["Ada", "Hoje: Claude · Trabalho", false],
+      ["Atlas", "Hoje: Claude · Trabalho", false],
+    ]);
+    // Nothing changed: nothing to save.
+    expect(button(box, "Salvar").hasAttribute("disabled")).toBe(true);
+    await check(box, /^Selecionar todos/);
+    expect(box.querySelector(".who-list__count")?.textContent).toBe("2 de 2");
+    await click(button(box, "Usar em 2 agentes"));
+    expect(applied(state).map((x) => [x.agentIds, x.setup.account, x.setup.accountOnly])).toEqual([
+      [[ADA_ID, ATLAS_ID], "acct_home", true],
+    ]);
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
+    expect(rowUses(row("Pessoal")).textContent).toContain("2 agentes");
+    expect(rowUses(row("Trabalho")).textContent).toBe("Usar");
+    // One Desfazer puts both back.
+    await click(screen().getByRole("button", { name: "Desfazer" }));
+    expect(rowUses(row("Trabalho")).textContent).toContain("2 agentes");
+  });
+
+  test("taking one off says where it goes before it is saved", async () => {
+    const { state } = await hub();
+    await click(rowUses(row("Trabalho")));
+    const box = dialog();
+    expect(who(box).map((r) => r[1])).toEqual(["Já usa", "Já usa"]);
+    await check(box, /^Ada/);
+    expect(who(box)[0]).toEqual(["Ada", "Passa para Pessoal", false]);
+    await click(button(box, "Salvar 1 mudança"));
+    expect(calls(state, "machines.releaseAccountAgents").map((c) => c.args)).toEqual([[ORG_ID, "acct_work", [ADA_ID]]]);
+    expect(applied(state)).toEqual([]);
+    expect(rowUses(row("Trabalho")).textContent).toContain("1 agente");
+  });
+
+  test("an API key is on the same list, with the same question", async () => {
+    const { state } = await hub();
+    const key = row("Claude da Acme");
+    await click(rowUses(key));
+    const box = dialog();
+    expect(within(box).getByRole("heading", { name: "Quem usa Claude da Acme?" })).toBeTruthy();
+    await check(box, /^Atlas/);
+    await click(button(box, "Usar em 1 agente"));
+    expect(applied(state).map((x) => [x.agentIds, x.setup.brain])).toEqual([[[ATLAS_ID], "model"]]);
+  });
+
+  test("the team's right hand on an account is each person's own choice, saved for them alone", async () => {
+    const { state } = await hub({ hand: true });
+    await click(rowUses(row("Pessoal")));
+    const box = dialog();
+    expect(who(box).find((r) => r[0] === "Lodi")?.[1]).toBe("Só na sua conversa");
+    await check(box, /^Lodi/);
+    await click(button(box, "Usar em 1 agente"));
+    expect(applied(state)).toEqual([]);
+    expect(calls(state, "agents.setBrain").map((c) => c.args)).toEqual([
+      [ORG_ID, LODI_ID, { scope: "mine", brain: "claude_code", account: "acct_home" }],
+    ]);
+  });
+
+  test("the agents with no AI are a row of their own, and Escolher IA gives them one that is here", async () => {
+    await hub({ accounts: [{ ...WORK, usedBy: ["Ada"] }, HOME], idle: [ATLAS_ID] });
+    const idle = row("Sem IA") as HTMLElement;
+    expect(idle.textContent).toContain("Atlas");
+    await click(button(idle, "Escolher IA"));
+    expect(within(dialog()).getByRole("combobox", { name: "Conta" })).toBeTruthy();
+  });
+});
+
+describe("what needs a press on an account its agents use is a note on top", () => {
+  test("signed out: the way back in, in the one dialog", async () => {
+    const { state } = await hub({ accounts: [{ ...WORK, status: "signed_out" }, HOME] });
+    const note = screen().getByText("Trabalho", { selector: ".ai-notes b" }).closest(".ac-setnote-line") as HTMLElement;
+    expect(note.textContent).toContain("Desconectado");
+    await click(button(note, "Entrar de novo"));
+    expect(dialog().classList.contains("arrival")).toBe(true);
+    expect(calls(state, "machines.beginAccountLogin")).toEqual([]);
+  });
+
+  test("at its limit: its agents move to the one with the most room, already checked", async () => {
+    const { state } = await hub({ accounts: [{ ...WORK, usage: usage(100) }, HOME] });
+    await click(screen().getByRole("button", { name: "Passar 2 agentes para Pessoal" }));
+    const box = dialog();
+    expect(within(box).getByRole("heading", { name: "Quem usa Pessoal?" })).toBeTruthy();
+    expect(who(box).map((r) => r[2])).toEqual([true, true]);
+    await click(button(box, "Usar em 2 agentes"));
+    expect(applied(state).map((x) => x.setup.account)).toEqual(["acct_home"]);
+    expect(screen().queryByRole("button", { name: /^Passar \d/ })).toBeNull();
+  });
+
+  test("at its limit with nowhere to go: said, with no way that leads nowhere", async () => {
+    await hub({ accounts: [{ ...WORK, usage: usage(100) }] });
+    expect(document.querySelector(".ai-notes")?.textContent).toContain("Trabalho");
+    expect(document.querySelector(".ai-notes button")).toBeNull();
+  });
+});
+
+describe("Agentes: each agent's AI, several at once", () => {
+  const list = () => screen().getByRole("region", { name: "Agentes" });
+
+  test("Selecionar todos, then Mudar IA for all of them: one AI, one Desfazer", async () => {
+    const { state } = await hub({ tab: "agents" });
+    expect(button(list(), "Mudar a IA de Ada, hoje Trabalho").textContent).toBe("Trabalho");
+    await check(list(), /^Selecionar todos/);
+    const bar = screen().getByRole("toolbar", { name: "Agentes selecionados" });
+    expect(bar.textContent).toContain("2 agentes");
+    await click(button(bar, "Mudar IA"));
+    const box = dialog();
+    expect(box.textContent).toContain("Ada e Atlas");
+    const conta = within(box).getByRole("combobox", { name: "Conta" });
+    conta.focus();
+    await act(async () => fireEvent.keyDown(conta, { key: "Enter" }));
+    await settle(3);
+    await click(screen().getByRole("option", { name: /^Pessoal/ }));
+    await click(button(box, /^Usar em 2 agentes|^Aplicar/));
+    expect(applied(state).map((x) => [x.agentIds, x.setup.account])).toEqual([[[ADA_ID, ATLAS_ID], "acct_home"]]);
+    expect(button(list(), "Mudar a IA de Ada, hoje Pessoal")).toBeTruthy();
+  });
+
+  test("one agent's AI is a button on its row; the right hand's is the viewer's own", async () => {
+    await hub({ tab: "agents", hand: true });
+    expect(button(list(), /^Mudar a IA de Lodi/).textContent).toBe("Sua IA");
+    // No check for it: it thinks with each person's own AI.
+    expect(within(list()).queryAllByRole("checkbox", { name: /Lodi/ })[0]?.hasAttribute("disabled")).toBe(true);
+    await click(button(list(), /^Mudar a IA de Ada/));
+    expect(dialog().textContent).toContain("Ada");
+    expect(within(dialog()).getByRole("combobox", { name: "Conta" })).toBeTruthy();
+  });
+});
