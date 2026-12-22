@@ -207,7 +207,13 @@ describe("Configurações → Armazenamento", () => {
     await settle(5);
     const card = screen().getByRole("region", { name: "Armazenamento por agente" });
     const rows = () => [...card.querySelectorAll(".ac-setrow")].map(text);
-    expect(rows()).toEqual(["Ada1.206 TB", `${long} 99100 GB`, `${long} 9899 GB`, `${long} 9798 GB`, `${long} 9697 GB`]);
+    expect(rows()).toEqual([
+      "Ada1.206 TB",
+      `${long} 99100 GB`,
+      `${long} 9899 GB`,
+      `${long} 9798 GB`,
+      `${long} 9697 GB`,
+    ]);
     await click(within(card).getByRole("button", { name: "Ver todos os 101" }));
     expect(rows()).toHaveLength(101);
     expect(rows().at(-1)).toBe(`${long} 0512 MB`);
