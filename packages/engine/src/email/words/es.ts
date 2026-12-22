@@ -10,6 +10,11 @@ export const words: EmailWords = {
   sentBy: (host) =>
     host ? atHost("Enviado por el servidor de agentes.chat", "en", host) : "Enviado por agentes.chat.",
   fallback: "¿El botón no funciona? Copia esta dirección en tu navegador:",
+  help: {
+    replyOrApp: ["¿Dudas? Responde a este correo o usa ", { b: "Contáctanos" }, " en la app."],
+    app: ["¿Dudas? Usa ", { b: "Contáctanos" }, " en la app."],
+    write: (email) => ["¿Dudas? Escribe a ", { mail: email }, "."],
+  },
   role: { owner: "propietario", member: "miembro" },
   anAgent: "Un agente",
   someone: "Alguien",
@@ -162,7 +167,7 @@ export const words: EmailWords = {
       `${used} de ${size} en uso en ${computer} (${org}). Cuando se llena, los agentes no pueden guardar nada.`,
     fills:
       "Lo que suele llenarlo: archivos y proyectos de los agentes, cachés de gestores de paquetes, navegadores y herramientas de compilación, carpetas node_modules e imágenes de contenedores. Pide a un agente que limpie cachés y archivos temporales y borre lo que ya nadie usa.",
-    bigger: (gb) => `Otro plan incluye un disco de ${gb}.`,
+    bigger: (gb) => `Otro plan incluye ${gb} de almacenamiento.`,
     button: "Ver qué ocupa el espacio",
     why: (org) => `Recibiste este correo porque eres propietario o admin de ${org}.`,
   },

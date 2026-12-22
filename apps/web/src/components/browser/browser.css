@@ -438,6 +438,35 @@ html:not([data-pointer]) .brw-key:focus-visible {
   color: var(--ink);
   font-weight: 600;
 }
+/* An automatic verification under the page: its words, and while it solves Cancel and Take over, which go under the
+   words when the card is too narrow for both. */
+.brw-captcha {
+  display: flex;
+  /* As tall solving (with its buttons) as ended (words alone): the card doesn't shrink when it ends. */
+  min-height: calc(var(--control-h-sm) + 2 * var(--space-2));
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink2);
+}
+.brw-captcha__line {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+.brw-captcha__line.is-now {
+  color: var(--ink);
+  font-weight: 600;
+}
+.brw-captcha__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  margin-left: auto;
+}
 
 /* ---------- the agent's browser in its card ---------- */
 .brw-ac {
@@ -827,6 +856,14 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
 /* Handing back: "Deixar um recado" beside the row's title, quieter than its buttons. */
 .brw-ac__add {
   font-size: 13px;
+}
+/* The title and the note's link one group, on one baseline, wrapping together before the buttons go under them. */
+.brw-ac__say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-width: 0;
 }
 /* The note takes the title's place, and a line of its own where the row is narrow: the buttons stay together, ending
    the title's line or starting their own under it (`.ac-tailrow`). */
@@ -1480,8 +1517,10 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
 /* The page always in view; the frame's top says where it is and what it does now (its steps on hover);
    Assumir, Parar and full screen show over the page on hover. In control, the frame turns graphite. */
 .brw-ac.brw-mf {
+  /* The message cards' width and corners (`.ac-msgcard`), its own colour: the frame's gradient, no hairline. Without
+     the width the page filled a wide window's column, the screen in it taller than the window. */
+  max-width: var(--msg-card-w);
   padding: 0 5px 5px;
-  /* The message cards' corners (`.ac-msgcard`), its own colour: the frame's gradient, no hairline. */
   border-radius: var(--msg-card-r);
   border-start-start-radius: var(--msg-card-cut);
   overflow: visible;

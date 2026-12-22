@@ -7,6 +7,7 @@ import {
   INSTALLABLE_CLIS,
   limitIp,
 } from "@agenteschat/adapters";
+import { schema } from "@agenteschat/db";
 import {
   ARTIFACT_LIMITS,
   allowMachineTool,
@@ -22,6 +23,7 @@ import {
   DeviceCodeLimitError,
   deleteMachine,
   denyDeviceCode,
+  fleetPins,
   getDeviceCode,
   hostComputerState,
   hostKey,
@@ -55,6 +57,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { installScript, withoutTrailingSlashes } from "../../runner/install-script";
+import { cliReleaseSettingsOf } from "../engine";
 import { requestIp, requestLimitIp } from "../http/client-ip";
 import { apiError, domainErrorResponse, errorResponse } from "../http/errors";
 import {
@@ -266,6 +269,19 @@ export const Machine = z
       .openapi({
         description:
           "Whether the agent browser can run there (protocol 12, ADR 0040); null when its runner doesn't report it. Turned on by the person at the computer (`access.tools.browser`).",
+      }),
+    desktop: z
+      .object({
+        available: z.boolean(),
+        reason: z.string().nullable().openapi({ description: "Why it can't, from the runner (what to install)." }),
+        code: z.string().nullable().openapi({
+          description: "That reason as a code the apps word (`desktop_install`…); null from older runners.",
+        }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "Whether the agents' desktops can run there (protocol 18, ADR 0058). Null when its runner doesn't report it.",
       }),
     desktopUse: z
       .object({
@@ -1679,6 +1695,48 @@ export function registerMachinePublicRoutes(api: OpenAPIHono, deps: AppDeps) {
       headers: { ...headers, "content-type": logo.contentType, "content-security-policy": "sandbox" },
     });
   });
+
+  const CliBuild = z.object({
+    url: z.string(),
+    hash: z.object({ algorithm: z.enum(["sha256", "sha512"]), value: z.string() }),
+    archive: z.enum(["file", "tar.gz", "zip"]),
+    strip: z.number().int().optional(),
+    executable: z.string(),
+    launch: z.array(z.string()).optional(),
+  });
+  api.openapi(
+    createRoute({
+      method: "get",
+      path: "/machines/cli-pins",
+      tags,
+      summary: "The coding CLIs every computer of this server is sent",
+      description:
+        "Each coding CLI's version and builds, each at its vendor's address with its hash: this server's own pins, or a newer release that went to every computer (ADR 0327). A canary's isn't here. What a machine image installs before its runner connects.",
+      responses: {
+        200: json(
+          z.object({
+            pins: z.record(z.string(), z.object({ version: z.string(), builds: z.record(z.string(), CliBuild) })),
+          }),
+        ),
+        429: errorResponse("Too many requests"),
+      },
+    }),
+    async (c) => {
+      c.header("Cache-Control", "no-store");
+      const ip = requestIp(c.req.raw.headers, config.TRUSTED_PROXIES);
+      const limit = await adapters.rateLimiter.consume(`machine-cli-pins:${limitIp(ip)}`, {
+        limit: 30,
+        windowMs: 60_000,
+      });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Try again in a minute.");
+      const hub = deps.extras?.sandbox?.machines?.hub;
+      const settings = cliReleaseSettingsOf(config);
+      const pins = hub?.fleetPins
+        ? await hub.fleetPins()
+        : fleetPins(settings.on ? await db.select().from(schema.cliReleases) : [], settings);
+      return c.json({ pins }, 200);
+    },
+  );
 
   api.get("/machines/install.sh", (c) =>
     c.body(installScript(config.PUBLIC_URL), 200, {

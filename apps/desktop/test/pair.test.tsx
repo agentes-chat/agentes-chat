@@ -93,6 +93,42 @@ const pairLink = (code: string) => `agenteschat://pair?server=${encodeURICompone
 const pairedWith = (store: DesktopStore, orgId: string) =>
   pairedHomes(store.getSnapshot()).some((h) => h.status?.org?.id === orgId);
 
+test("a hidden web view signals only committed content, even when animation frames are paused", async () => {
+  const frames = globalThis.requestAnimationFrame;
+  const painted: { seq: number; content: boolean }[] = [];
+  const target: PairTarget = { server: FAKE_SERVER, orgId: "o-norte", name: "Estúdio Norte", logo: null };
+  globalThis.requestAnimationFrame = () => 0;
+  try {
+    await mount(
+      { screen: "pairOffer", target },
+      layer,
+      async (_, host) => {
+        await until(() => painted.length > 0);
+        expect(painted).toEqual([{ seq: host.layer.seq, content: true }]);
+        await act(async () => host.showLayer(SETTINGS));
+        await until(() => painted.length > 1);
+        expect(painted[1]).toEqual({ seq: host.layer.seq, content: true });
+        await act(async () => host.hideLayer());
+        expect(document.body.dataset.mode).toBe("hidden");
+        expect(painted).toHaveLength(2);
+      },
+      {
+        host(host) {
+          host.layerPainted = async (seq) => {
+            const content =
+              host.layer.route?.screen === "pairOffer"
+                ? !!button(document, "Get it ready")
+                : !!document.querySelector(".dk-sx .dk-page");
+            painted.push({ seq, content });
+          };
+        },
+      },
+    );
+  } finally {
+    globalThis.requestAnimationFrame = frames;
+  }
+});
+
 describe("pairing from the app", () => {
   test("a pair link as Rust hands it over: the server and the stored code", () => {
     expect(parsePairLink(pairLink("ABCDEFGH"))).toEqual({ server: FAKE_SERVER, code: "ABCDEFGH" });
@@ -581,8 +617,7 @@ describe("pairing from the app", () => {
         // This Mac is the kit's dialog, drawn in a portal.
         const el = document.body;
         const norte = "Estúdio Norte";
-        // Until the pairing is read every workspace reads as not here yet (Allow): wait for Acme's agents' faces,
-        // whose hover says how many can use it.
+        // Both the pairing state and the workspace list have arrived once Acme has faces and Norte has an offer.
         await until(
           () =>
             rowOf(el, norte) &&
@@ -593,7 +628,10 @@ describe("pairing from the app", () => {
         expect(on("Horizonte")).toBe("true");
         // Where the workspace is, then its agents' faces.
         expect(rowOf(el, "Acme")?.querySelector("small")?.textContent).toMatch(/^agentes\.tail1234\.ts\.net/);
-        // One not here yet: Allow, never a switch.
+        // Expand the workspaces without access before allowing one of them.
+        const offers = rowOf(el, norte)?.closest("details");
+        expect(offers?.open).toBe(false);
+        await act(async () => offers?.querySelector("summary")?.click());
         expect(rowOf(el, norte)?.querySelector('[role="switch"]')).toBeNull();
         // Allow says it: where it is, nothing more.
         expect(rowOf(el, norte)?.querySelector("small")?.textContent).toBe("agentes.tail1234.ts.net");

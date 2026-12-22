@@ -4,6 +4,11 @@ import { atHost, sentences, type Words } from "./en";
 export const ptBR: Words = {
   sentBy: (host) => (host ? atHost("Enviado pelo servidor do agentes.chat", "em", host) : "Enviado pelo agentes.chat."),
   fallback: "O botão não funcionou? Copie e cole este endereço no navegador:",
+  help: {
+    replyOrApp: ["Dúvidas? Responda a este e-mail ou use ", { b: "Fale conosco" }, " no app."],
+    app: ["Dúvidas? Use ", { b: "Fale conosco" }, " no app."],
+    write: (email) => ["Dúvidas? Escreva para ", { mail: email }, "."],
+  },
   role: { owner: "dono", member: "membro" },
   anAgent: "Um agente",
   someone: "Alguém",
@@ -143,7 +148,7 @@ export const ptBR: Words = {
       `${used} de ${size} em uso em ${computer} (${org}). Quando enche, os agentes não conseguem salvar mais nada.`,
     fills:
       "O que costuma encher: arquivos e projetos dos agentes, caches de gerenciadores de pacotes, navegadores e ferramentas de build, pastas node_modules e imagens de contêiner. Peça a um agente para limpar caches e arquivos temporários e apagar o que ninguém usa mais.",
-    bigger: (gb) => `Outro plano vem com um disco de ${gb}.`,
+    bigger: (gb) => `Outro plano vem com ${gb} de armazenamento.`,
     button: "Ver o que ocupa o espaço",
     why: (org) => `Você recebeu este e-mail porque é dono ou admin da ${org}.`,
   },

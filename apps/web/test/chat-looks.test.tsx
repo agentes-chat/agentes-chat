@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -10,9 +9,12 @@ import { MessageLookContext, MessageText, Message as Row } from "@agenteschat/ui
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { usePageTextSize } from "@/chat/look";
+import { workConversation } from "../stories/chat/background-work";
 import { groupedMessages } from "../stories/chat/grouped";
+import { requestConversation } from "../stories/chat/request-sequence";
 import {
   ADA_ID,
+  ATLAS_ID,
   createFakeApi,
   ENG_ID,
   type FakeState,
@@ -73,6 +75,23 @@ async function openDm(prefs?: ChatPrefs) {
   await settle(10);
 }
 
+test("a file without text marks its row bare until the same row gains words", () => {
+  const { container, rerender } = render(
+    <Row author="Ada" time="12:00" grouped bare>
+      <div>Arquivo</div>
+    </Row>,
+  );
+  const turn = container.querySelector("article");
+  expect(turn?.hasAttribute("data-bare")).toBe(true);
+  rerender(
+    <Row author="Ada" time="12:00" grouped>
+      <MessageText>Pronto</MessageText>
+    </Row>,
+  );
+  expect(container.querySelector("article")).toBe(turn);
+  expect(turn?.hasAttribute("data-bare")).toBe(false);
+});
+
 describe("the defaults", () => {
   test("in a group, a single incoming bubble has its name above and the profile at its base", async () => {
     await openChannel();
@@ -86,11 +105,17 @@ describe("the defaults", () => {
       expect(head?.querySelector(".ac-msg__avatar")).toBeNull();
       expect(turn.querySelector(".ac-msg__text > .ac-msg__bubble-face .ac-avatar")).toBeTruthy();
       expect(head?.querySelector(".ac-msg__author")?.textContent).toContain(name);
-      expect(head?.querySelector(".ac-msg__time")?.textContent).toContain(":");
-      expect(head?.nextElementSibling).toBe(turn.querySelector(".ac-msg__text"));
+      // Its time is the bubble's, after the words, not the byline's.
+      expect(head?.querySelector(".ac-msg__time")).toBeNull();
+      expect(turn.querySelector(".ac-msg__text > .ac-msg__in-time .ac-msg__time")?.textContent).toContain(":");
+      // Its name right over its words, or over the work that led to them where the workspace shows it (the tests'
+      // fake does): never between them.
+      const next = head?.nextElementSibling;
+      const words = next?.matches(".ac-tools") ? next.nextElementSibling : next;
+      expect(words === turn.querySelector(".ac-msg__text")).toBe(true);
     }
     const mine = row("w1");
-    expect(mine.dataset.tone).toBe("ink");
+    expect(mine.dataset.tone).toBe("light");
     expect(mine.classList.contains("ac-msg--own")).toBe(true);
     expect(mine.querySelector(".ac-msg__bubble-head, .ac-msg__avatar")).toBeNull();
     expect(mine.querySelector(".ac-visually-hidden .ac-msg__author")?.textContent).toContain("Walter");
@@ -109,26 +134,28 @@ describe("the defaults", () => {
   test("in a personal workspace a channel opens in bubbles too, mine on the right; a choice still wins", async () => {
     await openChannel(undefined, true);
     expect(row("w1").dataset.look).toBe("bubbles");
-    expect(row("w1").dataset.tone).toBe("ink");
+    expect(row("w1").dataset.tone).toBe("light");
     expect(row("w1").classList.contains("ac-msg--own")).toBe(true);
     cleanup();
     await openChannel({ channelStyle: "left" }, true);
     expect(row("w1").dataset.look).toBe("left");
   });
 
-  test("a DM opens in neutral bubbles, with the clock outside the words and reachable by keyboard", async () => {
+  test("a DM opens in light bubbles, each time inside its bubble after the words and reachable by keyboard", async () => {
     await openDm();
-    expect(row("w1").dataset.tone).toBe("ink");
+    expect(row("w1").dataset.tone).toBe("light");
     expect(row("w1").classList.contains("ac-msg--own")).toBe(true);
     for (const id of ["a1", "w1"]) {
       const turn = row(id);
       expect(turn.dataset.look).toBe("bubbles");
       expect(turn.dataset.names).toBe("false");
       expect(turn.querySelector(".ac-msg__head, .ac-msg__bubble-head, .ac-msg__own-foot")).toBeNull();
-      expect(turn.querySelector(".ac-msg__text .ac-msg__time")).toBeNull();
+      expect(turn.querySelector(".ac-msg__bubble-time")).toBeNull();
       expect(turn.querySelector(".ac-visually-hidden button")).toBeNull();
-      const time = turn.querySelector<HTMLElement>(".ac-msg__bubble-time .ac-msg__time");
+      const time = turn.querySelector<HTMLElement>(".ac-msg__text[data-stamp] > .ac-msg__in-time .ac-msg__time");
       expect(time?.textContent).toContain(":");
+      // The words' last line keeps the time's room: the same words, as a CSS string.
+      expect(turn.style.getPropertyValue("--msg-stamp")).toBe(JSON.stringify(time?.querySelector("time")?.textContent));
       expect(time?.tabIndex).toBe(0);
       expect(document.getElementById(time?.getAttribute("aria-describedby") ?? "")?.textContent).toBeTruthy();
     }
@@ -238,7 +265,7 @@ describe("grouped bubbles", () => {
         expect(row(last).querySelectorAll(".ac-msg__text > .ac-msg__bubble-face")).toHaveLength(1);
       }
       expect(row(last).querySelector(".ac-msg__bubble-head, .ac-msg__gutter")).toBeNull();
-      expect(row(last).querySelector(".ac-msg__bubble-time .ac-msg__time")).toBeTruthy();
+      expect(row(last).querySelector(".ac-msg__text > .ac-msg__in-time .ac-msg__time")).toBeTruthy();
     }
     const name = row("invite").querySelector(".ac-msg__name");
     expect(name?.textContent).toBe("João Albuquerque de Almeida Santa Cruz");
@@ -248,7 +275,7 @@ describe("grouped bubbles", () => {
     expect(document.querySelectorAll(".ac-msg__bubble-head")).toHaveLength(2);
   });
 
-  test("every bubble of mine keeps its receipt off the words, beside it, and each still opens its own", async () => {
+  test("every bubble of mine keeps its receipt beside its time in the bubble, and each still opens its own", async () => {
     const state = groupedMessages(seedState());
     const middle = said(ENG_ID, "middle", "u-walter", "A versão azul.", 4.9);
     middle.receipts = { seenBy: [ADA_ID], pickedBy: [], handled: [] };
@@ -261,9 +288,7 @@ describe("grouped bubbles", () => {
     await settle(10);
     for (const id of ["ready", "middle", "share", "done"]) {
       expect(row(id).querySelector(".ac-msg__stamp")).toBeNull();
-      const check = row(id).querySelector<HTMLButtonElement>(
-        ".ac-msg__text > .ac-msg__bubble-check .ac-receipt__check",
-      );
+      const check = row(id).querySelector<HTMLButtonElement>(".ac-msg__text > .ac-msg__in-time .ac-receipt__check");
       expect(check?.getAttribute("aria-label")).toContain("Ada");
       expect(check?.tabIndex).toBe(0);
     }
@@ -289,18 +314,18 @@ describe("grouped bubbles", () => {
     const socket = sockets.last();
     await act(async () => socket.open());
     await settle(2);
-    expect(row("read").querySelector(".ac-msg__text > .ac-msg__bubble-check .ac-receipt__check")).toBeTruthy();
+    expect(row("read").querySelector(".ac-msg__text > .ac-msg__in-time .ac-receipt__check")).toBeTruthy();
     const message = said(channelId, "unread", "u-walter", "Tudo bem?", 4.8);
     await act(async () =>
       socket.push({ type: "event", channelId, event: { type: "message.created", messageId: message.id, message } }),
     );
     await settle(4);
-    expect(row("read").querySelector(".ac-msg__bubble-check .ac-receipt__check")).toBeTruthy();
+    expect(row("read").querySelector(".ac-msg__in-time .ac-receipt__check")).toBeTruthy();
     expect(row("read").querySelector(".ac-msg__stamp")).toBeNull();
     expect(row("unread").querySelector(".ac-receipt__check")).toBeNull();
   });
 
-  test("a clock in any language never adds width to the words, and the sending state stays visible", () => {
+  test("a clock that is no plain time (a live count) stays off the words, and the sending state stays visible", () => {
     for (const words of ["23:43", "11:08 PM", "오후 11:08"]) {
       for (const own of [false, true]) {
         const { container } = render(
@@ -322,8 +347,40 @@ describe("grouped bubbles", () => {
   });
 });
 
+test("a time in any language sits in the bubble after its words, once, with my receipt beside it", () => {
+  for (const words of ["23:43", "11:08 PM", "오후 11:08", "下午11:08"]) {
+    for (const own of [false, true]) {
+      const { container } = render(
+        <MessageLookContext.Provider value={{ style: "bubbles", tone: "ink", mine: "#0a7", names: false }}>
+          <Row author="Ada" time={<time>{words}</time>} timeText={words} own={own} aside={<span>✓</span>}>
+            <MessageText>Ok</MessageText>
+          </Row>
+        </MessageLookContext.Provider>,
+      );
+      const text = container.querySelector<HTMLElement>(".ac-msg__text");
+      expect(text?.hasAttribute("data-stamp")).toBe(true);
+      expect(text?.lastElementChild?.className).toBe("ac-msg__in-time");
+      expect(text?.querySelector(".ac-msg__in-time time")?.textContent).toBe(words);
+      expect(text?.querySelector(".ac-msg__in-time .ac-msg__aside")?.textContent).toBe("✓");
+      expect(container.querySelectorAll("time")).toHaveLength(1);
+      expect(container.querySelector(".ac-msg__bubble-time, .ac-msg__bubble-check")).toBeNull();
+      cleanup();
+    }
+  }
+  // A card or a file alone has no bubble to hold it: its time stays beside it.
+  const { container } = render(
+    <MessageLookContext.Provider value={{ style: "bubbles", tone: "ink", mine: "#0a7", names: false }}>
+      <Row author="Ada" time={<time>9:41 AM</time>} timeText="9:41 AM" bare>
+        <div className="ac-msgcard">A file</div>
+      </Row>
+    </MessageLookContext.Provider>,
+  );
+  expect(container.querySelector(".ac-msg__in-time")).toBeNull();
+  expect(container.querySelector(".ac-msg__bubble-time time")?.textContent).toBe("9:41 AM");
+});
+
 describe("a row with no bubble in a DM", () => {
-  test("a request alone is its bubble: no line over it, its first line what it asks for, no time", async () => {
+  test("a request alone is its bubble: no line over it, its first line what it asks with no mark, no time", async () => {
     const state = seedState();
     const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "x" });
     state.messages = [
@@ -338,15 +395,18 @@ describe("a row with no bubble in a DM", () => {
     const card = row("c1");
     expect(card.dataset.look).toBe("bubbles");
     expect(card.dataset.names).toBe("false");
-    // The card is the bubble (ADR 0273, addendum of 2026-12-03): no line over it, where a time alone beside a face
-    // would read as a broken line. Its first line is what it asks for, with no time while it waits (ADR 0277): the DM
-    // says who asks, the buttons that it asks you, so no face and no sky (addendum of 2026-12-13). The row's name stays
-    // for screen readers.
+    // The request is the agent's bubble itself (ADR 0273, addenda of 2026-12-03 and 2026-12-14, second round), with no
+    // line over it in a DM, as any bubble there. Its first line is what it asks for, with no mark before it and no time
+    // while it waits (ADR 0277): the DM says who asks, the buttons that it asks you, so no face, no sky (addendum of
+    // 2026-12-13) and no "waiting for you". The row's name stays for screen readers.
     expect(card.querySelector(".ac-msg__head")).toBeNull();
-    const request = card.querySelector(".rq.rq--alone") as HTMLElement;
-    expect(request.querySelector(".rq__head")).toBeNull();
+    const request = card.querySelector(".rq.rq--alone.rq--bubble") as HTMLElement;
+    const top = request.firstElementChild as HTMLElement;
+    expect(top.matches(".rq__top")).toBe(true);
+    expect(top.querySelector(".rq__mark")).toBeNull();
+    expect(top.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
+    expect(top.querySelector(".rq__chip")).toBeNull();
     expect(request.querySelector(".rq__face, .ac-approval__sky")).toBeNull();
-    expect(request.firstElementChild?.matches(".rq__heading")).toBe(true);
     expect(request.textContent).not.toMatch(/\d{2}:\d{2}/);
     expect(card.querySelector(".ac-visually-hidden .ac-msg__author")?.textContent).toContain("Ada");
   });
@@ -377,6 +437,35 @@ describe("a reply being written in Bolhas", () => {
   });
 });
 
+describe("the agents at work in each look", () => {
+  test("the conversation's last row, its faces the size of the rows' own: Compacta's small ones there", async () => {
+    for (const style of ["compact", "bubbles"] as const) {
+      const messages = [said(ENG_ID, "j1", "u-joao", "Bom dia!", 30), said(ENG_ID, "a1", ADA_ID, "Olhando.", 10)];
+      const state = withChatPrefs(seedState({ messages }), { channelStyle: style });
+      const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+      await settle(10);
+      const socket = r.sockets.last();
+      await act(async () => socket.open());
+      await settle(2);
+      const push = (event: Record<string, unknown>) =>
+        act(async () =>
+          socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, threadId: null, ...event } }),
+        );
+      await push({ type: "agent.run", runId: "r-ada", agentId: ADA_ID, status: "running", startedAt: ago(1) });
+      await push({ type: "agent.run", runId: "r-atlas", agentId: ATLAS_ID, status: "running", startedAt: ago(1) });
+      await settle(4);
+      const tail = document.querySelector<HTMLElement>(".working-tail");
+      expect(tail?.parentElement?.dataset.look).toBe(style);
+      expect(tail?.parentElement?.lastElementChild).toBe(tail);
+      // The one at work in the face's column and the other at it in the line.
+      const faces = [...(tail?.querySelectorAll(".ac-avatar") ?? [])];
+      const small = style === "compact";
+      expect(faces.map((f) => f.classList.contains("ac-avatar--xs"))).toEqual([small, small]);
+      cleanup();
+    }
+  });
+});
+
 describe("Aparência › Conversa", () => {
   const openSettings = async (state: FakeState) => {
     await renderApp(`/org/${ORG_ID}/settings/appearance`, { api: createFakeApi(state) });
@@ -403,6 +492,12 @@ describe("Aparência › Conversa", () => {
       { caption: "Canais", look: "bubbles", size: "md" },
       { caption: "DMs", look: "bubbles", size: "md" },
     ]);
+    // Each sample bubble holds its time after its words, as the conversation's do, in the reader's clock.
+    for (const preview of document.querySelectorAll(".chat-look__preview")) {
+      expect(
+        [...preview.querySelectorAll(".ac-msg__text > .ac-msg__in-time .ac-msg__time")].map((t) => t.textContent),
+      ).toEqual(["14:30", "14:31", "14:32"]);
+    }
   });
 
   test("full messages can be switched on and off without changing other chat choices", async () => {
@@ -423,7 +518,7 @@ describe("Aparência › Conversa", () => {
     expect(combo("Estilo nos canais").textContent).toContain("Bolhas");
     expect(combo("Estilo nas DMs").textContent).toContain("Bolhas");
     const channelTones = screen().getByRole("radiogroup", { name: "Minhas mensagens nos canais" });
-    expect(within(channelTones).getByRole("radio", { name: "Neutra" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(channelTones).getByRole("radio", { name: "Clara" }).getAttribute("aria-checked")).toBe("true");
     await pick(combo("Estilo nos canais"), "Compacta");
     expect(screen().queryByRole("radiogroup", { name: "Minhas mensagens nos canais" })).toBeNull();
     expect(state.calls).toContainEqual({ method: "orgs.setChatPrefs", args: [ORG_ID, { channelStyle: "compact" }] });
@@ -559,6 +654,28 @@ describe("opening at the last read message", () => {
     expect(document.querySelector(".channel__unread")?.nextElementSibling).toBe(row("a1"));
   });
 
+  test("reopening a DM uses the read boundary that changed while its observers slept", async () => {
+    const state = withChatPrefs(seedState(), { openAt: "read" });
+    const id = seedDm(state, { type: "agent", id: ADA_ID }, { ago: 60 });
+    const { router, services } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(state) });
+    await settle(10);
+    await act(() => router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId: ENG_ID } }));
+    await settle(10);
+    state.messages.push(said(id, "incoming", ADA_ID, "Chegou.", 5));
+    const dm = state.dms.find((d) => d.channelId === id);
+    if (dm) Object.assign(dm, { unread: 1, lastReadAt: ago(30) });
+    await act(async () => {
+      await services.queryClient.invalidateQueries({ queryKey: keys.dms(ORG_ID) });
+      await services.queryClient.invalidateQueries({ queryKey: keys.messages(ORG_ID, id), refetchType: "none" });
+    });
+    await act(() =>
+      router.navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: ORG_ID, agentId: ADA_ID } }),
+    );
+    await settle(10);
+    const line = row("incoming").previousElementSibling;
+    expect(line?.classList.contains("channel__unread")).toBe(true);
+  });
+
   test("by default it opens there too: the line before the first unread message", async () => {
     await openUnread({});
     expect(document.querySelector(".channel__unread")?.nextElementSibling).toBe(row("a1"));
@@ -582,38 +699,34 @@ test("a request keeps its actions without repeating the group byline or adding a
   expect(request?.querySelector("button")).toBeTruthy();
 });
 
-test("in bubbles, the cards under someone else's words keep the one frame of a message's cards, a request's corners joined in its turn", () => {
-  // Unlayered, as the cards' own sheets are. No card takes the bubble's fill there: `.ac-msgcard` (the kit) is every
-  // card's frame.
-  const looks = readFileSync(new URL("../src/over-pages.css", import.meta.url), "utf8");
-  expect(looks).not.toMatch(/--msg-bubble/);
-  // A request in a conversation draws no sky (ADR 0273, addendum of 2026-12-13), so no rule here places one.
-  expect(looks).not.toContain(".rq > .ac-approval__sky");
-  expect(looks).toMatch(
-    /\.ac-msg__body > \.ac-msg__text ~ :is\(\.ag-rcs, \.rq, \.ag-chgs\) \{\s*margin-top: var\(--msg-card-gap\);/,
-  );
-  // A request joins its turn as a bubble does: a bubble's corners, squared off toward the words over it and the turn's
-  // messages around it.
-  expect(looks).toMatch(/:not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{[^}]*border-radius: var\(--bubble-r\);/);
-  expect(looks).toMatch(
-    /\.ac-msg__body > \.ac-msg__text:has\(~ \.rq\) \{\s*border-bottom-left-radius: var\(--bubble-r-joined\);/,
-  );
-  expect(looks).toMatch(
-    /"end"\]\):not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{\s*border-top-left-radius: var\(--bubble-r-joined\);/,
-  );
-  expect(looks).toMatch(
-    /"mid"\]\):not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{\s*border-bottom-left-radius: var\(--bubble-r-joined\);/,
-  );
-  expect(looks).not.toContain("rq--alone");
-  const base = readFileSync(new URL("../src/chat/looks.css", import.meta.url), "utf8");
-  expect(base).not.toContain(".ag-rcg, .rq) {");
-  // A handed work's line is no card: a quiet line on the bubble's text, so it never runs past the bubble's edge.
-  expect(base).not.toContain(".ac-workline.handed-line");
+test("a sequence of requests has one visible author, one last face and all four independent decisions", async () => {
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(requestConversation(seedState())) });
+  await settle(10);
+  const turns = ["card-12", "card-8", "card-4", "card-1"].map(row);
+  expect(turns.map((r) => r.dataset.run)).toEqual(["start", "mid", "mid", "end"]);
+  expect(turns.map((r) => Boolean(r.querySelector(".ac-msg__bubble-head")))).toEqual([true, false, false, false]);
+  expect(turns.map((r) => Boolean(r.querySelector(".ac-msg__bubble-face")))).toEqual([false, false, false, true]);
+  for (const turn of turns) {
+    // A file breaks the join. A request has no separate words either, but is itself a bubble.
+    expect(turn.hasAttribute("data-bare")).toBe(true);
+    expect(turn.querySelectorAll(".ac-msg__body > .rq.ac-msgcard--bubble")).toHaveLength(1);
+  }
+  expect(turns.at(-1)?.querySelectorAll(".rq__foot button").length).toBeGreaterThanOrEqual(2);
 });
 
-test("the previews' rows wrap, never cut, and the picture cards are gone", () => {
-  const looks = readFileSync(new URL("../src/chat/looks.css", import.meta.url), "utf8");
-  const mini = [...looks.matchAll(/\.chat-look__(mini|stage)[^{]*\{([^}]*)\}/g)].map((m) => m[2]).join("\n");
-  expect(mini).not.toContain("nowrap");
-  expect(looks).not.toContain(".chat-look__cards");
+test("a work card under words keeps the face at the end of the whole turn", async () => {
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(workConversation(seedState())) });
+  await settle(10);
+  for (const id of ["import", "export"]) {
+    const turn = row(id);
+    expect(turn.hasAttribute("data-bare")).toBe(false);
+    expect(turn.querySelector(".ac-msg__text + .work-card.ac-msgcard--bubble")).toBeTruthy();
+    expect(turn.querySelector(".ac-msg__text .ac-msg__bubble-face")).toBeNull();
+    expect(turn.querySelectorAll(".ac-msg__bubble-face")).toHaveLength(1);
+  }
+  expect(row("import").querySelector(".work-card + .ac-msg__bubble-end + .ac-reacts")).toBeTruthy();
+  expect(row("covers").dataset.run).toBe("start");
+  expect(row("covers").querySelector(".ac-msg__bubble-face")).toBeNull();
+  expect(row("covers-ready").dataset.run).toBe("end");
+  expect(row("covers-ready").querySelector(".ac-msg__bubble-face")).toBeTruthy();
 });

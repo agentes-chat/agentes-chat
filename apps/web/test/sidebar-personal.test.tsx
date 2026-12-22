@@ -4,6 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { groupFaces } from "../stories/chat/group-faces";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -94,7 +95,7 @@ describe("a personal workspace's sidebar", () => {
     expect(nav().querySelector(".sidebar__bell")).toBeNull();
   });
 
-  test("my menu opens down with my account, the settings and my workspaces in it", async () => {
+  test("my menu opens down over my row with my account, settings and Add workspace, my name just once", async () => {
     await go(personal());
     const me = within(top()).getByRole("button", { name: /^Conta: / });
     me.focus();
@@ -104,25 +105,41 @@ describe("a personal workspace's sidebar", () => {
     });
     await settle(3);
     const menu = screen().getAllByRole("menu")[0] as HTMLElement;
+    // My row's look first, laid on it as a team's workspace menu is on its header: my face and my name, for the eyes.
+    const head = menu.firstElementChild as HTMLElement;
+    expect(head.matches("[data-menu-head]")).toBe(true);
+    expect(head.getAttribute("aria-hidden")).toBe("true");
+    expect(head.querySelector(".sidebar__org-name")?.textContent).toBe("Walter");
+    expect(head.querySelector(".ac-avatar .ac-presence")).toBeTruthy();
     expect(
       within(menu)
         .getAllByRole("menuitem")
         .map((el) => el.getAttribute("aria-label") ?? el.textContent),
     ).toEqual([
-      // My face on top changes my photo.
-      "Trocar foto",
       "Definir status",
       "Editar perfil",
       "Sua conta",
       "Configurações",
-      // A personal workspace of mine is me: my face (its initial here) and my name, never the workspace's.
-      "WWalterVocê está aqui",
-      "Novo workspace",
-      // Another account beside this one (ADR 0183): one line, as every row of the menu.
-      "Adicionar outra conta",
+      "Abrir em outro dispositivo",
+      // Its ways in a menu beside it: create one, another account (ADR 0183).
+      "Adicionar workspace",
       "Sair",
     ]);
-    expect(menu.textContent).toContain("Seus workspaces");
+    expect(within(menu).queryByRole("group", { name: "Seus workspaces" })).toBeNull();
+  });
+
+  test("a personal workspace someone shares with me keeps its own name under my account", async () => {
+    const state = personal();
+    const org = state.me?.organizations[0];
+    if (!org) throw new Error("signed in");
+    org.role = "member";
+    await go(state);
+    const me = within(top()).getByRole("button", { name: /^Conta: Walter/ });
+    me.focus();
+    await act(async () => fireEvent.keyDown(me, { key: "Enter" }));
+    await settle(3);
+    const group = screen().getByRole("group", { name: "Seus workspaces" });
+    expect(within(group).getByRole("menuitem", { name: "Acme" }).getAttribute("aria-current")).toBe("true");
   });
 
   test("the inbox and the app store in sight; one More at the end with Início, Go to and every other tool", async () => {
@@ -140,7 +157,6 @@ describe("a personal workspace's sidebar", () => {
       .map((l) => l.querySelector(".ac-menu__label")?.firstChild?.textContent);
     expect(names).toEqual([
       "Início",
-      "Rotinas",
       "Drive",
       "Calendário",
       "Tarefas",
@@ -522,11 +538,35 @@ describe("a personal workspace's sidebar", () => {
     const row = nav().querySelector('.sidebar__item[data-kind="channel"]') as HTMLElement;
     expect(row.classList.contains("sidebar__group-row")).toBe(true);
     expect(row.querySelector(".sidebar__channel-icon")).toBeNull();
-    // #eng's two agents, Ada and Atlas, on a diagonal.
+    // #eng's two agents, Ada and Atlas, together in one portrait.
     expect(row.querySelector(".group-face")?.getAttribute("data-count")).toBe("2");
     expect(row.querySelectorAll(".group-face__cell .ac-avatar")).toHaveLength(2);
     // Its name, with no #, is what its tip says when cut.
     expect(row.querySelector(".sidebar__item-label")?.getAttribute("data-tip-whole")).toBe("eng");
+  });
+
+  test("the sidebar, header and cover keep all four faces when a fifth joins", async () => {
+    await go(groupFaces(personal({ alone: true }), true));
+    const row = (name: string) =>
+      [...nav().querySelectorAll(".sidebar__group-row")].find(
+        (item) => item.querySelector(".sidebar__item-label")?.textContent === name,
+      );
+    for (const [name, count] of [
+      ["product", 2],
+      ["design", 3],
+      ["studio", 4],
+    ] as const) {
+      expect(row(name)?.querySelectorAll(".group-face__cell")).toHaveLength(count);
+      expect(row(name)?.querySelector(".group-face__more")).toBeNull();
+    }
+    for (const where of [
+      row("eng"),
+      document.querySelector(".channel__header"),
+      document.querySelector(".group-cover"),
+    ]) {
+      expect(where?.querySelectorAll(".group-face__cell")).toHaveLength(4);
+      expect(where?.querySelector(".group-face__more")?.textContent).toBe("+1");
+    }
   });
 
   test("its header is its face, its name and who is in it; a cover opens the conversation", async () => {
@@ -579,11 +619,11 @@ describe("a personal workspace's sidebar", () => {
     expect(document.querySelector(".channel__empty")).toBeNull();
   });
 
-  test("a team's sidebar is its own (ADR 0260): the tool column, the workspace on top of the list, me at the foot", async () => {
+  test("a team's sidebar is its own (ADR 0260): the tool column, the workspace on top of the list, me at the column's foot", async () => {
     await go(seedState());
     expect(nav().querySelector(".sidebar__end")).toBeNull();
     expect(nav().querySelector(".sidebar__col")).not.toBeNull();
-    expect(nav().querySelector(".sidebar__foot .sidebar__me")).not.toBeNull();
+    expect(nav().querySelector(".sidebar__col > .sidebar__me-tile:last-child")).not.toBeNull();
     expect(nav().querySelector(".sidebar__bell")).toBeNull();
     expect(blocks()).toEqual(["tools", "channels", "people"]);
     cleanup();

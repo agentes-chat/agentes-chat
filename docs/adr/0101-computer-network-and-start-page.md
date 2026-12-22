@@ -12,13 +12,17 @@ The public runner must support deployments with their own network isolation with
 
 Protocol 33 adds an optional `egress` observation to `pong`: `{ip: string | null, country?: string}`. The
 server grants `observeEgress` in `welcome` only to a database `kind: managed` computer. Its system runner
-samples the paired server’s unauthenticated `/api/machines/ip` every 30 seconds and on welcome, using an
+samples the paired server’s unauthenticated `/api/machines/ip` every 30 seconds (every minute while no turn runs and the address stays the same), on welcome and
+when its route changes, using an
 existing agent UID inside its systemd slice and normal launcher, with no user creation, start-page preparation
 or machine credentials. Personal and server-hosted computers never sample, emit, store or display this field. Only public addresses survive validation; three failures report
 `{ip:null}`. Identical observations reuse their object, so ordinary heartbeats carry no repeated payload.
 The server stores its receive time in `machines.egress`, clears it on a new connection, and publishes changed
 observations. Offline computers show no address. Country marks are bundled SVGs; unknown countries use a globe.
-The field is informational and is excluded from telemetry.
+The field is informational and is excluded from telemetry. Its country is also told to the agents whose browser
+runs there (`browserPlacePrompt`, "What you can do"): sites that go by address answer in that country's language,
+currency and results, so an agent sets its person's own place where it matters instead of reporting another
+country's prices as theirs.
 
 `networkLauncher` is an optional administrator-owned executable in the system runner's configuration. It
 receives the UID, `--`, and the command, and must prepare the network context before exec. Both root-side
@@ -129,3 +133,13 @@ again, the runner rewrites the file, and an open tab shows it when it next becom
 Nothing is drawn between minutes: the sky is two still canvases drawn again only at a new time of day or size, and
 each minute moves the clock and blinks the agent once (never with reduced motion). The page looks at the time every
 30 seconds, as before, so a computer back from sleep soon shows the right sky. A hidden tab has no timer.
+
+## Addendum: new tabs open the start page
+
+A tab the runner opens for the agent (`/json/new`, when its Chrome has no tab left) opens the agent's start page
+file. A tab a person opens in the agent's Chrome (its + button or shortcut) is taken there by the runner's existing
+DevTools connection (`browser-traffic.ts`): a page target created while that connection is up whose first address is
+Chrome's new tab page gets `Page.navigate` to the start file, after `Page.getNavigationHistory` shows it still on that
+page (or blank). Tabs open before the connection, tabs whose first address is anything else, and tabs already moved
+on are never touched. There is no flag, policy or extension, Chrome isn't restarted, and web pages see nothing new:
+their targets get no command they didn't get before. Blank tabs and start pages are tidied as before.

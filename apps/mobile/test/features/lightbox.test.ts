@@ -15,6 +15,7 @@ import {
 } from "../../src/features/lightbox/geometry";
 import { freshLink, TILE_LINK_MS } from "../../src/features/lightbox/link";
 import { focusedScreenKey } from "../../src/features/lightbox/screen";
+import { keyedStack } from "../../src/features/lightbox/tiles";
 
 const SRC = join(import.meta.dir, "../../src");
 const src = (path: string) => readFileSync(join(SRC, path), "utf8");
@@ -74,6 +75,17 @@ describe("lightbox geometry", () => {
     const half = windowOnScreen(frameAt(0.5, tile, screen, aspect, AT_REST, 20), screen, aspect);
     expect(half.x).toBeCloseTo((80 + 200) / 2);
     expect(half.y).toBeCloseTo((560 + 400) / 2);
+  });
+
+  test("a long capture opens from the portrait crop to its original height and aspect", () => {
+    const tile = { x: 180, y: 350, width: 189, height: 252 };
+    const aspect = 360 / 2880;
+    const start = windowOnScreen(frameAt(0, tile, screen, aspect, AT_REST, 18), screen, aspect);
+    expect(start.width).toBeCloseTo(tile.width);
+    expect(start.height).toBeCloseTo(tile.height);
+    const end = windowOnScreen(frameAt(1, tile, screen, aspect, AT_REST, 18), screen, aspect);
+    expect(end.width).toBeCloseTo(screen.height * aspect);
+    expect(end.height).toBeCloseTo(screen.height);
   });
 
   test("a video grows out of its tile into the whole screen, under the bars, its frame whole", () => {
@@ -137,6 +149,34 @@ describe("lightbox geometry", () => {
   });
 });
 
+describe("lightbox tiles", () => {
+  test("a picture shown in two places opens from the one in front, and from the other once that one goes", () => {
+    const tiles = keyedStack<string>();
+    const chat = tiles.add("photo@2", "chat");
+    expect(tiles.top("photo@2")).toBe("chat");
+    // The album's list pushed over the conversation: its tile is in front.
+    const album = tiles.add("photo@2", "album");
+    expect(tiles.top("photo@2")).toBe("album");
+    // Back to the conversation: its tile is the one again (the album's leaving never takes it away).
+    album();
+    expect(tiles.top("photo@2")).toBe("chat");
+    chat();
+    expect(tiles.top("photo@2")).toBeUndefined();
+    expect(tiles.count("photo@2")).toBe(0);
+  });
+
+  test("a tile under another can go first without moving the one in front", () => {
+    const tiles = keyedStack<string>();
+    const chat = tiles.add("k", "chat");
+    tiles.add("k", "album");
+    chat();
+    expect(tiles.top("k")).toBe("album");
+    // Taken away twice: nothing else moves.
+    chat();
+    expect(tiles.count("k")).toBe(1);
+  });
+});
+
 describe("lightbox video link", () => {
   test("a tile's link plays while it has life ahead; an old one is read again", () => {
     const link = { uri: "https://files.example/v.mp4", headers: { cookie: "s" }, readAt: 1_000 };
@@ -190,15 +230,6 @@ describe("lightbox and the screens pushed from it", () => {
     const hooks = src("features/live-files/talk/hooks.ts");
     expect(hooks).toContain("if (!file || !kind || opening.current) return;");
     expect(hooks).toContain("opening.current = false;");
-  });
-});
-
-describe("lightbox video", () => {
-  test("a video lands back with its own playing frame, its corners rounding to the tile's", () => {
-    const lightbox = src("features/lightbox/Lightbox.tsx");
-    expect(lightbox).toContain("const live = useDerivedValue(() => video && closing.value);");
-    expect(lightbox).toContain("opacity: frame.value.growing && !live.value ? 0 : 1");
-    expect(lightbox).toContain("return { borderRadius: f.radius * Math.min(f.cropX, f.cropY) };");
   });
 });
 

@@ -1,10 +1,14 @@
 import { posix } from "node:path";
 import {
   ACCESS_PROTOCOL,
+  ASK_AGAIN,
+  approvalMessage,
   badActorCode,
   badActorRefusal,
+  ELEVATION_HELD,
   type ExecRequest,
   type ExecResult,
+  elevationOnly,
   isReservedSecretName,
   KEEP_RUNNING_PROTOCOL,
   MAX_INLINE_FILE_BYTES,
@@ -44,6 +48,7 @@ import { fedByRoutine, runAuthorityById } from "./authority";
 import { sniffModelImage } from "./avatars";
 import { codeSessionWriter, READ_ONLY, whoWrites } from "./code-session-write";
 import { codeSessionOfChannel } from "./code-sessions";
+import { getChannelCached } from "./context";
 import { autoComputer, deviceRoster, devicesForRequester, rosterFacts, secretsMayGo } from "./device-resolve";
 import { ToolOffError } from "./errors";
 import { publishChannelEvent } from "./events";
@@ -76,6 +81,7 @@ import {
 import {
   enqueueWake,
   formatDuration,
+  getAgentTask,
   getConversationTask,
   isCutStart,
   listConversationTasks,
@@ -141,7 +147,7 @@ import { inSessionFolder, sessionFolder, shownPath } from "./session-paths";
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
 import { maskSecrets } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
-import { WHY_MAX_CHARS } from "./tools/run-policy";
+import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
 import {
   grantedScopeKeys,
   grantKey,
@@ -168,6 +174,7 @@ import {
   vaultItemName,
   vaultRefusalOutput,
 } from "./vault";
+import { voiceRecording } from "./voice";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -260,11 +267,15 @@ async function missionGate(name: string, input: Record<string, unknown>, ctx: To
   return null;
 }
 
-/** The executor a start_task runs: the one asked for, else Claude Code when it gives a prompt, else the shell. */
-function taskExecutorOf(input: Record<string, unknown>): TaskExecutor {
+/**
+ * The executor a start_task runs: the one asked for, else, when it gives a prompt, the agent's own CLI (Codex for an
+ * agent that thinks with Codex, Claude Code for any other), else the shell.
+ */
+function taskExecutorOf(input: Record<string, unknown>, brain?: string | null): TaskExecutor {
   const asked = str(input.executor);
   if ((TASK_EXECUTORS as readonly string[]).includes(asked)) return asked as TaskExecutor;
-  return str(input.prompt).trim() ? "claude" : "shell";
+  if (!str(input.prompt).trim()) return "shell";
+  return brain === "codex" ? "codex" : "claude";
 }
 
 /**
@@ -366,8 +377,7 @@ const whyAsks = (requireApproval: boolean) =>
         why: {
           type: "string",
           maxLength: WHY_MAX_CHARS,
-          description:
-            "Your reason, for a person: shown on the approval card only if the computer holds this command for them (what you found and why it's needed). It never makes the call ask: what the command does decides that.",
+          description: `Required if held for approval (min ${WHY_MIN_CHARS} chars). Never triggers approval. ${WHY_GUIDANCE}`,
         },
       };
 
@@ -464,7 +474,7 @@ const SCRIPT_RUNNERS: Record<string, string> = {
   cjs: "node",
 };
 
-const actorOf = (ctx: ToolContext): ArtifactActor => ({
+const actorOf = (ctx: ToolContext): Extract<ArtifactActor, { type: "agent" }> => ({
   type: "agent",
   agentId: ctx.agentId,
   channelId: ctx.channelId,
@@ -1077,9 +1087,15 @@ export function createSandboxToolSource(
           const names = runKeysOf(input.keys);
           if (typeof names === "string") return { content: names, isError: true };
           // The same obvious harm a brain's own command is refused for (ADR 0053 §3), unless a person approved this call.
+          // sudo or a change to the system alone is held instead: the gateway asks, or runs it, by the approvals level.
           const bad = ctx.approved ? null : badActorCode(str(input.code), lang);
           if (bad) {
-            const refusal = badActorRefusal(bad);
+            const lifted = badActorCode(str(input.code), lang, { elevated: true });
+            if (elevationOnly(bad, lifted)) {
+              const content = `Not run: ${approvalMessage(ELEVATION_HELD, ASK_AGAIN)}`;
+              return { content, isError: true, data: { code: "command.approval_needed" } };
+            }
+            const refusal = badActorRefusal(lifted ?? bad, str(input.code));
             return { content: `Not run: ${refusal.message}`, isError: true, data: { refusal: refusal.code } };
           }
           const file = `.agentes/run-${Date.now()}.${runner.ext}`;
@@ -1698,7 +1714,7 @@ export function createSandboxToolSource(
     {
       name: "import_file",
       description:
-        "Copy a Drive file you can see into your computer's workspace (documents as .md, tables and spreadsheets as .csv (a spreadsheet's first sheet), diffs as .patch, diagrams as .mmd, pages as .html; uploaded files as they are, under their original name).",
+        "Copy a Drive file you can see, or a voice message's recording by its voice clip id, into your computer's workspace (documents as .md, tables and spreadsheets as .csv (a spreadsheet's first sheet), diffs as .patch, diagrams as .mmd, pages as .html; uploaded files as they are, under their original name).",
       scope: SANDBOX_SCOPE,
       needs: { name: "read_artifact", scope: "drive:read" },
       inputSchema: {
@@ -1713,15 +1729,27 @@ export function createSandboxToolSource(
       },
       async execute(input, ctx) {
         try {
-          const a = await getArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, str(input.artifact_id));
+          const id = str(input.artifact_id);
+          // A voice clip's id (ADR 0100): its recording, as an uploaded file.
+          const voice = await voiceRecording(deps.artifacts, actorOf(ctx), ctx.orgId, id);
+          const a = voice ? null : await getArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, id);
           // Loaded only here: the Office writers stay out of the server's start.
           const sheet =
-            a.kind === "spreadsheet"
+            a?.kind === "spreadsheet"
               ? await (await import("./live/office")).exportLive(deps.artifacts, actorOf(ctx), ctx.orgId, a.id, "csv")
               : null;
-          const file = sheet ? { ext: "csv", text: new TextDecoder().decode(sheet.body) } : fileOfArtifact(a);
-          const raw = file ? null : await storedFileOfArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, a.id);
-          const name = raw ? cleanFileName(raw.name) : `${slug(a.title)}.${file?.ext}`;
+          const file = !a
+            ? null
+            : sheet
+              ? { ext: "csv", text: new TextDecoder().decode(sheet.body) }
+              : fileOfArtifact(a);
+          const raw = voice
+            ? { ...voice, version: 1 }
+            : file
+              ? null
+              : await storedFileOfArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, id);
+          const title = a?.title ?? voice?.name ?? id;
+          const name = raw ? cleanFileName(raw.name) : `${slug(title)}.${file?.ext}`;
           const copied = await run(
             ctx,
             async (c) => {
@@ -1740,8 +1768,8 @@ export function createSandboxToolSource(
           );
           return {
             content: raw
-              ? `Copied "${a.title}" (v${raw.version}, ${raw.name}) to ${copied} (${formatBytes(raw.size)}).`
-              : `Copied "${a.title}" (v${a.version}) to ${copied} (${new TextEncoder().encode(file?.text ?? "").byteLength} bytes).`,
+              ? `Copied "${title}" (v${raw.version}, ${raw.name}) to ${copied} (${formatBytes(raw.size)}).`
+              : `Copied "${title}" (v${a?.version}) to ${copied} (${new TextEncoder().encode(file?.text ?? "").byteLength} bytes).`,
           };
         } catch (error) {
           return failed(error, ctx.codeSession?.place?.cwd);
@@ -1868,6 +1896,23 @@ export function createSandboxToolSource(
     const seat = await runSeatId(ctx);
     return found.filter((row) => !row.scopeId || row.scopeId === seat);
   };
+  /**
+   * Why a task id isn't one this conversation may see. The agent's own task started elsewhere names where (a DM never
+   * by its name); any other id, another agent's included, gets the plain refusal.
+   */
+  const notHere = async (ctx: ToolContext, taskId: string): Promise<ToolOutput> => {
+    const [own] = await inRunSeat(ctx, [await getAgentTask(ctx.db, ctx.orgId, ctx.agentId, taskId)]);
+    if (!own) return { content: "No such task of yours in this conversation.", isError: true };
+    const channel = own.channelId === ctx.channelId ? null : await getChannelCached(ctx.db, ctx.orgId, own.channelId);
+    const where = !channel
+      ? "another thread of this channel"
+      : `${channel.kind === "dm" ? "a DM of yours" : `#${channel.name}`}${own.threadRootId ? ", in a thread there" : ""}`;
+    return {
+      content: `Task ${own.id} ("${own.title}") is yours but belongs to another conversation: ${where}. It can only be looked at or stopped there, and you are woken there when it ends. Continue in that conversation, or start a new task here.`,
+      isError: true,
+      data: { code: "task.other_conversation" },
+    };
+  };
 
   /** Background tasks on a connected computer (ADR 0029): start, list, look at, cancel. */
   const taskTools = (
@@ -1877,7 +1922,7 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "start_task",
-      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With executor "claude" (the default when you give a prompt) Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
+      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
       scope: SANDBOX_SCOPE,
       sensitive: requireApproval,
       whyAsks: true,
@@ -1924,7 +1969,7 @@ export function createSandboxToolSource(
         try {
           const prompt = str(input.prompt).trim();
           const command = str(input.command).trim();
-          const executor = taskExecutorOf(input);
+          const executor = taskExecutorOf(input, (await getAgentCached(ctx.db, ctx.orgId, ctx.agentId))?.brain);
           if (executor === "shell" && !command) return { content: "A shell task needs `command`.", isError: true };
           if (executor !== "shell" && !prompt)
             return { content: `A ${executor} task needs \`prompt\`.`, isError: true };
@@ -2107,7 +2152,7 @@ export function createSandboxToolSource(
       },
       async execute(input, ctx) {
         const [row] = await inRunSeat(ctx, [await getConversationTask(ctx.db, ctx, str(input.task_id))]);
-        if (!row) return { content: "No such task of yours in this conversation.", isError: true };
+        if (!row) return notHere(ctx, str(input.task_id));
         const files = Array.isArray(row.files) ? row.files : [];
         const lines = [
           taskLine(row),
@@ -2149,7 +2194,7 @@ export function createSandboxToolSource(
       async execute(input, ctx) {
         try {
           const [row] = await inRunSeat(ctx, [await getConversationTask(ctx.db, ctx, str(input.task_id))]);
-          if (!row) return { content: "No such task of yours in this conversation.", isError: true };
+          if (!row) return notHere(ctx, str(input.task_id));
           if (row.endedAt || !["queued", "running", "interrupted"].includes(row.status)) {
             return { content: `Task ${row.id} already ended (${row.status}).` };
           }
@@ -2419,7 +2464,7 @@ export function createSandboxToolSource(
 
   return {
     name: "sandbox",
-    async tools(ctx) {
+    async tools(ctx, run) {
       // Agents without the grant: the gateway hides these anyway; skip the settings lookup.
       const keys = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
       const granted =
@@ -2451,11 +2496,11 @@ export function createSandboxToolSource(
       const keep = (tools: ToolDefinition[]) =>
         secretsHere ? tools : tools.filter((t) => t.name !== REQUEST_SECRET_TOOL);
       if (!granted) return keep(build(false, 60));
-      const settings = await getSandboxSettings(ctx.db, ctx.orgId);
+      const settings = await (run?.sandbox?.() ?? getSandboxSettings(ctx.db, ctx.orgId));
       if (!settings.enabled) return [];
       // A mission's thread: its computer, and its rules (ADR 0029). A code session's (ADR 0215): its computer, where
       // each call works in the worktree (`sessionFolder`), as the agent's CLI does.
-      const mission = await missionOfRun(ctx);
+      const mission = await (run?.mission?.() ?? missionOfRun(ctx));
       const place = mission ? null : (ctx.codeSession?.place ?? null);
       const computer = await agentComputerInfo(
         deps,

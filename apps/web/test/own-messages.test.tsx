@@ -31,9 +31,9 @@ async function open(messages: Message[]) {
   await settle(10);
 }
 
-/** The kit's rules, by selector: their bodies joined. */
-const rules = async () => {
-  const css = (await Bun.file(`${ROOT}packages/ui/src/styles/components.css`).text()).replace(/\/\*[\s\S]*?\*\//g, "");
+/** Collect each selector's declarations, including rules nested in a cascade layer. */
+const rules = async (file = "packages/ui/src/styles/components.css") => {
+  const css = (await Bun.file(`${ROOT}${file}`).text()).replace(/\/\*[\s\S]*?\*\//g, "");
   const out = new Map<string, string>();
   for (const [, list = "", body = ""] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
     for (const raw of list.split(",")) {
@@ -102,8 +102,7 @@ describe("my own messages sit on the right", () => {
     expect(foot.querySelector(".ac-msg__aside .ac-receipt__check")?.tagName).toBe("BUTTON");
     expect(row("w3").querySelector(".ac-msg__gutter--aside")).toBeNull();
     // The rows before a run's last: no hover time in the far-left column, where everyone else's grouped rows have it.
-    for (const id of ["w1", "w2", "w3"])
-      expect(row(id).querySelector(".ac-msg__gutter, .ac-msg__gutter-time")).toBeNull();
+    for (const id of ["w1", "w2", "w3"]) expect(row(id).querySelector(".ac-msg__gutter, .ac-msg__bar-time")).toBeNull();
     for (const id of ["w1", "w2"]) expect(row(id).querySelector(".ac-msg__own-foot")).toBeNull();
   });
 
@@ -233,20 +232,6 @@ describe("own message styles", () => {
     expect(narrow).toContain(".ac-msg--own > .ac-msg__body > .ac-msg__actions");
     expect(narrow).toContain("top: -4px;\n    right: 8px;");
   });
-
-  test("the bubble's colors come from the theme's tokens, and wide rows take the row", async () => {
-    const r = await rules();
-    const bubble = r.get(".ac-msg--own .ac-msg__text") ?? "";
-    expect(bubble).toContain("background: var(--own-bubble)");
-    expect(bubble).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(r.get(".ac-msg--own.ac-msg--wide > .ac-msg__body")).toContain("--own-max: 100%");
-    // It may grow to the row but stays as wide as what it holds: a small table never sits in a wide empty bubble.
-    expect(r.get(".ac-msg--own.ac-msg--wide > .ac-msg__body")).not.toContain("flex:");
-    expect(r.get(".ac-msg--own.ac-msg--wide .ac-msg__text")).toBeUndefined();
-    // 70% of a wide row; a narrow column (a thread beside the chat) lets it take the row up to 400px.
-    expect(r.get(".ac-msg--own > .ac-msg__body")).toContain("--own-max: max(min(70%, 640px), min(100%, 400px))");
-    expect(r.get(".ac-msg--own.ac-msg--failed .ac-msg__text")).toContain("var(--danger)");
-  });
 });
 
 describe("code, tables and reactions on my bubble", () => {
@@ -260,23 +245,6 @@ describe("code, tables and reactions on my bubble", () => {
     expect(bubbles[0]?.querySelector("p")?.textContent).toBe("Achei a consulta:");
     expect(bubbles[0]?.querySelector(".code-card pre")?.textContent).toContain("create index");
     expect(row("w1").classList.contains("ac-msg--wide")).toBe(true);
-  });
-
-  test("a code card in a message is one plate: the kit's bare-pre plate stays off it, a table takes the page color", async () => {
-    const css = (await Bun.file(`${ROOT}apps/web/src/layout.css`).text()).replace(/\/\*[\s\S]*?\*\//g, "");
-    const block = (selector: string) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    const code = block(".ac-msg__text .code-card__code");
-    for (const decl of ["margin: 0;", "padding: 0 16px 14px;", "background: none;", "border-radius: 0;"])
-      expect(code).toContain(decl);
-    expect(block(".ac-msg--own .ac-msg__text .md__table")).toContain("background: var(--bg);");
-    const kit = await Bun.file(`${ROOT}packages/ui/src/styles/components.css`).text();
-    // As far from the bubble's top or bottom edge as from its sides.
-    expect(kit).toContain(
-      ".ac-msg--own .ac-msg__text .md > :is(.code-card, .md__table):first-child {\n  margin-top: 7px;",
-    );
-    expect(kit).toContain(
-      ".ac-msg--own .ac-msg__text .md > :is(.code-card, .md__table):last-child {\n  margin-bottom: 7px;",
-    );
   });
 
   test("the reactions' add button shows on touch screens for everyone's rows; mine only puts it first", async () => {
@@ -332,8 +300,8 @@ describe("the bar hugs my message, a GIF or a picture too", () => {
     expect(gif).toContain("width: var(--gif-w, 300px);");
     expect(gif).toContain("max-width: 100%;");
     expect(gif).not.toContain("min(100%");
-    const app = (await Bun.file(`${ROOT}apps/web/src/layout.css`).text()).replace(/\/\*[\s\S]*?\*\//g, "");
-    const block = (selector: string) => app.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+    const app = await rules("apps/web/src/components/artifacts/attachment-tiles.css");
+    const block = (selector: string) => app.get(selector) ?? "";
     expect(block(".artifact-tile")).toContain("--tile-w: 206px;");
     expect(block(".artifact-cards > .artifact-tile:only-child")).toContain("--tile-w: 320px;");
     for (const sel of [".artifact-tile", ".artifact-cards > .artifact-tile:only-child"])

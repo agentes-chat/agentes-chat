@@ -8,6 +8,11 @@ import type { EmailWords } from "./index";
 export const words: EmailWords = {
   sentBy: (host) => (host ? atHost("Dikirim oleh server agentes.chat", "di", host) : "Dikirim oleh agentes.chat."),
   fallback: "Tombolnya tidak berfungsi? Salin alamat ini ke browser kamu:",
+  help: {
+    replyOrApp: ["Ada pertanyaan? Balas email ini atau gunakan ", { b: "Hubungi kami" }, " di aplikasi."],
+    app: ["Ada pertanyaan? Gunakan ", { b: "Hubungi kami" }, " di aplikasi."],
+    write: (email) => ["Ada pertanyaan? Tulis ke ", { mail: email }, "."],
+  },
   role: { owner: "pemilik", member: "anggota" },
   anAgent: "Seorang agen",
   someone: "Seseorang",
@@ -153,7 +158,7 @@ export const words: EmailWords = {
       `${used} dari ${size} terpakai di ${computer} (${org}). Kalau penuh, agen tidak bisa menyimpan apa pun.`,
     fills:
       "Yang biasanya memenuhinya: file dan proyek agen, cache dari pengelola paket, browser dan alat build, folder node_modules, dan image kontainer. Minta agen mengosongkan cache dan file sementara serta menghapus yang sudah tidak dipakai siapa pun.",
-    bigger: (gb) => `Paket lain punya disk ${gb}.`,
+    bigger: (gb) => `Paket lain punya penyimpanan ${gb}.`,
     button: "Lihat yang memakai ruang",
     why: (org) => `Anda menerima email ini karena Anda pemilik atau admin ${org}.`,
   },

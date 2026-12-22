@@ -20,6 +20,7 @@ export type AppHref =
   | `/chat/${string}?end=1`
   | `/chat/${string}?thread=${string}&end=1`
   | `/approval/${string}`
+  | `/question/${string}`
   | `/mission/${string}`
   | `/chat/${string}?handoff=${string}`
   | `/chat/${string}?thread=${string}&handoff=${string}`
@@ -299,7 +300,12 @@ export function notificationHref(
 ): AppHref | null {
   const s = n.source;
   if (n.kind === "computer_ready") return computerReadyHref(ai);
-  if (ROUTINE_TROUBLE.has(n.kind) || (n.kind === "routine_finished" && !s.messageId && !s.threadId))
+  // A routine that now runs as a script (ADR 0317) opens too, where its screen says it with "Voltar ao agente".
+  if (
+    ROUTINE_TROUBLE.has(n.kind) ||
+    n.kind === "routine_script" ||
+    (n.kind === "routine_finished" && !s.messageId && !s.threadId)
+  )
     return routineHref(s.routineId);
   // Asking for one more browser profile: the agent's page, where its browsers are.
   if (n.kind === "agent_unreached" || n.kind === "browser_profile_request" || n.kind === "desktop_taken")
@@ -319,7 +325,13 @@ export function notificationHref(
   // has no screen: neither opens anything here, so the tap goes to its web page (`notificationWebPath`).
   if (n.kind === "team_watch") {
     const cause = n.latest?.reason;
-    if (cause === "sign_in" || cause === "sign_in_soon" || cause === "sign_in_hold") return "/ai-accounts";
+    if (cause === "sign_in" || cause === "sign_in_soon" || cause === "sign_in_hold" || cause === "plan_limit")
+      return "/ai-accounts";
+    // The team rubbing: one agent's opens its page; a dashboard's stopped routines, the routines; a wall several agents
+    // hit, the connections. Approvals several agents got have no screen of their own here: their web page.
+    if (cause === "routines_orphaned") return "/routines";
+    if (cause === "access_gap" || cause === "always_candidate")
+      return isSafeId(s.agentId) ? `/agent/${s.agentId}` : cause === "access_gap" ? "/connectors" : null;
     if (cause === "budget_out" || cause === "budget_low") return isSafeId(s.agentId) ? `/agent/${s.agentId}` : "/usage";
     if (cause === "computer") return isSafeId(s.machineId) ? `/settings/devices/${s.machineId}` : "/settings/devices";
     return cause === "connector" || cause === "mailbox" ? "/connectors" : null;
@@ -331,7 +343,7 @@ export function notificationHref(
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";
-  // Who approves for whom (ADR 0139): Perfil › Aprovações, where it is set and declined.
+  // Who approves for whom (ADR 0139): Configurações › Avançado › Aprovações, where it is set and declined.
   if (n.kind === "approval_cover") return "/me/approvals";
   // What the right hand does without asking: its own settings.
   if (n.kind === "right_hand_paused") return "/settings/right-hand";
@@ -346,6 +358,8 @@ export function notificationHref(
   if (n.kind === "org_standing") return isSafeId(s.agentId) ? `/agent/${s.agentId}` : null;
   // The month's Composio calls are counted in Uso.
   if (n.kind === "composio_limit") return "/usage";
+  // Small decisions refused past the platform AI (ADR 0079): Uso, where the month's AI is (no purchase on the phone).
+  if (n.kind === "platform_ai_refused") return "/usage";
   // A person's monthly limit (ADR 0141): Uso, where the people's months and one's own are.
   if (n.kind === "usage_limit") return "/usage";
   // A widget's alert or failure opens the widget; an agent asking to publish a dashboard, the dashboard (ADR 0135).
@@ -386,6 +400,13 @@ export function notificationHref(
   }
   if (isSafeId(s.missionId)) return `/mission/${s.missionId}`;
   return null;
+}
+
+/** From the inbox list or summary, a pending question opens its answer screen by notification id.
+ * A push and the question's own conversation link still use notificationHref. */
+export function waitingHref(n: AppNotification, ai?: Pick<AiStatus, "any" | "agents">): AppHref | null {
+  if (n.kind === "agent_question" && n.source.questionId && isSafeId(n.id)) return `/question/${n.id}`;
+  return notificationHref(n, ai);
 }
 
 /**

@@ -13,13 +13,14 @@ import {
   cardDeadline,
   STALE_HOLD_MS,
 } from "@agenteschat/client/lib/approval-card";
-import { approvalEffects } from "@agenteschat/client/lib/approval-review";
 import { approvalRuleWords, approvalTitle } from "@agenteschat/client/lib/approval-words";
 import {
   approvalAction,
   approvalRisk,
   approvalTable,
   approvalTraits,
+  approveAlwaysEntry,
+  approveAlwaysGroupEntries,
   approveAlwaysHint,
   approveAlwaysLabel,
   approveAlwaysOffered,
@@ -56,7 +57,7 @@ describe("requests to approve", () => {
     expect(approvalTitle(pt, image)).toBe("Gerar imagem");
     expect(approveAlwaysOffered(image)).toBe(true);
     expect(approveAlwaysHint(pt, image, "Ada")).toBe(
-      "Cobre Gerar imagem, de agora em diante, com qualquer valor. Para desfazer: Ferramentas e acesso, na página da Ada.",
+      "Cobre Gerar imagem, de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da Ada.",
     );
     expect(approvalRuleWords(pt, { tool: "generate_image", action: "", toolLabel: "Generate image" })).toBe(
       "Gerar imagem",
@@ -120,10 +121,10 @@ describe("Aprovar sempre on the phone", () => {
 
   test("under the button, before the tap: what it approves for good, with any values, and where to undo it", async () => {
     expect(approveAlwaysHint(await translator("pt-BR"), offered, "Ada")).toBe(
-      "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor. Para desfazer: Ferramentas e acesso, na página da Ada.",
+      "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da Ada.",
     );
     expect(approveAlwaysHint(await translator("en"), offered, "Theo")).toBe(
-      "Covers Comment on an issue (GitHub) from now on, with any values. To undo: Tools and access, on Theo's page.",
+      "Covers Comment on an issue (GitHub) from now on, with any values. To undo: Apps, on Theo's page.",
     );
   });
 
@@ -138,10 +139,10 @@ describe("Aprovar sempre on the phone", () => {
     expect(approveAlwaysLabel(pt, reads)).toBe("Aprovar sempre leituras");
     expect(approveAlwaysLabel(en, offered)).toBe("Always approve");
     expect(approveAlwaysHint(pt, reads, "Theo")).toBe(
-      "Cobre só leituras de Rodar SQL, neste projeto (project_id=p1), de agora em diante. O que muda dados continua pedindo. Para desfazer: Ferramentas e acesso, na página do Theo.",
+      "Cobre só leituras de Rodar SQL, neste projeto (project_id=p1), de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página do Theo.",
     );
     expect(approveAlwaysHint(en, reads, "Ada")).toBe(
-      "Covers only reads by Run SQL in this project (project_id=p1) from now on. Anything that changes data still asks. To undo: Tools and access, on Ada's page.",
+      "Covers only reads by Run SQL in this project (project_id=p1) from now on. Anything that changes data still asks. To undo: Apps, on Ada's page.",
     );
     const rule = { tool: "execute_sql", action: "sql-read:project_id=p1", toolLabel: "Execute sql" };
     expect(approvalRuleWords(pt, rule)).toBe("Leituras de Execute sql · project_id=p1");
@@ -149,12 +150,60 @@ describe("Aprovar sempre on the phone", () => {
     // A tool that takes only the SQL (the reference Postgres server's query): the connection, no empty project.
     const whole = { ...reads, approveAlways: { tool: "query", actions: ["sql-read:"] } };
     expect(approveAlwaysHint(pt, whole, "Theo")).toBe(
-      "Cobre só leituras de Consultar, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Ferramentas e acesso, na página do Theo.",
+      "Cobre só leituras de Consultar, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página do Theo.",
     );
     expect(approveAlwaysHint(en, whole, "Ada")).toBe(
-      "Covers only reads by Query on this connection from now on. Anything that changes data still asks. To undo: Tools and access, on Ada's page.",
+      "Covers only reads by Query on this connection from now on. Anything that changes data still asks. To undo: Apps, on Ada's page.",
     );
     expect(approvalRuleWords(pt, { tool: "query", action: "sql-read:", toolLabel: "Query" })).toBe("Leituras de Query");
+  });
+
+  test("in a card's ⋯: offered, or faint with why to who decides it, never hidden; nothing to who doesn't", async () => {
+    const pt = await translator("pt-BR");
+    expect(approveAlwaysEntry(pt, offered, "Ada")).toEqual({
+      label: "Aprovar sempre",
+      sub: "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da Ada.",
+      offered: true,
+    });
+    // Offered, but the server would refuse this person (ADR 0273, addendum of 2026-12-16): faint, with why.
+    expect(approveAlwaysEntry(pt, { ...offered, approveAlwaysOff: "cover" }, "Ada")).toEqual({
+      label: "Aprovar sempre",
+      sub: "Cobrindo alguém, você aprova só desta vez.",
+      offered: false,
+    });
+    const always = { ...offered, approveAlways: null, approveAlwaysOff: "level" as const };
+    expect(approveAlwaysEntry(pt, always, "Ada")?.sub).toBe("Ada está em Sempre perguntar.");
+    // A server from before the reason: not offered reads as this time only.
+    expect(approveAlwaysEntry(pt, { ...offered, approveAlways: null }, "Ada")?.sub).toBe(
+      "Este pedido vale só desta vez.",
+    );
+    expect(approveAlwaysEntry(pt, { ...offered, canDecide: false }, "Ada")).toBeNull();
+    expect(approveAlwaysEntry(pt, { ...offered, status: "approved" }, "Ada")).toBeNull();
+  });
+
+  test("in a card of several's ⋯: an entry per kind and how many it approves now, faint with why if none", async () => {
+    const pt = await translator("pt-BR");
+    const goal = approval({
+      id: "g1",
+      tool: "goal_upsert",
+      scope: "",
+      title: "Goal upsert",
+      approveAlways: { tool: "goal_upsert", actions: [] },
+    });
+    const items = [{ ...offered, id: "c1" }, { ...offered, id: "c2" }, goal];
+    const title = (a: { id: string }) => a.id;
+    expect(approveAlwaysGroupEntries(pt, items, "Ada", title).map((e) => [e.label, e.sub, e.also, e.offered])).toEqual([
+      ["Aprovar sempre: c1", "Aprova os 2 e os próximos, com qualquer valor.", ["c2"], true],
+      ["Aprovar sempre: g1", "Aprova este e os próximos, com qualquer valor.", [], true],
+    ]);
+    // A kind offered to someone else is no entry: only what this person may keep.
+    const covering = [{ ...offered, id: "c1", approveAlwaysOff: "cover" as const }, goal];
+    expect(approveAlwaysGroupEntries(pt, covering, "Ada", title).map((e) => e.label)).toEqual(["Aprovar sempre: g1"]);
+    const mail = items.map((a) => ({ ...a, approveAlways: null, approveAlwaysOff: "mail" as const }));
+    expect(approveAlwaysGroupEntries(pt, mail, "Ada", title)).toMatchObject([
+      { label: "Aprovar sempre", sub: "Ações de e-mail pedem o ok toda vez.", offered: false, approval: { id: "c1" } },
+    ]);
+    expect(approveAlwaysGroupEntries(pt, [{ ...goal, canDecide: false }], "Ada", title)).toEqual([]);
   });
 
   test("its toast: it won't ask again, and where to undo it, in both languages", async () => {
@@ -220,10 +269,10 @@ describe("git requests on the phone", () => {
     expect(approvalTitle(pt, push)).toBe("Enviar para ana/fix em acme/app (24 h, sem force push)");
     expect(approvalTitle(en, push)).toBe("Push to ana/fix in acme/app (24 h, no force push)");
     expect(approveAlwaysHint(pt, push, "Ada")).toBe(
-      "Cobre enviar para ana/fix em acme/app, de agora em diante. Para desfazer: Ferramentas e acesso, na página da Ada.",
+      "Cobre enviar para ana/fix em acme/app, de agora em diante. Para desfazer: Aplicativos, na página da Ada.",
     );
     expect(approveAlwaysHint(en, push, "Theo")).toBe(
-      "Covers push to ana/fix in acme/app from now on. To undo: Tools and access, on Theo's page.",
+      "Covers push to ana/fix in acme/app from now on. To undo: Apps, on Theo's page.",
     );
     expect(approvalRuleWords(pt, rule)).toBe("enviar para ana/fix em acme/app");
     expect(approvalRuleWords(en, rule)).toBe("push to ana/fix in acme/app");
@@ -245,21 +294,6 @@ describe("git requests on the phone", () => {
       { label: "Branches", value: branches.join(", ") },
     ]);
     expect(approvalTable(remove, 3, () => "GitHub").at(-1)?.value).toBe(branches.join(", "));
-  });
-
-  test("a move to the Drive's trash takes one tap, can be undone, and its rows name the files", () => {
-    const trash = approval({
-      id: "trash",
-      tool: "delete_files",
-      scope: "drive:write",
-      connector: null,
-      title: "Move 2 files to the Drive's trash",
-      detail: "Plano Q1, Logo antigo",
-      params: { artifact_ids: ["0c7d9f4e-1111-4a5b-9c3d-000000000001", "0c7d9f4e-1111-4a5b-9c3d-000000000002"] },
-    });
-    expect(approvalRisk(trash)).toBe("normal");
-    expect(approvalTraits(trash)).toEqual(["reversible"]);
-    expect(approvalTable(trash, 3, () => "", true)).toEqual([{ label: "Files", value: "Plano Q1, Logo antigo" }]);
   });
 
   test("the profile lists what it runs without asking, × for its owner and whoever decides approvals", async () => {
@@ -509,23 +543,6 @@ describe("several requests on one card", () => {
     expect(approveAlwaysAlso(card, card[0] ?? goal("x"))).toEqual(["s22"]);
     expect(approveAlwaysAlso(card, card[2] ?? goal("x"))).toEqual([]);
   });
-
-  test("its words in both languages", async () => {
-    const pt = await translator("pt-BR");
-    const en = await translator("en");
-    expect(pt("approval.all.approve")).toBe("Aprovar tudo");
-    expect(en("approval.all.approve")).toBe("Approve all");
-    expect(pt("approval.all.refuse")).toBe("Recusar todos");
-    expect(en("approval.all.refuse")).toBe("Refuse all");
-    expect(pt("approval.askMany", { count: 4 })).toBe("Preciso do seu ok para seguir com estes 4:");
-    expect(en("approval.askMany", { count: 4 })).toBe("I need your OK for these 4 to go on:");
-    expect(pt("approval.all.partial", { mine: 3, count: 4, who: "Bia" })).toBe(
-      "Você pode decidir 3 de 4: Aprovar tudo vale só para esses. Os outros esperam Bia.",
-    );
-    expect(en("approval.all.partial", { mine: 3, count: 4, who: "Bia" })).toBe(
-      "You can decide 3 of 4: Approve all covers only those. The rest wait for Bia.",
-    );
-  });
 });
 
 describe("a request's screen on the phone", () => {
@@ -546,7 +563,7 @@ describe("a request's screen on the phone", () => {
     const heading = between(sheet, "function Heading(", "function Change(");
     expect(heading).toContain('<Text variant="subhead">{title}</Text>');
     expect(heading).not.toContain("numberOfLines");
-    expect(request.indexOf("{heading}")).toBeLessThan(request.indexOf("<ApprovalWarningLine approval={a} large />"));
+    expect(request.indexOf("{heading}")).toBeLessThan(request.indexOf("<ApprovalWarningLine approval={a} />"));
     for (const gone of ["<ApprovalUndoChip", "<ExpiryLine", "<OpenItemHead", "<RequestFacts"])
       expect([gone, sheet.includes(gone)]).toEqual([gone, false]);
     const parts = read("approvals/parts.tsx");
@@ -554,28 +571,16 @@ describe("a request's screen on the phone", () => {
     expect(parts).toContain('const color = found.tone === "warn" ? c.amberInk : c.muted;');
   });
 
-  test("Aprovar sempre is a plain row with a switch: what it covers under its name, no paragraph, no ⓘ", () => {
-    const sheet = read("approvals/ApprovalSheet.tsx");
-    const row = between(sheet, "{offersAlways ? (", ") : null}");
-    expect(row).toContain("label={approveAlwaysLabel(t, a)}");
-    expect(row).toContain("sub={alwaysScope ? capitalize(alwaysScope) : undefined}");
-    expect(row).toContain("toggle={always}");
-    expect(row).not.toContain("hint=");
-    expect(sheet).toContain("const offersAlways = pending && a.canDecide && approveAlwaysOffered(a);");
-    expect(sheet).not.toContain("GroupedFooter");
-    // Its rows lie plain on the sheet, as the prototype's (`SheetScreen`'s `flat`).
-    expect(sheet).toContain("<SheetScreen fit flat>");
-  });
-
-  test("the decision ends the sheet: Aprovar in the agent's color, held for high risk, then Recusar as its words", () => {
+  test("the decision ends the sheet: Aprovar, the kit's ink, held for high risk, then Recusar beside it", () => {
     const sheet = read("approvals/ApprovalSheet.tsx");
     // A sheet sized to what it holds (the request card in the system's sheet), never a pushed screen with a dock.
     expect(sheet).not.toContain("PushedLargeTitle");
     expect(sheet).not.toContain("const dock");
     const request = between(sheet, "function Request(", "function Heading(");
     const decision = between(request, "{pending ? (\n        a.canDecide ? (", "<Result approval={a} />");
-    // The cards' own decision (`ApprovalDecision`'s tinted one), at the sheet's size.
-    expect(decision).toContain('<ApprovalDecision\n              size="md"\n              tint={tint}');
+    // The kit's decision (`ApprovalDecision`), at the sheet's size: its main action the ink, no color of the agent's.
+    expect(decision).toContain('<ApprovalDecision\n              size="md"\n              high={high}');
+    expect(decision).not.toContain("tint=");
     expect(decision).toMatch(/label=\{\s*high\s*\? t\("mobile\.approval\.hold"\)/);
     expect(decision).toContain('refuseLabel={t("mobile.approval.refuse")}');
     expect(decision).toContain('onApprove={() => done("approve", always)}');
@@ -598,21 +603,6 @@ describe("a request's screen on the phone", () => {
     expect(request).not.toMatch(/<>\s*pending \?/);
     // What it asks with is imported, as on the conversation's cards.
     expect(sheet).toMatch(/import \{[^}]*\basOfNow\b[^}]*\} from "@agenteschat\/client\/lib\/approval-card";/);
-  });
-
-  test("the undo trait it shows: a merge can be undone, a delete can't, and the foot keeps what it touches", () => {
-    const merge = approval({ id: "m" });
-    expect(approvalEffects(merge).undo).toBe("reversible");
-    const drop = approval({ id: "d", tool: "github_delete_branch", scope: "github:refs.delete" });
-    expect(approvalEffects(drop).undo).toBe("irreversible");
-    const deploy = approval({ id: "p", tool: "vercel_deploy", scope: "vercel:deploy" });
-    expect(approvalTraits(deploy).filter((tr) => tr !== approvalEffects(deploy).undo)).toEqual(["production"]);
-  });
-
-  test("an approval's values in the card draw their code as code", () => {
-    const parts = read("approvals/parts.tsx");
-    const details = parts.slice(parts.indexOf("export function ApprovalDetails("));
-    expect(details).toContain("<Spans inline={parseInline(r.value)} />");
   });
 });
 

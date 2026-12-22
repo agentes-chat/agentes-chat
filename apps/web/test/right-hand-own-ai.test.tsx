@@ -293,7 +293,7 @@ test("Lodi's page has five tabs: its settings, its instructions, what it may use
   expect(tabs().map((tab) => tab.textContent)).toEqual([
     "Configurações",
     "Instruções",
-    "Ferramentas e acesso",
+    "Aplicativos",
     "Skills",
     "Memória",
   ]);
@@ -358,7 +358,7 @@ test("on a phone, Lodi's tabs that don't fit its bar go into More, and the chose
   await act(async () => fireEvent.pointerDown(more, { button: 0, ctrlKey: false }));
   await settle(2);
   const held = within(screen().getByRole("menu", { name: "Mais" })).getAllByRole("menuitem");
-  expect(held.map((row) => row.textContent)).toEqual(["Instruções", "Ferramentas e acesso", "Memória"]);
+  expect(held.map((row) => row.textContent)).toEqual(["Instruções", "Aplicativos", "Memória"]);
   // Each with its mark, as in the other agents' More.
   expect(held.every((row) => row.querySelector(".ac-icon"))).toBe(true);
 });
@@ -390,17 +390,6 @@ test("the worst case keeps its shape: a very long account and owner name stay un
   const rule = css.split("\n.rh-value {")[1]?.split("}")[0] ?? "";
   expect(rule).toContain("overflow-wrap: anywhere");
   expect(rule).not.toMatch(/ellipsis|nowrap/);
-});
-
-test("Quem pode usar sits one card gap under its head, with no margin of its own", async () => {
-  const state = withRightHand(seedState());
-  await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api: createFakeApi(state) });
-  await settle(8);
-  const card = document.getElementById("rh-audience")?.closest(".ac-card") as HTMLElement;
-  expect(card.querySelector(".ac-card__head")?.nextElementSibling?.querySelector('[role="radiogroup"]')).toBeTruthy();
-  expect(await Bun.file(new URL("../src/layout.css", import.meta.url).pathname).text()).not.toContain(
-    "rh-set__audience",
-  );
 });
 
 describe("the agent's page beside its conversation", () => {

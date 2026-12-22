@@ -25,6 +25,7 @@ import {
   ownSignInGoesFirst,
   ownSignInListed,
   ownSignInName,
+  ownSignInReady,
   ownSignInTitle,
   signInOf,
   unnamedAccount,
@@ -118,7 +119,7 @@ export interface BrainRow extends HaveItem {
 
 export function useBrainState(view: AgentBrain, opts: { added: readonly MachineAccount[]; signingIn: boolean }) {
   const { t, i18n } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const { agent, g, saved, can, ownerFirst } = useAgentEdit();
   const work = useWork();
   const rename = useRenameAccount();
@@ -142,10 +143,18 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
     machineTitle(computerRow ?? { name: view.computer?.name ?? "" }, t("machines.host.label")),
   );
 
+  // What thinks for the agent with `k` on a computer: on its own, its owner's active account or that computer's own
+  // sign-in for it; elsewhere, its owner's own computer with that CLI signed in (only they see that it is).
+  const usableOn = (k: MachineAccountKind) => (machineId: string) => {
+    if (machineId === work.machineId)
+      return ownSignInReady(view, agentRow, k) || listed.some((a) => a.kind === k && a.status === "active");
+    const row = rowOf(machineId);
+    return agent.ownerUserId === me.user.id && row?.mine === true && row.own?.[k] !== undefined;
+  };
   // A coding plan thinks through Claude Code on the agent's computer, where its key is: it never moves.
   const homeOf = (c: AiChoice) => {
     if (c === "key") return null;
-    if (!isPlanId(c)) return homeFor(kindOf(c), work.machineId, machines);
+    if (!isPlanId(c)) return homeFor(kindOf(c), work.machineId, machines, usableOn(kindOf(c)));
     const here = machines.find((m) => m.machineId === work.machineId);
     return here?.options.some((o) => o.kind === "claude_code" && o.available) ? here : null;
   };
@@ -501,7 +510,7 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
 
   // ── how it thinks ──
   const speedOn = viewSpeedFits(view);
-  const savedContext = isContextLimit(view.contextTokens) ? view.contextTokens : null;
+  const savedContext = view.contextTokens ?? null;
   // The context limits worth offering with the model chosen: under its window ("Automático": any of its line).
   const contextOptions = contextChoices(
     kind === "model"
@@ -511,10 +520,12 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
       : isAuto(view.effectiveModel)
         ? undefined
         : plan
-          ? { modelId: planModelOf(plan, view.effectiveModel).id }
+          ? planModelOf(plan, view.effectiveModel)
           : option?.models.find((m) => m.value === (view.effectiveModel ?? option?.defaultModel)),
+    savedContext,
   );
-  const shownContext = savedContext !== null && contextOptions.includes(savedContext) ? savedContext : null;
+  // "Usar em outros agentes" accepts today's presets. An older stored cap belongs to this agent alone.
+  const shownContext = isContextLimit(savedContext) && contextOptions.includes(savedContext) ? savedContext : null;
   const moreLine = advancedContents(t, { kind, autoModel: isAuto(modelNow), speed: speedOn });
   // The computers this brain runs on: a choice of its own only where there are several.
   const runsOn = kind === "model" ? [] : machines.filter((m) => m.options.some((o) => o.kind === kind && o.available));

@@ -227,7 +227,7 @@ html:not([data-pointer]) .side-row--press:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.side-row > :is(.ac-avatar, .drive-pv) {
+.side-row > :is(.side-row__pin-face, .drive-pv) {
   flex: none;
   width: var(--name-face);
   height: var(--name-face);
@@ -268,6 +268,31 @@ html:not([data-pointer]) .side-row--press:focus-visible {
   line-height: 18px;
   color: var(--muted);
 }
+/* App logos and the thread icon share the same tile beside two lines of text. */
+.side-rows--threads .side-row {
+  padding-block: var(--space-2);
+}
+.side-rows--threads .side-row__text {
+  gap: calc(var(--space-1) / 2);
+}
+.side-rows--threads .side-row__title {
+  font-weight: 500;
+}
+.side-thread .side-row__sub:has(> time) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+.side-thread .side-row__time {
+  margin-inline-start: auto;
+}
+.side-rows--threads [data-tone="attention"] {
+  color: var(--attention);
+}
+.side-rows--threads [data-tone="danger"] {
+  color: var(--danger);
+}
 /* A name keeps its one line, cut with an ellipsis, whole on hover: the title, and under a file who changed it (an
    agent's name can be a sentence long), so the words beside the file's preview stay two lines. */
 .side-row__title,
@@ -286,72 +311,60 @@ html:not([data-pointer]) .side-row--press:focus-visible {
  * chat.
  */
 @media (min-width: 761px) {
-  /* Ignore `.members-side` hidden inside pooled `<Activity mode="hidden">` conversations. */
-  .shell__work > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"])) {
+  /* `watchSheets` includes a closing column until its exit finishes. */
+  .shell__work > .shell__pages[data-side-column] {
     position: relative;
     overflow: visible;
     background: none;
     box-shadow: none;
   }
-  .shell__work
-    > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"]))
-    > .shell__main,
-  .shell__work > .shell__pages > .members-side {
-    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
+  /* Code can open while the conversation's column is closing. Its panes already have their own edges. */
+  .shell__work > .shell__pages[data-side-column] > :is(.shell__main:not(.code-page), .members-side) {
     box-shadow: 0 0 0 1px var(--line);
   }
-  .shell__work
-    > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"]))
-    > .shell__main {
-    border-radius: var(--radius-section) var(--radius-section) 4px var(--radius-section);
+  .shell__work > .shell__pages[data-side-column] > .shell__main:not(.code-page) {
+    border-radius: var(--radius-section) var(--radius-section) var(--radius-xs) var(--radius-section);
   }
   [data-theme="light"]
     .shell__work
-    > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"]))
-    > .shell__main,
-  [data-theme="light"] .shell__work > .shell__pages > .members-side {
+    > .shell__pages[data-side-column]
+    > :is(.shell__main:not(.code-page), .members-side) {
     box-shadow:
       0 0 0 1px var(--line),
       0 1px 3px rgba(9, 20, 34, 0.05);
   }
   .shell__work > .shell__pages > .members-side {
+    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
     margin-left: var(--space-2);
     --bg: var(--pane);
     --surface: var(--pane);
   }
-  /* Its header and sections keep the column's width while it comes or goes: they slide with its edge, never wrap
-     again. */
-  .shell__pages > .members-side > :is(.side-col__head, .side-col__scroll) {
-    width: var(--side-col-w, 300px);
-  }
 }
-/* Opened or closed by hand, it glides: the page gives it its room as it comes and takes it back as it goes
-   (`data-entering`, and the copy `leaveAnimated` leaves with `data-leaving`). Meanwhile its sections keep no room for a
-   scrollbar (threads.css), which reads the column's width as it moves. */
+/* Give the conversation its final width once. Animating the width of a flex sibling wraps the entire message
+   history again on every frame. Only the panel moves, its inert exit copy over the space the chat reclaimed. */
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .shell__pages > .members-side[data-entering] {
     animation: side-sheet-in var(--dur-panel) var(--out);
   }
-  .shell__pages > .members-side[data-leaving] {
-    animation: side-sheet-out var(--dur-base) var(--out) forwards;
+  .shell__pages > .members-side[data-entering] + .side-col-grip {
+    visibility: hidden;
   }
-  .shell__pages > .members-side:is([data-entering], [data-leaving]) > .side-col__scroll > * {
-    margin-inline-end: 0;
+  .shell__pages > .members-side[data-leaving] {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: var(--z-raised);
+    animation: side-sheet-out var(--dur-base) var(--out) forwards;
   }
 }
 @keyframes side-sheet-in {
   from {
-    flex-basis: 0;
-    width: 0;
-    margin-left: 0;
+    transform: translateX(var(--space-2));
     opacity: 0;
   }
 }
 @keyframes side-sheet-out {
   to {
-    flex-basis: 0;
-    width: 0;
-    margin-left: 0;
+    transform: translateX(var(--space-2));
     opacity: 0;
   }
 }
@@ -365,10 +378,6 @@ html:not([data-pointer]) .side-row--press:focus-visible {
   right: var(--side-col-w, 300px);
   width: var(--space-2);
 }
-.shell__pages:has(> .members-side[data-entering]:not([style*="display: none"]):not([style*="display:none"]))
-  > .side-col-grip {
-  visibility: hidden;
-}
 @media (hover: none) {
   .lf-talk-grip.side-col-grip {
     right: calc(var(--side-col-w, 300px) - var(--space-2));
@@ -379,5 +388,30 @@ html:not([data-pointer]) .side-row--press:focus-visible {
 @media (max-width: 760px) {
   .lf-talk-grip.side-col-grip {
     display: none;
+  }
+}
+
+.side-thread {
+  position: relative;
+}
+.side-thread__action {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  top: 50%;
+  translate: 0 -50%;
+}
+@media (hover: hover) {
+  .side-thread:not(:hover, :focus-within) .side-thread__action {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.side-thread:has(.side-thread__action):is(:hover, :focus-within) .side-row {
+  padding-inline-end: calc(var(--control-h-sm) + var(--space-3));
+  background: var(--side-hover);
+}
+@media (hover: none) {
+  .side-thread:has(.side-thread__action) .side-row {
+    padding-inline-end: calc(var(--control-h-sm) + var(--space-3));
   }
 }

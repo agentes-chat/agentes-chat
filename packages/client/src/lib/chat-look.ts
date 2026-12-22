@@ -1,6 +1,7 @@
 import type { Message, ThreadInfo } from "../api/types";
 import { landedAfter } from "./timeline";
 import type { Wallpaper } from "./wallpaper";
+import type { WikiView } from "./wiki-scene";
 
 /**
  * How a person's conversations look (`chatPrefs` on their membership, on every device). `comfortable` is the original
@@ -48,18 +49,26 @@ export interface ChatPrefs {
   agentList?: ChatAgentList;
   /** Show every message in full, without folding it behind See more. */
   fullMessages?: boolean;
+  /** Requests waiting for me sit over the composer, a line in their message (off unless `true`: the cards stay in the messages). */
+  dockRequests?: boolean;
   /** "Always send": a report an agent offers about the app goes with its reply, without asking me. */
   feedbackAuto?: boolean;
   /** The background behind every conversation (`./wallpaper.ts`); absent: none. */
   wallpaper?: Wallpaper;
   /** A conversation's own background, by channel id, over the two above; absent: as the others. */
   wallpapers?: Record<string, Wallpaper>;
+  /** The wiki map's last view (`./wiki-scene.ts`); absent: the brain. */
+  wikiView?: WikiView;
 }
 
 /** Grouped bubbles on every device, unless the person chose a different look. */
 export const DEFAULT_CHANNEL_STYLE: ChatStyle = "bubbles";
 export const DEFAULT_DM_STYLE: ChatStyle = "bubbles";
-export const DEFAULT_CHAT_TONE: ChatTone = "ink";
+/**
+ * Owner's decision (ADR 0259, addendum of 2026-12-17): my bubbles in a light shade of the conversation's color, the
+ * agent's in a DM and the workspace's sky elsewhere. The ink one read as a heavy black block. A saved tone still wins.
+ */
+export const DEFAULT_CHAT_TONE: ChatTone = "light";
 /** Owner's decision: smaller words than before the setting existed, which `lg` comes close to. */
 export const DEFAULT_TEXT_SIZE: ChatTextSize = "md";
 /**
@@ -76,18 +85,20 @@ export const listStyleOf = (prefs: ChatPrefs | undefined): ChatListStyle => pref
 export const DEFAULT_AGENT_LIST: ChatAgentList = "dms";
 export const agentListOf = (prefs: ChatPrefs | undefined): ChatAgentList => prefs?.agentList ?? DEFAULT_AGENT_LIST;
 export const openAtOf = (prefs: ChatPrefs | undefined): ChatOpenAt => prefs?.openAt ?? DEFAULT_OPEN_AT;
+/** Owner's decision: requests stay in their messages unless the person puts them over the composer (Aparência). */
+export const dockRequestsOf = (prefs: ChatPrefs | undefined): boolean => prefs?.dockRequests === true;
 
 /**
  * A conversation's vertical rhythm, the web's (`--msg-part-gap`, `--msg-turn-gap`, `--msg-card-gap`, `--msg-block`) and
  * the phone's: `part` between what stacks inside one group (a message's parts, the next row of the same turn), `turn`
  * between groups, measured from what shows to what shows. `card` is a card under a message, in its row or in one of its
- * own, the same in every look. `block` is a row's plate past its content, and takes no room. Two blocks fit in a part,
+ * own. In bubbles this is one more part of the turn. `block` is a row's plate past its content, and takes no room. Two blocks fit in a part,
  * so two tinted rows of a turn meet and never overlap.
  */
 export const CHAT_RHYTHM: Record<ChatStyle, { part: number; turn: number; card: number; block: number }> = {
   left: { part: 8, turn: 20, card: 8, block: 4 },
   comfortable: { part: 8, turn: 20, card: 8, block: 4 },
-  bubbles: { part: 4, turn: 16, card: 8, block: 1 },
+  bubbles: { part: 4, turn: 16, card: 4, block: 1 },
   compact: { part: 4, turn: 8, card: 8, block: 1 },
 };
 
