@@ -478,7 +478,7 @@ export function Stacked({ first, screens }: { first: ReactNode; screens: Record<
       stack = null;
     };
   }, []);
-  const path = (to: Href) => (typeof to === "string" ? to : to.pathname);
+  const path = (to: Href) => (typeof to === "string" ? (to.split("?")[0] ?? to) : to.pathname);
   const drawn = over.filter((to) => screens[path(to)]);
   return [null, ...drawn].map((to, i) => (
     <Placed key={to ? `${i} ${path(to)}` : "first"} value={{ top: i === drawn.length, params: paramsOf(to) }}>
@@ -887,6 +887,7 @@ standIn("expo", () => ({
 }));
 standIn("expo-constants", () => ({ default: { expoConfig: { version: "1.0.0", extra: {} }, platform: {} } }));
 standIn("expo-localization", () => ({ getLocales: () => [{ languageTag: "en" }] }));
+standIn("expo-system-ui", () => ({ setBackgroundColorAsync: async () => {} }));
 standIn("expo-haptics", () => ({
   ImpactFeedbackStyle: {},
   NotificationFeedbackType: {},
