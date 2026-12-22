@@ -17,7 +17,7 @@ import {
   readBudget,
   stepErrors,
 } from "@/lib/new-agent";
-import { aiSelect, chooseAi, payWith } from "./ai-picker";
+import { aiSelect } from "./ai-picker";
 import {
   createFakeApi,
   ENG_ID,
@@ -668,15 +668,15 @@ describe("Criar agente: what gets created", () => {
     expect(screen().getByText(NO_AI)).toBeTruthy();
     await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     await settle(6);
-    const box = screen().getByRole("dialog", { name: "Conectar uma IA" });
-    // A plan for the agent being made (never one of theirs): a computer to connect opens in place, over the draft.
-    await chooseAi(box, "Claude");
-    const panel = within(box).getByRole("region", { name: "Seu plano do Claude" });
-    await click(within(panel).getByRole("button", { name: "Conectar um computador" }));
+    // The one flow, over the draft: a plan with no computer yet opens connecting one in place.
+    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    await click(within(box).getByRole("button", { name: "Claude" }));
+    await click(within(box).getByRole("button", { name: "Conectar um computador" }));
     const pairing = screen().getByRole("dialog", { name: "Conectar um dispositivo" });
     await click(within(pairing).getByRole("button", { name: "Fechar" }));
     expect(screen().queryByRole("dialog", { name: "Conectar um dispositivo" })).toBeNull();
-    await click(payWith(box, "Com chave de API"));
+    await click(within(box).getByRole("button", { name: "Voltar" }));
+    await click(within(box).getByRole("button", { name: "Chave de API" }));
     await act(async () =>
       fireEvent.change(within(box).getByLabelText("Cole aqui"), {
         target: { value: "sk-ant-api03-abcdefghijklmnop1234" },
@@ -684,10 +684,9 @@ describe("Criar agente: what gets created", () => {
     );
     await click(within(box).getByRole("button", { name: "Salvar chave" }));
     await settle(8);
-    await click(within(box).getByRole("button", { name: "Pronto" }));
-    await settle(6);
-    // Back where it was: the same step, the name and the budget kept, and the key thinks for it now.
-    expect(screen().queryByRole("dialog", { name: "Conectar uma IA" })).toBeNull();
+    // Back where it was, with nobody asked about: the same step, the name and the budget kept, and the key thinks for
+    // it now.
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
     expect(title()).toBe("Modelo e orçamento");
     expect((screen().getByLabelText(/^Orçamento/) as HTMLInputElement).value).toBe("12");
     expect(screen().queryByText(NO_AI)).toBeNull();
@@ -721,9 +720,43 @@ describe("Criar agente: what gets created", () => {
     await proceed(4);
     await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     await settle(6);
-    const box = screen().getByRole("dialog", { name: "Conectar uma IA" });
-    const panel = within(box).getByRole("region", { name: "Seu plano do Claude" });
-    expect(panel.textContent).toContain("Os agentes que você criar pensam com ele.");
+    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    await click(within(box).getByRole("button", { name: "Claude" }));
+    fakeMachinesOf.get(api)?.endLogin("login_1", {
+      state: "done",
+      account: {
+        id: "acct_1",
+        kind: "claude_code",
+        label: "Claude",
+        email: "walter@acme.com.br",
+        plan: "max",
+        status: "active",
+        ownerId: "u-walter",
+        ownerName: "Walter",
+        mine: true,
+        usedBy: [],
+        usage: null,
+        provider: null,
+        keyHint: null,
+      },
+    });
+    // The sign-in's tab, which this window never opens.
+    const realOpen = window.open;
+    window.open = (() => ({ closed: false, location: { replace() {} }, close() {} })) as unknown as typeof window.open;
+    try {
+      await click(within(box).getByRole("button", { name: "Entrar com Claude" }));
+    } finally {
+      window.open = realOpen;
+    }
+    await settle(10);
+    // Signed in on their computer: back to the form, none of the agents they have moved onto it.
+    expect(state.calls.filter((c) => c.method === "machines.beginAccountLogin").map((c) => c.args)).toEqual([
+      [ORG_ID, "machine_mini", "claude_code"],
+    ]);
+    expect(screen().queryAllByRole("dialog")).toHaveLength(0);
+    expect(title()).toBe("Modelo e orçamento");
+    for (const method of ["agents.setBrain", "agents.applySetup"])
+      expect(state.calls.some((c) => c.method === method)).toBe(false);
   });
 
   test("with the workspace's key too: Conectar uma IA is right there, and the plan it connects is what it thinks with", async () => {
@@ -760,12 +793,10 @@ describe("Criar agente: what gets created", () => {
     await chooseBrain(/^GPT-5 US/);
     await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     await settle(6);
-    const box = screen().getByRole("dialog", { name: "Conectar uma IA" });
-    // The same choices as Settings › Contas de IA and the setup, for the agents they create.
-    expect(aiSelect(box).textContent).toBe("Claude");
-    expect(payWith(box, "Com chave de API")).toBeTruthy();
-    const panel = within(box).getByRole("region", { name: "Seu plano do Claude" });
-    expect(panel.textContent).toContain("Os agentes que você criar pensam com ele.");
+    // The same choices as Adicionar IA in Settings.
+    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    for (const name of ["Claude", "ChatGPT", "Chave de API"])
+      expect(within(box).getByRole("button", { name })).toBeTruthy();
     await act(async () => fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" }));
     await settle(2);
     fakeMachinesOf.get(api)?.setAiAccounts({
