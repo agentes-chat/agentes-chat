@@ -263,11 +263,6 @@ export interface EngineOptions {
   integrationFetch?: typeof fetch;
 }
 
-/**
- * Wires the engine the same way for the server and the tests: Model Gateway
- * (budgets, embeddings), Tool Gateway (connectors + context tools + extra
- * sources), context deps (summaries, reflection), and the job handlers.
- */
 /** How this server follows the coding CLIs' vendor releases (ADR 0323), from its settings. */
 export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
   on: config.CLI_RELEASES,
@@ -276,6 +271,11 @@ export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
   soakHours: config.CLI_SOAK_HOURS,
 });
 
+/**
+ * Wires the engine the same way for the server and the tests: Model Gateway
+ * (budgets, embeddings), Tool Gateway (connectors + context tools + extra
+ * sources), context deps (summaries, reflection), and the job handlers.
+ */
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
   const keyWrappers = [adapters.keyWrapper];

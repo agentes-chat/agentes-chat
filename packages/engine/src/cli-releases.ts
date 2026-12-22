@@ -245,12 +245,22 @@ export async function checkCliReleases(
   }
 
   const all = await db.select().from(schema.cliReleases);
+  // Only from the state read: a person's hold or promotion made while the job ran (`setCliReleaseState`) stands, and
+  // the job counts, alerts and tells nothing for a row it didn't change.
   const set = async (row: CliReleaseRow, values: Partial<CliReleaseRow>) => {
-    await db
+    const done = await db
       .update(schema.cliReleases)
       .set(values)
-      .where(and(eq(schema.cliReleases.cli, row.cli), eq(schema.cliReleases.version, row.version)));
-    Object.assign(row, values);
+      .where(
+        and(
+          eq(schema.cliReleases.cli, row.cli),
+          eq(schema.cliReleases.version, row.version),
+          eq(schema.cliReleases.state, row.state),
+        ),
+      )
+      .returning({ cli: schema.cliReleases.cli });
+    if (done.length) Object.assign(row, values);
+    return done.length > 0;
   };
   for (const row of all) {
     // A newer confirmed release of its CLI took over: nothing left to prove, and it is no live canary.
@@ -272,52 +282,55 @@ export async function checkCliReleases(
       if (pin && now - row.foundAt.getTime() >= CONFIRM_AFTER_MS) {
         const holds = await hashesHold(pin, deps.fetch).catch(() => null);
         if (holds) {
-          await set(row, { confirmedAt: at, stateAt: at, reason: null });
+          if (!(await set(row, { confirmedAt: at, stateAt: at, reason: null }))) continue;
           changed = true;
         } else if (holds === false) {
           // Final: the same address served other bytes, which a person looks at now.
-          await set(row, {
+          const held = await set(row, {
             state: "held",
             stateAt: at,
             alertedAt: at,
             reason: "a second download of it didn't match the first",
           });
-          alert(row, `${name} is held: a second download of it didn't match the first. It went to no computer.`);
-          out.held.push(name);
+          if (held) {
+            alert(row, `${name} is held: a second download of it didn't match the first. It went to no computer.`);
+            out.held.push(name);
+          }
           continue;
         }
       }
-      if (!row.alertedAt && now - row.foundAt.getTime() >= UNPROVEN_ALERT_MS) {
-        await set(row, { alertedAt: at });
+      if (!row.alertedAt && now - row.foundAt.getTime() >= UNPROVEN_ALERT_MS && (await set(row, { alertedAt: at }))) {
         alert(row, `${name} still isn't confirmed by a second download after two days; it went to no computer.`);
       }
       continue;
     }
     const turns = await canaryTurns(db, row.cli, row.version, row.stateAt, now);
     if (failureRise(turns)) {
-      await set(row, {
+      const held = await set(row, {
         state: "held",
         stateAt: at,
         alertedAt: at,
         reason: `${turns.failed} of ${turns.runs} turns with it failed, ${turns.baseFailed} of ${turns.baseRuns} with the versions before`,
       });
-      alert(row, `${name} is held: ${row.reason}. No computer that doesn't have it gets it; those that do keep it.`);
-      out.held.push(name);
-      changed = true;
+      if (held) {
+        alert(row, `${name} is held: ${row.reason}. No computer that doesn't have it gets it; those that do keep it.`);
+        out.held.push(name);
+        changed = true;
+      }
       continue;
     }
     // Age alone never promotes: a canary no turn ran stays one.
     const soaked = now - row.stateAt.getTime() >= settings.soakHours * 3600_000;
     if (soaked && turns.runs >= CANARY_TURNS) {
-      await set(row, { state: "fleet", stateAt: at, reason: null, alertedAt: null });
-      deps.log?.info("a coding CLI's release goes to every computer", { cli: row.cli, version: row.version });
-      out.fleet.push(name);
-      changed = true;
+      if (await set(row, { state: "fleet", stateAt: at, reason: null, alertedAt: null })) {
+        deps.log?.info("a coding CLI's release goes to every computer", { cli: row.cli, version: row.version });
+        out.fleet.push(name);
+        changed = true;
+      }
       continue;
     }
-    await set(row, { reason: `${turns.runs} turns with it so far` });
-    if (!row.alertedAt && now - row.foundAt.getTime() >= UNPROVEN_ALERT_MS) {
-      await set(row, { alertedAt: at });
+    if (!(await set(row, { reason: `${turns.runs} turns with it so far` }))) continue;
+    if (!row.alertedAt && now - row.foundAt.getTime() >= UNPROVEN_ALERT_MS && (await set(row, { alertedAt: at }))) {
       alert(row, `${name} has been on the canary computers for two days and isn't proven yet: ${row.reason}.`);
     }
   }
@@ -330,7 +343,7 @@ export async function checkCliReleases(
     const turns = await canaryTurns(db, fleet.cli, fleet.version, fleet.stateAt, now);
     if (!failureRise(turns)) continue;
     const reason = `${turns.failed} of ${turns.runs} turns with it failed, ${turns.baseFailed} of ${turns.baseRuns} with the versions before`;
-    await set(fleet, { alertedAt: at, reason });
+    if (!(await set(fleet, { alertedAt: at, reason }))) continue;
     alert(
       fleet,
       `${cli} ${fleet.version} went to every computer and fails more often since: ${reason}. Computers keep it; holding it stops it reaching more.`,
