@@ -820,6 +820,7 @@ standIn("expo-crypto", () => ({
   getRandomBytes: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
   getRandomValues: (a: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(a),
 }));
+standIn("expo-system-ui", () => ({ setBackgroundColorAsync: async () => undefined }));
 standIn("expo-network", () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   addNetworkStateListener: listener,
