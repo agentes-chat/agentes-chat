@@ -1811,6 +1811,25 @@ describe("the dialog opens by itself only when Jev is sure, for the author, once
   });
 });
 
+describe("an agent whose AI isn't the person's to set", () => {
+  test("asked for in a message, the dialog says who connects it and leads to them, with nothing to pick", async () => {
+    const state = seedState({ aiStatus: aiStatus(false, ADA_ID, ATLAS_ID) });
+    if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
+    const { socket, router } = await open(state);
+    const noAi = card({ intent: "claude", autoOpen: true });
+    await push(socket, { type: "message.created", messageId: "c-hers", message: { ...noAi, id: "c-hers" } });
+    await settle(6);
+    const box = dialog("Conectar uma IA para a Ada") as HTMLElement;
+    expect(box.textContent).toContain(
+      "Quem conecta a IA de Ada: um admin, com uma chave de API, ou João, com o próprio plano.",
+    );
+    expect(within(box).queryByRole("button", { name: "Claude" })).toBeNull();
+    await click(within(box).getByRole("button", { name: "Abrir conversa com João" }), 6);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/dm/person/u-joao`);
+  });
+});
+
 describe("Tentar de novo under my message an agent couldn't answer", () => {
   const failed = (): Message => ({
     id: "m-failed",
