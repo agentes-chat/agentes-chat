@@ -189,6 +189,19 @@ describe("Adicionar IA: which AI, its sign-in or its key, then who uses it", () 
     expect(screen().getByRole("button", { name: "Desfazer" })).toBeTruthy();
   });
 
+  test("whom they answer on the person's plan is said there, and opened to the team in place", async () => {
+    const { state, machines, dialog } = await addAccount();
+    await signIn(dialog, machines, claude(2));
+    expect(shownText(dialog)).toContain("Com a sua assinatura, eles respondem só a você.");
+    await click(within(dialog).getByRole("button", { name: "Liberar para o time" }));
+    await settle(6);
+    expect(calls(state, "machines.setAccountPermissions").map((c) => c.args)).toEqual([
+      [ORG_ID, "acct_2", { reply: { mode: "everyone", userIds: [], roleIds: [] } }],
+    ]);
+    expect(shownText(dialog)).toContain("Eles respondem a quem pode falar com eles.");
+    expect(within(dialog).getByRole("button", { name: "Só para mim" })).toBeTruthy();
+  });
+
   test("the agents with no AI start checked: signing in, then one press, wakes them", async () => {
     const { state, machines, dialog } = await addAccount([ATLAS_ID]);
     await signIn(dialog, machines, claude(2));
