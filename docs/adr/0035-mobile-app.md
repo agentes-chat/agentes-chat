@@ -269,6 +269,8 @@ expo-router puts it.
 
 ## Addendum (2026-12-05): a swipe right on Chats opens You through the sky
 
+Replaced on 2026-12-22: that pull uncovers the menu under Conversas (the last addendum), and You opens from your photo.
+
 Opening You took a tap on the small mark in the bar. On a phone at compact width, Chats' root now also opens it with a
 swipe to the right, anywhere on the screen, and the mark's tap plays the same move. It is the app's one signature
 gesture, so it carries nothing else around it (`features/you-sky`).
@@ -495,3 +497,78 @@ Web: its sidebar lists sections of its own (ADR 0260) and has Não lidas as a pa
 Code: `src/ui/QuietTabs.tsx`, `src/ui/RowMenu.tsx` (`look: "bare"`, `checked`), `src/features/chats/filter.ts`,
 `ListFilters.tsx`, `useHomeViews.ts`, `ChatsScreen.tsx`; tests `apps/mobile/test/features/list-filters.test.ts`,
 `home-layout.test.ts`.
+
+## Addendum (2026-12-22): the workspaces and the places are a menu under Conversas
+
+Changing workspace took four steps: the small mark in the bar, Você, a row halfway down it, then the list. Nothing on
+the home said which workspace it was. The places were in two different spots, a menu in the iPhone's toolbar and a group
+in Você on Android. And the one gesture Conversas had, a swipe right, opened a single screen. ChatGPT, Claude, Slack and
+Discord all keep what you switch between under the same pull from the left.
+
+- **One menu, under the home** (`features/menu`): the workspaces, the places of the one you are in, and you at the foot.
+  The home lies over it and slides off to the right. A strip of 78 stays in sight, the column its rows' faces stand in,
+  and a tap on it, a pull to the left or Android's back brings the home over again.
+- **Three doors**: a pull to the right anywhere on Conversas, a tap on the workspace's name, and the first button of the
+  iPhone's toolbar. Holding the name opens the workspaces as a sheet, which is also what a tap does in a wide window,
+  where there is no menu.
+- **The pull.** The home is under the finger point for point, takes the screen's own corners over its first 20 points,
+  and gives a little past its place. What is in the menu follows it, each row a little behind the one above. Past 104
+  points letting go carries it through, said by one light tap (Android's segment tick) and by the mark of the workspace
+  you are in, which opens its eyes; back under 80 it no longer does, with a tick. A short flick goes through too. Let go,
+  it settles at the finger's own speed.
+- **What it yields to.** It takes 12 points to the right (16 on Android) with less than 8 up or down, so a scroll stays
+  the list's, a row keeps its left swipe and the horizontal strips keep their drags. On Android it never starts in the
+  32 points at the left edge, where the system's back gesture lives. A row waiting open on its swipe is closed first,
+  and a finger that held a row, whose menu is open by then, moves nothing (`src/ui/held-touch.ts`). There is none in a
+  pane, in a section sheet, nor while the search holds the list.
+- **What it lists.** Where the toolbar stands (the iPhone's) the sections are here, first what is opened the most: Caixa,
+  Agentes, Tarefas, Drive, Calendário, Painéis, Aplicativos. Where the tab bar stands it has the sections, and the menu
+  brings up what it doesn't have. Você's other work rows unfold under "Mais", so nothing is more than a pull and a tap
+  away. A place says what it holds now in quiet words ("2 trabalhando"), and has a count only for what calls for you.
+- **Conversas' bar says where you are.** The workspace's mark and name are its title, in the bar itself, with no large
+  title under it (`LargeTitleScreen`'s `barTitle`); it folds to the size of a bar's title as the list goes under it. A
+  personal workspace is your name alone. Your photo ends the bar of every tab and opens Você. A section sheet draws
+  neither, as before.
+- **The iPhone's toolbar** is the menu, the system's search field and "New", which is the app's main action and so in
+  ink. The menu's two lines are our drawing; the first gives its end to a dot while something waits on you, since the
+  system's bottom toolbar takes no badge, and the button's words say how much ("Menu, 3 esperando você"). This replaces
+  the places button and its native menu of the addenda of 2026-12-01, 2026-12-02 and 2026-12-05. The sheets those
+  places open in, and where a link goes, stay as they say. Our patch of expo-router's toolbar menu stays in the native
+  build with no menu using it.
+- **It costs the home nothing.** The tabs keep their elements while the menu opens and closes: only the panel draws, and
+  what moves is a transform on the UI thread. The panel is made half a second after the launch, hidden, and reads what
+  it shows from the first touch on Conversas, so the first pull has it there.
+- **Reduced motion**: no slide and no lag. The home and the menu trade places in a fade.
+
+Web: its sidebar is always in sight, with the workspaces at its head (ADR 0154) and the places in it.
+
+Code: `src/features/menu/*`, `src/features/shared/tabHeader.tsx`, `src/features/dock/SectionBar.tsx`, `glyphs.ts`,
+`src/ui/LargeTitleScreen.tsx` (`barTitle`, `tail`); tests `apps/mobile/test/features/menu.test.ts`, `dock.test.ts`.
+
+## Addendum (2026-12-22): a swiped row stands off its keys
+
+A swiped row uncovered solid panes, the agents' color and a gray, each the height of the row: the loudest thing on the
+list, in colors that meant nothing. And what is done to a conversation the most, marking it read, wasn't there: it took
+a long press.
+
+- **The iPhone's keys** (`src/ui/SwipeKeys.tsx`). The row slides off round plates that stand on the page itself, 44 by
+  38 with a word under each, as iOS 26 draws its own lists' actions. Each comes in as the row uncovers it. The outermost
+  is in ink, the others quiet, and red is only for what destroys (forgetting a memory, taking a rule away).
+- **What a conversation offers** (`features/chats/row-keys.ts`): a channel's silence, the favorite, and at the edge read
+  or unread. They are the long press's own actions, so they do the same and say the same to a screen reader.
+- **A full swipe does the outermost.** Past 62% of the row's width its plate takes the whole way, felt as it does, and
+  letting go does it; back under the line there is a tick and it no longer does. A row with nothing to mark has no full
+  swipe and gives a little past its keys: a pull across it never does something else than on the row above.
+- **Any other touch closes an open row** and does nothing else: another row pressed or swiped, the list scrolled, the
+  screen pulled (`src/ui/swipe-open.ts`).
+- **Android keeps Material 3's swipe to act** (SwipeToDismissBox), one action, the favorite on every row, past its 56. The
+  way behind the row is quiet until letting go would do it, then takes the ink, with the system's segment tick.
+- **The drag is the row's after 12 points** (16 on Android) with less than 8 up or down, where it took 24 and any drift.
+  The row follows the finger on the UI thread from where it was caught, and never passes over its own place.
+- **At rest a row is itself and one gesture.** What stands behind is made when a finger moves it. The library's
+  swipeable drew its wrappers and its panes with every row of the list.
+
+Web: a conversation's row has its actions on hover and in the right click, which a finger doesn't have.
+
+Code: `src/ui/swipe.ts`, `swipe-open.ts`, `SwipeRow.tsx`, `SwipeKeys.tsx`, `SwipeBehind.tsx`,
+`src/features/chats/HomeRow.tsx`; tests `apps/mobile/test/swipe.test.ts`; the preview page `preview/kit/rows`.
