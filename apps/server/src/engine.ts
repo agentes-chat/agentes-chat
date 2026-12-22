@@ -28,6 +28,7 @@ import {
   type BrainTurn,
   blockSpecAt,
   type CallsEngine,
+  type CliReleaseSettings,
   CodexBrain,
   type ContextDeps,
   CursorBrain,
@@ -262,6 +263,14 @@ export interface EngineOptions {
   integrationFetch?: typeof fetch;
 }
 
+/** How this server follows the coding CLIs' vendor releases (ADR 0327), from its settings. */
+export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
+  on: config.CLI_RELEASES,
+  channel: config.CLI_CHANNEL,
+  canaryOrgs: config.CLI_CANARY_ORGS,
+  soakHours: config.CLI_SOAK_HOURS,
+});
+
 /**
  * Wires the engine the same way for the server and the tests: Model Gateway
  * (budgets, embeddings), Tool Gateway (connectors + context tools + extra
@@ -399,6 +408,8 @@ export function buildEngine(o: EngineOptions) {
     resolveHost: o.resolveHost,
   };
   const artifacts: ArtifactDeps = { db, blobs: createBlobStoreResolver(storage), pubsub: adapters.pubsub };
+  // The coding CLIs follow their vendors' releases behind a canary (ADR 0327).
+  const cliReleases = cliReleaseSettingsOf(config);
   // Agents' computers (ADR 0025): connected machines, through the hub that holds their sockets.
   const machineHub = createMachineHub({
     db,
@@ -408,6 +419,7 @@ export function buildEngine(o: EngineOptions) {
     readyEmail: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, gateway } : null,
     errors: o.errors,
     keyWrappers,
+    cliReleases,
   });
   // The plans signed in on people's computers check a change where no key or judge can.
   context.plans = machineHub;
@@ -1110,6 +1122,7 @@ export function buildEngine(o: EngineOptions) {
     vault,
     mail: adapters.mail,
     siteIcons: o.siteIcons,
+    cliReleases: { settings: cliReleases, errors: o.errors, ...(o.log ? { log: o.log } : {}) },
     // An agent's GIF after a light reply (ADR 0091): none without the server's GIF provider.
     gifs: adapters.gifs ?? null,
     log: o.log,

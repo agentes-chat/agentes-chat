@@ -3077,6 +3077,7 @@
       "plan_not_shared": "它的 AI 账号不回复提问的人",
       "provider_no_credit": "{{provider}} 的余额已用完",
       "provider_invalid_key": "密钥被 {{provider}} 拒绝",
+      "provider_plan_no_access": "{{provider}} 账号暂时被拒绝",
       "credential_unreadable": "保存的密钥无法打开"
     },
     "popoverTitle": "智能体",
@@ -3093,6 +3094,7 @@
       "hintNone": "这条消息没有要求智能体做什么，所以没有智能体回答。大家都读了。"
     },
     "retry": "重试",
+    "openProviderLink": "打开链接",
     "retrying": "正在重试…",
     "platformCap": "用 @ 提及智能体，让它来回答。",
     "mentionNeeded": "不用 @ 就没有智能体会回答",
@@ -3662,6 +3664,15 @@
       "rules": "智能体会回应提及、回复和后续消息。频道负责人也会回应对所有人说的话。",
       "off": "智能体只在被提及时回答。",
       "noSmall": "{{provider}} 没有适合做这件事的小模型。智能体会回应提及、回复和后续消息。频道负责人也会回应对所有人说的话。"
+    },
+    "checks": {
+      "label": "回复检查",
+      "jev": "在智能体完成前，Jev 会检查每条回复。",
+      "model": "在智能体完成前，{{model}} 会检查每条回复。",
+      "plan": "在智能体完成前，你的 {{plan}} 套餐会检查发给你的每条回复。",
+      "agentPlan": "每个智能体思考所用的套餐会在它完成前检查它的回复。",
+      "off": "智能体完成前不会检查回复：请添加 Jev 密钥或服务商密钥。",
+      "hint": "在智能体完成前，会快速再看一遍它的回复：它真的做了要求的事吗？还是做到一半就停了、在什么都没运行时说稍后继续，或者请你批准它从未给你看过的东西？如果是这样，智能体会回去先把事情做完。你会得到完整的答案，很少需要再问一次。每次检查都会用掉执行它的套餐或密钥的一点额度。"
     }
   },
   "noAi": {
@@ -3678,9 +3689,9 @@
     "signedOut_female": "{{name}} 不会回复，因为她的 AI 已退出登录。",
     "signedOutAccount": "{{name}} 无法思考：{{account}} 已退出登录。",
     "signedOutVia": "{{account}} 已退出登录：{{name}} 暂时用 {{via}} 思考。",
-    "accountOnHold": "{{name}} 不会回复：Claude 暂停了该账号。",
-    "heldAccount": "{{name}} 无法思考：Claude 暂停了 {{account}}。",
-    "heldVia": "Claude 暂停了 {{account}}：{{name}} 暂时用 {{via}} 思考。",
+    "accountOnHold": "{{name}} 不会回复：它用来思考的账号已被暂停。",
+    "heldAccount": "{{name}} 无法思考：{{account}} 已被暂停。",
+    "heldVia": "{{account}} 已被暂停：{{name}} 暂时用 {{via}} 思考。",
     "heldSwitch": "选择其他账号",
     "notSignedIn": {
       "claude_code": "这台电脑上的 Claude Code 未登录。请在 {{name}} 的页面上连接 Claude 账号。",
@@ -3949,8 +3960,7 @@
       "email": "电脑就绪后我们会发邮件通知你，你可以关闭此页面。",
       "ready": "电脑已就绪。",
       "useKey": "现在使用 API 密钥",
-      "connecting": "这台服务器的电脑会在一分钟内连接。连接后你就可以在这里登录。",
-      "computerLater": "账号需要一台电脑，而这个工作区还没有。工作区打开后就可以添加一台。"
+      "connecting": "这台服务器的电脑会在一分钟内连接。连接后你就可以在这里登录。"
     },
     "theComputer": "电脑",
     "own": {
@@ -5847,7 +5857,7 @@
     "teamWatch": {
       "sign_in_other": "{{names}} 的登录已失效。",
       "sign_in_soon_other": "{{names}} 的登录将在 3 天内失效。请在此之前重新登录。",
-      "sign_in_hold_other": "Claude 暂停了 {{names}}。你可以申诉，或为其智能体选择其他账号。",
+      "sign_in_hold_other": "服务商暂停了 {{names}}。你可以申诉，或为其智能体选择其他账号。",
       "connector_other": "{{names}} 需要重新连接。",
       "mailbox_other": "邮箱 {{names}} 需要重新连接。",
       "database_other": "数据库 {{names}} 需要重新连接。",
@@ -7116,6 +7126,7 @@
         "provider_no_credit": "{{provider}} 的余额已用完。请到那里充值，或使用其他密钥。",
         "provider_invalid_key": "{{provider}} 拒绝了这个密钥：它无效或已被撤销。请使用其他密钥。",
         "provider_no_access": "被 {{provider}} 拒绝：{{detail}}",
+        "provider_plan_no_access": "{{provider}} 暂时拒绝了这个账号：{{detail}}",
         "provider_model_unavailable": "这个模型目前在 {{provider}} 不可用。请选择其他模型。",
         "provider_rate_limit": "目前发往 {{provider}} 的请求过多。请稍后再提一次。",
         "provider_down": "{{provider}} 的 AI 已中断或过载。请稍后再提一次。",
@@ -12395,7 +12406,7 @@
     "connectionLost": "连接已断开。{{app}} 中的任务可能仍在运行。",
     "checkConnection": "检查连接",
     "retiring": "“代码”模式将停用。",
-    "chat": "在聊天中使用 T3 Code 或 Orca。",
+    "chat": "在聊天中使用编程应用。",
     "project": "默认项目",
     "automatic": "由智能体选择",
     "autoApp": "自动",
@@ -12403,6 +12414,22 @@
     "preference": "首选应用",
     "storeT3": "在聊天中请智能体处理你的 T3 Code 项目。",
     "storeOrca": "通过聊天处理 Orca 中的本地仓库。",
+    "storeMaestri": "在聊天中请 Maestri 工作区的智能体编写代码。",
+    "storeCanMaestri": "列出 Maestri 工作区",
+    "maestriSetup": "在应用商店中，使用已配对且允许运行命令的电脑连接 Maestri。",
+    "maestriCode": "配对码",
+    "maestriPair": "在 Maestri 中打开 Settings → Wire。启用 Wire，输入 Pairing 中显示的六位数字。选择 Full control，不要授予屏幕访问权限。",
+    "maestriAccess": "电脑共享设置和代码执行权限决定了谁能使用此连接。",
+    "maestriHost": "Tailscale IPv4 地址（可选）",
+    "maestriKey": "安全密钥",
+    "maestriKeyHint": "如果要使用另一台电脑，请输入那台电脑的 Tailscale IP 地址，然后从 Maestri 的 Settings → Wire → Manual 中复制安全密钥。",
+    "maestriDisconnect": "要断开 {{computer}} 上的 Maestri 连接吗？新消息将停止同步。正在运行的任务可能会继续。你也可以在 Maestri 的 Settings → Wire → Devices 中撤销访问权限。",
+    "maestriInvalidCode": "请检查六位配对码，或在 Maestri 的 Wire → Pairing 中获取新配对码。",
+    "maestriUntrusted": "请在 Maestri 中检查 Tailscale IP 地址和安全密钥。请复制完整的密钥，包括冒号。",
+    "maestriReadOnly": "Maestri 仅授予了读取权限。要发送指令，请在重新配对时选择 Full control。",
+    "maestriUnsupported": "请更新已配对电脑上的 Maestri 和 agentes.chat 应用，然后重试。",
+    "maestriUnavailable": "请确认电脑已联网，且 Maestri 中已启用 Wire。请同时检查地址和端口。",
+    "maestriFailed": "无法连接到 Maestri。请检查 Wire 设置，然后重试。",
     "storeOrcaSetup": "在 Mac 或 Linux 电脑上用 Orca 打开仓库。在此连接该电脑并允许执行命令。Orca CLI 需支持 Orchestration。",
     "storeAfter": "在聊天中提出修改请求。智能体会开启一个话题，用来提问和分享结果。",
     "storeManage": "管理连接",
@@ -12431,6 +12458,8 @@
     "openForDecision": "打开 {{app}} 查看请求。",
     "launch": {
       "worktree": "{{app}} 无法创建工作树。基准引用缺失或无效。",
+      "chooseModel": "T3 Code 尚未为 {{project}} 设置默认模型。本次会话要使用哪个模型？你可以输入“提供商/模型”。",
+      "missingModel": "未设置默认模型，{{app}} 无法启动会话。请在项目设置中选择默认模型，然后重试。",
       "parameters": "{{app}} 拒绝了会话参数。请检查集成设置后再试。",
       "unconfirmed": "{{app}} 未确认会话是否已启动。请先在应用中查看，再决定是否重试。"
     },
@@ -13825,16 +13854,11 @@
     }
   },
   "access": {
-    "matrixTitle": "智能体权限",
-    "matrixHint": "默认情况下，敏感操作（合并、部署、分享、付款）需要审批。如需逐个工具设置，请在 设置 › 应用 中打开该应用。",
-    "matrixHow": "点击单元格即可更改级别。",
     "openConnectors": "打开“应用”",
-    "kindLabel": "显示",
     "kind": {
       "connectors": "应用",
       "builtin": "内置"
     },
-    "agentCol": "智能体",
     "level": {
       "none": "无权限",
       "read": "读取",
@@ -13843,8 +13867,7 @@
       "files": "仅文件"
     },
     "levelOf": "在 {{name}} 中的级别",
-    "cell": "{{agent}} 在 {{resource}}：{{level}}",
-    "cellAsks": "{{agent}} 在 {{resource}}：{{level}}，敏感操作需要审批",
+    "levelNow": "{{agent}} 在 {{resource}}：{{level}}",
     "asksList": "需要审批：{{tools}}",
     "asksMore_other": "等另外 {{count}} 项",
     "asksLegend": "需要审批",
@@ -13859,6 +13882,11 @@
     },
     "noTools": "还没有工具。",
     "toolsMore_other": "{{tools}} 等另外 {{count}} 项",
+    "uses": {
+      "none": "还没有应用",
+      "all_other": "全部 {{count}} 个应用",
+      "more_other": "{{names}} 等另外 {{count}} 个"
+    },
     "noAgents": "创建智能体后，就能决定它用哪些应用以及在其中做什么。",
     "noAgentsTitle": "为每个智能体设置合适的权限",
     "noConnectors": "连接一次工作区的应用，然后在这里设置每个智能体的访问权限。",
@@ -17954,23 +17982,24 @@
       "late": "比预计稍久一些",
       "slower": "期间可能会变慢",
       "slowerFor": "约 {{time}} 内可能会变慢",
-      "why": {
-        "moving": "我们正在把它迁移到新服务器。",
-        "copying": "我们正在把它的文件复制到新服务器，它仍在工作。",
-        "handover": "我们正在把它最后的改动交接到新服务器。",
-        "restarting": "我们正在重启它。",
-        "unresponsive": "它停止了响应，所以我们自动重启了它。",
-        "updating": "我们正在更新它的软件。",
-        "converting": "我们正在把它的磁盘迁移到更快的存储。",
-        "host_maintenance": "它所在的服务器正在维护。",
-        "reconnecting": "连接短暂中断了，会自动恢复。",
-        "other": "我们正在对它进行一些处理。"
+      "tip": {
+        "away": {
+          "moving": "电脑正在迁移到新服务器，智能体会等待，电脑恢复后自动继续",
+          "restarting": "电脑正在重启，智能体会等待，电脑恢复后自动继续",
+          "unresponsive": "电脑停止响应，正在重启，智能体会等待，电脑恢复后自动继续",
+          "updating": "电脑正在更新，智能体会等待，电脑恢复后自动继续",
+          "converting": "电脑的磁盘正在升级，智能体会等待，电脑恢复后自动继续",
+          "host_maintenance": "电脑所在的服务器正在维护，智能体会等待，电脑恢复后自动继续",
+          "reconnecting": "电脑正在重新连接，智能体会等待，电脑恢复后自动继续",
+          "other": "电脑正在维护，智能体会等待，电脑恢复后自动继续"
+        },
+        "working": {
+          "copying": "电脑正在复制到新服务器，智能体在此期间继续工作",
+          "other": "电脑正在维护，智能体在此期间继续工作"
+        },
+        "eta": "预计还需：{{time}}",
+        "late": "比预期稍久一些"
       },
-      "since": "自 {{time}} 起",
-      "expectedBack": "预计 {{time}} 左右恢复",
-      "expectedDone": "预计 {{time}} 左右完成",
-      "meanwhile": "发给它的智能体的消息会等待，它恢复后自动继续。",
-      "working": "期间它的智能体会继续工作。",
       "about": "发生了什么"
     },
     "online": "在线",
@@ -21257,7 +21286,7 @@
       "no_ai_model_off": "我无法回复：OpenCode 拒绝了用我的密钥调用 {{model}}。请在 OpenCode 中开启该模型或账号，或更换我的模型。",
       "no_ai_plan_inactive": "我无法回复：我的密钥所属的 OpenCode 账号没有启用 OpenCode Go。请在 OpenCode 中检查 Go 订阅，或连接拥有 Go 的账号的密钥。",
       "no_ai_commands_off": "我现在无法回答：我套餐所在电脑上的命令已关闭。",
-      "no_ai_account_on_hold": "我暂时无法回复：Claude 暂停了我用来思考的账号。",
+      "no_ai_account_on_hold": "我暂时无法回复：我用来思考的账号已被暂停。",
       "no_ai_cli_missing": "我还无法回答：我的 AI 程序没有安装在我的电脑上。",
       "no_ai_plan_hold": "我保留了你的消息。 工作区有了 agentes.chat 套餐并连接 AI 后，我会在这里回复。",
       "no_ai_no_computer": "我还无法回答：我的 AI 需要一台电脑，而我没有。",
@@ -23110,7 +23139,8 @@
       "days": "按天",
       "status": "运行状态",
       "funnel": "漏斗",
-      "share": "占比"
+      "share": "占比",
+      "custom": "自定义"
     },
     "schedules": {
       "half": "每 30 分钟",
@@ -23156,7 +23186,56 @@
     "kindWords": {
       "went": "{{pct}} 进入下一步",
       "fewer": "少",
-      "more": "多"
+      "more": "多",
+      "leftDays": "天",
+      "leftHours": "小时",
+      "leftMinutes": "分",
+      "leftSeconds": "秒",
+      "leftDone": "现在",
+      "stars": "{{value}}/5",
+      "checked": "{{done}}/{{total}}"
+    },
+    "look": {
+      "label": "外观",
+      "standard": "标准",
+      "hint": "打开小组件或将它固定到手机主屏幕时会显示此背景。选择“彩色”后，在这台设备的仪表板上也能看到此背景。",
+      "ground": "背景",
+      "voice": "字体",
+      "texture": "纹理",
+      "layout": "布局",
+      "layouts": {
+        "agent": "智能体",
+        "score": "计分板",
+        "simple": "简洁"
+      },
+      "grounds": {
+        "paper": "纸",
+        "graphite": "石墨",
+        "night": "夜",
+        "sea": "海",
+        "leaf": "叶",
+        "lime": "青柠",
+        "sun": "日",
+        "clay": "陶土",
+        "plum": "李子",
+        "sand": "沙"
+      },
+      "voices": {
+        "sans": "无衬线",
+        "display": "展示",
+        "mono": "等宽",
+        "dots": "点阵"
+      },
+      "textures": {
+        "plain": "纯色",
+        "dots": "点阵"
+      }
+    },
+    "press": {
+      "button": "{{name}} 按下了“{{label}}”",
+      "ticked": "{{name}} 勾选了“{{item}}”",
+      "unticked": "{{name}} 取消勾选了“{{item}}”",
+      "someone": "有人"
     },
     "failure": {
       "resolve": "解决",
@@ -23263,6 +23342,16 @@
       "sent": "{{name}} 正在重做小组件。",
       "updated": "已更新",
       "rename": "重命名",
+      "edit": "编辑小组件",
+      "editShort": "编辑",
+      "preview": "预览",
+      "expanded": "展开后",
+      "boardStyle": "在我的仪表板上",
+      "clean": "简洁",
+      "colorful": "彩色",
+      "showColor": "显示为彩色",
+      "showClean": "恢复简洁样式",
+      "onBoard": "在看板上",
       "titleLabel": "小组件标题"
     },
     "notice": {
@@ -23513,7 +23602,8 @@
         "days": "每天一格，持续数周",
         "status": "每个服务的状态和最近的检查",
         "funnel": "沿途流失用户的各个步骤",
-        "share": "整体的各个部分"
+        "share": "整体的各个部分",
+        "custom": "按你的要求，用自己的部件和按钮"
       }
     },
     "pinTop": "置顶",
@@ -23548,7 +23638,10 @@
       "notAgentMessage": "只能固定智能体的图表。",
       "promptRequired": "说说小组件应该显示什么。",
       "notTested": "请先测试：测试成功后才会创建小组件。",
-      "needsAi": "{{agentName}} 还无法更新这个小组件。原因见小组件上的说明。"
+      "needsAi": "{{agentName}} 还无法更新这个小组件。原因见小组件上的说明。",
+      "invalidLook": "小组件没有这种外观。",
+      "pressInvalid": "这个小组件刚刚变了。请重试。",
+      "pressNotReady": "请等小组件准备好后再按一次。"
     }
   },
   "teamPlan": {
@@ -26231,6 +26324,7 @@
     "popOut": "在窗口中打开",
     "backToApp": "返回应用",
     "captionPending": "正在记录你说的话",
+    "captionPendingOf": "正在记录{{name}}说的话",
     "quiet": "已停止发言。{{name}} 仍在听，并会在聊天中回答。",
     "tile": {
       "actions": "{{name}} 的操作",

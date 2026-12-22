@@ -724,6 +724,7 @@ async function boot(
     browserLive: engine.browserLive,
     desktops: engine.desktops,
     machines: engine.machineHub,
+    cliReleases: config.CLI_RELEASES,
     plugins: {
       db: database.db,
       pubsub: adapters.pubsub,
