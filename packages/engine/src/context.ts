@@ -522,8 +522,8 @@ export interface ContextBlock extends SystemBlock {
    */
   conversation?: boolean;
   /**
-   * A conversation block that can change under a session (what it can do here, writing to the wiki, the team's memory):
-   * a resumed computer session reads it again when it changed (`changedForSession`), instead of a new session starting.
+   * A conversation block that follows the run's tools (what it can do here, writing to the wiki): a resumed computer
+   * session reads it again when it changed (`changedForSession`), instead of a new session starting.
    */
   refresh?: boolean;
 }
@@ -574,7 +574,8 @@ export function agentSystemPartAt(system: readonly SystemBlock[], at: number): s
   let end = 0;
   for (const [name, text] of namedAgentBlocks(system)) {
     end += text.length + "\n\n".length;
-    if (at < end) return name;
+    // The next block's first character too: no edit changes that one, so this block lost its last section.
+    if (at <= end) return name;
   }
   return "notes";
 }
@@ -587,7 +588,7 @@ const runLinesOf = (system: readonly SystemBlock[]) =>
 
 const HOW_HERE = "# How you work here";
 
-/** What a resumed session reads again when it changed: how it works here, and the blocks that `refresh`. */
+/** What a resumed session reads again when it changed: how it works here and what it can do here. */
 const sessionParts = (system: readonly SystemBlock[]) => [
   `${HOW_HERE}${runLinesOf(system).join("")}`,
   ...system.filter((b) => (b as ContextBlock).refresh && b.text.trim()).map((b) => b.text),
@@ -618,8 +619,8 @@ function changedLines(old: string, text: string): string {
 /**
  * For a computer session resumed with other tools or lines here than it last read (`read`, its last run's
  * `sessionPartsKey`; null: unknown): those parts again, as a found block of the turn. "" when they are the same. The
- * team, a brief or a summary are read once per session as before. With `before` (the refresh blocks it may have read),
- * a block it also had says only its changed lines (whole when `read` is unknown), and one gone since says so.
+ * team, a brief or a summary are read once per session as before. With `before` (the last run's refresh blocks), a
+ * block it also had says only its changed lines.
  */
 export function changedForSession(
   system: readonly SystemBlock[],
@@ -628,18 +629,18 @@ export function changedForSession(
 ): string {
   if (read === sessionPartsKey(system)) return "";
   const [how = HOW_HERE, ...rest] = sessionParts(system);
-  const was = before ?? [];
+  const was = read === null ? [] : (before ?? []);
   const parts = rest.flatMap((text) => {
-    const old = read === null ? undefined : was.find((b) => headingOf(b) === headingOf(text));
+    const old = was.find((b) => headingOf(b) === headingOf(text));
     if (old === undefined) return [text];
     return old === text ? [] : [changedLines(old, text)];
   });
-  const gone = [...new Set(was.map(headingOf))]
-    .filter((heading) => !rest.some((t) => headingOf(t) === heading))
-    .map((heading) => `${heading}\nNo longer holds here.`);
+  const gone = was
+    .filter((b) => !rest.some((t) => headingOf(t) === headingOf(b)))
+    .map((b) => `${headingOf(b)}\nNo longer holds here.`);
   return [
     "# This conversation, now",
-    'What holds here changed since this session read "# This conversation". A part below replaces what it said of it; a part marked "(changed lines)" lists only its lines that are new or no longer hold.',
+    'What you can do here and how you work here changed since this session read "# This conversation". A part below replaces what it said of it; a part marked "(changed lines)" lists only its lines that are new or no longer hold.',
     how === HOW_HERE ? `${HOW_HERE}\nNo lines of its own now: what it listed earlier no longer holds.` : how,
     ...parts,
     ...gone,
@@ -827,8 +828,6 @@ export interface RunContext {
    * picked up again.
    */
   sessionPrompt: string[];
-  /** "# Team memory" as the run reads it (`teamMemoryForPrompt`), a block of its own; "" when the team keeps none. */
-  teamMemory: string;
   /** A personal workspace (ADR 0159): the blocks the executor adds speak of one person and their agents too. */
   personal: boolean;
   /** The app language of the person the run is for (English for nobody): how the executor names the app's places. */
@@ -952,7 +951,7 @@ export async function buildRunContext(
     run.threadRootId === run.triggerMessageId ? null : threadRunInfo(db, run.orgId, run.threadRootId),
     // A personal workspace (ADR 0159): the rules and the workspace's block speak of one person and their agents.
     workspaceMode(db, run.orgId),
-    // What people asked every agent to keep (ADR 0167): in every run, in the cached prompt.
+    // What people asked every agent to keep (ADR 0167): with the org's context, in the cached prompt.
     teamMemoryForPrompt(db, run.orgId).catch(() => ""),
     // Its notebook (ADR 0167, addendum of 2026-12-02): the shared page, and in a person's own DM theirs.
     notebookPrompt(db, { orgId: run.orgId, agentId: agent.id, channelId: run.channelId }).catch(() => null),
@@ -1628,6 +1627,7 @@ export async function buildRunContext(
           ? `You work in "${org.name}" on agentes.chat, a personal workspace: one person, and maybe their family, with the AI agents that help them with their life and work. The app shows its channels to them as group conversations. ${PRODUCT_TOUR}`
           : `You work in "${org.name}" on agentes.chat, a workspace where people and AI agents work together. ${PRODUCT_TOUR}`,
         org.context.trim() ? `# About ${personal ? "the person" : "the organization"}\n${org.context.trim()}` : "",
+        teamMemory,
         options.workspaceComputer ? workspaceComputerText(options.workspaceComputer) : "",
         options.voice ? voiceStatusText(options.voice) : "",
       ]
@@ -1645,9 +1645,6 @@ export async function buildRunContext(
           .filter(Boolean)
           .join("\n\n"),
     },
-    // Changes as people work, and it is every agent's: in a computer brain's system text, one edit would throw away
-    // each CLI started ahead of its turn.
-    ...(teamMemory ? [{ conversation: true, refresh: true, text: teamMemory }] : []),
     // Changes as the agent writes it: a computer brain reads it on each run's first turn, not in its cached prefix.
     ...(notebook ? [{ found: true, text: notebook }] : []),
     // Follows the run's tools (the groups loaded for its message, what it may use there): for a computer brain, read
@@ -1874,7 +1871,7 @@ export async function buildRunContext(
   ];
   // Breakpoints: after the organization's block (shared by its agents), and after the last block that changes only
   // with settings (the agent's, what it can do, its team, its skills); what follows changes from run to run.
-  const settled = system[2 + [teamMemory, capabilities, team, options.skills?.length].filter(Boolean).length];
+  const settled = system[2 + [capabilities, team, options.skills?.length].filter(Boolean).length];
   if (settled) settled.cache = true;
   const systemChars = system.reduce((n, b) => n + b.text.length, 0);
 
@@ -1912,7 +1909,6 @@ export async function buildRunContext(
       ),
       JSON.stringify(options.skills ?? []),
     ],
-    teamMemory,
     personal,
     appLocale,
     confidential: sealedHere,

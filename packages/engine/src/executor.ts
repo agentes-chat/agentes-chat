@@ -3553,13 +3553,6 @@ async function executeRunInner(
     later(() => addRunStep(db, run, "context", stats));
     const promptNames = ["rules", "org", "agent", "team", "skills"];
     const personal = [...new Set(granted.flatMap((t) => (t.ownerUserId ? [`personal:${t.ownerUserId}`] : [])))];
-    const [grantRows, memoryInKey] = await Promise.all([
-      deps.tools ? grantedScopeKeys(db, run.orgId, agent.id) : [],
-      // Only Claude Code's session reads "# This conversation" again once it compacted its history (`turnPrompt` on the
-      // runner), and a mission's reads its settings again by this key: anywhere else an edit starts a new session, or
-      // the session would go back to the memory it began with.
-      context.teamMemory !== "" && (brainOf(agent.brain) !== "claude_code" || inMission(db, run)),
-    ]);
     /** What `promptKey` hashes, by name; `true`: the value's items go in on their own. */
     const keyParts: [string, unknown, boolean?][] = [
       ...context.sessionPrompt.map((text, i) => [promptNames[i] ?? `part${i}`, text] as [string, unknown]),
@@ -3569,11 +3562,18 @@ async function executeRunInner(
       ["serverNotes", serverNotes ? [serverNotes] : [], true],
       // Per connection (a second database shares `database:read`); the agent's grant rows too, so a tool the
       // requester's policy held back doesn't change the key from one person to the next.
-      ["grants", [...new Set([...granted.map((t) => grantKey(t.connectionId, t.scope)), ...grantRows])].sort()],
+      [
+        "grants",
+        [
+          ...new Set([
+            ...granted.map((t) => grantKey(t.connectionId, t.scope)),
+            ...(deps.tools ? await grantedScopeKeys(db, run.orgId, agent.id) : []),
+          ]),
+        ].sort(),
+      ],
       // A session a person's own connection was offered in holds what it read: only their runs resume it
       // (ADR 0099 addendum). Absent otherwise, so no other session's key changes.
       ["personal", personal, true],
-      ["teamMemory", memoryInKey ? [context.teamMemory] : [], true],
     ];
     transcript = {
       // What doesn't change during the run first (prompt cache), the per-turn blocks last.
@@ -8909,9 +8909,8 @@ function brainTurnOf(
     // The turn that starts the session taking over from a lost one reads why, whole; its later turns don't.
     const lost: ContextBlock[] =
       t.sessionLost && !plan.session?.resume ? [{ turn: true, found: true, text: sessionLostNote(t.sessionLost) }] : [];
-    // A session with other tools or lines here than it last read: those again, rather than a new session. Also one no
-    // turn was recorded in: the computer resumes it if a stopped turn began it, and it reads its start only once.
-    const read = plan.session?.partsRead;
+    // A session resumed with other tools or lines here than it last read: those again, rather than a new session.
+    const read = plan.session?.resume ? plan.session.partsRead : undefined;
     const again = read === undefined ? "" : changedForSession(t.system, read, plan.session?.refreshRead);
     const changed: ContextBlock[] = again
       ? [{ turn: true, found: true, text: isRightHand(agent) ? again : withComputerLimit(again) }]

@@ -644,17 +644,30 @@ test("a computer brain's system text is the agent's: what a run gets by its tool
 });
 
 test("where a warm start's system text parted from the turn's names the block, by its heading or its place", () => {
-  const system = [
+  const memory = (rule: string) => `\n\n# Team memory\n- Reports go out on ${rule}.`;
+  const systemWith = (teamMemory: string) => [
     { text: `# How you work\n- Be brief.\n${SAY_NOW_LINE}` },
-    { text: 'You work in "Ada Labs".' },
-    { conversation: true, refresh: true, text: "# Team memory\n- Reports go out on Mondays." },
+    { text: `You work in "Ada Labs".${teamMemory}` },
+    { text: "You are Dev (@dev)." },
+    { conversation: true, text: "# Your team\n- Bea" },
     { text: "# Your folders\n- /work" },
   ];
+  const system = systemWith(memory("Mondays"));
   const text = agentSystemText(system);
-  expect(Object.keys(agentSystemParts(system))).toEqual(["how_you_work", "block1", "your_folders"]);
+  expect(Object.keys(agentSystemParts(system))).toEqual(["how_you_work", "block1", "block2", "your_folders"]);
   const at = (words: string) => agentSystemPartAt(system, text.indexOf(words));
   expect([at("Be brief"), at("Ada Labs"), at("/work")]).toEqual(["how_you_work", "block1", "your_folders"]);
   expect(agentSystemPartAt(system, text.length + 40)).toBe("notes");
+  // The team's memory edited, begun or cleared since the warm start: the organization's block, never a word of it.
+  for (const [was, now] of [
+    [memory("Mondays"), memory("Fridays")],
+    ["", memory("Mondays")],
+    [memory("Mondays"), ""],
+  ] as const) {
+    const [before, after] = [was, now].map((m) => agentSystemText(systemWith(m))) as [string, string];
+    const parted = [...after].findIndex((c, i) => c !== before[i]);
+    expect(agentSystemPartAt(systemWith(now), parted)).toBe("block1");
+  }
   // As a turn's trace keeps it, beside what the runner said.
   const recorder = turnRecorder("claude_code", 0);
   const timings = { warm: false, cold: "warm_mismatch" as const, warmMismatchAt: text.indexOf("Ada Labs") };
@@ -700,10 +713,6 @@ test("a resumed session reads what it can do and how it works here again only wh
   );
   expect(diff).toContain("### Writing to the wiki\nNo longer holds here.");
   expect(diff).not.toContain("Only when asked");
-  // Which of these the session read last is unknown: what holds now goes whole, and what may be there still is said gone.
-  const unsure = changedForSession(before, null, [can("Calendar: `create_event`").text, wiki.text, wiki.text]);
-  expect(unsure).toContain("### What you can do\n- Calendar: `list_events`");
-  expect(unsure.split("### Writing to the wiki\nNo longer holds here.")).toHaveLength(2);
 });
 
 test("the devices in an agent's system text keep their order when a computer's row changes", async () => {
