@@ -611,7 +611,8 @@ export function artifactRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/artifacts/files",
       tags,
       security,
-      summary: "Upload a file as is (any type, ≤ 256 MB here, larger in parts through /uploads) to the Drive, or to a channel you belong to",
+      summary:
+        "Upload a file as is (any type, ≤ 256 MB here, larger in parts through /uploads) to the Drive, or to a channel you belong to",
       request: {
         params: OrgParams,
         body: multipart(
