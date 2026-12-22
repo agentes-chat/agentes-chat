@@ -93,6 +93,7 @@ import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { CaptchaRecoverySwitch } from "@/components/CaptchaSettings";
 import { ConnectorsSection } from "@/components/Connectors";
+import { CustomEmojiSection } from "@/components/CustomEmojiSettings";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { DevicePage } from "@/components/devices/DevicePage";
 import { DevicesSection } from "@/components/devices/DevicesSection";
@@ -276,6 +277,7 @@ function Settings({
       {current === "vault" && <VaultSection />}
       {current === "audit" && <AuditSection agent={agent} />}
       {current === "media" && <MediaSettingsSection />}
+      {current === "emoji" && <CustomEmojiSection />}
       {current === "voice" && <VoiceSettingsSection />}
       {current === "access" && <AgentsAccessSection agent={agent} />}
       {current === "integrations" && <IntegrationAppsSection />}

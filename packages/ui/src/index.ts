@@ -183,6 +183,7 @@ export {
   type PhoneKind,
   type PortraitKind,
 } from "./components/Computer";
+export { CustomEmoji } from "./components/CustomEmoji";
 export { DatePicker, type DatePickerProps, monthGrid, parseYmd, ymd } from "./components/DatePicker";
 export {
   DetailsDialog,
@@ -208,6 +209,8 @@ export {
   EmojiPicker,
   type EmojiPickerLabels,
   EmojiPickerPopover,
+  type PickerCustomEmoji,
+  type PickerCustomSection,
   type PickerTab,
   readRecentEmoji,
   rememberEmoji,

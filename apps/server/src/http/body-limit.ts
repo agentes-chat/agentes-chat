@@ -1,5 +1,5 @@
 import { TRACKER_LIMITS } from "@agenteschat/analytics";
-import { FEEDBACK_INBOX_BYTES } from "@agenteschat/engine";
+import { CUSTOM_EMOJI_LIMITS, FEEDBACK_INBOX_BYTES } from "@agenteschat/engine";
 import { SKILL_ZIP_BASE64_CHARS } from "@agenteschat/tokens/skills";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -35,6 +35,8 @@ const OWN_LIMIT = [
 
 /** A skill's folder as a base64 zip: what the import's own schema accepts, and the fields around it. */
 const SKILL_ZIP_BYTES = SKILL_ZIP_BASE64_CHARS + MIB;
+/** A zip of emoji as base64 (ADR 0329): what the import's own schema accepts, and the fields around it. */
+const CUSTOM_EMOJI_ZIP_BYTES = Math.ceil(CUSTOM_EMOJI_LIMITS.zipBytes / 3) * 4 + MIB;
 
 /**
  * Paths with a limit of their own, first match wins, and before the routes that cap themselves: nothing under
@@ -44,6 +46,7 @@ const LIMITS: [RegExp, number][] = [
   // Signing in and up: read before anyone is known, and never more than a few fields.
   [/^\/api\/auth\//, 256 * KIB],
   [/\/organizations\/[^/]+\/skills\/import$/, SKILL_ZIP_BYTES],
+  [/\/organizations\/[^/]+\/custom-emoji\/import$/, CUSTOM_EMOJI_ZIP_BYTES],
   // A batch of notes: the web app keeps one under 8 Mi characters of JSON, and a character is up to 3 bytes on the wire.
   [/\/organizations\/[^/]+\/wiki\/import$/, 32 * MIB],
   // Another server's feedback with its pictures as base64 (ADR 0160 §13).
@@ -119,6 +122,7 @@ const UPLOADS = [
   /\/organizations\/[^/]+\/imports$/,
   /\/organizations\/[^/]+\/vault\/import$/,
   /\/organizations\/[^/]+\/skills\/import$/,
+  /\/organizations\/[^/]+\/custom-emoji\/import$/,
   /\/organizations\/[^/]+\/wiki\/import$/,
   /^\/api\/feedback\/inbox$/,
 ];

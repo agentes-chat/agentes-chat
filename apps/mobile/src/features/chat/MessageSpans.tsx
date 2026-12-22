@@ -30,6 +30,7 @@ import { useColors } from "../shared/hooks";
 import { MONO } from "../shared/parts";
 import { SiteIcon } from "../shared/SiteIcon";
 import { ChannelRefText } from "./ChannelRefText";
+import { hasShortcode, ShortcodeWords } from "./CustomEmoji";
 import { FileRefText } from "./FileRefText";
 import { IdRefText } from "./IdRefText";
 import { keepColumns, keptColumns } from "./kept-sizes";
@@ -54,6 +55,8 @@ import { useRowEnv } from "./row-env";
 
 /** A cited site's icon before its words: the size of a site pill's (`SitePillText`), under the words' capitals. */
 const CITED_ICON = 14;
+/** A workspace's own emoji in words outside a conversation's sized text (ADR 0329), in points. */
+const EMOJI_LINE = 22;
 
 /**
  * Inline marks of a message (bold, italic, `code`, links, a message's or a file's link as its pill, an internal id as
@@ -166,6 +169,10 @@ export function Spans({
           case "mention":
             return <MentionText key={key} text={s.text} everyone={everyone} ink={ink} />;
           default:
+            // Words with a `:name:` in them: the workspace's own emoji there (ADR 0329), the height of a line.
+            if (hasShortcode(s.text)) {
+              return <ShortcodeWords key={key} text={s.text} size={Math.round(sized?.lineHeight ?? EMOJI_LINE)} />;
+            }
             // Plain words are the paragraph's own text (they take its style as a text inside it would): no text of
             // their own around them, which every span of every paragraph mounted.
             return s.text;

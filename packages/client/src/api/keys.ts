@@ -278,6 +278,8 @@ export const keys = {
   /** One search's pages: free text or a category (neither: what is trending), in the person's language. */
   gifSearch: (orgId: string, q: string, category: string | null, lang: string) =>
     ["org", orgId, "gifs", q, category ?? "", lang] as const,
+  /** The workspace's own emoji (ADR 0329), read again on `emoji.changed`. */
+  customEmoji: (orgId: string) => ["org", orgId, "custom-emoji"] as const,
   /** A link's card (ADR 0278), by its address and its message: the server answers for that message's links only. */
   linkPreview: (orgId: string, url: string, messageId: string) =>
     ["org", orgId, "link-preview", url, messageId] as const,

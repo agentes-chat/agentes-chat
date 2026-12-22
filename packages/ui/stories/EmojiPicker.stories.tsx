@@ -87,6 +87,38 @@ const popover = (open = true) => ({
   ),
 });
 
+// The workspace's own emoji (ADR 0329): pictures drawn here, no network.
+const dot = (color: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="${color}"/></svg>`)}`;
+const custom = {
+  label: "Custom",
+  items: [
+    { name: "party_parrot", url: dot("#e4572e") },
+    { name: "shipit", url: dot("#29335c") },
+    { name: "acme", url: dot("#f3a712") },
+  ],
+};
+
+export const WithCustom: Story = {
+  name: "With the workspace's own emoji",
+  args: { custom },
+  decorators: popoverWidth,
+};
+export const WithCustomAndManage: Story = {
+  name: "With the workspace's own emoji, for an admin",
+  args: { custom: { ...custom, manage: { label: "Manage emoji", onSelect: fn() } } },
+  decorators: popoverWidth,
+};
+export const SearchingCustom: Story = {
+  name: "Searching the workspace's own emoji",
+  args: { custom },
+  decorators: popoverWidth,
+  play: async ({ canvasElement }) => {
+    await userEvent.type(within(canvasElement).getByRole("searchbox"), "parrot");
+    await expect(await within(canvasElement).findByRole("button", { name: ":party_parrot:" })).toBeVisible();
+  },
+};
+
 export const InPopover: Story = { name: "In a popover", ...popover() };
 export const PopoverClosed: Story = { name: "Popover closed", ...popover(false) };
 export const PopoverWithTabs: Story = {

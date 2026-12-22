@@ -9,6 +9,7 @@ export * from "./chat";
 export * from "./code";
 export * from "./connectors";
 export * from "./context";
+export * from "./custom-emoji";
 export * from "./dashboards";
 export * from "./databases";
 export * from "./early-access";

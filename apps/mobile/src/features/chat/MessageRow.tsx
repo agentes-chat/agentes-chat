@@ -159,6 +159,7 @@ import { useBubbleCap } from "./bubble-cap";
 import { ChatMedia } from "./ChatMedia";
 import { ClippedMessage, OpenedMessagesContext } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
+import { ReactionGlyph } from "./CustomEmoji";
 import { ApprovalInline, CodingThreadLink, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { ContactOfferRow, FeedbackOfferRow } from "./FeedbackOffer";
 import { useHoldParts } from "./hold/store";
@@ -2066,7 +2067,7 @@ function Reactions({
                       contentStyle={[styles.react, { backgroundColor: c.sunken }, p.mine && { borderColor: c.outline }]}
                     >
                       <Text variant="subhead" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-                        {p.emoji}
+                        <ReactionGlyph reaction={p.reaction} emoji={p.emoji} size={REACTION_EMOJI} />
                       </Text>
                       <Count value={p.people} size={14} />
                     </PressScale>
@@ -2082,7 +2083,7 @@ function Reactions({
                 style={[styles.react, { backgroundColor: c.sunken }]}
               >
                 <Text variant="subhead" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-                  {p.emoji}
+                  <ReactionGlyph reaction={p.reaction} emoji={p.emoji} size={REACTION_EMOJI} />
                 </Text>
                 <AgentFace agentId={agentId} size={16} live={false} />
               </Animated.View>
@@ -2095,6 +2096,8 @@ function Reactions({
 }
 
 const REACT_SLOP = { top: 7, bottom: 7 };
+/** A workspace's own emoji in a reaction pill (ADR 0329), in points: the height of the pill's emoji. */
+const REACTION_EMOJI = 18;
 const UNSENT_SLOP = { top: 14, bottom: 14, left: 12, right: 12 };
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 /** A pill arriving: from 0.95 and clear to whole, in 150 ms (never from nothing). */

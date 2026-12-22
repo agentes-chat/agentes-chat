@@ -11663,6 +11663,41 @@ html:not([data-pointer]) .ac-emoji__cell:focus-visible {
   font-size: 13px;
   color: var(--muted);
 }
+/* The workspace's own emoji (ADR 0329) in the grid and on its tab: the size of the emoji around them. */
+.ac-emoji__cell .ac-custom-emoji {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+}
+.ac-emoji__tab .ac-custom-emoji {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: middle;
+}
+/* Admins' way to the settings page, under the grid. */
+.ac-emoji__manage {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/*
+ * One of the workspace's own emoji (ADR 0329): a picture the height of a line of the words around it, in a message, a
+ * reaction or the picker. Its file is at most 512×512; it is always drawn whole.
+ */
+.ac-custom-emoji {
+  display: inline-block;
+  width: 1.375em;
+  height: 1.375em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+}
+/* A tile of its own (Settings › Custom emoji). */
+.ac-custom-emoji--large {
+  width: 32px;
+  height: 32px;
+  vertical-align: middle;
+}
 @media (prefers-reduced-motion: reduce) {
   .ac-emoji__cell,
   .ac-emoji__tab {

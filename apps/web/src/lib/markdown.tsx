@@ -17,11 +17,13 @@ import { parseFileLink, parseMessageLink } from "@agenteschat/client/lib/message
 import { splitPhones } from "@agenteschat/client/lib/phones";
 import { CLOSE_QUOTE, OPEN_QUOTE, splitQuoted, wholeQuote } from "@agenteschat/client/lib/quoted-words";
 import { BoundedMap } from "@agenteschat/ui";
+import { splitShortcodes } from "@agenteschat/ui/custom-emoji";
 import { type ReactNode, useMemo } from "react";
 import { AppLink } from "@/chat/AppLink";
 import { FileRef } from "@/chat/FileRef";
 import { LinkPill, SitePill } from "@/chat/LinkPill";
 import { MessageRef } from "@/chat/MessageRef";
+import { Shortcode } from "@/chat/Shortcode";
 import { MermaidOrCode } from "@/components/artifacts/Mermaid";
 import { ChartOrCode } from "@/components/ChartBlock";
 import { CodeBlock } from "@/components/CodeBlock";
@@ -114,16 +116,16 @@ function withMentions(text: string, key: string, mention?: MentionRenderer): Rea
   return out;
 }
 
-/** Phone numbers in the words (`splitPhones`) as links that call them; the rest as `withRuns` reads it. */
+/** Phone numbers in the words (`splitPhones`) as links that call them; the rest as `withShortcodes` reads it. */
 function withPhones(text: string, key: string): ReactNode[] {
   const parts = splitPhones(text);
-  if (parts.length === 1) return withRuns(text, key);
+  if (parts.length === 1) return withShortcodes(text, key);
   const out: ReactNode[] = [];
   let n = 0;
   for (const part of parts) {
     const at = `${key}-w${n++}`;
     if (!part.tel) {
-      out.push(...withRuns(part.text, at));
+      out.push(...withShortcodes(part.text, at));
       continue;
     }
     out.push(
@@ -133,6 +135,20 @@ function withPhones(text: string, key: string): ReactNode[] {
     );
   }
   return out;
+}
+
+/**
+ * `:name:` in the words (ADR 0329) as the workspace's emoji of that name, which shows the words as typed when it has
+ * none; the rest as `withRuns` reads it. Code spans and blocks never reach here: `renderInline` keeps them apart.
+ */
+function withShortcodes(text: string, key: string): ReactNode[] {
+  const parts = splitShortcodes(text, () => true);
+  if (parts.length === 1 && parts[0]?.name === undefined) return withRuns(text, key);
+  return parts.flatMap((part, i): ReactNode[] => {
+    if (part.name === undefined) return withRuns(part.text, `${key}-s${i}`);
+    // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one run of words, in order
+    return [<Shortcode key={`${key}-e${i}`} name={part.name} />];
+  });
 }
 
 /** 32 or more characters with no space and a digit among them: a key, a hash or an id, never a word of a language. */

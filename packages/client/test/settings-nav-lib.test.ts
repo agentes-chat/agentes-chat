@@ -14,6 +14,7 @@ const ALL = [
   "apps",
   "general",
   "media",
+  "emoji",
   "voice",
   "members",
   "invites",
@@ -49,7 +50,8 @@ describe("a team's list", () => {
     const short = teamSettings(true);
     // Linked accounts is a tab of its own beside Notificações, which held its rows before.
     expect(settingsTabs("account", ALL, short)).toEqual(["account", "notifications", "links", "apps"]);
-    expect(settingsTabs("general", ALL, short)).toEqual(["general", "media", "voice"]);
+    // The workspace's own emoji (ADR 0329) beside GIFs and stickers.
+    expect(settingsTabs("general", ALL, short)).toEqual(["general", "media", "emoji", "voice"]);
     // Cargos is an entry of its own (ADR 0085 addendum of 2026-11-13); People holds Membros and Convites (ADR 0184).
     expect(settingsTabs("members", ALL, short)).toEqual(["members", "invites"]);
     expect(settingsTabs("roles", ALL, short)).toEqual([]);

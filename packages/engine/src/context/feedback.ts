@@ -1,7 +1,9 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { customEmojiNameOf } from "@agenteschat/ui/custom-emoji";
 import { requireChannelAccess } from "../channels";
 import { threadIsConfidential } from "../confidential";
+import { customReactionOf } from "../custom-emoji";
 import { NotFoundError, ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
 import type { Judge } from "../judge";
@@ -132,19 +134,33 @@ export const normalizeReaction = (emoji: string) => {
   return e === "👍" ? "+1" : e === "👎" ? "-1" : emoji.trim();
 };
 
+/**
+ * What a person's reaction is stored as: `+1`, `-1` and one emoji as sent; a workspace's own emoji (`:name:`, ADR 0329)
+ * under its name, or its target's for an alias, only while this workspace has it (`reaction.unknown_emoji`).
+ */
+async function personReaction(db: Database, orgId: string, reaction: string) {
+  if (customEmojiNameOf(reaction)) {
+    const stored = await customReactionOf(db, orgId, reaction);
+    if (!stored) throw new ValidationError("This workspace has no emoji with that name", "reaction.unknown_emoji");
+    return stored;
+  }
+  if (!isValidReaction(reaction)) throw new ValidationError("reaction must be +1, -1 or an emoji");
+  return reaction;
+}
+
 /** Adds a reaction. 👍/👎 on an agent's reply adjust the relevance of the context it used, via a job. */
 export async function addReaction(
   db: Database,
   userId: string,
   orgId: string,
   messageId: string,
-  reaction: string,
+  picked: string,
   pubsub?: PubSub,
 ) {
   const message = await getMessage(db, orgId, messageId);
   if (!message || message.deletedAt) throw new NotFoundError("Message not found");
   await requireChannelAccess(db, userId, orgId, message.channelId);
-  if (!isValidReaction(reaction)) throw new ValidationError("reaction must be +1, -1 or an emoji");
+  const reaction = await personReaction(db, orgId, picked);
   const added = await db.transaction(async (tx) => {
     const inserted = await tx
       .insert(messageReactions)
@@ -176,6 +192,8 @@ export async function removeReaction(
   const message = await getMessage(db, orgId, messageId);
   if (!message || message.deletedAt) throw new NotFoundError("Message not found");
   await requireChannelAccess(db, userId, orgId, message.channelId);
+  // An alias picked again takes back the reaction stored under its target's name; a deleted emoji's, as written.
+  const stored = customEmojiNameOf(reaction) ? await customReactionOf(db, orgId, reaction) : null;
   await db
     .delete(messageReactions)
     .where(
@@ -183,7 +201,7 @@ export async function removeReaction(
         eq(messageReactions.orgId, orgId),
         eq(messageReactions.messageId, messageId),
         eq(messageReactions.userId, userId),
-        eq(messageReactions.reaction, reaction),
+        inArray(messageReactions.reaction, stored && stored !== reaction ? [reaction, stored] : [reaction]),
       ),
     );
   const reactions = await listReactions(db, orgId, messageId);

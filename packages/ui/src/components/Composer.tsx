@@ -34,7 +34,7 @@ import { dragsFiles, pastedFiles, transferFiles } from "../transfer";
 import { typeInto } from "../type-into";
 import { Button } from "./Button";
 import { ComposerFiles } from "./ComposerFile";
-import { type EmojiPickerLabels, EmojiPickerPopover, type PickerTab } from "./EmojiPicker";
+import { type EmojiPickerLabels, EmojiPickerPopover, type PickerCustomSection, type PickerTab } from "./EmojiPicker";
 import { useAutoGrow, useLocked, useStillDefaultText } from "./Field";
 import { Kbd, modKey } from "./Kbd";
 import { Menu, MenuItem } from "./Menu";
@@ -212,6 +212,8 @@ export interface ComposerProps {
    */
   pickerTabs?: PickerTab[];
   pickerLabels?: { dialog: string; tabs: string };
+  /** The workspace's own emoji (ADR 0329) atop the emoji panel: a pick writes its `:name:` at the caret. */
+  customEmoji?: PickerCustomSection;
   /** Files picked with the attach button (when there is no `onAttach`), dropped on the box or pasted. */
   onFiles?: (files: File[]) => void;
   /** Inside the card, above the text (e.g. "Respondendo a Ana" with the quoted line). */
@@ -629,6 +631,7 @@ export function Composer({
   emoji,
   pickerTabs,
   pickerLabels,
+  customEmoji,
   onFiles,
   header,
   attachments,
@@ -1246,6 +1249,7 @@ export function Composer({
           onPick={insertEmoji}
           tabs={pickerTabs}
           tabLabels={pickerLabels}
+          custom={customEmoji}
           align="start"
           // Back to the text box (the caret after the emoji), not to the "+".
           onCloseAutoFocus={(e) => {

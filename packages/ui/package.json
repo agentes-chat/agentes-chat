@@ -51,6 +51,7 @@
     "./bounded-map": "./src/bounded-map.ts",
     "./channel-refs": "./src/channel-refs.ts",
     "./chart-block": "./src/chart-block.ts",
+    "./custom-emoji": "./src/custom-emoji.ts",
     "./diff": "./src/diff.ts",
     "./emoji-data": "./src/emoji-data.ts",
     "./file-name": "./src/file-name.ts",

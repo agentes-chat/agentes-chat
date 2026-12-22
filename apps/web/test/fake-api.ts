@@ -36,6 +36,7 @@ import type {
   ConnectorDef,
   ConsultationConversation,
   Credential,
+  CustomEmoji,
   DeviceAccount,
   Edition,
   EmailChange,
@@ -817,6 +818,8 @@ export interface FakeState {
   gifsError?: ApiError;
   /** What `links.preview` answers by address (ADR 0278); an address not here has no card. */
   linkPreviews?: Record<string, LinkPreview>;
+  /** The workspace's own emoji (ADR 0329); none when unset. */
+  customEmoji?: CustomEmoji[];
   /** What agents did outside (search kind `action`), as the search returns it. */
   teamActions?: SearchHit[];
   /** My inbox (`notifications.*`); empty unless a test fills it. */
@@ -4828,6 +4831,45 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           gifs: structuredClone(found.slice(offset, offset + limit)),
           next: offset + limit < found.length ? offset + limit : null,
         };
+      },
+    },
+    // The workspace's own emoji (ADR 0329), kept in the state; a picture's address is made up, nothing loads it. The
+    // list isn't logged: every conversation reads it, and tests that compare the calls made don't expect it.
+    customEmoji: {
+      list: async () => structuredClone(state.customEmoji ?? []),
+      create: async (orgId, input) => {
+        log("customEmoji.create", orgId, input.name);
+        state.customEmoji ??= [];
+        const list = state.customEmoji;
+        if (list.some((e) => e.name === input.name)) {
+          throw new ApiError(409, "custom_emoji.name_taken", "Name taken");
+        }
+        const target = "aliasOf" in input ? list.find((e) => e.name === input.aliasOf) : undefined;
+        const made: CustomEmoji = {
+          id: `emoji-${list.length + 1}`,
+          name: input.name,
+          url: target?.url ?? `/api/app/organizations/${orgId}/custom-emoji/files/${input.name}.png`,
+          animated: target?.animated ?? false,
+          aliasOf: target?.name ?? null,
+        };
+        list.push(made);
+        return structuredClone(made);
+      },
+      importZip: async (orgId) => {
+        log("customEmoji.importZip", orgId);
+        return { items: [], created: 0, skipped: 0, failed: 0 };
+      },
+      rename: async (orgId, emojiId, name) => {
+        log("customEmoji.rename", orgId, emojiId, name);
+        const found = state.customEmoji?.find((e) => e.id === emojiId);
+        if (!found) throw new ApiError(404, "custom_emoji.not_found", "Not found");
+        found.name = name;
+        return structuredClone(found);
+      },
+      remove: async (orgId, emojiId) => {
+        log("customEmoji.remove", orgId, emojiId);
+        const gone = state.customEmoji?.find((e) => e.id === emojiId);
+        state.customEmoji = (state.customEmoji ?? []).filter((e) => e.id !== emojiId && e.aliasOf !== gone?.name);
       },
     },
     // Link previews (ADR 0278): the card a test set for the address, else none, like a page with no title.

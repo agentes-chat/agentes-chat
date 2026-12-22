@@ -1,5 +1,6 @@
 import { Popover as RPopover, Tabs as RTabs } from "radix-ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { customEmojiCode } from "../custom-emoji";
 import { cx } from "../cx";
 import {
   EMOJI_CATEGORIES,
@@ -10,6 +11,8 @@ import {
   searchEmoji,
 } from "../emoji-data";
 import { Icon } from "../icons/Icon";
+import { Button } from "./Button";
+import { CustomEmoji } from "./CustomEmoji";
 import { Tabs } from "./Tabs";
 
 export interface EmojiPickerLabels {
@@ -52,10 +55,44 @@ export function rememberEmoji(emoji: string) {
   }
 }
 
+/** One of the workspace's own emoji in the picker (ADR 0329): picked as its code, `:name:`. */
+export interface PickerCustomEmoji {
+  name: string;
+  url: string;
+}
+
+/** The workspace's own emoji, the picker's first section, and for its admins the way to manage them. */
+export interface PickerCustomSection {
+  /** "Personalizados". */
+  label: string;
+  items: readonly PickerCustomEmoji[];
+  /** Admins: "Gerenciar emojis", which opens Settings. */
+  manage?: { label: string; onSelect: () => void };
+}
+
+/** A cell of the grid: a unicode emoji, or a workspace's own (`url`), picked as `code`. */
+interface Cell {
+  code: string;
+  name: string;
+  url?: string;
+}
+
 interface Section {
   id: string;
   label: string;
-  items: EmojiEntry[];
+  items: Cell[];
+}
+
+const CUSTOM_SECTION = "custom";
+const NO_CUSTOM: readonly PickerCustomEmoji[] = [];
+const unicodeCell = (e: EmojiEntry): Cell => ({ code: e.emoji, name: e.name });
+const customCell = (e: PickerCustomEmoji): Cell => ({ code: customEmojiCode(e.name), name: e.name, url: e.url });
+
+/** The workspace's emoji whose name holds every word of the query ("party par" finds `party_parrot`). */
+function searchCustom(query: string, items: readonly PickerCustomEmoji[]): PickerCustomEmoji[] {
+  const words = query.trim().toLowerCase().replace(/:/g, "").split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return items.filter((e) => words.every((w) => e.name.includes(w)));
 }
 
 const chunk = <T,>(list: T[], size: number) =>
@@ -63,7 +100,7 @@ const chunk = <T,>(list: T[], size: number) =>
 
 /**
  * The emoji panel: a search box, category tabs, and the emoji in grids
- * (one per category, "recently used" first). Arrow keys move in the grid,
+ * (one per category, "recently used" first, the workspace's own above them). Arrow keys move in the grid,
  * Home/End jump to the row's ends, Enter picks; ArrowDown from the search
  * box enters the grid.
  */
@@ -72,12 +109,16 @@ export function EmojiPicker({
   onPick,
   autoFocus = true,
   className,
+  custom,
 }: {
   labels: EmojiPickerLabels;
+  /** A unicode emoji, or `:name:` for one of the workspace's own. */
   onPick: (emoji: string) => void;
   /** The search box takes the focus as it shows (not when its tab was chosen with the keyboard). */
   autoFocus?: boolean;
   className?: string;
+  /** The workspace's own emoji (ADR 0329); none: the picker as before. */
+  custom?: PickerCustomSection;
 }) {
   const id = useId();
   const [query, setQuery] = useState("");
@@ -85,27 +126,39 @@ export function EmojiPicker({
   const [active, setActive] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const customItems = custom?.items ?? NO_CUSTOM;
+  const firstCustom = customItems[0];
 
   const sections: Section[] = useMemo(() => {
-    if (query.trim()) return [{ id: "results", label: labels.results, items: searchEmoji(query) }];
-    const recentItems = recent.flatMap((e) => {
-      const entry = emojiEntry(e);
-      return entry ? [entry] : [];
+    if (query.trim()) {
+      const items = [...searchCustom(query, customItems).map(customCell), ...searchEmoji(query).map(unicodeCell)];
+      return [{ id: "results", label: labels.results, items }];
+    }
+    const byCode = new Map(customItems.map((e) => [customEmojiCode(e.name), e]));
+    // A recent one of the workspace's that was deleted since is left out.
+    const recentItems = recent.flatMap((code) => {
+      const own = byCode.get(code);
+      if (own) return [customCell(own)];
+      const entry = emojiEntry(code);
+      return entry ? [unicodeCell(entry)] : [];
     });
     return [
+      ...(customItems.length > 0 && custom
+        ? [{ id: CUSTOM_SECTION, label: custom.label, items: customItems.map(customCell) }]
+        : []),
       ...(recentItems.length > 0 ? [{ id: "recent", label: labels.recent, items: recentItems }] : []),
       ...EMOJI_CATEGORIES.map((c) => ({
         id: c,
         label: labels.categories[c],
-        items: EMOJIS.filter((e) => e.category === c),
+        items: EMOJIS.filter((e) => e.category === c).map(unicodeCell),
       })),
     ];
-  }, [query, recent, labels]);
+  }, [query, recent, labels, custom, customItems]);
 
   // Rows across every section, each cell with its flat index (for roving focus).
   const layout = useMemo(() => {
     let n = 0;
-    const rows: { section: string; cells: { entry: EmojiEntry; index: number }[] }[] = [];
+    const rows: { section: string; cells: { entry: Cell; index: number }[] }[] = [];
     for (const s of sections) {
       for (const row of chunk(s.items, EMOJI_COLUMNS)) {
         rows.push({ section: s.id, cells: row.map((entry) => ({ entry, index: n++ })) });
@@ -186,13 +239,27 @@ export function EmojiPicker({
             } else if (e.key === "Enter" && query.trim()) {
               e.preventDefault();
               const first = layout.rows[0]?.cells[0]?.entry;
-              if (first) pick(first.emoji);
+              if (first) pick(first.code);
             }
           }}
         />
       </div>
       {!query.trim() && (
         <div className="ac-emoji__tabs">
+          {custom && firstCustom && (
+            <button
+              type="button"
+              className="ac-emoji__tab"
+              aria-label={custom.label}
+              title={custom.label}
+              tabIndex={-1}
+              onClick={() => jumpTo(CUSTOM_SECTION)}
+            >
+              <span aria-hidden="true">
+                <CustomEmoji name={firstCustom.name} url={firstCustom.url} />
+              </span>
+            </button>
+          )}
           {EMOJI_CATEGORIES.map((c) => (
             <button
               key={c}
@@ -236,18 +303,18 @@ export function EmojiPicker({
                     .map((row) => (
                       <tr key={row.cells[0]?.index}>
                         {row.cells.map(({ entry, index }) => (
-                          <td key={`${s.id}-${entry.emoji}`}>
+                          <td key={`${s.id}-${entry.code}`}>
                             <button
                               type="button"
                               className="ac-emoji__cell"
                               data-index={index}
                               tabIndex={index === current ? 0 : -1}
-                              aria-label={entry.name}
-                              title={entry.name}
+                              aria-label={entry.url ? entry.code : entry.name}
+                              title={entry.url ? entry.code : entry.name}
                               onFocus={() => setActive(index)}
-                              onClick={() => pick(entry.emoji)}
+                              onClick={() => pick(entry.code)}
                             >
-                              {entry.emoji}
+                              {entry.url ? <CustomEmoji name={entry.name} url={entry.url} /> : entry.code}
                             </button>
                           </td>
                         ))}
@@ -259,6 +326,13 @@ export function EmojiPicker({
           ),
         )}
       </div>
+      {custom?.manage && (
+        <div className="ac-emoji__manage">
+          <Button variant="ghost" size="sm" icon="settings" onClick={custom.manage.onSelect}>
+            {custom.manage.label}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -303,12 +377,14 @@ function TabbedPicker({
   tabsLabel,
   onPick,
   close,
+  custom,
 }: {
   labels: EmojiPickerLabels;
   tabs: PickerTab[];
   tabsLabel: string;
   onPick: (emoji: string) => void;
   close: () => void;
+  custom?: PickerCustomSection;
 }) {
   const ids = ["emoji", ...tabs.map((t) => t.id)];
   const [tab, setTab] = useState(() => readPickerTab(ids));
@@ -330,6 +406,7 @@ function TabbedPicker({
         <EmojiPicker
           labels={labels}
           autoFocus={autoFocus}
+          custom={custom}
           onPick={(emoji) => {
             onPick(emoji);
             close();
@@ -362,6 +439,7 @@ export function EmojiPickerPopover({
   onCloseAutoFocus,
   tabs,
   tabLabels,
+  custom,
 }: {
   /** A focusable element with an accessible name ("Reagir"). */
   trigger: ReactNode;
@@ -376,6 +454,8 @@ export function EmojiPickerPopover({
   tabs?: PickerTab[];
   /** With `tabs`: the picker's name ("Emojis, GIFs e figurinhas") and its tab list's. */
   tabLabels?: { dialog: string; tabs: string };
+  /** The workspace's own emoji (ADR 0329), first in the Emojis panel; a pick of one is `:name:`. */
+  custom?: PickerCustomSection;
 }) {
   const [own, setOwn] = useState(false);
   const open = controlled ?? own;
@@ -406,10 +486,12 @@ export function EmojiPickerPopover({
                 tabsLabel={tabLabels?.tabs ?? labels.dialog}
                 onPick={onPick}
                 close={() => setOpen(false)}
+                custom={custom}
               />
             ) : (
               <EmojiPicker
                 labels={labels}
+                custom={custom}
                 onPick={(emoji) => {
                   onPick(emoji);
                   setOpen(false);
