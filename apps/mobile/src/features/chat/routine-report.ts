@@ -3,6 +3,7 @@ import { routineReportText } from "@agenteschat/client/lib/notices";
 import { routineAddsOf, routineReplyOf } from "@agenteschat/client/lib/routines";
 import { type MdRangedBlock, parseMarkdown, plainInline, plainLine } from "@agenteschat/ui/markdown";
 import type { QueryClient } from "@tanstack/react-query";
+import { keepOpen } from "./kept-sizes";
 
 /**
  * What a routine found, read at a glance on a page (ADR 0259, addendum of 2026-12-22 on routines' reports). A report
@@ -237,16 +238,32 @@ interface Said {
 /**
  * A routine's message as the reports in it, oldest first: what it says again the same day is added to its first post
  * (`hand_off`), each at the time it came (`routineAddsOf`). One part for a message nothing was added to; null for one
- * that grew without saying where (an older server), whose newest words a title at its top would hide.
+ * that grew without saying where, or that doesn't say whether it did (an older server): its first report's title would
+ * head words that came after it.
  */
 export function reportPartsOf(m: Said, body = m.body): ReportPart[] | null {
   const adds = routineAddsOf(m.meta, body);
-  if (adds.length === 0) return m.editedAt ? null : [{ at: m.createdAt, body }];
+  if (adds.length === 0) return m.editedAt === null ? [{ at: m.createdAt, body }] : null;
   const starts = [0, ...adds.map((a) => a.from)];
   return starts.map((from, i) => ({
     at: i === 0 ? m.createdAt : (adds[i - 1]?.at ?? m.createdAt),
     body: body.slice(from, starts[i + 1]).trim(),
   }));
+}
+
+/** When a routine's message last said something: what was added to it the same day is newer than the message. */
+export const reportedAt = (m: Said): string => reportPartsOf(m)?.at(-1)?.at ?? m.editedAt ?? m.createdAt;
+
+/** What an earlier report's line is kept open by: its message, and its place in it. */
+export const reportLineKey = (messageId: string, place: number) => `report-line:${messageId}:${place}`;
+
+/**
+ * The reports that became lines while their message was on screen (`before` of them were lines, `now` of them are):
+ * each was the latest, open, until the routine said more under it. They stay open, so nobody loses the words they are
+ * reading.
+ */
+export function keepReading(messageId: string, before: number, now: number) {
+  for (let place = before; place < now; place++) keepOpen(reportLineKey(messageId, place), true);
 }
 
 /**

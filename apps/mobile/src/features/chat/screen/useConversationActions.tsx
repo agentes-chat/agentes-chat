@@ -25,7 +25,7 @@ import { usePresenceWord } from "../../status/hooks";
 import { PersonStatusCard } from "../../status/StatusCard";
 import { ConversationSwitcher } from "../ConversationSwitcher";
 import { ReactionPicker } from "../hold/ReactionPicker";
-import { pinTarget, textOf } from "../logic";
+import { mayBeCut, pinTarget, textOf } from "../logic";
 import { channelMembersHrefs } from "../members";
 import { PinsSheet } from "../PinsSheet";
 import { ReturnsSheet } from "../Returns";
@@ -92,7 +92,7 @@ export function useConversationActions({
   quoteText: (passage: string, messageId: string) => void;
   openNewMission: (goal?: string, homeThreadId?: string | null) => void;
   openRemind: (input?: { text?: string; message?: Message }) => void;
-  follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "movement" | "shownRows" | "toEnd">;
+  follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "movement" | "openedMessages" | "shownRows" | "toEnd">;
   data: Pick<
     ChatData,
     | "channel"
@@ -113,7 +113,7 @@ export function useConversationActions({
   >;
 }) {
   const qc = useQueryClient();
-  const { aimAt, letGo, listRef, movement, shownRows, toEnd } = follow;
+  const { aimAt, letGo, listRef, movement, openedMessages, shownRows, toEnd } = follow;
   const {
     channel,
     dm,
@@ -184,6 +184,9 @@ export function useConversationActions({
         void listRef.current?.scrollToIndex({ index, animated: false, ...aimAt(index, 0, "start") });
         return;
       }
+      // Whole: what was looked for may be past its cut.
+      const row = shownRows[index];
+      if (row?.kind === "message" && mayBeCut(row.message) && !openedMessages.has(seek)) openedMessages.open(seek);
       void listRef.current?.scrollToIndex({ index, ...movement, ...aimAt(index, 0.4, "start") });
       setFlashId(seek);
       return;
@@ -251,6 +254,7 @@ export function useConversationActions({
     t,
     toast,
     listRef,
+    openedMessages,
     toEnd,
   ]);
   useEffect(() => {

@@ -110,14 +110,17 @@ export const ChatMessage = memo(function ChatMessage({
   const reply = useCallback(() => onReply(m), [onReply, m]);
   // A page keeps a routine's own report in the message's menu: picked, the message opens with it over its words.
   const opened = useContext(OpenedMessagesContext);
-  const answers = item.stack === "first" || item.stack === "line" ? null : routineReplyOf(m)?.noticeId;
+  const routine = routineReplyOf(m);
+  const answers = item.stack === "first" || item.stack === "line" ? null : routine?.noticeId;
   const page = isPage(useRowLook().style);
+  const [reportAsked, setReportAsked] = useState(0);
   const onReport = useMemo(
     () =>
       answers && page && opened
         ? () => {
             keepOpen(`report:${m.id}`, true);
             opened.open(m.id);
+            setReportAsked((times) => times + 1);
           }
         : undefined,
     [answers, page, opened, m.id],
@@ -181,6 +184,8 @@ export const ChatMessage = memo(function ChatMessage({
         receipt={markReceipt}
         seenBy={seenBy}
         tail={tail}
+        lit={lit && routine !== null}
+        reportAsked={reportAsked}
       />
     );
   const parts = (

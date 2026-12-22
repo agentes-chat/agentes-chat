@@ -289,6 +289,19 @@ export const REPORT_LINE_H = 44;
 export const reportFactOf = (text: ChatText) => ({ fontSize: text.fontSize - 1, lineHeight: text.lineHeight - 4 });
 export const reportRestOf = (text: ChatText) => ({ fontSize: text.fontSize - 1, lineHeight: text.lineHeight - 2 });
 /**
+ * A message that may be showing only its start: a routine's report, or words past the few lines nothing ever cuts
+ * (`LONG_MESSAGE`, at the largest text on the narrowest phone). Gone to from a search, a pin or a quote, it opens whole.
+ */
+export const mayBeCut = (m: Pick<Message, "author" | "body" | "meta">) =>
+  routineReplyOf(m) !== null || m.body.length > NEVER_CUT.words || m.body.split("\n").length > NEVER_CUT.lines;
+const NEVER_CUT = { words: 240, lines: 12 } as const;
+/**
+ * What a message's row is drawn under. Another one draws it anew, at its whole height from its first frame: opened by
+ * "See more", and each time its menu asks for its routine's own report (`asked`), after it was closed there too.
+ */
+export const bodyKeyOf = (opened: boolean, report: boolean, asked: number) =>
+  !opened ? "row" : report ? `report-${asked}` : "opened";
+/**
  * The time beside the name, on its line: three points under the words (13 at the default, the size of the tags beside
  * it), never under 11, so always under the name.
  */

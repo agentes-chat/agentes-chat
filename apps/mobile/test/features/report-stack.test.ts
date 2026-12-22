@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { keys, type Message } from "@agenteschat/client";
 import { QueryClient } from "@tanstack/react-query";
-import { buildRows, CHAT_TEXT, isPauseRow, reportFactOf, reportRestOf } from "../../src/features/chat/logic";
+import {
+  bodyKeyOf,
+  buildRows,
+  CHAT_TEXT,
+  isPauseRow,
+  mayBeCut,
+  reportFactOf,
+  reportRestOf,
+} from "../../src/features/chat/logic";
 import { answeredReport, isOnlyWords } from "../../src/features/chat/routine-report";
 import { type Row, rowType, stackReports, wholeReports } from "../../src/features/chat/screen/rows";
 
@@ -18,6 +26,7 @@ const report = (id: string, time: string, extra: Partial<Message> = {}): Message
   mentionedAgentIds: [],
   agentRunId: `run-${id}`,
   createdAt: at(time),
+  editedAt: null,
   ...extra,
   meta: { routine: { id: "rt-1", name: "Novas assinaturas", noticeId: `n-${id}` }, work: { steps: 3 }, ...extra.meta },
 });
@@ -60,6 +69,19 @@ describe("one routine's reports of a day", () => {
     });
     const rows = stackReports(page([report("0", "09:00"), grown]), never);
     expect(rows.find((r) => r.kind === "message")).toMatchObject({ headTime: at("12:30") });
+  });
+
+  test("a grown post is a line as long as it says where each of its reports starts", () => {
+    const body = "Total de hoje: 1\n\nTotal de hoje: 2";
+    const adds = { routineAdds: [{ at: at("12:30"), from: 18 }] };
+    const grown = (meta: Record<string, unknown>) => report("1", "10:00", { body, editedAt: at("12:30"), meta });
+    expect(stood(stackReports(page([grown(adds), report("2", "14:00")]), never))).toEqual(["1:first", "2:last"]);
+    // Nobody knows where its newest words are: one line for all of it would hide them.
+    expect(stood(stackReports(page([grown({}), report("2", "14:00"), report("3", "15:00")]), never))).toEqual([
+      "1:whole",
+      "2:first",
+      "3:last",
+    ]);
   });
 
   test("one alone, two routines, two agents and two days stay as they are", () => {
@@ -156,6 +178,24 @@ test("the routine's own report is found by its notice, in the channel or in the 
   qc.setQueryData(keys.messages("org", "c"), [notice("n-1", "7 assinaturas hoje")]);
   expect(answeredReport(qc, "org", answer)).toBe("7 assinaturas hoje");
   expect(answeredReport(qc, "org", said("oi", "10:01"))).toBeNull();
+});
+
+test("gone to, a message opens whole when it may be showing only its start", () => {
+  const plain = (body: string) => said("x", "10:00", { body });
+  expect(mayBeCut(plain("Combinado, te mando até as 18h"))).toBe(false);
+  expect(mayBeCut(plain("Uma linha comprida. ".repeat(20)))).toBe(true);
+  expect(mayBeCut(plain(Array.from({ length: 20 }, (_, i) => `- ${i}`).join("\n")))).toBe(true);
+  // A report folds what follows its news, however short.
+  expect(mayBeCut(report("1", "10:00"))).toBe(true);
+});
+
+test("the routine's own report opens each time it is asked for, after it was closed too", () => {
+  const closed = bodyKeyOf(true, false, 1);
+  expect(bodyKeyOf(true, true, 1)).not.toBe(closed);
+  // Closed in the row, whose key is still the first ask's: the second one draws it anew.
+  expect(bodyKeyOf(true, true, 2)).not.toBe(bodyKeyOf(true, true, 1));
+  // Nothing opened: the row stays the one it is.
+  expect(bodyKeyOf(false, false, 0)).toBe(bodyKeyOf(false, true, 3));
 });
 
 test("a report's facts and what follows them are a point under the words, at every step of the text", () => {

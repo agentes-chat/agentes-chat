@@ -34,7 +34,7 @@ import { lookRows, useRhythm, useRowLook } from "./look";
 import { Spans } from "./MessageSpans";
 import { MessageText } from "./MessageText";
 import { PageHead, PageName } from "./PageHead";
-import { type Report, reportLine, reportOf } from "./routine-report";
+import { type Report, reportLine, reportLineKey, reportOf, reportPartsOf } from "./routine-report";
 import { useRowDirectory } from "./row-data";
 import { useRowEnv } from "./row-env";
 
@@ -162,15 +162,15 @@ const TURN_EASE = cubicBezier(0.23, 1, 0.32, 1);
  * height: inside the conversation's list that left an empty frame (`ClippedMessage`).
  */
 export function ReportLine({
-  id,
+  kept,
   at,
   body,
   lit = false,
   says,
   onLongPress,
 }: {
-  /** What it is kept open by: its message's id, and its place in it. */
-  id: string;
+  /** What it is kept open by (`reportLineKey`). */
+  kept: string;
   /** ISO. */
   at: string;
   body: string;
@@ -183,7 +183,6 @@ export function ReportLine({
   const look = useRowLook();
   const { colors: c } = useTheme();
   const still = useReducedMotion();
-  const kept = `report-line:${id}`;
   const [open, setOpen] = useState(() => lit || keptOpen(kept));
   const put = (next: boolean) => {
     keepOpen(kept, next);
@@ -274,9 +273,9 @@ export function RoutineName({ id, name }: { id: string; name: string }) {
 const NAME_SLOP = { top: 12, bottom: 12, left: 4, right: 4 };
 
 /**
- * A routine's earlier report drawn as one line in the conversation (`stackReports`): its message is there, whole, a
- * touch away, and the next line or the latest report comes right under it. The first of them says who speaks, for what
- * routine and when it last did (`headTime`), over them all.
+ * A routine's earlier message drawn as one line in the conversation (`stackReports`), or one for each report that was
+ * added to it: its words are there, whole, a touch away, and the next line or the latest report comes right under it.
+ * The first of them says who speaks, for what routine and when it last did (`headTime`), over them all.
  */
 export const ReportRow = memo(function ReportRow({
   message: m,
@@ -317,14 +316,17 @@ export const ReportRow = memo(function ReportRow({
             />
           </PageHead>
         ) : null}
-        <ReportLine
-          id={m.id}
-          at={m.createdAt}
-          body={m.body}
-          lit={lit}
-          says={says ?? NOTHING}
-          onLongPress={onLongPress}
-        />
+        {reportPartsOf(m)?.map((part, i) => (
+          <ReportLine
+            key={part.at}
+            kept={reportLineKey(m.id, i)}
+            at={part.at}
+            body={part.body}
+            lit={lit}
+            says={says ?? NOTHING}
+            onLongPress={onLongPress}
+          />
+        ))}
       </View>
     </LayoutAnimationConfig>
   );

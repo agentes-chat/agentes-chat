@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { readReport, reportLine, reportPartsOf } from "../../src/features/chat/routine-report";
+import { forgetKeptSizes, keptOpen } from "../../src/features/chat/kept-sizes";
+import {
+  keepReading,
+  readReport,
+  reportedAt,
+  reportLine,
+  reportLineKey,
+  reportPartsOf,
+} from "../../src/features/chat/routine-report";
 
 // ADR 0259, addendum of 2026-12-22 on routines' reports: what a routine found reads at a glance on a page. Every way
 // an agent opens a report is read here, and nothing it wrote is lost.
@@ -154,5 +162,24 @@ describe("a post that grew during the day", () => {
     expect(reportPartsOf({ ...post({}, first), editedAt: null })).toEqual([
       { at: "2026-12-21T11:12:00.000Z", body: first },
     ]);
+    // An older server doesn't say whether it grew: its words as any message's.
+    expect(reportPartsOf({ ...post({}), editedAt: undefined })).toBeNull();
+  });
+
+  test("last said something when its newest words came, whether it says where they start or not", () => {
+    expect(reportedAt(post({ routineAdds: [added] }))).toBe("2026-12-21T13:45:00.000Z");
+    expect(reportedAt(post({}))).toBe("2026-12-21T13:45:00.000Z");
+    expect(reportedAt({ ...post({}, first), editedAt: null })).toBe("2026-12-21T11:12:00.000Z");
+    expect(reportedAt({ ...post({}, first), editedAt: undefined })).toBe("2026-12-21T11:12:00.000Z");
+  });
+
+  test("the report being read stays open as the routine says more under it, and only that one", () => {
+    // Two lines and the latest open; the routine says a fourth thing: the third is a line now.
+    keepReading("m1", 2, 3);
+    expect([0, 1, 2, 3].map((place) => keptOpen(reportLineKey("m1", place)))).toEqual([false, false, true, false]);
+    // Drawn again with as many lines as before: nothing opens by itself.
+    keepReading("m2", 3, 3);
+    expect(keptOpen(reportLineKey("m2", 2))).toBe(false);
+    forgetKeptSizes();
   });
 });

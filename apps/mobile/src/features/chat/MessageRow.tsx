@@ -171,6 +171,7 @@ import {
   BUBBLE_FACE_SIZE,
   BUBBLES_EDGE,
   bareLineInset,
+  bodyKeyOf,
   bubbleAt,
   bubbleFaceAt,
   bubbleInk,
@@ -218,7 +219,7 @@ import { aboveInset, QuoteAbove, QuoteLine, QuotePlate } from "./QuoteLine";
 import { ReachLines } from "./ReachLines";
 import { Receipts } from "./Receipts";
 import { ReportLine, type ReportSays, ReportWords, RoutineName } from "./RoutineReport";
-import { answeredReport, reportOf, reportPartsOf } from "./routine-report";
+import { answeredReport, keepReading, reportLineKey, reportOf, reportPartsOf } from "./routine-report";
 import {
   useRowConsultsPart,
   useRowDirectory,
@@ -273,11 +274,11 @@ export const MessageRow = memo(function MessageRow(props: RowProps) {
   const { id } = props.message;
   const opened = useContext(OpenedMessagesContext)?.has(id) === true;
   // The routine's own report, opened from the message's menu on a page (`ChatMessage`'s `onReport`).
-  const reported = opened && keptOpen(`report:${id}`);
+  const drawn = bodyKeyOf(opened, keptOpen(`report:${id}`), props.reportAsked ?? 0);
   const reduced = useReducedMotion();
   const entering = useLandingEntrance(reduced);
   const body = (
-    <LayoutAnimationConfig key={reported ? "reported" : opened ? "opened" : "row"} skipEntering>
+    <LayoutAnimationConfig key={drawn} skipEntering>
       <RowBody {...props} />
     </LayoutAnimationConfig>
   );
@@ -326,6 +327,10 @@ interface RowProps {
   before?: readonly ConsultPairItem[] | undefined;
   /** The conversation's last message: on a page mine says under it when it went and who read it, until an answer. */
   tail?: boolean;
+  /** A routine's message gone to (a search, a pin, a quote): its reports show open, every one. */
+  lit?: boolean;
+  /** How many times its menu asked for the routine's own report. */
+  reportAsked?: number;
 }
 
 function RowBody({
@@ -352,6 +357,7 @@ function RowBody({
   answeredChoiceId,
   before,
   tail = false,
+  lit = false,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
   const { t, language, when, fontScale } = useRowEnv();
@@ -656,6 +662,10 @@ function RowBody({
   const latest = reports?.at(-1) ?? null;
   const news = latest ? reportOf(latest.body) : null;
   const earlier = reports ? reports.slice(0, -1) : [];
+  // Before its lines draw, so the one being read as the routine said more stands open from its first frame.
+  const linesShown = useRef(earlier.length);
+  if (earlier.length > linesShown.current) keepReading(m.id, linesShown.current, earlier.length);
+  linesShown.current = earlier.length;
   // Over a background: someone else's bubble lifted off it, every bubble with the cards' light edge (`liftedEdge`).
   const lifted = look.wallpaper === true;
   const bubbleEdge = lifted ? liftedEdge(scheme) : null;
@@ -1199,11 +1209,22 @@ function RowBody({
   ) : latest ? (
     <>
       {earlier.map((part, i) => (
-        <ReportLine key={part.at} id={`${m.id}:${i}`} at={part.at} body={part.body} says={says} onLongPress={press} />
+        <ReportLine
+          key={part.at}
+          kept={reportLineKey(m.id, i)}
+          at={part.at}
+          body={part.body}
+          lit={lit}
+          says={says}
+          onLongPress={press}
+        />
       ))}
       <View style={earlier.length > 0 ? styles.latest : null}>
+        {/* Its own words and its own height: under an earlier, longer one's it stood cut with nothing more to show. */}
         <ClippedMessage
+          key={latest.at}
           id={m.id}
+          part={latest.at}
           behind={behindWords}
           lead={news?.start ? <ReportWords report={news} folded says={says} /> : undefined}
         >

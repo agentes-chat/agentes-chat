@@ -133,6 +133,7 @@ let focusOnOpen: string | null = null;
  */
 export function ClippedMessage({
   id,
+  part,
   behind,
   ink,
   lead,
@@ -145,6 +146,8 @@ export function ClippedMessage({
   onEnd?: ((end: number) => void) | undefined;
   /** The message's id: the screen keeps it open by that. */
   id: string;
+  /** Which of the message's parts these words are, when it has several (a routine's latest report): each its height. */
+  part?: string | undefined;
   behind: readonly string[];
   /** The words' colour on a solid bubble. */
   ink?: string | undefined;
@@ -178,7 +181,8 @@ export function ClippedMessage({
   // it as the person scrolled. Kept by what it shows: an agent's long message to another agent shows its start
   // (`lead`) in the conversation and whole on its thread's screen, and one size kept for both drew it whole for a frame
   // there, or faded its short start out here.
-  const sizeKey = `words:${id}:${open || lead == null ? "whole" : "lead"}:${useLayoutKey()}`;
+  const sized = part === undefined ? id : `${id}:${part}`;
+  const sizeKey = `words:${sized}:${open || lead == null ? "whole" : "lead"}:${useLayoutKey()}`;
   const [height, setHeight] = useState(() => keptSize(sizeKey) ?? 0);
   const cut = clippedHeight(height);
   const foldable = cut !== null || lead != null;
