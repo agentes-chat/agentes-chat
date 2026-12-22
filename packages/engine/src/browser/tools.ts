@@ -899,6 +899,7 @@ export function createBrowserToolSource(
     return agentBrowserStatus(ctx.db, hub, ctx.orgId, ctx.agentId, mission?.machineId ?? null, {
       ...ctx,
       computer: run?.computer,
+      browserMachine: run?.browserMachine,
     });
   }
 
