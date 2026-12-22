@@ -961,11 +961,16 @@ jobs:
       URL: http://localhost:3000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The machine is thrown away after the job: taking the builder down first took 17 s (2026-12-21).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          load: true
+          # Into this machine's Docker, as `load: true` does, without compressing the layers first: that took 53 s of
+          # the build (2026-12-21), for an image that goes nowhere.
+          outputs: type=docker,compression=uncompressed
           tags: ${{ env.AGENTES_IMAGE }}
           cache-from: type=gha,scope=app-amd64
           cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=app-amd64,mode=max' || '' }}
@@ -979,6 +984,9 @@ jobs:
       - name: Boot and use it
         run: |
           docker image ls "$AGENTES_IMAGE"
+          # Compose reads this file beside the repository's own: Postgres is asked whether it is up every second, not
+          # every five, at each of the eight starts below.
+          printf 'services:\n  postgres:\n    healthcheck:\n      interval: 1s\n      retries: 60\n' > docker-compose.override.yml
           printf 'AGENTES_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=%s\n' \
             "$(openssl rand -base64 48)" "$(openssl rand -hex 16)" "$URL" > .env
           PASSWORD=$(openssl rand -hex 12)
@@ -1141,6 +1149,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ghcr.io
