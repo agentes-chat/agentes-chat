@@ -23,7 +23,6 @@ import { AppProviders, type AppServices } from "./app/providers";
 import { createQueryClient } from "./app/query-client";
 import { backToSignIn } from "./app/unauthorized";
 import { createBetterAuthClient } from "./auth/better-auth";
-import { copyPillAddresses } from "./chat/link-pill-copy";
 import { mountWindowButtons } from "./components/DesktopWindowButtons";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { onUnknownHost, showUnknownHost } from "./components/UnknownHost";
@@ -38,7 +37,7 @@ import {
   fetchIndexHtml,
   loadedBuild,
   loadedEntry,
-  reloadForNewVersion,
+  reloadForMissingFile,
   reloadOnNavigation,
   reloadWhenSafe,
   startVersionWatch,
@@ -58,6 +57,7 @@ import {
 import { dropKeylessKeyEvents, tolerateForeignDomEdits } from "./lib/dom-guard";
 import { announceConfirmation, emailConfirmedToast } from "./lib/email-confirmation";
 import { catchEarlyErrors, reportError, setErrorScope, startErrorReports } from "./lib/error-reports";
+import { askStylesAgain } from "./lib/missed-styles";
 import { pageScrollReset } from "./lib/page-scroll";
 import { rememberPublicUrl } from "./lib/public-origin";
 import { forgetEndedSignIn } from "./lib/relay-retry";
@@ -263,7 +263,6 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void checkAppVersion();
 });
 window.addEventListener("online", () => void checkAppVersion());
-document.addEventListener("copy", copyPillAddresses);
 holdSelectionsToWords();
 setInterval(() => void checkAppVersion(), VERSION_CHECK_MS);
 
@@ -343,7 +342,8 @@ const renderError = (error: unknown) => {
 };
 
 // A page's code from before a deploy is gone: the new version, with the boot sky in between (ErrorScreen).
-window.addEventListener("vite:preloadError", () => void reloadForNewVersion());
+window.addEventListener("vite:preloadError", () => void reloadForMissingFile());
+askStylesAgain();
 
 // The account the address names comes first, however long its answer takes: the page never opens as another one.
 void arrived
