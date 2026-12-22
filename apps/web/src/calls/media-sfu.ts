@@ -31,6 +31,9 @@ import {
   STUCK_READINGS,
   speakingThreshold,
   stuckStep,
+  VOICES_GONE_START,
+  voiceGone,
+  voicesGoneStep,
 } from "@agenteschat/client/lib/call-audio";
 import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import { parseCaption, parseFaceEvent, rmsOf, rmsOfBytes } from "@agenteschat/client/lib/call-faces";
@@ -114,6 +117,8 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   const levels = new Map<string, { current: number }>();
   const speaking = new Set<string>();
   const activity = new Map<string, CallAgentActivity>();
+  /** People whose voice stopped coming: their connection dropped (`voicesGoneStep`). */
+  let away = new Set<string>();
   const views = new Map<string, Set<View>>();
   /** "Mute for me": how loud each one plays on this device, kept for a voice that comes back. */
   const volumes = new Map<string, number>();
@@ -154,6 +159,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
         id: parsed.id,
         speaking: speaking.has(who),
         micOn: mine ? state.mic : live(who, "mic"),
+        reconnecting: away.has(who),
         // An agent's camera is drawn here, on unless turned off.
         cameraOn: mine ? state.camera : agent ? marks.camera : live(who, "camera"),
         // An agent shows its computer's live view instead of a track.
@@ -543,6 +549,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   let sentStuck: Record<string, number> = {};
   let seenStuck: Record<string, number> = {};
   const askedAgain = new Set<string>();
+  let voices = VOICES_GONE_START;
   let told = { poor: false, cameraStuck: false };
   const sample = async () => {
     const peer = pc;
@@ -554,11 +561,23 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
       reading = null;
       sentStuck = {};
       seenStuck = {};
+      voices = VOICES_GONE_START;
     }
     const next = linkReading(report.values() as Iterable<Record<string, unknown>>);
     warning = linkWarningStep(warning, reading, next);
     sentStuck = stuckStep(sentStuck, reading, next, "sent");
     seenStuck = stuckStep(seenStuck, reading, next, "decoded");
+    const people = [...remote].flatMap(([key, track]) => {
+      const [who, name] = key.split("\n") as [string, TrackName];
+      return name === "mic" && parseCallIdentity(who)?.kind === "person" ? [{ who, id: track.id }] : [];
+    });
+    const micOff = (who: string) => list.tracks.some((t) => t.identity === who && t.name === "mic" && t.muted);
+    voices = voicesGoneStep(voices, reading, next, Object.fromEntries(people.map((p) => [p.id, micOff(p.who)])));
+    const gone = new Set(people.filter((p) => voiceGone(voices, p.id)).map((p) => p.who));
+    if (gone.size !== away.size || [...gone].some((who) => !away.has(who))) {
+      away = gone;
+      members();
+    }
     reading = next;
     const cam = state.camera ? camera() : undefined;
     const cameraStuck = !!cam && (sentStuck[cam.id] ?? 0) >= STUCK_READINGS;

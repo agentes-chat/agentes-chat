@@ -48,6 +48,8 @@ export interface FakeRoom {
   down?: boolean;
   /** Once in, the same person joins from another device: the room lets this tab go. */
   moved?: boolean;
+  /** People whose connection to the call dropped. */
+  away?: string[];
   /** Raised hands: when each went up (ms). */
   hands?: Record<string, number>;
   /** Agents walking over to another's desk in their shared office: to whom, and how long ago they set off (ms). */
@@ -318,6 +320,7 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
             activity: p.kind === "agent" ? (room.activity?.[identity] ?? "listening") : null,
             voice: p.kind === "agent" ? (room.capped ? "capped" : "on") : null,
             hand: hands[identity] ?? null,
+            reconnecting: room.away?.includes(identity) ?? false,
             quiet: room.quiet?.includes(identity) ?? false,
           };
         });

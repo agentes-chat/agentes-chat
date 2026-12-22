@@ -22,6 +22,9 @@ import {
   rttOfStats,
   speakingThreshold,
   stuckStep,
+  VOICES_GONE_START,
+  voiceGone,
+  voicesGoneStep,
   withDeafenPressed,
   withMicPressed,
 } from "../src/lib/call-audio";
@@ -200,6 +203,8 @@ const reading = (r: Partial<LinkReading>): LinkReading => ({
   down: {},
   sent: {},
   decoded: {},
+  heard: {},
+  arrived: 0,
   ...r,
 });
 
@@ -209,7 +214,15 @@ test("a link reading keeps my voice's packets out and each voice's packets in ap
     { type: "outbound-rtp", kind: "video", mediaSourceId: "ms1", bytesSent: 1000 },
     { type: "outbound-rtp", kind: "audio", packetsSent: 90 },
     { type: "remote-inbound-rtp", kind: "audio", packetsLost: 2 },
-    { type: "inbound-rtp", id: "in-bo", kind: "audio", packetsReceived: 100, packetsLost: 3 },
+    { type: "candidate-pair", id: "cp", bytesReceived: 5000, responsesReceived: 12 },
+    {
+      type: "inbound-rtp",
+      id: "in-bo",
+      kind: "audio",
+      trackIdentifier: "bo-mic",
+      packetsReceived: 100,
+      packetsLost: 3,
+    },
     { type: "inbound-rtp", id: "in-ada", kind: "audio", packetsReceived: 50, packetsLost: 0 },
     { type: "inbound-rtp", kind: "video", trackIdentifier: "bo-cam", framesDecoded: 40 },
   ]);
@@ -219,6 +232,8 @@ test("a link reading keeps my voice's packets out and each voice's packets in ap
     down: { "in-bo": { received: 100, lost: 3 }, "in-ada": { received: 50, lost: 0 } },
     sent: { cam: 1000 },
     decoded: { "bo-cam": 40 },
+    heard: { "bo-mic": 100 },
+    arrived: 5012,
   });
 });
 
@@ -281,4 +296,27 @@ test("a track that moved nothing for readings in a row counts up; one that moves
   counts = stuckStep(counts, b, c, "sent");
   expect(counts).toEqual({ cam: 2 });
   expect(stuckStep(counts, c, d, "sent")).toEqual({ cam: 0 });
+});
+
+test("someone whose voice stops coming reads as dropped until it comes back; my own drop and a mute say nothing of them", () => {
+  let s = VOICES_GONE_START;
+  let prev: LinkReading | null = null;
+  let arrived = 0;
+  /** Each step: the packets of Bo's voice so far, whether anything reached me at all, and whether Bo is muted. */
+  const step = (bo: number, link = true, muted = false) => {
+    arrived += link ? 100 : 0;
+    const now = reading({ heard: { bo }, arrived });
+    s = voicesGoneStep(s, prev, now, { bo: muted });
+    prev = now;
+    return voiceGone(s, "bo");
+  };
+  expect([step(0), step(100), step(200)]).toEqual([false, false, false]);
+  expect([step(200), step(200)]).toEqual([false, true]);
+  expect(step(300)).toBe(false);
+  // My own link down: nothing from anyone.
+  expect([step(300, false), step(300, false), step(300, false)]).toEqual([false, false, false]);
+  expect(step(400)).toBe(false);
+  // A device that sends nothing while muted is muted, not gone; one that did send while muted, then stops, is.
+  expect([step(400, true, true), step(400, true, true), step(400, true, true)]).toEqual([false, false, false]);
+  expect([step(500, true, true), step(500, true, true), step(500, true, true)]).toEqual([false, false, true]);
 });

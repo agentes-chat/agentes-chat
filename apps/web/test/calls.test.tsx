@@ -1152,6 +1152,17 @@ describe("calls in a conversation", () => {
     expect(mine()?.querySelector(".ac-call-tile__chip")).toBeNull();
   });
 
+  test("someone whose connection dropped says Reconnecting on their tile, and nobody else", async () => {
+    const state = withCall(seedState(), { away: ["u:u-joao"] }, [ADA_ID], ["u-joao"]);
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const dropped = (who: string) =>
+      stage().querySelector(`[data-call-identity="${who}"] .ac-call-tile__dropped[aria-label="Reconectando"]`);
+    expect(dropped("u:u-joao")).not.toBeNull();
+    expect(dropped(`a:${ADA_ID}`)).toBeNull();
+    expect(dropped(`u:${state.me?.user.id}`)).toBeNull();
+  });
+
   test("a microphone nobody hears says so over the call, with the microphones to pick from, until it is heard or put away", async () => {
     const state = withCall(seedState());
     await open(state);

@@ -452,6 +452,48 @@ describe("call media through the forwarding unit (web)", () => {
     { timeout: 15_000 },
   );
 
+  test("someone whose connection dropped shows as reconnecting for me, and an agent that says nothing never does", async () => {
+    const { seen, media } = await join([mic("u:bo"), mic("a:ada")]);
+    const peer = peers[0];
+    if (!peer) throw new Error("no peer");
+    const ids = [...document.querySelectorAll("audio")].map(
+      (el) => (el.srcObject as unknown as FakeStream).tracks[0]?.id,
+    );
+    let packets = 0;
+    let arrived = 0;
+    let dropped = false;
+    peer.getStats = async () => {
+      arrived += 100;
+      if (!dropped) packets += 100;
+      const voice = (trackIdentifier: string | undefined, packetsReceived: number) => ({
+        type: "inbound-rtp",
+        kind: "audio",
+        trackIdentifier,
+        packetsReceived,
+      });
+      const stats = [
+        { type: "candidate-pair", id: "cp", bytesReceived: arrived },
+        voice(ids[0], packets),
+        voice(ids[1], 5),
+      ];
+      return new Map(stats.map((s, i) => [String(i), s]));
+    };
+    const away = () => byId(seen.members)["u:bo"]?.reconnecting;
+    const upTo = async (done: () => boolean) => {
+      for (let waited = 0; !done() && waited < 9000; waited += 100) await new Promise((r) => setTimeout(r, 100));
+    };
+    await new Promise((r) => setTimeout(r, 4300));
+    expect(away()).toBeFalsy();
+    dropped = true;
+    await upTo(() => away() === true);
+    expect(away()).toBe(true);
+    expect(byId(seen.members)["a:ada"]?.reconnecting).toBeFalsy();
+    dropped = false;
+    await upTo(() => away() === false);
+    expect(away()).toBe(false);
+    media.disconnect();
+  }, 25_000);
+
   test("faces, captions and activity come from agents only", async () => {
     const { seen, media, event } = await join([mic("a:ada")]);
     event({

@@ -40,6 +40,8 @@ export interface CallMember {
   voice: CallVoice | null;
   /** A raised hand: when it went up (ms), null while down. */
   hand: number | null;
+  /** Someone else whose connection to the call dropped: nothing comes from them, and their seat is still theirs. */
+  reconnecting?: boolean;
   /** Agents only: someone stopped it from speaking (it still listens and answers in the chat). */
   quiet: boolean;
 }

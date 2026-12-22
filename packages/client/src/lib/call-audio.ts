@@ -255,6 +255,10 @@ export type LinkReading = {
   /** Bytes sent so far per local track id, and frames decoded so far per remote video track id. */
   sent: Record<string, number>;
   decoded: Record<string, number>;
+  /** Packets received so far per remote voice's track id. */
+  heard: Record<string, number>;
+  /** Everything that reached this device so far, connection checks included: it stands still only when my own link does. */
+  arrived: number;
 };
 
 /** One reading of a peer connection's stats (`RTCStatsReport` values). */
@@ -264,16 +268,27 @@ export function linkReading(stats: Iterable<Record<string, unknown>>): LinkReadi
   for (const s of all)
     if (s.type === "media-source" && typeof s.id === "string" && typeof s.trackIdentifier === "string")
       sources.set(s.id, s.trackIdentifier);
-  const out: LinkReading = { rtt: rttOfStats(all), up: { sent: 0, lost: 0 }, down: {}, sent: {}, decoded: {} };
+  const out: LinkReading = {
+    rtt: rttOfStats(all),
+    up: { sent: 0, lost: 0 },
+    down: {},
+    sent: {},
+    decoded: {},
+    heard: {},
+    arrived: 0,
+  };
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
   for (const s of all) {
     if (s.type === "inbound-rtp" && s.kind === "audio") {
+      if (typeof s.trackIdentifier === "string") out.heard[s.trackIdentifier] = num(s.packetsReceived);
       out.down[String(s.id ?? s.ssrc)] = { received: num(s.packetsReceived), lost: Math.max(0, num(s.packetsLost)) };
     } else if (s.type === "remote-inbound-rtp" && s.kind === "audio") {
       // What the media server says of my own voice reaching it.
       out.up.lost += Math.max(0, num(s.packetsLost));
     } else if (s.type === "outbound-rtp" && s.kind === "audio") {
       out.up.sent += num(s.packetsSent);
+    } else if (s.type === "candidate-pair") {
+      out.arrived += num(s.bytesReceived) + num(s.responsesReceived);
     }
     if (s.type === "outbound-rtp" && typeof s.mediaSourceId === "string") {
       const track = sources.get(s.mediaSourceId);
@@ -329,13 +344,13 @@ export const STUCK_READINGS = 3;
 
 /**
  * Tracks that moved nothing since the last reading: my own tracks that sent no bytes (`sent`), others' videos that
- * decoded no frames (`decoded`). Counted per track id; a track that moves again starts over.
+ * decoded no frames (`decoded`), others' voices that brought no packets (`heard`). Counted per track id; a track that moves again starts over.
  */
 export function stuckStep(
   counts: Record<string, number>,
   prev: LinkReading | null,
   now: LinkReading,
-  key: "sent" | "decoded",
+  key: "sent" | "decoded" | "heard",
 ): Record<string, number> {
   const out: Record<string, number> = {};
   if (!prev) return out;
@@ -345,3 +360,36 @@ export function stuckStep(
   }
   return out;
 }
+
+/**
+ * People whose voice stopped coming though the room still lists it: their connection dropped, and is coming back or
+ * leaving. A microphone sends packets muted too, but one that never did in the state it is in now isn't judged by it.
+ */
+export type VoicesGone = { counts: Record<string, number>; flowed: Record<string, boolean> };
+export const VOICES_GONE_START: VoicesGone = { counts: {}, flowed: {} };
+/** Readings in a row with nothing from someone before they show as reconnecting. */
+const GONE_READINGS = 2;
+
+/**
+ * One more reading of the voices (`muted`: each one's track id and whether its microphone is off). A stretch in which
+ * nothing at all reached this device is my own drop: it says nothing of anyone else.
+ */
+export function voicesGoneStep(
+  s: VoicesGone,
+  prev: LinkReading | null,
+  now: LinkReading,
+  muted: Readonly<Record<string, boolean>>,
+): VoicesGone {
+  if (!prev || now.arrived <= prev.arrived) return s;
+  const counts = stuckStep(s.counts, prev, now, "heard");
+  const flowed: Record<string, boolean> = {};
+  for (const [id, off] of Object.entries(muted)) {
+    if ((now.heard[id] ?? 0) > (prev.heard[id] ?? Number.POSITIVE_INFINITY) || s.flowed[id] === off) flowed[id] = off;
+    else counts[id] = 0;
+  }
+  return { counts, flowed };
+}
+
+/** Whether the voice of this track stopped coming (`voicesGoneStep`). */
+export const voiceGone = (s: VoicesGone, trackId: string) =>
+  trackId in s.flowed && (s.counts[trackId] ?? 0) >= GONE_READINGS;
