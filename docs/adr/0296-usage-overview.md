@@ -156,7 +156,10 @@ AI each one thinks with. This supersedes "Usage is the first tab of AI and usage
    the most room. Below, what happens when an account reaches its limit: the order of use and the API key's switch.
 2. **Agents** (Agentes): each agent with what it thinks with, which opens where that changes. Checked, one by one or all
    at once, they change together ("Change AI", ADR 0094).
-3. **Usage** (Consumo): this record's overview, unchanged.
+3. **Usage** (Consumo): this record's overview. Who uses an account now counts as the accounts' tab does: the team's
+   right hand is among them where a person's own AI for it is that account (ADR 0137 §11), though one person's
+   conversation never makes an account the answer. The API is a source only when an agent has a key to call it with, or
+   something was spent on it.
 4. **People** (Pessoas), or one's own month for whoever doesn't see money, as before.
 
 "Add AI" is on every tab, for whoever has one to add, and once on the screen: on the page's bar, or, with no AI at all
