@@ -18,7 +18,7 @@ import { type AgentOwnerLike, ownsAgentAs } from "@agenteschat/client/lib/agent-
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import { formerById } from "@agenteschat/client/lib/directory";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockHour } from "@agenteschat/client/lib/format";
+import { clockHour, upperFirst } from "@agenteschat/client/lib/format";
 import { namesComputers } from "@agenteschat/client/lib/machines";
 import { NavigationContext } from "expo-router/react-navigation";
 import type { TFunction } from "i18next";
@@ -260,7 +260,8 @@ export function whenOf(t: TFunction, locale: string) {
     const d = daysAgo(iso);
     if (d <= 0) return t("mobile.time.today");
     if (d === 1) return t("mobile.time.yesterday");
-    return formats.day.format(new Date(iso));
+    // It heads the day's messages, as "Today" does: a capital, where the language writes its weekdays without one.
+    return upperFirst(formats.day.format(new Date(iso)), locale);
   };
   return { time, short, day, locale };
 }
