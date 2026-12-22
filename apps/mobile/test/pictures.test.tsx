@@ -70,6 +70,6 @@ test("a face seen in every list is kept on the phone, never fades in, and a row 
       <OrgAvatar logo="https://photos.example.org/logo.png" />
     </>,
   );
-  for (const { source, ...how } of pictures())
-    expect(how).toEqual({ cachePolicy: "memory-disk", recyclingKey: source.uri, transition: 0 });
+  const kept = (uri: string) => ({ source: { uri }, cachePolicy: "memory-disk", recyclingKey: uri, transition: 0 });
+  expect(pictures()).toEqual([kept("https://photos.example.org/a.png"), kept("https://photos.example.org/logo.png")]);
 });

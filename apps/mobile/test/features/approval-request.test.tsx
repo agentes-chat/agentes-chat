@@ -215,7 +215,7 @@ describe("a request that ended", () => {
     ["alone", []],
     ["on a card of several", [send()]],
   ])("its time runs out while the card shows, %s: its buttons go", async (_, others) => {
-    const soon = merge({ expiresAt: new Date(Date.now() + 300).toISOString() });
+    const soon = merge({ expiresAt: new Date(Date.now() + 1_500).toISOString() });
     await show(<Card />, { state: withApprovals(soon, ...others) });
     expect(words()).not.toContain("Expired");
     await until(() => expect(words()).toContain("Expired"));
