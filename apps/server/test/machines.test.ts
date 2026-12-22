@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createDiskBlobStore } from "@agenteschat/adapters";
 import {
@@ -443,6 +443,43 @@ test("a computer's file in parts: its own upload only, each part checked, finish
   const [version] = await t.db.select().from(schema.artifactVersions);
   expect(version).toMatchObject({ fileName: "demo.bin", artifactId: (made as { artifactId: string }).artifactId });
 });
+
+test("a push in parts end to end: the runner's own code reads a file and the server's routes, on a real socket, keep it", async () => {
+  const { pair, orgId, agentId, channelId } = await start();
+  const a = await pair("A");
+  const ws = tempDir();
+  dirs.push(ws);
+  const bytes = new Uint8Array(2 * UPLOAD_PART_BYTES + 77);
+  for (let at = 0; at < bytes.length; at += 4099) bytes[at] = at % 251;
+  writeFileSync(path.join(ws, "demo.bin"), bytes);
+  const at = { orgId, agentId, channelId, computer: `machine:${a.machineId}`, machineId: a.machineId };
+  const upload = await createUpload(t.db, { ...at, path: "demo.bin", maxBytes: 1024 ** 3 });
+  server = listen(t);
+  const ctx = {
+    workspaceReal: realpathSync(ws),
+    exec: false,
+    token: a.token,
+    server: `http://127.0.0.1:${server.port}`,
+  };
+  const req = {
+    op: "push",
+    path: "demo.bin",
+    url: `${ORIGIN}/api/machines/uploads/${upload.id}`,
+    uploadId: upload.id,
+    maxBytes: 1024 ** 3,
+    partSize: UPLOAD_PART_BYTES,
+  } as MachineRequest;
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const sent = await handleRequest(ctx, req, { signal: new AbortController().signal, output: () => {} });
+  expect(sent).toMatchObject({ name: "demo.bin", size: bytes.length, sha256 });
+  const [version] = await t.db.select().from(schema.artifactVersions);
+  const kept = await (await t.engine.artifacts.blobs.forOrg(orgId)).store.get(version?.blobKey ?? "");
+  expect(
+    createHash("sha256")
+      .update(kept?.body ?? "")
+      .digest("hex"),
+  ).toBe(sha256);
+}, 60_000);
 
 test("a computer's file over what the server takes is refused at the start", async () => {
   const { pair, orgId, agentId, channelId } = await start();
