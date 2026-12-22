@@ -107,11 +107,14 @@ test("a held message offers a thread; a picture's only the one it started earlie
   const aPicture = said("picture", { meta: picture });
   const thread = { id: "picture" };
   expect(offers(said("words"))).toEqual(["Reply in thread"]);
+  // On its way, the server doesn't know its id yet: a thread or a comment on it would hang on nothing.
+  expect(offers(said("words", { local: "pending" }))).toEqual([]);
   expect(offers(aPicture)).toEqual([]);
   expect(offers(aPicture, { thread })).toEqual(["Open the thread"]);
   expect(offers(aPicture, { thread, inThread: true })).toEqual([]);
   // A reply that carries one stays in its thread.
   expect(messageTalkFile(new QueryClient(), ORG_ID, said("reply", { meta: picture, threadId: "words" }))).toBeNull();
+  expect(messageTalkFile(new QueryClient(), ORG_ID, { ...aPicture, local: "pending" })).toBeNull();
   expect(messageTalkFile(new QueryClient(), ORG_ID, aPicture)).toBe("pic");
 });
 

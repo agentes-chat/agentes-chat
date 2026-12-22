@@ -1,6 +1,6 @@
 import { expect, mock, test } from "bun:test";
 import { join } from "node:path";
-import { phone, show } from "../render";
+import { ORG_ID, phone, show } from "../render";
 
 type ScreenOptions = (at: { route: { name: string } }) => Record<string, unknown>;
 let optionsOf: ScreenOptions = () => ({});
@@ -24,6 +24,23 @@ test.each([...kinds, "slides-show/[id]", "slide-text/[id]", "slide-layout/[id]",
     expect(phone.opened).toEqual(["/drive"]);
   },
 );
+
+test.each(kinds)("%s opened by a link to a message of its conversation opens it there", async (name) => {
+  const Screen = await route(name);
+  const [kind = ""] = name.split("/");
+  await show(<Screen />, {
+    params: { id: kind, m: "comment" },
+    server: ({ artifacts }) => {
+      const { get, upload } = artifacts;
+      const file = upload(ORG_ID, new File(["x"], "plan"));
+      artifacts.get = async (orgId) => {
+        const conversation = { channelId: `${kind}-talk`, rootId: "root" };
+        return { ...(await get(orgId, (await file).id)), id: kind, kind, conversation } as never;
+      };
+    },
+  });
+  expect(phone.opened).toEqual([`/chat/${kind}-talk?thread=root&m=comment`]);
+});
 
 test("what lays out below its bar never starts behind it, and a swipe at a slide's edge never leaves the show", async () => {
   const Screens = await route("_layout");

@@ -389,16 +389,6 @@ describe("a picture's, a video's and a PDF's conversation (ADR 0208)", () => {
 });
 
 describe("the conversation pushed over the file (ADR 0208)", () => {
-  test("every live file's screen brings its conversation up when it is for the person", () => {
-    for (const screen of [
-      "spreadsheet/SpreadsheetScreen.tsx",
-      "document/DocumentScreen.tsx",
-      "slides/SlidesScreen.tsx",
-      "canvas/CanvasScreen.tsx",
-    ])
-      expect(src(`features/live-files/${screen}`)).toContain("useTalkFocus(");
-  });
-
   test("a sent comment's pin stays while it is on its way", () => {
     // A comment on its way keeps its pin: its local copy counts until the server's copy (same clientId) takes its place.
     const a = { id: "m1", clientId: null };
