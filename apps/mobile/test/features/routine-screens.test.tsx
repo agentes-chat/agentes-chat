@@ -1,7 +1,20 @@
 import { expect, test } from "bun:test";
 import type { AgentProposalCard, ApiClient, MailAccount, Routine, RoutineRun } from "@agenteschat/client";
 import { fakeMailOf } from "../../../web/test/fake-api";
-import { ADA_ID, ATLAS_ID, asked, controls, field, press, pressable, seedState, show, type, words } from "../render";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  asked,
+  controls,
+  field,
+  on,
+  press,
+  pressable,
+  seedState,
+  show,
+  type,
+  words,
+} from "../render";
 
 const { AgentPickScreen } = await import("../../src/features/dashboards/AgentPickScreen");
 const { AgentProposalView } = await import("../../src/features/agents/ProposalCard");
@@ -107,7 +120,7 @@ test("a service's own signing secret is pasted hidden, and never shown back", as
     trusted: false,
   } as const;
   const sent: unknown[] = [];
-  const server = routineIs({ trigger: { ...trigger, methods: ["POST"] } }, () => ({
+  const server = routineIs({ trigger: { ...trigger, methods: ["POST"] } }, ({ routines }) => ({
     newHookSecret: (...args) => {
       sent.push(args[2]);
       return routines.newHookSecret(...args);
@@ -119,6 +132,8 @@ test("a service's own signing secret is pasted hidden, and never shown back", as
   expect(field("The service's signing secret").type).toBe("password");
   await press("Save");
   expect(sent).toEqual(["whsec-example"]);
+  // Saved: the form is gone, and the secret with it.
+  expect(on().queryAllByLabelText("The service's signing secret").length).toBe(0);
   expect(words()).not.toContain("whsec-example");
 });
 
