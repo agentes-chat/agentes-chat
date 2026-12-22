@@ -1,7 +1,10 @@
 import type { Agent } from "@agenteschat/client";
-import { useAgentAi, useSetAccountPermissions, useWhoUses } from "@agenteschat/client";
+import { useAgentAi, useAiAccounts, useCredentials, useSetAccountPermissions, useWhoUses } from "@agenteschat/client";
+import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
+import { can, makesAgents } from "@agenteschat/client/lib/permissions";
+import { keyResult } from "@agenteschat/client/lib/right-hand";
 import {
   type AiSource,
   type PlanAi,
@@ -45,7 +48,8 @@ import { useDirectory, useMeId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ConnectScene } from "./ConnectScene";
 import { CoverStep } from "./CoverStep";
-import { whoUsesHref } from "./who-uses";
+import { Note, useAnswer } from "./parts";
+import { type WhoAdded, whoUsesHref } from "./who-uses";
 
 /*
  * "Quem usa esta IA?" on the phone, the web's one list that puts agents on an AI and takes them off it (ADR 0061,
@@ -53,9 +57,9 @@ import { whoUsesHref } from "./who-uses";
  * sign-in.
  */
 
-/** Opens "Quem usa?" for an AI already there, the agents it is for checked. */
-export const openWhoUses = (source: AiSource, agentIds: readonly string[] = []) =>
-  router.push(whoUsesHref(source, agentIds) as never);
+/** Opens "Quem usa?" for an AI, `start` the agents that start checked; `added`: it ends adding that AI. */
+export const openWhoUses = (source: AiSource, start: WhoStart = "none", added?: WhoAdded) =>
+  router.push(whoUsesHref(source, start, added) as never);
 
 /**
  * The shared list (`useWhoUses`) with this screen's toast and its button's words. `finish` saves and says how it went
@@ -316,13 +320,142 @@ export function WhoUsesStep({
   );
 }
 
-/** "Quem usa X?" of an AI already there, from its address (`whoSourceOf`). */
-export function WhoUsesScreen({ source, agentIds }: { source: AiSource | null; agentIds: readonly string[] }) {
-  const who = useWhoList(source, agentIds.length > 0 ? agentIds : "none");
-  return <WhoUsesStep who={who} onEnd={() => router.back()} />;
+/**
+ * "Quem usa X?" from its address (`whoSourceOf`): of an AI already there, or (`added`) as the end of adding one, which
+ * then has the message it was added for answered.
+ */
+export function WhoUsesScreen({
+  source,
+  start,
+  added,
+}: {
+  source: AiSource | null;
+  start: WhoStart;
+  added: WhoAdded | null;
+}) {
+  const { t } = useTranslation();
+  const who = useWhoList(source, start);
+  const answer = useAnswer(added?.from);
+  const just = useAddedAi(added ? source : null);
+  const name = who.name || just.name;
+  if (!added) return <WhoUsesStep who={who} onEnd={() => router.back()} />;
+  // Nobody to ask about: no agent yet, or a server that lists no accounts.
+  const nobody = !who.loading && !who.error && (who.missing || who.rows.length === 0);
+  const said = added.said ?? [];
+  const lines =
+    source && "key" in source
+      ? keyResult(t, nobody && said.includes("all") ? { kind: "all" } : null, {
+          label: name,
+          reused: said.includes("reused"),
+          check: said.includes("unchecked") ? "unchecked" : "ok",
+        }).lines
+      : [];
+  if (nobody)
+    return (
+      <NobodyYet
+        name={name}
+        lines={lines}
+        mark={who.ai ? whoMark(who.ai) : just.mark}
+        isKey={source !== null && "key" in source}
+        account={just.mine}
+        answer={answer}
+      />
+    );
+  return (
+    <WhoUsesStep
+      who={who}
+      added
+      name={name}
+      over={lines.map((line) => (
+        <Note key={line} icon="info" inset>
+          {line}
+        </Note>
+      ))}
+      onEnd={() => {
+        answer();
+        router.back();
+      }}
+    />
+  );
+}
+
+/** The AI just added, for as long as (or where) the list doesn't have it: its name, its mark, and whether it is mine. */
+function useAddedAi(source: AiSource | null) {
+  const { t } = useTranslation();
+  const { orgId, org } = useOrg();
+  const accountId = source && "account" in source ? source.account : null;
+  const keyId = source && "key" in source ? source.key : null;
+  const account = useAiAccounts(orgId, accountId !== null).data?.accounts.find((a) => a.id === accountId);
+  const key = useCredentials(orgId, keyId !== null && can(org, "manage_credentials")).data?.find((k) => k.id === keyId);
+  return {
+    name: account ? accountInLine(t, account) : (key?.label ?? ""),
+    mark: account ? <ProviderLogo id={account.provider ?? account.kind} size="sm" /> : <Icon name="key" size={18} />,
+    mine: account?.mine ? account.id : null,
+  };
+}
+
+/**
+ * Added with nobody to ask about: it is connected, what that means for the agents to come, and, for whoever may make one
+ * on a plan of their own (`account`), an agent that thinks with it. `lines`: what saving a key came to.
+ */
+function NobodyYet({
+  name,
+  lines,
+  mark,
+  isKey,
+  account,
+  answer,
+}: {
+  name: string;
+  lines: readonly string[];
+  mark: ReactNode;
+  isKey: boolean;
+  account: string | null;
+  answer: () => void;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory();
+  const make = account !== null && makesAgents(org) ? account : null;
+  const none = dir.agents.length === 0;
+  return (
+    <CoverStep
+      scene={(y, height) => <ConnectScene y={y} height={height} agents={dir.agents} mark={mark} day />}
+      title={t(isKey ? "connectAi.result.saved" : "aiAccounts.addFlow.done", { label: name })}
+      line={isKey ? lines.join(" ") : t(none ? "connectAi.forNewAgentsHint" : "aiHub.order.sub")}
+      day
+      foot={
+        <View style={styles.foot}>
+          {make ? (
+            <Button
+              variant="primary"
+              wide
+              label={t("connectAi.makeAgent")}
+              onPress={() => {
+                answer();
+                // Criar agente takes this screen's place: its back lands where the flow was opened from.
+                router.back();
+                router.push(`/new-agent?account=${encodeURIComponent(make)}` as never);
+              }}
+            />
+          ) : null}
+          <Button
+            variant={make ? "secondary" : "primary"}
+            wide
+            label={t("connectAi.done")}
+            onPress={() => {
+              answer();
+              router.back();
+            }}
+          />
+        </View>
+      }
+    />
+  );
 }
 
 const styles = StyleSheet.create({
   list: { gap: SPACE[4] },
   answers: { alignItems: "center", columnGap: SPACE[2], rowGap: SPACE[1] },
+  foot: { gap: SPACE[2] },
 });

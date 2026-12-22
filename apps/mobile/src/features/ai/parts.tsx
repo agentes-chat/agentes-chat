@@ -1,10 +1,11 @@
 import type { OrgSummary } from "@agenteschat/client";
-import { useComputerSetup, useSetPlanCredits } from "@agenteschat/client";
+import { keys, useApi, useComputerSetup, useSetPlanCredits } from "@agenteschat/client";
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import { errorText, type keyRefusal } from "@agenteschat/client/lib/errors";
 import { planHoldOf, planHoldPhoneLine } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type CodingPlan, planReplies } from "@agenteschat/client/lib/plans";
+import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import type { TFunction } from "i18next";
 import { type ReactElement, type ReactNode, useEffect, useState } from "react";
@@ -34,6 +35,7 @@ import { openLink } from "../links/open-link";
 import { usePersonalView } from "../settings/hooks";
 import { useColors } from "../shared/hooks";
 import { errorHaptic, successHaptic } from "../shared/parts";
+import { answerOnce } from "./connect-flow";
 import { showPlanReplies } from "./logic";
 
 /** Our own website's pages in the in-app browser (its own module, for the links opened at launch). */
@@ -42,6 +44,17 @@ export { openOwnPage } from "../links/own-page";
 /**
  * The pieces the web's AI panels are made of (`SettingNote`, the numbered `Step`, `OpenPage`), on the phone.
  */
+
+/** Has the agent answer the message its AI was connected from (`answerOnce`), and reads again who has an AI. */
+export function useAnswer(from: string | undefined) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const { orgId } = useOrg();
+  return () => {
+    void qc.invalidateQueries({ queryKey: keys.aiStatus(orgId) });
+    if (from) answerOnce(from, (id) => api.chat.answerNow(orgId, id));
+  };
+}
 
 /** The billing hold on this workspace that stops its plans (`planHoldOf`). */
 export const usePlanHold = (orgId: string, org: OrgSummary | null | undefined) =>

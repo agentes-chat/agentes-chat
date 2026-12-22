@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AiSource } from "@agenteschat/client/lib/who-uses";
 import { sceneCast } from "../../src/features/ai/logic";
-import { whoSourceOf, whoUsesHref } from "../../src/features/ai/who-uses";
+import { keySaid, whoAddedOf, whoSourceOf, whoStartOf, whoUsesHref } from "../../src/features/ai/who-uses";
 
 const agent = (id: string, builtin: "right_hand" | null = null) => ({ id, builtin });
 
@@ -41,6 +41,25 @@ describe("the address of Quem usa", () => {
       expect(url.searchParams.get("ids")).toBe("a1,a2");
     }
     expect(whoUsesHref({ account: "a1" })).toBe("/who-uses?account=a1");
+  });
+
+  test("who starts checked: the agents named, the ones with no AI, or nobody new", () => {
+    const of = (href: string) => Object.fromEntries(new URL(href, "http://localhost").searchParams);
+    for (const start of [["a1", "a2"], "idle", "none"] as const)
+      expect(whoStartOf(of(whoUsesHref({ account: "c1" }, start)))).toEqual(start as never);
+  });
+
+  test("as the end of adding an AI it answers the message it was for, and says what saving its key left to say", () => {
+    const of = (href: string) => Object.fromEntries(new URL(href, "http://localhost").searchParams);
+    // Over an AI already there it ends nothing.
+    expect(whoAddedOf(of(whoUsesHref({ account: "c1" }, ["a1"])))).toBeNull();
+    expect(whoAddedOf(of(whoUsesHref({ account: "c1" }, "idle", { from: "m1" })))).toEqual({ from: "m1", said: [] });
+    const said = keySaid({ reused: true, check: "unchecked" }, { kind: "all" });
+    expect(said).toEqual(["reused", "unchecked", "all"]);
+    expect(whoAddedOf(of(whoUsesHref({ key: "k1" }, "none", { said })))).toEqual({ said });
+    // Another key still answers for the agents, or moving them failed.
+    expect(keySaid({ check: "ok" }, { kind: "other", other: "OpenAI" })).toEqual([]);
+    expect(keySaid({}, null)).toEqual([]);
   });
 
   test("an address that names no AI, or a sign-in of a kind there isn't, opens none", () => {

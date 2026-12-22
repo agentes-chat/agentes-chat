@@ -194,7 +194,11 @@ export async function settleSavedKey(
  * the agent failed and said why), so the title says it is saved and no more. A key its provider didn't answer reads as
  * saved, never as thinking: it may still fail.
  */
-export function keyResult(t: TFunction, saved: SavedKey | null, key: Credential): { title: string; lines: string[] } {
+export function keyResult(
+  t: TFunction,
+  saved: SavedKey | null,
+  key: Pick<Credential, "label" | "check" | "reused">,
+): { title: string; lines: string[] } {
   const label = key.label;
   const unchecked = key.check === "unchecked";
   const title =
