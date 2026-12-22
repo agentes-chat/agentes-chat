@@ -416,7 +416,6 @@ export function worksBelow(
   threadId: string | null,
   runs: readonly Pick<LiveRun, "agentId" | "status">[],
   runOf: (runId: string) => LiveRun | undefined,
-  locale?: string,
 ): WorkBelow[] {
   const taken = new Set(
     runs.flatMap((r) =>
@@ -433,8 +432,8 @@ export function worksBelow(
     const run = runOf(w.runId);
     out.push({
       ...run,
-      // Between calls, and before this app hears the run: that it works in the background.
-      intent: run?.intent ?? lowerFirst(loose(t)("work.status.oneUntitled"), locale),
+      // Between calls, and before this app hears the run: that it works, in a word that fits a phone.
+      intent: run?.intent ?? loose(t)("work.handed.working"),
       runId: w.runId,
       agentId: w.agentId,
       channelId: w.channelId,

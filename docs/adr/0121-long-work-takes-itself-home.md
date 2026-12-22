@@ -322,7 +322,7 @@ say push it up, so once the person answered the question the agent went on worki
 conversation saying so, while the list and the side panel said it worked.
 
 - **The conversation's last row speaks for it** (web `WorkingTail`, phone `WorkingLine`, both from `worksBelow`), as for
-  any run: the agent's face in its aura, what it does now in the live row's words (else "working in the background"),
+  any run: the agent's face in its aura, what it does now in the live row's words (else "working…"),
   the card's own time, and "Ver", which goes to the card. No stop there: the card has it. This narrows §6, where work
   never drove that row.
 - **By the messages' order, not by what is on screen.** The row shows while a work at work has a message after its card,

@@ -509,22 +509,22 @@ describe("the last row speaks for a work whose card is further up", async () => 
     runs: LiveRun[] = [],
     runOf: (id: string) => LiveRun | undefined = none,
     threadId: string | null = null,
-  ) => worksBelow(t, rows, threadId, runs, runOf, "pt-BR");
+  ) => worksBelow(t, rows, threadId, runs, runOf);
 
   test("only once something came after the card", () => {
     expect(below([card()])).toEqual([]);
     const [w] = below([card(), said]);
     expect(w).toMatchObject({ runId: "r1", agentId: "ada", anchorId: "a1", workingSince: Date.parse(ago(12)) });
-    expect(barStep(t, w as LiveRun, "pt-BR", NOW.getTime())).toBe("trabalhando em segundo plano…");
+    expect(barStep(t, w as LiveRun, "pt-BR", NOW.getTime())).toBe("trabalhando…");
   });
 
   test("it says the run's own call, never that it writes", () => {
     const calling = run({ work: [{ kind: "call", tool: "web_search", running: true, output: [] } as never] });
     const [w] = below([card(), said], [], (id) => (id === "r1" ? calling : undefined));
     expect(w?.status).toBe("thinking");
-    expect(barStep(t, w as LiveRun, "pt-BR", NOW.getTime())).not.toContain("segundo plano");
+    expect(barStep(t, w as LiveRun, "pt-BR", NOW.getTime())).not.toContain("trabalhando");
     const [between] = below([card(), said], [], () => run());
-    expect(barStep(t, between as LiveRun, "pt-BR", NOW.getTime())).toBe("trabalhando em segundo plano…");
+    expect(barStep(t, between as LiveRun, "pt-BR", NOW.getTime())).toBe("trabalhando…");
   });
 
   test("not while it waits, once it is over, nor where it no longer talks", () => {

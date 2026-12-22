@@ -5114,7 +5114,7 @@ interface WorkHere {
  * stays there `TYPING_LINGER_MS` past their last frame. Ticks each second while someone is.
  */
 function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks, handoffsInView, messages }: WorkHere) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const all = useStreams((s) => runsInChannel(s, channelId).filter((r) => visible?.current(r) ?? true), sameRuns);
@@ -5122,8 +5122,8 @@ function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks,
   // Long work whose card what came after pushed up (ADR 0121): the last row speaks for it too.
   const aside = useStreams((s) => s.aside);
   const works = useMemo(
-    () => worksBelow(t, messages, threadId, all, (id) => aside?.[id], i18n.language),
-    [t, messages, threadId, all, aside, i18n.language],
+    () => worksBelow(t, messages, threadId, all, (id) => aside?.[id]),
+    [t, messages, threadId, all, aside],
   );
   const typing = useLive((s) => s.typing[channelId]);
   // Ticks while someone is on it (a question out counts: seen on the last render).

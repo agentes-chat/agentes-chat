@@ -407,7 +407,7 @@ describe("a job at work whose card is further up", () => {
     await open(atWork());
     const tail = document.querySelector(".working-tail") as HTMLElement;
     expect(tail?.textContent).toContain("Ada");
-    expect(tail.textContent).toContain("trabalhando em segundo plano");
+    expect(tail.textContent).toContain("trabalhando…");
     await act(async () => fireEvent.click(within(tail).getByRole("button", { name: "Ver" })));
     expect(document.querySelector("[data-message-focus]")?.getAttribute("data-message-id")).toBe("anchor");
   });

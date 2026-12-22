@@ -749,8 +749,8 @@ function Chat({
   );
   // Long work whose card what came after pushed up (ADR 0121): the last line speaks for it, its "Ver" going there.
   const works = useMemo(
-    () => worksBelow(t, shownMessages, threadId, runs, (id) => live.working[id], i18n.language),
-    [t, shownMessages, threadId, runs, live.working, i18n.language],
+    () => worksBelow(t, shownMessages, threadId, runs, (id) => live.working[id]),
+    [t, shownMessages, threadId, runs, live.working],
   );
   const workLine = useMemo<WorkLine | null>(
     () =>
