@@ -475,13 +475,17 @@ export interface MachineHubDeps {
  */
 export const BRAIN_IDLE_TIMEOUT_MS = 15 * 60_000;
 
+/** How long a computer may take to send a file in parts. */
+export const PUSH_PARTS_TIMEOUT_MS = 14 * 60_000;
+
 /**
- * Default time a request may take: a command's own timeout plus slack; an upload 5.5 minutes; a pull 10.5 (the
+ * Default time a request may take: a command's own timeout plus slack; an upload 5.5 minutes, 14 in parts (under the
+ * 15 a quiet brain turn has, `BRAIN_IDLE_TIMEOUT_MS`); a pull 10.5 (the
  * runner's own limit is 10, and says why); the rest 2 minutes.
  */
 export function requestTimeoutMs(request: MachineRequest) {
   if (request.op === "exec") return (request.timeoutSeconds + 30) * 1000;
-  if (request.op === "push") return 330_000;
+  if (request.op === "push") return request.partSize ? PUSH_PARTS_TIMEOUT_MS : 330_000;
   if (request.op === "pull") return 630_000;
   // A clone of a big repository on a slow link: its own deadline plus slack.
   if (request.op === "git.sync") return (Math.max(1, request.timeoutSeconds) + 30) * 1000;
@@ -652,6 +656,13 @@ interface McpTold {
   tools?: string;
   error?: { code: string; message: string };
 }
+
+/**
+ * The most of a bridge answer's text that is kept and sent, well inside a frame. The gateway already cut the tool's own
+ * result (`MAX_RESULT_CHARS`); what people wrote meanwhile rides after it (`readAtToolBoundary`) and counts as read
+ * once handed over, so this never falls on it: it holds several messages of the longest kind.
+ */
+const MCP_TEXT_CHARS = 1_000_000;
 
 type McpOutcome =
   | { ok: true; text: string; images?: ToolImage[] }
@@ -1451,7 +1462,7 @@ export function createMachineHub(deps: MachineHubDeps) {
             error: { code: "mission.unavailable", message: "Missions are not available on this server." },
           });
     const out: McpOutcome = await run().catch(bridgeFailed);
-    const kept: McpOutcome = out.ok ? { ...out, text: cutText(out.text, 50_000) } : out;
+    const kept: McpOutcome = out.ok ? { ...out, text: cutText(out.text, MCP_TEXT_CHARS) } : out;
     const write = async (result: McpOutcome) => {
       await db.update(machineMcpCalls).set({ result }).where(callKey(machineId, frame.callId));
     };

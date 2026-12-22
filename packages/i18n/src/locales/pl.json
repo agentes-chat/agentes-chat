@@ -2548,6 +2548,10 @@
     "unreadMentions_few": "{{count}} wzmianki o tobie",
     "unreadMentions_many": "{{count}} wzmianek o tobie",
     "unreadMentions_other": "{{count}} wzmianki o tobie",
+    "unreadForYou_one": "{{count}} dla ciebie",
+    "unreadForYou_few": "{{count}} dla ciebie",
+    "unreadForYou_many": "{{count}} dla ciebie",
+    "unreadForYou_other": "{{count}} dla ciebie",
     "unreadThreads_one": "Wątki: {{count}} z nieprzeczytanymi odpowiedziami",
     "unreadThreads_few": "Wątki: {{count}} z nieprzeczytanymi odpowiedziami",
     "unreadThreads_many": "Wątki: {{count}} z nieprzeczytanymi odpowiedziami",
@@ -2555,7 +2559,10 @@
     "unreadNotifications_one": "{{count}} nieprzeczytane powiadomienie",
     "unreadNotifications_few": "{{count}} nieprzeczytane powiadomienia",
     "unreadNotifications_many": "{{count}} nieprzeczytanych powiadomień",
-    "unreadNotifications_other": "{{count}} nieprzeczytane powiadomienia"
+    "unreadNotifications_other": "{{count}} nieprzeczytane powiadomienia",
+    "unreadHint": "Nieprzeczytane",
+    "unreadHintNext": "Przejdź do następnej nieprzeczytanej rozmowy",
+    "unreadHintPrevious": "Przejdź do poprzedniej nieprzeczytanej rozmowy"
   },
   "aiChoice": {
     "autoEffort": "Wybiera, ile myśleć przy każdym zadaniu, na wybranym modelu."
@@ -10193,7 +10200,7 @@
       "addCriterion": "Dodaj kryterium",
       "removeCriterion": "Usuń kryterium",
       "drop": "Upuść, żeby dołączyć do zadania",
-      "dropText": "Zdjęcia, filmy, PDF-y, arkusze… do {{max}} MB każdy.",
+      "dropText": "Zdjęcia, filmy, PDF-y, arkusze… do {{max}} każdy.",
       "createHint": "{{keys}} tworzy zadanie"
     },
     "back": "Zadania",
@@ -11943,7 +11950,11 @@
       "archive": "Archiwizuj",
       "unarchive": "Przywróć z archiwum",
       "move": "Wyjmij z kanału",
-      "return": "Wróć do kanału"
+      "return": "Wróć do kanału",
+      "follow": "Obserwuj wątek",
+      "unfollow": "Przestań obserwować wątek",
+      "followed": "Obserwujesz teraz ten wątek",
+      "unfollowed": "Nie obserwujesz już tego wątku"
     },
     "notes": {
       "archivedTitle": "Tylko do odczytu.",
@@ -15836,6 +15847,11 @@
     "uploadDone": "gotowe",
     "uploadFailed": "błąd",
     "hideUploads": "Ukryj przesyłanie",
+    "cancelUpload": "Anuluj przesyłanie {{name}}",
+    "uploadsFailed_one": "Nie przesłano {{count}} pliku",
+    "uploadsFailed_few": "Nie przesłano {{count}} plików",
+    "uploadsFailed_many": "Nie przesłano {{count}} plików",
+    "uploadsFailed_other": "Nie przesłano {{count}} pliku",
     "dropText": "Obrazy, PDF-y, arkusze, dowolne pliki. Aby wysłać plik na kanał, upuść go na rozmowę.",
     "trashNote": "Przywrócić go może osoba, która go utworzyła, poprosiła o niego agenta, jest właścicielem agenta, albo administrator.",
     "trashEmptyText": "To, co usuniesz z Drive, zostaje tu przez 30 dni.",
@@ -19028,7 +19044,7 @@
     "uploaded": "„{{name}}” jest w Drive.",
     "uploadVersion": "Prześlij nową wersję",
     "uploadingVersion": "Przesyłanie…",
-    "tooLarge": "„{{name}}” przekracza {{max}} MB, czyli limit na plik.",
+    "tooLarge": "„{{name}}” przekracza {{max}}, czyli limit na plik.",
     "dropHint": "Upuść, żeby przesłać do Drive",
     "previewLoading": "Ładowanie podglądu…",
     "previewFailed": "Nie udało się wyświetlić podglądu. Pobierz plik, żeby go otworzyć.",
@@ -19247,6 +19263,7 @@
       "testFirst": "Przetestuj połączenie z tymi ustawieniami, zanim je włączysz.",
       "voiceLength": "Nagranie jest za długie lub za krótkie.",
       "sendAgain": "Plik nie dotarł w całości. Wyślij go ponownie.",
+      "tooManyUploads": "Za dużo plików przesyła się naraz. Poczekaj, aż część się skończy, i spróbuj ponownie.",
       "serverKey": "Ten klucz jest w ustawieniach serwera.",
       "input": "Nie udało się. Sprawdź, co wpisano, i spróbuj ponownie.",
       "conflict": "Teraz nie można tego zrobić. Odśwież i spróbuj ponownie.",
@@ -19501,7 +19518,7 @@
       "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator."
     },
     "artifact": {
-      "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
+      "fileTooLarge": "Plik przekracza {{max}}, czyli limit na plik.",
       "notVersioned": "Obraz, wideo ani nagranie nie mają wersji. Wyślij jako nowy plik.",
       "fileRequired": "Wybierz plik do przesłania.",
       "fileNameRequired": "Plik musi mieć nazwę.",
