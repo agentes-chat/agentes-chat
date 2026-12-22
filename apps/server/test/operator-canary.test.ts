@@ -793,16 +793,16 @@ beforeAll(async () => {
     orgId,
     agentId,
     routineId: routine?.id ?? "",
-    code: "canary code",
-    summary: "canary summary",
-    state: { last: "canary-state" },
-    tools: ["canary-tool"],
-    widgetFingerprint: "canary-widget",
+    code: "tripwire code",
+    summary: "tripwire summary",
+    state: { last: "tripwire-state" },
+    tools: ["tripwire-tool"],
+    widgetFingerprint: "tripwire-widget",
     status: "retired",
-    retiredReason: "canary",
+    retiredReason: "tripwire",
   });
   await addRunStep(db, run, "context", {
-    routineScript: { scriptId, mode: "shadow", outcome: "report", error: "canary-error" },
+    routineScript: { scriptId, mode: "shadow", outcome: "report", error: "tripwire-error" },
   });
   await db.insert(schema.routineRuns).values({
     orgId,
@@ -815,7 +815,7 @@ beforeAll(async () => {
     event: { body: "tripwire event" },
     dedupeKey: "tripwire-delivery",
     agentRunId: run.id,
-    script: { scriptId, mode: "shadow", outcome: "report", calls: 1, ms: 10, data: { note: "canary-widget" } },
+    script: { scriptId, mode: "shadow", outcome: "report", calls: 1, ms: 10, data: { note: "tripwire-widget" } },
   });
   await db.insert(schema.agentConsultations).values({
     orgId,
