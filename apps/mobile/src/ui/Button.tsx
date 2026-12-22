@@ -6,7 +6,7 @@ import { PressScale } from "./PressScale";
 import { disabledButton, UNDRAWN, withAlpha } from "./palette";
 import { controlRadius, RADIUS } from "./radius";
 import { SPACE, TOUCH } from "./rhythm";
-import { os, systemText } from "./Text";
+import { EVEN_LINES, os, systemText } from "./Text";
 import { type Theme, useTheme } from "./theme";
 import { CHROME_MAX_SCALE, type OS, type TypeStyle, type Weight, weights } from "./type-scale";
 
@@ -262,6 +262,7 @@ export function Button({
       >
         {leading ? leading(labelColor) : null}
         <RNText
+          {...(wrap ? EVEN_LINES : null)}
           numberOfLines={wrap ? 0 : 1}
           maxFontSizeMultiplier={CHROME_MAX_SCALE}
           style={[words, { color: labelColor }, wrap ? [styles.wrap, { paddingVertical: wrapPad(s, words) }] : null]}

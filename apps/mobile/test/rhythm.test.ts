@@ -285,6 +285,15 @@ test("a button that is working keeps its size: the spinner draws over its words,
   expect(face.match(/loading \?/g)?.length).toBe(1);
 });
 
+test('a button whose words wrap evens its lines out: no address ends alone (".com") under the first line', () => {
+  const button = source("Button.tsx");
+  const label = button.slice(button.indexOf("<RNText"), button.indexOf("</RNText>"));
+  expect(label).toContain("{...(wrap ? EVEN_LINES : null)}");
+  expect(source("Text.tsx")).toContain(
+    'export const EVEN_LINES = { textBreakStrategy: "balanced", lineBreakStrategyIOS: "push-out" } as const;',
+  );
+});
+
 test("a grouped row says its help once: a sub line or an ⓘ, never both; beside an ⓘ only a status", () => {
   const grouped = source("Grouped.tsx");
   expect(grouped).toMatch(
