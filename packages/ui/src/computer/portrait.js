@@ -6,10 +6,10 @@
  * plain JavaScript with types in portrait.d.ts and no imports).
  *
  * Our own drawings, never the vendors' marks: each system is told apart by its
- * device and what its screen shows.
+ * device and what its screen shows (the Mac boxes, with no screen, carry a generic pixel apple).
  *   mac            a MacBook: an aluminum laptop with the screen notch; the screen shows our sky with a pixel agent
- *   macMini        a dark display on an aluminum stand, a flat aluminum box in front of it
- *   macStudio      the same display, a taller aluminum box in front of it (a Mac Studio or a Mac Pro)
+ *   macMini        a low square aluminum box with soft corners, a generic apple on top, ports and a light in front
+ *   macStudio      the same box, narrower and taller (a Mac Studio or a Mac Pro)
  *   imac           an all-in-one: a light bezel, a tinted chin and stand
  *   windows        a light monitor on a stand; a window and a taskbar over the sky
  *   windowsLaptop  a PC laptop: no notch, a dark base; the window and taskbar on its screen
@@ -38,8 +38,8 @@ export const COMPUTER_ART = {
   mac: [3, 42],
   windows: [4, 40],
   linux: [12, 25],
-  macMini: [3, 42],
-  macStudio: [3, 42],
+  macMini: [4, 40],
+  macStudio: [9, 30],
   imac: [6, 36],
   windowsLaptop: [3, 42],
   linuxLaptop: [3, 42],
@@ -54,8 +54,8 @@ export const COMPUTER_ROWS = {
   mac: [6, 33],
   windows: [5, 39],
   linux: [3, 42],
-  macMini: [4, 38],
-  macStudio: [4, 38],
+  macMini: [15, 23],
+  macStudio: [11, 28],
   imac: [4, 38],
   windowsLaptop: [6, 33],
   linuxLaptop: [6, 33],
@@ -86,15 +86,17 @@ function painter(ctx) {
       ctx.fillRect(x, y, 1, 1);
     }
   };
-  /* A dithered ramp across a box: `f(x, y)` from 0 to 1 picks between the tones (ordered dither). */
+  /* One cell of a dithered ramp: `v` from 0 to 1 picks between the tones (ordered dither). */
+  const tone = (x, y, tones, v) => {
+    const k = Math.max(0, Math.min(1, v)) * (tones.length - 1);
+    const lo = Math.floor(k);
+    set(x, y, tones[Math.min(tones.length - 1, lo + (k - lo > BAYER[(x & 3) + (y & 3) * 4] ? 1 : 0))]);
+  };
+  /* A dithered ramp across a box: `f(x, y)` from 0 to 1 picks between the tones. */
   const ramp = (x0, y0, w, h, tones, f) => {
     for (let y = y0; y < y0 + h; y++)
-      for (let x = x0; x < x0 + w; x++) {
-        const v = Math.max(0, Math.min(1, f((x - x0) / Math.max(1, w - 1), (y - y0) / Math.max(1, h - 1))));
-        const k = v * (tones.length - 1);
-        const lo = Math.floor(k);
-        set(x, y, tones[Math.min(tones.length - 1, lo + (k - lo > BAYER[(x & 3) + (y & 3) * 4] ? 1 : 0))]);
-      }
+      for (let x = x0; x < x0 + w; x++)
+        tone(x, y, tones, f((x - x0) / Math.max(1, w - 1), (y - y0) / Math.max(1, h - 1)));
   };
   const box = (x, y, w, h, c) => {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, c);
@@ -102,7 +104,7 @@ function painter(ctx) {
   const clear = (...pts) => {
     for (const [x, y] of pts) ctx.clearRect(x, y, 1, 1);
   };
-  return { set, ramp, box, clear };
+  return { set, tone, ramp, box, clear };
 }
 
 /* A soft floor shadow: sparse dither that fades out to the sides. */
@@ -146,11 +148,12 @@ function agent(p, x, y, state, t) {
 
 const light = (state) => (state === "offline" ? ALU[4] : state === "paused" ? WARN : OK);
 
-/* Whether cell (x, y)'s centre is inside the rounded box at (x0, y0), w×h, corner radius r. */
-function inRounded(x, y, x0, y0, w, h, r) {
-  const qx = Math.max(x0 + r - (x + 0.5), 0, x + 0.5 - (x0 + w - r));
-  const qy = Math.max(y0 + r - (y + 0.5), 0, y + 0.5 - (y0 + h - r));
-  return qx * qx + qy * qy <= r * r;
+/* Whether cell (x, y)'s centre is inside the rounded box at (x0, y0), w×h, corner radius r (`ry` tall: a corner
+   seen at a slant). */
+function inRounded(x, y, x0, y0, w, h, r, ry = r) {
+  const qx = Math.max(x0 + r - (x + 0.5), 0, x + 0.5 - (x0 + w - r)) / r;
+  const qy = Math.max(y0 + ry - (y + 0.5), 0, y + 0.5 - (y0 + h - ry)) / ry;
+  return qx * qx + qy * qy <= 1;
 }
 
 /* The phones' shared body, standing on its foot (cols 14..33, rows 4..43): a metal rail lit from the top left, a
@@ -220,31 +223,37 @@ function pcLaptop(p, state, dark, t, face) {
   p.box(5, 36, 38, 1, SLATE[3]);
 }
 
-/* A Mac's display: a graphite bezel, the screen, an aluminum neck and foot (cols 12..43). */
-function macDisplay(p, state, dark, t) {
-  p.box(12, 4, 32, 23, GRAPHITE[2]);
-  p.clear([12, 4], [43, 4], [12, 26], [43, 26]);
-  screen(p, 14, 6, 28, 19, state, t, dark);
-  if (state !== "offline") {
-    p.box(14, 6, 28, 1, "rgba(255,255,255,.55)");
-    agent(p, 26, 14, state, t);
-  }
-  p.ramp(25, 27, 6, 6, ALU, (u) => 0.2 + 0.45 * u);
-  p.ramp(20, 33, 16, 2, ALU, (u, v) => 0.1 + 0.4 * v + 0.15 * Math.abs(u - 0.5));
+/* A generic apple, 7×8 cells from (x, y): a leaf, two shoulders, a bite out of the right side. */
+const APPLE = ["....#..", "...#...", ".##.##.", "#######", "#####..", "#####..", "#######", ".##.##."];
+function apple(p, x, y, c) {
+  APPLE.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) if (row[i] === "#") p.set(x + i, y + j, c);
+  });
 }
 
-/* An aluminum box in front of the display, `h` rows tall from row `y` (a Mac mini, a Mac Studio), its light at the front. */
-function macBox(p, state, x, y, w, h) {
-  p.ramp(x, y, w, 2, ALU, (u) => 0.1 + 0.2 * u);
-  p.ramp(x, y + 2, w, h - 3, ALU, (u, v) => 0.45 + 0.3 * v + 0.1 * u);
-  p.box(x, y + 1, w, 1, ALU[3]);
-  for (let j = y; j < y + h; j++) {
-    p.set(x, j, ALU[4]);
-    p.set(x + w - 1, j, ALU[5]);
-  }
-  p.box(x, y + h - 1, w, 1, ALU[5]);
-  p.clear([x, y], [x + w - 1, y]);
-  p.set(x + w - 3, y + h - 3, light(state));
+/* An aluminum box with soft corners, seen a little from above: its top (x, y, w×h, the corners `r` wide and `ry`
+   tall) over a front `depth` rows high, the apple on top. Returns the row its front's middle is on. */
+function macBox(p, { x, y, w, h, r, ry, depth }) {
+  const top = (i, j) => inRounded(i, j, x, y, w, h, r, ry);
+  const body = (i, j) => {
+    for (let k = 0; k <= depth; k++) if (top(i, j - k)) return true;
+    return false;
+  };
+  for (let j = y; j < y + h + depth; j++)
+    for (let i = x; i < x + w; i++) {
+      if (!body(i, j)) continue;
+      const u = (i - x) / (w - 1);
+      if (top(i, j)) {
+        // The polished edge where the top turns into the front, then the top's outline, then the top.
+        if (!top(i, j + 1)) p.set(i, j, ALU[0]);
+        else if (!top(i - 1, j) || !top(i + 1, j) || !top(i, j - 1)) p.set(i, j, ALU[3]);
+        else p.tone(i, j, ALU, 0.05 + 0.25 * ((j - y) / h) + 0.15 * u);
+      } else if (!body(i, j + 1) || !body(i + 1, j)) p.set(i, j, ALU[5]);
+      else if (!body(i - 1, j)) p.set(i, j, ALU[4]);
+      else p.tone(i, j, ALU, 0.48 + 0.16 * u);
+    }
+  apple(p, x + (w >> 1) - 3, y + ((h - 8) >> 1), ALU[4]);
+  return y + h + (depth >> 1);
 }
 
 const DRAW = {
@@ -324,18 +333,21 @@ const DRAW = {
     p.set(23, 38, ALU[5]);
     p.set(27, 39, light(state));
   },
-  /* A Mac mini on the desk in front of its display. */
-  macMini(p, state, dark, t) {
-    shadow(p, 24, 40, 21, dark);
-    macDisplay(p, state, dark, t);
-    macBox(p, state, 3, 34, 17, 6);
+  /* A Mac mini: a low square box, the ports and the light on its front. */
+  macMini(p, state, dark) {
+    shadow(p, 24, 36, 20, dark);
+    const front = macBox(p, { x: 4, y: 15, w: 40, h: 13, r: 7, ry: 4, depth: 8 });
+    for (const x of [11, 14]) p.box(x, front, 2, 1, GRAPHITE[1]);
+    p.set(17, front, GRAPHITE[1]);
+    p.box(35, front, 2, 1, light(state));
   },
-  /* A Mac Studio (or a Mac Pro): a taller box. */
-  macStudio(p, state, dark, t) {
-    shadow(p, 24, 40, 21, dark);
-    macDisplay(p, state, dark, t);
-    macBox(p, state, 3, 29, 14, 11);
-    for (const x of [6, 8]) p.set(x, 36, ALU[5]);
+  /* A Mac Studio (or a Mac Pro): the same box, narrower and taller, its ports low on the front. */
+  macStudio(p, state, dark) {
+    shadow(p, 24, 37, 15, dark);
+    const front = macBox(p, { x: 9, y: 11, w: 30, h: 12, r: 5, ry: 3, depth: 14 });
+    for (const x of [14, 17]) p.box(x, front + 4, 2, 1, GRAPHITE[1]);
+    p.box(21, front + 4, 4, 1, GRAPHITE[1]);
+    p.box(32, front + 4, 2, 1, light(state));
   },
   /* An iMac: the light bezel, a tinted chin, a slim stand of the same tint. */
   imac(p, state, dark, t) {

@@ -72,6 +72,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   computerWindows: null,
   computerLinux: null,
   computerMacMini: null,
+  computerMacStudio: null,
   computerImac: null,
   computerLaptop: null,
   archive: { sf: "archivebox", fill: "archivebox.fill" },

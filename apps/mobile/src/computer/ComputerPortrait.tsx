@@ -133,7 +133,7 @@ export const ComputerPortrait = memo(ComputerPortraitView);
 const ICONS = {
   mac: "computerMac",
   macMini: "computerMacMini",
-  macStudio: "computerMacMini",
+  macStudio: "computerMacStudio",
   imac: "computerImac",
   windows: "computerWindows",
   windowsLaptop: "computerLaptop",

@@ -483,11 +483,16 @@ export const extraIcons = {
     ["path", { d: "M2.5 7.17h15" }],
     ["path", { d: "m6 10 2.17 1.75-2.17 1.75M10 13.58h3.83" }],
   ],
-  /** Computers: a Mac's display with a small box in front of it (a Mac mini, a Mac Studio). */
+  /** Computers: a low square box, its top over its front (a Mac mini). */
   computerMacMini: [
-    ["rect", { x: "5", y: "2.92", width: "12.5", height: "8.75", rx: "1.67" }],
-    ["path", { d: "M11.25 11.67v3.33M9.17 15h4.17" }],
-    ["rect", { x: "2.08", y: "13.33", width: "6.25", height: "3.33", rx: "1" }],
+    ["rect", { x: "2.5", y: "6.25", width: "15", height: "8.33", rx: "2.5" }],
+    ["path", { d: "M2.5 11.25h15" }],
+  ],
+  /** Computers: the same box, taller, its ports on the front (a Mac Studio, a Mac Pro). */
+  computerMacStudio: [
+    ["rect", { x: "4.17", y: "4.17", width: "11.67", height: "11.67", rx: "2.5" }],
+    ["path", { d: "M4.17 8.75h11.67" }],
+    ["path", { d: "M7 12.92h1.67M10.42 12.92h2.5" }],
   ],
   /** Computers: an all-in-one, its chin and slim stand (an iMac). */
   computerImac: [

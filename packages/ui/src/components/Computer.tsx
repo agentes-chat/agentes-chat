@@ -83,7 +83,7 @@ export function ComputerPortrait({ kind, state, size = 48, label, className }: C
 const ICONS: Record<ComputerShape, IconName> = {
   mac: "computerMac",
   macMini: "computerMacMini",
-  macStudio: "computerMacMini",
+  macStudio: "computerMacStudio",
   imac: "computerImac",
   windows: "computerWindows",
   windowsLaptop: "computerLaptop",

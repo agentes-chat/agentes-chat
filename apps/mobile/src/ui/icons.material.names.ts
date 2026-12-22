@@ -69,6 +69,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   computerWindows: null,
   computerLinux: null,
   computerMacMini: null,
+  computerMacStudio: null,
   computerImac: null,
   computerLaptop: null,
   archive: "archive",
