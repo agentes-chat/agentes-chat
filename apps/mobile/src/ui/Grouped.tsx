@@ -490,7 +490,10 @@ interface RowProps {
    * the button to the row's end: a meter in what the button left of the column was a stub.
    */
   below?: ReactNode;
-  /** A line of facts under the small line, in faint, read out with the label (a `below` node is not). */
+  /**
+   * A line of facts under the small line, in faint, read out with the label (a `below` node is not); it runs on under a
+   * word button as `below` does. Two lines at most, as many as it needs with `subLines` 0.
+   */
   belowText?: string;
   /** A rounded tile with this icon on the left. */
   icon?: IconName;
@@ -989,7 +992,7 @@ function Row({
         below
       )}
       {belowText ? (
-        <Text variant={small.variant} tone={underTone} numberOfLines={2}>
+        <Text variant={small.variant} tone={underTone} numberOfLines={subLines === 0 ? 0 : summaryLines}>
           {belowText}
         </Text>
       ) : null}
@@ -1236,7 +1239,7 @@ function Row({
           {/* Under the face and the words, never under the choice's mark: the mark answers for the whole row. */}
           {hasUnder ? <View style={leadingChoice ? m3.underMark : null}>{under}</View> : null}
         </>
-      ) : action && below ? (
+      ) : action && (below || belowText) ? (
         <>
           {lead}
           <View style={styles.grow}>
@@ -1489,7 +1492,7 @@ const styles = StyleSheet.create({
   firstLine: { alignItems: "flex-start" },
   media: { flexDirection: "column", alignItems: "stretch", gap: MEDIA_ROW.under },
   mediaHead: { flexDirection: "row", alignItems: "center", gap: 12 },
-  // The label's lines and the button beside them, over what runs on under both (`below`).
+  // The label's lines and the button beside them, over what runs on under both (`below`, `belowText`).
   buttonHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   separateEnd: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 16, paddingTop: 8 },
   // A control taller than the label's line (the 28-point switch) is centred on it rather than pushed below it.

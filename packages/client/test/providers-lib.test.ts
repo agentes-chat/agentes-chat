@@ -4,6 +4,8 @@ import type { TFunction } from "i18next";
 import {
   apiModelName,
   autoMakerOf,
+  keyDetails,
+  keyFacts,
   keyLine,
   keyLooksValid,
   keyName,
@@ -124,6 +126,17 @@ describe("a saved key's line", () => {
     // A local server with no key: only where it is, with its port.
     const local = { ...cc, keyHint: "", endpoint: { ...endpoint, baseURL: "http://127.0.0.1:11434/v1" } };
     expect(keyLine(t, local)).toBe("127.0.0.1:11434");
+  });
+
+  test("in the list of AIs a key says what it is, then what tells it from the others", () => {
+    const key = { label: "Marketing", provider: "openrouter", keyHint: "7f2a" };
+    expect(keyDetails(t, key, false)).toBe('settings.keyEndsIn {"hint":"7f2a"}');
+    expect(keyDetails(t, { ...key, copies: 1 }, true)).toBe(
+      'settings.default undefined · settings.keyEndsIn {"hint":"7f2a"} · settings.keyCopies {"count":2}',
+    );
+    const endpoint = { style: "openai" as const, baseURL: "https://api.example.com/v1", models: [{ id: "m1" }] };
+    expect(keyDetails(t, { ...key, provider: "custom", endpoint }, false)).toBe("api.example.com");
+    expect(keyFacts(t, key, true)).toBe(`aiHub.apiKey undefined · ${keyDetails(t, key, true)}`);
   });
 
   test("a key saved more than once: one row, its line counting every copy", () => {
