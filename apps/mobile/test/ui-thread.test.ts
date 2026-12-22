@@ -21,7 +21,7 @@ const functionsOf = (text: string) =>
     const after = text.slice(params + closed(text, params).length);
     if (m[2] && !/^(?::[^=]+)? =>/.test(after)) return [];
     const body = after.replace(/^: \{[^}]*\}/, "");
-    return [{ name: (m[1] ?? m[2]) as string, worklet: /^[^{]*\{\s*(?:\/\/.*\s+)*"worklet"/.test(body) }];
+    return [{ name: (m[1] ?? m[2]) as string, worklet: /^[^{]*\{\s*(?:\/\/[^\n]*\n\s*)*"worklet"/.test(body) }];
   });
 
 /** What runs on the UI thread in a file: each worklet's body, and what Reanimated's hooks are handed. */
