@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { type ApiClient, ApiError } from "@agenteschat/client";
 import { useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { withChatPrefs } from "../../../web/test/fake-api";
 import { above, Before, connect, flickDown, live, message, moveTo, openChat, pass, sockets, toMe } from "../chat";
 import { animate, chatList, given, keyboard, keys, now, scroll, styleOf, tell } from "../native";
 import { asked, controls, ENG_ID, type FakeState, on, phone, press, seedState, show, type, words } from "../render";
@@ -174,10 +175,13 @@ describe("older messages", () => {
 });
 
 describe("opening", () => {
-  /** Ten messages, the last four written after I last read. */
+  /** Ten messages, the last four written after I last read, the first of those mine, from another device. */
   function unread() {
     const state = seedState();
-    state.messages = Array.from({ length: 10 }, (_, i) => message({ body: i === 9 ? "the newest" : `line ${i}` }));
+    const mine = { author: { type: "person" as const, id: state.me?.user.id ?? "" } };
+    state.messages = Array.from({ length: 10 }, (_, i) =>
+      message({ body: i === 9 ? "the newest" : `line ${i}`, ...(i === 6 ? mine : {}) }),
+    );
     const eng = state.channels.find((c) => c.id === ENG_ID);
     if (eng) Object.assign(eng, { unreadCount: 4, lastReadAt: state.messages[5]?.createdAt });
     return state;
@@ -198,7 +202,7 @@ describe("opening", () => {
     expect(more).toEqual([]);
     expect(to).toMatchObject({ to: "index", animated: false, viewPosition: 0 });
     expect(data[to?.index].key).toBe("unseen-divider");
-    expect(data[to?.index + 1].message.body).toBe("line 6");
+    expect(data[to?.index + 1].message.body).toBe("line 7");
     expect(to?.viewOffset).toBeGreaterThanOrEqual(scrollIndicatorInsets.top);
     expect([to?.shown, shown()]).toEqual([HIDDEN, 1]);
   });
@@ -212,6 +216,13 @@ describe("opening", () => {
     expect(chatList.moves.map((move) => chatList.props.data[move.index]?.message?.body)).toEqual(["line 1"]);
     await openTwice({ openAtEnd: true }, { state: unread(), between: () => void chatList.moves.splice(0) });
     expect([lines(), chatList.moves, shown()]).toEqual([[], [], 1]);
+  });
+
+  test("at its latest for who chose that: no line, and nothing goes to one", async () => {
+    await openChat({ state: withChatPrefs(unread(), { openAt: "latest" }) });
+    await pass();
+    expect(chatList.props.data.map((row: { key: string }) => row.key)).not.toContain("unseen-divider");
+    expect([chatList.moves, shown()]).toEqual([[], 1]);
   });
 
   test("at its end, it shows once there: a list still short of it is taken down, frame after frame, out of sight", async () => {

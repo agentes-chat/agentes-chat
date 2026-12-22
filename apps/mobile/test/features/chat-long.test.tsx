@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { LONG_MESSAGE, shownWhole } from "@agenteschat/client/lib/message-length";
+import { withChatPrefs } from "../../../web/test/fake-api";
 import { above, live, message, openChat, roomOf, settleAt } from "../chat";
 import { chatList, given, styleOf } from "../native";
 import { ADA_ID, ATLAS_ID, controls, ENG_ID, on, phone, press, pressable, seedState, show, words } from "../render";
@@ -70,6 +71,12 @@ describe("a message taller than a phone's two screens", () => {
       expect(folded()).toBe(0);
     },
   );
+
+  test("is whole from the start for who chose to see them so", async () => {
+    await openChat({ state: withChatPrefs(talk("João"), { fullMessages: true }) });
+    expect(settleAt(measuredPart(said("a very long text")), TALL)).toBe(TALL);
+    expect(folded()).toBe(0);
+  });
 
   test("scrolled back to, it is cut from its first frame", async () => {
     const state = talk("João");

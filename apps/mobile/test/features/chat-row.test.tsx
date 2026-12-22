@@ -181,6 +181,26 @@ test("what a routine left in a DM's bubbles, which name nobody, is named over it
   expect(JSON.stringify(phone.opened)).toContain("r-1");
 });
 
+test.each([
+  ["me", "u-walter", "· For you"],
+  ["someone else", "u-joao", "· For João"],
+])(
+  "a reminder for %s there says so over its words, which lose the mention, and opens its routine",
+  async (_who, reminderFor, whom) => {
+    const state = withChatPrefs(seedState(), { dmStyle: "bubbles" });
+    const dm = seedDm(state, { type: "agent", id: ADA_ID });
+    const meta = { reminder: true, reminderFor, routineId: `r-${reminderFor}` };
+    state.messages = [
+      message({ channelId: dm, author: { type: "agent", id: ADA_ID }, body: "@someone water the plants", meta }),
+    ];
+    await openChat({ state, channelId: dm });
+    expect(words()).toMatch(new RegExp(`Reminder${whom}.*water the plants`));
+    expect(words()).not.toContain("@someone");
+    await press("Reminder");
+    expect(JSON.stringify(phone.opened)).toContain(meta.routineId);
+  },
+);
+
 describe("a finger on a message", () => {
   test("dragged right answers it, once it is sent, its row the same all along", async () => {
     const state = seedState();
