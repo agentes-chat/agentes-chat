@@ -1,5 +1,6 @@
 import {
   type Agent,
+  ApiError,
   ApiProvider,
   agentsQuery,
   applyCallEvent,
@@ -14,6 +15,7 @@ import {
   type OrgSummary,
   RECORDER_STOP,
   type RecorderClient,
+  RecorderRefused,
   type RecorderSession,
   rolesQuery,
 } from "@agenteschat/client";
@@ -32,13 +34,17 @@ import { SocketFactoryContext } from "@/realtime/context";
 import { recorderHandle } from "./handle";
 import "./recording-view.css";
 
-/** Reads that never go stale and never retry: the view lives on what the session seeded and its events bring. */
+/**
+ * Reads that never go stale: the view lives on what the session seeded and its events bring. One the server had no
+ * answer for is asked again, as nobody sits there to reload: the shown file would stay out of the film. A refusal isn't.
+ */
 export function recorderQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: Number.POSITIVE_INFINITY,
-        retry: false,
+        retry: (count, error) =>
+          count < 5 && (error instanceof ApiError ? error.status >= 500 : !(error instanceof RecorderRefused)),
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
       },

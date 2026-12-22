@@ -171,6 +171,25 @@ test("a file some in the conversation can't read is never filmed, and leaves the
   expect((await s.recorder(file)).status).toBe(404);
 });
 
+test("an open view closes when the file goes to the trash and when the recording stops, and never opens for another workspace", async () => {
+  const s = await recorded();
+  const file = await s.makeFile("spreadsheet", "Budget");
+  const next = await s.makeFile("spreadsheet", "Forecast");
+  await s.works(file);
+  const film = livePeer(s.socketUrl(file), s.view);
+  await film.ready();
+  expect(await upgradeStatus(s.socketUrl(file).replace(s.org.orgId, crypto.randomUUID()), s.view)).toBe(403);
+  expect((await s.api(`/artifacts/${file}`, { method: "DELETE" })).status).toBe(204);
+  expect((await film.closed).code).toBe(4404);
+  expect((await s.recorder(file)).status).toBe(404);
+
+  await s.works(next);
+  const filmed = livePeer(s.socketUrl(next), s.view);
+  await filmed.ready();
+  await s.api(`/calls/${s.callId}/recordings/${s.recording.id}`, { method: "DELETE" });
+  expect((await filmed.closed).code).toBeGreaterThanOrEqual(4403);
+});
+
 test("the recording's socket: the agent's changes as they happen, nobody there, no writes, until another file shows", async () => {
   const s = await recorded();
   const file = await s.makeFile("spreadsheet", "Budget");

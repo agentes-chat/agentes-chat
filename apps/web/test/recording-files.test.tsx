@@ -78,8 +78,11 @@ const connect: ConnectCallMedia = async (_join, options) => {
   };
 };
 
+/** Past the first wait before a read is asked again. */
+const WAIT = { timeout: 4000 };
+
 /** The recording of a call where Ada works in a file of `kind`. */
-async function film(kind: LiveKind, fill: (doc: Y.Doc) => void) {
+async function film(kind: LiveKind, fill: (doc: Y.Doc) => void, { restarting = false } = {}) {
   const server = new FakeLiveServer();
   server.addFile(FILE, { kind, mode: "view" });
   server.edit(FILE, fill);
@@ -131,6 +134,10 @@ async function film(kind: LiveKind, fill: (doc: Y.Doc) => void) {
     asked.push(url);
     const file = `/api/recorder/v1/files/${FILE}`;
     if (url.startsWith(file) && refused.now) return Response.json({ error: { code: "x" } }, { status: 404 });
+    if (url === file && restarting) {
+      restarting = false;
+      return new Response("", { status: 502 });
+    }
     if (url === file) return Response.json(artifact);
     if (url === `${file}/live`) return Response.json(server.state(FILE));
     if (url === `${file}/fonts`) return Response.json({ fonts: [] });
@@ -159,7 +166,7 @@ async function film(kind: LiveKind, fill: (doc: Y.Doc) => void) {
     const region = document.querySelector<HTMLElement>('.call-work[aria-label="Ada working in Q4 plan"]');
     if (!region?.querySelector(`.lf-editor[data-kind="${kind}"]`)) throw new Error("no file on the stage");
     return region;
-  });
+  }, WAIT);
   return { server, work, asked, refused };
 }
 
@@ -214,6 +221,13 @@ describe("a file in the recording", () => {
       await waitFor(() => expect(work.textContent).toContain("Total"));
     });
   }
+
+  test("a server restarting as the file comes on the stage: the file is in the film once it answers", async () => {
+    const { work } = await film("spreadsheet", (doc) => spreadsheetFromData(doc, cells("Total"), SYSTEM), {
+      restarting: true,
+    });
+    await waitFor(() => expect(work.textContent).toContain("Total"));
+  });
 
   test("the file closed to the recording: its contents go at once and the tiles come back", async () => {
     const { server, refused } = await film("spreadsheet", (doc) => spreadsheetFromData(doc, cells("Total"), SYSTEM));
