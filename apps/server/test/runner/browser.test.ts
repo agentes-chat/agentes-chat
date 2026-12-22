@@ -743,31 +743,34 @@ test.if(posix)(
   },
 );
 
-test.if(posix)("a tab that opens while keys are being pressed is left at once, for the ones still to come", async () => {
-  const t = withTabs(["GAME"]);
-  try {
-    await t.act("open", ["https://game.example/"]);
-    t.page({ typingMs: 1_500 });
-    const started = () => t.everyCall().map((l) => l.args.slice(l.args.indexOf("--screenshot-dir") + 2).join(" "));
-    const press = { command: "press", args: ["ArrowRight"], timeoutSeconds: 5 };
-    let done = false;
-    const pressing = t.manager
-      .batch(dev, await t.folder(), { op: "browser.batch", commands: [press, press, press] })
-      .finally(() => {
-        done = true;
-      });
-    await waitFor(() => started().some((c) => c.startsWith("batch")));
-    // Its own page's popup is where the agent goes; another's isn't.
-    await t.opens("SIGNIN", "GAME");
-    expect(started()).not.toContain("tab t1");
-    await t.opens("OTHER");
-    await waitFor(() => started().includes("tab t1"));
-    expect(done).toBe(false);
-    await pressing;
-  } finally {
-    t.stop();
-  }
-});
+test.if(posix)(
+  "a tab that opens while keys are being pressed is left at once, for the ones still to come",
+  async () => {
+    const t = withTabs(["GAME"]);
+    try {
+      await t.act("open", ["https://game.example/"]);
+      t.page({ typingMs: 1_500 });
+      const started = () => t.everyCall().map((l) => l.args.slice(l.args.indexOf("--screenshot-dir") + 2).join(" "));
+      const press = { command: "press", args: ["ArrowRight"], timeoutSeconds: 5 };
+      let done = false;
+      const pressing = t.manager
+        .batch(dev, await t.folder(), { op: "browser.batch", commands: [press, press, press] })
+        .finally(() => {
+          done = true;
+        });
+      await waitFor(() => started().some((c) => c.startsWith("batch")));
+      // Its own page's popup is where the agent goes; another's isn't.
+      await t.opens("SIGNIN", "GAME");
+      expect(started()).not.toContain("tab t1");
+      await t.opens("OTHER");
+      await waitFor(() => started().includes("tab t1"));
+      expect(done).toBe(false);
+      await pressing;
+    } finally {
+      t.stop();
+    }
+  },
+);
 
 test.if(posix)("when a window its page opened closes, the agent is back in the tab that opened it", async () => {
   const t = withTabs(["OLD", "GAME"]);

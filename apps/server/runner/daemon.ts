@@ -27,7 +27,6 @@ import {
   LOAD_SAMPLE_MS,
   MACHINE_PROTOCOL_VERSION,
   type MachineAgent,
-  type MachineEgress,
   type MachineOs,
   type MachineReplies,
   type MachineRequest,

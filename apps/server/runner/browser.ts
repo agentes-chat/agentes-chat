@@ -4122,7 +4122,8 @@ export class BrowserManager {
         session.openers.set(targetId, openerId);
         session.tabsSeen = undefined;
         // Between two commands of the process running now, so the next one is in the agent's tab again.
-        if (session.holding && session.running && session.tab && !this.openedFrom(session, targetId)) void this.goBack(session);
+        if (session.holding && session.running && session.tab && !this.openedFrom(session, targetId))
+          void this.goBack(session);
         this.followTab(session, targetId, true);
         if (!popup && !this.personsTurn(session.agentId)) return;
         session.keptTabs ??= new Set();
