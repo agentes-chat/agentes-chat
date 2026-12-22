@@ -7,11 +7,14 @@ import {
   HOLD_DELAY,
   HOLD_FEWEST,
   HOLD_FIRST,
+  HOLD_GROUND,
   type HoldBox,
   type HoldPress,
+  headBox,
   holdLiftOf,
   holdMenuOf,
   holdRowsFor,
+  liftedBox,
   movedPast,
   PRESS_AFTER,
   placeHold,
@@ -21,6 +24,7 @@ import {
   targetAt,
   unionBox,
 } from "../../src/features/chat/hold/logic";
+import { PAGE_X } from "../../src/ui/page";
 
 const keys = (list: { key: string }[]) => list.map((a) => a.key);
 const actions = (...names: string[]) => names.map((key) => ({ key }));
@@ -167,25 +171,50 @@ describe("what of the row is lifted", () => {
     expect(unionBox(null, null)).toBeNull();
   });
 
-  test("someone's bubble without the face beside it; mine whole; the other looks' row whole", () => {
-    expect(holdLiftOf(row, bubble, true, false, 0)).toEqual({ anchor: { left: 52, right: 272 }, crop: 52, top: 0 });
-    const mineBubble = { x: 150, y: 320, width: 224, height: 60 };
-    expect(holdLiftOf(row, mineBubble, true, true, 0)).toEqual({ anchor: { left: 150, right: 374 }, crop: 0, top: 0 });
-    expect(holdLiftOf(row, bubble, false, false, 0)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0, top: 0 });
-    expect(holdLiftOf(row, null, true, false, 0)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0, top: 0 });
+  const theirs = { row, content: bubble, head: null, bare: false, mine: false, emptyTop: 0 };
+  const whole = { top: 0, head: 0, reach: 0 };
+
+  test("someone's bubble without the face beside it; mine whole, lined up with its own sides", () => {
+    expect(holdLiftOf(theirs)).toEqual({ anchor: { left: 52, right: 272 }, crop: { start: 52, end: 0 }, ...whole });
+    const mine = { ...theirs, content: { x: 150, y: 320, width: 224, height: 60 }, mine: true };
+    expect(holdLiftOf(mine)).toEqual({ anchor: { left: 150, right: 374 }, crop: { start: 0, end: 0 }, ...whole });
+    expect(liftedBox(row, holdLiftOf(mine))).toEqual(row);
+    const bare = { ...theirs, content: null };
+    expect(holdLiftOf(bare)).toEqual({ anchor: { left: 0, right: 390 }, crop: { start: 0, end: 0 }, ...whole });
   });
 
   test("never the gap above the row, in any look: the reactions sit as close over it as the menu under it", () => {
-    expect(holdLiftOf(row, bubble, true, false, 16).top).toBe(16);
-    expect(holdLiftOf(row, null, false, false, 16).top).toBe(16);
+    expect(holdLiftOf({ ...theirs, emptyTop: 16 }).top).toBe(16);
+    expect(holdLiftOf({ ...theirs, bare: true, emptyTop: 16 }).top).toBe(16);
     // A gap the row can't have (measured before a resize) never takes the whole of it.
-    expect(holdLiftOf(row, bubble, true, false, 200).top).toBe(79);
-    expect(holdLiftOf(row, bubble, true, false, -4).top).toBe(0);
+    expect(holdLiftOf({ ...theirs, emptyTop: 200 }).top).toBe(79);
+    expect(holdLiftOf({ ...theirs, emptyTop: -4 }).top).toBe(0);
   });
 
   test("a bubble measured past the row's edges stays inside it", () => {
     const wide = { x: -10, y: 320, width: 500, height: 60 };
-    expect(holdLiftOf(row, wide, true, false, 0)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0, top: 0 });
+    const lift = holdLiftOf({ ...theirs, content: wide });
+    expect(lift).toEqual({ anchor: { left: 0, right: 390 }, crop: { start: 0, end: 0 }, ...whole });
+  });
+
+  test("a page's words on a ground that reaches past them, clear of the row's sides, its cards lined up with it", () => {
+    const page = { ...theirs, content: null, bare: true, emptyTop: 16 };
+    const lift = holdLiftOf(page);
+    expect(lift.anchor).toEqual({ left: HOLD_GROUND.side, right: 390 - HOLD_GROUND.side });
+    // The words are the row under its gap: 316 to 380.
+    expect(liftedBox(row, lift)).toEqual({ x: 8, y: 304, width: 374, height: 64 + 24 });
+    // The page's margin is 20: the words stand as far from the ground's sides as from its top and its foot.
+    expect(PAGE_X - HOLD_GROUND.side).toBe(HOLD_GROUND.reach);
+  });
+
+  test("the line that names who said them stays behind, where it is", () => {
+    const head = { x: 20, y: 316, width: 350, height: 36 };
+    const lift = holdLiftOf({ ...theirs, content: null, bare: true, emptyTop: 16, head });
+    expect(lift.top).toBe(52);
+    expect(liftedBox(row, lift).y).toBe(352 - HOLD_GROUND.reach);
+    expect(headBox(row, lift)).toEqual({ x: 0, y: 316, width: 390, height: 36 });
+    // In bubbles the name goes with its bubble.
+    expect(holdLiftOf({ ...theirs, emptyTop: 16, head }).head).toBe(0);
   });
 });
 

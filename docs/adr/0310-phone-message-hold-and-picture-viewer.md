@@ -86,4 +86,8 @@ held by `test/features/message-hold.test.ts`.
   by ten points across its longer side (a short one goes to 95% at most), around the finger, so the words under it never
   slide. A tap and the start of a scroll are over before that, and a finger that moves or leaves lets it back at once.
 - The lifted copy starts from there and grows to its size as it rises, one motion with its reactions and its menu.
+- Words that stand on the page itself (ADR 0259) lift on a ground of their own, 12 past them above and under and 8 from
+  the screen's sides, where the reactions and the menu start too: over the blurred conversation, words with nothing
+  behind them read as part of it. The line that names who said them stays where it is and fades. My own bubble is its
+  ground, and its menu lines up with it.
 - The menu's views are read while the message gives way, the first time. Reduce Motion lifts it as before.

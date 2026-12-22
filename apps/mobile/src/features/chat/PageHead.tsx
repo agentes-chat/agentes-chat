@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
+import { useHoldParts } from "./hold/store";
 import { CHAT_TEXT_MAX_SCALE, PAGE_FACE, PAGE_UNDER_NAME, pageHeadOf, pageNameOf, pageTimeOf } from "./logic";
 import { useRowLook } from "./look";
 import { useRowEnv } from "./row-env";
@@ -12,14 +13,15 @@ const NAME_LINE = 20;
 /**
  * The line that names a speaker on a page (`isPage`, ADR 0259, addendum of 2026-12-22): the face and, on its middle,
  * what is said of them, over the words, which keep the whole width. What has no room beside the name wraps under it,
- * still beside the face. `over`: their words come right under it.
+ * still beside the face. `over`: their words come right under it. A held message lifts without it (ADR 0310): it ends
+ * where the words start, its own room under it included.
  */
 export function PageHead({ face, over = false, children }: { face?: ReactNode; over?: boolean; children: ReactNode }) {
   const { fontScale } = useRowEnv();
   const { text } = useRowLook();
   const at = pageHeadOf(text ? pageNameOf(text).lineHeight : NAME_LINE, fontScale);
   return (
-    <View style={[styles.head, over && styles.over]}>
+    <View ref={useHoldParts()?.head} style={[styles.head, over && styles.over]}>
       {face ? <View style={{ marginTop: at.face }}>{face}</View> : null}
       <View style={[styles.words, face ? { minHeight: PAGE_FACE, paddingTop: at.words } : null]}>{children}</View>
     </View>
@@ -58,7 +60,7 @@ export function PageName({ name, about, time }: { name: string | null; about?: R
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
-  over: { marginBottom: PAGE_UNDER_NAME },
+  over: { paddingBottom: PAGE_UNDER_NAME },
   words: { flex: 1, minWidth: 0 },
   line: { flexDirection: "row", alignItems: "baseline", gap: SPACE[2] },
   name: { flexShrink: 1, fontWeight: "600" },

@@ -13,7 +13,7 @@ import { makeMutable } from "react-native-reanimated";
 import type { FileRef } from "../../files/logic";
 import type { Directory } from "../../shared/hooks";
 import type { MessageActionsContext } from "../sheets";
-import type { HoldBox, HoldPress, HoldTarget } from "./logic";
+import type { HoldBox, HoldLift, HoldPress, HoldTarget } from "./logic";
 
 /** A native view, as its ref holds it. */
 export type NativeView = ComponentRef<typeof View>;
@@ -40,12 +40,8 @@ export interface Held {
   press: HoldPress | null;
   /** Who wrote it and its first words, for a message too tall to lift whole. */
   preview: { name: string; words: string } | null;
-  /** Where its bubble and its files start and end across, in the window. */
-  anchor: { left: number; right: number };
-  /** The row's start left out of the lifted picture (the face beside someone's bubble). */
-  crop: number;
-  /** The row's top left out of it: the gap above it, empty. */
-  top: number;
+  /** What of the row is lifted, and where across the reactions and the menu line up, in the window. */
+  lift: HoldLift;
   mine: boolean;
   album: HeldAlbum | null;
   meId: string | null;
@@ -150,14 +146,17 @@ export function pickHeld(key: string) {
 }
 
 /**
- * What a held row's parts tell its hold: its bubble and its files (where the menu lines up), its album, and how much
- * of its top is the empty gap above it.
+ * What a held row's parts tell its hold: its bubble and its files (where the menu lines up), the line that names who
+ * speaks on a page (`PageHead`), its album, how much of its top is the empty gap above it, and whether its words stand
+ * on the page itself, no bubble behind them.
  */
 export interface HoldParts {
   bubble: RefObject<NativeView | null>;
   files: RefObject<NativeView | null>;
+  head: RefObject<NativeView | null>;
   album: { current: HeldAlbum | null };
   top: { current: number };
+  bare: { current: boolean };
 }
 
 export const HoldPartsContext = createContext<HoldParts | null>(null);

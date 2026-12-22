@@ -300,7 +300,9 @@ export const ReportRow = memo(function ReportRow({
   const routine = routineReplyOf(m);
   const gap = headTime ? rhythm.turn : 0;
   useEffect(() => {
-    if (holdParts) holdParts.top.current = gap;
+    if (!holdParts) return;
+    holdParts.top.current = gap;
+    holdParts.bare.current = true;
   }, [holdParts, gap]);
   const about: ReactNode = routine ? <RoutineName id={routine.id} name={routine.name} /> : null;
   return (

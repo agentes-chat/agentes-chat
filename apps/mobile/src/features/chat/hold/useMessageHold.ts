@@ -16,7 +16,6 @@ import {
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useScreenReaderOn } from "@/lib/screen-reader";
 import { haptics, holdFree, useReducedMotion } from "@/ui";
-import { useRowLook } from "../look";
 import { useRowDirectory, useRowMeId } from "../row-data";
 import { useLatest } from "../screen/hooks";
 import type { MessageActionsContext } from "../sheets";
@@ -97,15 +96,16 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
   const { t } = useTranslation();
   const meId = useRowMeId();
   const dir = useRowDirectory();
-  const bubbles = useRowLook().style === "bubbles";
   const reader = useScreenReaderOn();
   const reduced = useReducedMotion();
   const rowRef = useRef<NativeView | null>(null);
   const bubble = useRef<NativeView | null>(null);
   const files = useRef<NativeView | null>(null);
+  const head = useRef<NativeView | null>(null);
   const album = useRef<HeldAlbum | null>(null);
   const top = useRef(0);
-  const parts = useMemo<HoldParts>(() => ({ bubble, files, album, top }), []);
+  const bare = useRef(false);
+  const parts = useMemo<HoldParts>(() => ({ bubble, files, head, album, top, bare }), []);
   // Its menu goes with the row: a conversation closing under it leaves nothing open.
   useEffect(() => () => dropHold(parts), [parts]);
   /** The row's own copy: 1 at rest, 0 while the lifted one shows, up to 2 as a finger presses it in. */
@@ -115,12 +115,13 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
   const pressing = useRef<{ press: HoldPress; width: number; at: { x: number; y: number } } | null>(null);
 
   const measure = async () => {
-    const [frame, bubbleBox, filesBox] = await Promise.all([
+    const [frame, bubbleBox, filesBox, headBox] = await Promise.all([
       windowBox(rowRef.current),
       windowBox(bubble.current),
       windowBox(files.current),
+      windowBox(head.current),
     ]);
-    return frame ? { frame, content: unionBox(bubbleBox, filesBox) } : null;
+    return frame ? { frame, content: unionBox(bubbleBox, filesBox), head: headBox } : null;
   };
 
   const press = useLatest(async (turn: number, x: number, y: number) => {
@@ -128,7 +129,7 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
     const at = await measure();
     if (!at || lifting.current) return;
     const { frame } = at;
-    const to = pressOf(at.content ?? frame, { x: frame.x + x, y: frame.y + y });
+    const to = pressOf((!bare.current && at.content) || frame, { x: frame.x + x, y: frame.y + y });
     const by = pressShift(frame, to);
     pressing.current = { press: to, width: frame.width, at: { x: to.x - frame.x, y: to.y - frame.y } };
     scheduleOnUI(pressIn, turn, shown, to.scale, by.x, by.y);
@@ -154,7 +155,6 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
       const words = plainLines(textOrMedia(t, m.body, m.meta))
         .slice(0, PREVIEW_LINES)
         .join("\n");
-      const lifted = holdLiftOf(frame, now.content && rest(now.content), bubbles, mine, top.current);
       opened = openHold({
         owner: parts,
         context,
@@ -166,9 +166,14 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
           y: frame.y + pressed.at.y,
         },
         preview: image ? null : { name: dir.nameOf(m.author) || t("mobile.chat.someone"), words },
-        anchor: lifted.anchor,
-        crop: image ? lifted.crop : 0,
-        top: lifted.top,
+        lift: holdLiftOf({
+          row: frame,
+          content: now.content && rest(now.content),
+          head: now.head && rest(now.head),
+          bare: bare.current,
+          mine,
+          emptyTop: top.current,
+        }),
         mine,
         album: album.current,
         meId,

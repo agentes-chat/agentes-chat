@@ -880,9 +880,12 @@ function RowBody({
   // plate reaching into its lower half, and a consultation's line stands a turn under what is above.
   const plated = !onRight && tintsMe && !inBubble && !quoteAbove && liveRef === null;
   const emptyTop = pairRow ? Math.min(rowGap, rhythm.turn) : plated ? rowGap - plateGap / 2 : rowGap;
+  const bare = !bubbled && !onRight;
   useEffect(() => {
-    if (holdParts) holdParts.top.current = emptyTop;
-  }, [holdParts, emptyTop]);
+    if (!holdParts) return;
+    holdParts.top.current = emptyTop;
+    holdParts.bare.current = bare;
+  }, [holdParts, emptyTop, bare]);
 
   if (onRight) {
     const swipeTime =

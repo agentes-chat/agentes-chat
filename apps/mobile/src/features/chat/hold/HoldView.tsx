@@ -1,12 +1,16 @@
 import { usePinMessage, useResolveComment, useToggleReaction } from "@agenteschat/client";
 import {
+  BlendMode,
   Blur,
   Canvas,
   Group,
   LinearGradient,
   Mask,
   Rect,
+  RoundedRect,
+  rect,
   type SkImage,
+  Skia,
   Image as SkiaImage,
   vec,
 } from "@shopify/react-native-skia";
@@ -39,12 +43,16 @@ import { type MessageAction, messageActionsOf } from "../sheets";
 import {
   albumActionsOf,
   albumWordOf,
+  HOLD_GROUND,
   type HoldBox,
+  type HoldLift,
   type HoldPress,
   type HoldTarget,
+  headBox,
   holdMenuOf,
   holdMostOf,
   holdRowsFor,
+  liftedBox,
   placeHold,
   placeMore,
   pressShift,
@@ -85,6 +93,9 @@ const BLUR = 18;
 const VEIL = { light: 0.32, dark: 0.38 };
 /** The blur's strength once in, in each theme (iOS). */
 const BLURRED = { light: 40, dark: 50 };
+/** Drawn over a ground, what is darker than it is left to it. */
+const LIGHTER = Skia.Paint();
+LIGHTER.setBlendMode(BlendMode.Lighten);
 /** The menu under "More": what of its rows still shows, and how much they blur (iOS), as the system's submenus do. */
 const DIMMED = 0.35;
 const DIM_BLUR = 20;
@@ -149,7 +160,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
       });
     };
     held.measure().then((now) => {
-      if (now && origin) landing.value = now.y + held.top - origin.y;
+      if (now && origin) landing.value = liftedBox(now, held.lift).y - origin.y;
       out();
     }, out);
   });
@@ -248,22 +259,16 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const frame: HoldBox | null = origin
     ? { x: held.frame.x - origin.x, y: held.frame.y - origin.y, width: held.frame.width, height: held.frame.height }
     : null;
-  const left = held.anchor.left - (origin?.x ?? 0);
-  const right = held.anchor.right - (origin?.x ?? 0);
+  const left = held.lift.anchor.left - (origin?.x ?? 0);
+  const right = held.lift.anchor.right - (origin?.x ?? 0);
   // A long message's start, as wide as its bubble (inside the screen).
   const previewWidth = area ? Math.min(right - left, area.width - 2 * GAP, PREVIEW_MAX) : 0;
   const previewX = held.mine ? right - previewWidth : left;
-  // Without the face beside someone's bubble and the empty gap above the row.
   const lifted: HoldBox | null = frame
     ? held.image
-      ? {
-          x: frame.x + held.crop,
-          y: frame.y + held.top,
-          width: frame.width - held.crop,
-          height: frame.height - held.top,
-        }
+      ? liftedBox(frame, held.lift)
       : previewHeight !== null
-        ? { x: previewX, y: frame.y + held.top, width: previewWidth, height: previewHeight }
+        ? { x: previewX, y: frame.y + held.lift.top, width: previewWidth, height: previewHeight }
         : null
     : null;
   // As many actions before "More" as leave the whole message in sight (fewer for a tall one), once it is measured.
@@ -378,24 +383,38 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const fromY = lifted?.y ?? 0;
   const toY = place?.rowY ?? 0;
   const preview = !held.image;
+  // The line that names who said a page's words stays where it is, and fades as they leave it.
+  const headAt = frame && held.image && held.lift.head > 0 ? headBox(frame, held.lift) : null;
   const scale = held.press?.scale ?? 1;
-  const shift =
-    held.press && frame && lifted
-      ? pressShift({ ...lifted, height: place?.shown ?? lifted.height }, inHost(held.press, origin))
-      : { x: 0, y: 0 };
+  const press = held.press && inHost(held.press, origin);
+  const still = { x: 0, y: 0 };
+  const shift = press && lifted ? pressShift({ ...lifted, height: place?.shown ?? lifted.height }, press) : still;
+  const headShift = press && headAt ? pressShift(headAt, press) : still;
   const strength = BLURRED[scheme];
   const veil = useAnimatedStyle(() => ({ opacity: progress.value }));
   const blurProps = useAnimatedProps(() => ({ intensity: progress.value * strength }));
   const lift = useAnimatedStyle(() => {
     // A long message's start comes in where it shows; a message lifted whole rises from its row and lands back there.
     const from = preview ? toY : (landing.value ?? fromY);
-    const still = preview ? 0 : pressed.value;
+    const p = preview ? 0 : pressed.value;
     return {
       opacity: preview ? progress.value : 1,
       transform: [
-        { translateX: shift.x * still },
-        { translateY: from + (toY - from) * progress.value + shift.y * still },
-        { scale: 1 - (1 - scale) * still },
+        { translateX: shift.x * p },
+        { translateY: from + (toY - from) * progress.value + shift.y * p },
+        { scale: 1 - (1 - scale) * p },
+      ],
+    };
+  });
+  const headOut = useAnimatedStyle(() => {
+    const p = pressed.value;
+    const moved = landing.value === null ? 0 : landing.value - fromY;
+    return {
+      opacity: 1 - progress.value,
+      transform: [
+        { translateX: headShift.x * p },
+        { translateY: moved + headShift.y * p },
+        { scale: 1 - (1 - scale) * p },
       ],
     };
   });
@@ -456,6 +475,30 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
         </Animated.View>
       </GestureDetector>
 
+      {held.image && headAt && place ? (
+        <Animated.View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={[
+            styles.at,
+            { left: headAt.x, top: headAt.y, width: headAt.width, height: headAt.height },
+            styles.cut,
+            headOut,
+          ]}
+        >
+          <Canvas style={StyleSheet.absoluteFill}>
+            <SkiaImage
+              image={held.image}
+              x={0}
+              y={held.lift.head - held.lift.top}
+              width={headAt.width}
+              height={frame?.height ?? 0}
+              fit="fill"
+            />
+          </Canvas>
+        </Animated.View>
+      ) : null}
       {/* The message, where it was, moved only as far as its reactions and its menu need. */}
       {frame && lifted && held.image ? (
         <Animated.View
@@ -468,13 +511,23 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
             place ? lift : styles.unseen,
           ]}
         >
+          {held.lift.reach > 0 ? (
+            <Animated.View
+              style={[StyleSheet.absoluteFill, { borderRadius: HOLD_GROUND.radius, boxShadow: shadow }, veil]}
+            />
+          ) : null}
           <Lifted
             image={held.image}
-            crop={held.crop}
-            top={held.top}
             row={frame}
+            lift={held.lift}
             width={lifted.width}
+            height={lifted.height}
             shown={place?.shown ?? lifted.height}
+            ground={colors.raised}
+            // The page's own black under a table or a fold's fade would read as a patch on the ground: only what is
+            // lighter than the ground is drawn over it. A picture keeps its own dark.
+            lighter={scheme === "dark" && !held.album}
+            progress={progress}
           />
         </Animated.View>
       ) : null}
@@ -642,40 +695,66 @@ function litOf(a: MessageAction): Lit {
 }
 
 /**
- * The held row's picture, without the face beside someone's bubble and the gap above it; a tall one's start, fading at
- * its foot.
+ * The held row's picture without what is left out of it (`lift`), on its ground when it has one, which comes in as the
+ * message rises and goes as it lands; a tall one's start, fading at its foot.
  */
 function Lifted({
   image,
-  crop,
-  top,
   row,
+  lift,
   width,
+  height,
   shown,
+  ground,
+  lighter,
+  progress,
 }: {
   image: SkImage;
-  crop: number;
-  top: number;
   row: HoldBox;
+  lift: HoldLift;
   width: number;
+  /** The whole of it, and how much of it shows. */
+  height: number;
   shown: number;
+  ground: string;
+  /** On its ground, only what is lighter than it shows. */
+  lighter: boolean;
+  progress: SharedValue<number>;
 }) {
-  const picture = <SkiaImage image={image} x={-crop} y={-top} width={row.width} height={row.height} fit="fill" />;
+  const { crop, top, reach } = lift;
+  const picture = (
+    <Group clip={rect(0, reach, width, height)}>
+      <SkiaImage image={image} x={-crop.start} y={reach - top} width={row.width} height={row.height} fit="fill" />
+    </Group>
+  );
   return (
     <Canvas style={{ width, height: shown }}>
-      {shown < row.height - top ? (
-        <Mask
-          mask={
-            <Rect x={0} y={0} width={width} height={shown}>
-              <LinearGradient start={vec(0, shown - FADE)} end={vec(0, shown)} colors={["black", "transparent"]} />
-            </Rect>
-          }
-        >
-          {picture}
-        </Mask>
-      ) : (
-        <Group>{picture}</Group>
-      )}
+      {reach > 0 ? (
+        <RoundedRect
+          x={0}
+          y={0}
+          width={width}
+          height={shown}
+          r={HOLD_GROUND.radius}
+          color={ground}
+          opacity={progress}
+        />
+      ) : null}
+      <Group layer={reach > 0 && lighter ? LIGHTER : false}>
+        {shown < height ? (
+          <Mask
+            mask={
+              <Rect x={0} y={0} width={width} height={shown}>
+                <LinearGradient start={vec(0, shown - FADE)} end={vec(0, shown)} colors={["black", "transparent"]} />
+              </Rect>
+            }
+          >
+            {picture}
+          </Mask>
+        ) : (
+          picture
+        )}
+      </Group>
     </Canvas>
   );
 }
@@ -925,6 +1004,7 @@ const styles = StyleSheet.create({
   emoji: { textAlign: "center" },
   center: { alignItems: "center", justifyContent: "center" },
   card: { overflow: "hidden", flexShrink: 1 },
+  cut: { overflow: "hidden" },
   shrink: { flexShrink: 1 },
   row: { flexDirection: "row", alignItems: "center" },
   label: { flexShrink: 1 },
