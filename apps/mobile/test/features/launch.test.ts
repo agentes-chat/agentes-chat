@@ -15,6 +15,7 @@ import {
   shardAt,
   waitLine,
 } from "../../src/features/launch/logic";
+import { appColors } from "../../src/ui/palette";
 
 const source = (path: string) => readFileSync(join(import.meta.dir, "../..", path), "utf8");
 
@@ -23,8 +24,10 @@ describe("launch splash: hide and seek", () => {
     expect(LOGO).toBeCloseTo(93.75, 5);
     const config = source("app.config.ts");
     expect(config).toContain('image: "./assets/images/splash-icon.png",');
-    expect(config).toContain('backgroundColor: "#ffffff",');
-    expect(config).toContain('dark: { image: "./assets/images/splash-icon.png", backgroundColor: "#0f0f0e" },');
+    expect(config).toContain(`backgroundColor: "${appColors("light").bg}",`);
+    expect(config).toContain(
+      `dark: { image: "./assets/images/splash-icon.png", backgroundColor: "${appColors("dark").bg}" },`,
+    );
     const splash = source("src/features/launch/LaunchSplash.tsx");
     expect(splash).toContain(
       "drawAgent(asCtx(rec), PAD, PAD, LOGO, { color: LOGO_LOOK.color, eyes: LOGO_LOOK.eyes, pose });",
