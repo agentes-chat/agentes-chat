@@ -36,12 +36,11 @@ export const lineOf = (
  * What `offer_open_page` posts a minute before now: Lodi's card (`params`), with the words every offer carries for
  * pushes unless `meta`.
  */
-export const openPageOffer = (
+const openPageOffer = (
   id: string,
   channelId: string,
   params: Record<string, string>,
   meta: Record<string, unknown> = { bodyCode: "action_open_page" },
-  extra: Partial<Message> = {},
 ) =>
   lineOf(
     id,
@@ -51,7 +50,6 @@ export const openPageOffer = (
     1,
     {
       meta: { ...meta, actionCard: { kind: "open_page", forUserId: "u-walter", params: { why: "", ...params } } },
-      ...extra,
     },
   );
 
