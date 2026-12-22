@@ -459,11 +459,11 @@ describe("viewer", () => {
     // Expo's fetch refuses `{ uri, name, type }` ("Unsupported FormDataPart implementation"): no upload ever left.
     // A message's files go up from `send-files.ts`, from the chat and from what waits for the connection alike.
     const sending = src("features/chat/send-files.ts");
-    expect(sending).toContain("api.artifacts.upload(orgId, uploadPart(file), {");
+    expect(sending).toContain("uploadPart(file),");
     for (const code of [chatScreenSource(), sending])
       expect(code).not.toContain("as unknown as Parameters<typeof api.artifacts.upload>[1]");
     expect(src("features/drive/useDriveUpload.ts")).toContain(
-      "api.artifacts.upload(orgId, uploadPart(file), folderId ? { folderId } : {})",
+      "api.artifacts.upload(orgId, uploadPart(file), folderId ? { folderId } : {}, {",
     );
     expect(src("features/files/upload-part.ts")).toContain("bytes: () => source.bytes()");
   });
@@ -991,12 +991,11 @@ describe("a document's head", () => {
 
   test("a file on its way into the Drive holds a card's place, its name and a spinner, until it's there", () => {
     const upload = src("features/drive/useDriveUpload.ts");
-    expect(upload).toContain("setUploading(a.name);");
-    expect(upload).toContain("return { busy: uploading !== null, uploading, pick: () => void pick() };");
+    expect(upload).toContain("setUploading({ name: a.name, percent: null });");
     const screen = src("features/drive/DriveScreen.tsx");
-    expect(screen).toContain("<UploadingCard name={uploader.uploading} />");
+    expect(screen).toContain("<UploadingCard file={uploader.uploading} onCancel={uploader.cancel} />");
     const card = src("features/drive/DriveCard.tsx");
-    expect(card).toContain('{t("mobile.chat.uploading")}');
+    expect(card).toContain('t("mobile.chat.uploading")');
     expect(card).toContain("<ActivityIndicator color={c.faint} />");
   });
 

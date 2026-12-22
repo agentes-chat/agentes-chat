@@ -49,6 +49,7 @@ import { router } from "@/ui/navigation";
 import { handKeyToConnectAi } from "../../ai/connect-flow";
 import { openConnectAi } from "../../ai/NoAiCard";
 import { LOCAL_FILES, type LocalFile, localFilesOf, uploadMessageFiles, withSentFiles } from "../../files/local-files";
+import { canCancelUpload, cancelUpload, uploadEnded, uploadStarts } from "../../files/upload-progress";
 import { chatHref } from "../../links/logic";
 import { LiveQuoteBar } from "../../live-files/talk/AboutLine";
 import { dropTalkAbout, useTalkAbout } from "../../live-files/talk/store";
@@ -596,8 +597,10 @@ export function useChatSend({
     if (files.length > 0) setPending((now) => [...files, ...now].slice(0, MAX_PENDING));
   }, []);
   // "Apagar gravação" on a voice note that didn't go: the recording goes, what was typed and attached comes back.
+  // "Cancelar" while a message's files go up brings them back the same way (`deliverFiles`).
   const onDiscard = useCallback(
     (m: Message) => {
+      if (m.clientId && canCancelUpload(m.clientId)) return cancelUpload(m.clientId);
       const item = discardVoice(qc, m.clientId);
       if (item) voiceTakeBack({ text: item.text ?? "", artifacts: item.artifacts ?? [] });
     },
@@ -626,12 +629,12 @@ export function useChatSend({
     file.write(text);
     addPending([{ uri: file.uri, name: file.name, type: "text/plain" }]);
   };
-  const uploadOne = (picked: LocalFile): Promise<ArtifactRef> =>
-    uploadLocalFile(api, qc, orgId, { channelId, threadId }, picked);
+  const uploadOne = (picked: LocalFile, signal?: AbortSignal): Promise<ArtifactRef> =>
+    uploadLocalFile(api, qc, orgId, { channelId, threadId }, picked, signal);
   /** Uploads what waits above the field; null when one failed (they stay, the failed ones marked). */
   const uploadPending = async (files: PendingFile[]): Promise<ArtifactRef[] | null> => {
     setPending((now) => now.map((f): PendingFile => ({ ...f, state: "sending" })));
-    const results = await Promise.allSettled(files.map(uploadOne));
+    const results = await Promise.allSettled(files.map((f) => uploadOne(f)));
     const failed = new Set(files.filter((_, i) => results[i]?.status === "rejected").map((f) => f.id));
     if (failed.size > 0) {
       // Nothing goes half sent: the ones that failed stay marked.
@@ -700,10 +703,22 @@ export function useChatSend({
    */
   const deliverFiles = async (local: Message, how?: SendHow) => {
     let refs: ArtifactRef[];
+    const signal = uploadStarts(local.clientId ?? local.id);
     try {
-      refs = await uploadMessageFiles(qc, orgId, local, uploadOne);
+      refs = await uploadMessageFiles(qc, orgId, local, (file) => uploadOne(file, signal));
     } catch (error) {
       const key = keys.messages(orgId, channelId);
+      // Canceled: what was typed and picked goes back to the field.
+      if (signal.aborted) {
+        qc.setQueryData<Message[]>(key, (list) => list?.filter((m) => m.id !== local.id));
+        const back = localFilesOf(local.meta).map((f, i): PendingFile => {
+          const { ref: _sent, ...file } = f;
+          return { ...file, id: `${Date.now()}-${i}-${f.uri}`, state: "waiting" };
+        });
+        setPending((now) => [...back, ...now].slice(0, MAX_PENDING));
+        if (local.body) setCaptionBack({ text: local.body, at: Date.now(), join: true });
+        return;
+      }
       const waits = sendWaits(error);
       // Its copy as it is now: the files that went up are on it (`uploadMessageFiles`), and never go again.
       if (waits) outbox.add(orgId, qc.getQueryData<Message[]>(key)?.find((m) => m.id === local.id) ?? local);
@@ -719,6 +734,8 @@ export function useChatSend({
       const said = errorText(t, error, i18n.language, { maxMb: MAX_UPLOAD_MB });
       toast({ title: said !== t("common.unknownError") ? said : t("mobile.chat.uploadFailed"), icon: "x" });
       return;
+    } finally {
+      uploadEnded(local.clientId ?? local.id);
     }
     // Awaited (its answer or its failure, which marks the row): what waits behind it goes after it (`behindFiles`).
     await post
