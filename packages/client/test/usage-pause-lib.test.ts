@@ -93,6 +93,12 @@ test("a run waiting on its limit can be canceled: its note names the run, and sa
   expect(usageWaitTitle(t, "en", { bodyCode: "budget_wait" }, { resetsAt: null }, "Ada")).toBe(
     'usageQueue.backBudget {"agent":"Ada"}',
   );
+  // Nothing resets a model or region switched off, or a subscription that isn't active: it waits, with no promise.
+  for (const bodyCode of ["plan_model_region_wait", "plan_model_off_wait", "plan_inactive_wait"])
+    expect([bodyCode, usageWaitTitle(t, "en", { bodyCode }, { resetsAt: null }, "Ada")]).toEqual([
+      bodyCode,
+      'usageQueue.waits {"agent":"Ada"}',
+    ]);
   // Back at work: nothing waits to cancel.
   expect(usageWaitOf({ ...note, usageWait: { ...note.usageWait, ended: true } })?.ended).toBe(true);
   // An older note names no run: nothing to cancel from it. A card is canceled from the card.

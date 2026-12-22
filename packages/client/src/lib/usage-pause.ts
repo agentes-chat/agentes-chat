@@ -157,6 +157,9 @@ export function usageWaitOf(meta: Record<string, unknown> | null | undefined): U
   };
 }
 
+/** Waits that no reset ends (a region or a model to turn on, a subscription to renew): their notes say what to do. */
+const NO_RESET = new Set(["plan_model_region_wait", "plan_model_off_wait", "plan_inactive_wait"]);
+
 /** The wait card's sentence under the note, as the queue's own title: "Ada volta às 9:00", "Ada volta quando o plano renovar". */
 export function usageWaitTitle(
   t: TFunction,
@@ -167,6 +170,7 @@ export function usageWaitTitle(
   now = new Date(),
 ) {
   const say = t as unknown as (key: string, o: Record<string, unknown>) => string;
+  if (NO_RESET.has(String(meta?.bodyCode))) return say("usageQueue.waits", { agent });
   if (wait.resetsAt) return say("usageQueue.back", { agent, when: usageWhen(t, locale, wait.resetsAt, now) });
   return say(meta?.bodyCode === "budget_wait" ? "usageQueue.backBudget" : "usageQueue.backPlan", { agent });
 }
