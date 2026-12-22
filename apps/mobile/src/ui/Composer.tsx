@@ -459,6 +459,8 @@ export function Composer({
   useEffect(() => {
     if (draftKey) drafts.set(draftKey, text);
   }, [text]);
+  // The conversation closed, or gave its place to another one: its row in the list says what was left here.
+  useEffect(() => () => drafts.left(), []);
   // A draft put back on opening counts too, and so does the screen's own reading changing (agents loaded later).
   useEffect(() => onText?.(text), [text, onText]);
   // The words as the keys left them, and where the caret and the selection are: read by what the next key, a pick or

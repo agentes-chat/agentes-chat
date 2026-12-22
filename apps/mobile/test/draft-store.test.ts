@@ -61,6 +61,24 @@ describe("the words left unsent in a conversation's field", () => {
     expect(kept.has(state.place)).toBe(false);
   });
 
+  test("the lists hear of words left once their field closes, never at each key, and until they stop listening", () => {
+    const { state, start } = phone();
+    const app = start();
+    const heard: string[] = [];
+    const stop = app.subscribe(() => heard.push(app.get(ENG)));
+    for (const words of ["a", "ag", "agora"]) app.set(ENG, words);
+    expect(heard).toEqual([]);
+    app.left();
+    expect(heard).toEqual(["agora"]);
+    // Written down by then: the app may be closed from the list.
+    expect(state.writes).toBe(1);
+    expect(start().get(ENG)).toBe("agora");
+    stop();
+    app.set(ENG, "");
+    app.left();
+    expect(heard).toEqual(["agora"]);
+  });
+
   test("one account's words never wait in another's field of the same channel, and signing out leaves none", () => {
     const { kept, state, start } = phone();
     const app = start();

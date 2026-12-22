@@ -23,6 +23,7 @@ export function createDraftStore({ place, read, write, now = Date.now }: DraftSt
   // Each place's book once read: a field opens with its words in the same render, and a key typed changes this copy.
   const books = new Map<string, DraftBook>();
   const unsaved = new Set<string>();
+  const lists = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const bookOf = (at: string): DraftBook => {
@@ -60,6 +61,21 @@ export function createDraftStore({ place, read, write, now = Date.now }: DraftSt
       else if (!timer) timer = setTimeout(flush, DRAFT_SAVE_MS);
     },
     flush,
+    /**
+     * A field closed: its words are written down, and the lists that show them read them again. Only now, not on each
+     * key typed: the list is behind the conversation then.
+     */
+    left(): void {
+      flush();
+      for (const read of lists) read();
+    },
+    /** For the lists that show a conversation's words left (`useSyncExternalStore`). */
+    subscribe(read: () => void): () => void {
+      lists.add(read);
+      return () => {
+        lists.delete(read);
+      };
+    },
     /** Signing out of a place: none of its words stay on the phone. */
     forget(at: string): void {
       books.set(at, {});
