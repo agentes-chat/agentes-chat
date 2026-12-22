@@ -1,6 +1,7 @@
 import type { ArtifactContent, ArtifactDetail } from "@agenteschat/client";
 import { patchCounts } from "@agenteschat/client/lib/artifacts";
 import { fileIcon } from "@agenteschat/client/lib/files";
+import { nameShape } from "@agenteschat/ui/file-name";
 import type { TFunction } from "i18next";
 import type { IconName } from "../../ui/icons.data";
 import { LIVE_ICON } from "../live-files/routes";
@@ -97,4 +98,13 @@ function metaOf(t: TFunction, content: Exclude<ArtifactContent, { kind: "file" }
     default:
       return kind;
   }
+}
+
+/**
+ * A name as its row draws it: free to wrap after a "-", a "_" or a "." as after a space, never before its extension
+ * (as on the web). By themselves Android and iOS part a long name in the middle of a word.
+ */
+export function wrappingName(name: string) {
+  const { head, tail } = nameShape(name);
+  return head.replace(/[-_.]/gu, "$&\u200b") + tail;
 }

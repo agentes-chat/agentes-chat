@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ArtifactContent, ArtifactDetail } from "@agenteschat/client";
 import type { createI18n } from "@agenteschat/i18n";
-import { fileRowOf } from "../../src/features/files/file-row";
+import { fileRowOf, wrappingName } from "../../src/features/files/file-row";
 
 const t = ((key: string, options?: Record<string, unknown>) =>
   `${key}${options ? `(${Object.values(options).join(",")})` : ""}`) as unknown as ReturnType<typeof createI18n>["t"];
@@ -50,4 +50,16 @@ describe("a file's row on a message", () => {
       icon: "code",
     });
   });
+});
+
+test("a name wraps after its separators, and keeps its extension with its last word", () => {
+  expect(wrappingName("brief-of_the.new plan-v2.docx").split("\u200b")).toEqual([
+    "brief-",
+    "of_",
+    "the.",
+    "new plan-",
+    "v2.docx",
+  ]);
+  expect(wrappingName("Launch plan")).toBe("Launch plan");
+  expect(wrappingName("notes.txt")).toBe("notes.txt");
 });

@@ -8,6 +8,7 @@ import { useMessageCardFrame, useRowLook } from "../chat/look";
 import { PresentFaces } from "../live-files/shared/HereFaces";
 import { BUBBLE_RADIUS } from "../shared/bubble-part";
 import { useOrgId } from "../shared/hooks";
+import { wrappingName } from "./file-row";
 
 /** The files of a message as one card (as on the web), a row each (`FileRow`). */
 export function FileList({ width, children }: { width: number; children: ReactNode }) {
@@ -60,7 +61,7 @@ export function FileRow({
           style={[size, quiet && styles.quiet]}
           maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
         >
-          {name}
+          {wrappingName(name)}
         </Text>
         {meta ? (
           <Text
