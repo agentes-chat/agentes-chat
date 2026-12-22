@@ -131,8 +131,26 @@ export function registerRecorderRoutes(api: OpenAPIHono, deps: AppDeps) {
       sameSite: "Strict",
       secure: deps.config.PUBLIC_URL.startsWith("https:"),
     });
-    const { id, title, currentVersion } = artifact;
-    return c.json({ id, kind, title, version: currentVersion, canEdit: false, myAccess: "view" }, 200);
+    // The app's own shape of a file, with nothing of where it lives or who it is shared with.
+    return c.json(
+      {
+        id: artifact.id,
+        kind,
+        title: artifact.title,
+        version: artifact.currentVersion,
+        channelId: null,
+        threadId: null,
+        createdBy: { type: artifact.createdByType, id: artifact.createdById },
+        updatedBy: { type: artifact.updatedByType, id: artifact.updatedById },
+        createdAt: artifact.createdAt.toISOString(),
+        updatedAt: artifact.updatedAt.toISOString(),
+        audience: { kind: "workspace" },
+        untrusted: artifact.untrusted,
+        canEdit: false,
+        myAccess: "view",
+      },
+      200,
+    );
   });
 
   api.get("/recorder/v1/files/:fileId/live", async (c) => {
