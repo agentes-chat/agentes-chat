@@ -205,9 +205,19 @@ export function WhoList({ who }: { who: WhoListState }) {
 /**
  * Whom the agents going onto a plan answer there (`whoAnswers`), one line under the title: the words with the plan's
  * terms behind their ⓘ, and what opens the viewer's own account to the team in place. Alone in a personal workspace
- * there is nobody else to answer.
+ * there is nobody else to answer. `inset`: under a group, on its footer's edge.
  */
-export function PlanAnswers({ ai, agents, busy }: { ai: PlanAi; agents: readonly Agent[]; busy: boolean }) {
+export function PlanAnswers({
+  ai,
+  agents,
+  busy,
+  inset = false,
+}: {
+  ai: PlanAi;
+  agents: readonly Agent[];
+  busy: boolean;
+  inset?: boolean;
+}) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
   const meId = useMeId();
@@ -235,6 +245,7 @@ export function PlanAnswers({ ai, agents, busy }: { ai: PlanAi; agents: readonly
       action={says.action}
       saving={save.isPending}
       disabled={busy}
+      inset={inset}
       onPress={change}
     />
   );

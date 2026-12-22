@@ -1,6 +1,7 @@
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import type { ConnectWay, ExistingSignIn } from "@agenteschat/client/lib/no-ai";
 import { type ProviderId, providerGuess } from "@agenteschat/client/lib/providers";
+import type { WhoStart } from "@agenteschat/client/lib/who-uses";
 import { useSyncExternalStore } from "react";
 import { type FlowView, withQuery } from "./logic";
 
@@ -36,6 +37,8 @@ export interface ConnectAiAsk {
   add?: string;
   /** "1", with `add`: for nobody yet, one more account for an agent's order of use. */
   spare?: string;
+  /** With `add`: the agents picked in "Mudar IA", by comma, whose screen the flow takes along as it ends. */
+  ids?: string;
 }
 
 const ASK_KEYS = [
@@ -50,11 +53,22 @@ const ASK_KEYS = [
   "again",
   "add",
   "spare",
+  "ids",
 ] as const;
 
 /** Whether it adds an AI whoever waits for one, as the web's `addsAi`: asked for as such, a key, an agent being made. */
 export const addsAi = (ask: ConnectAiAsk) =>
   ask.add === "1" || ask.spare === "1" || ask.forNew === "1" || ask.again !== undefined || ask.intent === "api_key";
+
+/** The agents picked for it in a list. */
+export const pickedFor = (ask: ConnectAiAsk): readonly string[] => (ask.ids ?? "").split(",").filter(Boolean);
+
+/** Who starts checked in "Quem usa?" as it ends: nobody for a spare one, whom it was for, else the ones with no AI. */
+export function startsWith(ask: ConnectAiAsk): WhoStart {
+  if (ask.spare === "1") return "none";
+  const ids = ask.agentId ? [ask.agentId] : pickedFor(ask);
+  return ids.length > 0 ? ids : "idle";
+}
 
 /** The ask in a page's address, its empty and repeated values left out. */
 export function askOf(params: Partial<Record<string, string | string[]>>): ConnectAiAsk {

@@ -16,6 +16,8 @@ import {
   connectAiHref,
   type PushedPage,
   patchConnectAi,
+  pickedFor,
+  startsWith,
 } from "./connect-flow";
 import { useAnswer } from "./parts";
 import { openWhoUses } from "./WhoUses";
@@ -58,9 +60,10 @@ export function useFlow(id: string, { ask, opened: kept }: ConnectAiFlow, depth:
   const coming = ask.agentId !== undefined && !named && reading;
   const asleep = (agentId: string) => (aiStateOf(status.data, agentId) ?? "no_ai") === "no_ai";
   const waiting = ask.agentId ? [] : dir.agents.filter((a) => (ownsAgentMe(a, meId) || isRightHand(a)) && asleep(a.id));
+  const picked = pickedFor(ask).flatMap((agentId) => dir.agentById.get(agentId) ?? []);
   const opened = kept ?? {
     way: connectWay({ adds, one: named, waits: waiting.length > 0 }, meId, org),
-    agentIds: (named ? [named] : adds ? [] : waiting).map((a) => a.id),
+    agentIds: (named ? [named] : adds ? picked : waiting).map((a) => a.id),
   };
   const known = kept !== null || !(dir.loading || status.isPending || coming);
   useEffect(() => {
@@ -82,8 +85,9 @@ export function useFlow(id: string, { ask, opened: kept }: ConnectAiFlow, depth:
     leave,
     answer,
     added: (source, said) => {
-      leave();
-      openWhoUses(source, ask.spare === "1" ? "none" : ask.agentId ? [ask.agentId] : "idle", { from: ask.from, said });
+      // "Quem usa?" answers what "Mudar IA" asked: that screen goes too.
+      router.dismiss(picked.length > 0 ? depth + 1 : depth);
+      openWhoUses(source, startsWith(ask), { from: ask.from, said });
     },
   };
 }

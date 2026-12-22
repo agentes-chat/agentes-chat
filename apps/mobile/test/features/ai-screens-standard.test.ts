@@ -89,11 +89,12 @@ describe("pickers are the screen, never a list opening in place", () => {
   });
 
   test("a screen's one action is the shared bar pinned under it", () => {
-    for (const file of ["ai/AgentSetupScreen.tsx", "ai/CoverStep.tsx"]) {
+    for (const file of ["settings/parts.tsx", "ai/CoverStep.tsx"]) {
       const screen = source(file);
       expect([file, screen.includes("<BottomBar bottom={insets.bottom}")]).toEqual([file, true]);
       expect([file, screen.includes("borderTopWidth")]).toEqual([file, false]);
     }
+    expect(source("ai/AgentSetupScreen.tsx")).toMatch(/<SettingsPage\s[\s\S]*?\sbottom=\{\s+<Button/);
   });
 });
 

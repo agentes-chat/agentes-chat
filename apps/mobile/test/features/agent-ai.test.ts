@@ -1050,7 +1050,7 @@ describe("the agent's AI", () => {
     const setup = await Bun.file(
       new URL("../../src/features/ai/AgentSetupScreen.tsx", import.meta.url).pathname,
     ).text();
-    expect(setup).toContain("disabled={busy || !changes(r)}");
+    expect(setup).toContain("disabled={!changes(r)}");
     expect(setup).toContain('t("agentPage.work.brain.copy.autonomyOnly", { count: autonomyOnly })');
     // "Levar a autonomia" over the agents, as on the web: off, the setup and its words leave it out.
     expect(setup).toContain("toggle={withAutonomy}");

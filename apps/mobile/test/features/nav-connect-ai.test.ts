@@ -12,6 +12,7 @@ import {
   handKeyToConnectAi,
   patchConnectAi,
   startConnectAi,
+  startsWith,
 } from "../../src/features/ai/connect-flow";
 import { firstView } from "../../src/features/ai/logic";
 import { MAIN, mainLayout, ownOptionsOf } from "../main-stack";
@@ -79,6 +80,17 @@ describe("what a flow was opened for", () => {
     // A no-AI notice, the first run, the computer that got ready: whoever waits.
     for (const ask of [{}, { agentId: "a1" }, { agentId: "a1", plan: "claude", from: "m1" }, { ready: "1" }])
       expect({ ask, adds: addsAi(ask) }).toEqual({ ask, adds: false });
+  });
+
+  test("who starts checked at its end: nobody for a spare one, whom it was for, else the ones with no AI", () => {
+    expect(startsWith({ add: "1" })).toBe("idle");
+    expect(startsWith({ add: "1", agentId: "a1" })).toEqual(["a1"]);
+    expect(startsWith({ add: "1", spare: "1", agentId: "a1" })).toBe("none");
+    // "Mudar IA" on the agents picked in a list, whose AI wasn't there yet.
+    const picked = askOf({ add: "1", ids: "a1,a2" });
+    expect(connectAiStartHref(picked)).toBe("/connect-ai?add=1&ids=a1%2Ca2");
+    expect(startsWith(picked)).toEqual(["a1", "a2"]);
+    expect(addsAi(picked)).toBe(true);
   });
 
   test("it opens on the page asked for, for whoever may go there", () => {

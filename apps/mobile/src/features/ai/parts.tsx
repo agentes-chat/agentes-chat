@@ -228,7 +228,7 @@ export function PlanReplies({
 
 /**
  * Whom agents answer on a plan, one line under a step's title: the words with the plan's terms behind their ⓘ, and what
- * changes it in place.
+ * changes it in place. `inset`: under a group, on its footer's edge.
  */
 export function AnswersLine({
   line,
@@ -236,6 +236,7 @@ export function AnswersLine({
   action,
   saving,
   disabled = false,
+  inset = false,
   onPress,
 }: {
   line: string;
@@ -244,11 +245,12 @@ export function AnswersLine({
   action?: string | null | undefined;
   saving: boolean;
   disabled?: boolean;
+  inset?: boolean;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
   return (
-    <View style={[ACT_LINE.row, styles.answers]}>
+    <View style={[ACT_LINE.row, styles.answers, inset && styles.noteInset]}>
       <View style={ACT_LINE.text}>
         <InfoHint name={t("common.about", { label: t("aiAccounts.share.terms.about") })} text={text} variant="subhead">
           <Text variant="subhead" tone="muted">

@@ -22,7 +22,7 @@ import { EffortRow } from "./EffortRow";
 import { choiceText, withModel } from "./hub";
 import { Note } from "./parts";
 
-/** An option the caller adds to the "Conta" list (the computer's own sign-in, Conectar uma IA). */
+/** An option the caller adds to the "Conta" list (the computer's own sign-in, Adicionar IA). */
 export interface ChoiceExtra {
   option: PickOption;
   /** It is what the target thinks with now: the field shows it. */
@@ -31,6 +31,12 @@ export interface ChoiceExtra {
   row?: AiChoiceRow;
   onPick: () => void;
 }
+
+/** "Adicionar IA" at the end of the "Conta" list, a group of its own under the AIs there are. */
+export const addAiExtra = (label: string, onPick: () => void): ChoiceExtra => ({
+  option: { key: "add-ai", label, leading: { kind: "icon", name: "plus" }, section: " " },
+  onPick,
+});
 
 const GROUP_NAMES = { workspace: null, yours: "yours", others: "others", keys: "keys" } as const;
 

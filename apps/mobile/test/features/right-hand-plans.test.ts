@@ -32,10 +32,9 @@ test("Sua IA is the one choice, or the call to connect a plan; Lodi's settings o
   expect(screen).toContain('const status = mineStatus(view, meId ?? "", platform, agent.brain?.maker);');
   expect(screen).toContain('status.kind === "nobody"');
   // Otherwise the one choice every picker shares (Conta, Modelo, Esforço): "A do workspace" first, the plans that may
-  // think for me, and Conectar uma IA last.
+  // think for me, and Adicionar IA last.
   expect(screen).toContain('target={{ kind: "lodi", agentId: agent.id, scope: "mine" }}');
-  expect(screen).toContain('label: t("agentPage.work.brain.connectPlan"),');
-  expect(screen).toContain('onPick: () => openConnectAi({ add: "1", agentId: agent.id }),');
+  expect(screen).toContain('addAiExtra(t("aiFlow.title"), () => openConnectAi({ add: "1", agentId: agent.id }))');
   // Nobody answers me: the call to connect my plan, and why it is mine alone behind the ⓘ, not a paragraph under it.
   expect(screen).toContain('status={t("rightHand.settings.mineNobody")}');
   expect(screen).toContain('text: t("rightHand.settings.mineHelp", agentGrammar(agent.name)),');
