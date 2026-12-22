@@ -626,8 +626,7 @@ async function main() {
           const cut = raw.indexOf("-->");
           const { screen } = JSON.parse(raw.slice(4, cut)) as { screen: string };
           const load = `geometry.load(${JSON.stringify(raw.slice(cut + 4))})`;
-          // Loaded at its width and the default text size: laid out at the screen before's (its largest text), a
-          // paragraph kept that width when the text went back, and the two CSS orders differed by it.
+          // At its width and the default text size before it loads, so the load waits for the faces it shows there.
           await tab.run("delete document.documentElement.dataset.textSize");
           await Promise.all([tab.resize(width), reverse.resize(width)]);
           await Promise.all([tab.run(load), reverse.run(load)]);

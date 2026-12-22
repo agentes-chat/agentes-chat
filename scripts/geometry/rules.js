@@ -3982,6 +3982,9 @@
         if (parseFloat(w.style.getPropertyValue("--radix-popper-available-width")) <= 0)
           w.style.setProperty("--radix-popper-available-width", "calc(100vw - 24px)");
       }
+      // Laid out first: only that asks for the faces the screen uses, and `ready` alone waits for none of them. A tab's
+      // first screen in a face was measured in the fallback's widths.
+      document.body.getBoundingClientRect();
       await document.fonts.ready;
     },
     detect() {
