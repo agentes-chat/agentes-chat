@@ -3522,7 +3522,9 @@ test("its shared Claude login still settling past the early drops' limit: no mor
   await drainOutbox(f.db, handlers);
   expect(seen.length).toBe(MAX_EARLY_COMPUTER_DROPS + 1);
   // Past the limit it is the login's failure: the job's own retries, then its outage wait.
-  for (let i = 1; i <= 4; i++) await drainOutbox(f.db, handlers, { now: new Date(Date.now() + i * 3600_000) });
+  // A few batches: the outage's own waits are due at these later hours too, and would go on to the drain's end.
+  for (let i = 1; i <= 4; i++)
+    await drainOutbox(f.db, handlers, { now: new Date(Date.now() + i * 3600_000), maxBatches: 3 });
   const reads = await readsOf(f);
   expect(reads.run.transcript).toMatchObject({ interruptedTurn: { early: MAX_EARLY_COMPUTER_DROPS } });
   expect(reads.handled).toEqual([{ status: "waiting_input", outage: true }]);
@@ -4967,6 +4969,13 @@ async function roomSince(fx: Fixture, runId: string, since: number) {
     .where(eq(schema.agentRuns.id, runId));
 }
 
+/**
+ * The runs refused for room ask again. A few batches: each refusal sets the next try from the real clock, already due
+ * at this later `now`, so a drain with no end would ask a hundred times.
+ */
+const askAgain = (fx: Fixture, handlers: ReturnType<typeof createJobHandlers>) =>
+  drainOutbox(fx.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000), maxBatches: 3 });
+
 /** Another agent's turn went to this computer a moment ago (still running). */
 async function askedJustNow(fx: Fixture, machineId: string) {
   const id = Bun.randomUUIDv7();
@@ -5043,7 +5052,7 @@ test("the line is told only when it changes: admitted once its ask is saved, a r
   );
 
   // The head asks again and is refused again: nothing changed, nothing is sent.
-  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000) });
+  await askAgain(f, handlers);
   expect(reads).toHaveLength(2);
 
   // Room at last: told when its turn is taken, and again when the run is done.
@@ -5294,7 +5303,7 @@ test("still in line after ten minutes: one note in the agent's words, and no oth
   if (!first) throw new Error("no run");
   const longAgo = Date.now() - COMPUTER_QUEUE_NOTE_MS - 1_000;
   await roomSince(f, first.id, longAgo);
-  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000) });
+  await askAgain(f, handlers);
   const notes = async () =>
     (await f.db.select().from(schema.messages)).filter((m) => m.meta.bodyCode === "brain_unavailable");
   expect((await notes()).map((m) => [m.body, m.meta.brainUnavailable])).toMatchObject([
@@ -5305,7 +5314,7 @@ test("still in line after ten minutes: one note in the agent's words, and no oth
   const second = await secondRun(f, (await personMessage(f, "e aí?")).id);
   await drainOutbox(f.db, handlers);
   await roomSince(f, second.id, longAgo - 1_000);
-  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000) });
+  await askAgain(f, handlers);
   expect((await runById(f, second.id))?.status).toBe("waiting_input");
   expect(await notes()).toHaveLength(1);
 });
