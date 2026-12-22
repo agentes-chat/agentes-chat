@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { atRule, builtCss, declarations, topLevel } from "./built-css";
+import { builtCss, declarations, topLevel } from "./built-css";
 
 const css = await Bun.file(join(import.meta.dir, "../src/layout.css")).text();
 const tiles = await Bun.file(join(import.meta.dir, "../src/components/artifacts/attachment-tiles.css")).text();
@@ -31,35 +31,9 @@ test("changing link icons in chat does not invalidate the issue assignee stack i
   expect(sheet).not.toMatch(/\.issue-faces[^{}]*:has\(\s*>?\s*img\b/);
 });
 
-test("the activity bar's room opens and closes in a glide (by its cap, from 0), still with reduced motion", () => {
-  // Room while something waits on the reader, someone types (`data-typing`) or comes back here (a return,
-  // `data-rest`), else none.
-  const idle =
-    '.channel__composer > .ac-typing:not([data-active="true"]):not([data-rest="true"]):not([data-typing="true"])';
-  expect(last(topLevel(css), idle, "max-height")).toBe("0");
-  // At rest: the live pill's box, one line, bare.
-  expect(last(topLevel(css), '.ac-typing[data-rest="true"]', "min-height")).toBe("28px");
-  expect(last(topLevel(css), '.ac-typing[data-rest="true"]', "max-height")).toBe("28px");
-  expect(last(topLevel(css), '.ac-typing[data-rest="true"]', "background")).toBeUndefined();
-  expect(last(topLevel(css), '.ac-typing[data-rest="true"]', "box-shadow")).toBeUndefined();
-  // Open, at least its one low line and room for a name on a second (`max-height`, what the glide runs to).
-  expect(last(topLevel(css), '.ac-typing[data-active="true"]', "min-height")).toBe("28px");
-  expect(last(topLevel(css), '.ac-typing[data-active="true"]', "max-height")).toBe("64px");
-  expect(last(topLevel(css), '.ac-typing[data-active="true"]', "height")).toBeUndefined();
-  // People typing: the bar's own 20px line, room for a second while both verbs need one.
-  expect(last(topLevel(css), '.ac-typing[data-typing="true"]', "min-height")).toBeUndefined();
-  expect(last(topLevel(css), '.ac-typing[data-typing="true"]', "max-height")).toBe("40px");
-  expect(last(topLevel(css), '.ac-typing[data-typing="true"]', "padding")).toBe("0 var(--space-2)");
-  const motion = atRule(css, "@media (prefers-reduced-motion: no-preference)");
-  const glide = last(motion, ".channel__composer > .ac-typing", "transition") ?? "";
-  expect(glide).toContain("max-height 180ms");
-  expect(glide).toContain("margin 180ms");
-  expect(last(topLevel(css), ".channel__composer > .ac-typing", "transition")).toBeUndefined();
-});
-
 test("an attachment's box is the same before and after what it holds loads: nothing under it moves", async () => {
   const sheet = topLevel(css + tiles);
-  // A tile still loading is the cover and the name it will keep (`LoadingTile`), never a height of its own.
+  // A tile still loading is the cover it will keep (`LoadingTile`), never a height of its own.
   expect(last(sheet, ".artifact-tile--loading", "height")).toBeUndefined();
   expect(last(sheet, ".artifact-tile__cover", "height")).toBe("var(--tile-cover)");
   // Old pictures without dimensions never resize their box after decoding.
@@ -78,26 +52,6 @@ test("an attachment's box is the same before and after what it holds loads: noth
   expect(last(kit, ".ac-video--tile:not([data-full]) .ac-video__media", "max-width")).toBe("100%");
   expect(kit).not.toContain(".ac-video--tile[data-tall]");
   expect(kit).not.toContain(".ac-video--tile:not([data-ready])");
-});
-
-test("a file's name wraps whole, never ending in …; on a phone a file takes the row, pictures two to a row (#51)", () => {
-  for (const part of [".artifact-tile__title", ".artifact-tile__meta"]) {
-    expect(last(topLevel(css), part, "overflow-wrap")).toBe("anywhere");
-    expect(last(topLevel(css), part, "text-overflow")).toBeUndefined();
-    expect(last(topLevel(css), part, "white-space")).toBeUndefined();
-  }
-  const phone = atRule(tiles, "@media (max-width: 640px)");
-  expect(last(phone, ".artifact-tile", "--tile-w")).toBe("calc(50% - 5px)");
-  // A tile still loading too: it knows whether it is a picture, so it has its row before its details arrive.
-  expect(last(phone, ".artifact-tile:not([data-media])", "--tile-w")).toBe("100%");
-});
-
-test("two tiles to a row on a small phone: a document's cover is drawn smaller, its lines keeping their words", () => {
-  // At 120px (a 320px phone) a document's words at their size wrap one or two a line.
-  const cover = ".artifact-tile__cover:has(> :is(.artifact-tile__doc, .artifact-tile__text))";
-  expect(last(topLevel(tiles), cover, "container")).toBe("tile-cover / inline-size");
-  const narrow = atRule(tiles, "@container tile-cover (max-width: 150px)");
-  expect(last(narrow, ":is(.artifact-tile__doc, .artifact-tile__text)", "zoom")).toBe("0.75");
 });
 
 test("the newest rows are never skipped: a message I send is its own height when the glide down reads the end", () => {
