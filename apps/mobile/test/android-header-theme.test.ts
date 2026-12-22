@@ -111,15 +111,16 @@ describe("Android's keyboard", () => {
     );
   });
 
-  test("a tab's root keeps room for the keyboard over its tab bar, so what a search finds stays within reach", () => {
+  test("a tab's root keeps room for the keyboard over the bar at its foot, so what a field there finds stays within reach", () => {
     const screen = src("ui/LargeTitleScreen.tsx");
     const room = body(screen, "function KeyboardRoom(");
     expect(room).toContain("const { height } = useReanimatedKeyboardAnimation();");
-    expect(room).toContain("const under = NAV_BAR + bottom;");
     expect(room).toContain("({ height: Math.max(0, -height.value - under) })");
+    // Over whichever bar stands there; none under the bar's own search, whose list keeps the room itself.
     expect(screen).toContain("const NAV_BAR = 80;");
-    const drawn = body(screen, "function DrawnTitleScreen(");
-    expect(drawn).toContain("{IOS ? null : <KeyboardRoom />}");
+    expect(body(screen, "function DrawnTitleScreen(")).toContain(
+      "{IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}",
+    );
   });
 });
 

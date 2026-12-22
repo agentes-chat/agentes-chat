@@ -2,9 +2,9 @@ import { createContext, useContext } from "react";
 import type { SharedValue } from "react-native-reanimated";
 
 /**
- * The menu under Conversas (`MenuHost`), as what opens it knows it: the workspace's name over the list, the iPhone's
- * toolbar and a pull to the right on the home. It keeps one identity while the window keeps its width, so nothing that
- * reads it is drawn again as the menu opens and closes.
+ * The menu under Conversas (`MenuHost`), as what opens it knows it: the workspace's name over the list and a pull to
+ * the right on the home. It keeps one identity while the window keeps its width, so nothing that reads it is drawn
+ * again as the menu opens and closes.
  */
 export interface MenuControl {
   /** Where the home stands, on the UI thread: 0 over the menu, `width` to its side. */

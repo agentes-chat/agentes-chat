@@ -5,8 +5,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { PERF_BENCH } from "@/lib/perf-bench";
 import { Glass, useTheme } from "@/ui";
 import { liftedSurface } from "@/ui/field-surface";
-import { CallLine } from "../calls/CallLine";
-import type { CallSession } from "../calls/session";
+import { CallLine, useCallOn } from "../calls/CallLine";
 import { stage } from "../preview/stage";
 import { useOrgId } from "../shared/hooks";
 import { BarField } from "./BarField";
@@ -29,7 +28,7 @@ export interface BottomBarProps {
   /** Unread conversations, and what waits on you: a dot on their places. */
   chats: number;
   waiting: number;
-  call: CallSession | null;
+  onCall: boolean;
 }
 
 /**
@@ -45,9 +44,8 @@ export const BottomBar = memo(function BottomBar({
   glass,
   chats,
   waiting,
-  call,
+  onCall,
 }: BottomBarProps) {
-  const theme = useTheme();
   const searching = useBarState(control, (s) => s.searching);
   const { lift } = motion;
   const rides = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }), [lift]);
@@ -56,22 +54,31 @@ export const BottomBar = memo(function BottomBar({
       {searching ? <SearchLayer control={control} motion={motion} parts={parts} /> : null}
       <BarPlaces control={control} motion={motion} parts={parts} chats={chats} waiting={waiting} />
       <Animated.View pointerEvents="box-none" style={[styles.field, { bottom: parts.field }, rides]}>
-        {call ? (
-          <Glass
-            liquid={glass}
-            solid={!glass}
-            interactive={false}
-            style={[styles.call, glass ? styles.clear : liftedSurface(theme.colors, theme.fieldEdges)]}
-          >
-            <CallLine session={call} />
-          </Glass>
-        ) : null}
+        {onCall ? <CallOver glass={glass} /> : null}
         <BarField control={control} motion={motion} glass={glass} />
       </Animated.View>
       <SearchEnds control={control} />
     </View>
   );
 });
+
+/** The call this phone is in, as wide as the field and on the same glass. It reads the call itself: who speaks draws only it. */
+function CallOver({ glass }: { glass: boolean }) {
+  const { colors, fieldEdges } = useTheme();
+  const call = useCallOn();
+  if (!call) return null;
+  return (
+    <Glass
+      liquid={glass}
+      solid={!glass}
+      interactive={false}
+      // Without the glass, clipped to its round ends: Android's ripple fills the line.
+      style={[styles.call, glass ? styles.clear : [liftedSurface(colors, fieldEdges), styles.clipped]]}
+    >
+      <CallLine session={call} />
+    </Glass>
+  );
+}
 
 /**
  * What puts the search away besides its ×, in a leaf that draws nothing: another workspace. A screen opened from it
@@ -103,5 +110,7 @@ function SearchEnds({ control }: { control: BarControl }) {
 const styles = StyleSheet.create({
   field: { position: "absolute", left: BAR.side, right: BAR.side, gap: BAR.gap },
   call: { height: CALL, borderRadius: CALL / 2, borderCurve: "continuous", flexDirection: "row" },
+  // Not clipped to its box: the shadow the system draws around its glass is what lifts it.
   clear: { overflow: "visible" },
+  clipped: { overflow: "hidden" },
 });

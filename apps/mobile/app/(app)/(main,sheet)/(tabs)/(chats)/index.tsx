@@ -1,11 +1,8 @@
 import { ChatsScreen } from "@/features/chats/ChatsScreen";
-import { SectionRoot } from "@/features/dock/SectionBar";
+import { useBarTab } from "@/features/tabs/use-bar";
 
 /** Conversas (the home: `/`). */
 export default function ChatsTab() {
-  return (
-    <SectionRoot section="chats">
-      <ChatsScreen />
-    </SectionRoot>
-  );
+  useBarTab("chats");
+  return <ChatsScreen />;
 }

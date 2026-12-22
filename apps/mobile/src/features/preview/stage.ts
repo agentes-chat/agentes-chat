@@ -18,17 +18,16 @@ interface Menu {
   close(): void;
 }
 
-/** The search in the bar at a tab root's foot, as the preview drives it. */
+/** The search in the bar at the tabs' foot, as the preview drives it. */
 interface Search {
   focus(): void;
   type(text: string): void;
-  /** What the top bar's close does while the search is on, the same as the X beside the field. */
+  /** What the × at the field's end does while the search is open. */
   cancel(): void;
 }
 
 export const stage: {
   scroll: { current: Scrolls | null } | null;
-  v: string;
   menu: Menu | null;
   search: Search | null;
   /**
@@ -40,7 +39,6 @@ export const stage: {
   pullPastEnd: ((by: number) => void) | null;
 } = {
   scroll: null,
-  v: "",
   menu: null,
   search: null,
   hold: null,

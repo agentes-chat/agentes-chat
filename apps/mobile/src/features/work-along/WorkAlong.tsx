@@ -22,10 +22,8 @@ import {
   useTheme,
   weights,
 } from "@/ui";
-import { Glass } from "@/ui/Glass";
 import { router } from "@/ui/navigation";
 import { rippleOf } from "@/ui/ripple";
-import { TOOLBAR_MARGIN } from "@/ui/toolbar-glass";
 import { CallLine, useCallOn } from "../calls/CallLine";
 import { useWaitingItems } from "../chats/useWaitingItems";
 import { chooseAction } from "../settings/parts";
@@ -34,7 +32,6 @@ import { useDirectory, useOrgId } from "../shared/hooks";
 import { useActiveWork } from "../shared/queries";
 import { askToStop, useStopper } from "../task-manager/hooks";
 import {
-  ALONG_LINE,
   alongHref,
   alongRunId,
   alongStrip,
@@ -43,7 +40,6 @@ import {
   alongWork,
   givesWay,
   runMenuItems,
-  TOOLBAR_RISE,
   workAlong,
 } from "./logic";
 
@@ -282,28 +278,6 @@ export function AlongFace() {
 }
 
 /**
- * On the iPhone where the system's bottom toolbar stands in the tab bar's place (`features/dock/SectionBar`): the same
- * line in a capsule of the system's glass over the toolbar, as wide as the toolbar's items (its margins,
- * `TOOLBAR_MARGIN`), so its ends line up with the places button and the search field under it. It is simply there,
- * with no fade: the system's glass is not drawn at all under a view that starts at no opacity. It stands over the
- * toolbar's glass by the screen's bottom edge, as the system places the toolbar (`TOOLBAR_RISE`), not by the bottom
- * safe area. It reads the line itself, so its clock redraws only it; the lists keep its room at their end
- * (`ALONG_OVER_TOOLBAR`).
- */
-export function AlongOverToolbar() {
-  const along = useWorkAlong();
-  const call = useCallOn();
-  if (!along && !call) return null;
-  return (
-    <View pointerEvents="box-none" style={[styles.over, { bottom: TOOLBAR_RISE }]}>
-      <Glass liquid interactive={false} style={styles.capsule}>
-        {call ? <CallLine session={call} /> : along ? <WorkAlongLine lead={along.lead} others={along.others} /> : null}
-      </Glass>
-    </View>
-  );
-}
-
-/**
  * A long press on the line: "Ver passos" (the task's screen) and, for who may, "Parar" with the system's confirm, from
  * the task manager's list (asked again unless it was read in the last half minute). A run that list doesn't show the
  * reader opens its place instead (`runMenuItems`).
@@ -363,6 +337,4 @@ const styles = StyleSheet.create({
   strip: ANDROID
     ? { height: STRIP_HEIGHT, flexDirection: "row" }
     : { height: STRIP_HEIGHT, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: "row" },
-  over: { position: "absolute", left: TOOLBAR_MARGIN, right: TOOLBAR_MARGIN },
-  capsule: { height: ALONG_LINE, borderRadius: ALONG_LINE / 2, flexDirection: "row", overflow: "hidden" },
 });

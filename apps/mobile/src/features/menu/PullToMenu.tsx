@@ -2,7 +2,6 @@ import { type ReactNode, useContext, useMemo } from "react";
 import { GestureDetector } from "react-native-gesture-handler";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { usePane } from "@/ui/pane";
-import { SearchSlot } from "@/ui/searchSlot";
 import { StartPullContext } from "@/ui/start-pull";
 import { type MenuControl, useMenu } from "./control";
 import { shelfPull, usePull } from "./usePull";
@@ -20,9 +19,7 @@ export function useMenuFrame(): ((screen: ReactNode) => ReactNode) | undefined {
 }
 
 function Pull({ menu, children }: { menu: MenuControl; children: ReactNode }) {
-  // While the search at the root's foot is on, the list is the search's: a pull there is nobody's.
-  const searching = useContext(SearchSlot)?.active ?? false;
-  const pan = usePull(menu, { opening: true, enabled: !searching });
+  const pan = usePull(menu, { opening: true, enabled: true });
   const onShelves = useMemo(() => shelfPull(menu), [menu]);
   return (
     <GestureDetector gesture={pan}>

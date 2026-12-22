@@ -1,141 +1,51 @@
-import { useArtifacts, useDriveFolders, useNotifications } from "@agenteschat/client";
-import { useIsFocused } from "expo-router";
-import { memo, useContext, useLayoutEffect, useMemo, useState } from "react";
-import { Platform } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DOCK_HERE } from "@/features/dock/here";
-import { DockCounts } from "@/features/dock/SectionBar";
-import { DRIVE_TOP } from "@/features/drive/logic";
-import { AfterLaunch } from "@/features/launch/after-launch";
-import { MenuHost } from "@/features/menu/MenuHost";
-import { useOrgId } from "@/features/shared/hooks";
+import { memo, useLayoutEffect, useState } from "react";
+import { useCallOn } from "@/features/calls/CallLine";
 import { useUnreadConversations, useWaitingCount } from "@/features/shared/queries";
-import { ACCESSORY, SystemTabBar } from "@/features/tabs/SystemTabBar";
-import { ALONG_OVER_TOOLBAR } from "@/features/work-along/logic";
-import { AlongOverToolbar, AlongStrip, STRIP_HEIGHT, useHasWorkAlong } from "@/features/work-along/WorkAlong";
-import { AndroidTabsShown } from "@/ui/navigation";
-import { useToastAnchor } from "@/ui/Toast";
-import { useWide } from "@/ui/TwoPane";
-import { TabFoot } from "@/ui/tab-foot";
+import { AppTabs } from "@/features/tabs/AppTabs";
+import { useHasWorkAlong } from "@/features/work-along/WorkAlong";
 
 /**
- * What the bar shows besides its tabs: each badge's count (Conversas' unread conversations, what waits on you in
- * Caixa), and whether a work line goes along. Threads with something new count on their row in You › Work.
+ * What the bar shows besides its places: Conversas' unread conversations, what waits on you in Caixa, whether a work
+ * line goes along, and whether this phone is in a call. Threads with something new count on their row in the menu.
  */
-interface BarState {
+interface BarNow {
   chats: number;
   waiting: number;
   along: boolean;
+  onCall: boolean;
 }
 
-const QUIET_BAR: BarState = { chats: 0, waiting: 0, along: false };
+const QUIET: BarNow = { chats: 0, waiting: 0, along: false, onCall: false };
 
 /**
  * Reads what the bar shows, in a leaf of its own that draws nothing. The lists behind it (conversations, runs) refresh
- * at every message and step: each refresh redraws this leaf alone, and the layout (and the system bar it configures)
- * only when a count or the line itself changes. Handed over before the frame is shown, so a badge never comes in a
- * frame late.
+ * at every message and step: each refresh redraws this leaf alone, and the bar only when a count or the line itself
+ * changes. Handed over before the frame is shown, so a mark never comes in a frame late.
  */
-const BarSources = memo(function BarSources({ onChange }: { onChange: (bar: BarState) => void }) {
+const BarSources = memo(function BarSources({ onChange }: { onChange: (now: BarNow) => void }) {
   const chats = useUnreadConversations();
   const waiting = useWaitingCount();
-  // Long work and what waits on you go with you across the tabs, the phone's Agora (iOS 26: the bar's accessory, the
-  // system's glass; Android and older iOS: a strip over the bar, on the tab roots). "Esperando você" only where
-  // something really waits on me (the home's strip and Atividade read the same list). The layout only knows whether
-  // there is a line: the line reads its own words and clock, so its ticks never redraw the tab bar.
   const along = useHasWorkAlong();
-  useLayoutEffect(() => onChange({ chats, waiting, along }), [onChange, chats, waiting, along]);
+  const onCall = useCallOn() !== null;
+  useLayoutEffect(() => onChange({ chats, waiting, along, onCall }), [onChange, chats, waiting, along, onCall]);
   return null;
 });
 
 /**
- * On the iPhone's toolbar, the lists the Drive and Inbox sheets open on, read once the app is in view (`AfterLaunch`)
- * in a leaf that draws nothing. Their tabs' roots read them when drawn after the launch, but they are not drawn there
- * (`useTabRootShown`): without this, each sheet waited for the network the first time it opened. The screens' own
- * hooks and keys: the Drive's top level (`DRIVE_TOP`) and its folders, and the Inbox's list as it opens (All). The
- * Agents sheet's list, and the requests the Inbox shows, come with the first screen's read (`useBoot`).
- */
-const SectionListsAhead = memo(function SectionListsAhead() {
-  const orgId = useOrgId();
-  useArtifacts(orgId, DRIVE_TOP);
-  useDriveFolders(orgId);
-  useNotifications(orgId, "all");
-  return null;
-});
-
-/** Material's navigation bar: 80 over the system's navigation inset. */
-const NAVIGATION_BAR = 80;
-
-/**
- * Android: while the tabs are in view (no screen pushed over them), the snackbar keeps over the navigation bar and the
- * work strip on it (`foot`). A leaf of its own that draws nothing, rendered only on Android: the layout itself reads no
- * focus or inset, and iOS's none at all.
- */
-function TabsToastAnchor({ foot }: { foot: number }) {
-  const insets = useSafeAreaInsets();
-  const focused = useIsFocused();
-  const tabsShown = useContext(AndroidTabsShown);
-  useLayoutEffect(() => {
-    if (focused && tabsShown) tabsShown.current = true;
-  }, [focused, tabsShown]);
-  useToastAnchor(focused ? { height: NAVIGATION_BAR + insets.bottom + foot } : null);
-  return null;
-}
-
-/**
- * Conversas (the home), Drive (the workspace's files), Agentes, Caixa (`activity`: the inbox, ADR 0218) and Buscar,
- * the same five in a team's and a personal workspace (ADR 0159), each a stack with a native header, held by the
- * system's tabs (UITabBarController on iOS, Material's navigation bar on Android). Threads and missions have no tab
- * since the Drive took theirs (ADR 0035, addendum of 2026-11-29): their list is pushed from You › Work, whose row
- * carries the count of those with something new. A tab change is the system's own: no animation and no haptic of
- * ours.
+ * Conversas (the home), Drive (the workspace's files), Agentes and Caixa (`activity`: the inbox, ADR 0218), the same
+ * in a team's and a personal workspace (ADR 0159), each a stack with a native header, held by the system's tabs, and
+ * the search over all of them. Threads and missions have no place of their own since the Drive took theirs (ADR 0035,
+ * addendum of 2026-11-29): the menu under Conversas and You have them.
  *
- * - The system's tab bar on Android, on iOS before 26 and on a wide window (an iPad, an unfolded iPhone Duo): the
- *   system's symbols on iOS and Google's on Android (Agentes: our agent), badges for unread conversations
- *   (Conversas) and what waits on you (Caixa).
- * - On the iPhone where the system has Liquid Glass the tab bar is hidden and each root has the system's bottom
- *   toolbar instead (`SectionBar`): the menu, the system's search field and "New". Drive, Agents and Inbox open from
- *   the menu, each in a sheet over Chats. The lists the Drive and Inbox sheets open on are read once the app is in
- *   view (`SectionListsAhead`).
- *
- * Under them all is the menu (`MenuHost`): the workspaces, the places of the one you are in and you, uncovered by a pull
- * to the right on Conversas or by a tap on the workspace's name.
- *
- * The work line goes along: the tab bar's accessory on iOS 26, a strip over the bar elsewhere (Android's 56 tall, a
- * one-line list item), a capsule over the toolbar on the iPhone. On Android the snackbar keeps over the bar and the
- * strip (`TabsToastAnchor`).
+ * On a phone the bar at their foot is ours (`AppTabs`): the search's field over the places. A wide window (an iPad, an
+ * unfolded iPhone Duo) keeps the system's own, where the search is a tab too.
  */
 export default function TabsLayout() {
-  const wide = useWide();
-  const docked = DOCK_HERE && !wide;
-  const [bar, setBar] = useState(QUIET_BAR);
-  const { along } = bar;
-  const foot = useMemo(
-    () =>
-      !along
-        ? null
-        : docked
-          ? { node: <AlongOverToolbar />, height: ALONG_OVER_TOOLBAR }
-          : ACCESSORY
-            ? null
-            : { node: <AlongStrip />, height: STRIP_HEIGHT },
-    [along, docked],
-  );
-  const counts = useMemo(() => ({ waiting: bar.waiting }), [bar.waiting]);
+  const [now, setNow] = useState(QUIET);
   return (
-    <DockCounts.Provider value={counts}>
-      <TabFoot.Provider value={foot}>
-        <BarSources onChange={setBar} />
-        {docked ? (
-          <AfterLaunch>
-            <SectionListsAhead />
-          </AfterLaunch>
-        ) : null}
-        {Platform.OS === "android" ? <TabsToastAnchor foot={foot?.height ?? 0} /> : null}
-        <MenuHost docked={docked}>
-          <SystemTabBar chats={bar.chats} waiting={bar.waiting} along={along && !docked} hidden={docked} />
-        </MenuHost>
-      </TabFoot.Provider>
-    </DockCounts.Provider>
+    <>
+      <BarSources onChange={setNow} />
+      <AppTabs {...now} />
+    </>
   );
 }

@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Artifact } from "@agenteschat/client";
 import {
-  DRIVE_TOP,
   DRIVE_TYPES,
   driveBare,
   driveFilters,
@@ -34,9 +33,8 @@ describe("the Drive's type chips", () => {
     expect(driveListFilters("", "all", "f1")).toEqual({ folderId: "f1" });
     expect(driveListFilters("plano", "all", "f1")).toEqual({ q: "plano" });
     expect(driveListFilters("", "documents", "f1")).toEqual({ kinds: ["document", "file"] });
-    // The top level as the Drive opens: its key is the one read ahead on the iPhone's toolbar.
+    // The top level, as the Drive opens.
     expect(driveListFilters("", "all", null)).toEqual({ folderId: null });
-    expect(DRIVE_TOP).toEqual({ folderId: null });
   });
 
   test("whatever the server sends for a chip, the phone keeps only the files its name says are of the type", () => {

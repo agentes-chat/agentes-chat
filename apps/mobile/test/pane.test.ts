@@ -207,9 +207,8 @@ describe("a screen in a pane (ADR 0212)", () => {
   test("a tab's root in a pane draws its large title, and its bar (its title, its buttons, you) is the pane's", () => {
     const screen = src("ui/LargeTitleScreen.tsx");
     expect(screen).toContain("const pane = usePane();");
-    expect(screen).toContain("const base = pane ? { ...own, drawnTitle: true } : own;");
     expect(screen).toContain(
-      "return IOS && !props.drawnTitle ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;",
+      "return IOS && !props.drawnTitle && !pane ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;",
     );
     const drawn = screen.slice(screen.indexOf("function DrawnTitleScreen("));
     expect(drawn).toMatch(

@@ -47,7 +47,7 @@ const TABS_ROUTE = "(tabs)";
  * One view holds the tabs, moves and clips them: the iPhone's test tools (XCTest, and what stands on it) stop reading a
  * screen some 60 views deep, and Conversas' widgets are near it.
  */
-export function MenuHost({ docked, children }: { docked: boolean; children: ReactNode }) {
+export function MenuHost({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { colors, scheme, reducedMotion } = useTheme();
   const { width: screen, height } = useWindowDimensions();
@@ -194,7 +194,6 @@ export function MenuHost({ docked, children }: { docked: boolean; children: Reac
                 awake={awake}
                 open={open}
                 live={live}
-                docked={docked}
                 onPick={onPick}
                 close={close}
               />

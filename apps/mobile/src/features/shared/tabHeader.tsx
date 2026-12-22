@@ -1,13 +1,11 @@
 import { useMe } from "@agenteschat/client";
-import { type ReactNode, useContext } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet } from "react-native";
-import { type HeaderAction, PersonAvatar } from "@/ui";
-import { InSectionSheet } from "@/ui/inSectionSheet";
+import { type HeaderAction, PersonAvatar, useOwnFoot } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SCREEN_X, TOUCH } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
-import { useDocked } from "../dock/here";
 import { tabCreateAction } from "../tabs/logic";
 import { useColors, useDirectory, useMeId } from "./hooks";
 import { usePersonPhoto } from "./photo";
@@ -21,7 +19,7 @@ const RIPPLE_RADIUS = 20;
 const BAR_END = 4;
 const NOTHING: HeaderAction[] = [];
 
-/** The tabs' "New" (start a conversation or create something): the bar's "+", or the iPhone's toolbar's. */
+/** The tabs' "New" (start a conversation or create something): the "+" of the bar at their foot, or of the top bar. */
 export const openNew = () => router.push("/new");
 
 /**
@@ -38,17 +36,15 @@ export function useMyFace(): { name: string; photo: ReturnType<typeof usePersonP
 }
 
 /**
- * What ends a tab root's bar: the tab's own filter or selection first, "New", then you, whose photo opens Você. In a
- * section sheet the bar has the system's close and "New" alone (You is on the home under it); on the iPhone's home
- * "New" is in the toolbar at its foot (`SectionBar`), and you are what the bar ends with. `side`: the margin of the
- * screen's own content, whose edge the photo ends on (Android; the iPhone's bar has its own).
+ * What ends a tab root's bar: the tab's own filter or selection first, "New", then you, whose photo opens Você. On a
+ * phone "New" is in the bar at the tabs' foot (`features/tabs`), under the thumb. `side`: the margin of the screen's
+ * own content, whose edge the photo ends on (Android; the iPhone's bar has its own).
  */
 export function useTabHeader(side: number = SCREEN_X): { actions: HeaderAction[]; tail: ReactNode } {
   const { t } = useTranslation();
-  const inSheet = useContext(InSectionSheet);
-  const docked = useDocked();
+  const atFoot = useOwnFoot();
   const create = tabCreateAction({ label: t("mobile.new.title"), onPress: openNew });
-  return { actions: docked && !inSheet ? NOTHING : [create], tail: inSheet ? undefined : <You side={side} /> };
+  return { actions: atFoot ? NOTHING : [create], tail: <You side={side} /> };
 }
 
 function You({ side }: { side: number }) {

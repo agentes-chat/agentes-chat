@@ -35,6 +35,7 @@ import {
   SkeletonList,
   SkeletonOver,
   useFirstLoad,
+  useOwnFoot,
   useTheme,
   useToast,
   useWide,
@@ -128,7 +129,7 @@ const MOVING_ROWS = 30;
  * Android's list stops at it (as in a conversation, `ChatPeek`).
  */
 const PEEK = Platform.OS === "ios";
-/** iOS 26 holds the work-along line in the tab bar's accessory, over the bar: the faces would rise behind it. */
+/** A wide window's tab bar holds the work line in its accessory (iOS 26), over the bar: the faces would rise behind it. */
 const ACCESSORY = alongInAccessory(Platform.OS, Platform.Version);
 /** No favorite of the person's own choosing. */
 const NO_FAVORITES: readonly string[] = [];
@@ -150,8 +151,8 @@ export function useHidesQuietGeneral(): boolean {
 }
 
 /**
- * Conversas, the home: the large title with Você and "+" (Novo) in the bar, over a light sky, and the right hand's own
- * field under it (no greeting: the home stays clean). Under the field, the workspace's own computer while it is being
+ * Conversas, the home: the workspace's name and you in the bar, over a light sky, and the right hand's own field under
+ * it (no greeting: the home stays clean). Under the field, the workspace's own computer while it is being
  * prepared, and a notice per computer that went offline with agents waiting for it. Then Início's widgets (the way to
  * Dashboards, ADR 0135 §15) and the favorites the person chose, each a strip that scrolls sideways and says by itself
  * what it is, and the conversations: under three words that choose which of them show (`ListFilters`: all, unread,
@@ -161,11 +162,11 @@ export function useHidesQuietGeneral(): boolean {
  * `useHomeLayout`). An agent's row and face say it waits on your ok, waits for its computer, or what it is doing. A row
  * swiped left pins it (or takes it off), the long press's menu has the rest. While the list loads, rows of its own
  * shape stand in (no spinner); when it lands they fade away over the rows, which come in one after the other, and from
- * then on a row that changes place travels there. Search is a tab, Threads in You › Work. Empty, it invites the first
- * agent. Nothing opens over it on its own: the offer to turn on notifications comes as a line in the right hand's
+ * then on a row that changes place travels there. The search and "New" are the bar's at the foot (`features/tabs`),
+ * Threads in the menu. Empty, it invites the first agent. Nothing opens over it on its own: the offer to turn on notifications comes as a line in the right hand's
  * conversation. When the server doesn't answer it says so (`HomeServerError`), over the kept rows as a card, and tries
  * again on its own. A personal workspace (ADR 0159), while its person is alone in it, leaves a quiet #general out.
- * Pulled past its last row, the team peeks up from behind the tab bar (iOS, `TeamPeek`); archived channels are in You ›
+ * Pulled past its last row, the team peeks up from behind the bar at the foot (iOS, `TeamPeek`); archived channels are in You ›
  * Work.
  */
 export function ChatsScreen() {
@@ -378,10 +379,11 @@ function Home() {
   // sight still counts: the home keeps the right hand's field.
   const failed = list.failed && list.rows.length === 0;
   // Who peeks past the end: the right hand in the middle, then the agents of the latest conversations (none hidden);
-  // nobody while the line of work along stands over the bar, or while the list isn't there.
+  // nobody while the work line stands over a wide window's bar, or while the list isn't there.
   const along = useHasWorkAlong();
+  const atFoot = useOwnFoot();
   const peekers =
-    PEEK && !(ACCESSORY && along) && !list.loading && !failed
+    PEEK && !(ACCESSORY && along && !atFoot) && !list.loading && !failed
       ? teamPeekers(rightHand && canTalk(rightHand) ? rightHand.id : null, recent, hidden).join(" ")
       : "";
   // Agents already in the team (in Agentes, a pinned one on the strip) leave out the invitation to make the first one:

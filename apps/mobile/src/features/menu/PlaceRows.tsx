@@ -1,22 +1,20 @@
 import { useArchivedChannels, useIssues, useOverview } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { type ReactNode, useContext, useEffect, useMemo } from "react";
+import type { Href } from "expo-router";
+import { type ReactNode, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, View } from "react-native";
 import Animated, { Keyframe, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import { Count, haptics, Icon, useTheme } from "@/ui";
-import { SPACE } from "@/ui/rhythm";
+import { router } from "@/ui/navigation";
 import { motion } from "@/ui/theme";
-import { busyAgents } from "../agents/logic";
-import { DockCounts } from "../dock/SectionBar";
-import { openIssuesWithMe } from "../me/logic";
+import { openIssuesWithMe, type WorkRow } from "../me/logic";
 import { useMeId } from "../shared/hooks";
 import { UnreadDot } from "../shared/parts";
-import { useTasksUnreadMarks, useThreadMarks, useWorkingNow } from "../shared/queries";
-import { type MenuPlace, menuPlaces, PLACES } from "./logic";
-import { useOpenPlace } from "./places";
+import { useTasksUnreadMarks, useThreadMarks } from "../shared/queries";
+import { menuPlaces, PLACES } from "./logic";
 import { END_ICON, EndWords, Lagged, MenuRow, PlaceIcon, type Way } from "./rows";
 
 /** "More" unfolded, folded, or on its way back: its rows fade while the list comes up, then leave. */
@@ -32,7 +30,7 @@ const UNFOLDS = new Keyframe({
 });
 
 /** Nothing left out: the places in sight are always there, whatever the workspace holds. */
-const NONE: ReadonlySet<MenuPlace> = new Set();
+const NONE: ReadonlySet<WorkRow> = new Set();
 
 /**
  * The places of the workspace you are in, the most opened first, with what each holds now in quiet words; the rest unfold
@@ -43,7 +41,6 @@ export function PlaceRows({
   x,
   width,
   lag,
-  docked,
   live,
   close,
   unfold,
@@ -51,7 +48,6 @@ export function PlaceRows({
   onMoreLayout,
 }: Way & {
   lag: number;
-  docked: boolean;
   live: boolean;
   close: () => void;
   unfold: Unfold;
@@ -61,9 +57,8 @@ export function PlaceRows({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const openPlace = useOpenPlace(docked);
-  const { first } = menuPlaces({ docked, personal: isPersonal(org), gone: NONE });
-  const row = (place: MenuPlace) => (
+  const { first } = menuPlaces({ personal: isPersonal(org), gone: NONE });
+  const row = (place: WorkRow) => (
     <MenuRow
       look="place"
       lead={<PlaceIcon name={PLACES[place].icon} />}
@@ -72,7 +67,7 @@ export function PlaceRows({
       onPress={() => {
         haptics.light();
         close();
-        openPlace(place);
+        router.push(PLACES[place].href as Href);
       }}
     />
   );
@@ -88,19 +83,14 @@ export function PlaceRows({
           look="place"
           lead={<PlaceIcon name="more" />}
           label={t("mobile.menu.more")}
-          end={
-            <View style={styles.end}>
-              {live && unfold === "closed" && !first.includes("threads") ? <ThreadsDot /> : null}
-              <Arrow up={unfold === "open"} />
-            </View>
-          }
+          end={<Arrow up={unfold === "open"} />}
           accessibilityState={{ expanded: unfold === "open" }}
           onPress={onUnfold}
         />
       </Lagged>
       {unfold === "closed" ? null : (
         <Lagged x={x} width={width} lag={lag + first.length + 1}>
-          <MoreRows docked={docked} leaving={unfold === "closing"} onLayout={onMoreLayout} row={row} />
+          <MoreRows leaving={unfold === "closing"} onLayout={onMoreLayout} row={row} />
         </Lagged>
       )}
       {live ? <MoreAhead /> : null}
@@ -110,15 +100,13 @@ export function PlaceRows({
 
 /** The places under "More", without the ones there is nothing in for this person (no archived channel, no code). */
 function MoreRows({
-  docked,
   leaving,
   onLayout,
   row,
 }: {
-  docked: boolean;
   leaving: boolean;
   onLayout: (e: LayoutChangeEvent) => void;
-  row: (place: MenuPlace) => ReactNode;
+  row: (place: WorkRow) => ReactNode;
 }) {
   const { reducedMotion } = useTheme();
   const { org, orgId } = useOrg();
@@ -126,12 +114,12 @@ function MoreRows({
   const code = Boolean(useOverview(orgId).data?.code);
   const archived = (useArchivedChannels(orgId).data?.length ?? 0) > 0;
   const more = useMemo(() => {
-    const gone = new Set<MenuPlace>();
+    const gone = new Set<WorkRow>();
     if (!reads) gone.add("skills");
     if (!code) gone.add("code");
     if (!archived) gone.add("archived");
-    return menuPlaces({ docked, personal: isPersonal(org), gone }).more;
-  }, [docked, org, reads, code, archived]);
+    return menuPlaces({ personal: isPersonal(org), gone }).more;
+  }, [org, reads, code, archived]);
   const shown = useSharedValue(1);
   useEffect(() => {
     shown.set(withTiming(leaving ? 0 : 1, { duration: FADE_MS }));
@@ -175,9 +163,7 @@ function Arrow({ up }: { up: boolean }) {
 }
 
 /** What a place holds now, each read where it is shown. */
-function PlaceEnd({ place }: { place: MenuPlace }) {
-  if (place === "activity") return <WaitingEnd />;
-  if (place === "agents") return <AgentsEnd />;
+function PlaceEnd({ place }: { place: WorkRow }) {
   if (place === "issues") return <IssuesEnd />;
   if (place === "threads") return <ThreadsEnd />;
   if (place === "archived") return <ArchivedEnd />;
@@ -192,18 +178,6 @@ function CallsEnd({ count, said }: { count: number; said: string }) {
       <Count value={count} max={99} inverted inRow />
     </View>
   );
-}
-
-function WaitingEnd() {
-  const { t } = useTranslation();
-  const { waiting } = useContext(DockCounts);
-  return <CallsEnd count={waiting} said={t("mobile.mission.waitingYou", { count: waiting })} />;
-}
-
-function AgentsEnd() {
-  const { t } = useTranslation();
-  const count = busyAgents(useWorkingNow()).size;
-  return count > 0 ? <EndWords>{t("mobile.homeNow.working", { count })}</EndWords> : null;
 }
 
 function IssuesEnd() {
@@ -223,20 +197,8 @@ function ThreadsEnd() {
   return unread > 0 ? <UnreadDot said={t("shell.unreadThreads", { count: unread })} /> : null;
 }
 
-/** On "More", folded over them: threads with something new or waiting on you. */
-function ThreadsDot() {
-  const { t } = useTranslation();
-  const { waiting, unread } = useThreadMarks();
-  const count = waiting + unread;
-  return count > 0 ? <UnreadDot said={t("shell.unreadThreads", { count })} /> : null;
-}
-
 function ArchivedEnd() {
   const { orgId } = useOrg();
   const count = useArchivedChannels(orgId).data?.length ?? 0;
   return count > 0 ? <EndWords>{String(count)}</EndWords> : null;
 }
-
-const styles = StyleSheet.create({
-  end: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
-});

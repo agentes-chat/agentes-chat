@@ -19,6 +19,9 @@ const ANDROID = Platform.OS === "android";
 const PLUS = 36;
 const PLUS_ROOM = (BAR.field - PLUS) / 2;
 const MAGNIFIER = 20;
+/** From the field's start to its magnifier, and past it to the words. */
+const MARK_X = SPACE[4];
+const WORDS_X = MARK_X + MAGNIFIER + SPACE[2];
 /** The clear mark's own disc, a step smaller than the "+" beside it. */
 const CLEAR = 20;
 
@@ -162,11 +165,11 @@ const styles = StyleSheet.create({
     ...fieldText("body"),
     flex: 1,
     height: BAR.field,
-    paddingStart: 44,
+    paddingStart: WORDS_X,
     paddingVertical: 0,
     ...(ANDROID ? { textAlignVertical: "center" as const, includeFontPadding: false } : null),
   },
-  magnifier: { position: "absolute", left: 15, top: (BAR.field - MAGNIFIER) / 2, pointerEvents: "none" },
+  magnifier: { position: "absolute", left: MARK_X, top: (BAR.field - MAGNIFIER) / 2, pointerEvents: "none" },
   clearMark: { width: CLEAR, height: CLEAR },
   disc: { borderRadius: CLEAR / 2, alignItems: "center", justifyContent: "center" },
   plus: { width: PLUS, height: PLUS, borderRadius: PLUS / 2 },

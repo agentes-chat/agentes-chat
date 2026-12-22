@@ -236,8 +236,8 @@ describe("the search tab", () => {
     const search = src("features/search/SearchScreen.tsx");
     expect(search.match(/const pull = useSearchPull\(model\);/g)).toHaveLength(2);
     expect(search).toContain("pull={pull}");
-    // The same pull on the search at a tab root's foot on the iPhone's toolbar.
-    expect(src("features/dock/SectionBar.tsx")).toContain("const pull = useSearchPull(model);");
+    // The same pull on the search that opens from the bar at the tabs' foot.
+    expect(src("features/tabs/SearchLayer.tsx")).toContain("const pull = useSearchPull(model);");
   });
 
   test("a search that failed says so with a retry, never as nothing found", () => {

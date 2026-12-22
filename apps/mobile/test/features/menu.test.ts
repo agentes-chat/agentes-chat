@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { OrgSummary } from "@agenteschat/client";
 import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
 import { en } from "@agenteschat/i18n/en";
-import { SHEET_SECTIONS } from "../../src/features/dock/logic";
 import { featureKeysEn } from "../../src/features/i18n/keys.en";
+import { type WorkRow, workRows } from "../../src/features/me/logic";
 import { type ServerWorkspaces, workspacesOf } from "../../src/features/me/workspaces-logic";
 import {
   ARM,
@@ -11,13 +11,11 @@ import {
   follow,
   goesThrough,
   lift,
-  type MenuPlace,
   menuPlaces,
   menuWidth,
   menuWorkspaces,
   PLACES,
   placeName,
-  placeOpens,
   progress,
   rowShift,
   rowShows,
@@ -28,8 +26,10 @@ import {
   titleScale,
   UNARM,
 } from "../../src/features/menu/logic";
+import { BAR_TABS, barHref } from "../../src/features/tabs/bar";
 
-const NONE: ReadonlySet<MenuPlace> = new Set();
+const NONE: ReadonlySet<WorkRow> = new Set();
+const all = Object.keys(PLACES) as WorkRow[];
 
 const org = (id: string, over: Partial<OrgSummary> = {}) =>
   ({ id, name: id, slug: id, role: "member", mode: "team", logo: null, accent: null, ...over }) as OrgSummary;
@@ -118,52 +118,40 @@ describe("the home sliding off the menu", () => {
 });
 
 describe("what the menu lists", () => {
-  test("with the tab bar in sight, the places the bar doesn't have; with the toolbar, the sections too", () => {
-    const tabs = menuPlaces({ docked: false, personal: false, gone: NONE });
-    expect(tabs.first).toEqual(["issues", "threads", "calendar", "dashboards", "store", "members"]);
-    for (const section of ["activity", "agents", "drive"] as const) {
-      expect(tabs.first).not.toContain(section);
-      expect(tabs.more).not.toContain(section);
-    }
-    const docked = menuPlaces({ docked: true, personal: false, gone: NONE });
-    expect(docked.first).toEqual(["activity", "agents", "issues", "drive", "calendar", "dashboards", "store"]);
-    expect(docked.more).toContain("threads");
-    expect(docked.more).toContain("members");
+  const everything = (at: Parameters<typeof menuPlaces>[0]) => {
+    const { first, more } = menuPlaces(at);
+    return [...first, ...more];
+  };
+
+  test("the places the bar at the foot of the tabs doesn't have, the most opened in sight", () => {
+    expect(menuPlaces({ personal: false, gone: NONE }).first).toEqual([
+      "issues",
+      "threads",
+      "calendar",
+      "dashboards",
+      "store",
+      "members",
+    ]);
+    const inBar = new Set(BAR_TABS.map((tab) => barHref(tab)));
+    for (const place of all) expect({ place, inBar: inBar.has(PLACES[place].href) }).toEqual({ place, inBar: false });
   });
 
   test("everything Você's work has is here once, in sight or under More", () => {
-    for (const docked of [true, false])
-      for (const personal of [true, false]) {
-        const { first, more } = menuPlaces({ docked, personal, gone: NONE });
-        const all = [...first, ...more];
-        expect(new Set(all).size).toBe(all.length);
-        for (const place of ["issues", "calendar", "threads", "store", "skills", "wiki", "memory", "archived"] as const)
-          expect(all).toContain(place);
-      }
+    for (const personal of [true, false]) {
+      const listed = everything({ personal, gone: NONE });
+      expect(new Set(listed).size).toBe(listed.length);
+      expect(new Set(listed)).toEqual(new Set(workRows(personal)));
+    }
   });
 
   test("a personal workspace has its team in place of the members", () => {
-    const { first, more } = menuPlaces({ docked: false, personal: true, gone: NONE });
-    expect([...first, ...more]).not.toContain("members");
-    expect(first).toContain("team");
+    expect(everything({ personal: true, gone: NONE })).not.toContain("members");
+    expect(menuPlaces({ personal: true, gone: NONE }).first).toContain("team");
   });
 
   test("a place with nothing in it isn't listed", () => {
-    const gone = new Set<MenuPlace>(["archived", "code", "skills"]);
-    const { first, more } = menuPlaces({ docked: true, personal: false, gone });
-    for (const place of gone) expect([...first, ...more]).not.toContain(place);
-  });
-});
-
-describe("where a place of the menu goes", () => {
-  const all = Object.keys(PLACES) as MenuPlace[];
-
-  test("a section opens in its sheet over Conversas where the toolbar stands, anything else on its own screen", () => {
-    const inSheets = all.filter((place) => "sheet" in placeOpens(place, true));
-    expect(inSheets.sort()).toEqual(["activity", "agents", "drive", "members", "store"]);
-    for (const place of inSheets) expect([...SHEET_SECTIONS]).toContain(place as (typeof SHEET_SECTIONS)[number]);
-    for (const place of all) expect(placeOpens(place, false)).toEqual({ href: PLACES[place].href });
-    expect(placeOpens("issues", true)).toEqual({ href: "/issues" });
+    const gone = new Set<WorkRow>(["archived", "code", "skills"]);
+    for (const place of gone) expect(everything({ personal: false, gone })).not.toContain(place);
   });
 
   test("each says the word it has elsewhere in the app", () => {

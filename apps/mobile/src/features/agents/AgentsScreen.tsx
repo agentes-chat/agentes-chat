@@ -80,6 +80,7 @@ import { StatusWord } from "../shared/StatusWord";
 import { useTabHeader } from "../shared/tabHeader";
 import { channelNameIn, useChannelNames, usePresenceOf } from "../status/hooks";
 import { tabCreateAction } from "../tabs/logic";
+import { useBarCreate } from "../tabs/use-bar";
 import { useTasksToday } from "../task-manager/hooks";
 import { useSectorMenu } from "../team/SectorScreen";
 import { TeamEntry } from "../team/TeamEntry";
@@ -310,8 +311,11 @@ function AgentsList() {
   // A server without the task manager shows no way into it.
   const tasks = useTasksToday({ pollMs: TASKS_POLL_MS });
   const showsManager = total > 0 && !(tasks.isError && !tasks.data);
-  // The bar's "+" does what the empty page's button does: a new agent, never the generic New.
+  // The "+" does what the empty page's button does: a new agent, never the generic New. On a phone it is the bar's at
+  // the foot (`useBarCreate`).
   const creates = mayCreate(org, "agent");
+  const create = { label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") };
+  const atFoot = useBarCreate(creates ? create : null);
   // "Selecionar": the agents I manage or answer for, picked to change their AI, sector or owner together.
   const pickable = usePickable();
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
@@ -354,9 +358,9 @@ function AgentsList() {
             ]
           : []),
         ...(creates
-          ? Platform.OS === "android" && !dir.loading && dir.agents.length === 0
+          ? atFoot || (Platform.OS === "android" && !dir.loading && dir.agents.length === 0)
             ? [] // The first-use screen already has its own create button.
-            : [tabCreateAction({ label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") })]
+            : [tabCreateAction(create)]
           : header.actions),
       ];
   const contextual = CONTEXTUAL && picked !== null;

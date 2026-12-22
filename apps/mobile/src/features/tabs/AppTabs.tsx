@@ -10,7 +10,6 @@ import { useToastAnchor } from "@/ui/Toast";
 import { useWide } from "@/ui/TwoPane";
 import { type Foot, TabFoot } from "@/ui/tab-foot";
 import { useTheme } from "@/ui/theme";
-import type { CallSession } from "../calls/session";
 import { MenuHost } from "../menu/MenuHost";
 import { AlongStrip, STRIP_HEIGHT } from "../work-along/WorkAlong";
 import { BottomBar, CALL_ROOM } from "./BottomBar";
@@ -23,14 +22,14 @@ const ANDROID = Platform.OS === "android";
 /** Material's navigation bar, on a wide window: 80 over the system's navigation inset. */
 const NAVIGATION_BAR = 80;
 
-/** What the bar shows besides its places: counts, whether work goes along, and the call this phone is in. */
 export interface AppTabsProps {
   /** Unread conversations, and what waits on you. */
   chats: number;
   waiting: number;
-  /** Long work, or a call, goes with you across the tabs (`useHasWorkAlong`). */
+  /** Long work, or a call, goes with you across the tabs (`useHasWorkAlong`): a wide window has a line for it. */
   along: boolean;
-  call: CallSession | null;
+  /** This phone is in a call, which stands over the bar. */
+  onCall: boolean;
   /** Where the tabs stand: the app's own paths, or a measuring build's preview under its own. */
   base?: string;
 }
@@ -44,20 +43,22 @@ export interface AppTabsProps {
  * What the bar shows reaches it as counts, and what moves it stays on the UI thread (`useBarMotion`): the tabs are
  * drawn again for neither.
  */
-export function AppTabs({ chats, waiting, along, call, base = "" }: AppTabsProps) {
+export function AppTabs({ chats, waiting, along, onCall, base = "" }: AppTabsProps) {
   const wide = useWide();
   const { bottom } = useSafeAreaInsets();
   const glass = composerGlass(liquidHere, useTheme());
   const [control] = useState(createBarControl);
   const parts = useMemo(() => barParts(os, bottom), [bottom]);
   const motion = useBarMotion(control, parts, glass);
-  const onCall = call !== null;
   const strip = wide && along && !ACCESSORY;
   const foot = useMemo<Foot | null>(() => {
     if (wide) return strip ? { node: <AlongStrip />, height: STRIP_HEIGHT } : null;
     return { node: null, height: barRoom(os, bottom, parts) + (onCall ? CALL_ROOM : 0), bar: motion.foot };
   }, [wide, strip, bottom, parts, onCall, motion.foot]);
-  const tabs = <SystemTabBar chats={chats} waiting={waiting} along={along && wide} hidden={!wide} />;
+  // Hidden, the system's bar has nothing to say: a new count draws no tab again.
+  const tabs = (
+    <SystemTabBar chats={wide ? chats : 0} waiting={wide ? waiting : 0} along={along && wide} hidden={!wide} />
+  );
   return (
     <TabsBase.Provider value={base}>
       <BarContext.Provider value={wide ? null : control}>
@@ -71,7 +72,7 @@ export function AppTabs({ chats, waiting, along, call, base = "" }: AppTabsProps
               lift={parts.field - BAR.gap}
             />
           ) : null}
-          <MenuHost docked={false}>
+          <MenuHost>
             {ANDROID ? <Under control={control}>{tabs}</Under> : tabs}
             {wide ? null : (
               <BottomBar
@@ -81,7 +82,7 @@ export function AppTabs({ chats, waiting, along, call, base = "" }: AppTabsProps
                 glass={glass}
                 chats={chats}
                 waiting={waiting}
-                call={call}
+                onCall={onCall}
               />
             )}
           </MenuHost>

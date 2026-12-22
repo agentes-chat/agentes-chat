@@ -9,11 +9,12 @@ import { WorkspaceRowData } from "@/features/chat/row-data";
 import { Greeting, GreetingSky } from "@/features/chats/Greeting";
 import { TeamPeek } from "@/features/chats/TeamPeek";
 import { TEAM_PEEK_MAX } from "@/features/chats/team-peek";
-import { type DockPlace, SECTION_TITLE, type SheetSection } from "@/features/dock/logic";
-import { SectionRoot } from "@/features/dock/SectionBar";
+import { SECTION_TITLE, type SheetSection } from "@/features/dock/logic";
 import { SheetRoot } from "@/features/dock/SectionSheet";
 import { usePullRefresh } from "@/features/shared/hooks";
 import { PushedLargeTitle } from "@/features/shared/PushedLargeTitle";
+import type { BarTab } from "@/features/tabs/bar";
+import { useBarTab, useSearchLanding } from "@/features/tabs/use-bar";
 import { GroupedList, GroupedRow, LargeTitleScreen, SCREEN_X, Text } from "@/ui";
 import { useTheme } from "@/ui/theme";
 import { meStandInCache, STAND_IN_AGENT_IDS, silentApi } from "./me-stand-in";
@@ -49,8 +50,7 @@ function StandInRows({ title, count }: { title: string; count: number }) {
 /**
  * Measuring builds only: a tab root of the preview, the real large-title screen over rows that stand for a list, so
  * the bar at the tabs' foot is seen over what it really stands over and the room the lists keep for it can be read
- * (the last row says it is the last). Its list is built as the app's roots' are: each hands it a pull, which on iOS puts
- * the refresh control in the scroll view beside the content, as the toolbar's search finds it there in the app.
+ * (the last row says it is the last). Its list is built as the app's roots' are, with a pull.
  */
 export function PreviewRows({
   title,
@@ -61,10 +61,11 @@ export function PreviewRows({
   title: string;
   count: number;
   lead?: boolean;
-  section: DockPlace;
+  section: BarTab;
 }) {
+  useBarTab(section);
   const pull = usePullRefresh(NOTHING_TO_READ);
-  const screen = (
+  return (
     <LargeTitleScreen
       title={title}
       pull={pull}
@@ -86,7 +87,6 @@ export function PreviewRows({
       <StandInRows title={title} count={count} />
     </LargeTitleScreen>
   );
-  return stage.v === "toolbar" ? <SectionRoot section={section}>{screen}</SectionRoot> : screen;
 }
 
 /** Who stands past Chats' end in the preview: the stand-in agents, as many as the row holds. */
@@ -125,10 +125,10 @@ function PreviewTeam({ scroll }: { scroll: AnimatedRef<Animated.ScrollView> }) {
   );
 }
 
-/** Measuring builds only: the preview's search tab: its title, the toolbar's search in its list (`SectionRoot`). */
+/** Measuring builds only: a link to the preview's search, which opens over its conversations as the app's. */
 export function PreviewSearch() {
-  const screen = <LargeTitleScreen title="Buscar" />;
-  return stage.v === "toolbar" ? <SectionRoot section="search">{screen}</SectionRoot> : screen;
+  useSearchLanding();
+  return null;
 }
 
 /** How many stand-in rows each section's sheet lists, as its tab root does. */

@@ -1,12 +1,28 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useRef } from "react";
-import type { BarTab } from "./bar";
-import { useBarControl } from "./control";
+import { type Href, useFocusEffect } from "expo-router";
+import { useCallback, useContext, useRef } from "react";
+import { router } from "@/ui/navigation";
+import { type BarTab, barHref } from "./bar";
+import { TabsBase, useBarControl } from "./control";
+
+export { useBarControl };
 
 /** Tells the bar at the foot which place is in front, from the place's own route. */
 export function useBarTab(tab: BarTab) {
   const bar = useBarControl();
   useFocusEffect(useCallback(() => bar?.arrive(tab), [bar, tab]));
+}
+
+/** The search's own place, which a phone has none of: it opens over the conversations. */
+export function useSearchLanding() {
+  const bar = useBarControl();
+  const base = useContext(TabsBase);
+  useFocusEffect(
+    useCallback(() => {
+      if (!bar) return;
+      bar.land();
+      router.navigate(barHref("chats", base) as Href);
+    }, [bar, base]),
+  );
 }
 
 /**

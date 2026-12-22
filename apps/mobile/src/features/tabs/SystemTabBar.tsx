@@ -1,5 +1,5 @@
 import { NativeTabs } from "expo-router/native-tabs";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions } from "react-native";
 import { alongInAccessory } from "@/features/work-along/logic";
@@ -27,7 +27,7 @@ export const TABS: {
     name: "(chats)",
     glyph: "chats",
     label: "mobile.tabs.chats",
-    // The app's chat bubble, the same symbol as the iPhone bar's button for this section (`SectionBar`).
+    // The app's chat bubble, in the system's own drawing.
     sf: { default: "bubble.left", selected: "bubble.left.fill" },
   },
   // The workspace's files, named as the Drive is everywhere, in the folder the system's Files app draws. Threads gave
@@ -74,10 +74,7 @@ export interface SystemTabBarProps {
   waiting: number;
   /** A work line goes along: iOS 26 holds it in the bar's accessory. */
   along: boolean;
-  /**
-   * The bar hidden, its tabs still holding their screens: on the iPhone where the system has Liquid Glass each root
-   * has the system's bottom toolbar instead (`features/dock/SectionBar`).
-   */
+  /** The bar hidden, its tabs still holding their screens: on a phone the bar at their foot is ours (`BottomBar`). */
   hidden?: boolean;
 }
 
@@ -85,9 +82,9 @@ export interface SystemTabBarProps {
  * The tabs in the system tab bar: UITabBarController on iOS (Liquid Glass on iOS 26), Material's navigation bar on
  * Android, each tab's glyph outline and filled when selected, badges for unread conversations and what waits on you.
  * It draws only the bar and its tabs; the tabs' layout reads what it shows (and a preview of a measuring build hands
- * it numbers of its own).
+ * it numbers of its own). Drawn again only for what it is handed: a new inset or a call changes nothing in it.
  */
-export function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTabBarProps) {
+export const SystemTabBar = memo(function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTabBarProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -166,4 +163,4 @@ export function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTa
       })}
     </NativeTabs>
   );
-}
+});

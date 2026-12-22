@@ -54,9 +54,8 @@ describe("large titles settle", () => {
       const screen = src(file);
       for (const piece of [
         "useLargeTitleScroll(",
-        // No settling while the title is folded away, while the search's content holds the list, nor for a title that
-        // stands in the bar itself.
-        "{ snap: !collapsed && !searching && !inBar }",
+        // No settling while the title is folded away for a search, nor for one that stands in the bar itself.
+        "{ snap: !collapsed && !inBar }",
         "<LargeTitleHead y=",
         "ref={scroll.ref}",
         // The head's settle, handed straight or called first by a screen that also hears the scroll come to rest.
@@ -76,7 +75,7 @@ describe("large titles settle", () => {
   test("on iOS the tab roots take the system's large title, set up as the pushed screens'; art behind keeps it drawn", () => {
     const tabs = src("ui/LargeTitleScreen.tsx");
     expect(tabs).toContain(
-      "return IOS && !props.drawnTitle ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;",
+      "return IOS && !props.drawnTitle && !pane ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;",
     );
     const system = tabs.slice(tabs.indexOf("function SystemTitleScreen("), tabs.indexOf("function DrawnTitleScreen("));
     // The system's bar over the tab stacks' clear one (under it the large title stayed expanded over the list).
@@ -84,7 +83,7 @@ describe("large titles settle", () => {
     expect(system).toMatch(/\.\.\.actionOptions,\s*\.\.\.barLook,/);
     expect(system).toContain("headerLargeTitleEnabled: !collapsed,");
     // The scroll view is the screen's first view, insets left to the system; the system's wheel on a pull. Reanimated's,
-    // for the search at the root's foot, which moves it on the UI thread (`SearchSwap`).
+    // for the bar at the tabs' foot, which reads how it moves on the UI thread (`FootFollow`).
     expect(system).toMatch(
       /<LivePause paused=\{!focused \|\| covered\}>\s*<Animated\.ScrollView\s+ref=\{list\}\s+contentInsetAdjustmentBehavior="automatic"/,
     );

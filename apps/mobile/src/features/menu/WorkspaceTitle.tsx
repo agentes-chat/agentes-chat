@@ -3,14 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import Animated, { Keyframe, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
-import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, Text, useTheme } from "@/ui";
+import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, Text, useOwnFoot, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useContentWidth } from "@/ui/pane";
 import { SCREEN_X, SPACE, TOUCH } from "@/ui/rhythm";
 import { systemText } from "@/ui/Text";
 import { motion } from "@/ui/theme";
 import { scaleMetrics, weights } from "@/ui/type-scale";
-import { useDocked } from "../dock/here";
 import { useAfterLaunch } from "../launch/after-launch";
 import { useWorkspacesAcross, WorkspaceMark } from "../me/WorkspacesPages";
 import { isMine, workspaceLabel } from "../me/workspaces-logic";
@@ -23,9 +22,9 @@ const MARK = 32;
 const ARROW = 20;
 /** What waits past the arrow: a dot as the lists' own. */
 const DOT = 8;
-/** What the bar's end takes of its width, with the air before it: you, and the "+" where no toolbar has it. */
-const END = ANDROID ? 112 : 120;
-const END_DOCKED = 68;
+/** What the bar's end takes of its width, with the air before it: you, and beside you the "+" of a wide window. */
+const YOU = 68;
+const YOU_AND_NEW = ANDROID ? 112 : 120;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 
@@ -59,10 +58,10 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
   const { colors, reducedMotion } = useTheme();
   const { org, orgs, orgId } = useOrg();
   const menu = useMenu();
-  const docked = useDocked();
+  const atFoot = useOwnFoot();
   const face = useMyFace();
   const elsewhere = useWorkspacesAcross(useAfterLaunch()).elsewhere > 0;
-  const room = useContentWidth() - PAGE_X - (docked ? END_DOCKED : END);
+  const room = useContentWidth() - PAGE_X - (atFoot ? YOU : YOU_AND_NEW);
   // The first name is there with the bar; one that takes its place comes in.
   const [at, setAt] = useState({ orgId, moved: false });
   if (at.orgId !== orgId) setAt({ orgId, moved: true });

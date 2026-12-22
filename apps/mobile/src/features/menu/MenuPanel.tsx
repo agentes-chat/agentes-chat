@@ -38,7 +38,6 @@ export const MenuPanel = memo(function MenuPanel({
   awake,
   open,
   live,
-  docked,
   onPick,
   close,
 }: Way & {
@@ -48,7 +47,6 @@ export const MenuPanel = memo(function MenuPanel({
   open: boolean;
   /** A finger may open it: it reads what it shows. Before that nothing is asked and no sky is drawn. */
   live: boolean;
-  docked: boolean;
   onPick: () => void;
   close: () => void;
 }) {
@@ -139,7 +137,6 @@ export const MenuPanel = memo(function MenuPanel({
           x={x}
           width={width}
           lag={PLACES_AT}
-          docked={docked}
           live={live}
           close={close}
           unfold={unfold}

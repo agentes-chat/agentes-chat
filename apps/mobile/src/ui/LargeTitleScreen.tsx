@@ -27,13 +27,9 @@ import { PULL_TINT, PullOrbit } from "./PullOrbit";
 import { ReadableColumn, usePane, usePaneHeader } from "./pane";
 import { RefreshControl } from "./RefreshControl";
 import { SCREEN_X } from "./rhythm";
-import { SearchSwap } from "./SearchSwap";
-import { pullWhileSearching } from "./search-swap";
-import { SearchSlot, type SearchSlotBar, type SearchSlotValue } from "./searchSlot";
 import { closeWaitingRows } from "./swipe-open";
 import { FootFollow, FootGround } from "./TabFoot";
 import { os, Text } from "./Text";
-import { ToolbarFade } from "./ToolbarFade";
 import { TabFoot, useCovered } from "./tab-foot";
 import { useTheme } from "./theme";
 import { titleFold } from "./title-snap";
@@ -74,9 +70,8 @@ export interface LargeTitleScreenProps {
   children?: ReactNode;
   /**
    * Pull to refresh. Under the system's large title, the system's wheel (as on the pushed screens); where the title is
-   * drawn, the pixel orbit in the gap a pull-down opens, the wheel hidden on iOS (`PullOrbit`). While a search at the
-   * root's foot shows its content in the list, a pull asks for the search's results instead (`SearchSlot`). In a
-   * section sheet there is none (`RefreshControl`): a drag down from the list's top moves the sheet.
+   * drawn, the pixel orbit in the gap a pull-down opens, the wheel hidden on iOS (`PullOrbit`). In a section sheet
+   * there is none (`RefreshControl`): a drag down from the list's top moves the sheet.
    */
   pull?: PullRefresh;
   /** Room under the content (default 24; the system already keeps content clear of the tab bar). */
@@ -122,35 +117,16 @@ export interface LargeTitleScreenProps {
  * screen is not showing.
  *
  * On both paths the scroll view is the screen's first view, and what stands at its foot comes after it: the system
- * finds the list there for the bar at the top. A root that carries the iPhone's bottom toolbar (`features/dock`) lays a
- * light fade over the list's foot under it (`ToolbarFade`), where iOS 26 drew no soft edge of its own.
+ * finds the list there for the bar at the top. Over our bar at the foot of a phone's tabs (`TabFoot`'s `bar`), the list
+ * tells it how it moves (`FootFollow`) and its rows dissolve on their way under it (`FootGround`).
  */
 export function LargeTitleScreen(own: LargeTitleScreenProps) {
   // A pane has no navigation bar to hold the system's large title (ADR 0212): there it is always drawn.
   const pane = usePane();
-  // A search on at a tab root's foot (`SearchSlot`) answers here, in the root's own list (`SearchSwap`).
-  const slot = useContext(SearchSlot);
   // A frame draws the same screen inside it (`frame`).
-  const { frame, ...bare } = own;
-  if (frame) return frame(<LargeTitleScreen {...bare} />);
-  const base = pane ? { ...own, drawnTitle: true } : own;
-  // While the search's content is in view, a pull asks for the search's again and what the root draws past the list's
-  // end steps aside. The list keeps its refresh control (`pullWhileSearching`): one taken away remounts its content.
-  const props: ScreenProps = slot?.active
-    ? { ...base, slot, pull: pullWhileSearching(base.pull, slot.pull), pastEnd: undefined }
-    : { ...base, slot };
-  return IOS && !props.drawnTitle ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;
-}
-
-/** A tab root's props, and the search at its foot when it has one (the iPhone's toolbar, `SearchSlot`). */
-type ScreenProps = LargeTitleScreenProps & { slot: SearchSlotValue | null };
-
-/**
- * The bar's items while a search at the root's foot is on (`SearchSlotBar`): its close alone, at the leading side, in
- * place of the root's buttons and mark. Null: the screen's own.
- */
-function searchItems(search: SearchSlotBar | null) {
-  return search ? { leftActions: [search.close] } : null;
+  const { frame, ...props } = own;
+  if (frame) return frame(<LargeTitleScreen {...props} />);
+  return IOS && !props.drawnTitle && !pane ? <SystemTitleScreen {...props} /> : <DrawnTitleScreen {...props} />;
 }
 
 /**
@@ -215,9 +191,8 @@ function SystemTitleScreen({
   onScrollBeginDrag,
   onScrollEnd,
   grouped = false,
-  collapsed: folded = false,
-  slot,
-}: ScreenProps) {
+  collapsed = false,
+}: LargeTitleScreenProps) {
   const { colors } = useTheme();
   const focused = useIsFocused();
   const inSheet = useContext(InSectionSheet);
@@ -226,41 +201,23 @@ function SystemTitleScreen({
   const ownBar = foot?.bar;
   const covered = useCovered(ownBar);
   const barLook = useScrollUnderPushedOptions();
-  const searching = slot?.active ?? false;
-  const search = slot?.bar ?? null;
-  // The large title folds away while the search's content is in view, as for a field under it: the bar keeps one
-  // height while the search's results scroll, and never grows back over them.
-  const collapsed = folded || searching;
-  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, tail, left, leftActions });
+  const actionOptions = useHeaderActionOptions({ right: actions, tail, left, leftActions });
   const still = useStillList({ onScrollBeginDrag, onScrollEnd });
   const headerHeight = useHeaderHeight();
   const list = useAnimatedRef<Animated.ScrollView>();
-  const barTitle = search?.title ?? title;
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
   const options = useMemo<NativeStackNavigationOptions>(
     () => ({
       ...actionOptions,
       ...barLook,
-      title: barTitle,
-      headerTitle: barTitle,
+      title,
+      headerTitle: title,
       // Folded away for a search, the bar's own title stands.
       headerLargeTitleEnabled: !collapsed,
       headerLargeTitleShadowVisible: false,
       headerLargeTitleStyle: { color: colors.ink },
     }),
-    [actionOptions, barLook, barTitle, collapsed, colors.ink],
-  );
-  const content = () => (
-    <>
-      {subtitle ? (
-        <Text variant="small" tone="muted" style={styles.subtitle}>
-          {subtitle}
-        </Text>
-      ) : null}
-      {below}
-      {/* On a large screen the content keeps to the readable column (ADR 0212). */}
-      <ReadableColumn>{children}</ReadableColumn>
-    </>
+    [actionOptions, barLook, title, collapsed, colors.ink],
   );
   const ground = grouped ? colors.grouped : colors.bg;
   return (
@@ -283,30 +240,27 @@ function SystemTitleScreen({
           // scroll view can take it back from the button just to blur the field. A drag still dismisses.
           keyboardShouldPersistTaps={inSheet ? "always" : "handled"}
           automaticallyAdjustKeyboardInsets={inSheet}
-          // The search's way back takes the list to where the root was, past what the search's content holds then
-          // (React Native measures a scroll against the content it has; the root's own comes back in the same frame).
-          // And the bar takes it to its top, which the insets left to the system put over what React Native counts.
-          scrollToOverflowEnabled={slot !== null || ownBar !== undefined}
+          // Our bar takes it to its top, which the insets left to the system put over what React Native counts.
+          scrollToOverflowEnabled={ownBar !== undefined}
           contentContainerStyle={{ paddingBottom: bottomInset + (foot?.height ?? 0) }}
         >
-          {slot ? (
-            // Its top under the bar's foot, which the insets left to the system put there.
-            <SearchSwap active={searching} body={slot.body} scroll={list} rest={-headerHeight}>
-              {content}
-            </SearchSwap>
-          ) : (
-            content()
-          )}
+          {subtitle ? (
+            <Text variant="small" tone="muted" style={styles.subtitle}>
+              {subtitle}
+            </Text>
+          ) : null}
+          {below}
+          {/* On a large screen the content keeps to the readable column (ADR 0212). */}
+          <ReadableColumn>{children}</ReadableColumn>
         </Animated.ScrollView>
       </LivePause>
-      {slot ? <ToolbarFade color={ground} /> : null}
       {ownBar ? (
         <>
           <FootFollow bar={ownBar} list={list} header={headerHeight} under={safe.bottom} />
           <FootGround bar={ownBar} color={ground} />
         </>
       ) : null}
-      {searching ? null : foot?.node}
+      {foot?.node}
     </>
   );
 }
@@ -337,8 +291,7 @@ function DrawnTitleScreen({
   collapsed = false,
   onNearEnd,
   pastEnd,
-  slot,
-}: ScreenProps) {
+}: LargeTitleScreenProps) {
   const { colors } = useTheme();
   const headerHeight = useHeaderHeight();
   const safe = useSafeAreaInsets();
@@ -348,15 +301,12 @@ function DrawnTitleScreen({
   const covered = useCovered(ownBar);
   // The system tab bar's room, unless our bar stands in its place: then the foot's height is all of it.
   const endInset = IOS ? safe.bottom + (ownBar ? 0 : TAB_BAR) + footRoom : 0;
-  const searching = slot?.active ?? false;
-  const search = slot?.bar ?? null;
   // On iOS the scroll view is inset by the clear bar ourselves (contentInset, resting at minus the header
   // height): the automatic adjustment didn't apply under the tab stacks' clear bar inside the system tabs, so the
   // list rested under the bar with the large title hidden, shown only while pulled. Android lays it out from the top,
-  // under the bar. Folded away for a search, set aside for the search's content or standing in the bar itself, there is
-  // no title to settle.
+  // under the bar. Folded away for a search or standing in the bar itself, there is no title to settle.
   const inBar = barTitle !== undefined;
-  const titled = useLargeTitleScroll(IOS ? headerHeight : 0, { snap: !collapsed && !searching && !inBar });
+  const titled = useLargeTitleScroll(IOS ? headerHeight : 0, { snap: !collapsed && !inBar });
   // The title's settling once the list stops, and the faces held still while it moves.
   const still = useStillList({
     onScrollBeginDrag,
@@ -368,23 +318,21 @@ function DrawnTitleScreen({
   const { y } = scroll;
   const nearEnd = useNearEnd(y, onNearEnd);
   const lead = barTitle ? barTitle(y) : left;
-  const actionOptions = useHeaderActionOptions(
-    searchItems(search) ?? { right: actions, tail, left: lead, leftActions },
-  );
-  // The bar's plain title: the search's while it is on; the screen's, folded or under the search's content.
-  const plainTitle = search?.title ?? (collapsed || searching ? title : null);
+  const actionOptions = useHeaderActionOptions({ right: actions, tail, left: lead, leftActions });
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
   const options = useMemo<NativeStackNavigationOptions>(
     () => ({
       ...actionOptions,
-      title: plainTitle ?? title,
+      title,
       // Folded, the bar's plain title stands (no fade to drive; set, not left out, as options merge); else it fades
       // in as the large one leaves; none beside one that stands in the bar itself.
-      headerTitle:
-        plainTitle ??
-        (inBar ? NO_TITLE : () => <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />),
+      headerTitle: collapsed
+        ? title
+        : inBar
+          ? NO_TITLE
+          : () => <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />,
     }),
-    [actionOptions, plainTitle, title, inBar, y],
+    [actionOptions, collapsed, title, inBar, y],
   );
   // In a pane (ADR 0212) the same bar is the pane's own, clear over the art: the title that fades in, the mark at its
   // start, the buttons at its end. Outside one this sets nothing.
@@ -404,26 +352,6 @@ function DrawnTitleScreen({
     // Its material comes in as its title does, as the system's bar outside a pane.
     scroll: { y, from: FOLD.barFrom, to: FOLD.barTo },
   });
-  // The root's own content, handed its scroll: the list's, or while the search's content is in view, where the root
-  // was (`SearchSwap`), so its title and art stay as they were as it fades.
-  const root = (at: SharedValue<number>) => (
-    <>
-      {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
-      <View style={backdrop ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}>
-        {/* As the agent's cover: it lags behind the list, and stretches into the gap a pull-down opens. */}
-        {backdrop ? (
-          <CoverParallax y={at} style={StyleSheet.absoluteFill}>
-            {backdrop}
-          </CoverParallax>
-        ) : null}
-        {inBar ? null : (
-          <LargeTitleHead y={at} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
-        )}
-        {below}
-      </View>
-      <ReadableColumn>{children}</ReadableColumn>
-    </>
-  );
   const ground = grouped ? colors.grouped : colors.bg;
   return (
     <View style={[styles.screen, { backgroundColor: ground }]}>
@@ -466,9 +394,6 @@ function DrawnTitleScreen({
             : {})}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          // The search's way back takes the list to where the root was, past what the search's content holds then
-          // (React Native measures a scroll against the content it has; the root's own comes back in the same frame).
-          scrollToOverflowEnabled={slot !== null}
           contentContainerStyle={{
             paddingTop: IOS ? 0 : headerHeight,
             paddingBottom: bottomInset + (IOS ? 0 : footRoom),
@@ -476,15 +401,20 @@ function DrawnTitleScreen({
         >
           {/* The bar's ground is ours (`BarGround`): the system's own edge under it is off while this list shows. */}
           {pane ? null : chatScrollAnchor}
-          {slot ? (
-            // Its top under the clear bar, where the inset of the bar's height rests it (only the iPhone's toolbar has a
-            // slot, so only iOS).
-            <SearchSwap active={searching} body={slot.body} scroll={scroll.ref} rest={-headerHeight} y={y}>
-              {root}
-            </SearchSwap>
-          ) : (
-            root(y)
-          )}
+          {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
+          <View style={backdrop ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}>
+            {/* As the agent's cover: it lags behind the list, and stretches into the gap a pull-down opens. */}
+            {backdrop ? (
+              <CoverParallax y={y} style={StyleSheet.absoluteFill}>
+                {backdrop}
+              </CoverParallax>
+            ) : null}
+            {inBar ? null : (
+              <LargeTitleHead y={y} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
+            )}
+            {below}
+          </View>
+          <ReadableColumn>{children}</ReadableColumn>
           {/* Under the bar's search the keyboard is the search's, whose own list keeps the room. */}
           {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}
           {pull ? (
@@ -495,9 +425,7 @@ function DrawnTitleScreen({
           ) : null}
         </Animated.ScrollView>
       </TitleFocus>
-      {/* Over the list's rows, under the team standing past its end: the rows soften under the toolbar, the agents
-          standing at the foot stay whole. */}
-      {slot ? <ToolbarFade color={ground} /> : null}
+      {/* Over the list's rows, under the team standing past its end, which stays whole. */}
       {ownBar ? (
         <>
           <FootFollow bar={ownBar} list={scroll.ref} header={IOS ? headerHeight : 0} under={endInset} />
@@ -510,7 +438,7 @@ function DrawnTitleScreen({
       ) : (
         <CoverBarBackdrop y={y} from={0} to={12} height={headerHeight} />
       )}
-      {searching ? null : foot?.node}
+      {foot?.node}
     </View>
   );
 }

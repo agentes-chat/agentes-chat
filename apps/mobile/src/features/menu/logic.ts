@@ -1,7 +1,6 @@
 import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
 import type { IconName } from "@/ui";
 import { rubberband } from "../chat/pull";
-import type { MenuSection, SheetSection } from "../dock/logic";
 import { type WorkRow, workRows } from "../me/logic";
 import type { ServerWorkspaces } from "../me/workspaces-logic";
 
@@ -115,30 +114,14 @@ export function titleScale(y: number): number {
   return 1 + (TITLE.folded - 1) * p;
 }
 
-/** A place the menu opens: a section the tab bar has where there is one, or one of Você's work rows. */
-export type MenuPlace = MenuSection | WorkRow;
-
-/** Each place as the menu shows it: the words and icons it has in the tab bar and in Você. */
-export const PLACES: Record<
-  MenuPlace,
-  {
-    label: string;
-    icon: IconName;
-    /** Its tab, or the screen pushed over the tabs. */
-    href: string;
-    /** On the iPhone's toolbar, the sheet over Conversas it opens in instead (`features/dock`). */
-    sheet?: SheetSection;
-  }
-> = {
-  activity: { label: "mobile.tabs.activity", icon: "inbox", href: "/activity", sheet: "activity" },
-  agents: { label: "mobile.tabs.agents", icon: "agent", href: "/agents", sheet: "agents" },
-  drive: { label: "mobile.drive.title", icon: "drive", href: "/drive", sheet: "drive" },
+/** Each place the menu opens, a screen pushed over the tabs, with the words and the icon it has in Você. */
+export const PLACES: Record<WorkRow, { label: string; icon: IconName; href: string }> = {
   issues: { label: "mobile.me.issues", icon: "checkc", href: "/issues" },
   threads: { label: "mobile.threads.title", icon: "reply", href: "/conversations/threads" },
   calendar: { label: "calendar.title", icon: "calendar", href: "/calendar" },
   dashboards: { label: "mobile.me.dashboards", icon: "chart", href: "/dashboards" },
-  store: { label: "appStore.title", icon: "apps", href: "/connectors/store", sheet: "store" },
-  members: { label: "members.title", icon: "members", href: "/me/members", sheet: "members" },
+  store: { label: "appStore.title", icon: "apps", href: "/connectors/store" },
+  members: { label: "members.title", icon: "members", href: "/me/members" },
   team: { label: "team.title", icon: "members", href: "/team" },
   skills: { label: "skills.title", icon: "sparkle", href: "/settings/skills" },
   code: { label: "shell.code", icon: "code", href: "/coding" },
@@ -147,40 +130,20 @@ export const PLACES: Record<
   archived: { label: "channel.archivedTitle", icon: "archive", href: "/archived-channels" },
 };
 
-/** Where a tap on it goes: its sheet over Conversas where the toolbar stands, else its tab or its screen. */
-export function placeOpens(place: MenuPlace, docked: boolean): { sheet: SheetSection } | { href: string } {
-  const { href, sheet } = PLACES[place];
-  return docked && sheet ? { sheet } : { href };
-}
-
-/**
- * What the menu lists in sight, the most opened first. Where the tab bar gives way to the system's toolbar (the
- * iPhone's, `features/dock`) the sections are here; where it stands (Android, iOS before 26) it has them, and the menu
- * brings up what it doesn't.
- */
-const IN_SIGHT = {
-  docked: ["activity", "agents", "issues", "drive", "calendar", "dashboards", "store"],
-  tabs: ["issues", "threads", "calendar", "dashboards", "store", "members"],
-} as const satisfies Record<string, readonly MenuPlace[]>;
+/** What the menu lists in sight, the most opened first: what the bar at the foot of the tabs doesn't have. */
+const IN_SIGHT: readonly WorkRow[] = ["issues", "threads", "calendar", "dashboards", "store", "members"];
 
 /**
  * The menu's places, those in sight and the rest under "More": Você's work rows, whole, so everything is one pull and a
  * tap away. A personal workspace has its people in Settings and its team here (ADR 0159). `gone`: the ones there is
  * nothing in for this person now (no archived channel, no code session).
  */
-export function menuPlaces({
-  docked,
-  personal,
-  gone,
-}: {
-  docked: boolean;
-  personal: boolean;
-  gone: ReadonlySet<MenuPlace>;
-}): { first: MenuPlace[]; more: MenuPlace[] } {
-  const shown = (place: MenuPlace) => !gone.has(place);
-  const first = (IN_SIGHT[docked ? "docked" : "tabs"] as readonly MenuPlace[])
-    .map((place) => (place === "members" && personal ? "team" : place))
-    .filter(shown);
+export function menuPlaces({ personal, gone }: { personal: boolean; gone: ReadonlySet<WorkRow> }): {
+  first: WorkRow[];
+  more: WorkRow[];
+} {
+  const shown = (place: WorkRow) => !gone.has(place);
+  const first = IN_SIGHT.map((place) => (place === "members" && personal ? "team" : place)).filter(shown);
   return { first, more: workRows(personal).filter((place) => shown(place) && !first.includes(place)) };
 }
 
