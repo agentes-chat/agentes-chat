@@ -59,7 +59,7 @@ export function PersonAvatar({ name, size, height = size, photo, radius = size *
           // A square-cut mosaic cell shares the picture's outer corners. Enlarge its single letter.
           ...(radius === 0 ? { fontSize: size * (height > size ? 0.65 : 0.56) } : null),
           fontWeight: "600",
-          color: dark ? "#efefec" : "#2a2a28",
+          color: dark ? "#f1f1f3" : "#34343a",
         }}
       >
         {initial}

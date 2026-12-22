@@ -87,7 +87,7 @@ describe("the system's lists", () => {
     // The ring of the cards' shadow as an outline, so a list and a card read as one family; nothing inside moves.
     expect(grouped).toContain("<View style={[styles.list, { backgroundColor: c.raised }, cardEdge(scheme)]}>");
     expect(cardEdge("dark")).toEqual({
-      outlineWidth: 1,
+      outlineWidth: 0.5,
       outlineColor: "rgba(255, 255, 255, 0.14)",
       outlineStyle: "solid",
     });
