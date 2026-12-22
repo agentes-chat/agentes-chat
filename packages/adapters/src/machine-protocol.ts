@@ -378,7 +378,10 @@ export const DISK_PARTS = ["projects", "apps", "agents", "caches", "system"] as 
 export type DiskPart = (typeof DISK_PARTS)[number];
 export type DiskParts = Record<DiskPart, number>;
 
-/** How often the runner measures `diskParts`: `du` walks the whole disk. */
+/**
+ * How often the runner measures `diskParts`: `du` walks every agent's folder. A runner since 2026-12-22 walks no system
+ * path, so its `system` is 0 and what the system takes shows as Other (ADR 0115).
+ */
 export const DISK_PARTS_MS = 6 * 3600_000;
 
 /** How often a computer's load is sampled (protocol 22). */

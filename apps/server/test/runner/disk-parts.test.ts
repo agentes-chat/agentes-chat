@@ -19,10 +19,17 @@ describe("disk parts", () => {
     expect(at(`${home}/.bun/install/cache`)).toBeLessThan(at(`${home}/.bun`));
     expect(paths[at(`${home}/.local`)]?.[0]).toBe("apps");
     expect(at(`${home}/.local`)).toBeLessThan(at(AGENT_WORKER_HOMES));
-    expect(at("/var/cache/agentes-git")).toBeLessThan(at("/var/cache"));
-    expect(at("/var/cache")).toBeLessThan(at("/var"));
-    expect(at("/usr/local")).toBeLessThan(at("/usr"));
-    expect(paths[at("/usr")]?.[0]).toBe("system");
+    expect(paths[at("/var/cache/agentes-git")]?.[0]).toBe("projects");
+  });
+
+  test("du walks only the agents' own folders, never the system's, so it can't read the whole disk", () => {
+    const paths = diskPartPaths({ workspace: "/srv/agentes", homes: ["/home/ada"], repos: [] }).map(([, p]) => p);
+    for (const system of ["/", "/usr", "/usr/local", "/var", "/var/lib/docker", "/var/lib/containers", "/var/cache"])
+      expect(paths).not.toContain(system);
+    for (const system of ["/var/tmp", "/tmp", "/opt", "/snap", "/boot", "/etc", "/root"])
+      expect(paths).not.toContain(system);
+    const ours = (p: string) => /^\/(srv\/agentes|home)(\/|$)/.test(p) || /^\/var\/(lib|cache)\/agentes-/.test(p);
+    expect(paths.filter((p) => !ours(p))).toEqual([]);
   });
 
   test("checkouts are found a few folders deep, never inside node_modules, a hidden folder or another checkout", () => {
