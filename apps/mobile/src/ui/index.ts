@@ -65,8 +65,9 @@ export {
   GroupedList,
   GroupedRow,
   type GroupedRowProps,
+  GroupedTextField,
 } from "./Grouped";
-export { HoldButton, type HoldButtonProps } from "./HoldButton";
+export { HoldButton, type HoldButtonProps, holdFree } from "./HoldButton";
 export { haptics } from "./haptics";
 export {
   BarPressable,
@@ -83,6 +84,7 @@ export { IconTile, ROW_TILE, rowFace } from "./IconTile";
 export { InfoHint, type InfoHintOptions, useInfoHint } from "./InfoHint";
 export { type ChipLine, InlineChip } from "./InlineChip";
 export { InlineIcon } from "./InlineIcon";
+export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
@@ -99,6 +101,7 @@ export {
 } from "./ListRow";
 export { Locked } from "./Locked";
 export { LogoMark } from "./LogoMark";
+export { ROOMY_ROW } from "./list-row";
 export { MarkIcon } from "./MarkIcon";
 export { MediaRow, type MediaRowProps } from "./MediaRow";
 export { MEDIA_ROW, type MediaRowSize } from "./media-row";
@@ -117,6 +120,7 @@ export {
 } from "./navigation";
 export { OptionTile } from "./OptionTile";
 export { OPTION_ROW } from "./option-row";
+export { PictureCarousel, type PictureCarouselProps } from "./PictureCarousel";
 export { PictureEdge } from "./PictureEdge";
 export { PresenceBadge, type PresenceBadgeProps, WithPresence } from "./PresenceBadge";
 export { PRESS_IN, PRESS_OUT, PressScale, type PressScaleProps, ROW_PRESS_DELAY } from "./PressScale";

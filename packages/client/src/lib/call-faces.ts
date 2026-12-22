@@ -1,7 +1,7 @@
 /**
- * Agents' faces in a call (ADR 0297): the voice service sends small events (topic `face`) and captions (topic
- * `captions`) as data packets from each agent's participant; each device draws the faces itself. This file reads the
- * packets, keeps each agent's face state, and turns "look at that person" into a direction in this device's layout.
+ * Agents' faces in a call (ADR 0297): the voice service sends small events and captions for each agent; each device
+ * draws the faces itself. This file reads the events, keeps each agent's face state, and turns "look at that person"
+ * into a direction in this device's layout.
  */
 import { type CameraReaction, isCameraReaction } from "@agenteschat/ui/camera/catalog";
 
@@ -27,10 +27,25 @@ export interface Caption {
   lang: string | null;
 }
 
-export const FACE_TOPIC = "face";
-/** A person's ask to turn an agent's camera on or off (`{ agentId, on }`), heard by the voice service. */
-export const CAMERA_TOPIC = "camera";
-export const CAPTIONS_TOPIC = "captions";
+/** A line whose speaker is talking and whose words are not written yet: their face and the voice's bars. */
+export const captionWaiting = (c: Pick<Caption, "text" | "final">) => !c.final && !c.text.trim();
+
+/** A caption line on this device, with when its newest update came. */
+export interface CaptionLine extends Caption {
+  at: number;
+}
+
+/**
+ * How long a line's bars wait with no update. The voice moves a talking speaker's line every 0.8 s while it hears new
+ * words and ends it with a final, which this device never gets when its connection drops or the voice restarts mid-turn.
+ */
+export const CAPTION_WAIT_MS = 9000;
+
+/** The lines without the bars last updated at or before `before`; the same list when none go. */
+export function withoutWaitsBefore(lines: readonly CaptionLine[], before: number): CaptionLine[] {
+  const next = lines.filter((c) => !(captionWaiting(c) && c.at <= before));
+  return next.length === lines.length ? (lines as CaptionLine[]) : next;
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -72,15 +87,6 @@ export function parseCaption(raw: unknown): Caption | null {
     final: final === true,
     lang: typeof lang === "string" ? lang : null,
   };
-}
-
-/** A data packet's bytes as JSON (null when not JSON). */
-export function packetJson(bytes: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return null;
-  }
 }
 
 export interface FaceState {

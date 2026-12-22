@@ -2,7 +2,7 @@ import { type Message, usePinMessage } from "@agenteschat/client";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { can } from "@agenteschat/client/lib/permissions";
 import { listedText } from "@agenteschat/client/lib/voice";
-import { Button, EmojiPickerPopover, MoreMenu } from "@agenteschat/ui";
+import { Button, EmojiPickerPopover, MessageBarTime, MoreMenu } from "@agenteschat/ui";
 import { chartBlocksOf, chartBlockToWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ import {
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { CorrectionDialog } from "./MessageFeedback";
+import { selectionSource } from "./QuoteSelection";
 import { DOWN, type MessageReactionState, ReactButton, reactionOf } from "./Reactions";
 import { SaveToWikiDialog } from "./SaveToWiki";
 
@@ -45,7 +46,7 @@ export function MessageMoreMenu({ entries }: { entries: MessageEntries }) {
   );
 }
 
-/** "Responder" on the hover bar: the message's thread in the panel (a thread view: the composer). */
+/** The default reply action. Work offers a separate, deliberate thread action in the menu. */
 export function ReplyButton({ message }: { message: Message }) {
   const { t } = useTranslation();
   const actions = useChannelActions();
@@ -78,6 +79,7 @@ export function PersonMessageActions({
   const { t } = useTranslation();
   return (
     <div className="ac-msg__actions" role="toolbar" aria-label={t("channel.actions", { name: authorName })}>
+      <MessageBarTime />
       <ReactButton reactions={reactions} />
       <ReplyButton message={message} />
       <ResolveButton message={message} />
@@ -97,7 +99,13 @@ export function PersonMessageActions({
 export function useMessageMenu(
   message: Message,
   channelName: string,
-  options: { reactions: MessageReactionState; feedback?: boolean; agentName?: string; readOnly?: boolean },
+  options: {
+    reactions: MessageReactionState;
+    feedback?: boolean;
+    agentName?: string;
+    readOnly?: boolean;
+    replyInThread?: boolean;
+  },
 ) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -143,6 +151,14 @@ export function useMessageMenu(
           },
         ]
       : [];
+    if (options.replyInThread && actions?.reply && actions.openThread)
+      reply.push({
+        kind: "item",
+        id: "reply-in-thread",
+        label: t("threads.view.composer"),
+        icon: "reply",
+        run: () => actions.reply?.(message, "thread"),
+      });
     const copyLink: MenuEntry = {
       kind: "item",
       id: "copy-link",
@@ -160,6 +176,7 @@ export function useMessageMenu(
     });
     if (selected) {
       // "Citar": the selected words into the composer, as a quote (the Q key does the same).
+      const source = selectionSource(message.id);
       const quote: MenuEntry[] = actions?.quote
         ? [
             {
@@ -167,7 +184,7 @@ export function useMessageMenu(
               id: "quote",
               label: t("contextMenu.quote"),
               icon: "quote",
-              run: () => actions.quote?.(selected, { kind: "message", messageId: message.id }),
+              run: () => actions.quote?.(selected, source),
             },
           ]
         : [];
