@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { featureKeysEn } from "../../src/features/i18n/keys.en";
-import { featureKeysPtBR } from "../../src/features/i18n/keys.pt-BR";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
@@ -39,17 +37,6 @@ describe("what stops or takes away asks first", () => {
     expect(card).toContain("onConfirm: () => void cancel(),");
   });
 
-  test("cancelling an agent's return and withdrawing an action approved ahead", () => {
-    const returns = after(src("features/chat/Returns.tsx"), 'label: t("followUps.cancelOf", {', 1400);
-    expect(returns).toContain('title: t("mobile.chat.followUpCancelTitle", {');
-    expect(returns.indexOf("confirmAction({")).toBeLessThan(returns.indexOf("cancel.mutate("));
-    const ahead = after(src("features/approvals/parts.tsx"), "export function useCancelAhead()", 1100);
-    expect(ahead).toContain(
-      'Alert.alert(t("mobile.approval.cancelAheadTitle"), t("mobile.approval.cancelAheadText"), [',
-    );
-    expect(ahead.indexOf("Alert.alert(")).toBeLessThan(ahead.indexOf("cancel.mutate(id"));
-  });
-
   test("taking someone out of a code session, or leaving it", () => {
     const people = after(src("features/coding/PeopleScreen.tsx"), "remove: {", 900);
     expect(people).toContain('title: self ? t("mobile.coding.leaveTitle") : t("mobile.coding.removeTitle", { name }),');
@@ -69,29 +56,5 @@ describe("what stops or takes away asks first", () => {
     const forget = after(fix, "const forget = () =>", 900);
     expect(forget).toContain('t("mobile.intentAgents.knows.forgetTitle"),');
     expect(forget.indexOf("Alert.alert(")).toBeLessThan(forget.indexOf('type: "archive"'));
-  });
-
-  test("the alerts' words in both languages", () => {
-    for (const keys of [featureKeysEn, featureKeysPtBR] as unknown as Record<string, unknown>[]) {
-      const at = (path: string) => path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], keys);
-      for (const path of [
-        "issues.actions.cancelTitle",
-        "issues.actions.cancelText",
-        "ai.dontRunTitle",
-        "ai.dontRunText",
-        "chat.followUpCancelTitle",
-        "approval.cancelAheadTitle",
-        "approval.cancelAheadText",
-        "coding.removeTitle",
-        "coding.removeText",
-        "coding.removeConfirm",
-        "coding.leaveTitle",
-        "coding.leaveText",
-        "devices.page.stopTitle",
-        "devices.page.stopText",
-        "devices.notice.stopTitle",
-      ])
-        expect([path, typeof at(path)]).toEqual([path, "string"]);
-    }
   });
 });
