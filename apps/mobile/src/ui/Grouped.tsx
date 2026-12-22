@@ -1532,13 +1532,13 @@ const m3 = StyleSheet.create({
   },
   // The "…" button's target around its 24 glyph, likewise into the row's padding.
   menu: { marginVertical: -(TOUCH - BUTTON_GLYPH) / 2 },
-  // Material's title small (14/20 medium, 0.1 apart), 24 over the group.
-  header: { paddingTop: 24, fontWeight: weights.medium, letterSpacing: 0.1 },
+  // Material's title small (14/20 medium), 24 over the group.
+  header: { paddingTop: 24, fontWeight: weights.medium },
   headerRoom: { paddingTop: 24 },
-  headerText: { fontWeight: weights.medium, letterSpacing: 0.1 },
+  headerText: { fontWeight: weights.medium },
   stack: { minHeight: M3_ROW.oneLine },
-  // A field's label over its value: Material's label medium (12/16 medium, 0.5 apart).
-  fieldLabel: { fontWeight: weights.medium, letterSpacing: 0.5 },
+  // A field's label over its value: Material's label medium (12/16 medium).
+  fieldLabel: { fontWeight: weights.medium },
 });
 
 /** A labeled editable value in a grouped form. Longer values have the full row below their label. */

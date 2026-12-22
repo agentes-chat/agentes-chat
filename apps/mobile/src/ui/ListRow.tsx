@@ -28,10 +28,10 @@ export const LIST_PREVIEW: TextStyle = { lineHeight: 20 };
 export const LIST_TIME: TextStyle = { fontVariant: ["tabular-nums"] };
 /**
  * The time's variant: the 13-point footnote on iOS; on Android Material's label for a list item's trailing text, 12/16
- * medium 0.5 apart (`ANDROID_TIME`; label medium, a step over label small's 11 so it reads at a glance).
+ * medium (`ANDROID_TIME`; label medium, a step over label small's 11 so it reads at a glance).
  */
 const TIME_VARIANT = IOS ? "footnote" : "caption";
-const ANDROID_TIME: TextStyle = { fontWeight: weights.medium, letterSpacing: 0.5 };
+const ANDROID_TIME: TextStyle = { fontWeight: weights.medium };
 /** Line 1's name: the semibold headline on iOS; Material's list label on Android, body large at the regular weight. */
 export const TITLE_VARIANT = ANDROID ? "body" : "title";
 

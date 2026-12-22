@@ -88,9 +88,9 @@ export const BAR_TITLE: { variant: TextVariant; style: TextStyle } = ANDROID
   ? { variant: "title2", style: { fontWeight: "400" } }
   : { variant: "body", style: { fontWeight: "600" } };
 
-/** The line under a bar's title: on Android Material 3's (Label Medium: 12/16, medium, +0.5), on iOS the caption. */
+/** The line under a bar's title: on Android Material 3's (Label Medium: 12/16, medium), on iOS the caption. */
 export const BAR_SUBTITLE: { variant: TextVariant; style: TextStyle | null } = ANDROID
-  ? { variant: "caption", style: { fontWeight: "500", letterSpacing: 0.5 } }
+  ? { variant: "caption", style: { fontWeight: "500" } }
   : { variant: "caption", style: null };
 
 /** A title for the native bar that fades in with the scroll (Início: once the greeting is gone). */

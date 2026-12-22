@@ -436,3 +436,11 @@ Web: its field is a bar across the page with its tools in sight, and keeps the l
 Code: `src/ui/Composer.tsx`, `src/features/chat/QuoteLine.tsx` (`ComposerQuote`, `ReplyQuote`),
 `src/features/live-files/talk/AboutLine.tsx` (`LiveQuote`), `src/features/voice/useVoiceComposer.tsx`; tests
 `apps/mobile/test/composer-layout.test.ts`, `features/composer-capsule.test.ts`, `features/composer-glass.test.ts`.
+
+## Addendum (2026-12-22): Android's words are set closer than Material's
+
+Material 3 gives each of its roles a room between letters (0.5 at 16, 0.25 at 14, 0.4 and 0.5 at 12 and 11). A
+conversation's words are 17, a size Material never sets, so they had none, and the names, placeholders, times and quiet
+lines around them read as set in another, looser font. Android's scale keeps Material's sizes, lines and weights, and
+takes no room between letters but a hair (0.1) at 12 and under (`androidTracking` in `src/ui/type-scale.ts`). One rule
+for every text and no component with a tracking of its own; test `apps/mobile/test/type-scale.test.ts`.

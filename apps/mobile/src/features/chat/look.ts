@@ -100,10 +100,6 @@ export function useChipLine(line: ChipLine | undefined): ChipLine {
   return line ?? chipLineOf(text, "body", undefined, textScale);
 }
 
-/** In a narrow bubble use the face's natural spacing for prose, including voice transcripts. */
-export const rowText = (style: ChatStyle, text: NonNullable<RowLook["text"]>) =>
-  style === "bubbles" && os === "android" ? { ...text, letterSpacing: 0 } : text;
-
 /**
  * The conversation's look. When I choose a color, it follows the agent in a DM and the workspace’s sky elsewhere.
  * `channelId`: the conversation, whose background (its own, or the one behind every conversation) lifts its bubbles.
@@ -123,7 +119,7 @@ export function useConversationLook(dm: boolean, agentColor?: AgentColorName, ch
       names: !dm,
       faces: facesShown(style, dm),
       wallpaper,
-      text: rowText(style, text),
+      text,
     }),
     [style, tone, fill, dm, text, wallpaper],
   );

@@ -104,13 +104,13 @@ test("one hierarchy for the words of every card in a message", () => {
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "500",
-    letterSpacing: 0.1,
+    letterSpacing: 0,
   });
   expect(variantMetrics("android", "cardKind")).toEqual({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "500",
-    letterSpacing: 0.5,
+    letterSpacing: 0.1,
   });
   const titled = [
     "features/chat/WorkLine.tsx",

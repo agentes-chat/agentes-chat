@@ -223,9 +223,9 @@ describe("the conversation's and a computer's title on Android is Material 3's a
     expect(pill).toContain("const BAR_GAP = 16;");
     expect(pill).toContain('bar: { flexDirection: "row", alignItems: "center", gap: BAR_GAP, minHeight: 48 },');
     expect(title).toMatch(/<WordCutText\s+room=\{words\}\s+variant="title2"\s+maxFontSizeMultiplier=\{PILL_MAX\}/);
-    expect(pill).toContain('barName: { fontWeight: "400", letterSpacing: 0 },');
+    expect(pill).toContain('barName: { fontWeight: "400" },');
     expect(title).toMatch(/variant="caption"\s+tone="muted"\s+numberOfLines=\{1\}/);
-    expect(pill).toContain('barLine: { fontWeight: "500", letterSpacing: 0.5 },');
+    expect(pill).toContain('barLine: { fontWeight: "500" },');
   });
 
   test("one ripple over the whole block; a hold ticks as the system's long press, a tap doesn't", () => {
@@ -259,9 +259,7 @@ test("outside a pane Android's bar is '⋮' alone, its menu Material's; in a pan
   expect(bar).toMatch(
     /left: "50%",\s+top: "50%",\s+marginTop: -14,\s+minWidth: 16,\s+minHeight: 16,\s+paddingHorizontal: 4,/,
   );
-  expect(bar).toContain(
-    'badgeText: { fontSize: 11, lineHeight: 16, fontWeight: "500", letterSpacing: 0.5, textAlign: "center" },',
-  );
+  expect(bar).toContain('badgeText: { fontSize: 11, lineHeight: 16, fontWeight: "500", textAlign: "center" },');
   const tasks = src("features/task-manager/AgentTasksButton.tsx");
   expect(tasks).toContain("<BadgedBarButton count={badge.count}>");
   // The clock the bar's 24-point icon in the bar's icon color, as the computer's beside it.

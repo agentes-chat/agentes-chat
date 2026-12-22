@@ -689,5 +689,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { fontSize: 11, lineHeight: 16, fontWeight: "500", letterSpacing: 0.5, textAlign: "center" },
+  badgeText: { fontSize: 11, lineHeight: 16, fontWeight: "500", textAlign: "center" },
 });

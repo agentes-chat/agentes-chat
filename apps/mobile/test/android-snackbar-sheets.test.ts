@@ -193,11 +193,11 @@ describe("Android's toast is Material 3's snackbar", () => {
     expect(toast).toContain("snackText: { flex: 1, minWidth: 0, paddingVertical: 14 },");
     expect(14 + 20 + 20 + 14).toBe(68);
     // Body Medium for its words, Label Large for its action (a text button: 40 tall, 12 at its sides).
-    expect(toast).toContain("snackWords: { fontWeight: weights.regular, letterSpacing: 0.25 },");
+    expect(toast).toContain("snackWords: { fontWeight: weights.regular },");
     expect(toast).toContain(
       'snackAction: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, justifyContent: "center" },',
     );
-    expect(toast).toContain("snackActionWord: { fontWeight: weights.medium, letterSpacing: 0.1 },");
+    expect(toast).toContain("snackActionWord: { fontWeight: weights.medium },");
     // A line's message may take two lines; with a second line under it, one each.
     expect(view).toContain('<Text variant="subhead" numberOfLines={item.subtitle ? 1 : 2} style={words}>');
     // No icon and no face.

@@ -119,7 +119,6 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
     padding: 16,
     text: "subhead",
     weight: "500",
-    tracking: 0.1,
   });
   expect(android.md).toEqual({
     height: 56,
@@ -127,7 +126,6 @@ test("a small button and a card's footer button are 34 tall (Android: 40), their
     padding: 24,
     text: "headline",
     weight: "500",
-    tracking: 0.15,
   });
   // A card's footer and a word in the top bar are the small one on each system.
   for (const sizes of [ios, android]) expect([sizes.card, sizes.bar]).toEqual([sizes.sm, sizes.sm]);

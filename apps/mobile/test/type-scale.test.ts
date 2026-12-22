@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   APP_TEXT_SCALE,
+  androidTracking,
   CHROME_MAX_SCALE,
   capsMiddle,
   countBadge,
@@ -25,19 +26,19 @@ import {
   weights,
 } from "../src/ui/type-scale";
 
-/** Material 3's type roles (TypeScaleTokens): size and line (sp), weight, tracking (sp). */
+/** Material 3's type roles (TypeScaleTokens): size and line (sp) and weight; our tracking (sp), `androidTracking`. */
 const M3 = {
   headlineMedium: { fontSize: 28, lineHeight: 36, fontWeight: "400", letterSpacing: 0 },
   titleLarge: { fontSize: 22, lineHeight: 28, fontWeight: "400", letterSpacing: 0 },
   titleLargeEmphasized: { fontSize: 22, lineHeight: 28, fontWeight: "500", letterSpacing: 0 },
-  titleMedium: { fontSize: 16, lineHeight: 24, fontWeight: "500", letterSpacing: 0.15 },
-  titleSmall: { fontSize: 14, lineHeight: 20, fontWeight: "500", letterSpacing: 0.1 },
-  bodyLarge: { fontSize: 16, lineHeight: 24, fontWeight: "400", letterSpacing: 0.5 },
-  bodyMedium: { fontSize: 14, lineHeight: 20, fontWeight: "400", letterSpacing: 0.25 },
-  bodySmall: { fontSize: 12, lineHeight: 16, fontWeight: "400", letterSpacing: 0.4 },
-  labelLarge: { fontSize: 14, lineHeight: 20, fontWeight: "500", letterSpacing: 0.1 },
-  labelMedium: { fontSize: 12, lineHeight: 16, fontWeight: "500", letterSpacing: 0.5 },
-  labelSmall: { fontSize: 11, lineHeight: 16, fontWeight: "500", letterSpacing: 0.5 },
+  titleMedium: { fontSize: 16, lineHeight: 24, fontWeight: "500", letterSpacing: 0 },
+  titleSmall: { fontSize: 14, lineHeight: 20, fontWeight: "500", letterSpacing: 0 },
+  bodyLarge: { fontSize: 16, lineHeight: 24, fontWeight: "400", letterSpacing: 0 },
+  bodyMedium: { fontSize: 14, lineHeight: 20, fontWeight: "400", letterSpacing: 0 },
+  bodySmall: { fontSize: 12, lineHeight: 16, fontWeight: "400", letterSpacing: 0.1 },
+  labelLarge: { fontSize: 14, lineHeight: 20, fontWeight: "500", letterSpacing: 0 },
+  labelMedium: { fontSize: 12, lineHeight: 16, fontWeight: "500", letterSpacing: 0.1 },
+  labelSmall: { fontSize: 11, lineHeight: 16, fontWeight: "500", letterSpacing: 0.1 },
 } as const;
 
 const VARIANTS: TextVariant[] = [
@@ -92,7 +93,7 @@ describe("native type scale", () => {
     expect(ios.body.fontWeight).toBe(weights.regular);
   });
 
-  test("Android follows Material 3: every style one of its roles, in the role's weight and tracking", () => {
+  test("Android follows Material 3: every style one of its roles, in the role's weight, its letters closer", () => {
     expect(typeScale("android")).toEqual({
       largeTitle: M3.headlineMedium,
       title1: M3.headlineMedium,
@@ -106,6 +107,9 @@ describe("native type scale", () => {
       caption: M3.bodySmall,
       caption2: M3.labelSmall,
     });
+    // No room between the letters but a hair at 12 and under: a name, a placeholder and a conversation's words (17, a
+    // size Material never sets) read as one font.
+    expect([28, 22, 17, 16, 15, 14, 13, 12, 11].map(androidTracking)).toEqual([0, 0, 0, 0, 0, 0, 0, 0.1, 0.1]);
     // iOS sets no tracking of its own.
     for (const s of STYLES)
       expect({ s, tracked: "letterSpacing" in typeScale("ios")[s] }).toEqual({ s, tracked: false });
@@ -122,7 +126,7 @@ describe("native type scale", () => {
     expect(typeStyle("android", "headline", weights.semibold)).toEqual(M3.titleMedium);
     expect(typeStyle("android", "body", weights.medium)).toEqual(M3.titleMedium);
     expect(typeStyle("android", "title3", weights.semibold)).toEqual(M3.titleLargeEmphasized);
-    // Bold stays for emphasis, on the same role's tracking; regular is the body role again.
+    // Bold stays for emphasis; regular is the body role again.
     expect(typeStyle("android", "body", weights.bold)).toEqual({ ...M3.titleMedium, fontWeight: weights.bold });
     expect(typeStyle("android", "headline", weights.regular)).toEqual(M3.bodyLarge);
     for (const s of STYLES)
@@ -225,12 +229,12 @@ describe("the text variants", () => {
     });
   });
 
-  test("a size of its own takes Material 3's tracking for that size on Android; a font of its own, none", () => {
+  test("a size of its own takes that size's tracking on Android; a font of its own, none", () => {
     const body = variantMetrics("android", "body");
-    // The conversation's words (17/24 at the default step) over body large: none of its 0.5, which is 16's.
-    expect(ownTracking("android", body, { fontSize: 17 })).toEqual({ ...M3.bodyLarge, letterSpacing: 0 });
-    // Its own size on Material's scale keeps that size's tracking, whatever the variant.
-    expect(ownTracking("android", variantMetrics("android", "caption"), { fontSize: 16 }).letterSpacing).toBe(0.5);
+    expect(ownTracking("android", body, { fontSize: 17 })).toEqual(M3.bodyLarge);
+    // Its own size's, whatever the variant.
+    expect(ownTracking("android", variantMetrics("android", "caption"), { fontSize: 16 }).letterSpacing).toBe(0);
+    expect(ownTracking("android", body, { fontSize: 12 }).letterSpacing).toBe(0.1);
     expect(ownTracking("android", variantMetrics("android", "small", weights.medium), { fontSize: 14 })).toEqual(
       M3.labelLarge,
     );
@@ -413,7 +417,7 @@ describe("the person's text size, for the whole app", () => {
       fontSize: 18,
       lineHeight: 27,
       fontWeight: weights.regular,
-      letterSpacing: 0.5,
+      letterSpacing: 0,
     });
   });
 

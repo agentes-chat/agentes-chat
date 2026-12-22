@@ -143,9 +143,9 @@ const BREAKS: RNTextProps | null = os === "android" ? { textBreakStrategy: "simp
  * only as far as the rest of the cap; a cap of 1 (fixed chrome) takes neither.
  *
  * On Android a weight the text sets over its variant makes the variant Material 3's role in that weight (a name in
- * semibold on a body line is title medium, 16/24 medium tracking 0.15), and semibold is drawn medium. The roles'
+ * semibold on a body line is title medium, 16/24 medium), and semibold is drawn medium. The roles'
  * tracking is the system font's: a text in a font of its own (code's mono, a document's font) keeps that font's, and on
- * Android a size of its own takes Material 3's tracking for that size (`ownTracking`). Lines break as on iOS (`BREAKS`).
+ * Android a size of its own takes that size's tracking (`ownTracking`). Lines break as on iOS (`BREAKS`).
  */
 export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, ...rest }: TextProps) {
   const { colors } = useTheme();

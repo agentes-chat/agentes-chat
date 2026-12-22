@@ -41,7 +41,7 @@ const ANDROID = Platform.OS === "android";
 
 /**
  * Android's badge: Material 3's large badge (BadgeTokens): 16 tall and at least as wide, fully round, 4 at its sides,
- * the figures in LabelSmall (11/16, medium, 0.5 of tracking). The line grows with the person's text size (up to the
+ * the figures in LabelSmall (11/16, medium). The line grows with the person's text size (up to the
  * chrome's cap) and the pill with it, as the iOS pill does.
  */
 const MATERIAL_BADGE = {
@@ -56,7 +56,6 @@ const MATERIAL_BADGE = {
   text: {
     ...countStyle(11, weights.medium),
     lineHeight: 16,
-    letterSpacing: 0.5,
     includeFontPadding: false,
     textAlign: "center" as const,
     textAlignVertical: "center" as const,

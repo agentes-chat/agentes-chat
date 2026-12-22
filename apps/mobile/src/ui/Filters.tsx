@@ -17,7 +17,7 @@ import { CHROME_MAX_SCALE, weights } from "./type-scale";
 const ANDROID = Platform.OS === "android";
 const CHIP_RADIUS = controlRadius(TOOL_H);
 const SLOP = (TOUCH - TOOL_H) / 2;
-const LABEL_LARGE = { ...systemText("subhead", weights.medium), letterSpacing: 0.1 };
+const LABEL_LARGE = systemText("subhead", weights.medium);
 
 export interface FilterItem {
   key: string;

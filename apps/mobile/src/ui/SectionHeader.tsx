@@ -115,8 +115,8 @@ const m3 = StyleSheet.create({
   // The text button is taller than the title's line: both on the line's middle, the button reaching into the header's
   // room above and below, so the header keeps its height.
   h: { alignItems: "center" },
-  // Material's title small: 14/20 medium, 0.1 apart.
-  title: { fontWeight: weights.medium, letterSpacing: 0.1 },
+  // Material's title small: 14/20 medium.
+  title: { fontWeight: weights.medium },
   // Its words where the header's edge is (pulled out by its own 12), its ripple kept to its round shape.
   action: {
     minHeight: TEXT_BUTTON.height,
@@ -127,6 +127,6 @@ const m3 = StyleSheet.create({
     overflow: "hidden",
     justifyContent: "center",
   },
-  // Material's label large: 14/20 medium, 0.1 apart.
-  actionText: { fontWeight: weights.medium, letterSpacing: 0.1 },
+  // Material's label large: 14/20 medium.
+  actionText: { fontWeight: weights.medium },
 });

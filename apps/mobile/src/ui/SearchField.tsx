@@ -41,7 +41,7 @@ export function focusSearchField(field: TextInputInstance | null) {
 
 /**
  * Android's field is Material 3's search bar (SearchBarTokens): 56 tall with the kit's corners, its 24dp icons 16 from its
- * ends, the words 16 after the leading icon in BodyLarge (16/24, 0.5 of tracking). The icon buttons in it (back and
+ * ends, the words 16 after the leading icon in BodyLarge (16/24). The icon buttons in it (back and
  * clear) are 24dp glyphs whose target grows to Material's 48 (12 each way), with a 40dp ripple. Its fill is the tonal
  * step (`tonal`): Material's container-high, one step off whatever it sits on, a page, the grouped gray or a sheet (the
  * bars' own tone is the grouped gray's and the sheets', and the bar vanished there).
@@ -138,7 +138,6 @@ export function SearchField({
           ? {
               flex: 1,
               fontSize: systemText("body").fontSize,
-              letterSpacing: 0.5,
               color: colors.ink,
               paddingVertical: 8,
               paddingHorizontal: 0,

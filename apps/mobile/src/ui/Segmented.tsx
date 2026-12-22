@@ -178,7 +178,6 @@ const SLOP = (TOUCH - GROUP.height) / 2;
 const GROUP_SLOP = { top: SLOP, bottom: SLOP };
 const LABEL_LARGE = {
   ...systemText("subhead", weights.medium),
-  letterSpacing: 0.1,
   textAlign: "center",
   flexShrink: 1,
 } as const;

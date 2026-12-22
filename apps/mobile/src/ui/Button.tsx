@@ -59,11 +59,8 @@ export function slopOf(height: number) {
   return grow > 0 ? { top: grow, bottom: grow } : undefined;
 }
 
-/** A button's words in its size's type: iOS's semibold; Material's label weight and tracking on Android. */
-export function buttonLabel(s: ButtonMetrics): TextStyle {
-  const style = systemText(s.text, s.weight);
-  return s.tracking === undefined ? style : { ...style, letterSpacing: s.tracking };
-}
+/** A button's words in its size's type: iOS's semibold; Material's label weight on Android. */
+export const buttonLabel = (s: ButtonMetrics): TextStyle => systemText(s.text, s.weight);
 
 /**
  * Primary's look: the ink, solid, with the page's color for its words (no gradient, edge lines or shadow: a phone's

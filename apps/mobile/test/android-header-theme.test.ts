@@ -32,7 +32,7 @@ describe("the bar's title", () => {
       /export const BAR_TITLE: \{ variant: TextVariant; style: TextStyle \} = ANDROID\s*\? \{ variant: "title2", style: \{ fontWeight: "400" \} \}\s*: \{ variant: "body", style: \{ fontWeight: "600" \} \};/,
     );
     expect(cover).toMatch(
-      /\? \{ variant: "caption", style: \{ fontWeight: "500", letterSpacing: 0\.5 \} \}\s*: \{ variant: "caption", style: null \};/,
+      /\? \{ variant: "caption", style: \{ fontWeight: "500" \} \}\s*: \{ variant: "caption", style: null \};/,
     );
     expect(body(cover, "export function FadingHeaderTitle(")).toContain(
       "<Text variant={BAR_TITLE.variant} numberOfLines={1} style={BAR_TITLE.style}>",

@@ -83,7 +83,7 @@ describe("the kit on Android and iOS alike", () => {
     expect(icon).toContain("size={small ? 20 : 24}");
     expect(icon).toContain("off: { opacity: 0.38 },");
     // The row's word and the option tile: Material's label, a capsule and a card corner, no tick.
-    expect(src("ui/RowAction.tsx")).toContain('{ ...systemText("subhead", weights.medium), letterSpacing: 0.1 }');
+    expect(src("ui/RowAction.tsx")).toContain('? systemText("subhead", weights.medium)');
     expect(src("ui/RowAction.tsx")).toContain("hitSlop={(TOUCH - ROW_H) / 2}");
     expect(src("ui/OptionTile.tsx")).toContain('material: { borderRadius: 12, overflow: "hidden" },');
   });

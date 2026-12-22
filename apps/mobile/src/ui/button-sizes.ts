@@ -1,15 +1,13 @@
 import { controlRadius } from "./radius";
 import { type OS, type TypeStyle, type Weight, weights } from "./type-scale";
 
-/** A button's size: its height, corner, side padding and its words' style, weight and (Android) tracking. */
+/** A button's size: its height, corner, side padding and its words' style and weight. */
 export interface ButtonMetrics {
   height: number;
   radius: number;
   padding: number;
   text: TypeStyle;
   weight: Weight;
-  /** Material's letter spacing for the label (sp); none on iOS, which spaces the system font itself. */
-  tracking?: number;
 }
 
 export type ButtonSize = "md" | "card" | "sm" | "bar" | "ask";
@@ -28,8 +26,8 @@ const SMALL: ButtonMetrics = {
 
 /**
  * Android: Material 3's common button sizes, with the house corner. Small (ButtonSmallTokens) is 40 tall with 16 at its sides and
- * Label Large words (14/20, 500, +0.1), its target grown to 48 past it; medium (ButtonMediumTokens), the wide and
- * docked one, is 56 tall with 24 at its sides and Title Medium words (16/24, 500, +0.15).
+ * Label Large words (14/20, 500), its target grown to 48 past it; medium (ButtonMediumTokens), the wide and
+ * docked one, is 56 tall with 24 at its sides and Title Medium words (16/24, 500).
  */
 const ANDROID_SMALL: ButtonMetrics = {
   height: 40,
@@ -37,7 +35,6 @@ const ANDROID_SMALL: ButtonMetrics = {
   padding: 16,
   text: "subhead",
   weight: weights.medium,
-  tracking: 0.1,
 };
 
 /**
@@ -58,7 +55,6 @@ const ANDROID_ASK: ButtonMetrics = {
   padding: 12,
   text: "headline",
   weight: weights.medium,
-  tracking: 0.15,
 };
 
 /** Every size on each system. `BUTTON_SIZES` (Button.tsx) is the running one's. */
@@ -79,7 +75,6 @@ export const BUTTON_SIZES_OF: Readonly<Record<OS, Readonly<Record<ButtonSize, Bu
       padding: 24,
       text: "headline",
       weight: weights.medium,
-      tracking: 0.15,
     },
     card: ANDROID_SMALL,
     sm: ANDROID_SMALL,

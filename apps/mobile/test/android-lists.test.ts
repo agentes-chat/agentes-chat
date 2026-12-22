@@ -179,13 +179,13 @@ describe("Android's grouped lists are Material 3's lists", () => {
   });
 
   test("a group's header is Material's title small, 24 over the group; its footer in the secondary ink", () => {
-    expect(grouped).toContain("header: { paddingTop: 24, fontWeight: weights.medium, letterSpacing: 0.1 },");
-    expect(grouped).toContain("headerText: { fontWeight: weights.medium, letterSpacing: 0.1 },");
+    expect(grouped).toContain("header: { paddingTop: 24, fontWeight: weights.medium },");
+    expect(grouped).toContain("headerText: { fontWeight: weights.medium },");
     expect(grouped).toContain('const FOOTER_TONE = ANDROID ? "muted" : "faint";');
   });
 
   test("a labeled field is stacked, its label in Material's label medium over its value, the row at least 56", () => {
-    expect(grouped).toContain("fieldLabel: { fontWeight: weights.medium, letterSpacing: 0.5 },");
+    expect(grouped).toContain("fieldLabel: { fontWeight: weights.medium },");
     expect(grouped).toContain("stack: { minHeight: M3_ROW.oneLine },");
     expect(grouped).toContain("{onPress && !ANDROID ? (");
   });
@@ -196,7 +196,7 @@ describe("Android's other lists and cards", () => {
     const row = src("ui/ListRow.tsx");
     expect(row).toContain('const TITLE_VARIANT = ANDROID ? "body" : "title";');
     expect(row).toContain('const TIME_VARIANT = IOS ? "footnote" : "caption";');
-    expect(row).toContain("const ANDROID_TIME: TextStyle = { fontWeight: weights.medium, letterSpacing: 0.5 };");
+    expect(row).toContain("const ANDROID_TIME: TextStyle = { fontWeight: weights.medium };");
     expect(row).toContain("dot: { width: 6, height: 6, borderRadius: 3 },");
     expect(row).toContain("{ backgroundColor: ANDROID ? c.danger : c.badge }");
     // The secondary ink on Android, as Material's trailing text; darker when unread on both.
@@ -251,9 +251,9 @@ describe("Android's other lists and cards", () => {
     expect(android).not.toContain('name="right"');
     expect(header).toContain("marginRight: -TEXT_BUTTON.padX,");
     expect(header).toContain('overflow: "hidden",');
-    // The count at the title's own size; the title and the action in Material's medium weight, 0.1 apart.
+    // The count at the title's own size; the title and the action in Material's medium weight.
     expect(header).toContain("size={ANDROID ? 14 : 15}");
-    expect(header).toContain("title: { fontWeight: weights.medium, letterSpacing: 0.1 },");
+    expect(header).toContain("title: { fontWeight: weights.medium },");
   });
 
   test("a picker's faces are the list's avatar, its check a 24dp icon, and a pick gives no vibration", () => {

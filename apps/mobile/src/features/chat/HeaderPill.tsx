@@ -478,6 +478,6 @@ const styles = StyleSheet.create({
   // Their own width, cut at the bar's end (a growing basis of zero would squeeze them to nothing in a row as wide as
   // its content).
   barWords: { flexShrink: 1, minWidth: 0 },
-  barName: { fontWeight: "400", letterSpacing: 0 },
-  barLine: { fontWeight: "500", letterSpacing: 0.5 },
+  barName: { fontWeight: "400" },
+  barLine: { fontWeight: "500" },
 });

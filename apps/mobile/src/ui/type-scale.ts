@@ -3,7 +3,7 @@
  *
  * Body and UI text use the system font (SF Pro on iOS, Roboto on Android) at the platform's own sizes:
  * Apple's HIG text styles at the default Dynamic Type size, Material 3's type scale on Android (each style one of its
- * roles, in the role's weight and tracking). The brand stays in
+ * roles, in the role's weight, set closer than Material's own: `androidTracking`). The brand stays in
  * a rare hero number (Doto, `Count hero`) and code (mono); large titles are the system's own (bold on iOS,
  * like Mail and Settings). Counts, badges, times and countdowns are the system font, semibold, tabular (`countStyle`).
  * Every style scales with the person's text size setting; dense chrome caps its growth with
@@ -70,7 +70,7 @@ export interface TypeMetrics {
   fontSize: number;
   lineHeight: number;
   fontWeight: Weight;
-  /** Tracking (sp): Material 3's own for each role on Android; the iOS scale sets none. */
+  /** Tracking (sp), on Android (`androidTracking`); the iOS scale sets none. */
   letterSpacing?: number;
 }
 
@@ -124,24 +124,18 @@ const IOS: Record<TypeStyle, TypeMetrics> = {
 };
 
 /**
- * Material 3's tracking (sp) for one of its sizes, set in regular or in medium and bold (TypeScaleTokens): at 16 body
- * large 0.5 and title medium 0.15; at 14 body medium 0.25, title small and label large 0.1; at 12 body small 0.4 and
- * label medium 0.5; at 11 label small 0.5; none on titles and headlines (22 and up).
+ * The room between letters on Android (sp): none, and a hair at 12 and under, where small letters need the air. Material
+ * 3's own (0.5 at 16, 0.25 at 14, 0.4 and 0.5 at 12 and 11) pulls the words apart: beside a conversation's, whose 17
+ * Material never sets and so has none, a name, a placeholder and a time read as set in another font.
  */
-function materialTracking(fontSize: number, fontWeight: Weight): number {
-  const strong = fontWeight !== weights.regular;
-  if (fontSize === 16) return strong ? 0.15 : 0.5;
-  if (fontSize === 14) return strong ? 0.1 : 0.25;
-  if (fontSize === 12) return strong ? 0.5 : 0.4;
-  return fontSize === 11 ? 0.5 : 0;
-}
+export const androidTracking = (fontSize: number): number => (fontSize <= 12 ? 0.1 : 0);
 
-/** One of Material 3's roles: its size and line (sp), its weight and its tracking. */
+/** One of Material 3's roles: its size and line (sp) and its weight, with our tracking. */
 const role = (fontSize: number, lineHeight: number, fontWeight: Weight = weights.regular): TypeMetrics => ({
   fontSize,
   lineHeight,
   fontWeight,
-  letterSpacing: materialTracking(fontSize, fontWeight),
+  letterSpacing: androidTracking(fontSize),
 });
 
 /**
@@ -290,10 +284,8 @@ export function variantMetrics(os: OS, variant: TextVariant, fontWeight?: Weight
 
 /**
  * A variant's role under a text that sets its own size or font (`Text`'s own style). A font of its own (code's mono, a
- * document's) keeps that font's spacing: no tracking. On Android a size of its own takes Material 3's tracking for that
- * size, not the variant's: body large's 0.5 belongs to 16, and the conversation's words at 17 carried it, a word or two
- * less on each line than the same words on iOS (Material 3 tracks no size it doesn't set, so 17 has none). iOS's
- * tracking is the system font's own, whatever the size.
+ * document's) keeps that font's spacing: no tracking. On Android a size of its own takes that size's tracking, not the
+ * variant's (a caption set at 16 has none of 12's). iOS's tracking is the system font's own, whatever the size.
  */
 export function ownTracking(
   os: OS,
@@ -305,7 +297,7 @@ export function ownTracking(
     return rest;
   }
   if (os !== "android" || own?.fontSize == null) return role;
-  return { ...role, letterSpacing: materialTracking(own.fontSize, role.fontWeight) };
+  return { ...role, letterSpacing: androidTracking(own.fontSize) };
 }
 
 /**

@@ -60,7 +60,7 @@ import {
   rowGapOf,
   textOf,
 } from "../chat/logic";
-import { liftedEdge, lookRows, RowLookContext, rowText, useRowLook } from "../chat/look";
+import { liftedEdge, lookRows, RowLookContext, useRowLook } from "../chat/look";
 import { MessageText } from "../chat/MessageText";
 import { PageHead, PageName } from "../chat/PageHead";
 import { wallpaperHrefs, wallpaperKey } from "../chat/wallpaper-logic";
@@ -230,7 +230,7 @@ export function ChatPreview({
   const fill = bubbleFill(dm ? color : "sky", tone, colors, scheme === "dark");
   const walled = bare || hasWallpaper(wallpaper);
   const faces = facesShown(style, dm);
-  const look = { style, tone, fill, names: !dm, faces, text: rowText(style, textOf(style, size)), wallpaper: walled };
+  const look = { style, tone, fill, names: !dm, faces, text: textOf(style, size), wallpaper: walled };
   const when = useWhen();
   // A minute apart from 2:30 PM, in the reader's clock as the conversation writes it.
   const at = (minute: number) => when.time(new Date(2026, 0, 5, 14, 30 + minute).toISOString());

@@ -84,7 +84,7 @@ describe("the kit's controls on Android are Material 3's", () => {
 
   test("a static chip keeps 24 but takes Material's 8 corners and LabelMedium", () => {
     const chip = src("ui/Chip.tsx");
-    expect(chip).toContain('? { ...systemText("caption", weights.medium), letterSpacing: 0.5 }');
+    expect(chip).toContain('systemText("caption", ANDROID ? weights.medium : weights.semibold)');
     expect(chip).toContain("const CORNER = ANDROID ? 8 : HEIGHT / 2;");
   });
 
@@ -96,7 +96,6 @@ describe("the kit's controls on Android are Material 3's", () => {
     expect(badge).toContain("paddingHorizontal: 4,");
     expect(badge).toContain("...countStyle(11, weights.medium),");
     expect(badge).toContain("lineHeight: 16,");
-    expect(badge).toContain("letterSpacing: 0.5,");
     expect(count).toContain("<View style={[MATERIAL_BADGE.box, { backgroundColor: fill ?? colors.danger }]}>");
   });
 
