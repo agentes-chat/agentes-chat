@@ -147,6 +147,24 @@ export const keyLine = (t: TFunction, key: NamedKey & Pick<Credential, "keyHint"
 export const keyCopiesLine = (t: TFunction, key: Pick<Credential, "copies">) =>
   key.copies ? t("settings.keyCopies", { count: key.copies + 1 }) : "";
 
+/**
+ * A key's facts under its name in the one list of AIs (IA e uso › Contas): what it is, whether agents start on it, where
+ * an endpoint's calls go or how the key ends, and its copies.
+ */
+export const keyFacts = (
+  t: TFunction,
+  key: NamedKey & Pick<Credential, "keyHint"> & Partial<Pick<Credential, "copies">>,
+  isDefault: boolean,
+) =>
+  [
+    t("aiHub.apiKey"),
+    isDefault ? t("settings.default") : null,
+    key.endpoint ? keySource(key) : t("settings.keyEndsIn", { hint: key.keyHint }),
+    keyCopiesLine(t, key),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 /** The keys a list shows: live ones, a key saved more than once as its one row (`copyOf` rows left out). */
 export const shownKeys = <K extends Pick<Credential, "revokedAt" | "copyOf">>(keys: readonly K[]) =>
   keys.filter((k) => !k.revokedAt && !k.copyOf);

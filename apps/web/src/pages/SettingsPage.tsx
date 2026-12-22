@@ -1,5 +1,6 @@
 import type { Credential, OrgSettings } from "@agenteschat/client";
 import {
+  useAiHub,
   useAuthConfig,
   useComposioUsage,
   useCredentials,
@@ -27,7 +28,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import {
   isProviderId,
-  keyCopiesLine,
+  keyFacts,
   keyLooksValid,
   keyName,
   providerOf,
@@ -757,11 +758,13 @@ function ProblemReportCard() {
 /**
  * The workspace's API keys in the list of "Contas" (`AiAccountsTab`), one row each: who uses it, its models (an
  * endpoint's) and ⋯ (make it the default, rotate, remove its copies, remove). A new one comes with "Adicionar IA".
+ * Who doesn't manage them sees which there are.
  */
 function KeyRows() {
   const { t } = useTranslation();
   const { org } = useOrg();
   const allowed = can(org, "manage_credentials");
+  const { hub } = useAiHub(org.id);
   const credentials = useCredentials(org.id, allowed);
   const settings = useSettings(org.id);
   const platform = usePlatformKey(org.id);
@@ -777,7 +780,14 @@ function KeyRows() {
     | { type: "models"; cred: Credential }
   >(null);
   const hold = usePlanHold();
-  if (!allowed) return null;
+  if (!allowed)
+    return (
+      <>
+        {hub?.keys.map((k) => (
+          <AiRow key={k.id} mark={k.provider} title={k.label} sub={keyFacts(t, k, k.isDefault)} />
+        ))}
+      </>
+    );
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
   if (live.length === 0) return null;
@@ -786,19 +796,7 @@ function KeyRows() {
       {live.map((c) => {
         const isDefault = settings.data?.defaultCredentialId === c.id;
         return (
-          <AiRow
-            key={c.id}
-            mark={c.provider}
-            title={c.label}
-            sub={[
-              t("aiHub.apiKey"),
-              isDefault ? t("settings.default") : null,
-              c.endpoint?.baseURL ?? t("settings.keyEndsIn", { hint: c.keyHint }),
-              c.copies ? keyCopiesLine(t, c) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          >
+          <AiRow key={c.id} mark={c.provider} title={c.label} sub={keyFacts(t, c, isDefault)}>
             <UsesButton source={{ key: c.id }} name={c.label} agentIds={(c.usedBy ?? []).map((u) => u.id)} />
             <MoreMenu label={t("settings.keyMore", { label: c.label })}>
               {c.endpoint && (

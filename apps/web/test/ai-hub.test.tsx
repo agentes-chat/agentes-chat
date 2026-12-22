@@ -5,7 +5,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { aiRows, rowTitle, rowUses } from "./ai-rows";
+import { aiRows, rowSub, rowTitle, rowUses } from "./ai-rows";
 import { ADA_ID, ATLAS_ID, createFakeApi, fakeMachinesOf, LODI_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -76,14 +76,18 @@ async function hub({
   accounts = [WORK, HOME],
   idle = [],
   hand = false,
+  member = false,
   tab,
 }: {
   accounts?: Account[];
   idle?: string[];
   hand?: boolean;
+  /** Who reads and talks, and manages no key. */
+  member?: boolean;
   tab?: "agents";
 } = {}) {
   const state = hand ? withRightHand(seedState()) : seedState();
+  if (member) for (const org of state.me?.organizations ?? []) org.permissions = ["read", "post", "talk_to_agents"];
   const waits = new Set(idle);
   for (const a of state.agents) {
     if (a.id === LODI_ID) continue;
@@ -179,6 +183,13 @@ describe("Contas: who uses each AI is its row's button", () => {
     await check(box, /^Atlas/);
     await click(button(box, "Usar em 1 agente"));
     expect(applied(state).map((x) => [x.agentIds, x.setup.brain])).toEqual([[[ATLAS_ID], "model"]]);
+  });
+
+  test("who doesn't manage the keys sees which there are, with nothing to press on them", async () => {
+    await hub({ member: true });
+    const key = row("Claude da Acme") as HTMLElement;
+    expect(rowSub(key)).toStartWith("Chave de API · Padrão do workspace");
+    expect(key.querySelector("button")).toBeNull();
   });
 
   test("the team's right hand on an account is each person's own choice, saved for them alone", async () => {
