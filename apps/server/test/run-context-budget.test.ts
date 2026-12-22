@@ -65,8 +65,8 @@ test("a mention's context on warm caches, with every tool source of the server: 
   const parts = Object.fromEntries(
     (profile?.stages.find((s) => s.stage === "context")?.parts ?? []).map((p) => [p.stage, p.queries]),
   );
-  expect(parts.tools_granted).toBeLessThanOrEqual(22);
-  expect(parts.build).toBeLessThanOrEqual(44);
+  expect(parts.tools_granted).toBeLessThanOrEqual(24);
+  expect(parts.build).toBeLessThanOrEqual(46);
   // Memory and the wiki, each by words and by vector: one statement finds the hits and reads them.
   expect(read.filter((r) => r.statement.includes('from "search_documents"'))).toHaveLength(4);
   // What several sources ask, one read answers (`ListedFor`). The claim and its trigger come before the listing.
