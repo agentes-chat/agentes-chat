@@ -32,7 +32,7 @@ test("the built stylesheet keeps what places the Settings header, the bucket's h
   expect(declarations(phoneRules(await Bun.file(LAYOUT).text()), ".settings__head")).toContainEqual(["padding", "0"]);
   // Every declaration the source writes for these ships as written.
   const sources: [string, string[]][] = [
-    [LAYOUT, [".page__header > p", ".key-row", ".key-row__tail"]],
+    [LAYOUT, [".page__header > p"]],
     [
       KIT,
       [

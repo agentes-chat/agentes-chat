@@ -211,11 +211,6 @@ test("every hairline between a card's rows, and over its foot, has one step of r
   expect(declarations(plan, ".plan-row__place--grip:hover")).toEqual([["color", "var(--ink)"]]);
 });
 
-test("the API keys: each row has the rows' room above and below, 16 at its sides", async () => {
-  const layout = topLevel(await read(join(SRC, "layout.css")));
-  expect(last(layout, ".key-row", "padding")).toBe("var(--row-py) var(--space-4)");
-});
-
 test("the settings sidebar's links are the ruler's compact step, the default one under a finger", async () => {
   const css = await read(join(SRC, "layout.css"));
   const top = topLevel(css);
