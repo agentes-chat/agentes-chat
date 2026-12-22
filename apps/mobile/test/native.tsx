@@ -326,6 +326,13 @@ function FlatList({ data, renderItem, keyExtractor, ItemSeparatorComponent: _i, 
 const flatten = (style: Any): Props =>
   Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style && typeof style === "object" ? style : {};
 
+/** A pull down the list on screen, which asks for it again. */
+let refresh: (() => void) | null = null;
+export const pullDown = () => {
+  if (!refresh) throw new Error("nothing on screen reads its list again on a pull");
+  refresh();
+};
+
 const WINDOW = { width: 390, height: 844, scale: 3, fontScale: 1 };
 const listener = () => ({ remove: noop });
 
@@ -337,7 +344,15 @@ standIn("react-native", () => ({
   ScrollView,
   FlatList,
   KeyboardAvoidingView: View,
-  RefreshControl: nothing,
+  RefreshControl: ({ onRefresh }: Props) => {
+    useEffect(() => {
+      refresh = onRefresh;
+      return () => {
+        refresh = null;
+      };
+    });
+    return null;
+  },
   ActivityIndicator: (p: Props) => <div {...aria(p)} role="progressbar" />,
   Image: (p: Props) => <div {...aria(p)} role={p.accessibilityLabel ? "img" : undefined} />,
   Modal: ({ visible = true, children, ...p }: Props) =>
@@ -769,15 +784,21 @@ standIn("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   useSafeAreaFrame: () => ({ x: 0, y: 0, width: WINDOW.width, height: WINDOW.height }),
 }));
+/** The keyboard's Next, and ‹ › of the bar over it: the field after the one being typed in. */
+const nextField = () => {
+  const fields = [...document.querySelectorAll<HTMLElement>("input, textarea")];
+  fields[fields.indexOf(document.activeElement as HTMLElement) + 1]?.focus();
+};
 standIn("react-native-keyboard-controller", () => ({
   KeyboardProvider: ({ children }: Props) => <>{children}</>,
   KeyboardAwareScrollView: ScrollView,
   KeyboardAvoidingView: View,
   KeyboardStickyView: View,
   KeyboardGestureArea: View,
-  KeyboardToolbar: nothing,
+  // The system's bar over the keyboard (‹ ›, Done): whether the screen has it.
+  KeyboardToolbar: Object.assign(() => <div role="toolbar" />, { Prev: nothing, Next: nothing, Done: nothing }),
   OverKeyboardView: ({ visible, children }: Props) => (visible ? children : null),
-  KeyboardController: { dismiss: async () => {}, setFocusTo: noop, isVisible: () => false, preload: noop },
+  KeyboardController: { dismiss: async () => {}, setFocusTo: nextField, isVisible: () => false, preload: noop },
   KeyboardEvents: { addListener: listener },
   useKeyboardHandler: noop,
   useKeyboardState: () => false,

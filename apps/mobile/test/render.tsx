@@ -18,7 +18,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 import type { ReactNode } from "react";
 import * as testing from "../../../packages/ui/node_modules/@testing-library/react";
 import { createFakeApi, createFakeHttpApi, type FakeState, ORG_ID, seedState } from "../../web/test/fake-api";
-import { back, phone, resetPhone, ScreenBar, SystemAlerts, session, spokenActions } from "./native";
+import { back, phone, pullDown, resetPhone, ScreenBar, SystemAlerts, session, spokenActions } from "./native";
 
 export {
   ADA_ID,
@@ -192,6 +192,12 @@ export async function swipeBack() {
   await settle();
 }
 
+/** Pulls the list on screen down, to read it again. */
+export async function pull() {
+  await act(async () => pullDown());
+  await settle();
+}
+
 /** Every control on screen by its name, from top to bottom, "(off)" after one that can't be pressed. */
 export const controls = (part = inFront()) =>
   PRESSED.flatMap((role) => on(part).queryAllByRole(role))
@@ -223,7 +229,11 @@ export async function type(name: string | RegExp, text: string) {
 
 /** The keyboard's own Done or Next on the field with this name. */
 export async function submit(name: string | RegExp) {
-  await act(async () => void fireEvent.keyDown(field(name), { key: "Enter" }));
+  const el = field(name);
+  await act(async () => {
+    el.focus();
+    fireEvent.keyDown(el, { key: "Enter" });
+  });
   await settle();
 }
 
