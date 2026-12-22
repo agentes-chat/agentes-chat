@@ -12585,13 +12585,15 @@ html:not([data-pointer]) .ac-tools__via:focus-visible {
   inset: -50%;
   background: conic-gradient(var(--aura-sweep));
 }
+/* Both move in steps, 14 a second, together: a masked line redrawn on every frame of the screen keeps the graphics
+   chip busy for as long as anyone works, and at this width the steps don't show. */
 @media (prefers-reduced-motion: no-preference) {
   .ac-aura {
-    animation: ac-aura-breathe var(--aura-lap) ease-in-out infinite;
+    animation: ac-aura-breathe var(--aura-lap) steps(10) infinite;
     animation-delay: var(--aura-phase);
   }
   .ac-aura__light {
-    animation: ac-aura-lap var(--aura-lap) linear infinite;
+    animation: ac-aura-lap var(--aura-lap) steps(40) infinite;
     animation-delay: var(--aura-phase);
   }
   .ac-aura[data-paused="true"],
@@ -17622,11 +17624,6 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   .ac-call-tile__aura > .ac-aura,
   [data-theme="dark"] .ac-call-tile__aura > .ac-aura {
     --aura-glow-alpha: 0.85;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ac-call-tile__aura .ac-aura__light {
-    animation-timing-function: steps(40);
   }
 }
 /* The top row: a raised hand at the start, the tile's ⋯ at the end. */
