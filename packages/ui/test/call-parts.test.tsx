@@ -4,7 +4,9 @@ import { setupDom } from "../testing/dom";
 setupDom();
 
 import { fireEvent, render, within } from "@testing-library/react";
-import { Avatar, CallControls, CallTile, CallTileSky, PictureTile } from "../src";
+import { Avatar, CallControls, CallTile, CallTileSky, PictureTile, VoiceLevel } from "../src";
+import { workAuraColors } from "../src/agent/aura";
+import { callTileSkyOptions } from "../src/components/CallTileSky";
 import { RIPPLE_FACE_V, ripplesField, ripplesMotes } from "../src/sky/ripples";
 
 const words = {
@@ -167,6 +169,19 @@ describe("CallTile", () => {
     expect(tile.querySelector(".ac-call-tile__face")).toBeNull();
     expect(tile.textContent).toContain("Ada will join in a moment");
   });
+
+  test("a raised hand rings the tile in the hand's tones besides its mark: a person's amber, an agent's own", () => {
+    const person = render(<CallTile name="Walter" face={face} hand="Walter raised a hand" />).container
+      .firstElementChild as HTMLElement;
+    expect(person.hasAttribute("data-hand")).toBe(true);
+    expect(person.querySelector(".ac-hand-chip")).not.toBeNull();
+    expect(person.style.getPropertyValue("--call-hand-l")).toBe(workAuraColors("amber").glow);
+    const agent = render(<CallTile name="Ada" face={face} hand="Ada raised a hand" handColor="violet" />).container
+      .firstElementChild as HTMLElement;
+    expect(agent.style.getPropertyValue("--call-hand-d")).toBe(workAuraColors("violet", true).mid);
+    const down = render(<CallTile name="Ada" face={face} />).container.firstElementChild as HTMLElement;
+    expect(down.hasAttribute("data-hand")).toBe(false);
+  });
 });
 
 describe("CallTileSky", () => {
@@ -199,6 +214,15 @@ describe("CallTileSky", () => {
     expect(ripplesMotes(1, 120, 68)).not.toEqual(motes);
   });
 
+  test("only a speaking or thinking agent's sky moves; a listening or joining one is drawn once", () => {
+    const still = (mode: Parameters<typeof ripplesField>[3]) =>
+      callTileSkyOptions("sky", mode, { current: 0 }, () => 1).still;
+    expect(still("speaking")).toBe(false);
+    expect(still("thinking")).toBe(false);
+    expect(still("listening")).toBe(true);
+    expect(still("quiet")).toBe(true);
+  });
+
   test("one canvas behind the tile, its mode from the tile's state", () => {
     const { container } = render(
       <CallTile name="Ada" face={<Avatar name="Ada" size="fill" />} backdrop={<CallTileSky state="joining" />} />,
@@ -206,6 +230,27 @@ describe("CallTileSky", () => {
     const sky = container.querySelector(".ac-call-tile__backdrop > .ac-call-sky");
     expect(sky?.getAttribute("data-mode")).toBe("quiet");
     expect(sky?.querySelectorAll("canvas.ac-sky")).toHaveLength(1);
+  });
+});
+
+describe("VoiceLevel", () => {
+  test("shows the level at the meter's pace, never on every display frame", async () => {
+    const asked = globalThis.requestAnimationFrame;
+    let frames = 0;
+    globalThis.requestAnimationFrame = (cb) => {
+      frames++;
+      return asked(cb);
+    };
+    try {
+      const level = { current: 0.5 };
+      const { container } = render(<VoiceLevel level={level} label="Level" />);
+      await new Promise((r) => setTimeout(r, 120));
+      const fill = container.querySelector<HTMLElement>(".ac-voice-level__fill");
+      expect(fill?.style.getPropertyValue("--level")).toBe("0.50");
+      expect(frames).toBe(0);
+    } finally {
+      globalThis.requestAnimationFrame = asked;
+    }
   });
 });
 

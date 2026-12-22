@@ -204,6 +204,7 @@
     "view": {
       "title": "Tampilkan percakapan",
       "sections": "Bagian",
+      "sectors": "Departemen",
       "dms": "Pesan langsung",
       "channels": "Kanal"
     },
@@ -889,6 +890,7 @@
       "admin_ask_voice": "{{names}} memintamu menyalakan pesan suara",
       "admin_ask_connector": "{{names}} memintamu menghubungkan {{service}}",
       "routine_paused_other": "Rutinitas dijeda",
+      "routine_script_other": "Rutinitas menjadi kebiasaan",
       "routine_stalled_other": "Rutinitas menunggu komputer",
       "agent_unreached_other": "Rutinitas tidak bisa memanggil agen",
       "routine_waiting_plan_other": "Rutinitas menunggu paket direset",
@@ -1020,8 +1022,11 @@
       "apps": "aplikasi AI, MCP",
       "computers": "perangkat, mesin, komputer, ponsel",
       "storage": "file, S3, penyimpanan",
+      "captcha": "captcha, verifikasi, browser, HTTPS, kuota",
       "import": "ekspor, impor, migrasi",
-      "audit": "log, riwayat"
+      "audit": "log, riwayat",
+      "contact": "bantuan, dukungan, kontak, pertanyaan, chat",
+      "feedback": "bug, masalah, ide, saran, laporkan"
     }
   },
   "homeLayout": {
@@ -1089,6 +1094,9 @@
     "edit": "Ubah",
     "status": "Status",
     "workspace": "Ruang kerja",
+    "help": "Bantuan",
+    "helpCenter": "Pusat bantuan",
+    "whatsNew": "Yang baru",
     "workspaceMore_other": "{{count}} lainnya",
     "workspaceMoreElsewhere_other": "{{count}} lainnya, di server lain",
     "workspaceMoreServers_other": "{{count}} lainnya, di beberapa server lain",
@@ -2700,7 +2708,10 @@
       "share1": "Tim",
       "share2": "Pribadi",
       "share3": "Perusahaan",
-      "share4": "Gratis"
+      "share4": "Gratis",
+      "customUnit": "hari",
+      "customCaption": "Rekor: {record} hari",
+      "customButton": "Atur ulang"
     },
     "formatAuto": "{{name}} memilih yang terbaik",
     "newWidget": {
@@ -3145,7 +3156,9 @@
     "on": "Aktif",
     "codeText": "Kirim pesan yang terbuka di sana, lalu kembali ke sini.",
     "openFailed": "Tidak bisa membuka {{surface}} di ponsel ini. Kirim kode di bawah ke sana.",
-    "orType": "Atau kirim kode ini di sana"
+    "orType": "Atau kirim kode ini di sana",
+    "appCodeText": "Masuk dengan {{surface}} di halaman yang terbuka, lalu kembali ke sini.",
+    "appOpenFailed": "Halamannya tidak bisa dibuka di ponsel ini. Coba lagi, atau tautkan dari komputer."
   },
   "arrival": {
     "ai": {
@@ -3205,6 +3218,9 @@
     "returnToCall": "Kembali ke panggilan",
     "returnToCallIn": "Kembali ke panggilan di {{place}}",
     "liveHere_other": "Ada panggilan di sini dengan {{count}} orang",
+    "liveIn_other": "Ada panggilan dengan {{count}} orang",
+    "inElsewhere": "Kamu ada di panggilan ini di perangkat lain",
+    "inElsewhereHome": "Kamu ada di panggilan di perangkat lain",
     "minimize": "Kecilkan panggilan",
     "openChat": "Buka chat",
     "mute": "Bisukan",
@@ -3262,6 +3278,7 @@
       "title": "Ringkasan panggilan",
       "meta_other": "{{count}} menit · {{people}} dalam panggilan",
       "minutes_other": "{{count}} menit",
+      "seconds_other": "{{count}} detik",
       "actionItems": "Langkah berikutnya",
       "decisions": "Keputusan",
       "summary": "Ringkasan",

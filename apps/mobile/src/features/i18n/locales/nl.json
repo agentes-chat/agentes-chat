@@ -210,6 +210,7 @@
     "view": {
       "title": "Gesprekken tonen",
       "sections": "Secties",
+      "sectors": "Afdelingen",
       "dms": "Directe berichten",
       "channels": "Kanalen"
     },
@@ -937,6 +938,8 @@
       "admin_ask_connector": "{{names}} vraagt je {{service}} te koppelen",
       "routine_paused_one": "Routine gepauzeerd",
       "routine_paused_other": "Routines gepauzeerd",
+      "routine_script_one": "Routine werd een gewoonte",
+      "routine_script_other": "Routines werden gewoonten",
       "routine_stalled_one": "Routine wacht op de computer",
       "routine_stalled_other": "Routines wachten op de computer",
       "agent_unreached_one": "Een routine kon een agent niet bereiken",
@@ -1101,8 +1104,11 @@
       "apps": "AI-apps, MCP",
       "computers": "apparaten, machines, computer, telefoon",
       "storage": "bestanden, S3, opslag",
+      "captcha": "captcha, verificatie, browser, HTTPS, tegoed",
       "import": "exporteren, importeren, migreren",
-      "audit": "logboek, geschiedenis"
+      "audit": "logboek, geschiedenis",
+      "contact": "help, ondersteuning, contact, vraag, chat",
+      "feedback": "bug, probleem, idee, suggestie, melden"
     }
   },
   "homeLayout": {
@@ -1171,6 +1177,9 @@
     "edit": "Bewerken",
     "status": "Status",
     "workspace": "Werkruimte",
+    "help": "Help",
+    "helpCenter": "Helpcentrum",
+    "whatsNew": "Wat is er nieuw",
     "workspaceMore_one": "Nog {{count}}",
     "workspaceMore_other": "Nog {{count}}",
     "workspaceMoreElsewhere_one": "Nog {{count}}, op een andere server",
@@ -2824,7 +2833,10 @@
       "share1": "Team",
       "share2": "Persoonlijk",
       "share3": "Bedrijf",
-      "share4": "Gratis"
+      "share4": "Gratis",
+      "customUnit": "dagen",
+      "customCaption": "Record: {record} dagen",
+      "customButton": "Resetten"
     },
     "formatAuto": "{{name}} kiest de beste",
     "newWidget": {
@@ -3285,7 +3297,9 @@
     "on": "Aan",
     "codeText": "Stuur het bericht dat daar opent en kom dan hier terug.",
     "openFailed": "{{surface}} kon niet openen op deze telefoon. Stuur de code hieronder er zelf heen.",
-    "orType": "Of stuur deze code daar"
+    "orType": "Of stuur deze code daar",
+    "appCodeText": "Log in met {{surface}} op de pagina die opent en kom dan hier terug.",
+    "appOpenFailed": "De pagina kon niet openen op deze telefoon. Probeer het opnieuw of koppel via een computer."
   },
   "arrival": {
     "ai": {
@@ -3346,6 +3360,10 @@
     "returnToCallIn": "Terug naar het gesprek in {{place}}",
     "liveHere_one": "Hier loopt een gesprek met {{count}} persoon",
     "liveHere_other": "Hier loopt een gesprek met {{count}} personen",
+    "liveIn_one": "Er loopt een gesprek met {{count}} persoon",
+    "liveIn_other": "Er loopt een gesprek met {{count}} personen",
+    "inElsewhere": "Je zit op een ander apparaat in dit gesprek",
+    "inElsewhereHome": "Je zit op een ander apparaat in een gesprek",
     "minimize": "Gesprek verkleinen",
     "openChat": "Chat openen",
     "mute": "Dempen",
@@ -3405,6 +3423,8 @@
       "meta_other": "{{count}} minuten · {{people}} in het gesprek",
       "minutes_one": "{{count}} minuut",
       "minutes_other": "{{count}} minuten",
+      "seconds_one": "{{count}} seconde",
+      "seconds_other": "{{count}} seconden",
       "actionItems": "Volgende stappen",
       "decisions": "Besluiten",
       "summary": "Samenvatting",

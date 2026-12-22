@@ -14,19 +14,29 @@ import { connectSfu } from "../src/calls/media-sfu";
 class FakeMediaTrack {
   enabled = true;
   stopped = false;
+  readyState: "live" | "ended" = "live";
   contentHint = "";
   private ended = new Set<() => void>();
   constructor(
     readonly kind: string,
     readonly id: string,
+    readonly deviceId = "",
   ) {}
+  clone() {
+    return newTrack(this.kind, `${this.id}-copy`);
+  }
+  getSettings() {
+    return { deviceId: this.deviceId, groupId: this.deviceId };
+  }
   stop() {
     this.stopped = true;
+    this.readyState = "ended";
   }
   addEventListener(_type: "ended", cb: () => void) {
     this.ended.add(cb);
   }
   end() {
+    this.readyState = "ended";
     for (const cb of this.ended) cb();
   }
 }
@@ -66,11 +76,31 @@ mock.module("../src/calls/backgrounds", () => ({
   },
 }));
 
+/** Strong suppression's filter: the microphone it filters, by id. */
+let filtered: string[] = [];
+/** Strong suppression can't start on this device (its audio worklet fails). */
+let noiseFails = false;
+mock.module("../src/calls/noise", () => ({
+  startNoiseFilter: async (raw: FakeMediaTrack) => {
+    if (noiseFails) throw new Error("no audio worklet");
+    filtered.push(raw.id);
+    const track = newTrack("audio", `filtered-${raw.id}`);
+    return { track, stop: () => track.stop() };
+  },
+}));
+
 let peers: FakePeer<FakeMediaTrack>[] = [];
 let micDenied = false;
+/** Microphones that are there but won't start. */
+let brokenMics: string[] = [];
+let mics = 0;
+const deviceListeners = new Set<() => void>();
+let devices: { kind: string; deviceId: string; groupId: string }[] = [];
+let micAsked: unknown[] = [];
+let screenAsked: unknown[] = [];
 let made: FakeMediaTrack[] = [];
-const newTrack = (kind: string, id: string) => {
-  const t = new FakeMediaTrack(kind, id);
+const newTrack = (kind: string, id: string, deviceId = "") => {
+  const t = new FakeMediaTrack(kind, id, deviceId);
   made.push(t);
   return t;
 };
@@ -88,11 +118,23 @@ beforeAll(() => {
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
     value: {
-      getUserMedia: async (c: { audio?: boolean; video?: unknown }) => {
+      getUserMedia: async (c: { audio?: { deviceId?: string }; video?: unknown }) => {
+        if (c.audio) micAsked.push(c.audio);
         if (c.audio && micDenied) throw Object.assign(new Error("denied"), { name: "NotAllowedError" });
-        return new FakeStream([c.audio ? newTrack("audio", "my-mic") : newTrack("video", "my-camera")]);
+        const device = c.audio?.deviceId ?? "system";
+        if (c.audio && brokenMics.includes(device))
+          throw Object.assign(new Error("busy"), { name: "NotReadableError" });
+        return new FakeStream([
+          c.audio ? newTrack("audio", mics++ ? `my-mic-${mics}` : "my-mic", device) : newTrack("video", "my-camera"),
+        ]);
       },
-      getDisplayMedia: async () => new FakeStream([newTrack("video", "my-screen")]),
+      enumerateDevices: async () => devices,
+      addEventListener: (_: string, cb: () => void) => deviceListeners.add(cb),
+      removeEventListener: (_: string, cb: () => void) => deviceListeners.delete(cb),
+      getDisplayMedia: async (c: unknown) => {
+        screenAsked.push(c);
+        return new FakeStream([newTrack("video", "my-screen")]);
+      },
     },
   });
   HTMLMediaElement.prototype.play = () => Promise.resolve();
@@ -112,6 +154,14 @@ afterEach(() => {
   peers = [];
   made = [];
   micDenied = false;
+  micAsked = [];
+  screenAsked = [];
+  brokenMics = [];
+  mics = 0;
+  filtered = [];
+  noiseFails = false;
+  devices = [];
+  deviceListeners.clear();
   cutouts = [];
   cutoutReady = Promise.resolve();
   cutoutFails = false;
@@ -131,6 +181,9 @@ async function join(tracks: CallTrack[]) {
     captions: [] as string[],
     status: [] as string[],
     backgroundFailed: 0,
+    micOff: 0,
+    noiseFellBack: 0,
+    link: [] as { poor: boolean; cameraStuck: boolean }[],
   };
   let push: (event: { type: string }) => void = () => {};
   const on: CallMediaHandlers = {
@@ -141,10 +194,17 @@ async function join(tracks: CallTrack[]) {
     caption: (c) => void seen.captions.push(c.text),
     status: (s) => void seen.status.push(s),
     speaking: () => {},
-    micOff: () => {},
+    micOff: () => {
+      seen.micOff++;
+    },
     backgroundFailed: () => {
       seen.backgroundFailed++;
     },
+    mutedSpeech: () => {},
+    noiseFellBack: () => {
+      seen.noiseFellBack++;
+    },
+    link: (l) => void seen.link.push(l),
   };
   const media: CallMedia = await connectSfu(
     { kind: "sfu", iceServers: [{ urls: "stun:stun.example.com" }], expiresAt: "2030-01-01T00:00:00Z" },
@@ -186,6 +246,142 @@ describe("call media through the forwarding unit (web)", () => {
     expect(made.find((t) => t.id === "my-mic")?.stopped).toBe(true);
     expect(server.requests.at(-1)).toEqual({ op: "close", sessionId: "s1" });
   });
+
+  test("my mic asks for echo cancellation, gain, noise suppression and voice isolation, on the kept device too", async () => {
+    const { media } = await join([mic(ME)]);
+    await media.setDevice?.("audioinput", "desk-mic");
+    const all = { echoCancellation: true, autoGainControl: true, noiseSuppression: true, voiceIsolation: true };
+    expect(micAsked).toEqual([all, { ...all, deviceId: "desk-mic" }]);
+    media.disconnect();
+  });
+
+  test("another microphone swaps in place with no new offer; one that won't start leaves the system's, never a dead one", async () => {
+    const { server, media } = await join([]);
+    const asked = server.requests.length;
+    await media.setDevice?.("audioinput", "desk-mic");
+    expect(peers[0]?.transceivers[0]?.sent?.id).toBe("my-mic-2");
+    expect(made.find((t) => t.id === "my-mic")?.stopped).toBe(true);
+    brokenMics = ["usb-mic"];
+    await expect(media.setDevice?.("audioinput", "usb-mic")).rejects.toEqual(new CallMediaError("device"));
+    const sent = peers[0]?.transceivers[0]?.sent;
+    expect(sent?.deviceId).toBe("system");
+    expect(sent?.stopped).toBe(false);
+    expect(server.requests.slice(asked).filter((r) => r.op === "publish" || r.op === "unpublish")).toEqual([]);
+    media.disconnect();
+  });
+
+  test("a microphone unplugged moves the call to the system's by itself; no microphone at all turns it off", async () => {
+    const { seen, media } = await join([]);
+    await media.setDevice?.("audioinput", "headset");
+    const headset = peers[0]?.transceivers[0]?.sent;
+    expect(headset?.deviceId).toBe("headset");
+    brokenMics = ["headset"];
+    headset?.end();
+    await settle();
+    expect(peers[0]?.transceivers[0]?.sent?.deviceId).toBe("system");
+    expect(headset?.stopped).toBe(true);
+    // Gone from the list without its track ending: the same.
+    const now = peers[0]?.transceivers[0]?.sent;
+    devices = [{ kind: "audioinput", deviceId: "other", groupId: "other" }];
+    brokenMics = ["headset", "system"];
+    for (const cb of deviceListeners) cb();
+    await settle();
+    expect(seen.micOff).toBe(1);
+    expect(peers[0]?.transceivers[0]?.sent).toBe(now);
+    media.disconnect();
+  });
+
+  test("the only microphone unplugged and plugged back: it opens again, muted until I turn it on", async () => {
+    const { seen, media } = await join([]);
+    await media.setDevice?.("audioinput", "headset");
+    const sent = () => peers[0]?.transceivers[0]?.sent;
+    // Nothing else to move to: off.
+    brokenMics = ["headset", "system"];
+    sent()?.end();
+    await settle();
+    expect(seen.micOff).toBe(1);
+    // Back with the same id: turned on, a new track goes out, not the dead one.
+    brokenMics = [];
+    await media.setMic(true);
+    expect(sent()?.readyState).toBe("live");
+    expect(sent()?.deviceId).toBe("headset");
+    expect(sent()?.enabled).toBe(true);
+    // Lost again, then plugged back while off: it opens by itself, still muted, and turns on when asked.
+    brokenMics = ["headset", "system"];
+    sent()?.end();
+    await settle();
+    expect(seen.micOff).toBe(2);
+    brokenMics = [];
+    devices = [{ kind: "audioinput", deviceId: "headset", groupId: "headset" }];
+    for (const cb of deviceListeners) cb();
+    await settle();
+    expect(sent()?.readyState).toBe("live");
+    expect(sent()?.enabled).toBe(false);
+    await media.setMic(true);
+    expect(sent()?.enabled).toBe(true);
+    media.disconnect();
+  });
+
+  test("strong suppression sends my microphone filtered; off asks for no noise filter", async () => {
+    const { media } = await join([]);
+    await media.setNoise?.("strong");
+    expect(filtered).toEqual(["my-mic-2"]);
+    expect(peers[0]?.transceivers[0]?.sent?.id).toBe("filtered-my-mic-2");
+    await media.setMic(false);
+    expect(made.find((t) => t.id === "my-mic-2")?.enabled).toBe(false);
+    await media.setNoise?.("off");
+    expect(micAsked.at(-1)).toMatchObject({ noiseSuppression: false, voiceIsolation: false, echoCancellation: true });
+    expect(peers[0]?.transceivers[0]?.sent?.id).toBe("my-mic-3");
+    expect(peers[0]?.transceivers[0]?.sent?.enabled).toBe(false);
+    expect(made.find((t) => t.id === "filtered-my-mic-2")?.stopped).toBe(true);
+    media.disconnect();
+  });
+
+  test("strong suppression kept from before that can't start sends my microphone plain and says so once", async () => {
+    noiseFails = true;
+    localStorage.setItem("agentes.call.audio", JSON.stringify({ noise: "strong" }));
+    const { seen, media } = await join([]);
+    expect(seen.noiseFellBack).toBe(1);
+    expect(peers[0]?.transceivers[0]?.sent?.id).toBe("my-mic");
+    // The microphone opened again (another device picked): standard now, nothing tried or said again.
+    await media.setDevice?.("audioinput", "desk-mic");
+    expect(seen.noiseFellBack).toBe(1);
+    expect(micAsked.at(-1)).toMatchObject({ noiseSuppression: true, deviceId: "desk-mic" });
+    // Picked again on purpose: tried again, and said again when it fails again.
+    await media.setNoise?.("strong");
+    expect(seen.noiseFellBack).toBe(2);
+    expect(peers[0]?.transceivers[0]?.sent?.id).toBe("my-mic-3");
+    media.disconnect();
+  });
+
+  test(
+    "my camera that sends nothing says so to me; someone's camera that brings no frames is asked for again once",
+    async () => {
+      const { server, seen, media, event } = await join([mic("u:bo")]);
+      server.tracks.push({ identity: "u:bo", name: "camera", gen: 1, muted: false, layers: ["h"] });
+      server.version++;
+      event({ type: "call.media", list: server.list() });
+      await settle();
+      const el = document.createElement("video");
+      media.attachVideo("u:bo", "camera", el);
+      await media.setCamera(true);
+      await settle();
+      const peer = peers[0];
+      if (!peer) throw new Error("no peer");
+      const bo = (el.srcObject as unknown as FakeStream).tracks[0]?.id;
+      peer.stats = [
+        { type: "media-source", id: "ms1", trackIdentifier: "my-camera" },
+        { type: "outbound-rtp", kind: "video", mediaSourceId: "ms1", bytesSent: 5000 },
+        { type: "inbound-rtp", kind: "video", trackIdentifier: bo, framesDecoded: 10 },
+      ];
+      const asked = server.requests.length;
+      await new Promise((r) => setTimeout(r, 2000 * 4 + 300));
+      expect(seen.link.at(-1)).toEqual({ poor: false, cameraStuck: true });
+      expect(server.requests.slice(asked).map((r) => r.op)).toEqual(["unsubscribe", "subscribe", "answer"]);
+      media.disconnect();
+    },
+    { timeout: 15_000 },
+  );
 
   test("faces, captions and activity come from agents only", async () => {
     const { seen, media, event } = await join([mic("a:ada")]);
@@ -249,6 +445,15 @@ describe("call media through the forwarding unit (web)", () => {
     media.disconnect();
   });
 
+  test("a shared screen is captured at 1080p and 15 frames a second at most", async () => {
+    const { media } = await join([]);
+    await media.setScreen(true);
+    expect(screenAsked).toEqual([
+      { video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { max: 15 } }, audio: false },
+    ]);
+    media.disconnect();
+  });
+
   test("a screen the browser stops sharing is unpublished", async () => {
     const { server, media } = await join([]);
     await media.setScreen(true);
@@ -281,6 +486,9 @@ describe("call media through the forwarding unit (web)", () => {
       speaking() {},
       micOff() {},
       backgroundFailed() {},
+      mutedSpeech() {},
+      noiseFellBack() {},
+      link() {},
     };
     await expect(
       connectSfu(
@@ -292,44 +500,20 @@ describe("call media through the forwarding unit (web)", () => {
   });
 });
 
-/** Someone's tile as each media path builds it, from that path's own form of the same marks. */
-const MEMBER_PATHS: {
-  path: "room" | "sfu";
-  member(s: (typeof MARK_SCENARIOS)[number]): Promise<CallMember | undefined>;
-}[] = [
-  {
-    path: "room",
-    async member(s) {
-      const { memberOf } = await import("../src/calls/media-room");
-      return (
-        memberOf({
-          identity: s.identity,
-          attributes: s.room,
-          isSpeaking: false,
-          isMicrophoneEnabled: true,
-          isCameraEnabled: false,
-          isScreenShareEnabled: false,
-        } as never) ?? undefined
-      );
-    },
-  },
-  {
-    path: "sfu",
-    async member(s) {
-      const { server, seen, media, event } = await join([mic(s.identity)]);
-      server.marks[s.identity] = s.sfu;
-      server.version++;
-      event({ type: "call.media", list: server.list() });
-      media.disconnect();
-      return byId(seen.members)[s.identity];
-    },
-  },
-];
+/** Someone's tile as the media builds it, from the marks the service keeps. */
+async function memberOf(s: (typeof MARK_SCENARIOS)[number]): Promise<CallMember | undefined> {
+  const { server, seen, media, event } = await join([mic(s.identity)]);
+  server.marks[s.identity] = s.sfu;
+  server.version++;
+  event({ type: "call.media", list: server.list() });
+  media.disconnect();
+  return byId(seen.members)[s.identity];
+}
 
-describe.each(MEMBER_PATHS)("a call's marks on the $path media (web)", ({ member }) => {
+describe("a call's marks (web)", () => {
   test.each(MARK_SCENARIOS)("$name", async (s) => {
     const agent = s.identity.startsWith("a:");
-    expect(await member(s)).toMatchObject({
+    expect(await memberOf(s)).toMatchObject({
       hand: s.shows.hand,
       quiet: agent && s.shows.quiet,
       screenOn: agent && s.shows.screen,
@@ -430,18 +614,34 @@ describe("camera backgrounds on the forwarding unit's media (web)", () => {
     // Swapped in place: one publish for the camera, no new offer.
     expect(server.requests.filter((r) => r.op === "publish")).toHaveLength(1);
 
-    await media.setBackground({ id: "sky", kind: "art" });
-    expect(cutouts.map((c) => c.switched)).toEqual([["sky"]]);
+    // Another background: blur keeps going out until the new cut-out draws, then the sent track swaps (switching a
+    // running cut-out in place froze the camera for everyone).
+    cutoutReady = new Promise((resolve) => {
+      draw = resolve;
+    });
+    const sky = media.setBackground({ id: "sky", kind: "art" });
+    await settle();
+    expect(sending()).toBe("blur-light-on-my-camera-0");
+    expect(cutouts[0]?.stopped).toBe(false);
+    draw();
+    await sky;
+    expect(sending()).toBe("sky-on-my-camera-1");
+    expect(myTile(media)).toBe("sky-on-my-camera-1");
+    expect(cutouts.map((c) => [c.switched, c.stopped])).toEqual([
+      [[], true],
+      [[], false],
+    ]);
+    expect(server.requests.filter((r) => r.op === "publish")).toHaveLength(1);
 
     await media.setCamera(false);
-    expect(cutouts[0]?.stopped).toBe(true);
+    expect(cutouts[1]?.stopped).toBe(true);
     await media.setCamera(true);
-    expect(sending()).toBe("sky-on-my-camera-1");
+    expect(sending()).toBe("sky-on-my-camera-2");
 
     await media.setBackground({ id: "off", kind: "off" });
     expect(sending()).toBe("my-camera");
     expect(myTile(media)).toBe("my-camera");
-    expect(cutouts[1]?.stopped).toBe(true);
+    expect(cutouts[2]?.stopped).toBe(true);
     media.disconnect();
   });
 });

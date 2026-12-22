@@ -77,6 +77,8 @@ export {
   type CameraKind,
   type CameraReaction,
   type CameraSceneMeta,
+  cameraRoomIndex,
+  cameraRooms,
   cameraSceneMeta,
   defaultCameraScenes,
   isCameraReaction,
@@ -137,7 +139,7 @@ export { CallTile, type CallTileProps, type CallTileState } from "./components/C
 export { CallTileSky } from "./components/CallTileSky";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
-export { Carousel, type CarouselProps } from "./components/Carousel";
+export { Carousel, type CarouselProps, PictureCarousel, type PictureCarouselProps } from "./components/Carousel";
 export { CHAT_GIF_MAX, ChatGif, type ChatGifProps } from "./components/ChatGif";
 export {
   Checkbox,
@@ -271,6 +273,7 @@ export {
   MenuAt,
   MenuCheckboxItem,
   MenuFace,
+  MenuGroup,
   MenuHeading,
   MenuItem,
   MenuNote,
@@ -281,14 +284,9 @@ export {
   MoreMenu,
 } from "./components/Menu";
 export {
-  MenuOverlay,
-  MenuOverlayGroup,
-  MenuOverlayItem,
-  MenuOverlaySeparator,
-} from "./components/MenuOverlay";
-export {
   DayDivider,
   Message,
+  MessageBarTime,
   MessageBubbleEnd,
   type MessageLook,
   MessageLookContext,
@@ -316,7 +314,7 @@ export {
   type PixelStopProps,
   pixelCell,
 } from "./components/PixelMarks";
-export { glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
+export { CalmHorizon, calmHorizonOptions, glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
 export {
   ORBIT_RING,
   ORBIT_STEP_MS,
@@ -472,6 +470,15 @@ export {
 export { type UsageDay, type UsageDayPart, UsageDays, UsageSwatch } from "./components/UsageDays";
 export { VideoPlayer, type VideoPlayerLabels, type VideoPlayerProps } from "./components/VideoPlayer";
 export {
+  VoiceConnection,
+  type VoiceConnectionProps,
+  type VoiceConnectionState,
+  type VoiceDevice,
+  VoiceLevel,
+  VoiceToggle,
+  type VoiceToggleProps,
+} from "./components/VoicePanel";
+export {
   stopVoicePlayback,
   VoicePlayer,
   type VoicePlayerLabels,
@@ -525,7 +532,7 @@ export {
   wrapSelection,
 } from "./format";
 export { useCentreCurrent } from "./hooks/useCentreCurrent";
-export { useDarkTheme } from "./hooks/useDarkTheme";
+export { DarkSurface, useDarkTheme } from "./hooks/useDarkTheme";
 export { DAWN_MS, useDawn } from "./hooks/useDawn";
 export { useDragScroll } from "./hooks/useDragScroll";
 export {
@@ -605,10 +612,12 @@ export {
   startSky,
 } from "./sky/engine";
 export { FORMING_LOOP_S, formingField } from "./sky/forming";
+export { bayerAt } from "./sky/math";
 export { agentNight, type NightMode, type NightState, nightTones } from "./sky/night";
 export { teamGround, teamSky } from "./sky/team";
 export {
   agentTones,
+  callTones,
   EYE,
   glowTones,
   mix,
@@ -667,8 +676,11 @@ export {
   useElementSize,
   useElementWidth,
 } from "./widgets/ChartPieces";
+export { CustomBody, CustomButtons, type CustomHandlers } from "./widgets/CustomBody";
 export { formatWidgetNumber, formatWithUnit, seriesTip, useCountUp, widgetDigits } from "./widgets/format";
-export { ditherTile, WIDGET_CELL, widgetTileVars, widgetTones } from "./widgets/tiles";
+export { GROUND_STEP_MS, GROUND_STEPS, groundMask, useGroundDither } from "./widgets/ground";
+export { WidgetLookPicker } from "./widgets/LookPicker";
+export { ditherTile, WIDGET_CELL, type WidgetColor, widgetTileVars, widgetTones } from "./widgets/tiles";
 export { BuildingDither, WidgetBody, type WidgetBodyProps, type WidgetWords } from "./widgets/WidgetBody";
 export {
   type CardBoardLabels,
