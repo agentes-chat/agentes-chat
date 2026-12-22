@@ -615,7 +615,10 @@ describe("Connect a device", () => {
     const mac = list.devices.find((d) => d.id === MAC);
     if (!mac) throw new Error("no Mac");
     // Opened by hand and signed in, the app pairs with the person's own session: the link stays unused.
-    devices.set({ ...list, devices: [...list.devices, { ...mac, id: "m-sam-new", name: "Sam's Mac mini", phones: [] }] });
+    devices.set({
+      ...list,
+      devices: [...list.devices, { ...mac, id: "m-sam-new", name: "Sam's Mac mini", phones: [] }],
+    });
     await refetch(services);
     expect(screen().getByRole("dialog", { name: "Sam's Mac mini is connected" })).toBe(dialog);
     expect(dialog.textContent).not.toContain("Waiting for the app on this computer…");
