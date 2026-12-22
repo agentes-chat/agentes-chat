@@ -2943,6 +2943,12 @@ export interface TaskStart {
     mode?: "plan" | "work";
   };
   /**
+   * `claude` / `codex` outside a mission: the server's token for the agent's own tools (ADR 0032 addendum 2026-12-21),
+   * as `mission.mcpToken` is a mission task's. The runner gives the executor our `agentes` MCP server bound to the task
+   * and sends this with each `mcp.call` and `mcp.list`. A runner that doesn't read it runs the task without our tools.
+   */
+  mcpToken?: string;
+  /**
    * Protocol 14 (ADR 0044), for a task in a git folder: record `HEAD` when it
    * starts and, when it ends (any way: done, failed, canceled), `git add -A`
    * and commit what changed with this message (nothing when the tree is
@@ -6174,6 +6180,26 @@ export function findPullRequestUrl(text: string | null | undefined): string | nu
     text,
   );
   return m ? m[0].slice(0, TASK_LIMITS.prUrl) : null;
+}
+
+/** A CLI's own logger line ("[time] ERROR codex_core::session: …", colors and all), not the agent's words. */
+const CLI_LOG_LINE = /^(?:\d{4}-\d\d-\d\dT\S+\s+)?(?:ERROR|WARN)\s+[a-z][a-z0-9_]*(?:::[a-z0-9_]+)*:\s/;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI color codes
+const ANSI = /\x1b\[[0-9;]*m/g;
+const isCliLogLine = (line: string) => CLI_LOG_LINE.test(line.replace(ANSI, "").trim());
+
+/**
+ * A task's one-line summary: its last line, unless that is the CLI's logger
+ * on stderr after the report (Codex logs "failed to record rollout items" at
+ * exit); then the report's first line that isn't one. The result stays whole.
+ */
+export function taskSummaryLine(lastLine: string, result: string | null | undefined): string {
+  if (!result || !isCliLogLine(lastLine)) return lastLine;
+  const line = result
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l && !isCliLogLine(l));
+  return line ? line.slice(0, TASK_LIMITS.line) : lastLine;
 }
 
 // ── Command approvals (Claude Code's permission prompts) ──────────────────────

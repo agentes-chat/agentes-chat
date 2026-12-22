@@ -12822,6 +12822,8 @@
     "openForDecision": "İsteği incelemek için {{app}} uygulamasını açın.",
     "launch": {
       "worktree": "{{app}} çalışma ağacını oluşturamadı. Temel referans eksik veya geçersiz.",
+      "chooseModel": "T3 Code’da {{project}} için varsayılan model ayarlanmamış. Bu oturumda hangi modeli kullanmamı istersiniz? Sağlayıcı/model biçiminde yazabilirsiniz.",
+      "missingModel": "Varsayılan model seçilmediği için {{app}} oturumu başlatamadı. Proje ayarlarından varsayılan bir model seçip tekrar deneyin.",
       "parameters": "{{app}} oturum parametrelerini reddetti. Tekrar denemeden önce entegrasyonu kontrol edin.",
       "unconfirmed": "{{app}} oturumun başlayıp başlamadığını doğrulamadı. Tekrar denemeden önce uygulamadan kontrol edin."
     },
@@ -14283,16 +14285,11 @@
     }
   },
   "access": {
-    "matrixTitle": "Ajan erişimi",
-    "matrixHint": "Varsayılan olarak hassas işlemler (birleştirme, dağıtım, paylaşım, ödeme) onay ister. Araç araç ayarlamak için uygulamayı Uygulamalar bölümünde açın.",
-    "matrixHow": "Seviyeyi değiştirmek için bir hücreye tıklayın.",
     "openConnectors": "Uygulamalar'ı aç",
-    "kindLabel": "Göster",
     "kind": {
       "connectors": "Uygulamalar",
       "builtin": "Yerleşik"
     },
-    "agentCol": "Ajan",
     "level": {
       "none": "Erişim yok",
       "read": "Okuma",
@@ -14301,8 +14298,7 @@
       "files": "Yalnızca dosyalar"
     },
     "levelOf": "{{name}} içindeki düzey",
-    "cell": "{{agent}}, {{resource}} içinde: {{level}}",
-    "cellAsks": "{{agent}}, {{resource}} içinde: {{level}}, hassas işlemler onay ister",
+    "levelNow": "{{agent}}, {{resource}} içinde: {{level}}",
     "asksList": "Onay ister: {{tools}}",
     "asksMore_one": "ve {{count}} tane daha",
     "asksMore_other": "ve {{count}} tane daha",
@@ -14319,6 +14315,13 @@
     "noTools": "Henüz araç yok.",
     "toolsMore_one": "{{tools}} ve {{count}} tane daha",
     "toolsMore_other": "{{tools}} ve {{count}} tane daha",
+    "uses": {
+      "none": "Henüz uygulama yok",
+      "all_one": "{{count}} uygulama",
+      "all_other": "{{count}} uygulamanın tümü",
+      "more_one": "{{names}} ve {{count}} tane daha",
+      "more_other": "{{names}} ve {{count}} tane daha"
+    },
     "noAgents": "Hangi uygulamaları kullanacağına ve her birinde ne yapacağına karar vermek için bir ajan oluşturun.",
     "noAgentsTitle": "Her ajana doğru erişimi verin",
     "noConnectors": "Çalışma alanının uygulamalarını bir kez bağlayın ve her ajanın erişimini burada ayarlayın.",
@@ -23620,7 +23623,8 @@
       "days": "Günler",
       "status": "Durum",
       "funnel": "Huni",
-      "share": "Bütünün parçaları"
+      "share": "Bütünün parçaları",
+      "custom": "Serbest"
     },
     "schedules": {
       "half": "30 dakikada bir",
@@ -23667,7 +23671,56 @@
     "kindWords": {
       "went": "{{pct}} devam etti",
       "fewer": "az",
-      "more": "çok"
+      "more": "çok",
+      "leftDays": "gün",
+      "leftHours": "saat",
+      "leftMinutes": "dk",
+      "leftSeconds": "sn",
+      "leftDone": "Şimdi",
+      "stars": "5 üzerinden {{value}}",
+      "checked": "{{done}}/{{total}}"
+    },
+    "look": {
+      "label": "Görünüm",
+      "standard": "Standart",
+      "hint": "Bu arka plan, widget’ı açtığınızda veya telefonunuzun ana ekranına sabitlediğinizde görünür. Bu cihazdaki panonuzda da görmek için Renkli’yi seçin.",
+      "ground": "Arka plan",
+      "voice": "Yazı tipi",
+      "texture": "Doku",
+      "layout": "Düzen",
+      "layouts": {
+        "agent": "Ajan",
+        "score": "Skor",
+        "simple": "Sade"
+      },
+      "grounds": {
+        "paper": "Kâğıt",
+        "graphite": "Grafit",
+        "night": "Gece",
+        "sea": "Deniz",
+        "leaf": "Yaprak",
+        "lime": "Misket limonu",
+        "sun": "Güneş",
+        "clay": "Kil",
+        "plum": "Erik",
+        "sand": "Kum"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Noktalar"
+      },
+      "textures": {
+        "plain": "Düz",
+        "dots": "Noktalı"
+      }
+    },
+    "press": {
+      "button": "{{name}}, “{{label}}” düğmesine bastı",
+      "ticked": "{{name}}, “{{item}}” öğesini işaretledi",
+      "unticked": "{{name}}, “{{item}}” öğesinin işaretini kaldırdı",
+      "someone": "Biri"
     },
     "failure": {
       "resolve": "Çöz",
@@ -23774,6 +23827,16 @@
       "sent": "{{name}} widget'ı yeniden yapıyor.",
       "updated": "Güncellendi",
       "rename": "Yeniden adlandır",
+      "edit": "Widget’ı düzenle",
+      "editShort": "Düzenle",
+      "preview": "Önizleme",
+      "expanded": "Açık",
+      "boardStyle": "Panomda",
+      "clean": "Sade",
+      "colorful": "Renkli",
+      "showColor": "Renkli göster",
+      "showClean": "Sade görünüme dön",
+      "onBoard": "Panelde",
       "titleLabel": "Widget başlığı"
     },
     "notice": {
@@ -24029,7 +24092,8 @@
         "days": "Haftalar boyunca günde bir kare",
         "status": "Her hizmetin durumu ve son kontrolleri",
         "funnel": "Yolda insan kaybeden adımlar",
-        "share": "Bir bütünün parçaları"
+        "share": "Bir bütünün parçaları",
+        "custom": "İstediğiniz gibi kendi parçaları ve düğmeleri"
       }
     },
     "pinTop": "En üste sabitle",
@@ -24064,7 +24128,10 @@
       "notAgentMessage": "Yalnızca bir ajanın grafiği sabitlenebilir.",
       "promptRequired": "Widget'ın ne göstermesi gerektiğini yazın.",
       "notTested": "Önce test edin: widget, testi başarılı olunca oluşturulur.",
-      "needsAi": "{{agentName}} bu widget'ı henüz güncelleyemiyor. Nedeni widget'ta yazıyor."
+      "needsAi": "{{agentName}} bu widget'ı henüz güncelleyemiyor. Nedeni widget'ta yazıyor.",
+      "invalidLook": "Widget'larda böyle bir görünüm yok.",
+      "pressInvalid": "Bu widget bu arada değişti. Yeniden deneyin.",
+      "pressNotReady": "Widget hazır olana kadar bekleyin, sonra yeniden basın."
     }
   },
   "teamPlan": {
@@ -26783,6 +26850,7 @@
     "popOut": "Ayrı pencerede aç",
     "backToApp": "Uygulamaya dön",
     "captionPending": "Söyledikleriniz yazılıyor",
+    "captionPendingOf": "{{name}} tarafından söylenenler yazılıyor",
     "quiet": "Konuşması durduruldu. {{name}} dinlemeye devam ediyor ve sohbette yanıtlıyor.",
     "tile": {
       "actions": "{{name}} için işlemler",
