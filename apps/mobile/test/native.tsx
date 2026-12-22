@@ -1,10 +1,10 @@
 /**
  * What the app takes from the phone, as plain HTML a test can read: the stand-ins behind `render.tsx`, which is what a
- * test imports. Each keeps what a person gets (role, name, state, press) and drops how it looks. A name the app starts to
- * import from one of these modules and that isn't here fails the file with that name ("Export named 'X' not found in
- * module"), and one in a `lacking` list throws, named, when a screen uses it: give it a stand-in then.
+ * test imports. Each keeps what a person gets (role, name, state, press) and drops how it looks. What the app imports and
+ * has no stand-in here throws, named, once a screen uses it: give it one then.
  */
 import { mock } from "bun:test";
+import { readFileSync } from "node:fs";
 import { plugin } from "bun";
 import type { ReactNode } from "react";
 import * as React from "../../../packages/ui/node_modules/react";
@@ -31,23 +31,35 @@ plugin({
   },
 });
 
-// Every native package starts empty, so one with no stand-in below fails with its name and what was asked of it.
-for (const name of Object.keys(app.dependencies))
-  if (/^(expo-|react-native-|@livekit\/react-native)/.test(name)) mock.module(name, () => ({}));
-
 const { createElement: h, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } = React;
 
-/** A module's names with no stand-in: importing one is fine, using it throws with its name. */
-function lacking(module: string, names: string[]) {
-  return Object.fromEntries(
-    names.map((name) => {
-      const fail = (): never => {
-        throw new Error(`${module}: "${name}" has no stand-in. Add one to apps/mobile/test/native.tsx`);
-      };
-      return [name, new Proxy(fail, { get: (_, key) => (typeof key === "symbol" ? undefined : fail()) })];
-    }),
-  );
+/** The names the app takes from each module, by its own imports: `{ X }`, a default, and each `X.y` of a `* as X`. */
+const taken = new Map<string, Set<string>>();
+for (const file of new Bun.Glob("{src,app}/**/*.{ts,tsx}").scanSync(`${import.meta.dir}/..`)) {
+  const code = readFileSync(`${import.meta.dir}/../${file}`, "utf8");
+  for (const [, clause = "", module = ""] of code.matchAll(/^import (?!type )([^;"]+) from "([^"]+)"/gm)) {
+    const names = taken.get(module) ?? new Set();
+    taken.set(module, names);
+    for (const [, name = ""] of clause.replace(/^[^{]*/, "").matchAll(/(?:\{|,)\s*(?!type )(\w+)/g)) names.add(name);
+    const all = /^\* as (\w+)/.exec(clause)?.[1];
+    if (all) for (const [, name = ""] of code.matchAll(new RegExp(`\\b${all}\\.(\\w+)`, "g"))) names.add(name);
+    else if (!clause.startsWith("{")) names.add("default");
+  }
 }
+
+/** Puts these parts in a module's place. The rest of what the app takes from it can be imported, and throws when used. */
+function standIn(module: string, parts: () => Props = () => ({})) {
+  const lacking = [...(taken.get(module) ?? [])].map((name) => {
+    function fail(): never {
+      throw new Error(`${module}: "${name}" has no stand-in. Add one to apps/mobile/test/native.tsx`);
+    }
+    return [name, new Proxy(fail, { get: (_, key) => (typeof key === "symbol" ? undefined : fail()) })];
+  });
+  mock.module(module, () => ({ ...Object.fromEntries(lacking), ...parts() }));
+}
+
+for (const name of Object.keys(app.dependencies))
+  if (/^(expo-|react-native-|@livekit\/react-native)/.test(name)) standIn(name);
 
 /** A stand-in with these parts; asking it for another one throws, named. */
 const only = (name: string, parts: Props): Props =>
@@ -317,7 +329,7 @@ const flatten = (style: Any): Props =>
 const WINDOW = { width: 390, height: 844, scale: 3, fontScale: 1 };
 const listener = () => ({ remove: noop });
 
-mock.module("react-native", () => ({
+standIn("react-native", () => ({
   View,
   Text,
   Pressable,
@@ -383,7 +395,6 @@ mock.module("react-native", () => ({
   useWindowDimensions: () => WINDOW,
   useColorScheme: () => "light",
   processColor: (c: unknown) => c,
-  ...lacking("react-native", ["Animated", "Easing", "ActionSheetIOS", "Settings"]),
 }));
 
 // ---------------------------------------------------------------- navigation
@@ -495,7 +506,7 @@ const navigation = only("navigation", {
   isFocused: () => true,
   canGoBack: () => true,
 });
-mock.module("expo-router", () => ({
+standIn("expo-router", () => ({
   router,
   useRouter: () => router,
   useLocalSearchParams: () => phone.params,
@@ -532,13 +543,13 @@ mock.module("expo-router", () => ({
   DarkTheme: { colors: {} },
   DefaultTheme: { colors: {} },
 }));
-mock.module("expo-router/react-navigation", () => ({
+standIn("expo-router/react-navigation", () => ({
   useHeaderHeight: () => 0,
   HeaderHeightContext: inContext("HeaderHeight"),
   NavigationContext: inContext("Navigation"),
   NavigationRouteContext: inContext("NavigationRoute"),
 }));
-mock.module("expo-router/build/link/preview/native", () => ({
+standIn("expo-router/build/link/preview/native", () => ({
   NativeLinkPreview: View,
   NativeLinkPreviewContent: nothing,
   NativeLinkPreviewAction: nothing,
@@ -548,13 +559,13 @@ mock.module("expo-router/build/link/preview/native", () => ({
 const MODIFIERS = ["accessibilityLabel", "disabled", "onTapGesture"];
 const LOOKS = ["accessibilityAddTraits", "accessibilityRemoveTraits", "background", "buttonStyle", "contentShape"];
 const LOOKS_MORE = ["font", "foregroundStyle", "frame", "glassEffect", "imageScale", "menuIndicator", "menuStyle"];
-mock.module("@expo/ui/swift-ui/modifiers", () => ({
+standIn("@expo/ui/swift-ui/modifiers", () => ({
   ...Object.fromEntries(MODIFIERS.map((name) => [name, (value: unknown) => ({ [name]: value })])),
   ...Object.fromEntries([...LOOKS, ...LOOKS_MORE, "opacity"].map((name) => [name, () => ({})])),
   shapes: inert,
 }));
 const modified = (p: Props): Props => Object.assign({}, ...(p.modifiers ?? []));
-mock.module("@expo/ui/swift-ui", () => ({
+standIn("@expo/ui/swift-ui", () => ({
   Host: View,
   HStack: View,
   VStack: View,
@@ -606,13 +617,12 @@ class TrueSheet extends React.Component<Props, { up: boolean }> {
     );
   }
 }
-mock.module("@lodev09/react-native-true-sheet", () => ({
+standIn("@lodev09/react-native-true-sheet", () => ({
   TrueSheet,
   TrueSheetOverlay: ({ children }: Props) => <>{children}</>,
 }));
-mock.module("@lodev09/react-native-true-sheet/navigation/expo-router", () => ({
+standIn("@lodev09/react-native-true-sheet/navigation/expo-router", () => ({
   useTrueSheetNavigation: () => navigation,
-  ...lacking("@lodev09/react-native-true-sheet/navigation/expo-router", ["Sheet"]),
 }));
 
 // ---------------------------------------------------------------- movement: everything stands where it ends
@@ -639,7 +649,7 @@ const ends = (to: unknown, _how?: unknown, done?: (finished: boolean) => void) =
 };
 /** An animated part is its own plain one. */
 const Animated = { View, Text, ScrollView, FlatList, Image: nothing, createAnimatedComponent: (c: unknown) => c };
-mock.module("react-native-reanimated", () => ({
+standIn("react-native-reanimated", () => ({
   default: Animated,
   ...Animated,
   useSharedValue: useShared,
@@ -680,13 +690,13 @@ mock.module("react-native-reanimated", () => ({
   ...inertAll(["Easing", "FadeIn", "FadeOut", "FadeInUp", "FadeInDown", "FadeInRight", "FadeOutRight", "FadeOutUp"]),
   ...inertAll(["LinearTransition", "SlideInDown", "SlideOutDown", "Keyframe"]),
 }));
-mock.module("react-native-worklets", () => ({
+standIn("react-native-worklets", () => ({
   scheduleOnRN: (f: (...args: unknown[]) => void, ...args: unknown[]) => f(...args),
   scheduleOnUI: (f: (...args: unknown[]) => void, ...args: unknown[]) => f(...args),
 }));
 
 const gesture = () => ({});
-mock.module("react-native-gesture-handler", () => ({
+standIn("react-native-gesture-handler", () => ({
   GestureDetector: ({ children }: Props) => <>{children}</>,
   GestureHandlerRootView: View,
   ScrollView,
@@ -701,7 +711,7 @@ mock.module("react-native-gesture-handler", () => ({
   useCompetingGestures: gesture,
   GestureStateManager: inert,
 }));
-mock.module("react-native-gesture-handler/ReanimatedSwipeable", () => ({
+standIn("react-native-gesture-handler/ReanimatedSwipeable", () => ({
   default: ({ children, renderLeftActions, renderRightActions }: Props) => (
     <div>
       {renderLeftActions?.(shared(0), shared(0), { close: noop })}
@@ -727,20 +737,20 @@ const SKIA_ENUMS = [
   "StrokeJoin",
   "BlendMode",
 ];
-mock.module("@shopify/react-native-skia", () => ({
+standIn("@shopify/react-native-skia", () => ({
   Canvas: nothing,
   ...Object.fromEntries([...SKIA, ...SKIA_MORE].map((name) => [name, nothing])),
   ...inertAll([...SKIA_VALUES, ...SKIA_ENUMS, "makeImageFromView", "usePathValue"]),
 }));
 const SVG = ["Path", "Rect", "G", "Defs", "Circle", "ClipPath", "Line", "Ellipse", "Polygon", "LinearGradient", "Stop"];
-mock.module("react-native-svg", () => ({
+standIn("react-native-svg", () => ({
   default: nothing,
   Svg: nothing,
   SvgXml: nothing,
   ...Object.fromEntries(SVG.map((name) => [name, nothing])),
 }));
 const picture = (p: Props) => <div {...aria(p)} role={p.accessibilityLabel ? "img" : undefined} />;
-mock.module("expo-image", () => ({
+standIn("expo-image", () => ({
   Image: Object.assign(picture, {
     prefetch: async () => true,
     clearMemoryCache: noop,
@@ -748,18 +758,18 @@ mock.module("expo-image", () => ({
   }),
   useImage: () => null,
 }));
-mock.module("expo-linear-gradient", () => ({ LinearGradient: View }));
-mock.module("expo-blur", () => ({ BlurView: View }));
-mock.module("expo-glass-effect", () => ({ GlassView: View, isLiquidGlassAvailable: () => true }));
+standIn("expo-linear-gradient", () => ({ LinearGradient: View }));
+standIn("expo-blur", () => ({ BlurView: View }));
+standIn("expo-glass-effect", () => ({ GlassView: View, isLiquidGlassAvailable: () => true }));
 
 // ---------------------------------------------------------------- the window and the keyboard
 
-mock.module("react-native-safe-area-context", () => ({
+standIn("react-native-safe-area-context", () => ({
   SafeAreaProvider: View,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   useSafeAreaFrame: () => ({ x: 0, y: 0, width: WINDOW.width, height: WINDOW.height }),
 }));
-mock.module("react-native-keyboard-controller", () => ({
+standIn("react-native-keyboard-controller", () => ({
   KeyboardProvider: ({ children }: Props) => <>{children}</>,
   KeyboardAwareScrollView: ScrollView,
   KeyboardAvoidingView: View,
@@ -774,19 +784,18 @@ mock.module("react-native-keyboard-controller", () => ({
   useKeyboardContext: () => ({ enabled: true, setEnabled: noop }),
   useReanimatedKeyboardAnimation: () => ({ height: shared(0), progress: shared(0) }),
 }));
-mock.module("react-native-screens/experimental", () => ({ ScrollToTopGuard: View }));
+standIn("react-native-screens/experimental", () => ({ ScrollToTopGuard: View }));
 
 // ---------------------------------------------------------------- the phone's own services
 
-mock.module("expo", () => ({
+standIn("expo", () => ({
   requireOptionalNativeModule: () => null,
-  ...lacking("expo", ["requireNativeModule"]),
   requireNativeView: () => View,
   useEventListener: noop,
 }));
-mock.module("expo-constants", () => ({ default: { expoConfig: { version: "1.0.0", extra: {} }, platform: {} } }));
-mock.module("expo-localization", () => ({ getLocales: () => [{ languageTag: "en" }] }));
-mock.module("expo-haptics", () => ({
+standIn("expo-constants", () => ({ default: { expoConfig: { version: "1.0.0", extra: {} }, platform: {} } }));
+standIn("expo-localization", () => ({ getLocales: () => [{ languageTag: "en" }] }));
+standIn("expo-haptics", () => ({
   ImpactFeedbackStyle: {},
   NotificationFeedbackType: {},
   AndroidHaptics: {},
@@ -795,29 +804,29 @@ mock.module("expo-haptics", () => ({
   notificationAsync: async () => {},
   performAndroidHapticsAsync: async () => {},
 }));
-mock.module("expo-clipboard", () => ({ setStringAsync: async (text: string) => void phone.copied.push(text) }));
+standIn("expo-clipboard", () => ({ setStringAsync: async (text: string) => void phone.copied.push(text) }));
 const openBrowserAsync = async (url: string) => {
   phone.links.push(url);
   return { type: "cancel" };
 };
-mock.module("expo-web-browser", () => ({
+standIn("expo-web-browser", () => ({
   openBrowserAsync,
   openAuthSessionAsync: openBrowserAsync,
   dismissBrowser: noop,
   WebBrowserPresentationStyle: {},
 }));
-mock.module("expo-crypto", () => ({
+standIn("expo-crypto", () => ({
   randomUUID: () => crypto.randomUUID(),
   getRandomBytes: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
   getRandomValues: (a: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(a),
 }));
-mock.module("expo-network", () => ({
+standIn("expo-network", () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
   addNetworkStateListener: listener,
   getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),
 }));
 const kept = new Map<string, string>();
-mock.module("expo-secure-store", () => ({
+standIn("expo-secure-store", () => ({
   getItem: (key: string) => kept.get(key) ?? null,
   setItem: (key: string, value: string) => void kept.set(key, value),
   getItemAsync: async (key: string) => kept.get(key) ?? null,
@@ -826,8 +835,8 @@ mock.module("expo-secure-store", () => ({
 }));
 /** Signed in as the made-up workspace's person (`render.tsx` says who). */
 export const session = { user: null as { id: string; name: string; email: string } | null };
-mock.module("@better-auth/expo/client", () => ({ expoClient: nothing }));
-mock.module("better-auth/react", () => ({
+standIn("@better-auth/expo/client", () => ({ expoClient: nothing }));
+standIn("better-auth/react", () => ({
   createAuthClient: () => ({
     useSession: () => ({ data: session.user && { user: session.user }, isPending: false, refetch: async () => {} }),
     $store: { listen: noop },
@@ -836,54 +845,20 @@ mock.module("better-auth/react", () => ({
   }),
 }));
 
-mock.module("@legendapp/list/react-native", () => ({ useSyncLayout: () => noop }));
-mock.module("@legendapp/list/keyboard", () => ({ KeyboardAwareLegendList: FlatList }));
+standIn("@legendapp/list/react-native", () => ({ useSyncLayout: () => noop }));
+standIn("@legendapp/list/keyboard", () => ({ KeyboardAwareLegendList: FlatList }));
 
-mock.module("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
+standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
 /** A permission the person was never asked for. */
 const unasked = async () => ({ status: "undetermined", granted: false, canAskAgain: true });
-mock.module("expo-audio", () => ({
+standIn("expo-audio", () => ({
   RecordingPresets: { HIGH_QUALITY: {} },
-  ...lacking("expo-audio", ["AudioModule", "createAudioPlayer", "setAudioModeAsync"]),
-  ...lacking("expo-audio", ["requestRecordingPermissionsAsync"]),
   getRecordingPermissionsAsync: unasked,
 }));
-mock.module("expo-notifications", () => ({
+standIn("expo-notifications", () => ({
   setNotificationHandler: noop,
   addNotificationResponseReceivedListener: listener,
   addPushTokenListener: listener,
   setBadgeCountAsync: async () => true,
   getPermissionsAsync: unasked,
 }));
-
-/** Services no screen under test uses yet: a screen may import them, and using one throws. */
-const SERVICES: Record<string, string[]> = {
-  "expo-apple-authentication": ["AppleAuthenticationButton", "isAvailableAsync", "signInAsync"],
-  "expo-camera": ["Camera", "CameraView", "useCameraPermissions"],
-  "expo-device": ["isDevice", "modelName", "osName", "osVersion"],
-  "expo-document-picker": ["getDocumentAsync"],
-  "expo-file-system": ["Directory", "File", "Paths"],
-  "expo-font": ["loadAsync"],
-  "expo-image-manipulator": ["ImageManipulator", "SaveFormat"],
-  "expo-image-picker": ["launchCameraAsync", "launchImageLibraryAsync", "requestCameraPermissionsAsync"],
-  "expo-location": ["getCurrentPositionAsync", "getForegroundPermissionsAsync", "requestForegroundPermissionsAsync"],
-  "expo-media-library": [
-    "Asset",
-    "AssetField",
-    "MediaType",
-    "Query",
-    "getPermissionsAsync",
-    "requestPermissionsAsync",
-    "usePermissions",
-  ],
-  "expo-screen-orientation": ["OrientationLock", "lockAsync"],
-  "expo-share-intent": ["ShareIntentModule", "useShareIntent"],
-  "expo-sharing": ["isAvailableAsync", "shareAsync"],
-  "expo-splash-screen": ["hideAsync", "preventAutoHideAsync"],
-  "expo-system-ui": ["setBackgroundColorAsync"],
-  "expo-video": ["VideoView", "createVideoPlayer", "useVideoPlayer"],
-  "react-native-pager-view": ["default"],
-  "react-native-pdf-light": ["PdfUtil", "PdfView"],
-  "react-native-webview": ["WebView"],
-};
-for (const [module, names] of Object.entries(SERVICES)) mock.module(module, () => lacking(module, names));
