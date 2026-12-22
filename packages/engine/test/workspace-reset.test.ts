@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
+import { createFakeS3, createS3BlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { and, eq, isNull, like, rowsOf, schema, sql } from "@agenteschat/db";
 import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import {
@@ -87,8 +87,12 @@ describe("workspace reset", () => {
     f = await setup();
     const actor = { type: "person" as const, userId: f.owner.id };
     const owner = { userId: f.owner.id };
-    // The store that keeps a workspace's files in Postgres: what is left of them can be counted.
-    const deps = { ...f.artifactDeps, blobs: singleStoreResolver(createPostgresBlobStore(f.db)) };
+    // A bucket: deleting a file there leaves the parts of an unfinished upload, which have to be given up.
+    const account = { region: "auto", accessKeyId: "AK", secretAccessKey: "SK" };
+    const s3 = createFakeS3({ host: "s3.example.com", buckets: ["files"], ...account });
+    const settings = { endpoint: "https://s3.example.com", bucket: "files", pathStyle: false, ...account };
+    const store = createS3BlobStore(settings, { fetch: s3.fetch, retryMs: [] });
+    const deps = { ...f.artifactDeps, blobs: singleStoreResolver(store) };
     const size = UPLOAD_PART_BYTES + 10;
     const begin = (name: string) =>
       startFileUpload(deps, actor, owner, f.org.id, { name, size, channelId: f.general.id });
@@ -100,15 +104,13 @@ describe("workspace reset", () => {
     await finishFileUpload(deps, actor, owner, f.org.id, done.id);
     const open = await begin("no-meio.bin");
     await send(open.id, 1, UPLOAD_PART_BYTES);
-    const parts = await f.db.select({ number: schema.blobParts.number }).from(schema.blobParts);
-    expect(parts.filter((p) => p.number > 0)).toHaveLength(3);
+    expect([s3.buckets.get("files")?.size, s3.uploads.size]).toEqual([1, 1]);
 
     await requestReset(f.db, f.owner.id, f.org.id);
     expect(await resetWorkspace({ ...resetDeps(), blobs: deps.blobs }, f.org.id)).toBe(true);
 
     expect(await f.db.select().from(schema.fileUploads)).toEqual([]);
-    expect(await f.db.select({ key: schema.blobParts.key }).from(schema.blobParts)).toEqual([]);
-    expect(await f.db.select({ key: schema.blobs.key }).from(schema.blobs)).toEqual([]);
+    expect([s3.buckets.get("files")?.size, s3.uploads.size]).toEqual([0, 0]);
   });
 
   test("jobs still waiting for what it erased go with it and do nothing if they ran; the kept ones stay", async () => {
