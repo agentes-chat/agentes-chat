@@ -171,11 +171,14 @@ describe("whose account a sign-in brings back", () => {
     expect(controls()).toEqual(["Try again", "Use bia@example.com"]);
     expect(refused.added).toEqual([]);
 
-    // Starting over takes nothing off: it is still the person's account.
-    const again = await signIn(came, props);
-    await press("Try again");
-    expect(asked(again.state, "machines.removeAccount")).toEqual([]);
-    expect(asked(again.state, "machines.keepSignedInAccount")).toEqual([]);
+    // Starting over takes nothing off, however the computer tells of the other one: it is still the person's account.
+    for (const answer of [came, { state: "done", account: account("mine", "bia@example.com") }] as const) {
+      const again = await signIn(answer, props);
+      expect(words()).toContain("bia@example.com");
+      await press("Try again");
+      expect(asked(again.state, "machines.removeAccount")).toEqual([]);
+      expect(asked(again.state, "machines.keepSignedInAccount")).toEqual([]);
+    }
   });
 
   test("an account already here is named, and offered to the agent in view only while it is free", async () => {

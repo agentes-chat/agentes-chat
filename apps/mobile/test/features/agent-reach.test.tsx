@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { BRAKES_DEFAULTS } from "@agenteschat/client";
+import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { ADA_ID, ATLAS_ID, asked, controls, meWithRole, ORG_ID, phone, press, seedState, show, words } from "../render";
 
 const { AgentChooseScreen } = await import("../../src/features/agents/AgentChooseScreen");
@@ -148,6 +149,28 @@ describe("what an agent does on its own, who it reports to, where it merges and 
     if (!here) {
       await press("Advanced");
       expect(phone.opened).toEqual([`/agent-more/${ATLAS_ID}`]);
+    }
+  });
+
+  test("only who manages an agent is offered to delete it, and nobody the right hand", async () => {
+    const editor = (canManage: boolean): State => {
+      const state = workspace("team");
+      meWithRole(state, []);
+      Object.assign(state.agents.find((a) => a.id === ADA_ID) ?? {}, { canEdit: true, canManage });
+      return state;
+    };
+    for (const Screen of [
+      ({ id }: { id: string }) => <AgentEditScreen id={id} />,
+      ({ id }: { id: string }) => <AgentMoreScreen agentId={id} />,
+    ]) {
+      await show(<Screen id={ADA_ID} />, { state: editor(true) });
+      expect(offers("Delete")).toBe(true);
+      await show(<Screen id={ADA_ID} />, { state: editor(false) });
+      expect(controls()).not.toEqual([]);
+      expect(offers("Delete")).toBe(false);
+      await show(<Screen id={LODI_ID} />, { state: withRightHand(workspace("team"), { canManage: true }) });
+      expect(words()).not.toBe("");
+      expect(offers("Delete")).toBe(false);
     }
   });
 

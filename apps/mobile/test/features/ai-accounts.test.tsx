@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { AgentBrain, AiAccounts, ApiClient, Credential } from "@agenteschat/client";
-import { fakeAgentBrain, fakeMachinesOf } from "../../../web/test/fake-api";
+import { fakeAgentBrain, fakeMachinesOf, LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { ATLAS_ID, asked, controls, field, ORG_ID, phone, press, seedState, show, type, until, words } from "../render";
 
 const { AiAccountsScreen, RenameAiAccountScreen } = await import("../../src/features/ai/AiAccountsScreen");
@@ -52,16 +52,22 @@ const withLogins =
 
 /** The seeded team with Atlas mine or a teammate's. */
 function team(atlasMine: boolean) {
-  const state = seedState();
+  const state = withRightHand(seedState());
   for (const a of state.agents) a.ownerUserId = atlasMine && a.id === ATLAS_ID ? "u-walter" : "u-joao";
   return state;
 }
 
-test("Sign in again opens Connect an AI on that login's plan, for my agent that thinks with it, else on its own", async () => {
+test("Sign in again opens Connect an AI on that login's plan, for my agent or the right hand that thinks with it, else on its own", async () => {
   const used = { usedBy: ["Atlas"], usedByIds: [ATLAS_ID] };
   for (const [account, atlasMine, button, ask] of [
     [login(used), true, "Sign in again", { plan: "claude", again: "a1", email: EMAIL, agentId: ATLAS_ID }],
     [login(used), false, "Sign in again", { plan: "claude", again: "a1", email: EMAIL }],
+    [
+      login({ usedBy: ["Lodi"], usedByIds: [LODI_ID] }),
+      false,
+      "Sign in again",
+      { plan: "claude", again: "a1", email: EMAIL, agentId: LODI_ID },
+    ],
     [login({ kind: "codex", email: null }), true, "Sign in again", { plan: "chatgpt", again: "a1" }],
     [login({ provider: "zai", email: null }), true, "Replace the key", { plan: "zai", again: "a1" }],
   ] as const) {
@@ -97,10 +103,21 @@ test("Connect an AI signs that very login in, where it lives, though another of 
 });
 
 test("an account is renamed on a screen of its own: the keyboard waits for a tap, Save for a new name", async () => {
-  await show(<AiAccountScreen accountId="a1" />, { server: withLogins([login()]) });
-  await press("Options");
-  await press("Rename");
-  expect(phone.opened).toEqual([{ pathname: "/ai-account-rename", params: { machineId: "office", accountId: "a1" } }]);
+  // A server from before the accounts' own pages sends no `hub`: there the row's tap is the menu.
+  const older = (api: ApiClient) => {
+    withLogins([login({ id: "a2" })])(api);
+    const { aiAccounts } = api.machines;
+    api.machines.aiAccounts = async (...args) => ({ ...(await aiAccounts(...args)), hub: undefined });
+  };
+  for (const [screen, server, menu, accountId] of [
+    [<AiAccountScreen key="page" accountId="a1" />, withLogins([login()]), "Options", "a1"],
+    [<AiAccountsScreen key="list" />, older, EMAIL, "a2"],
+  ] as const) {
+    await show(screen, { server });
+    await press(menu);
+    await press("Rename");
+    expect(phone.opened).toEqual([{ pathname: "/ai-account-rename", params: { machineId: "office", accountId } }]);
+  }
   const state = seedState();
   await show(<RenameAiAccountScreen machineId="office" accountId="a1" />, { state, server: withLogins([login()]) });
   expect(document.activeElement === field("Name")).toBe(false);
