@@ -151,7 +151,7 @@ export function parseShard(spec?: string): { index: number; count: number } | nu
 
 /**
  * The screens one slice measures: every `count`-th from its own, so each slice gets as many as the others and its share
- * of the heavy ones. Together the slices are the whole list, once.
+ * of the heavy ones (the names are hashes, in no order of size). Together the slices are the whole list, once.
  */
 export function sliceOf<T>(items: T[], shard: { index: number; count: number } | null) {
   return shard ? items.filter((_, i) => i % shard.count === shard.index - 1) : items;
@@ -609,35 +609,34 @@ async function main() {
     const captured = readdirSync(dir).filter((f) => f.endsWith(".html"));
     if (captured.length < MIN_STATES) throw new Error(`Only ${captured.length} screens captured: the capture broke`);
     const read = (name: string) => readFileSync(join(dir, name), "utf8");
-    // A screen at one width at a time, the largest screens first, as the pick orders them: the slowest one, whole and
-    // left for last, kept a slice going for two minutes after the others.
-    const queue = sliceOf(
-      coverage(captured, read).flatMap((name) => WIDTHS.map((width) => ({ name, width }))),
-      shard,
-    );
-    const measured = new Set(queue.map((q) => q.name)).size;
+    const queue = sliceOf(coverage(captured, read), shard);
+    const measured = queue.length;
     const hits: Hit[] = [];
     await Promise.all(
       pairs.map(async ([tab, reverse], i) => {
         if (i === 0) await tested;
-        for (let next = queue.shift(); next; next = queue.shift()) {
-          const { name, width } = next;
+        // The largest first, as the pick orders them: left for last, one kept a browser going a minute after the others.
+        for (let name = queue.shift(); name; name = queue.shift()) {
           const raw = read(name);
           const cut = raw.indexOf("-->");
           const { screen } = JSON.parse(raw.slice(4, cut)) as { screen: string };
           const load = `geometry.load(${JSON.stringify(raw.slice(cut + 4))})`;
-          await tab.run("delete document.documentElement.dataset.textSize");
-          // Loaded at the width before its own, then resized: with no resize after the load, a few words' boxes came out
-          // wider in one of the two tabs, a different few each run.
-          const before = WIDTHS[(WIDTHS.indexOf(width) + WIDTHS.length - 1) % WIDTHS.length] ?? width;
-          await Promise.all([tab.resize(before), reverse.resize(before)]);
           await Promise.all([tab.run(load), reverse.run(load)]);
-          await Promise.all([tab.resize(width), reverse.resize(width)]);
-          // The two CSS orders first: `findingsAt` may leave the tab taller than its twin.
-          for (const finding of await orderFindings(tab, reverse)) hits.push({ width, screen, finding });
-          for (const size of ["", ...(raw.includes("ac-msg") ? textSizes : [])]) {
-            if (size) await tab.run(`document.documentElement.dataset.textSize = ${JSON.stringify(size)}`);
-            for (const finding of await findingsAt(tab, width)) hits.push({ width, screen, finding });
+          for (const width of WIDTHS) {
+            for (const size of ["", ...(raw.includes("ac-msg") ? textSizes : [])]) {
+              await tab.run(
+                size
+                  ? `document.documentElement.dataset.textSize = ${JSON.stringify(size)}`
+                  : "delete document.documentElement.dataset.textSize",
+              );
+              // The two CSS orders at the default text size, both tabs at this width, before `findingsAt` may leave
+              // the tab taller than its twin.
+              if (!size) {
+                await Promise.all([tab.resize(width), reverse.resize(width)]);
+                for (const finding of await orderFindings(tab, reverse)) hits.push({ width, screen, finding });
+              }
+              for (const finding of await findingsAt(tab, width)) hits.push({ width, screen, finding });
+            }
           }
         }
       }),
