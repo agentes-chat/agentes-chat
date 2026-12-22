@@ -913,6 +913,34 @@ describe("listing a server's tools", () => {
     expect(tries).toBe(2);
   });
 
+  test("a server that was down and now hangs holds no claim: its tools come back once it answers", async () => {
+    f = await setup();
+    const mcp = fakeGithubMcp();
+    let hold: Promise<void> | null = null;
+    let down = true;
+    const connect: typeof mcp.connect = async (c, headers) => {
+      await hold;
+      if (down) throw new Error("connect ETIMEDOUT");
+      return mcp.connect(c, headers);
+    };
+    await github(f);
+    const source = createConnectorToolSource({ ...depsOf(f), connect });
+    expect(await source.tools(ctxOf(f))).toEqual([]);
+
+    setSystemTime(new Date(Date.now() + 61_000));
+    let release = () => {};
+    hold = new Promise((resolve) => {
+      release = resolve;
+    });
+    const started = performance.now();
+    expect(await source.tools(ctxOf(f))).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(1500);
+    down = false;
+    release();
+    await Bun.sleep(50);
+    expect((await source.tools(ctxOf(f))).length).toBeGreaterThan(0);
+  });
+
   test("a change to the connection lists again at once", async () => {
     f = await setup();
     const mcp = fakeGithubMcp();
