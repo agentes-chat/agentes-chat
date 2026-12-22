@@ -13,16 +13,35 @@ const NAME_LINE = 20;
 /**
  * The line that names a speaker on a page (`isPage`, ADR 0259, addendum of 2026-12-22): the face and, on its middle,
  * what is said of them, over the words, which keep the whole width. What has no room beside the name wraps under it,
- * still beside the face. `over`: their words come right under it. A held message lifts without it (ADR 0310): it ends
- * where the words start, its own room under it included.
+ * still beside the face. `over`: their words come right under it. `named`: the words beside the face say all it does,
+ * and a screen reader hears the name once. A held message lifts without it (ADR 0310): it ends where the words start,
+ * its own room under it included.
  */
-export function PageHead({ face, over = false, children }: { face?: ReactNode; over?: boolean; children: ReactNode }) {
+export function PageHead({
+  face,
+  named = false,
+  over = false,
+  children,
+}: {
+  face?: ReactNode;
+  named?: boolean;
+  over?: boolean;
+  children: ReactNode;
+}) {
   const { fontScale } = useRowEnv();
   const { text } = useRowLook();
   const at = pageHeadOf(text ? pageNameOf(text).lineHeight : NAME_LINE, fontScale);
   return (
     <View ref={useHoldParts()?.head} style={[styles.head, over && styles.over]}>
-      {face ? <View style={{ marginTop: at.face }}>{face}</View> : null}
+      {face ? (
+        <View
+          accessibilityElementsHidden={named}
+          importantForAccessibility={named ? "no-hide-descendants" : "auto"}
+          style={{ marginTop: at.face }}
+        >
+          {face}
+        </View>
+      ) : null}
       <View style={[styles.words, face ? { minHeight: PAGE_FACE, paddingTop: at.words } : null]}>{children}</View>
     </View>
   );

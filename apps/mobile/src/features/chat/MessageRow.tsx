@@ -891,7 +891,7 @@ function RowBody({
   if (onRight) {
     const swipeTime =
       m.local !== "failed" && !stamped ? (
-        <SwipeTime>
+        <SwipeTime said={page && tail}>
           <Text variant="caption" tone="muted">
             {when.time(m.createdAt)}
           </Text>
@@ -1059,6 +1059,7 @@ function RowBody({
   const relayFace = source !== null && !look.faces ? <Face who={m.author} size={HEADING_FACE} live={false} /> : null;
   // In channels each turn gets one byline: the name, then its time. DMs keep just the tags that carry information.
   // Compact names every turn, on its words' first line.
+  const named = source !== null || showBubbleAuthor(look.names, Boolean(helping));
   const who = () => (
     <View
       style={[styles.who, source !== null && styles.relayRow, m.author.type === "person" && page && styles.whoRoom]}
@@ -1068,7 +1069,7 @@ function RowBody({
           {relayFace}
           {authorName}
         </>
-      ) : source !== null || showBubbleAuthor(look.names, Boolean(helping)) ? (
+      ) : named ? (
         <View style={[styles.byline, source !== null && styles.relayRow]}>
           {relayFace}
           {authorName}
@@ -1357,11 +1358,15 @@ function RowBody({
   const headed =
     nameLine &&
     (!page || look.names || tagged || workLine !== null || brainWait || Boolean((receipt || seenBy) && !m.local));
+  // Whether that line has the time: a screen reader hears it there, not again on the pull's.
+  const clocked = headed && !compact && (named ? look.names && !faceLane : routineName !== null && earlier.length > 0);
   const stopUnderName = headed && stopFirst;
   const pageHead =
     page && headed ? (
       <PageHead
         face={look.faces ? face(PAGE_FACE) : null}
+        // An agent's face says it is one.
+        named={named && m.author.type !== "agent"}
         // A report's first line has its own room under the name.
         over={
           Boolean(words || opener || reportOpened || quoteUnder) &&
@@ -1665,7 +1670,7 @@ function RowBody({
         {/* A pull to the left shows its time, in the row's gutter (a page's and a compact row's mark stays on its first
             line). A bubble whose words end with it, and a bare file, have none to show. */}
         {!bubbled || (hasBubble && !stamped) ? (
-          <SwipeTime>
+          <SwipeTime said={clocked}>
             <Text variant="caption" tone="muted">
               {when.time(m.createdAt)}
             </Text>

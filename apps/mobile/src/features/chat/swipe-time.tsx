@@ -250,13 +250,19 @@ export function useGiveWay(spare: number, fullWidth: boolean) {
 
 /**
  * A message's time (and what became of mine) at the screen's right edge, on its row's middle: out of sight at rest,
- * coming in with the pull and fully there at `TIME_REVEAL`. Takes no touch.
+ * coming in with the pull and fully there at `TIME_REVEAL`. Takes no touch. `said`: the row shows it elsewhere too, and
+ * a screen reader hears it there alone.
  */
-export function SwipeTime({ children }: { children: ReactNode }) {
+export function SwipeTime({ said, children }: { said: boolean; children: ReactNode }) {
   const shown = useContext(PullStyles)?.shown;
   if (!shown) return null;
   return (
-    <Animated.View pointerEvents="none" style={[styles.time, shown]}>
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden={said}
+      importantForAccessibility={said ? "no-hide-descendants" : "auto"}
+      style={[styles.time, shown]}
+    >
       {children}
     </Animated.View>
   );

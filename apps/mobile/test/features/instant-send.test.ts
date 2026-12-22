@@ -12,7 +12,9 @@ describe("a message I send reads as sent at once", () => {
 
   test("its time is there from the start, under my newest or in my bubble, so nothing moves when the server's copy lands", () => {
     // In a bubble with words it stands after them, a send in flight's too; a pull to the left shows it otherwise.
-    expect(row).toMatch(/const swipeTime =\s+m\.local !== "failed" && !stamped \? \(\s+<SwipeTime>/);
+    expect(row).toMatch(
+      /const swipeTime =\s+m\.local !== "failed" && !stamped \? \(\s+<SwipeTime said=\{page && tail\}>/,
+    );
     expect(row).toContain('{m.local !== "failed" && page && tail ? (');
   });
 

@@ -61,7 +61,7 @@ describe("a pull to the left shows the times", () => {
     // Mine without words in it slides over with the pull; its time and what became of it come in at the edge.
     expect(row).toContain("<SwipeSlide on={!stamped} style={styles.meSlide}>");
     // Someone else's has its time there too, and gives way, face and body together, only when too wide.
-    expect(row).toMatch(/\{!bubbled \|\| \(hasBubble && !stamped\) \? \(\s+<SwipeTime>/);
+    expect(row).toMatch(/\{!bubbled \|\| \(hasBubble && !stamped\) \? \(\s+<SwipeTime said=\{clocked\}>/);
     expect(row).toContain("<View onLayout={inBubble ? lane.onArea : undefined}>");
     expect(row).toContain("lane.onBubble?.(e);");
     // Face and body move as one (`RowLanes`): giving way in bubbles, sliding where the words run to the page's margin,
@@ -90,7 +90,7 @@ describe("a pull to the left shows the times", () => {
     // Reduce Motion: a short ease, no spring.
     expect(swipe).toContain("withTiming(0, { duration: 150, easing: EASE_OUT })");
     // The times take no touch.
-    expect(swipe).toContain('<Animated.View pointerEvents="none" style={[styles.time, shown]}>');
+    expect(swipe).toMatch(/<Animated\.View\s+pointerEvents="none"[^>]*style=\{\[styles\.time, shown\]\}/);
     // Over the whole list, in every look.
     const chat = chatScreenSource();
     expect(chat).toContain("useSwipeTimePan(timePull, ");
