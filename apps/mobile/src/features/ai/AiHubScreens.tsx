@@ -159,7 +159,7 @@ export function HubList({ hub, connect, before }: { hub: AiHub; connect: boolean
               />
             ))}
         {connect ? (
-          <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={() => openConnectAi({ more: "1" })} />
+          <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={() => openConnectAi({ add: "1" })} />
         ) : null}
       </GroupedList>
     </>

@@ -26,7 +26,6 @@ import {
   chosenAi,
   existingNotes,
   existingRows,
-  flowStep,
   haveLayout,
   keyEnding,
   modelInput,
@@ -227,28 +226,21 @@ describe("the agent's AI", () => {
     ]);
   });
 
-  test("the new agent's AI step: Conectar uma IA opens the same sheet as Settings, for the agent being made", async () => {
-    // The screens are components the tests can't render: what they wire in, as text.
-    const read = (path: string) => Bun.file(new URL(`../../src/features/${path}`, import.meta.url).pathname).text();
-    const [screen, sheet] = await Promise.all([read("agents/NewAgentScreen.tsx"), read("ai/ConnectAi.tsx")]);
+  test("the new agent's AI step: Conectar uma IA opens the one flow, for the agent being made", async () => {
+    // The screen is a component the tests can't render: what it wires in, as text.
+    const screen = await Bun.file(
+      new URL("../../src/features/agents/NewAgentScreen.tsx", import.meta.url).pathname,
+    ).text();
     expect(screen).toContain('label={t("aiAccounts.page.connect")}');
     expect(screen).toContain('openConnectAi({ forNew: "1" });');
     // The plan it connects is what the agent thinks with once it shows up, over a pick made before; nothing new keeps it.
     expect(screen).toContain("newPlanAccountOption(brainOptions, optionsBefore)");
     expect(screen).toContain("const pick = connectedHere ? null : aiPick;");
-    // For the agents I create: none of mine is offered, so a plan signs in for the new one.
-    expect(sheet).toMatch(/ask\.forNew === "1" \|\| more\s*\? \[\]/);
-    expect(sheet).toContain("queryKey: keys.brainMachines(orgId)");
   });
 
-  test("Conectar uma IA opens under the team's scene, and a new agent's app shows its account under its name", async () => {
+  test("the scene over the flow is decoration, and a new agent's app shows its account under its name", async () => {
     const read = (path: string) => Bun.file(new URL(`../../src/features/${path}`, import.meta.url).pathname).text();
-    const [sheet, scene, screen] = await Promise.all([
-      read("ai/ConnectAi.tsx"),
-      read("ai/ConnectScene.tsx"),
-      read("agents/NewAgentScreen.tsx"),
-    ]);
-    expect(sheet).toContain("<ConnectScene");
+    const [scene, screen] = await Promise.all([read("ai/ConnectScene.tsx"), read("agents/NewAgentScreen.tsx")]);
     // Decoration, as every sky is: hidden from screen readers. Who stands on it is `sceneCast` (who-uses.test.ts).
     expect(scene).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
     expect(screen).toContain("{...(i.account ? { sub: i.account } : {})}");
@@ -263,20 +255,13 @@ describe("the agent's AI", () => {
     expect(accounts).toContain("<PlanHoldNote");
   });
 
-  test("the agent's AI and a plan's page draw the same switch, line and ⓘ, and nothing asks to accept the terms", async () => {
+  test("the agent's switch for whom it answers says what its state does, and nothing asks to accept the terms", async () => {
     // The screens are components the tests can't render: what they wire in, as text.
     const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
     // The agent's switch is in its advanced settings (ADR 0086).
-    const [screen, connect, parts] = await Promise.all([
-      read("AgentAdvancedScreen.tsx"),
-      read("ConnectAiSteps.tsx"),
-      read("parts.tsx"),
-    ]);
-    for (const source of [screen, connect]) {
-      expect(source).toMatch(/import \{[^}]*\bPlanReplies\b[^}]*\} from "\.\/parts"/);
-      expect(source).toContain("<PlanReplies");
-      expect(source).not.toMatch(/acceptPlanTerms|share\.title|share\.accept|connectAi\.onlyYou|own\.note/);
-    }
+    const [screen, parts] = await Promise.all([read("AgentAdvancedScreen.tsx"), read("parts.tsx")]);
+    expect(screen).toMatch(/import \{[^}]*\bPlanReplies\b[^}]*\} from "\.\/parts"/);
+    expect(screen).not.toMatch(/acceptPlanTerms|share\.title|share\.accept|connectAi\.onlyYou|own\.note/);
     // One switch, its line under it saying what its state does, with the ⓘ, the plan's words behind it.
     expect(parts).toContain('label={t("aiAccounts.share.switch")}');
     expect(parts).toContain("planReplies(t, { on, agent, owner, brain, plan, coding })");
@@ -285,17 +270,11 @@ describe("the agent's AI", () => {
     );
     // The line names the agent.
     expect(screen).toMatch(/<PlanReplies\s+agent=\{name\}/);
-    expect(connect).toMatch(/<PlanReplies\s+agent=\{done\?\.agent \?\? agent\?\.name \?\? ""\}/);
     // An admin who isn't the plan's owner gets the same switch, its line naming whose plan it is.
     expect(screen).toContain("owner={view.canUsePlans ? undefined : ownerFirst}");
     expect(screen).not.toContain("PlanRepliesOf");
-    // On a plan's page: under its steps or the account cards, and on the page that says it's done.
-    expect(connect).toContain("{steps || ownable ? repliesRow : null}");
-    expect(connect).toContain("<View style={styles.doneReplies}>{repliesRow}</View>");
-    // Both say the plan of what the agent thinks with, the computer's own sign-in's included (`signInPlan`).
+    // It says the plan of what the agent thinks with, the computer's own sign-in's included (`signInPlan`).
     expect(screen).toContain("plan={signInPlan(view, row, kind)}");
-    expect(connect).toContain("signInPlan(view, gates.row, kind)");
-    expect(connect).toContain("plan={replies.plan}");
   });
 
   test("Claude's sign-in asks for no address: Claude's page picks the account, an account already there is offered", async () => {
@@ -342,54 +321,20 @@ describe("the agent's AI", () => {
     );
   });
 
-  test("signing in again sends the account's own email as the hint, from Settings and from Connect an AI", async () => {
-    const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const settings = await read("AiAccountsScreen.tsx");
-    const connect = await read("ConnectAiSteps.tsx");
-    // Settings signs that exact login in again on its plan's page of Connect an AI, with its own email.
-    expect(settings).toMatch(/again: a\.id,\s+\.\.\.\(a\.email \? \{ email: a\.email \} : \{\}\),/);
+  test("signing in again sends the account's own email as the hint; one more login of an account is never the agent's own", async () => {
+    const connect = await Bun.file(
+      new URL("../../src/features/ai/ConnectAiSteps.tsx", import.meta.url).pathname,
+    ).text();
     expect(connect).toMatch(
       /again=\{hint \? hint\.again : signedOut\?\.id\}\s+email=\{hint \? hint\.email : signedOut\?\.email\}/,
     );
-    // One more login of another agent's account (`email`, or a row of what the person has) is never the agent's own
-    // signed-out login again.
-    expect(connect).toContain("= login ?? (email ? { email } : undefined);");
     expect(connect).toContain('const signedOut = !hint && current?.status === "signed_out" ? current : undefined;');
-    // Nor an account made for all of the person's agents: the sign-in asked for goes straight to its steps; an agent's
-    // own "Add account" (`fresh`) offers none of what the person has, its list already shows them.
-    expect(connect).toMatch(/const existing =\s+ready && !hint && !fresh\s+\? groupPlans\(/);
     // An account already connected thinks for an agent only where one is in view: Connect an AI, never Settings.
     expect(connect).toContain("onUse={(a) => void assign(a)}");
+    const settings = await Bun.file(
+      new URL("../../src/features/ai/AiAccountsScreen.tsx", import.meta.url).pathname,
+    ).text();
     expect(settings).not.toContain("onUse=");
-  });
-
-  test("Settings' Sign in again and a new key open Connect an AI on that login's plan, the same login signed in", async () => {
-    const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const [settings, sheet, connect, card, flow] = await Promise.all([
-      read("AiAccountsScreen.tsx"),
-      read("ConnectAi.tsx"),
-      read("ConnectAiSteps.tsx"),
-      read("NoAiCard.tsx"),
-      read("connect-flow.ts"),
-    ]);
-    // No sign-in drawn under the list (it never scrolled to it, and the keyboard covered it): its plan's page.
-    expect(settings).not.toContain("<AddAccount");
-    expect(settings).toContain("plan: planOfAccount(a),");
-    // For one of the person's agents that thinks with it, else on its own.
-    expect(settings).toContain("ownsAgentMe(agent, meId) || isRightHand(agent)");
-    // Its address carries that login: Connect's ask, which `openConnectAi` takes as it is.
-    expect(card).toContain("export const openConnectAi = (request: ConnectAiAsk = {}) =>");
-    expect(flow).toMatch(/forNew\?: string;\s+\/\*\*[^/]*\*\/\s+again\?: string;/);
-    // The page signs that login in again: for an agent, as a row's own sign-in; with none, by itself on its computer.
-    expect(sheet).toContain("ask.again && againChoice ? { id: ask.again, choice: againChoice");
-    expect(sheet).toContain('bare && !again && !more && view.page === "plan"');
-    expect(connect).toContain(
-      "props.login ?? (again ? { choice, from: again.id, again: again.id, email: again.email } : undefined);",
-    );
-    expect(connect).toContain(
-      "const has = added ?? (again || more ? undefined : freePlanAccount(gates.accounts, choice));",
-    );
-    expect(connect).toContain('machineId={againAccount?.machineId ?? computer?.machineId ?? ""}');
   });
 
   test("Rename is a screen of its own and Replace the key asks in the app's own sheet, on Android as on iOS", async () => {
@@ -498,20 +443,11 @@ describe("the agent's AI", () => {
   });
 
   test("an account other agents think with, where it may have a login per agent: one row, signed in again for this one", async () => {
-    const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const [screen, sheet, connect] = await Promise.all([
-      read("AgentAiScreen.tsx"),
-      read("ConnectAi.tsx"),
-      read("ConnectAiSteps.tsx"),
-    ]);
+    const screen = await Bun.file(new URL("../../src/features/ai/AgentAiScreen.tsx", import.meta.url).pathname).text();
     // One row per account (the one choice), its login for this agent picked as the web picks it (`accountChoices`):
     // the one it thinks with, else one free to take; none, one more login for it (`also`).
     expect(screen).toContain("const pick = accountChoices(logins, [view.account])[0];");
     expect(screen).toContain("also: pick.also,");
-    // That account's email goes along as Claude's hint, on Claude's page only, whatever the agent's own login is.
-    expect(screen).toContain('...(how === "again" ? { again: a.id } : a.email ? { email: a.email } : {}),');
-    expect(sheet).toContain("{...(ask.email ? { email: ask.email } : {})}");
-    expect(connect).toContain('{...(choice === "claude" && props.email ? { email: props.email } : {})}');
     const t = await translator("pt-BR");
     const theo = account("t", { usedBy: ["Theo"] });
     expect(accountRow(t, { login: theo, usedBy: ["Theo", "Lia"], also: true }, "Ada", "pt-BR").sub).toBe(
@@ -555,7 +491,7 @@ describe("the agent's AI", () => {
           usedBy: ["Atlas"],
         }),
         account("team", { label: "Claude Team", plan: "team", email: "team@example.com" }),
-        // Her own login, signed out: its plan's page signs it in again, not this list.
+        // Her own login, signed out: signed in again from its row.
         account("ada", { email: "ada@acme.com", status: "signed_out", usedBy: ["Ada"] }),
         account("joao", { label: "Claude Max", ownerId: "u2", ownerName: "João Silva", mine: false }),
       ],
@@ -568,64 +504,23 @@ describe("the agent's AI", () => {
       ["use", "team@example.com", "Team", null],
       ["also", "Claude Pessoal", "walter@acme.com.br · Max · Também usada por Atlas", null],
       ["also", "walt@gmail.com", "Plus · Também usada por Atlas", null],
+      ["again", "ada@acme.com", "Max · Desconectado, entre de novo", null],
       ["key", "Claude da Acme", "Claude · termina em 7f2a", "Pago por uso. Conta no orçamento da Ada."],
     ]);
     expect(existingNotes(t, view, [])).toEqual([
       { key: "owner:u2", text: "Mais 1 conta de João que só João pode dar." },
     ]);
-    // The first page lists them before the plans, drawn as the agent's AI draws its accounts.
-    const connect = await Bun.file(
-      new URL("../../src/features/ai/ConnectAiSteps.tsx", import.meta.url).pathname,
-    ).text();
-    const home = connect.slice(connect.indexOf("function Home("));
-    expect(home.indexOf("layout.best.map(row)")).toBeGreaterThan(-1);
-    expect(home.indexOf("layout.best.map(row)")).toBeLessThan(home.indexOf('t("mobile.ai.planRow")'));
-    expect(home).toContain("<AiRow");
-    // "Ver as N contas" opens every row, not the three, and the line over the list only when there is one to pick.
-    expect(connect).toContain("haveLayout(have, haveNotes, true)");
-    // "Todas as contas" draws each row as the first page does: what tells it apart on its line, the room word under it,
-    // grouped by owner (never by a first name two owners share), each owner's line of accounts they can't give under it.
-    const all = connect.slice(connect.indexOf("function AllHave("), connect.indexOf("function Plans("));
-    expect(all).toContain("...(r.sub ? { description: r.sub } : {}),");
-    expect(all).toContain("...(r.below ? { below: r.below } : {}),");
-    expect(all).toContain("groupKey: r.group.key,");
-    expect(all).not.toContain('join(" · ")');
-    expect(connect).toContain("haveNotes={haveNotes}\n        dims={dims}");
+    // "Ver as N contas" draws each row as the first page does: what tells it apart on its line, the room word under it,
+    // each owner's line of accounts they can't give under their group.
     const pick = await Bun.file(new URL("../../src/features/shared/PickList.tsx", import.meta.url).pathname).text();
     expect(pick).toContain("{...(o.below ? { belowText: o.below } : {})}");
     expect(pick).toContain("<GroupedFooter key={n.key}>{n.text}</GroupedFooter>");
-    // A plan or a key, one row each; whose is one searched list, the plan's page and the key's steps as before.
-    expect(home).toContain('onView({ page: "plans" })');
-    expect(home).toContain('onView({ page: "key" })');
-    const plans = connect.slice(connect.indexOf("function Plans("), connect.indexOf("function Makers("));
-    expect(plans).toContain("<PickList");
-    expect(plans).toContain("options={PLAN_CHOICES.map(");
-    expect(plans).toContain("onPick={(o) => onPlan(o.value)}");
-    const makers = connect.slice(connect.indexOf("function Makers("));
-    expect(makers).toContain("<PickList");
-    expect(makers).toContain("...PROVIDERS.map(");
-    expect(connect.slice(connect.indexOf("function KeyPage("))).toContain("onPress={onMakers}");
-    expect(connect).toContain("existingRows(t, lists.view, credentials.data ?? [], lists.name, i18n.language)");
-    // An agent that already has an AI lists nothing there: no rows, and no line counting someone else's accounts.
-    expect(connect).toContain("const haveNotes = lists ? existingNotes(");
-    // "Todas as contas" after a pick: the list it was picked from with the pick checked, not the next agent's.
-    expect(connect).toContain("have={picked?.have ?? have}");
-    expect(connect).toContain("value={picked ?? (busy ? tapped : undefined)}");
-    // The workspace's keys, for who may add them, on the flow's one screen: no sheet or inline variant is left.
-    expect(connect).toContain("useCredentials(orgId, mayAddKey && forAgent !== undefined)");
-    expect(connect).not.toContain("sheetTitle");
-    expect(connect).not.toContain("keyButton");
   });
 
-  test("a card whose plan's sign-in ended: the agent says so, and Entrar de novo opens on its own plan", async () => {
-    const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const [card, sheet] = await Promise.all([read("NoAiCard.tsx"), read("ConnectAi.tsx")]);
+  test("a card whose plan's sign-in ended: the agent says so, and Entrar de novo signs that account in again", async () => {
+    const card = await Bun.file(new URL("../../src/features/ai/NoAiCard.tsx", import.meta.url).pathname).text();
     expect(card).toContain("t(noAiLineKey(card), { ...agentGrammar(name), computer: card.computer })");
-    // The plan the client tests pin (`signInAgainPlan`): ChatGPT for a Codex agent, never Claude's page.
-    expect(card).toContain("const again = signInAgainPlan(card, agent);");
     expect(card).toContain('t(again ? "agentPage.work.brain.signInAgain" : "noAi.action")');
-    expect(card).toContain("...(plan ? { plan } : {}),");
-    expect(sheet).toContain("PLAN_CHOICES.find((c) => c === params.plan) ?? choiceOfIntent(");
     const t = await translator("pt-BR");
     expect(t("noAi.signedOut", { name: "Ada", context: "female" })).toBe(
       "Ada não vai responder porque a IA dela saiu da\u00a0conta.",
@@ -661,14 +556,13 @@ describe("the agent's AI", () => {
     );
   });
 
-  test("nothing to pick on someone else's computer says who adds sign-ins there; Conectar opens on the agent's plan", async () => {
+  test("nothing to pick on someone else's computer says who adds sign-ins there", async () => {
     const read = (path: string) => Bun.file(new URL(`../../src/${path}`, import.meta.url).pathname).text();
-    const [screen, grouped, card, connect, profile] = await Promise.all([
+    const [screen, grouped, card, connect] = await Promise.all([
       read("features/ai/AgentAiScreen.tsx"),
       read("ui/Grouped.tsx"),
       read("features/ai/NoAiCard.tsx"),
       read("features/ai/ConnectAiSteps.tsx"),
-      read("features/agents/AgentProfileScreen.tsx"),
     ]);
     // No own row, no account of the owner's, no Adicionar conta: who adds sign-ins there, and no empty card.
     expect(screen).toContain(
@@ -692,8 +586,6 @@ describe("the agent's AI", () => {
     expect(kept).toMatch(
       /foot=\{\s*mine \? \(\s*<AskFoot>\s*<AskButtons\s*primary=\{\s*<Button[^>]*label=\{t\("noAi\.action"\)\}/,
     );
-    // "Ada's page": its Conectar opens on the plan she thinks with (`agentPlan`), ChatGPT for Codex.
-    expect(profile).toContain("openConnectAi({ agentId: id, plan: agentPlan(agent) ?? undefined })");
     // A plan's page asks the computers for their own sign-ins again: Codex's is known by a usage read with it.
     expect(connect).toContain("if (asks) void api.machines.refreshAccountUsage(orgId).catch(() => undefined);");
     const pt = await translator("pt-BR");
@@ -1385,24 +1277,15 @@ describe("the agent's AI", () => {
     });
   });
 
-  test("a plan connected with no agent yet: Criar um agente com este plano opens Criar agente thinking with it", async () => {
+  test("a plan connected with no agent yet: Criar agente opens thinking with it", async () => {
     const read = (path: string) => Bun.file(new URL(`../../${path}`, import.meta.url).pathname).text();
-    const [sheet, route, screen, steps] = await Promise.all([
-      read("src/features/ai/ConnectAi.tsx"),
+    const [route, screen] = await Promise.all([
       read("app/(app)/(main,sheet)/new-agent/index.tsx"),
       read("src/features/agents/NewAgentScreen.tsx"),
-      read("src/features/ai/ConnectAiSteps.tsx"),
     ]);
-    // For whoever may make agents, never over one being made.
-    expect(sheet).toContain('ask.forNew !== "1" && makesAgents(org) ? planAccount');
-    expect(sheet).toContain("/new-agent?account=");
-    expect(sheet).toContain("encodeURIComponent(makeWith.id)");
     expect(route).toContain('accountId={typeof account === "string" && account ? account : null}');
     // That account wins over the workspace's last setup; a pick made in Quem pensa still wins over it.
     expect(screen).toContain("connectedHere ?? (pick ? null : (askedPlan ??");
-    // Someone else's computer: a computer of their own is the way on, for whoever may connect one.
-    expect(steps).toContain('elsewhere && can(org, "pair_computers") ?');
-    expect(steps).toContain('label={t("connectAi.connectMine")} onPress={onComputer}');
   });
 });
 
@@ -1429,23 +1312,8 @@ describe("Seus planos' rows", () => {
   });
 });
 
-describe("Connect an AI's steps line", () => {
-  test("the two ways are step 1, every page after them step 2, a page that connected something step 3", () => {
-    expect(flowStep({ page: "home" }, false)).toBe(1);
-    for (const view of [
-      { page: "plans" },
-      { page: "plan", choice: "chatgpt" },
-      { page: "key" },
-      { page: "makers" },
-    ] as const)
-      expect(flowStep(view, false)).toBe(2);
-    expect(flowStep({ page: "key" }, true)).toBe(3);
-    expect(flowStep({ page: "home" }, true)).toBe(3);
-  });
-});
-
 describe("Connect an AI's key result (ADR 0160, addendum of 2026-12-13)", () => {
-  test("a saved key that thinks is a screen of its own under the day, a refused one under the night with its fix, and anything else stays on the key's page", async () => {
+  test("a saved key that thinks says who thinks with it, under the day; one that thinks for nobody yet, saved and no more", async () => {
     const t = await translator("pt-BR");
     const key = (over: Partial<Credential> = {}): Credential => ({
       id: "k1",
@@ -1456,47 +1324,24 @@ describe("Connect an AI's key result (ADR 0160, addendum of 2026-12-13)", () => 
       revokedAt: null,
       ...over,
     });
-    // For everyone while another key stays the workspace's: saved, and a button that offers it to everyone.
-    expect(
-      keyEnding(t, { page: "key" }, { key: key(), outcome: { kind: "other", other: "Claude da Acme" } }, null),
-    ).toEqual({
-      title: "Chave Claude salva",
-      line: "Seus agentes ainda pensam com Claude da Acme.",
-      day: true,
-      forAll: true,
-      fix: null,
-    });
     // On the one agent the flow was for: its name in the title, nothing under it.
-    expect(keyEnding(t, { page: "key" }, { key: key(), outcome: { kind: "agent", agent: "Lodi" } }, null)).toEqual({
+    expect(keyEnding(t, key(), { kind: "agent", agent: "Lodi" })).toEqual({
       title: "O Lodi já pensa com Claude",
       line: "",
       day: true,
-      forAll: false,
-      fix: null,
     });
-    // Refused: why, and the page that fixes it.
-    const refused = {
-      text: "O provedor não aceitou esta chave.",
-      href: "https://platform.claude.com/settings/keys",
-      site: "platform.claude.com",
-    };
-    expect(keyEnding(t, { page: "key" }, undefined, refused)).toEqual({
-      title: "A chave não funcionou",
-      line: "O provedor não aceitou esta chave.",
-      day: false,
-      forAll: false,
-      fix: { href: "https://platform.claude.com/settings/keys", label: "Abrir platform.claude.com" },
-    });
-    expect(keyEnding(t, { page: "key" }, undefined, { ...refused, href: "", site: "" })?.fix).toBeNull();
-    // An endpoint none of whose models passed a test: its own page says so. Nothing saved, or another page: no result.
+    // Nobody could be moved onto it: kept, and the night stays.
+    expect(keyEnding(t, key(), null).day).toBe(false);
+    // An endpoint none of whose models passed a test says so.
     const endpoint = key({
       provider: "custom",
       label: "Gateway Sul",
       endpoint: { style: "openai", baseURL: "https://api.example.com/v1", models: [{ id: "m1" }] },
     });
-    expect(keyEnding(t, { page: "key" }, { key: endpoint, outcome: { kind: "all" } }, null)).toBeNull();
-    expect(keyEnding(t, { page: "key" }, undefined, null)).toBeNull();
-    expect(keyEnding(t, { page: "home" }, undefined, refused)).toBeNull();
+    const untested = keyEnding(t, endpoint, { kind: "all" });
+    expect(untested.title).toBe("Chave Gateway Sul salva");
+    expect(untested.day).toBe(false);
+    expect(untested.line).not.toBe("");
   });
 });
 
@@ -1660,8 +1505,6 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
     );
     expect(every.best).toBeNull();
     expect(every.groups.flatMap((g) => g.rows.map((x) => x.key))).toEqual(["a", "b", "c", "d"]);
-    // "Todas as contas" is still the first step: the person picks a way there.
-    expect(flowStep({ page: "have" }, false)).toBe(1);
   });
 
   test("an account a run never moves to has no Move up or Move down, and the others step over it", () => {
@@ -1672,11 +1515,10 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
 
   test("the screens: the order with Move up and Move down, the pin switch, the limit's way out only when it waits", async () => {
     const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-    const [accounts, ai, advanced, note] = await Promise.all([
+    const [accounts, ai, advanced] = await Promise.all([
       read("AiAccountsScreen.tsx"),
       read("AgentAiScreen.tsx"),
       read("AgentAdvancedScreen.tsx"),
-      read("UsagePauseCard.tsx"),
     ]);
     // The order numbers the account rows themselves: each account once, never a second list.
     expect(accounts).toContain("rows.filter((a) => !placed.has(a.id)).map((a) => accountRow(a))");
@@ -1701,17 +1543,10 @@ describe("the order of use at a limit (ADR 0041 §6)", () => {
     // Where it goes at its limit is behind the Account header's ⓘ, not a line under the list.
     expect(ai).toContain("text: limitLine } }");
     expect(ai).not.toContain("{[accountNote, limitLine]");
-    // One more account: at the limit for this agent now, on its own sign-in as "Add account"'s, before it next in its
-    // order on the agent's computer (the web's two ways in). Its computer's own sign-in first comes before it where
-    // that thinks for it.
-    expect(ai).toContain('label={t("usageCard.addAccount")}');
-    expect(ai).toContain("router.push(agentSignInHref(agentId, { plan, from }) as never);");
-    expect(ai).toContain("...(view?.computer ? { machine: view.computer.machineId } : {}),");
+    // One more account: at the limit for this agent now, before it next in its order (`spare`). Its computer's own
+    // sign-in first comes before it where that thinks for it.
+    expect(ai).toContain('label={t("usageCard.addAccount")} onPress={() => addOne(!waits)}');
     expect(ai).toContain("const ownFirst = allowed && alone && ownRow && chain.ownFirst;");
-    // The chat's note at a plan's limit: Connect an AI for that agent, on its plan's page.
-    expect(note).toContain(
-      'if (fix === "addAccount") openConnectAi({ agentId, ...(plan ? { plan: planOfKind(plan) } : {}) });',
-    );
     expect(advanced).toContain("toggle={shown.accountPinned}");
     expect(advanced).toContain("accountPinned: pending.accountPinned ?? now.accountPinned");
   });
@@ -1750,25 +1585,7 @@ describe("Thinks with: what a tap on an account's row does", () => {
   });
 });
 
-describe("Add account for an agent (the web's add screen on the phone)", () => {
-  test("one row per AI, the others folded under Another plan, then the key; each row opens its own step for the agent", async () => {
-    const read = (f: string) => Bun.file(new URL(`../../${f}`, import.meta.url).pathname).text();
-    const [screen, route] = await Promise.all([
-      read("src/features/ai/AgentAddAccountScreen.tsx"),
-      read("app/(app)/(main,sheet)/agent-add-account/[id].tsx"),
-    ]);
-    expect(route).toContain('<AgentAddAccountScreen agentId={id ?? ""} {...(from ? { from } : {})} />');
-    expect(screen).toContain('const ADD_FIRST: readonly PlanChoice[] = ["claude", "chatgpt", "gemini"];');
-    expect(screen).toContain("{others ? ADD_MORE.map(row) : null}");
-    // Every plan's own sign-in (Gemini's, Grok's and the rest too) and the key's page, as steps of the agent's brain
-    // screens, never Connect an AI's first page.
-    expect(screen).toContain('router.push(brainStepHref(agentId, { at: "plan", plan: c }, from) as never)');
-    expect(screen).toContain('router.push(brainStepHref(agentId, { at: "key" }, from) as never)');
-    // On a computer someone else connected: who connects a plan there.
-    expect(screen).toContain('t("connectAi.accountsLocked"');
-    expect(screen).toContain('t("agentPage.work.brain.add.have", { count: n })');
-  });
-
+describe("Thinks with: a switch saved there", () => {
   test("a switch offers Undo in the confirmation only when the former choice can be restored", async () => {
     const t = await translator("pt-BR");
     const change = { line: "Ada · Trabalho", said: "Trabalho" };

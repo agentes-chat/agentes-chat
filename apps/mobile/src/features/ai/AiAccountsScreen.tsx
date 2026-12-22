@@ -13,7 +13,6 @@ import {
   useUpdateSettings,
 } from "@agenteschat/client";
 import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
-import { ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import {
   accountSub,
   accountTitle,
@@ -38,13 +37,12 @@ import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { joinNames, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { agentAi, aiStateOf, planOfAccount } from "@agenteschat/client/lib/no-ai";
+import { agentAi, aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
 import { notSharedText } from "@agenteschat/client/lib/plan-usage";
 import { planOf } from "@agenteschat/client/lib/plans";
 import { keyCopiesLine, keyName, keyNamedAfterProvider, keySource, shownKeys } from "@agenteschat/client/lib/providers";
-import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
@@ -225,7 +223,7 @@ function AiAccounts() {
   const adds = !none && !hold;
   const connect =
     adds && ai.isSuccess ? (
-      <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={() => openConnectAi()} />
+      <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={() => openConnectAi({ add: "1" })} />
     ) : null;
   const ownRows = own.map((o) => (
     <GroupedRow
@@ -265,7 +263,13 @@ function AiAccounts() {
         {ai.isLoading ? <SkeletonList rows={2} /> : null}
         {ai.isError && !ai.data ? <LoadFailed onRetry={() => void ai.refetch()} /> : null}
         {none ? (
-          <FirstUse place="ai" size="panel" acts label={t("aiAccounts.page.connect")} onPress={() => openConnectAi()} />
+          <FirstUse
+            place="ai"
+            size="panel"
+            acts
+            label={t("aiAccounts.page.connect")}
+            onPress={() => openConnectAi({ add: "1" })}
+          />
         ) : null}
         {hub ? (
           <>
@@ -375,20 +379,8 @@ export function useAccountActions(
   };
   // Renaming on a screen of its own, on every system (screens, not sheets): its field waits for the person's tap.
   const rename = (a: Account) => openRenameAiAccount(a.machineId, a.id);
-  // Signing in again (a coding plan's new key) on its plan's page of Connect an AI, a screen with room for the keyboard:
-  // that exact login, for one of the person's agents that thinks with it, else on its own.
-  const signInAgain = (a: Account) => {
-    const agentId = a.usedByIds?.find((id) => {
-      const agent = dir.agentById.get(id);
-      return agent !== undefined && (ownsAgentMe(agent, meId) || isRightHand(agent));
-    });
-    openConnectAi({
-      plan: planOfAccount(a),
-      again: a.id,
-      ...(a.email ? { email: a.email } : {}),
-      ...(agentId ? { agentId } : {}),
-    });
-  };
+  // Signing in again (a coding plan's new key) on that login's own page, a screen with room for the keyboard.
+  const signInAgain = (a: Account) => openConnectAi({ again: a.id });
   const names = (list: string[]) => joinNames(list, t);
   const machineOf = (a: Account) => machines.data?.find((m) => m.id === a.machineId);
   // One more of the person's agents thinks with an account made for all of them there: no sign-in.

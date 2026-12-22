@@ -10,10 +10,11 @@ import * as Clipboard from "expo-clipboard";
 import type { TFunction } from "i18next";
 import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { paysHere } from "@/lib/store";
 import { useOrg } from "@/providers/org";
 import {
+  ACT_LINE,
   Button,
   fieldText,
   GroupedList,
@@ -31,6 +32,7 @@ import {
 } from "@/ui";
 import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { openLink } from "../links/open-link";
 import { usePersonalView } from "../settings/hooks";
 import { useColors } from "../shared/hooks";
@@ -54,6 +56,11 @@ export function useAnswer(from: string | undefined) {
     void qc.invalidateQueries({ queryKey: keys.aiStatus(orgId) });
     if (from) answerOnce(from, (id) => api.chat.answerNow(orgId, id));
   };
+}
+
+/** Says to a screen reader what took a step's place on its own screen (its end, a refused key), as it comes. */
+export function useSaid(words: string) {
+  useEffect(() => AccessibilityInfo.announceForAccessibility(words), [words]);
 }
 
 /** The billing hold on this workspace that stops its plans (`planHoldOf`). */
@@ -215,6 +222,50 @@ export function PlanReplies({
           </Text>
         </InfoHint>
       </View>
+    </View>
+  );
+}
+
+/**
+ * Whom agents answer on a plan, one line under a step's title: the words with the plan's terms behind their ⓘ, and what
+ * changes it in place.
+ */
+export function AnswersLine({
+  line,
+  text,
+  action,
+  saving,
+  disabled = false,
+  onPress,
+}: {
+  line: string;
+  /** The plan's terms, behind the ⓘ. */
+  text: string;
+  action?: string | null | undefined;
+  saving: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <View style={[ACT_LINE.row, styles.answers]}>
+      <View style={ACT_LINE.text}>
+        <InfoHint name={t("common.about", { label: t("aiAccounts.share.terms.about") })} text={text} variant="subhead">
+          <Text variant="subhead" tone="muted">
+            {line}
+          </Text>
+        </InfoHint>
+      </View>
+      {action ? (
+        <Button
+          variant="text"
+          size="sm"
+          label={action}
+          loading={saving}
+          disabled={disabled || saving}
+          onPress={onPress}
+        />
+      ) : null}
     </View>
   );
 }
@@ -448,6 +499,7 @@ const styles = StyleSheet.create({
   noteInset: { paddingHorizontal: 16, paddingTop: 8 },
   // As a group's footer (`GroupedFooter`).
   foot: { paddingTop: 8, paddingHorizontal: 16 },
+  answers: { alignItems: "center", columnGap: SPACE[2], rowGap: SPACE[1] },
   grow: { flex: 1, minWidth: 0 },
   card: { borderRadius: 14, overflow: "hidden" },
   step: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 14 },

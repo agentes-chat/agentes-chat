@@ -275,7 +275,6 @@ export function RightHandMine({ agent }: { agent: Agent }) {
   const platform = usePlatformKey(orgId).data === true;
   const status = mineStatus(view, meId ?? "", platform, agent.brain?.maker);
   if (!status) return null;
-  const connect = () => openConnectAi({ agentId: agent.id });
   const hint = {
     name: t("common.about", { label: t("rightHand.settings.mine") }),
     text: t("rightHand.settings.mineHelp", agentGrammar(agent.name)),
@@ -289,7 +288,7 @@ export function RightHandMine({ agent }: { agent: Agent }) {
           status={t("rightHand.settings.mineNobody")}
           hint={hint}
           chevron
-          onPress={connect}
+          onPress={() => openConnectAi({ agentId: agent.id })}
         />
       </GroupedList>
     );
@@ -305,7 +304,7 @@ export function RightHandMine({ agent }: { agent: Agent }) {
             leading: { kind: "icon", name: "plus" },
             section: " ",
           },
-          onPick: connect,
+          onPick: () => openConnectAi({ add: "1", agentId: agent.id }),
         },
       ]}
     />

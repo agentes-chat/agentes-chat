@@ -23,20 +23,17 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
-  ACT_LINE,
   AgentAvatar,
   Button,
   EmptyState,
   GroupedList,
   GroupedRow,
   Icon,
-  InfoHint,
   Locked,
   ProviderLogo,
   rowFace,
   SearchField,
   SkeletonList,
-  Text,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -48,7 +45,7 @@ import { useDirectory, useMeId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ConnectScene } from "./ConnectScene";
 import { CoverStep } from "./CoverStep";
-import { Note, useAnswer } from "./parts";
+import { AnswersLine, Note, useAnswer } from "./parts";
 import { type WhoAdded, whoUsesHref } from "./who-uses";
 
 /*
@@ -232,25 +229,14 @@ export function PlanAnswers({ ai, agents, busy }: { ai: PlanAi; agents: readonly
     );
   };
   return (
-    <View style={[ACT_LINE.row, styles.answers]}>
-      <View style={ACT_LINE.text}>
-        <InfoHint name={says.about} text={says.text} variant="subhead">
-          <Text variant="subhead" tone="muted">
-            {says.line}
-          </Text>
-        </InfoHint>
-      </View>
-      {says.action ? (
-        <Button
-          variant="text"
-          size="sm"
-          label={says.action}
-          loading={save.isPending}
-          disabled={busy || save.isPending}
-          onPress={change}
-        />
-      ) : null}
-    </View>
+    <AnswersLine
+      line={says.line}
+      text={says.text}
+      action={says.action}
+      saving={save.isPending}
+      disabled={busy}
+      onPress={change}
+    />
   );
 }
 
@@ -456,6 +442,5 @@ function NobodyYet({
 
 const styles = StyleSheet.create({
   list: { gap: SPACE[4] },
-  answers: { alignItems: "center", columnGap: SPACE[2], rowGap: SPACE[1] },
   foot: { gap: SPACE[2] },
 });

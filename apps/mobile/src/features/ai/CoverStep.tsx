@@ -31,18 +31,17 @@ const NO_WAY_BACK = { headerBackVisible: false, gestureEnabled: false };
 
 /**
  * A step under a night cover (every page of Adicionar IA, and "Quem usa?"): the scene edge to edge and up behind the
- * clear bar (`scene`, given the scroll and its whole height), then the step's title, big, with a small line over it
- * (`over`) and one under it (`line`: for whom, where, whom they answer; words, or a line of its own), then the page. The
- * bar takes the title once it has scrolled under it; over the night the clock reads in white, and on Android the back
- * arrow too until the bar's band comes over the night. `fields`: the page has a field, scrolled clear of the keyboard
- * on both systems. `foot`: the step's one action, pinned at the screen's foot over the keyboard. `day`: the scene is
- * the day (a key that now thinks, ADR 0160, addendum of 2026-12-13), whose light theme takes the page's own ink.
- * `onEnd`: the flow is over, so nothing goes back to a step already done: the bar has no arrow, a swipe does nothing and
- * Android's back leaves as the button at the foot does.
+ * clear bar (`scene`, given the scroll and its whole height), then the step's title, big, with one line under it
+ * (`line`: whose account, whom they answer; words, or a line of its own), then the page. The bar takes the title once it
+ * has scrolled under it; over the night the clock reads in white, and on Android the back arrow too until the bar's band
+ * comes over the night. `fields`: the page has a field, scrolled clear of the keyboard on both systems. `foot`: the
+ * step's one action, pinned at the screen's foot over the keyboard. `day`: the scene is the day (a key that now thinks,
+ * ADR 0160, addendum of 2026-12-13), whose light theme takes the page's own ink. `onEnd`: the flow is over, so nothing
+ * goes back to a step already done: the bar has no arrow, a swipe does nothing and Android's back leaves as the button at
+ * the foot does.
  */
 export function CoverStep({
   scene,
-  over,
   title,
   line,
   fields = false,
@@ -52,7 +51,6 @@ export function CoverStep({
   children,
 }: {
   scene: (y: SharedValue<number>, height: number) => ReactNode;
-  over?: string | null;
   title: string;
   line?: ReactNode;
   fields?: boolean;
@@ -106,11 +104,6 @@ export function CoverStep({
       {scene(y, barBottom + COVER_SCENE)}
       <View style={styles.body}>
         <View style={styles.intro}>
-          {over ? (
-            <Text variant="footnote" tone="muted">
-              {over}
-            </Text>
-          ) : null}
           <Text variant="display2" accessibilityRole="header">
             {title}
           </Text>

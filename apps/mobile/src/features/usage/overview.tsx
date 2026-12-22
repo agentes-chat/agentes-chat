@@ -348,7 +348,7 @@ function OutlookCard({
                 size="sm"
                 icon="plus"
                 label={t("usageOverview.connect")}
-                onPress={() => openConnectAi()}
+                onPress={() => openConnectAi({ add: "1" })}
               />
             ) : null}
             {onDetails ? (
