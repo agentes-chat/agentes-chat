@@ -51,6 +51,26 @@ export interface Held {
   restore: () => void;
   /** Where the row is now (the keyboard going down moves it): the lifted one lands there. */
   measure: () => Promise<HoldBox | null>;
+  /** Whether a reaction's pill is under the message, and where, in the window: a picked one flies there. */
+  hasPill: (reaction: string) => boolean;
+  pillOf: (reaction: string) => Promise<HoldBox | null>;
+}
+
+/** A reaction picked from a held message, on its way to its pill (`ReactionFlight`), in the host's coordinates. */
+export interface Flight {
+  id: number;
+  host: number;
+  messageId: string;
+  reaction: string;
+  emoji: string;
+  /** Someone's pill already stood there: it keeps its own emoji as this one comes. */
+  joins: boolean;
+  /** The middle of the emoji it leaves from and its size then, and where its pill will likely be. */
+  from: { x: number; y: number; scale: number };
+  guess: { x: number; y: number };
+  /** Where its pill is, once drawn. */
+  find: () => Promise<HoldBox | null>;
+  landed: boolean;
 }
 
 /**
@@ -74,6 +94,7 @@ export const holdHover = makeMutable<string | null>(null);
 const hosts: number[] = [];
 let hostIds = 0;
 let held: Held | null = null;
+let flight: Flight | null = null;
 let ids = 0;
 /** The open menu's pick, for the finger lifted over one of its rows. */
 let picker: ((key: string) => void) | null = null;
@@ -135,6 +156,37 @@ export function useHeld(): Held | null {
   return useSyncExternalStore(subscribe, () => held);
 }
 
+/** Sends a picked reaction to its pill: a second one picked meanwhile takes the first one's place. */
+export function flyReaction(input: Omit<Flight, "id" | "landed">) {
+  flight = { ...input, id: ++ids, landed: false };
+  say();
+}
+
+/** On its pill, which shows its own emoji again; its pixels are still leaving. */
+export function landFlight(id: number) {
+  if (flight?.id !== id) return;
+  flight = { ...flight, landed: true };
+  say();
+}
+
+export function endFlight(id: number) {
+  if (flight?.id !== id) return;
+  flight = null;
+  say();
+}
+
+export function useFlight(): Flight | null {
+  return useSyncExternalStore(subscribe, () => flight);
+}
+
+/** Whether a pill's own emoji is still in the air, or one just landed on it; null: neither. */
+export function useFlightTo(messageId: string, reaction: string): "air" | "landed" | null {
+  return useSyncExternalStore(subscribe, () => {
+    if (flight?.messageId !== messageId || flight.reaction !== reaction) return null;
+    return flight.landed ? "landed" : flight.joins ? null : "air";
+  });
+}
+
 /** The open menu hears the finger lifted over one of its rows (`pickHeld`). */
 export function setHoldPicker(pick: ((key: string) => void) | null) {
   picker = pick;
@@ -147,8 +199,8 @@ export function pickHeld(key: string) {
 
 /**
  * What a held row's parts tell its hold: its bubble and its files (where the menu lines up), the line that names who
- * speaks on a page (`PageHead`), its album, how much of its top is the empty gap above it, and whether its words stand
- * on the page itself, no bubble behind them.
+ * speaks on a page (`PageHead`), its album, how much of its top is the empty gap above it, whether its words stand on
+ * the page itself, no bubble behind them, and its reactions' pills by reaction.
  */
 export interface HoldParts {
   bubble: RefObject<NativeView | null>;
@@ -157,6 +209,7 @@ export interface HoldParts {
   album: { current: HeldAlbum | null };
   top: { current: number };
   bare: { current: boolean };
+  pills: { current: Map<string, NativeView> };
 }
 
 export const HoldPartsContext = createContext<HoldParts | null>(null);

@@ -51,7 +51,8 @@ import { RowPressable } from "@/ui/RowPressable";
 import { useSaveAll } from "../../files/actions";
 import { useOrgId } from "../../shared/hooks";
 import { QUICK_REACTIONS } from "../logic";
-import { type MessageAction, messageActionsOf } from "../sheets";
+import { type MessageAction, messageActionsOf, reactionToggleOf } from "../sheets";
+import { PILL_EMOJI_X } from "./flight";
 import {
   albumActionsOf,
   albumWordOf,
@@ -70,7 +71,18 @@ import {
   pressShift,
 } from "./logic";
 import { snapshotOf } from "./snapshot";
-import { endHold, type Held, holdHover, holdTargets, type NativeView, setHoldPicker } from "./store";
+import {
+  endHold,
+  flyReaction,
+  type Held,
+  holdHover,
+  holdTargets,
+  type NativeView,
+  setHoldPicker,
+  useFlight,
+} from "./store";
+
+export { ReactionFlight } from "./ReactionFlight";
 
 const ANDROID = Platform.OS === "android";
 const AnimatedBlur = Animated.createAnimatedComponent(BlurView);
@@ -99,6 +111,14 @@ const PREVIEW_LINES = 8;
 const SPRING_IN = { mass: 0.75, damping: 300, stiffness: 1200, overshootClamping: true };
 const OUT = { duration: 180, easing: Easing.out(Easing.cubic) };
 const QUIET = { duration: 120 };
+/** When the row is measured again as the lifted message lands, and how it follows it there. */
+const SETTLES = [40, 100];
+const SETTLE = { duration: 80 };
+/** Where a pill that is not there yet will likely be: its middle under the row, and from my bubble's end. */
+const PILL_UNDER = 25;
+const PILL_AWAY = 30;
+/** How much a reaction grows under a finger that slides onto it. */
+const GROWN = 1.25;
 /** The reactions come one after the other, from the side the message stands on, each a little past its size and back. */
 const POP = 360;
 const popOf = (order: number) =>
@@ -162,6 +182,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
   const closing = useRef(false);
+  const settling = useRef<ReturnType<typeof setTimeout>[]>([]);
   const after = useRef<(() => void)[]>([]);
 
   const finish = useCallback(() => {
@@ -183,10 +204,22 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
       });
     };
     held.measure().then((now) => {
-      if (now && origin) landing.value = liftedBox(now, held.lift).y - origin.y;
+      if (now && origin) {
+        const at = (row: HoldBox) => liftedBox(row, held.lift).y - origin.y;
+        landing.value = at(now);
+        // A reaction's pill makes the row taller, and the list may move it: it lands where the row ends up.
+        settling.current = SETTLES.map((ms) =>
+          setTimeout(() => {
+            held.measure().then((then) => {
+              if (then) landing.value = withTiming(at(then), SETTLE);
+            });
+          }, ms),
+        );
+      }
       out();
     }, out);
   });
+  useEffect(() => () => settling.current.forEach(clearTimeout), []);
 
   const actions = messageActionsOf(held.context, close, {
     t,
@@ -222,6 +255,9 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   );
   const all = [...actions.groups.flat(), ...albumActions];
   const reactions = !m.local;
+  // The reaction picked leaves the capsule itself: its place there is empty while it flies.
+  const flight = useFlight();
+  const flown = flight && !flight.landed && flight.messageId === m.id ? flight.emoji : null;
 
   // Measured again each time it opens.
   const closeMore = () => {
@@ -232,7 +268,29 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     if (key.startsWith("react:")) {
       const emoji = key.slice("react:".length);
       if (emoji !== "+") {
+        const { reaction, on } = reactionToggleOf(qc, orgId, m, held.meId, emoji);
+        const from = boxes.current.get(key)?.box;
+        const scale = holdHover.value === key ? GROWN : 1;
+        const joins = held.hasPill(reaction);
         actions.react(emoji);
+        // It flies to its pill, which stands under the message's words, at its side.
+        if (!on || !from || !place || !frame || !origin || reducedMotion) return;
+        const across = held.mine ? right - PILL_AWAY : left + HOLD_GROUND.reach + PILL_EMOJI_X;
+        flyReaction({
+          host: held.host,
+          messageId: m.id,
+          reaction,
+          emoji,
+          joins,
+          from: {
+            x: place.reactions.x + from.x + from.width / 2,
+            y: place.reactions.y + from.y + from.height / 2,
+            scale,
+          },
+          guess: { x: across, y: frame.y + frame.height + PILL_UNDER },
+          find: () =>
+            held.pillOf(reaction).then((pill) => pill && { ...pill, x: pill.x - origin.x, y: pill.y - origin.y }),
+        });
         return;
       }
       const others = held.context.onMoreReactions;
@@ -611,7 +669,11 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
               apart={i > 0 ? REACTIONS.apart : 0}
               order={held.mine ? QUICK_REACTIONS.length - i : i}
             >
-              <Text variant="display2" maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.emoji}>
+              <Text
+                variant="display2"
+                maxFontSizeMultiplier={CHROME_MAX_SCALE}
+                style={[styles.emoji, flown === emoji && styles.flown]}
+              >
                 {emoji}
               </Text>
             </Reaction>
@@ -1000,7 +1062,7 @@ function Reaction({
   const { colors, reducedMotion } = useTheme();
   const pop = reducedMotion ? undefined : POPS[order];
   const grown = useAnimatedStyle(() => ({
-    transform: [{ scale: withSpring(holdHover.value === hoverKey ? 1.25 : 1, { damping: 18, stiffness: 320 }) }],
+    transform: [{ scale: withSpring(holdHover.value === hoverKey ? GROWN : 1, { damping: 18, stiffness: 320 }) }],
   }));
   return (
     <Animated.View onLayout={onLayout} style={[{ marginLeft: apart }, grown]}>
@@ -1032,6 +1094,7 @@ const styles = StyleSheet.create({
   unseen: { opacity: 0 },
   capsule: { flexDirection: "row", alignItems: "center" },
   emoji: { textAlign: "center" },
+  flown: { opacity: 0 },
   center: { alignItems: "center", justifyContent: "center" },
   card: { overflow: "hidden", flexShrink: 1 },
   cut: { overflow: "hidden" },

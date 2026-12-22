@@ -93,3 +93,7 @@ held by `test/features/message-hold.test.ts`.
 - The menu's views are read while the message gives way, the first time. Reduce Motion lifts it as before.
 - The reactions come into their capsule one after the other, 18 ms apart, from the side the message stands on, each a
   little past its size and back.
+- A reaction picked leaves the capsule itself and flies to its pill under the message in 440 ms, as the menu closes: up
+  off the capsule, then down onto the pill, whose own emoji waits for it (someone's pill that already stood there keeps
+  its own). It lands with a few pixels in the agents' tones. The pill is looked for a few times on the way, as the list
+  makes room for it. A reaction taken back, one picked in the whole grid and Reduce Motion fly nothing.

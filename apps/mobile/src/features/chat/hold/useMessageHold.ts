@@ -105,7 +105,10 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
   const album = useRef<HeldAlbum | null>(null);
   const top = useRef(0);
   const bare = useRef(false);
-  const parts = useMemo<HoldParts>(() => ({ bubble, files, head, album, top, bare }), []);
+  const parts = useMemo<HoldParts>(
+    () => ({ bubble, files, head, album, top, bare, pills: { current: new Map() } }),
+    [],
+  );
   // Its menu goes with the row: a conversation closing under it leaves nothing open.
   useEffect(() => () => dropHold(parts), [parts]);
   /** The row's own copy: 1 at rest, 0 while the lifted one shows, up to 2 as a finger presses it in. */
@@ -185,6 +188,8 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
           shown.value = 1;
         },
         measure: () => windowBox(rowRef.current),
+        hasPill: (reaction) => parts.pills.current.has(reaction),
+        pillOf: (reaction) => windowBox(parts.pills.current.get(reaction) ?? null),
       });
     } finally {
       lifting.current = false;

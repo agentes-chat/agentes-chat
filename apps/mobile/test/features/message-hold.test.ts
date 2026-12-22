@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { BITS, flightAt, RISE } from "../../src/features/chat/hold/flight";
 import {
   albumActionsOf,
   albumWordOf,
@@ -334,6 +335,61 @@ describe("the finger dragged from the hold", () => {
     // message once crashed on `HOLD_DEAD`): every parameter is one the caller passes.
     expect(movedPast.length).toBe(3);
     expect(targetAt.length).toBe(3);
+  });
+});
+
+describe("a picked reaction on its way to its pill", () => {
+  /** From the capsule to a pill under the message, or, near the screen's foot, one over it. */
+  const ways = [
+    { dx: -120, dy: 210 },
+    { dx: 90, dy: -60 },
+    { dx: 0, dy: 8 },
+  ];
+
+  test("it leaves the capsule where it stood, at the size it had there, and ends on the pill at the pill's size", () => {
+    for (const { dx, dy } of ways) {
+      for (const leaves of [1, 1.25]) {
+        const out = flightAt(0, dx, dy, leaves);
+        expect(out.x).toBeCloseTo(0);
+        expect(out.y).toBeCloseTo(0);
+        expect(out.scale).toBeCloseTo(leaves);
+      }
+      const end = flightAt(1, dx, dy, 1);
+      expect(end.x).toBeCloseTo(dx);
+      expect(end.y).toBeCloseTo(dy);
+      expect(28 * end.scale).toBeCloseTo(15);
+    }
+  });
+
+  test("it rises clear of both ends, then only falls, in one unbroken way", () => {
+    for (const { dx, dy } of ways) {
+      const way = Array.from({ length: 101 }, (_, i) => flightAt(i / 100, dx, dy, 1));
+      const top = Math.min(...way.map((p) => p.y));
+      expect(top).toBeCloseTo(Math.min(0, dy) - 26);
+      const at = way.findIndex((p) => p.y === top);
+      expect(at / 100).toBeCloseTo(RISE, 1);
+      for (const [i, p] of way.entries()) {
+        const before = way[i - 1];
+        if (!before) continue;
+        if (i <= at) expect(p.y).toBeLessThanOrEqual(before.y);
+        else expect(p.y).toBeGreaterThanOrEqual(before.y);
+        // No jump where the two halves meet, nor anywhere else.
+        expect(Math.hypot(p.x - before.x, p.y - before.y)).toBeLessThan(16);
+      }
+    }
+  });
+
+  test("its pixels leave all around, never as one ring", () => {
+    const reach = BITS.map((b) => Math.round(Math.hypot(b.x, b.y)));
+    expect(BITS).toHaveLength(12);
+    expect(new Set(reach).size).toBeGreaterThan(2);
+    for (const side of [
+      BITS.filter((b) => b.x > 0),
+      BITS.filter((b) => b.x < 0),
+      BITS.filter((b) => b.y > 0),
+      BITS.filter((b) => b.y < 0),
+    ])
+      expect(side.length).toBeGreaterThanOrEqual(5);
   });
 });
 

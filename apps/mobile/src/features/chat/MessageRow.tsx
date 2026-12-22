@@ -86,6 +86,7 @@ import Animated, {
   Easing,
   type EntryExitAnimationFunction,
   FadeOut,
+  Keyframe,
   LayoutAnimationConfig,
   LinearTransition,
   withTiming,
@@ -159,7 +160,7 @@ import { ClippedMessage, OpenedMessagesContext } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
 import { ApprovalInline, CodingThreadLink, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { ContactOfferRow, FeedbackOfferRow } from "./FeedbackOffer";
-import { useHoldParts } from "./hold/store";
+import { type NativeView, useFlightTo, useHoldParts } from "./hold/store";
 import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import { LinkPreviews } from "./LinkPreviews";
@@ -2100,6 +2101,8 @@ function Reactions({
   const { colors: c, reducedMotion: reduced } = useTheme();
   const pills = reactionPills(reactions, meId);
   const shown = pills.length > 0 && !m.local;
+  // Where each pill is: a reaction picked from the held message flies to its own (ADR 0310).
+  const places = useHoldParts()?.pills.current;
   // A pill someone adds or takes back while the row shows fades and the others slide aside; those there when the row
   // mounts (scrolling to it) just show, and none lingers when the row goes.
   const motion = reduced ? {} : { entering: PILL_IN, exiting: PILL_OUT, layout: PILL_MOVE };
@@ -2110,7 +2113,14 @@ function Reactions({
           {pills.flatMap((p) => [
             ...(p.people > 0
               ? [
-                  <Animated.View key={`p:${p.reaction}`} {...motion}>
+                  <Animated.View
+                    key={`p:${p.reaction}`}
+                    ref={(pill: NativeView | null) => {
+                      if (pill) places?.set(p.reaction, pill);
+                      else places?.delete(p.reaction);
+                    }}
+                    {...motion}
+                  >
                     {/* The press's own light tap is the toggle's haptic. */}
                     <PressScale
                       onPress={() => onToggle({ reaction: p.reaction, on: !p.mine })}
@@ -2122,9 +2132,7 @@ function Reactions({
                       accessibilityState={{ selected: p.mine }}
                       contentStyle={[styles.react, { backgroundColor: fill }, p.mine && { borderColor: c.outline }]}
                     >
-                      <Text variant="subhead" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-                        {p.emoji}
-                      </Text>
+                      <PillEmoji messageId={m.id} reaction={p.reaction} emoji={p.emoji} />
                       <Count value={p.people} size={14} />
                     </PressScale>
                   </Animated.View>,
@@ -2151,6 +2159,26 @@ function Reactions({
   );
 }
 
+/** A pill's emoji: out of sight while the one just picked flies to it, a little larger for a moment as it lands. */
+function PillEmoji({ messageId, reaction, emoji }: { messageId: string; reaction: string; emoji: string }) {
+  const flight = useFlightTo(messageId, reaction);
+  const words = (
+    <Text variant="subhead" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+      {emoji}
+    </Text>
+  );
+  if (flight === null) return words;
+  return (
+    <Animated.View
+      key={flight}
+      style={flight === "air" ? styles.away : null}
+      {...(flight === "landed" ? { entering: LANDED } : {})}
+    >
+      {words}
+    </Animated.View>
+  );
+}
+
 const REACT_SLOP = { top: 7, bottom: 7 };
 const UNSENT_SLOP = { top: 14, bottom: 14, left: 12, right: 12 };
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
@@ -2166,6 +2194,12 @@ const PILL_IN: EntryExitAnimationFunction = () => {
   };
 };
 const PILL_OUT = FadeOut.duration(120);
+/** The emoji that flew to the pill, on it. */
+const LANDED = new Keyframe({
+  0: { transform: [{ scale: 1.24 }] },
+  60: { transform: [{ scale: 0.96 }], easing: EASE_OUT },
+  100: { transform: [{ scale: 1 }], easing: EASE_OUT },
+}).duration(300);
 const PILL_MOVE = LinearTransition.duration(200);
 /** The emoji at the finger: in at once, rising a little as it leaves. */
 const POP_IN: EntryExitAnimationFunction = () => {
@@ -2304,6 +2338,7 @@ const styles = StyleSheet.create({
   pop: { position: "absolute", width: POP, height: POP, alignItems: "center", justifyContent: "center" },
   popEmoji: { fontSize: 22, lineHeight: 26 },
   hint: { marginTop: 4 },
+  away: { opacity: 0 },
   // The outline is always there (clear unless it is mine), so a pill keeps its size when I add or take mine.
   react: {
     minHeight: 30,
