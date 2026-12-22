@@ -130,7 +130,7 @@ async function usage(db: Database, orgId: string, userId: string, now: Date) {
   return { calls: row?.calls ?? 0, newAgents: row?.newAgents ?? 0, month: Number(row?.month ?? 0) };
 }
 
-/** Configurações › Você › Aprovações: the right hand's part. */
+/** Configurações › Avançado › Aprovações: the right hand's part. */
 export async function getRightHandApprovals(
   db: Database,
   userId: string,
@@ -408,7 +408,9 @@ export function decisionPrompt(input: DecisionInput): { system: string; user: st
 
 /** The model's answer, read strictly: anything but a clean approve is a pass. */
 export function readDecision(text: string): { decision: "approve" | "pass"; reason: string } {
-  const json = /\{[\s\S]*\}/.exec(text)?.[0];
+  const open = text.indexOf("{");
+  const close = text.lastIndexOf("}");
+  const json = open >= 0 && close > open ? text.slice(open, close + 1) : undefined;
   try {
     const parsed = json ? (JSON.parse(json) as { decision?: unknown; reason?: unknown }) : {};
     const reason = typeof parsed.reason === "string" ? parsed.reason.trim().slice(0, RIGHT_HAND_CAPS.reasonChars) : "";

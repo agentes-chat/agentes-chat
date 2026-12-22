@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fakeDevicesOf, fakeMachinesOf, NOW } from "../../test/fake-api";
 import { acmeDevices, acmeState, BUILD_PC, IMAC, IPHONE, MAC, ORG_ID, PIXEL } from "../../test/fixtures/devices";
+import { storyI18n } from "../app";
 import { dialogOpen, openMenu, press } from "../plays";
 import { filesScreen as screen } from "./page";
 
@@ -65,6 +66,60 @@ export const PhonesOnly: StoryObj = withDevices(devices, async () => {
   await userEvent.click(await page().findByRole("radio", { name: /Phones/ }, { timeout: 5000 }));
 });
 
+/** Two profiles with the same default name and a paused browser whose name wraps on a phone. */
+export const BrowsersOnly: StoryObj = {
+  ...screen(devices, {
+    state,
+    prepare: (api) => {
+      const profile = {
+        name: "My browser",
+        agentIds: ["guide"],
+        online: true,
+        paused: false,
+        lastSeenAt: NOW.toISOString(),
+      };
+      fakeDevicesOf.get(api)?.set({
+        devices: acmeDevices(NOW).devices,
+        requests: [],
+        browsers: [
+          { ...profile, id: "home", online: false },
+          { ...profile, id: "work" },
+          { ...profile, id: "demo", name: "Browser for customer support and product demonstrations", paused: true },
+        ],
+        browserAgents: [{ id: "guide", name: "Guide" }],
+      });
+    },
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      const filter = await page().findByRole("radio", {
+        name: (name) => name.startsWith(t("devices.filter.browsers")),
+      });
+      await userEvent.click(filter);
+      const list = within(await page().findByRole("list", { name: t("settings.section.devices") }));
+      const rows = list.getAllByRole("listitem");
+      await expect(rows).toHaveLength(3);
+      for (const row of rows) await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+
+      // A short name, its status and both controls share a centre. Narrow rows can wrap the status and omit access.
+      const ready = await list.findByText(t("devices.status.ready"));
+      const row = ready.closest<HTMLElement>('[role="listitem"]');
+      if (!row) throw new Error("Missing browser row");
+      const access = within(row).queryByRole("button", { name: t("devices.who.title") });
+      if (access) {
+        const middle = (element: HTMLElement) => {
+          const box = element.getBoundingClientRect();
+          return box.top + box.height / 2;
+        };
+        const name = within(row).getByRole("button", { name: "My browser" });
+        const settings = within(row).getByRole("button", { name: t("devices.menu", { name: "My browser" }) });
+        for (const part of [name, ready, access])
+          await expect(Math.abs(middle(part) - middle(settings))).toBeLessThanOrEqual(1);
+      }
+    },
+  }),
+  tags: ["mid-width", "long-text"],
+};
+
 /** A search that finds nothing. */
 export const NoMatch: StoryObj = withDevices(devices, async () => {
   const search = await page().findByRole("searchbox", { name: "Search devices" }, { timeout: 5000 });
@@ -91,29 +146,30 @@ export const ConnectDialog: StoryObj = withDevices(devices, async () => {
   await dialogOpen("Connect a device");
 });
 
-const browserDownload = () => page().findByRole("link", { name: "Download extension" });
+const browserStore = () => page().findByRole("link", { name: "Add to Chrome" });
 
 export const BrowserInstall: StoryObj = withDevices(devices, async () => {
   await press("Connect a device");
   await press(/^Browser/);
-  await expect(await browserDownload()).toBeVisible();
+  await expect(await browserStore()).toBeVisible();
   await expect(page().queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
 });
 
-export const BrowserInstructions: StoryObj = withDevices(devices, async () => {
+/** Back from the extension's Chrome Web Store page, opened in a new tab: I’ve installed it leads. */
+export const BrowserStoreOpened: StoryObj = withDevices(devices, async () => {
   await press("Connect a device");
   await press(/^Browser/);
-  const link = await browserDownload();
+  const link = await browserStore();
   link.addEventListener("click", (event) => event.preventDefault(), { once: true });
   await userEvent.click(link);
-  await expect(await page().findByText(/Turn on Developer mode/)).toBeVisible();
+  await waitFor(() => expect(page().getByRole("button", { name: "I’ve installed it" })).toHaveClass("ac-btn--primary"));
 });
 
 export const ConnectBrowser: StoryObj = withDevices(devices, async () => {
   await press("Connect a device");
   await press(/^Browser/);
   await press("I’ve installed it");
-  await expect(await browserDownload()).toBeVisible();
+  await expect(await browserStore()).toBeVisible();
 });
 
 export const BrowserAccess: StoryObj = screen(devices, {

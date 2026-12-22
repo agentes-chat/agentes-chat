@@ -53,12 +53,17 @@ const facts = () => document.querySelector("main.call-page .call-page__facts");
 const userSocket = (r: Awaited<ReturnType<typeof renderApp>>) =>
   r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
 
-const recordingEvent = (change: "started" | "stopped", by: string | null, reason: string | null = "person") => ({
+const recordingEvent = (
+  change: "started" | "stopped",
+  by: string | null,
+  reason: string | null = "person",
+  kind: "person" | "agent" = "person",
+) => ({
   type: "call.recording",
   callId: "call-eng",
   channelId: ENG_ID,
   change,
-  by: by ? { kind: "person", id: by } : null,
+  by: by ? { kind, id: by } : null,
   reason,
   recording: {
     id: "rec-1",
@@ -69,6 +74,10 @@ const recordingEvent = (change: "started" | "stopped", by: string | null, reason
     stoppedAt: null,
   },
 });
+
+/** The toast whose words read `words` (a name in it is drawn with its face, so the words span several elements). */
+const toastSaying = (words: string) =>
+  [...document.querySelectorAll<HTMLElement>(".ac-toast")].find((t) => t.textContent?.includes(words)) ?? null;
 
 describe("recording a call", () => {
   test("the first Record asks once; the server is asked with the captions and theme; the button turns into Stop", async () => {
@@ -83,7 +92,7 @@ describe("recording a call", () => {
     await click(within(ask).getByRole("button", { name: "Gravar" }));
     const asked = state.calls.find((c) => c.method === "calls.startRecording");
     expect(asked?.args[0]).toBe("call-eng");
-    expect(asked?.args[1]).toEqual({ captions: true, theme: "light" });
+    expect(asked?.args[1]).toEqual({ captions: false, theme: "light" });
     expect(localStorage.getItem(RECORD_CONFIRMED_KEY)).toBe("1");
     const stop = within(stage()).getByRole("button", { name: "Parar de gravar" });
     expect(stop.getAttribute("aria-pressed")).toBe("true");
@@ -97,6 +106,22 @@ describe("recording a call", () => {
     await click(within(stage()).getByRole("button", { name: "Gravar" }));
     expect(screen().queryByRole("dialog", { name: "Gravar esta chamada?" })).toBeNull();
     expect(state.calls.filter((c) => c.method === "calls.startRecording")).toHaveLength(2);
+  });
+
+  test("the small window's bar marks the recording with its dot alone, on the time's line", async () => {
+    localStorage.setItem(RECORD_CONFIRMED_KEY, "1");
+    const state = withCall(seedState());
+    const eng = state.channels.find((c) => c.id === ENG_ID);
+    if (eng) eng.voice = false;
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    await click(within(stage()).getByRole("button", { name: "Gravar" }));
+    const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
+    await click(within(nav).getByRole("link", { name: /general/ }));
+    const mark = document.querySelector<HTMLElement>(".call-mini .call-mini__time .ac-rec-mark");
+    expect(mark?.getAttribute("title")).toBe("Gravando");
+    expect(mark?.querySelector(".ac-rec-mark__label")).toBeNull();
   });
 
   test("while the recorder starts the button waits, off and spinning", async () => {
@@ -146,7 +171,8 @@ describe("recording a call", () => {
     await act(async () => socket.push({ type: "event", scope: "user", event: recordingEvent("started", "u-joao") }));
     await settle(6);
     expect(played.at(-1)).toBe("recordingStart");
-    expect(screen().getByText("João começou a gravar")).toBeTruthy();
+    // Who pressed it leads the toast with their face.
+    expect(toastSaying("João começou a gravar")?.querySelector(".ac-who > .ac-avatar")).not.toBeNull();
     expect(facts()?.querySelector(".ac-rec-mark")).not.toBeNull();
     // The sidebar's voice list marks it too.
     expect(document.querySelector(".voice-roster .ac-rec-mark")).not.toBeNull();
@@ -158,6 +184,29 @@ describe("recording a call", () => {
     expect(played.at(-1)).toBe("recordingStop");
     expect(screen().getByText("A gravação parou: a chamada terminou")).toBeTruthy();
     expect(facts()?.querySelector(".ac-rec-mark")).toBeNull();
+  });
+
+  test("a recording an agent started or stopped for someone names the agent, even to the person who asked", async () => {
+    const state = withCall(seedState());
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const socket = userSocket(r);
+    await act(async () => socket.open());
+    const call = state.voiceCalls?.live[0];
+    if (call) call.recording = { id: "rec-1", startedAt: NOW.toISOString(), state: "recording" };
+    await act(async () =>
+      socket.push({ type: "event", scope: "user", event: recordingEvent("started", ADA_ID, null, "agent") }),
+    );
+    await settle(6);
+    expect(toastSaying("Ada começou a gravar")?.querySelector(".ac-who > .ac-avatar")).not.toBeNull();
+    expect(screen().queryByText("Você começou a gravar")).toBeNull();
+    if (call) call.recording = null;
+    await act(async () =>
+      socket.push({ type: "event", scope: "user", event: recordingEvent("stopped", ADA_ID, "person", "agent") }),
+    );
+    await settle(6);
+    expect(toastSaying("Ada parou de gravar")).toBeTruthy();
   });
 
   test("joining a call already recorded says so once, with no sound", async () => {
