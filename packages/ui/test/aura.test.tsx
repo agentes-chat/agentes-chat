@@ -90,3 +90,10 @@ test("a fine line right outside the face at every size, the web's widths the sha
     undo();
   }
 });
+
+test("the aura moves in steps, never on every frame of the screen", async () => {
+  const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url)).text();
+  const moves = [...css.matchAll(/animation: ac-aura-[\w-]+ [^;]+;/g)].map(([rule]) => rule);
+  expect(moves).toHaveLength(2);
+  for (const rule of moves) expect(rule).toMatch(/ steps\(\d+\) infinite;$/);
+});
