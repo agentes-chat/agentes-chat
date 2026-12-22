@@ -1,6 +1,6 @@
 {
   "id": "1288fa4f-7267-4d3f-a7c8-0426dabb3564",
-  "prevId": "31380e26-430b-435b-b9af-f54644da242d",
+  "prevId": "dc67a374-eb74-4e04-ab01-dfecdf8746f5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4093,6 +4093,12 @@
         "screen_on": {
           "name": "screen_on",
           "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "screen_by": {
+          "name": "screen_by",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
