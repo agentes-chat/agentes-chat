@@ -8,7 +8,6 @@ import {
   workTime,
 } from "@agenteschat/client/lib/agent-work";
 import { agentListTag } from "@agenteschat/client/lib/audience";
-import { lowerFirst } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { agentFaceWord } from "@agenteschat/client/lib/presence";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -203,10 +202,8 @@ export function rowFacts(r: ConversationRow, state: RowState | undefined, ctx: R
     const lead = who
       ? t(`mobile.homeNow.waitLeadBy.${waits.wait}`, { name: who })
       : t(`mobile.homeNow.waitLead.${waits.wait}`);
-    // The request goes on from its lead ("Espera seu ok: fazer o merge…"); a question is its own words.
-    const text = waits.wait === "approval" ? lowerFirst(waits.title, locale) : waits.title;
-    label = `${lead} ${text}`;
-    line = { kind: "wait", lead, text };
+    label = `${lead} ${waits.title}`;
+    line = { kind: "wait", lead, text: waits.title };
   } else if (r.kind === "thread" && threadState) {
     const word = threadWorkWord(t, threadState, { at: r.laterAt, locale, now });
     const tone = threadWorkTone(threadState);

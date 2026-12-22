@@ -211,18 +211,17 @@ describe("a conversation's row says it from plain values, worked out once per sc
   const waits = (over: Partial<Extract<RowState, { kind: "waiting" }>> = {}): RowState => ({
     kind: "waiting",
     wait: "approval",
-    title: "Merge PR #128",
+    title: "merge PR #128",
     agentId: ada.id,
     ...over,
   });
 
-  test("what waits on you says so and what it is, in one line; a request goes on from its lead", async () => {
+  test("what waits on you says so and what it is, in one line, in the words it came with", async () => {
     const ctx = await context();
     const facts = rowFacts(agentDm(), waits(), ctx);
     expect(facts.line).toEqual({ kind: "wait", lead: "Needs your OK:", text: "merge PR #128" });
     expect(facts.label).toBe("Needs your OK: merge PR #128");
     expect(facts.face).toBe("idle");
-    // A question is its own words: its first letter stays.
     expect(rowFacts(agentDm(), waits({ wait: "question", title: "Which day?" }), ctx).line).toEqual({
       kind: "wait",
       lead: "Asks:",
