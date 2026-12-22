@@ -701,6 +701,10 @@ on sliding over the list. The slide itself read as slow: half of its 400 ms went
   stands in a screen from its first frame has a plain picture of itself under its canvas: a face's still (every living
   face in a tile, `StaticAvatarView`), and the home's sky as a gradient of its own mean color (`PageSky`), which the
   canvas covers whole.
+- **What fades in always arrives.** Reanimated 4.7.1 starts an entrance as the change is read, and Android can put the
+  view on screen only after that: on a busy or slow phone every frame of a 160 ms fade ran before its view existed, and
+  the view then stayed invisible for good (the Drive with its title and filters and nothing under them). 4.7.2 holds the
+  frames until the view is queued, so the app is on it ahead of the version Expo 58 names, with the same peers.
 
 Web: its conversations change in place.
 
