@@ -37,6 +37,7 @@ import { firstName, joinNames, nextLabel, whenAt } from "@agenteschat/client/lib
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
+import type { TFunction } from "i18next";
 import { type ReactNode, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -47,6 +48,7 @@ import {
   DECISION_CLEAR,
   DecisionEdges,
   DecisionKeys,
+  type DecisionOutcome,
   Disclosure,
   FacePile,
   Icon,
@@ -55,20 +57,23 @@ import {
   MESSAGE_CARD_X,
   PressScale,
   ProviderLogo,
-  RADIUS,
   SkeletonList,
   Text,
   TOUCH,
+  useDecisionMade,
   useReducedMotion,
   useToast,
 } from "@/ui";
+import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
-import { ApprovalDecision, type DecisionEntry, useApprovalEntries } from "../approvals/ApprovalDecision";
+import { SPACE } from "@/ui/rhythm";
+import { ApprovalDecision, type DecisionEntry, decisionMenu, useApprovalEntries } from "../approvals/ApprovalDecision";
 import { approvalAction, approvalRisk, approveAlwaysGroupEntries } from "../approvals/logic";
 import {
   ApprovalAheadLine,
   ApprovalMark,
   approvalHeadline,
+  decisionHaptic,
   HeldLine,
   useApprovalWhere,
   useApproveAlwaysWith,
@@ -83,11 +88,12 @@ import { chatEndHref, chatHref } from "../links/logic";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
-import { agentLook, genderOf } from "../shared/logic";
+import { agentLook } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
-import { successHaptic, useSurface } from "../shared/parts";
+import { useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
+import { useDockedHere, useInDock } from "./ask-dock-parts";
 import {
   type AskAnswer,
   AskButtons,
@@ -128,18 +134,28 @@ export function ApprovalInline({ approvalId, messageId }: { approvalId: string; 
   return <ApprovalAsk approval={asOfNow(a)} />;
 }
 
-/** Approvals whose burst already played: a pill scrolling back into view, or remounted, stays quiet. */
+/** Approvals whose burst already played: a card scrolling back into view, or remounted, stays quiet. */
 const celebrated = new Set<string>();
-/** How fresh a decision still bursts: the card turning into the pill, not an old one loading. */
+/** How fresh a decision still bursts: the card saying it went through, not an old one loading. */
 const CELEBRATE_MS = 10_000;
+
+/** Whether I decided this one a moment ago, here or in its sheet: its card says so where the key was pressed. */
+function decidedJustNow(a: Approval, meId: string | null): boolean {
+  if ((a.status !== "approved" && a.status !== "refused") || !meId || a.decidedByUserId !== meId || !a.decidedAt)
+    return false;
+  return Date.now() - Date.parse(a.decidedAt) <= CELEBRATE_MS;
+}
 
 /** The agent's color when I approved this one just now and it hasn't burst yet; null otherwise. */
 function celebrationFor(a: Approval, meId: string | null, color: string): string | null {
-  if (a.status !== "approved" || !meId || a.decidedByUserId !== meId || !a.decidedAt) return null;
-  if (celebrated.has(a.id) || Date.now() - new Date(a.decidedAt).getTime() > CELEBRATE_MS) return null;
+  if (a.status !== "approved" || celebrated.has(a.id) || !decidedJustNow(a, meId)) return null;
   celebrated.add(a.id);
   return color;
 }
+
+/** How a decision reads on the key that made it: the state's own word. */
+const outcomeWord = (t: TFunction, status: Approval["status"]) =>
+  t(status === "approved" ? "approvals.status.approved" : "approvals.status.refused");
 
 /**
  * How one request ended, for its card's result line: who decided ("Approved by you") and when (an expired one by its
@@ -155,9 +171,15 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
   const orgId = useOrgId();
   const known = useApprovals(orgId).data;
   const zone = useRoutineZone(orgId, a.routineId);
-  // Approved by me a moment ago (the card answered on screen): the check bursts once in the agent's tones.
+  // Approved by me a moment ago (the card answered on screen): the check bursts once in the agent's tones. Read once,
+  // as the decision lands: it stays true of this card while it says so.
   const celebrate = useRef<string | null>(null);
-  if (a.status === "pending") return null;
+  const mine = useRef<boolean | null>(null);
+  if (a.status === "pending") {
+    mine.current = null;
+    return null;
+  }
+  mine.current ??= decidedJustNow(a, meId);
   // Approved and waiting for a request asked before it: what for, and what moves it (`HeldLine`).
   const waitsOn = approvalLine([a], known).get(a.id)?.waitsOn;
   celebrate.current ??= celebrationFor(a, meId, agentLook(dir.anyAgent(a.agentId)).color);
@@ -172,6 +194,7 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
     refused: a.status === "refused",
     words: decisionOutcome(t, a, meId, (id) => dir.memberById.get(id)?.name),
     celebrate: celebrate.current,
+    made: mine.current ? outcomeWord(t, a.status) : null,
     time: endedAt ? when.short(endedAt) : undefined,
     note: lines.join("\n") || null,
     actions: waitsOn ? (
@@ -189,13 +212,86 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
 }
 
 /**
- * Several requests of one agent in one conversation on one card: who asks and how many ("Ada asks for 3 approvals"),
- * then one line per request (its action and where it acts), each opening its own sheet with its own decision, then
- * "Approve all" / "Refuse all" over the ones listed now (held when any is high risk), or a lone remaining request's own
- * buttons. A decided request stays a quiet line with how it ended. Every request decided, each stays its own card with
- * how it ended (`ApprovalAsk`). Someone who may decide only some reads that "Approve all" covers only those.
+ * Several requests of one agent in one conversation: one card while any waits (`WaitingGroup`), and for a moment after
+ * the last was decided here, its key saying how it went. Every request decided, each stays its own card with how it
+ * ended (`DecidedGroup`).
  */
 function ApprovalGroupAsk({ items }: { items: Approval[] }) {
+  const { t } = useTranslation();
+  const meId = useRowMeId();
+  const asks = useAskStore();
+  const [first] = items;
+  const waits = items.some((a) => a.status === "pending");
+  const outcome = useRef<DecisionOutcome | null>(null);
+  if (waits) outcome.current = null;
+  else outcome.current ??= groupOutcome(t, items, meId);
+  // Over the field it stays the one card until it leaves there, and its message keeps the stub until then.
+  const inDock = useInDock();
+  const made = useDecisionMade(outcome.current, inDock);
+  const docked = useDockedHere(
+    asks,
+    items.map((a) => a.id),
+    !inDock,
+  );
+  if (!first) return null;
+  if (waits || made || docked || inDock) return <WaitingGroup first={first} items={items} made={made} />;
+  return <DecidedGroup items={items} />;
+}
+
+/** How a card of several went, when I decided the last of it just now; null otherwise. */
+function groupOutcome(t: TFunction, items: readonly Approval[], meId: string | null): DecisionOutcome | null {
+  const last = items.reduce<Approval | null>(
+    (at, a) => (decidedJustNow(a, meId) && (a.decidedAt ?? "") >= (at?.decidedAt ?? "") ? a : at),
+    null,
+  );
+  return last && { done: last.status === "approved", words: outcomeWord(t, last.status) };
+}
+
+/**
+ * Every request of a card decided: each stays its own card with how it ended (`ApprovalAsk`), a message's parts apart;
+ * ones decided together read as one ("6 × Dismiss alert", `ApprovalRunCard`).
+ */
+function DecidedGroup({ items }: { items: Approval[] }) {
+  const { t, i18n } = useTranslation();
+  const rhythm = useRhythm();
+  const line = approvalLine(items, useApprovals(useOrgId()).data);
+  const runs = decidedRuns(
+    items,
+    (a) => approvalHeadline(t, a, i18n.language),
+    (a) => Boolean(line.get(a.id)?.waitsOn),
+  );
+  return (
+    <View style={{ gap: rhythm.part }}>
+      {runs.map((run) => {
+        const [one, ...more] = run;
+        if (!one) return null;
+        return more.length > 0 ? (
+          <ApprovalRunCard key={one.id} first={one} items={run} />
+        ) : (
+          <ApprovalAsk key={one.id} approval={one} />
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Several requests of one agent on one card: who asks and how many ("Ada asks for 3 approvals"), then one line per
+ * request (its action and where it acts), each opening its own sheet with its own decision, then "Approve all" /
+ * "Refuse all" over the ones listed now (held when any is high risk), or a lone remaining request's own buttons, the
+ * card's ⋯ on its title's line either way (`useGroupEntries`, the lone one's own). A decided request stays a quiet line
+ * with how it ended. Someone who may decide only some reads that "Approve all" covers only those.
+ */
+function WaitingGroup({
+  first,
+  items,
+  made,
+}: {
+  first: Approval;
+  items: Approval[];
+  /** The last of them decided here just now: the key says how it went before the card goes. */
+  made: DecisionOutcome | null;
+}) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const dir = useRowDirectory();
@@ -204,65 +300,40 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   const asks = useAskStore();
   const all = useDecideApprovals(orgId);
   const known = useApprovals(orgId).data;
-  const rhythm = useRhythm();
-  const first = items[0];
-  const solo = items.length > 0 ? approveAllScope(items).ids : [];
-  const lone = solo.length === 1 ? items.find((a) => a.id === solo[0]) : undefined;
-  if (!first) return null;
-  const waiting = items.filter((a) => a.status === "pending");
-  // Every request decided: each stays its own card with how it ended (`ApprovalAsk`), a message's parts apart; ones
-  // decided together read as one ("6 × Dismiss alert", `ApprovalRunCard`).
-  if (waiting.length === 0) {
-    const line = approvalLine(items, known);
-    const runs = decidedRuns(
-      items,
-      (a) => approvalHeadline(t, a, i18n.language),
-      (a) => Boolean(line.get(a.id)?.waitsOn),
-    );
-    return (
-      <View style={{ gap: rhythm.part }}>
-        {runs.map((run) => {
-          const [one, ...more] = run;
-          if (!one) return null;
-          return more.length > 0 ? (
-            <ApprovalRunCard key={one.id} first={one} items={run} />
-          ) : (
-            <ApprovalAsk key={one.id} approval={one} />
-          );
-        })}
-      </View>
-    );
-  }
-  const name = dir.agentById.get(first.agentId)?.name ?? "";
-  const g = genderOf(name);
   const { ids, waiting: count, blocked } = approveAllScope(items);
+  const lone = ids.length === 1 ? items.find((a) => a.id === ids[0]) : undefined;
+  const name = dir.agentById.get(first.agentId)?.name ?? "";
+  // The one left to decide: its own approving, refusing and ⋯ (read for the first one while there are more, so their
+  // hooks keep their place).
+  const one = lone ?? first;
+  const solo = useApproveNow(one, () => asks?.settle(one.id), true);
+  const turnDown = useRefuseApproval(one, () => asks?.settle(one.id), true);
+  const soloMore = useApprovalEntries(lone, name, () => solo.approve(true));
+  const settle = (list: string[]) => {
+    for (const id of list) asks?.settle(id);
+  };
+  const groupMore = useGroupEntries(items, name, settle);
+  const busy = all.isPending || groupMore.pending || solo.pending || turnDown.pending;
   // The owner it was asked under, else its agent's: a person, or a role by its name (ADR 0085, addendum of 2026-11-21).
   const ownerOf = approvalOwnerOf(first, dir.agentById.get(first.agentId));
   const owner = approvalGroupWaitsFor(items, ownerNameIn(ownerOf, dir.memberById, roles));
   const line = approvalLine(items, known);
-  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
-  const decideMany = (list: string[], decision: "approve" | "refuse") =>
+  // The card says how it went, on its key: no toast says it again.
+  const decideMany = (decision: "approve" | "refuse") => {
+    decisionHaptic(decision);
     all.mutate(
-      { ids: list, decision },
+      { ids, decision },
       {
-        onSuccess: () => {
-          for (const id of list) asks?.settle(id);
-          if (decision === "approve") {
-            successHaptic();
-            toast({
-              title: t("mobile.approval.approved"),
-              subtitle: t(`mobile.approval.approvedSub${g}`, { name }),
-              agentId: first.agentId,
-            });
-          }
-        },
-        onError: failed,
+        onSuccess: () => settle(ids),
+        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
       },
     );
-  const settle = (list: string[]) => {
-    for (const id of list) asks?.settle(id);
   };
-  const head = t("approval.groupHead", { count: waiting.length, name: name || t("channel.unknownAgent") });
+  // How many asked, while its last key says how they went.
+  const asked = useRef(count);
+  if (count > 0) asked.current = count;
+  const head = t("approval.groupHead", { count: asked.current, name: name || t("channel.unknownAgent") });
+  const high = items.some((a) => ids.includes(a.id) && approvalRisk(a) === "high");
   const partial =
     blocked > 0 && ids.length > 0 ? (
       <Text variant="footnote" tone="muted">
@@ -272,39 +343,58 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   return (
     <AskCard
       id={first.id}
-      dockIds={waiting.map((a) => a.id)}
+      dockIds={items.map((a) => a.id)}
       kind="approval"
       agentId={first.agentId}
-      waitsFor={ids.length > 0 ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
-      mine={ids.length > 0}
+      waitsFor={ids.length > 0 || made ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
+      mine={ids.length > 0 || made !== null}
+      made={made}
       lead=""
       heading={{ title: head }}
+      menu={
+        lone
+          ? decisionMenu(t, approvalHeadline(t, lone, i18n.language), soloMore, {
+              details: () => router.push(`/approval/${lone.id}`),
+              disabled: busy,
+            })
+          : ids.length > 1
+            ? decisionMenu(t, head, groupMore.entries, { details: null, disabled: busy })
+            : null
+      }
       body={
         <>
-          <View style={styles.items}>
+          <View>
             {items.map((a) => (
               <ApprovalGroupItem key={a.id} approval={a} place={line.get(a.id)} />
             ))}
           </View>
-          {/* From the card's edge, as its words: the lines above reach past it for their hairlines. */}
           {partial}
         </>
       }
       foot={
         ids.length > 1 ? (
           <AskFoot>
-            <GroupDecision
-              list={items}
-              name={name}
-              title={head}
-              busy={all.isPending}
-              onDecide={decideMany}
-              onSettled={settle}
+            <ApprovalDecision
+              request
+              high={high}
+              label={t("approval.all.approve")}
+              refuseLabel={t("approval.all.refuse")}
+              onApprove={() => decideMany("approve")}
+              onRefuse={() => decideMany("refuse")}
+              disabled={busy}
             />
           </AskFoot>
         ) : lone ? (
           <AskFoot>
-            <LoneDecision approval={lone} name={name} />
+            <ApprovalDecision
+              request
+              high={solo.high}
+              label={solo.high ? t("mobile.approval.hold") : t("mobile.approval.approve")}
+              refuseLabel={t("mobile.approval.refuse")}
+              onApprove={() => solo.approve()}
+              onRefuse={turnDown.refuse}
+              disabled={busy}
+            />
           </AskFoot>
         ) : undefined
       }
@@ -349,7 +439,7 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
             </View>
           </Pressable>
           {open ? (
-            <View style={styles.items}>
+            <View>
               {items.map((a) => (
                 <Pressable
                   key={a.id}
@@ -357,7 +447,6 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
                   accessibilityRole="button"
                   accessibilityHint={t("common.details")}
                   style={({ pressed }) => [
-                    styles.item,
                     styles.divided,
                     { borderTopColor: c.line2 },
                     styles.itemWords,
@@ -377,45 +466,6 @@ function ApprovalRunCard({ first, items }: { first: Approval; items: Approval[] 
         </>
       }
       answer={answer}
-    />
-  );
-}
-
-/**
- * A card's decision over what waits on me (two or more): "Approve all" in the agent's color, then "Refuse all" and the
- * card's ⋯ (`useGroupEntries`).
- */
-function GroupDecision({
-  list,
-  name,
-  title,
-  busy,
-  onDecide,
-  onSettled,
-}: {
-  list: Approval[];
-  /** The agent's name. */
-  name: string;
-  /** The card's heading, the ⋯ sheet's title. */
-  title: string;
-  busy: boolean;
-  onDecide: (ids: string[], decision: "approve" | "refuse") => void;
-  onSettled: (ids: string[]) => void;
-}) {
-  const { t } = useTranslation();
-  const scope = approveAllScope(list).ids;
-  const more = useGroupEntries(list, name, onSettled);
-  return (
-    <ApprovalDecision
-      high={list.some((a) => scope.includes(a.id) && approvalRisk(a) === "high")}
-      label={t("approval.all.approve")}
-      refuseLabel={t("approval.all.refuse")}
-      onApprove={() => onDecide(scope, "approve")}
-      onRefuse={() => onDecide(scope, "refuse")}
-      disabled={busy || more.pending}
-      more={more.entries}
-      moreTitle={title}
-      request
     />
   );
 }
@@ -444,28 +494,6 @@ function useGroupEntries(list: Approval[], name: string, onApproved: (ids: strin
   return { entries, pending: always.pending };
 }
 
-/** The one request left to decide on a card of several: its own Approve, Refuse and ⋯ at the card's foot. */
-function LoneDecision({ approval: a, name }: { approval: Approval; name: string }) {
-  const { t, i18n } = useTranslation();
-  const asks = useAskStore();
-  const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id));
-  const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id));
-  const more = useApprovalEntries(a, name, () => approve(true));
-  return (
-    <ApprovalDecision
-      high={high}
-      label={high ? t("mobile.approval.hold") : t("mobile.approval.approve")}
-      refuseLabel={t("mobile.approval.refuse")}
-      onApprove={() => approve()}
-      onRefuse={refuse}
-      disabled={pending || refusing}
-      more={more}
-      moreTitle={approvalHeadline(t, a, i18n.language)}
-      request
-    />
-  );
-}
-
 /**
  * One request on a shared card, one line across the card's width: its title and where it acts (only for a connector,
  * its mark at the text's size), a tap opening its sheet, with what it will do and its own decision. Decided, its title
@@ -485,13 +513,16 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
     // Approved, but a request asked before it was refused or ran out: it never ran.
     const notRun = !place?.waitsOn && a.result?.notRunAfter ? t("approval.line.notRun") : null;
     return (
-      <View style={[styles.item, styles.divided, { borderTopColor: c.line2 }, styles.itemDone]}>
+      <View style={[styles.divided, { borderTopColor: c.line2 }, styles.itemWords, styles.itemDone]}>
         <Text variant="subhead" tone={replaced ? "muted" : "ink"} style={replaced ? undefined : styles.bold}>
           {title}
         </Text>
         {/* Decided while the card shows: how it ended fades in under its title. */}
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)}>
-          <AskResult answer={notRun ? { ...answer, note: [notRun, answer.note].filter(Boolean).join("\n") } : answer} />
+          <AskResult
+            small
+            answer={notRun ? { ...answer, note: [notRun, answer.note].filter(Boolean).join("\n") } : answer}
+          />
         </Animated.View>
       </View>
     );
@@ -502,7 +533,6 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
       accessibilityRole="button"
       accessibilityHint={t("common.details")}
       style={({ pressed }) => [
-        styles.item,
         styles.divided,
         { borderTopColor: c.line2 },
         styles.itemWords,
@@ -532,13 +562,13 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
 }
 
 /**
- * An approval in the conversation, in three rows (ADR 0273, ADR 0277): what it asks for (the action as the title and
- * where it acts, only for a connector and only what the title doesn't say, after its mark at the text's size); the
- * agent's why and any risk, then "Approve" (held for a second when the risk is high) beside "Refuse" and its ⋯
- * ("Always approve", faint with why where it is off for me, and when its agent asks: ADR 0273, addendum of
- * 2026-12-16), and "Details" opening the request's sheet with what it will write. No deadline counts down on it. Who can't decide reads who it waits for. Decided, it stays its card (ADR 0273,
- * addendum of 2026-12-14, the second round's decided card): its title, the agent's why, "Details", and how it ended in
- * the buttons' place (`AskResult` through `answer`); in Bolhas it stays the agent's bubble.
+ * An approval in the conversation (ADR 0273, addendum of 2026-12-22): what it asks for (the action as the title and
+ * where it acts, only for a connector and only what the title doesn't say, after its mark at the text's size) and the
+ * agent's why, a touch on them opening the request's sheet with what it will write; at the title's line its ⋯ ("Always
+ * approve", faint with why where it is off for me, when its agent asks, and the details); then "Refuse" beside
+ * "Approve" (held for a second when the risk is high). No deadline counts down on it. Who can't decide reads who it
+ * waits for. Decided, the key that did it says so (`answer.made`), and it stays its card: its title, the agent's why,
+ * and how it ended in the buttons' place (`AskResult` through `answer`); in Bolhas it stays the agent's bubble.
  */
 export function ApprovalAsk({
   approval: a,
@@ -558,10 +588,9 @@ export function ApprovalAsk({
     a,
     ownerNameIn(approvalOwnerOf(a, dir.agentById.get(a.agentId)), dir.memberById, roles),
   );
-  // The same approving as Atividade's card: the haptic, the toast saying what follows; refusing asks once, in the
-  // system's alert, with the reason optional.
-  const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id));
-  const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id));
+  // Its card says how it went, so no toast does; refusing asks once, in the system's alert, with the reason optional.
+  const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id), true);
+  const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id), true);
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
   // Its ⋯: "Aprovar sempre", faint with why where it is off for me, and "Mudar quando perguntar".
@@ -571,6 +600,8 @@ export function ApprovalAsk({
   // The waiting line already names who decides. Without a name, explain who can act here.
   const footShown = !answer && (a.canDecide || !owner);
   const plan = planAskOf(a);
+  const busy = pending || refusing;
+  const details = () => router.push(`/approval/${a.id}`);
   return (
     <AskCard
       id={a.id}
@@ -587,7 +618,8 @@ export function ApprovalAsk({
       // The agent's why only (its marks kept: code drawn as code), never a generic line under the head.
       lead={approvalWords(a) ?? ""}
       body={!answer && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : undefined}
-      see={{ label: t("approval.seeDetails"), onPress: () => router.push(`/approval/${a.id}`) }}
+      see={{ label: t("approval.seeDetails"), onPress: details }}
+      menu={a.canDecide && !plan ? decisionMenu(t, title, more, { details, disabled: busy }) : null}
       answer={answer}
       foot={
         footShown ? (
@@ -596,6 +628,7 @@ export function ApprovalAsk({
               <PlanAskButtons approval={a} ask={plan} />
             ) : a.canDecide ? (
               <ApprovalDecision
+                request
                 high={high}
                 label={
                   high
@@ -607,10 +640,7 @@ export function ApprovalAsk({
                 refuseLabel={t("mobile.approval.refuse")}
                 onApprove={() => approve()}
                 onRefuse={refuse}
-                disabled={pending || refusing}
-                more={more}
-                moreTitle={title}
-                request
+                disabled={busy}
               />
             ) : (
               // No one named to wait for: who can decide it, in the buttons' place.
@@ -626,8 +656,8 @@ export function ApprovalAsk({
 }
 
 /**
- * A plan ask's answers (`planAskOf`): answer this person once beside No, then always for them (where the plan's
- * audience can take one more person: `approveAlways`) beside Everyone.
+ * A plan ask's answers (`planAskOf`), one decision of two lines: answer this person once beside No, then always for them
+ * (where the plan's audience can take one more person: `approveAlways`) beside Everyone.
  */
 function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk }) {
   const { t } = useTranslation();
@@ -636,65 +666,39 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
   const asks = useAskStore();
   const decide = useDecideApproval(orgId);
   const person = firstName(ask.personName);
-  const go = (decision: "approve" | "refuse", always?: true | "everyone") =>
+  const go = (decision: "approve" | "refuse", always?: true | "everyone") => {
+    decisionHaptic(decision);
     decide.mutate(
       { id: a.id, decision, ...(always ? { always } : {}) },
       {
-        onSuccess: () => {
-          if (decision === "approve") successHaptic();
-          asks?.settle(a.id);
-        },
+        onSuccess: () => asks?.settle(a.id),
         onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
       },
     );
+  };
   const off = decide.isPending;
+  const other = (label: string, onPress: () => void) => (
+    <Button key={label} variant="secondary" size="ask" label={label} disabled={off} onPress={onPress} />
+  );
   return (
-    <>
-      <AskButtons
-        request
-        primary={
-          <Button
-            variant="primary"
-            size="ask"
-            label={t("approval.planAsk.once", { person })}
-            disabled={off}
-            onPress={() => go("approve")}
-          />
-        }
-        secondary={
-          <Button
-            variant="secondary"
-            size="ask"
-            label={t("approval.planAsk.no")}
-            disabled={off}
-            onPress={() => go("refuse")}
-          />
-        }
-      />
-      <AskButtons
-        request
-        primary={
-          <Button
-            variant="secondary"
-            size="ask"
-            label={t("approval.planAsk.everyone")}
-            disabled={off}
-            onPress={() => go("approve", "everyone")}
-          />
-        }
-        secondary={
-          a.approveAlways ? (
-            <Button
-              variant="secondary"
-              size="ask"
-              label={t("approval.planAsk.always", { person })}
-              disabled={off}
-              onPress={() => go("approve", true)}
-            />
-          ) : undefined
-        }
-      />
-    </>
+    <AskButtons
+      request
+      primary={
+        <Button
+          variant="primary"
+          size="ask"
+          label={t("approval.planAsk.once", { person })}
+          disabled={off}
+          onPress={() => go("approve")}
+        />
+      }
+      // From the main one leftward, then the next line's: No beside it, Everyone under it, always for them under No.
+      secondary={[
+        other(t("approval.planAsk.no"), () => go("refuse")),
+        other(t("approval.planAsk.everyone"), () => go("approve", "everyone")),
+        ...(a.approveAlways ? [other(t("approval.planAsk.always", { person }), () => go("approve", true))] : []),
+      ]}
+    />
   );
 }
 
@@ -879,7 +883,7 @@ export interface AskOption {
  * their first line. The one picked fills in ink. Each is the kit's press: it eases down under the finger and taps
  * once (the answer adds none). In a request of a conversation each is a key of the card, as its other buttons are
  * (white and lifted on the agent's bubble, the plate's gray on a white card), 8 from its edges with their corner (ADR
- * 0273, addendum of 2026-12-14, the second round). `other` ("Another answer", "Use another") is its last line, as the
+ * 0273, addendum of 2026-12-22). `other` ("Another answer", "Use another") is its last line, as the
  * web's: an answer of one's own, so no plate of its own, its words quiet and, beside numbered options, a pen in their
  * column; what was written there before shows under its words, filled in ink once it is the pick.
  */
@@ -924,7 +928,7 @@ export function AskChoices({
             accessibilityLabel={[o.mark, o.label, o.detail].filter(Boolean).join(". ")}
             accessibilityState={{ selected: on, disabled: busy }}
             style={row(on, true)}
-            contentStyle={styles.opt}
+            contentStyle={[styles.opt, edges ? styles.optIn : null]}
           >
             <View style={styles.optLine}>
               {o.mark ? (
@@ -955,7 +959,7 @@ export function AskChoices({
           accessibilityLabel={[other.label, other.detail].filter(Boolean).join(". ")}
           accessibilityState={{ selected: Boolean(other.picked), disabled: busy }}
           style={row(Boolean(other.picked), false)}
-          contentStyle={styles.opt}
+          contentStyle={[styles.opt, edges ? styles.optIn : null]}
         >
           <View style={styles.optLine}>
             {numbered ? (
@@ -1285,14 +1289,9 @@ const styles = StyleSheet.create({
   tstate: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
   flip: { transform: [{ rotate: "180deg" }] },
   pressed: { opacity: 0.85 },
-  // Requests sharing one card: blocks edge to edge across the card, each with a hairline above (never a plate in a
-  // card), decided ones quieter.
-  items: { marginTop: 2, marginHorizontal: -16 },
-  // A run's requests, unfolded under it or in the name line's place: the same blocks.
-  nested: { marginHorizontal: -16 },
-  // A request's or a run's block: its words, then its buttons under them, the card's gap between.
-  item: { gap: 8 },
-  divided: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  // Requests sharing one card: a line each on the card's own words' edges, a hairline over it (never a plate in a card),
+  // decided ones quieter.
+  divided: { paddingVertical: SPACE[3], borderTopWidth: StyleSheet.hairlineWidth },
   itemDone: { opacity: 0.7 },
   // A request's words, the card's whole width from its edge (no mark beside them): its title, where, its why.
   itemWords: { alignSelf: "stretch", gap: 2 },
@@ -1303,8 +1302,9 @@ const styles = StyleSheet.create({
   opts: { gap: 8 },
   // A choice: its box (the color, the corner) and the row inside it, which grows with its words.
   optBox: { borderRadius: 14 },
-  // On a request in a conversation: the corner of its buttons, a key of the card.
-  optKey: { borderRadius: RADIUS.md },
+  // On a request in a conversation: the corner of its buttons, a key of the card, its words clear of it.
+  optKey: { borderRadius: BUTTON_SIZES.ask.radius },
+  optIn: { paddingHorizontal: SPACE[4] },
   // "Another answer"'s pen beside numbered options: in their number's column, on the words' first line.
   optPen: { minWidth: 12 },
   opt: {

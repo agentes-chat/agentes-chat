@@ -140,7 +140,7 @@ describe("the kit's press, not one of its own", () => {
     expect(rows).not.toContain("optPressed");
     // One press for the options, one for that last line.
     expect(rows.match(/<PressScale/g)?.length).toBe(2);
-    expect(rows).toContain("contentStyle={styles.opt}");
+    expect(rows.match(/contentStyle=\{\[styles\.opt, /g)?.length).toBe(2);
     // The press gives the one haptic: the answer adds none.
     expect(rows).not.toContain("tapHaptic()");
     expect(src("blocks/ChoicesCard.tsx")).toContain("<AskChoices");

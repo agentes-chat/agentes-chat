@@ -51,7 +51,7 @@ import { tapHaptic, useSurface } from "../shared/parts";
 import { AgentTalkCard } from "./AgentTalkCard";
 import { openConsultLine } from "./ConsultGroup";
 import { CHAT_TEXT_MAX_SCALE, chatQuietOf, chatTitleOf, workBubbleText, workCardTop } from "./logic";
-import { RowPartContext, useCardTop, useMessageCardFrame, useRowLook } from "./look";
+import { RowPartContext, useCardTop, useIsPage, useMessageCardFrame, useRowLook } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
 /** The conversation's list scrolls to one of its messages (false: it doesn't show it). */
@@ -349,7 +349,9 @@ function WorkBubble({
   const text = useRowLook().text;
   const edges = CHAT_CARD_EDGES[card.bubble ? "bubbles" : "lines"];
   const { fontScale } = useWindowDimensions();
-  const titleSize = text && chatTitleOf(text);
+  const page = useIsPage();
+  const titleSize = text && chatTitleOf(text, page);
+  const quietSize = text && chatQuietOf(text, page);
   const lineHeight = (titleSize?.lineHeight ?? 20) * Math.min(fontScale, CHAT_TEXT_MAX_SCALE);
   const top = workCardTop(lineHeight, edges.y, halt ? TOUCH : 0);
   const frame = [styles.handed, card.style];
@@ -389,12 +391,7 @@ function WorkBubble({
                 </View>
               ) : null}
             </View>
-            <Text
-              variant="footnote"
-              tone="muted"
-              style={text && chatQuietOf(text)}
-              maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
-            >
+            <Text variant="footnote" tone="muted" style={quietSize} maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}>
               {summary}
             </Text>
             {detail && recent.length > 0 ? (
@@ -411,12 +408,12 @@ function WorkBubble({
                 <Text
                   variant="small"
                   tone="ink2"
-                  style={[styles.grow, text && chatQuietOf(text)]}
+                  style={[styles.grow, quietSize]}
                   maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
                 >
                   {detail.text}
                 </Text>
-                <LineIcon variant="small" text={text ? chatQuietOf(text) : undefined} size={14}>
+                <LineIcon variant="small" text={quietSize || undefined} size={14}>
                   <View style={open ? styles.turnUp : styles.turnDown}>
                     <Icon name="right" size={14} color={c.faint} />
                   </View>
@@ -426,7 +423,7 @@ function WorkBubble({
               <Text
                 variant="small"
                 tone={detail.asks ? "ink" : "ink2"}
-                style={text && chatQuietOf(text)}
+                style={quietSize}
                 maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
               >
                 {detail.text}
@@ -440,7 +437,7 @@ function WorkBubble({
                     key={i}
                     variant="small"
                     tone="muted"
-                    style={text && chatQuietOf(text)}
+                    style={quietSize}
                     maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
                   >
                     {step}

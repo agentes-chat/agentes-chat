@@ -6,8 +6,10 @@ import {
   bubbleFaceAt,
   CHAT_TEXT,
   CHAT_TEXT_MAX_SCALE,
+  chatQuietOf,
   chatTitleOf,
   HEADING_FACE,
+  PAGE_TEXT,
   workCardTop,
 } from "../../src/features/chat/logic";
 import { variantMetrics } from "../../src/ui/type-scale";
@@ -155,18 +157,40 @@ test("a message that is only a request is the agent's bubble itself: its name ov
   expect(asks).not.toContain("useBubbleHead");
   expect(asks).not.toContain(".time}");
   // No sky across a request card's top; a preview fades into the card's own face.
-  expect(asks).not.toContain("<CardSky agentId={agentId} fill={fill} ended={ended} />");
-  expect(asks).toContain("colors={[withOpacity(fill, 0), fill]}");
+  expect(asks).not.toContain("<CardSky agentId={agentId}");
+  expect(asks).toContain("colors={[withOpacity(frame.fill, 0), frame.fill]}");
+});
+
+test("a request's title and its quiet lines follow the words they stand among: a bubble's, or a page's larger ones", () => {
+  // The default size of each look: 16 on 23 in bubbles, 17 on 26 on a page.
+  expect([chatTitleOf(CHAT_TEXT.md), chatQuietOf(CHAT_TEXT.md)]).toEqual([
+    { fontSize: 16, lineHeight: 21 },
+    { fontSize: 15, lineHeight: 20 },
+  ]);
+  expect([chatTitleOf(PAGE_TEXT.md, true), chatQuietOf(PAGE_TEXT.md, true)]).toEqual([
+    { fontSize: 17, lineHeight: 23 },
+    { fontSize: 15, lineHeight: 21 },
+  ]);
+  // At every size a person picks, the title leads the quiet lines and never stands on a line looser than the words'.
+  for (const [texts, page] of [
+    [CHAT_TEXT, false],
+    [PAGE_TEXT, true],
+  ] as const)
+    for (const text of Object.values(texts)) {
+      const [title, quiet] = [chatTitleOf(text, page), chatQuietOf(text, page)];
+      expect(title.fontSize).toBeGreaterThan(quiet.fontSize);
+      expect(title.lineHeight).toBeLessThan(text.lineHeight);
+      expect(quiet.lineHeight / quiet.fontSize).toBeGreaterThan(1.25);
+    }
 });
 
 test("background work keeps the reply's text edge, including long updates, results and the separate Stop target", () => {
   const line = src("features/chat/WorkLine.tsx");
   const bubble = line.slice(line.indexOf("function WorkBubble("), line.indexOf("export function RoutineRunBubble("));
   expect(bubble).toContain('CHAT_CARD_EDGES[card.bubble ? "bubbles" : "lines"]');
-  expect(src("features/chat/asks.tsx")).toContain('CHAT_CARD_EDGES[place === "bubbles" ? "bubbles" : "lines"]');
   expect(bubble).toContain("paddingLeft: edges.x");
-  expect(bubble).toContain("chatTitleOf(text)");
-  expect(bubble).toContain("chatQuietOf(text)");
+  expect(bubble).toContain("chatTitleOf(text, page)");
+  expect(bubble).toContain("chatQuietOf(text, page)");
   expect(bubble).not.toMatch(/AgentFace|StatusBadge|numberOfLines/);
   expect(bubble).toContain("{detail.text}");
   expect(bubble).toContain("onPress={go?.onPress}");

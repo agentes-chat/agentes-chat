@@ -88,17 +88,21 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     // sheet.
     for (const gone of ["preview=", "ApprovalChangePreview", "kindNote", "notice=", "ApprovalWarningLine"])
       expect([gone, ask.includes(gone)]).toEqual([gone, false]);
-    // "See details" pushes the request's sheet: nothing opens inside the conversation.
+    // A touch on its words, or "See details" in its ⋯, pushes the request's sheet: nothing opens inside the
+    // conversation.
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
-    expect(ask).toContain('see={{ label: t("approval.seeDetails"), onPress: () => router.push(`/approval/${a.id}`) }}');
+    expect(ask).toContain("const details = () => router.push(`/approval/${a.id}`);");
+    expect(ask).toContain('see={{ label: t("approval.seeDetails"), onPress: details }}');
+    expect(ask).toContain("decisionMenu(t, title, more, { details, disabled: busy })");
     const asks = read("chat/asks.tsx");
     const card = fn(asks, "AskCard");
-    // What it asks for first, its title line with "Details" at its end, then where it acts and the agent's why under
-    // it, quiet, two lines at most (the whole of it on its sheet); how it ended last.
-    const top = between(card, "<View style={styles.heading}>\n        {titleLine}", "</View>");
+    // What it asks for first, then where it acts and the agent's why under it, quiet; the ⋯ after the words, on the
+    // title's line; how it ended last.
+    const top = between(card, "<View style={[styles.heading, styles.grow]}>", "</View>");
     expect(top.indexOf("{titleLine}")).toBeLessThan(top.indexOf("{whereLine}"));
     expect(top.indexOf("{whereLine}")).toBeLessThan(top.indexOf("{why}"));
-    expect(between(card, "const titleLine =", "const whereLine =")).toContain("{chevron}");
+    const line = between(card, "<View style={styles.titleLine}>", ") : null;");
+    expect(line.indexOf("{words ??")).toBeLessThan(line.indexOf("{ends}"));
     expect(card.indexOf("{top}")).toBeLessThan(card.indexOf("{last}"));
     // The text is the app's markdown at the card's size, never the conversation's.
     expect(read("approvals/parts.tsx")).toContain("<MessageText body={change.text} card selectable={false} />");

@@ -46,7 +46,7 @@ describe("the approval card in a conversation", () => {
     const cards = src("chat/cards.tsx");
     // The card of one request and the card of several say it away from a conversation ("Asks for your approval"), in
     // the past once decided: "your" for whom it's asked, or who decided it.
-    for (const name of ["ApprovalAsk", "ApprovalGroupAsk"]) {
+    for (const name of ["ApprovalAsk", "WaitingGroup"]) {
       const card = fn(cards, name);
       expect([name, /\bheadless\b/.test(card)]).toEqual([name, false]);
       expect([name, card.includes("mine={")]).toEqual([name, true]);
@@ -59,10 +59,12 @@ describe("the approval card in a conversation", () => {
     const card = fn(asks, "AskCard");
     // In a conversation the row says who asks (its name over the card, in Bolhas its face at the card's foot): the title
     // leads, the card's one strong line, with no face, wait mark or mark before it, so it, what is under it and the
-    // decision share one edge (ADR 0273, addendum of 2026-12-14, the second round).
-    const line = between(card, "<View style={styles.titleLine}>", "{chevron || shut ? (");
+    // decision share one edge (ADR 0273, addendum of 2026-12-22). Only over the field, in a room of several agents, does
+    // the asking agent's face stand there.
+    const line = between(card, "const titleText =", "// Over the field nothing says who asks");
     for (const gone of ["<AgentFace", "<WaitMark", "<LineIcon", "<Icon"])
       expect([gone, line.includes(gone)]).toEqual([gone, false]);
+    expect(card).toContain("const faced = inDock && titleText && dockedIn.own !== agentId;");
     expect(card).toContain("const titled = askTitleOf({ kind, heading: Boolean(heading), lead, headless });");
     // Away from one (a screen of its own) the agent's face, then what it asks in words.
     const away = between(card, "const awayTop =", "const awayHeading =");
@@ -97,8 +99,10 @@ describe("the approval card in a conversation", () => {
   test("“Change when it asks” is in the card's ⋯, as on the web's card: never a link of its own on the card", () => {
     const cards = src("chat/cards.tsx");
     expect(cards.includes("WhenAsksLink")).toBe(false);
-    // The ⋯ on every card, with "Aprovar sempre" (ADR 0273, addendum of 2026-12-16).
-    for (const kept of ["useApprovalEntries(", "more={"]) expect([kept, cards.includes(kept)]).toEqual([kept, true]);
+    // The ⋯ on every card, with "Aprovar sempre" (ADR 0273, addendum of 2026-12-16), at the end of its title's line.
+    for (const name of ["ApprovalAsk", "WaitingGroup"])
+      for (const kept of ["useApprovalEntries(", "menu={", "decisionMenu("])
+        expect([name, kept, fn(cards, name).includes(kept)]).toEqual([name, kept, true]);
     const entries = src("approvals/ApprovalDecision.tsx");
     expect(entries).toContain("const when = useWhenAsks(a);");
     expect(entries).toContain('label: t("approvalsLevel.change"), value: when.value');
@@ -130,12 +134,11 @@ describe("the approval card in a conversation", () => {
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
     expect(when).toContain("value: t(`approvalsLevel.${level}.when`),");
     expect(when).toContain('note: follows ? t("approvalsLevel.likeWorkspace") : undefined,');
-    // The cards lead there: the card of one request by "See the whole request", each one on a card of several by its
-    // words.
+    // The cards lead there: the card of one request by a touch on its words, each one on a card of several by its own.
     const cards = src("chat/cards.tsx");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
-    const opens = "onPress: () => router.push(`/approval/${a.id}`)";
-    expect(fn(cards, "ApprovalAsk")).toContain(`see={{ label: t("approval.seeDetails"), ${opens} }}`);
+    expect(fn(cards, "ApprovalAsk")).toContain("const details = () => router.push(`/approval/${a.id}`);");
+    expect(fn(cards, "ApprovalAsk")).toContain('see={{ label: t("approval.seeDetails"), onPress: details }}');
     const item = fn(cards, "ApprovalGroupItem");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
     expect(item).toContain("onPress={() => router.push(`/approval/${a.id}`)}");
@@ -205,10 +208,10 @@ describe("the approval card in a conversation", () => {
 
   test("a card of several: each decided request says how it ended and when, the card itself no time", () => {
     const cards = src("chat/cards.tsx");
-    const group = fn(cards, "ApprovalGroupAsk");
-    // Decided once none waits: each request stays its own card, how it ended and when in the buttons' place; ones
-    // decided together share one card ("6 × Dismiss alert") that lists them.
-    expect(group).toContain("if (waiting.length === 0) {");
+    // Decided once none waits (and its key said so): each request stays its own card, how it ended and when in the
+    // buttons' place; ones decided together share one card ("6 × Dismiss alert") that lists them.
+    expect(fn(cards, "ApprovalGroupAsk")).toContain("return <DecidedGroup items={items} />;");
+    const group = fn(cards, "DecidedGroup");
     expect(group).toContain("<ApprovalAsk key={one.id} approval={one} />");
     expect(group).toContain("<ApprovalRunCard key={one.id} first={one} items={run} />");
     const run = fn(cards, "ApprovalRunCard");
@@ -222,9 +225,7 @@ describe("the approval card in a conversation", () => {
     const item = fn(cards, "ApprovalGroupItem");
     expect(item).toContain("const answer = useApprovalAnswer(a);");
     const decided = between(item, "if (answer) {", "<Pressable");
-    expect(decided).toContain(
-      '<AskResult answer={notRun ? { ...answer, note: [notRun, answer.note].filter(Boolean).join("\\n") } : answer} />',
-    );
+    expect(decided).toContain('note: [notRun, answer.note].filter(Boolean).join("\\n")');
   });
 
   test("in chat a decision and its reason share the title's edge, alone or grouped", () => {
@@ -233,32 +234,29 @@ describe("the approval card in a conversation", () => {
     // What it did stays to read: what it asked for, where it acted, "Details" on the title line; the agent's words and
     // the notice go (its callers pass no words once decided).
     expect(card).toContain(
-      "inRow && heading?.where ? <WhereLine where={heading.where} mark={heading.mark} text={quietSize} /> : null;",
+      "told && heading?.where ? <WhereLine where={heading.where} mark={heading.mark} text={quietSize} /> : null;",
     );
     expect(card).toContain("{heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}");
-    expect(card).toContain(
-      'const chevron = see ? <IconButton icon="right" small label={see.label} onPress={see.onPress} /> : null;',
-    );
-    expect(card).toContain("{notice && !ended ? <View style={part}>{notice}</View> : null}");
+    expect(card).toContain("{notice && !gone ? <View style={part}>{notice}</View> : null}");
     // How it ended where the buttons were: last, after what it did.
-    const folded = between(card, "const last = answer ? (", ") : waits && !foot && !inRow ? (");
-    expect(folded).toContain("<AskResult answer={answer} column={!inRow && (marked || !headless)} />");
+    const folded = between(card, ") : answer ? (", ") : waits && !foot && !told ? (");
+    expect(folded).toContain("<AskResult answer={answer} column={!told && (marked || !headless)} />");
     expect(folded).not.toContain("styles.edge");
-    expect(card.indexOf("{last}")).toBeGreaterThan(card.indexOf("{body ? ("));
+    expect(card.indexOf("{last}")).toBeGreaterThan(card.indexOf("{body ? <View"));
     // No sky on a request card: its words are the card's.
     expect(card).not.toContain("<CardSky");
     // Both group items and individual cards use the row context to leave the entire text column free in chat.
     const result = fn(asks, "AskResult");
     expect(result).toContain("const tone = answer.done ? c.ok : answer.refused ? c.danger : c.muted;");
-    expect(result).toContain("const inRow = useContext(RowPartContext) !== null;");
-    expect(result).toContain("const ink = inRow ? c.muted : tone;");
-    expect(result).toContain("const under = inRow ? undefined :");
-    expect(result).toContain("{inRow ? null : answer.done && answer.celebrate ?");
-    expect(result).toContain('name={answer.done ? "check" : "x"} size={RESULT_MARK} color={tone}');
+    // Told as in its message there and over the field: its words as quiet as the lines over them, its mark alone in the
+    // color of how it went.
+    expect(result).toContain("const told = useInDock() || inRow;");
+    expect(result).toContain("const ink = told ? c.muted : tone;");
+    expect(result).toContain("const under = told ? undefined :");
+    expect(result).toContain("color={answer.done ? c.ok : ink}");
     expect(result).not.toContain("styles.edge");
-    // Nothing to decide on it any more, and no hairline over the decision while it waits either. With nothing to
-    // decide no empty slot stays: the card ends at its words, as far from its edge as its title from the top.
-    expect(card).toContain(") : ended || !foot ? null : (");
+    // Nothing to decide on it any more, and no hairline over the decision while it waits either.
+    expect(card).toContain("const decision = saying ? asked.current : ended ? null : foot;");
     expect(card).toContain("exiting={reduced ? undefined : FADE_OUT}");
     const cards = src("chat/cards.tsx");
     expect(fn(cards, "useApprovalAnswer")).toContain('refused: a.status === "refused",');
@@ -286,8 +284,8 @@ describe("the approval card in a conversation", () => {
   test("a card of several: who asks and how many, one line per request opening its sheet, the decision for all at its foot", () => {
     const cards = src("chat/cards.tsx");
     expect(cards).not.toContain("ACT_LINE");
-    const group = fn(cards, "ApprovalGroupAsk");
-    expect(group).toContain('const head = t("approval.groupHead", { count: waiting.length');
+    const group = fn(cards, "WaitingGroup");
+    expect(group).toContain('const head = t("approval.groupHead", { count: asked.current');
     expect(group).toContain("heading={{ title: head }}");
     // No runs folded into one, and no request's own buttons on the card: its sheet holds them.
     for (const gone of ["approvalRuns", "runKeys", "approval.run."])
@@ -298,9 +296,11 @@ describe("the approval card in a conversation", () => {
     expect(live).not.toContain("<ApprovalDecision");
     expect(live).not.toContain("numberOfLines");
     expect(style(cards, "itemWords")).toContain('alignSelf: "stretch"');
-    // "Approve all" and "Refuse all" over two or more, and the card's ⋯; the one left alone, its own buttons there.
-    expect(group).toMatch(/<GroupDecision\s+list=\{items\}\s+name=\{name\}\s+title=\{head\}\s+busy=\{all\.isPending\}/);
-    expect(group).toContain("<LoneDecision approval={lone} name={name} />");
+    // "Approve all" and "Refuse all" over two or more; the one left alone, its own buttons there.
+    const foot = group.slice(group.indexOf("ids.length > 1 ? (\n          <AskFoot>"));
+    expect(foot).toContain('label={t("approval.all.approve")}');
+    expect(foot).toContain('refuseLabel={t("approval.all.refuse")}');
+    expect(foot.indexOf(") : lone ? (")).toBeLessThan(foot.indexOf("onApprove={() => solo.approve()}"));
   });
 
   test("a card of several says where each request acts as the card of one does: in words, never its raw values", async () => {
@@ -412,12 +412,12 @@ describe("the approval card in a conversation", () => {
   test("the first line wraps instead of cutting: the title by words, its ends on its first line; away, the words whole", () => {
     const asks = src("chat/asks.tsx");
     const card = fn(asks, "AskCard");
-    // In a conversation the title wraps by words, never cut, beside what ends its first line ("Details"), centred on
-    // that line and never making it taller.
-    const title = between(card, "<View style={styles.titleLine}>", "{chevron || shut ? (");
+    // In a conversation the title wraps by words, never cut, beside what ends its first line (the ⋯), centred on that
+    // line and never making it taller.
+    const title = between(card, "const titleText =", "// Over the field nothing says who asks");
     expect(title).not.toContain("numberOfLines");
     expect(style(asks, "titleLine")).toContain('alignItems: "flex-start"');
-    expect(card).toContain("{ height: titleLineHeight },");
+    expect(card).toContain("marginVertical: (titleLineHeight - ICON_BUTTON_SIZE) / 2,");
     // Away from one the face keeps its line and the words go under it whole when they don't fit beside it.
     expect(style(asks, "head")).toContain('flexWrap: "wrap"');
     const words = between(card, '<Text variant="cardKind" tone="ink2" style={styles.shrink}>', "</Text>");

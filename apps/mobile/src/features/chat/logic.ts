@@ -296,10 +296,13 @@ export const chatTimeOf = (text: ChatText) => ({
   lineHeight: text.lineHeight - 3,
 });
 /**
- * A request's title in a conversation (ADR 0273, addendum of 2026-12-14, the second round): the words' size on a line
- * two points tighter (16 on 21 at the default), its one strong type.
+ * A request's title in a conversation, its one strong type: the words' size on a tighter line (16 on 21 at the default,
+ * on a page 17 on 23: its words breathe more, a title doesn't need to).
  */
-export const chatTitleOf = (text: ChatText) => ({ fontSize: text.fontSize, lineHeight: text.lineHeight - 2 });
+export const chatTitleOf = (text: ChatText, page = false) => ({
+  fontSize: text.fontSize,
+  lineHeight: text.lineHeight - (page ? 3 : 2),
+});
 /** Keep the Stop target inside the card and centre it on the first line, even when the title wraps. */
 export function workCardTop(lineHeight: number, pad: number, target: number) {
   const middle = Math.max(target / 2, pad + lineHeight / 2);
@@ -324,10 +327,10 @@ export const chatHeadingOf = (text: ChatText, page = false) => ({
   fontSize: text.fontSize + (page ? 3 : 2),
   lineHeight: text.lineHeight + 1,
 });
-/** What a request says quietly under its title (where it acts, the agent's why): a point under the words (15 on 20). */
-export const chatQuietOf = (text: ChatText) => ({
-  fontSize: text.fontSize - 1,
-  lineHeight: text.lineHeight - 3,
+/** What a request says quietly under its title (where it acts, the agent's why): 15 on 20 at the default, on a page 15 on 21. */
+export const chatQuietOf = (text: ChatText, page = false) => ({
+  fontSize: text.fontSize - (page ? 2 : 1),
+  lineHeight: text.lineHeight - (page ? 5 : 3),
 });
 /** Code, inline or in its card: the mono face runs wide, so two points under the words (14 on 22 at the default). */
 export const chatCodeOf = (text: ChatText) => ({
