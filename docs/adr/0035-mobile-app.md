@@ -413,3 +413,26 @@ Web: its header is one row already, with the room for a role and a count beside 
 Code: `screen/ChatHeader.tsx`, `screen/pills.tsx`, `HeaderPill.tsx`, `pill-room.ts`, `screen/who-logic.ts`; tests
 `apps/mobile/test/pill-room.test.ts`, `conversation-bar.test.ts`, `features/chat-header-who.test.ts`,
 `stack-landing.test.ts`.
+
+## Addendum (2026-12-22): the field is one quiet shape
+
+The field was the busiest thing under a conversation: two gray discs, a circle in the agent's color, and a bar of its own
+above it for the message being answered. It is now one shape with one button in it.
+
+- **Glyphs alone.** The "+" and the stickers have no disc on either system. On iOS's glass they already had none, on a
+  solid field the gray ones read as stickers stuck on it.
+- **One filled button, in ink.** Send, stop and the mic are the same ink in every conversation. The agent's color on
+  send (addendum of 2026-12-09, "One capsule") made the button change its look from one conversation to the next, and
+  the color already stands on the agent's face at the top and in its working line right over the field.
+- **The answer is in the field.** What the message answers, or the part of a file it is about, is the field's own first
+  row (`Composer`'s `quote`): who, a line of their words, and a × over the send button. "Replying to" is what a screen
+  reader hears. Files waiting to go stand under it, then the words. A call going on or an agent that can't answer keeps
+  its line above the field (`banner`): that isn't part of the message.
+- **Its numbers.** 52 tall on both systems, buttons of 36 inside it on iOS and Material's 40 on Android, 24 from the
+  screen's sides at rest and 16 with the keyboard up. Its hint names a channel without the `#`, as the bar on top does.
+
+Web: its field is a bar across the page with its tools in sight, and keeps the line above it for a reply.
+
+Code: `src/ui/Composer.tsx`, `src/features/chat/QuoteLine.tsx` (`ComposerQuote`, `ReplyQuote`),
+`src/features/live-files/talk/AboutLine.tsx` (`LiveQuote`), `src/features/voice/useVoiceComposer.tsx`; tests
+`apps/mobile/test/composer-layout.test.ts`, `features/composer-capsule.test.ts`, `features/composer-glass.test.ts`.
