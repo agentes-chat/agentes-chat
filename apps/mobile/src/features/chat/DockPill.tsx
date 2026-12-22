@@ -48,30 +48,30 @@ export function DockPill({
   const words = (
     <>
       <View style={styles.mark}>{mark}</View>
-      <View style={styles.words}>
-        <TextCap max={CHROME_MAX_SCALE}>{children}</TextCap>
-      </View>
+      <View style={styles.words}>{children}</View>
       <View style={up ? styles.up : null}>
         <Icon name={up ? "chev" : "right"} size={14} color={colors.muted} />
       </View>
     </>
   );
-  if (!end)
-    return (
-      <PressScale {...press} style={[styles.pill, surface]} contentStyle={styles.main}>
-        {back}
-        {words}
-      </PressScale>
-    );
   return (
-    <View style={[styles.pill, styles.split, surface]}>
-      {back}
-      <PressScale {...press} style={styles.shrink} contentStyle={styles.main}>
-        {words}
-      </PressScale>
-      <View style={[styles.rule, { backgroundColor: colors.line2 }]} />
-      {end}
-    </View>
+    <TextCap max={CHROME_MAX_SCALE}>
+      {end ? (
+        <View style={[styles.pill, styles.split, surface]}>
+          {back}
+          <PressScale {...press} style={styles.shrink} contentStyle={styles.main}>
+            {words}
+          </PressScale>
+          <View style={[styles.rule, { backgroundColor: colors.line2 }]} />
+          {end}
+        </View>
+      ) : (
+        <PressScale {...press} style={[styles.pill, surface]} contentStyle={styles.main}>
+          {back}
+          {words}
+        </PressScale>
+      )}
+    </TextCap>
   );
 }
 

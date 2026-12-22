@@ -53,7 +53,6 @@ import { useOrg } from "@/providers/org";
 import { Dither } from "@/sky/Dither";
 import { fromSurface } from "@/sky/math";
 import {
-  CHROME_MAX_SCALE,
   DECISION_CLEAR,
   DecisionEdges,
   DecisionKeys,
@@ -1509,7 +1508,7 @@ export function AskBar({
     >
       <PillWords parts={parts} />
       {more > 0 ? (
-        <Text variant="subhead" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+        <Text variant="subhead" tone="muted">
           {t("ask.bar.more", { count: more })}
         </Text>
       ) : null}
@@ -1521,13 +1520,7 @@ export function AskBar({
 function PillWords({ parts }: { parts: readonly { bold: boolean; text: string }[] }) {
   const c = useColors();
   return (
-    <Text
-      variant="subhead"
-      tone="ink2"
-      numberOfLines={1}
-      maxFontSizeMultiplier={CHROME_MAX_SCALE}
-      style={styles.shrink}
-    >
+    <Text variant="subhead" tone="ink2" numberOfLines={1} style={styles.shrink}>
       {parts.map((p, i) =>
         p.bold ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence, in order
@@ -1584,7 +1577,7 @@ export function WaitingHereBar({
             android_ripple={rippleOf(c.ripple, { borderless: true, radius: TOUCH / 2 })}
             style={({ pressed }) => [styles.pillNext, pressed && !ANDROID && styles.pressed]}
           >
-            <Text variant="subhead" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+            <Text variant="subhead" tone="muted">
               {t("ask.bar.more", { count: count - 1 })}
             </Text>
           </Pressable>
