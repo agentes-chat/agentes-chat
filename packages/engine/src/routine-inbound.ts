@@ -39,6 +39,12 @@ export const ROUTINE_EVENT_TEXT: Record<RoutineEvent, "outside" | "team" | "hook
   "email.received": "outside",
   "webhook.received": "hook",
   "telegram.message": "outside",
+  "github.pr_review_submitted": "outside",
+  "github.issue_opened": "outside",
+  "github.issue_comment": "outside",
+  "github.push": "outside",
+  "github.ci_failed": "outside",
+  "github.release_published": "outside",
 };
 
 /** Whether outside text fed a routine's run (`RoutineBrief.inbound`). */

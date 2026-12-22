@@ -57,6 +57,12 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.updated",
   "deploy.succeeded",
   "telegram.message",
+  "github.pr_review_submitted",
+  "github.issue_opened",
+  "github.issue_comment",
+  "github.push",
+  "github.ci_failed",
+  "github.release_published",
 ];
 
 /** An email routine whose mailbox needs reconnecting (or whose watch fails, or that MillionSend refused). */
