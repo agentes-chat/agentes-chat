@@ -69,7 +69,7 @@ import { ChatDock } from "./screen/ChatDock";
 import { ChatHeader, useChatTitle } from "./screen/ChatHeader";
 import { ChatList, useListPlacement } from "./screen/ChatList";
 import type { RowHands } from "./screen/ChatMessage";
-import { DOCK_SIDE, JUMP_END } from "./screen/constants";
+import { DOCK_REST, DOCK_SIDE, JUMP_END } from "./screen/constants";
 import { useLatest, useTurnEndTap } from "./screen/hooks";
 import { useSettled } from "./screen/opening";
 import { ChannelGreeting, DockGestureArea, DockRoom, OpeningMark, ReadMark } from "./screen/parts";
@@ -92,11 +92,6 @@ import { WorkingRunsContext } from "./WorkLine";
 const END_SLACK = 2;
 /** The composer's safe-area padding hides behind the open keyboard; this much stays between them. */
 const KEYBOARD_GAP = 8;
-/**
- * At rest (no keyboard) the capsule floats this much narrower on each side, and opens to `DOCK_SIDE` with the keyboard,
- * frame by frame on its progress (so dragging the keyboard down closes it back too).
- */
-const DOCK_REST = 16;
 /** The composer's box over its field (`ChatDock`'s `composer`): part of the gap from the list's end to the field. */
 const DOCK_TOP = 6;
 /** The dock with a one-line field and nothing over it, above its bottom padding: the box's top and the field. */
@@ -394,6 +389,7 @@ function Chat({
     channelAgents,
     composerAttachments,
     composerBanner,
+    composerQuote,
     composerMedia,
     helloAgent,
     longFromField,
@@ -540,7 +536,7 @@ function Chat({
     : dm
       ? // One line on the phone: the right hand's "nada muda sem você" doesn't fit beside its name.
         t("mobile.chat.messageTo", { name: dm.with.name })
-      : t("mobile.chat.messageIn", { channel: channel ? `#${channel.name}` : "" });
+      : t("mobile.chat.messageIn", { channel: channel?.name ?? "" });
   rowsRef.current = rows;
   // Where the person reads, for this conversation opened on the other display (ADR 0212); in a pane, kept as it leaves.
   useReadingPlace(placeKey(channelId, threadId), () => placeMessage(placeNow(), rowsRef.current), pane !== null);
@@ -1212,6 +1208,7 @@ function Chat({
                       composerBanner
                     )
                   }
+                  composerQuote={composerQuote}
                   composerAttachments={composerAttachments}
                   pending={pending}
                   canAttach={canAttach}

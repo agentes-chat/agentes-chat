@@ -483,9 +483,7 @@ describe("viewer", () => {
     expect(strip).not.toContain("dashed");
     expect(strip).not.toMatch(/rgba\(2\d\d, ?\d{1,2}, ?\d{1,2}/);
     // Inside the field, on a row of its own across it.
-    expect(src("ui/Composer.tsx")).toContain(
-      "{attachments ? <View style={styles.attachRow}>{attachments}</View> : null}",
-    );
+    expect(src("ui/Composer.tsx")).toContain("{attachments ? <View style={styles.ownRow}>{attachments}</View> : null}");
   });
 
   test("sending with files is optimistic: the message shows at once with its files, the field is free", () => {

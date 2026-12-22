@@ -136,7 +136,6 @@ export const ChatComposer = memo(function ChatComposer({
     channelId,
     threadId,
     agentId,
-    accent: composer.accent,
     glass,
     replyTo,
     authorId,

@@ -2,9 +2,8 @@ import type { Message } from "@agenteschat/client";
 import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audience";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import type { Wallpaper } from "@agenteschat/client/lib/wallpaper";
-import { actionTone } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
-import { type ComponentProps, type ComponentRef, type ReactNode, type RefObject, useMemo } from "react";
+import type { ComponentProps, ComponentRef, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { KeyboardStickyView, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -14,7 +13,6 @@ import { Button, liquidHere, padPastFold, Text, useFoldRoom, useTheme } from "@/
 import { ComposerFloat, type ComposerFloatSlot } from "@/ui/Composer";
 import { chatDockAnchor, EDGE_BLUR, EdgeBlur } from "@/ui/EdgeBlur";
 import { composerGlass } from "@/ui/field-surface";
-import { agentLook } from "../../shared/logic";
 import { AskDock } from "../AskDock";
 import { type useAwayAsk, WaitingHereBar } from "../asks";
 import { ChatPeek } from "../ChatPeek";
@@ -118,6 +116,7 @@ export function ChatDock({
   quoteInsert,
   replyAt,
   composerBanner,
+  composerQuote,
   composerAttachments,
   pending,
   canAttach,
@@ -183,6 +182,7 @@ export function ChatDock({
     | "quoteInsert"
     | "replyAt"
     | "composerBanner"
+    | "composerQuote"
     | "composerAttachments"
     | "pending"
     | "canAttach"
@@ -230,8 +230,6 @@ export function ChatDock({
   if (PERF_BENCH) markChatOpening("dock");
   const { t } = useTranslation();
   const room = useFoldRoom();
-  // With an agent, the send button in its color for actions (`actionTone`); the ink elsewhere.
-  const sendTone = useMemo(() => (dmAgent ? actionTone(agentLook(dmAgent).color) : undefined), [dmAgent]);
   // Someone works here and the conversation ends with its line, docked right over the box (`ChatScreen`'s
   // `lineDocked`), the end in view: the box's soft edge starts at its top, so the line over it reads sharp. Read
   // further up, the rows passing under the box soften past its top as ever. On a page the line stands clear of the
@@ -375,7 +373,6 @@ export function ChatDock({
               // GIFs and stickers in the "+", with the photos, and beside the mic in the empty field.
               onPlus={plusFromField}
               plusAnchor={plusAnchor}
-              accent={sendTone}
               media={composerMedia}
               draftKey={draftKeyOf(channelId, threadId)}
               inputNativeID={COMPOSER_INPUT_ID}
@@ -386,6 +383,7 @@ export function ChatDock({
               insert={quoteInsert}
               focusAt={replyAt}
               banner={composerBanner}
+              quote={composerQuote}
               attachments={composerAttachments}
               sendEmpty={pending.length > 0}
               {...(canAttach ? { onLongAsFile: longFromField } : {})}

@@ -1,5 +1,6 @@
 import { RISE_IN } from "@/ui";
 import { FIELD_COLUMNS } from "@/ui/Composer";
+import { SPACE } from "@/ui/rhythm";
 
 /**
  * A row that just arrived at the bottom rises 6pt into place (`RISE_IN`: `--dur-base`, as on the web, on the strong
@@ -9,6 +10,11 @@ export const ENTER = RISE_IN;
 export const FRESH_MS = 800;
 /** The composer's capsule from the screen's sides; what lines up with it (the "@" picker, who is working) too. */
 export const DOCK_SIDE = 16;
+/**
+ * At rest (no keyboard) the capsule floats this much narrower on each side, and opens to `DOCK_SIDE` with the keyboard,
+ * frame by frame on its progress (so dragging the keyboard down closes it back too).
+ */
+export const DOCK_REST = SPACE[2];
 /** The way back to the latest messages: its circle (`ToLatest`). */
 export const JUMP = 40;
 /** From the capsule's end to the way back's: its circle centered over the field's last button (`FIELD_COLUMNS`). */

@@ -200,8 +200,8 @@ describe("a conversation of bubbles breathes", () => {
     const chat = chatScreenSource();
     expect(chat).toContain("listPad: { paddingTop: 8, paddingBottom: LIST_END_AIR },");
     expect(LIST_END_AIR).toBe(22);
-    // 16 more on each side with no keyboard, 0 with it open: on its progress, frame by frame.
-    expect(chat).toContain("const DOCK_REST = 16;");
+    // 8 more on each side with no keyboard (24 from the screen's), 0 with it open: on its progress, frame by frame.
+    expect(chat).toContain("export const DOCK_REST = SPACE[2];");
     // A request over the field opens it as the keyboard does: the card and the field share the dock's sides.
     expect(chat).toContain("DOCK_REST * (1 - keyboardAt.progress.get()) * (1 - askOpen.get())");
     expect(chat).toContain("<Animated.View style={capsuleRest}>");

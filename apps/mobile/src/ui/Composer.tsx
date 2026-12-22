@@ -57,10 +57,9 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
-import { TINT_TEXT } from "./Button";
 import { composerLayout, recordingHintInset } from "./composer-layout";
 import { FADE_OUT, RISE_IN } from "./entrances";
-import { composerContent, composerGlass, composerSurface, quietFill } from "./field-surface";
+import { composerContent, composerGlass, composerSurface } from "./field-surface";
 import { Glass, liquidHere } from "./Glass";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
@@ -125,15 +124,10 @@ export interface ComposerProps {
   /** Someone is working here (null otherwise). */
   working?: ComposerWorking | null;
   /**
-   * The "+" for attachments and actions; left out where there are none (the agent's computer). A quiet round button in
-   * the capsule, at its start, so the field is one shape, on both systems.
+   * The "+" for attachments and actions; left out where there are none (the agent's computer). Its glyph alone in the
+   * capsule, at its start, so the field is one shape, on both systems.
    */
   onPlus?: () => void;
-  /**
-   * The send button's own fill under white glyphs: in a conversation with an agent, its color for actions
-   * (`actionTone`). The ink when left out.
-   */
-  accent?: string | undefined;
   /** The "+" as the attachment panel's anchor (`PlusAnchor`). */
   plusAnchor?: PlusAnchor;
   /**
@@ -164,8 +158,10 @@ export interface ComposerProps {
   insert?: { at: number; apply: (text: string, caret: number) => { text: string; caret: number } | null } | null;
   /** A change here brings the keyboard up ("Responder" on a message). */
   focusAt?: number;
-  /** Right above the field ("Respondendo a Ana"). */
+  /** Right above the field (a call going on, an agent it names that can't answer). */
   banner?: ReactNode;
+  /** What the next message answers (a message, part of a live file): the field's own first row, over its files. */
+  quote?: ReactNode;
   /**
    * What waits to go with the message (photos, videos, files): inside the field on a row of its own across it, over the
    * words and the send button, as the phone's own messages hold them.
@@ -212,11 +208,8 @@ export interface ComposerProps {
 
 const ANDROID = Platform.OS === "android";
 
-/**
- * The capsule's one-line height: 50 on iOS, the round buttons 8 inside it; 52 on Android, Material's 40dp icon buttons
- * 6 inside it.
- */
-const FIELD = ANDROID ? 52 : 50;
+/** The capsule's one-line height: iOS's round buttons 8 inside it, on Android Material's 40dp icon buttons 6 inside it. */
+const FIELD = 52;
 /**
  * The field's one-line height: the dock's first guess at its own height (`ChatScreen`'s `DOCK_LINE`) and the circle
  * the attachment panel grows from (`useAttachPanel`) read it.
@@ -233,10 +226,10 @@ const COVER = { transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1) };
 const UNCOVER = { transitionTimingFunction: "ease-in-out" as const };
 
 /**
- * The round buttons in the capsule (the "+", the stickers, send, stop, the mic): 34 on iOS; on Android Material's icon
+ * The round buttons in the capsule (the "+", the stickers, send, stop, the mic): 36 on iOS; on Android Material's icon
  * button, a 40dp container (IconButtonSmallTokens).
  */
-const SEND = ANDROID ? 40 : 34;
+const SEND = ANDROID ? 40 : 36;
 /**
  * The formatting bar's buttons: 36 on iOS, the bar 44 tall with its 4 around them (a finger's target); Android's 40dp
  * icon buttons in a 48dp bar.
@@ -392,10 +385,9 @@ function useShake(count: number, reduced: boolean) {
 
 /**
  * The center of the app: one raised capsule that holds everything, the "+" for attachments and actions at its start,
- * the words, then its round buttons at the end: the quiet one (stickers) on a neutral fill, the one that acts (the
- * mic, send, stop) in ink, or in the agent's color in a conversation with one (`accent`), the only filled circle. One
- * line keeps them all on the same center line; longer text grows the capsule upward and everything stays at the
- * bottom.
+ * the words, then its buttons at the end: the stickers' glyph alone, as the "+"'s, and the one that acts (the mic, send,
+ * stop) in ink, the only filled circle. One line keeps them all on the same center line; longer text grows the capsule
+ * upward and everything stays at the bottom. What the message answers (`quote`) is the capsule's first row.
  * GIFs and stickers (`media`) have their button at the empty field's end: they go as a message of their own, never
  * with words.
  * Formatting has no button in the row: while words are selected in the field, a bar of them (bold, italic, lists…)
@@ -412,9 +404,9 @@ function useShake(count: number, reduced: boolean) {
  * into an agent's work with a tap, a toast says so, once: a line under the field came and went with the send button
  * and moved the conversation each time.
  *
- * The capsule floats on native glass in chat where available, a raised field elsewhere. 50 tall on iOS with its round
- * buttons 34; on Android Material's outlined text field, 52 tall, its buttons Material's 40dp icon buttons with 24dp
- * glyphs. With nothing typed, the mic at its end is the filled circle (`ComposerProps.voice`), send takes its place.
+ * The capsule floats on native glass in chat where available, a raised field elsewhere. 52 tall, its round buttons 36
+ * on iOS and Material's 40dp icon buttons with 24dp glyphs on Android. With nothing typed, the mic at its end is the
+ * filled circle (`ComposerProps.voice`), send takes its place.
  */
 export function Composer({
   liquid = false,
@@ -424,7 +416,6 @@ export function Composer({
   working = null,
   onPlus,
   plusAnchor,
-  accent,
   float,
   inputNativeID,
   mention,
@@ -434,6 +425,7 @@ export function Composer({
   insert,
   focusAt,
   banner,
+  quote,
   attachments,
   sendEmpty = false,
   onLongAsFile,
@@ -515,14 +507,12 @@ export function Composer({
   const typed = text.trim().length > 0;
   const [wraps, setWraps] = useState(false);
   const { stacked, left, right } = composerLayout(text, wraps, Boolean(onPlus), INSET, SEND, FIELD_GAP);
-  const plus = onPlus ? (
-    <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} glass={glass} />
-  ) : null;
+  const plus = onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null;
   const take = voice?.send ?? null;
   const has = typed || sendEmpty || Boolean(take);
   // The mic held: the field is the recording, nothing else shows around it.
   const holding = Boolean(voice?.overlay);
-  const hintsInTray = recordingHintInset(FIELD, { glass, holding, hasFiles: Boolean(attachments) });
+  const hintsInTray = recordingHintInset(FIELD, { glass, holding, tray: Boolean(attachments || quote) });
   const shownToken = focused && mention ? token : null;
   const stopMode = Boolean(working?.stop) && !has && !voice?.active;
   const button = has || stopMode;
@@ -773,8 +763,14 @@ export function Composer({
             glass && (holding ? COVER : UNCOVER),
           ]}
         >
-          {/* What goes with the message: a row of its own across the field, over the words and the send button. */}
-          {attachments ? <View style={styles.attachRow}>{attachments}</View> : null}
+          {/* What the message answers and what goes with it: a row each across the field, over the words and the send
+              button. */}
+          {quote ? (
+            <View hitSlop={BOX_SLOP} style={styles.ownRow}>
+              {quote}
+            </View>
+          ) : null}
+          {attachments ? <View style={styles.ownRow}>{attachments}</View> : null}
           <RNText
             pointerEvents="none"
             accessible={false}
@@ -852,7 +848,6 @@ export function Composer({
               hitSlop={BOX_SLOP}
               style={styles.sendBox}
             >
-              {/* A quiet round button, as the "+" at the capsule's other end (`quietFill`). */}
               <PressScale
                 to={0.9}
                 unstable_pressDelay={0}
@@ -860,7 +855,7 @@ export function Composer({
                 accessibilityRole="button"
                 accessibilityLabel={mediaButton.label}
                 hitSlop={INSET}
-                style={[styles.media, quietFill(colors, glass)]}
+                style={styles.media}
               >
                 <View style={styles.center}>
                   <Icon name="sticker" size={ANDROID ? ANDROID_GLYPH : 20} color={colors.muted} />
@@ -874,7 +869,6 @@ export function Composer({
               label={stopMode && working?.stop ? working.stop.label : t("mobile.a11y.send")}
               onPress={onButton}
               holdHint={holdHint}
-              accent={accent}
               onHold={onHold}
             />
           ) : null}
@@ -902,21 +896,18 @@ export function Composer({
 }
 
 /**
- * The "+", in the capsule at its start: a quiet round button on the neutral fill, as the stickers are at its end, so
- * the field reads as one shape and only the button at its end is filled. On Android Material's 40dp icon button with
- * its 24dp glyph. A piece of its own, so the keys typed in the field never draw it again.
+ * The "+", in the capsule at its start: the glyph alone, as the stickers' at its end, so the field reads as one shape and
+ * only the button at its end is filled (a grey disc read as a sticker stuck on the field). On Android Material's 40dp
+ * icon button with its 24dp glyph. A piece of its own, so the keys typed in the field never draw it again.
  */
 const PlusButton = memo(function PlusButton({
   label,
   onPress,
   anchor,
-  glass,
 }: {
   label: string;
   onPress: () => void;
   anchor?: PlusAnchor | undefined;
-  /** The capsule is Liquid Glass: the glyph alone, no disc (`quietFill`). */
-  glass: boolean;
 }) {
   const { colors } = useTheme();
   const out = anchor?.out;
@@ -937,7 +928,7 @@ const PlusButton = memo(function PlusButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={INSET}
-      style={[styles.media, quietFill(colors, glass)]}
+      style={styles.media}
     >
       {/* Measured where it doesn't move: the glyph inside slides. */}
       <View ref={anchor?.ref} collapsable={false} style={styles.center}>
@@ -1013,7 +1004,6 @@ const SendButton = memo(function SendButton({
   onPress,
   holdHint,
   onHold,
-  accent,
 }: {
   stop: boolean;
   label: string;
@@ -1021,12 +1011,10 @@ const SendButton = memo(function SendButton({
   /** What holding does, said to a screen reader; null when holding does nothing more than a tap. */
   holdHint: string | null;
   onHold: () => void;
-  /** Its fill under white glyphs (`ComposerProps.accent`); the ink, under the page's color, when left out. */
-  accent?: string | undefined;
 }) {
   const { colors, reducedMotion } = useTheme();
-  const fill = accent ?? colors.ink;
-  const onFill = accent ? TINT_TEXT : colors.bg;
+  const fill = colors.ink;
+  const onFill = colors.bg;
   const mode = useSharedValue(stop ? 1 : 0);
   useEffect(() => {
     const to = stop ? 1 : 0;
@@ -1207,8 +1195,8 @@ function HoldSendButton({
  * keeps the font's own height and the padding centers it; Android centers it itself.
  */
 const body = systemText("body");
-/** The field's padding over and under its words on iOS: one line of them (about 21) in the round buttons' 34. */
-const IOS_PAD_V = 6;
+/** The field's padding over and under its words on iOS: one line of them (about 21) in the round buttons' 36. */
+const IOS_PAD_V = 7;
 const inputText: TextStyle = {
   flex: 1,
   minWidth: 0,
@@ -1268,8 +1256,8 @@ const styles = StyleSheet.create({
   inputBox: { width: 0, flexGrow: 1, minWidth: 0 },
   wideInput: { width: "100%", paddingHorizontal: FIELD_GAP },
   spacer: { flex: 1 },
-  // The field's whole width, its cards as far from its top as from its side (`COMPOSER_FILE_RADIUS`).
-  attachRow: { width: "100%" },
+  // The field's whole width: a quote, or its files' cards as far from its top as from its side (`COMPOSER_FILE_RADIUS`).
+  ownRow: { width: "100%" },
   trayHints: { ...StyleSheet.absoluteFill, justifyContent: "center" },
   inputFill: { flex: 0, width: "100%" },
   // Over the empty field's one line, centered on it.
@@ -1302,7 +1290,7 @@ const styles = StyleSheet.create({
   field: {
     minHeight: FIELD,
     flexDirection: "row",
-    // Attachments take a line of their own over the words (`attachRow`).
+    // A quote and the files take a line of their own over the words (`ownRow`).
     flexWrap: "wrap",
     alignItems: "flex-end",
     gap: FIELD_GAP,

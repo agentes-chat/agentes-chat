@@ -387,19 +387,14 @@ describe("the working line", () => {
 });
 
 describe("small targets", () => {
-  test("the reply bar's × and the quote's line reach a finger's target", () => {
+  test("the × of the field's quote and the quote's line reach a finger's target", () => {
     const quote = src("features/chat/QuoteLine.tsx");
-    // iOS: the × reaches it with slop.
-    expect(quote).toContain("hitSlop={ANDROID ? undefined : (TOUCH - X) / 2}");
     expect(quote).toContain("hitSlop={{ top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2 }}");
     expect(quote).toContain("const LINE = 20;");
-    expect(quote).toContain("const X = 16;");
-    // Android: the × fills a finger's square at the bar's end and sets the bar's minimum height.
-    expect(quote).toContain(
-      'xBox: { width: TOUCH, height: TOUCH, marginRight: -BAR_X, alignItems: "center", justifyContent: "center" },',
-    );
-    expect(quote).toContain("android_ripple={rippleOf(c.ripple, { borderless: true, radius: 20 })}");
-    expect(quote).toContain("style={({ pressed }) => (ANDROID ? styles.xBox : pressed && styles.pressed)}");
+    // The × is the field's own button, over the send button: its size and its slop, which its row's box and the
+    // field's row take too on Android.
+    expect(quote.match(/hitSlop=\{FIELD_COLUMNS\.inset\}/g)).toHaveLength(2);
+    expect(quote).toContain("quoteX: { width: FIELD_COLUMNS.button, height: FIELD_COLUMNS.button,");
   });
 });
 

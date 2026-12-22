@@ -15,10 +15,13 @@ export function composerLayout(
   };
 }
 
-/** A held take can use the faded attachment tray for hints. Leave the last line to the mic and waveform. */
+/**
+ * A held take can use the faded rows over the field's words (`tray`: a quote, its files) for its hints. Leave the last
+ * line to the mic and waveform.
+ */
 export function recordingHintInset(
   fieldHeight: number,
-  { glass, holding, hasFiles }: { glass: boolean; holding: boolean; hasFiles: boolean },
+  { glass, holding, tray }: { glass: boolean; holding: boolean; tray: boolean },
 ) {
-  return glass && holding && hasFiles ? { bottom: fieldHeight } : null;
+  return glass && holding && tray ? { bottom: fieldHeight } : null;
 }

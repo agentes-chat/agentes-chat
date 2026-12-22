@@ -3,15 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { durations } from "@agenteschat/tokens";
 import { contrastRatio } from "../../src/lib/nav";
-import {
-  composerContent,
-  composerGlass,
-  composerSurface,
-  fieldEdges,
-  quietFill,
-  quoteSurface,
-  voiceSurface,
-} from "../../src/ui/field-surface";
+import { composerContent, composerGlass, composerSurface, fieldEdges, voiceSurface } from "../../src/ui/field-surface";
 import { appColors, sheetColors } from "../../src/ui/palette";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -82,22 +74,16 @@ describe("the message field is one raised capsule on both systems", () => {
     );
   });
 
-  test("the quiet buttons sit on the neutral fill, the glyph alone on the glass; the one filled circle is the mic, send or stop", () => {
-    for (const scheme of ["light", "dark"] as const) {
-      const colors = appColors(scheme);
-      expect(quietFill(colors, false)).toEqual({ backgroundColor: colors.chip });
-      // A grey disc on the glass read as a sticker stuck on it.
-      expect(quietFill(colors, true)).toBeNull();
-    }
+  test("the quiet buttons are their glyph alone; the one filled circle is the mic, send or stop, in ink", () => {
     const composer = src("ui/Composer.tsx");
     const voice = src("features/voice/useVoiceComposer.tsx");
-    // The "+" and the stickers.
-    expect(composer.match(/style=\{\[styles\.media, quietFill\(colors, glass\)\]\}/g)).toHaveLength(2);
-    // Send and stop, and the mic at rest in their place: in ink, or in a conversation with an agent its action tone.
-    expect(composer).toContain("const fill = accent ?? colors.ink;");
+    // The "+" and the stickers: no disc of their own (a grey one read as a sticker stuck on the field).
+    expect(composer.match(/style=\{styles\.media\}/g)).toHaveLength(2);
+    expect(composer).not.toContain("backgroundColor: colors.chip");
+    // Send and stop, and the mic at rest in their place.
+    expect(composer).toContain("const fill = colors.ink;");
     expect(composer.match(/style=\{\[styles\.send, \{ backgroundColor: fill \}/g)).toHaveLength(2);
-    expect(voice).toContain("const micFill = accent ?? c.ink;");
-    expect(voice).toContain("style={[styles.button, { backgroundColor: micFill }, micStyle]}");
+    expect(voice).toContain("style={[styles.button, { backgroundColor: c.ink }, micStyle]}");
     // Each keeps its finger's target and its label.
     const media = composer.slice(composer.indexOf("{mediaButton ? ("), composer.indexOf("{button ? ("));
     expect(media).toContain("hitSlop={INSET}");
@@ -106,15 +92,11 @@ describe("the message field is one raised capsule on both systems", () => {
     expect(voice).toContain('accessibilityLabel={t("voice.holdToRecord")}');
   });
 
-  test("replies and recordings keep opaque fills only with a solid field", () => {
+  test("a recording keeps an opaque fill only with a solid field", () => {
     for (const scheme of ["light", "dark"] as const) {
       const colors = appColors(scheme);
-      expect(quoteSurface(colors, true)).toBeNull();
       expect(voiceSurface(colors, true)).toBeNull();
-      for (const solid of [colors, appColors(scheme, "android")]) {
-        expect(quoteSurface(solid, false)).toEqual({ borderRadius: 10, backgroundColor: solid.sunken });
-        expect(voiceSurface(solid, false)).toBe(solid.raised);
-      }
+      for (const solid of [colors, appColors(scheme, "android")]) expect(voiceSurface(solid, false)).toBe(solid.raised);
     }
   });
 

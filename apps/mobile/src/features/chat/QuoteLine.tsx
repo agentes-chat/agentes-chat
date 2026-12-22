@@ -1,13 +1,11 @@
 import type { ReplyRef } from "@agenteschat/client";
 import { quoteText } from "@agenteschat/client/lib/media";
-import type { ReactNode } from "react";
-import { type AccessibilityActionEvent, Platform, Pressable, StyleSheet, View } from "react-native";
-import { Icon, type IconName, liquidHere, Text, TOOL_H, TOUCH, useTheme } from "@/ui";
-import { ComposerBackdrop } from "@/ui/Composer";
-import { composerGlass, quoteSurface } from "@/ui/field-surface";
+import { type AccessibilityActionEvent, Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { FADE_IN, Icon, PressScale, Text, TOUCH, useTheme } from "@/ui";
+import { FIELD_COLUMNS } from "@/ui/Composer";
 import { RADIUS } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
-import { rippleOf } from "@/ui/ripple";
 import { openLink } from "../links/open-link";
 import { Face } from "../shared/Face";
 import { useColors } from "../shared/hooks";
@@ -16,12 +14,8 @@ import type { RowLook } from "./look";
 import { useRowDirectory } from "./row-data";
 import { useRowEnv } from "./row-env";
 
-/** The quote's line (`styles.line`), and the reply bar's × glyph. */
+/** The quote's line (`styles.line`). */
 const LINE = 20;
-const X = 16;
-const ANDROID = Platform.OS === "android";
-/** The reply bar's side room, which the × pulls back on Android to sit at the bar's very end. */
-const BAR_X = 10;
 
 /**
  * What a reply answers (the web's `QuotedMessage`); a tap goes to the original. In one line, the face, the name and the
@@ -153,44 +147,70 @@ export function QuotePlate({
   );
 }
 
-/** A reply or a selection in a live file, with its own cancel action at the end. */
-export function ComposerQuote({ icon, text, children }: { icon: IconName; text: string; children: ReactNode }) {
-  const theme = useTheme();
-  const glass = composerGlass(liquidHere, theme);
+/**
+ * What the next message answers, the field's own first row (`Composer`'s `quote`): who or what in bold, a line of its
+ * words under it, and the way out over the send button. In the field, not on a bar of its own above it: the words
+ * being typed and what they answer are one message.
+ */
+export function ComposerQuote({
+  title,
+  words,
+  label,
+  cancelLabel,
+  onCancel,
+}: {
+  title: string;
+  words?: string;
+  /** What a screen reader hears for the two lines (the title when left out). */
+  label?: string;
+  cancelLabel: string;
+  onCancel: () => void;
+}) {
+  const { colors, reducedMotion } = useTheme();
   return (
-    <View style={[styles.bar, quoteSurface(theme.colors, glass)]}>
-      {glass ? <ComposerBackdrop radius={TOOL_H / 2} /> : null}
-      <Icon name={icon} size={16} color={theme.colors.muted} />
-      <Text variant="footnote" tone="ink2" numberOfLines={1} style={styles.barName}>
-        {text}
-      </Text>
-      {children}
-    </View>
+    <Animated.View
+      entering={reducedMotion ? undefined : FADE_IN}
+      // Its box takes the ×'s slop too, as the field's own buttons' boxes do (Android).
+      hitSlop={FIELD_COLUMNS.inset}
+      style={styles.quote}
+    >
+      <View accessible accessibilityLabel={label ?? title} style={styles.quoteWords}>
+        <Text variant="subhead" numberOfLines={1} style={styles.strong}>
+          {title}
+        </Text>
+        {words ? (
+          <Text variant="subhead" tone="muted" numberOfLines={1}>
+            {words}
+          </Text>
+        ) : null}
+      </View>
+      <PressScale
+        to={0.9}
+        onPress={onCancel}
+        accessibilityRole="button"
+        accessibilityLabel={cancelLabel}
+        hitSlop={FIELD_COLUMNS.inset}
+        style={styles.quoteX}
+      >
+        <View style={styles.center}>
+          <Icon name="x" size={18} color={colors.muted} />
+        </View>
+      </PressScale>
+    </Animated.View>
   );
 }
 
-/**
- * "Replying to Ana" above the field. On Android the bar is a finger's target tall and the × a
- * Material icon button in that square at the bar's end, its press the system's round ripple: a touch outside a view's
- * box never reaches what is inside it there, so the slop past the bar was lost.
- */
-export function QuoteBar({ name, onCancel }: { name: string; onCancel: () => void }) {
+/** The message the next one answers, in the field. */
+export function ReplyQuote({ name, words, onCancel }: { name: string; words: string; onCancel: () => void }) {
   const { t } = useRowEnv();
-  const c = useColors();
   return (
-    <ComposerQuote icon="replyTo" text={t("channel.replyingTo", { name })}>
-      <Pressable
-        onPress={onCancel}
-        accessibilityRole="button"
-        accessibilityLabel={t("channel.cancelReply")}
-        // iOS: a 16-point ×, 14 around it makes the 44 a finger needs.
-        hitSlop={ANDROID ? undefined : (TOUCH - X) / 2}
-        android_ripple={rippleOf(c.ripple, { borderless: true, radius: 20 })}
-        style={({ pressed }) => (ANDROID ? styles.xBox : pressed && styles.pressed)}
-      >
-        <Icon name="x" size={X} color={c.muted} />
-      </Pressable>
-    </ComposerQuote>
+    <ComposerQuote
+      title={name}
+      words={words}
+      label={[t("channel.replyingTo", { name }), words].filter(Boolean).join(". ")}
+      cancelLabel={t("channel.cancelReply")}
+      onCancel={onCancel}
+    />
   );
 }
 
@@ -213,17 +233,17 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderTopLeftRadius: 7,
   },
-  bar: {
+  // Its words start where the capsule's corner has straightened, its × stands over the send button.
+  quote: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    minHeight: TOOL_H,
-    marginBottom: 6,
-    paddingHorizontal: BAR_X,
+    gap: SPACE[2],
+    minHeight: FIELD_COLUMNS.button,
+    paddingLeft: SPACE[3],
   },
-  // Android: the × in a finger's square at the bar's end (its side room pulled back), centered.
-  xBox: { width: TOUCH, height: TOUCH, marginRight: -BAR_X, alignItems: "center", justifyContent: "center" },
-  barName: { flex: 1, fontWeight: "600" },
+  quoteWords: { flex: 1, minWidth: 0 },
+  quoteX: { width: FIELD_COLUMNS.button, height: FIELD_COLUMNS.button, borderRadius: FIELD_COLUMNS.button / 2 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
   // One line on a plate: the plates' side room and the scale's item corner, as the other plates in the words.
   plate: { alignSelf: "stretch", paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.md, marginBottom: 6 },
 });

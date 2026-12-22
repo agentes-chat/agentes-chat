@@ -5,7 +5,7 @@ import { chatScreenSource } from "./chat-screen-source";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
-test("the '+' at the capsule's start and the quiet buttons inside it on the neutral fill, on both systems", () => {
+test("the '+' at the capsule's start and the quiet buttons inside it, their glyphs alone, on both systems", () => {
   const composer = src("ui/Composer.tsx");
   // In the capsule, before the words, the field's start inset as at its end; no circle beside the field on Android.
   const field = composer.slice(composer.indexOf("styles.field,"), composer.indexOf("{mediaButton ? ("));
@@ -15,23 +15,21 @@ test("the '+' at the capsule's start and the quiet buttons inside it on the neut
   );
   expect(composer).not.toContain("styles.row");
   expect(composer).not.toContain("plus: {");
-  // The "+" and the stickers: the send button's size on the neutral fill (the glyph alone on iOS's glass, `quietFill`),
-  // their glyphs quiet.
-  expect(composer.match(/style=\{\[styles\.media, quietFill\(colors, glass\)\]\}/g)).toHaveLength(2);
+  // The "+" and the stickers: the send button's size, their glyphs quiet.
   expect(composer).toContain("media: { width: SEND, height: SEND, borderRadius: SEND / 2 },");
   // One line: the words and the buttons on one center line, the capsule as round as it is tall.
   expect(composer).toContain("minHeight: FIELD,");
   expect(composer).toContain("borderRadius: FIELD / 2,");
 });
 
-test("the capsule is 50 tall on iOS around 34-point buttons, 52 on Android around Material's 40dp ones", () => {
+test("the capsule is 52 tall, around 36-point buttons on iOS and Material's 40dp ones on Android", () => {
   const composer = src("ui/Composer.tsx");
-  expect(composer).toContain("const FIELD = ANDROID ? 52 : 50;");
-  expect(composer).toContain("const SEND = ANDROID ? 40 : 34;");
+  expect(composer).toContain("const FIELD = 52;");
+  expect(composer).toContain("const SEND = ANDROID ? 40 : 36;");
   expect(composer).toContain("const INSET = (FIELD - SEND) / 2;");
   expect(composer).toContain("const FIELD_GAP = 8;");
-  // One line of words fills the same 34 as the buttons on iOS (6 over and under the line).
-  expect(composer).toContain("const IOS_PAD_V = 6;");
+  // One line of words fills the same 36 as the buttons on iOS (7 over and under the line).
+  expect(composer).toContain("const IOS_PAD_V = 7;");
   // What lines up with the field reads its columns: the working line over it, a take's words.
   expect(composer).toContain("export const FIELD_COLUMNS = { inset: INSET, button: SEND, gap: FIELD_GAP } as const;");
   const voice = src("features/voice/useVoiceComposer.tsx");
@@ -62,9 +60,10 @@ test("on Android the capsule uses Material's icon buttons", () => {
 
 test("on Android each control's own box holds its slop: a touch outside a view's box never reaches inside it there", () => {
   const composer = src("ui/Composer.tsx");
-  // The send button's, the stickers' and the mic's boxes in the field; the "+" reaches the field's edge with its own.
+  // The send button's, the stickers' and the mic's boxes in the field, and the quote's row for its ×; the "+" reaches
+  // the field's edge with its own.
   expect(composer).toContain("const BOX_SLOP = ANDROID ? INSET : undefined;");
-  expect(composer.match(/hitSlop=\{BOX_SLOP\}/g)).toHaveLength(3);
+  expect(composer.match(/hitSlop=\{BOX_SLOP\}/g)).toHaveLength(4);
   const plus = composer.slice(composer.indexOf("const PlusButton = memo("), composer.indexOf("function HoldRing("));
   expect(plus).toContain("hitSlop={INSET}");
   // The formatting bar: 40dp buttons 8 apart in a 48dp bar, each a 48dp target of its own.
@@ -101,7 +100,7 @@ test("the capsule sits 16 from the screen's sides, and what lines up with it fol
   expect(chat).toContain("const DOCK_SIDE = 16;");
   expect(chat).toContain("composer: { paddingHorizontal: DOCK_SIDE, paddingTop: BOX_TOP },");
   expect(chat).toContain("float: { paddingHorizontal: DOCK_SIDE },");
-  // The way back to the latest messages, centered over the capsule's last button: 5 in on iOS (8 + (34 − 40) / 2),
+  // The way back to the latest messages, centered over the capsule's last button: 6 in on iOS (8 + (36 − 40) / 2),
   // 6 on Android (6 + (40 − 40) / 2).
   expect(chat).toContain('jumpAt: { alignSelf: "flex-end", marginRight: DOCK_SIDE + JUMP_END, marginBottom: 10 },');
   expect(chat).toContain("export const JUMP_END = FIELD_COLUMNS.inset + (FIELD_COLUMNS.button - JUMP) / 2;");

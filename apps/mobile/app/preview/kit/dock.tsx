@@ -23,11 +23,11 @@ import { MentionPicker } from "@/features/chat/MentionPicker";
 import { MessageRow } from "@/features/chat/MessageRow";
 import { insertRef, refQuery } from "@/features/chat/mentions";
 import { NoAiBanner } from "@/features/chat/NoAiBanner";
-import { QuoteBar } from "@/features/chat/QuoteLine";
+import { ReplyQuote } from "@/features/chat/QuoteLine";
 import { AgentLocked } from "@/features/chat/ReachLines";
 import { ConversationRowData, WorkspaceRowData } from "@/features/chat/row-data";
 import { DockBox, DockNotices } from "@/features/chat/screen/ChatDock";
-import { DOCK_SIDE } from "@/features/chat/screen/constants";
+import { DOCK_REST, DOCK_SIDE, JUMP_END } from "@/features/chat/screen/constants";
 import { ChatComposer, ToLatest } from "@/features/chat/screen/parts";
 import { withOpacity } from "@/features/chat/turn";
 import {
@@ -58,7 +58,6 @@ const CHANNEL = "preview-dock";
 const STEP_MS = 6000;
 /** The conversation's dock insets (`ChatScreen`'s). */
 const KEYBOARD_GAP = 8;
-const DOCK_REST = 16;
 /** Scrolled up this far from the end, the last rows pass under the dock. */
 const UNDER = 170;
 /** Leave the tail of the list below the screen so the same bubble crosses the whole field and the home indicator. */
@@ -238,7 +237,7 @@ function Dock({ dm, step: stepMs, only }: { dm: boolean; step: number; only: str
   const composer: Omit<ComposerProps, "voice"> = {
     placeholder: dm
       ? t("mobile.chat.messageTo", { name: PREVIEW_AGENT_ROW.name })
-      : t("mobile.chat.messageIn", { channel: "#produto" }),
+      : t("mobile.chat.messageIn", { channel: "produto" }),
     onSend: noop,
     onPlus: noop,
     media: { label: t("media.picker.send"), onPress: noop },
@@ -248,7 +247,9 @@ function Dock({ dm, step: stepMs, only }: { dm: boolean; step: number; only: str
     prefill: step.prefill,
     ...(s === "reply"
       ? {
-          banner: <QuoteBar name={dm ? PREVIEW_AGENT_ROW.name : PREVIEW_OTHER_MEMBER.name} onCancel={noop} />,
+          quote: (
+            <ReplyQuote name={dm ? PREVIEW_AGENT_ROW.name : PREVIEW_OTHER_MEMBER.name} words={TYPED} onCancel={noop} />
+          ),
           attachments: <AttachmentStrip files={WAITING} onRemove={noop} />,
           sendEmpty: true,
         }
@@ -415,5 +416,5 @@ const styles = StyleSheet.create({
   top: { position: "absolute", top: 0, left: 0, right: 0 },
   dock: { position: "absolute", left: 0, right: 0, bottom: 0 },
   // Over the capsule's last button, as the conversation's (`ChatDock`'s `jumpAt`, at rest).
-  jumpAt: { alignSelf: "flex-end", marginRight: DOCK_SIDE + 4 + DOCK_REST, marginBottom: 10 },
+  jumpAt: { alignSelf: "flex-end", marginRight: DOCK_SIDE + JUMP_END + DOCK_REST, marginBottom: 10 },
 });
