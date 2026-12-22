@@ -14,8 +14,6 @@ export interface FootBar {
   lift: SharedValue<number>;
   /** The list in front stands at `y` from its top, of the `end` it can go to. A worklet, always the same one. */
   follow: (y: number, end: number) => void;
-  /** Another list came to the front: the bar stands whole. */
-  rest: () => void;
   /** Whether the search it opens stands over the roots. */
   covered: { get: () => boolean; subscribe: (listener: () => void) => () => void };
   /** Hands over how the list in front goes to its top (a tap on the place it is), and takes back what forgets it. */

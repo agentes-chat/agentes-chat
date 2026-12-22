@@ -55,10 +55,8 @@ export function FootFollow({
     ["onScroll"],
   );
   useEffect(() => {
-    if (!focused) return;
-    bar.rest();
-    return onTop(() => list.current?.scrollTo({ y: -rest.current, animated: true }));
-  }, [focused, bar, onTop, list]);
+    if (focused) return onTop(() => list.current?.scrollTo({ y: -rest.current, animated: true }));
+  }, [focused, onTop, list]);
   useEffect(() => {
     const events = (handler as unknown as ViewEvents).workletEventHandler;
     if (!focused || !events) return;
