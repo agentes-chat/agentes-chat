@@ -20,7 +20,7 @@ import { answersOthers, audienceOf, managesAgent } from "./audience";
 import { type BillingHold, billingHoldOf } from "./billing";
 import { type SetupView, setupPending } from "./computer";
 import { maintenanceNamed, maintenanceOf } from "./computer-maintenance";
-import { firstName } from "./format";
+import { firstName, joinNames } from "./format";
 import { brainTool, CLI_GIT_MISSING, CLI_HOME_ONLY, osName } from "./machines";
 import { can } from "./permissions";
 import { CODING_PLANS, isPlanId, loginPerAgent, PLAN_IDS, type PlanId } from "./plans";
@@ -462,6 +462,15 @@ export const PLAN_CHOICES: readonly PlanChoice[] = [
 ];
 /** The plans whose marks stand on the scene over "Conectar uma IA": the three most used. */
 export const SCENE_PLANS = ["claude", "chatgpt", "gemini"] as const satisfies readonly PlanChoice[];
+/**
+ * Which AI, web and phone (ADR 0160): the two plans most people have, the others behind a row of their own, and
+ * OpenCode's free models last, as the way in without a plan.
+ */
+export const FIRST_PLANS: readonly PlanChoice[] = ["claude", "chatgpt"];
+export const FREE_PLAN: PlanChoice = "zen";
+export const OTHER_PLANS: readonly PlanChoice[] = PLAN_CHOICES.filter(
+  (c) => !FIRST_PLANS.includes(c) && c !== FREE_PLAN,
+);
 /** The account a plan signs in as: ChatGPT's through Codex, Cursor's and OpenCode's through their CLIs; the rest through Claude Code. */
 export const kindOf = (choice: PlanChoice): MachineAccountKind =>
   choice === "chatgpt" ||
@@ -615,6 +624,18 @@ const withSystem = (gate: PlanGate, os: string | undefined): PlanGate =>
  */
 export const planOffSystem = (t: TFunction, gate: PlanGate) =>
   gate.state === "unsupported" && gate.reason === "system" && gate.os ? osName(t, gate.os) : null;
+
+/** Under the other plans' row: those of them that don't run on the computer's system; undefined when they all do. */
+export function othersOffSystem(t: TFunction, offSystem: (choice: PlanChoice) => string | null) {
+  const off = OTHER_PLANS.filter((c) => offSystem(c) !== null);
+  const [first] = off;
+  if (!first) return undefined;
+  const names = joinNames(
+    off.map((c) => planLabel(t, c)),
+    t,
+  );
+  return t("connectAi.offSystemSome", { count: off.length, names, system: offSystem(first) });
+}
 
 /**
  * The gate, first match wins. `brain` is the chosen agent's view (undefined while it loads); `computer` is that
