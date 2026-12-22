@@ -315,9 +315,28 @@
               "oldestQueuedMs": {
                 "type": ["integer", "null"],
                 "description": "How long the run waiting longest has waited. Null: none waits."
+              },
+              "held": {
+                "type": "object",
+                "properties": {
+                  "runs": {
+                    "type": "integer",
+                    "description": "Held runs claimed in the window plus those still waiting."
+                  },
+                  "queued": {
+                    "type": "integer",
+                    "description": "Held runs still waiting."
+                  },
+                  "oldestQueuedMs": {
+                    "type": ["integer", "null"],
+                    "description": "How long the held run waiting longest has waited. Null: none waits."
+                  }
+                },
+                "required": ["runs", "queued", "oldestQueuedMs"],
+                "description": "Runs their own workspace held back, in none of the counts beside this one: it had runs at work and waits past its share of the workers, while another workspace's later run was claimed at once. One workspace's burst, not slow workers."
               }
             },
-            "required": ["windowSeconds", "runs", "queued", "p50Ms", "p95Ms", "oldestQueuedMs"],
+            "required": ["windowSeconds", "runs", "queued", "p50Ms", "p95Ms", "oldestQueuedMs", "held"],
             "description": "How long agents' runs for people wait for a worker (routines' background runs, which wait behind them by design, left out): those claimed in the last 5 minutes and those still waiting (created in the last hour). Growing while every process looks idle: jobs aren't being claimed."
           }
         },
@@ -1371,6 +1390,130 @@
           "egressVia",
           "lentCutOffSince"
         ]
+      },
+      "OperatorTaskPage": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "agentId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "machineId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "runId": {
+                  "type": ["string", "null"],
+                  "format": "uuid",
+                  "description": "The run whose `start_task` started it; null: the server resumed it."
+                },
+                "missionId": {
+                  "type": ["string", "null"],
+                  "format": "uuid"
+                },
+                "channelId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The conversation it reports to."
+                },
+                "threadRootId": {
+                  "type": ["string", "null"],
+                  "format": "uuid",
+                  "description": "Its thread there; null: the main timeline."
+                },
+                "executor": {
+                  "type": ["string", "null"],
+                  "enum": ["claude", "codex", "shell", null],
+                  "description": "Null: one this server doesn't know."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["queued", "running", "interrupted", "done", "failed", "canceled"],
+                  "description": "`interrupted`: its process went away without an exit (its computer went offline); with `endedAt` null it may still come back or be resumed."
+                },
+                "exitCode": {
+                  "type": ["integer", "null"]
+                },
+                "signal": {
+                  "type": ["string", "null"],
+                  "description": "What ended its process, when a signal did."
+                },
+                "seconds": {
+                  "type": ["integer", "null"],
+                  "minimum": 0,
+                  "description": "How long it ran, as its computer said, else from its times."
+                },
+                "session": {
+                  "type": ["string", "null"],
+                  "enum": ["resumed", "cold", null],
+                  "description": "`resumed`: it went on with a coding CLI session an earlier task of its agent had (the computer checks the session is on its disk), or resumed one after an interruption. `cold`: a new session. Null: no session (`shell`)."
+                },
+                "resumedFromId": {
+                  "type": ["string", "null"],
+                  "format": "uuid",
+                  "description": "The interrupted task it resumes."
+                },
+                "resumeCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Resumes in its chain so far."
+                },
+                "resultChars": {
+                  "type": ["integer", "null"],
+                  "minimum": 0,
+                  "description": "How long its result is; null: it kept none."
+                },
+                "createdAt": {
+                  "type": "string",
+                  "description": "ISO 8601, UTC."
+                },
+                "startedAt": {
+                  "type": ["string", "null"],
+                  "description": "ISO 8601, UTC."
+                },
+                "endedAt": {
+                  "type": ["string", "null"],
+                  "description": "ISO 8601, UTC."
+                }
+              },
+              "required": [
+                "id",
+                "agentId",
+                "machineId",
+                "runId",
+                "missionId",
+                "channelId",
+                "threadRootId",
+                "executor",
+                "status",
+                "exitCode",
+                "signal",
+                "seconds",
+                "session",
+                "resumedFromId",
+                "resumeCount",
+                "resultChars",
+                "createdAt",
+                "startedAt",
+                "endedAt"
+              ]
+            }
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "`cursor` for the next page; null on the last one."
+          }
+        },
+        "required": ["tasks", "next"]
       },
       "OperatorStandby": {
         "type": "object",
@@ -5982,7 +6125,7 @@
                 },
                 "code": {
                   "type": ["string", "null"],
-                  "description": "An error's, or a tool result's own (`tool.unknown`, `tool.invalid_input`, `tool.failed`, `tool.not_allowed`…). On an error whose `reason` is `no_ai`: why the run had nothing to think with, one of `no_key`, `not_signed_in`, `no_computer`, `cli_missing`, `computer_away`, `computer_failed`, `cli_failed`, `plan_limit`, `model_limit`, `model_region`, `model_off`, `plan_inactive`, `commands_off`, `plan_not_shared`, `plans_not_yours`, `runner_outdated`, `plan_tools`, `account_on_hold`, `plan_hold`, `plan_unattended`; null on a run from before the server kept it. On an error whose `reason` is `brain_stalled` (the computer stopped the CLI after it said nothing for too long): where it was, `model` (waiting for the model's answer), `tool` (in one of its own tools, `tool`) or `compacting`. On an error whose `reason` is `brain_refused` (the CLI refused a call of its own before it ran or reached the bridge): who refused it, `auto_review` (Codex's automatic approval review) or `codex` (Codex itself, as an MCP call it declined)."
+                  "description": "A script trial or firing uses the form `script.<phase>.<result>`, such as `script.trial.differs`, `script.shadow.widget_note` or `script.active.report`. Other codes are an error's or a tool result's own (`tool.unknown`, `tool.invalid_input`, `tool.failed`, `tool.not_allowed`…). On an error whose `reason` is `no_ai`: why the run had nothing to think with, one of `no_key`, `not_signed_in`, `no_computer`, `cli_missing`, `computer_away`, `computer_failed`, `cli_failed`, `plan_limit`, `model_limit`, `model_region`, `model_off`, `plan_inactive`, `commands_off`, `plan_not_shared`, `plans_not_yours`, `runner_outdated`, `plan_tools`, `account_on_hold`, `plan_hold`, `plan_unattended`; null on a run from before the server kept it. On an error whose `reason` is `brain_stalled` (the computer stopped the CLI after it said nothing for too long): where it was, `model` (waiting for the model's answer), `tool` (in one of its own tools, `tool`) or `compacting`. On an error whose `reason` is `brain_refused` (the CLI refused a call of its own before it ran or reached the bridge): who refused it, `auto_review` (Codex's automatic approval review) or `codex` (Codex itself, as an MCP call it declined)."
                 },
                 "errorClass": {
                   "type": ["string", "null"],
@@ -6482,7 +6625,7 @@
                             }
                           ]
                         },
-                        "description": "Its computer's measures, as in `computerTurns`."
+                        "description": "Its computer's measures, as in `computerTurns`, and `changed`: what made it start a new process, by name with commas between (`cwd`, `model` on warm_settings; a block of `system` on warm_mismatch)."
                       },
                       "evidence": {
                         "type": "array",
@@ -8661,6 +8804,63 @@
                   "type": "boolean",
                   "description": "On. Off: paused by a person, or by itself (`pausedReason`)."
                 },
+                "scriptsAllowed": {
+                  "type": "boolean",
+                  "description": "Whether people allow a script for this routine."
+                },
+                "script": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["shadow", "active", "retired"]
+                    },
+                    "agreements": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Confirmed comparisons during validation."
+                    },
+                    "failuresInRow": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "finished": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Firings this version completed on its own while active."
+                    },
+                    "escalated": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Firings this version handed to the agent while active."
+                    },
+                    "retiredReason": {
+                      "type": ["string", "null"],
+                      "enum": ["failing", "disagreed", "edited", "agent_changed", "replaced", "undone", "off", null]
+                    },
+                    "sourceRunId": {
+                      "type": ["string", "null"],
+                      "format": "uuid",
+                      "description": "The agent run that proposed it."
+                    },
+                    "lastAttemptRunId": {
+                      "type": ["string", "null"],
+                      "format": "uuid",
+                      "description": "The latest run that tried this version. Its trace carries the result, even for an older firing."
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "agreements",
+                    "failuresInRow",
+                    "finished",
+                    "escalated",
+                    "retiredReason",
+                    "sourceRunId",
+                    "lastAttemptRunId"
+                  ],
+                  "description": "The latest script and its progress, without code, state or widget data."
+                },
                 "pausedReason": {
                   "type": ["string", "null"],
                   "description": "Why it paused itself, as a code."
@@ -8757,6 +8957,8 @@
                 "timezone",
                 "event",
                 "active",
+                "scriptsAllowed",
+                "script",
                 "pausedReason",
                 "target",
                 "nextRunAt",
@@ -10144,6 +10346,94 @@
           }
         },
         "required": ["at", "sessions", "locks", "connections", "replication"]
+      },
+      "OperatorCliReleases": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "`CLI_RELEASES`: off, computers get this server's own pins."
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["stable", "latest"],
+            "description": "`CLI_CHANNEL`, for Claude Code."
+          },
+          "canaryOrgs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many workspaces `CLI_CANARY_ORGS` names; 0: every computer is a canary one."
+          },
+          "soakHours": {
+            "type": "number"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorCliRelease"
+            }
+          }
+        },
+        "required": ["on", "channel", "canaryOrgs", "soakHours", "releases"]
+      },
+      "OperatorCliRelease": {
+        "type": "object",
+        "properties": {
+          "cli": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["canary", "fleet", "held", "replaced"]
+          },
+          "foundAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When its hash held; null: sent to no computer yet."
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "description": "Why it was held or is waiting, in the server's words."
+          },
+          "turns": {
+            "type": ["object", "null"],
+            "properties": {
+              "runs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "baseRuns": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "baseFailed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": ["runs", "failed", "baseRuns", "baseFailed"],
+            "description": "A live canary's turns that ended since it first went to the canary computers (7 days at most), and the same CLI's other versions' over that time (`baseRuns`, `baseFailed`). Null for a release that isn't a live canary."
+          }
+        },
+        "required": ["cli", "version", "channel", "state", "foundAt", "stateAt", "confirmedAt", "reason", "turns"]
       }
     },
     "parameters": {}
@@ -11738,6 +12028,106 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OperatorMachineList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{orgId}/tasks": {
+      "get": {
+        "tags": ["Operator"],
+        "summary": "A workspace's background tasks on computers, newest first: how each ran and ended",
+        "description": "Facts alone: never a task's title, command, prompt, output or files. Of its result, only how long it is.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "agentId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Created at or after."
+            },
+            "required": false,
+            "description": "Created at or after.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorTaskPage"
                 }
               }
             }
@@ -18158,6 +18548,131 @@
           },
           "401": {
             "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clis/releases": {
+      "get": {
+        "tags": ["Operator"],
+        "summary": "The coding CLIs' vendor releases and where each went",
+        "description": "How this server follows the coding CLIs' vendor releases (ADR 0327), and the 100 newest it found: `canary` goes to the canary computers (every computer when no canary workspace is named), `fleet` to every computer, `held` to no computer that doesn't have it, `replaced` is a canary a newer release took over (one that finished its soak may still go to every computer, and one whose newer releases were all held is a canary again). A computer that has a release keeps it whatever its state.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorCliReleases"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clis/releases/{cli}/{version}/state": {
+      "put": {
+        "tags": ["Operator"],
+        "summary": "Hold a coding CLI's release, or send it to every computer",
+        "description": "`held`: no computer that doesn't have it gets it, and the hourly job never moves it on. Holding a release whose hash isn't confirmed yet (`confirmedAt` null) is final: the job stops checking its hash, so it can't be confirmed, and `fleet` then answers 409 `unconfirmed`. Held after it went to every computer, it stops reaching more computers: a computer that has it keeps it, since its runner never switches to an older version, so this is no rollback. `fleet`: every computer is sent it at once, without waiting out its soak or its turns (each downloads it within its own 30 minutes), and it is watched for a rise for 7 days. 404: no such release. 409 `unconfirmed`: `fleet` for a release whose hash never held.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "cli",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "version",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": ["held", "fleet"]
+                  }
+                },
+                "required": ["state"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorCliRelease"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Its hash isn't confirmed",
             "content": {
               "application/json": {
                 "schema": {
