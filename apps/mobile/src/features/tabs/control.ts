@@ -62,6 +62,7 @@ export function createBarControl() {
     state = { ...state, ...next };
     for (const listener of [...listeners]) listener();
   };
+  const tabs = door<(route: string) => void>();
   const field = door<BarFieldDoor>();
   const search = door<BarSearchDoor>();
   const top = door<() => void>();
@@ -119,6 +120,8 @@ export function createBarControl() {
     create(app: () => void) {
       (own ?? app)();
     },
+    /** The system's tabs, asked on the native side for one of theirs (`showTab`). */
+    tabs,
     field,
     search,
     onTop: top.hand,
@@ -132,9 +135,6 @@ export type BarControl = ReturnType<typeof createBarControl>;
 
 /** None where the system's own tab bar stands (a wide window), and outside the tabs. */
 export const BarContext = createContext<BarControl | null>(null);
-
-/** Where the tabs stand: the app's own paths, or a measuring build's preview under `/preview`. */
-export const TabsBase = createContext("");
 
 /** One thing of what the bar holds: whoever reads it is drawn again only when that one changes. */
 export const useBarState = <T>(control: BarControl, pick: (state: BarState) => T): T =>

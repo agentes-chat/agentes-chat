@@ -1,6 +1,6 @@
 import { useIsFocused } from "expo-router";
-import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type HostInstance, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { composerGlass } from "@/ui/field-surface";
 import { liquidHere } from "@/ui/Glass";
@@ -14,8 +14,8 @@ import { MenuHost } from "../menu/MenuHost";
 import { AlongStrip, STRIP_HEIGHT } from "../work-along/WorkAlong";
 import { BottomBar, CALL_ROOM } from "./BottomBar";
 import { BAR, barParts, barRoom } from "./bar";
-import { BarContext, type BarControl, createBarControl, TabsBase, useBarState } from "./control";
-import { ACCESSORY, SystemTabBar } from "./SystemTabBar";
+import { BarContext, type BarControl, createBarControl, useBarState } from "./control";
+import { ACCESSORY, SystemTabBar, showTab } from "./SystemTabBar";
 import { SEARCH_MOVES, useBarMotion } from "./use-bar-motion";
 
 const ANDROID = Platform.OS === "android";
@@ -30,8 +30,6 @@ export interface AppTabsProps {
   along: boolean;
   /** This phone is in a call, which stands over the bar. */
   onCall: boolean;
-  /** Where the tabs stand: the app's own paths, or a measuring build's preview under its own. */
-  base?: string;
 }
 
 /**
@@ -43,13 +41,15 @@ export interface AppTabsProps {
  * What the bar shows reaches it as counts, and what moves it stays on the UI thread (`useBarMotion`): the tabs are
  * drawn again for neither.
  */
-export function AppTabs({ chats, waiting, along, onCall, base = "" }: AppTabsProps) {
+export function AppTabs({ chats, waiting, along, onCall }: AppTabsProps) {
   const wide = useWide();
   const { bottom } = useSafeAreaInsets();
   const glass = composerGlass(liquidHere, useTheme());
   const [control] = useState(createBarControl);
   const parts = useMemo(() => barParts(os, bottom), [bottom]);
   const motion = useBarMotion(control, parts, glass);
+  const host = useRef<HostInstance>(null);
+  useLayoutEffect(() => control.tabs.hand((route) => showTab(host.current, route)), [control]);
   const strip = wide && along && !ACCESSORY;
   const foot = useMemo<Foot | null>(() => {
     if (wide) return strip ? { node: <AlongStrip />, height: STRIP_HEIGHT } : null;
@@ -57,38 +57,40 @@ export function AppTabs({ chats, waiting, along, onCall, base = "" }: AppTabsPro
   }, [wide, strip, bottom, parts, onCall, motion.foot]);
   // Hidden, the system's bar has nothing to say: a new count draws no tab again.
   const tabs = (
-    <SystemTabBar chats={wide ? chats : 0} waiting={wide ? waiting : 0} along={along && wide} hidden={!wide} />
+    <SystemTabBar
+      chats={wide ? chats : 0}
+      waiting={wide ? waiting : 0}
+      along={along && wide}
+      hidden={!wide}
+      host={host}
+    />
   );
   return (
-    <TabsBase.Provider value={base}>
-      <BarContext.Provider value={wide ? null : control}>
-        <TabFoot.Provider value={foot}>
-          {ANDROID ? (
-            <ToastRoom
+    <BarContext.Provider value={wide ? null : control}>
+      <TabFoot.Provider value={foot}>
+        {ANDROID ? (
+          <ToastRoom
+            control={control}
+            height={wide ? NAVIGATION_BAR + bottom + (strip ? STRIP_HEIGHT : 0) : parts.top + (onCall ? CALL_ROOM : 0)}
+            lift={parts.field - BAR.gap}
+          />
+        ) : null}
+        <MenuHost>
+          {ANDROID ? <Under control={control}>{tabs}</Under> : tabs}
+          {wide ? null : (
+            <BottomBar
               control={control}
-              height={
-                wide ? NAVIGATION_BAR + bottom + (strip ? STRIP_HEIGHT : 0) : parts.top + (onCall ? CALL_ROOM : 0)
-              }
-              lift={parts.field - BAR.gap}
+              motion={motion}
+              parts={parts}
+              glass={glass}
+              chats={chats}
+              waiting={waiting}
+              onCall={onCall}
             />
-          ) : null}
-          <MenuHost>
-            {ANDROID ? <Under control={control}>{tabs}</Under> : tabs}
-            {wide ? null : (
-              <BottomBar
-                control={control}
-                motion={motion}
-                parts={parts}
-                glass={glass}
-                chats={chats}
-                waiting={waiting}
-                onCall={onCall}
-              />
-            )}
-          </MenuHost>
-        </TabFoot.Provider>
-      </BarContext.Provider>
-    </TabsBase.Provider>
+          )}
+        </MenuHost>
+      </TabFoot.Provider>
+    </BarContext.Provider>
   );
 }
 

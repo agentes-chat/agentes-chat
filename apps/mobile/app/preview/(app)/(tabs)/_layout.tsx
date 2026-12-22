@@ -13,7 +13,7 @@ import { LandOn, router } from "@/ui/navigation";
 /** What the bar says is waiting, in the preview. */
 const COUNTS = { chats: 3, waiting: 2, along: false, onCall: false };
 
-/** Where the preview's tabs stand (`TabsBase`). */
+/** Where the preview's tabs stand. */
 const BASE = "/preview";
 const go = (path: string) => () => router.navigate(`${BASE}${path}` as never);
 
@@ -89,7 +89,7 @@ function Preview() {
   const step = useTour(TOURS[asked] ?? [], START[asked]);
   return (
     <PreviewOrg>
-      <AppTabs {...COUNTS} base={BASE} />
+      <AppTabs {...COUNTS} />
       <View pointerEvents="none" style={[styles.note, { top: safe.top + 2 }]}>
         <RNText allowFontScaling={false} style={styles.words}>
           {step}

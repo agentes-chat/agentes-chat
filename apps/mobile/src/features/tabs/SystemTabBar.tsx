@@ -1,7 +1,7 @@
-import { NativeTabs } from "expo-router/native-tabs";
-import { memo, useMemo } from "react";
+import { NativeTabs, type NativeTabsProps } from "expo-router/native-tabs";
+import { memo, type RefObject, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, useWindowDimensions } from "react-native";
+import { type HostInstance, Platform, useWindowDimensions } from "react-native";
 import { alongInAccessory } from "@/features/work-along/logic";
 import { AccessoryLine } from "@/features/work-along/WorkAlong";
 import { androidTabBadge, TAB_BADGE, tabBadge } from "@/lib/nav";
@@ -76,6 +76,17 @@ export interface SystemTabBarProps {
   along: boolean;
   /** The bar hidden, its tabs still holding their screens: on a phone the bar at their foot is ours (`BottomBar`). */
   hidden?: boolean;
+  /** Where the tabs' native view is kept, for whoever asks it for a tab itself (`showTab`). */
+  host?: RefObject<HostInstance | null>;
+}
+
+/**
+ * One of the tabs, by its route, asked of their native view itself: in view on the next frame, as from a finger on the
+ * system's own bar, since every tab's screen is there already. Only what is in view: React says the same a moment later
+ * (`useGoToPlace`), and from then on what it says is what the view follows.
+ */
+export function showTab(host: HostInstance | null, route: string) {
+  host?.setNativeProps({ navStateRequest: { selectedScreenKey: route, baseProvenance: 0 } });
 }
 
 /**
@@ -84,7 +95,13 @@ export interface SystemTabBarProps {
  * It draws only the bar and its tabs; the tabs' layout reads what it shows (and a preview of a measuring build hands
  * it numbers of its own). Drawn again only for what it is handed: a new inset or a call changes nothing in it.
  */
-export const SystemTabBar = memo(function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTabBarProps) {
+export const SystemTabBar = memo(function SystemTabBar({
+  chats,
+  waiting,
+  along,
+  hidden = false,
+  host,
+}: SystemTabBarProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -118,9 +135,12 @@ export const SystemTabBar = memo(function SystemTabBar({ chats, waiting, along, 
           },
     [colors, width, fontScale],
   );
+  // What is handed here goes to the tabs' native view as it is, a ref too (which the library's types leave out).
+  const view = useMemo(() => ({ ref: host }) as NativeTabsProps["unstable_nativeProps"] & object, [host]);
   return (
     <NativeTabs
       hidden={hidden}
+      unstable_nativeProps={view}
       tintColor={colors.ink}
       iconColor={look.iconColor}
       labelStyle={look.labelStyle}

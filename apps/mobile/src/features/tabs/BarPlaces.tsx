@@ -1,5 +1,4 @@
-import type { Href } from "expo-router";
-import { memo, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { memo, startTransition, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
@@ -7,16 +6,15 @@ import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withSprin
 import { SvgXml } from "react-native-svg";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { haptics } from "@/ui/haptics";
-import { router } from "@/ui/navigation";
 import { rippleOf } from "@/ui/ripple";
 import { tabGlyphSvg } from "@/ui/tabGlyphs";
 import { useTheme } from "@/ui/theme";
 import {
   BAR,
+  BAR_ROUTE,
   BAR_TABS,
   type BarParts,
   type BarTab,
-  barHref,
   litAt,
   nearestPlace,
   placesAcross,
@@ -24,7 +22,8 @@ import {
   placeUnder,
   stretchAt,
 } from "./bar";
-import { type BarControl, TabsBase, useBarState } from "./control";
+import { type BarControl, useBarState } from "./control";
+import { useGoToPlace } from "./use-bar";
 import type { BarMotion } from "./use-bar-motion";
 
 const ANDROID = Platform.OS === "android";
@@ -72,7 +71,7 @@ export const BarPlaces = memo(function BarPlaces({
   const { t } = useTranslation();
   const { colors, reducedMotion } = useTheme();
   const { width } = useWindowDimensions();
-  const base = useContext(TabsBase);
+  const goTo = useGoToPlace();
   const tab = useBarState(control, (s) => s.tab);
   const away = useBarState(control, (s) => s.searching || s.folded);
   const at = useMemo(() => placesAcross(width), [width]);
@@ -95,6 +94,7 @@ export const BarPlaces = memo(function BarPlaces({
     [aim, from, to, reducedMotion],
   );
 
+  // The place asked for last: the one in front, but for the moment the app takes to draw it.
   const front = useRef(on);
   useEffect(() => {
     if (on < 0) return;
@@ -107,12 +107,17 @@ export const BarPlaces = memo(function BarPlaces({
     } else scheduleOnUI(send, on);
   }, [on, send, from, to, aim]);
 
+  // In view on the next frame, as from the system's own bar: the place's screen is there already. What the app draws
+  // for it comes after, and gives way to the next touch.
   const go = useCallback(
     (i: number) => {
       const place = BAR_TABS[i];
-      if (place && i !== front.current) router.navigate(barHref(place, base) as Href);
+      if (!place || i === front.current) return;
+      front.current = i;
+      control.tabs.get()?.(BAR_ROUTE[place]);
+      startTransition(() => goTo(place));
     },
-    [base],
+    [control, goTo],
   );
   const pick = (i: number) => {
     if (i === front.current) {

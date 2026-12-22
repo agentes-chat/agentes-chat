@@ -16,8 +16,16 @@ const LAST = BAR_TABS.length - 1;
 
 const HREF: Record<BarTab, string> = { chats: "/", drive: "/drive", agents: "/agents", activity: "/activity" };
 
-/** A place's root, `base` being where the tabs stand (a measuring build's preview has them under its own path). */
-export const barHref = (tab: BarTab, base = ""): string => (tab === "chats" ? base || "/" : `${base}${HREF[tab]}`);
+/** A place's root, for a link. */
+export const barHref = (tab: BarTab): string => HREF[tab];
+
+/** A place's own route among the tabs (its folder under `(tabs)`), which the bar asks them for (`useGoToPlace`). */
+export const BAR_ROUTE = {
+  chats: "(chats)",
+  drive: "drive",
+  agents: "agents",
+  activity: "activity",
+} as const satisfies Record<BarTab, string>;
 
 /**
  * In points. The field starts on the page's edges; its height is the message field's. A place is a plate a finger wide

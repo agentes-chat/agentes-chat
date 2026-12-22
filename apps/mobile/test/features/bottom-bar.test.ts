@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import {
   BAR,
+  BAR_ROUTE,
   BAR_TABS,
   barGround,
   barHref,
@@ -57,14 +60,11 @@ describe("where the bar's parts stand", () => {
     }
   });
 
-  test("a place opens its root, under the preview's own path in a measuring build", () => {
-    expect(BAR_TABS.map((tab) => barHref(tab))).toEqual(["/", "/drive", "/agents", "/activity"]);
-    expect(BAR_TABS.map((tab) => barHref(tab, "/preview"))).toEqual([
-      "/preview",
-      "/preview/drive",
-      "/preview/agents",
-      "/preview/activity",
-    ]);
+  test("a place is one of the tabs' own routes, in the app and in a measuring build's preview, and has a link", () => {
+    for (const tabs of ["(app)/(main)/(tabs)", "preview/(app)/(tabs)"])
+      for (const tab of BAR_TABS)
+        expect(existsSync(join(import.meta.dir, "../../app", tabs, BAR_ROUTE[tab], "index.tsx"))).toBe(true);
+    expect(BAR_TABS.map(barHref)).toEqual(["/", "/drive", "/agents", "/activity"]);
   });
 });
 
