@@ -31,6 +31,8 @@ import {
   BROWSER_TABS_LISTED,
   BROWSER_VIEW,
   BROWSER_VIEWPORT_SIDE,
+  type BrowserCaptchaApplyRequest,
+  type BrowserCaptchaDescriptor,
   type BrowserHandoffInfo,
   type BrowserInputEvent,
   type BrowserSetup,
@@ -38,6 +40,7 @@ import {
   type BrowserTabs,
   type BrowserViewport,
   browserViewportOf,
+  CAPTCHA_DESCRIPTOR_MAX_BYTES,
   CHROME_FAILURES,
   CHROME_FOR_TESTING_VERSION,
   CHROMIUM_LINUX,
@@ -58,6 +61,7 @@ import type { PageLayoutRequest } from "@agenteschat/adapters/page-layout";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
+import { applyCaptcha, type CaptchaBridge, type CaptchaObservation, detectCaptcha } from "./browser-captcha";
 import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
 import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
@@ -648,7 +652,11 @@ export function chromeVersion(exe: string, platform: string = process.platform):
  * `--enable-unsafe-swiftshader` pages get no WebGL there, and sites that draw
  * with it fail (a photo editor's filter previews stay blank, then the site shows
  * its generic error). With a usable GPU Chrome keeps using it, so the flag
- * changes nothing there.
+ * changes nothing there. The runner stops a Chrome that doesn't close in time
+ * itself, which Chrome reads at its next start as a crash and asks to restore
+ * its pages in a bubble people watching the agent's screen see: that bubble
+ * stays off (`--hide-crash-restore-bubble`, and a clean exit written in the
+ * profile before each start, `prepareProfile`).
  */
 export const CHROME_ARGS = [
   "--no-first-run",
@@ -661,6 +669,7 @@ export const CHROME_ARGS = [
   "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
   "--restore-last-session",
   "--enable-unsafe-swiftshader",
+  "--hide-crash-restore-bubble",
 ];
 /** `--screen-info`: without it a headless page's `screen` is 800x600, smaller than its own window. */
 const HEADLESS_ARGS = ["--headless=new", "--window-size=1280,800", "--screen-info={1280x800}"];
@@ -694,11 +703,14 @@ export function chromeUserAgent(version: string | null, platform: string = proce
   return `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 }
 
+/** A language tag Chrome takes (`pt-BR`, `en`). */
+const LANG_TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+
 /** The computer's language for Chrome (`pt-BR`), or null. */
 function osLang(): string | null {
   try {
     const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-    return /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale) ? locale : null;
+    return LANG_TAG.test(locale) ? locale : null;
   } catch {
     return null;
   }
@@ -817,10 +829,15 @@ const OLD_START_PAGE_ID = "mbgkclemiokgppkieijlfaoehgdjlhbl";
  * - Downloads go to `downloads` (the agent's `downloads` folder) without
  *   asking where: the runner attaches to this Chrome, so agent-browser's own
  *   `--download-path` doesn't reach it, and Chrome's default is the home's.
+ * - Its last exit reads as clean, so a Chrome the runner had to stop never
+ *   starts with Chrome's "Restore pages?" bubble.
+ * - Its languages (`intl.accept_languages`, what sites read to pick theirs)
+ *   are `lang`'s, when the server names one: the agent's person's, the same for
+ *   every agent of theirs on a computer, never what a profile picked up.
  * A Preferences file that isn't JSON is Chrome's to deal with, and neither is
  * worth failing a start for.
  */
-export function prepareProfile(profile: string, downloads?: string) {
+export function prepareProfile(profile: string, downloads?: string, lang?: string) {
   const file = path.join(profile, "Default", "Preferences");
   try {
     const prefs = existsSync(file) ? readJson<unknown>(file) : {};
@@ -837,9 +854,19 @@ export function prepareProfile(profile: string, downloads?: string) {
       NewTabPage: { ...ntp, FooterVisible: false },
       credentials_enable_service: false,
       credentials_enable_autosignin: false,
-      profile: { ...profilePrefs, password_manager_enabled: false, password_manager_leak_detection: false },
+      profile: {
+        ...profilePrefs,
+        password_manager_enabled: false,
+        password_manager_leak_detection: false,
+        exit_type: "Normal",
+        exited_cleanly: true,
+      },
       autofill: { ...autofill, profile_enabled: false, credit_card_enabled: false },
     };
+    if (lang) {
+      const intl = isRecord(prefs.intl) ? prefs.intl : {};
+      next.intl = { ...intl, accept_languages: acceptLanguages(lang) };
+    }
     if (downloads) {
       const download = isRecord(prefs.download) ? prefs.download : {};
       next.download = { ...download, default_directory: downloads, prompt_for_download: false };
@@ -856,6 +883,12 @@ export function prepareProfile(profile: string, downloads?: string) {
   } catch {
     // Chrome starts with the settings it has.
   }
+}
+
+/** Chrome's list of languages for `lang` (`pt-BR`): it, its base language, then English, as Chrome writes it. */
+export function acceptLanguages(lang: string) {
+  const base = lang.split("-")[0] ?? lang;
+  return [...new Set([lang, base, "en-US", "en"])].join(",");
 }
 
 /**
@@ -890,6 +923,8 @@ export interface OwnChrome {
   pid: number;
   /** Its debugging port (`agent-browser --cdp`). */
   port: number;
+  /** Unique to this Chrome process: CAPTCHA bindings never survive a replacement on the same port. */
+  boot?: string;
   /** Its browser endpoint on that port (`/devtools/browser/<id>`), which its traffic is counted on. */
   wsPath?: string;
   /** Asks it to quit, then kills it if it lingers. */
@@ -1101,6 +1136,7 @@ export async function launchChrome(
       return {
         pid: child.pid,
         port,
+        boot: randomUUID(),
         kill,
         exited,
         ...(validPath ? { wsPath } : {}),
@@ -1209,6 +1245,20 @@ const STUCK_STEPS: Record<string, string> = {
 };
 /** A deadline that passed (`deadlined`): the server words it for the agent (`runnerFailureText`). */
 const STUCK_CODE = "browser_stuck";
+/**
+ * `agent-browser`'s CLI stops waiting for its daemon after a read timeout (30 s, or a wait's own timeout plus 10 s):
+ * the socket read fails with EAGAIN (os error 11 on Linux, 35 on macOS) or WSAETIMEDOUT (10060 on Windows), checked
+ * in 0.42.0's source. Its daemon is still held by Chrome (a page that hung), and every command after it waits behind
+ * that and fails the same way until that Chrome stops.
+ */
+const DAEMON_HELD = /\(os error (?:11|35|10060)\)|Resource temporarily unavailable|WouldBlock/;
+/** The answer to a command whose browser stopped answering (`DAEMON_HELD`): its Chrome was stopped. */
+const BROWSER_HUNG: BrowserAnswer = {
+  success: false,
+  data: null,
+  error:
+    "The browser stopped answering on that page for 30 seconds or more, so it was closed (its sign-ins stay). That step may or may not have happened. Your next browser command opens it again: open the page again and read it before going on. If the same page hangs again, tell the person it doesn't load in your browser.",
+};
 /** The answer to a command a person's taking control cut short (`stopInput`). */
 const TOOK_OVER: BrowserAnswer = {
   success: false,
@@ -1238,6 +1288,8 @@ const HELD_PRESS_MS = 33_000;
 const SHOWN_MS = 1_000;
 /** How long before a tab that couldn't be told, or brought to the front, is looked at again. */
 const SHOWN_RETRY_MS = 30_000;
+/** Times a hidden tab is brought to the front before it is taken to be one that can't show. */
+const BRING_UPS = 2;
 /** Commands that need no page showing: they change which tab it is, or only wait. */
 const NO_PAGE = new Set(["tab", "wait", "dialog", "agentes:viewport"]);
 const VIEWPORT = "[window.innerWidth, window.innerHeight]";
@@ -1777,6 +1829,11 @@ export interface BrowserManagerOptions {
   connectStream?: (url: string) => StreamSocket;
   /** Tests: opens a tab's own DevTools socket, where a person's input goes (`PageLink`). */
   connectPage?: (url: string) => StreamSocket;
+  /** Tests: supplies CAPTCHA extraction without a live browser. Production uses the private loopback bridge. */
+  captcha?: {
+    detect: typeof detectCaptcha;
+    apply: typeof applyCaptcha;
+  };
   /** Tests: opens a Chrome's browser endpoint (its traffic and its pages that die). */
   connectDevtools?: (url: string) => StreamSocket;
   /**
@@ -1914,6 +1971,8 @@ interface Session {
   shownUntil?: number;
   /** Its tab was brought to the front and hasn't been seen showing since. */
   broughtUp?: boolean;
+  /** How many times it was brought to the front since it last showed: after `BRING_UPS`, one still hidden is left. */
+  bringUps?: number;
   /** Where its `hover` left it. While that is still `pointer` (the same object), a menu it opened is taken to be open. */
   hovered?: Point;
   /**
@@ -1965,6 +2024,8 @@ interface Session {
   tabsRecorded?: string;
   /** When a sweep last tidied its tabs while it was kept and idle. */
   tidiedAt?: number;
+  /** The agent's start page file its running Chrome started with: where its new tabs open. */
+  startPage?: string;
 }
 
 /** One Chrome in `chromes.json`. */
@@ -2005,6 +2066,9 @@ const DOING: Record<string, ControlBrowserDoing> = {
 
 /** How a tidy closes tabs (`tidyTabs`). */
 type TabsClosing = "all" | "idle" | "none";
+
+/** The address of the agent's start page its Chrome started with, where its new tabs open. */
+const startPageUrl = (session: Session) => (session.startPage ? pathToFileURL(session.startPage).href : null);
 
 /** A tab with nothing in it: the agent's start page, Chrome's new tab, a blank page. */
 const isEmptyTab = (url: string) => url === "about:blank" || isStartPage(url);
@@ -2186,6 +2250,17 @@ export class BrowserManager {
   /** Writes to the pid file, one at a time. */
   private pidWrites: Promise<unknown> = Promise.resolve();
   private sweepTimer: ReturnType<typeof setInterval> | null = null;
+  /** One-use CAPTCHA widget bindings, scoped by this browser session and its Chrome process. */
+  private readonly captchaBindings = new Map<
+    string,
+    {
+      chrome: { boot: string; port: number; wsPath?: string };
+      observation: import("./browser-captcha").CaptchaObservation;
+      descriptor: BrowserCaptchaDescriptor;
+    }
+  >();
+  /** Tombstones distinguish a consumed binding from a widget id this runner never issued. */
+  private readonly captchaUsed = new Map<string, number>();
 
   constructor(private readonly opts: BrowserManagerOptions) {
     this.now = opts.now ?? Date.now;
@@ -2231,7 +2306,7 @@ export class BrowserManager {
         : { chromeMissing: true as const };
     if (recent)
       return { available: false, version: AGENT_BROWSER_VERSION, reason: recent.reason, code: recent.code, ...chrome };
-    return { available: true, version: AGENT_BROWSER_VERSION, ...chrome };
+    return { available: true, version: AGENT_BROWSER_VERSION, captcha: true, ...chrome };
   }
 
   /** The desktop app's sidecar next to the runner, if there is one. */
@@ -2929,6 +3004,147 @@ export class BrowserManager {
     });
   }
 
+  /** `browser.captcha.detect`: no browser is started; the active tab alone supplies a challenge. */
+  async captchaDetect(
+    agent: AgentScope,
+    allowedDomains?: unknown,
+    signal?: AbortSignal,
+    show = false,
+  ): Promise<MachineReplies["browser.captcha.detect"]> {
+    const allowed = allowedDomainsOf(allowedDomains);
+    const agentId = String(agent.id ?? "");
+    const session = this.sessions.get(agentId);
+    if (!session?.chrome?.boot) return { status: "none" };
+    return this.enqueue(session, async () => {
+      const chrome = session.chrome;
+      if (!chrome?.boot || this.driving(session)) return { status: "none" };
+      const targetId = await this.activeTab(session, chrome, signal);
+      if (!targetId) return { status: "none" };
+      const found = await (this.opts.captcha?.detect ?? detectCaptcha)({
+        bridge: this.captchaBridge(chrome),
+        targetId,
+        allowed: (url) => domainAllowed(url, allowed),
+        now: this.now,
+        signal,
+      });
+      if (found.status !== "detected") return found;
+      const widgetId = found.observation.descriptor.widget.id;
+      const descriptor = found.observation.descriptor;
+      if (Buffer.byteLength(JSON.stringify(descriptor)) > CAPTCHA_DESCRIPTOR_MAX_BYTES) {
+        return { status: "unsupported", kind: found.observation.descriptor.kind };
+      }
+      this.captchaBindings.set(`${agentId}:${widgetId}`, {
+        chrome: { boot: chrome.boot, port: chrome.port, ...(chrome.wsPath ? { wsPath: chrome.wsPath } : {}) },
+        observation: { ...found.observation, descriptor, targetId },
+        descriptor,
+      });
+      const { form, shown, corner } = found.observation;
+      if (show && shown) this.captchaShows(session, shown, session.headed ? corner : undefined);
+      return { status: "detected", descriptor, ...(form ? { form } : {}) };
+    });
+  }
+
+  /**
+   * An automatic verification starts on the widget `shown`: whoever watches sees the agent's cursor go to it, outlined
+   * (`solve`), on the page and, with its window's `corner`, on the desktop. Only the apps draw it: the page and the
+   * agent's real pointer are never touched.
+   */
+  private captchaShows(session: Session, { box, view }: NonNullable<CaptchaObservation["shown"]>, corner?: Point) {
+    const { agentId } = session;
+    // On its checkbox, where a person would click: every supported widget draws it at its left.
+    const at = { x: box.x + Math.min(30, box.width / 2), y: box.y + box.height / 2 };
+    this.opts.send({ type: "browser.pointer", agentId, ...at, ...view, act: "solve", box });
+    if (!corner) return;
+    const onScreen = { ...box, x: corner.x + box.x, y: corner.y + box.y };
+    this.opts.send({
+      type: "desktop.pointer",
+      agentId,
+      x: corner.x + at.x,
+      y: corner.y + at.y,
+      ...DESKTOP_SIZE,
+      act: "solve",
+      box: onScreen,
+    });
+  }
+
+  /** `browser.captcha.apply`: one attempt consumes its binding whether it applies, goes stale or is refused. */
+  async captchaApply(
+    agent: AgentScope,
+    request: BrowserCaptchaApplyRequest,
+    signal?: AbortSignal,
+  ): Promise<MachineReplies["browser.captcha.apply"]> {
+    const bad = (reason: NonNullable<MachineReplies["browser.captcha.apply"]["reason"]>) => ({
+      status: "refused" as const,
+      reason,
+    });
+    if (
+      typeof request.attemptId !== "string" ||
+      request.attemptId.length < 1 ||
+      request.attemptId.length > 128 ||
+      typeof request.expectedFingerprint !== "string" ||
+      !/^[a-f0-9]{64}$/.test(request.expectedFingerprint) ||
+      typeof request.widgetId !== "string" ||
+      request.widgetId.length > 64 ||
+      typeof request.token !== "string" ||
+      request.token.length < 1 ||
+      request.token.length > 16_384 ||
+      (request.userAgent !== undefined && (typeof request.userAgent !== "string" || request.userAgent.length > 512)) ||
+      !Number.isSafeInteger(request.expiresAt) ||
+      (request.submit !== undefined &&
+        (!isRecord(request.submit) ||
+          typeof request.submit.formFingerprint !== "string" ||
+          !/^[a-f0-9]{64}$/.test(request.submit.formFingerprint) ||
+          (request.submit.control !== null &&
+            !(Number.isInteger(request.submit.control) && request.submit.control >= 0))))
+    ) {
+      return bad("attempt");
+    }
+    const agentId = String(agent.id ?? "");
+    const session = this.sessions.get(agentId);
+    if (!session) return bad("unavailable");
+    return this.enqueue(session, async () => {
+      for (const [key, at] of this.captchaUsed) if (at <= this.now() - 15 * 60_000) this.captchaUsed.delete(key);
+      for (const [key, kept] of this.captchaBindings) {
+        if (kept.descriptor.widget.expiresAt <= this.now() - 15 * 60_000) this.captchaBindings.delete(key);
+      }
+      const key = `${agentId}:${request.widgetId}`;
+      if (this.captchaUsed.has(key)) return { status: "refused", reason: "duplicate" as const };
+      const binding = this.captchaBindings.get(key);
+      if (!binding) return { status: "refused", reason: "duplicate" as const };
+      this.captchaBindings.delete(key);
+      this.captchaUsed.set(key, this.now());
+      if (binding.descriptor.widget.expiresAt <= this.now() || request.expiresAt <= this.now()) {
+        return { status: "stale", reason: "expired" as const };
+      }
+      if (request.expectedFingerprint !== binding.descriptor.widget.fingerprint) return bad("fingerprint");
+      const chrome = session.chrome;
+      if (!chrome?.boot || chrome.boot !== binding.chrome.boot || chrome.port !== binding.chrome.port) {
+        return { status: "stale", reason: "tab" as const };
+      }
+      if (this.driving(session)) return bad("unavailable");
+      const targetId = await this.activeTab(session, chrome, signal);
+      if (targetId !== binding.observation.targetId) return { status: "stale", reason: "tab" as const };
+      return (this.opts.captcha?.apply ?? applyCaptcha)({
+        bridge: this.captchaBridge(chrome),
+        observation: binding.observation,
+        request,
+        ...(signal ? { signal } : {}),
+        onSent: () => this.opts.send({ type: "browser.captcha.sent", attemptId: request.attemptId }),
+      });
+    });
+  }
+
+  /** Private loopback DevTools only: neither an agent command nor a new browser-wide debugging server. */
+  private captchaBridge(chrome: OwnChrome): CaptchaBridge {
+    return {
+      open: (targetId, signal) => ({
+        wsUrl: `ws://127.0.0.1:${chrome.port}/devtools/page/${targetId}`,
+        connect: this.opts.connectPage ?? ((url) => new WebSocket(url) as unknown as StreamSocket),
+        ...(signal ? { signal } : {}),
+      }),
+    };
+  }
+
   /** The Chrome's browser endpoint: the one it printed when it started, or the one it lists now. */
   private async browserEndpoint(chrome: OwnChrome, signal?: AbortSignal): Promise<string> {
     if (chrome.wsPath) return `ws://127.0.0.1:${chrome.port}${chrome.wsPath}`;
@@ -3122,6 +3338,13 @@ export class BrowserManager {
         },
       ));
     const answer = taken?.aborted && !plain.success ? TOOK_OVER : plain;
+    if (!answer.success && DAEMON_HELD.test(answer.error ?? "")) {
+      // Asking the daemon anything (its page, `close`) waits behind the hung command: Chrome stopping lets go of it.
+      this.opts.log(`the browser of ${agent.handle} stopped answering on "${command}": its Chrome stops`);
+      await this.stopChrome(session);
+      this.noteAct(session, command, args, BROWSER_HUNG, link);
+      return BROWSER_HUNG;
+    }
     // agent-browser sizes the page for a full-page shot and leaves it at the window's pixel ratio after (measured on
     // Chrome for Testing 156): the emulated size goes back.
     if (session.viewport && command === "screenshot" && (args.includes("--full") || args.includes("-f"))) {
@@ -3235,10 +3458,17 @@ export class BrowserManager {
       if (state !== "visible") return later();
       session.shownUntil = this.now() + SHOWN_MS;
       session.broughtUp = false;
+      session.bringUps = 0;
       return;
     }
-    // Brought to the front the last time, and still hidden: it can't show now.
-    if (session.broughtUp) return later();
+    // Brought to the front the last time, and still hidden: it can't show now. Chrome may put the page it was started
+    // on in front once more as it comes up, after that first switch, so it is brought up once more at the next look;
+    // without that the agent's work went on out of sight, its desktop showing only that page. One still hidden after
+    // that can't come up (a window someone minimized) and is left.
+    if (session.broughtUp) {
+      if ((session.bringUps ?? 0) < BRING_UPS) session.broughtUp = false;
+      return later();
+    }
     const tabs = await this.run(session, ["tab"], opts);
     const list = isRecord(tabs.data) && Array.isArray(tabs.data.tabs) ? tabs.data.tabs : [];
     const held = list.find((t) => isRecord(t) && t.active === true);
@@ -3246,6 +3476,7 @@ export class BrowserManager {
     if (!id || !(await this.run(session, ["tab", id], opts)).success) return later();
     session.shownUntil = this.now() + SHOWN_MS;
     session.broughtUp = true;
+    session.bringUps = (session.bringUps ?? 0) + 1;
     this.opts.log(`the browser of ${session.agent.handle} brought its tab to the front`);
   }
 
@@ -3464,6 +3695,8 @@ export class BrowserManager {
       await this.stopChrome(existing);
     } else if (existing) {
       existing.lastUsed = this.now();
+      // The language its next Chrome starts in: the server's latest word (a person changed theirs).
+      if (agent.lang) existing.agent = { ...existing.agent, lang: agent.lang };
       return existing;
     }
     let opening = this.opening.get(agentId);
@@ -3601,17 +3834,19 @@ export class BrowserManager {
       await this.clearStaleLock(profile);
       // A Chrome that only restarts or moves to or from the desktop keeps to its one page.
       const reopened = running || profileSession ? null : this.reopenedTabs(profile, allowed);
+      const lang = session.agent.lang && LANG_TAG.test(session.agent.lang) ? session.agent.lang : undefined;
       const launch = async (on: ChromeDisplay | null) => {
-        prepareProfile(profile, path.join(session.folder, "downloads"));
+        prepareProfile(profile, path.join(session.folder, "downloads"), lang);
         const startPage = this.opts.startPageDirectory
           ? path.join(this.opts.startPageDirectory, START_FILE)
           : prepareStartPage(this.startDir(agent, session.folder, exe), agent, this.opts.startPageData?.(agent));
+        session.startPage = startPage;
         await forgetTabs(profile);
         const args = chromeLaunchArgs(
           version,
           profile,
           process.platform,
-          undefined,
+          lang,
           on !== null,
           reopened ?? page,
           this.opts.fixedPorts?.cdp ?? 0,
@@ -3694,6 +3929,7 @@ export class BrowserManager {
       session.aliveAt = null;
       session.shownUntil = undefined;
       session.broughtUp = false;
+      session.bringUps = 0;
       session.memory = this.memoryCounters();
       await this.rememberChrome(chrome.pid, profile, chrome.display);
       const launchedAt = this.now();
@@ -3741,6 +3977,7 @@ export class BrowserManager {
         this.opts.log(
           `the browser of ${session.name}: the runner's connection to Chrome closed (${code ?? "no code"}) while it ran, and was made again`,
         ),
+      () => startPageUrl(session),
     );
     this.counters.set(chrome, counter);
     if (session.viewport) counter.emulate(emulationCommands(session.viewport, session.version ?? null));
@@ -4820,7 +5057,7 @@ export class BrowserManager {
       const shown = await this.ensureOwnChrome(agent, session, true, [], true);
       session.lastUsed = this.now();
       if (shown === before) {
-        return (await this.activate(shown))
+        return (await this.activate(shown, startPageUrl(session) ?? NEW_TAB_URL))
           ? "already open: brought to the front"
           : "already open; it didn't come to the front";
       }
@@ -4863,9 +5100,9 @@ export class BrowserManager {
 
   /**
    * Chrome's window in front, on its most recent tab, through Chrome's own debugging endpoint; a Chrome with no
-   * tab left gets a blank one, in a window of its own. False when Chrome didn't take it.
+   * tab left gets a new one on `page`, in a window of its own. False when Chrome didn't take it.
    */
-  private async activate(chrome: OwnChrome): Promise<boolean> {
+  private async activate(chrome: OwnChrome, page: string): Promise<boolean> {
     const at = `http://127.0.0.1:${chrome.port}/json`;
     const call = (p: string, method = "GET") =>
       (this.opts.fetch ?? fetch)(`${at}/${p}`, {
@@ -4875,11 +5112,13 @@ export class BrowserManager {
       });
     try {
       const targets = (await (await call("list")).json()) as unknown;
-      const page = Array.isArray(targets)
+      const tab = Array.isArray(targets)
         ? targets.find((t): t is { id: string } => isRecord(t) && t.type === "page" && typeof t.id === "string")
         : undefined;
       // Chrome takes a new tab only by PUT.
-      return (await (page ? call(`activate/${encodeURIComponent(page.id)}`) : call(`new?${NEW_TAB_URL}`, "PUT"))).ok;
+      return (
+        await (tab ? call(`activate/${encodeURIComponent(tab.id)}`) : call(`new?${encodeURIComponent(page)}`, "PUT"))
+      ).ok;
     } catch {
       // It stays where it is: on the desktop, behind whatever is in front.
       return false;

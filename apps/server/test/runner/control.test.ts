@@ -507,7 +507,7 @@ test("desktops installed while the runner runs: it connects again, the new hello
     self: SELF,
     caffeinate: false,
     screensLookMs: 20,
-    installDesktops: true,
+    installDesktops: () => true,
     dial: (_url, handlers) => {
       const s = new FakeSocket(handlers);
       sockets.push(s);
@@ -554,7 +554,7 @@ test("a desktop switch the person turned off stays off: the runner neither insta
     watch: false,
     self: SELF,
     caffeinate: false,
-    installDesktops: true,
+    installDesktops: () => true,
     dial: (_url, handlers) => {
       const s = new FakeSocket(handlers);
       sockets.push(s);
@@ -574,6 +574,48 @@ test("a desktop switch the person turned off stays off: the runner neither insta
   await waitFor(() => first.of("hello").length === 1);
   expect(first.of("hello")[0]).toMatchObject({ access: { tools: { desktop: false } } });
   expect(installs).toBe(0);
+  await daemon.stop();
+});
+
+test("a computer with no browser installs no desktops by itself, and still turns on the ones someone installs", async () => {
+  const { home } = pairedHome();
+  const sockets: FakeSocket[] = [];
+  const daemon = new RunnerDaemon({
+    home,
+    mode: "start",
+    log: () => {},
+    print: () => {},
+    watch: false,
+    self: SELF,
+    caffeinate: false,
+    screensLookMs: 20,
+    installDesktops: () => false,
+    dial: (_url, handlers) => {
+      const s = new FakeSocket(handlers);
+      sockets.push(s);
+      return s;
+    },
+    fetch: async () => new Response(null, { status: 404 }),
+  });
+  let installs = 0;
+  daemon.desktops.installMissing = async () => {
+    installs++;
+  };
+  daemon.desktops.info = () => ({ available: false, reason: "Install the agents' desktops", code: "desktop_install" });
+  void daemon.runStart();
+  await waitFor(() => sockets.length === 1);
+  const first = sockets[0] as FakeSocket;
+  first.handlers.onOpen();
+  await waitFor(() => first.of("hello").length === 1);
+  first.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+  await Bun.sleep(100);
+  expect(installs).toBe(0);
+  daemon.desktops.info = () => ({ available: true, width: 1280, height: 900 });
+  await waitFor(() => first.closed && sockets.length === 2, 3000);
+  const second = sockets[1] as FakeSocket;
+  second.handlers.onOpen();
+  await waitFor(() => second.of("hello").length === 1);
+  expect(second.of("hello")[0]).toMatchObject({ desktop: { available: true }, access: { tools: { desktop: true } } });
   await daemon.stop();
 });
 
@@ -1531,6 +1573,20 @@ test.if(process.platform !== "win32")(
     expect(state).toBe("done");
     const listed = await c.data<{ accounts: { id: string }[] }>({ type: "accounts.list" });
     expect(listed.accounts.map((a) => a.id).sort()).toEqual([existing, begun.loginId].sort());
+
+    // Claude Code waits for the code Claude's page shows: the app hands it over the socket, unsealed.
+    const claude = await c.data<{ loginId: string; url: string }>({ type: "account.begin", kind: "claude_code" });
+    expect(await c.data({ type: "account.code", loginId: claude.loginId, code: "good-code" })).toEqual({ sent: true });
+    let claudeState = "waiting";
+    for (let i = 0; i < 100 && claudeState === "waiting"; i++) {
+      claudeState = (await c.data<{ state: string }>({ type: "account.status", loginId: claude.loginId })).state;
+      if (claudeState === "waiting") await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(claudeState).toBe("done");
+    expect(await c.request({ type: "account.code", loginId: "../x", code: "good-code" })).toMatchObject({
+      ok: false,
+      error: { code: "bad_request" },
+    });
 
     expect(await c.data({ type: "account.remove", kind: "codex", accountId: existing })).toEqual({ removed: true });
     expect(existsSync(dir)).toBe(false);

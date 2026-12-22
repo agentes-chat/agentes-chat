@@ -6,6 +6,18 @@ import {
   CHROMIUM_LINUX,
   CHROMIUM_NEEDED,
 } from "@agenteschat/adapters/machine-protocol";
+import {
+  CODE_PROGRAMS,
+  DESKTOP_APT_PACKAGES,
+  DESKTOP_PROGRAMS,
+  DESKTOP_USE_PACKAGES,
+  DESKTOP_USE_PROGRAMS,
+  MISSING_PROGRAMS,
+  NO_TERMINAL,
+  REQUIREMENTS,
+  REQUIREMENTS_INCOMPLETE,
+  TOOLS_SUPPORT,
+} from "@agenteschat/setup/src/programs";
 import { TERM_SH } from "@agenteschat/setup/src/term-sh";
 import { DEFAULT_AGENT_UID_RANGE, SYSTEM_RUNNER_HOME } from "./config";
 import { WINDOWS_TASK } from "./service";
@@ -42,36 +54,7 @@ export const RUNNER_BUN_SHA256 = {
   "darwin-aarch64": "c240d7f0ccb90c263a849fcdb09b7ee62630d921348ed6aafda86b9d577bc510",
 } as const;
 
-/**
- * Debian/Ubuntu packages for the agents' screens (`--system --desktop`),
- * installed without recommends: those would add a screen locker nobody can
- * unlock, more daemons, and a set of folders in every agent's home.
- */
-export const DESKTOP_APT_PACKAGES = [
-  "tigervnc-standalone-server",
-  "xauth",
-  "dbus-x11",
-  "xfce4-session",
-  "xfwm4",
-  "xfce4-panel",
-  "xfdesktop4",
-  "xfce4-settings",
-  "thunar",
-  "xfce4-terminal",
-  "adwaita-icon-theme",
-  "elementary-xfce-icon-theme",
-  "fonts-noto-core",
-] as const;
-
-/** What agents need to use apps on their desktops (ADR 0062, `desktop.ts`), installed with the desktops' packages. */
-export const DESKTOP_USE_APT_PACKAGES = [
-  "python3",
-  "python3-gi",
-  "python3-xlib",
-  "xdotool",
-  "scrot",
-  "at-spi2-core",
-] as const;
+export { DESKTOP_APT_PACKAGES } from "@agenteschat/setup/src/programs";
 
 /**
  * The desktops' theme (ADR 0058 §15), installed after `DESKTOP_APT_PACKAGES` where apt has it (Debian 12 and
@@ -143,8 +126,7 @@ export const CHROMIUM_DESKTOP_ENTRY = "/usr/local/share/applications/chromium.de
  * to /usr/local/bin, on every agent's PATH in either mode. On a Mac only the coding CLIs, for the person running it,
  * in ~/.local/bin (the runner's PATH there has it, login-path.ts): no root.
  */
-export const REQUIREMENTS = ["browser", "desktop", "claude", "codex"] as const;
-export type Requirement = (typeof REQUIREMENTS)[number];
+export { REQUIREMENTS, type Requirement } from "@agenteschat/setup/src/programs";
 /** Anthropic's installer for Claude Code (it checks what it downloads against its own manifest). */
 export const CLAUDE_INSTALL_URL = "https://claude.ai/install.sh";
 /** The same installer for Windows, in PowerShell: Claude Code's native build into `%USERPROFILE%\.local\bin`. */
@@ -194,14 +176,16 @@ export const CODEX_EXE = "/usr/local/bin/codex";
  * `DEFAULT_AGENT_UID_RANGE`). Everything runs from `main`, so a download cut
  * short runs nothing.
  *
- * The agents' desktops come out of the box on Linux: `DESKTOP_APT_PACKAGES` (then `DESKTOP_LOOK_APT_PACKAGES`,
- * `DESKTOP_CJK_APT_PACKAGES` and `DESKTOP_DOCK_APT_PACKAGES`, each in an apt call of its own, where apt has them),
- * installed with apt as root, or in a person's install with `sudo` where it asks no password; a person without either
- * is given the one command that installs them (`--requirements desktop` as root). Without apt (a distribution other
- * than Debian or Ubuntu) it names the packages, by Debian's names, for that computer's package manager. A system-mode
- * runner itself installs them when they are missing (`DesktopSessions.installMissing`). `--no-desktop` installs none
- * and turns the desktop tool off, which keeps the runner from installing them. `--desktop` makes them required: with
- * `--system` their failure fails the install, which by default only warns.
+ * The agents' desktops come out of the box on Linux: `DESKTOP_APT_PACKAGES` with `DESKTOP_USE_PACKAGES` (then
+ * `DESKTOP_LOOK_APT_PACKAGES`, `DESKTOP_CJK_APT_PACKAGES` and `DESKTOP_DOCK_APT_PACKAGES`, each in an apt call of its
+ * own, where apt has them), installed with apt as root, or in a person's install with `sudo` where it asks no password;
+ * a person without either is given the one command that installs them (`--requirements desktop` as root). Without apt (a
+ * distribution other than Debian or Ubuntu) it names the packages, by Debian's names, for that computer's package
+ * manager. A system-mode runner itself installs them when they are missing (`DesktopSessions.installMissing`).
+ * `--no-desktop` installs none and turns the desktop tool off, which keeps the runner from installing them. `--desktop`
+ * makes them required: with `--system` their failure fails the install, which by default only warns. `--no-browser`
+ * leaves out agent-browser and Chrome (a machine too small for browsers: the runner then reports Chrome missing, as for
+ * any computer without it) and, unless `--desktop` asks for them, the desktops: it does what `--no-desktop` does.
  *
  * `--runner-sha256 HEX` (any mode) installs the bundle only when it has that
  * SHA-256: whoever runs the installer for a fleet pins the runner it vouches
@@ -225,8 +209,7 @@ export const CODEX_EXE = "/usr/local/bin/codex";
  * that user, its agents sharing it. `--requirements LIST` (alone, as root on
  * Linux) installs only what the agents need of `REQUIREMENTS` and stops: the
  * browser (`get_chrome`; on Linux on ARM Debian's Chromium, else Ubuntu's
- * snap), the packages for their screens, and Claude Code and Codex in
- * /usr/local/bin.
+ * snap), their screens, apps and coding tools, and Claude Code and Codex in /usr/local/bin.
  *
  * `--link CODE` (any mode, baked in by `/i/<code>`, so `curl -fsSL <publicUrl>/i/<code> | sh` takes no arguments)
  * connects with a connect link's code instead (`agentes-runner pair --link`): the link's maker lets this computer
@@ -241,17 +224,23 @@ export function installScript(publicUrl: string, options: { link?: string } = {}
     .join("\n");
   return `#!/bin/sh
 # agentes.chat runner installer: connects this computer to your organization.
+${TOOLS_SUPPORT}
 # Usage: curl -fsSL <server>/api/machines/install.sh | sh -s -- [--dir DIR] [--no-exec] [--name NAME] [--no-service] [--enroll-file FILE | --link CODE]
 # With a link made under Settings › Devices (the link's maker lets this computer join): curl -fsSL <server>/i/<code> | sh
 # On a Linux server, as root, the runner for the whole computer with each agent as its own user:
-#        curl -fsSL <server>/api/machines/install.sh | sh -s -- --system [--no-desktop] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]
+#        curl -fsSL <server>/api/machines/install.sh | sh -s -- --system [--no-desktop | --no-browser] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]
 set -eu
 
 SERVER=${server}
 LINK=${shQuote(options.link ?? "")}
 BUN_VERSION=${shQuote(RUNNER_BUN_VERSION)}
+APT_UPDATED=0
 ISOLATION_PACKAGES=${shQuote(ISOLATION_APT_PACKAGES.join(" "))}
-DESKTOP_PACKAGES=${shQuote([...DESKTOP_APT_PACKAGES, ...DESKTOP_USE_APT_PACKAGES].join(" "))}
+DESKTOP_PACKAGES=${shQuote(DESKTOP_APT_PACKAGES.join(" "))}
+DESKTOP_PROGRAMS=${shQuote(DESKTOP_PROGRAMS.map(([cmd]) => cmd).join(" "))}
+DESKTOP_USE_PACKAGES=${shQuote(DESKTOP_USE_PACKAGES.join(" "))}
+CODE_PROGRAMS=${shQuote(CODE_PROGRAMS.map(([cmd, pkg]) => `${cmd}:${pkg}`).join(" "))}
+AGENT_BINS='/usr/local/bin /usr/bin'
 LOOK_PACKAGES=${shQuote(DESKTOP_LOOK_APT_PACKAGES.join(" "))}
 CJK_PACKAGES=${shQuote(DESKTOP_CJK_APT_PACKAGES.join(" "))}
 DOCK_PACKAGES=${shQuote(DESKTOP_DOCK_APT_PACKAGES.join(" "))}
@@ -287,6 +276,7 @@ NO_SERVICE=0
 SYSTEM=0
 DESKTOP=1
 DESKTOP_ASKED=0
+NO_BROWSER=0
 NO_PAIR=0
 NO_START=0
 UID_RANGE=""
@@ -315,10 +305,11 @@ sha256() {
 
 usage() {
   printf '%s\\n' "Usage: sh install.sh [--dir DIR] [--no-exec] [--name NAME] [--no-service] [--enroll-file FILE]" \\
-    "       sh install.sh --system [--no-desktop] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]" \\
+    "       sh install.sh --system [--no-desktop | --no-browser] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]" \\
     "" \\
     "  --system           Linux, as root: the runner for the whole computer, each agent as its own user" \\
     "  --no-desktop       Linux: not the packages for the agents' screens (installed by default), and their tool off" \\
+    "  --no-browser       with --system: no browser for the agents (no Google Chrome or agent-browser), nor their screens" \\
     "  --no-pair          with --system: don't connect it to the server now" \\
     "  --no-start         with --system: install or update without starting or restarting the service" \\
     "  --agent-uid-range  with --system: the uids agent users get (default ${uids})" \\
@@ -326,6 +317,7 @@ usage() {
     "  --server           where this computer reaches the server, if not at $SERVER" \\
     "  --host-token-file  with --system (alone on a Mac, or on Linux as another user): this server's own computer, with HOST_COMPUTER_TOKEN from this file" \\
     "  --requirements     alone, as root on Linux: install only these for the agents (${REQUIREMENTS.join(",")}), then stop" \\
+    "                     tools installs Git, ripgrep, Python 3 and Node.js. Desktop controls (desktop-use) need --system users." \\
     "  --enroll-file      connect with the code issued for this computer in FILE (removed once read), connected before or not" \\
     "  --link             connect with the code of a link made under Settings › Devices (its maker lets this computer join)"
 }
@@ -395,7 +387,7 @@ connect() {
     if [ "$PAIRED" -eq 130 ]; then exit 130; fi
     [ "$PAIRED" -eq 0 ] || die "connecting this computer failed"
   fi
-  # --no-desktop: the tool off too, so the runner never installs the desktops itself. With --no-pair it is kept in this
+  # --no-desktop (or --no-browser): the tool off too, so the runner never installs the desktops itself. With --no-pair it is kept in this
   # home's config, and the later pair keeps it.
   if [ "$DESKTOP" -eq 0 ] && "$LAUNCHER" tools disable desktop >/dev/null 2>&1; then
     t_step "The agents' desktops stay off (agentes-runner tools enable desktop turns them on)"
@@ -407,7 +399,7 @@ apt_install() {
   export DEBIAN_FRONTEND
   # A fresh server may be updating itself: wait for its lock instead of failing.
   # shellcheck disable=SC2086
-  $APT -qq -o DPkg::Lock::Timeout=600 update || true
+  if [ "$APT_UPDATED" = 0 ] && $APT -qq -o DPkg::Lock::Timeout=600 update; then APT_UPDATED=1; fi
   # shellcheck disable=SC2086
   $APT -qq -o DPkg::Lock::Timeout=600 install -y --no-install-recommends "$@"
 }
@@ -460,7 +452,7 @@ system_packages() {
   else
     t_warn "For $WHAT, install these packages (Debian names) with this computer's package manager: $PACKAGES"
   fi
-  if [ "$SCREENS_APART" -eq 1 ]; then desktop_packages; fi
+  if [ "$SCREENS_APART" -eq 1 ]; then desktop_packages || true; fi
 }
 
 unpack() {
@@ -604,6 +596,7 @@ install_chrome() {
   chmod 644 "$CHROME_SOURCES"
   WWW=$(update-alternatives --query x-www-browser 2>/dev/null | sed -n 's/^Value: //p')
   GNOME_WWW=$(update-alternatives --query gnome-www-browser 2>/dev/null | sed -n 's/^Value: //p')
+  APT_UPDATED=0 # The repository was just added.
   apt_install google-chrome-stable || return 1
   if [ -n "$WWW" ]; then update-alternatives --set x-www-browser "$WWW" || true; fi
   if [ -n "$GNOME_WWW" ]; then update-alternatives --set gnome-www-browser "$GNOME_WWW" || true; fi
@@ -740,20 +733,69 @@ chrome_or_warn() {
   t_warn "$CHROMIUM_NEEDED"
 }
 
-# The packages for the agents' screens alone (no isolation: that is --system's), for --requirements and a person's
-# install. Without apt (not Debian or Ubuntu), their Debian names for this computer's package manager: the runner sees
+# The shared part of the agents' PATH. Root's own git, node or Python won't be there for them.
+agent_has() {
+  for D in $AGENT_BINS; do
+    if [ -f "$D/$1" ] && [ -x "$D/$1" ] && [ -n "$(find -L "$D/$1" -perm -001 -print 2>/dev/null)" ]; then return 0; fi
+  done
+  return 1
+}
+
+# Print only missing packages, preserving e.g. a Node.js installed outside apt.
+missing_packages() {
+  if [ "$1" = tools ]; then
+    for P in $CODE_PROGRAMS; do
+      agent_has "\${P%:*}" || echo "\${P#*:}"
+    done
+  else
+    for P in $DESKTOP_USE_PACKAGES; do
+      case "$P" in
+        ${DESKTOP_USE_PROGRAMS.join(" | ")}) agent_has "$P" || echo "$P" ;;
+        *) [ "$(dpkg-query -W -f='\${db:Status-Status}' "$P" 2>/dev/null)" = installed ] || echo "$P" ;;
+      esac
+    done
+  fi
+}
+
+program_packages() {
+  GROUP=$1 LABEL=$2
+  # Only the fixed package names above.
+  # shellcheck disable=SC2046
+  set -- $(missing_packages "$GROUP")
+  if [ "$#" -gt 0 ]; then
+    if ! command -v apt-get >/dev/null 2>&1; then
+      t_warn "Install these packages (Debian names) with this computer's package manager: $*"
+      return 1
+    fi
+    t_run "Installing $LABEL: $*" apt_install --no-remove "$@" || {
+      t_tail "$T_LOG"
+      t_warn "Installing $LABEL failed: $*"
+      return 1
+    }
+    # shellcheck disable=SC2046
+    set -- $(missing_packages "$GROUP")
+    if [ "$#" -gt 0 ]; then t_warn "Still missing for $LABEL: $*"; return 1; fi
+  fi
+  t_step "$LABEL"
+}
+
+# The packages for the agents' screens alone (no isolation: that is --system's), for --requirements and an install's
+# default. Without apt (not Debian or Ubuntu), their Debian names for this computer's package manager: the runner sees
 # them within a minute of their install.
 desktop_packages() {
   PACKAGES="$DESKTOP_PACKAGES"
   if ! command -v apt-get >/dev/null 2>&1; then
     t_warn "This computer has no apt (Debian, Ubuntu), so the agents' screens weren't installed. Install these with its package manager (these are Debian's names): $PACKAGES"
-    return 0
+    return 1
   fi
   t_run "Installing the packages for the agents' screens" apt_packages || {
     t_tail "$T_LOG"
     t_warn "Installing the packages for the agents' screens failed: run this again"
-    return 0
+    return 1
   }
+  for CMD in $DESKTOP_PROGRAMS; do
+    if ! agent_has "$CMD"; then t_warn "The agents' screens still need $CMD"; return 1; fi
+  done
   t_step "The packages for the agents' screens"
   extras_missing
 }
@@ -771,7 +813,13 @@ user_desktop() {
       return 0
     fi
   fi
-  desktop_packages
+  # Their failure only warns: this computer connects without them, and its page says what is missing.
+  desktop_packages || true
+}
+
+# Check a download before putting it on PATH. A broken executable there would look installed on the next setup.
+cli_version() {
+  VERSION=$("$1" --version 2>/dev/null) && [ -n "$VERSION" ]
 }
 
 # Claude Code for every user (an agent's PATH is /usr/local/bin:/usr/bin:/bin): Anthropic's installer, run in a home
@@ -779,6 +827,7 @@ user_desktop() {
 # into ~/.local/bin.
 install_claude() {
   command -v bash >/dev/null 2>&1 || return 1
+  mkdir -p "\${CLAUDE_EXE%/*}" || return 1
   CL=$(mktemp -d) || return 1
   if [ "$(uname -s)" = Darwin ]; then
     if download "$CLAUDE_INSTALL_URL" "$CL/install.sh" && bash "$CL/install.sh" && [ -x "$CLAUDE_EXE" ]; then
@@ -790,7 +839,7 @@ install_claude() {
   fi
   if download "$CLAUDE_INSTALL_URL" "$CL/install.sh" && HOME="$CL" CLAUDE_INSTALL_ALLOW_SUDO=1 bash "$CL/install.sh" &&
     BIN=$(readlink -f "$CL/.local/bin/claude") && [ -f "$BIN" ] && cp "$BIN" "$CLAUDE_EXE.new" &&
-    chmod 755 "$CLAUDE_EXE.new" && mv -f "$CLAUDE_EXE.new" "$CLAUDE_EXE"; then
+    chmod 755 "$CLAUDE_EXE.new" && cli_version "$CLAUDE_EXE.new" && mv -f "$CLAUDE_EXE.new" "$CLAUDE_EXE"; then
     rm -rf "$CL"
     return 0
   fi
@@ -833,7 +882,7 @@ install_codex() {
     download "$CODEX_RELEASES/codex-package_SHA256SUMS" "$CX/sums" && SUM=$(codex_sum "$ASSET" "$CX/sums") &&
     [ "$(sha256 "$CX/codex.tar.gz")" = "$SUM" ] && mkdir "$PKG.new" &&
     tar --no-same-owner -xzf "$CX/codex.tar.gz" -C "$PKG.new" && chmod -R go-w "$PKG.new" &&
-    [ -x "$PKG.new/bin/codex" ] && [ -x "$PKG.new/bin/codex-code-mode-host" ] &&
+    [ -x "$PKG.new/bin/codex" ] && [ -x "$PKG.new/bin/codex-code-mode-host" ] && cli_version "$PKG.new/bin/codex" &&
     { { [ ! -e "$PKG" ] && [ ! -L "$PKG" ]; } || mv "$PKG" "$PKG.old"; } && mv "$PKG.new" "$PKG" &&
     ln -sf "$PKG/bin/codex" "$CODEX_EXE.new" && mv -f "$CODEX_EXE.new" "$CODEX_EXE" &&
     { [ "$(uname -s)" != Darwin ] ||
@@ -847,26 +896,35 @@ install_codex() {
 }
 
 # Whether $1 at $2 is whole: a Codex that is a lone file with no codex-code-mode-host beside it (what this installed
-# before) can't run code mode, so it is installed again. A Codex that is a link (this installer's, OpenAI's, npm's) is
-# kept, as is Claude Code.
+# before) can't run code mode. Check our own package's helper too, leaving links from other installers alone.
 cli_whole() {
-  [ "$1" != codex ] || [ -L "$2" ] || [ -x "\${2%/*}/codex-code-mode-host" ]
+  [ "$1" = codex ] || return 0
+  if [ -L "$2" ]; then
+    MANAGED=\${2%/*/*}/lib/codex/bin
+    [ "$(readlink "$2")" != "$MANAGED/codex" ] || [ -x "$MANAGED/codex-code-mode-host" ]
+  else
+    [ -x "\${2%/*}/codex-code-mode-host" ]
+  fi
 }
 
 # $1 (claude or codex) at $2, named $3: kept when it is there whole (it updates itself), else installed with install_$1.
 get_cli() {
-  if [ -x "$2" ] && cli_whole "$1" "$2"; then
-    t_step "$3 $("$2" --version 2>/dev/null | head -n 1 | sed 's/^[^0-9]*//; s/ .*//')"
-    return 0
+  WHERE="" VERSION=""
+  if [ ! -x "$2" ] || ! cli_whole "$1" "$2"; then
+    WHAT="Installing $3"
+    [ ! -x "$2" ] || WHAT="Installing $3 again, whole: it lacked the helpers it starts"
+    if ! t_run "$WHAT" "install_$1"; then
+      t_tail "$T_LOG"
+      t_warn "Installing $3 failed: run this again, or install it yourself"
+      return 1
+    fi
+    WHERE=", in $2"
   fi
-  WHAT="Installing $3"
-  [ ! -x "$2" ] || WHAT="Installing $3 again, whole: it lacked the helpers it starts"
-  if ! t_run "$WHAT" "install_$1"; then
-    t_tail "$T_LOG"
-    t_warn "Installing $3 failed: run this again, or install it yourself"
-    return 0
+  if [ -z "$VERSION" ] && ! cli_version "$2"; then
+    t_warn "$3 is in $2 but didn't start. Check $2 --version"
+    return 1
   fi
-  t_step "$3 $("$2" --version 2>/dev/null | head -n 1 | sed 's/^[^0-9]*//; s/ .*//'), in $2"
+  t_step "$3 $(printf '%s\\n' "$VERSION" | head -n 1 | sed 's/^[^0-9]*//; s/ .*//')$WHERE"
 }
 
 # --requirements: only what the agents need that was asked for, as root on Linux, then stop. The self-host setup runs
@@ -881,6 +939,8 @@ install_requirements() {
   else
     [ "$(id -u)" -eq 0 ] || die "--requirements installs packages: run it as root"
     [ "$(uname -s)" = Linux ] || die "--requirements is for Linux"
+    # The agents must be able to traverse new directories even under root's private umask.
+    umask 022
   fi
   # The list, split on its commas by the shell alone.
   R_LIST="" REST="$REQUIREMENTS,"
@@ -890,24 +950,35 @@ install_requirements() {
   done
   for R in $R_LIST; do
     case "$R" in
-      browser | desktop) [ "$MAC_CLIS" = 0 ] || die "--requirements on a Mac takes claude and codex: not $R" ;;
+      browser | desktop | tools | desktop-use) [ "$MAC_CLIS" = 0 ] || die "--requirements on a Mac takes claude and codex: not $R" ;;
     esac
     case "$R" in
-      browser | claude | codex) ;;
+      browser | claude | codex | tools | desktop-use) ;;
       desktop) DESKTOP=1 ;;
       *) die "--requirements takes ${REQUIREMENTS.join(", ")}: not $R" ;;
     esac
   done
   start_frame
+  FAILED=""
   for R in $R_LIST; do
     case "$R" in
-      browser) get_chrome ;;
-      desktop) desktop_packages ;;
-      claude) get_cli claude "$CLAUDE_EXE" "Claude Code" ;;
-      codex) get_cli codex "$CODEX_EXE" Codex ;;
+      browser)
+        get_chrome
+        if [ ! -x "$CHROME_EXE" ] && { ! on_arm_linux || [ -z "$(chromium_exe)" ]; }; then
+          FAILED="$FAILED $R"
+        fi ;;
+      desktop) desktop_packages || FAILED="$FAILED $R" ;;
+      claude) get_cli claude "$CLAUDE_EXE" "Claude Code" || FAILED="$FAILED $R" ;;
+      codex) get_cli codex "$CODEX_EXE" Codex || FAILED="$FAILED $R" ;;
+      tools) program_packages tools "Git, ripgrep, Python 3 and Node.js" || FAILED="$FAILED $R" ;;
+      desktop-use) program_packages desktop-use "Desktop controls" || FAILED="$FAILED $R" ;;
     esac
   done
   t_gap
+  if [ -n "$FAILED" ]; then
+    t_fail "${MISSING_PROGRAMS}$FAILED"
+    exit ${REQUIREMENTS_INCOMPLETE}
+  fi
   t_end Done
 }
 
@@ -953,8 +1024,10 @@ install_system() {
   chmod 755 "$SYSTEM_DIR" "$SYSTEM_DIR/bin"
   chmod 700 "$RUNNER_HOME"
   get_bun
-  get_browser
-  get_chrome
+  if [ "$NO_BROWSER" -eq 0 ]; then
+    get_browser
+    get_chrome
+  fi
   get_runner
   set -- service install --system --no-start
   if [ -n "$UID_RANGE" ]; then set -- "$@" --agent-uid-range "$UID_RANGE"; fi
@@ -1013,7 +1086,7 @@ install_user() {
     if [ -z "$RUNTIME" ] && command -v bun >/dev/null 2>&1; then RUNTIME=$(command -v bun); fi
     if [ -z "$RUNTIME" ] && [ -x "$HOME/.bun/bin/bun" ]; then RUNTIME="$HOME/.bun/bin/bun"; fi
     if [ -n "$RUNTIME" ]; then
-      t_warn "The runner runs on $RUNTIME, so agents get no screens and no terminal on this computer: those need Bun 1.3.5 or newer."
+      t_warn "The runner runs on $RUNTIME, so ${NO_TERMINAL}: those need Bun 1.3.5 or newer."
     fi
   fi
   if [ -z "$RUNTIME" ]; then
@@ -1083,6 +1156,7 @@ main() {
       --system) SYSTEM=1; shift ;;
       --desktop) DESKTOP=1 DESKTOP_ASKED=1; shift ;;
       --no-desktop) DESKTOP=0 DESKTOP_ASKED=0; shift ;;
+      --no-browser) NO_BROWSER=1; shift ;;
       --no-pair) NO_PAIR=1; shift ;;
       --no-start) NO_START=1; shift ;;
       --agent-uid-range) need_value "$1" $#; UID_RANGE="$2"; shift 2 ;;
@@ -1141,6 +1215,10 @@ main() {
     install_requirements
     return 0
   fi
+  # A machine too small for a browser has no room for the screens either, unless --desktop asks for them.
+  if [ "$NO_BROWSER" -eq 1 ] && [ "$DESKTOP_ASKED" -eq 0 ]; then DESKTOP=0; fi
+  # The screens come with what the agents use their apps with (--requirements asks for each apart).
+  DESKTOP_PACKAGES="$DESKTOP_PACKAGES $DESKTOP_USE_PACKAGES"
   # On a Mac this server's computer runs as the person (agents in folders of their own), so it needs no --system; on
   # Linux as another user it is the setup's simple mode, its agents sharing that user (ADR 0153 §5).
   USER_HOST=0
@@ -1149,9 +1227,9 @@ main() {
     [ "$NO_SERVICE" -eq 0 ] || die "--system always installs the service (to leave it stopped, use --no-start)"
     [ -z "$DIR" ] || die "--dir doesn't go with --system: each agent works in its own user's home"
     install_system
-  elif [ "$NO_PAIR" -eq 1 ] || [ "$NO_START" -eq 1 ] || [ -n "$UID_RANGE" ] ||
+  elif [ "$NO_BROWSER" -eq 1 ] || [ "$NO_PAIR" -eq 1 ] || [ "$NO_START" -eq 1 ] || [ -n "$UID_RANGE" ] ||
     { [ -n "$HOST_TOKEN_FILE" ] && [ "$USER_HOST" -eq 0 ]; }; then
-    die "--no-pair, --no-start, --agent-uid-range and --host-token-file go with --system (on a Mac, or on Linux as another user, --host-token-file goes alone)"
+    die "--no-browser, --no-pair, --no-start, --agent-uid-range and --host-token-file go with --system (on a Mac, or on Linux as another user, --host-token-file goes alone)"
   else
     [ "$USER_HOST" -eq 0 ] || [ "$NO_SERVICE" -eq 0 ] ||
       die "--host-token-file installs the service: it's how this computer keeps up with the server"

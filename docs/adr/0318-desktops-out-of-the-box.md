@@ -13,7 +13,7 @@ saw an agent's screen.
 
 ## Decision
 
-- **Installer.** On Linux the desktops' packages (`DESKTOP_APT_PACKAGES` with `DESKTOP_USE_APT_PACKAGES`, then
+- **Installer.** On Linux the desktops' packages (`DESKTOP_APT_PACKAGES` with `DESKTOP_USE_PACKAGES`, then
   the theme, the CJK fonts and the dock, each in an apt call of its own) are installed by default: in
   `--system`, and in a person's install when it runs as root or the person's `sudo` asks no password
   (`sudo -n`). Run as any other user, it prints the one command that installs them as root
@@ -29,6 +29,8 @@ saw an agent's screen.
   the runner connects again so the server hears the result. A failed install leaves the usual
   `desktop_install` reason with the command to copy. Only the service's runner (`agentes-runner start`) does
   it, never a test's.
+- **A computer too small for a browser.** `--no-browser` leaves the desktops out as `--no-desktop` does, unless
+  `--desktop` asks for them, and a runner that finds no browser on its computer never installs them itself.
 - **Switch.** The desktop switch (`access.tools.desktop`) that nobody chose comes on once the desktops can run.
   One turned off (`tools disable desktop`, `--no-desktop`, or the server reducing access) stays off and keeps
   the runner from installing anything: stored access keeps `desktop: false` instead of dropping it. A computer

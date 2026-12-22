@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MACHINE_OPS, type MachineRequest, type RunnerAccess } from "@agenteschat/adapters/machine-protocol";
+import { DESKTOP_PROGRAMS, DESKTOP_USE_PACKAGES } from "@agenteschat/setup/src/programs";
 import type { BrowserViews } from "../../runner/browser-views";
 import {
   agentTmpOnDisk,
@@ -22,7 +23,6 @@ import {
   DESKTOP_CJK_APT_PACKAGES,
   DESKTOP_DOCK_APT_PACKAGES,
   DESKTOP_LOOK_APT_PACKAGES,
-  DESKTOP_USE_APT_PACKAGES,
   ISOLATION_APT_PACKAGES,
   installScript,
   RUNNER_BUN_SHA256,
@@ -499,6 +499,7 @@ test("a system-mode runner (root) without workers does no agent work; machine-le
   // a stream's or a view's data socket needs the machine token, which no worker holds.
   expect(Object.keys(OP_ROUTES).sort()).toEqual([...MACHINE_OPS].sort());
   expect(MACHINE_OPS.filter((op) => OP_ROUTES[op] === "machine")).toEqual([
+    "maestri",
     "secret",
     "account",
     "access.request",
@@ -724,8 +725,12 @@ test.if(posix)(
   () => {
     const fake = home();
     const tools = home();
-    for (const tool of ["sed", "grep", "dirname", "date"])
+    for (const tool of ["sed", "grep", "dirname", "date", "find"])
       symlinkSync(Bun.which(tool) as string, path.join(tools, tool));
+    // The screens' programs, in the folder the installer looks for them in.
+    const programs = home();
+    for (const [command] of DESKTOP_PROGRAMS)
+      writeFileSync(path.join(programs, command), "#!/bin/sh\n", { mode: 0o755 });
     // Root on Linux, as far as the script can tell, with Debian's systemd.
     writeFileSync(path.join(tools, "id"), "#!/bin/sh\necho 0\n", { mode: 0o755 });
     writeFileSync(path.join(tools, "uname"), "#!/bin/sh\necho Linux\n", { mode: 0o755 });
@@ -741,10 +746,12 @@ test.if(posix)(
       { mode: 0o755 },
     );
     // The installer as run, up to the first folder it makes: from there on it writes to the computer's own folders.
-    const step = (flags: string[], opts: { apt?: boolean; missing?: string[] } = {}) => {
+    const step = (flags: string[], opts: { apt?: boolean; missing?: string[]; bins?: string } = {}) => {
       const d = home();
       const r = spawnSync("/bin/sh", ["-s", "--", "--system", ...flags], {
-        input: installScript("https://agentes.test").replace(/main "\$@"\n$/, `mkdir() { exit 0; }\nmain "$@"\n`),
+        input: installScript("https://agentes.test")
+          .replace(/^AGENT_BINS=.*$/m, `AGENT_BINS='${opts.bins ?? programs}'`)
+          .replace(/main "\$@"\n$/, `mkdir() { exit 0; }\nmain "$@"\n`),
         encoding: "utf8",
         env: {
           PATH: opts.apt === false ? tools : `${fake}:${tools}`,
@@ -779,7 +786,7 @@ test.if(posix)(
       "◒  Installing the packages for the agents' isolation\n◇  The packages for the agents' isolation\n";
     const screensAlone =
       "◒  Installing the packages for the agents' screens\n◇  The packages for the agents' screens\n";
-    const screensPackages = [...DESKTOP_APT_PACKAGES, ...DESKTOP_USE_APT_PACKAGES];
+    const screensPackages = [...DESKTOP_APT_PACKAGES, ...DESKTOP_USE_PACKAGES];
     const look = install(DESKTOP_LOOK_APT_PACKAGES);
     const cjk = install(DESKTOP_CJK_APT_PACKAGES);
     const dock = install(DESKTOP_DOCK_APT_PACKAGES);
@@ -791,9 +798,12 @@ test.if(posix)(
     // nft for the loopback guard (system mode won't start without it), ss for the bind check, setfacl for the shared
     // folder and the cached repositories. Chrome's libraries come with Google Chrome's own package.
     expect(ISOLATION_APT_PACKAGES).toEqual(["nftables", "iproute2", "acl"]);
-    expect(r.calls).toBe(
-      update + install(ISOLATION_APT_PACKAGES) + update + install(screensPackages) + look + cjk + dock,
-    );
+    expect(r.calls).toBe(update + install(ISOLATION_APT_PACKAGES) + install(screensPackages) + look + cjk + dock);
+
+    // apt answers but a program of theirs is still not there: said, and the install goes on.
+    r = step([], { bins: home() });
+    expect(r.status).toBe(0);
+    expect(r.out).toContain(`▲  The agents' screens still need ${DESKTOP_PROGRAMS[0][0]}\n`);
 
     // --no-desktop: the isolation alone.
     r = step(["--no-desktop"]);
