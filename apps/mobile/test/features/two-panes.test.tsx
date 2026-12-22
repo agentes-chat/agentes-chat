@@ -75,6 +75,9 @@ test("the workspace's settings: the first section beside the list, then the row 
   expect(pressable("Accent color")).not.toBeNull();
   await press("Audit log");
   expect(pressable("Accent color")).toBeNull();
+  await press("AI and usage");
+  // Its summary, not who used what.
+  expect(pressable(/^The account your agents share, /)).not.toBeNull();
   expect(phone.opened).toEqual([]);
   await show(<SettingsRoute />);
   expect(pressable("Storage")).not.toBeNull();

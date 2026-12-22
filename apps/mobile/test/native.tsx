@@ -222,7 +222,24 @@ function useNative(ref: Any) {
   return own as Any;
 }
 
+/** The actions a screen reader offers on an element (`accessibilityActions`): its rotor on iOS. */
+export const spokenActions = new WeakMap<Element, { labels: string[]; run: (label: string) => void }>();
+function useSpokenActions(own: React.RefObject<Any>, p: Props) {
+  useEffect(() => {
+    const actions: { name: string; label?: string }[] = p.accessibilityActions ?? [];
+    spokenActions.set(own.current, {
+      labels: actions.map((a) => a.label ?? a.name),
+      run: (label) => {
+        const action = actions.find((a) => (a.label ?? a.name) === label);
+        if (action && !p.disabled) p.onAccessibilityAction?.({ nativeEvent: { actionName: action.name } });
+      },
+    });
+  });
+}
+
 function View({ ref, children, ...p }: Props) {
+  const own = useNative(ref);
+  useSpokenActions(own, p);
   // A part pressed by a gesture (a toast's Undo) says so to screen readers: their double tap is its press here.
   const activates = p.accessibilityActions?.some((a: { name: string }) => a.name === "activate");
   const activate = () => p.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
@@ -230,7 +247,7 @@ function View({ ref, children, ...p }: Props) {
   useEffect(() => p.onLayout?.({ nativeEvent: { layout: { x: 0, y: 0, width: phone.width, height: 0 } } }), []);
   return (
     // biome-ignore lint: the stand-in of a native view, whose role is the app's own
-    <div ref={useNative(ref)} {...aria(p)} onClick={activates ? activate : undefined}>
+    <div ref={own} {...aria(p)} onClick={activates ? activate : undefined}>
       {children}
     </div>
   );
@@ -245,9 +262,6 @@ function Text({ ref, children, onPress, ...p }: Props) {
   );
 }
 
-/** The actions a screen reader offers on an element (`accessibilityActions`): its rotor on iOS. */
-export const spokenActions = new WeakMap<Element, { labels: string[]; run: (label: string) => void }>();
-
 /**
  * The finger's landing, lifting, press and long press, each as the page's own event. Off, none of them runs: that is the
  * `disabled` prop alone, so one only said to be off (`accessibilityState`) throws, named: a finger still presses it.
@@ -261,16 +275,7 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
     e.stopPropagation();
     if (!p.disabled) run?.(press());
   };
-  useEffect(() => {
-    const actions: { name: string; label?: string }[] = p.accessibilityActions ?? [];
-    spokenActions.set(own.current, {
-      labels: actions.map((a) => a.label ?? a.name),
-      run: (label) => {
-        const action = actions.find((a) => (a.label ?? a.name) === label);
-        if (action && !p.disabled) p.onAccessibilityAction?.({ nativeEvent: { actionName: action.name } });
-      },
-    });
-  });
+  useSpokenActions(own, p);
   return (
     // biome-ignore lint: the stand-in of a native button, whose role is the app's own
     <div
