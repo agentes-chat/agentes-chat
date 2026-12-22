@@ -957,7 +957,8 @@ function AccountAgentsPage({
           ? t("aiHub.detail.shareWeek", { share: cells.share })
           : t("aiHub.detail.shareOf", { share: cells.share, window: text.short(window) })
         : null;
-    return [part, cells.tokens].filter(Boolean).join(" · ") || undefined;
+    // With neither, the list's own "Já usa" says it.
+    return part || r.tokens > 0 ? [part, cells.tokens].filter(Boolean).join(" · ") : undefined;
   };
   return (
     <>
